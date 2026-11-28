@@ -227,11 +227,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             stats: Stats::default(),
             fragments: Fragments::new(budget_bytes(config.fragment_budget_bytes), config.seed),
             payloads: PayloadCache::new(budget_bytes(config.payload_budget_bytes), config.seed),
-            diffs: Diffs::new(
-                config.keyframe_every,
-                budget_bytes(config.payload_budget_bytes),
-                config.seed,
-            ),
+            diffs: Diffs::new(0, budget_bytes(config.payload_budget_bytes), config.seed),
             masks: Masks::new(),
             job: None,
             render_spent: Units::ZERO,
@@ -551,7 +547,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
                     shape.render(&ranges).plus(Units::new(32))
                 }
                 Event::Flush => all,
-                Event::Updates(_) => Units::new(4),
+                Event::Updates(_) | Event::DiffOps(_) => Units::new(4),
             };
             total = total.plus(cost);
         }
@@ -1018,6 +1014,10 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             Event::Updates(updates) => {
                 self.diffs.reset();
                 self.updates = *updates;
+            }
+            Event::DiffOps(on) => {
+                let every = if *on { self.config.keyframe_every } else { 0 };
+                self.diffs.restart(every);
             }
         }
     }

@@ -13,11 +13,18 @@ pub opaque type Snapshot {
     statuses: List(#(Int, presence.Status)),
     connected: List(Int),
     updates: native.Updates,
+    diff_ops: Bool,
   )
 }
 
 pub fn new() -> Snapshot {
-  Snapshot(members: [], statuses: [], connected: [], updates: native.UpdatesOn)
+  Snapshot(
+    members: [],
+    statuses: [],
+    connected: [],
+    updates: native.UpdatesOn,
+    diff_ops: False,
+  )
 }
 
 pub fn add_member(snapshot: Snapshot, source: Member) -> Snapshot {
@@ -46,6 +53,14 @@ pub fn set_updates(snapshot: Snapshot, on: Bool) -> Snapshot {
     False -> native.UpdatesOff
   }
   Snapshot(..snapshot, updates:)
+}
+
+pub fn set_diff_ops(snapshot: Snapshot, on: Bool) -> Snapshot {
+  Snapshot(..snapshot, diff_ops: on)
+}
+
+pub fn diff_ops(snapshot: Snapshot) -> Bool {
+  snapshot.diff_ops
 }
 
 @internal

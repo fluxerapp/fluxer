@@ -76,6 +76,7 @@ pub type MlEvent {
   Permissions(scope: SyncScope)
   Flush
   SetUpdates(updates: Updates)
+  SetDiffOps(on: Bool)
 }
 
 pub type MlItem {

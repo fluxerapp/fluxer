@@ -414,6 +414,7 @@ pub const GUILD_FEATURES: &[&str] = &[
     "VISITS_ENABLED",
     "MEMBER_DMS_DISABLED",
     "PLANNED_JOIN_WAVES",
+    "MEMBER_LIST_DIFF_OPS",
 ];
 
 pub const PLANNED_JOIN_WAVES: &str = "PLANNED_JOIN_WAVES";

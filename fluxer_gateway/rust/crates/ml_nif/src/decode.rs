@@ -353,6 +353,14 @@ pub fn event(term: Term<'_>) -> Decoded<Event<Subscriber>> {
             "event.set_updates.updates",
         )?));
     }
+    if tag == atoms::set_diff_ops() {
+        let p = "event.set_diff_ops";
+        let f = tagged(term, &[tag], 2, p)?;
+        return Ok(Event::DiffOps(boolean(
+            at(&f, 1, p)?,
+            "event.set_diff_ops.on",
+        )?));
+    }
     fail("event", "unknown event")
 }
 

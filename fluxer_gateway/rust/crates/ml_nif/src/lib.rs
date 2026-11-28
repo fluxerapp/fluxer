@@ -50,6 +50,7 @@ pub mod atoms {
         all_lists,
         channel_list,
         set_updates,
+        set_diff_ops,
         config,
         ml_config,
         snapshot,

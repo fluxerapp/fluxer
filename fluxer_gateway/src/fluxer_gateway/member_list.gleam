@@ -77,10 +77,18 @@ pub fn load(
   source: Snapshot,
 ) -> Result(Nil, MemberListError) {
   let loaded = ml_snapshot.to_native(source)
-  either(fn() { native.ml_load(members.handle, loaded) }, fn() {
-    native.ml_load_dirty(members.handle, loaded)
-  })
-  |> result.map_error(from_native_error)
+  use _ <- result.try(
+    either(fn() { native.ml_load(members.handle, loaded) }, fn() {
+      native.ml_load_dirty(members.handle, loaded)
+    })
+    |> result.map_error(from_native_error),
+  )
+  case ml_snapshot.diff_ops(source) {
+    True ->
+      run(members, [native.SetDiffOps(True)], [], fn(_) { [] })
+      |> result.replace(Nil)
+    False -> Ok(Nil)
+  }
 }
 
 pub fn apply_timed(

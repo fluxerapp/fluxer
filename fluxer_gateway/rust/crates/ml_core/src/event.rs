@@ -72,6 +72,7 @@ pub enum Event<P> {
     },
     Flush,
     Updates(Updates),
+    DiffOps(bool),
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default)]

@@ -225,6 +225,11 @@ impl<P: Copy + Eq + Hash> Diffs<P> {
         }
     }
 
+    pub fn restart(&mut self, keyframe_every: u32) {
+        self.reset();
+        self.keyframe_every = keyframe_every;
+    }
+
     pub fn reset(&mut self) {
         self.seen.clear();
         self.bases.clear();

@@ -601,6 +601,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
                 }
             }
             Event::Updates(updates) => self.updates_on = *updates == Updates::UpdatesOn,
+            Event::DiffOps(_) => {}
         }
     }
 
