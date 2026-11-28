@@ -204,6 +204,12 @@ On the Fluxer machine, `rexctl voice test <id>` joins a throwaway room on a serv
 
 When nginx, another program or a Fluxer instance on the same machine has ports 80 and 443, pass `--no-edge` and your proxy's address.
 
+On a terminal, rexctl starts the server first. When the endpoint doesn't go to it yet, rexctl prints where the proxy has to send it and waits until you say the proxy is ready. Before it registers the server, it checks with the server's own key that the endpoint goes to the server on this machine. When the proxy sends it to another voice server, rexctl says so and lets you fix the proxy and check again.
+
+The endpoint can't be `wss://<your domain>/livekit`. Fluxer sends that path to the [built-in voice server](#the-built-in-voice-server), so the single container already includes voice. Give this machine a hostname or path of its own.
+
+When the endpoint's hostname points at another machine and LiveKit listens only on `127.0.0.1`, rexctl warns that a proxy there can't connect. Pass `--http-bind` with an address of this machine.
+
 ```sh
 rexctl voice join chat.example.com fvj_... --no-edge --endpoint wss://voice.example.com/livekit-fra-server-1
 ```
