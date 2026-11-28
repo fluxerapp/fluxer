@@ -161,6 +161,7 @@ type Mode {
 
 pub type Start {
   Fresh(Init)
+  Keyed(Init, room_key: String)
   Restored(Call)
   Arrived(call_codec.Tail)
 }
@@ -193,7 +194,12 @@ pub fn start(
 ) -> Result(actor.Started(Subject(Message)), actor.StartError) {
   actor.new_with_initialiser(init_timeout_ms(), fn(self) {
     let #(call, located, mode) = case start {
-      Fresh(init) -> #(init_fresh(self, init), dict.new(), Serving)
+      Fresh(init) -> #(init_fresh(self, init, None), dict.new(), Serving)
+      Keyed(init, key) -> #(
+        init_fresh(self, init, Some(key)),
+        dict.new(),
+        Serving,
+      )
       Restored(call) -> #(restore(self, call), dict.new(), Serving)
       Arrived(tail) -> #(
         tail.call,
@@ -486,9 +492,13 @@ pub fn connections(
   |> result.map(fn(view) { view.connections })
 }
 
-fn init_fresh(self: Subject(Message), init: Init) -> Call {
+fn init_fresh(
+  self: Subject(Message),
+  init: Init,
+  room_key: Option(String),
+) -> Call {
   let call = state.new(init, now()) |> state.put_caller(init.caller)
-  let call = Call(..call, initiator_ready: True)
+  let call = Call(..call, initiator_ready: True, room_key:)
   let #(call, _) = dispatch_pending_ringing(self, call, False)
   let call = reset_idle(self, call)
   voice_metrics.call_started()

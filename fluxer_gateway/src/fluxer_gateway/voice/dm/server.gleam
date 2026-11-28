@@ -995,15 +995,20 @@ fn shared_room_key(
   channel: ChannelId,
   retries: Int,
 ) -> Result(String, GatewayError) {
-  case manager.lookup(channel), retries > 1 {
-    Ok(call), _ ->
-      call_server.room_key(call, call_timeout_ms())
-      |> result.replace_error(error.VoiceTokenFailed)
-    Error(_), True -> {
+  let found = case manager.lookup(channel) {
+    Ok(call) -> call_server.room_key(call, call_timeout_ms())
+    Error(manager.NotFound) ->
+      manager.reserve_room_key(channel)
+      |> result.try(option.to_result(_, Nil))
+    Error(manager.Unavailable) -> Error(Nil)
+  }
+  case found, retries > 1 {
+    Ok(key), _ -> Ok(key)
+    Error(Nil), True -> {
       process.sleep(retry_sleep_ms())
       shared_room_key(channel, retries - 1)
     }
-    Error(_), False -> Error(error.VoiceTokenFailed)
+    Error(Nil), False -> Error(error.VoiceTokenFailed)
   }
 }
 
