@@ -42,6 +42,10 @@ On NixOS, `/etc/systemd/system` comes from your configuration and rexctl can't w
 
 rexctl can't add the timers for [automatic upgrades](/operator/upgrades/) and [scheduled backups](/operator/backups/) either. When you turn one on, or when the old instance had one, rexctl prints the `systemd.services` and `systemd.timers` lines for `configuration.nix` that run the same rexctl commands. Add them and run `sudo nixos-rebuild switch`. Until you do, `rexctl status` shows a "Timers" row, and `rexctl doctor --verbose` shows the lines again.
 
+### On TrueNAS
+
+TrueNAS keeps `/usr` read-only, and each TrueNAS update replaces `/etc` and `/var/lib`, which removes systemd units and a systemd install of Fluxer. Install rexctl in a folder on a pool, move with `rexctl migrate --to compose` and run Fluxer as a custom app. [TrueNAS](/operator/platforms/truenas/#moving-from-the-older-install) has the steps.
+
 ## What the move does
 
 `rexctl migrate` moves an instance in one go and checks that it works.

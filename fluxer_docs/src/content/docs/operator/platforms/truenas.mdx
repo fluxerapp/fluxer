@@ -95,3 +95,62 @@ services:
 ```
 
 Open `https://192.168.1.20:8443` with your own address. Browsers show a certificate warning until you [install Fluxer's root certificate](/operator/requirements/#trusting-fluxers-own-authority) on each device. Each device can download the certificate file from `http://192.168.1.20:8080/fluxer-root.crt` with any browser.
+
+## Moving from the older install
+
+If you set up the older layout of Fluxer on TrueNAS, with each part of Fluxer in its own container, move it to compose files and let TrueNAS run them as a custom app.
+
+<Steps>
+
+1. Install rexctl in a folder on one of your pools, with your own pool in place of `tank`. TrueNAS keeps `/usr` read-only, and the install script stops when it can't write to `/usr/local/bin`.
+
+   ```sh
+   curl -fsSL https://fluxer.dev/install.sh | sudo env REXCTL_INSTALL_DIR=/mnt/tank/rexctl sh
+   ```
+
+   sudo doesn't look in that folder. Run rexctl by its full path, as in the steps below. rexctl updates itself in the same folder.
+
+2. In the folder of the older install, see what the move would do, then move.
+
+   ```sh
+   cd /mnt/tank/fluxer
+   sudo /mnt/tank/rexctl/rexctl migrate --to compose --dry-run
+   sudo /mnt/tank/rexctl/rexctl migrate --to compose
+   ```
+
+   rexctl writes `compose.yaml` and `fluxer.env` into a new folder next to the old one, such as `/mnt/tank/fluxer-container`, and starts Fluxer from them. [Moving from the older install](/operator/moving/#move-and-run-it-yourself-with-docker-compose) has the details.
+
+3. Sign in to your instance in the browser. When your messages and uploads are there, remove the old containers and volumes.
+
+   ```sh
+   sudo /mnt/tank/rexctl/rexctl migrate --clean-up
+   ```
+
+4. Stop Fluxer in the new folder. `docker compose down` without `-v` keeps its volume.
+
+   ```sh
+   cd /mnt/tank/fluxer-container
+   sudo docker compose down
+   ```
+
+5. Under Apps, choose "Discover Apps", open the menu next to "Custom App" and choose "Install via YAML". Call the app `fluxer` and paste this, with the full path of the new folder.
+
+   ```yaml title="compose.yaml"
+   include:
+     - /mnt/tank/fluxer-container/compose.yaml
+   services: {}
+   ```
+
+   TrueNAS then runs Fluxer from `compose.yaml` and `fluxer.env` in that folder, on the same volume. TrueNAS 25.10.0 refuses a file without a `services` line, and `services: {}` adds nothing. To upgrade later, change the tag on the `image:` line in `compose.yaml`, then stop and start the app in TrueNAS.
+
+</Steps>
+
+### What a TrueNAS update removes
+
+Each TrueNAS update installs a new copy of the system and replaces `/usr`, `/opt`, `/etc` and `/var/lib`. Your pools, `/root` and `/home` stay. After an update, these are gone.
+
+- rexctl's list of instances in `/etc/rexctl/instances.json`.
+- The systemd units in `/etc/systemd/system` that rexctl adds for [automatic upgrades](/operator/upgrades/), [scheduled backups](/operator/backups/) and starting Fluxer with the machine.
+- A systemd install of Fluxer, which keeps its data in `/var/lib/fluxer`.
+
+Don't move to systemd on TrueNAS. A custom app, the other containers in the apps pool and their volumes stay after an update. If rexctl runs Fluxer in one container after `--to docker`, run rexctl in the instance folder after each TrueNAS update and turn automatic upgrades and scheduled backups on again.
