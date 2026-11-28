@@ -151,13 +151,21 @@ After `--to compose`, `--undo` stops Fluxer in the new folder and backs up its v
 
 Remove the old containers and volumes with `rexctl migrate --clean-up`, never with `docker compose down -v`. rexctl removes only the old containers of this instance and their volumes, and leaves alone any container that runs from another folder, such as the one `--to compose` started.
 
-## What stops a move
+## After the move
 
-- For a `custom.compose.yml` with changes the new layout can't take over, rexctl lists each line and what it needs. Most of them move into settings with `rexctl config set`.
-- For voice servers in Docker on the same machine, remove them with `rexctl voice remove` first, and add them again after the move. Voice servers on other machines keep running and need nothing.
-- For a setting the new layout doesn't use, rexctl says which one it is. Remove that setting first with `rexctl config unset`.
+In the old folder, or with `--dir` set to it, commands that only show something use the instance in the new folder and say so first. These are `rexctl status`, `rexctl logs`, `rexctl version`, `rexctl doctor` without `--fix`, and the commands that list or show something, such as `rexctl users list` and `rexctl config get`. Every other command stops with a message that Fluxer moved and the same command for the new folder, such as `rexctl start --dir /opt/fluxer-container`. Nothing you run in the old folder starts the old containers again.
 
-An external PostgreSQL or S3 store moves along as settings, as does automatic upgrading.
+### Use the old folder name again
+
+After `--clean-up`, you can move the instance back to the old folder name, such as `/opt/fluxer` instead of `/opt/fluxer-container`. `--clean-up` prints the command.
+
+```sh
+sudo rexctl move-folder /opt/fluxer --dir /opt/fluxer-container
+```
+
+rexctl stops Fluxer and puts the old folder aside as `/opt/fluxer.before-move-<number>`. It moves the instance into `/opt/fluxer` with the backups from the old folder, deletes the record of the old instance and updates every place that has the folder, such as its list of instances and the timers for scheduled backups and automatic upgrades. It then starts Fluxer and checks it. If Fluxer doesn't start, rexctl moves everything back. Anything else from the old folder, such as `custom.compose.yml`, stays in the folder that was put aside, and rexctl prints its path. Delete it once you no longer need it.
+
+`rexctl move-folder` works for any instance that runs in one container, also one that never moved. Apart from the folder the instance moved from, the new folder must be missing or empty. On another disk, rexctl copies the folder, checks the copy and then deletes the old one. It refuses a systemd install, whose files are in fixed system folders, and an instance with a `rexctl migrate` that isn't finished.
 
 ## Data in folders and custom.compose.yml
 
