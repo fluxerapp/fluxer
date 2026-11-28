@@ -66,7 +66,7 @@ import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons
 import type {Channel} from '@app/api/models/Channel';
 import {ChannelPermissionOverwrite} from '@app/api/models/ChannelPermissionOverwrite';
 import type {ThreadState} from '@app/api/models/ThreadState';
-import {deleteChannelMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
+import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {serializeChannelForAudit} from '@app/api/utils/AuditSerializationUtils';
 import {applyProtectedOverwriteBits, permissionWriteMask, protectedThreadBits} from '@app/api/utils/featureUtils';
@@ -676,7 +676,7 @@ export class ChannelOperationsService {
 			}
 			await this.channelUtilsService.purgeChannelAttachments(channel);
 			await this.channelRepository.messages.deleteAllChannelMessages(channelId);
-			await deleteChannelMessageSearchDocuments(channelId, {context: {source: 'channel_delete'}});
+			queueChannelMessageSearchDocumentDeletion(channelId, {context: {source: 'channel_delete'}});
 			await dispatchChannelDelete({
 				gatewayService: this.gatewayService,
 				userCacheService: this.userCacheService,

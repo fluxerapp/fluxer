@@ -23,7 +23,7 @@ import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
 import type {Channel} from '@app/api/models/Channel';
 import type {Message} from '@app/api/models/Message';
-import {deleteMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
+import {queueMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
 import {chunkArray} from '@app/api/utils/ArrayUtils';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
@@ -254,7 +254,7 @@ export class UserMessageDeletionService {
 				mode: 'source_deleted',
 				channel,
 			});
-			await deleteMessageSearchDocuments(messageIds, {context: {source: 'bulk_user_message_delete'}});
+			queueMessageSearchDocumentDeletion(messageIds, {context: {source: 'bulk_user_message_delete'}});
 		}
 		return channel;
 	}

@@ -822,6 +822,9 @@ importers:
       '@elastic/elasticsearch':
         specifier: 'catalog:'
         version: 9.5.1(supports-color@7.2.0)
+      '@fluxer/constants':
+        specifier: workspace:*
+        version: link:../../../packages/constants
       '@fluxer/schema':
         specifier: workspace:*
         version: link:../../../packages/schema

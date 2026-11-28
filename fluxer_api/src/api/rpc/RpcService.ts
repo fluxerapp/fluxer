@@ -2051,7 +2051,7 @@ export class RpcService {
 						]);
 						if (member?.isTemporary && guild) {
 							await this.guildRepository.deleteMember(guildId, userId);
-							await new GuildMemberSearchIndexService().deleteMember(guildId, userId);
+							new GuildMemberSearchIndexService().deleteMember(guildId, userId);
 							await this.guildRepository.syncMemberCount(guildId);
 							await this.gatewayService.dispatchGuild({
 								guildId,

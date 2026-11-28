@@ -29,7 +29,7 @@ export class MeilisearchTaskError extends Error {
 }
 
 export interface MeilisearchClient {
-	request<TResponse>(method: string, path: string, body?: unknown): Promise<TResponse>;
+	request<TResponse>(method: string, path: string, body?: unknown, timeoutMs?: number): Promise<TResponse>;
 	waitForTask(taskUid: number): Promise<void>;
 }
 
@@ -51,9 +51,14 @@ export class MeilisearchHttpClient implements MeilisearchClient {
 		this.requestTimeoutMs = config.requestTimeoutMs;
 	}
 
-	async request<TResponse>(method: string, path: string, body?: unknown): Promise<TResponse> {
+	async request<TResponse>(
+		method: string,
+		path: string,
+		body?: unknown,
+		timeoutMs = this.requestTimeoutMs,
+	): Promise<TResponse> {
 		const controller = new AbortController();
-		const timeout = setTimeout(() => controller.abort(), this.requestTimeoutMs);
+		const timeout = setTimeout(() => controller.abort(), timeoutMs);
 		try {
 			const response = await fetch(`${this.host}${path}`, {
 				method,
@@ -75,7 +80,9 @@ export class MeilisearchHttpClient implements MeilisearchClient {
 			return (await response.json()) as TResponse;
 		} catch (error) {
 			if (isAbortError(error)) {
-				throw new Error(`Meilisearch ${method} ${path} timed out after ${this.requestTimeoutMs}ms`);
+				const timeoutError = new Error(`Meilisearch ${method} ${path} timed out after ${timeoutMs}ms`);
+				timeoutError.name = 'TimeoutError';
+				throw timeoutError;
 			}
 			throw error;
 		} finally {

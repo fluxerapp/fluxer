@@ -48,7 +48,7 @@ import type {Message} from '@app/api/models/Message';
 import type {ThreadMember} from '@app/api/models/ThreadMember';
 import type {ThreadState} from '@app/api/models/ThreadState';
 import type {User} from '@app/api/models/User';
-import {deleteThreadSearchDocuments} from '@app/api/search/thread/ThreadSearchService';
+import {queueThreadSearchDocumentDeletion} from '@app/api/search/thread/ThreadSearchService';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {ChannelTypes, MessageReferenceTypes, MessageTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -354,7 +354,7 @@ export class ThreadCreationService {
 			parent.lastMessageId,
 		);
 		await this.ctx.archiveQueue.remove(view.state.guildId, view.channel.id);
-		await deleteThreadSearchDocuments([view.channel.id]);
+		queueThreadSearchDocumentDeletion([view.channel.id]);
 		const reverted = await this.ctx.channelRepository.channelData.findUnique(parent.id);
 		if (reverted) {
 			await dispatchChannelEvent({

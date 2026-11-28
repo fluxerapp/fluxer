@@ -967,7 +967,7 @@ export class MessageSendService {
 					});
 					if (authChannel.thread) enqueueThreadSearchSync(channel.id, {activity: true});
 					if (channel.indexedAt != null && !suppressDmRecipientDelivery) {
-						void this.deps.searchService.indexMessage(message, user.isBot);
+						this.deps.searchService.indexMessage(message, user.isBot);
 					}
 					return {message, authChannel};
 				}),
@@ -1005,7 +1005,7 @@ export class MessageSendService {
 		await this.deps.mentionService.handleMentionTasks({guildId: channel.guildId, message, authorId: SYSTEM_USER_ID});
 		await dispatchMessageCreateBroadcast({gatewayService: this.deps.gatewayService, channel, message});
 		if (channel.indexedAt != null) {
-			void this.deps.searchService.indexMessage(message, false);
+			this.deps.searchService.indexMessage(message, false);
 		}
 		return message;
 	}
@@ -1033,7 +1033,7 @@ export class MessageSendService {
 		if (!updated) return null;
 		await dispatchMessageUpdateBroadcast({gatewayService: this.deps.gatewayService, channel, message: updated});
 		if (channel.indexedAt != null) {
-			void this.deps.searchService.updateMessageIndex(updated);
+			this.deps.searchService.updateMessageIndex(updated);
 		}
 		return updated;
 	}
@@ -1229,7 +1229,7 @@ export class MessageSendService {
 					});
 					if (thread) enqueueThreadSearchSync(thread.id, {activity: true});
 					if (channel.indexedAt != null) {
-						void this.deps.searchService.indexMessage(message, false);
+						this.deps.searchService.indexMessage(message, false);
 					}
 					return message;
 				}),
@@ -1307,7 +1307,7 @@ export class MessageSendService {
 			Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction after edit');
 		});
 		if (channel.indexedAt != null) {
-			void this.deps.searchService.updateMessageIndex(updatedMessage);
+			this.deps.searchService.updateMessageIndex(updatedMessage);
 		}
 		return updatedMessage;
 	}
@@ -1400,7 +1400,7 @@ export class MessageSendService {
 						Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction');
 					});
 					if (channel.indexedAt != null) {
-						void this.deps.searchService.indexMessage(message, user.isBot);
+						this.deps.searchService.indexMessage(message, user.isBot);
 					}
 					return message;
 				}),

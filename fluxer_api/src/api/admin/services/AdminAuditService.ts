@@ -8,12 +8,12 @@ import {createChannelID, createGuildID, createUserID} from '@app/api/BrandedType
 import type {ChannelDataRepository} from '@app/api/channel/repositories/ChannelDataRepository';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
-import {Logger} from '@app/api/Logger';
 import {hasAdminACL} from '@app/api/middleware/AdminMiddleware';
 import type {Channel} from '@app/api/models/Channel';
 import type {Guild} from '@app/api/models/Guild';
 import type {User} from '@app/api/models/User';
 import {getAuditLogSearchService} from '@app/api/SearchFactory';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {maskIpForDisplay} from '@fluxer/ip_utils/src/IpAddress';
@@ -63,8 +63,8 @@ export class AdminAuditService {
 		});
 		const auditLogSearchService = getAuditLogSearchService();
 		if (auditLogSearchService) {
-			auditLogSearchService.indexAuditLog(log).catch((error) => {
-				Logger.error({error, logId: log.logId}, 'Failed to index audit log to search');
+			runSearchWrite('Failed to index audit log to search', () => auditLogSearchService.indexAuditLog(log), {
+				context: {logId: log.logId},
 			});
 		}
 		return log.logId;

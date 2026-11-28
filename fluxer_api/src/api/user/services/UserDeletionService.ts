@@ -284,7 +284,7 @@ export async function processUserDeletion(
 					}
 				}
 				await guildRepository.deleteMember(guildId, userId);
-				await new GuildMemberSearchIndexService().deleteMember(guildId, userId);
+				new GuildMemberSearchIndexService().deleteMember(guildId, userId);
 				await guildRepository.syncMemberCount(guildId);
 				await gatewayService.dispatchGuild({
 					guildId,

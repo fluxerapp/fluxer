@@ -48,8 +48,9 @@ import {Guild} from '@app/api/models/Guild';
 import type {User} from '@app/api/models/User';
 import {getGuildMemberSearchService, getGuildSearchService} from '@app/api/SearchFactory';
 import type {GuildDiscoveryContext} from '@app/api/search/guild/GuildSearchSerializer';
-import {deleteChannelMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
-import {deleteThreadSearchDocuments} from '@app/api/search/thread/ThreadSearchService';
+import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
+import {queueThreadSearchDocumentDeletion} from '@app/api/search/thread/ThreadSearchService';
 import {
 	Channels,
 	ChannelsByGuild,
@@ -486,8 +487,9 @@ export class GuildOperationsService {
 		}
 		const guildSearchService = getGuildSearchService();
 		if (guildSearchService) {
-			await guildSearchService.indexGuild(guild).catch((error) => {
-				Logger.error({guildId: guild.id, error}, 'Failed to index guild in search');
+			runSearchWrite('Failed to index guild in search', () => guildSearchService.indexGuild(guild), {
+				key: `guild:${guild.id}`,
+				context: {guildId: guild.id},
 			});
 		}
 		return mapGuildToGuildResponse(guild);
@@ -704,9 +706,11 @@ export class GuildOperationsService {
 					};
 				}
 			}
-			await guildSearchService.updateGuild(updatedGuild, discoveryContext).catch((error) => {
-				Logger.error({guildId: updatedGuild.id, error}, 'Failed to update guild in search');
-			});
+			runSearchWrite(
+				'Failed to update guild in search',
+				() => guildSearchService.updateGuild(updatedGuild, discoveryContext),
+				{key: `guild:${updatedGuild.id}`, context: {guildId: updatedGuild.id}},
+			);
 		}
 		const auditLogChanges = this.helpers.computeGuildChanges(previousSnapshot, updatedGuild, GUILD_SETTINGS_AUDIT_KEYS);
 		if (auditLogChanges.length > 0) {
@@ -894,9 +898,9 @@ export class GuildOperationsService {
 			await this.channelService.attachments.purgeChannelAttachments(channel);
 		}
 		await Promise.all(channels.map((channel) => this.channelRepository.messages.deleteAllChannelMessages(channel.id)));
-		await Promise.all(
-			channels.map((channel) => deleteChannelMessageSearchDocuments(channel.id, {context: {source: 'guild_delete'}})),
-		);
+		for (const channel of channels) {
+			queueChannelMessageSearchDocumentDeletion(channel.id, {context: {source: 'guild_delete'}});
+		}
 		const discoveryRow = await this.discoveryRepository.findByGuildId(guildId);
 		if (discoveryRow) {
 			await this.discoveryRepository.deleteByGuildId(guildId, discoveryRow.status, discoveryRow.applied_at);
@@ -908,12 +912,12 @@ export class GuildOperationsService {
 			await mapWithConcurrency(threadIds, THREAD_PURGE_CONCURRENCY, async (threadId) => {
 				const thread = threadChannels.get(threadId);
 				if (thread) {
-					await deleteChannelMessageSearchDocuments(threadId, {context: {source: 'guild_delete'}});
+					queueChannelMessageSearchDocumentDeletion(threadId, {context: {source: 'guild_delete'}});
 					await this.channelService.attachments.purgeChannelAttachments(thread);
 				}
 				await this.channelRepository.threads.purgeThread(threadId);
 			});
-			await deleteThreadSearchDocuments(threadIds);
+			queueThreadSearchDocumentDeletion(threadIds);
 		}
 		if (await isTainted(guildId, {fresh: true})) {
 			await this.channelRepository.threads.purgeGuild(guildId);
@@ -923,15 +927,18 @@ export class GuildOperationsService {
 		await this.gatewayService.stopGuild(guildId);
 		const guildSearchService = getGuildSearchService();
 		if (guildSearchService) {
-			await guildSearchService.deleteGuild(guildId).catch((error) => {
-				Logger.error({guildId, error}, 'Failed to delete guild from search');
+			runSearchWrite('Failed to delete guild from search', () => guildSearchService.deleteGuild(guildId), {
+				key: `guild:${guildId}`,
+				context: {guildId},
 			});
 		}
 		const guildMemberSearchService = getGuildMemberSearchService();
 		if (guildMemberSearchService) {
-			await guildMemberSearchService.deleteGuildMembers(guildId).catch((error) => {
-				Logger.error({guildId, error}, 'Failed to delete guild members from search');
-			});
+			runSearchWrite(
+				'Failed to delete guild members from search',
+				() => guildMemberSearchService.deleteGuildMembers(guildId),
+				{context: {guildId}},
+			);
 		}
 	}
 

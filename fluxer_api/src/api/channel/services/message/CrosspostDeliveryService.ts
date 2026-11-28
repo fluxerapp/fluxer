@@ -52,7 +52,7 @@ import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import type {Channel} from '@app/api/models/Channel';
 import type {Message} from '@app/api/models/Message';
 import type {Webhook} from '@app/api/models/Webhook';
-import {deleteMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
+import {queueMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {compareText} from '@app/api/utils/StringComparison';
 import type {WebhookRepository} from '@app/api/webhook/WebhookRepository';
@@ -461,7 +461,7 @@ export class CrosspostDeliveryService {
 	private async announceCopy(channel: Channel, copy: Message): Promise<void> {
 		await dispatchMessageCreateBroadcast({gatewayService: this.deps.gatewayService, channel, message: copy});
 		if (channel.indexedAt != null) {
-			void this.deps.searchService.indexMessage(copy, false);
+			this.deps.searchService.indexMessage(copy, false);
 		}
 	}
 
@@ -587,7 +587,7 @@ export class CrosspostDeliveryService {
 			message: result.updated,
 		});
 		if (target.channel.indexedAt != null) {
-			void this.deps.searchService.updateMessageIndex(result.updated);
+			this.deps.searchService.updateMessageIndex(result.updated);
 		}
 	}
 
@@ -623,7 +623,7 @@ export class CrosspostDeliveryService {
 		if (!channel) return;
 		await dispatchMessageUpdateBroadcast({gatewayService: this.deps.gatewayService, channel, message: updated});
 		if (channel.indexedAt != null) {
-			void this.deps.searchService.updateMessageIndex(updated);
+			this.deps.searchService.updateMessageIndex(updated);
 		}
 	}
 
@@ -686,7 +686,7 @@ export class CrosspostDeliveryService {
 					message: outcome.updated,
 				});
 				if (channel.indexedAt != null) {
-					void this.deps.searchService.updateMessageIndex(outcome.updated);
+					this.deps.searchService.updateMessageIndex(outcome.updated);
 				}
 			}
 		}
@@ -725,7 +725,7 @@ export class CrosspostDeliveryService {
 				data: {channel_id: channel.id.toString(), id: removed.id.toString()},
 			});
 		}
-		await deleteMessageSearchDocuments([removed.id], {context: {source: 'crosspost_purge'}});
+		queueMessageSearchDocumentDeletion([removed.id], {context: {source: 'crosspost_purge'}});
 		await crossposts.delete(key);
 	}
 
@@ -751,7 +751,7 @@ export class CrosspostDeliveryService {
 				data: {channel_id: channelId.toString(), id: messageId.toString()},
 			});
 		}
-		await deleteMessageSearchDocuments([messageId], {context: {source: 'crosspost_family_purge'}});
+		queueMessageSearchDocumentDeletion([messageId], {context: {source: 'crosspost_family_purge'}});
 	}
 
 	private async buildCopyPayload(
