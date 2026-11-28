@@ -130,7 +130,11 @@ export const GuildFeatureSchema = withOpenApiType(
 				'PLANNED_JOIN_WAVES',
 				'Guild expects large planned waves of new members. Invites are not paused after a raid',
 			],
-			[GuildFeatures.MEMBER_LIST_DIFF_OPS, 'MEMBER_LIST_DIFF_OPS', 'Member list updates send only the rows that changed'],
+			[
+				GuildFeatures.MEMBER_LIST_DIFF_OPS,
+				'MEMBER_LIST_DIFF_OPS',
+				'Member list updates send only the rows that changed',
+			],
 		],
 		'A guild feature flag',
 	),
