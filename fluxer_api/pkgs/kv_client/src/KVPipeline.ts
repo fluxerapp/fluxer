@@ -7,59 +7,64 @@ import type {ChainableCommander} from 'ioredis';
 type PipelineExecResult = [Error | null, unknown];
 type PipelineCommandReply = [Error] | PipelineExecResult;
 
+type PipelineCommand = (commander: ChainableCommander) => void;
+
 interface KVPipelineOptions {
-	createCommander: () => ChainableCommander;
+	run: (exec: (commander: ChainableCommander) => Promise<unknown>) => Promise<unknown>;
 	normalizeError: (command: string, error: unknown) => Error;
 	mode: 'pipeline' | 'multi';
 }
 
 export class KVPipeline implements IKVPipeline {
-	private readonly createCommander: () => ChainableCommander;
+	private readonly run: KVPipelineOptions['run'];
 	private readonly normalizeError: (command: string, error: unknown) => Error;
 	private readonly mode: 'pipeline' | 'multi';
-	private commander: ChainableCommander;
+	private commands: Array<PipelineCommand> = [];
 
 	constructor(options: KVPipelineOptions) {
-		this.createCommander = options.createCommander;
+		this.run = options.run;
 		this.normalizeError = options.normalizeError;
 		this.mode = options.mode;
-		this.commander = options.createCommander();
 	}
 
 	setex(key: string, ttlSeconds: number, value: string): this {
-		this.commander.setex(key, ttlSeconds, value);
+		this.commands.push((commander) => commander.setex(key, ttlSeconds, value));
 		return this;
 	}
 
 	del(key: string): this {
-		this.commander.del(key);
+		this.commands.push((commander) => commander.del(key));
 		return this;
 	}
 
 	expire(key: string, ttlSeconds: number): this {
-		this.commander.expire(key, ttlSeconds);
+		this.commands.push((commander) => commander.expire(key, ttlSeconds));
 		return this;
 	}
 
 	sadd(key: string, ...members: Array<string>): this {
-		this.commander.sadd(key, ...members);
+		this.commands.push((commander) => commander.sadd(key, ...members));
 		return this;
 	}
 
 	hgetall(key: string): this {
-		this.commander.hgetall(key);
+		this.commands.push((commander) => commander.hgetall(key));
 		return this;
 	}
 
 	async exec(): Promise<Array<PipelineExecResult>> {
 		const command = `${this.mode}.exec`;
+		const commands = this.commands;
+		this.commands = [];
 		try {
-			const commander = this.commander;
-			const expectedResults = commander.length - (this.mode === 'multi' ? 1 : 0);
-			this.commander = this.createCommander();
-			const rawResults = await commander.exec();
-			if (!Array.isArray(rawResults) || rawResults.length !== expectedResults) {
-				throw createInvalidResponseError(command, `${expectedResults} command results`);
+			const rawResults = await this.run(async (commander) => {
+				for (const add of commands) {
+					add(commander);
+				}
+				return await commander.exec();
+			});
+			if (!Array.isArray(rawResults) || rawResults.length !== commands.length) {
+				throw createInvalidResponseError(command, `${commands.length} command results`);
 			}
 			return Array.from(rawResults, (result: unknown): PipelineExecResult => {
 				if (!isPipelineCommandReply(result)) {

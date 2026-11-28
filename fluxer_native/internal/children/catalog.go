@@ -80,6 +80,8 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_KV_MODE":                                        "${FLUXER_KV_MODE:-}",
 	"FLUXER_KV_POSTGRES_MAX_CONNECTIONS":                    "${FLUXER_KV_POSTGRES_MAX_CONNECTIONS:-}",
 	"FLUXER_KV_POSTGRES_MAX_BYTES":                          "${FLUXER_KV_POSTGRES_MAX_BYTES:-}",
+	"FLUXER_KV_POOL_SIZE":                                   "${FLUXER_KV_POOL_SIZE:-}",
+	"FLUXER_KV_COMMAND_TIMEOUT_MS":                          "${FLUXER_KV_COMMAND_TIMEOUT_MS:-}",
 	"FLUXER_NATS_URL":                                       "${FLUXER_NATS_URL:-nats://nats:4222}",
 	"FLUXER_NATS_JETSTREAM_URL":                             "${FLUXER_NATS_JETSTREAM_URL:-${FLUXER_NATS_URL:-nats://nats:4222}}",
 	"FLUXER_NATS_AUTH_TOKEN":                                "${FLUXER_NATS_AUTH_TOKEN:-}",

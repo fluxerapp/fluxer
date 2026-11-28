@@ -1525,6 +1525,14 @@ rexctl sizes most of these from the memory and CPUs of the machine. Without rexc
 <dd class="flx-setting-default">Default `67108864`, 64 MiB</dd>
 <dd>How many bytes the gifs service may use for its cache, at least `16777216`, which is 16 MiB.</dd>
 </div>
+<div class="flx-setting" id="fluxer_kv_command_timeout_ms">
+<dt>`FLUXER_KV_COMMAND_TIMEOUT_MS`</dt>
+<dd>How many milliseconds the API waits for Valkey to reply to a key-value command before the command fails, at least 1. Scans and transactions wait up to 5000 milliseconds. When it's empty, the API uses `1000`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_kv_pool_size">
+<dt>`FLUXER_KV_POOL_SIZE`</dt>
+<dd>How many Valkey connections each api and worker process opens for key-value commands when `FLUXER_KV_MODE` is `standalone` or `cluster`, at least 1. Each process also opens one connection for scans and transactions, and one for each subscription. When it's empty, the API uses `4`.</dd>
+</div>
 <div class="flx-setting" id="fluxer_kv_postgres_max_bytes">
 <dt>`FLUXER_KV_POSTGRES_MAX_BYTES`</dt>
 <dd class="flx-setting-default">Default `536870912`, 512 MiB</dd>

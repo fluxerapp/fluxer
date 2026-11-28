@@ -2044,7 +2044,37 @@
     "secret": true
   },
   {
+    "name": "FLUXER_KV_COMMAND_TIMEOUT_MS",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
     "name": "FLUXER_KV_MODE",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_KV_POOL_SIZE",
     "readers": [
       "admin",
       "api",
