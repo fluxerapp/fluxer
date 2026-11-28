@@ -282,7 +282,7 @@ func runObjectsMove(ctx context.Context, app *App, inst *instance.Instance, f *m
 		return err
 	}
 	if m := st.Objects; m.Pending() {
-		return ui.Refused(fmt.Sprintf("The last move of the uploads %s isn't finished.", objectsDest(m.To)), fmt.Sprintf("Run %s --undo=%s to go back, or %s --clean-up to keep it.", migrateCommand, m.To, migrateCommand))
+		return ui.Refused(fmt.Sprintf("The last move of the uploads %s isn't finished.", objectsDest(m.To)), fmt.Sprintf("Run %s --undo %s to go back, or %s --clean-up to keep it.", migrateCommand, m.To, migrateCommand))
 	}
 	cur, err := currentObjects(h)
 	if err != nil {
@@ -326,9 +326,9 @@ func runObjectsMove(ctx context.Context, app *App, inst *instance.Instance, f *m
 	}
 	app.UI.OK("Moved the uploads. The backup from before the move is %s.", o.Backup)
 	if f.Migrate == migrate.ToS3 {
-		app.UI.Info("The plain files stay on this machine. To go back, run %s --undo=s3. Once uploads look right, %s --clean-up deletes the plain files.", migrateCommand, migrateCommand)
+		app.UI.Info("The plain files stay on this machine. To go back, run %s --undo s3. Once uploads look right, %s --clean-up deletes the plain files.", migrateCommand, migrateCommand)
 	} else {
-		app.UI.Info("The files stay in the buckets %s. To go back, run %s --undo=files. Once uploads look right, run %s --clean-up, then delete the buckets yourself.", ui.JoinAnd(cur.buckets), migrateCommand, migrateCommand)
+		app.UI.Info("The files stay in the buckets %s. To go back, run %s --undo files. Once uploads look right, run %s --clean-up, then delete the buckets yourself.", ui.JoinAnd(cur.buckets), migrateCommand, migrateCommand)
 	}
 	return nil
 }

@@ -72,8 +72,22 @@ func newMigrateCmd(app *App) *cobra.Command {
 			"The move to the systemd service runs as root, and so does every command for the new instance. " +
 			"After the move off SeaweedFS, uploads stay read-only until you open them with --open-writes.\n\n" +
 			"The old data stays until you remove it with --clean-up after a newer backup.",
-		Args: noArgs,
-		RunE: func(c *cobra.Command, _ []string) error {
+		Args: func(c *cobra.Command, args []string) error {
+			if len(args) == 1 && c.Flags().Changed("undo") && f.Undo == undoMove {
+				if !slices.Contains(undoTargets, args[0]) {
+					return ui.Usage(undoUsage)
+				}
+				return nil
+			}
+			return noArgs(c, args)
+		},
+		RunE: func(c *cobra.Command, args []string) error {
+			if len(args) == 1 {
+				f.Undo = args[0]
+			}
+			if c.Flags().Changed("undo") && !slices.Contains(undoTargets, f.Undo) {
+				return ui.Usage(undoUsage)
+			}
 			f.OldFlags = changedFlags(c, "experimental", "experimental-native")
 			if f.Force && f.To == "" {
 				return ui.Usage("Pass --force only with --to.")
@@ -112,6 +126,10 @@ func newMigrateCmd(app *App) *cobra.Command {
 	c.MarkFlagsMutuallyExclusive("to", "forget")
 	return c
 }
+
+const undoUsage = "--undo takes move, kv, storage, s3 or files. To leave the native runtime or one Rust process, restore the backup from before the change with rexctl restore."
+
+var undoTargets = []string{undoMove, string(migrate.OptKV), string(migrate.OptStorage), migrate.ToS3, migrate.ToFiles}
 
 type migrateChoice struct {
 	opt  migrate.Option
@@ -857,7 +875,7 @@ func runOpenWrites(ctx context.Context, app *App, inst *instance.Instance) error
 
 func runUndo(ctx context.Context, app *App, inst *instance.Instance, o migrate.Option) error {
 	if o != migrate.OptKV && o != migrate.OptStorage {
-		return ui.Usage("--undo takes kv or storage. To leave the native runtime or one Rust process, restore the backup from before the change with rexctl restore.")
+		return ui.Usage(undoUsage)
 	}
 	if err := handRunUndoRefusal(inst); err != nil {
 		return err
