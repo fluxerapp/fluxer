@@ -73,7 +73,7 @@ func proxyRouteText(srv *instance.VoiceServer) string {
 	if u, err := url.Parse(srv.Endpoint); err == nil && u.Path != "" {
 		path = u.Path
 	}
-	return fmt.Sprintf("It has to send %s to %s on this machine with WebSocket upgrades and a read timeout of at least 120 seconds.", path, voice.HTTPAddress(srv.HTTPBind, srv.HTTPPort))
+	return fmt.Sprintf("It has to send %s to %s on this machine with WebSocket upgrades and a read timeout of at least 120 seconds.", path, voice.ProxyTarget(srv.HTTPBind, srv.HTTPPort))
 }
 
 func endpointIsOurs(ctx context.Context, srv *instance.VoiceServer) error {

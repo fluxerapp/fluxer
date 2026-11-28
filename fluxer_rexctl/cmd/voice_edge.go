@@ -145,7 +145,7 @@ func routeVoiceServer(ctx context.Context, app *App, e *engine.Engine, inst *ins
 		}
 		return reloadCaddy(ctx, e.Named(target.Project(), target.Dir), "edge", "/etc/caddy/Caddyfile")
 	}
-	app.UI.Info("Point your proxy at %s for %s, with WebSocket upgrades and a read timeout of at least 120 seconds.", voice.HTTPAddress(srv.HTTPBind, srv.HTTPPort), srv.Endpoint)
+	app.UI.Info("Point your proxy at %s for %s, with WebSocket upgrades and a read timeout of at least 120 seconds.", voice.ProxyTarget(srv.HTTPBind, srv.HTTPPort), srv.Endpoint)
 	if !voice.HTTPBindPrivate(srv.HTTPBind) {
 		app.UI.Warn(fmt.Sprintf("%s has no TLS of its own.", voice.HTTPAddress(srv.HTTPBind, srv.HTTPPort)), "Let only your proxy's network connect to it in your firewall.")
 	}
