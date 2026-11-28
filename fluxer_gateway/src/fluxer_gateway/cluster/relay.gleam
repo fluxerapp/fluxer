@@ -167,7 +167,7 @@ fn start_remote(
   |> actor.named(remote_name())
   |> actor.on_message(fn(state, message) {
     let RemoteDeliver(inboxes, messages) = message
-    deliver(inboxes, messages)
+    relay(shards, inboxes, messages)
     actor.continue(state)
   })
   |> actor.start
@@ -239,10 +239,15 @@ fn relay(
   inboxes: List(Inbox),
   messages: List(SessionInbox),
 ) -> Nil {
+  let local = self_node()
   let buckets =
     list.fold(inboxes, dict.new(), fn(buckets, inbox) {
       let slot = case process.subject_owner(inbox) {
-        Ok(pid) -> phash2(pid, shards.count) + 1
+        Ok(pid) ->
+          case pid_node(pid) == local {
+            True -> phash2(pid, shards.count) + 1
+            False -> phash2(pid_node(pid), shards.count) + 1
+          }
         Error(Nil) -> 1
       }
       dict.upsert(buckets, slot, fn(existing) {
