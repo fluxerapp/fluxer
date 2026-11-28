@@ -26,9 +26,6 @@ func browseConfig(c *cobra.Command, app *App) error {
 		if err != nil {
 			return err
 		}
-		if moved := inst.Moved(); moved != nil {
-			return movedConfig(app, moved)
-		}
 		v, err := configViewOf(ctx, app, inst)
 		if err != nil {
 			return err

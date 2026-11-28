@@ -93,6 +93,14 @@ func quietInstance(app *App) *instance.Instance {
 	if err != nil || inst.State == nil {
 		return nil
 	}
+	if moved := inst.Moved(); moved != nil {
+		to, err := instance.Find(moved.To)
+		if err != nil || to.State == nil {
+			return nil
+		}
+		app.sayMoved(inst.Dir, moved.To)
+		return to
+	}
 	return inst
 }
 

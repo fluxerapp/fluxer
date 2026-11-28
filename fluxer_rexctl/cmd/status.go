@@ -129,9 +129,6 @@ func runStatus(ctx context.Context, app *App, watch bool) error {
 		}
 		return voiceMachineStatus(ctx, app, inst)
 	}
-	if moved := inst.Moved(); moved != nil {
-		return movedRefusal(inst, moved)
-	}
 	r, err := app.Runtime(ctx, inst)
 	if err != nil {
 		return err

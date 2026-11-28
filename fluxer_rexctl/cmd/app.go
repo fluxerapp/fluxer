@@ -52,6 +52,7 @@ type App struct {
 	warned     bool
 	located    *instance.Located
 	command    string
+	cmd        *cobra.Command
 	errorFile  string
 
 	keepLayout bool
@@ -59,6 +60,7 @@ type App struct {
 
 func (a *App) init(c *cobra.Command) {
 	a.command = c.CommandPath()
+	a.cmd = c
 	a.UI.SetOptions(ui.Options{
 		Context: c.Context(),
 		Yes:     a.Flags.Yes,
@@ -171,6 +173,10 @@ func (a *App) locate() (instance.Located, error) {
 		l = instance.Located{Dir: dir, From: instance.FromPicked}
 	case err != nil:
 		return l, untrustedRefusal(err)
+	}
+	l, err = a.followMove(l)
+	if err != nil {
+		return l, err
 	}
 	a.located = &l
 	return l, nil
@@ -745,6 +751,9 @@ func movedRefusal(old *instance.Instance, moved *instance.MovedError) *ui.ExitEr
 	}
 	status, reachable := movedStatus(moved)
 	fix := "To manage it, run " + status + "."
+	if same := movedCommand(moved.To); same != "" {
+		fix = "Run " + same + " instead."
+	}
 	if reachable && !moved.CleanedUp && !oneWayMove(old, moved.Release) {
 		fix += " To go back, run rexctl migrate --undo there."
 	}
