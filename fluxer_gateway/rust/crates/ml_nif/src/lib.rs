@@ -44,6 +44,7 @@ pub mod atoms {
         connection,
         subscribe,
         drop_session,
+        rebound,
         view_gained,
         permissions,
         all_lists,

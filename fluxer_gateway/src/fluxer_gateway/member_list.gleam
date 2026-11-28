@@ -247,6 +247,9 @@ pub fn subscribe(
 
 pub fn rebind(members: MemberList, subscriber: SessionRef) -> Nil {
   sessions.rebind(members.sessions, subscriber)
+  let rebound = native.Rebound(event.session_key(subscriber.id))
+  let _ = run(members, [rebound], [], fn(_) { [] })
+  Nil
 }
 
 pub fn subscribed_channel(

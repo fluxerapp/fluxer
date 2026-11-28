@@ -65,6 +65,7 @@ pub enum Event<P> {
         channel: ChannelId,
     },
     DropSession(SessionKey),
+    Rebound(SessionKey),
     ViewGained {
         session: SessionKey,
         channel: ChannelId,

@@ -842,6 +842,7 @@ fn replay_after_attach(state: State, seq: Int, timing: Timing) -> State {
       })
     False -> st.send_frames(state, frames)
   }
+  guilds.resync_member_lists(state)
   state
 }
 
@@ -1026,6 +1027,7 @@ fn reattach(state: State, socket: SocketRef, seq: Int) -> State {
           |> list.sized_chunk(max_inline_replay)
           |> list.each(st.send_frames(state, _))
           process.send(socket.outbox, session.Reattached(state.id))
+          guilds.resync_member_lists(state)
         }
       }
       state

@@ -566,6 +566,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
                 }
                 self.session_info.remove(session);
             }
+            Event::Rebound(_) => {}
             Event::ViewGained { session, channel } => {
                 if !self.updates_on {
                     return;
