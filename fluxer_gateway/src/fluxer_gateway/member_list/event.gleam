@@ -78,6 +78,10 @@ pub fn updates(on: Bool) -> Event {
   }
 }
 
+pub fn diff_ops(on: Bool) -> Event {
+  Event(native.SetDiffOps(on))
+}
+
 @internal
 pub fn to_native(event: Event) -> native.MlEvent {
   let Event(found) = event

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use core::hash::Hash;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -11,6 +12,7 @@ use crate::classes::{
     ClassCounts, ColumnTable, SetCounts, Vis, build_offline, check_sorted, class_counts,
     offline_insert, offline_remove,
 };
+use crate::diffs::Diffs;
 use crate::event::{Change, Connection, Event, Snapshot, SyncScope, Timing, Updates};
 use crate::flags::{Status, Visible};
 use crate::fragments::Fragments;
@@ -36,6 +38,7 @@ pub struct Config {
     pub fragment_budget_bytes: u64,
     pub payload_budget_bytes: u64,
     pub seed: u64,
+    pub keyframe_every: u32,
 }
 
 impl Default for Config {
@@ -47,6 +50,7 @@ impl Default for Config {
             fragment_budget_bytes: 2 << 20,
             payload_budget_bytes: 1 << 20,
             seed: 0x6d6c_5f63_6f72_6501,
+            keyframe_every: 0,
         }
     }
 }
@@ -170,6 +174,7 @@ pub struct Core<P> {
     stats: Stats,
     fragments: Fragments,
     payloads: PayloadCache,
+    diffs: Diffs<P>,
     masks: Masks,
     job: Option<Job<P>>,
     render_spent: Units,
@@ -197,7 +202,7 @@ fn bad(msg: &str) -> CoreError {
     CoreError::BadInput(msg.to_string())
 }
 
-impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
+impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
     pub fn new(
         guild: GuildId,
         config: Config,
@@ -222,6 +227,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
             stats: Stats::default(),
             fragments: Fragments::new(budget_bytes(config.fragment_budget_bytes), config.seed),
             payloads: PayloadCache::new(budget_bytes(config.payload_budget_bytes), config.seed),
+            diffs: Diffs::new(0, budget_bytes(config.payload_budget_bytes), config.seed),
             masks: Masks::new(),
             job: None,
             render_spent: Units::ZERO,
@@ -388,6 +394,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
             budget_bytes(self.config.payload_budget_bytes),
             self.config.seed,
         );
+        self.diffs.reset();
         self.masks.reset();
         self.updates = if snapshot.updates_off {
             Updates::UpdatesOff
@@ -530,6 +537,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
                     fill.plus(shape.render(sync)).plus(Units::new(64))
                 }
                 Event::Unsubscribe { .. } | Event::DropSession(_) => Units::new(64),
+                Event::Rebound(_) => Units::new(8),
                 Event::ViewGained { session, .. } => {
                     let ranges = self
                         .sessions
@@ -539,7 +547,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
                     shape.render(&ranges).plus(Units::new(32))
                 }
                 Event::Flush => all,
-                Event::Updates(_) => Units::new(4),
+                Event::Updates(_) | Event::DiffOps(_) => Units::new(4),
             };
             total = total.plus(cost);
         }
@@ -954,6 +962,9 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
                 if self.updates == Updates::UpdatesOff {
                     return;
                 }
+                if *scope != SyncScope::NoLists {
+                    self.diffs.reset();
+                }
                 match scope {
                     SyncScope::AllLists => self.sync_all(model, batch, meter),
                     SyncScope::Channel(channel) => {
@@ -976,25 +987,44 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
                 model, session, *pid, *user, *channel, ranges, sync, batch, meter,
             ),
             Event::Unsubscribe { session, channel } => {
+                self.forget_session(session);
                 if self.sessions.unsubscribe(session, *channel) {
                     self.reconcile_columns(model, meter);
                 }
             }
             Event::DropSession(session) => {
+                self.forget_session(session);
                 if self.sessions.drop_session(session).is_some() {
                     self.reconcile_columns(model, meter);
                 }
             }
+            Event::Rebound(session) => self.forget_session(session),
             Event::ViewGained { session, channel } => {
                 self.view_gained(model, session, *channel, batch, meter)
             }
             Event::Flush => {
                 let lists = self.pending.take_flush();
+                if self.updates == Updates::UpdatesOff {
+                    return;
+                }
                 for list in lists {
                     self.dispatch_list(model, list, batch, meter);
                 }
             }
-            Event::Updates(updates) => self.updates = *updates,
+            Event::Updates(updates) => {
+                self.diffs.reset();
+                self.updates = *updates;
+            }
+            Event::DiffOps(on) => {
+                let every = if *on { self.config.keyframe_every } else { 0 };
+                self.diffs.restart(every);
+            }
+        }
+    }
+
+    fn forget_session(&mut self, session: &SessionKey) {
+        if let Some(found) = self.sessions.get(session) {
+            self.diffs.forget(found.pid());
         }
     }
 
@@ -1117,6 +1147,9 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
             },
             meter,
         );
+        if self.updates == Updates::UpdatesOff {
+            return;
+        }
         let member = self.members.contains(user);
         if change == Change::Unchanged && member {
             let lists: Vec<ListKey> = self
@@ -1162,6 +1195,9 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
             Some(slot) => self.set_presence(model, slot, next, meter),
             None => self.members.set_outsider(user, next),
         }
+        if self.updates == Updates::UpdatesOff {
+            return;
+        }
         let mark = match connection {
             Connection::Connected {
                 presence: Change::Changed,
@@ -1191,6 +1227,8 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
         batch: &mut Batch<P>,
         meter: &mut Meter,
     ) {
+        self.forget_session(session);
+        self.diffs.forget(pid);
         let allowed = self.members.find(user).is_some_and(|slot| {
             model.class_of_id(channel).is_some_and(|class| {
                 model
@@ -1228,6 +1266,9 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
         batch: &mut Batch<P>,
         meter: &mut Meter,
     ) {
+        if self.updates == Updates::UpdatesOff {
+            return;
+        }
         let Some(found) = self.sessions.get(session) else {
             return;
         };
@@ -1479,7 +1520,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
     fn step(
         &mut self,
         job: Job<P>,
-        run: impl FnOnce(&mut Ctx<'_>, &mut Job<P>) -> Result<Step<P>, FillError>,
+        run: impl FnOnce(&mut Ctx<'_, P>, &mut Job<P>) -> Result<Step<P>, FillError>,
     ) -> Result<Step<P>, CoreError> {
         let mut job = job;
         let mut ctx = Ctx {
@@ -1487,6 +1528,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
             members: &self.members,
             fragments: &mut self.fragments,
             payloads: &mut self.payloads,
+            diffs: &mut self.diffs,
             budget: Budget::new(Units::new(self.config.work_budget_units)),
             meter: Meter::new(),
         };
@@ -1556,12 +1598,13 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
     pub fn accounting(&self) -> Accounting {
         Accounting {
             fragments: self.fragments.bytes() as u64,
-            payloads: self.payloads.bytes() as u64,
+            payloads: self.payloads.bytes().saturating_add(self.diffs.bytes()) as u64,
             core: self
                 .stats()
                 .bytes
                 .saturating_sub(self.fragments.bytes() as u64)
-                .saturating_sub(self.payloads.bytes() as u64),
+                .saturating_sub(self.payloads.bytes() as u64)
+                .saturating_sub(self.diffs.bytes() as u64),
         }
     }
 
@@ -1660,6 +1703,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
             .saturating_add(self.sessions.bytes())
             .saturating_add(self.fragments.bytes())
             .saturating_add(self.payloads.bytes())
+            .saturating_add(self.diffs.bytes())
             .saturating_add(self.masks.bytes())
             .saturating_add(core::mem::size_of::<Core<P>>());
         Stats {
@@ -1677,6 +1721,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
     pub fn check(&self) -> Result<(), String> {
         self.fragments.check(self.job.is_none())?;
         self.payloads.check()?;
+        self.diffs.check()?;
         let perms = Arc::clone(&self.perms);
         let view = perms.view().map_err(|e| format!("{e:?}"))?;
         let model = &self.last;

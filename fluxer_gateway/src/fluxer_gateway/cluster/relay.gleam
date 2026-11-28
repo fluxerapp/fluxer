@@ -25,6 +25,8 @@ fn init_timeout_ms() -> Int {
 
 const kill_threshold = 50_000
 
+const peer_lanes = 4
+
 fn claim_deadline_ms() -> Int {
   durations.cluster().relay_claim_deadline_ms
 }
@@ -167,7 +169,7 @@ fn start_remote(
   |> actor.named(remote_name())
   |> actor.on_message(fn(state, message) {
     let RemoteDeliver(inboxes, messages) = message
-    deliver(inboxes, messages)
+    relay(shards, inboxes, messages)
     actor.continue(state)
   })
   |> actor.start
@@ -239,12 +241,10 @@ fn relay(
   inboxes: List(Inbox),
   messages: List(SessionInbox),
 ) -> Nil {
+  let local = self_node()
   let buckets =
     list.fold(inboxes, dict.new(), fn(buckets, inbox) {
-      let slot = case process.subject_owner(inbox) {
-        Ok(pid) -> phash2(pid, shards.count) + 1
-        Error(Nil) -> 1
-      }
+      let slot = slot_for(shards, local, inbox)
       dict.upsert(buckets, slot, fn(existing) {
         [inbox, ..option.unwrap(existing, [])]
       })
@@ -271,6 +271,17 @@ fn relay(
       deadline,
     )
   })
+}
+
+fn slot_for(shards: Shards, local: Atom, inbox: Inbox) -> Int {
+  case process.subject_owner(inbox) {
+    Ok(pid) ->
+      case pid_node(pid) {
+        owner if owner == local -> phash2(pid, shards.count) + 1
+        owner -> phash2(#(owner, phash2(pid, peer_lanes)), shards.count) + 1
+      }
+    Error(Nil) -> 1
+  }
 }
 
 fn enqueue_blocking(

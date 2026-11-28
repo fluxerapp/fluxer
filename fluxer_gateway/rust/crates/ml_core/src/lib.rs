@@ -15,6 +15,7 @@ pub mod casefold;
 pub mod casefold_table;
 pub mod classes;
 pub mod core;
+pub mod diffs;
 pub mod digits;
 pub mod event;
 pub mod flags;

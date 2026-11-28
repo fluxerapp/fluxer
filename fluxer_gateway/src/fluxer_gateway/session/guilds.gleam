@@ -825,6 +825,12 @@ fn send_hold(state: State, guild_ref: GuildRef, hold: Bool) -> Nil {
   }
 }
 
+pub fn resync_member_lists(state: State) -> Nil {
+  list.each(links.linked(state.links), fn(guild_ref) {
+    replay(state, guild_ref, subscriptions.replay_member_lists)
+  })
+}
+
 pub fn leave_all(state: State) -> Nil {
   list.each(links.linked(state.links), fn(guild_ref) {
     core_guild.send(guild_ref, Leave(state.id, process.self()))

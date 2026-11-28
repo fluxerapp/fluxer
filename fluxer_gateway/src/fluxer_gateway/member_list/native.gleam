@@ -19,6 +19,7 @@ pub type MlConfig {
     fragment_budget_bytes: Int,
     payload_budget_bytes: Int,
     seed: Int,
+    keyframe_every: Int,
   )
 }
 
@@ -70,10 +71,12 @@ pub type MlEvent {
     sync: List(#(Int, Int)),
   )
   DropSession(session: BitArray)
+  Rebound(session: BitArray)
   ViewGained(session: BitArray, channel: Int)
   Permissions(scope: SyncScope)
   Flush
   SetUpdates(updates: Updates)
+  SetDiffOps(on: Bool)
 }
 
 pub type MlItem {

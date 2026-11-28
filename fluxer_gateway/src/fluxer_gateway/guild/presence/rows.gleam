@@ -96,9 +96,9 @@ fn changed(
     True -> list_event.Changed
     False -> list_event.Unchanged
   }
-  let list_timing = case timing {
-    Immediate -> list_event.Immediate
-    Deferred -> list_event.Deferred
+  let list_timing = case timing, is_large(state) {
+    Immediate, False -> list_event.Immediate
+    _, _ -> list_event.Deferred
   }
   let state =
     apply_list(state, [
@@ -173,10 +173,14 @@ pub fn list_timer(state: GuildState, timer: effects.Timer) -> GuildState {
 }
 
 fn flush_delay_ms(state: GuildState) -> Int {
-  case guild_state.member_count(state) >= large_guild_members {
+  case is_large(state) {
     True -> large_flush_delay_ms()
     False -> small_flush_delay_ms()
   }
+}
+
+fn is_large(state: GuildState) -> Bool {
+  guild_state.member_count(state) >= large_guild_members
 }
 
 pub fn lookup(state: GuildState) -> member_list.Lookup {

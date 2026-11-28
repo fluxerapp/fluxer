@@ -321,6 +321,14 @@ pub fn event(term: Term<'_>) -> Decoded<Event<Subscriber>> {
             "event.drop_session.session",
         )?));
     }
+    if tag == atoms::rebound() {
+        let p = "event.rebound";
+        let f = tagged(term, &[tag], 2, p)?;
+        return Ok(Event::Rebound(session(
+            at(&f, 1, p)?,
+            "event.rebound.session",
+        )?));
+    }
     if tag == atoms::view_gained() {
         let p = "event.view_gained";
         let f = tagged(term, &[tag], 3, p)?;
@@ -345,6 +353,14 @@ pub fn event(term: Term<'_>) -> Decoded<Event<Subscriber>> {
             "event.set_updates.updates",
         )?));
     }
+    if tag == atoms::set_diff_ops() {
+        let p = "event.set_diff_ops";
+        let f = tagged(term, &[tag], 2, p)?;
+        return Ok(Event::DiffOps(boolean(
+            at(&f, 1, p)?,
+            "event.set_diff_ops.on",
+        )?));
+    }
     fail("event", "unknown event")
 }
 
@@ -357,7 +373,7 @@ pub fn events(term: Term<'_>) -> Decoded<Vec<Event<Subscriber>>> {
 
 pub fn config(term: Term<'_>) -> Decoded<Config> {
     let p = "config";
-    let f = tagged(term, &[atoms::ml_config(), atoms::config()], 7, p)?;
+    let f = tagged(term, &[atoms::ml_config(), atoms::config()], 8, p)?;
     let config = Config {
         offline_threshold: small(at(&f, 1, p)?, "config.offline_threshold")?,
         offline_drop: small(at(&f, 2, p)?, "config.offline_drop")?,
@@ -365,6 +381,7 @@ pub fn config(term: Term<'_>) -> Decoded<Config> {
         fragment_budget_bytes: int(at(&f, 4, p)?, "config.fragment_budget_bytes")?,
         payload_budget_bytes: int(at(&f, 5, p)?, "config.payload_budget_bytes")?,
         seed: int(at(&f, 6, p)?, "config.seed")?,
+        keyframe_every: small(at(&f, 7, p)?, "config.keyframe_every")?,
     };
     if config.work_budget_units == 0 {
         return fail("config.work_budget_units", "must be positive");

@@ -150,6 +150,7 @@ fn run_regular(
     False -> #(state, None)
   }
   let updates_before = member_list_updates_enabled(state)
+  let diff_ops_before = data.diff_ops_enabled(guild_state.guild_data(state))
   let before = state
   let prior = model_events.prior(state, name, raw)
   let applied = update.apply_event(state, name, raw)
@@ -174,6 +175,11 @@ fn run_regular(
   let list_events = case updates_before == updates_after {
     True -> list_events
     False -> [list_event.updates(updates_after), ..list_events]
+  }
+  let diff_ops_after = data.diff_ops_enabled(guild_state.guild_data(state))
+  let list_events = case diff_ops_before == diff_ops_after {
+    True -> list_events
+    False -> [list_event.diff_ops(diff_ops_after), ..list_events]
   }
   let #(state, list_dispatches) =
     model.apply_member_list(state, list_events, delta)
@@ -337,6 +343,9 @@ fn passive_filter(
   recipients: List(Entry),
 ) -> List(Entry) {
   let small = guild_state.is_small_guild(state)
+  use <- bool.lazy_guard(name == "GUILD_MEMBER_ADD" && !small, fn() {
+    list.filter(recipients, receives_member_add(_, facts))
+  })
   let everyone_active = small || !table.has_passive(guild_state.sessions(state))
   use <- bool.guard(name != "TYPING_START" && everyone_active, recipients)
   list.filter(recipients, fn(found) {
@@ -344,6 +353,16 @@ fn passive_filter(
       roles_of(state, found)
     })
   })
+}
+
+fn receives_member_add(found: Entry, facts: EventFacts) -> Bool {
+  case facts.user {
+    Some(user) ->
+      entry.is_bot(found)
+      || entry.user_int(found) == user
+      || list.contains(entry.dm_partners(found), user)
+    None -> entry.is_bot(found)
+  }
 }
 
 fn roles_of(state: GuildState, found: Entry) -> List(Int) {

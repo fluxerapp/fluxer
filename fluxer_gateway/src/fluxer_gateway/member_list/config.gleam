@@ -9,6 +9,7 @@ pub opaque type Config {
     work_budget_units: Int,
     fragment_budget_bytes: Int,
     payload_budget_bytes: Int,
+    keyframe_every: Int,
   )
 }
 
@@ -20,6 +21,7 @@ pub fn default() -> Config {
     work_budget_units: 250_000,
     fragment_budget_bytes: 2_097_152,
     payload_budget_bytes: 1_048_576,
+    keyframe_every: 32,
   )
 }
 
@@ -44,5 +46,6 @@ pub fn to_native(config: Config) -> native.MlConfig {
     fragment_budget_bytes: config.fragment_budget_bytes,
     payload_budget_bytes: config.payload_budget_bytes,
     seed:,
+    keyframe_every: config.keyframe_every,
   )
 }
