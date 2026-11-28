@@ -27,6 +27,7 @@ Add `--help` to any command to see it there.
 | [`rexctl invites`](#rexctl-invites) | Manage invite links for new accounts. |
 | [`rexctl logs`](#rexctl-logs) | Show logs from your instance. |
 | [`rexctl migrate`](#rexctl-migrate) | Move an older instance to the current layout. |
+| [`rexctl move-folder`](#rexctl-move-folder) | Move your instance to another folder. |
 | [`rexctl postgres`](#rexctl-postgres) | Manage the PostgreSQL of a systemd install. |
 | [`rexctl proxy`](#rexctl-proxy) | Use your own proxy or tunnel in front of Fluxer. |
 | [`rexctl registration`](#rexctl-registration) | Choose who can create an account. |
@@ -721,6 +722,18 @@ Run `rexctl migrate`
 | `--open-writes` |  | Let people upload again after the move off SeaweedFS. rexctl can't move the files back after this. |
 | `--to string` |  | Move an instance in the older layout to docker, podman, compose or systemd, or the voice servers of a voice machine to docker, podman or systemd. |
 | `--undo string` |  | Go back from a change `rexctl migrate` made. On its own it undoes the move to the new layout. Pass `kv`, or `storage` until you open writes. |
+
+## rexctl move-folder
+
+Stop Fluxer, move its folder to the one you pass and start it from there. rexctl updates every place that has the old folder, such as its list of instances, the timers for scheduled backups and automatic upgrades, and other instances that go through this one. If Fluxer doesn't start from the new folder, rexctl moves everything back. The new folder must be missing or empty, or be the folder this instance moved from with `rexctl migrate`. This works for an instance that runs in one container.
+
+Run `rexctl move-folder <folder>`
+
+```sh title="Examples"
+rexctl move-folder /opt/fluxer
+
+rexctl move-folder /srv/fluxer --dir /opt/fluxer-container
+```
 
 ## rexctl postgres
 

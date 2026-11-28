@@ -643,11 +643,15 @@ func runCleanUpMove(ctx context.Context, app *App, inst *instance.Instance, conf
 			app.UI.Warn(left, "")
 		}
 	}
+	oldDir := moved.State.MovedFrom.Dir
 	moved.State.MovedFrom = nil
 	if err := saveInstance(moved); err != nil {
 		return err
 	}
 	app.UI.OK("The move to %s is complete.", moved.Dir)
+	if !handsOver && (folderFree(oldDir) || movedHere(oldDir, moved)) {
+		app.UI.Info("To move this instance back to %s, run %s.", oldDir, runThere(moved.Dir, "move-folder", oldDir))
+	}
 	handRunCleanedUp(app, old)
 	if handsOver {
 		stepAway(app, moved)

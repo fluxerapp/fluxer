@@ -176,6 +176,7 @@ func newRoot(app *App) *cobra.Command {
 		newRestartCmd(app),
 		newUpgradeCmd(app),
 		newMigrateCmd(app),
+		newMoveFolderCmd(app),
 		newAutoUpgradeCmd(app),
 		newBootCmd(app),
 		newRollbackCmd(app),
@@ -254,7 +255,7 @@ var commandGroups = map[string][]string{
 	"everyday": {"status", "logs", "start", "stop", "restart", "upgrade", "backup", "restore"},
 	"setup":    {"install", "setup", "proxy", "boot", "auto-upgrade", "use"},
 	"manage":   {"users", "admins", "invites", "voice", "registration", "email", "branding", "search", "config"},
-	"advanced": {"doctor", "rollback", "migrate", "postgres", "down", "detach", "adopt", "uninstall"},
+	"advanced": {"doctor", "rollback", "migrate", "move-folder", "postgres", "down", "detach", "adopt", "uninstall"},
 	"other":    {"version", "docs"},
 }
 

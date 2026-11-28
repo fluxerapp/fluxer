@@ -330,6 +330,20 @@ func RememberFirst(s Scope, dir string) error {
 	})
 }
 
+func Rename(s Scope, from, to string) error {
+	return updateRecord(s, func(r Record) Record {
+		out := r.Without(from)
+		if !r.Has(from) {
+			return out
+		}
+		out = out.With(to)
+		if same(r.Default, from) {
+			out.Default, out.Used = clean(to), r.Used
+		}
+		return out
+	})
+}
+
 func Forget(s Scope, dir string) error {
 	return updateRecord(s, func(r Record) Record { return r.Without(dir) })
 }
