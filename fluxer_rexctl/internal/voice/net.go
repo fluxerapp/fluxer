@@ -595,6 +595,8 @@ func LogLines(r io.Reader, match func(string) bool) []string {
 	return out
 }
 
+var ErrKeyRejected = errors.New("voice: the room service rejected the key")
+
 type RoomLoad struct {
 	Rooms        int
 	Participants int
@@ -625,6 +627,9 @@ func ListRooms(ctx context.Context, base, dialAddr, key, secret string, insecure
 		return RoomLoad{}, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return RoomLoad{}, ErrKeyRejected
+	}
 	if resp.StatusCode != http.StatusOK {
 		return RoomLoad{}, fmt.Errorf("voice: the room service returned %d", resp.StatusCode)
 	}
@@ -647,4 +652,23 @@ func ListRooms(ctx context.Context, base, dialAddr, key, secret string, insecure
 		load.Participants += max(r.NumParticipants, r.CamelCase)
 	}
 	return load, nil
+}
+
+func EndpointElsewhere(addrs, own []string) bool {
+	if len(addrs) == 0 {
+		return false
+	}
+	for _, a := range addrs {
+		ip, err := netip.ParseAddr(a)
+		if err != nil || ip.IsLoopback() || isCloudflare(a) {
+			return false
+		}
+		if slices.ContainsFunc(own, func(o string) bool {
+			p, err := netip.ParseAddr(o)
+			return err == nil && p.Unmap() == ip.Unmap()
+		}) {
+			return false
+		}
+	}
+	return true
 }

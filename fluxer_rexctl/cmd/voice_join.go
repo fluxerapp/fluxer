@@ -231,6 +231,9 @@ func runVoiceJoin(ctx context.Context, app *App, domain, token string, f *voiceF
 	if runtime.GOOS != "linux" && !f.DryRun {
 		return ui.Refused("Voice servers run on Linux.", "Run this on a Linux machine.")
 	}
+	if err := checkJoinEndpoint(domain, f.Endpoint); err != nil {
+		return err
+	}
 	hc := &http.Client{Timeout: 20 * time.Second}
 	client := &voice.Client{HTTP: hc}
 	disc, err := client.Discover(ctx, domain)
@@ -292,6 +295,7 @@ func runVoiceJoin(ctx context.Context, app *App, domain, token string, f *voiceF
 	if plan.rel, err = voiceHostRelease(ctx, inst, plan.preview.Release); err != nil {
 		return err
 	}
+	warnLoopbackProxy(ctx, app, plan)
 	showJoinSummary(app, plan, f)
 	if f.DryRun {
 		return nil
@@ -447,6 +451,9 @@ func finishJoin(ctx context.Context, app *App, client *voice.Client, e *engine.E
 	if saved.Edge == voice.EdgeNone {
 		edgeAddr = ""
 	}
+	if err := waitForProxySetup(ctx, app, saved, undo); err != nil {
+		return err
+	}
 	err = app.UI.Step(ctx, "Waiting for "+srv.Endpoint, func(ctx context.Context, s *ui.Step) error {
 		var err error
 		if edgeAddr == "" {
@@ -470,6 +477,9 @@ func finishJoin(ctx context.Context, app *App, client *voice.Client, e *engine.E
 			check = fmt.Sprintf("Check that your proxy sends %s to %s with WebSocket upgrades", path, voice.ProxyTarget(saved.HTTPBind, saved.HTTPPort))
 		}
 		return ui.Wrap(err, fmt.Sprintf("%s doesn't respond yet.", srv.Endpoint), check+", then "+strings.ToLower(undo[:1])+undo[1:])
+	}
+	if err := checkEndpointOwner(ctx, app, saved, undo); err != nil {
+		return err
 	}
 	joined, err := joinWithRetries(ctx, app, client, e, inst, token, plan, saved)
 	if err != nil {
@@ -620,7 +630,7 @@ func joinError(err error, domain, id string) error {
 		}
 		return ui.Refused(fmt.Sprintf("%s doesn't accept the server's endpoint%s.", domain, detail), "Use a hostname that resolves to a public address, or the machine's public IPv4 address.")
 	case voice.CodeKeyMismatch:
-		return ui.Failed("The voice server rejected its own key.", fmt.Sprintf("Run rexctl voice remove %s, then join again.", id))
+		return ui.Failed(fmt.Sprintf("From %s, the server's endpoint goes to another voice server, not the one on this machine.", domain), fmt.Sprintf("Check where your proxy sends the endpoint, and what its hostname resolves to on the Fluxer machine. Then run the same command again, or rexctl voice remove %s to undo.", id))
 	case voice.CodeIDInUse, voice.CodeKeyInUse:
 		return ui.Refused(fmt.Sprintf("%s already has a server with this ID or key.", domain), "Pass --id with another ID.")
 	case voice.CodeUnknownRegion:
