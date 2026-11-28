@@ -248,10 +248,10 @@ func (r *customReview) mountProblem(svc, src, dst string, ro bool) string {
 	case r.stockMount(svc, src, dst, bind):
 		return ""
 	case svc == "edge" && dst == caddyfileTarget && bind:
-		if r.stockCaddyfile(src) {
+		if r.stockCaddyfile(src) || !r.fileAt(src) || r.dropIns() {
 			return ""
 		}
-		return "the new layout writes its own Caddy configuration. Put what you added to " + src + " in a .caddy file in " + instance.CaddyDropInDir + ", then remove the line."
+		return "the new layout writes its own Caddyfile and leaves this line out. Keep the line, and put only the directives you added to " + src + " in a .caddy file in " + instance.CaddyDropInDir + "."
 	case (svc == "api" || svc == "worker") && bind && ro && geoIPUnder(r.geoIPPath(), dst):
 		return ""
 	case (svc == "api" || svc == "worker") && bind && ro:
@@ -301,6 +301,16 @@ func (r *customReview) stockCaddyfile(src string) bool {
 		return err == nil && bytes.Equal(own, stock)
 	}
 	return false
+}
+
+func (r *customReview) fileAt(src string) bool {
+	info, err := os.Stat(r.hostPath(src))
+	return err == nil && info.Mode().IsRegular()
+}
+
+func (r *customReview) dropIns() bool {
+	found, _ := filepath.Glob(filepath.Join(r.dir, instance.CaddyDropInDir, "*.caddy"))
+	return len(found) > 0
 }
 
 func (r *customReview) geoIPPath() string {

@@ -178,9 +178,11 @@ rexctl takes over these parts of `custom.compose.yml` as they are, so you don't 
 - Folders on the machine that hold the data of PostgreSQL, Valkey, NATS, Meilisearch, SeaweedFS or the edge, in place of their volumes. The backup and the move read the data from those folders.
 - Volumes that only set `external: true` and their usual name, such as `fluxer_seaweedfs-data`.
 - A folder for the temporary files of the media proxy. The new layout has its own, so the move leaves this one out.
-- A Caddyfile for the edge that is the same as the one rexctl writes, such as a copy of it in the instance folder. If you changed it, put your directives in a `.caddy` file in `caddy.d` first.
+- A Caddyfile for the edge that is the same as the one rexctl writes, such as a copy of it in the instance folder. If you changed it, keep the mount line and put only the directives you added in a `.caddy` file in `caddy.d` first. A Caddyfile line that points at a folder is left out too.
 - Edge ports that a setting can give too. rexctl says which command to run first, such as `rexctl config set edge.bind=127.0.0.1:5580`.
 - A read-only folder with the GeoIP database for the api and worker. rexctl copies the file that `FLUXER_GEOIP_DB_PATH` points at into the `geoip` folder of the new instance and sets [`geoip.database`](/operator/configuration/#geoip-database).
+
+If the file replaces the volumes of the edge with `!override`, the list needs the Caddyfile line, or Caddy runs without Fluxer's config and your site doesn't load. rexctl keeps that file in `.rexctl/generated`, not in the instance folder. A `./Caddyfile` line then points at nothing, and Docker makes an empty folder there. Remove `!override` from the edge volumes instead. Compose merges mounts by their path in the container, and lines such as `./edge-data:/data` still replace the edge's own volumes. rexctl refuses to start the edge without its Caddyfile, and `rexctl doctor` reports it and an empty `Caddyfile` folder in the instance folder.
 
 If the file replaces the volumes of the api, the worker or the media proxy with `!override`, remove `!override` from that line first. The move off SeaweedFS adds a volume for the uploaded files to them, and `!override` would drop it.
 

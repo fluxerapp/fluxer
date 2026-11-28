@@ -141,6 +141,7 @@ var order = []string{
 	"attachment-signatures",
 	"services",
 	"stale-containers",
+	"edge-caddyfile",
 	"health",
 	"certificate",
 	"local-certificate",
