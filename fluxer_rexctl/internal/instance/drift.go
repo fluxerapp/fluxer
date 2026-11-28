@@ -183,7 +183,7 @@ func KeepEdits(inst *Instance) ([]Edit, error) {
 		if inst.OldLayout() {
 			w = stack.Plain(name, w)
 		}
-		out = append(out, Edit{Name: name, Copy: kept, Diff: shortDiff(w, data)})
+		out = append(out, Edit{Name: name, Copy: kept, Diff: shortDiff(w, data, diffLines, false)})
 	}
 	return out, nil
 }
@@ -207,7 +207,7 @@ func keepEdit(inst *Instance, name string, data []byte) (string, error) {
 	return path, envfile.WriteFileAtomic(path, data, false)
 }
 
-func shortDiff(from, to []byte) []string {
+func shortDiff(from, to []byte, limit int, hunks bool) []string {
 	a, b := splitLines(from), splitLines(to)
 	lcs := make([][]int, len(a)+1)
 	for i := range lcs {
@@ -223,21 +223,32 @@ func shortDiff(from, to []byte) []string {
 		}
 	}
 	var out []string
+	changed, same := 0, true
+	add := func(line string) {
+		if changed < limit {
+			out = append(out, line)
+		}
+		changed++
+	}
 	i, j := 0, 0
 	for i < len(a) || j < len(b) {
+		if hunks && same && changed < limit && (i >= len(a) || j >= len(b) || a[i] != b[j]) {
+			out = append(out, fmt.Sprintf("@@ line %d @@", j+1))
+		}
+		same = false
 		switch {
 		case i < len(a) && j < len(b) && a[i] == b[j]:
-			i, j = i+1, j+1
+			i, j, same = i+1, j+1, true
 		case i < len(a) && (j == len(b) || lcs[i+1][j] >= lcs[i][j+1]):
-			out = append(out, "- "+a[i])
+			add("- " + a[i])
 			i++
 		default:
-			out = append(out, "+ "+b[j])
+			add("+ " + b[j])
 			j++
 		}
 	}
-	if len(out) > diffLines {
-		out = append(out[:diffLines], fmt.Sprintf("and %d more changed lines", len(out)-diffLines))
+	if changed > limit {
+		out = append(out, fmt.Sprintf("and %d more changed lines", changed-limit))
 	}
 	return out
 }

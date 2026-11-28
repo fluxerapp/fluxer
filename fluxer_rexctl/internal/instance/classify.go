@@ -87,6 +87,9 @@ func classify(dir string) (Kind, []string) {
 	if len(failed) == 0 {
 		return KindHandRunOld, nil
 	}
+	if main := filepath.Base(files[0]); main != "docker-compose.yml" && !composeFileSet(envMap) && isFile(filepath.Join(dir, "docker-compose.yml")) {
+		failed = append(failed, fmt.Sprintf("%s and docker-compose.yml are both in the folder, and docker compose uses %s. If Fluxer runs from docker-compose.yml, move %s out of the folder.", main, main, main))
+	}
 	return KindUnclear, failed
 }
 

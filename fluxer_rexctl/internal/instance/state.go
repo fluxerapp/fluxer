@@ -113,6 +113,7 @@ type HandRun struct {
 type HandRunFile struct {
 	Name   string `json:"name"`
 	SHA256 string `json:"sha256"`
+	As     string `json:"as,omitempty"`
 }
 
 func (m *MovedFrom) HandsOver() bool { return m != nil && m.Then == ThenCompose }

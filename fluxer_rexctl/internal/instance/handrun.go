@@ -3,7 +3,6 @@
 package instance
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -42,6 +41,10 @@ type HandRunFolder struct {
 	Files    []string
 	Overlays []stack.Overlay
 	Custom   string
+	Renamed  map[string]string
+
+	listed []string
+	lookup bool
 }
 
 type HandRunPlan struct {
@@ -96,8 +99,8 @@ func ReadHandRun(dir string) (*HandRunFolder, error) {
 	if h.Env, _, err = parseEnv(data); err != nil {
 		return nil, &ui.ExitError{Code: ui.ExitRefused, Msg: fmt.Sprintf("rexctl can't read .env in %s.", abs), Fix: "Fix that file so docker compose config works, then run this again.", Err: err}
 	}
-	var extra []string
-	for i, f := range l.ComposeFiles {
+	h.lookup = !composeFileSet(h.Env)
+	for _, f := range l.ComposeFiles {
 		name := filepath.Base(f)
 		if filepath.Dir(f) != abs {
 			return nil, handRunRefusal(fmt.Sprintf("Your compose files include %s, which is outside %s.", f, abs), "Copy what you need from it into custom.compose.yml in "+abs+", then run this again.")
@@ -105,38 +108,7 @@ func ReadHandRun(dir string) (*HandRunFolder, error) {
 		if !isFile(f) {
 			return nil, handRunRefusal(fmt.Sprintf("Your compose files include %s, but that file is missing.", name), "Put the file back, then run this again.")
 		}
-		if i == 0 {
-			if name != stack.ComposeFile {
-				return nil, handRunRefusal(fmt.Sprintf("Your main compose file is %s, and the older layout starts from %s.", name, stack.ComposeFile), "Put back "+stack.ComposeFile+" from the release, then run this again.")
-			}
-			h.Files = append(h.Files, name)
-			continue
-		}
-		if o, ok := overlayNamed(name); ok {
-			h.Overlays = append(h.Overlays, o)
-			h.Files = append(h.Files, name)
-			continue
-		}
-		extra = append(extra, name)
-	}
-	switch {
-	case len(extra) > 1:
-		return nil, handRunRefusal(fmt.Sprintf("This folder has %d files of your own changes, %s, and rexctl takes one.", len(extra), ui.JoinAnd(extra)), "Put them together in "+CustomCompose+", then run this again.")
-	case len(extra) == 1 && extra[0] != CustomCompose:
-		return nil, handRunRefusal(fmt.Sprintf("rexctl reads your own changes only from %s, and this folder has them in %s.", CustomCompose, extra[0]), "Rename it to "+CustomCompose+", list it in COMPOSE_FILE in .env, then run this again.")
-	case len(extra) == 1:
-		data, err := os.ReadFile(filepath.Join(abs, CustomCompose))
-		if err != nil {
-			return nil, err
-		}
-		if what := unreadableKey(data); what != "" {
-			return nil, handRunRefusal(fmt.Sprintf("%s uses %s, which rexctl can't read.", CustomCompose, what), "Copy what it points to into the file, then run this again.")
-		}
-		h.Custom = CustomCompose
-		h.Files = append(h.Files, CustomCompose)
-	}
-	if h.Custom == "" && isFile(filepath.Join(abs, CustomCompose)) {
-		return nil, handRunRefusal(fmt.Sprintf("%s is in %s, but COMPOSE_FILE in .env doesn't list it, and rexctl always reads it.", CustomCompose, abs), "List it in COMPOSE_FILE in .env, or move it out of the folder, then run this again.")
+		h.listed = append(h.listed, name)
 	}
 	return h, nil
 }
@@ -187,6 +159,9 @@ func (h *HandRunFolder) Plan(ctx context.Context, e *engine.Engine, release, set
 	var refs map[string]string
 	if h.Ejected != nil && h.Ejected.Release == release {
 		refs = maps.Clone(h.Ejected.Images.Refs)
+	}
+	if err := h.identify(set, release, refs); err != nil {
+		return nil, err
 	}
 	if err := h.match(set, release, refs); err != nil {
 		return nil, err
@@ -266,26 +241,39 @@ func (h *HandRunFolder) match(set *stack.Set, release string, refs map[string]st
 	if err != nil {
 		return err
 	}
+	inUse := renamedBack(h.Renamed)
 	for _, name := range stack.FileNames() {
-		data, err := os.ReadFile(filepath.Join(h.Dir, name))
+		file := name
+		if f, ok := inUse[name]; ok {
+			file = f
+		}
+		data, err := os.ReadFile(filepath.Join(h.Dir, file))
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
 		if err != nil {
 			return err
 		}
-		data = bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n"))
-		if want, ok := rendered[name]; ok && bytes.Equal(data, stack.Plain(name, want)) {
+		want, ok := rendered[name]
+		if ok && sameText(data, stack.Plain(name, want)) {
 			continue
 		}
-		if raw, err := stack.ReadFile(set, name); err == nil && bytes.Equal(data, raw) {
+		raw, err := stack.ReadFile(set, name)
+		if err == nil && sameText(data, raw) {
 			continue
+		}
+		if ok {
+			raw = stack.Plain(name, want)
 		}
 		fix := "Move your changes into " + CustomCompose + ", put back the file from the release, then run this again."
 		if name == stack.Caddyfile {
 			fix = "Move your changes into a .caddy file in " + CaddyDropInDir + ", put back the file from the release, then run this again."
 		}
-		return &ui.ExitError{Code: ui.ExitRefused, Msg: fmt.Sprintf("%s differs from the file Fluxer %s shipped.", name, release), Fix: fix, Err: ErrHandRunEdited}
+		msg := fmt.Sprintf("%s differs from the file Fluxer %s shipped.", name, release)
+		if file != name {
+			msg = fmt.Sprintf("%s differs from %s in Fluxer %s.", file, name, release)
+		}
+		return &ui.ExitError{Code: ui.ExitRefused, Msg: msg, Fix: fix, Tail: handRunDiff(release, name, file, h.Dir, raw, data), Err: ErrHandRunEdited}
 	}
 	return nil
 }
@@ -373,7 +361,7 @@ func (h *HandRunFolder) hashes(at time.Time) (*HandRun, error) {
 		if err != nil {
 			return nil, err
 		}
-		hr.Files = append(hr.Files, HandRunFile{Name: name, SHA256: sum})
+		hr.Files = append(hr.Files, HandRunFile{Name: name, SHA256: sum, As: h.Renamed[name]})
 	}
 	sum, err := fileSum(filepath.Join(h.Dir, EnvFileName))
 	if err != nil {
@@ -527,7 +515,7 @@ func (i *Instance) handRunFolder() (*HandRunFolder, error) {
 	if err != nil {
 		return nil, err
 	}
-	h := &HandRunFolder{Dir: i.Dir, Project: i.Project(), Env: env}
+	h := &HandRunFolder{Dir: i.Dir, Project: i.Project(), Env: env, Renamed: i.State.HandRun.renamed()}
 	for _, f := range files {
 		h.Files = append(h.Files, relPath(i.Dir, f))
 	}
