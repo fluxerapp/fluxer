@@ -20,6 +20,7 @@ import {
 	writeLayoutSync,
 } from '@app/api/infrastructure/FilesystemStorageLayout';
 import {FilesystemStorageService} from '@app/api/infrastructure/FilesystemStorageService';
+import {ATTACHMENT_SAMPLE, parseFolders, pickAttachments, withFolders} from '@app/api/migrate/FilesystemS3Migration';
 import {type MigrationOutput, MigrationUsageError, positiveInteger} from '@app/api/migrate/MigrationCli';
 import {GetObjectCommand, ListObjectsV2Command, S3Client} from '@aws-sdk/client-s3';
 import {parseUploadsTtlMs} from '@fluxer/config/src/ConfigLoader';
@@ -36,6 +37,9 @@ const PLACEMENT_ERROR_CODES = new Set(['EEXIST', 'ENOTDIR', 'EISDIR', 'ENOTEMPTY
 export interface S3FilesystemMigrationOptions {
 	root: string;
 	verifyOnly: boolean;
+	folders?: Partial<StorageBuckets>;
+	check?: boolean;
+	addMissing?: boolean;
 	samplePercent: number;
 	sampleMin: number;
 	uploadsTtlMs: number | null;
@@ -56,10 +60,12 @@ interface StorageMigrationSkip {
 
 interface StorageMigrationBucketReport {
 	bucket: string;
+	folder: string;
 	objects: number;
 	bytes: number;
 	mappedNames: number;
 	sampled: number;
+	copied: number;
 	mismatches: Array<string>;
 }
 
@@ -68,12 +74,16 @@ export interface S3FilesystemMigrationReport {
 	verified: boolean;
 	buckets: Array<StorageMigrationBucketReport>;
 	skipped: Array<StorageMigrationSkip>;
+	attachments: Array<string>;
 }
 
-export const STORAGE_MIGRATION_USAGE = `usage: MigrateEntrypoint storage [--root <dir>] [--verify-only] [--sample-percent <n>] [--sample-min <n>]
+export const STORAGE_MIGRATION_USAGE = `usage: MigrateEntrypoint storage [--root <dir>] [--verify-only] [--check] [--add-missing] [--sample-percent <n>] [--sample-min <n>]
 
   --root            the folder to write the files into, FLUXER_STORAGE_ROOT by default
+  --folders         the folder of each kind of file when it differs from its bucket, such as cdn=fluxer,uploads=fluxer-uploads
   --verify-only     compare the object store with the folder without copying
+  --check           check the folder and count the objects without copying
+  --add-missing     copy only the objects the folder doesn't have yet, into a folder that may hold files
   --sample-percent  share of objects whose sha256 is compared, ${STORAGE_MIGRATION_SAMPLE_PERCENT} by default
   --sample-min      least number of objects per bucket whose sha256 is compared, ${STORAGE_MIGRATION_SAMPLE_MIN} by default
 
@@ -107,6 +117,9 @@ export function parseS3FilesystemArgs(
 	return {
 		root,
 		verifyOnly: values['verify-only'] ?? false,
+		folders: parseFolders(values.folders),
+		check: values.check ?? false,
+		addMissing: values['add-missing'] ?? false,
 		samplePercent,
 		sampleMin: positiveInteger('sample-min', values['sample-min'], STORAGE_MIGRATION_SAMPLE_MIN),
 		uploadsTtlMs,
@@ -120,7 +133,10 @@ function parseStorageArgs(args: ReadonlyArray<string>) {
 		allowPositionals: false,
 		options: {
 			root: {type: 'string'},
+			folders: {type: 'string'},
 			'verify-only': {type: 'boolean'},
+			check: {type: 'boolean'},
+			'add-missing': {type: 'boolean'},
 			'sample-percent': {type: 'string'},
 			'sample-min': {type: 'string'},
 		},
@@ -135,6 +151,8 @@ interface SourceObject {
 
 interface BucketPlan {
 	bucket: string;
+	folder: string;
+	copied: number;
 	objects: number;
 	bytes: number;
 	directories: number;
@@ -313,27 +331,51 @@ export async function migrateS3ToFilesystem(params: {
 	output: MigrationOutput;
 	now?: number;
 }): Promise<S3FilesystemMigrationReport> {
-	const {options, source, buckets, output} = params;
+	const {options} = params;
 	const now = params.now ?? Date.now();
+	let created: string | undefined;
 	if (!options.verifyOnly) {
-		await assertImportTarget(options.root);
-		if ((await fs.promises.mkdir(options.root, {recursive: true})) !== undefined) {
+		if (!options.addMissing) await assertImportTarget(options.root);
+		created = await fs.promises.mkdir(options.root, {recursive: true});
+		if (created !== undefined) {
 			await fs.promises.chmod(options.root, DIRECTORY_MODE);
 		}
 	}
+	try {
+		return await importInto(params, now);
+	} finally {
+		if (options.check && created !== undefined) {
+			await fs.promises.rm(created, {recursive: true, force: true});
+		}
+	}
+}
+
+async function importInto(
+	params: Parameters<typeof migrateS3ToFilesystem>[0],
+	now: number,
+): Promise<S3FilesystemMigrationReport> {
+	const {options, source, buckets, output} = params;
+	const folders = withFolders(buckets, options.folders ?? {});
+	const folderOf = (bucket: string): string => {
+		const kind = (['cdn', 'uploads', 'reports', 'harvests'] as const).find((name) => buckets[name] === bucket);
+		return kind ? folders[kind] : bucket;
+	};
 	const target = new FilesystemStorageService({
 		root: options.root,
-		buckets,
+		buckets: folders,
 		readOnly: false,
-		requireLayout: options.verifyOnly,
+		requireLayout: options.verifyOnly || options.addMissing === true,
 	});
 	const names = [...new Set([buckets.cdn, buckets.uploads, buckets.reports, buckets.harvests])];
 	if (await source.hasBucket(GEOIP_BUCKET)) names.push(GEOIP_BUCKET);
 	const skipped: Array<StorageMigrationSkip> = [];
 	const plans: Array<BucketPlan> = [];
+	let attachments: Array<string> = [];
 	for (const bucket of names) {
 		const plan: BucketPlan = {
 			bucket,
+			folder: folderOf(bucket),
+			copied: 0,
 			objects: 0,
 			bytes: 0,
 			directories: 1,
@@ -343,6 +385,7 @@ export async function migrateS3ToFilesystem(params: {
 		};
 		const parents: Array<string> = [];
 		let folders: Array<string> = [];
+		const attachmentKeys: Array<string> = [];
 		for await (const object of source.list(bucket)) {
 			const reason = skipReason(bucket, object, buckets, options.uploadsTtlMs, now);
 			if (reason) {
@@ -356,6 +399,7 @@ export async function migrateS3ToFilesystem(params: {
 				continue;
 			}
 			parents.push(object.key);
+			if (bucket === buckets.cdn) attachmentKeys.push(object.key);
 			plan.objects += 1;
 			plan.bytes += object.size;
 			const keyFolders = object.key.split('/').slice(0, -1);
@@ -369,8 +413,32 @@ export async function migrateS3ToFilesystem(params: {
 				plan.samples.push(object.key);
 			}
 		}
+		if (bucket === buckets.cdn) attachments = pickAttachments(attachmentKeys, ATTACHMENT_SAMPLE);
 		plans.push(plan);
 		output.info(`${bucket}: ${plan.objects} objects, ${plan.bytes} bytes`);
+	}
+	if (options.check) {
+		await assertLongNames(options.root);
+		await assertFreeSpace(
+			options.root,
+			plans.reduce((sum, plan) => sum + plan.bytes, 0),
+		);
+		return {
+			root: options.root,
+			verified: true,
+			buckets: plans.map((plan) => ({
+				bucket: plan.bucket,
+				folder: plan.folder,
+				objects: plan.objects,
+				bytes: plan.bytes,
+				mappedNames: plan.mappedNames,
+				sampled: 0,
+				copied: 0,
+				mismatches: [],
+			})),
+			skipped,
+			attachments,
+		};
 	}
 	if (!options.verifyOnly) {
 		await assertLongNames(options.root);
@@ -391,13 +459,14 @@ export async function migrateS3ToFilesystem(params: {
 	}
 	const reports: Array<StorageMigrationBucketReport> = [];
 	for (const plan of plans) {
-		reports.push(await verifyBucket(plan, source, target));
+		reports.push(await verifyBucket(plan, source, target, options, buckets, now));
 	}
 	return {
 		root: options.root,
 		verified: reports.every((report) => report.mismatches.length === 0),
 		buckets: reports,
 		skipped,
+		attachments,
 	};
 }
 
@@ -414,6 +483,7 @@ async function copyBucket(
 	let copied = 0;
 	for await (const object of source.list(plan.bucket)) {
 		if (skipReason(plan.bucket, object, buckets, options.uploadsTtlMs, now) || plan.conflicts.has(object.key)) continue;
+		if (options.addMissing && (await target.getObjectMetadata(plan.folder, object.key)) !== null) continue;
 		const read = await source.read(plan.bucket, object.key);
 		const contentType =
 			read.contentType === 'application/octet-stream' && inferContentType(object.key) === null
@@ -421,7 +491,7 @@ async function copyBucket(
 				: read.contentType;
 		try {
 			await target.importObject({
-				bucket: plan.bucket,
+				bucket: plan.folder,
 				key: object.key,
 				body: read.body,
 				...(contentType ? {contentType} : {}),
@@ -439,6 +509,7 @@ async function copyBucket(
 			continue;
 		}
 		copied += 1;
+		plan.copied = copied;
 		if (copied % PROGRESS_EVERY === 0) {
 			output.info(`${plan.bucket}: copied ${copied} of ${plan.objects}`);
 		}
@@ -449,21 +520,40 @@ async function verifyBucket(
 	plan: BucketPlan,
 	source: StorageMigrationSource,
 	target: FilesystemStorageService,
+	options: S3FilesystemMigrationOptions,
+	buckets: StorageBuckets,
+	now: number,
 ): Promise<StorageMigrationBucketReport> {
 	const mismatches: Array<string> = [];
-	const stored = await countFiles(path.join(target.root, plan.bucket));
-	if (stored.objects !== plan.objects) {
-		mismatches.push(`${plan.objects} objects in the object store, ${stored.objects} files in the folder`);
-	}
-	if (stored.bytes !== plan.bytes) {
-		mismatches.push(`${plan.bytes} bytes in the object store, ${stored.bytes} bytes in the folder`);
+	if (options.addMissing) {
+		let missing = 0;
+		for await (const object of source.list(plan.bucket)) {
+			if (skipReason(plan.bucket, object, buckets, options.uploadsTtlMs, now) || plan.conflicts.has(object.key))
+				continue;
+			const meta = await target.getObjectMetadata(plan.folder, object.key);
+			if (meta === null) {
+				missing += 1;
+				if (missing <= 5) mismatches.push(`${object.key}: not in the folder`);
+			} else if (meta.contentLength !== object.size) {
+				mismatches.push(`${object.key}: ${object.size} bytes in the object store, ${meta.contentLength} in the folder`);
+			}
+		}
+		if (missing > 5) mismatches.push(`${missing - 5} more objects are not in the folder`);
+	} else {
+		const stored = await countFiles(path.join(target.root, plan.folder));
+		if (stored.objects !== plan.objects) {
+			mismatches.push(`${plan.objects} objects in the object store, ${stored.objects} files in the folder`);
+		}
+		if (stored.bytes !== plan.bytes) {
+			mismatches.push(`${plan.bytes} bytes in the object store, ${stored.bytes} bytes in the folder`);
+		}
 	}
 	for (const key of plan.samples) {
 		const read = await source.read(plan.bucket, key);
 		const expected = await sha256Of(read.body);
 		let actual: string;
 		try {
-			actual = await target.computeObjectSha256(plan.bucket, key);
+			actual = await target.computeObjectSha256(plan.folder, key);
 		} catch (error) {
 			mismatches.push(`${key}: ${error instanceof Error ? error.message : String(error)}`);
 			continue;
@@ -472,10 +562,12 @@ async function verifyBucket(
 	}
 	return {
 		bucket: plan.bucket,
+		folder: plan.folder,
 		objects: plan.objects,
 		bytes: plan.bytes,
 		mappedNames: plan.mappedNames,
 		sampled: plan.samples.length,
+		copied: plan.copied,
 		mismatches,
 	};
 }
