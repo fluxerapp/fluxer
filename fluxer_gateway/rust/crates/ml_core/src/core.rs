@@ -990,6 +990,9 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
             }
             Event::Flush => {
                 let lists = self.pending.take_flush();
+                if self.updates == Updates::UpdatesOff {
+                    return;
+                }
                 for list in lists {
                     self.dispatch_list(model, list, batch, meter);
                 }
@@ -1117,6 +1120,9 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
             },
             meter,
         );
+        if self.updates == Updates::UpdatesOff {
+            return;
+        }
         let member = self.members.contains(user);
         if change == Change::Unchanged && member {
             let lists: Vec<ListKey> = self
@@ -1161,6 +1167,9 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
         match self.members.find(user) {
             Some(slot) => self.set_presence(model, slot, next, meter),
             None => self.members.set_outsider(user, next),
+        }
+        if self.updates == Updates::UpdatesOff {
+            return;
         }
         let mark = match connection {
             Connection::Connected {
@@ -1228,6 +1237,9 @@ impl<P: Copy + Eq + core::fmt::Debug> Core<P> {
         batch: &mut Batch<P>,
         meter: &mut Meter,
     ) {
+        if self.updates == Updates::UpdatesOff {
+            return;
+        }
         let Some(found) = self.sessions.get(session) else {
             return;
         };
