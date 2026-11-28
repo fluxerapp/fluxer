@@ -18,6 +18,7 @@ import (
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/backup"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/native"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
@@ -32,7 +33,7 @@ type containerBackups struct{ r *containerRT }
 
 func (b containerBackups) volumeSize(ctx context.Context, e containerEngine) int64 {
 	var out bytes.Buffer
-	if err := e.ExecSingle(ctx, b.r.name(), engine.ExecOptions{Stdout: &out}, "du", "-sk", ContainerData); err != nil {
+	if err := e.ExecSingle(ctx, b.r.name(), engine.ExecOptions{Stdout: &out}, append(append([]string{"du", "-sk"}, host.ExcludeFlags()...), ContainerData)...); err != nil {
 		return -1
 	}
 	kb, err := strconv.ParseInt(strings.Fields(out.String() + " x")[0], 10, 64)

@@ -70,7 +70,7 @@ func runDataFolder(_ context.Context, e *Env) Result {
 	case !info.IsDir():
 		return fail(fmt.Sprintf("Fluxer's data folder %s isn't a folder.", dir), "Set data.folder to a folder with rexctl config set.")
 	}
-	if entries, err := os.ReadDir(dir); err == nil && !slices.ContainsFunc(entries, func(d os.DirEntry) bool { return !slices.Contains(folderAllowed, d.Name()) }) {
+	if entries, err := os.ReadDir(dir); err == nil && !slices.ContainsFunc(entries, func(d os.DirEntry) bool { return !slices.Contains(folderAllowed, d.Name()) && !host.SkipSnapshot(d) }) {
 		return fail(fmt.Sprintf("Fluxer's data folder %s is empty.", dir), "If it's on another disk, mount that disk there again, then run rexctl start.")
 	}
 	var risky string
@@ -99,7 +99,7 @@ func NewDataFolderProblem(dir string, force bool) (msg, fix string) {
 	case errors.Is(err, fs.ErrNotExist):
 	case err != nil:
 		return fmt.Sprintf("rexctl can't open %s.", dir), "Check that you can read it, or pick another folder."
-	case slices.ContainsFunc(entries, func(d os.DirEntry) bool { return !slices.Contains(folderAllowed, d.Name()) }):
+	case slices.ContainsFunc(entries, func(d os.DirEntry) bool { return !slices.Contains(folderAllowed, d.Name()) && !host.SkipSnapshot(d) }):
 		return fmt.Sprintf("%s already has files in it, and Fluxer's data needs an empty folder.", dir), "Pick an empty or new folder."
 	}
 	switch fsName, forcible := dataFS(dir); {

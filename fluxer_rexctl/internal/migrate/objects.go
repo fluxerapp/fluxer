@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
 
@@ -31,7 +32,7 @@ func CheckObjectsDir(root string) error {
 		return err
 	default:
 		for _, e := range entries {
-			if !slices.Contains(objectsAllowed, e.Name()) {
+			if !slices.Contains(objectsAllowed, e.Name()) && !host.SkipSnapshot(e) {
 				return fmt.Errorf("%w: %s holds %s", errObjectsNotEmpty, root, e.Name())
 			}
 		}
@@ -77,6 +78,9 @@ func dirBytes(root string) (int64, error) {
 		}
 		if err != nil {
 			return err
+		}
+		if host.SkipSnapshot(d) {
+			return filepath.SkipDir
 		}
 		if d.Type().IsRegular() {
 			info, err := d.Info()

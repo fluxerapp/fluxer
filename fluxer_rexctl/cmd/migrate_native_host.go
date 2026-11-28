@@ -17,6 +17,7 @@ import (
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/migrate"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/native"
@@ -259,7 +260,7 @@ func (h *nativeHost) HoldsData(_ context.Context, what string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return slices.ContainsFunc(entries, func(e os.DirEntry) bool { return e.Name() != "lost+found" }), nil
+	return slices.ContainsFunc(entries, func(e os.DirEntry) bool { return e.Name() != "lost+found" && !host.SkipSnapshot(e) }), nil
 }
 
 func (h *nativeHost) DropData(_ context.Context, what string) error {
@@ -278,10 +279,10 @@ func (h *nativeHost) DropData(_ context.Context, what string) error {
 		return err
 	}
 	for _, e := range entries {
-		if e.Name() == "lost+found" {
+		if e.Name() == "lost+found" || host.SkipSnapshot(e) {
 			continue
 		}
-		if err := os.RemoveAll(filepath.Join(dir, e.Name())); err != nil {
+		if err := host.RemoveTree(filepath.Join(dir, e.Name())); err != nil {
 			return err
 		}
 	}

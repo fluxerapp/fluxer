@@ -28,6 +28,7 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/envfile"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/release"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
@@ -626,7 +627,7 @@ func volumesSize(ctx context.Context, p *engine.Project, image string, volumes [
 		paths = append(paths, mp)
 	}
 	var out bytes.Buffer
-	if err := helper(ctx, p, image, mounts, nil, &out, "du", append([]string{"-sk"}, paths...)...); err != nil {
+	if err := helper(ctx, p, image, mounts, nil, &out, "sh", append([]string{"-c", sizeScript, "sh"}, paths...)...); err != nil {
 		return 0, fmt.Errorf("backup: measuring volumes: %w", err)
 	}
 	var kb uint64
@@ -910,13 +911,14 @@ func compressSpool(ctx context.Context, w *archiveWriter, spoolPath string) erro
 	}
 }
 
-const (
-	volumeTarScript = `b=$(find /data -type f -exec stat -c '%i %s' {} + | awk '!seen[$1]++ { t += $2 } END { print t + 0 }') || exit 1
-tar -cf - -C /data . || exit 1
+var (
+	volumeTarScript = `b=$(find /data ` + host.FindPrune() + ` -type f -exec stat -c '%i %s' {} + | awk '!seen[$1]++ { t += $2 } END { print t + 0 }') || exit 1
+tar -cf - -C /data ` + host.ExcludeArgs() + ` . || exit 1
 echo "rexctl-bytes $b" >&2`
-	objectsTarScript = `b=$(find /data -path /data/` + stagingDir + ` -prune -o -type f -exec stat -c '%i %s' {} + | awk '!seen[$1]++ { t += $2 } END { print t + 0 }') || exit 1
-tar -cf - -C /data --exclude=./` + stagingDir + ` . || exit 1
+	objectsTarScript = `b=$(find /data -path /data/` + stagingDir + ` -prune -o ` + host.FindPrune() + ` -type f -exec stat -c '%i %s' {} + | awk '!seen[$1]++ { t += $2 } END { print t + 0 }') || exit 1
+tar -cf - -C /data --exclude=./` + stagingDir + ` ` + host.ExcludeArgs() + ` . || exit 1
 echo "rexctl-bytes $b" >&2`
+	sizeScript = `for d; do find "$d" ` + host.FindPrune() + ` -type f -exec stat -c '%d:%i %s' {} + || exit 1; done | awk '!seen[$1]++ { t += $2 } END { printf "%d\n", t / 1024 }'`
 )
 
 func tarScript(short string) string {

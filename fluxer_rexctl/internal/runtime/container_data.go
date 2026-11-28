@@ -81,21 +81,21 @@ func (r *containerRT) dataHelper(from, to string, script string) engine.SingleSp
 	return s
 }
 
-const countScript = `count() { find "$1" -mindepth 1 ! -path "$1/lost+found" ! -path "$1/lost+found/*" | wc -l; find "$1" -type f ! -path "$1/lost+found/*" -printf '%s\n' | awk '{s += $1} END {printf "%d\n", s}'; }; `
+var countScript = `count() { find "$1" -mindepth 1 -path "$1/lost+found" -prune -o ` + host.FindPrune() + ` -print | wc -l; find "$1" -mindepth 1 -path "$1/lost+found" -prune -o ` + host.FindPrune() + ` -type f -printf '%s\n' | awk '{s += $1} END {printf "%d\n", s}'; }; `
 
 func copyScript() string {
 	id := strconv.Itoa(ContainerUID)
 	return "set -e; " + countScript +
-		`cp -a ` + dataFrom + `/. ` + dataTo + `/; chown ` + id + `:` + id + ` ` + dataTo + `; chmod 0700 ` + dataTo + `; ` +
+		`tar -C ` + dataFrom + ` --exclude=./lost+found ` + host.ExcludeArgs() + ` -cf - . | tar -C ` + dataTo + ` -xpf -; chown ` + id + `:` + id + ` ` + dataTo + `; chmod 0700 ` + dataTo + `; ` +
 		`count ` + dataFrom + `; count ` + dataTo
 }
 
-const clearScript = `find ` + dataFrom + ` -mindepth 1 -maxdepth 1 ! -name lost+found -exec rm -rf {} +`
+var clearScript = host.ClearScript(dataFrom, "lost+found")
 
 func (r *containerRT) dataUsage(ctx context.Context, e containerEngine) (int64, error) {
 	var out bytes.Buffer
 	from := DataFolder(r.inst)
-	if err := e.RunOnce(ctx, r.dataHelper(from, from, "du -sk "+dataFrom), nil, &out, nil); err != nil {
+	if err := e.RunOnce(ctx, r.dataHelper(from, from, "du -sk "+host.ExcludeArgs()+" "+dataFrom), nil, &out, nil); err != nil {
 		return 0, err
 	}
 	kb, err := strconv.ParseInt(strings.Fields(out.String() + " x")[0], 10, 64)
@@ -264,7 +264,7 @@ func (r *containerRT) dataGone() error {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
-	if slices.ContainsFunc(entries, func(d os.DirEntry) bool { return d.Name() != "lost+found" }) {
+	if slices.ContainsFunc(entries, func(d os.DirEntry) bool { return d.Name() != "lost+found" && !host.SkipSnapshot(d) }) {
 		return nil
 	}
 	return ui.Refused(fmt.Sprintf("Fluxer's data folder %s is empty, and Fluxer would start there as a new instance.", folder),

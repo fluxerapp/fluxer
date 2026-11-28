@@ -16,6 +16,7 @@ import (
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/migrate"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
@@ -133,7 +134,7 @@ func folderHoldsData(dir string) bool {
 	if err != nil {
 		return !errors.Is(err, os.ErrNotExist)
 	}
-	return len(entries) > 0
+	return slices.ContainsFunc(entries, func(e os.DirEntry) bool { return !host.SkipSnapshot(e) })
 }
 
 type mountDrift struct {

@@ -360,6 +360,9 @@ func clearDir(dir string) error {
 		return err
 	}
 	for _, e := range ents {
+		if snapshotDir(e) {
+			continue
+		}
 		if err := os.RemoveAll(filepath.Join(dir, e.Name())); err != nil {
 			return err
 		}

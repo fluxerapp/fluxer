@@ -173,6 +173,9 @@ func treeSize(dir string) uint64 {
 		if err != nil || d == nil {
 			return nil
 		}
+		if host.SkipSnapshot(d) {
+			return filepath.SkipDir
+		}
 		if d.Type().IsRegular() {
 			if info, err := d.Info(); err == nil {
 				total += uint64(info.Size())

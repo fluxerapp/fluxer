@@ -73,6 +73,9 @@ func (t Target) Need(volumes []string) uint64 {
 func treeSize(dir string) uint64 {
 	var n uint64
 	filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if snapshotDir(d) {
+			return filepath.SkipDir
+		}
 		if err != nil || !d.Type().IsRegular() {
 			return nil
 		}

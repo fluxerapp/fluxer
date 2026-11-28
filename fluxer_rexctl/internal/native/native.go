@@ -260,17 +260,17 @@ func (s *Stack) RemoveData() error {
 func RemoveData(root string) error {
 	keep := Nested(root)
 	if len(keep) == 0 {
-		return os.RemoveAll(root)
+		return host.RemoveTree(root)
 	}
 	ents, err := os.ReadDir(root)
 	if err != nil {
 		return err
 	}
 	for _, e := range ents {
-		if slices.Contains(keep, e.Name()) {
+		if slices.Contains(keep, e.Name()) || host.SkipSnapshot(e) {
 			continue
 		}
-		if err := os.RemoveAll(filepath.Join(root, e.Name())); err != nil {
+		if err := host.RemoveTree(filepath.Join(root, e.Name())); err != nil {
 			return err
 		}
 	}

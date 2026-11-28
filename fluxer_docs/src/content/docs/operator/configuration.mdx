@@ -122,6 +122,8 @@ Without rexctl, put the file where Fluxer can read it and set [`FLUXER_GEOIP_DB_
 
 Fluxer keeps its database, uploads and search index in one data folder. To keep them on a second disk, a RAID or a ZFS dataset, give Fluxer a folder there. Use a local disk with a Linux file system like ext4, XFS, Btrfs or ZFS. On NTFS, a FUSE file system like mergerfs, or a network share over NFS or SMB, PostgreSQL can lose data or fail to lock its files, and rexctl refuses a folder there. If you accept that risk, pass `--force` with the folder, and `rexctl doctor` then warns about it instead of failing. rexctl always refuses a RAM disk, FAT and exFAT.
 
+A dataset or subvolume root can have a snapshot folder, such as `.zfs` with ZFS `snapdir=visible`, `.snapshots` from Snapper, `#snapshot` on Synology or `.snapshot` on a NetApp share. rexctl and Fluxer leave these folders alone when they check, copy, back up, restore or delete the data. A folder with only a snapshot folder in it counts as empty.
+
 Add the disk to `/etc/fstab`, which mounts it before Docker, Podman or Fluxer starts when the machine boots.
 
 To keep only the uploads somewhere else, put them in an S3-compatible store with the [file storage settings](/operator/settings/#file-storage) instead. The database and search index then stay on this machine. For an instance that already has uploads, see [Move uploads to S3 and back](#move-uploads-to-s3-and-back).

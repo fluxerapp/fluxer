@@ -242,7 +242,7 @@ func Restore(ctx context.Context, path, dir string, e *engine.Engine, opts Resto
 	if m.Database != "" {
 		progress(StageDatabase)
 		if v, ok := dataVolume(p.Model, p.Name, vols, "postgres-data"); ok && v.bind != "" {
-			if err := helper(ctx, p, image, []engine.Mount{v.mount("/data", false)}, nil, io.Discard, "find", "/data", "-mindepth", "1", "-delete"); err != nil {
+			if err := helper(ctx, p, image, []engine.Mount{v.mount("/data", false)}, nil, io.Discard, "sh", "-c", clearDataScript); err != nil {
 				return nil, &RestoreError{Part: "database", Err: err}
 			}
 		}
@@ -823,6 +823,8 @@ func RestoreVolume(ctx context.Context, path string, inst *instance.Instance, p 
 	return restoreData(ctx, path, p, image, m, vols, short, func(string) {})
 }
 
+var clearDataScript = host.ClearScript("/data")
+
 func ClearVolume(ctx context.Context, inst *instance.Instance, p *engine.Project, short string) error {
 	vols, err := p.Engine.Volumes(ctx, p.Name)
 	if err != nil {
@@ -836,7 +838,7 @@ func ClearVolume(ctx context.Context, inst *instance.Instance, p *engine.Project
 	if err != nil {
 		return err
 	}
-	return helper(ctx, p, image, []engine.Mount{v.mount("/data", false)}, nil, io.Discard, "find", "/data", "-mindepth", "1", "-delete")
+	return helper(ctx, p, image, []engine.Mount{v.mount("/data", false)}, nil, io.Discard, "sh", "-c", clearDataScript)
 }
 
 func restoreData(ctx context.Context, path string, p *engine.Project, image string, m *Manifest, vols []engine.Volume, only string, progress func(string)) error {
@@ -880,7 +882,7 @@ func restoreData(ctx context.Context, path string, p *engine.Project, image stri
 			err := p.Helper(ctx, engine.HelperOptions{
 				Image:      image,
 				Entrypoint: []string{"sh", "-c"},
-				Command:    []string{"find /data -mindepth 1 -delete && exec tar -xf - -C /data"},
+				Command:    []string{clearDataScript + " && exec tar -xf - -C /data"},
 				Mounts:     []engine.Mount{v.mount("/data", false)},
 				Stdin:      pr,
 				Stderr:     s.out,
