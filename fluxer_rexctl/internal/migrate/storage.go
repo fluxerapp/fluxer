@@ -49,10 +49,10 @@ const attachmentScript = `(async()=>{const fs=require('node:fs'),path=require('n
 	`const sk=(e.FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64||'').split(',').map(s=>s.trim()).filter(Boolean)[0],secret=sk?Buffer.from(sk,'base64'):null;` +
 	`const sign=k=>{if(!secret)return '';const now=Math.floor(Date.now()/1000),hex=n=>n.toString(16).padStart(8,'0'),ex=hex(now+3600),is=hex(now);` +
 	`return '?ex='+ex+'&is='+is+'&hm='+crypto.createHmac('sha256',secret).update('fluxer-attachment-url-v1\n'+ex+'\n'+is+'\n\n'+k).digest('hex')};` +
-	`const keys=[];const walk=async(dir,rel)=>{let list;try{list=await fs.promises.readdir(dir,{withFileTypes:true})}catch{return}` +
+	`const given=process.argv[2]?JSON.parse(process.argv[2]):null,keys=given||[];const walk=async(dir,rel)=>{let list;try{list=await fs.promises.readdir(dir,{withFileTypes:true})}catch{return}` +
 	`for(const d of list){if(keys.length>=5000)return;const r=rel+'/'+d.name;` +
 	`if(d.isDirectory())await walk(path.join(dir,d.name),r);else if(d.isFile())keys.push(r)}};` +
-	`await walk(path.join(root,e.FLUXER_S3_BUCKET_CDN||'fluxer','attachments'),'attachments');` +
+	`if(!given)await walk(path.join(root,e.FLUXER_S3_BUCKET_CDN||'fluxer','attachments'),'attachments');` +
 	`for(let i=keys.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[keys[i],keys[j]]=[keys[j],keys[i]]}` +
 	`const pick=keys.slice(0,want),missing=[];let ok=0,refused=0;` +
 	`for(const k of pick){const r=await fetch(base+'/'+k.split('/').map(encodeURIComponent).join('/')+sign(k),{method:'HEAD'});` +

@@ -717,11 +717,12 @@ Run `rexctl migrate`
 | `--dry-run` |  | Show what each change saves and removes without changing anything. |
 | `--force` |  | Use a `--data-folder` on NTFS, FUSE or a network share, which rexctl refuses otherwise. |
 | `--forget` |  | Remove rexctl's record from a folder you set up by hand, while no move from it is open. |
-| `--migrate string` |  | The changes to make as a comma-separated list of `docker`, `kv`, `rust` or `storage`. |
+| `--migrate string` |  | The changes to make as a comma-separated list of `docker`, `kv`, `rust` or `storage`. On one container, s3 moves uploads to an S3-compatible store and files moves them back to plain files. |
 | `--new-dir string` |  | The folder for the moved instance, with `--to`. |
 | `--open-writes` |  | Let people upload again after the move off SeaweedFS. rexctl can't move the files back after this. |
+| `--set stringArray` |  | A setting for the object store with `--migrate s3`, as setting=value. Pass - as the value to type a secret or give it on stdin. |
 | `--to string` |  | Move an instance in the older layout to docker, podman, compose or systemd, or the voice servers of a voice machine to docker, podman or systemd. |
-| `--undo string` |  | Go back from a change `rexctl migrate` made. On its own it undoes the move to the new layout. Pass `kv`, or `storage` until you open writes. |
+| `--undo string` |  | Go back from a change `rexctl migrate` made. On its own it undoes the move to the new layout. Pass kv, storage until you open writes, or s3 or files until `--clean-up` after a move of the uploads. |
 
 ## rexctl move-folder
 

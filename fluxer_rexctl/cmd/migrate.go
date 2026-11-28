@@ -55,6 +55,7 @@ type migrateFlags struct {
 	CleanUp    bool
 	Forget     bool
 	Confirm    string
+	Set        []string
 	confirmed  bool
 }
 
@@ -87,7 +88,8 @@ func newMigrateCmd(app *App) *cobra.Command {
 		},
 	}
 	fl := c.Flags()
-	fl.StringVar(&f.Migrate, "migrate", "", "the changes to make as a comma-separated list of docker, kv, rust or storage")
+	fl.StringVar(&f.Migrate, "migrate", "", "the changes to make as a comma-separated list of docker, kv, rust or storage. On one container, s3 moves uploads to an S3-compatible store and files moves them back to plain files")
+	fl.StringArrayVar(&f.Set, "set", nil, "a setting for the object store with --migrate s3, as setting=value. Pass - as the value to type a secret or give it on stdin")
 	fl.StringVar(&f.To, "to", "", "move an instance in the older layout to docker, podman, compose or systemd, or the voice servers of a voice machine to docker, podman or systemd")
 	fl.BoolVar(&f.Details, "details", false, "show the machine, versions, date and method behind the typical figures")
 	fl.StringVar(&f.NewDir, "new-dir", "", "the folder for the moved instance, with --to")
@@ -101,7 +103,7 @@ func newMigrateCmd(app *App) *cobra.Command {
 	_ = fl.MarkHidden("experimental-native")
 	fl.BoolVar(&f.DryRun, "dry-run", false, "show what each change saves and removes without changing anything")
 	fl.BoolVar(&f.OpenWrites, "open-writes", false, "let people upload again after the move off SeaweedFS. rexctl can't move the files back after this")
-	fl.StringVar(&f.Undo, "undo", "", "go back from a change rexctl migrate made. On its own it undoes the move to the new layout. Pass kv, or storage until you open writes")
+	fl.StringVar(&f.Undo, "undo", "", "go back from a change rexctl migrate made. On its own it undoes the move to the new layout. Pass kv, storage until you open writes, or s3 or files until --clean-up after a move of the uploads")
 	fl.Lookup("undo").NoOptDefVal = undoMove
 	fl.BoolVar(&f.CleanUp, "clean-up", false, "remove the old containers and volumes after a move, or the Valkey or SeaweedFS data a change left behind once a newer backup holds what replaced it")
 	fl.StringVar(&f.Confirm, "confirm", "", "your domain, to confirm --clean-up without a prompt")
@@ -139,9 +141,12 @@ func runMigrate(ctx context.Context, app *App, f *migrateFlags) error {
 	for _, name := range f.OldFlags {
 		app.UI.Info("rexctl migrate no longer needs --%s.", name)
 	}
-	picked, err := migrate.Parse(f.Migrate)
-	if err != nil {
-		return ui.Usage(sentence(err.Error()))
+	var picked []migrate.Option
+	if !objectsOption(f.Migrate) {
+		var err error
+		if picked, err = migrate.Parse(f.Migrate); err != nil {
+			return ui.Usage(sentence(err.Error()))
+		}
 	}
 	if f.CleanUp && f.DryRun {
 		return ui.Usage("--clean-up has no dry run. Run it without --confirm to see what it deletes before you agree.")
@@ -161,6 +166,9 @@ func runMigrate(ctx context.Context, app *App, f *migrateFlags) error {
 			return ui.Usage("On a voice machine, rexctl migrate only moves the voice servers. Run rexctl migrate --to systemd, docker or podman.")
 		}
 		return runVoiceMigrate(ctx, app, inst, f.To, f.DryRun)
+	}
+	if handled, err := routeObjects(ctx, app, inst, f); handled {
+		return err
 	}
 	if slices.Contains(picked, migrate.OptDocker) && legacyCompose(inst) {
 		app.UI.Info("--migrate docker is now --to systemd.")
