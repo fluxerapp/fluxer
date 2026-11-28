@@ -337,6 +337,9 @@ fn passive_filter(
   recipients: List(Entry),
 ) -> List(Entry) {
   let small = guild_state.is_small_guild(state)
+  use <- bool.lazy_guard(name == "GUILD_MEMBER_ADD" && !small, fn() {
+    list.filter(recipients, receives_member_add(_, facts))
+  })
   let everyone_active = small || !table.has_passive(guild_state.sessions(state))
   use <- bool.guard(name != "TYPING_START" && everyone_active, recipients)
   list.filter(recipients, fn(found) {
@@ -344,6 +347,16 @@ fn passive_filter(
       roles_of(state, found)
     })
   })
+}
+
+fn receives_member_add(found: Entry, facts: EventFacts) -> Bool {
+  case facts.user {
+    Some(user) ->
+      entry.is_bot(found)
+      || entry.user_int(found) == user
+      || list.contains(entry.dm_partners(found), user)
+    None -> entry.is_bot(found)
+  }
 }
 
 fn roles_of(state: GuildState, found: Entry) -> List(Int) {
