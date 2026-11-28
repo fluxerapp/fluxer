@@ -152,6 +152,12 @@ func (in *installer) settings() map[string]string {
 	if in.f.DataFolder != "" {
 		out[settings.DataFolder] = in.f.DataFolder
 	}
+	if in.f.Network != "" {
+		out[settings.NetworkAttach] = in.f.Network
+	}
+	if in.f.NetworkIP != "" {
+		out[settings.NetworkAddress] = in.f.NetworkIP
+	}
 	return out
 }
 
@@ -234,6 +240,9 @@ func (in *installer) publishedPorts(ctx context.Context) map[host.Port]bool {
 }
 
 func (in *installer) firewallPorts() []host.Port {
+	if settings.OwnNetwork(in.settings()) {
+		return nil
+	}
 	var out []host.Port
 	for _, p := range stack.Ports(in.settings()) {
 		if in.f.BehindProxy && (p.Number == 80 || p.Number == 443) {

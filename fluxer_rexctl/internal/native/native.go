@@ -440,7 +440,11 @@ func (s *Stack) Environment(set *stack.Set) (env, secrets map[string]string, err
 		}
 		host, _, _ := net.SplitHostPort(bind)
 		if st.IsContainer() {
+			own := bind
 			bind, host = ContainerProxyBind, "0.0.0.0"
+			if _, port, err := net.SplitHostPort(own); err == nil && settings.OwnNetwork(st.Settings) {
+				bind = net.JoinHostPort(host, port)
+			}
 		}
 		env[edgeBindEnv] = bind
 		env[edgeListenEnv] = host

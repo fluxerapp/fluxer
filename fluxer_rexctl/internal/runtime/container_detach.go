@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"net/netip"
 	"os"
 	"regexp"
 	"slices"
@@ -60,21 +61,45 @@ func ComposeYAML(spec engine.SingleSpec, project string, podman bool) []byte {
 			fmt.Fprintf(&b, "      - %q\n", h)
 		}
 	}
-	b.WriteString("    ports:\n")
-	for _, p := range spec.Ports {
-		fmt.Fprintf(&b, "      - %q\n", p.String())
+	if len(spec.Ports) > 0 {
+		b.WriteString("    ports:\n")
+		for _, p := range spec.Ports {
+			fmt.Fprintf(&b, "      - %q\n", p.String())
+		}
+	}
+	if spec.Network != "" {
+		b.WriteString("    networks:\n")
+		if spec.KeepDefault {
+			b.WriteString("      default: {}\n")
+		}
+		if spec.Address == "" {
+			b.WriteString("      " + spec.Network + ": {}\n")
+		} else {
+			key := "ipv4_address"
+			if a, err := netip.ParseAddr(spec.Address); err == nil && !a.Unmap().Is4() {
+				key = "ipv6_address"
+			}
+			b.WriteString("      " + spec.Network + ":\n")
+			b.WriteString("        " + key + ": " + spec.Address + "\n")
+		}
 	}
 	b.WriteString("    volumes:\n")
 	for _, bind := range spec.Binds {
 		fmt.Fprintf(&b, "      - %q\n", bind)
 	}
-	if spec.Volume == "" {
-		return []byte(b.String())
+	if spec.Volume != "" {
+		b.WriteString("      - " + spec.Volume + ":" + spec.VolumeTarget + "\n")
 	}
-	b.WriteString("      - " + spec.Volume + ":" + spec.VolumeTarget + "\n")
-	b.WriteString("\nvolumes:\n")
-	b.WriteString("  " + spec.Volume + ":\n")
-	b.WriteString("    name: " + spec.Volume + "\n")
+	if spec.Network != "" {
+		b.WriteString("\nnetworks:\n")
+		b.WriteString("  " + spec.Network + ":\n")
+		b.WriteString("    external: true\n")
+	}
+	if spec.Volume != "" {
+		b.WriteString("\nvolumes:\n")
+		b.WriteString("  " + spec.Volume + ":\n")
+		b.WriteString("    name: " + spec.Volume + "\n")
+	}
 	return []byte(b.String())
 }
 
@@ -142,6 +167,9 @@ func releaseDiffers(spec engine.SingleSpec, project string, podman bool) []strin
 	}
 	if len(spec.ExtraHosts) > 0 {
 		out = append(out, "the extra hosts")
+	}
+	if spec.Network != "" {
+		out = append(out, "the network")
 	}
 	if spec.Volume == "" {
 		out = append(out, "the data folder")

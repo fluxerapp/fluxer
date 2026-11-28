@@ -208,6 +208,46 @@ To move the uploads from the store to plain files, run `rexctl migrate --migrate
 
 Don't copy the `objects` folder to the buckets by hand, or the buckets to the folder, with tools such as `aws s3 sync`, `rclone` or `mc mirror`. In the folder, Fluxer shortens file names longer than 255 bytes and keeps the full key and the content type of a file in the `.meta` folder. A copy by hand gives those files the wrong keys and many files the wrong content type. Fluxer then can't find them, or serves them as the wrong kind of file.
 
+## Put the container on your own network
+
+Fluxer's container can join a Docker or Podman network you already made, such as a macvlan or ipvlan network that gives it its own address on your LAN, or a bridge network that your reverse proxy is on.
+
+On a macvlan or ipvlan network, Docker doesn't publish ports. Fluxer then listens on its own address on that network: ports 80 and 443 for HTTP and HTTPS, or 8080 behind a proxy, and 7881 on TCP and 7882 on UDP for voice. Forward the voice ports from your router to that address, not to the machine. The machine itself can't connect to a macvlan container unless you add a macvlan shim on the machine.
+
+<Tabs syncKey="runtime">
+<TabItem label="Docker">
+
+In `compose.yaml`, add the network to the service, with a fixed address if you want one, and mark the network as external. Leave out the `ports` list.
+
+```yaml title="compose.yaml"
+services:
+  fluxer:
+    networks:
+      br0:
+        ipv4_address: 192.168.1.50
+
+networks:
+  br0:
+    external: true
+```
+
+</TabItem>
+<TabItem label="With rexctl">
+
+In one container on Docker or Podman, pass the network when you install, or set it later.
+
+```sh
+rexctl install --network br0 --network-address 192.168.1.50
+rexctl config set network.attach=br0 network.address=192.168.1.50
+```
+
+rexctl checks that the network exists and that the address is in its subnet and free. It then creates the container again on that network on every install, upgrade, restore and start, and `rexctl detach` writes the network into `compose.yaml`. `rexctl doctor` checks the network and the address too.
+
+With `network.attach` set, rexctl publishes no ports on this machine. Fluxer listens on the container's own address with its HTTP, HTTPS and voice ports, and behind a proxy on the port in `edge.bind`. To keep the ports published on this machine as well, set `network.keep_default=true`, and the container stays on the engine's default network next to yours. `rexctl config unset network.attach network.address` puts the container back on the default network.
+
+</TabItem>
+</Tabs>
+
 ## Passwords and keys Fluxer makes
 
 On its first start, Fluxer creates its own passwords and keys and keeps them in `secrets.env` in its data folder. You never need to set them. Every backup includes them.

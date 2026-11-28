@@ -16,7 +16,7 @@ func init() {
 }
 
 func (e *Env) closedPorts(ctx context.Context) (host.Firewall, []host.Port) {
-	if e.Instance == nil || e.Instance.State == nil {
+	if e.Instance == nil || e.Instance.State == nil || e.ownNetwork() {
 		return host.FirewallNone, nil
 	}
 	fw, err := host.DetectFirewall(ctx)

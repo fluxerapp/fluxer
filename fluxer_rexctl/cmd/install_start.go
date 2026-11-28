@@ -125,6 +125,12 @@ func (in *installer) writeCommon(inst *instance.Instance) {
 	if f.DataFolder != "" {
 		st.Settings[settings.DataFolder] = f.DataFolder
 	}
+	if f.Network != "" {
+		st.Settings[settings.NetworkAttach] = f.Network
+	}
+	if f.NetworkIP != "" {
+		st.Settings[settings.NetworkAddress] = f.NetworkIP
+	}
 	if f.Force {
 		st.ForcedFolder = f.DataFolder
 	}
@@ -221,6 +227,13 @@ func (in *installer) review() ui.Card {
 	}
 	if f.DataFolder != "" {
 		rows = append(rows, ui.KV{Key: "Data", Value: f.DataFolder})
+	}
+	if f.Network != "" {
+		value := f.Network
+		if f.NetworkIP != "" {
+			value += " at " + f.NetworkIP
+		}
+		rows = append(rows, ui.KV{Key: "Network", Value: value})
 	}
 	rows = append(rows, ui.KV{Key: "Size", Value: sizingLine(f.MemoryProfile)})
 	var plan []ui.PlanItem

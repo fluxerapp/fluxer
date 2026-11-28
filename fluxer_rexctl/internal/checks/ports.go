@@ -12,6 +12,7 @@ import (
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
@@ -37,6 +38,9 @@ func ContainerOwner(name string) bool {
 }
 
 func runPorts(ctx context.Context, e *Env) Result {
+	if e.ownNetwork() {
+		return pass(fmt.Sprintf("Fluxer's container is on the network %s and publishes no ports on this machine.", e.networkSettings()[settings.NetworkAttach]))
+	}
 	if e.Native && e.installed() {
 		return runFluxerPorts(ctx, e)
 	}

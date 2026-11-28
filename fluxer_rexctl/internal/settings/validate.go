@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"net/url"
 	"path"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -76,6 +77,20 @@ func validFolder(v string) error {
 		return errors.New("Use a full path that starts with /, like /mnt/disk/fluxer, with no trailing slash.")
 	case v == "/":
 		return errors.New("Use a folder of its own, like /mnt/disk/fluxer, not /.")
+	}
+	return nil
+}
+
+var networkName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
+
+func validNetwork(v string) error {
+	switch {
+	case v == "":
+		return nil
+	case !networkName.MatchString(v):
+		return errors.New("Use the name of a network, like br0, as docker network ls shows it.")
+	case v == "host" || v == "none":
+		return errors.New("Use a network that gives Fluxer's container its own address, like a bridge, macvlan or ipvlan network.")
 	}
 	return nil
 }

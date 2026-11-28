@@ -114,6 +114,9 @@ func settingPort(env map[string]string, key string, def int) int {
 
 func ContainerPorts(inst *instance.Instance, env map[string]string) []engine.PortMap {
 	st := inst.State
+	if settings.OwnNetwork(st.Settings) {
+		return nil
+	}
 	var out []engine.PortMap
 	mode := st.Settings[settings.EdgeMode]
 	if mode == "" || mode == settings.EdgeBundled {
@@ -159,6 +162,11 @@ func ContainerSpec(inst *instance.Instance, version string, env map[string]strin
 		Restart:     restartPolicy(inst),
 		Sysctls:     map[string]string{lowPortsSysctl: "0"},
 		ExtraHosts:  slices.Clone(inst.State.ExtraHosts),
+		Network:     strings.TrimSpace(inst.State.Settings[settings.NetworkAttach]),
+		KeepDefault: inst.State.Settings[settings.NetworkDefault] == "true",
+	}
+	if s.Network != "" {
+		s.Address = strings.TrimSpace(inst.State.Settings[settings.NetworkAddress])
 	}
 	if inst.State.BootService == instance.BootServiceOff {
 		s.Restart = restartNever
@@ -182,6 +190,9 @@ func specHash(s engine.SingleSpec) string {
 	}
 	if len(s.ExtraHosts) > 0 {
 		fmt.Fprintf(h, "%q\x00", s.ExtraHosts)
+	}
+	if s.Network != "" {
+		fmt.Fprintf(h, "%s\x00%s\x00%t\x00", s.Network, s.Address, s.KeepDefault)
 	}
 	return hex.EncodeToString(h.Sum(nil))[:16]
 }

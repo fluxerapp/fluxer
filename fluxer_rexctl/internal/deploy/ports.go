@@ -185,6 +185,9 @@ func CheckHostPorts(ctx context.Context, inst *instance.Instance, pr *Prepared) 
 }
 
 func listened(env, chosen map[string]string) []host.Port {
+	if settings.OwnNetwork(chosen) {
+		return nil
+	}
 	mode := chosen[settings.EdgeMode]
 	var out []host.Port
 	for _, r := range effectivePorts(env, mode) {

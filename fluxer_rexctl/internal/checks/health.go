@@ -6,9 +6,11 @@ import (
 	"cmp"
 	"context"
 	"crypto/tls"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -85,6 +87,9 @@ func runHealth(ctx context.Context, e *Env) Result {
 	if !e.edgeUp(ctx) {
 		return skip("")
 	}
+	if e.ownNetwork() {
+		return e.ownNetworkHealth(ctx)
+	}
 	if !e.Native && !e.edgePublished() {
 		if !answersInsideEdge(ctx, e) {
 			return fail("Fluxer doesn't respond inside the edge container.", "Run rexctl logs edge to see why.")
@@ -127,10 +132,69 @@ func runHealth(ctx context.Context, e *Env) Result {
 	return fail("Fluxer doesn't respond on this machine.", "Run rexctl logs edge to see why.")
 }
 
+func (e *Env) containerAddress(ctx context.Context) string {
+	if e.ownAddrDone {
+		return e.ownAddr
+	}
+	e.ownAddrDone = true
+	name := e.networkSettings()[settings.NetworkAttach]
+	e.ownAddr = e.networkSettings()[settings.NetworkAddress]
+	eng := e.networkEngine()
+	if eng == nil {
+		return e.ownAddr
+	}
+	for _, n := range e.ownNames() {
+		if c, ok, _ := eng.Inspect(ctx, n); ok && c.Networks[name] != "" {
+			e.ownAddr = c.Networks[name]
+			break
+		}
+	}
+	return e.ownAddr
+}
+
+func (e *Env) edgeURLs(ctx context.Context) []string {
+	urls := e.healthURLs()
+	if !e.ownNetwork() {
+		return urls
+	}
+	addr := e.containerAddress(ctx)
+	if addr == "" {
+		return nil
+	}
+	var out []string
+	for _, u := range urls {
+		parsed, err := url.Parse(u)
+		if err != nil {
+			continue
+		}
+		parsed.Host = net.JoinHostPort(addr, parsed.Port())
+		out = append(out, parsed.String())
+	}
+	return out
+}
+
+func (e *Env) ownNetworkHealth(ctx context.Context) Result {
+	name := e.networkSettings()[settings.NetworkAttach]
+	addr := e.containerAddress(ctx)
+	if addr == "" {
+		return skip("")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	code, _, err := e.viaEdge(ctx, "/_health")
+	switch {
+	case err != nil:
+		return skip(fmt.Sprintf("This machine can't connect to %s on the network %s. That is normal with macvlan and ipvlan, and rexctl skips this check.", addr, name))
+	case code >= 500:
+		return fail("Fluxer's web server returns an error.", "Run rexctl logs api to see why.")
+	}
+	return pass(fmt.Sprintf("Fluxer responds at %s on the network %s.", addr, name))
+}
+
 func (e *Env) viaEdge(ctx context.Context, path string) (int, string, error) {
 	client := e.localClient()
 	err := errNoProject
-	for _, u := range e.healthURLs() {
+	for _, u := range e.edgeURLs(ctx) {
 		req, rerr := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(u, "/_health")+path, nil)
 		if rerr != nil {
 			err = rerr

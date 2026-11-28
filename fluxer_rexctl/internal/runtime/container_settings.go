@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/checks"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/envfile"
@@ -60,6 +61,9 @@ func (c containerSettings) Validate(ctx context.Context, p *deploy.Prepared) err
 	if err := bindProblem(p.Settings); err != nil {
 		return err
 	}
+	if err := c.networkProblem(ctx, p); err != nil {
+		return err
+	}
 	if err := c.dataProblem(ctx, p); err != nil {
 		return err
 	}
@@ -87,6 +91,25 @@ func (c containerSettings) Validate(ctx context.Context, p *deploy.Prepared) err
 	return &ui.ExitError{Code: ui.ExitRefused, Err: err, Tail: strings.Split(text, "\n"),
 		Msg: "Fluxer can't start with that change, so rexctl left your settings as they were.",
 		Fix: "Fix what fluxerd reports below, then try again."}
+}
+
+func networkChanged(old, next map[string]string) bool {
+	return slices.ContainsFunc(settings.ContainerNetworkKeys, func(k string) bool { return strings.TrimSpace(old[k]) != strings.TrimSpace(next[k]) })
+}
+
+func (c containerSettings) networkProblem(ctx context.Context, p *deploy.Prepared) error {
+	if !networkChanged(c.r.inst.State.Settings, p.Settings) {
+		return nil
+	}
+	e, err := c.r.engine(ctx)
+	if err != nil {
+		return err
+	}
+	eng, _ := e.(*engine.Engine)
+	if msg, fix := checks.NetworkSettingsProblem(ctx, eng, p.Settings, []string{c.r.name(), PreviousName(c.r.inst)}); msg != "" {
+		return ui.Refused(msg, fix)
+	}
+	return nil
 }
 
 func (c containerSettings) bundledProblem(p *deploy.Prepared) error {
@@ -203,6 +226,10 @@ func (c containerSettings) Preview(ctx context.Context, p *deploy.Prepared) (Pre
 	nextEnv, nextSecrets, err := c.candidate(p)
 	if err != nil {
 		return pv, ContainerError(err, "rexctl can't work out Fluxer's settings with that change.")
+	}
+	if networkChanged(c.r.inst.State.Settings, p.Settings) {
+		pv.Restarts = []string{"all"}
+		return pv, nil
 	}
 	if maps.Equal(env, nextEnv) && maps.Equal(secrets, nextSecrets) {
 		return pv, nil

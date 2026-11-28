@@ -121,6 +121,8 @@ func checkLabel(id string) string {
 		return "Upload folder"
 	case "data-folder":
 		return "Data folder"
+	case "container-network":
+		return "Network"
 	case "podman-subids":
 		return "User IDs"
 	case "windows-linux-containers":

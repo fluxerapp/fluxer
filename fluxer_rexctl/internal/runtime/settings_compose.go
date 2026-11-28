@@ -11,6 +11,7 @@ import (
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
@@ -20,6 +21,9 @@ type composeSettings struct{ c *compose }
 func (composeSettings) Supports(key string) (bool, string) {
 	if key == settings.DataFolder {
 		return false, key + " only changes Fluxer in one container. To keep the data on another disk after the move to one container, pass --data-folder to rexctl migrate."
+	}
+	if slices.Contains(settings.ContainerNetworkKeys, key) {
+		return false, key + " only changes Fluxer in one container. In this layout, add the network to " + instance.CustomCompose + " instead."
 	}
 	return true, ""
 }

@@ -65,6 +65,9 @@ const (
 	HTTPSProxy      = "network.https_proxy"
 	NoProxy         = "network.no_proxy"
 	IPv6            = "network.ipv6"
+	NetworkAttach   = "network.attach"
+	NetworkAddress  = "network.address"
+	NetworkDefault  = "network.keep_default"
 	ssoPrivate      = "sso.allow_private_addresses"
 	SignedMedia     = "media.signed_attachments"
 	GeoIPDatabase   = "geoip.database"
@@ -225,6 +228,13 @@ func buildNamed() []Key {
 			Help: "Hosts the edge and the Rust services other than the app-proxy connect to without the proxy, separated by commas"},
 		{Name: IPv6, Type: "bool", Validate: validBool,
 			Help: "Whether Fluxer's network uses IPv6"},
+		{Name: NetworkAttach, Type: "network", Validate: validNetwork, Takes: "the name of a Docker or Podman network that already exists, like br0, or empty for the engine's default network",
+			Confirm: "rexctl creates Fluxer's container again on that network. Without network.keep_default, rexctl publishes no ports on this machine, and your proxy, voice and people connect to the container's own address on that network.",
+			Help:    "An existing Docker or Podman network for Fluxer's container, like a macvlan or ipvlan network, or empty for the engine's default network. Without network.keep_default, rexctl publishes no ports on this machine, and the HTTP, HTTPS and voice ports and the port in edge.bind are on the container's own address"},
+		{Name: NetworkAddress, Type: "ip", Validate: validIP, Takes: "an IP address in the subnet of network.attach, like 192.168.1.50, or empty to let the engine pick one",
+			Help: "A fixed IP address for Fluxer's container on network.attach, or empty to let the engine pick one"},
+		{Name: NetworkDefault, Type: "bool", Validate: validBool,
+			Help: "Whether Fluxer's container also stays on the engine's default network with network.attach, which keeps its ports published on this machine"},
 		{Name: ssoPrivate, Type: "bool", Vars: []string{"FLUXER_SSO_ALLOW_PRIVATE_ADDRESSES"}, Validate: validBool,
 			Help: "Whether single sign-on can use a provider on a private or local network address"},
 		{Name: SignedMedia, Type: "choice", Vars: []string{SignatureModeVar}, Options: []string{"off", "report", "enforce"}, Validate: oneOf("off", "report", "enforce"),
@@ -441,6 +451,12 @@ func checkCombination(chosen map[string]string) error {
 var dockerOnlyVars = []string{"FLUXER_IMAGE_TAG", "FLUXER_REGISTRY", "FLUXER_REGISTRY_OWNER", "FLUXER_POSTGRES_SHM_SIZE", "FLUXER_WORKER_REPLICAS"}
 
 var dockerOnlySuffixes = []string{"_MEMORY_LIMIT", "_MEMORY_RESERVATION", "_HEALTHCHECK_INTERVAL", "_HEALTHCHECK_RETRIES", "_HEALTHCHECK_START_PERIOD"}
+
+var ContainerNetworkKeys = []string{NetworkAttach, NetworkAddress, NetworkDefault}
+
+func OwnNetwork(s map[string]string) bool {
+	return strings.TrimSpace(s[NetworkAttach]) != "" && strings.TrimSpace(s[NetworkDefault]) != "true"
+}
 
 func DockerOnly(name string) bool {
 	switch {

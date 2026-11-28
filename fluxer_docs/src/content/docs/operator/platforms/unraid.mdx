@@ -77,6 +77,8 @@ Unraid 6.12 or later with the Docker Compose Manager plugin, a pool such as `cac
 
 Fluxer trusts the visitor address that any private address passes on. Keep port 8080 closed to other devices on your network when you can, for example by putting the proxy and Fluxer on one Docker network and leaving out the `8080` line.
 
+To give Fluxer its own address on your LAN, for example on Unraid's `br0` network, follow [Put the container on your own network](/operator/configuration/#put-the-container-on-your-own-network).
+
 ## On your home network without a domain
 
 Fluxer can also run on the Unraid server's own address, such as `192.168.1.20`, and sign its own certificate. Devices on your home network can then open it, and nobody outside can. The Unraid web UI keeps ports 80 and 443, so Fluxer uses ports 8080 and 8443.

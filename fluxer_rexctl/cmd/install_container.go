@@ -41,10 +41,10 @@ func (in *installer) containerMachine(ctx context.Context, c *ui.Checklist) {
 		return ui.StateOK, "Fluxer " + rel.Version + " runs from " + rt.ImageRef(rel.Version), nil
 	})
 	if in.engine == nil {
-		in.ran["engine"], in.ran["podman-subids"], in.ran["windows-linux-containers"] = true, true, true
+		in.ran["engine"], in.ran["podman-subids"], in.ran["windows-linux-containers"], in.ran["container-network"] = true, true, true, true
 		return
 	}
-	in.checkRows(ctx, c, "engine", "podman-subids", "windows-linux-containers")
+	in.checkRows(ctx, c, "engine", "podman-subids", "windows-linux-containers", "container-network")
 	c.Check("container", "Container", func(ctx context.Context) (ui.State, string, error) {
 		return in.containerFree(ctx)
 	})

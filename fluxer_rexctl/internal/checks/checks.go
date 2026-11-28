@@ -64,6 +64,7 @@ type Env struct {
 	Downloads []string
 
 	ForceDataFolder bool
+	NetworkEngine   *engine.Engine
 
 	Start         func(ctx context.Context) error
 	Restart       func(ctx context.Context, parts []string) error
@@ -95,6 +96,8 @@ type Env struct {
 	pub           map[host.Port]string
 	pubErr        error
 	pubDone       bool
+	ownAddr       string
+	ownAddrDone   bool
 }
 
 type Check struct {
@@ -119,6 +122,7 @@ var order = []string{
 	"memory",
 	"disk",
 	"data-folder",
+	"container-network",
 	"clock",
 	"ports",
 	"low-ports",

@@ -596,6 +596,8 @@ rexctl install --runtime docker --domain chat.example.com --behind-proxy --yes
 | `--install-docker` | On | Install Docker if it's missing. Turn it off with `--install-docker=false`. |
 | `--memory-profile string` |  | Use small, medium or large on every start, without sizing Fluxer to this machine. |
 | `--name string` |  | Your instance's name. |
+| `--network string` |  | Existing Docker or Podman network for Fluxer's container, like a macvlan or ipvlan network. Fluxer then publishes no ports on this machine and is at the container's own address. |
+| `--network-address string` |  | Fixed IP address for Fluxer's container on `--network`. |
 | `--no-bundled-voice` |  | Run without the bundled LiveKit and use only voice servers you add later. |
 | `--no-start` |  | Write the files without starting Fluxer. |
 | `--open-firewall` | On | Open the ports Fluxer needs in ufw or firewalld. Turn it off with `--open-firewall=false`. |
