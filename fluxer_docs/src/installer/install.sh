@@ -195,6 +195,61 @@ if ! command -v sha256sum >/dev/null 2>&1; then
 	need shasum
 fi
 
+truenas() {
+	[ -x /usr/bin/midclt ] || [ -f /etc/truenas_version ]
+}
+
+suggest_dir() {
+	if truenas; then
+		for pool in /mnt/*/; do
+			case $pool in
+				'/mnt/*/' | /mnt/.*) continue ;;
+			esac
+			printf '%srexctl\n' "$pool"
+			return
+		done
+		printf '/mnt/your-pool/rexctl\n'
+	elif [ "$(id -u)" -eq 0 ]; then
+		printf '/opt/rexctl\n'
+	else
+		printf '%s/.local/bin\n' "$HOME"
+	fi
+}
+
+writable() {
+	mkdir -p "$1" 2>/dev/null || return 1
+	probe="$1/.rexctl-install.$$"
+	(: >"$probe") 2>/dev/null || return 1
+	rm -f "$probe"
+}
+
+if [ "$trial" -eq 0 ]; then
+	if [ -n "${REXCTL_INSTALL_DIR:-}" ]; then
+		bin_dir=$REXCTL_INSTALL_DIR
+	elif [ "$(id -u)" -eq 0 ]; then
+		bin_dir=/usr/local/bin
+	else
+		bin_dir=$HOME/.local/bin
+	fi
+	if ! writable "$bin_dir"; then
+		dir=$(suggest_dir)
+		rerun="curl -fsSL https://fluxer.dev/install.sh | REXCTL_INSTALL_DIR=$dir sh"
+		if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
+			rerun="curl -fsSL https://fluxer.dev/install.sh | sudo env REXCTL_INSTALL_DIR=$dir sh"
+		fi
+		if [ -n "$args" ] && [ "$given" -gt 0 ]; then
+			rerun="$rerun -s --$args"
+		fi
+		printf '%s Can'"'"'t install rexctl in %s, because that folder is read-only or you can'"'"'t write to it.\n' "$glyph_fail" "$bin_dir" >&2
+		if truenas; then
+			printf '  TrueNAS keeps /usr read-only. Put rexctl in a folder on one of your pools and run it by its full path.\n' >&2
+		fi
+		printf '  To put rexctl in a folder you can write to, run:\n' >&2
+		printf '  %s\n' "$rerun" >&2
+		exit 1
+	fi
+fi
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT HUP TERM
@@ -248,16 +303,13 @@ if [ "$trial" -eq 1 ]; then
 	exit "$status"
 fi
 
-if [ -n "${REXCTL_INSTALL_DIR:-}" ]; then
-	bin_dir=$REXCTL_INSTALL_DIR
-elif [ "$(id -u)" -eq 0 ]; then
-	bin_dir=/usr/local/bin
-else
-	bin_dir=$HOME/.local/bin
+if ! cp -f "$tmp/out/rexctl" "$bin_dir/rexctl.new" 2>/dev/null || ! chmod 755 "$bin_dir/rexctl.new" || ! mv -f "$bin_dir/rexctl.new" "$bin_dir/rexctl"; then
+	rm -f "$bin_dir/rexctl.new" 2>/dev/null || :
+	fail "Couldn't put rexctl in $bin_dir." "Check that $bin_dir has free space and that you can write to it, then run this again."
 fi
-mkdir -p "$bin_dir"
-mv -f "$tmp/out/rexctl" "$bin_dir/rexctl.new"
-mv -f "$bin_dir/rexctl.new" "$bin_dir/rexctl"
+if [ ! -x "$bin_dir/rexctl" ]; then
+	fail "rexctl is in $bin_dir, but this machine doesn't let programs run from there." "Run this again with REXCTL_INSTALL_DIR set to a folder that allows programs."
+fi
 printf '%s Installed rexctl %s\n' "$glyph_ok" "$version" >&2
 
 case $bin_dir in
