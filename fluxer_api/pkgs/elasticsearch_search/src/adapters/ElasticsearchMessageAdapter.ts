@@ -5,7 +5,10 @@ import type {SortCombinations} from '@elastic/elasticsearch/lib/api/types';
 import type {SearchOptions, SearchResult} from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
 import type {MessageSearchFilters, SearchableMessage} from '@fluxer/schema/src/contracts/search/SearchDocumentTypes';
 import type {ElasticsearchDistributedLock} from '@pkgs/elasticsearch_search/src/adapters/ElasticsearchIndexAdapter';
-import {ElasticsearchIndexAdapter} from '@pkgs/elasticsearch_search/src/adapters/ElasticsearchIndexAdapter';
+import {
+	ElasticsearchIndexAdapter,
+	SEARCH_QUERY_REQUEST,
+} from '@pkgs/elasticsearch_search/src/adapters/ElasticsearchIndexAdapter';
 import type {ElasticsearchFilter} from '@pkgs/elasticsearch_search/src/ElasticsearchFilterUtils';
 import {
 	compactFilters,
@@ -205,7 +208,7 @@ export class ElasticsearchMessageAdapter extends ElasticsearchIndexAdapter<Messa
 		}
 		const effectiveSort = sort && sort.length > 0 ? [...sort, {id: {order: 'desc'}}] : [{id: {order: 'desc'}}];
 		searchParams.sort = effectiveSort;
-		const result = await this.client.search<SearchableMessage>(searchParams);
+		const result = await this.client.search<SearchableMessage>(searchParams, SEARCH_QUERY_REQUEST);
 		const totalValue = result.hits.total;
 		const total = typeof totalValue === 'number' ? totalValue : (totalValue?.value ?? 0);
 		const hits = result.hits.hits.map((hit) => ({...hit._source!, id: hit._id!}));
