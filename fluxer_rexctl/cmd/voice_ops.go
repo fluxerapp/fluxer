@@ -97,6 +97,9 @@ func portStrings(ports []host.Port) []string {
 	out := make([]string, len(ports))
 	for i, p := range ports {
 		out[i] = p.String()
+		if p.Source != "" {
+			out[i] += " from " + p.Source
+		}
 	}
 	return out
 }
@@ -104,10 +107,11 @@ func portStrings(ports []host.Port) []string {
 func parsePorts(specs []string) []host.Port {
 	var out []host.Port
 	for _, s := range specs {
+		s, source, _ := strings.Cut(s, " from ")
 		num, proto, ok := strings.Cut(s, "/")
 		n, err := strconv.Atoi(num)
 		if ok && err == nil {
-			out = append(out, host.Port{Number: n, Proto: proto})
+			out = append(out, host.Port{Number: n, Proto: proto, Source: source})
 		}
 	}
 	return out
@@ -212,6 +216,18 @@ func openVoiceFirewall(ctx context.Context, app *App, ports []host.Port, noFirew
 	}
 	app.UI.OK("Opened %s in %s.", strings.Join(portStrings(closed), ", "), fw)
 	return portStrings(closed)
+}
+
+func warnProxyPortClosed(ctx context.Context, app *App, port int) {
+	fw, err := host.DetectFirewall(ctx)
+	if err != nil || fw == host.FirewallNone {
+		return
+	}
+	closed, err := host.ClosedPorts(ctx, fw, []host.Port{{Number: port, Proto: "tcp"}})
+	if err != nil || len(closed) == 0 {
+		return
+	}
+	app.UI.Warn(fmt.Sprintf("Port %d/tcp for your proxy stays closed in %s.", port, fw), "Run the command again with --proxy-from and your proxy's address, or open the port to your proxy yourself.")
 }
 
 func closeVoiceFirewall(ctx context.Context, app *App, opened []string) {

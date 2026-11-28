@@ -45,6 +45,7 @@ type voiceFlags struct {
 	HTTPPort    int
 	HTTPBind    string
 	HTTPBindSet bool
+	ProxyFrom   string
 	TokenStdin  bool
 	NoFirewall  bool
 	DryRun      bool

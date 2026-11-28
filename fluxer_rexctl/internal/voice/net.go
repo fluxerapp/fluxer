@@ -4,6 +4,7 @@ package voice
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -423,6 +424,17 @@ func NormalHTTPBind(bind string) (string, bool) {
 		return "", true
 	}
 	return a.String(), true
+}
+
+func ProxyTarget(bind string, httpPort int) string {
+	if a, err := netip.ParseAddr(bind); err == nil && a.IsUnspecified() {
+		lan := DefaultRouteIPv4()
+		if a.Is6() {
+			lan = cmp.Or(DefaultRouteIPv6(), lan)
+		}
+		bind = cmp.Or(lan, bind)
+	}
+	return HTTPAddress(bind, httpPort)
 }
 
 func HTTPBindPrivate(bind string) bool {

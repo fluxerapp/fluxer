@@ -1314,6 +1314,7 @@ Run `rexctl voice join <domain> [token]`
 | `--no-edge` |  | Start no edge and publish the server's HTTP port for your own proxy. |
 | `--no-firewall` |  | Leave the firewall on this machine alone. |
 | `--no-ipv6` |  | Give clients only the IPv4 address, even when this machine has IPv6. |
+| `--proxy-from string` |  | Addresses or ranges your proxy connects from, or private for any private address. rexctl opens the HTTP port to them in ufw or firewalld, with `--http-bind`. |
 | `--region string` |  | Existing voice region for the server. |
 | `--runtime string` |  | Where the voice server runs, systemd, docker or podman (default systemd on Debian or Ubuntu as root, otherwise a container). |
 | `--soft-limit int` |  | Connections above which placement prefers another server. |

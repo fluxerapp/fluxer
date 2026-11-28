@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -73,6 +74,9 @@ func newVoiceJoinCmd(app *App) *cobra.Command {
 			if err := checkHTTPBind(f, voice.InterfaceAddresses()); err != nil {
 				return err
 			}
+			if err := proxyFromFlag(c, app, f); err != nil {
+				return err
+			}
 			token, err := joinToken(c, app, args, f)
 			if err != nil {
 				return err
@@ -88,9 +92,42 @@ func newVoiceJoinCmd(app *App) *cobra.Command {
 	fl.StringVar(&f.Endpoint, "endpoint", "", "public wss:// URL of the server behind your own proxy")
 	fl.IntVar(&f.HTTPPort, "http-port", 0, "port for your own proxy, with --no-edge")
 	fl.StringVar(&f.HTTPBind, "http-bind", "", "address the port for your own proxy listens on, with --no-edge (default 127.0.0.1)")
+	fl.StringVar(&f.ProxyFrom, "proxy-from", "", "addresses or ranges your proxy connects from, or private for any private address. rexctl opens the HTTP port to them in ufw or firewalld, with --http-bind")
 	fl.BoolVar(&f.TokenStdin, "token-stdin", false, "read the join token from standard input")
 	fl.StringVar(&f.Runtime, "runtime", "", "where the voice server runs, systemd, docker or podman (default systemd on Debian or Ubuntu as root, otherwise a container)")
 	return c
+}
+
+func proxyFromFlag(c *cobra.Command, app *App, f *voiceFlags) error {
+	open := f.NoEdge && !voice.HTTPBindPrivate(f.HTTPBind)
+	if f.ProxyFrom != "" {
+		if !open {
+			return ui.Usage("Pass --proxy-from only with --no-edge and an --http-bind other machines can connect to.")
+		}
+		if err := validateProxyFrom(f.ProxyFrom); err != nil {
+			return ui.Usage(fmt.Sprintf("--proxy-from can't be %s. %s", f.ProxyFrom, err.Error()))
+		}
+		return nil
+	}
+	if !open || f.NoFirewall || f.DryRun || !app.UI.Interactive() {
+		return nil
+	}
+	if fw, err := host.DetectFirewall(c.Context()); err != nil || fw == host.FirewallNone {
+		return nil
+	}
+	field := ui.Field{Title: "Your proxy's address", Description: "rexctl opens the port for your own proxy in the firewall to this address only. Enter an IP address or range, or private for any private address.", Value: &f.ProxyFrom, Validate: validateProxyFrom}
+	if err := app.UI.Ask(c, field); err != nil {
+		return err
+	}
+	f.ProxyFrom = strings.TrimSpace(f.ProxyFrom)
+	return nil
+}
+
+func proxyHTTPPorts(srv *instance.VoiceServer, from string) []host.Port {
+	if srv.Edge != voice.EdgeNone || voice.HTTPBindPrivate(srv.HTTPBind) || from == "" {
+		return nil
+	}
+	return proxyPorts(net.JoinHostPort(srv.HTTPBind, strconv.Itoa(srv.HTTPPort)), from)
 }
 
 func joinToken(c *cobra.Command, app *App, args []string, f *voiceFlags) (string, error) {
@@ -391,7 +428,11 @@ func finishJoin(ctx context.Context, app *App, client *voice.Client, e *engine.E
 	if saved.Edge == voice.EdgeOwn {
 		ports = append(ports, host.Port{Number: 80, Proto: "tcp"}, host.Port{Number: 443, Proto: "tcp"})
 	}
+	ports = append(ports, proxyHTTPPorts(saved, f.ProxyFrom)...)
 	opened := openVoiceFirewall(ctx, app, ports, f.NoFirewall)
+	if saved.Edge == voice.EdgeNone && !voice.HTTPBindPrivate(saved.HTTPBind) && f.ProxyFrom == "" && !f.NoFirewall {
+		warnProxyPortClosed(ctx, app, saved.HTTPPort)
+	}
 	for _, o := range opened {
 		if (o == "80/tcp" || o == "443/tcp") && inst.State.VoiceEdge != nil {
 			inst.State.VoiceEdge.Opened = append(inst.State.VoiceEdge.Opened, o)
@@ -426,7 +467,7 @@ func finishJoin(ctx context.Context, app *App, client *voice.Client, e *engine.E
 			if u, perr := url.Parse(srv.Endpoint); perr == nil && u.Path != "" {
 				path = u.Path
 			}
-			check = fmt.Sprintf("Check that your proxy sends %s to %s with WebSocket upgrades", path, voice.HTTPAddress(saved.HTTPBind, saved.HTTPPort))
+			check = fmt.Sprintf("Check that your proxy sends %s to %s with WebSocket upgrades", path, voice.ProxyTarget(saved.HTTPBind, saved.HTTPPort))
 		}
 		return ui.Wrap(err, fmt.Sprintf("%s doesn't respond yet.", srv.Endpoint), check+", then "+strings.ToLower(undo[:1])+undo[1:])
 	}
