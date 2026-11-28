@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -714,12 +715,28 @@ func selfUpdateError(err error, inst *instance.Instance) error {
 		}
 		path, _ := release.Executable()
 		return ui.Refused(fmt.Sprintf("rexctl can't replace itself at %s.", path), fix)
+	case errors.Is(err, syscall.EROFS):
+		path, _ := release.Executable()
+		return ui.Refused(fmt.Sprintf("rexctl can't replace itself at %s, because that folder is read-only.", path), fmt.Sprintf("Install rexctl into a folder you can write to with curl -fsSL https://fluxer.dev/install.sh | sudo env REXCTL_INSTALL_DIR=%s sh, then run rexctl upgrade with the full path the installer shows.", writableBinDir()))
 	case errors.Is(err, release.ErrChecksum):
 		return ui.Wrap(err, "The rexctl download didn't match its checksum.", "Run rexctl upgrade again.")
 	case errors.Is(err, release.ErrBadResponse):
 		return ui.Wrap(err, "Couldn't update rexctl. Fluxer's release site sent an error.", "Try rexctl upgrade again later.")
 	}
 	return ui.Wrap(err, "Couldn't update rexctl.", "Check this machine's internet connection, then run rexctl upgrade again.")
+}
+
+func writableBinDir() string {
+	if _, err := os.Stat("/usr/bin/midclt"); err != nil {
+		return "/opt/rexctl"
+	}
+	entries, _ := os.ReadDir("/mnt")
+	for _, e := range entries {
+		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
+			return "/mnt/" + e.Name() + "/rexctl"
+		}
+	}
+	return "/mnt/<pool>/rexctl"
 }
 
 func applyBackupPolicy(inst *instance.Instance, f *upgradeFlags) {
