@@ -96,7 +96,7 @@ export class MessageDeleteService {
 	async deleteSystemGuildMessage(channel: Channel, message: Message): Promise<void> {
 		if (message.authorId !== SYSTEM_USER_ID) return;
 		await this.finishDelete(channel, message);
-		await this.deps.searchService.deleteMessageIndex(message.id);
+		this.deps.searchService.deleteMessageIndex(message.id);
 	}
 
 	async deleteMessage({
@@ -144,7 +144,7 @@ export class MessageDeleteService {
 				.withReason(auditLogReason ?? null)
 				.commit();
 		}
-		await this.deps.searchService.deleteMessageIndex(messageId);
+		this.deps.searchService.deleteMessageIndex(messageId);
 	}
 
 	async deleteWebhookMessage({
@@ -168,7 +168,7 @@ export class MessageDeleteService {
 			throw new MissingPermissionsError();
 		}
 		await this.finishDelete(channel, message);
-		await this.deps.searchService.deleteMessageIndex(messageId);
+		this.deps.searchService.deleteMessageIndex(messageId);
 	}
 
 	private async decrementThreadMessageCount(channel: Channel, messageIds: Array<MessageID>): Promise<void> {
@@ -236,7 +236,7 @@ export class MessageDeleteService {
 				.withReason(auditLogReason ?? null)
 				.commit();
 		}
-		await this.deps.searchService.deleteMessagesIndex(messageIds);
+		this.deps.searchService.deleteMessagesIndex(messageIds);
 	}
 
 	async purgePersonalNotesMessages({
@@ -266,7 +266,7 @@ export class MessageDeleteService {
 			);
 			await this.deps.channelRepository.messages.bulkDeleteMessages(channelId, messageIds);
 			await dispatchMessageDeleteBulk({gatewayService: this.deps.gatewayService, channel, messageIds});
-			await this.deps.searchService.deleteMessagesIndex(messageIds);
+			this.deps.searchService.deleteMessagesIndex(messageIds);
 			totalDeleted += messages.length;
 			if (messages.length < PAGE_SIZE) break;
 			beforeMessageId = messages[messages.length - 1].id;
@@ -322,7 +322,7 @@ export class MessageDeleteService {
 							mode: 'source_deleted',
 							channel,
 						});
-						await this.deps.searchService.deleteMessagesIndex(messageIds);
+						this.deps.searchService.deleteMessagesIndex(messageIds);
 					}
 					if (inWindow.length < messages.length || messages.length < batchSize) break;
 					beforeMessageId = messages[messages.length - 1].id;

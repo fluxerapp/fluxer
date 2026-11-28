@@ -1748,7 +1748,7 @@ export function TestHarnessController(app: HonoApp) {
 		const updatedUser = await userRepository.findUnique(userId);
 		if (updatedUser) {
 			const searchRepo = new UserSearchRepository();
-			await searchRepo.indexUser(updatedUser);
+			searchRepo.indexUser(updatedUser);
 		}
 		return ctx.json({
 			success: true,

@@ -72,7 +72,7 @@ export class GuildMemberService {
 		if (!user) return;
 		const guild = await this.guildRepository.findUnique(member.guildId);
 		const options = this.getMemberSearchIndexOptions(guild);
-		if (options) void this.searchIndexService.updateMember(member, user, options);
+		if (options) this.searchIndexService.updateMember(member, user, options);
 	}
 
 	private readonly validationService: GuildMemberValidationService;
@@ -333,7 +333,7 @@ export class GuildMemberService {
 		const guild = await this.guildRepository.findUnique(guildId);
 		const searchIndexOptions = this.getMemberSearchIndexOptions(guild);
 		if (searchIndexOptions) {
-			void this.searchIndexService.deleteMember(guildId, targetId, searchIndexOptions);
+			this.searchIndexService.deleteMember(guildId, targetId, searchIndexOptions);
 		}
 		await this.eventService.dispatchGuildMemberRemove({guildId, userId: targetId});
 		await this.guildAuditLogService.record({
@@ -381,7 +381,7 @@ export class GuildMemberService {
 		const guild = await this.guildRepository.findUnique(guildId);
 		const searchIndexOptions = this.getMemberSearchIndexOptions(guild);
 		if (searchIndexOptions) {
-			void this.searchIndexService.deleteMember(guildId, userId, searchIndexOptions);
+			this.searchIndexService.deleteMember(guildId, userId, searchIndexOptions);
 		}
 		await this.eventService.dispatchGuildMemberRemove({guildId, userId});
 	}

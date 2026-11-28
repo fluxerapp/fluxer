@@ -529,7 +529,7 @@ export class GuildMemberOperationsService {
 		await finishOperatorPassJoin(userId, labsJoin);
 		const includeDefault = guild.membersIndexedAt != null;
 		if (includeDefault) {
-			void this.searchIndexService.indexMember(guildMember, user, {includeDefault});
+			this.searchIndexService.indexMember(guildMember, user, {includeDefault});
 		}
 		if (sendJoinMessage && !(guild.systemChannelFlags & SystemChannelFlags.SUPPRESS_JOIN_NOTIFICATIONS)) {
 			await this.channelService.messages.system.sendJoinSystemMessage({guildId, userId});

@@ -110,7 +110,7 @@ export class UserAccountRepository {
 			await this.finalizeEmailClaimOrRevert(emailClaim, userId, previousData);
 			await this.releasePreviousEmailIfChanged(previousData, updatedData);
 			await this.indexRepo.syncIndices(updatedData, previousData);
-			await this.searchRepo.indexUser(updatedUser);
+			this.searchRepo.indexUser(updatedUser);
 			return updatedUser;
 		} catch (error) {
 			if (!dataCommitted && emailClaim) {
@@ -133,7 +133,7 @@ export class UserAccountRepository {
 		const result = await this.dataRepo.compareAndSetFlags(user, flags & ~LEGACY_DEAD_USER_FLAGS_MASK);
 		if (!result) return null;
 		const updatedUser = new User(result.updatedData);
-		await this.searchRepo.updateUser(updatedUser);
+		this.searchRepo.updateUser(updatedUser);
 		return updatedUser;
 	}
 
@@ -141,7 +141,7 @@ export class UserAccountRepository {
 		const result = await this.dataRepo.compareAndClearSuspension(user, flags & ~LEGACY_DEAD_USER_FLAGS_MASK);
 		if (!result) return null;
 		const updatedUser = new User(result.updatedData);
-		await this.searchRepo.updateUser(updatedUser);
+		this.searchRepo.updateUser(updatedUser);
 		return updatedUser;
 	}
 
@@ -175,7 +175,7 @@ export class UserAccountRepository {
 			});
 			if (!updatedData) continue;
 			const updatedUser = new User(updatedData);
-			await this.searchRepo.updateUser(updatedUser);
+			this.searchRepo.updateUser(updatedUser);
 			return updatedUser;
 		}
 		throw new Error(`User ${userId} flags kept changing while moving legacy badge hide bits`);
@@ -204,7 +204,7 @@ export class UserAccountRepository {
 
 	async completeDeletion(user: User): Promise<void> {
 		const {updatedData} = await this.dataRepo.patchDeletion(user, {pending_deletion_at: Db.clear()}, 'complete');
-		await this.searchRepo.updateUser(new User(updatedData));
+		this.searchRepo.updateUser(new User(updatedData));
 	}
 
 	async scrubDeletedUser(user: User): Promise<boolean> {
@@ -271,7 +271,7 @@ export class UserAccountRepository {
 					new Set(Object.keys(userPatch) as Array<keyof UserRow>),
 				);
 			}
-			await this.searchRepo.updateUser(updatedUser);
+			this.searchRepo.updateUser(updatedUser);
 			if (legacyHiddenProfileBadges(updatedData.flags ?? 0n, updatedData.premium_flags ?? 0).length > 0) {
 				return (await this.moveLegacyBadgeHideBits(userId, {mergeIntoHiddenList: false})) ?? updatedUser;
 			}

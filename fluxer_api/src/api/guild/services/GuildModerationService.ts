@@ -214,7 +214,7 @@ export class GuildModerationService {
 			if (guildForSearch) {
 				const includeDefault = guildForSearch.membersIndexedAt != null;
 				if (includeDefault) {
-					void this.searchIndexService.deleteMember(guildId, targetId, {includeDefault});
+					this.searchIndexService.deleteMember(guildId, targetId, {includeDefault});
 				}
 			}
 		}

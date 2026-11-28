@@ -4,11 +4,11 @@ import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {mapGuildRoleToResponse, mapGuildToGuildResponse} from '@app/api/guild/GuildModel';
 import type {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
-import {Logger} from '@app/api/Logger';
 import type {Guild} from '@app/api/models/Guild';
 import type {GuildRole} from '@app/api/models/GuildRole';
 import {getGuildSearchService} from '@app/api/SearchFactory';
 import type {GuildDiscoveryContext} from '@app/api/search/guild/GuildSearchSerializer';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 import {DiscoveryApplicationStatus} from '@fluxer/constants/src/DiscoveryConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 
@@ -89,9 +89,11 @@ export class AdminGuildUpdatePropagator {
 					};
 				}
 			}
-			await guildSearchService.updateGuild(updatedGuild, discoveryContext).catch((error) => {
-				Logger.error({guildId, error}, 'Failed to update guild in search after admin update');
-			});
+			runSearchWrite(
+				'Failed to update guild in search after admin update',
+				() => guildSearchService.updateGuild(updatedGuild, discoveryContext),
+				{key: `guild:${guildId}`, context: {guildId}},
+			);
 		}
 	}
 }

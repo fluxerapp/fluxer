@@ -71,6 +71,7 @@ import {
 } from '@app/api/report/ReportModels';
 import type {ReportRepository} from '@app/api/report/ReportRepository';
 import type {IReportSearchService} from '@app/api/search/IReportSearchService';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {findPersonByLoginHandle, type ParsedLoginHandle, parseLoginHandle} from '@app/api/user/UniqueUsernames';
 import {isAccountClosed} from '@app/api/user/UserHelpers';
@@ -310,6 +311,19 @@ export class ReportService {
 		);
 	}
 
+	private writeReportToSearch(
+		failureMessage: string,
+		report: IARSubmission,
+		operation: 'indexReport' | 'updateReport',
+	): void {
+		const reportSearchService = this.reportSearchService;
+		if (!reportSearchService) return;
+		runSearchWrite(failureMessage, () => reportSearchService[operation](report), {
+			key: `report:${report.reportId}`,
+			context: {reportId: report.reportId},
+		});
+	}
+
 	async reportMessage(
 		reporter: ReporterMetadata,
 		viewer: ThreadViewer,
@@ -403,9 +417,7 @@ export class ReportService {
 			});
 			const report = await this.reportRepository.createReport(reportData);
 			await emitReportFiled(reportData, 'message', reporter.tier);
-			await this.reportSearchService?.indexReport(report).catch((error) => {
-				Logger.error({error, reportId: report.reportId}, 'Failed to index message report in search');
-			});
+			this.writeReportToSearch('Failed to index message report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
 			if (reservation) {
@@ -495,9 +507,7 @@ export class ReportService {
 			});
 			const report = await this.reportRepository.createReport(reportData);
 			await emitReportFiled(reportData, 'user', reporter.tier);
-			await this.reportSearchService?.indexReport(report).catch((error) => {
-				Logger.error({error, reportId: report.reportId}, 'Failed to index user report in search');
-			});
+			this.writeReportToSearch('Failed to index user report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
 			if (reservation) {
@@ -583,9 +593,7 @@ export class ReportService {
 			reportData.reported_profile_snapshot = await this.captureProfileSnapshot(reportId, {guild});
 			const report = await this.reportRepository.createReport(reportData);
 			await emitReportFiled(reportData, 'guild', reporter.tier);
-			await this.reportSearchService?.indexReport(report).catch((error) => {
-				Logger.error({error, reportId: report.reportId}, 'Failed to index guild report in search');
-			});
+			this.writeReportToSearch('Failed to index guild report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
 			if (reservation) {
@@ -754,9 +762,7 @@ export class ReportService {
 		reportRow.reported_profile_snapshot = await this.captureProfileSnapshot(reportId, profileSubject);
 		const createdReport = await this.reportRepository.createReport(reportRow);
 		await emitReportFiled(reportRow, 'dsa');
-		await this.reportSearchService?.indexReport(createdReport).catch((error) => {
-			Logger.error({error, reportId: createdReport.reportId}, 'Failed to index DSA report in search');
-		});
+		this.writeReportToSearch('Failed to index DSA report in search', createdReport, 'indexReport');
 		await this.sendDsaReportReceipt(
 			ticket.email_lower,
 			createdReport.reportId,
@@ -1339,9 +1345,7 @@ export class ReportService {
 			auditLogReason,
 			resolution.reporterOutcome,
 		);
-		await this.reportSearchService?.updateReport(report).catch((error) => {
-			Logger.error({error, reportId: report.reportId}, 'Failed to update report in search index');
-		});
+		this.writeReportToSearch('Failed to update report in search index', report, 'updateReport');
 		await emitReportResolved(report, resolution.outcome, resolution.resolvedBy);
 		return report;
 	}
