@@ -3,6 +3,7 @@
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/id.{type GuildId, type UserId}
+import fluxer_gateway/core/json_tree
 import fluxer_gateway/core/presence
 import fluxer_gateway/core/raw_json
 import fluxer_gateway/core/session.{type SessionInbox, type SessionRef}
@@ -329,7 +330,18 @@ fn collect(client: Client, timeout: Int, acc: List(Frame)) -> List(Frame) {
 fn frame(event: String, payload: raw_json.RawJson) -> Frame {
   let bits = raw_json.to_bits(payload)
   let assert Ok(text) = bit_array.to_string(bits)
-  Frame(event:, payload: parse(text), text:)
+  let parsed = parse(text)
+  case event {
+    "GUILD_MEMBER_LIST_UPDATE" ->
+      Frame(event:, payload: parsed, text: canon(parsed))
+    _ -> Frame(event:, payload: parsed, text:)
+  }
+}
+
+fn canon(payload: Dynamic) -> String {
+  let assert Ok(bits) = json_tree.from_term(payload) |> json_tree.canonical
+  let assert Ok(text) = bit_array.to_string(bits)
+  text
 }
 
 pub fn named(frames: List(Frame), event: String) -> List(Frame) {
@@ -422,9 +434,77 @@ pub fn json_text(found: json.Json) -> String {
 }
 
 pub fn last_list(frames: List(Frame), previous: Frame) -> Frame {
-  case list.last(list_updates(frames)) {
-    Ok(found) -> found
-    Error(Nil) -> previous
+  list.fold(list_updates(frames), previous, fold_frame)
+}
+
+fn inside(range: List(Int), ranges: List(List(Int))) -> Bool {
+  let assert [from, to] = range
+  list.any(ranges, fn(outer) {
+    let assert [start, end] = outer
+    start <= from && to <= end
+  })
+}
+
+fn fold_frame(base: Frame, next: Frame) -> Frame {
+  let base_ops = case base.event {
+    "GUILD_MEMBER_LIST_UPDATE" -> ops(base)
+    _ -> []
+  }
+  let next_ops = ops(next)
+  let base_ranges = list.map(base_ops, fn(op) { op.range })
+  let next_ranges = list.map(next_ops, fn(op) { op.range })
+  let full =
+    base_ops == []
+    || { next_ops != [] && next_ranges == base_ranges }
+    || list.any(next_ranges, fn(range) { !inside(range, base_ranges) })
+  case full {
+    True -> next
+    False -> {
+      let start =
+        list.fold(base_ops, dict.new(), fn(acc, op) {
+          let assert [from, _] = op.range
+          list.index_fold(op.items, acc, fn(acc, item, at) {
+            dict.insert(acc, from + at, item)
+          })
+        })
+      let rows =
+        list.fold(next_ops, start, fn(acc, op) {
+          let assert [from, to] = op.range
+          let cleared =
+            int.range(from, to + 1, acc, fn(acc, at) { dict.delete(acc, at) })
+          list.index_fold(op.items, cleared, fn(acc, item, at) {
+            dict.insert(acc, from + at, item)
+          })
+        })
+      let folded =
+        list.map(base_ranges, fn(range) {
+          let assert [from, to] = range
+          let items =
+            int.range(to, from - 1, [], fn(acc, at) {
+              case dict.get(rows, at) {
+                Ok(item) -> [item, ..acc]
+                Error(Nil) -> acc
+              }
+            })
+          dynamic.properties([
+            #(dynamic.string("items"), dynamic.list(items)),
+            #(dynamic.string("op"), dynamic.string("SYNC")),
+            #(
+              dynamic.string("range"),
+              dynamic.list([dynamic.int(from), dynamic.int(to)]),
+            ),
+          ])
+        })
+      let assert Ok(fields) =
+        decode.run(next.payload, decode.dict(decode.string, decode.dynamic))
+      let payload =
+        fields
+        |> dict.insert("ops", dynamic.list(folded))
+        |> dict.to_list
+        |> list.map(fn(pair) { #(dynamic.string(pair.0), pair.1) })
+        |> dynamic.properties
+      Frame(next.event, payload, canon(payload))
+    }
   }
 }
 
