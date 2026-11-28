@@ -109,7 +109,7 @@ func NetworkSettingsProblem(ctx context.Context, eng *engine.Engine, s map[strin
 		switch {
 		case addr != "":
 			return "network.address is set, and network.attach is empty.", "Set network.attach to the network the address is on, or clear network.address."
-		case strings.TrimSpace(s[settings.NetworkDefault]) == "true":
+		case settings.KeepDefault(s):
 			return "network.keep_default is on, and network.attach is empty.", "Set network.attach to the network for Fluxer's container, or clear network.keep_default."
 		}
 		return "", ""

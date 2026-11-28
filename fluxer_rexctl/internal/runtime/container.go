@@ -163,7 +163,7 @@ func ContainerSpec(inst *instance.Instance, version string, env map[string]strin
 		Sysctls:     map[string]string{lowPortsSysctl: "0"},
 		ExtraHosts:  slices.Clone(inst.State.ExtraHosts),
 		Network:     strings.TrimSpace(inst.State.Settings[settings.NetworkAttach]),
-		KeepDefault: inst.State.Settings[settings.NetworkDefault] == "true",
+		KeepDefault: settings.KeepDefault(inst.State.Settings),
 	}
 	if s.Network != "" {
 		s.Address = strings.TrimSpace(inst.State.Settings[settings.NetworkAddress])

@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/adminapi"
@@ -455,7 +456,12 @@ var dockerOnlySuffixes = []string{"_MEMORY_LIMIT", "_MEMORY_RESERVATION", "_HEAL
 var ContainerNetworkKeys = []string{NetworkAttach, NetworkAddress, NetworkDefault}
 
 func OwnNetwork(s map[string]string) bool {
-	return strings.TrimSpace(s[NetworkAttach]) != "" && strings.TrimSpace(s[NetworkDefault]) != "true"
+	return strings.TrimSpace(s[NetworkAttach]) != "" && !KeepDefault(s)
+}
+
+func KeepDefault(s map[string]string) bool {
+	on, _ := strconv.ParseBool(strings.TrimSpace(s[NetworkDefault]))
+	return on
 }
 
 func DockerOnly(name string) bool {
