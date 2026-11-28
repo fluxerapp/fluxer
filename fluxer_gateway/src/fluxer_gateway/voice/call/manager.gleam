@@ -2,6 +2,7 @@
 
 import fluxer_gateway/cluster/remote
 import fluxer_gateway/cluster/router
+import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/durations
 import fluxer_gateway/config/env
 import fluxer_gateway/config/settings.{type Settings}
@@ -519,7 +520,10 @@ fn lookup_local(
 
 pub fn reserve_room_key(channel: ChannelId) -> Result(Option(String), Nil) {
   use target <- result.try(owner_node(channel))
-  request(target, lookup_timeout_ms(), ReserveRoomKey(channel, _))
+  case wire.speaks(target, wire.room_key_epoch) {
+    True -> request(target, lookup_timeout_ms(), ReserveRoomKey(channel, _))
+    False -> Ok(None)
+  }
 }
 
 pub fn create(channel: ChannelId, init: Init) -> Result(CallRef, CreateError) {

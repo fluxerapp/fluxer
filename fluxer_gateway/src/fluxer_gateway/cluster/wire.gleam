@@ -24,18 +24,16 @@ pub type Bridge {
 
 pub const bridges: List(Bridge) = [
   Bridge(
-    from: 5,
-    types: [
-      #("src/fluxer_gateway/core/session.gleam", "SessionInbox"),
-      #("src/fluxer_gateway/guild/inbox.gleam", "Control"),
-      #("src/fluxer_gateway/guild/manager/shard.gleam", "Message"),
-    ],
+    from: 6,
+    types: [#("src/fluxer_gateway/voice/call/manager.gleam", "Message")],
   ),
 ]
 
 pub const move_forms_epoch = 5
 
 pub const guild_lost_epoch = 6
+
+pub const room_key_epoch = 7
 
 pub type Assessment {
   Pending
