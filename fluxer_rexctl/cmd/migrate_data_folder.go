@@ -49,10 +49,10 @@ func (t *moveBase) pickDataFolder() error {
 	}
 	var used uint64
 	for _, m := range t.mounts {
-		if m.Bind == "" {
+		if m.Folder() == "" {
 			continue
 		}
-		if n, err := backup.DirSize(m.Bind); err == nil {
+		if n, err := backup.DirSize(m.Folder()); err == nil {
 			used += n
 		}
 	}
@@ -68,14 +68,14 @@ func proposedDataFolder(mounts []migrate.DataMount) string {
 	for _, short := range dataFolderOrder {
 		dm := stack.DataMounts[short]
 		for _, m := range mounts {
-			if m.Bind != "" && m.Service == dm.Service && m.Target == dm.Target {
-				binds = append(binds, m.Bind)
+			if m.Folder() != "" && m.Service == dm.Service && m.Target == dm.Target {
+				binds = append(binds, m.Folder())
 			}
 		}
 	}
 	for _, m := range mounts {
-		if m.Bind != "" && !slices.Contains(binds, m.Bind) {
-			binds = append(binds, m.Bind)
+		if m.Folder() != "" && !slices.Contains(binds, m.Folder()) {
+			binds = append(binds, m.Folder())
 		}
 	}
 	if len(binds) == 0 {

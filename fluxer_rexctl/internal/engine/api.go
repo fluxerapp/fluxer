@@ -171,6 +171,7 @@ type Volume struct {
 	Labels     map[string]string
 	Mountpoint string
 	Device     string
+	Bind       string
 	CreatedAt  string
 }
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -141,10 +142,22 @@ func (e *Engine) Volumes(ctx context.Context, project string) ([]Volume, error) 
 		if labels == nil {
 			labels = map[string]string{}
 		}
-		out = append(out, Volume{Name: v.Name, Project: labels[api.ProjectLabel], Labels: labels, Mountpoint: v.Mountpoint, Device: v.Options["device"], CreatedAt: v.CreatedAt})
+		out = append(out, Volume{Name: v.Name, Project: labels[api.ProjectLabel], Labels: labels, Mountpoint: v.Mountpoint, Device: v.Options["device"], Bind: BoundFolder(v.Driver, v.Options), CreatedAt: v.CreatedAt})
 	}
 	slices.SortFunc(out, func(a, b Volume) int { return strings.Compare(a.Name, b.Name) })
 	return out, nil
+}
+
+func BoundFolder(driver string, opts map[string]string) string {
+	if driver != "" && driver != "local" || opts["type"] != "none" || !filepath.IsAbs(opts["device"]) {
+		return ""
+	}
+	for o := range strings.SplitSeq(opts["o"], ",") {
+		if o = strings.TrimSpace(o); o == "bind" || o == "rbind" {
+			return filepath.Clean(opts["device"])
+		}
+	}
+	return ""
 }
 
 func (e *Engine) Networks(ctx context.Context, project string) ([]string, error) {

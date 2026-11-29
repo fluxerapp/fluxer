@@ -177,7 +177,8 @@ rexctl takes over these parts of `custom.compose.yml` as they are, so you don't 
 
 - Folders on the machine that hold the data of PostgreSQL, Valkey, NATS, Meilisearch, SeaweedFS or the edge, in place of their volumes. The backup and the move read the data from those folders.
 - Volumes that only set `external: true` and their usual name, such as `fluxer_seaweedfs-data`.
-- A folder for the temporary files of the media proxy. The new layout has its own, so the move leaves this one out.
+- Local volumes that bind a folder on the machine, with `type: none`, `o: bind` and the full path of the folder as `device` in `driver_opts`. The move treats that folder like a folder in place of the volume. It does the same when Docker already has such a volume and the file no longer lists it.
+- A folder or volume for the temporary files of the media proxy. The new layout has its own, so the move leaves this one out.
 - A Caddyfile for the edge that is the same as the one rexctl writes, such as a copy of it in the instance folder. If you changed it, keep the mount line and put only the directives you added in a `.caddy` file in `caddy.d` first. A Caddyfile line that points at a folder is left out too.
 - Edge ports that a setting can give too. rexctl says which command to run first, such as `rexctl config set edge.bind=127.0.0.1:5580`.
 - A read-only folder with the GeoIP database for the api and worker. rexctl copies the file that `FLUXER_GEOIP_DB_PATH` points at into the `geoip` folder of the new instance and sets [`geoip.database`](/operator/configuration/#geoip-database).
@@ -188,9 +189,9 @@ If the file replaces the volumes of the api, the worker or the media proxy with 
 
 Before it changes anything, rexctl checks that the containers ran on the folders and volumes listed in the file. Don't empty the file or remove a folder line to get past a refusal. The backup would then hold none of the data in those folders, and the old containers would start on new empty volumes.
 
-If the move goes back, the old containers start with the same file and the same folders. rexctl refuses to start them when the file would give a service another volume or folder than the one that holds its data. rexctl records those folders and volumes when the move starts, so the check works even when the old containers are gone.
+If the move goes back, the old containers start with the same file and the same folders. rexctl refuses to start them when the file would give a service another volume or folder than the one that holds its data. rexctl records those folders and volumes when the move starts, so the check works even when the old containers are gone. Each volume keeps the driver and options Docker made it with, also when the file now lists that volume in another way or no longer lists it.
 
-When the old containers kept data in folders, the move to one container or to compose puts all of Fluxer's data in a new folder next to them, called `fluxer-data`. That keeps the data on the same disk, and the plan shows the folder. Pass `--data-folder` with another empty folder, or `--data-folder=""` for a volume of Docker or Podman. [Keep data on another disk](/operator/configuration/#keep-data-on-another-disk) has more about the folder.
+When the old containers kept data in folders, or in volumes that bind a folder, the move to one container or to compose puts all of Fluxer's data in a new folder next to them, called `fluxer-data`. With the volumes of PostgreSQL and SeaweedFS in `/mnt/hdd/fluxer/postgres-data` and `/mnt/hdd/fluxer/seaweedfs-data`, that is `/mnt/hdd/fluxer/fluxer-data`. The folders of the edge stay behind, because Fluxer gets new certificates. That keeps the data on the same disk, and the plan shows the folder. Pass `--data-folder` with another empty folder, or `--data-folder=""` for a volume of Docker or Podman. [Keep data on another disk](/operator/configuration/#keep-data-on-another-disk) has more about the folder.
 
 The old folders stay on the machine after the move. `rexctl migrate --clean-up` lists them and never deletes them. Delete them yourself once the new instance has your data.
 

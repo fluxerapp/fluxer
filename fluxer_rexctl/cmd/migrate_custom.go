@@ -131,8 +131,8 @@ func (r *customReview) volumePins(v *yaml.Node) {
 			continue
 		}
 		fix := "the new layout has no volume called " + k.Value + ". Remove it."
-		if _, ok := stack.DataMounts[k.Value]; ok {
-			fix = "the move reads this volume only as " + r.project + "_" + k.Value + ". Keep just external: true and that name, or remove it."
+		if oldVolume(k.Value) {
+			fix = "the move takes this volume over only as " + r.project + "_" + k.Value + " with just external: true and that name, or as a local volume with type: none, o: bind and the full path of a folder as device. Change it to one of those, or remove it."
 		}
 		r.add(k.Line, "volumes."+k.Value, fix)
 	}

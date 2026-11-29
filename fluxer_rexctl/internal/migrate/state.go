@@ -35,6 +35,14 @@ type DataMount struct {
 	Target  string `json:"target"`
 	Bind    string `json:"bind,omitempty"`
 	Volume  string `json:"volume,omitempty"`
+	Device  string `json:"device,omitempty"`
+}
+
+func (m DataMount) Folder() string {
+	if m.Bind != "" {
+		return m.Bind
+	}
+	return m.Device
 }
 
 type SavedUnit struct {

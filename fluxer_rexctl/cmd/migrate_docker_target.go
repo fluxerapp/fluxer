@@ -108,15 +108,53 @@ func undoLeft(inst *instance.Instance, name string) bool {
 	return inst.State.UndoneVolume != "" && slices.Contains(undoLeftovers, name)
 }
 
+const mediaProxyTmp = "media-proxy-tmp"
+
+func oldVolume(short string) bool {
+	return short == mediaProxyTmp || slices.ContainsFunc(oldDataPlaces, func(d dataPlace) bool { return d.short == short })
+}
+
 func volumePin(short string, def any, project string) bool {
-	if _, ok := stack.DataMounts[short]; !ok {
+	if !oldVolume(short) {
 		return false
 	}
 	fields, ok := def.(map[string]any)
-	if !ok || len(fields) != 2 || fields["external"] != true || fields["name"] != project+"_"+short {
+	if !ok {
 		return false
 	}
-	return true
+	if len(fields) == 2 && fields["external"] == true && fields["name"] == project+"_"+short {
+		return true
+	}
+	return boundVolumeDef(fields, project+"_"+short)
+}
+
+func boundVolumeDef(fields map[string]any, name string) bool {
+	driver, opts := "", map[string]string{}
+	for k, v := range fields {
+		switch k {
+		case "name":
+			if v != name {
+				return false
+			}
+		case "driver":
+			s, ok := v.(string)
+			if !ok {
+				return false
+			}
+			driver = s
+		case "driver_opts":
+			m, ok := v.(map[string]any)
+			if !ok {
+				return false
+			}
+			for key, val := range m {
+				opts[key] = fmt.Sprint(val)
+			}
+		default:
+			return false
+		}
+	}
+	return engine.BoundFolder(driver, opts) != ""
 }
 
 func (t *moveBase) checkOldLayout(ctx context.Context) error {

@@ -178,8 +178,15 @@ func (h *composeHost) CheckObjects(ctx context.Context) error {
 		vols = nil
 	}
 	for _, v := range vols {
-		if (v.Labels[composeVolumeLabel] == stack.SeaweedFSVolume || v.Name == h.inst.Project()+"_"+stack.SeaweedFSVolume) && v.Mountpoint != "" {
-			if err := migrate.CheckSpace(v.Mountpoint, v.Mountpoint); err != nil && !errors.Is(err, os.ErrPermission) {
+		if v.Labels[composeVolumeLabel] != stack.SeaweedFSVolume && v.Name != h.inst.Project()+"_"+stack.SeaweedFSVolume {
+			continue
+		}
+		from, to := v.Mountpoint, v.Mountpoint
+		if v.Bind != "" {
+			from, to = v.Bind, engine.Stores(h.inst.Dir, h.e, "").Data
+		}
+		if from != "" {
+			if err := migrate.CheckSpace(from, to); err != nil && !errors.Is(err, os.ErrPermission) {
 				return err
 			}
 		}
