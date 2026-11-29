@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {Readable} from 'node:stream';
+import {setTimeout as delay} from 'node:timers/promises';
 import {parseArgs} from 'node:util';
 import {Config} from '@app/api/Config';
 import {
@@ -33,6 +34,29 @@ const WEED_MULTIPART_PREFIX = '.uploads/';
 const PROGRESS_EVERY = 1000;
 const ROOT_ENTRIES_ALLOWED_BEFORE_IMPORT = new Set([LAYOUT_FILE, STAGING_DIR, META_DIR, 'lost+found']);
 const PLACEMENT_ERROR_CODES = new Set(['EEXIST', 'ENOTDIR', 'EISDIR', 'ENOTEMPTY']);
+const SOURCE_ATTEMPTS = 7;
+const SOURCE_RETRY_BASE_MS = 1000;
+const SOURCE_RETRY_MAX_MS = 16_000;
+const TRANSIENT_SOURCE_NAMES = new Set([
+	'InternalError',
+	'SlowDown',
+	'ServiceUnavailable',
+	'RequestTimeout',
+	'RequestTimeoutException',
+	'Throttling',
+	'ThrottlingException',
+	'TooManyRequestsException',
+	'TimeoutError',
+]);
+const TRANSIENT_SOURCE_CODES = new Set([
+	'ECONNRESET',
+	'ECONNREFUSED',
+	'EPIPE',
+	'ETIMEDOUT',
+	'EAI_AGAIN',
+	'ERR_STREAM_PREMATURE_CLOSE',
+	'UND_ERR_SOCKET',
+]);
 
 export interface S3FilesystemMigrationOptions {
 	root: string;
@@ -167,13 +191,73 @@ export interface StorageMigrationSource {
 	hasBucket(bucket: string): Promise<boolean>;
 }
 
+class SourceFault extends Error {
+	constructor(readonly fault: unknown) {
+		super(fault instanceof Error ? fault.message : String(fault));
+		this.name = 'SourceFault';
+	}
+}
+
+class SourceObjectError extends Error {
+	constructor(bucket: string, key: string | null, code: string, attempts: number, fault: unknown) {
+		const what = key === null ? `list ${bucket}` : `return ${bucket}/${key}`;
+		const tries = attempts === 1 ? 'try' : 'tries';
+		const detail = fault instanceof Error && fault.message ? `: ${fault.message}` : '';
+		super(`The object store didn't ${what} after ${attempts} ${tries}. It failed with ${code}${detail}`, {
+			cause: fault,
+		});
+		this.name = 'SourceObjectError';
+	}
+}
+
+function sourceErrorCode(fault: unknown): string {
+	if (!(fault instanceof Error)) return 'an unknown error';
+	const status = (fault as {$metadata?: {httpStatusCode?: number}}).$metadata?.httpStatusCode;
+	const code = (fault as NodeJS.ErrnoException).code;
+	const name = status === undefined && code ? code : fault.name;
+	return status === undefined ? name : `${name} (HTTP ${status})`;
+}
+
+function isTransientSourceError(fault: unknown): boolean {
+	if (!(fault instanceof Error)) return false;
+	const status = (fault as {$metadata?: {httpStatusCode?: number}}).$metadata?.httpStatusCode;
+	if (status !== undefined && (status >= 500 || status === 429)) return true;
+	return (
+		TRANSIENT_SOURCE_NAMES.has(fault.name) || TRANSIENT_SOURCE_CODES.has((fault as NodeJS.ErrnoException).code ?? '')
+	);
+}
+
+async function fromSource<T>(call: Promise<T>): Promise<T> {
+	try {
+		return await call;
+	} catch (error) {
+		throw new SourceFault(error);
+	}
+}
+
+async function retrySource<T>(bucket: string, key: string | null, run: () => Promise<T>): Promise<T> {
+	for (let attempt = 1; ; attempt += 1) {
+		try {
+			return await run();
+		} catch (error) {
+			if (!(error instanceof SourceFault)) throw error;
+			if (attempt >= SOURCE_ATTEMPTS || !isTransientSourceError(error.fault)) {
+				throw new SourceObjectError(bucket, key, sourceErrorCode(error.fault), attempt, error.fault);
+			}
+			await delay(Math.min(SOURCE_RETRY_BASE_MS * 2 ** (attempt - 1), SOURCE_RETRY_MAX_MS));
+		}
+	}
+}
+
 function s3MigrationSource(client: S3Client): StorageMigrationSource {
 	return {
 		async *list(bucket) {
 			const seen = new Set<string>();
 			let token: string | undefined;
 			do {
-				const page = await client.send(new ListObjectsV2Command({Bucket: bucket, ContinuationToken: token}));
+				const page = await retrySource(bucket, null, () =>
+					fromSource(client.send(new ListObjectsV2Command({Bucket: bucket, ContinuationToken: token}))),
+				);
 				for (const object of page.Contents ?? []) {
 					if (object.Key === undefined || seen.has(object.Key)) continue;
 					seen.add(object.Key);
@@ -190,6 +274,7 @@ function s3MigrationSource(client: S3Client): StorageMigrationSource {
 			if (!(out.Body instanceof Readable)) {
 				throw new Error(`Reading ${bucket}/${key} did not return a stream`);
 			}
+			out.Body.on('error', () => undefined);
 			return {
 				body: out.Body,
 				...(out.ContentType ? {contentType: out.ContentType} : {}),
@@ -198,10 +283,14 @@ function s3MigrationSource(client: S3Client): StorageMigrationSource {
 		},
 		async hasBucket(bucket) {
 			try {
-				await client.send(new ListObjectsV2Command({Bucket: bucket, MaxKeys: 1}));
+				await retrySource(bucket, null, () =>
+					fromSource(client.send(new ListObjectsV2Command({Bucket: bucket, MaxKeys: 1}))),
+				);
 				return true;
 			} catch (error) {
-				if (error instanceof Error && error.name === 'NoSuchBucket') return false;
+				if (error instanceof SourceObjectError && error.cause instanceof Error && error.cause.name === 'NoSuchBucket') {
+					return false;
+				}
 				throw error;
 			}
 		},
@@ -484,22 +573,32 @@ async function copyBucket(
 	for await (const object of source.list(plan.bucket)) {
 		if (skipReason(plan.bucket, object, buckets, options.uploadsTtlMs, now) || plan.conflicts.has(object.key)) continue;
 		if (options.addMissing && (await target.getObjectMetadata(plan.folder, object.key)) !== null) continue;
-		const read = await source.read(plan.bucket, object.key);
-		const contentType =
-			read.contentType === 'application/octet-stream' && inferContentType(object.key) === null
-				? undefined
-				: read.contentType;
-		try {
-			await target.importObject({
-				bucket: plan.folder,
-				key: object.key,
-				body: read.body,
-				...(contentType ? {contentType} : {}),
-				...((read.lastModified ?? object.lastModified) ? {lastModified: read.lastModified ?? object.lastModified} : {}),
-			});
-		} catch (error) {
-			read.body.destroy();
-			if (!PLACEMENT_ERROR_CODES.has((error as NodeJS.ErrnoException).code ?? '')) throw error;
+		const placed = await retrySource(plan.bucket, object.key, async () => {
+			const read = await fromSource(source.read(plan.bucket, object.key));
+			const contentType =
+				read.contentType === 'application/octet-stream' && inferContentType(object.key) === null
+					? undefined
+					: read.contentType;
+			try {
+				await target.importObject({
+					bucket: plan.folder,
+					key: object.key,
+					body: read.body,
+					...(contentType ? {contentType} : {}),
+					...((read.lastModified ?? object.lastModified)
+						? {lastModified: read.lastModified ?? object.lastModified}
+						: {}),
+				});
+				return true;
+			} catch (error) {
+				const failed = read.body.errored;
+				read.body.destroy();
+				if (failed) throw new SourceFault(failed);
+				if (!PLACEMENT_ERROR_CODES.has((error as NodeJS.ErrnoException).code ?? '')) throw error;
+				return false;
+			}
+		});
+		if (!placed) {
 			skipped.push({bucket: plan.bucket, key: object.key, reason: 'object-and-prefix'});
 			plan.objects -= 1;
 			plan.bytes -= object.size;
@@ -549,8 +648,10 @@ async function verifyBucket(
 		}
 	}
 	for (const key of plan.samples) {
-		const read = await source.read(plan.bucket, key);
-		const expected = await sha256Of(read.body);
+		const expected = await retrySource(plan.bucket, key, async () => {
+			const read = await fromSource(source.read(plan.bucket, key));
+			return await fromSource(sha256Of(read.body));
+		});
 		let actual: string;
 		try {
 			actual = await target.computeObjectSha256(plan.folder, key);
@@ -583,7 +684,7 @@ export async function runS3FilesystemMigration(
 		credentials: {accessKeyId: Config.s3.accessKeyId, secretAccessKey: Config.s3.secretAccessKey},
 		requestChecksumCalculation: 'WHEN_REQUIRED',
 		responseChecksumValidation: 'WHEN_REQUIRED',
-		maxAttempts: 3,
+		maxAttempts: 1,
 	});
 	try {
 		return await migrateS3ToFilesystem({
