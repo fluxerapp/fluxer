@@ -579,9 +579,18 @@ Fluxer runs its own PostgreSQL unless you set `FLUXER_POSTGRES_URL` for a databa
 <dt>`FLUXER_KV_URL`</dt>
 <dd>The Valkey or Redis URL Fluxer uses for its cache, rate limits and other short-lived data.</dd>
 </div>
+<div class="flx-setting" id="fluxer_meilisearch_bundled">
+<dt>`FLUXER_MEILISEARCH_BUNDLED`</dt>
+<dd class="flx-setting-default">Default `true`</dd>
+<dd>Whether Fluxer runs its own Meilisearch for search. Use `true` or `false`. With `false`, Fluxer doesn't start Meilisearch and uses the one at `FLUXER_SEARCH_URL` with the key in `FLUXER_SEARCH_API_KEY`, and it refuses to start while `FLUXER_SEARCH_URL` is empty. Fluxer's backups then leave the search index out. After the switch, run `rexctl search reindex`, or choose "Reindex everything" under "Search Index" in the admin panel, to build the index on your Meilisearch.</dd>
+</div>
 <div class="flx-setting" id="fluxer_nats_auth_token">
 <dt>`FLUXER_NATS_AUTH_TOKEN`</dt>
 <dd>The token every service sends when it connects to NATS. When it's empty, services connect without a token. Keep it secret.</dd>
+</div>
+<div class="flx-setting" id="fluxer_search_api_key">
+<dt>`FLUXER_SEARCH_API_KEY`</dt>
+<dd>The API key Fluxer sends to the search engine. When it's empty, Fluxer uses `MEILI_MASTER_KEY`. For your own Meilisearch, use its master key or an API key with access to every action and index, because Fluxer creates and updates its own indexes. Keep it secret.</dd>
 </div>
 <div class="flx-setting" id="fluxer_search_engine">
 <dt>`FLUXER_SEARCH_ENGINE`</dt>
@@ -598,7 +607,7 @@ Fluxer runs its own PostgreSQL unless you set `FLUXER_POSTGRES_URL` for a databa
 </div>
 <div class="flx-setting" id="fluxer_search_url">
 <dt>`FLUXER_SEARCH_URL`</dt>
-<dd>The address of the search engine.</dd>
+<dd>The address of the search engine. Fluxer ignores it while it runs its own Meilisearch, and needs it when `FLUXER_MEILISEARCH_BUNDLED` is `false`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_search_username">
 <dt>`FLUXER_SEARCH_USERNAME`</dt>

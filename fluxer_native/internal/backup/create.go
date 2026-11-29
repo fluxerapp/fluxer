@@ -20,11 +20,12 @@ import (
 )
 
 const (
-	lockName     = ".backup.lock"
-	natsVolume   = "nats-data"
-	edgeCAVolume = "edge-ca"
-	stopTimeout  = 2 * time.Minute
-	startTimeout = 15 * time.Minute
+	lockName          = ".backup.lock"
+	natsVolume        = "nats-data"
+	meilisearchVolume = "meilisearch-data"
+	edgeCAVolume      = "edge-ca"
+	stopTimeout       = 2 * time.Minute
+	startTimeout      = 15 * time.Minute
 )
 
 type Target struct {
@@ -111,7 +112,7 @@ var volumeDirs = []volumeDirEntry{
 	{spec.ObjectsVolume, spec.Layout.ObjectsDir, []string{spec.ObjectsStagingDir}},
 	{spec.ValkeyVolume, spec.Layout.ValkeyDir, nil},
 	{natsVolume, spec.Layout.NATSDir, nil},
-	{"meilisearch-data", spec.Layout.MeilisearchDir, nil},
+	{meilisearchVolume, spec.Layout.MeilisearchDir, nil},
 	{edgeCAVolume, edgeCADir, nil},
 }
 
@@ -159,6 +160,10 @@ func (t Target) volumesToCopy() []string {
 			}
 		case spec.ValkeyVolume:
 			if !t.bundledKV() {
+				continue
+			}
+		case meilisearchVolume:
+			if !spec.BundledMeilisearch(t.Env) {
 				continue
 			}
 		}

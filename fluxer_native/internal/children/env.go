@@ -222,8 +222,7 @@ func (c Config) local(svc string) bool {
 	case spec.SeaweedFS, spec.SeaweedFSInit:
 		return c.Vars["FLUXER_S3_ENDPOINT"] == "" && c.mode(spec.StorageBackendEnv) != string(spec.StorageFilesystem)
 	case spec.Meilisearch:
-		engine := c.Vars["FLUXER_SEARCH_ENGINE"]
-		return engine == "" || engine == "meilisearch"
+		return spec.BundledMeilisearch(c.Vars)
 	case spec.LiveKit:
 		return cmp.Or(strings.TrimSpace(c.Vars["FLUXER_LIVEKIT_ENABLED"]), "true") == "true" && c.Vars["FLUXER_LIVEKIT_BUNDLED"] != "false"
 	case spec.Unfurl:

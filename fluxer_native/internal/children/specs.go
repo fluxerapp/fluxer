@@ -120,6 +120,7 @@ func Specs(c Config) ([]spec.Child, error) {
 		buckets.Oneshot = true
 		buckets.Rearm = true
 	}
+	errs = append(errs, spec.CheckExternalSearch(c.Vars))
 	if c.local(spec.Meilisearch) {
 		meili := add(c.child(spec.Meilisearch, []string{c.bin("meilisearch")}, nil, spec.HTTPProbe(spec.PortMeilisearch, "/health", 200)))
 		meili.Core = true

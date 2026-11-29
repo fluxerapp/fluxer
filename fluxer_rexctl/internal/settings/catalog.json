@@ -2601,6 +2601,13 @@
     ]
   },
   {
+    "name": "FLUXER_MEILISEARCH_BUNDLED",
+    "default": "true",
+    "readers": [
+      "fluxerd"
+    ]
+  },
+  {
     "name": "FLUXER_MEILISEARCH_ENV",
     "default": "production",
     "readers": [
@@ -3598,6 +3605,23 @@
     "name": "FLUXER_S3_SESSION_TOKEN",
     "readers": [
       "media-proxy"
+    ],
+    "secret": true
+  },
+  {
+    "name": "FLUXER_SEARCH_API_KEY",
+    "default": "${MEILI_MASTER_KEY:-}",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
     ],
     "secret": true
   },
