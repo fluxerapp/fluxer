@@ -25,3 +25,7 @@ export function resized(): void {
 export function visibilityChanged(visible: boolean): void {
 	Window.setVisible(visible);
 }
+
+export function desktopShownChanged(shown: boolean): void {
+	Window.setDesktopShown(shown);
+}

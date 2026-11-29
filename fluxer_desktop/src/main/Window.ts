@@ -48,6 +48,7 @@ import {openExternalDeduped} from '@electron/main/OpenExternal';
 import {registerSpellcheck} from '@electron/main/Spellcheck';
 import {resetStreamingPriority} from '@electron/main/StreamingPriority';
 import {getMainWindowRendererGoneAction} from '@electron/main/WindowRendererLifecycle';
+import {forwardWindowShownChanges} from '@electron/main/WindowShown';
 import {refreshWindowsBadgeOverlay} from '@electron/main/WindowsBadge';
 import {DESKTOP_BOOT_STATE_CHANNELS, type DesktopBootFrame} from '@fluxer/desktop_ipc/src/BootStateContract';
 import {NATIVE_GATEWAY_TRANSPORT_AVAILABLE_RENDERER_ARG} from '@fluxer/desktop_ipc/src/GatewayTransportContract';
@@ -797,6 +798,7 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 	}
 	mainWindow = new BrowserWindow(windowOptions);
 	armHiddenWindowMemoryRelease(mainWindow);
+	forwardWindowShownChanges(mainWindow);
 	signalMainWindowCreated(mainWindow);
 	mainWindowRendererGone = false;
 	installHtmlFullscreenChromeGuard(mainWindow);

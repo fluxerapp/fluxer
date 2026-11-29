@@ -6,6 +6,7 @@ import {
 	DESKTOP_PREBOOT_THEME_CHANNEL,
 	LOCAL_DEVELOPMENT_INSTANCE_URL,
 	RELEASE_RENDERER_MEMORY_CHANNEL,
+	WINDOW_SHOWN_CHANGE_CHANNEL,
 } from '@electron/common/Constants';
 import {IS_OFFLINE_BUILD} from '@electron/common/OfflineBuild';
 import {readExactPlainRecord} from '@electron/common/PlainRecord';
@@ -500,6 +501,16 @@ const api: ElectronAPI = {
 		ipcRenderer.send('window-close');
 	},
 	windowIsMaximized: (): Promise<boolean> => ipcRenderer.invoke('window-is-maximized'),
+	windowIsShown: (): Promise<boolean> => ipcRenderer.invoke('window-is-shown'),
+	onWindowShownChange: (callback: (shown: boolean) => void): (() => void) => {
+		const handler = (_event: Electron.IpcRendererEvent, shown: boolean): void => {
+			callback(shown);
+		};
+		ipcRenderer.on(WINDOW_SHOWN_CHANGE_CHANNEL, handler);
+		return () => {
+			ipcRenderer.removeListener(WINDOW_SHOWN_CHANGE_CHANNEL, handler);
+		};
+	},
 	onDownloadsChanged: (handler: (entries: Array<DownloadEntryEvent>) => void): (() => void) => {
 		const listener = (_event: Electron.IpcRendererEvent, entries: Array<DownloadEntryEvent>): void => handler(entries);
 		ipcRenderer.on('downloads-changed', listener);

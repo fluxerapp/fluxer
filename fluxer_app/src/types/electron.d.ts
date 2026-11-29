@@ -384,6 +384,8 @@ export interface ElectronAPI {
 	onWindowLiveResizeChange?(callback: (isResizing: boolean) => void): () => void;
 	onWindowMaximizeChange?(callback: (isMaximized: boolean) => void): () => void;
 	windowIsMaximized?(): Promise<boolean>;
+	windowIsShown?(): Promise<boolean>;
+	onWindowShownChange?(callback: (shown: boolean) => void): () => void;
 	popoutSetAlwaysOnTop?(key: string, flag: boolean): Promise<boolean>;
 	popoutFocus?(key: string): Promise<boolean>;
 	cssEditorWindow?: true;
