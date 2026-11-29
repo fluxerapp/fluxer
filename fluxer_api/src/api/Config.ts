@@ -513,6 +513,9 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 		breachedPasswordCheck: {
 			enabled: master.integrations.breached_password_check.enabled ?? !master.instance.self_hosted,
 		},
+		unfurl: {
+			enabled: master.integrations.unfurl.enabled,
+		},
 		voice: {
 			enabled: master.integrations.voice.enabled,
 			apiKey: master.integrations.voice.api_key,

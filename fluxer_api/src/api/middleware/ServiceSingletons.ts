@@ -25,6 +25,7 @@ import {GuildDiscoveryService} from '@app/api/guild/services/GuildDiscoveryServi
 import {AssetDeletionQueue} from '@app/api/infrastructure/AssetDeletionQueue';
 import {AvatarService} from '@app/api/infrastructure/AvatarService';
 import {CachePurgeQueue, type IPurgeQueue, NoopPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
+import {DisabledUnfurlerService} from '@app/api/infrastructure/DisabledUnfurlerService';
 import {DisabledVirusScanService} from '@app/api/infrastructure/DisabledVirusScanService';
 import {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
 import {EmailDnsValidationService} from '@app/api/infrastructure/EmailDnsValidationService';
@@ -373,7 +374,10 @@ export function setInjectedUnfurlerService(service: IUnfurlerService | undefined
 	_injectedUnfurlerService = service;
 }
 
-const getDefaultUnfurlerService = singleton(() => {
+const getDefaultUnfurlerService = singleton((): IUnfurlerService => {
+	if (!Config.unfurl.enabled) {
+		return new DisabledUnfurlerService();
+	}
 	const instanceConfigRepository = getInstanceConfigRepository();
 	const manager = new NatsConnectionManager({
 		url: Config.nats.coreUrl,

@@ -318,6 +318,9 @@ export interface MasterConfig {
 		youtube: {
 			api_key: string;
 		};
+		unfurl: {
+			enabled: boolean;
+		};
 		cache_purge: {
 			adapter: CachePurgeAdapterName;
 			http: {

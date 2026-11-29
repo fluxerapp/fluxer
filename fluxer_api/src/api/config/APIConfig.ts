@@ -244,6 +244,9 @@ export interface APIConfig {
 	breachedPasswordCheck: {
 		enabled: boolean;
 	};
+	unfurl: {
+		enabled: boolean;
+	};
 	voice: {
 		enabled: boolean;
 		apiKey?: string;
