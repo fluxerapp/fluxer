@@ -39,6 +39,8 @@ This page needs only Docker and the files from the [Docker guide](/operator/dock
 
 From then on, rexctl manages nothing in the new folder, and you can remove rexctl. [Move and run it yourself with docker compose](/operator/moving/#move-and-run-it-yourself-with-docker-compose) has the full steps, and [Moved here with rexctl](/operator/docker/#moved-here-with-rexctl) has what is different in that folder.
 
+To move without rexctl, or with compose files that rexctl refuses, such as files that use `extends`, follow [Move by hand with docker compose](/operator/moving/#move-by-hand-with-docker-compose). `fluxerd import` in the new container copies the old data, and `fluxerd restore` loads it.
+
 ## Settings in compose.yaml
 
 Settings can go under `environment:` in `compose.yaml` instead of in `fluxer.env`. Remove the `env_file` line once every setting is there.
