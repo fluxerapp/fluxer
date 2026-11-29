@@ -69,7 +69,8 @@ commands:
   import [--dir d | --out -] <file | ->
                                copy an older instance into a backup archive, given the
                                kubectl get -o json output of a 0.x Helm release's Secrets
-                               and ConfigMap, or the .env of the older compose layout
+                               and ConfigMap, or the .env or docker inspect output of the
+                               older compose layout
   check-config                 validate the configuration without starting anything
   print-env <svc>              print the environment one service gets
   dial control|operator|api    connect standard input and output to a control socket or the API

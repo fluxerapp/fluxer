@@ -32,7 +32,7 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_native/internal/spec"
 )
 
-const importUsage = "usage: fluxerd import [--dir d | --out -] <kubectl JSON or .env file | ->"
+const importUsage = "usage: fluxerd import [--dir d | --out -] <kubectl or docker inspect JSON, or .env file | ->"
 
 type kubeObject struct {
 	Kind  string            `json:"kind"`
@@ -78,15 +78,43 @@ func readOldEnv(r io.Reader, name string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	if trimmed := bytes.TrimLeft(data, " \t\r\n\uFEFF"); len(trimmed) > 0 && trimmed[0] == '{' {
+	trimmed := bytes.TrimLeft(data, " \t\r\n\uFEFF")
+	if len(trimmed) > 0 && trimmed[0] == '{' {
 		return readKubeEnv(bytes.NewReader(trimmed))
+	}
+	if len(trimmed) > 0 && trimmed[0] == '[' {
+		return readInspectEnv(trimmed)
 	}
 	env, err := config.ParseEnv(bytes.NewReader(data), name)
 	if err != nil {
-		return nil, fmt.Errorf("expected the output of kubectl get -o json or an env file of KEY=value lines: %w", err)
+		return nil, fmt.Errorf("expected the output of kubectl get -o json, the output of docker inspect or an env file of KEY=value lines: %w", err)
 	}
 	if len(env) == 0 {
-		return nil, errors.New("found no settings. Pass the .env of the older compose layout or the output of kubectl get -o json")
+		return nil, errors.New("found no settings. Pass the .env of the older compose layout, the output of docker inspect or the output of kubectl get -o json")
+	}
+	return env, nil
+}
+
+func readInspectEnv(data []byte) (map[string]string, error) {
+	var containers []struct {
+		Config struct {
+			Env []string `json:"Env"`
+		} `json:"Config"`
+	}
+	if err := json.Unmarshal(data, &containers); err != nil {
+		return nil, fmt.Errorf("expected the output of docker inspect: %w", err)
+	}
+	env := map[string]string{}
+	for _, c := range containers {
+		for _, kv := range c.Config.Env {
+			k, v, ok := strings.Cut(kv, "=")
+			if ok && k != "" && (env[k] == "" || v != "") {
+				env[k] = v
+			}
+		}
+	}
+	if len(env) == 0 {
+		return nil, errors.New("found no settings in the docker inspect output. Pass the old api and unfurl containers")
 	}
 	return env, nil
 }
@@ -249,7 +277,7 @@ func cmdImport(args []string) error {
 		defer f.Close()
 		in = f
 	} else if isTerminal(os.Stdin) {
-		return errors.New("import - takes the old settings on standard input. Pipe in the output of kubectl get -o json or an env file")
+		return errors.New("import - takes the old settings on standard input. Pipe in the output of kubectl get -o json or docker inspect, or an env file")
 	}
 	env, err := readOldEnv(in, name)
 	if err != nil {

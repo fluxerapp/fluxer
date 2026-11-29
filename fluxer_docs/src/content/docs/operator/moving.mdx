@@ -250,9 +250,13 @@ A folder that the old `rexctl eject` left works the same way. rexctl keeps the o
 
 You can also move the older layout to the release's `compose.yaml` and `fluxer.env` with plain docker compose and without rexctl. This works for compose files that rexctl refuses, such as files that use `extends` or `include`. `fluxerd import` runs in the new container, fetches the old database, Valkey data, NATS streams and uploads over the old Docker network, keeps the old keys that stored data depends on, and writes one archive for `fluxerd restore`. Your address, admins, users, passwords, messages and uploads stay the same.
 
-The steps use `~/fluxer` for the old folder, `fluxer` for its compose project and `~/fluxer-container` for the new folder. Give the new folder another name than the old one, because docker compose takes the project name from the folder. `docker compose ls` shows the project name of the old instance. The machine needs free disk for the uploads and the database three times over, for the backup, the archive and the new instance. Fluxer is offline from step 1 until step 7.
+The steps use `~/fluxer` for the old folder, `fluxer` for its compose project and `~/fluxer-container` for the new folder. The new folder needs another name than the old project, because docker compose takes the new project's name from its folder. `docker compose ls` shows the project of the old instance, which is `fluxer` unless you changed it. The machine needs free disk for the uploads and the database three times over, for the backup, the archive and the new instance. Fluxer is offline from step 1 until step 7.
 
 The old instance must keep its uploads in the bundled SeaweedFS or in your own S3 store. When `COMPOSE_FILE` in `.env` lists `filesystem-object-store.compose.yml`, the import stops before it changes anything, and you move with [`rexctl migrate`](#installs-you-set-up-by-hand). With `kv-postgres.compose.yml`, the import leaves Valkey out and copies that data with the database, and you leave `valkey` out of the `docker compose up` line in step 1.
+
+With your own PostgreSQL or your own S3 store, back those up with their own tools in step 1. Leave `postgres` or `seaweedfs` out of the `docker compose up` line there, and with your own PostgreSQL skip the `pg_dump` line. The import copies from them over the network, and the new instance keeps the database and the uploads in its own volume.
+
+These steps are for a folder that you run with docker compose yourself. When docker compose in the old folder says that rexctl manages the instance, move with `rexctl migrate`.
 
 <Steps>
 
@@ -281,7 +285,7 @@ The old instance must keep its uploads in the bundled SeaweedFS or in your own S
    curl -fLO "$url/fluxer.env"
    ```
 
-3. Open `fluxer.env` and set `FLUXER_DOMAIN` to the same value as `FLUXER_DOMAIN` in the old `.env`. Copy over the other settings you changed in `.env`, such as email and [the ones below](#settings-that-dont-move-by-themselves). Leave out the passwords and keys, which the import keeps. Leave out the settings of PostgreSQL, Valkey, NATS, SeaweedFS, Meilisearch, images, memory limits and `COMPOSE_FILE` as well, because the new container runs its own. Then check the settings.
+3. Open `fluxer.env` and set `FLUXER_DOMAIN` to the same value as `FLUXER_DOMAIN` in the old `.env`. Copy over the other settings you changed in `.env`, such as email and [the ones below](#settings-that-dont-move-by-themselves). Leave out the passwords and keys from the top of `.env`, which the import keeps. Keys you added yourself, such as `FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64` or the Stripe keys, go in `fluxer.env` like any other setting. Leave out the settings of PostgreSQL, Valkey, NATS, SeaweedFS, Meilisearch, images, memory limits and `COMPOSE_FILE` as well, because the new container runs its own. Then check the settings.
 
    ```sh
    docker compose run --rm fluxer check-config
@@ -310,6 +314,8 @@ The old instance must keep its uploads in the bundled SeaweedFS or in your own S
    ```
 
    The import shows each step and how many keys, files and stream messages it copied. `archive` then has the path of the archive in the volume, such as `/var/lib/fluxer/backups/fluxer-chat.example.com-20261130-101500.tar.zst`. The restore ends with `restored the backup of chat.example.com`.
+
+   The import takes the values in `.env` as written. When a value there has a `$` or a `#` comment after it, docker compose gave the containers something else, so pass the environment of the old containers in place of `.env`, as in [Compose files of your own](#compose-files-of-your-own).
 
 6. Copy the edge's certificates, its Let's Encrypt account and [Fluxer's own authority](#fluxers-own-authority) from the old edge volume. Fluxer then doesn't ask Let's Encrypt for new certificates, and devices that trust the old root certificate keep trusting Fluxer.
 
@@ -377,14 +383,14 @@ docker compose then warns that it didn't create these volumes, and starts the ol
 The commands above expect the release's compose files with your changes in `.env`. With your own files, such as files that use `extends` or `include` or files in other folders, use the values your setup gives the containers.
 
 - `docker compose config` in the old folder shows the files as docker compose resolves them, with the project name, the network, the volumes and the environment of each service. Use the project name in step 1, and the network and the edge volume in steps 4 and 6.
-- When settings come from more than `.env`, such as an `env_file` or values in your own files, give the import the environment of the old api container in place of `.env`. It has the settings the import uses, also while the container is stopped.
+- When settings come from more than `.env`, such as an `env_file` or values in your own files, give the import the environment of the old api and unfurl containers in place of `.env`. `docker inspect` shows it, also while the containers are stopped, and the import takes its output as it is.
 
   ```sh
-  docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$(cd ~/fluxer && docker compose ps -aq api)" > ~/fluxer/backup/api.env
-  archive=$(docker compose run --rm -T fluxer import - < ~/fluxer/backup/api.env)
+  docker inspect $(cd ~/fluxer && docker compose ps -aq api unfurl) > ~/fluxer/backup/containers.json
+  archive=$(docker compose run --rm -T fluxer import - < ~/fluxer/backup/containers.json)
   ```
 
-- The loop in step 1 copies only volumes. When your files put data in folders on the machine, copy those folders too, for example with `cp -a`. When the edge kept its data in a folder, mount that folder at `/old` in step 6 in place of `fluxer_edge-data`.
+- The loop in step 1 copies only volumes that docker compose made for the project. Copy volumes that your files mark as `external` too, with the same `docker run` line. When your files put data in folders on the machine, copy those folders too, for example with `cp -a`. When the edge kept its data in a folder, mount that folder at `/old` in step 6 in place of `fluxer_edge-data`.
 
 ### Settings that don't move by themselves
 
