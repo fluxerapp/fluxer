@@ -187,6 +187,9 @@ func (t *moveBase) checkOldLayout(ctx context.Context) error {
 			}
 			return p.Model, nil
 		}}
+	if set, err := deploy.ReleaseSet(t.inst); err == nil {
+		r.stockCaddy, _ = stack.ReadFile(set, stack.Caddyfile)
+	}
 	if err := r.read(custom); err != nil {
 		return ui.Wrap(err, fmt.Sprintf("rexctl can't read %s.", instance.CustomCompose), "Fix it "+customEditor(t.inst.State.HandRun != nil, t.inst.Dir)+", then try again.")
 	}

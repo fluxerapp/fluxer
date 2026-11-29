@@ -31,17 +31,18 @@ type customProblem struct {
 }
 
 type customReview struct {
-	project   string
-	dir       string
-	chosen    map[string]string
-	stock     *types.Project
-	live      *types.Project
-	stockWith func(map[string]string) (*types.Project, error)
-	storage   bool
-	handRun   bool
-	problems  []customProblem
-	portsLine int
-	hosts     []string
+	project    string
+	dir        string
+	chosen     map[string]string
+	stock      *types.Project
+	live       *types.Project
+	stockWith  func(map[string]string) (*types.Project, error)
+	storage    bool
+	handRun    bool
+	problems   []customProblem
+	portsLine  int
+	stockCaddy []byte
+	hosts      []string
 }
 
 func (r *customReview) add(line int, where, fix string) {
@@ -288,22 +289,12 @@ func (r *customReview) stockMount(svc, src, dst string, bind bool) bool {
 const caddyfileTarget = "/etc/caddy/Caddyfile"
 
 func (r *customReview) stockCaddyfile(src string) bool {
-	s, ok := modelService(r.stock, "edge")
-	if !ok {
+	own, err := os.ReadFile(r.hostPath(src))
+	if err != nil || r.stockCaddy == nil {
 		return false
 	}
-	for _, v := range s.Volumes {
-		if v.Target != caddyfileTarget || v.Type != types.VolumeTypeBind {
-			continue
-		}
-		stock, err := os.ReadFile(v.Source)
-		if err != nil {
-			return false
-		}
-		own, err := os.ReadFile(r.hostPath(src))
-		return err == nil && bytes.Equal(own, stock)
-	}
-	return false
+	own = stack.Plain(stack.Caddyfile, bytes.ReplaceAll(own, []byte("\r\n"), []byte("\n")))
+	return bytes.Equal(own, r.stockCaddy)
 }
 
 func (r *customReview) fileAt(src string) bool {
