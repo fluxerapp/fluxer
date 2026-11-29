@@ -42,21 +42,22 @@ const (
 const migrateCommand = "rexctl migrate"
 
 type migrateFlags struct {
-	OldFlags   []string
-	To         string
-	Migrate    string
-	DryRun     bool
-	Details    bool
-	NewDir     string
-	DataFolder *string
-	Force      bool
-	OpenWrites bool
-	Undo       string
-	CleanUp    bool
-	Forget     bool
-	Confirm    string
-	Set        []string
-	confirmed  bool
+	OldFlags     []string
+	To           string
+	Migrate      string
+	DryRun       bool
+	Details      bool
+	NewDir       string
+	DataFolder   *string
+	Force        bool
+	OpenWrites   bool
+	Undo         string
+	CleanUp      bool
+	Forget       bool
+	OldAuthority bool
+	Confirm      string
+	Set          []string
+	confirmed    bool
 }
 
 func newMigrateCmd(app *App) *cobra.Command {
@@ -122,8 +123,9 @@ func newMigrateCmd(app *App) *cobra.Command {
 	fl.BoolVar(&f.CleanUp, "clean-up", false, "remove the old containers and volumes after a move, or the Valkey or SeaweedFS data a change left behind once a newer backup holds what replaced it")
 	fl.StringVar(&f.Confirm, "confirm", "", "your domain, to confirm --clean-up without a prompt")
 	fl.BoolVar(&f.Forget, "forget", false, "remove rexctl's record from a folder you set up by hand, while no move from it is open")
-	c.MarkFlagsMutuallyExclusive("migrate", "open-writes", "undo", "clean-up", "forget")
-	c.MarkFlagsMutuallyExclusive("to", "forget")
+	fl.BoolVar(&f.OldAuthority, "old-authority", false, "after a move that started Fluxer with a new local certificate authority, bring back the one the old containers used, until --clean-up")
+	c.MarkFlagsMutuallyExclusive("migrate", "open-writes", "undo", "clean-up", "forget", "old-authority")
+	c.MarkFlagsMutuallyExclusive("to", "forget", "old-authority")
 	return c
 }
 
@@ -195,6 +197,8 @@ func runMigrate(ctx context.Context, app *App, f *migrateFlags) error {
 		f.To = runtimeSystemd
 	}
 	switch {
+	case f.OldAuthority:
+		return runOldAuthority(ctx, app, inst, f.DryRun)
 	case f.Undo == undoMove:
 		return runUndoMove(ctx, app, inst, f.Confirm)
 	case f.CleanUp && (inst.State.MovedFrom != nil || movedNotCleaned(inst)):

@@ -757,6 +757,9 @@ func (t *nativeTarget) Restore(ctx context.Context, archive string) error {
 	if err := t.carryGeoIP(target); err != nil {
 		return err
 	}
+	if err := t.keepEdgeFiles(ctx, target); err != nil {
+		return err
+	}
 	return adoptNativeSecrets(target, n)
 }
 
@@ -941,6 +944,9 @@ func (t *containerTarget) Restore(ctx context.Context, archive string) error {
 		return ui.Wrap(err, fmt.Sprintf("Couldn't restore the backup into %s.", t.dir), "Run "+migrateCommand+" --verbose to see why.")
 	}
 	if err := t.carryGeoIP(target); err != nil {
+		return err
+	}
+	if err := t.keepEdgeFiles(ctx, target); err != nil {
 		return err
 	}
 	return adoptSecrets(ctx, target, r)

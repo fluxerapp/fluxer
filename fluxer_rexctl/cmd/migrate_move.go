@@ -155,6 +155,12 @@ func movePlanTo(inst *instance.Instance, to, dir string, modes []migrate.Option,
 	if strings.TrimSpace(inst.State.Settings[settings.RustProcess]) != settings.RustSingle {
 		items = append(items, ui.PlanItem{Verb: ui.PlanChange, Text: migrate.OptRust.Title(), Detail: "the new instance runs the Rust services in one process"})
 	}
+	edge := ui.PlanItem{Verb: ui.PlanKeep, Text: "Copy the edge's certificates to " + dir}
+	if localCA(inst) {
+		edge.Text = "Copy the edge's certificates and local authority to " + dir
+		edge.Detail = "devices that trust its root certificate keep trusting Fluxer"
+	}
+	items = append(items, edge)
 	check := ui.PlanItem{Verb: ui.PlanRun, Text: "Check that it works", Detail: "if it doesn't, rexctl removes the new instance and starts the old containers"}
 	if oneWay {
 		check.Detail = "Fluxer " + stack.EmbeddedRelease() + " updates your own PostgreSQL database when it starts, so the move can't be undone after that"

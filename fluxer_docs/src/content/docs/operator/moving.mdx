@@ -54,14 +54,14 @@ TrueNAS keeps `/usr` read-only, and each TrueNAS update replaces `/etc` and `/va
 2. Stops Fluxer's containers and leaves them in place with their volumes.
 3. Downloads the newest Fluxer.
 4. Creates the new Fluxer, in one container or as the systemd service.
-5. Restores the backup and starts Fluxer.
+5. Restores the backup, copies the edge's certificates and starts Fluxer.
 6. Checks that it works. If not, removes the new one and starts the old containers again.
 
 With `--to compose`, rexctl then writes `compose.yaml` and `fluxer.env` into the new folder, starts Fluxer from them with docker compose and checks it again.
 
 An install on a release before 2026.1111.22825 can't move off Valkey and SeaweedFS while it runs. The move then copies that data while the old containers are stopped, and the old containers keep their own copy.
 
-Your address, ports, settings, admins, users, messages and uploads stay the same. Fluxer gets new certificates. In one container, its own PostgreSQL moves from version 16 to 17 by a dump and restore. Under systemd, it moves to the newest PostgreSQL on the machine, which must be 16 or later. Your own PostgreSQL stays as it is. The move needs free disk for a second copy of your uploads, and the instance is offline for a few minutes while it runs.
+Your address, ports, settings, admins, users, messages and uploads stay the same. The edge's certificates move too, and so does [Fluxer's own authority](#fluxers-own-authority) when Fluxer signs its certificate itself. In one container, its own PostgreSQL moves from version 16 to 17 by a dump and restore. Under systemd, it moves to the newest PostgreSQL on the machine, which must be 16 or later. Your own PostgreSQL stays as it is. The move needs free disk for a second copy of your uploads, and the instance is offline for a few minutes while it runs.
 
 ## Move and keep using rexctl
 
@@ -145,6 +145,18 @@ If you moved to one container with `--to docker` earlier, `rexctl detach` in the
 
 After the move, `custom.compose.yml` no longer applies. Network changes it made, such as other ports, become rexctl settings, or with plain compose, edits in `compose.yaml`. Host entries from its `extra_hosts` lines go to the new container, and `compose.yaml` lists them under `extra_hosts`.
 
+## Fluxer's own authority
+
+On a private address or a name that only works on your own network, or with `FLUXER_EDGE_TLS=internal`, Fluxer signs its certificate with [its own authority](/operator/requirements/#trusting-fluxers-own-authority). The move copies that authority to the new instance before Fluxer starts there, so devices that trust its root certificate keep trusting Fluxer. The move also copies the edge's other certificates and its Let's Encrypt account, so Fluxer doesn't ask Let's Encrypt for new certificates.
+
+A move made with an older rexctl left the authority behind, and Fluxer then made a new one. Devices that trusted the old root certificate show a warning, and `rexctl doctor` warns about it. Until you run `rexctl migrate --clean-up`, the old containers still hold the old authority, and you can bring it back. After a move to one container on Docker:
+
+```sh
+sudo rexctl migrate --old-authority --dir /opt/fluxer-container
+```
+
+rexctl shows the SHA-256 fingerprints of the old root certificate and of the one Fluxer uses now, and asks before it changes anything. It then copies the old authority and the old edge's certificates into the new instance and restarts the edge. Devices that trust the old root certificate trust Fluxer again. Devices where you installed the new root certificate after the move need the old one again, and you can remove the new one from them. Pass `--dry-run` to see both fingerprints without changing anything. After `--to compose`, rexctl copies the authority and asks you to restart Fluxer with `docker compose restart` in the new folder.
+
 ## Going back
 
 To go back before you clean up, run `sudo rexctl migrate --undo`. It backs up the new instance, removes it and starts the old containers with their data. Anything posted after the move is lost, and changes to Valkey or SeaweedFS stay. With your own PostgreSQL, rexctl can't go back, because the newer release has already updated the database.
@@ -192,7 +204,7 @@ Before it changes anything, rexctl checks that the containers ran on the folders
 
 If the move goes back, the old containers start with the same file and the same folders. rexctl refuses to start them when the file would give a service another volume or folder than the one that holds its data. rexctl records those folders and volumes when the move starts, so the check works even when the old containers are gone. Each volume keeps the driver and options Docker made it with, also when the file now lists that volume in another way or no longer lists it.
 
-When the old containers kept data in folders, or in volumes that bind a folder, the move to one container or to compose puts all of Fluxer's data in a new folder next to them, called `fluxer-data`. With the volumes of PostgreSQL and SeaweedFS in `/mnt/hdd/fluxer/postgres-data` and `/mnt/hdd/fluxer/seaweedfs-data`, that is `/mnt/hdd/fluxer/fluxer-data`. The folders of the edge stay behind, because Fluxer gets new certificates. That keeps the data on the same disk, and the plan shows the folder. Pass `--data-folder` with another empty folder, or `--data-folder=""` for a volume of Docker or Podman. [Keep data on another disk](/operator/configuration/#keep-data-on-another-disk) has more about the folder.
+When the old containers kept data in folders, or in volumes that bind a folder, the move to one container or to compose puts all of Fluxer's data in a new folder next to them, called `fluxer-data`. With the volumes of PostgreSQL and SeaweedFS in `/mnt/hdd/fluxer/postgres-data` and `/mnt/hdd/fluxer/seaweedfs-data`, that is `/mnt/hdd/fluxer/fluxer-data`. The folders of the edge stay behind, and the move copies the edge's certificates and Fluxer's own authority out of them. That keeps the data on the same disk, and the plan shows the folder. Pass `--data-folder` with another empty folder, or `--data-folder=""` for a volume of Docker or Podman. [Keep data on another disk](/operator/configuration/#keep-data-on-another-disk) has more about the folder.
 
 The old folders stay on the machine after the move. `rexctl migrate --clean-up` lists them and never deletes them. Delete them yourself once the new instance has your data.
 

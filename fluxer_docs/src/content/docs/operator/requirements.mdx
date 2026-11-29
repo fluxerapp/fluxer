@@ -85,7 +85,7 @@ Then install it on each device that opens Fluxer, and restart the browser.
 - Linux. Copy it to `/usr/local/share/ca-certificates/` and run `sudo update-ca-certificates` on Debian and Ubuntu, or copy it to `/etc/pki/ca-trust/source/anchors/` and run `sudo update-ca-trust` on Fedora.
 - Firefox. Firefox keeps its own list on every system. Import the file under Settings, Privacy & Security, "View Certificates", "Authorities".
 
-A backup includes the authority and its private key, so keep backups as private as the machine. Devices that trust the authority keep trusting Fluxer after you restore the backup on the same machine or on a new one.
+A backup includes the authority and its private key, so keep backups as private as the machine. Devices that trust the authority keep trusting Fluxer after you restore the backup on the same machine or on a new one. The authority also stays the same when you upgrade Fluxer and when you move it from the older layout with `rexctl migrate`. After a move made with an older rexctl, [bring back the old authority](/operator/moving/#fluxers-own-authority) before you clean up.
 
 <a id="ip-differences"></a>A few things work differently on an IP address.
 

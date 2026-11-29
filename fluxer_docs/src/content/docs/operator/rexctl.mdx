@@ -767,6 +767,7 @@ Run `rexctl migrate`
 | `--forget` |  | Remove rexctl's record from a folder you set up by hand, while no move from it is open. |
 | `--migrate string` |  | The changes to make as a comma-separated list of `docker`, `kv`, `rust` or `storage`. On one container, s3 moves uploads to an S3-compatible store and files moves them back to plain files. |
 | `--new-dir string` |  | The folder for the moved instance, with `--to`. |
+| `--old-authority` |  | After a move that started Fluxer with a new local certificate authority, bring back the one the old containers used, until `--clean-up`. |
 | `--open-writes` |  | Let people upload again after the move off SeaweedFS. rexctl can't move the files back after this. |
 | `--set stringArray` |  | A setting for the object store with `--migrate s3`, as setting=value. Pass - as the value to type a secret or give it on stdin. |
 | `--to string` |  | Move an instance in the older layout to docker, podman, compose or systemd, or the voice servers of a voice machine to docker, podman or systemd. |
