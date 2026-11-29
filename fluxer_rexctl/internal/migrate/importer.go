@@ -115,12 +115,13 @@ func network(p *engine.Project) string {
 type NativeImporter struct {
 	Stack *native.Stack
 	Set   *stack.Set
+	Env   []string
 }
 
 func (n NativeImporter) Run(ctx context.Context, j Job) error {
 	root := n.Stack.Current()
 	cmd := j.argv(filepath.Join(root, "bin", "node"), filepath.Join(root, importerService, importerScript))
-	return n.Stack.Exec(ctx, n.Set, importerService, engine.ExecOptions{Stdout: j.Stdout, Stderr: j.Stderr}, cmd...)
+	return n.Stack.Exec(ctx, n.Set, importerService, engine.ExecOptions{Env: n.Env, Stdout: j.Stdout, Stderr: j.Stderr}, cmd...)
 }
 
 type tail struct{ buf []byte }

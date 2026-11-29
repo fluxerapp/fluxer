@@ -23,6 +23,7 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/migrate"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/native"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/release"
 	rt "github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime"
@@ -41,6 +42,7 @@ type restoreFlags struct {
 	native   bool
 	noSafety bool
 	identity string
+	dryRun   bool
 }
 
 func newRestoreCmd(app *App) *cobra.Command {
@@ -48,7 +50,7 @@ func newRestoreCmd(app *App) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "restore [file]",
 		Short: "Restore your instance from a backup",
-		Long:  "Restore your instance from a backup. This works on a new machine too. Copy the backup file there and run this command. Without a file, rexctl lists your backups to pick from. Before it replaces an instance, rexctl backs it up first. Parts that a backup leaves out stay as they are on this instance, or start empty on a new one. A backup that an upgrade made without uploads restores only on the instance it was made for. A backup from containers restores into a systemd service and the other way round. Pass --runtime systemd to set up the new instance as a systemd service.",
+		Long:  "Restore your instance from a backup. This works on a new machine too. Copy the backup file there and run this command. Without a file, rexctl lists your backups to pick from. Before it replaces an instance, rexctl backs it up first. Parts that a backup leaves out stay as they are on this instance, or start empty on a new one. A backup that an upgrade made without uploads restores only on the instance it was made for. A backup from containers restores into a systemd service and the other way round. A backup from the older layout with Valkey and SeaweedFS restores into one container or a systemd service too. rexctl starts them from the backup in short-lived containers and moves their data into the new layout on the way in. Pass --runtime systemd to set up the new instance as a systemd service.",
 		Example: "rexctl restore\n" +
 			"rexctl restore chat.example.org-20261114-1612.tar.zst\n" +
 			"rexctl restore /mnt/backups/fluxer.tar.zst --confirm chat.example.org",
@@ -69,6 +71,7 @@ func newRestoreCmd(app *App) *cobra.Command {
 	_ = c.Flags().MarkHidden("experimental-native")
 	c.Flags().BoolVar(&f.noSafety, "no-safety-backup", false, "don't back up the current instance before replacing it")
 	c.Flags().StringVar(&f.identity, "age-identity", "", "age key file that decrypts a backup ending in .age")
+	c.Flags().BoolVar(&f.dryRun, "dry-run", false, "show what the restore would do without changing anything")
 	return c
 }
 
@@ -213,7 +216,7 @@ func withSafety(err error, path string) error {
 	}
 	back := "To go back to how it was, run rexctl restore " + shellWord(path) + "."
 	var ee *ui.ExitError
-	if errors.As(err, &ee) && ee.Code == ui.ExitRefused {
+	if errors.As(err, &ee) && ee.Code == ui.ExitRefused || errors.Is(err, errWentBack) {
 		return err
 	}
 	if errors.As(err, &ee) {
@@ -224,7 +227,7 @@ func withSafety(err error, path string) error {
 }
 
 func runRestore(ctx context.Context, app *App, arg string, f restoreFlags) error {
-	confirm, engineFlag := f.confirm, f.engine
+	engineFlag := f.engine
 	switch {
 	case f.native:
 		aliasLine(app, "--experimental-native", "--runtime systemd")
@@ -311,7 +314,7 @@ func runRestore(ctx context.Context, app *App, arg string, f restoreFlags) error
 					"Run sudo rexctl install to finish it, then run rexctl restore again. To restore without keeping it, run rexctl uninstall first.",
 				)
 			}
-			return runNativeRestoreFresh(ctx, app, dir, path, m, f.confirm)
+			return runNativeRestoreFresh(ctx, app, dir, path, m, f)
 		}
 		if f.native {
 			return ui.Refused(
@@ -332,7 +335,7 @@ func runRestore(ctx context.Context, app *App, arg string, f restoreFlags) error
 			freshRestoreFix(given),
 		)
 	case existing == nil && (f.native || na.Native && engineFlag == "" && runtime.GOOS == "linux"):
-		return runNativeRestoreFresh(ctx, app, dir, path, m, f.confirm)
+		return runNativeRestoreFresh(ctx, app, dir, path, m, f)
 	case existing == nil && !na.Native && m.WithoutUploads():
 		if !backup.ResumesRestore(dir, m) {
 			return uploadsNotHere(nil, m.Domain, m.Project, backup.ErrUploadsNotHere)
@@ -382,8 +385,8 @@ func runRestore(ctx context.Context, app *App, arg string, f restoreFlags) error
 	if toDocker && old.Kind == string(engine.Podman) {
 		what += " Fluxer stops on Podman and starts on Docker. Podman keeps its copy of your data."
 	}
-	if err := confirmRestore(app, existing != nil, what, domain, confirm); errors.Is(err, errDeclined) {
-		app.UI.Info("Nothing changed.")
+	if err := confirmRestore(app, existing != nil, what, domain, f); errors.Is(err, errDeclined) {
+		nothingChanged(app, err)
 		return nil
 	} else if err != nil {
 		return err
@@ -416,7 +419,7 @@ func runRestore(ctx context.Context, app *App, arg string, f restoreFlags) error
 		err2 = run()
 	}
 	if errors.Is(err2, errDeclined) {
-		app.UI.Info("Nothing changed.")
+		nothingChanged(app, err2)
 		return nil
 	}
 	return err2
@@ -795,7 +798,7 @@ func nativePackagesStep(ctx context.Context, app *App, n *native.Stack, version 
 	})
 }
 
-func runNativeRestoreFresh(ctx context.Context, app *App, dir, path string, m *backup.Manifest, confirm string) error {
+func runNativeRestoreFresh(ctx context.Context, app *App, dir, path string, m *backup.Manifest, f restoreFlags) error {
 	if err := app.nativeRoot(dir); err != nil {
 		return err
 	}
@@ -826,12 +829,27 @@ func runNativeRestoreFresh(ctx context.Context, app *App, dir, path string, m *b
 	if err := checkNativeBackup(ctx, app, path, dir, m); err != nil {
 		return err
 	}
+	layout, err := oldLayoutOf(path, m)
+	if err != nil {
+		return err
+	}
+	var oe *engine.Engine
+	if layout.converts() {
+		if oe, err = oldEngine(ctx, nil, true); err != nil {
+			return err
+		}
+		defer oe.Close()
+		layout.plan(app, oe.Kind.Name())
+	}
 	what := fmt.Sprintf("This restores %s in %s from the backup made on %s, and runs it without containers.", m.Domain, dir, backupTime(m.CreatedAt))
 	if len(m.Omitted) > 0 {
 		what = partialRestorePlan(m, m.Domain, dir, backupTime(m.CreatedAt)) + " Fluxer runs without containers."
 	}
-	if err := confirmRestore(app, false, what, m.Domain, confirm); errors.Is(err, errDeclined) {
-		app.UI.Info("Nothing changed.")
+	if layout != nil {
+		what += layout.sentence()
+	}
+	if err := confirmRestore(app, false, what, m.Domain, f); errors.Is(err, errDeclined) {
+		nothingChanged(app, err)
 		return nil
 	} else if err != nil {
 		return err
@@ -872,6 +890,15 @@ func runNativeRestoreFresh(ctx context.Context, app *App, dir, path string, m *b
 		}
 	}
 	st.Runtime = instance.RuntimeNative
+	if layout.converts() && st.Settings == nil {
+		st.Settings = map[string]string{}
+	}
+	if layout != nil && layout.kv {
+		st.Settings[settings.KVMode] = settings.KVPostgres
+	}
+	if layout != nil && layout.storage {
+		st.Settings[settings.StorageBackend] = settings.StorageFilesystem
+	}
 	if fresh {
 		st.Layout = instance.LayoutFHS
 		if nameTaken(st.Project, dir, true) || native.ReservedName(st.Project) {
@@ -935,10 +962,17 @@ func runNativeRestoreFresh(ctx context.Context, app *App, dir, path string, m *b
 		if err != nil {
 			return err
 		}
+		var conv *conversion
+		if layout != nil {
+			if conv, _, err = prepareConversion(ctx, app, oe, inst.Project(), path, layout); err != nil {
+				return err
+			}
+			defer conv.cleanup(ctx)
+		}
 		if err := noteRestore(inst, path, ""); err != nil {
 			return err
 		}
-		return restoreNativeData(ctx, app, inst, r, path, m, false)
+		return restoreNativeData(ctx, app, inst, r, path, m, false, conv)
 	})
 }
 
@@ -946,69 +980,129 @@ func restoreNativeInstance(ctx context.Context, app *App, inst *instance.Instanc
 	if err := app.nativeRoot(inst.Dir); err != nil {
 		return err
 	}
-	if err := sameUploads(inst, m); err != nil {
+	old, err := oldLayoutOf(path, m)
+	if err != nil {
 		return err
+	}
+	if old != nil {
+		done := migrate.Done(migrate.Native, migrateValues(inst))
+		if !slices.Contains(done, migrate.OptKV) {
+			old.keep(stack.ValkeyVolume)
+		}
+		if !slices.Contains(done, migrate.OptStorage) {
+			old.keep(stack.SeaweedFSVolume)
+		}
+		if len(old.drop) == 0 {
+			old = nil
+		}
+	}
+	if err := sameUploads(inst, coreVolumes(m, old)); err != nil {
+		return err
+	}
+	var oe *engine.Engine
+	if old.converts() {
+		if oe, err = oldEngine(ctx, inst, true); err != nil {
+			return err
+		}
+		defer oe.Close()
+		old.plan(app, oe.Kind.Name())
 	}
 	what := fmt.Sprintf("This replaces everything on %s with the backup made on %s.", inst.Domain(), backupTime(m.CreatedAt))
 	if len(m.Omitted) > 0 {
 		what = partialRestorePlan(m, inst.Domain(), "", backupTime(m.CreatedAt))
 	}
-	if err := confirmRestore(app, true, what, inst.Domain(), f.confirm); err != nil {
+	if old != nil {
+		what += old.sentence()
+	}
+	if err := confirmRestore(app, true, what, inst.Domain(), f); err != nil {
+		if errors.Is(err, errDeclined) {
+			nothingChanged(app, err)
+			return nil
+		}
 		return err
 	}
-	err := app.Locked(ctx, inst, func() error {
-		if err := checkNativeBackup(ctx, app, path, native.New(inst).Root(), m); err != nil {
-			return err
-		}
-		safety, err := safetyBackup(ctx, app, inst, false, m.Omitted, f.noSafety)
-		if err != nil {
-			return err
-		}
-		if err := noteRestore(inst, path, safety); err != nil {
-			return withSafety(err, safety)
-		}
-		return withSafety(restoreNativeData(ctx, app, inst, r, path, m, wasRunning(ctx, r, inst)), safety)
+	err = app.Locked(ctx, inst, func() error {
+		return restoreReplacing(ctx, app, inst, r, path, m, f, old, oe, "", native.New(inst).Root())
 	})
 	if errors.Is(err, errDeclined) {
-		app.UI.Info("Nothing changed.")
+		nothingChanged(app, err)
 		return nil
 	}
 	return err
 }
 
-func restoreContainerInstance(ctx context.Context, app *App, inst *instance.Instance, r rt.Runtime, path string, m *backup.Manifest, f restoreFlags) error {
-	if err := containerCanRestore(m); err != nil {
+func coreVolumes(m *backup.Manifest, old *oldLayout) []string {
+	if old == nil {
+		return m.Volumes
+	}
+	return slices.DeleteFunc(slices.Clone(m.Volumes), func(v string) bool { return slices.Contains(old.drop, v) })
+}
+
+func restoreReplacing(ctx context.Context, app *App, inst *instance.Instance, r rt.Runtime, path string, m *backup.Manifest, f restoreFlags, old *oldLayout, oe *engine.Engine, network, dataDir string) error {
+	var conv *conversion
+	core := m
+	if old != nil {
+		var err error
+		if conv, core, err = prepareConversion(ctx, app, oe, inst.Project(), path, old); err != nil {
+			return err
+		}
+		defer conv.cleanup(ctx)
+		conv.network = network
+	}
+	if err := checkNativeBackup(ctx, app, conv.archive(path), dataDir, core); err != nil {
 		return err
 	}
-	if err := sameUploads(inst, m); err != nil {
+	safety, err := safetyBackup(ctx, app, inst, false, m.Omitted, f.noSafety)
+	if err != nil {
 		return err
+	}
+	if conv != nil {
+		conv.safety = safety
+	}
+	if err := noteRestore(inst, path, safety); err != nil {
+		return withSafety(err, safety)
+	}
+	return withSafety(restoreNativeData(ctx, app, inst, r, path, m, wasRunning(ctx, r, inst), conv), safety)
+}
+
+func restoreContainerInstance(ctx context.Context, app *App, inst *instance.Instance, r rt.Runtime, path string, m *backup.Manifest, f restoreFlags) error {
+	old, err := oldLayoutOf(path, m)
+	if err != nil {
+		return err
+	}
+	if err := containerTakes(inst, old); err != nil {
+		return err
+	}
+	if err := sameUploads(inst, coreVolumes(m, old)); err != nil {
+		return err
+	}
+	var oe *engine.Engine
+	if old.converts() {
+		if oe, err = oldEngine(ctx, inst, false); err != nil {
+			return err
+		}
+		defer oe.Close()
+		old.plan(app, oe.Kind.Name())
 	}
 	what := fmt.Sprintf("This replaces everything on %s with the backup made on %s.", inst.Domain(), backupTime(m.CreatedAt))
 	if len(m.Omitted) > 0 {
 		what = partialRestorePlan(m, inst.Domain(), "", backupTime(m.CreatedAt))
 	}
-	if err := confirmRestore(app, true, what, inst.Domain(), f.confirm); err != nil {
+	if old != nil {
+		what += old.sentence()
+	}
+	if err := confirmRestore(app, true, what, inst.Domain(), f); err != nil {
 		if errors.Is(err, errDeclined) {
-			app.UI.Info("Nothing changed.")
+			nothingChanged(app, err)
 			return nil
 		}
 		return err
 	}
-	err := app.Locked(ctx, inst, func() error {
-		if err := checkNativeBackup(ctx, app, path, "", m); err != nil {
-			return err
-		}
-		safety, err := safetyBackup(ctx, app, inst, false, m.Omitted, f.noSafety)
-		if err != nil {
-			return err
-		}
-		if err := noteRestore(inst, path, safety); err != nil {
-			return withSafety(err, safety)
-		}
-		return withSafety(restoreNativeData(ctx, app, inst, r, path, m, wasRunning(ctx, r, inst)), safety)
+	err = app.Locked(ctx, inst, func() error {
+		return restoreReplacing(ctx, app, inst, r, path, m, f, old, oe, rt.ContainerName(inst), "")
 	})
 	if errors.Is(err, errDeclined) {
-		app.UI.Info("Nothing changed.")
+		nothingChanged(app, err)
 		return nil
 	}
 	return err
@@ -1035,21 +1129,28 @@ func wasRunning(ctx context.Context, r rt.Runtime, inst *instance.Instance) bool
 	return false
 }
 
-func containerCanRestore(m *backup.Manifest) error {
-	valkey := slices.Contains(m.Volumes, stack.ValkeyVolume)
-	weed := slices.Contains(m.Volumes, stack.SeaweedFSVolume) && !slices.Contains(m.Volumes, stack.ObjectsVolume)
-	if valkey || weed {
+func containerTakes(inst *instance.Instance, old *oldLayout) error {
+	if old == nil {
+		return nil
+	}
+	if old.kv && strings.TrimSpace(inst.State.Settings["FLUXER_KV_URL"]) != "" {
 		return ui.Refused(
-			"This backup uses Valkey or SeaweedFS, and Fluxer's container has neither.",
-			"Run rexctl migrate on the old install first, then restore a new backup of it.",
+			"This backup keeps its cache, rate limits and queues in Valkey, and this instance uses your own Valkey server at FLUXER_KV_URL.",
+			"Restore it into an instance that keeps them in Postgres. To switch this one, run rexctl config set FLUXER_KV_URL \"\" first.",
+		)
+	}
+	if old.storage && strings.TrimSpace(inst.State.Settings[settings.StorageEndpoint]) != "" {
+		return ui.Refused(
+			"This backup keeps uploads in SeaweedFS, and this instance keeps them in your own object store. rexctl converts SeaweedFS uploads into plain files only.",
+			"Restore it into an instance that keeps uploads as plain files, then move them to your object store with rexctl migrate --migrate s3.",
 		)
 	}
 	return nil
 }
 
-func sameUploads(inst *instance.Instance, m *backup.Manifest) error {
+func sameUploads(inst *instance.Instance, volumes []string) error {
 	want := stack.UploadsVolume(inst.State.Settings)
-	for _, v := range m.Volumes {
+	for _, v := range volumes {
 		if (v == stack.SeaweedFSVolume || v == stack.ObjectsVolume) && v != want {
 			return ui.Refused(
 				fmt.Sprintf("This backup keeps uploads in %s, and %s keeps them in %s, so restoring it would leave your uploads where Fluxer can't find them.", v, inst.Domain(), want),
@@ -1073,13 +1174,13 @@ func checkNativeBackup(ctx context.Context, app *App, path, dir string, m *backu
 	})
 }
 
-func restoreNativeData(ctx context.Context, app *App, inst *instance.Instance, r rt.Runtime, path string, m *backup.Manifest, wasRunning bool) error {
+func restoreNativeData(ctx context.Context, app *App, inst *instance.Instance, r rt.Runtime, path string, m *backup.Manifest, wasRunning bool, conv *conversion) error {
 	err := app.UI.Step(ctx, "Restoring your instance", func(ctx context.Context, s *ui.Step) error {
 		earlier := inst.State.Restoring
 		if err := markRestoring(inst, path); err != nil {
 			return err
 		}
-		if err := r.Backups().Restore(ctx, s, path); err != nil {
+		if err := r.Backups().Restore(ctx, s, conv.archive(path)); err != nil {
 			var begun *rt.RestoreBegunError
 			if !errors.As(err, &begun) {
 				_ = markRestoring(inst, earlier)
@@ -1133,6 +1234,11 @@ func restoreNativeData(ctx context.Context, app *App, inst *instance.Instance, r
 			return ui.Wrap(err, "Couldn't save your instance's state.", "Check that you can write to "+inst.Dir+", then run rexctl start.")
 		}
 	}
+	if conv != nil {
+		if err := conv.run(ctx, inst, r); err != nil {
+			return conv.goBack(ctx, inst, r, err)
+		}
+	}
 	app.UI.Rex("Your instance is back the way it was on " + backupTime(m.CreatedAt) + ".")
 	if origin := inst.Origin(); origin != "" {
 		app.UI.Highlight(origin)
@@ -1175,9 +1281,27 @@ func startAfterFailedRestore(ctx context.Context, app *App, r rt.Runtime) {
 	}
 }
 
-func confirmRestore(app *App, replaces bool, what, domain, confirm string) error {
+var errDryRun = fmt.Errorf("%w: dry run", errDeclined)
+
+func nothingChanged(app *App, err error) {
+	if errors.Is(err, errDryRun) {
+		app.UI.Info("Dry run. Nothing changed.")
+		return
+	}
+	app.UI.Info("Nothing changed.")
+}
+
+func confirmRestore(app *App, replaces bool, what, domain string, f restoreFlags) error {
+	title := "Restore this backup"
 	if replaces {
-		return app.UI.Destructive(ui.DestructiveCard{Title: "Replace " + domain + " with a backup", Body: []string{what}}, domain, confirm)
+		title = "Replace " + domain + " with a backup"
+	}
+	if f.dryRun {
+		app.UI.Card(ui.Card{Title: title, Body: []string{what}})
+		return errDryRun
+	}
+	if replaces {
+		return app.UI.Destructive(ui.DestructiveCard{Title: title, Body: []string{what}}, domain, f.confirm)
 	}
 	ok, err := app.UI.ConfirmWith(ui.Question{Text: "Restore this backup?", Detail: what, Default: true})
 	if err != nil {

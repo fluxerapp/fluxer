@@ -168,14 +168,17 @@ func verifyKV(ctx context.Context, r *Run) error {
 func (s *KVStep) Migrate(ctx context.Context, r *Run) error {
 	s.host = r.Host
 	rep, err := s.copy(ctx, r, []string{"--replace"})
-	switch {
-	case err != nil:
-	case rep.Skipped > 0:
-		r.note("Moved %s from Valkey to Postgres, and left out %s for rate limits.", keyCount(rep.Copied), keyCount(rep.Skipped))
-	default:
-		r.note("Moved %s from Valkey to Postgres.", keyCount(rep.Copied))
+	if err == nil {
+		r.note("%s", rep.note())
 	}
 	return err
+}
+
+func (r kvReport) note() string {
+	if r.Skipped > 0 {
+		return fmt.Sprintf("Moved %s from Valkey to Postgres, and left out %s for rate limits.", keyCount(r.Copied), keyCount(r.Skipped))
+	}
+	return fmt.Sprintf("Moved %s from Valkey to Postgres.", keyCount(r.Copied))
 }
 
 func keyCount(n int) string {
@@ -191,10 +194,14 @@ func (s *KVStep) Verify(ctx context.Context, r *Run) error {
 }
 
 func (s *KVStep) copy(ctx context.Context, r *Run, extra []string) (kvReport, error) {
-	var rep kvReport
 	j := kvJob(r, extra...)
 	j.EnvArgs = [][2]string{{"--from-url", kvURLVar}}
-	if err := runJSON(ctx, r.Host.Importer(), j, &rep); err != nil {
+	return copyKV(ctx, r.Host.Importer(), j)
+}
+
+func copyKV(ctx context.Context, imp Importer, j Job) (kvReport, error) {
+	var rep kvReport
+	if err := runJSON(ctx, imp, j, &rep); err != nil {
 		return rep, err
 	}
 	if !rep.Verified {

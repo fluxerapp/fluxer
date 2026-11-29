@@ -66,6 +66,7 @@ type SingleSpec struct {
 	Network      string
 	Address      string
 	KeepDefault  bool
+	NetworkOf    string
 }
 
 type Single struct {
@@ -172,6 +173,8 @@ func createOptions(s SingleSpec) (client.ContainerCreateOptions, error) {
 	switch {
 	case s.HostNetwork:
 		hc.NetworkMode = "host"
+	case s.NetworkOf != "":
+		hc.NetworkMode = container.NetworkMode("container:" + s.NetworkOf)
 	case s.Network != "" && !s.KeepDefault:
 		hc.NetworkMode = container.NetworkMode(s.Network)
 		nc = &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{s.Network: endpoint(s.Address, 0)}}

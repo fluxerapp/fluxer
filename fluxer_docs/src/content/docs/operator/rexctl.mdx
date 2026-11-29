@@ -949,7 +949,7 @@ rexctl restart web gateway
 
 ## rexctl restore
 
-Restore your instance from a backup. This works on a new machine too. Copy the backup file there and run this command. Without a file, rexctl lists your backups to pick from. Before it replaces an instance, rexctl backs it up first. Parts that a backup leaves out stay as they are on this instance, or start empty on a new one. A backup that an upgrade made without uploads restores only on the instance it was made for. A backup from containers restores into a systemd service and the other way round. Pass `--runtime systemd` to set up the new instance as a systemd service.
+Restore your instance from a backup. This works on a new machine too. Copy the backup file there and run this command. Without a file, rexctl lists your backups to pick from. Before it replaces an instance, rexctl backs it up first. Parts that a backup leaves out stay as they are on this instance, or start empty on a new one. A backup that an upgrade made without uploads restores only on the instance it was made for. A backup from containers restores into a systemd service and the other way round. A backup from the older layout with Valkey and SeaweedFS restores into one container or a systemd service too. rexctl starts them from the backup in short-lived containers and moves their data into the new layout on the way in. Pass `--runtime systemd` to set up the new instance as a systemd service.
 
 Run `rexctl restore [file]`
 
@@ -965,6 +965,7 @@ rexctl restore /mnt/backups/fluxer.tar.zst --confirm chat.example.org
 | --- | --- | --- |
 | `--age-identity string` |  | Age key file that decrypts a backup ending in .age. |
 | `--confirm string` |  | Your instance's domain, to confirm without a prompt. |
+| `--dry-run` |  | Show what the restore would do without changing anything. |
 | `--no-safety-backup` |  | Don't back up the current instance before replacing it. |
 | `--runtime string` |  | Run a new instance from the backup as a systemd service (systemd). |
 
