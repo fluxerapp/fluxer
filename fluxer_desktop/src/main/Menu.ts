@@ -5,7 +5,12 @@ import {canCheckForUpdatesFromShell, checkForUpdatesFromShell} from '@electron/m
 import {onLocaleChange, t} from '@electron/main/MainI18n';
 import {openExternalDeduped} from '@electron/main/OpenExternal';
 import {buildTroubleshootingMenuItems} from '@electron/main/Troubleshooting';
-import {getMainWindow, reloadWindowAfterBootStateFlush, toggleWindowDevTools} from '@electron/main/Window';
+import {
+	closeWindowFromUser,
+	getMainWindow,
+	reloadWindowAfterBootStateFlush,
+	toggleWindowDevTools,
+} from '@electron/main/Window';
 import {type BaseWindow, BrowserWindow, Menu, type MenuItem, type MenuItemConstructorOptions} from 'electron';
 
 const MACOS_HELP_MENU_TITLE_AUTODETECT_OPT_OUT = '\u200C';
@@ -217,7 +222,11 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 							click: (_menuItem: MenuItem, browserWindow: BaseWindow | undefined) => {
 								const targetWindow = browserWindow ?? getMainWindow();
 								if (targetWindow && !targetWindow.isDestroyed()) {
-									targetWindow.close();
+									if (targetWindow instanceof BrowserWindow) {
+										closeWindowFromUser(targetWindow);
+									} else {
+										targetWindow.close();
+									}
 								}
 							},
 						},

@@ -90,6 +90,7 @@ import {
 } from '@electron/main/VoiceDebugEventSinkPopout';
 import {
 	clearSavedWindowBounds,
+	closeWindowFromUser,
 	desktopTransparencyPendingRestart,
 	desktopUseNativeTitleBarPendingRestart,
 	focusQuickCssEditorWindow,
@@ -394,7 +395,8 @@ export function registerIpcHandlers(): void {
 		}
 	});
 	ipcMain.on('window-close', (event) => {
-		BrowserWindow.fromWebContents(event.sender)?.close();
+		const window = BrowserWindow.fromWebContents(event.sender);
+		if (window) closeWindowFromUser(window);
 	});
 	ipcMain.handle('window-is-maximized', (event): boolean => {
 		return BrowserWindow.fromWebContents(event.sender)?.isMaximized() ?? false;
