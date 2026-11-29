@@ -7,8 +7,17 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
+
+func flagError(c *cobra.Command, err error) (msg, fix string) {
+	var unknown *pflag.NotExistError
+	if c.Name() == "migrate" && errors.As(err, &unknown) && unknown.GetSpecifiedName() == "no-backup" {
+		return "rexctl migrate has no --no-backup.", "rexctl migrate always backs up first, because it needs that backup to go back if the change fails and for rexctl migrate --undo. Run rexctl migrate again without --no-backup."
+	}
+	return flagErrorText(err), "Run " + c.CommandPath() + " --help to see every flag."
+}
 
 func flagErrorText(err error) string {
 	var missing *pflag.ValueRequiredError

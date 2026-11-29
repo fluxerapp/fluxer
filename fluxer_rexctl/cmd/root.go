@@ -144,11 +144,8 @@ func newRoot(app *App) *cobra.Command {
 		_ = display.apply(app.UI)
 		app.init(c)
 		app.UI.Begin(c.CommandPath())
-		return &ui.ExitError{
-			Code: ui.ExitUsage,
-			Msg:  flagErrorText(err),
-			Fix:  "Run " + c.CommandPath() + " --help to see every flag.",
-		}
+		msg, fix := flagError(c, err)
+		return &ui.ExitError{Code: ui.ExitUsage, Msg: msg, Fix: fix}
 	})
 	pf := root.PersistentFlags()
 	pf.BoolP("help", "h", false, "show help for a command")

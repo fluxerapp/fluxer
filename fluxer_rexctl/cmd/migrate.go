@@ -127,6 +127,8 @@ func newMigrateCmd(app *App) *cobra.Command {
 	return c
 }
 
+const migrateBackupFix = "rexctl migrate always backs up first and has no --no-backup, because it needs that backup to go back if the change fails and for rexctl migrate --undo. Run rexctl backup to try the backup on its own, fix what it reports, then run rexctl migrate again."
+
 const undoUsage = "--undo takes move, kv, storage, s3 or files. To leave the native runtime or one Rust process, restore the backup from before the change with rexctl restore."
 
 var undoTargets = []string{undoMove, string(migrate.OptKV), string(migrate.OptStorage), migrate.ToS3, migrate.ToFiles}
@@ -432,6 +434,8 @@ func executeMigrate(ctx context.Context, app *App, inst *instance.Instance, step
 		return r, migrate.State{}, refused
 	case errors.As(err, &fail) && fail.Phase == migrate.PhasePreflight:
 		return r, migrate.State{}, &ui.ExitError{Code: ui.ExitRefused, Msg: "rexctl didn't change anything.", Fix: migrateReason(fail.Err), Err: err}
+	case errors.As(err, &fail) && fail.Phase == migrate.PhaseBackup && ctx.Err() == nil:
+		return r, migrate.State{}, ui.Wrap(err, "The backup before the change failed, so rexctl didn't change anything. "+migrateReason(fail.Err), migrateBackupFix)
 	case errors.As(err, &fail):
 		return r, migrate.State{}, ui.Wrap(err, "rexctl didn't change anything.", migrateReason(fail.Err))
 	case err != nil:
