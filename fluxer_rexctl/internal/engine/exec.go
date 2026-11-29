@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -38,7 +39,26 @@ func (e *ExitError) Error() string {
 
 func lastLine(s string) string {
 	lines := strings.Split(strings.TrimSpace(s), "\n")
-	return strings.TrimSpace(lines[len(lines)-1])
+	for i := len(lines) - 1; i > 0; i-- {
+		if !attachReset(lines[i]) {
+			return strings.TrimSpace(lines[i])
+		}
+	}
+	return strings.TrimSpace(lines[0])
+}
+
+func attachReset(line string) bool {
+	return strings.Contains(line, "read unixpacket") && strings.Contains(line, "/attach: read: connection reset by peer")
+}
+
+const execRefusedCode = 126
+
+func ExecRefused(err error) bool {
+	var exit *ExitError
+	if !errors.As(err, &exit) || exit.Code != execRefusedCode {
+		return false
+	}
+	return strings.Contains(exit.Stderr, "OCI permission denied") || strings.Contains(exit.Stderr, "OCI runtime exec failed")
 }
 
 const stderrTail = 64 << 10
@@ -93,6 +113,27 @@ func (p *Project) Exec(ctx context.Context, service string, o ExecOptions, comma
 		return err
 	}
 	return execIn(ctx, c, id, o, command)
+}
+
+func (p *Project) Beside(ctx context.Context, service string, o HelperOptions) error {
+	c, err := p.Engine.api()
+	if err != nil {
+		return err
+	}
+	id, err := p.target(ctx, c, service)
+	if err != nil {
+		return err
+	}
+	res, err := c.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
+	if err != nil {
+		return &Error{Op: "helper", Class: ClassOf(err), Err: err}
+	}
+	if res.Container.Config != nil {
+		o.Env = append(slices.Clone(res.Container.Config.Env), o.Env...)
+	}
+	o.Image = res.Container.Image
+	o.Network = "container:" + id
+	return p.runHelper(ctx, c, o.Image, nil, nil, o)
 }
 
 func execIn(ctx context.Context, c client.APIClient, id string, o ExecOptions, command []string) error {

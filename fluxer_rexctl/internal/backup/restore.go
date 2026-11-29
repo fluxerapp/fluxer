@@ -788,7 +788,7 @@ func startPostgres(ctx context.Context, p *engine.Project) error {
 	ctx, cancel := context.WithTimeout(ctx, postgresReadyTimeout)
 	defer cancel()
 	var stderr bytes.Buffer
-	err := p.Exec(ctx, postgresService, engine.ExecOptions{Stderr: &stderr, KillOnCancel: true}, "sh", "-c",
+	err := inPostgres(ctx, p, engine.ExecOptions{Stderr: &stderr, KillOnCancel: true},
 		`until pg_isready -q -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do sleep 1; done`)
 	if err != nil {
 		return &RestoreError{Part: "database", Output: strings.TrimSpace(stderr.String()), Err: err}
@@ -975,7 +975,7 @@ func forgetUploadsID(bind string) error {
 
 func restoreDump(ctx context.Context, p *engine.Project, r io.Reader) error {
 	var stderr bytes.Buffer
-	err := p.Exec(ctx, postgresService, engine.ExecOptions{Stdin: r, Stderr: &stderr, KillOnCancel: true}, "sh", "-c",
+	err := inPostgres(ctx, p, engine.ExecOptions{Stdin: r, Stderr: &stderr, KillOnCancel: true},
 		`exec pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --exit-on-error --single-transaction`)
 	if err != nil {
 		return &RestoreError{Part: "database", Output: strings.TrimSpace(stderr.String()), Err: err}

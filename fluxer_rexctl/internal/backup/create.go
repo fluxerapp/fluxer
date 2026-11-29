@@ -645,9 +645,26 @@ func volumesSize(ctx context.Context, p *engine.Project, image string, volumes [
 	return kb, nil
 }
 
+func inPostgres(ctx context.Context, p *engine.Project, o engine.ExecOptions, script string) error {
+	err := p.Exec(ctx, postgresService, engine.ExecOptions{}, "sh", "-c", "exit 0")
+	switch {
+	case err == nil:
+		return p.Exec(ctx, postgresService, o, "sh", "-c", script)
+	case !engine.ExecRefused(err):
+		return err
+	}
+	return p.Beside(ctx, postgresService, engine.HelperOptions{
+		Entrypoint: []string{"sh", "-c", script},
+		Env:        []string{"PGHOST=127.0.0.1"},
+		Stdin:      o.Stdin,
+		Stdout:     o.Stdout,
+		Stderr:     o.Stderr,
+	})
+}
+
 func databaseSize(ctx context.Context, p *engine.Project) uint64 {
 	var out bytes.Buffer
-	err := p.Exec(ctx, postgresService, engine.ExecOptions{Stdout: &out, KillOnCancel: true}, "sh", "-c",
+	err := inPostgres(ctx, p, engine.ExecOptions{Stdout: &out, KillOnCancel: true},
 		`exec psql -X -tA -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c 'select pg_database_size(current_database())'`)
 	if err != nil {
 		return 0
@@ -783,8 +800,8 @@ func addDump(ctx context.Context, w *archiveWriter, p *engine.Project, spool str
 	defer os.Remove(spool)
 	defer f.Close()
 	var stderr bytes.Buffer
-	err = p.Exec(ctx, postgresService, engine.ExecOptions{Stdout: f, Stderr: &stderr, KillOnCancel: true},
-		"sh", "-c", `exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom`)
+	err = inPostgres(ctx, p, engine.ExecOptions{Stdout: f, Stderr: &stderr, KillOnCancel: true},
+		`exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom`)
 	if err != nil {
 		return &DumpError{Output: strings.TrimSpace(stderr.String()), Err: err}
 	}
