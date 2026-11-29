@@ -226,6 +226,8 @@ func (c Config) local(svc string) bool {
 		return engine == "" || engine == "meilisearch"
 	case spec.LiveKit:
 		return cmp.Or(strings.TrimSpace(c.Vars["FLUXER_LIVEKIT_ENABLED"]), "true") == "true" && c.Vars["FLUXER_LIVEKIT_BUNDLED"] != "false"
+	case spec.Unfurl:
+		return !strings.EqualFold(strings.TrimSpace(c.Vars[spec.UnfurlEnabledEnv]), "false")
 	}
 	return true
 }

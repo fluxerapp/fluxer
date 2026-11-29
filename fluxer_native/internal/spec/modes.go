@@ -19,6 +19,7 @@ const (
 	AdminUpstreamEnv     = "FLUXER_ADMIN_UPSTREAM"
 	RustWorkerThreadsEnv = "FLUXER_RUST_SERVER_TOKIO_WORKER_THREADS"
 	RustMemoryLimitEnv   = "FLUXER_RUST_MEMORY_LIMIT"
+	UnfurlEnabledEnv     = "FLUXER_UNFURL_ENABLED"
 
 	StorageBackendEnv        = "FLUXER_STORAGE_BACKEND"
 	StorageRootEnv           = "FLUXER_STORAGE_ROOT"

@@ -4258,6 +4258,14 @@
     ]
   },
   {
+    "name": "FLUXER_UNFURL_ENABLED",
+    "default": "true",
+    "readers": [
+      "api",
+      "fluxerd"
+    ]
+  },
+  {
     "name": "FLUXER_UPDATE_CHECK",
     "default": "false",
     "readers": [

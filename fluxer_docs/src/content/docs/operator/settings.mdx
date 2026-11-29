@@ -1475,6 +1475,11 @@ The admin panel can also save the Bluesky settings and keys, and its values win.
 <dt>`FLUXER_KLIPY_API_KEY`</dt>
 <dd>The Klipy API key for GIF search and Klipy link previews. A key saved in the admin panel is used first. GIF search is off when neither is set. Keep it secret.</dd>
 </div>
+<div class="flx-setting" id="fluxer_unfurl_enabled">
+<dt>`FLUXER_UNFURL_ENABLED`</dt>
+<dd class="flx-setting-default">Default `true`</dd>
+<dd>Whether Fluxer makes link previews, including previews of fediverse posts. Use `true` or `false`. With `false`, fluxerd doesn't start the unfurl service and the API stops asking for previews. The instance then has no ActivityPub actor, and linking a Bluesky account or verifying a domain connection doesn't work, because both need the unfurl service.</dd>
+</div>
 <div class="flx-setting" id="fluxer_youtube_api_key">
 <dt>`FLUXER_YOUTUBE_API_KEY`</dt>
 <dd>The YouTube Data API key Fluxer uses for YouTube link previews. A key saved in the admin panel is used first. The unfurl service calls the API from your server. The key needs YouTube Data API v3 enabled, a daily quota above 0, and an application restriction of None or IP addresses. A key restricted to websites (HTTP referrers) always fails. When Google rejects the key, the unfurl logs show the reason it gives, such as `quotaExceeded` or `API_KEY_HTTP_REFERRER_BLOCKED`. Keep the value secret.</dd>

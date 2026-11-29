@@ -82,7 +82,7 @@ These are the parts in the current release. `fluxerd ps` lists them on your inst
 - `api` is the HTTP API and the worker.
 - `gateway` keeps the WebSocket connections that apps hold open for live updates.
 - `media-proxy` resizes and serves images, video and other media.
-- `rust` is eight services in one process, such as users, messages, link previews, push, the admin panel and the web app files. An older instance runs each service as its own part, such as `users` or `unfurl`, until `rexctl migrate --migrate=rust` moves all eight services into the one `rust` process.
+- `rust` is eight services in one process, such as users, messages, link previews, push, the admin panel and the web app files. An older instance runs each service as its own part, such as `users` or `unfurl`, until `rexctl migrate --migrate=rust` moves all eight services into the one `rust` process. `FLUXER_UNFURL_ENABLED=false` turns link previews off, and the link preview service doesn't run then.
 - `meilisearch` is message and member search. To turn search off, set `FLUXER_SEARCH_ENGINE` to `none`.
 - `livekit` is the voice and video server. `FLUXER_LIVEKIT_ENABLED=false` turns it off.
 - `valkey` keeps the cache and rate limits on older installs. A new instance keeps them in PostgreSQL, and `valkey` doesn't run there. It also doesn't run when `FLUXER_KV_URL` points at your own Valkey.

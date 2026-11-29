@@ -133,7 +133,9 @@ func Specs(c Config) ([]spec.Child, error) {
 	} else {
 		rust = rustGating
 		for _, svc := range []string{spec.Snowflakes, spec.Gifs, spec.Unfurl} {
-			add(c.server(svc, nil))
+			if c.local(svc) {
+				add(c.server(svc, nil))
+			}
 		}
 		for _, svc := range []string{spec.Users, spec.Messages} {
 			add(c.server(svc, on(spec.Postgres)))
@@ -160,6 +162,7 @@ func Specs(c Config) ([]spec.Child, error) {
 	}
 	voices, _ := VoiceServers(c)
 	out = append(out, voices...)
+	errs = append(errs, c.checkUnfurl())
 	errs = append(errs, c.supervision(out))
 	_, err = Edge(c)
 	errs = append(errs, err)
@@ -190,6 +193,18 @@ func rustProbes(svc string) []spec.Probe {
 	return probes
 }
 
+func (c Config) checkUnfurl() error {
+	switch strings.ToLower(strings.TrimSpace(c.Vars[spec.UnfurlEnabledEnv])) {
+	case "", "true", "false":
+		return nil
+	}
+	return fmt.Errorf("%s must be true or false, not %q", spec.UnfurlEnabledEnv, c.Vars[spec.UnfurlEnabledEnv])
+}
+
+func (c Config) rustServices() []string {
+	return slices.DeleteFunc(slices.Clone(spec.RustServices), func(svc string) bool { return !c.local(svc) })
+}
+
 func (c Config) server(svc string, deps []string) (spec.Child, error) {
 	ch, err := c.child(svc, []string{c.bin(serverBinary)}, deps, rustProbes(svc)...)
 	if err != nil {
@@ -201,8 +216,9 @@ func (c Config) server(svc string, deps []string) (spec.Child, error) {
 }
 
 func (c Config) rust(deps []string) (spec.Child, error) {
+	services := c.rustServices()
 	envs := map[string]map[string]string{}
-	for _, svc := range spec.RustServices {
+	for _, svc := range services {
 		prefix := overridePrefix + strings.ToUpper(strings.ReplaceAll(svc, "-", "_")) + "__"
 		for _, k := range rustProcessKeys {
 			if _, set := c.Vars[prefix+k]; set {
@@ -221,7 +237,7 @@ func (c Config) rust(deps []string) (spec.Child, error) {
 	}
 	env := spec.Env(encoded)
 	for _, k := range rustSharedKeys {
-		for _, svc := range spec.RustServices {
+		for _, svc := range services {
 			v := envs[svc][k]
 			if v == "" {
 				continue
@@ -238,7 +254,7 @@ func (c Config) rust(deps []string) (spec.Child, error) {
 	env["HOME"] = c.Layout.Dir(spec.RustServer)
 	env["TMPDIR"] = c.Layout.Tmp(spec.RustServer)
 	env["TOKIO_WORKER_THREADS"] = c.vars()[spec.RustWorkerThreadsEnv]
-	env[spec.ServerServicesEnv] = strings.Join(spec.RustServices, ",")
+	env[spec.ServerServicesEnv] = strings.Join(services, ",")
 
 	ch := spec.Child{
 		Name:        spec.RustServer,
@@ -251,7 +267,7 @@ func (c Config) rust(deps []string) (spec.Child, error) {
 		StopTimeout: 30 * time.Second,
 		Core:        true,
 	}
-	for _, svc := range spec.RustServices {
+	for _, svc := range services {
 		probes := rustProbes(svc)
 		switch {
 		case slices.Contains(rustGating, svc):

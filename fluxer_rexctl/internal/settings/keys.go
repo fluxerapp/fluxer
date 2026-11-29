@@ -82,6 +82,7 @@ const (
 	DataFolder      = "data.folder"
 	KVMode          = "kv.mode"
 	LiveKitEnabled  = "FLUXER_LIVEKIT_ENABLED"
+	UnfurlEnabled   = "FLUXER_UNFURL_ENABLED"
 	backupsSchedule = "backups.schedule"
 	BackupsBefore   = "backups.before_upgrade"
 )

@@ -1113,7 +1113,7 @@ func migrateInventory(ctx context.Context, app *App, inst *instance.Instance, ru
 			c, _ := migrate.ForNative(chosen)
 			chosen = c.Settings
 		}
-		return migrate.NativeInventory(migrate.NativeChildren(done, migrate.NativeVoice(chosen))), nil
+		return migrate.NativeInventory(migrate.NativeChildren(done, chosen)), nil
 	}
 	e, err := app.Engine(ctx, inst)
 	if err != nil {

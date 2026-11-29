@@ -22,7 +22,14 @@ func otherInstance(specs []spec.Child) ([]string, error) {
 	owners := map[int]string{spec.PortNATS: "nats"}
 	core := map[int]bool{spec.PortNATS: true}
 	for _, c := range specs {
-		for _, port := range spec.ChildPorts[c.Name] {
+		ports := spec.ChildPorts[c.Name]
+		if c.Name == spec.RustServer {
+			ports = nil
+			for _, svc := range strings.Split(c.Env[spec.ServerServicesEnv], ",") {
+				ports = append(ports, spec.ChildPorts[svc]...)
+			}
+		}
+		for _, port := range ports {
 			owners[port] = c.Name
 			core[port] = c.Core
 		}
