@@ -174,6 +174,7 @@ type Preview struct {
 }
 
 type Backups interface {
+	Parts() []string
 	Plan(ctx context.Context, o BackupOptions) (BackupPlan, error)
 	Create(ctx context.Context, s *ui.Step, o BackupOptions) (string, error)
 	Verify(ctx context.Context, archive string) (*backup.Manifest, error)
@@ -182,6 +183,7 @@ type Backups interface {
 
 type BackupOptions struct {
 	WithoutUploads bool
+	Skip           []string
 	Reason         string
 	Dir            string
 }

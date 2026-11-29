@@ -21,6 +21,8 @@ import (
 
 type nativeBackups struct{ r *nativeRT }
 
+func (nativeBackups) Parts() []string { return backup.FluxerdParts }
+
 var measured = struct {
 	sync.Mutex
 	need map[string]uint64
@@ -106,12 +108,15 @@ func (b nativeBackups) Create(ctx context.Context, s *ui.Step, o BackupOptions) 
 	if s != nil && st.Running {
 		s.Title("Pausing Fluxer to copy its data")
 	}
-	path, err := b.r.n.Backup(ctx, set, dir, cmp.Or(o.Reason, "manual"), stepLog{s})
+	path, err := b.r.n.Backup(ctx, set, dir, cmp.Or(o.Reason, "manual"), o.Skip, stepLog{s})
+	if errors.Is(err, native.ErrSkipUnsupported) {
+		return "", skipUnsupported(b.r.inst.State.Release, err)
+	}
 	if err != nil {
 		return "", NativeError(err, "Couldn't back up your instance.")
 	}
 	if s != nil {
-		s.Item("copy", "Copied the database, uploads and search data", ui.StateOK, "")
+		s.Item("copy", copiedLine(o.Skip), ui.StateOK, "")
 	}
 	if !st.Running {
 		return path, nil

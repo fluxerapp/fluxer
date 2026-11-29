@@ -603,7 +603,7 @@ func watchStatus(ctx context.Context, app *App, inst *instance.Instance, r rt.Ru
 			}
 			return app.Locked(ctx, inst, func() error { return r.Restart(ctx, nil, parts) })
 		}},
-		{Key: "b", Help: "backup", Run: func(ctx context.Context, _ string) error { return runBackup(ctx, app, "manual", false) }},
+		{Key: "b", Help: "backup", Run: func(ctx context.Context, _ string) error { return runBackup(ctx, app, "manual", nil) }},
 		{Key: "d", Help: "doctor", Run: func(ctx context.Context, _ string) error { return runDoctor(ctx, app, false, false) }},
 		{Key: "u", Help: "upgrade", Run: func(ctx context.Context, _ string) error { return runUpgrade(ctx, app, &upgradeFlags{}) }},
 	}

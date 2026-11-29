@@ -276,7 +276,7 @@ func runScheduledBackup(ctx context.Context, app *App, stamp string) error {
 	inst, err := instance.Find(dir)
 	switch {
 	case err == nil && scheduleCovers(inst, stamp):
-		return runBackup(ctx, app, "schedule", false)
+		return runBackup(ctx, app, "schedule", nil)
 	case err != nil && !errors.Is(err, instance.ErrNotFound):
 		return err
 	}

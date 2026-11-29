@@ -344,6 +344,9 @@ func keptVolumes(m *Manifest) []string {
 	if m.WithoutUploads() {
 		out = append(out, m.Uploads.VolumeShort())
 	}
+	for _, part := range m.Omitted {
+		out = append(out, composePartVolumes[part]...)
+	}
 	return out
 }
 

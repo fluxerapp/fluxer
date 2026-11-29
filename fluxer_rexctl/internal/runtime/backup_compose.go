@@ -99,12 +99,14 @@ func (l *stageList) finish() {
 
 type composeBackups struct{ c *compose }
 
+func (composeBackups) Parts() []string { return backup.ComposeParts }
+
 func (b composeBackups) Plan(ctx context.Context, o BackupOptions) (BackupPlan, error) {
 	p, err := b.c.project(ctx)
 	if err != nil {
 		return BackupPlan{}, err
 	}
-	sz, err := backup.Measure(ctx, b.c.inst, p, scopeOf(o))
+	sz, err := backup.Measure(ctx, b.c.inst, p, scopeOf(o), o.Skip)
 	if err != nil {
 		return BackupPlan{}, b.c.engineError(err, "Couldn't measure your instance's data.")
 	}
@@ -163,6 +165,7 @@ func (b composeBackups) Create(ctx context.Context, s *ui.Step, o BackupOptions)
 	opts := backup.CreateOptions{
 		Reason: cmp.Or(o.Reason, "manual"),
 		Scope:  scopeOf(o),
+		Skip:   o.Skip,
 		Sizes:  b.c.planned,
 		Progress: func(stage string) {
 			paused = paused || stage == backup.StageStarting

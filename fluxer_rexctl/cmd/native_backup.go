@@ -17,7 +17,7 @@ func nativeBackup(ctx context.Context, app *App, inst *instance.Instance, n *nat
 	var path string
 	err := app.UI.Step(ctx, title, func(ctx context.Context, s *ui.Step) error {
 		var err error
-		if path, err = n.Backup(ctx, set, inst.BackupDir(), reason, detailWriter{app.UI}); err != nil {
+		if path, err = n.Backup(ctx, set, inst.BackupDir(), reason, nil, detailWriter{app.UI}); err != nil {
 			return rt.NativeError(err, "Couldn't back up your instance.")
 		}
 		size := int64(0)

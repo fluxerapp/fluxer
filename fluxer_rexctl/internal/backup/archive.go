@@ -89,6 +89,9 @@ func (w *archiveWriter) addBytes(name string, mode int64, data []byte) error {
 func (w *archiveWriter) finish(m *Manifest) error {
 	m.Format = formatFull
 	if m.WithoutUploads() {
+		m.Format = formatLinked
+	}
+	if len(m.Omitted) > 0 {
 		m.Format = formatVersion
 	}
 	m.Entries = append([]Entry{}, w.entries...)

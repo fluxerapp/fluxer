@@ -16,7 +16,8 @@ import (
 )
 
 const (
-	formatVersion = 2
+	formatVersion = 3
+	formatLinked  = 2
 	formatFull    = 1
 	extension     = ".tar.zst"
 	manifestName  = "manifest.json"
@@ -71,6 +72,7 @@ type Manifest struct {
 	Database  string      `json:"database"`
 	Volumes   []string    `json:"volumes"`
 	Skipped   []string    `json:"skipped,omitempty"`
+	Omitted   []string    `json:"omitted,omitempty"`
 	Left      []string    `json:"left,omitempty"`
 	Scope     string      `json:"scope,omitempty"`
 	Uploads   *UploadsRef `json:"uploads,omitempty"`
@@ -113,6 +115,7 @@ type Info struct {
 	Release   string    `json:"release"`
 	Reason    string    `json:"reason,omitempty"`
 	Scope     string    `json:"scope,omitempty"`
+	Omitted   []string  `json:"omitted,omitempty"`
 	SizeBytes int64     `json:"size_bytes"`
 	Domain    string    `json:"-"`
 	Project   string    `json:"-"`
@@ -135,7 +138,7 @@ func Stat(path string) (*Info, error) {
 }
 
 func infoFor(path string, m *Manifest, size int64) *Info {
-	return &Info{File: filepath.Base(path), Path: path, CreatedAt: m.CreatedAt, Release: m.Release, Reason: m.Reason, Scope: m.Scope, SizeBytes: size, Domain: m.Domain, Project: m.Project}
+	return &Info{File: filepath.Base(path), Path: path, CreatedAt: m.CreatedAt, Release: m.Release, Reason: m.Reason, Scope: m.Scope, Omitted: m.Omitted, SizeBytes: size, Domain: m.Domain, Project: m.Project}
 }
 
 func List(dir string) ([]Info, error) {
@@ -171,7 +174,7 @@ func NewestOf(list []Info, release string) *Info {
 	var best *Info
 	for i := range list {
 		b := &list[i]
-		if b.Release != release {
+		if b.Release != release || b.Partial() {
 			continue
 		}
 		if best == nil || b.CreatedAt.After(best.CreatedAt) {
@@ -182,10 +185,14 @@ func NewestOf(list []Info, release string) *Info {
 }
 
 func NewestWithUploads(list []Info) *Info {
+	return NewestWith(list, PartUploads)
+}
+
+func NewestWith(list []Info, part string) *Info {
 	var best *Info
 	for i := range list {
 		b := &list[i]
-		if b.WithoutUploads() {
+		if b.Lacks(part) {
 			continue
 		}
 		if best == nil || b.CreatedAt.After(best.CreatedAt) {

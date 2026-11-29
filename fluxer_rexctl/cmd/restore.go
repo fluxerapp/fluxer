@@ -48,7 +48,7 @@ func newRestoreCmd(app *App) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "restore [file]",
 		Short: "Restore your instance from a backup",
-		Long:  "Restore your instance from a backup. This works on a new machine too. Copy the backup file there and run this command. Without a file, rexctl lists your backups to pick from. Before it replaces an instance, rexctl backs it up first. A backup without uploads restores only on the instance it was made for, and the uploads there stay as they are. A backup from containers restores into a systemd service and the other way round. Pass --runtime systemd to set up the new instance as a systemd service.",
+		Long:  "Restore your instance from a backup. This works on a new machine too. Copy the backup file there and run this command. Without a file, rexctl lists your backups to pick from. Before it replaces an instance, rexctl backs it up first. Parts that a backup leaves out stay as they are on this instance, or start empty on a new one. A backup that an upgrade made without uploads restores only on the instance it was made for. A backup from containers restores into a systemd service and the other way round. Pass --runtime systemd to set up the new instance as a systemd service.",
 		Example: "rexctl restore\n" +
 			"rexctl restore chat.example.org-20261114-1612.tar.zst\n" +
 			"rexctl restore /mnt/backups/fluxer.tar.zst --confirm chat.example.org",
@@ -137,7 +137,7 @@ func databaseCantStart(inst *instance.Instance) bool {
 	return p.Broken || p.HasData() && !p.DataInstalled()
 }
 
-func safetyBackup(ctx context.Context, app *App, inst *instance.Instance, withoutUploads, skip bool) (string, error) {
+func safetyBackup(ctx context.Context, app *App, inst *instance.Instance, withoutUploads bool, leave []string, skip bool) (string, error) {
 	if skip {
 		return "", nil
 	}
@@ -154,6 +154,7 @@ func safetyBackup(ctx context.Context, app *App, inst *instance.Instance, withou
 		return "", err
 	}
 	o := rt.BackupOptions{Reason: "pre-restore", WithoutUploads: withoutUploads}
+	o.Skip, _ = backup.ParseParts(leave, r.Backups().Parts())
 	plan, err := r.Backups().Plan(ctx, o)
 	if err == nil && plan.FreeBytes >= 0 && plan.FreeBytes < plan.NeedBytes {
 		app.UI.Warn(fmt.Sprintf("There isn't room to back up %s before the restore. It needs about %s and %s is free.", inst.Domain(), ui.Bytes(plan.NeedBytes), ui.Bytes(plan.FreeBytes)), "")
@@ -187,6 +188,23 @@ func safetyBackup(ctx context.Context, app *App, inst *instance.Instance, withou
 		Commands: []string{"rexctl restore " + shellWord(path)},
 	})
 	return path, nil
+}
+
+func partialRestorePlan(m *backup.Manifest, domain, dir, made string) string {
+	lacks := ui.JoinAnd(backup.PartLabels(m.Omitted))
+	noDB := slices.Contains(m.Omitted, backup.PartDatabase)
+	if dir == "" {
+		what := fmt.Sprintf("This replaces %s with the backup made on %s. The backup leaves out %s, so %s keeps what it has for those now.", domain, made, lacks, domain)
+		if noDB {
+			what += " With no database in the backup, this restores only the other parts, and the database here stays as it is."
+		}
+		return what
+	}
+	what := fmt.Sprintf("This restores %s in %s from the backup made on %s. The backup leaves out %s, so those start empty.", domain, dir, made, lacks)
+	if noDB {
+		what += " With no database in the backup, this restores only the other parts, and Fluxer starts with an empty database."
+	}
+	return what
 }
 
 func withSafety(err error, path string) error {
@@ -352,6 +370,9 @@ func runRestore(ctx context.Context, app *App, arg string, f restoreFlags) error
 	case existing != nil && m.WithoutUploads():
 		domain = existing.Domain()
 		what = fmt.Sprintf("This replaces everything on %s except uploads with the backup made on %s. Uploads stay as they are.", domain, made)
+	case existing != nil && len(m.Omitted) > 0:
+		domain = existing.Domain()
+		what = partialRestorePlan(m, domain, "", made)
 	case existing != nil:
 		domain = existing.Domain()
 		what = fmt.Sprintf("This replaces everything on %s with the backup made on %s.", domain, made)
@@ -372,7 +393,7 @@ func runRestore(ctx context.Context, app *App, arg string, f restoreFlags) error
 		var safety string
 		if existing != nil {
 			var err error
-			if safety, err = safetyBackup(ctx, app, existing, m.WithoutUploads(), f.noSafety); err != nil {
+			if safety, err = safetyBackup(ctx, app, existing, m.WithoutUploads(), m.Omitted, f.noSafety); err != nil {
 				return err
 			}
 			if err := noteRestore(existing, path, safety); err != nil {
@@ -806,6 +827,9 @@ func runNativeRestoreFresh(ctx context.Context, app *App, dir, path string, m *b
 		return err
 	}
 	what := fmt.Sprintf("This restores %s in %s from the backup made on %s, and runs it without containers.", m.Domain, dir, backupTime(m.CreatedAt))
+	if len(m.Omitted) > 0 {
+		what = partialRestorePlan(m, m.Domain, dir, backupTime(m.CreatedAt)) + " Fluxer runs without containers."
+	}
 	if err := confirmRestore(app, false, what, m.Domain, confirm); errors.Is(err, errDeclined) {
 		app.UI.Info("Nothing changed.")
 		return nil
@@ -926,6 +950,9 @@ func restoreNativeInstance(ctx context.Context, app *App, inst *instance.Instanc
 		return err
 	}
 	what := fmt.Sprintf("This replaces everything on %s with the backup made on %s.", inst.Domain(), backupTime(m.CreatedAt))
+	if len(m.Omitted) > 0 {
+		what = partialRestorePlan(m, inst.Domain(), "", backupTime(m.CreatedAt))
+	}
 	if err := confirmRestore(app, true, what, inst.Domain(), f.confirm); err != nil {
 		return err
 	}
@@ -933,7 +960,7 @@ func restoreNativeInstance(ctx context.Context, app *App, inst *instance.Instanc
 		if err := checkNativeBackup(ctx, app, path, native.New(inst).Root(), m); err != nil {
 			return err
 		}
-		safety, err := safetyBackup(ctx, app, inst, false, f.noSafety)
+		safety, err := safetyBackup(ctx, app, inst, false, m.Omitted, f.noSafety)
 		if err != nil {
 			return err
 		}
@@ -957,6 +984,9 @@ func restoreContainerInstance(ctx context.Context, app *App, inst *instance.Inst
 		return err
 	}
 	what := fmt.Sprintf("This replaces everything on %s with the backup made on %s.", inst.Domain(), backupTime(m.CreatedAt))
+	if len(m.Omitted) > 0 {
+		what = partialRestorePlan(m, inst.Domain(), "", backupTime(m.CreatedAt))
+	}
 	if err := confirmRestore(app, true, what, inst.Domain(), f.confirm); err != nil {
 		if errors.Is(err, errDeclined) {
 			app.UI.Info("Nothing changed.")
@@ -968,7 +998,7 @@ func restoreContainerInstance(ctx context.Context, app *App, inst *instance.Inst
 		if err := checkNativeBackup(ctx, app, path, "", m); err != nil {
 			return err
 		}
-		safety, err := safetyBackup(ctx, app, inst, false, f.noSafety)
+		safety, err := safetyBackup(ctx, app, inst, false, m.Omitted, f.noSafety)
 		if err != nil {
 			return err
 		}

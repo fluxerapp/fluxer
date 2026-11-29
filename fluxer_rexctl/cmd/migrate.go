@@ -949,7 +949,7 @@ func runCleanUp(ctx context.Context, app *App, inst *instance.Instance, confirm 
 	}
 	var newest time.Time
 	for _, b := range list {
-		if b.CreatedAt.After(newest) && !b.WithoutUploads() {
+		if b.CreatedAt.After(newest) && !b.WithoutUploads() && !b.Partial() {
 			newest = b.CreatedAt
 		}
 	}

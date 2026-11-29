@@ -183,13 +183,22 @@ Run `rexctl auto-upgrade test-notify`
 
 ## rexctl backup
 
-Back up your instance in one file that restores on this machine or a new one, with the database, search data and uploads that Fluxer stores itself. Fluxer pauses during the copy.
+Back up your instance in one file that restores on this machine or a new one, with the database, search data and uploads that Fluxer stores itself. Fluxer pauses during the copy. Pass `--skip` to leave parts out, such as uploads that an object store already backs up. The parts are database, uploads, search, valkey and nats, plus certificates for one container or systemd. A restore keeps what the instance has for each part a backup leaves out.
 
 Run `rexctl backup`
 
+```sh title="Examples"
+rexctl backup
+
+rexctl backup --skip uploads
+
+rexctl backup --skip uploads,search --skip nats
+```
+
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--without-uploads` |  | Leave uploads out, such as when they're in an object store with its own backups. |
+| `--skip stringArray` |  | Leave a part out of the backup: database, uploads, search, valkey, nats or certificates. Repeat it or pass a list with commas. |
+| `--without-uploads` |  | Leave uploads out, the same as passing uploads to `--skip`. |
 
 ### rexctl backup copy-to
 
@@ -209,7 +218,7 @@ rexctl backup copy-to backup@storage.example.org:/srv/fluxer chat.example.org-20
 
 ### rexctl backup keep
 
-Show or change how many backups rexctl keeps. After each backup, rexctl deletes the oldest ones beyond this number, except the backup that `rexctl rollback` needs and the newest backup with uploads. Pass `all` to keep every backup.
+Show or change how many backups rexctl keeps. After each backup, rexctl deletes the oldest ones beyond this number, except the backup that `rexctl rollback` needs and, for each part a backup can leave out, the newest backup that has it. Pass `all` to keep every backup.
 
 Run `rexctl backup keep [count|all]`
 
@@ -940,7 +949,7 @@ rexctl restart web gateway
 
 ## rexctl restore
 
-Restore your instance from a backup. This works on a new machine too. Copy the backup file there and run this command. Without a file, rexctl lists your backups to pick from. Before it replaces an instance, rexctl backs it up first. A backup without uploads restores only on the instance it was made for, and the uploads there stay as they are. A backup from containers restores into a systemd service and the other way round. Pass `--runtime systemd` to set up the new instance as a systemd service.
+Restore your instance from a backup. This works on a new machine too. Copy the backup file there and run this command. Without a file, rexctl lists your backups to pick from. Before it replaces an instance, rexctl backs it up first. Parts that a backup leaves out stay as they are on this instance, or start empty on a new one. A backup that an upgrade made without uploads restores only on the instance it was made for. A backup from containers restores into a systemd service and the other way round. Pass `--runtime systemd` to set up the new instance as a systemd service.
 
 Run `rexctl restore [file]`
 

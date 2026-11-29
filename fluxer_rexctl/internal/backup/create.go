@@ -46,6 +46,7 @@ var ErrNeverStarted = errors.New("backup: Fluxer has never run and has no data y
 type CreateOptions struct {
 	Reason   string
 	Scope    string
+	Skip     []string
 	Sizes    *Sizes
 	Progress func(stage string)
 	OnEvent  func(engine.Event)
@@ -118,7 +119,11 @@ func Create(ctx context.Context, inst *instance.Instance, p *engine.Project, opt
 	if !bundledDB {
 		m.Skipped = append(m.Skipped, SkippedDatabase)
 	}
-	volumes, err := volumesToCopy(ctx, inst, values, p, model, m, opts.Scope, true)
+	dump := bundledDB && !slices.Contains(opts.Skip, PartDatabase)
+	if bundledDB && !dump {
+		addOmitted(m, PartDatabase)
+	}
+	volumes, err := volumesToCopy(ctx, inst, values, p, model, m, opts.Scope, opts.Skip, true)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +151,7 @@ func Create(ctx context.Context, inst *instance.Instance, p *engine.Project, opt
 		if err := NeedSpace(dir, opts.Sizes.Need); err != nil {
 			return nil, err
 		}
-	} else if err := checkDisk(ctx, p, image, dir, volumes, bundledDB); err != nil {
+	} else if err := checkDisk(ctx, p, image, dir, volumes, dump); err != nil {
 		return nil, err
 	}
 
@@ -166,7 +171,7 @@ func Create(ctx context.Context, inst *instance.Instance, p *engine.Project, opt
 		return nil, err
 	}
 
-	if bundledDB {
+	if dump {
 		progress(StageDatabase)
 		if !slices.Contains(running, postgresService) {
 			if len(volumes) == 0 {
@@ -364,7 +369,7 @@ func boundData(model *types.Project, short string) (string, string) {
 	return "", ""
 }
 
-func volumesToCopy(ctx context.Context, inst *instance.Instance, values map[string]string, p *engine.Project, model *types.Project, m *Manifest, scope string, mark bool) ([]volumeRef, error) {
+func volumesToCopy(ctx context.Context, inst *instance.Instance, values map[string]string, p *engine.Project, model *types.Project, m *Manifest, scope string, skip []string, mark bool) ([]volumeRef, error) {
 	have, err := p.Engine.Volumes(ctx, p.Name)
 	if err != nil {
 		return nil, err
@@ -377,10 +382,10 @@ func volumesToCopy(ctx context.Context, inst *instance.Instance, values map[stri
 	if inst.State != nil {
 		chosen = inst.State.Settings
 	}
-	return pickVolumes(model, p.Name, have, chosen, externalUploads(inst, values) || composeUploads(model), scope, definition, mark, m), nil
+	return pickVolumes(model, p.Name, have, chosen, externalUploads(inst, values) || composeUploads(model), scope, definition, skip, mark, m), nil
 }
 
-func pickVolumes(model *types.Project, project string, have []engine.Volume, chosen map[string]string, skipUploads bool, scope, definition string, mark bool, m *Manifest) []volumeRef {
+func pickVolumes(model *types.Project, project string, have []engine.Volume, chosen map[string]string, skipUploads bool, scope, definition string, skip []string, mark bool, m *Manifest) []volumeRef {
 	if skipUploads {
 		m.Skipped = append(m.Skipped, SkippedUploads)
 	}
@@ -404,6 +409,10 @@ func pickVolumes(model *types.Project, project string, have []engine.Volume, cho
 			}
 		}
 		if skipUploads && short == uploads {
+			continue
+		}
+		if ok && slices.Contains(skip, PartOfVolume(short)) {
+			addOmitted(m, PartOfVolume(short))
 			continue
 		}
 		if ok {
@@ -579,14 +588,14 @@ type Sizes struct {
 }
 
 func Estimate(ctx context.Context, inst *instance.Instance, p *engine.Project, scope string) (uint64, error) {
-	sz, err := Measure(ctx, inst, p, scope)
+	sz, err := Measure(ctx, inst, p, scope, nil)
 	return sz.Need, err
 }
 
-func Measure(ctx context.Context, inst *instance.Instance, p *engine.Project, scope string) (Sizes, error) {
+func Measure(ctx context.Context, inst *instance.Instance, p *engine.Project, scope string, skip []string) (Sizes, error) {
 	values := instanceValues(inst)
 	model := projectModel(ctx, inst, p)
-	volumes, err := volumesToCopy(ctx, inst, values, p, model, &Manifest{}, scope, false)
+	volumes, err := volumesToCopy(ctx, inst, values, p, model, &Manifest{}, scope, skip, false)
 	if err != nil {
 		return Sizes{}, err
 	}
@@ -603,7 +612,7 @@ func Measure(ctx context.Context, inst *instance.Instance, p *engine.Project, sc
 		vol = kb * 1024
 	}
 	var db uint64
-	if bundledDatabase(values, model) {
+	if bundledDatabase(values, model) && !slices.Contains(skip, PartDatabase) {
 		db = databaseSize(ctx, p)
 	}
 	return Sizes{Need: backupDiskNeed(db, vol), Volumes: vol}, nil

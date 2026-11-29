@@ -62,6 +62,32 @@ rexctl keeps the latest 3 in the `backups` folder of the instance. `rexctl backu
 
 Fluxer shows a maintenance page while it copies uploads and the search index, and stays up the rest of the time. When a backup is already running, a second one stops with "another backup or restore of this instance is running".
 
+## Leave parts out of a backup
+
+Pass `--skip` with the parts you don't want in a backup, such as uploads that your object store already backs up. Repeat it, or list the parts with commas between them.
+
+```sh
+rexctl backup --skip uploads
+rexctl backup --skip uploads,search --skip nats
+```
+
+Without rexctl, `fluxerd backup --skip uploads,search` does the same.
+
+| Part | What the backup leaves out | Where you can leave it out |
+| --- | --- | --- |
+| `database` | The PostgreSQL database | Every way of running Fluxer |
+| `uploads` | The files people upload | Every way of running Fluxer |
+| `search` | The search index | Every way of running Fluxer |
+| `valkey` | Valkey's data | Every way of running Fluxer |
+| `nats` | The message queue | Every way of running Fluxer |
+| `certificates` | The edge's own certificate authority | One container or systemd, not the older layout with many containers |
+
+`rexctl backup --without-uploads` is the same as `--skip uploads`. rexctl refuses a part that the way your instance runs doesn't have, and lists the parts it does have.
+
+`rexctl backup list` and `rexctl backup verify` show what each backup leaves out. When rexctl deletes older backups, it keeps the newest backup that has each part. `rexctl rollback` only uses backups with every part, and upgrades and `rexctl migrate` always make full backups.
+
+A restore keeps what the instance has for each part a backup leaves out, and on a new machine those parts start empty. Before it changes anything, `rexctl restore` says which parts the backup lacks. A backup without the database restores only the other parts. The database stays as it is, or starts empty on a new machine. After you restore a backup without search data on a new machine, run `rexctl search reindex`.
+
 ## Back up on a schedule
 
 [Set these](/operator/configuration/) and Fluxer backs itself up into the `backups` folder of its data folder.
@@ -110,7 +136,7 @@ rexctl backup copy-to --age-recipient age1examplepublickey... backup@storage.exa
 ## Restore
 
 :::danger[Restore replaces everything]
-A restore replaces the database, uploads, search index, passwords and keys with the ones in the backup. Anything posted since the backup is gone. Take a backup of the current instance first if you want it back later.
+A restore replaces the database, uploads, search index, passwords and keys with the ones in the backup. Anything posted since the backup is gone. Take a backup of the current instance first if you want it back later. Parts that the backup [leaves out](#leave-parts-out-of-a-backup) stay as they are.
 :::
 
 A restore runs in one of two situations. Usually Fluxer is stopped and you run `fluxerd restore` on its data, as below. After you go back to an older release, Fluxer is running but not ready, because the data is newer than the code, and you run `fluxerd restore` inside the running container, pod or service to [go back a version](/operator/upgrades/#go-back-a-version). In both cases the backup must come from the same release of Fluxer or an earlier release.

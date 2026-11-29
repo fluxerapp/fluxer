@@ -173,7 +173,7 @@ func runRollback(ctx context.Context, app *App, f *rollbackFlags) error {
 		}
 		safety := ""
 		if c.backup != nil {
-			if safety, err = safetyBackup(ctx, app, inst, c.backup.WithoutUploads(), f.NoSafety); err != nil {
+			if safety, err = safetyBackup(ctx, app, inst, c.backup.WithoutUploads(), nil, f.NoSafety); err != nil {
 				if errors.Is(err, errDeclined) {
 					app.UI.Info("Nothing changed.")
 					return nil

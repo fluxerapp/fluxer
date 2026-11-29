@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,16 +26,23 @@ func newBackupCmd(app *App) *cobra.Command {
 	var scheduled bool
 	var stamp string
 	var withoutUploads bool
+	var skip []string
 	c := &cobra.Command{
 		Use:   "backup",
 		Short: "Back up your instance",
-		Long:  "Back up your instance in one file that restores on this machine or a new one, with the database, search data and uploads that Fluxer stores itself. Fluxer pauses during the copy.",
-		Args:  noArgs,
+		Long:  "Back up your instance in one file that restores on this machine or a new one, with the database, search data and uploads that Fluxer stores itself. Fluxer pauses during the copy. Pass --skip to leave parts out, such as uploads that an object store already backs up. The parts are database, uploads, search, valkey and nats, plus certificates for one container or systemd. A restore keeps what the instance has for each part a backup leaves out.",
+		Example: "rexctl backup\n" +
+			"rexctl backup --skip uploads\n" +
+			"rexctl backup --skip uploads,search --skip nats",
+		Args: noArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if scheduled {
 				return runScheduledBackup(c.Context(), app, stamp)
 			}
-			return runBackup(c.Context(), app, "manual", withoutUploads)
+			if withoutUploads {
+				skip = append(skip, backup.PartUploads)
+			}
+			return runBackup(c.Context(), app, "manual", skip)
 		},
 	}
 	list := &cobra.Command{
@@ -69,7 +77,7 @@ func newBackupCmd(app *App) *cobra.Command {
 	keep := &cobra.Command{
 		Use:   "keep [count|all]",
 		Short: "Show or change how many backups rexctl keeps",
-		Long:  "Show or change how many backups rexctl keeps. After each backup, rexctl deletes the oldest ones beyond this number, except the backup that rexctl rollback needs and the newest backup with uploads. Pass all to keep every backup.",
+		Long:  "Show or change how many backups rexctl keeps. After each backup, rexctl deletes the oldest ones beyond this number, except the backup that rexctl rollback needs and, for each part a backup can leave out, the newest backup that has it. Pass all to keep every backup.",
 		Args:  maxArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			if len(args) == 0 {
@@ -81,7 +89,8 @@ func newBackupCmd(app *App) *cobra.Command {
 	app.jsonFlag(location)
 	app.jsonFlag(keep)
 	c.AddCommand(list, verify, location, keep, newBackupScheduleCmd(app), newBackupCopyCmd(app))
-	c.Flags().BoolVar(&withoutUploads, "without-uploads", false, "leave uploads out, such as when they're in an object store with its own backups")
+	c.Flags().StringArrayVar(&skip, "skip", nil, "leave a part out of the backup: database, uploads, search, valkey, nats or certificates. Repeat it or pass a list with commas")
+	c.Flags().BoolVar(&withoutUploads, "without-uploads", false, "leave uploads out, the same as passing uploads to --skip")
 	c.Flags().BoolVar(&scheduled, "scheduled", false, "mark the backup as one the schedule made")
 	_ = c.Flags().MarkHidden("scheduled")
 	c.Flags().StringVar(&stamp, "for", "", "the instance a scheduled backup belongs to")
@@ -89,7 +98,7 @@ func newBackupCmd(app *App) *cobra.Command {
 	return c
 }
 
-func runBackup(ctx context.Context, app *App, reason string, withoutUploads bool) error {
+func runBackup(ctx context.Context, app *App, reason string, skip []string) error {
 	inst, err := app.Instance()
 	if err != nil {
 		return err
@@ -102,7 +111,11 @@ func runBackup(ctx context.Context, app *App, reason string, withoutUploads bool
 		if err != nil {
 			return err
 		}
-		path, err := backupWith(ctx, app, inst, r, rt.BackupOptions{Reason: reason, WithoutUploads: withoutUploads}, nil, "Backing up your instance")
+		parts, err := skipParts(r, skip)
+		if err != nil {
+			return err
+		}
+		path, err := backupWith(ctx, app, inst, r, rt.BackupOptions{Reason: reason, Skip: parts}, nil, "Backing up your instance")
 		if err != nil {
 			return err
 		}
@@ -110,6 +123,22 @@ func runBackup(ctx context.Context, app *App, reason string, withoutUploads bool
 		app.UI.Result(path)
 		return nil
 	})
+}
+
+func skipParts(r rt.Runtime, raw []string) ([]string, error) {
+	allowed := r.Backups().Parts()
+	parts, unknown := backup.ParseParts(raw, allowed)
+	if len(unknown) == 0 {
+		return parts, nil
+	}
+	what := "isn't a part"
+	if len(unknown) > 1 {
+		what = "aren't parts"
+	}
+	return nil, ui.Refused(
+		fmt.Sprintf("%s %s that a backup of this instance can leave out. The parts it has are %s.", ui.JoinAnd(unknown), what, ui.JoinAnd(allowed)),
+		"Pass --skip with one or more of those parts.",
+	)
 }
 
 func backupWith(ctx context.Context, app *App, inst *instance.Instance, r rt.Runtime, o rt.BackupOptions, plan *rt.BackupPlan, title string) (string, error) {
@@ -156,6 +185,9 @@ func backupWith(ctx context.Context, app *App, inst *instance.Instance, r rt.Run
 	}
 	if m, err := backup.ReadManifest(path); err == nil {
 		warnBackupSkipped(app, m)
+		if len(m.Omitted) > 0 {
+			app.UI.Info("This backup leaves out %s. A restore of it keeps what the instance has for them.", ui.JoinAnd(backup.PartLabels(m.Omitted)))
+		}
 	}
 	return path, nil
 }
@@ -279,13 +311,15 @@ func runBackupList(ctx context.Context, app *App) error {
 }
 
 func backupReason(b backup.Info) string {
-	if !b.WithoutUploads() {
+	out := b.LeftOut()
+	if len(out) == 0 {
 		return b.Reason
 	}
+	without := "without " + ui.JoinAnd(backup.PartLabels(out))
 	if b.Reason == "" {
-		return "without uploads"
+		return without
 	}
-	return b.Reason + ", without uploads"
+	return b.Reason + ", " + without
 }
 
 func runBackupVerify(ctx context.Context, app *App, arg string) error {
@@ -295,8 +329,8 @@ func runBackupVerify(ctx context.Context, app *App, arg string) error {
 		if err != nil {
 			return backupFileErr(path, err)
 		}
-		if m.WithoutUploads() {
-			s.Done("The backup is complete. It has %s on %s without uploads, made %s.", ui.Inline(m.Domain), fluxerName(ui.Inline(m.Release)), backupTime(m.CreatedAt))
+		if out := m.LeftOut(); len(out) > 0 {
+			s.Done("The backup is complete. It has %s on %s without %s, made %s.", ui.Inline(m.Domain), fluxerName(ui.Inline(m.Release)), ui.JoinAnd(backup.PartLabels(out)), backupTime(m.CreatedAt))
 			return nil
 		}
 		s.Done("The backup is complete. It has %s on %s, made %s.", ui.Inline(m.Domain), fluxerName(ui.Inline(m.Release)), backupTime(m.CreatedAt))
@@ -354,7 +388,7 @@ func pruneBackups(app *App, inst *instance.Instance) {
 	if len(removed) > 0 {
 		msg := fmt.Sprintf("Deleted %s to keep the newest %d.", plural(len(removed), "older backup", "older backups"), keep)
 		if left, lerr := backup.List(dir); lerr == nil && len(left) > keep {
-			msg += " rexctl also keeps the newest backup with uploads, the one rexctl rollback needs, the one from before rexctl migrate changed anything and the ones from the last restore."
+			msg += " rexctl also keeps the newest backup that has each part, the one rexctl rollback needs, the one from before rexctl migrate changed anything and the ones from the last restore."
 		}
 		app.UI.Info("%s Run rexctl backup keep to change how many rexctl keeps.", msg)
 	}
@@ -419,8 +453,10 @@ func protectedBackups(inst *instance.Instance, dir string) []string {
 	if b := rollbackTarget(inst, list, inst.State.PreviousRelease); b != nil {
 		protect = append(protect, b.Path)
 	}
-	if b := backup.NewestWithUploads(list); b != nil {
-		protect = append(protect, b.Path)
+	for _, part := range backup.AllParts {
+		if b := backup.NewestWith(list, part); b != nil && !slices.Contains(protect, b.Path) {
+			protect = append(protect, b.Path)
+		}
 	}
 	return protect
 }
