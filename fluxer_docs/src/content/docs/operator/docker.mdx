@@ -11,6 +11,8 @@ On Docker or Podman, Fluxer runs as one container, started from a small compose 
 
 rexctl is optional. The `compose.yaml` and `fluxer.env` that each release publishes are a supported way to run Fluxer without it, and this page needs only Docker. An instance on the older layout with one container per service gets here once with `rexctl migrate --to compose`, or with `rexctl detach` after a move to one container. [Moving from the older install](/operator/moving/) has the steps.
 
+To keep every setting in `compose.yaml`, turn off parts you don't use, run your own PostgreSQL next to Fluxer or restart one part at a time, see [Compose without rexctl](/operator/compose/).
+
 ## Short version
 
 You need a 64-bit Linux machine with 2 CPU cores, 2 GB of memory at least, 4 GB for a busy instance, and Docker 24 or later with Compose. People open Fluxer at a domain that points at the machine, or at [its IP address](/operator/requirements/#with-an-ip-address). Installing takes about 5 minutes.

@@ -143,6 +143,8 @@ Your address, ports, settings, admins, users, messages and uploads stay the same
 
 If you moved to one container with `--to docker` earlier, `rexctl detach` in the new folder gives you the same two files.
 
+[Compose without rexctl](/operator/compose/) shows how to keep the settings in `compose.yaml`, turn off parts such as link previews and restart one part at a time, as with the older layout.
+
 After the move, `custom.compose.yml` no longer applies. Network changes it made, such as other ports, become rexctl settings, or with plain compose, edits in `compose.yaml`. Host entries from its `extra_hosts` lines go to the new container, and `compose.yaml` lists them under `extra_hosts`.
 
 ## Fluxer's own authority
