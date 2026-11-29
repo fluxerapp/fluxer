@@ -113,6 +113,9 @@ func (h *HandRunFolder) identify(set *stack.Set, release string, refs map[string
 		return err
 	}
 	h.Files, h.Overlays, h.Custom, h.Renamed = nil, nil, "", map[string]string{}
+	if h.Composed {
+		return h.identifyComposed(copies)
+	}
 	var extra []string
 	for i, name := range h.listed {
 		data, err := os.ReadFile(filepath.Join(h.Dir, name))
@@ -161,7 +164,7 @@ func (h *HandRunFolder) identify(set *stack.Set, release string, refs map[string
 			return err
 		}
 		if what := unreadableKey(data); what != "" {
-			return handRunRefusal(fmt.Sprintf("%s uses %s, which rexctl doesn't support.", CustomCompose, what), "Copy what it points to into the file, then run this again.")
+			return customUnreadable(what)
 		}
 		h.Custom = CustomCompose
 		h.Files = append(h.Files, CustomCompose)

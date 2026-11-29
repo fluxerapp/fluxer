@@ -15,6 +15,7 @@ import (
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/envfile"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
 
@@ -62,6 +63,9 @@ func HandRunEnvChanges(inst *Instance) (map[string]string, error) {
 			name = file
 		}
 		names = append(names, name)
+	}
+	if h.Composed {
+		names = h.composedNames(names)
 	}
 	if !slices.Equal(names, h.Files) {
 		sep := h.Env["COMPOSE_PATH_SEPARATOR"]
@@ -137,9 +141,16 @@ func SyncHandRunEnv(inst *Instance, changes map[string]string, now time.Time) ([
 		return errors.Join(cause, envfile.WriteFileAtomic(path, data, false), envfile.WriteFileAtomic(inst.Path(StateDirName, HandRunDir, EnvFileName), data, true))
 	}
 	kept := renamedBack(inst.State.HandRun.renamed())
+	pre, err := inst.handRunFolder()
+	if err != nil {
+		return nil, undo(err)
+	}
 	for _, from := range inst.ComposeFiles() {
 		to := stackRootName(inst, from)
 		if _, ok := kept[relPath(inst.Dir, to)]; ok || to == from || isFile(to) {
+			continue
+		}
+		if pre.Composed && relPath(inst.Dir, to) == stack.ComposeFile {
 			continue
 		}
 		stock, err := os.ReadFile(from)

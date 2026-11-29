@@ -42,6 +42,8 @@ type HandRunFolder struct {
 	Overlays []stack.Overlay
 	Custom   string
 	Renamed  map[string]string
+	Composed bool
+	Deps     []string
 
 	listed []string
 	lookup bool
@@ -110,7 +112,37 @@ func ReadHandRun(dir string) (*HandRunFolder, error) {
 		}
 		h.listed = append(h.listed, name)
 	}
+	if err := h.readLayout(l.ComposeFiles); err != nil {
+		return nil, err
+	}
 	return h, nil
+}
+
+func (h *HandRunFolder) readLayout(files []string) error {
+	l, err := walkComposeRefs(files, h.Env)
+	if err != nil {
+		return &ui.ExitError{Code: ui.ExitRefused, Msg: fmt.Sprintf("rexctl can't read the compose files in %s.", h.Dir), Fix: "Check that docker compose config works in that folder, then run this again.", Err: err}
+	}
+	h.Composed, h.Deps = l.composed, nil
+	for _, f := range l.compose {
+		if !within(h.Dir, f) {
+			return handRunRefusal(fmt.Sprintf("Your compose files use %s through include or extends, and that file is outside %s.", f, h.Dir), "Move it into "+h.Dir+" or a folder in it, change the path to match, then run this again.")
+		}
+		if !isFile(f) {
+			return handRunRefusal(fmt.Sprintf("Your compose files use %s through include or extends, but that file is missing.", relPath(h.Dir, f)), "Put the file back, then run this again.")
+		}
+		h.Deps = append(h.Deps, relPath(h.Dir, f))
+	}
+	for _, f := range l.envFiles {
+		if f == filepath.Join(h.Dir, EnvFileName) || !isFile(f) {
+			continue
+		}
+		if !within(h.Dir, f) {
+			return handRunRefusal(fmt.Sprintf("Your compose files load %s with env_file, and that file is outside %s.", f, h.Dir), "Move it into "+h.Dir+" or a folder in it, change the path to match, then run this again.")
+		}
+		h.Deps = append(h.Deps, relPath(h.Dir, f))
+	}
+	return nil
 }
 
 func overlayNamed(name string) (stack.Overlay, bool) {
@@ -179,7 +211,9 @@ func (h *HandRunFolder) Plan(ctx context.Context, e *engine.Engine, release, set
 	if err != nil {
 		return nil, err
 	}
-	if got := stack.OverlaysFor(vals.settings); !slices.Equal(sortedOverlays(got), sortedOverlays(h.Overlays)) {
+	if got := stack.OverlaysFor(vals.settings); h.Composed {
+		h.Overlays = sortedOverlays(got)
+	} else if !slices.Equal(sortedOverlays(got), sortedOverlays(h.Overlays)) {
 		return nil, handRunRefusal(fmt.Sprintf("rexctl can't tell how Fluxer runs, because the compose files in %s don't match the settings in .env.", h.Dir), "Check COMPOSE_FILE and the settings for the files it lists, then run this again.")
 	}
 	have := true
@@ -243,6 +277,9 @@ func (h *HandRunFolder) match(set *stack.Set, release string, refs map[string]st
 	}
 	inUse := renamedBack(h.Renamed)
 	for _, name := range stack.FileNames() {
+		if h.Composed && name != stack.Caddyfile {
+			continue
+		}
 		file := name
 		if f, ok := inUse[name]; ok {
 			file = f
@@ -283,7 +320,7 @@ func (h *HandRunFolder) sameImages(ctx context.Context, e *engine.Engine) error 
 	if err != nil || len(containers) == 0 {
 		return err
 	}
-	model, err := engine.Load(ctx, h.userSpec())
+	model, err := engine.LoadResolved(ctx, h.userSpec())
 	if err != nil {
 		return &ui.ExitError{Code: ui.ExitRefused, Msg: fmt.Sprintf("rexctl can't read the compose files in %s.", h.Dir), Fix: "Check that docker compose config works in that folder, then run this again.", Err: err}
 	}
@@ -348,6 +385,11 @@ func (h *HandRunFolder) state(e *engine.Engine, release string, refs map[string]
 
 func (h *HandRunFolder) recorded() []string {
 	names := slices.Clone(h.Files)
+	for _, d := range h.Deps {
+		if !slices.Contains(names, d) {
+			names = append(names, d)
+		}
+	}
 	if isFile(filepath.Join(h.Dir, stack.Caddyfile)) && !slices.Contains(names, stack.Caddyfile) {
 		names = append(names, stack.Caddyfile)
 	}
@@ -451,6 +493,9 @@ func copyHandRunFile(from, to string) error {
 	if err != nil {
 		return err
 	}
+	if err := os.MkdirAll(filepath.Dir(to), 0o700); err != nil {
+		return err
+	}
 	return envfile.WriteFileAtomic(to, data, true)
 }
 
@@ -519,6 +564,9 @@ func (i *Instance) handRunFolder() (*HandRunFolder, error) {
 	for _, f := range files {
 		h.Files = append(h.Files, relPath(i.Dir, f))
 	}
+	if err := h.readLayout(files); err != nil {
+		return nil, err
+	}
 	return h, nil
 }
 
@@ -527,7 +575,7 @@ func (i *Instance) SameAsFiles(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	user, err := engine.Load(ctx, h.userSpec())
+	user, err := engine.LoadResolved(ctx, h.userSpec())
 	if err != nil {
 		return &ui.ExitError{Code: ui.ExitRefused, Msg: fmt.Sprintf("rexctl can't read the compose files in %s.", i.Dir), Fix: "Check that docker compose config works in that folder, then run this again.", Err: err}
 	}
@@ -538,6 +586,9 @@ func (i *Instance) SameAsFiles(ctx context.Context) error {
 	own, err := engine.Load(ctx, engine.Spec{Name: i.Project(), Dir: i.Dir, Files: i.ComposeFiles(), Env: env})
 	if err != nil {
 		return err
+	}
+	if h.Composed {
+		return composedSame(user.Model, own.Model, i.Dir)
 	}
 	if diff := modelDiff(user.Model, own.Model, i.Dir); len(diff) > 0 {
 		return handRunRefusal(fmt.Sprintf("The settings rexctl read from %s would run different containers than the files there, for %s.", i.Dir, ui.JoinAnd(diff)), "Check those settings in .env, then run this again.")

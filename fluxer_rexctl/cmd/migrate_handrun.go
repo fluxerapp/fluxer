@@ -282,6 +282,13 @@ func handRunReport(app *App, plan *instance.HandRunPlan, rel, from string, modes
 		fmt.Sprintf("The release is %s, which rexctl read from %s.", rel, from),
 		fmt.Sprintf("The compose files are %s.", ui.JoinAnd(folder.Files)),
 	}
+	if folder.Composed {
+		line := "They use include, extends or env_file, so rexctl compared the containers they run with the release, not their text."
+		if len(folder.Deps) > 0 {
+			line = fmt.Sprintf("They also use %s, so rexctl compared the containers they run with the release, not their text.", ui.JoinAnd(folder.Deps))
+		}
+		body = append(body, line)
+	}
 	body = append(body, folder.RenamedLines()...)
 	body = append(body, fmt.Sprintf("rexctl keeps %d settings from .env.", plan.Kept))
 	if len(plan.Dropped) > 0 {
