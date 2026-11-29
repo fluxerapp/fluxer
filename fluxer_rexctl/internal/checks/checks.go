@@ -136,6 +136,7 @@ var order = []string{
 	"move-download",
 	"boot-unit",
 	"host-timers",
+	"timer-folder",
 	"origin",
 	"vapid",
 	"attachment-signatures",

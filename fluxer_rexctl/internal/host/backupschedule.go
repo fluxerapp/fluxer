@@ -130,6 +130,29 @@ func (b ScheduledBackup) Current() string {
 	return ScheduleOff
 }
 
+func (b ScheduledBackup) OtherDir() string {
+	paths, err := b.Paths()
+	if err != nil {
+		return ""
+	}
+	data, err := os.ReadFile(paths[0])
+	if err != nil {
+		return ""
+	}
+	return otherDir(data, b.Dir)
+}
+
+func (b ScheduledBackup) Scopes() []ScheduledBackup {
+	if b.Scheduler != Systemd {
+		return []ScheduledBackup{b}
+	}
+	other := b
+	other.Rootless = !b.Rootless
+	return []ScheduledBackup{b, other}
+}
+
+func (b ScheduledBackup) SameFiles(o ScheduledBackup) bool { return b.units().SameFiles(o.units()) }
+
 func (b ScheduledBackup) Remove(ctx context.Context) (bool, error) {
 	paths, err := b.Paths()
 	if err != nil {

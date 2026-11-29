@@ -101,6 +101,8 @@ func runBootUnit(ctx context.Context, e *Env) Result {
 		return warn("Fluxer won't start again after this machine restarts, and rexctl can't add a service, because "+host.SystemUnitDir()+" is read-only.", "Move to one container with rexctl migrate, which Podman starts again through podman-restart.service.")
 	case s.Missing, s.Disabled, s.NoLinger:
 		return fixable(warn("Fluxer won't start again after this machine restarts.", "Run rexctl boot on, or rexctl doctor --fix, to start it with the machine."))
+	case s.OtherDir != "":
+		return fixable(warn("The service that starts Fluxer with this machine runs rexctl for "+s.OtherDir+", not for this folder.", "Run rexctl doctor --fix to make it start Fluxer from this folder."))
 	case s.Stale, s.CopyStale:
 		return fixable(warn("The service that starts Fluxer with this machine points at an old copy of rexctl.", "Run rexctl doctor --fix to update it."))
 	}

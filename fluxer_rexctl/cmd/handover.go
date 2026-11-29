@@ -259,7 +259,7 @@ func resumeHandOver(ctx context.Context, app *App, old *instance.Instance, dryRu
 		app.UI.Info("Dry run. Nothing changed.")
 		return true, nil
 	}
-	return true, finishHandOver(ctx, app, old, moved, readSchedules(ctx, old))
+	return true, finishHandOver(ctx, app, old, moved, readSchedules(ctx, app, old))
 }
 
 func finishHandOver(ctx context.Context, app *App, old, moved *instance.Instance, s schedules) error {
@@ -269,7 +269,7 @@ func finishHandOver(ctx context.Context, app *App, old, moved *instance.Instance
 		res, err = handOver(ctx, app, moved, handOverOptions{Move: true, Schedule: s.backups})
 		return err
 	})
-	if err := dropSchedules(ctx, old, s); err != nil {
+	if err := dropSchedules(ctx, s); err != nil {
 		app.UI.Detail("removing the schedules of %s: %v", old.Dir, err)
 	}
 	moved.State.MovedFrom.AutoUpgrade = moved.State.MovedFrom.AutoUpgrade || s.auto

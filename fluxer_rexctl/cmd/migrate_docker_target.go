@@ -260,7 +260,7 @@ func (t *moveBase) savedUnitPaths() []string {
 			paths = append(paths, p)
 		}
 	}
-	if a, err := autoUpgradeFor(t.inst, nil); err == nil && a.Scheduler != "" {
+	if a, err := checks.AutoUpgradeFor(t.inst, nil); err == nil && a.Scheduler != "" {
 		for _, list := range [][]string{must(a.Paths()), must(a.BackupPaths())} {
 			paths = append(paths, list...)
 		}
@@ -830,7 +830,7 @@ func (t *containerTarget) readOnlyUnitsNote(ctx context.Context) {
 		}
 	}
 	note := fmt.Sprintf("%s is read-only on this machine, and the move writes no services there. %s", host.SystemUnitDir(), boot)
-	if s := readSchedules(ctx, t.inst); s.auto || s.backups != "" {
+	if s := readSchedules(ctx, t.app, t.inst); s.auto || s.backups != "" {
 		note += " After the move, rexctl shows the timers for automatic upgrades and backups that you need to add yourself."
 	}
 	t.app.UI.Info("%s", note)

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/backup"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/checks"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
@@ -283,7 +284,7 @@ func runMove(ctx context.Context, app *App, inst *instance.Instance, f *migrateF
 	}
 	if moved.State.MovedFrom.HandsOver() {
 		app.UI.OK("Fluxer %s runs from %s. The backup from before the move is %s.", moved.State.Release, moved.Dir, r.Backup)
-		return finishHandOver(ctx, app, inst, moved, readSchedules(ctx, inst))
+		return finishHandOver(ctx, app, inst, moved, readSchedules(ctx, app, inst))
 	}
 	if moved.State.MovedFrom != nil {
 		moved.State.MovedFrom.AutoUpgrade = carrySchedules(ctx, app, inst, moved)
@@ -358,53 +359,77 @@ type schedules struct {
 	day, at    string
 	fullBackup string
 	backups    string
+	upgrade    host.AutoUpgrade
+	backup     host.ScheduledBackup
 }
 
-func readSchedules(ctx context.Context, inst *instance.Instance) schedules {
+func upgradeUnitFor(ctx context.Context, app *App, inst *instance.Instance) (host.AutoUpgrade, error) {
+	if scopes, err := autoUpgradeScope(ctx, app, inst, true); err == nil {
+		return scopes[0], nil
+	}
+	return checks.AutoUpgradeFor(inst, nil)
+}
+
+func readSchedules(ctx context.Context, app *App, inst *instance.Instance) schedules {
 	var out schedules
-	if !host.BootUnitSupported() || host.UpgradeScheduler() == "" {
+	if host.UpgradeScheduler() == "" {
 		return out
 	}
-	if a, err := autoUpgradeFor(inst, nil); err == nil && a.Scheduler != "" {
-		if st, err := host.CheckAutoUpgrade(ctx, a, time.Now()); err == nil && st.On {
-			out.auto = true
-			out.day, out.at = a.Requested(st.Day, st.At)
+	if a, err := upgradeUnitFor(ctx, app, inst); err == nil && a.Scheduler != "" {
+		for _, cand := range a.Scopes() {
+			st, err := host.CheckAutoUpgrade(ctx, cand, time.Now())
+			if err != nil || !st.On {
+				continue
+			}
+			was := cand
+			if st.OtherDir != "" {
+				was.Dir = st.OtherDir
+			}
+			out.auto, out.upgrade = true, cand
+			out.day, out.at = was.Requested(st.Day, st.At)
 			out.fullBackup = st.FullBackup
+			break
 		}
 	}
 	if r, err := rt.Open(ctx, inst, nil); err == nil {
 		if s, err := backupScheduleFor(r, inst); err == nil {
-			if every := s.Current(); every != host.ScheduleOff {
-				out.backups = every
+			for _, cand := range s.Scopes() {
+				if every := cand.Current(); every != host.ScheduleOff {
+					out.backups, out.backup = every, cand
+					break
+				}
 			}
 		}
 	}
 	return out
 }
 
-func dropSchedules(ctx context.Context, inst *instance.Instance, s schedules) error {
+func dropSchedules(ctx context.Context, s schedules) error {
 	var errs []error
-	if a, err := autoUpgradeFor(inst, nil); s.auto && err == nil {
-		_, err = host.RemoveAutoUpgrade(ctx, a)
+	if s.auto {
+		_, err := host.RemoveAutoUpgrade(ctx, s.upgrade)
 		errs = append(errs, err)
 	}
-	if r, err := rt.Open(ctx, inst, nil); s.backups != "" && err == nil {
-		if b, err := backupScheduleFor(r, inst); err == nil {
-			_, err = b.Remove(ctx)
-			errs = append(errs, err)
-		}
+	if s.backups != "" {
+		_, err := s.backup.Remove(ctx)
+		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
 }
 
 func applySchedules(ctx context.Context, app *App, inst *instance.Instance, s schedules) {
 	if s.auto {
-		a, err := autoUpgradeFor(inst, nil)
+		a, err := upgradeUnitFor(ctx, app, inst)
 		if err == nil {
 			a.Day, a.At, a.FullBackup = s.day, s.at, s.fullBackup
 			err = host.InstallAutoUpgrade(ctx, a)
 			if errors.Is(err, host.ErrReadOnlyUnits) {
 				err = upgradeTimersByHand(app, inst, a)
+			}
+		}
+		if s.upgrade.Scheduler != "" && (err != nil || !s.upgrade.SameFiles(a)) {
+			if _, rerr := host.RemoveAutoUpgrade(ctx, s.upgrade); rerr != nil {
+				app.UI.Detail("removing the automatic upgrade timer for %s: %v", s.upgrade.Dir, rerr)
 			}
 		}
 		if err != nil {
@@ -413,9 +438,9 @@ func applySchedules(ctx context.Context, app *App, inst *instance.Instance, s sc
 		}
 	}
 	if s.backups != "" {
+		var b host.ScheduledBackup
 		r, err := rt.Open(ctx, inst, nil)
 		if err == nil {
-			var b host.ScheduledBackup
 			if b, err = backupScheduleFor(r, inst); err == nil {
 				err = b.Set(ctx, s.backups)
 			}
@@ -426,6 +451,11 @@ func applySchedules(ctx context.Context, app *App, inst *instance.Instance, s sc
 				}
 			}
 		}
+		if s.backup.Scheduler != "" && (err != nil || !s.backup.SameFiles(b)) {
+			if _, rerr := s.backup.Remove(ctx); rerr != nil {
+				app.UI.Detail("removing the backup timer for %s: %v", s.backup.Dir, rerr)
+			}
+		}
 		if err != nil {
 			app.UI.Detail("%v", err)
 			app.UI.Warn("Couldn't turn on scheduled backups for "+inst.Dir+".", "Run rexctl backup schedule "+s.backups+" --dir "+shellWord(inst.Dir)+".")
@@ -434,10 +464,7 @@ func applySchedules(ctx context.Context, app *App, inst *instance.Instance, s sc
 }
 
 func carrySchedules(ctx context.Context, app *App, from, to *instance.Instance) bool {
-	s := readSchedules(ctx, from)
-	if err := dropSchedules(ctx, from, s); err != nil {
-		app.UI.Detail("removing the schedules of %s: %v", from.Dir, err)
-	}
+	s := readSchedules(ctx, app, from)
 	applySchedules(ctx, app, to, s)
 	return s.auto
 }
@@ -503,8 +530,8 @@ func runUndoMove(ctx context.Context, app *App, inst *instance.Instance, confirm
 	if err := runner.self(ctx, migrateOutput(app), nil, "backup", "--dir", moved.Dir); err != nil {
 		return ui.Wrap(err, "Couldn't back up the new instance, so rexctl didn't go back.", "Run rexctl backup --dir "+shellWord(moved.Dir)+" to see why.")
 	}
-	s := readSchedules(ctx, moved)
-	if err := dropSchedules(ctx, moved, s); err != nil {
+	s := readSchedules(ctx, app, moved)
+	if err := dropSchedules(ctx, s); err != nil {
 		app.UI.Detail("removing the schedules of %s: %v", moved.Dir, err)
 	}
 	rules := moved.State.MovedFrom.Firewall
@@ -562,7 +589,7 @@ func finishUndo(ctx context.Context, app *App, old *instance.Instance, rules []i
 		app.remember(old.Dir)
 		if old.State.BootService != instance.BootServiceOff {
 			if e, err := app.Engine(ctx, old); err == nil {
-				if err := refreshBootUnit(ctx, app, old, e, nil); err != nil {
+				if err := undoBootUnit(ctx, app, old, e); err != nil {
 					app.UI.Detail("%v", err)
 					app.UI.Warn("Couldn't put back the service that starts Fluxer with this machine.", "Run rexctl doctor --fix --dir "+shellWord(old.Dir)+".")
 				}
@@ -575,6 +602,21 @@ func finishUndo(ctx context.Context, app *App, old *instance.Instance, rules []i
 		app.UI.OK("Fluxer %s runs from the old containers in %s again.", old.State.Release, old.Dir)
 		return nil
 	})
+}
+
+func undoBootUnit(ctx context.Context, app *App, old *instance.Instance, e *engine.Engine) error {
+	if checks.BootServiceWant(old.State.BootService, e.Kind == engine.Podman, false) != checks.BootOn {
+		return refreshBootUnit(ctx, app, old, e, nil)
+	}
+	u, err := checks.BootUnitFor(old, e, nil)
+	if err != nil {
+		return err
+	}
+	steps, err := u.InstallSteps(ctx)
+	if err != nil {
+		return err
+	}
+	return host.RunSteps(ctx, steps)
 }
 
 func runCleanUpMove(ctx context.Context, app *App, inst *instance.Instance, confirm string) error {

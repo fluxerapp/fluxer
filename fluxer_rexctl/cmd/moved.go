@@ -67,10 +67,19 @@ func (a *App) followMove(l instance.Located) (instance.Located, error) {
 		return l, nil
 	}
 	if rule == movedRefuse || moved.Composed {
-		return l, movedRefusal(old, moved)
+		refused := movedRefusal(old, moved)
+		if a.timerRun() && !moved.Composed {
+			refused.Fix += " If a timer runs this command, run " + runThere(moved.To, "doctor", "--fix") + " to make it run for that folder."
+		}
+		return l, refused
 	}
 	a.sayMoved(old.Dir, moved.To)
 	return instance.Located{Dir: moved.To, From: instance.FromMoved, Scope: l.Scope}, nil
+}
+
+func (a *App) timerRun() bool {
+	path := strings.TrimSpace(strings.TrimPrefix(a.command, "rexctl"))
+	return !a.UI.Interactive() && (path == "upgrade" || path == "backup")
 }
 
 func (a *App) sayMoved(from, to string) {

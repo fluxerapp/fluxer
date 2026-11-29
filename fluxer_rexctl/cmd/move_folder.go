@@ -216,7 +216,7 @@ func moveFolder(ctx context.Context, app *App, inst *instance.Instance, r rt.Run
 	if err != nil {
 		return err
 	}
-	m := &folderMove{app: app, inst: inst, from: inst.Dir, dest: dest, before: before, timers: readSchedules(ctx, inst)}
+	m := &folderMove{app: app, inst: inst, from: inst.Dir, dest: dest, before: before, timers: readSchedules(ctx, app, inst)}
 	wasStopped := inst.State.Stopped
 	if err := app.UI.Step(ctx, "Stopping Fluxer", func(ctx context.Context, s *ui.Step) error { return r.Stop(ctx, s) }); err != nil {
 		return err

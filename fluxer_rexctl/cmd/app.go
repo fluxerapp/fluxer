@@ -18,11 +18,11 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/adminapi"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/checks"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
-	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/native"
 	rt "github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
@@ -532,7 +532,7 @@ func (a *App) adminFor(inst *instance.Instance, t adminapi.Transport) *adminapi.
 
 func (a *App) Locked(ctx context.Context, inst *instance.Instance, fn func() error) error {
 	l, err := inst.Lock(ctx)
-	if errors.Is(err, instance.ErrLocked) && host.BootUnitStarting(ctx, bootUnitName(inst)) {
+	if errors.Is(err, instance.ErrLocked) && host.BootUnitStarting(ctx, checks.BootUnitName(inst)) {
 		l, err = a.waitForBootStart(ctx, inst)
 	}
 	if errors.Is(err, instance.ErrLocked) {
@@ -542,13 +542,6 @@ func (a *App) Locked(ctx context.Context, inst *instance.Instance, fn func() err
 		return err
 	}
 	return a.holding(ctx, inst, l, fn)
-}
-
-func bootUnitName(inst *instance.Instance) string {
-	if inst.State.IsNative() {
-		return native.New(inst).Unit()
-	}
-	return inst.Project() + ".service"
 }
 
 func (a *App) lockedNow(ctx context.Context, inst *instance.Instance, fn func() error) error {
@@ -565,7 +558,7 @@ func (a *App) lockedNow(ctx context.Context, inst *instance.Instance, fn func() 
 func (a *App) waitForBootStart(ctx context.Context, inst *instance.Instance) (*instance.Lock, error) {
 	deadline := time.Now().Add(bootLockWait)
 	return a.waitForLock(ctx, inst, "Waiting for Fluxer to finish starting", "Fluxer finished starting.", func() bool {
-		return time.Now().Before(deadline) && host.BootUnitStarting(ctx, bootUnitName(inst))
+		return time.Now().Before(deadline) && host.BootUnitStarting(ctx, checks.BootUnitName(inst))
 	})
 }
 

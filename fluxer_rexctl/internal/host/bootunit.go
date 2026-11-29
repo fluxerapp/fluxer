@@ -84,6 +84,7 @@ type BootUnitState struct {
 	CopyStale bool
 	Disabled  bool
 	NoLinger  bool
+	OtherDir  string
 }
 
 func (s BootUnitState) Needed() bool {
@@ -444,6 +445,7 @@ func CheckBootUnit(ctx context.Context, u BootUnit) (BootUnitState, error) {
 		return s, err
 	default:
 		s.Stale = string(data) != u.content(ctx)
+		s.OtherDir = otherDir(data, u.Dir)
 		s.Disabled = !unitIs(ctx, u.Rootless, u.Name(), "enabled")
 	}
 	if u.copiesBinary() {

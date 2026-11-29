@@ -8,14 +8,13 @@ import (
 	"fmt"
 	"os"
 	"os/user"
-	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
 
-	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/checks"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	rt "github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime"
@@ -42,37 +41,8 @@ func newBackupScheduleCmd(app *App) *cobra.Command {
 	return c
 }
 
-func scheduleIn(dir, project string, rootless, podman bool) (host.ScheduledBackup, error) {
-	bin, err := host.RunningBinary()
-	if err != nil {
-		return host.ScheduledBackup{}, err
-	}
-	abs, err := filepath.Abs(dir)
-	if err != nil {
-		return host.ScheduledBackup{}, err
-	}
-	return host.ScheduledBackup{
-		Scheduler: host.UpgradeScheduler(),
-		Project:   project,
-		Dir:       abs,
-		Binary:    bin,
-		For:       project,
-		Podman:    podman,
-		Rootless:  rootless,
-	}, nil
-}
-
 func backupScheduleFor(r rt.Runtime, inst *instance.Instance) (host.ScheduledBackup, error) {
-	rootless, podman := false, false
-	if r.Kind() != rt.Native {
-		eng := inst.State.Engine
-		podman = eng.Kind == string(engine.Podman)
-		rootless = runtime.GOOS == "linux" && os.Geteuid() != 0
-		if eng.Host != "" {
-			rootless = strings.Contains(eng.Host, "/run/user/")
-		}
-	}
-	return scheduleIn(inst.Dir, inst.Project(), rootless, podman)
+	return checks.ScheduledBackupFor(inst, r.Kind() == rt.Native)
 }
 
 func hostSchedule(r rt.Runtime, inst *instance.Instance) string {
@@ -314,7 +284,7 @@ func runScheduledBackup(ctx context.Context, app *App, stamp string) error {
 		return err
 	}
 	removed := false
-	s, serr := scheduleIn(dir, stamp, runtime.GOOS == "linux" && os.Geteuid() != 0, false)
+	s, serr := checks.ScheduleIn(dir, stamp, runtime.GOOS == "linux" && os.Geteuid() != 0, false)
 	if serr == nil {
 		removed, serr = s.Remove(ctx)
 	}
