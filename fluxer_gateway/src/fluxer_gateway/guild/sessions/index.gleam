@@ -31,15 +31,9 @@ pub type Pool {
     live: Dict(String, Entry),
     typing: Dict(String, Entry),
     passive: Dict(String, Entry),
-    inboxes: Inboxes,
-  )
-}
-
-pub opaque type Inboxes {
-  Inboxes(
-    live: Option(List(Inbox)),
-    typing: Option(List(Inbox)),
-    passive: Option(List(Inbox)),
+    live_inboxes: Option(List(Inbox)),
+    typing_inboxes: Option(List(Inbox)),
+    passive_inboxes: Option(List(Inbox)),
   )
 }
 
@@ -122,7 +116,9 @@ fn empty_pool() -> Pool {
     live: dict.new(),
     typing: dict.new(),
     passive: dict.new(),
-    inboxes: Inboxes(live: None, typing: None, passive: None),
+    live_inboxes: None,
+    typing_inboxes: None,
+    passive_inboxes: None,
   )
 }
 
@@ -332,7 +328,7 @@ fn pool_insert(pool: Pool, item: Entry) -> Pool {
   let key = entry.key(item)
   let #(typing, typing_inboxes) = case receives_typing(item) {
     True -> #(dict.insert(pool.typing, key, item), None)
-    False -> #(pool.typing, pool.inboxes.typing)
+    False -> #(pool.typing, pool.typing_inboxes)
   }
   case entry.is_passive(item) {
     True ->
@@ -340,14 +336,16 @@ fn pool_insert(pool: Pool, item: Entry) -> Pool {
         ..pool,
         typing:,
         passive: dict.insert(pool.passive, key, item),
-        inboxes: Inboxes(..pool.inboxes, typing: typing_inboxes, passive: None),
+        typing_inboxes:,
+        passive_inboxes: None,
       )
     False ->
       Pool(
         ..pool,
         typing:,
         live: dict.insert(pool.live, key, item),
-        inboxes: Inboxes(..pool.inboxes, typing: typing_inboxes, live: None),
+        typing_inboxes:,
+        live_inboxes: None,
       )
   }
 }
@@ -363,11 +361,9 @@ fn pool_drop(pool: Pool, key: String) -> Pool {
         live: dict.delete(pool.live, key),
         typing: dict.delete(pool.typing, key),
         passive: dict.delete(pool.passive, key),
-        inboxes: Inboxes(
-          live: kept(pool.inboxes.live, live),
-          typing: kept(pool.inboxes.typing, typing),
-          passive: kept(pool.inboxes.passive, passive),
-        ),
+        live_inboxes: kept(pool.live_inboxes, live),
+        typing_inboxes: kept(pool.typing_inboxes, typing),
+        passive_inboxes: kept(pool.passive_inboxes, passive),
       )
   }
 }
@@ -419,9 +415,9 @@ pub fn inboxes(
 
 fn pool_inboxes(pool: Pool, slice: Slice) -> #(Option(Pool), List(Inbox)) {
   let cached = case slice {
-    Live -> pool.inboxes.live
-    Typing -> pool.inboxes.typing
-    Passive -> pool.inboxes.passive
+    Live -> pool.live_inboxes
+    Typing -> pool.typing_inboxes
+    Passive -> pool.passive_inboxes
   }
   case cached {
     Some(found) -> #(None, found)
@@ -429,36 +425,15 @@ fn pool_inboxes(pool: Pool, slice: Slice) -> #(Option(Pool), List(Inbox)) {
       case slice {
         Live -> {
           let found = inboxes_of(pool.live)
-          #(
-            Some(
-              Pool(..pool, inboxes: Inboxes(..pool.inboxes, live: Some(found))),
-            ),
-            found,
-          )
+          #(Some(Pool(..pool, live_inboxes: Some(found))), found)
         }
         Typing -> {
           let found = inboxes_of(pool.typing)
-          #(
-            Some(
-              Pool(
-                ..pool,
-                inboxes: Inboxes(..pool.inboxes, typing: Some(found)),
-              ),
-            ),
-            found,
-          )
+          #(Some(Pool(..pool, typing_inboxes: Some(found))), found)
         }
         Passive -> {
           let found = inboxes_of(pool.passive)
-          #(
-            Some(
-              Pool(
-                ..pool,
-                inboxes: Inboxes(..pool.inboxes, passive: Some(found)),
-              ),
-            ),
-            found,
-          )
+          #(Some(Pool(..pool, passive_inboxes: Some(found))), found)
         }
       }
   }
