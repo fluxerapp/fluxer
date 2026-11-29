@@ -4,13 +4,18 @@ import fluxer_gateway/core/id.{type UserId}
 import fluxer_gateway/guild/sessions/entry.{type Entry}
 import fluxer_gateway/perms/audience.{type Audience, type Group, type Key}
 import gleam/dict.{type Dict}
+import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/set.{type Set}
 
 const max_views = 32
 
-const max_view_entries = 100_000
+const min_view_entries = 100_000
+
+const view_entries_per_session = 64
+
+const max_view_entries = 2_000_000
 
 const max_seen = 1024
 
@@ -21,6 +26,14 @@ pub type Pool {
     live: Dict(String, Entry),
     typing: Dict(String, Entry),
     passive: Dict(String, Entry),
+  )
+}
+
+type Holders {
+  Holders(
+    held: Dict(Int, List(Int)),
+    holders: Dict(Int, Set(Int)),
+    pending: Set(Int),
   )
 }
 
@@ -40,6 +53,7 @@ pub opaque type Index {
     channels: Dict(Int, Key),
     seen: Set(Key),
     clock: Int,
+    roles: Option(Holders),
   )
 }
 
@@ -58,6 +72,7 @@ pub fn new() -> Index {
     channels: dict.new(),
     seen: set.new(),
     clock: 0,
+    roles: None,
   )
 }
 
@@ -164,9 +179,14 @@ pub fn put(index: Index, previous: Option(Entry), item: Entry) -> Index {
 
 fn placed(index: Index, changed: Bool, item: Entry) -> Index {
   let key = entry.key(item)
+  let user = entry.user_int(item)
   let index =
     Index(
       ..index,
+      roles: case dict.has_key(index.by_user, user) {
+        True -> index.roles
+        False -> option.map(index.roles, held_pending(_, user))
+      },
       all: pool_insert(index.all, item),
       bots: case entry.is_bot(item) {
         True -> dict.insert(index.bots, key, item)
@@ -190,11 +210,16 @@ pub fn delete(index: Index, previous: Entry) -> Index {
   let key = entry.key(previous)
   let user = entry.user_int(previous)
   let index = forget(index, previous)
+  let remains = dict.has_key(index.by_user, user)
   Index(
     ..index,
-    groups: case dict.has_key(index.by_user, user) {
+    groups: case remains {
       True -> index.groups
       False -> dict.delete(index.groups, user)
+    },
+    roles: case remains {
+      True -> index.roles
+      False -> option.map(index.roles, held_drop(_, user))
     },
     refs: unique(),
     views: dict.map_values(index.views, fn(_, view) { view_drop(view, key) }),
@@ -455,7 +480,7 @@ fn fresh_view(
         #(index, place(view, found, item, group))
       },
     )
-  let views = room(index.views, view_size(view))
+  let views = room(index.views, view_size(view), view_cap(index))
   #(
     Index(
       ..index,
@@ -470,29 +495,36 @@ fn view_size(view: View) -> Int {
   dict.size(view.pool.live) + dict.size(view.pool.passive)
 }
 
-fn room(views: Dict(Key, View), wanted: Int) -> Dict(Key, View) {
-  case
-    dict.size(views) < max_views && entries(views) + wanted <= max_view_entries
-  {
+pub fn cap_for(sessions: Int) -> Int {
+  int.max(min_view_entries, sessions * view_entries_per_session)
+  |> int.min(max_view_entries)
+}
+
+pub fn view_cap(index: Index) -> Int {
+  cap_for(dict.size(index.all.live) + dict.size(index.all.passive))
+}
+
+fn room(views: Dict(Key, View), wanted: Int, cap: Int) -> Dict(Key, View) {
+  case dict.size(views) < max_views && entries(views) + wanted <= cap {
     True -> views
     False ->
       case oldest(views) {
-        Some(key) -> room(dict.delete(views, key), wanted)
+        Some(key) -> room(dict.delete(views, key), wanted, cap)
         None -> views
       }
   }
 }
 
 fn trimmed(index: Index) -> Index {
-  Index(..index, views: trim(index.views))
+  Index(..index, views: trim(index.views, view_cap(index)))
 }
 
-fn trim(views: Dict(Key, View)) -> Dict(Key, View) {
-  case dict.size(views) > 1 && entries(views) > max_view_entries {
+fn trim(views: Dict(Key, View), cap: Int) -> Dict(Key, View) {
+  case dict.size(views) > 1 && entries(views) > cap {
     False -> views
     True ->
       case oldest(views) {
-        Some(key) -> trim(dict.delete(views, key))
+        Some(key) -> trim(dict.delete(views, key), cap)
         None -> views
       }
   }
@@ -510,4 +542,88 @@ fn oldest(views: Dict(Key, View)) -> Option(Key) {
     }
   })
   |> option.map(fn(found) { found.0 })
+}
+
+pub fn roles_changed(index: Index, user: Int) -> Index {
+  case dict.has_key(index.by_user, user) {
+    True ->
+      Index(..index, roles: option.map(index.roles, held_pending(_, user)))
+    False -> index
+  }
+}
+
+pub fn forget_roles(index: Index) -> Index {
+  Index(..index, roles: None)
+}
+
+pub fn role_holders(
+  index: Index,
+  roles: Set(Int),
+  read: fn(Int) -> List(Int),
+) -> #(Index, Set(Int)) {
+  let found = case index.roles {
+    Some(found) ->
+      set.fold(
+        found.pending,
+        Holders(..found, pending: set.new()),
+        fn(acc, user) { held_put(held_drop(acc, user), user, read(user)) },
+      )
+    None ->
+      dict.fold(
+        index.by_user,
+        Holders(held: dict.new(), holders: dict.new(), pending: set.new()),
+        fn(acc, user, _) { held_put(acc, user, read(user)) },
+      )
+  }
+  let users =
+    set.fold(roles, set.new(), fn(acc, role) {
+      case dict.get(found.holders, role) {
+        Ok(users) -> set.union(acc, users)
+        Error(Nil) -> acc
+      }
+    })
+  #(Index(..index, roles: Some(found)), users)
+}
+
+fn held_pending(found: Holders, user: Int) -> Holders {
+  Holders(..found, pending: set.insert(found.pending, user))
+}
+
+fn held_put(found: Holders, user: Int, roles: List(Int)) -> Holders {
+  case roles {
+    [] -> found
+    _ ->
+      Holders(
+        ..found,
+        held: dict.insert(found.held, user, roles),
+        holders: list.fold(roles, found.holders, fn(acc, role) {
+          dict.upsert(acc, role, fn(users) {
+            option.unwrap(users, set.new()) |> set.insert(user)
+          })
+        }),
+      )
+  }
+}
+
+fn held_drop(found: Holders, user: Int) -> Holders {
+  case dict.get(found.held, user) {
+    Error(Nil) -> Holders(..found, pending: set.delete(found.pending, user))
+    Ok(roles) ->
+      Holders(
+        held: dict.delete(found.held, user),
+        holders: list.fold(roles, found.holders, fn(acc, role) {
+          case dict.get(acc, role) {
+            Error(Nil) -> acc
+            Ok(users) -> {
+              let rest = set.delete(users, user)
+              case set.is_empty(rest) {
+                True -> dict.delete(acc, role)
+                False -> dict.insert(acc, role, rest)
+              }
+            }
+          }
+        }),
+        pending: set.delete(found.pending, user),
+      )
+  }
 }

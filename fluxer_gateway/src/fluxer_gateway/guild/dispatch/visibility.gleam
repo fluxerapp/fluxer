@@ -8,6 +8,7 @@ import fluxer_gateway/core/json_tree.{type JsonTree}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/session.{type SessionInbox}
 import fluxer_gateway/guild/data.{type GuildData}
+import fluxer_gateway/guild/data/decode as data_decode
 import fluxer_gateway/guild/dispatch/model
 import fluxer_gateway/guild/dispatch/send
 import fluxer_gateway/guild/sessions as table
@@ -102,9 +103,27 @@ pub fn dispatch(
   raw: Dynamic,
   effects: Effects,
 ) -> GuildState {
+  let state = roles_moved(state, name, raw)
   case scope(before, state, name, raw), perm_event.changes(effects) {
     Skip, _ | _, [] -> state
     found, _ -> run(before, state, found, effects)
+  }
+}
+
+fn roles_moved(state: GuildState, name: String, raw: Dynamic) -> GuildState {
+  let sessions = guild_state.sessions(state)
+  case name {
+    "GUILD_MEMBER_ADD" | "GUILD_MEMBER_UPDATE" | "GUILD_MEMBER_REMOVE" ->
+      case data_decode.user_id_of(raw, ["user", "id"]) {
+        Ok(user) ->
+          table.roles_changed(sessions, id.user_id_to_int(user))
+          |> guild_state.set_sessions(state, _)
+        Error(Nil) ->
+          guild_state.set_sessions(state, table.forget_roles(sessions))
+      }
+    "GUILD_ROLE_DELETE" ->
+      guild_state.set_sessions(state, table.forget_roles(sessions))
+    _ -> state
   }
 }
 

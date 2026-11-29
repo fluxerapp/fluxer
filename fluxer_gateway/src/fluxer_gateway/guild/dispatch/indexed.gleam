@@ -13,8 +13,8 @@ import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/perms
 import fluxer_gateway/telemetry/metrics as telemetry
 import fluxer_gateway/threads/dispatch as thread_dispatch
+import fluxer_gateway/threads/store.{type ThreadStore}
 import fluxer_gateway/threads/value.{type Object} as _
-import fluxer_gateway/threads/viewers
 import gleam/dict.{type Dict}
 import gleam/erlang/atom.{type Atom}
 import gleam/int
@@ -40,12 +40,12 @@ pub fn mode() -> Mode {
     get_env(
       atom.create("fluxer_gateway"),
       atom.create("guild_dispatch_index"),
-      atom.create("verify"),
+      atom.create("on"),
     )
   case atom.to_string(found) {
-    "on" -> On
+    "verify" -> Verify
     "off" -> Off
-    _ -> Verify
+    _ -> On
   }
 }
 
@@ -92,15 +92,27 @@ pub fn recipients(
       |> result.map(fn(found) { #(found.0, without(found.1)) })
     thread_dispatch.ViewersOnly ->
       scoped(state, event_name, data, facts)
-      |> result.map(fn(found) {
-        #(
-          found.0,
-          without(found.1)
-            |> list.filter(fn(item) {
-              viewers.is_viewer(threads, entry.key(item))
-            }),
-        )
+      |> result.map(fn(found) { #(found.0, viewing(threads, without(found.1))) })
+  }
+}
+
+fn viewing(threads: ThreadStore, found: List(Entry)) -> List(Entry) {
+  let watching = store.viewers(threads)
+  case dict.size(watching) < list.length(found) {
+    False ->
+      list.filter(found, fn(item) { dict.has_key(watching, entry.key(item)) })
+    True -> {
+      let by_key =
+        list.fold(found, dict.new(), fn(acc, item) {
+          dict.insert(acc, entry.key(item), item)
+        })
+      dict.fold(watching, [], fn(acc, key, _) {
+        case dict.get(by_key, key) {
+          Ok(item) -> [item, ..acc]
+          Error(Nil) -> acc
+        }
       })
+    }
   }
 }
 
@@ -115,7 +127,7 @@ fn scoped(
     event.GuildWide, "GUILD_MEMBER_ADD" ->
       Ok(#(state, member_add(sessions, facts)))
     event.GuildWide, _ ->
-      Ok(#(state, gated(state, table.everyone(sessions), event_name, facts)))
+      Ok(gated(state, table.everyone(sessions), event_name, facts))
     event.ChannelEvent(None), _ -> Ok(#(state, []))
     event.ChannelEvent(Some(channel_int)), _ ->
       Ok(in_channel(state, event_name, data, facts, channel_int))
@@ -140,9 +152,11 @@ fn in_channel(
         |> result.replace_error(Nil)
       },
     )
-  case found {
-    Error(Nil) -> #(state, [])
-    Ok(found) -> {
+  case found, filter.reaction_limit(state, event_name, data) {
+    Error(Nil), _ -> #(state, [])
+    Ok(found), Some(actor) ->
+      filter.allowed(state, found, reaction_candidates(state, actor))
+    Ok(found), None -> {
       let #(sessions, pool) =
         table.channel_pool(
           guild_state.sessions(state),
@@ -153,13 +167,41 @@ fn in_channel(
         )
       let state = guild_state.set_sessions(state, sessions)
       case pool {
-        Some(pool) -> #(state, gated(state, pool, event_name, facts))
-        None ->
-          gated(state, table.everyone(sessions), event_name, facts)
-          |> filter.allowed(state, found, _)
+        Some(pool) -> gated(state, pool, event_name, facts)
+        None -> {
+          let #(state, picked) =
+            gated(state, table.everyone(sessions), event_name, facts)
+          filter.allowed(state, found, picked)
+        }
       }
     }
   }
+}
+
+fn reaction_candidates(
+  state: GuildState,
+  actor: Result(Int, Nil),
+) -> List(Entry) {
+  let sessions = guild_state.sessions(state)
+  let bots =
+    list.fold(table.bots(sessions), dict.new(), fn(acc, item) {
+      dict.insert(acc, entry.key(item), item)
+    })
+  case actor {
+    Error(Nil) -> bots
+    Ok(user) ->
+      list.fold(table.keys_of(sessions, user), bots, fn(acc, key) {
+        case table.get_key(sessions, key) {
+          Some(item) ->
+            case entry.is_passive(item) {
+              True -> acc
+              False -> dict.insert(acc, key, item)
+            }
+          None -> acc
+        }
+      })
+  }
+  |> dict.values
 }
 
 fn gated(
@@ -167,19 +209,25 @@ fn gated(
   pool: Pool,
   event_name: String,
   facts: EventFacts,
-) -> List(Entry) {
+) -> #(GuildState, List(Entry)) {
   case passive.gate(event_name) {
-    passive.Typing -> dict.values(pool.typing)
-    passive.Everyone ->
-      list.append(dict.values(pool.live), dict.values(pool.passive))
-    passive.Live -> dict.values(pool.live)
-    passive.Subject ->
+    passive.Typing -> #(state, dict.values(pool.typing))
+    passive.Everyone -> #(
+      state,
+      list.append(dict.values(pool.live), dict.values(pool.passive)),
+    )
+    passive.Live -> #(state, dict.values(pool.live))
+    passive.Subject -> #(
+      state,
       list.append(
         dict.values(pool.live),
         of_users(state, pool.passive, option.values([facts.user])),
-      )
-    passive.Mentioned(author:) ->
-      list.append(dict.values(pool.live), mentioned(state, pool, facts, author))
+      ),
+    )
+    passive.Mentioned(author:) -> {
+      let #(state, picked) = mentioned(state, pool, facts, author)
+      #(state, list.append(dict.values(pool.live), picked))
+    }
   }
 }
 
@@ -188,32 +236,48 @@ fn mentioned(
   pool: Pool,
   facts: EventFacts,
   author: Bool,
-) -> List(Entry) {
+) -> #(GuildState, List(Entry)) {
   let mentions = facts.mentions
   case mentions.everyone || mentions.here {
-    True -> dict.values(pool.passive)
+    True -> #(state, dict.values(pool.passive))
     False -> {
       let users = case author, facts.author {
         True, Some(user) -> set.insert(mentions.users, user)
         _, _ -> mentions.users
       }
-      let picked =
-        set.fold(users, dict.new(), fn(acc, user) {
-          pick(state, pool.passive, user, acc)
-        })
-      let picked = case set.is_empty(mentions.roles) {
-        True -> picked
-        False ->
-          dict.fold(pool.passive, picked, fn(acc, key, item) {
-            case
-              list.any(roles_of(state, item), set.contains(mentions.roles, _))
-            {
-              True -> dict.insert(acc, key, item)
+      let #(state, users) = case set.is_empty(mentions.roles) {
+        True -> #(state, users)
+        False -> {
+          let #(sessions, holders) =
+            table.role_holders(
+              guild_state.sessions(state),
+              mentions.roles,
+              roles_of(state, _),
+            )
+          #(
+            guild_state.set_sessions(state, sessions),
+            set.union(users, holders),
+          )
+        }
+      }
+      case set.size(users) > dict.size(pool.passive) {
+        True -> #(
+          state,
+          dict.fold(pool.passive, [], fn(acc, _, item) {
+            case set.contains(users, entry.user_int(item)) {
+              True -> [item, ..acc]
               False -> acc
             }
+          }),
+        )
+        False -> #(
+          state,
+          set.fold(users, dict.new(), fn(acc, user) {
+            pick(state, pool.passive, user, acc)
           })
+            |> dict.values,
+        )
       }
-      dict.values(picked)
     }
   }
 }
@@ -264,8 +328,10 @@ fn member_add(sessions: table.Sessions, facts: EventFacts) -> List(Entry) {
   }
 }
 
-fn roles_of(state: GuildState, found: Entry) -> List(Int) {
-  guild_state.member(state, entry.user(found))
+fn roles_of(state: GuildState, user: Int) -> List(Int) {
+  id.user_id(user)
+  |> option.from_result
+  |> option.then(guild_state.member(state, _))
   |> option.map(fn(owner) { list.map(member.roles(owner), id.role_id_to_int) })
   |> option.unwrap([])
 }

@@ -182,6 +182,73 @@ fn on_message(
   }
 }
 
+pub fn on_large_message(
+  push: GuildPush,
+  data: Dynamic,
+  thread: Option(ThreadScope),
+  inputs: fn(List(Int)) -> PushInputs,
+) -> GuildPush {
+  case message.decode_data(data) {
+    Error(Nil) -> push
+    Ok(decoded) -> {
+      let users =
+        message.direct_mention_ids(decoded)
+        |> set.to_list
+        |> list.sort(int.compare)
+      case
+        message.suppresses_notifications(decoded),
+        users,
+        decoded.author.id,
+        decoded.channel_id,
+        decoded.id
+      {
+        False, [_, ..], Some(author), Some(channel), Some(message_id) -> {
+          let inputs = inputs(users)
+          let #(_, snapshot) =
+            engagement.snapshot(
+              push.engagement,
+              inputs.session_refs,
+              inputs.sessions,
+              inputs.user_refs,
+            )
+          let capture =
+            Capture(
+              guild: push.guild,
+              data: decoded,
+              channel:,
+              message: message_id,
+              author:,
+              thread:,
+              snapshot:,
+              reader: inputs.reader,
+              model: inputs.model,
+              members: inputs.members,
+              list: inputs.list,
+              roles: inputs.roles,
+              facts: inputs.facts,
+              info: push.info,
+              profiles: push.profiles,
+              inbox: push.inbox,
+            )
+          reregister_profiles(push, inputs.list)
+          let push =
+            push
+            |> sweep_profiles(inputs.list)
+            |> refresh_masks(capture)
+          case push.info.default_level > 3 {
+            True -> push
+            False -> {
+              narrow(capture, users)
+              push
+            }
+          }
+        }
+        _, _, _, _, _ -> push
+      }
+    }
+  }
+}
+
 fn reregister_profiles(push: GuildPush, member_list: MemberList) -> Nil {
   let _ =
     profiles.ensure_registered(push.profiles)

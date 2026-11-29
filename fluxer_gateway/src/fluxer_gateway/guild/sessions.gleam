@@ -543,11 +543,33 @@ pub fn set_groups(
 }
 
 pub fn clear_groups(sessions: Sessions) -> Sessions {
+  let sessions = drop_groups(sessions)
+  Sessions(..sessions, index: index.forget_roles(sessions.index))
+}
+
+fn drop_groups(sessions: Sessions) -> Sessions {
   Sessions(
     ..sessions,
     group_revision: -1,
     index: index.reset_groups(sessions.index, dict.new()),
   )
+}
+
+pub fn roles_changed(sessions: Sessions, user: Int) -> Sessions {
+  Sessions(..sessions, index: index.roles_changed(sessions.index, user))
+}
+
+pub fn forget_roles(sessions: Sessions) -> Sessions {
+  Sessions(..sessions, index: index.forget_roles(sessions.index))
+}
+
+pub fn role_holders(
+  sessions: Sessions,
+  roles: Set(Int),
+  read: fn(Int) -> List(Int),
+) -> #(Sessions, Set(Int)) {
+  let #(next, users) = index.role_holders(sessions.index, roles, read)
+  #(Sessions(..sessions, index: next), users)
 }
 
 pub fn patch_groups(
@@ -557,7 +579,7 @@ pub fn patch_groups(
   after after: Int,
 ) -> Sessions {
   case sessions.group_revision == before {
-    False -> clear_groups(sessions)
+    False -> drop_groups(sessions)
     True ->
       Sessions(
         ..sessions,
