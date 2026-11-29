@@ -595,11 +595,11 @@ Fluxer runs its own PostgreSQL unless you set `FLUXER_POSTGRES_URL` for a databa
 <div class="flx-setting" id="fluxer_search_engine">
 <dt>`FLUXER_SEARCH_ENGINE`</dt>
 <dd class="flx-setting-default">Default `meilisearch`</dd>
-<dd>Which search engine Fluxer uses. Use `meilisearch` or `elasticsearch`, or `none` to turn search off. With `elasticsearch`, set `MEILI_MASTER_KEY` to your Elasticsearch API key.</dd>
+<dd>Which search engine Fluxer uses. Use `meilisearch` or `elasticsearch`, or `none` to turn search off. With `elasticsearch`, set `FLUXER_SEARCH_API_KEY` to your Elasticsearch API key.</dd>
 </div>
 <div class="flx-setting" id="fluxer_search_password">
 <dt>`FLUXER_SEARCH_PASSWORD`</dt>
-<dd>The basic auth password for Elasticsearch. Fluxer uses it only when `MEILI_MASTER_KEY` is empty, the same as `FLUXER_SEARCH_USERNAME`. Keep it secret.</dd>
+<dd>The basic auth password for Elasticsearch. Fluxer uses it only when `FLUXER_SEARCH_API_KEY` and `MEILI_MASTER_KEY` are both empty, the same as `FLUXER_SEARCH_USERNAME`. Keep it secret.</dd>
 </div>
 <div class="flx-setting" id="fluxer_search_tls_reject_unauthorized">
 <dt>`FLUXER_SEARCH_TLS_REJECT_UNAUTHORIZED`</dt>
@@ -611,7 +611,7 @@ Fluxer runs its own PostgreSQL unless you set `FLUXER_POSTGRES_URL` for a databa
 </div>
 <div class="flx-setting" id="fluxer_search_username">
 <dt>`FLUXER_SEARCH_USERNAME`</dt>
-<dd>The basic auth username for Elasticsearch. Fluxer uses it only when `MEILI_MASTER_KEY` is empty.</dd>
+<dd>The basic auth username for Elasticsearch. Fluxer uses it only when `FLUXER_SEARCH_API_KEY` and `MEILI_MASTER_KEY` are both empty.</dd>
 </div>
 <div class="flx-setting" id="fluxer_snowflake_service_batch_size">
 <dt>`FLUXER_SNOWFLAKE_SERVICE_BATCH_SIZE`</dt>
