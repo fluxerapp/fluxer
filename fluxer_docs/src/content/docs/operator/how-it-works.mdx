@@ -83,7 +83,7 @@ These are the parts in the current release. `fluxerd ps` lists them on your inst
 - `gateway` keeps the WebSocket connections that apps hold open for live updates.
 - `media-proxy` resizes and serves images, video and other media.
 - `rust` is eight services in one process, such as users, messages, link previews, push, the admin panel and the web app files. An older instance runs each service as its own part, such as `users` or `unfurl`, until `rexctl migrate --migrate=rust` moves all eight services into the one `rust` process. `FLUXER_UNFURL_ENABLED=false` turns link previews off, and the link preview service doesn't run then.
-- `meilisearch` is message and member search. To turn search off, set `FLUXER_SEARCH_ENGINE` to `none`.
+- `meilisearch` is message and member search. To turn search off, set `FLUXER_SEARCH_ENGINE` to `none`. To use your own Meilisearch instead, set `FLUXER_MEILISEARCH_BUNDLED=false`, and `meilisearch` doesn't run.
 - `livekit` is the voice and video server. `FLUXER_LIVEKIT_ENABLED=false` turns it off.
 - `valkey` keeps the cache and rate limits on older installs. A new instance keeps them in PostgreSQL, and `valkey` doesn't run there. It also doesn't run when `FLUXER_KV_URL` points at your own Valkey.
 - `seaweedfs` and `seaweedfs-filer` store uploads on older installs. A new instance keeps uploads in its data folder with `FLUXER_STORAGE_BACKEND=filesystem`, and SeaweedFS doesn't run there. It also doesn't run when `FLUXER_S3_ENDPOINT` points at your own S3-compatible storage.
@@ -137,12 +137,37 @@ Backups include all of them.
 
 By default every file is on the one volume.
 
-Two parts can move out, and Fluxer's backups then leave them out.
+Three parts can move out, and Fluxer's backups then leave them out.
 
 - The database can go to your own PostgreSQL 14 or later, such as a CloudNativePG cluster, with [`FLUXER_POSTGRES_URL`](/operator/settings/#fluxer_postgres_url). Back it up with your database's own tools.
 - Uploads can go to an S3-compatible store with the [file storage settings](/operator/settings/#file-storage). Back them up with your store's versioning or replication.
+- Search can go to your own Meilisearch. Fluxer can build the index again from the database at any time, so it needs no backup of its own. [Use your own Meilisearch](#use-your-own-meilisearch) has the steps.
 
-The search index, message queue, certificates, passwords and keys always stay on Fluxer's volume and in Fluxer's backups.
+The message queue, certificates, passwords and keys always stay on Fluxer's volume and in Fluxer's backups.
+
+### Use your own Meilisearch
+
+Set these three settings in `fluxer.env`:
+
+```sh title="fluxer.env"
+FLUXER_MEILISEARCH_BUNDLED=false
+FLUXER_SEARCH_URL=https://search.example.com
+FLUXER_SEARCH_API_KEY=your-meilisearch-key
+```
+
+With rexctl, set them in one command:
+
+```sh
+rexctl config set FLUXER_MEILISEARCH_BUNDLED=false FLUXER_SEARCH_URL=https://search.example.com FLUXER_SEARCH_API_KEY=your-meilisearch-key
+```
+
+On Kubernetes, set `FLUXER_MEILISEARCH_BUNDLED` and `FLUXER_SEARCH_URL` under `config`, and put `FLUXER_SEARCH_API_KEY` in the Secret that `existingSecret` points to.
+
+- `FLUXER_SEARCH_URL` is the address the API uses to connect to your Meilisearch. Inside the container, `127.0.0.1` and `localhost` are the container itself, so use an address the container can connect to.
+- `FLUXER_SEARCH_API_KEY` is your Meilisearch master key, or an API key with access to every action and index. Fluxer creates and updates its own indexes, so a search-only key isn't enough.
+- Fluxer refuses to start while `FLUXER_MEILISEARCH_BUNDLED` is `false` and `FLUXER_SEARCH_URL` is empty.
+
+After the switch, your Meilisearch starts with no index. Run `rexctl search reindex`, or open "Search Index" in the admin panel and choose "Reindex everything". Search shows partial results until it finishes. If you later set `FLUXER_MEILISEARCH_BUNDLED=true` again, reindex once more.
 
 ## Availability
 
@@ -154,7 +179,7 @@ An instance is one process tree in one container, pod or service, and it can't r
 
 You lose at most what was posted since the last backup, or since the last VolumeSnapshot on Kubernetes. There is no point-in-time recovery for the bundled database.
 
-With your own PostgreSQL that has replicas and point-in-time recovery, such as a CloudNativePG cluster, the database gets those, while the search index, certificates and keys stay on Fluxer's volume and come from Fluxer's backups.
+With your own PostgreSQL that has replicas and point-in-time recovery, such as a CloudNativePG cluster, the database gets those, while the search index, certificates and keys stay on Fluxer's volume and come from Fluxer's backups, unless search runs on your own Meilisearch.
 
 ## Connections Fluxer makes
 
@@ -178,6 +203,7 @@ These use TCP 443 unless it says otherwise.
 - The API and worker connect to your SMTP server for email, usually on TCP port 587.
 - The API connects to your OpenID Connect provider when you set up single sign-on.
 - With uploads in S3, the API, worker and media proxy connect to that store.
+- With `FLUXER_MEILISEARCH_BUNDLED=false`, the API and worker connect to your own Meilisearch at `FLUXER_SEARCH_URL`.
 - The GIF service connects to Klipy's API for GIF search when you set a Klipy API key.
 - Link previews connect to the YouTube Data API (`www.googleapis.com`) when you set a YouTube API key for YouTube links.
 - When you turn on `FLUXER_BREACHED_PASSWORD_CHECK_ENABLED`, the API connects to `api.pwnedpasswords.com` to refuse passwords from known breaches.

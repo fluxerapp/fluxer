@@ -171,7 +171,7 @@ If the backup's settings file differs from yours and Fluxer can't write it, such
 
 ## What a backup leaves out
 
-With your own PostgreSQL in `FLUXER_POSTGRES_URL`, a backup has no database, and with uploads in your own S3 store, it has no uploads. Back those up with your database's and your store's own tools, at the same time as Fluxer's backup. The search index, message queue, passwords and keys always stay on Fluxer's volume and in its backups. Fluxer gets its public certificate again after a restore.
+With your own PostgreSQL in `FLUXER_POSTGRES_URL`, a backup has no database, and with uploads in your own S3 store, it has no uploads. Back those up with your database's and your store's own tools, at the same time as Fluxer's backup. With your own Meilisearch and `FLUXER_MEILISEARCH_BUNDLED=false`, a backup has no search index. Fluxer can build the index again from the database, so after a restore run `rexctl search reindex`, or choose "Reindex everything" under "Search Index" in the admin panel. The message queue, passwords and keys always stay on Fluxer's volume and in its backups. Fluxer gets its public certificate again after a restore.
 
 ## Test a restore
 
