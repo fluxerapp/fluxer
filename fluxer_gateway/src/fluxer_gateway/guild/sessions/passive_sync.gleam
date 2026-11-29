@@ -51,15 +51,33 @@ pub fn tick(state: GuildState) -> GuildState {
         _ -> {
           let messages = last_messages(guild_state.guild_data(state))
           let voice = guild_handler.voice_states(guild_state.voice(state))
-          let #(state, _) =
-            list.fold(passive, #(state, dict.new()), fn(acc, found) {
-              let #(state, views) = acc
+          let #(state, _, _) =
+            list.fold(passive, #(state, dict.new(), dict.new()), fn(acc, found) {
+              let #(state, views, shared) = acc
               let #(view, views) = view_of(state, entry.user(found), views)
-              #(sync_session(state, found, view, messages, voice), views)
+              let #(visible, shared) = visible_messages(shared, view, messages)
+              #(sync_session(state, found, view, visible, voice), views, shared)
             })
           state
         }
       }
+    }
+  }
+}
+
+fn visible_messages(
+  shared: Dict(Set(Int), Dict(Int, Int)),
+  view: Set(Int),
+  messages: Dict(Int, Int),
+) -> #(Dict(Int, Int), Dict(Set(Int), Dict(Int, Int))) {
+  case dict.get(shared, view) {
+    Ok(visible) -> #(visible, shared)
+    Error(Nil) -> {
+      let visible =
+        dict.filter(messages, fn(channel_int, _) {
+          set.contains(view, channel_int)
+        })
+      #(visible, dict.insert(shared, view, visible))
     }
   }
 }
@@ -105,12 +123,14 @@ fn sync_session(
   state: GuildState,
   found: Entry,
   view: Set(Int),
-  messages: Dict(Int, Int),
+  visible: Dict(Int, Int),
   voice: List(VoiceState),
 ) -> GuildState {
-  let current =
-    dict.filter(messages, fn(channel_int, _) { set.contains(view, channel_int) })
-    |> dict.merge(guild_threads.joined_last_messages(state, found))
+  let joined = guild_threads.joined_last_messages(state, found)
+  let current = case dict.is_empty(joined) {
+    True -> visible
+    False -> dict.merge(visible, joined)
+  }
   let previous = entry.seen_messages(found)
   let delta =
     dict.filter(current, fn(channel_int, message) {
@@ -130,20 +150,11 @@ fn sync_session(
     })
     |> dict.from_list
   let updates = voice_updates(state, current_voice, entry.seen_voice(found))
-  let seen_messages = case dict.size(delta) > 0 || updates != [] {
-    True -> {
-      send(state, found, delta, updates)
-      current
-    }
-    False ->
-      dict.filter(previous, fn(channel_int, _) {
-        dict.has_key(current, channel_int)
-      })
+  case dict.size(delta) > 0 || updates != [] {
+    True -> send(state, found, delta, updates)
+    False -> Nil
   }
-  store(
-    state,
-    entry.set_seen(found, messages: seen_messages, voice: current_voice),
-  )
+  store(state, entry.set_seen(found, messages: current, voice: current_voice))
 }
 
 fn voice_updates(

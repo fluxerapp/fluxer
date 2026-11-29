@@ -128,14 +128,17 @@ pub fn dm_eligible(entry: Entry) -> List(Int) {
 }
 
 pub fn same_routing(old: Entry, new: Entry) -> Bool {
+  routing(old) == routing(new)
+}
+
+pub fn routing(entry: Entry) -> Entry {
   Entry(
-    ..old,
-    synced: new.synced,
-    seen_messages: new.seen_messages,
-    seen_voice: new.seen_voice,
-    dm_eligible: new.dm_eligible,
+    ..entry,
+    synced: False,
+    seen_messages: dict.new(),
+    seen_voice: dict.new(),
+    dm_eligible: [],
   )
-  == new
 }
 
 pub fn rebind(

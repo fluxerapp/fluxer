@@ -81,12 +81,27 @@ pub fn message(
 pub fn with_broadcaster(state: GuildState) -> GuildState {
   let sessions = guild_state.sessions(state)
   case table.broadcaster(sessions) {
-    Some(found) ->
-      case broadcast.is_alive(found) {
-        True -> state
-        False -> start_broadcaster(state)
-      }
+    Some(_) -> state
     None -> start_broadcaster(state)
+  }
+}
+
+pub fn broadcaster_down(
+  state: GuildState,
+  monitor: process.Monitor,
+) -> Result(GuildState, Nil) {
+  let sessions = guild_state.sessions(state)
+  case table.broadcaster(sessions) {
+    Some(found) ->
+      case broadcast.is_down(found, monitor) {
+        True ->
+          Ok(guild_state.set_sessions(
+            state,
+            table.set_broadcaster(sessions, None),
+          ))
+        False -> Error(Nil)
+      }
+    None -> Error(Nil)
   }
 }
 
@@ -111,16 +126,7 @@ fn deliver_message(
     _ -> {
       case table.broadcaster(guild_state.sessions(state)) {
         Some(found) ->
-          case broadcast.is_alive(found) {
-            True ->
-              claim(
-                found,
-                to,
-                message,
-                clock.monotonic_ms() + claim_deadline_ms(),
-              )
-            False -> relay.send(to, message)
-          }
+          claim(found, to, message, clock.monotonic_ms() + claim_deadline_ms())
         None -> relay.send(to, message)
       }
     }

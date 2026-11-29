@@ -13,12 +13,14 @@ import fluxer_gateway/push/throttle
 import gleam/dict.{type Dict}
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
-import gleam/int
 import gleam/json
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
 import gleam/set
+
+@external(erlang, "lists", "sort")
+fn sort_ints(ids: List(Int)) -> List(Int)
 
 fn result_slack_ms() -> Int {
   durations.push().fetch_result_slack_ms
@@ -93,7 +95,7 @@ pub fn resolve(
     chunks.run(
       chunks: missing
         |> set.to_list
-        |> list.sort(int.compare)
+        |> sort_ints
         |> list.sized_chunk(chunk_size),
       limit: max_in_flight,
       wait: fn() { clock.remaining_ms(deadline) + result_slack_ms() },

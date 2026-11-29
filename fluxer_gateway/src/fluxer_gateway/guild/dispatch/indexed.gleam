@@ -260,7 +260,7 @@ fn mentioned(
           )
         }
       }
-      case set.size(users) > dict.size(pool.passive) {
+      case set.size(users) * 4 > dict.size(pool.passive) {
         True -> #(
           state,
           dict.fold(pool.passive, [], fn(acc, _, item) {

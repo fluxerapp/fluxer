@@ -169,11 +169,15 @@ pub fn put(index: Index, previous: Option(Entry), item: Entry) -> Index {
   case previous {
     Some(old) ->
       case entry.same_routing(old, item) {
-        True -> Index(..index, all: pool_insert(index.all, item))
+        True -> index
         False ->
-          placed(forget(index, old), entry.ref(old) != entry.ref(item), item)
+          placed(
+            forget(index, old),
+            entry.ref(old) != entry.ref(item),
+            entry.routing(item),
+          )
       }
-    None -> placed(index, True, item)
+    None -> placed(index, True, entry.routing(item))
   }
 }
 

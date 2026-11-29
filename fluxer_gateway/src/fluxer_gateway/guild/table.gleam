@@ -34,6 +34,9 @@ fn ets_insert_many(table: Table(key, value), rows: List(#(key, value))) -> Bool
 @external(erlang, "ets", "lookup")
 fn ets_lookup(table: Table(key, value), key: key) -> List(#(key, value))
 
+@external(erlang, "ets", "member")
+fn ets_member(table: Table(key, value), key: key) -> Bool
+
 @external(erlang, "ets", "delete")
 fn ets_delete_key(table: Table(key, value), key: key) -> Bool
 
@@ -144,6 +147,10 @@ pub fn lookup(table: Table(key, value), key: key) -> Result(value, Nil) {
         [] -> Error(Nil)
       }
   }
+}
+
+pub fn has(table: Table(key, value), key: key) -> Bool {
+  exists(table) && ets_member(table, key)
 }
 
 pub fn delete(table: Table(key, value), key: key) -> Nil {

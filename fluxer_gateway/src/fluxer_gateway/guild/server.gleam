@@ -139,7 +139,13 @@ pub type StartArgs {
 type Mode {
   Serving
   Staged(move: MoveId, round: Int)
-  Frozen(move: MoveId, version: Int, epoch: Int, held: List(Message))
+  Frozen(
+    move: MoveId,
+    version: Int,
+    epoch: Int,
+    held: List(Message),
+    lists: list_pacer.Pacer,
+  )
   Handing(
     move: MoveId,
     version: Int,
@@ -620,10 +626,21 @@ fn on_signal(server: Server, found: Signal) -> actor.Next(Server, Message) {
       process.send(reply, False)
       actor.continue(server)
     }
-    signal.Thaw(reply:), Frozen(held:, ..) -> {
+    signal.Thaw(reply:), Frozen(held:, lists:, ..) -> {
       process.send(reply, True)
       guild_metrics.enter(guild_metrics.Serving)
-      next(run_all(Server(..server, mode: Serving), list.reverse(held)))
+      count_lists(
+        list_pacer.queued_total,
+        list_pacer.pop(lists, list_pacer.size(lists)).1,
+      )
+      let server =
+        Server(
+          ..server,
+          mode: Serving,
+          state: guild_state.set_pacer(server.state, lists),
+        )
+        |> schedule_lists
+      next(run_all(server, list.reverse(held)))
     }
     signal.Thaw(reply:), _ -> {
       process.send(reply, False)
@@ -905,7 +922,9 @@ fn freeze(
   epoch: Epoch,
   reply: Subject(Result(BitArray, String)),
 ) -> Server {
-  let server = drain_joins(end_replay_wait(drain_all_lists(server)))
+  let server = drain_joins(end_replay_wait(server))
+  let lists = guild_state.pacer(server.state)
+  let #(server, queued) = take_lists(server)
   let server = case server.moves {
     [] -> server
     _ -> ack_moves(server)
@@ -942,15 +961,59 @@ fn freeze(
       flush_broadcast(state)
       process.send(reply, Ok(bytes))
       guild_metrics.enter(guild_metrics.Frozen)
+      forward_lists(move, version, epoch.to_int(epoch), queued)
       Server(
         ..server,
-        mode: Frozen(move:, version:, epoch: epoch.to_int(epoch), held: []),
+        mode: Frozen(
+          move:,
+          version:,
+          epoch: epoch.to_int(epoch),
+          held: [],
+          lists:,
+        ),
       )
     }
     Error(_) -> {
       process.send(reply, Error("guild tail could not be encoded"))
-      server
+      with_state(server, guild_state.set_pacer(server.state, lists))
     }
+  }
+}
+
+fn forward_lists(
+  move: MoveId,
+  version: Int,
+  epoch: Int,
+  queued: List(list_pacer.Entry),
+) -> Nil {
+  list.each(queued, fn(found) {
+    list.each(list_pacer.requests(found), fn(request) {
+      forward(
+        move,
+        version,
+        epoch,
+        Public(core_guild.SessionOp(
+          found.ref,
+          session.LazyRequest(request.data),
+        )),
+      )
+    })
+  })
+  count_lists(list_pacer.served_total, queued)
+}
+
+fn count_lists(counter: String, entries: List(list_pacer.Entry)) -> Nil {
+  let units =
+    list.fold(entries, 0, fn(sum, found) {
+      let resync = case found.resync {
+        True -> 1
+        False -> 0
+      }
+      sum + list.length(found.requests) + resync
+    })
+  case units {
+    0 -> Nil
+    _ -> metrics.counter(counter, [], units)
   }
 }
 
@@ -1002,11 +1065,11 @@ fn stub_dropped() -> Nil {
 
 fn hold_message(server: Server, message: Message) -> Server {
   case server.mode {
-    Frozen(move:, version:, epoch:, held:) -> {
+    Frozen(move:, version:, epoch:, held:, lists:) -> {
       forward(move, version, epoch, message)
       Server(
         ..server,
-        mode: Frozen(move:, version:, epoch:, held: [message, ..held]),
+        mode: Frozen(move:, version:, epoch:, held: [message, ..held], lists:),
       )
     }
     _ -> server
@@ -1216,6 +1279,17 @@ fn route(server: Server, message: Message) -> Step {
 }
 
 fn process_down(server: Server, monitor: process.Monitor) -> Server {
+  case send.broadcaster_down(server.state, monitor) {
+    Ok(state) -> with_state(server, state)
+    Error(Nil) ->
+      case push_dispatch.planner_down(guild_state.push(server.state), monitor) {
+        Ok(push) -> with_state(server, guild_state.set_push(server.state, push))
+        Error(Nil) -> session_down(server, monitor)
+      }
+  }
+}
+
+fn session_down(server: Server, monitor: process.Monitor) -> Server {
   let owner = case server.frozen {
     Some(frozen) -> hold.owner_down(frozen, monitor)
     None -> hold.NotOwner
@@ -1488,15 +1562,10 @@ fn serve_lists(state: GuildState, until: Int, left: Int) -> GuildState {
   }
 }
 
-fn drain_all_lists(server: Server) -> Server {
-  case list_pacer.size(guild_state.pacer(server.state)) {
-    0 -> server
-    _ ->
-      drain_all_lists(with_state(
-        server,
-        serve_lists(server.state, clock.monotonic_ms() + 60_000, lists_batch),
-      ))
-  }
+fn take_lists(server: Server) -> #(Server, List(list_pacer.Entry)) {
+  let pacer = guild_state.pacer(server.state)
+  let #(pacer, entries) = list_pacer.pop(pacer, list_pacer.size(pacer))
+  #(with_state(server, guild_state.set_pacer(server.state, pacer)), entries)
 }
 
 fn member_user_update(server: Server, user_wire: BitArray) -> Server {

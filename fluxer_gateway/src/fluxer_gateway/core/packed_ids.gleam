@@ -28,7 +28,7 @@ pub fn to_bits(ids: PackedIds) -> BitArray {
   ids.bytes
 }
 
-fn size(ids: PackedIds) -> Int {
+pub fn count(ids: PackedIds) -> Int {
   bit_array.byte_size(ids.bytes) / 8
 }
 
@@ -61,7 +61,7 @@ fn at(ids: PackedIds, index: Int) -> Result(Int, Nil) {
 }
 
 pub fn contains_sorted(ids: PackedIds, id: Int) -> Bool {
-  search(ids, id, 0, size(ids) - 1)
+  search(ids, id, 0, count(ids) - 1)
 }
 
 fn search(ids: PackedIds, id: Int, low: Int, high: Int) -> Bool {

@@ -113,7 +113,12 @@ pub fn rehome(sessions: Sessions, watch: fn(Pid) -> Monitor) -> Sessions {
 }
 
 pub fn portable(sessions: Sessions) -> Sessions {
-  Sessions(..sessions, group_revision: -1, index: index.new())
+  Sessions(
+    ..sessions,
+    broadcaster: None,
+    group_revision: -1,
+    index: index.new(),
+  )
 }
 
 pub fn refs_revision(sessions: Sessions) -> Int {
@@ -130,13 +135,6 @@ pub fn bots(sessions: Sessions) -> List(Entry) {
 
 pub fn keys_of(sessions: Sessions, user: Int) -> List(String) {
   index.keys_of(sessions.index, user)
-}
-
-pub fn user_refs(sessions: Sessions, user: Int) -> List(SessionRef) {
-  keys_of(sessions, user)
-  |> list.filter_map(fn(key) {
-    dict.get(sessions.entries, key) |> result.map(entry.ref)
-  })
 }
 
 pub fn dm_watchers(sessions: Sessions, user: Int) -> List(String) {

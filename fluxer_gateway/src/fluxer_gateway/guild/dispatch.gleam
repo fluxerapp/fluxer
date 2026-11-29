@@ -445,26 +445,9 @@ fn push(
   raw: Dynamic,
   facts: EventFacts,
 ) -> GuildState {
-  case
-    disabled(state, disabled_push_notifications),
-    guild_state.member_count(state) >= filter.large_guild_members
-  {
-    True, _ -> state
-    False, True ->
-      case name {
-        "MESSAGE_CREATE" ->
-          guild_state.set_push(
-            state,
-            push_dispatch.on_large_message(
-              guild_state.push(state),
-              raw,
-              push_thread(state, name, facts),
-              mentioned_push_inputs(state, _),
-            ),
-          )
-        _ -> state
-      }
-    False, False ->
+  case disabled(state, disabled_push_notifications) {
+    True -> state
+    False ->
       guild_state.set_push(
         state,
         push_dispatch.on_event(
@@ -476,16 +459,6 @@ fn push(
         ),
       )
   }
-}
-
-fn mentioned_push_inputs(
-  state: GuildState,
-  users: List(Int),
-) -> push_dispatch.PushInputs {
-  let inputs = guild_state.push_inputs(state)
-  push_dispatch.PushInputs(..inputs, sessions: fn() {
-    list.flat_map(users, inputs.user_refs)
-  })
 }
 
 fn push_thread(

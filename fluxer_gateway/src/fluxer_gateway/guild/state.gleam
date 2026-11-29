@@ -401,7 +401,6 @@ pub fn push_inputs(state: GuildState) -> push_dispatch.PushInputs {
     roles: state.data.roles,
     sessions: fn() { guild_sessions.session_refs(sessions) },
     session_refs: guild_sessions.refs_revision(sessions),
-    user_refs: fn(user) { guild_sessions.user_refs(sessions, user) },
     self_ref: state.self_ref,
   )
 }
