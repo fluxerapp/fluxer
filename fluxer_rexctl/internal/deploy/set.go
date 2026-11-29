@@ -152,6 +152,10 @@ func Prepare(inst *instance.Instance, changes map[string]*string) (*Prepared, er
 	if next[settings.StorageSecret] != st.Settings[settings.StorageSecret] && next[settings.StorageEndpoint] == "" && next[settings.StorageSecret] != "" {
 		return nil, ui.Refused("storage.secret_key only applies to your own object store.", "Set storage.endpoint in the same command, for example rexctl config set storage.endpoint=https://s3.example.com storage.secret_key=-.")
 	}
+	if stack.ExternalMeilisearch(next) && strings.TrimSpace(next[stack.SearchURLVar]) == "" && slices.ContainsFunc(changed, searchSetting) {
+		return nil, ui.Refused(stack.MeilisearchBundledVar+" is false, so Fluxer needs the address of your own Meilisearch.",
+			"Set "+stack.SearchURLVar+" in the same command, for example rexctl config set "+stack.MeilisearchBundledVar+"=false "+stack.SearchURLVar+"=https://search.example.com.")
+	}
 	if st.Upgrade != nil && !repairs {
 		if err := refuseUpgrade(inst); err != nil {
 			return nil, err
@@ -167,6 +171,10 @@ func Prepare(inst *instance.Instance, changes map[string]*string) (*Prepared, er
 		return nil, err
 	}
 	return &Prepared{Set: rs, Keys: keys, Settings: next, Secrets: nextSecrets, Preview: Preview{Keys: changed}}, nil
+}
+
+func searchSetting(name string) bool {
+	return name == stack.MeilisearchBundledVar || name == stack.SearchURLVar || name == stack.SearchEngineVar
 }
 
 func brokenVAPID(st *instance.State, name string) bool {

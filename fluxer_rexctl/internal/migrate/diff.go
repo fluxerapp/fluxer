@@ -205,9 +205,13 @@ var nativeDefault = []string{
 func NativeChildren(done []Option, chosen map[string]string) []string {
 	env, err := settings.Effective(settings.NativeSet(stack.EmbeddedRelease()), chosen, nil, nil)
 	voice := err == nil && strings.TrimSpace(env[settings.LiveKitEnabled]) == "true" && stack.VoiceBundled(env[stack.VoiceBundledKey])
+	search := err != nil || (stack.MeilisearchSearch(env) && !stack.ExternalMeilisearch(env))
 	out := slices.Clone(nativeDefault)
 	if err == nil && strings.EqualFold(strings.TrimSpace(env[settings.UnfurlEnabled]), "false") {
 		out = slices.DeleteFunc(out, func(c string) bool { return c == "unfurl" })
+	}
+	if !search {
+		out = slices.DeleteFunc(out, func(c string) bool { return c == "meilisearch" })
 	}
 	for _, o := range done {
 		out = slices.DeleteFunc(out, func(c string) bool { return slices.Contains(retired[o], c) })

@@ -42,6 +42,21 @@ var DataMounts = map[string]DataMount{
 	ObjectsVolume:      {Service: "media-proxy", Target: ObjectsRoot},
 }
 
+const (
+	SearchEngineVar       = "FLUXER_SEARCH_ENGINE"
+	SearchURLVar          = "FLUXER_SEARCH_URL"
+	MeilisearchBundledVar = "FLUXER_MEILISEARCH_BUNDLED"
+)
+
+func MeilisearchSearch(settings map[string]string) bool {
+	engine := strings.TrimSpace(settings[SearchEngineVar])
+	return engine == "" || engine == "meilisearch"
+}
+
+func ExternalMeilisearch(settings map[string]string) bool {
+	return MeilisearchSearch(settings) && strings.TrimSpace(settings[MeilisearchBundledVar]) == "false"
+}
+
 func FilesystemStorage(settings map[string]string) bool {
 	return strings.TrimSpace(settings["storage.backend"]) == "filesystem"
 }
