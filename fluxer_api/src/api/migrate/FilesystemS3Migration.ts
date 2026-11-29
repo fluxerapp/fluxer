@@ -157,7 +157,7 @@ export function parseFilesystemS3Args(
 	};
 }
 
-export interface S3MigrationTarget {
+interface S3MigrationTarget {
 	hasBucket(bucket: string): Promise<boolean>;
 	isEmpty(bucket: string): Promise<boolean>;
 	probe(bucket: string, longName: boolean): Promise<void>;
@@ -174,7 +174,7 @@ function isMissing(error: unknown): boolean {
 	);
 }
 
-export function s3MigrationTarget(client: S3Client): S3MigrationTarget {
+function s3MigrationTarget(client: S3Client): S3MigrationTarget {
 	const list = async function* (bucket: string, maxKeys?: number) {
 		let token: string | undefined;
 		do {
@@ -307,7 +307,7 @@ export function pickAttachments(keys: Iterable<string>, limit: number): Array<st
 	return [...mapped.slice(0, limit), ...plain].slice(0, limit);
 }
 
-export async function migrateFilesystemToS3(params: {
+async function migrateFilesystemToS3(params: {
 	options: FilesystemS3MigrationOptions;
 	source: FilesystemStorageService;
 	sourceBuckets: StorageBuckets;
