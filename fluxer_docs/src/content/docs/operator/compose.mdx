@@ -83,10 +83,10 @@ To check the settings without restarting anything, run `docker compose exec flux
 | Part | Setting | What changes |
 | --- | --- | --- |
 | Search, `meilisearch` | `FLUXER_SEARCH_ENGINE=none` | Search is off and Meilisearch doesn't start. |
-| Your own Meilisearch | `FLUXER_MEILISEARCH_BUNDLED=false` with `FLUXER_SEARCH_URL` and `FLUXER_SEARCH_API_KEY` | Fluxer uses the Meilisearch at that address with that key, and doesn't start its own. |
+| Your own Meilisearch | [`FLUXER_MEILISEARCH_BUNDLED=false`](/operator/settings/#fluxer_meilisearch_bundled) with `FLUXER_SEARCH_URL` and `FLUXER_SEARCH_API_KEY` | Fluxer uses the Meilisearch at that address with that key, and doesn't start its own. |
 | Voice and video, `livekit` | `FLUXER_LIVEKIT_ENABLED=false` | Calls are off and LiveKit doesn't start. Leave out ports 7881 and 7882. |
 | Calls on other machines | `FLUXER_LIVEKIT_BUNDLED=false` | Fluxer doesn't start its own LiveKit and keeps calls on the [other machines you add](/operator/voice-servers/). |
-| Link previews, `unfurl`, inside `rust` on a new instance | `FLUXER_UNFURL_ENABLED=false` | Links in messages show no preview. |
+| Link previews, `unfurl`, inside `rust` on a new instance | [`FLUXER_UNFURL_ENABLED=false`](/operator/settings/#fluxer_unfurl_enabled) | Links in messages show no preview. |
 
 The `unfurl` service also checks the domains and the [Bluesky accounts](/operator/bluesky/) that people link to their profile, and it holds the key for the instance's ActivityPub actor. With it off, people can't link those either, and the instance has no ActivityPub actor.
 
