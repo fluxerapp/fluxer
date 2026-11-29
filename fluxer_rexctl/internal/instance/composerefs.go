@@ -57,12 +57,18 @@ func readComposeRefs(file string, env map[string]string) (composeRefs, error) {
 		switch e := entry.(type) {
 		case string:
 			add(&r.includes, e)
+			add(&r.envFiles, includeDotEnv(at(e), nil, at))
 		case map[string]any:
-			for _, p := range stringsOf(e["path"]) {
+			paths := stringsOf(e["path"])
+			for _, p := range paths {
 				add(&r.includes, p)
 			}
-			for _, p := range stringsOf(e["env_file"]) {
+			files := stringsOf(e["env_file"])
+			for _, p := range files {
 				add(&r.envFiles, p)
+			}
+			if len(files) == 0 && len(paths) > 0 {
+				add(&r.envFiles, includeDotEnv(at(paths[0]), e["project_directory"], at))
 			}
 		}
 	}
@@ -88,6 +94,17 @@ func readComposeRefs(file string, env map[string]string) (composeRefs, error) {
 		}
 	}
 	return r, nil
+}
+
+func includeDotEnv(main string, project any, at func(string) string) string {
+	dir := filepath.Dir(main)
+	if p, ok := project.(string); ok && p != "" {
+		dir = at(p)
+	}
+	if main == "" || dir == "" {
+		return ""
+	}
+	return filepath.Join(dir, ".env")
 }
 
 func listOf(v any) []any {
@@ -125,9 +142,10 @@ func substituteRef(s string, env map[string]string) string {
 }
 
 type composeLayout struct {
-	composed bool
-	compose  []string
-	envFiles []string
+	composed   bool
+	compose    []string
+	envFiles   []string
+	referenced []string
 }
 
 func walkComposeRefs(files []string, env map[string]string) (composeLayout, error) {
@@ -154,6 +172,11 @@ func walkComposeRefs(files []string, env map[string]string) (composeLayout, erro
 		l.composed = l.composed || r.composed()
 		queue = append(queue, r.includes...)
 		queue = append(queue, r.extends...)
+		for _, ref := range slices.Concat(r.includes, r.extends) {
+			if !slices.Contains(l.referenced, ref) {
+				l.referenced = append(l.referenced, ref)
+			}
+		}
 		for _, e := range r.envFiles {
 			if !slices.Contains(l.envFiles, e) {
 				l.envFiles = append(l.envFiles, e)

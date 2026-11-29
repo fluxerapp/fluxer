@@ -65,7 +65,7 @@ func HandRunEnvChanges(inst *Instance) (map[string]string, error) {
 		names = append(names, name)
 	}
 	if h.Composed {
-		names = h.composedNames(names)
+		names = h.composedNames(names, out)
 	}
 	if !slices.Equal(names, h.Files) {
 		sep := h.Env["COMPOSE_PATH_SEPARATOR"]

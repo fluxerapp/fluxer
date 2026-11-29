@@ -14,6 +14,7 @@ import (
 
 	"github.com/compose-spec/compose-go/v2/types"
 
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
@@ -37,6 +38,8 @@ func (h *HandRunFolder) identifyComposed(copies releaseCopies) error {
 		}
 	}
 	switch {
+	case slices.Contains(h.referenced, CustomCompose):
+		return handRunRefusal(fmt.Sprintf("Your compose files use %s through include or extends, and rexctl takes that file only as the last file in COMPOSE_FILE in .env, with nothing else using it.", CustomCompose), "Take it out of the include or extends line, list it last in COMPOSE_FILE in .env, then run this again.")
 	case slices.Contains(h.listed, CustomCompose):
 		data, err := os.ReadFile(filepath.Join(h.Dir, CustomCompose))
 		if err != nil {
@@ -46,15 +49,13 @@ func (h *HandRunFolder) identifyComposed(copies releaseCopies) error {
 			return customUnreadable(what)
 		}
 		h.Custom = CustomCompose
-	case slices.Contains(h.Deps, CustomCompose):
-		return handRunRefusal(fmt.Sprintf("Your compose files use %s through include or extends, and rexctl takes that file only when COMPOSE_FILE in .env lists it.", CustomCompose), "Take it out of the include or extends line, list it last in COMPOSE_FILE in .env, then run this again.")
 	case isFile(filepath.Join(h.Dir, CustomCompose)):
 		return handRunRefusal(fmt.Sprintf("%s is in %s, but COMPOSE_FILE in .env doesn't list it, and rexctl always uses it.", CustomCompose, h.Dir), "List it in COMPOSE_FILE in .env, or move it out of the folder, then run this again.")
 	}
 	return nil
 }
 
-func (h *HandRunFolder) composedNames(release []string) []string {
+func (h *HandRunFolder) composedNames(release []string, changed map[string]string) []string {
 	have := map[string]bool{}
 	for _, f := range append(slices.Clone(h.Files), h.Deps...) {
 		have[filepath.Base(f)] = true
@@ -66,7 +67,7 @@ func (h *HandRunFolder) composedNames(release []string) []string {
 		}
 	}
 	for _, name := range release {
-		if name != stack.ComposeFile && name != CustomCompose && !have[name] {
+		if o, ok := overlayNamed(name); ok && !have[name] && overlayChanged(o, changed) {
 			out = append(out, name)
 		}
 	}
@@ -74,6 +75,19 @@ func (h *HandRunFolder) composedNames(release []string) []string {
 		out = append(out, CustomCompose)
 	}
 	return out
+}
+
+func overlayChanged(o stack.Overlay, changed map[string]string) bool {
+	s, ok := overlaySettings[o]
+	if !ok {
+		return false
+	}
+	for v := range changed {
+		if k, ok := settings.NamedByVar(v); ok && k.Name == s[0] {
+			return true
+		}
+	}
+	return false
 }
 
 func customUnreadable(what string) error {

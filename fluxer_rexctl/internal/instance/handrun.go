@@ -45,8 +45,9 @@ type HandRunFolder struct {
 	Composed bool
 	Deps     []string
 
-	listed []string
-	lookup bool
+	listed     []string
+	lookup     bool
+	referenced []string
 }
 
 type HandRunPlan struct {
@@ -123,7 +124,15 @@ func (h *HandRunFolder) readLayout(files []string) error {
 	if err != nil {
 		return &ui.ExitError{Code: ui.ExitRefused, Msg: fmt.Sprintf("rexctl can't read the compose files in %s.", h.Dir), Fix: "Check that docker compose config works in that folder, then run this again.", Err: err}
 	}
-	h.Composed, h.Deps = l.composed, nil
+	h.Composed, h.Deps, h.referenced = l.composed, nil, nil
+	for _, f := range l.referenced {
+		h.referenced = append(h.referenced, relPath(h.Dir, f))
+	}
+	for _, f := range slices.Concat(l.compose, l.envFiles) {
+		if within(filepath.Join(h.Dir, StateDirName), f) {
+			return handRunRefusal(fmt.Sprintf("Your compose files use %s, and rexctl keeps its own files in %s.", relPath(h.Dir, f), StateDirName), "Move the file out of "+StateDirName+", change the path to match, then run this again.")
+		}
+	}
 	for _, f := range l.compose {
 		if !within(h.Dir, f) {
 			return handRunRefusal(fmt.Sprintf("Your compose files use %s through include or extends, and that file is outside %s.", f, h.Dir), "Move it into "+h.Dir+" or a folder in it, change the path to match, then run this again.")
