@@ -187,6 +187,10 @@ Back up your instance in one file that restores on this machine or a new one, wi
 
 Run `rexctl backup`
 
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `--without-uploads` |  | Leave uploads out, such as when they're in an object store with its own backups. |
+
 ### rexctl backup copy-to
 
 Copy a backup to another machine over SSH. Without a file, rexctl copies your newest backup, including the ones Fluxer makes inside its container. It uses scp, so you need an account on the other machine. With `--age-recipient`, rexctl encrypts the copy with age first. To decrypt it, run `rexctl restore --age-identity` with the matching age key file.

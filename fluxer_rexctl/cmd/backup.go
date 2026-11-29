@@ -24,6 +24,7 @@ import (
 func newBackupCmd(app *App) *cobra.Command {
 	var scheduled bool
 	var stamp string
+	var withoutUploads bool
 	c := &cobra.Command{
 		Use:   "backup",
 		Short: "Back up your instance",
@@ -33,7 +34,7 @@ func newBackupCmd(app *App) *cobra.Command {
 			if scheduled {
 				return runScheduledBackup(c.Context(), app, stamp)
 			}
-			return runBackup(c.Context(), app, "manual")
+			return runBackup(c.Context(), app, "manual", withoutUploads)
 		},
 	}
 	list := &cobra.Command{
@@ -80,6 +81,7 @@ func newBackupCmd(app *App) *cobra.Command {
 	app.jsonFlag(location)
 	app.jsonFlag(keep)
 	c.AddCommand(list, verify, location, keep, newBackupScheduleCmd(app), newBackupCopyCmd(app))
+	c.Flags().BoolVar(&withoutUploads, "without-uploads", false, "leave uploads out, such as when they're in an object store with its own backups")
 	c.Flags().BoolVar(&scheduled, "scheduled", false, "mark the backup as one the schedule made")
 	_ = c.Flags().MarkHidden("scheduled")
 	c.Flags().StringVar(&stamp, "for", "", "the instance a scheduled backup belongs to")
@@ -87,7 +89,7 @@ func newBackupCmd(app *App) *cobra.Command {
 	return c
 }
 
-func runBackup(ctx context.Context, app *App, reason string) error {
+func runBackup(ctx context.Context, app *App, reason string, withoutUploads bool) error {
 	inst, err := app.Instance()
 	if err != nil {
 		return err
@@ -100,7 +102,7 @@ func runBackup(ctx context.Context, app *App, reason string) error {
 		if err != nil {
 			return err
 		}
-		path, err := backupWith(ctx, app, inst, r, rt.BackupOptions{Reason: reason}, nil, "Backing up your instance")
+		path, err := backupWith(ctx, app, inst, r, rt.BackupOptions{Reason: reason, WithoutUploads: withoutUploads}, nil, "Backing up your instance")
 		if err != nil {
 			return err
 		}
