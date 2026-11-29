@@ -254,7 +254,7 @@ export const LexicalChannelTextareaContent = observer(
 		}, []);
 		useEffect(() => {
 			if (!personasWithTriggers) return;
-			if (Personas.latchMode === PersonaSettings_LatchMode.OFF) {
+			if (Personas.latchMode === PersonaSettings_LatchMode.OFF || bare) {
 				setTriggeredPersona(null);
 				RollingTypingSender.updatePersona(null);
 				setUseTriggeredPersona(false);
@@ -276,7 +276,7 @@ export const LexicalChannelTextareaContent = observer(
 			}
 			setTriggeredPersona(matches[0]);
 			RollingTypingSender.updatePersona(matches[0].id);
-		}, [setTriggeredPersona, setUseTriggeredPersona, personasWithTriggers, value]);
+		}, [setTriggeredPersona, setUseTriggeredPersona, personasWithTriggers, bare, value]);
 		const bootFrameDraftRef = useRef(false);
 		useLayoutEffect(() => {
 			let active = true;
@@ -432,7 +432,7 @@ export const LexicalChannelTextareaContent = observer(
 		const handleSendMessage: SendMessageFunction = useCallback(
 			(...args) => {
 				let matchingPersona: Persona | null = null;
-				if (Personas.latchMode === PersonaSettings_LatchMode.OFF) {
+				if (Personas.latchMode === PersonaSettings_LatchMode.OFF || bare) {
 					setUseTriggeredPersona(false);
 					setTriggeredPersona(null);
 				}
@@ -498,7 +498,7 @@ export const LexicalChannelTextareaContent = observer(
 				clearSegments();
 				return true;
 			},
-			[triggeredPersona, useTriggeredPersona, onSubmitOverride, sendMessage, clearSegments, value],
+			[triggeredPersona, useTriggeredPersona, onSubmitOverride, sendMessage, clearSegments, bare, value],
 		);
 		const sendExpressionMessage: typeof sendOptimisticMessage = useCallback(
 			(messageData, sendOptions) => {
@@ -958,12 +958,18 @@ export const LexicalChannelTextareaContent = observer(
 				focusComposer();
 				return true;
 			}
+			if (triggeredPersona !== null) {
+				setTriggeredPersona(null);
+				setUseTriggeredPersona(false);
+				return true;
+			}
 			return false;
 		}, [
 			channel.id,
 			composerKey,
 			editingMessageForComposer,
 			editingMessageId,
+			triggeredPersona,
 			focusComposer,
 			handleCancelEdit,
 			handleClearSlashCommand,
