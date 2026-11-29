@@ -283,9 +283,45 @@ func externalUploads(inst *instance.Instance, values map[string]string) bool {
 	if inst.State != nil && inst.State.Settings[settings.StorageEndpoint] != "" {
 		return true
 	}
-	if raw := values["FLUXER_S3_ENDPOINT"]; raw != "" {
+	for _, raw := range s3Endpoints(inst, values) {
 		u, err := url.Parse(raw)
-		return err != nil || u.Hostname() != "seaweedfs"
+		if err != nil || u.Hostname() != "seaweedfs" {
+			return true
+		}
+	}
+	return false
+}
+
+func s3Endpoints(inst *instance.Instance, values map[string]string) []string {
+	var out []string
+	add := func(v string) {
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
+		}
+	}
+	add(values["FLUXER_S3_ENDPOINT"])
+	if inst.State != nil {
+		add(inst.State.Settings["FLUXER_S3_ENDPOINT"])
+	}
+	if f, err := envfile.Load(inst.Path(instance.EnvFileName)); err == nil {
+		add(f.Map()["FLUXER_S3_ENDPOINT"])
+	}
+	return out
+}
+
+func composeUploads(model *types.Project) bool {
+	if model == nil {
+		return false
+	}
+	for _, name := range []string{"api", "worker"} {
+		svc, ok := model.Services[name]
+		if !ok {
+			continue
+		}
+		if v := svc.Environment["FLUXER_S3_ENDPOINT"]; v != nil && strings.TrimSpace(*v) != "" {
+			u, err := url.Parse(strings.TrimSpace(*v))
+			return err != nil || u.Hostname() != "seaweedfs"
+		}
 	}
 	return false
 }
@@ -341,7 +377,7 @@ func volumesToCopy(ctx context.Context, inst *instance.Instance, values map[stri
 	if inst.State != nil {
 		chosen = inst.State.Settings
 	}
-	return pickVolumes(model, p.Name, have, chosen, externalUploads(inst, values), scope, definition, mark, m), nil
+	return pickVolumes(model, p.Name, have, chosen, externalUploads(inst, values) || composeUploads(model), scope, definition, mark, m), nil
 }
 
 func pickVolumes(model *types.Project, project string, have []engine.Volume, chosen map[string]string, skipUploads bool, scope, definition string, mark bool, m *Manifest) []volumeRef {
