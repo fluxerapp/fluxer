@@ -300,6 +300,19 @@ pub fn variants(
   }
 }
 
+pub fn uniform(event: String, data: JsonTree) -> Result(JsonTree, Nil) {
+  let data = strip_internal(data)
+  case is_starter(event, data) || thread_payload.mask(event, data) != data {
+    True -> Error(Nil)
+    False -> Ok(data)
+  }
+}
+
+fn is_starter(event: String, data: JsonTree) -> Bool {
+  event == "MESSAGE_CREATE"
+  && json_tree.field(data, "type") == Ok(json_tree.Int(thread_starter_message))
+}
+
 pub fn strip_internal(data: JsonTree) -> JsonTree {
   case data {
     json_tree.Object(fields) ->
@@ -320,11 +333,7 @@ fn starter_groups(
   data: JsonTree,
   recipients: List(Entry),
 ) -> List(#(List(Entry), JsonTree)) {
-  case
-    event == "MESSAGE_CREATE"
-    && json_tree.field(data, "type")
-    == Ok(json_tree.Int(thread_starter_message))
-  {
+  case is_starter(event, data) {
     False -> [#(recipients, data)]
     True -> {
       let by_key =

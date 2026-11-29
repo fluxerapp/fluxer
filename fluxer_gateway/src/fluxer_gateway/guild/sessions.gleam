@@ -3,16 +3,22 @@
 import fluxer_gateway/core/id.{type UserId}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/role.{type Role}
-import fluxer_gateway/core/session.{type SessionId, type SessionRef}
+import fluxer_gateway/core/session.{
+  type SessionId, type SessionInbox, type SessionRef,
+}
+import fluxer_gateway/core/voice_key.{type VoiceKey}
+import fluxer_gateway/core/voice_state.{type VoiceState}
 import fluxer_gateway/guild/dispatch/broadcast.{type Broadcaster}
 import fluxer_gateway/guild/presence/row.{type Row}
 import fluxer_gateway/guild/sessions/entry.{type Entry}
-import fluxer_gateway/guild/sessions/index.{type Index, type Pool}
+import fluxer_gateway/guild/sessions/index.{
+  type Index, type Picked, type Pool, type Slice,
+}
 import fluxer_gateway/guild/visitors/table.{type Table}
 import fluxer_gateway/perms/audience.{type Audience, type Group}
 import fluxer_gateway/perms/event.{type Effects} as perm_event
 import gleam/dict.{type Dict}
-import gleam/erlang/process.{type Monitor, type Pid}
+import gleam/erlang/process.{type Monitor, type Pid, type Subject}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -210,6 +216,27 @@ pub fn put(sessions: Sessions, item: Entry) -> Sessions {
       item,
     ),
   )
+}
+
+pub fn set_seen(
+  sessions: Sessions,
+  item: Entry,
+  messages messages: Dict(Int, Int),
+  voice voice: Dict(VoiceKey, VoiceState),
+) -> Sessions {
+  let key = entry.key(item)
+  case dict.has_key(sessions.entries, key) {
+    True ->
+      Sessions(
+        ..sessions,
+        entries: dict.insert(
+          sessions.entries,
+          key,
+          entry.set_seen(item, messages:, voice:),
+        ),
+      )
+    False -> put(sessions, entry.set_seen(item, messages:, voice:))
+  }
 }
 
 pub fn update(
@@ -561,13 +588,24 @@ pub fn forget_roles(sessions: Sessions) -> Sessions {
   Sessions(..sessions, index: index.forget_roles(sessions.index))
 }
 
-pub fn role_holders(
+pub fn passive_picks(
   sessions: Sessions,
+  channel: Option(Int),
   roles: Set(Int),
   read: fn(Int) -> List(Int),
-) -> #(Sessions, Set(Int)) {
-  let #(next, users) = index.role_holders(sessions.index, roles, read)
-  #(Sessions(..sessions, index: next), users)
+) -> #(Sessions, Set(Int), Option(Picked)) {
+  let #(next, users, picks) =
+    index.passive_picks(sessions.index, channel, roles, read)
+  #(Sessions(..sessions, index: next), users, picks)
+}
+
+pub fn pool_inboxes(
+  sessions: Sessions,
+  channel: Option(Int),
+  slice: Slice,
+) -> #(Sessions, Option(List(Subject(SessionInbox)))) {
+  let #(next, found) = index.inboxes(sessions.index, channel, slice)
+  #(Sessions(..sessions, index: next), found)
 }
 
 pub fn patch_groups(

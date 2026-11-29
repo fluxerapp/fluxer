@@ -40,6 +40,9 @@ const max_format_members = 50
 @external(erlang, "lists", "usort")
 fn usort(ids: List(Int)) -> List(Int)
 
+@external(erlang, "lists", "umerge")
+fn umerge(left: List(Int), right: List(Int)) -> List(Int)
+
 pub type Capture {
   Capture(
     guild: GuildId,
@@ -263,7 +266,7 @@ fn large_plan(capture: Capture, direct: Set(Int)) -> Plan {
     Some(found), False ->
       case masked(found) {
         [] -> Nothing
-        users -> Explicit(usort(users))
+        users -> Explicit(users)
       }
     Some(found), True -> with_masked(capture, direct, found)
   }
@@ -277,7 +280,14 @@ fn small_plan(capture: Capture, direct: Set(Int)) -> Plan {
 }
 
 fn masked(found: #(PackedIds, PackedIds)) -> List(Int) {
-  list.append(packed_ids.to_list(found.0), packed_ids.to_list(found.1))
+  union(packed_ids.to_list(found.0), packed_ids.to_list(found.1))
+}
+
+fn union(left: List(Int), right: List(Int)) -> List(Int) {
+  case ascending(left) && ascending(right) {
+    True -> umerge(left, right)
+    False -> usort(list.append(left, right))
+  }
 }
 
 fn with_masked(
@@ -286,8 +296,7 @@ fn with_masked(
   found: #(PackedIds, PackedIds),
 ) -> Plan {
   case pruned_plan(capture, direct, everyone_only(capture.data)) {
-    Explicit(mentioned) ->
-      Explicit(usort(list.append(masked(found), mentioned)))
+    Explicit(mentioned) -> Explicit(union(masked(found), mentioned))
     other -> other
   }
 }
@@ -354,7 +363,7 @@ fn pruned_plan(capture: Capture, direct: Set(Int), everyone: Bool) -> Plan {
       everyone,
     )
     |> result.map(fn(pair) {
-      list.append(packed_ids.to_list(pair.0), packed_ids.to_list(pair.1))
+      union(packed_ids.to_list(pair.0), packed_ids.to_list(pair.1))
     })
     |> result.replace_error(Nil)
   }
@@ -363,7 +372,8 @@ fn pruned_plan(capture: Capture, direct: Set(Int), everyone: Bool) -> Plan {
     True -> here_candidates(capture)
   }
   case pruned, here {
-    Ok(users), Ok(here_users) -> Explicit(usort(list.append(users, here_users)))
+    Ok(users), Ok([]) -> Explicit(users)
+    Ok(users), Ok(here_users) -> Explicit(union(users, usort(here_users)))
     _, _ -> {
       metrics.count("push_skipped_permissions_closed", 1)
       Nothing
@@ -485,36 +495,81 @@ fn channel_route(
   candidates: List(Int),
 ) -> Result(Routed, Unavailable) {
   use visible <- result.try(viewable(capture, capture.channel, candidates))
-  let source = role_source(capture)
-  list.fold(list.reverse(visible), Routed([], [], dict.new()), fn(acc, user) {
-    case source {
-      ReadMembers ->
-        case member_of(capture, user) {
-          Some(found) -> add_routed(capture, acc, user, role_ints(found))
-          None -> acc
-        }
-      NoRoles ->
-        case is_member(capture, user) {
-          True -> add_routed(capture, acc, user, [])
-          False -> acc
-        }
-      Holders(holders:, roles:) ->
-        case is_member(capture, user) {
-          True ->
-            add_routed(
-              capture,
-              acc,
-              user,
-              case packed_ids.contains_sorted(holders, user) {
-                True -> roles
-                False -> []
-              },
-            )
-          False -> acc
-        }
+  case role_source(capture) {
+    ReadMembers ->
+      list.fold(
+        list.reverse(visible),
+        Routed([], [], dict.new()),
+        fn(acc, user) {
+          case member_of(capture, user) {
+            Some(found) -> add_routed(capture, acc, user, role_ints(found))
+            None -> acc
+          }
+        },
+      )
+    NoRoles ->
+      list.fold(
+        list.reverse(visible),
+        Routed([], [], dict.new()),
+        fn(acc, user) {
+          case is_member(capture, user) {
+            True -> add_routed(capture, acc, user, [])
+            False -> acc
+          }
+        },
+      )
+    Holders(holders:, roles:) -> {
+      let marks = case ascending(visible) {
+        True ->
+          Some(packed_ids.intersect_sorted(holders, visible) |> list.reverse)
+        False -> None
+      }
+      let #(routed, held, _) =
+        list.fold(
+          list.reverse(visible),
+          #(Routed([], [], dict.new()), [], marks),
+          fn(acc, user) {
+            let #(routed, held, marks) = acc
+            let #(holder, marks) = case marks {
+              Some([first, ..rest]) if first == user -> #(True, Some(rest))
+              Some(_) -> #(False, marks)
+              None -> #(packed_ids.contains_sorted(holders, user), None)
+            }
+            case is_member(capture, user) {
+              False -> #(routed, held, marks)
+              True -> {
+                let routed = add_routed(capture, routed, user, [])
+                case holder && reaches(capture, user) {
+                  True -> #(routed, [#(user, roles), ..held], marks)
+                  False -> #(routed, held, marks)
+                }
+              }
+            }
+          },
+        )
+      Routed(..routed, roles: dict.from_list(held))
     }
-  })
+  }
   |> intact(capture, _)
+}
+
+fn ascending(users: List(Int)) -> Bool {
+  case users {
+    [] -> True
+    [first, ..rest] -> ascending_from(first, rest)
+  }
+}
+
+fn ascending_from(previous: Int, users: List(Int)) -> Bool {
+  case users {
+    [] -> True
+    [next, ..rest] -> previous < next && ascending_from(next, rest)
+  }
+}
+
+fn reaches(capture: Capture, user: Int) -> Bool {
+  !engagement.is_engaged(capture.snapshot, user)
+  || dict.has_key(capture.snapshot.held, user)
 }
 
 fn is_member(capture: Capture, user: Int) -> Bool {

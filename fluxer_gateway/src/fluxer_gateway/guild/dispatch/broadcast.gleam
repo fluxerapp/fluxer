@@ -2,9 +2,10 @@
 
 import fluxer_gateway/cluster/relay
 import fluxer_gateway/config/durations
-import fluxer_gateway/core/session.{type SessionInbox, type SessionRef}
+import fluxer_gateway/core/session.{type SessionInbox}
 import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{type Monitor, type Pid, type Subject}
+import gleam/list
 import gleam/otp/actor
 import gleam/result
 
@@ -29,8 +30,34 @@ fn depth_add(depth: Depth, index: Int, value: Int) -> Int
 @external(erlang, "atomics", "sub")
 fn depth_sub(depth: Depth, index: Int, value: Int) -> Atom
 
+@external(erlang, "atomics", "sub_get")
+fn depth_sub_get(depth: Depth, index: Int, value: Int) -> Int
+
+type ProcessFlag {
+  MessageQueueData
+  FullsweepAfter
+}
+
+type QueueMode {
+  OffHeap
+}
+
+@external(erlang, "erlang", "process_flag")
+fn queue_flag(flag: ProcessFlag, mode: QueueMode) -> QueueMode
+
+@external(erlang, "erlang", "process_flag")
+fn sweep_flag(flag: ProcessFlag, value: Int) -> Int
+
+@external(erlang, "erlang", "garbage_collect")
+fn collect() -> Bool
+
+const idle_collect_inboxes = 512
+
+type Inbox =
+  Subject(SessionInbox)
+
 type Message {
-  Batch(sessions: List(SessionRef), message: SessionInbox)
+  Batch(groups: List(List(Inbox)), message: SessionInbox)
   Sync(reply: Subject(Nil))
   OwnerDown
 }
@@ -38,6 +65,8 @@ type Message {
 pub fn start(owner: Pid) -> Result(Broadcaster, Nil) {
   let depth = depth_new(1, [#(atom.create("signed"), True)])
   actor.new_with_initialiser(init_timeout_ms(), fn(subject) {
+    let _ = queue_flag(MessageQueueData, OffHeap)
+    let _ = sweep_flag(FullsweepAfter, 20)
     let selector =
       process.new_selector()
       |> process.select(subject)
@@ -51,9 +80,19 @@ pub fn start(owner: Pid) -> Result(Broadcaster, Nil) {
   })
   |> actor.on_message(fn(state, message) {
     case message {
-      Batch(sessions:, message:) -> {
-        relay.send(sessions, message)
-        let _ = depth_sub(depth, 1, 1)
+      Batch(groups:, message:) -> {
+        relay.send_groups(groups, [message])
+        case depth_sub_get(depth, 1, 1) {
+          0 ->
+            case sized(groups, 0) >= idle_collect_inboxes {
+              True -> {
+                let _ = collect()
+                Nil
+              }
+              False -> Nil
+            }
+          _ -> Nil
+        }
         actor.continue(state)
       }
       Sync(reply) -> {
@@ -94,14 +133,21 @@ pub fn is_down(broadcaster: Broadcaster, monitor: Monitor) -> Bool {
   broadcaster.monitor == monitor
 }
 
+fn sized(groups: List(List(Inbox)), sum: Int) -> Int {
+  case groups {
+    [] -> sum
+    [group, ..rest] -> sized(rest, sum + list.length(group))
+  }
+}
+
 pub fn cast(
   broadcaster: Broadcaster,
-  sessions: List(SessionRef),
+  groups: List(List(Inbox)),
   message: SessionInbox,
 ) -> Bool {
   case depth_add(broadcaster.depth, 1, 1) <= max_mailbox {
     True -> {
-      process.send(broadcaster.inbox, Batch(sessions:, message:))
+      process.send(broadcaster.inbox, Batch(groups:, message:))
       True
     }
     False -> {
@@ -113,9 +159,9 @@ pub fn cast(
 
 pub fn force(
   broadcaster: Broadcaster,
-  sessions: List(SessionRef),
+  groups: List(List(Inbox)),
   message: SessionInbox,
 ) -> Nil {
   let _ = depth_add(broadcaster.depth, 1, 1)
-  process.send(broadcaster.inbox, Batch(sessions:, message:))
+  process.send(broadcaster.inbox, Batch(groups:, message:))
 }

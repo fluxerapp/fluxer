@@ -201,11 +201,11 @@ fn run_regular(
         Some(found) -> #(
           state,
           is_in_thread(found),
-          filtered(state, name, facts, found),
+          indexed.listed(filtered(state, name, facts, found)),
         )
         None -> select(state, name, decorated, facts, scope_data, exclude)
       }
-      let fan_out = list.length(recipients)
+      let fan_out = indexed.count(recipients)
       guild_metrics.fanned_out(fan_out)
       case in_thread {
         True -> thread_metrics.delivered_in_thread(name, fan_out)
@@ -215,13 +215,38 @@ fn run_regular(
         True -> send.with_broadcaster(state)
         False -> state
       }
-      guild_threads.variants(state, name, decorated, recipients)
-      |> list.each(fn(group) {
-        case event.is_bulk_update(name) {
-          True -> send.bulk(state, group.0, name, group.1)
-          False -> send.standard(state, group.0, name, group.1)
-        }
-      })
+      case event.is_bulk_update(name), fan_out {
+        _, 0 -> Nil
+        False, _ ->
+          case guild_threads.uniform(name, decorated) {
+            Ok(payload) ->
+              send.targets(
+                state,
+                indexed.inboxes(recipients),
+                fan_out,
+                name,
+                payload,
+              )
+            Error(Nil) ->
+              guild_threads.variants(
+                state,
+                name,
+                decorated,
+                indexed.entries(recipients),
+              )
+              |> list.each(fn(group) {
+                send.standard(state, group.0, name, group.1)
+              })
+          }
+        True, _ ->
+          guild_threads.variants(
+            state,
+            name,
+            decorated,
+            indexed.entries(recipients),
+          )
+          |> list.each(fn(group) { send.bulk(state, group.0, name, group.1) })
+      }
       let state = case origin {
         Live -> push(state, name, raw, facts)
         Replayed -> state
@@ -321,23 +346,25 @@ fn select(
   facts: EventFacts,
   scope_data: thread_value.Object,
   exclude: Option(String),
-) -> #(GuildState, Bool, List(Entry)) {
+) -> #(GuildState, Bool, indexed.Targets) {
   let reference = fn(state) {
     let #(state, found) =
       filter.recipients(state, name, decorated, scope_data, exclude)
     #(state, is_in_thread(found), filtered(state, name, facts, found))
   }
+  let listed = fn(found: #(GuildState, Bool, List(Entry))) {
+    #(found.0, found.1, indexed.listed(found.2))
+  }
   case guild_state.is_small_guild(state), indexed.mode() {
-    True, _ | False, indexed.Off -> reference(state)
+    True, _ | False, indexed.Off -> listed(reference(state))
     False, indexed.On ->
-      case
-        indexed.recipients(state, name, decorated, facts, scope_data, exclude)
-      {
-        Ok(#(state, entries)) -> #(state, False, entries)
-        Error(Nil) -> reference(state)
+      case indexed.targets(state, name, decorated, facts, scope_data, exclude) {
+        Ok(#(state, targets)) -> #(state, False, targets)
+        Error(Nil) -> listed(reference(state))
       }
     False, indexed.Verify -> {
       let #(state, in_thread, expected) = reference(state)
+      let expected = indexed.listed(expected)
       case indexed.sampled() {
         False -> #(state, in_thread, expected)
         True ->
@@ -352,7 +379,7 @@ fn select(
             )
           {
             Ok(#(state, entries)) -> {
-              indexed.compare(name, expected, entries)
+              indexed.compare(name, indexed.entries(expected), entries)
               #(state, in_thread, expected)
             }
             Error(Nil) -> #(state, in_thread, expected)

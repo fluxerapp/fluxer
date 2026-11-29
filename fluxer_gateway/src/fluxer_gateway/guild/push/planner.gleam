@@ -351,9 +351,13 @@ fn deliver(
 
 fn evaluate_and_send(capture: Capture, create: MessageCreate) -> Nil {
   let guild = plan.guild_int(capture)
+  let known = profiles.lookup_many(capture.profiles, create.recipients)
   let missing =
-    list.filter(create.recipients, fn(user) {
-      profiles.lookup(capture.profiles, user) == None
+    list.filter_map(known, fn(pair) {
+      case pair.1 {
+        None -> Ok(pair.0)
+        Some(_) -> Error(Nil)
+      }
     })
   let fetch_started_ms = clock.monotonic_ms()
   let fetched =
@@ -408,15 +412,16 @@ fn evaluate_and_send(capture: Capture, create: MessageCreate) -> Nil {
     )
   let now_ms = clock.system_ms()
   let #(direct, bulk) =
-    list.fold(list.reverse(create.recipients), #([], []), fn(acc, user) {
-      let row =
-        profiles.lookup(capture.profiles, user)
-        |> option.lazy_or(fn() {
+    list.fold(list.reverse(known), #([], []), fn(acc, pair) {
+      let #(user, cached) = pair
+      let row = case cached {
+        Some(found) -> Some(found)
+        None ->
           case dict.get(fetched, user) {
             Ok(fetch.Resolved(found)) -> Some(found)
             _ -> None
           }
-        })
+      }
       case row {
         None -> acc
         Some(found) -> {

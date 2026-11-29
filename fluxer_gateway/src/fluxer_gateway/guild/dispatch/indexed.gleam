@@ -3,6 +3,7 @@
 import fluxer_gateway/core/id
 import fluxer_gateway/core/json_tree.{type JsonTree}
 import fluxer_gateway/core/member
+import fluxer_gateway/core/session.{type SessionInbox}
 import fluxer_gateway/guild/dispatch/event.{type EventFacts}
 import fluxer_gateway/guild/dispatch/filter
 import fluxer_gateway/guild/sessions as table
@@ -17,11 +18,12 @@ import fluxer_gateway/threads/store.{type ThreadStore}
 import fluxer_gateway/threads/value.{type Object} as _
 import gleam/dict.{type Dict}
 import gleam/erlang/atom.{type Atom}
+import gleam/erlang/process.{type Subject}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
-import gleam/set
+import gleam/set.{type Set}
 import logging
 
 const verify_one_in = 64
@@ -62,6 +64,64 @@ pub fn sampled() -> Bool {
   int.random(int.max(1, one_in)) == 0
 }
 
+pub opaque type Targets {
+  Targets(parts: List(Part))
+}
+
+type Part {
+  Cached(entries: Dict(String, Entry), inboxes: List(Inbox))
+  Listed(entries: List(Entry))
+}
+
+type Inbox =
+  Subject(SessionInbox)
+
+pub fn listed(found: List(Entry)) -> Targets {
+  Targets([Listed(found)])
+}
+
+pub fn entries(targets: Targets) -> List(Entry) {
+  case targets.parts {
+    [Listed(found)] -> found
+    parts ->
+      list.fold(list.reverse(parts), [], fn(acc, part) {
+        case part {
+          Cached(entries: found, ..) ->
+            dict.fold(found, acc, fn(acc, _, item) { [item, ..acc] })
+          Listed(found) -> list.append(found, acc)
+        }
+      })
+  }
+}
+
+pub fn count(targets: Targets) -> Int {
+  list.fold(targets.parts, 0, fn(sum, part) {
+    case part {
+      Cached(entries: found, ..) -> sum + dict.size(found)
+      Listed(found) -> sum + list.length(found)
+    }
+  })
+}
+
+pub fn inboxes(targets: Targets) -> List(List(Inbox)) {
+  list.filter_map(targets.parts, fn(part) {
+    case part {
+      Cached(inboxes: [], ..) | Listed([]) -> Error(Nil)
+      Cached(inboxes: found, ..) -> Ok(found)
+      Listed(found) -> Ok(list.map(found, fn(item) { entry.ref(item).inbox }))
+    }
+  })
+}
+
+fn has(targets: Targets, key: String) -> Bool {
+  list.any(targets.parts, fn(part) {
+    case part {
+      Cached(entries: found, ..) -> dict.has_key(found, key)
+      Listed(found) -> list.any(found, fn(item) { entry.key(item) == key })
+    }
+  })
+}
+
 pub fn recipients(
   state: GuildState,
   event_name: String,
@@ -70,11 +130,30 @@ pub fn recipients(
   scope_data: Object,
   exclude: Option(String),
 ) -> Result(#(GuildState, List(Entry)), Nil) {
+  targets(state, event_name, data, facts, scope_data, exclude)
+  |> result.map(fn(found) { #(found.0, entries(found.1)) })
+}
+
+pub fn targets(
+  state: GuildState,
+  event_name: String,
+  data: JsonTree,
+  facts: EventFacts,
+  scope_data: Object,
+  exclude: Option(String),
+) -> Result(#(GuildState, Targets), Nil) {
   let threads = guild_state.threads(state)
-  let without = fn(found: List(Entry)) {
+  let without = fn(found: Targets) {
     case exclude {
       None -> found
-      Some(key) -> list.filter(found, fn(item) { entry.key(item) != key })
+      Some(key) ->
+        case has(found, key) {
+          False -> found
+          True ->
+            listed(
+              list.filter(entries(found), fn(item) { entry.key(item) != key }),
+            )
+        }
     }
   }
   case
@@ -92,7 +171,9 @@ pub fn recipients(
       |> result.map(fn(found) { #(found.0, without(found.1)) })
     thread_dispatch.ViewersOnly ->
       scoped(state, event_name, data, facts)
-      |> result.map(fn(found) { #(found.0, viewing(threads, without(found.1))) })
+      |> result.map(fn(found) {
+        #(found.0, listed(viewing(threads, entries(without(found.1)))))
+      })
   }
 }
 
@@ -121,14 +202,14 @@ fn scoped(
   event_name: String,
   data: JsonTree,
   facts: EventFacts,
-) -> Result(#(GuildState, List(Entry)), Nil) {
+) -> Result(#(GuildState, Targets), Nil) {
   let sessions = guild_state.sessions(state)
   case event.scope(event_name, data), event_name {
     event.GuildWide, "GUILD_MEMBER_ADD" ->
-      Ok(#(state, member_add(sessions, facts)))
+      Ok(#(state, listed(member_add(sessions, facts))))
     event.GuildWide, _ ->
-      Ok(gated(state, table.everyone(sessions), event_name, facts))
-    event.ChannelEvent(None), _ -> Ok(#(state, []))
+      Ok(gated(state, table.everyone(sessions), None, event_name, facts, True))
+    event.ChannelEvent(None), _ -> Ok(#(state, listed([])))
     event.ChannelEvent(Some(channel_int)), _ ->
       Ok(in_channel(state, event_name, data, facts, channel_int))
     event.GuildPermissionEvent(_), _ | event.InviteEvent(_), _ -> Error(Nil)
@@ -141,7 +222,7 @@ fn in_channel(
   data: JsonTree,
   facts: EventFacts,
   channel_int: Int,
-) -> #(GuildState, List(Entry)) {
+) -> #(GuildState, Targets) {
   let reader = guild_state.perms_reader(state)
   let found =
     result.try(
@@ -153,9 +234,12 @@ fn in_channel(
       },
     )
   case found, filter.reaction_limit(state, event_name, data) {
-    Error(Nil), _ -> #(state, [])
-    Ok(found), Some(actor) ->
-      filter.allowed(state, found, reaction_candidates(state, actor))
+    Error(Nil), _ -> #(state, listed([]))
+    Ok(found), Some(actor) -> {
+      let #(state, picked) =
+        filter.allowed(state, found, reaction_candidates(state, actor))
+      #(state, listed(picked))
+    }
     Ok(found), None -> {
       let #(sessions, pool) =
         table.channel_pool(
@@ -167,11 +251,20 @@ fn in_channel(
         )
       let state = guild_state.set_sessions(state, sessions)
       case pool {
-        Some(pool) -> gated(state, pool, event_name, facts)
+        Some(pool) ->
+          gated(state, pool, Some(channel_int), event_name, facts, True)
         None -> {
           let #(state, picked) =
-            gated(state, table.everyone(sessions), event_name, facts)
-          filter.allowed(state, found, picked)
+            gated(
+              state,
+              table.everyone(sessions),
+              None,
+              event_name,
+              facts,
+              False,
+            )
+          let #(state, picked) = filter.allowed(state, found, entries(picked))
+          #(state, listed(picked))
         }
       }
     }
@@ -207,26 +300,64 @@ fn reaction_candidates(
 fn gated(
   state: GuildState,
   pool: Pool,
+  channel: Option(Int),
   event_name: String,
   facts: EventFacts,
-) -> #(GuildState, List(Entry)) {
+  cache: Bool,
+) -> #(GuildState, Targets) {
+  let part = fn(state, slice, found) {
+    pooled(state, channel, slice, found, cache)
+  }
   case passive.gate(event_name) {
-    passive.Typing -> #(state, dict.values(pool.typing))
-    passive.Everyone -> #(
-      state,
-      list.append(dict.values(pool.live), dict.values(pool.passive)),
-    )
-    passive.Live -> #(state, dict.values(pool.live))
-    passive.Subject -> #(
-      state,
-      list.append(
-        dict.values(pool.live),
-        of_users(state, pool.passive, option.values([facts.user])),
-      ),
-    )
+    passive.Typing -> {
+      let #(state, typing) = part(state, index.Typing, pool.typing)
+      #(state, Targets([typing]))
+    }
+    passive.Everyone -> {
+      let #(state, live) = part(state, index.Live, pool.live)
+      let #(state, passive) = part(state, index.Passive, pool.passive)
+      #(state, Targets([live, passive]))
+    }
+    passive.Live -> {
+      let #(state, live) = part(state, index.Live, pool.live)
+      #(state, Targets([live]))
+    }
+    passive.Subject -> {
+      let #(state, live) = part(state, index.Live, pool.live)
+      #(
+        state,
+        Targets([
+          live,
+          Listed(of_users(state, pool.passive, option.values([facts.user]))),
+        ]),
+      )
+    }
     passive.Mentioned(author:) -> {
-      let #(state, picked) = mentioned(state, pool, facts, author)
-      #(state, list.append(dict.values(pool.live), picked))
+      let #(state, live) = part(state, index.Live, pool.live)
+      let #(state, picked) =
+        mentioned(state, pool, channel, facts, author, cache)
+      #(state, Targets([live, ..picked]))
+    }
+  }
+}
+
+fn pooled(
+  state: GuildState,
+  channel: Option(Int),
+  slice: index.Slice,
+  found: Dict(String, Entry),
+  cache: Bool,
+) -> #(GuildState, Part) {
+  case cache {
+    False -> #(state, Listed(dict.values(found)))
+    True -> {
+      let #(sessions, inboxes) =
+        table.pool_inboxes(guild_state.sessions(state), channel, slice)
+      let state = guild_state.set_sessions(state, sessions)
+      case inboxes {
+        Some(inboxes) -> #(state, Cached(found, inboxes))
+        None -> #(state, Listed(dict.values(found)))
+      }
     }
   }
 }
@@ -234,51 +365,71 @@ fn gated(
 fn mentioned(
   state: GuildState,
   pool: Pool,
+  channel: Option(Int),
   facts: EventFacts,
   author: Bool,
-) -> #(GuildState, List(Entry)) {
+  cache: Bool,
+) -> #(GuildState, List(Part)) {
   let mentions = facts.mentions
   case mentions.everyone || mentions.here {
-    True -> #(state, dict.values(pool.passive))
+    True -> {
+      let #(state, passive) =
+        pooled(state, channel, index.Passive, pool.passive, cache)
+      #(state, [passive])
+    }
     False -> {
       let users = case author, facts.author {
         True, Some(user) -> set.insert(mentions.users, user)
         _, _ -> mentions.users
       }
-      let #(state, users) = case set.is_empty(mentions.roles) {
-        True -> #(state, users)
+      case set.is_empty(mentions.roles) {
+        True -> #(state, [Listed(of_set(state, pool, users))])
         False -> {
-          let #(sessions, holders) =
-            table.role_holders(
+          let #(sessions, holders, picks) =
+            table.passive_picks(
               guild_state.sessions(state),
+              channel,
               mentions.roles,
               roles_of(state, _),
             )
-          #(
-            guild_state.set_sessions(state, sessions),
-            set.union(users, holders),
-          )
+          let state = guild_state.set_sessions(state, sessions)
+          case picks {
+            Some(picks) -> #(state, [
+              Cached(picks.entries, picks.inboxes),
+              Listed(
+                set.fold(users, dict.new(), fn(acc, user) {
+                  case set.contains(holders, user) {
+                    True -> acc
+                    False -> pick(state, pool.passive, user, acc)
+                  }
+                })
+                |> dict.values,
+              ),
+            ])
+            None -> #(state, [
+              Listed(of_set(state, pool, set.union(users, holders))),
+            ])
+          }
         }
       }
-      case set.size(users) * 4 > dict.size(pool.passive) {
-        True -> #(
-          state,
-          dict.fold(pool.passive, [], fn(acc, _, item) {
-            case set.contains(users, entry.user_int(item)) {
-              True -> [item, ..acc]
-              False -> acc
-            }
-          }),
-        )
-        False -> #(
-          state,
-          set.fold(users, dict.new(), fn(acc, user) {
-            pick(state, pool.passive, user, acc)
-          })
-            |> dict.values,
-        )
-      }
     }
+  }
+}
+
+fn of_set(state: GuildState, pool: Pool, users: Set(Int)) -> List(Entry) {
+  case set.size(users) * 4 > dict.size(pool.passive) {
+    True ->
+      dict.fold(pool.passive, [], fn(acc, _, item) {
+        case set.contains(users, entry.user_int(item)) {
+          True -> [item, ..acc]
+          False -> acc
+        }
+      })
+    False ->
+      set.fold(users, dict.new(), fn(acc, user) {
+        pick(state, pool.passive, user, acc)
+      })
+      |> dict.values
   }
 }
 

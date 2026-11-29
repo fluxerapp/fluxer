@@ -195,15 +195,31 @@ pub fn release(profiles: Profiles) -> Nil {
 pub fn lookup(profiles: Profiles, user: Int) -> Option(Settings) {
   case alive(profiles.table) {
     False -> None
-    True ->
-      case ets_lookup(profiles.table, user) {
-        [ProfileRow(settings:, expires_at_ms:, ..)] ->
-          case clock.monotonic_ms() < expires_at_ms {
-            True -> Some(settings)
-            False -> None
-          }
-        _ -> None
+    True -> lookup_in(profiles.table, user, clock.monotonic_ms())
+  }
+}
+
+pub fn lookup_many(
+  profiles: Profiles,
+  users: List(Int),
+) -> List(#(Int, Option(Settings))) {
+  case alive(profiles.table) {
+    False -> list.map(users, fn(user) { #(user, None) })
+    True -> {
+      let now = clock.monotonic_ms()
+      list.map(users, fn(user) { #(user, lookup_in(profiles.table, user, now)) })
+    }
+  }
+}
+
+fn lookup_in(table: Table, user: Int, now: Int) -> Option(Settings) {
+  case ets_lookup(table, user) {
+    [ProfileRow(settings:, expires_at_ms:, ..)] ->
+      case now < expires_at_ms {
+        True -> Some(settings)
+        False -> None
       }
+    _ -> None
   }
 }
 
