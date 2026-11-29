@@ -12,6 +12,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -259,11 +260,12 @@ func prefixed(prefix string, files []engine.File) []engine.File {
 
 func (r *containerRT) oneOff(version string, args []string) engine.SingleSpec {
 	s := engine.SingleSpec{
-		Name:   r.name() + "-" + strconv.FormatInt(time.Now().UnixNano(), 36),
-		Image:  ImageRef(version),
-		Cmd:    args,
-		Env:    []string{"FLUXER_BACKUP_ON_UPGRADE=false"},
-		Labels: map[string]string{LabelManagedBy: ManagedByRexctl},
+		Name:       r.name() + "-" + strconv.FormatInt(time.Now().UnixNano(), 36),
+		Image:      ImageRef(version),
+		Cmd:        args,
+		Env:        []string{"FLUXER_BACKUP_ON_UPGRADE=false"},
+		Labels:     map[string]string{LabelManagedBy: ManagedByRexctl},
+		ExtraHosts: slices.Clone(r.inst.State.ExtraHosts),
 	}
 	mountData(r.inst, &s, DataFolder(r.inst), ContainerData)
 	return s

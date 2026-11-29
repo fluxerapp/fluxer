@@ -54,6 +54,7 @@ type moveBase struct {
 	dryRun    bool
 	data      *string
 	force     bool
+	hosts     []string
 }
 
 func (t *moveBase) Dir() string                 { return t.dir }
@@ -193,6 +194,7 @@ func (t *moveBase) checkOldLayout(ctx context.Context) error {
 	if err := r.refusal(); err != nil {
 		return err
 	}
+	t.hosts = r.hosts
 	if t.mounts, err = checkedMounts(ctx, t.live); err != nil {
 		return err
 	}
@@ -378,6 +380,7 @@ func (t *moveBase) install(ctx context.Context, runtimeFlag string) error {
 		return err
 	}
 	target.State.Settings = merged(target.State.Settings, t.chosen)
+	t.keepHosts(target)
 	if err := saveInstance(target); err != nil {
 		return err
 	}
@@ -484,6 +487,7 @@ func (t *moveBase) open(chosen map[string]string) (*instance.Instance, error) {
 	}
 	t.withGeoIP(chosen)
 	target.State.Settings = merged(target.State.Settings, chosen)
+	t.keepHosts(target)
 	target.State.BackupDir = cmpDir(t.inst.State.BackupDir, t.inst.BackupDir())
 	target.State.KeepBackups = t.inst.State.KeepBackups
 	target.State.AdminImport = t.inst.State.AdminImport
@@ -620,6 +624,9 @@ func (t *nativeTarget) Preflight(ctx context.Context, chosen map[string]string) 
 		return err
 	}
 	if err := t.preflight(ctx, chosen); err != nil {
+		return err
+	}
+	if err := t.hostsRefusal(); err != nil {
 		return err
 	}
 	if t.chosen["FLUXER_POSTGRES_URL"] == "" {
@@ -799,6 +806,7 @@ func (t *containerTarget) Preflight(ctx context.Context, chosen map[string]strin
 		return err
 	}
 	t.readOnlyUnitsNote(ctx)
+	t.hostsNote()
 	if !t.dryRun || !t.checksDatabase() {
 		return nil
 	}
@@ -872,7 +880,7 @@ func (t *containerTarget) Prepare(ctx context.Context) error {
 
 func (t *containerTarget) checkDatabase(ctx context.Context, e *engine.Engine) error {
 	return t.app.UI.Check(ctx, "Checking that a new container can connect to your database", func(ctx context.Context, s *ui.Step) error {
-		return t.reportDatabaseCheck(s, rt.CheckPostgresFromContainer(ctx, e, stack.EmbeddedRelease(), t.chosen["FLUXER_POSTGRES_URL"]))
+		return t.reportDatabaseCheck(s, rt.CheckPostgresFromContainer(ctx, e, stack.EmbeddedRelease(), t.chosen["FLUXER_POSTGRES_URL"], t.hosts))
 	})
 }
 

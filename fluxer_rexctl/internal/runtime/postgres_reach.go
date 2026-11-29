@@ -95,7 +95,7 @@ type postgresProbe interface {
 	RunOnce(ctx context.Context, s engine.SingleSpec, stdin io.Reader, stdout, stderr io.Writer) error
 }
 
-func CheckPostgresFromContainer(ctx context.Context, e postgresProbe, version, raw string) error {
+func CheckPostgresFromContainer(ctx context.Context, e postgresProbe, version, raw string, hosts []string) error {
 	t, ok := parsePostgresURL(raw)
 	if !ok {
 		return nil
@@ -117,6 +117,7 @@ func CheckPostgresFromContainer(ctx context.Context, e postgresProbe, version, r
 		Cmd:        []string{"-w", "-X", "-A", "-t", "-q", "-c", "select 1"},
 		Env:        t.env(),
 		Labels:     map[string]string{LabelManagedBy: ManagedByRexctl},
+		ExtraHosts: hosts,
 	}
 	err = e.RunOnce(ctx, spec, nil, io.Discard, io.Discard)
 	var exit *engine.ExitError

@@ -41,6 +41,7 @@ type customReview struct {
 	handRun   bool
 	problems  []customProblem
 	portsLine int
+	hosts     []string
 }
 
 func (r *customReview) add(line int, where, fix string) {
@@ -162,6 +163,8 @@ func (r *customReview) services(v *yaml.Node) {
 				r.serviceVolumes(name, where, field)
 			case k.Value == "ports" && name == "edge":
 				r.portsLine = k.Line
+			case k.Value == "extra_hosts":
+				r.extraHosts(where, field)
 			case k.Value == "environment":
 				r.add(k.Line, where, "the new layout runs every part of Fluxer with one set of settings. Set these "+r.setVia()+", then remove them here.")
 			default:
