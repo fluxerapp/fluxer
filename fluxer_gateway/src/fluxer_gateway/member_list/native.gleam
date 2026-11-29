@@ -77,6 +77,7 @@ pub type MlEvent {
   Flush
   SetUpdates(updates: Updates)
   SetDiffOps(on: Bool)
+  SetShareSyncs(on: Bool)
 }
 
 pub type MlItem {

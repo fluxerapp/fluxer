@@ -25,6 +25,14 @@ pub fn default() -> Config {
   )
 }
 
+pub fn large() -> Config {
+  Config(
+    ..default(),
+    fragment_budget_bytes: 8_388_608,
+    payload_budget_bytes: 8_388_608,
+  )
+}
+
 pub fn offline_threshold(config: Config) -> Int {
   config.offline_threshold
 }

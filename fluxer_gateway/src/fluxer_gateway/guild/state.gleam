@@ -8,6 +8,7 @@ import fluxer_gateway/core/session
 import fluxer_gateway/core/user as core_user
 import fluxer_gateway/guild/data.{type GuildData}
 import fluxer_gateway/guild/inbox.{type Control}
+import fluxer_gateway/guild/list_pacer
 import fluxer_gateway/guild/members.{type MembersTable}
 import fluxer_gateway/guild/presence/row as presence_row
 import fluxer_gateway/guild/push/dispatch as push_dispatch
@@ -53,6 +54,7 @@ pub opaque type GuildState {
     list_flush: Option(Timer),
     guild_id_json: raw_json.RawJson,
     repair: PermsRepair,
+    pacer: list_pacer.Pacer,
   )
 }
 
@@ -71,6 +73,7 @@ pub fn new(
   thread_inbox thread_inbox: Subject(ThreadMsg),
   push push: push_dispatch.GuildPush,
   sessions sessions: Sessions,
+  pacer pacer: list_pacer.Pacer,
 ) -> GuildState {
   GuildState(
     self_ref:,
@@ -94,7 +97,16 @@ pub fn new(
       id.json(id.guild_id_to_int(core_guild.id(data.facts))),
     ),
     repair: Intact,
+    pacer:,
   )
+}
+
+pub fn pacer(state: GuildState) -> list_pacer.Pacer {
+  state.pacer
+}
+
+pub fn set_pacer(state: GuildState, pacer: list_pacer.Pacer) -> GuildState {
+  GuildState(..state, pacer:)
 }
 
 pub fn facts(state: GuildState) -> GuildFacts {

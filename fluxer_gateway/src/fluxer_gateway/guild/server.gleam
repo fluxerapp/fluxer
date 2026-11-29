@@ -36,6 +36,7 @@ import fluxer_gateway/guild/health
 import fluxer_gateway/guild/inbox.{type Control, type Handle, Handle}
 import fluxer_gateway/guild/init
 import fluxer_gateway/guild/join/admission.{type Gate}
+import fluxer_gateway/guild/list_pacer
 import fluxer_gateway/guild/maintenance
 import fluxer_gateway/guild/members
 import fluxer_gateway/guild/members/search
@@ -154,6 +155,7 @@ type Timer {
   CountsRefresh
   AvailabilityRecheck
   DrainJoins
+  DrainLists
   PassiveSync
   Reconcile
   AutoStop(token: Int)
@@ -543,7 +545,8 @@ fn handle_message(
 fn run(server: Server, message: Message) -> Step {
   let occupied = occupancy(server.state)
   case route(server, message) {
-    Continue(next) -> settle_perms(after_route(catch_up_joined(next), occupied))
+    Continue(next) ->
+      settle_perms(schedule_lists(after_route(catch_up_joined(next), occupied)))
     other -> other
   }
 }
@@ -902,7 +905,7 @@ fn freeze(
   epoch: Epoch,
   reply: Subject(Result(BitArray, String)),
 ) -> Server {
-  let server = drain_joins(end_replay_wait(server))
+  let server = drain_joins(end_replay_wait(drain_all_lists(server)))
   let server = case server.moves {
     [] -> server
     _ -> ack_moves(server)
@@ -1240,22 +1243,28 @@ fn with_state(server: Server, state: GuildState) -> Server {
 
 fn public(server: Server, request: GuildRequest) -> Server {
   case request {
-    core_guild.Join(join, reply) -> offer(server, join, reply)
-    core_guild.Leave(session_id, pid) ->
+    core_guild.Join(join, reply) ->
+      offer(settle_session(server, join.session.id), join, reply)
+    core_guild.Leave(session_id, pid) -> {
+      let server = settle_session(server, session_id)
       Server(
         ..with_state(server, connect.leave_owned(server.state, session_id, pid)),
         gate: admission.withdraw(server.gate, session_id, pid),
       )
       |> maybe_auto_stop
+    }
     core_guild.SessionOp(ref, op) -> session_op(server, ref, op)
     core_guild.MemberPresence(found) -> presence_update(server, found)
     core_guild.MemberUserUpdate(user_wire) ->
       member_user_update(server, user_wire)
     core_guild.SessionPushHold(session_id, hold) ->
-      push_hold(server, session_id, hold)
-    core_guild.UpdateDmPartners(session_id, partners) ->
+      push_hold(settle_session(server, session_id), session_id, hold)
+    core_guild.UpdateDmPartners(session_id, partners) -> {
+      let server = settle_session(server, session_id)
       with_state(server, dm_partners.update(server.state, session_id, partners))
+    }
     core_guild.DropMemberLists(session_id) -> {
+      let server = settle_session(server, session_id)
       case
         member_list.unsubscribe(
           guild_state.member_list(server.state),
@@ -1267,7 +1276,8 @@ fn public(server: Server, request: GuildRequest) -> Server {
       }
       server
     }
-    core_guild.SessionMoved(to, from) -> session_moved(server, to, from)
+    core_guild.SessionMoved(to, from) ->
+      session_moved(settle_session(server, from.id), to, from)
     core_guild.CountsQuery(user, reply) -> {
       let #(state, online_count) = online.mutual_online(server.state, user)
       process.send(
@@ -1377,17 +1387,115 @@ fn session_op(server: Server, ref: SessionRef, op: session.ClientOp) -> Server {
           server
         }
       }
-    session.LazyRequest(_) -> {
+    session.LazyRequest(data) -> lazy_request(server, ref, op, data)
+    _ -> {
+      let server = settle_session(server, ref.id)
+      with_state(server, requests.handle(server.state, ref, op))
+    }
+  }
+}
+
+fn lazy_request(
+  server: Server,
+  ref: SessionRef,
+  op: session.ClientOp,
+  data: Dynamic,
+) -> Server {
+  let pacer = guild_state.pacer(server.state)
+  case
+    list_pacer.is_on(pacer)
+    && subscriptions.is_member_session(server.state, ref)
+  {
+    False -> {
       let started = clock.monotonic_ms()
       let state = subscriptions.handle(server.state, ref, op)
       metrics.observe_ms(
-        "fluxer_gateway_guild_lazy_request_ms",
+        subscriptions.lazy_request_ms,
         [],
         clock.monotonic_ms() - started,
       )
       with_state(server, state)
     }
-    _ -> with_state(server, requests.handle(server.state, ref, op))
+    True -> {
+      case list_pacer.push(pacer, ref, data, clock.monotonic_ms()) {
+        list_pacer.Queued(pacer) ->
+          with_state(server, guild_state.set_pacer(server.state, pacer))
+        list_pacer.ServeNow(pacer, entry) -> {
+          metrics.counter(list_pacer.overflow_total, [], 1)
+          with_state(
+            server,
+            subscriptions.serve(guild_state.set_pacer(server.state, pacer), [
+              entry,
+            ]),
+          )
+        }
+      }
+    }
+  }
+}
+
+fn settle_session(server: Server, session_id: SessionId) -> Server {
+  case list_pacer.take(guild_state.pacer(server.state), session_id) {
+    #(_, None) -> server
+    #(pacer, Some(entry)) ->
+      with_state(
+        server,
+        subscriptions.serve(guild_state.set_pacer(server.state, pacer), [entry]),
+      )
+  }
+}
+
+fn schedule_lists(server: Server) -> Server {
+  case list_pacer.schedule(guild_state.pacer(server.state)) {
+    #(_, False) -> server
+    #(pacer, True) -> {
+      process.send(server.timers, DrainLists)
+      with_state(server, guild_state.set_pacer(server.state, pacer))
+    }
+  }
+}
+
+fn drain_lists(server: Server) -> Server {
+  let state =
+    guild_state.set_pacer(
+      server.state,
+      list_pacer.ticked(guild_state.pacer(server.state)),
+    )
+  with_state(
+    server,
+    serve_lists(state, clock.monotonic_ms() + lists_slice_ms, lists_slice_max),
+  )
+}
+
+const lists_slice_ms = 5
+
+const lists_slice_max = 512
+
+const lists_batch = 64
+
+fn serve_lists(state: GuildState, until: Int, left: Int) -> GuildState {
+  case left > 0 && clock.monotonic_ms() < until {
+    False -> state
+    True ->
+      case
+        list_pacer.pop(guild_state.pacer(state), int.min(lists_batch, left))
+      {
+        #(_, []) -> state
+        #(pacer, entries) ->
+          subscriptions.serve(guild_state.set_pacer(state, pacer), entries)
+          |> serve_lists(until, left - list.length(entries))
+      }
+  }
+}
+
+fn drain_all_lists(server: Server) -> Server {
+  case list_pacer.size(guild_state.pacer(server.state)) {
+    0 -> server
+    _ ->
+      drain_all_lists(with_state(
+        server,
+        serve_lists(server.state, clock.monotonic_ms() + 60_000, lists_batch),
+      ))
   }
 }
 
@@ -2102,6 +2210,7 @@ fn guild_update_payload(state: GuildState) -> RawJson {
 fn tick(server: Server, timer: Timer) -> Step {
   case timer {
     DrainJoins -> Continue(drain_joins(server))
+    DrainLists -> Continue(drain_lists(server))
     AckMoves -> Continue(ack_moves(server))
     ReleasePerms(stale:, since_ms:) -> {
       case push_busy(server.state, since_ms) {

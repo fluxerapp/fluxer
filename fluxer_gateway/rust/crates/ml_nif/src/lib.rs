@@ -51,6 +51,7 @@ pub mod atoms {
         channel_list,
         set_updates,
         set_diff_ops,
+        set_share_syncs,
         config,
         ml_config,
         snapshot,

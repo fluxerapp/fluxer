@@ -4,17 +4,21 @@ import fluxer_gateway/core/id.{type ChannelId, type UserId}
 import fluxer_gateway/guild/data
 import fluxer_gateway/guild/dispatch/send
 import fluxer_gateway/guild/init
+import fluxer_gateway/guild/list_pacer
 import fluxer_gateway/guild/members
 import fluxer_gateway/guild/presence/rows
 import fluxer_gateway/guild/sessions as table
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
+import fluxer_gateway/guild/subscriptions
 import fluxer_gateway/member_list
 import fluxer_gateway/member_list/effects
 import fluxer_gateway/member_list/event as list_event
 import fluxer_gateway/perms
 import fluxer_gateway/perms/event.{type Effects} as perm_event
+import fluxer_gateway/telemetry/metrics as telemetry
 import fluxer_gateway/voice/guild_handler
 import gleam/erlang/process
+import gleam/list
 import gleam/option.{type Option, None, Some}
 import logging
 
@@ -71,7 +75,11 @@ pub fn apply_member_list(
           rows.lookup(state),
         )
       {
-        Ok(#(dispatches, timer)) -> #(rows.list_timer(state, timer), dispatches)
+        Ok(#(dispatches, timer)) -> #(
+          rows.list_timer(state, timer)
+            |> pace_resync(events),
+          dispatches,
+        )
         Error(_) -> {
           logging.log(
             logging.Error,
@@ -83,6 +91,28 @@ pub fn apply_member_list(
           }
         }
       }
+  }
+}
+
+fn pace_resync(
+  state: GuildState,
+  events: List(list_event.Event),
+) -> GuildState {
+  let members = guild_state.member_list(state)
+  case member_list.paces(members, events) {
+    False -> state
+    True -> {
+      let refs = member_list.subscribed_refs(members)
+      list.fold(refs, state, fn(state, ref) {
+        case list_pacer.resync(guild_state.pacer(state), ref) {
+          list_pacer.Queued(pacer) -> guild_state.set_pacer(state, pacer)
+          list_pacer.ServeNow(pacer, entry) -> {
+            telemetry.counter(list_pacer.overflow_total, [], 1)
+            subscriptions.serve(guild_state.set_pacer(state, pacer), [entry])
+          }
+        }
+      })
+    }
   }
 }
 
