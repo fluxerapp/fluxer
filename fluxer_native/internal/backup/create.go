@@ -57,9 +57,9 @@ func (e *SpaceError) Error() string {
 
 const spaceHeadroomPct = 110
 
-func (t Target) Need(volumes []string) uint64 {
+func (t Target) Need(volumes []string, database bool) uint64 {
 	var db uint64
-	if !t.externalDatabase() {
+	if database && !t.externalDatabase() {
 		db = treeSize(t.Layout.PostgresDir())
 	}
 	var vol uint64
@@ -92,6 +92,7 @@ type CreateOptions struct {
 	Dir      string
 	Out      io.Writer
 	Scope    string
+	Skip     []string
 	Locked   bool
 	EnvFile  string
 	Include  string
@@ -208,6 +209,10 @@ func Create(ctx context.Context, t Target, sup Supervisor, opts CreateOptions) (
 	if t.externalDatabase() {
 		m.Skipped = append(m.Skipped, SkippedDatabase)
 	}
+	dump := !t.externalDatabase() && (databaseOnly || !slices.Contains(opts.Skip, PartDatabase))
+	if !t.externalDatabase() && !dump {
+		m.omit(PartDatabase)
+	}
 	if t.externalUploads() {
 		m.Skipped = append(m.Skipped, SkippedUploads)
 	}
@@ -225,16 +230,22 @@ func Create(ctx context.Context, t Target, sup Supervisor, opts CreateOptions) (
 		}
 		defer held.Release()
 	}
-	if sup != nil && !t.externalDatabase() && !running(ps, spec.Postgres) {
+	if sup != nil && dump && !running(ps, spec.Postgres) {
 		return "", errors.New("backup: postgres is not running")
 	}
 	var volumes []string
 	if !databaseOnly {
-		volumes = t.volumesToCopy()
+		for _, name := range t.volumesToCopy() {
+			if part := partOfVolume(name); slices.Contains(opts.Skip, part) {
+				m.omit(part)
+				continue
+			}
+			volumes = append(volumes, name)
+		}
 	}
-	need := t.Need(volumes)
+	need := t.Need(volumes, dump)
 	if opts.Out != nil {
-		need = t.Need(nil) / 2
+		need = t.Need(nil, dump) / 2
 	}
 	if free, err := freeBytes(dir); err == nil && need > free {
 		return "", &SpaceError{Dir: dir, Need: need, Free: free}
@@ -276,7 +287,7 @@ func Create(ctx context.Context, t Target, sup Supervisor, opts CreateOptions) (
 		}
 	}
 
-	if !t.externalDatabase() {
+	if dump {
 		progress(StageDatabase)
 		sock := t.Layout.PGSocketDir()
 		if sup == nil {

@@ -1080,8 +1080,13 @@ func cmdBackup(args []string) error {
 	preUpgrade := fs.Bool("pre-upgrade", false, "mark the archive as taken before an upgrade")
 	reason := fs.String("reason", "", "reason recorded in the manifest")
 	include := fs.String("include", "", "directory whose files are added to the archive next to the env file")
+	skip := fs.String("skip", "", "parts to leave out, with commas between them: database, uploads, search, valkey, nats or certificates")
 	if err := fs.Parse(args); err != nil {
 		return exitError(2)
+	}
+	parts, err := backup.ParseParts(*skip)
+	if err != nil {
+		return err
 	}
 	cfg, err := cf.loadWithSecrets()
 	if err != nil {
@@ -1116,6 +1121,7 @@ func cmdBackup(args []string) error {
 		Include:  *include,
 		Release:  dataVersion(cfg.Layout, root),
 		Reason:   *reason,
+		Skip:     parts,
 		Progress: func(stage string) { fmt.Fprintf(os.Stderr, "backup: %s\n", stage) },
 	}
 	if *out == "-" {

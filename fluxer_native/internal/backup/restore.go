@@ -109,7 +109,7 @@ func Restore(ctx context.Context, t Target, path string, opts RestoreOptions) (*
 		}
 	}
 	for _, v := range volumeDirs {
-		if m.Scope == ScopeDatabase || v.name == edgeCAVolume || slices.Contains(m.Volumes, v.name) || uploadsVolume(v.name) && m.HasSkipped(SkippedUploads) || leftBehind(m, v.name) {
+		if m.Scope == ScopeDatabase || v.name == edgeCAVolume || slices.Contains(m.Volumes, v.name) || uploadsVolume(v.name) && m.HasSkipped(SkippedUploads) || leftBehind(m, v.name) || m.Lacks(partOfVolume(v.name)) {
 			continue
 		}
 		if err := clearDir(v.dir(t.Layout)); err != nil {
