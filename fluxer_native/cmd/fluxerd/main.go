@@ -67,8 +67,9 @@ commands:
                                move the database to the newest installed PostgreSQL with pg_upgrade,
                                or delete the folders an earlier upgrade left behind
   import [--dir d | --out -] <file | ->
-                               turn the kubectl get -o json output of a 0.x Helm release's
-                               Secrets and ConfigMap into a backup archive
+                               copy an older instance into a backup archive, given the
+                               kubectl get -o json output of a 0.x Helm release's Secrets
+                               and ConfigMap, or the .env of the older compose layout
   check-config                 validate the configuration without starting anything
   print-env <svc>              print the environment one service gets
   dial control|operator|api    connect standard input and output to a control socket or the API

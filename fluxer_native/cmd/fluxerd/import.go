@@ -32,7 +32,7 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_native/internal/spec"
 )
 
-const importUsage = "usage: fluxerd import [--dir d | --out -] <file | ->"
+const importUsage = "usage: fluxerd import [--dir d | --out -] <kubectl JSON or .env file | ->"
 
 type kubeObject struct {
 	Kind  string            `json:"kind"`
@@ -73,6 +73,24 @@ func readKubeEnv(r io.Reader) (map[string]string, error) {
 	return env, nil
 }
 
+func readOldEnv(r io.Reader, name string) (map[string]string, error) {
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return nil, err
+	}
+	if trimmed := bytes.TrimLeft(data, " \t\r\n\uFEFF"); len(trimmed) > 0 && trimmed[0] == '{' {
+		return readKubeEnv(bytes.NewReader(trimmed))
+	}
+	env, err := config.ParseEnv(bytes.NewReader(data), name)
+	if err != nil {
+		return nil, fmt.Errorf("expected the output of kubectl get -o json or an env file of KEY=value lines: %w", err)
+	}
+	if len(env) == 0 {
+		return nil, errors.New("found no settings. Pass the .env of the older compose layout or the output of kubectl get -o json")
+	}
+	return env, nil
+}
+
 type oldRelease map[string]string
 
 func (o oldRelease) value(k, def string) string { return cmp.Or(strings.TrimSpace(o[k]), def) }
@@ -83,7 +101,7 @@ func (o oldRelease) postgresURL() string {
 	}
 	u := url.URL{
 		Scheme: "postgres",
-		User:   url.UserPassword(o.value("FLUXER_POSTGRES_USERNAME", "fluxer"), o["FLUXER_POSTGRES_PASSWORD"]),
+		User:   url.UserPassword(o.value("FLUXER_POSTGRES_USERNAME", "fluxer"), o.value("FLUXER_POSTGRES_PASSWORD", o.value("POSTGRES_PASSWORD", ""))),
 		Host:   o.value("FLUXER_POSTGRES_HOST", "postgres") + ":" + o.value("FLUXER_POSTGRES_PORT", "5432"),
 		Path:   "/" + o.value("FLUXER_POSTGRES_DATABASE", "fluxer"),
 	}
@@ -112,14 +130,35 @@ func (o oldRelease) s3Env() map[string]string {
 		"FLUXER_S3_PUBLIC_ENDPOINT":   endpoint,
 		"FLUXER_S3_REGION":            o.value("FLUXER_S3_REGION", "us-east-1"),
 		"FLUXER_S3_FORCE_PATH_STYLE":  o.value("FLUXER_S3_FORCE_PATH_STYLE", "true"),
-		"FLUXER_S3_ACCESS_KEY_ID":     o.value("FLUXER_S3_ACCESS_KEY_ID", "fluxer"),
-		"FLUXER_S3_SECRET_ACCESS_KEY": o["FLUXER_S3_SECRET_ACCESS_KEY"],
+		"FLUXER_S3_ACCESS_KEY_ID":     o.value("FLUXER_S3_ACCESS_KEY_ID", o.value("FLUXER_S3_ACCESS_KEY", "fluxer")),
+		"FLUXER_S3_SECRET_ACCESS_KEY": o.value("FLUXER_S3_SECRET_ACCESS_KEY", o.value("FLUXER_S3_SECRET_KEY", "")),
 		"FLUXER_S3_SESSION_TOKEN":     o["FLUXER_S3_SESSION_TOKEN"],
 	}
 	for k, def := range map[string]string{"CDN": "fluxer", "UPLOADS": "fluxer-uploads", "REPORTS": "fluxer-reports", "HARVESTS": "fluxer-harvests"} {
 		env["FLUXER_S3_BUCKET_"+k] = o.value("FLUXER_S3_BUCKET_"+k, def)
 	}
 	return env
+}
+
+func (o oldRelease) domain() string {
+	return o.value("FLUXER_BASE_DOMAIN", o.value("FLUXER_DOMAIN", ""))
+}
+
+func (o oldRelease) usesComposeFile(name string) bool {
+	for _, f := range strings.FieldsFunc(o["COMPOSE_FILE"], func(r rune) bool { return r == ':' || r == ';' }) {
+		if filepath.Base(strings.TrimSpace(f)) == name {
+			return true
+		}
+	}
+	return false
+}
+
+func (o oldRelease) kvInPostgres() bool {
+	return o.value(spec.KVModeEnv, "") == string(spec.KVPostgres) || o.usesComposeFile("kv-postgres.compose.yml")
+}
+
+func (o oldRelease) uploadsInFiles() bool {
+	return o.value(spec.StorageBackendEnv, "") == string(spec.StorageFilesystem) || o.usesComposeFile("filesystem-object-store.compose.yml")
 }
 
 func bucketMoves(from, to map[string]string) (map[string]string, error) {
@@ -200,8 +239,9 @@ func cmdImport(args []string) error {
 	if *out == "-" && isTerminal(os.Stdout) {
 		return errors.New("--out - writes the archive to standard output, so redirect it to a file")
 	}
-	in := os.Stdin
-	if name := fs.Arg(0); name != "-" {
+	in, name := os.Stdin, "standard input"
+	if fs.Arg(0) != "-" {
+		name = fs.Arg(0)
 		f, err := os.Open(name)
 		if err != nil {
 			return err
@@ -209,13 +249,16 @@ func cmdImport(args []string) error {
 		defer f.Close()
 		in = f
 	} else if isTerminal(os.Stdin) {
-		return errors.New("import - reads the output of kubectl get -o json from standard input, so pipe it in")
+		return errors.New("import - takes the old settings on standard input. Pipe in the output of kubectl get -o json or an env file")
 	}
-	env, err := readKubeEnv(in)
+	env, err := readOldEnv(in, name)
 	if err != nil {
 		return err
 	}
 	old := oldRelease(env)
+	if old.uploadsInFiles() {
+		return errors.New("the old instance keeps its uploads as files in its own volume, and fluxerd import copies uploads only from an S3 store. Move it with rexctl migrate")
+	}
 	cfg, err := cf.load()
 	if err != nil {
 		return err
@@ -230,7 +273,7 @@ func cmdImport(args []string) error {
 	if err != nil {
 		return err
 	}
-	if was, now := old.value("FLUXER_BASE_DOMAIN", ""), strings.TrimSpace(cfg.Env["FLUXER_DOMAIN"]); was != "" && now != "" && was != now {
+	if was, now := old.domain(), strings.TrimSpace(cfg.Env["FLUXER_DOMAIN"]); was != "" && now != "" && was != now {
 		fmt.Fprintf(os.Stderr, "import: warning: the old instance used %s and this one uses %s. Passkeys and links in old messages still point at %s\n", was, now, was)
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -338,14 +381,18 @@ func importData(ctx context.Context, t backup.Target, cc children.Config, old ol
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(os.Stderr, "import: copying Valkey into PostgreSQL")
-	var kv struct {
-		Copied int `json:"copied"`
+	if old.kvInPostgres() {
+		fmt.Fprintln(os.Stderr, "import: the old instance used PostgreSQL in place of Valkey, and the database copy has that data")
+	} else {
+		fmt.Fprintln(os.Stderr, "import: copying Valkey into PostgreSQL")
+		var kv struct {
+			Copied int `json:"copied"`
+		}
+		if err := runMigration(ctx, api, nil, &kv, "kv", "--from-url", old.kvURL()); err != nil {
+			return fmt.Errorf("copying Valkey: %w", err)
+		}
+		fmt.Fprintf(os.Stderr, "import: copied %d keys\n", kv.Copied)
 	}
-	if err := runMigration(ctx, api, nil, &kv, "kv", "--from-url", old.kvURL()); err != nil {
-		return fmt.Errorf("copying Valkey: %w", err)
-	}
-	fmt.Fprintf(os.Stderr, "import: copied %d keys\n", kv.Copied)
 	fmt.Fprintln(os.Stderr, "import: copying uploads")
 	var files struct {
 		Buckets []struct {
