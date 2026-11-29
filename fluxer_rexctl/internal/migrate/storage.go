@@ -162,6 +162,9 @@ func (s *StorageStep) Migrate(ctx context.Context, r *Run) error {
 		return err
 	}
 	s.prepared = true
+	if err := r.Host.AwaitObjects(ctx); err != nil {
+		return err
+	}
 	rep, err := s.run(ctx, r)
 	if err != nil {
 		return err
@@ -177,7 +180,7 @@ func (s *StorageStep) run(ctx context.Context, r *Run) (storageReport, error) {
 	args := []string{importStorage, "--root", r.Host.ObjectsRoot()}
 	var rep storageReport
 	if err := runJSON(ctx, r.Host.Importer(), Job{Args: args, Objects: true, Stderr: r.Log}, &rep); err != nil {
-		return rep, err
+		return rep, seaweedFSFailure(err)
 	}
 	if !rep.Verified {
 		return rep, fmt.Errorf("the files don't match SeaweedFS: %s", rep.problems())

@@ -152,7 +152,7 @@ func runJSON(ctx context.Context, imp Importer, j Job, out any) error {
 	if runErr == nil {
 		return fmt.Errorf("the importer printed no report")
 	}
-	if msg := errs.last(); msg != "" {
+	if msg := errs.last(); msg != "" && !strings.Contains(runErr.Error(), msg) {
 		return fmt.Errorf("%w: %s", runErr, msg)
 	}
 	return runErr

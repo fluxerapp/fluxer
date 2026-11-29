@@ -45,6 +45,7 @@ func (h *nativeHost) AppProxyURL() string {
 
 func (h *nativeHost) ObjectsRoot() string                  { return filepath.Join(h.n.Root(), "objects") }
 func (h *nativeHost) PrepareObjects(context.Context) error { return nil }
+func (h *nativeHost) AwaitObjects(context.Context) error   { return nil }
 func (h *nativeHost) Importer() migrate.Importer {
 	return migrate.NativeImporter{Stack: h.n, Set: h.set}
 }

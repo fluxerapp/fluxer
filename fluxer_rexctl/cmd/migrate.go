@@ -424,7 +424,7 @@ func executeMigrate(ctx context.Context, app *App, inst *instance.Instance, step
 	case errors.As(err, &fail) && fail.Rollback == nil && r.Backup != "" && (ctx.Err() != nil || errors.Is(err, context.Canceled)):
 		return r, migrate.State{}, &ui.ExitError{Code: ui.ExitInterrupted, Msg: "Stopped the change before it finished. rexctl put your instance back as it was.", Fix: "The backup from before the change is " + r.Backup + ".", Err: err}
 	case errors.As(err, &fail) && fail.Rollback == nil && r.Backup != "":
-		return r, migrate.State{}, ui.Wrap(err, "The change didn't work, and rexctl put your instance back as it was. "+migrateReason(fail.Err), "The backup from before the change is "+r.Backup+".")
+		return r, migrate.State{}, ui.Wrap(err, "The change didn't work, and rexctl put your instance back as it was. "+migrateReason(fail.Err), seaweedFSFix(inst, fail.Err)+"The backup from before the change is "+r.Backup+".")
 	case errors.As(err, &fail) && r.Backup != "":
 		msg := "The change didn't work, and rexctl couldn't put everything back. " + migrateReason(fail.Err)
 		fix := "Run " + migrateCommand + " again to finish going back, or restore the backup from before the change with rexctl restore " + r.Backup + "."
@@ -441,7 +441,7 @@ func executeMigrate(ctx context.Context, app *App, inst *instance.Instance, step
 	case errors.As(err, &fail) && fail.Phase == migrate.PhaseBackup && ctx.Err() == nil:
 		return r, migrate.State{}, ui.Wrap(err, "The backup before the change failed, so rexctl didn't change anything. "+migrateReason(fail.Err), migrateBackupFix)
 	case errors.As(err, &fail):
-		return r, migrate.State{}, ui.Wrap(err, "rexctl didn't change anything.", migrateReason(fail.Err))
+		return r, migrate.State{}, ui.Wrap(err, "rexctl didn't change anything.", strings.TrimSpace(migrateReason(fail.Err)+" "+seaweedFSFix(inst, fail.Err)))
 	case err != nil:
 		return r, migrate.State{}, ui.Wrap(err, "rexctl didn't change anything.", migrateReason(err))
 	}
@@ -763,6 +763,22 @@ func phaseWords(p migrate.Phase) string {
 }
 
 var errorPrefix = regexp.MustCompile(`^([a-z]+: )+`)
+
+func seaweedFSFix(inst *instance.Instance, err error) string {
+	var sw *migrate.SeaweedFSError
+	if !errors.As(err, &sw) {
+		return ""
+	}
+	logs := instance.ComposeTool(inst.State.Engine.Kind) + " -p " + inst.Project() + " logs seaweedfs"
+	if euid() == 0 {
+		logs = "sudo " + logs
+	}
+	fix := "Check the SeaweedFS logs with " + logs + ", then try again."
+	if sw.Volume {
+		fix += " If the same file fails again, a SeaweedFS volume may be missing or damaged."
+	}
+	return fix + " "
+}
 
 func migrateReason(err error) string {
 	if err == nil {

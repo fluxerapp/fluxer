@@ -182,6 +182,7 @@ type Host interface {
 	ObjectsRoot() string
 	CheckObjects(ctx context.Context) error
 	PrepareObjects(ctx context.Context) error
+	AwaitObjects(ctx context.Context) error
 	RetireValkey(ctx context.Context, suffix string) (string, error)
 	ReviveValkey(ctx context.Context, dir string) error
 	HoldsData(ctx context.Context, what string) (bool, error)

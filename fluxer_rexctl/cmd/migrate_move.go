@@ -745,6 +745,7 @@ func (h *containerHost) CheckTarget(context.Context, map[string]string) error {
 func (h *containerHost) FreePorts(context.Context, []int) error { return errContainerHost }
 func (h *containerHost) CheckObjects(context.Context) error     { return errContainerHost }
 func (h *containerHost) PrepareObjects(context.Context) error   { return errContainerHost }
+func (h *containerHost) AwaitObjects(context.Context) error     { return errContainerHost }
 func (h *containerHost) RetireValkey(context.Context, string) (string, error) {
 	return "", errContainerHost
 }

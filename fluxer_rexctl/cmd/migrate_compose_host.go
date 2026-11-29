@@ -3,6 +3,7 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -272,6 +273,14 @@ func (h *composeHost) ConvertedBackup(ctx context.Context, opts []migrate.Option
 		return "", err
 	}
 	return info.Path, nil
+}
+
+func (h *composeHost) AwaitObjects(ctx context.Context) error {
+	return migrate.AwaitSeaweedFS(ctx, func(ctx context.Context, service string, command ...string) (string, error) {
+		var out bytes.Buffer
+		err := h.p.Exec(ctx, service, engine.ExecOptions{Stdout: &out}, command...)
+		return out.String(), err
+	}, migrateOutput(h.app))
 }
 
 func (h *composeHost) PrepareObjects(ctx context.Context) error {
