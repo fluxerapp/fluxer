@@ -191,8 +191,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		);
 	});
 	const [activeDragItem, setActiveDragItem] = useState<DragItem | null>(null);
-	const clearActiveDragItem = useCallback(() => setActiveDragItem(null), []);
-	useStaleDragRecovery(isDraggingAnything || activeDragItem != null, clearActiveDragItem);
+	useStaleDragRecovery(isDraggingAnything);
 	const scrollerRef = useRef<ScrollerHandle>(null);
 	const showIntegratedBanner = banner.collapsible;
 	const channelGroupsContainerRef = useRef<HTMLDivElement | null>(null);

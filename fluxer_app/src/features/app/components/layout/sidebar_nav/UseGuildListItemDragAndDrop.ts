@@ -29,7 +29,6 @@ interface UseGuildListItemDragAndDropOptions {
 	readonly disableDrag: boolean;
 	readonly itemRef: React.RefObject<HTMLElement | null>;
 	readonly onGuildDrop: ((item: GuildDragItem, result: GuildDropResult) => void) | null;
-	readonly onDragStateChange: ((item: GuildDragItem | null) => void) | null;
 }
 
 export interface GuildListItemDragAndDrop {
@@ -47,7 +46,6 @@ export function useGuildListItemDragAndDrop({
 	disableDrag,
 	itemRef,
 	onGuildDrop,
-	onDragStateChange,
 }: UseGuildListItemDragAndDropOptions): GuildListItemDragAndDrop {
 	const [dropIndicator, setDropIndicator] = useState<GuildItemReorderIndicator | null>(null);
 	const [combineSourceGuildId, setCombineSourceGuildId] = useState<string | null>(null);
@@ -77,22 +75,12 @@ export function useGuildListItemDragAndDrop({
 	const [{isDragging}, dragRef, preview] = useDrag(
 		() => ({
 			type: DragItemType.GUILD_ITEM,
-			item: () => {
-				if (onDragStateChange != null) {
-					onDragStateChange(dragItemData);
-				}
-				return dragItemData;
-			},
+			item: dragItemData,
 			canDrag: !disableDrag,
 			collect: (monitor) => ({isDragging: monitor.isDragging()}),
-			end: () => {
-				if (onDragStateChange != null) {
-					onDragStateChange(null);
-				}
-				resetGuildDropState();
-			},
+			end: resetGuildDropState,
 		}),
-		[disableDrag, dragItemData, onDragStateChange, resetGuildDropState],
+		[disableDrag, dragItemData, resetGuildDropState],
 	);
 	const [{isOver}, dropRef] = useDrop(
 		() => ({

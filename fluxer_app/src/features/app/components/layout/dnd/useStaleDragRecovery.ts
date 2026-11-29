@@ -3,7 +3,7 @@
 import {useEffect} from 'react';
 import {useDragDropManager} from 'react-dnd';
 
-export function useStaleDragRecovery(active: boolean, onRecover: () => void): void {
+export function useStaleDragRecovery(active: boolean): void {
 	const dragDropManager = useDragDropManager();
 	useEffect(() => {
 		if (!active) return;
@@ -11,13 +11,8 @@ export function useStaleDragRecovery(active: boolean, onRecover: () => void): vo
 			if (dragDropManager.getMonitor().isDragging()) {
 				dragDropManager.getActions().endDrag();
 			}
-			onRecover();
 		};
 		window.addEventListener('pointerdown', recover, true);
-		window.addEventListener('blur', recover);
-		return () => {
-			window.removeEventListener('pointerdown', recover, true);
-			window.removeEventListener('blur', recover);
-		};
-	}, [active, dragDropManager, onRecover]);
+		return () => window.removeEventListener('pointerdown', recover, true);
+	}, [active, dragDropManager]);
 }
