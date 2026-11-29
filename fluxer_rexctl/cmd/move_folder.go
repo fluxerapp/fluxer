@@ -79,8 +79,14 @@ func runMoveFolder(ctx context.Context, app *App, to string) error {
 	if !folderFree(dest) {
 		items = append(items, ui.PlanItem{Verb: ui.PlanChange, Text: "Put the old files in " + dest + " aside", Detail: "its backups move into the instance, and rexctl deletes the record of the old instance"})
 	}
+	items = append(items, ui.PlanItem{Verb: ui.PlanChange, Text: "Move " + inst.Dir + " to " + dest, Detail: how})
+	switch data := rt.DataFolder(inst); {
+	case dataInside(inst, dest) != "" && !folderFree(dest):
+		items = append(items, ui.PlanItem{Verb: ui.PlanKeep, Text: "Keep Fluxer's data in " + data, Detail: "the folder stays at the same path when rexctl puts the old files aside"})
+	case dataInside(inst, inst.Dir) != "":
+		items = append(items, ui.PlanItem{Verb: ui.PlanChange, Text: "Move Fluxer's data to " + filepath.Join(dest, dataInside(inst, inst.Dir)), Detail: "the data folder moves with the instance folder, and rexctl updates data.folder"})
+	}
 	items = append(items,
-		ui.PlanItem{Verb: ui.PlanChange, Text: "Move " + inst.Dir + " to " + dest, Detail: how},
 		ui.PlanItem{Verb: ui.PlanChange, Text: "Update the folder in rexctl's records", Detail: "the list of instances, scheduled backups and automatic upgrades"},
 		ui.PlanItem{Verb: ui.PlanRun, Text: "Start Fluxer and check that it works", Detail: "if it doesn't, rexctl moves everything back"},
 	)
@@ -150,7 +156,45 @@ func moveFolderTarget(inst *instance.Instance, to string) (string, error) {
 	if !folderFree(dest) && !movedHere(dest, inst) {
 		return "", ui.Refused(dest+" already has files in it.", "Pass a folder that is missing or empty.")
 	}
+	if err := moveDataAllowed(inst, dest); err != nil {
+		return "", err
+	}
 	return dest, nil
+}
+
+func moveDataAllowed(inst *instance.Instance, dest string) error {
+	data := rt.DataFolder(inst)
+	if data == "" {
+		return nil
+	}
+	if within(instance.RealPath(data), instance.RealPath(dest)) {
+		return ui.Refused(dest+" is inside Fluxer's data folder "+data+".", "Pass a folder outside it.")
+	}
+	rel := dataInside(inst, inst.Dir)
+	if rel == "" && !folderFree(dest) {
+		rel = dataInside(inst, dest)
+		if rel != "" {
+			if _, err := os.Lstat(filepath.Join(inst.Dir, rel)); err == nil {
+				return ui.Refused(fmt.Sprintf("Fluxer's data folder has to stay at %s, but the instance folder already has %s.", data, filepath.Join(inst.Dir, rel)), "Move "+filepath.Join(inst.Dir, rel)+" out of the instance folder, then try again.")
+			}
+		}
+	}
+	if rel != "" && !sameDisk(data, filepath.Dir(data)) {
+		return ui.Refused("Fluxer's data folder "+data+" is a disk mounted inside the folder rexctl moves, and rexctl can't move a mounted disk.", "Pass another folder.")
+	}
+	return nil
+}
+
+func dataInside(inst *instance.Instance, dir string) string {
+	data := rt.DataFolder(inst)
+	if data == "" {
+		return ""
+	}
+	rel, err := filepath.Rel(instance.RealPath(dir), instance.RealPath(data))
+	if err != nil || rel == "." || !filepath.IsLocal(rel) {
+		return ""
+	}
+	return rel
 }
 
 func folderFree(dir string) bool {
@@ -203,6 +247,9 @@ type folderMove struct {
 	dest    string
 	aside   string
 	taken   []string
+	keep    string
+	made    []string
+	kept    bool
 	emptied bool
 	copied  bool
 	moved   bool
@@ -216,7 +263,7 @@ func moveFolder(ctx context.Context, app *App, inst *instance.Instance, r rt.Run
 	if err != nil {
 		return err
 	}
-	m := &folderMove{app: app, inst: inst, from: inst.Dir, dest: dest, before: before, timers: readSchedules(ctx, app, inst)}
+	m := &folderMove{app: app, inst: inst, from: inst.Dir, dest: dest, keep: dataInside(inst, dest), before: before, timers: readSchedules(ctx, app, inst)}
 	wasStopped := inst.State.Stopped
 	if err := app.UI.Step(ctx, "Stopping Fluxer", func(ctx context.Context, s *ui.Step) error { return r.Stop(ctx, s) }); err != nil {
 		return err
@@ -272,7 +319,45 @@ func (m *folderMove) move() error {
 		}
 	}
 	m.moved = true
+	if err := m.keepData(); err != nil {
+		return err
+	}
 	return m.takeBackups()
+}
+
+func (m *folderMove) keepData() error {
+	if m.aside == "" || m.keep == "" {
+		return nil
+	}
+	from, to := filepath.Join(m.aside, m.keep), filepath.Join(m.dest, m.keep)
+	if _, err := os.Lstat(from); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if _, err := os.Lstat(to); err == nil {
+		return fmt.Errorf("move-folder: %s already exists", to)
+	}
+	var missing []string
+	for dir := filepath.Dir(to); dir != m.dest && dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
+		if _, err := os.Lstat(dir); err == nil {
+			break
+		}
+		missing = append(missing, dir)
+	}
+	for _, dir := range slices.Backward(missing) {
+		mode := fs.FileMode(0o755)
+		if info, err := os.Stat(filepath.Join(m.aside, strings.TrimPrefix(dir, m.dest+string(filepath.Separator)))); err == nil {
+			mode = info.Mode().Perm()
+		}
+		if err := os.Mkdir(dir, mode); err != nil {
+			return err
+		}
+		m.made = append(m.made, dir)
+	}
+	if err := os.Rename(from, to); err != nil {
+		return err
+	}
+	m.kept = true
+	return nil
 }
 
 func (m *folderMove) takeBackups() error {
@@ -406,13 +491,26 @@ func (m *folderMove) rollback(ctx context.Context, cause error, wasStopped bool)
 	for _, name := range m.taken {
 		errs = append(errs, os.Rename(filepath.Join(m.dest, instance.BackupsDir, name), filepath.Join(m.aside, instance.BackupsDir, name)))
 	}
+	dataBack := true
+	if m.kept {
+		err := os.Rename(filepath.Join(m.dest, m.keep), filepath.Join(m.aside, m.keep))
+		errs = append(errs, err)
+		dataBack = err == nil
+	}
+	if dataBack {
+		for _, dir := range slices.Backward(m.made) {
+			errs = append(errs, os.Remove(dir))
+		}
+	}
 	switch {
+	case !dataBack:
 	case m.copied:
 		errs = append(errs, os.RemoveAll(m.dest))
 	case m.moved:
 		errs = append(errs, os.Rename(m.dest, m.from))
 	}
 	switch {
+	case !dataBack:
 	case m.aside != "":
 		errs = append(errs, os.Rename(m.aside, m.dest))
 	case m.emptied:
