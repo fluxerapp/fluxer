@@ -115,7 +115,6 @@ interface GuildFolderItemProps {
 	readonly isSelected: boolean;
 	readonly isSortingList: boolean;
 	readonly onGuildDrop: ((item: GuildDragItem, result: GuildDropResult) => void) | null;
-	readonly onDragStateChange: ((item: GuildDragItem | null) => void) | null;
 	readonly guildNavigationIndexes: ReadonlyMap<string, number>;
 	readonly selectedGuildIndex: number | null;
 	readonly registerScrollTarget: ((id: string) => React.RefCallback<HTMLElement>) | null;
@@ -282,7 +281,6 @@ export const GuildFolderItem = observer((props: GuildFolderItemProps) => {
 		isSelected,
 		isSortingList,
 		onGuildDrop,
-		onDragStateChange,
 		guildNavigationIndexes,
 		selectedGuildIndex,
 		registerScrollTarget,
@@ -389,22 +387,12 @@ export const GuildFolderItem = observer((props: GuildFolderItemProps) => {
 	const [{isDragging}, dragRef, preview] = useDrag(
 		() => ({
 			type: DragItemType.GUILD_FOLDER,
-			item: () => {
-				if (onDragStateChange != null) {
-					onDragStateChange(dragItemData);
-				}
-				return dragItemData;
-			},
+			item: dragItemData,
 			canDrag: !mobileLayout.enabled,
 			collect: (monitor) => ({isDragging: monitor.isDragging()}),
-			end: () => {
-				if (onDragStateChange != null) {
-					onDragStateChange(null);
-				}
-				resetFolderDropIndicator();
-			},
+			end: resetFolderDropIndicator,
 		}),
-		[dragItemData, mobileLayout.enabled, onDragStateChange, resetFolderDropIndicator],
+		[dragItemData, mobileLayout.enabled, resetFolderDropIndicator],
 	);
 	const [{isOver}, dropRef] = useDrop(
 		() => ({
@@ -663,7 +651,6 @@ export const GuildFolderItem = observer((props: GuildFolderItemProps) => {
 				guildIndex={guildIndex}
 				selectedGuildIndex={selectedGuildIndex}
 				onGuildDrop={onGuildDrop}
-				onDragStateChange={onDragStateChange}
 				insideFolderId={folder.id}
 				isLastInsideFolder={index === guilds.length - 1}
 				isSortingList={isSortingList}

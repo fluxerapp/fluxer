@@ -129,7 +129,7 @@ import {autorun, untracked} from 'mobx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {useDrop} from 'react-dnd';
+import {useDragLayer, useDrop} from 'react-dnd';
 
 const NEW_DESCRIPTOR = msg({
 	message: 'New',
@@ -1523,8 +1523,12 @@ function createGuildRailSkeletonLayout({
 
 const GuildList = observer(() => {
 	const {i18n} = useLingui();
-	const [activeDragItem, setActiveDragItem] = useState<GuildDragItem | null>(null);
-	const isDragging = activeDragItem != null;
+	const isDragging = useDragLayer((monitor) => {
+		if (!monitor.isDragging()) return false;
+		const itemType = monitor.getItemType();
+		return itemType === DragItemType.GUILD_ITEM || itemType === DragItemType.GUILD_FOLDER;
+	});
+	useStaleDragRecovery(isDragging);
 	const guildNavigationVisibility = useGuildNavigationVisibility();
 	const organizedItems = GuildListState.getOrganizedGuildList();
 	const visitingGuilds = GuildListState.visitingGuilds;
@@ -1733,29 +1737,6 @@ const GuildList = observer(() => {
 		},
 		[organizedItems],
 	);
-	const dragStartFrameRef = useRef<number | null>(null);
-	const cancelDragStartFrame = useCallback(() => {
-		if (dragStartFrameRef.current == null) return;
-		window.cancelAnimationFrame(dragStartFrameRef.current);
-		dragStartFrameRef.current = null;
-	}, []);
-	const handleDragStateChange = useCallback(
-		(item: GuildDragItem | null) => {
-			cancelDragStartFrame();
-			if (item == null) {
-				setActiveDragItem(null);
-				return;
-			}
-			dragStartFrameRef.current = window.requestAnimationFrame(() => {
-				dragStartFrameRef.current = null;
-				setActiveDragItem(item);
-			});
-		},
-		[cancelDragStartFrame],
-	);
-	useEffect(() => cancelDragStartFrame, [cancelDragStartFrame]);
-	const clearActiveDragItem = useCallback(() => handleDragStateChange(null), [handleDragStateChange]);
-	useStaleDragRecovery(isDragging, clearActiveDragItem);
 	const guildNavigationRows = useMemo(
 		() =>
 			createGuildNavigationRows({
@@ -2040,7 +2021,6 @@ const GuildList = observer(() => {
 								isSelected={isFolderSelected}
 								isSortingList={isDragging}
 								onGuildDrop={handleGuildDrop}
-								onDragStateChange={handleDragStateChange}
 								guildNavigationIndexes={guildNavigationIndexes}
 								selectedGuildIndex={selectedGuildIndex}
 								registerScrollTarget={scrollTargetRegistry.register}
@@ -2066,7 +2046,6 @@ const GuildList = observer(() => {
 							guildIndex={guildIndex}
 							selectedGuildIndex={selectedGuildIndex}
 							onGuildDrop={handleGuildDrop}
-							onDragStateChange={handleDragStateChange}
 							disableDrag={false}
 							insideFolderId={null}
 							isLastInsideFolder={false}
@@ -2111,7 +2090,6 @@ const GuildList = observer(() => {
 							guildIndex={null}
 							selectedGuildIndex={selectedGuildIndex}
 							onGuildDrop={null}
-							onDragStateChange={null}
 							disableDrag={true}
 							insideFolderId={null}
 							isLastInsideFolder={false}
