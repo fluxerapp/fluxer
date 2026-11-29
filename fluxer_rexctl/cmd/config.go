@@ -363,7 +363,7 @@ rexctl config set registration.mode invite`,
 		}
 		return listConfig(c.Context(), app, listFilter{})
 	}
-	c.AddCommand(newConfigListCmd(app), newConfigGetCmd(app), newConfigSetCmd(app), newConfigUnsetCmd(app), newConfigEditCmd(app), newConfigRenderCmd(app), newConfigRotateCmd(app))
+	c.AddCommand(newConfigListCmd(app), newConfigGetCmd(app), newConfigSetCmd(app), newConfigUnsetCmd(app), newConfigEditCmd(app), newConfigRenderCmd(app), newConfigRotateCmd(app), newConfigHostsCmd(app))
 	return c
 }
 

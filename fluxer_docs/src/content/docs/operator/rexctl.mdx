@@ -394,6 +394,52 @@ rexctl config get storage.secret_key --reveal
 | `--json` |  | Print JSON. |
 | `--reveal` |  | Print a secret rexctl keeps. |
 
+### rexctl config hosts
+
+List the host entries of Fluxer's container. A host entry gives a hostname an address inside the container, such as your own database server when DNS doesn't know it. Write each one as `name:address`, with an IPv4 or IPv6 address, or with host-gateway for this machine. rexctl recreates the container when you add or remove one.
+
+This works for an instance in one container. Under systemd, add the entries to `/etc/hosts` instead.
+
+Run `rexctl config hosts`
+
+```sh title="Examples"
+rexctl config hosts
+
+rexctl config hosts add postgres.example.com:192.0.2.10
+
+rexctl config hosts add auth.example.com:host-gateway
+
+rexctl config hosts remove postgres.example.com
+```
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `--json` |  | Print JSON. |
+
+### rexctl config hosts add
+
+Add host entries to Fluxer's container, then recreate it. Write each one as `name:address`, with an IPv4 or IPv6 address, or with host-gateway for this machine.
+
+Run `rexctl config hosts add <name:address>...`
+
+```sh title="Examples"
+rexctl config hosts add postgres.example.com:fd00:30::129
+
+rexctl config hosts add auth.example.com:host-gateway
+```
+
+### rexctl config hosts remove
+
+Remove host entries from Fluxer's container, then recreate it. Pass a hostname to remove every entry for it, or `name:address` to remove one.
+
+Run `rexctl config hosts remove <name or name:address>...`
+
+```sh title="Examples"
+rexctl config hosts remove postgres.example.com
+
+rexctl config hosts remove postgres.example.com:192.0.2.10
+```
+
 ### rexctl config list
 
 List the settings people change most and the ones you changed, with their values, grouped into Network, Email, Voice, Storage, Accounts, Branding and Advanced.

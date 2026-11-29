@@ -30,10 +30,10 @@ All URLs must use https. To use a provider on your own network, run `rexctl conf
 
 When your provider runs on the same machine and the router doesn't loop connections back, the API can't connect to its public hostname, and sign-in fails after 10 to 15 seconds. Send Fluxer's connections for that hostname to this machine. Then set `FLUXER_SSO_ALLOW_PRIVATE_ADDRESSES=true`, so that the API is allowed to connect to that private address on your network.
 
-- With Docker, add `--add-host auth.example.com:host-gateway` to your `docker run` line, or `extra_hosts: ["auth.example.com:host-gateway"]` under the `fluxer` service in `compose.yaml`.
+- With Docker without rexctl, add `--add-host auth.example.com:host-gateway` to your `docker run` line, or `extra_hosts: ["auth.example.com:host-gateway"]` under the `fluxer` service in `compose.yaml`.
 - With Podman, add `AddHost=auth.example.com:host-gateway` to the `[Container]` section of the Quadlet file, then reload systemd and restart Fluxer.
 - Under systemd, add `127.0.0.1 auth.example.com` to `/etc/hosts`.
-- With rexctl, `rexctl doctor` finds this, and `rexctl doctor --fix` does both for you.
+- With rexctl, `rexctl doctor` finds this, and `rexctl doctor --fix` does both for you. In one container, you can also add the entry yourself with `rexctl config hosts add auth.example.com:host-gateway`. rexctl then recreates the container.
 
 On an email instance, Fluxer only takes an email address your provider marks as verified with `email_verified`. Entra doesn't send that claim, so add the optional `xms_edov` claim to the ID token. In OneLogin, turn on `email_verified`. Fluxer can't use signed userinfo responses, so turn off userinfo signing for the client at your provider.
 
