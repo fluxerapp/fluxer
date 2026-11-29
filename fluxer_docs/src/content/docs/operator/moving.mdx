@@ -271,12 +271,12 @@ services:
 
 rexctl doesn't compare the text of these files with the release. It loads them the way `docker compose config` does, with every `extends`, `include` and `env_file` filled in, and compares the containers they run with the ones the release runs with the settings in `.env`. When something differs, rexctl lists each service, mount or setting and changes nothing.
 
-- Every file they use must be in the folder or in a folder inside it. rexctl keeps a copy of each one in `.rexctl/handrun` and refuses to act on the old containers when one of them changed.
-- The services, images, settings, volumes and networks must be the ones of the release, apart from what `custom.compose.yml` changes. A compose project that also runs other apps doesn't work, because the move would stop them too. Run Fluxer in a project of its own first.
+- Every file they use must be in the folder or in a folder inside it, but not in `.rexctl`. This includes a `.env` next to a file that `include` adds, which docker compose loads for that file. rexctl keeps a copy of each one in `.rexctl/handrun` and refuses to act on the old containers when one of them changed.
+- The services, images, settings, volumes and networks must be the ones of the release, apart from what `custom.compose.yml` changes. List `custom.compose.yml` last in `COMPOSE_FILE`, and don't use it from another file with `include` or `extends`. A compose project that also runs other apps doesn't work, because the move would stop them too. Run Fluxer in a project of its own first.
 - Paths in a file in another folder start from that folder. The move copies the edge's certificates, `caddy.d` and `ca` only from the folders the release uses in the instance folder, so a file in `edge/` mounts `../certs`, not `./certs`.
 - A variable that `env_file` adds and the release doesn't set counts as a difference. Put Fluxer's settings in `.env`, where the release takes them from.
 - A service with `build` doesn't work, because the move needs the images of the release.
-- When the move changes Valkey or SeaweedFS on the running instance first, rexctl adds the compose file of the release for that change after your own files in `COMPOSE_FILE`, and before `custom.compose.yml`. Your own files stay as they are.
+- When the move changes Valkey or SeaweedFS on the running instance first, rexctl adds the compose file of the release for that change after your own files in `COMPOSE_FILE`, and before `custom.compose.yml`. Your compose files stay as they are.
 
 When rexctl refuses your files, such as files outside the folder, a service with `build` or settings that only `env_file` adds, [move by hand with docker compose](#move-by-hand-with-docker-compose).
 
