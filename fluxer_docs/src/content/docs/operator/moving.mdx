@@ -63,6 +63,22 @@ An install on a release before 2026.1111.22825 can't move off Valkey and Seaweed
 
 Your address, ports, settings, admins, users, messages and uploads stay the same. The edge's certificates move too, and so does [Fluxer's own authority](#fluxers-own-authority) when Fluxer signs its certificate itself. In one container, its own PostgreSQL moves from version 16 to 17 by a dump and restore. Under systemd, it moves to the newest PostgreSQL on the machine, which must be 16 or later. Your own PostgreSQL stays as it is. The move needs free disk for a second copy of your uploads, and the instance is offline for a few minutes while it runs.
 
+## When the old machine is gone
+
+You don't need the old install to move. A backup of it from `rexctl backup` restores into a new install, and rexctl converts the data on the way in.
+
+<Steps>
+
+1. On the new machine, install Fluxer in one container with `rexctl install --runtime docker`, or `--runtime podman`. For systemd, skip this step.
+
+2. Copy the backup file over and run `rexctl restore fluxer-2026-11-20.tar.zst`. For systemd, run `sudo rexctl restore --runtime systemd fluxer-2026-11-20.tar.zst`.
+
+</Steps>
+
+Before you agree, the plan shows what the restore converts. rexctl starts Valkey and SeaweedFS from the backup in short-lived containers, with the images of the last release that used them. It moves the Valkey data into PostgreSQL and copies the uploads into plain files, with the same checks as `rexctl migrate`, and then removes those containers. If a step fails, rexctl puts the new instance back as it was before the restore. Under systemd this needs Docker or Podman on the machine while the restore runs, and you can remove it afterwards.
+
+When the new instance keeps uploads in your own object store, the restore stops before it changes anything. Restore into an instance that keeps uploads as plain files, then move them with `rexctl migrate --migrate s3`.
+
 ## Move and keep using rexctl
 
 <Steps>

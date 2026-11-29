@@ -188,6 +188,8 @@ rexctl restore
 
 rexctl lists your backups, backs up the current instance first and puts the one you pick back. On a new machine, `curl -fsSL https://fluxer.dev/install.sh | sh -s -- restore fluxer-2026-12-01.tar.zst` installs rexctl and restores in one step. For an instance on an IP address, then run `rexctl config set domain` with the new address.
 
+A backup from the [older layout](/operator/moving/), with Valkey and SeaweedFS, restores into one container or a systemd service as well. rexctl starts Valkey and SeaweedFS from the backup in short-lived containers, restores the database, moves the Valkey data into PostgreSQL and copies the uploads into plain files, with the same checks as `rexctl migrate`. It then removes those containers. If a step fails, rexctl puts the instance back as it was before the restore. Under systemd this needs Docker or Podman on the machine while the restore runs. `rexctl restore --dry-run` shows these steps without changing anything.
+
 </TabItem>
 </Tabs>
 
