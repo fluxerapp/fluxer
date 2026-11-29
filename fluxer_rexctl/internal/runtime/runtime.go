@@ -130,8 +130,9 @@ type Status struct {
 }
 
 type StartOptions struct {
-	Boot   bool
-	NoWait bool
+	Boot        bool
+	NoWait      bool
+	KeepVolumes bool
 }
 
 type LogOptions struct {

@@ -44,6 +44,7 @@ func Apply(ctx context.Context, inst *instance.Instance, e *engine.Engine, o App
 	if err != nil {
 		return nil, err
 	}
+	p.KeepVolumes = o.KeepVolumes
 	if o.Pull {
 		if err := p.Pull(ctx, o.OnEvent); err != nil {
 			return nil, err

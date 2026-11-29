@@ -55,6 +55,9 @@ func (p *Project) Up(ctx context.Context, o UpOptions) error {
 	stop := c.bus.listen(p.Name, o.OnEvent)
 	defer stop()
 	model := copyModel(p.Model)
+	for key, name := range plan.Kept {
+		model.Volumes[key] = types.VolumeConfig{Name: name, External: true}
+	}
 	if len(o.Services) == 0 {
 		if len(plan.Remove) > 0 {
 			if err := p.removeServices(keep, c, plan.Remove); err != nil {

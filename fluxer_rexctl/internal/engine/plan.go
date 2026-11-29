@@ -28,7 +28,7 @@ func (p *Project) Plan(ctx context.Context) (*Plan, error) {
 		return nil, err
 	}
 	containers = slices.DeleteFunc(containers, func(c Container) bool { return p.elsewhere(c.Labels) })
-	plan := &Plan{Create: []string{}, Recreate: []string{}, Remove: []string{}, Networks: []string{}, LabelOnly: []string{}, Volumes: []string{}}
+	plan := &Plan{Create: []string{}, Recreate: []string{}, Remove: []string{}, Networks: []string{}, LabelOnly: []string{}, Volumes: []string{}, Kept: map[string]string{}}
 	byService := map[string][]Container{}
 	for _, c := range containers {
 		byService[c.Service] = append(byService[c.Service], c)
@@ -180,7 +180,11 @@ func (p *Project) planVolumes(ctx context.Context, plan *Plan) error {
 			if driver == "" {
 				driver = "local"
 			}
-			if driver != v.Driver || !sameOptions(want.DriverOpts, v.Options) {
+			switch {
+			case driver == v.Driver && sameOptions(want.DriverOpts, v.Options):
+			case p.KeepVolumes:
+				plan.Kept[key] = v.Name
+			default:
 				plan.Volumes = append(plan.Volumes, key)
 			}
 			break

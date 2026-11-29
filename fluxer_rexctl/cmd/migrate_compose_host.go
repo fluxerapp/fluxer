@@ -122,6 +122,7 @@ func (h *composeHost) Apply(ctx context.Context, changes map[string]string) erro
 	if err != nil {
 		return err
 	}
+	p.KeepVolumes = true
 	h.p, h.objects = p, nil
 	return nil
 }
@@ -157,6 +158,7 @@ func (h *composeHost) objectsProject(ctx context.Context) (*engine.Project, erro
 	if err != nil {
 		return nil, err
 	}
+	p.KeepVolumes = true
 	h.objects = p
 	return p, nil
 }

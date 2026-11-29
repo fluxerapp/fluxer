@@ -273,5 +273,6 @@ func copyModel(m *types.Project) *types.Project {
 	for k, v := range m.Networks {
 		c.Networks[k] = v
 	}
+	c.Volumes = maps.Clone(m.Volumes)
 	return &c
 }

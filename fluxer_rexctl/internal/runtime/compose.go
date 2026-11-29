@@ -203,7 +203,7 @@ func (c *compose) Start(ctx context.Context, s *ui.Step, o StartOptions) error {
 			return c.engineError(err, "Couldn't start Fluxer.")
 		}
 		on, stop := watch(s, "Starting", c.u)
-		_, err := deploy.Apply(ctx, c.inst, e, deploy.ApplyOptions{Pull: !o.Boot, Wait: o.Boot, OnEvent: on})
+		_, err := deploy.Apply(ctx, c.inst, e, deploy.ApplyOptions{Pull: !o.Boot, Wait: o.Boot, KeepVolumes: o.KeepVolumes, OnEvent: on})
 		stop()
 		if err != nil {
 			return c.readyFailure(err)

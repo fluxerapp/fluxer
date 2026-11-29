@@ -5,10 +5,11 @@ package deploy
 import "github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 
 type ApplyOptions struct {
-	Pull    bool
-	Wait    bool
-	OnEvent func(engine.Event)
-	Failed  func(*engine.Project, error)
+	Pull        bool
+	Wait        bool
+	KeepVolumes bool
+	OnEvent     func(engine.Event)
+	Failed      func(*engine.Project, error)
 }
 
 type Preview struct {

@@ -574,7 +574,7 @@ func migrateStart(ctx context.Context, app *App, inst *instance.Instance) error 
 		}
 	}
 	return app.UI.Step(ctx, "Starting Fluxer", func(ctx context.Context, s *ui.Step) error {
-		if err := r.Start(ctx, s, rt.StartOptions{}); err != nil {
+		if err := r.Start(ctx, s, rt.StartOptions{KeepVolumes: legacyCompose(inst)}); err != nil {
 			return err
 		}
 		s.Done("Started Fluxer at %s.", inst.Origin())
@@ -1151,6 +1151,7 @@ func migrateHost(ctx context.Context, app *App, inst *instance.Instance) (migrat
 	if err != nil {
 		return nil, err
 	}
+	p.KeepVolumes = true
 	return &composeHost{app: app, inst: inst, e: e, p: p, set: set}, nil
 }
 

@@ -61,10 +61,11 @@ type Spec struct {
 }
 
 type Project struct {
-	Engine *Engine
-	Name   string
-	Dir    string
-	Model  *types.Project
+	Engine      *Engine
+	Name        string
+	Dir         string
+	Model       *types.Project
+	KeepVolumes bool
 }
 
 type DownResult struct {
@@ -84,6 +85,7 @@ type Plan struct {
 	Networks  []string
 	LabelOnly []string
 	Volumes   []string
+	Kept      map[string]string
 }
 
 type UpOptions struct {
