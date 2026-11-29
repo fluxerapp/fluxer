@@ -233,14 +233,9 @@ fn in_channel(
         |> result.replace_error(Nil)
       },
     )
-  case found, filter.reaction_limit(state, event_name, data) {
-    Error(Nil), _ -> #(state, listed([]))
-    Ok(found), Some(actor) -> {
-      let #(state, picked) =
-        filter.allowed(state, found, reaction_candidates(state, actor))
-      #(state, listed(picked))
-    }
-    Ok(found), None -> {
+  case found {
+    Error(Nil) -> #(state, listed([]))
+    Ok(found) -> {
       let #(sessions, pool) =
         table.channel_pool(
           guild_state.sessions(state),
@@ -269,32 +264,6 @@ fn in_channel(
       }
     }
   }
-}
-
-fn reaction_candidates(
-  state: GuildState,
-  actor: Result(Int, Nil),
-) -> List(Entry) {
-  let sessions = guild_state.sessions(state)
-  let bots =
-    list.fold(table.bots(sessions), dict.new(), fn(acc, item) {
-      dict.insert(acc, entry.key(item), item)
-    })
-  case actor {
-    Error(Nil) -> bots
-    Ok(user) ->
-      list.fold(table.keys_of(sessions, user), bots, fn(acc, key) {
-        case table.get_key(sessions, key) {
-          Some(item) ->
-            case entry.is_passive(item) {
-              True -> acc
-              False -> dict.insert(acc, key, item)
-            }
-          None -> acc
-        }
-      })
-  }
-  |> dict.values
 }
 
 fn gated(

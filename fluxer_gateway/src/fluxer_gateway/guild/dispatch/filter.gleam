@@ -14,14 +14,10 @@ import fluxer_gateway/threads/dispatch as thread_dispatch
 import fluxer_gateway/threads/value.{type Object} as _
 import fluxer_gateway/threads/viewers
 import gleam/dict.{type Dict}
-import gleam/erlang/atom.{type Atom}
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/set
-import gleam/string
-
-pub const large_guild_members = 5000
 
 pub type Recipients {
   Scoped(entries: List(Entry))
@@ -42,7 +38,6 @@ pub fn recipients(
       table.entries(guild_state.sessions(state))
       |> list.filter(fn(found) { entry.key(found) != key })
   }
-  let candidates = large_reaction_audience(state, event_name, data, candidates)
   case
     thread_dispatch.scope_sessions(
       threads,
@@ -68,44 +63,6 @@ pub fn recipients(
       let #(state, entries) = scoped(state, event_name, data, viewing)
       #(state, Scoped(entries))
     }
-  }
-}
-
-@external(erlang, "application", "get_env")
-fn get_env(app: Atom, key: Atom, default: Atom) -> Atom
-
-pub fn reaction_limit(
-  state: GuildState,
-  event_name: String,
-  data: JsonTree,
-) -> Option(Result(Int, Nil)) {
-  case
-    string.starts_with(event_name, "MESSAGE_REACTION_")
-    && guild_state.member_count(state) >= large_guild_members
-    && get_env(
-      atom.create("fluxer_gateway"),
-      atom.create("guild_large_reactions"),
-      atom.create("limited"),
-    )
-    != atom.create("all")
-  {
-    True -> Some(json_tree.snowflake_field(data, "user_id"))
-    False -> None
-  }
-}
-
-pub fn large_reaction_audience(
-  state: GuildState,
-  event_name: String,
-  data: JsonTree,
-  candidates: List(Entry),
-) -> List(Entry) {
-  case reaction_limit(state, event_name, data) {
-    Some(actor) ->
-      list.filter(candidates, fn(found) {
-        entry.is_bot(found) || Ok(entry.user_int(found)) == actor
-      })
-    None -> candidates
   }
 }
 
