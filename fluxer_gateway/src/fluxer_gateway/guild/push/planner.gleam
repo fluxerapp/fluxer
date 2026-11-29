@@ -17,6 +17,7 @@ import fluxer_gateway/push/metrics
 import fluxer_gateway/push/permit
 import fluxer_gateway/push/rule
 import fluxer_gateway/push/server
+import fluxer_gateway/push/settings.{type Settings}
 import fluxer_gateway/util/spawn
 import gleam/dict
 import gleam/erlang/atom.{type Atom}
@@ -410,41 +411,118 @@ fn evaluate_and_send(capture: Capture, create: MessageCreate) -> Nil {
       guild_default_level: create.guild_default_level,
       large: create.large,
     )
-  let now_ms = clock.system_ms()
   let #(direct, bulk) =
-    list.fold(list.reverse(known), #([], []), fn(acc, pair) {
-      let #(user, cached) = pair
-      let row = case cached {
-        Some(found) -> Some(found)
-        None ->
-          case dict.get(fetched, user) {
-            Ok(fetch.Resolved(found)) -> Some(found)
-            _ -> None
-          }
-      }
-      case row {
-        None -> acc
-        Some(found) -> {
-          let facts =
-            rule.Facts(
-              user:,
-              settings: found,
-              connected: set.contains(create.connected, user),
-              roles: dict.get(create.user_roles, user) |> result.unwrap([]),
-            )
-          case rule.evaluate(shape, facts, now_ms:) {
-            rule.Eligible(reason) ->
-              case rule.class(reason) {
-                rule.Direct -> #([user, ..acc.0], acc.1)
-                rule.Bulk -> #(acc.0, [user, ..acc.1])
-              }
-            rule.Ineligible(_) -> acc
-          }
-        }
+    classify(shape, create, known, clock.system_ms(), fn(user) {
+      case dict.get(fetched, user) {
+        Ok(fetch.Resolved(found)) -> Some(found)
+        _ -> None
       }
     })
   send_class(create, direct, message.FilteredDirect)
   send_class(create, bulk, message.FilteredBulk)
+}
+
+pub fn classify(
+  shape: rule.Shape,
+  create: MessageCreate,
+  known: List(#(Int, Option(Settings))),
+  now_ms: Int,
+  fetched: fn(Int) -> Option(Settings),
+) -> #(List(Int), List(Int)) {
+  let pass =
+    Pass(
+      shape:,
+      create:,
+      now_ms:,
+      fetched:,
+      roles: rule.reads_roles(shape),
+      connected: rule.reads_connected(shape),
+    )
+  let defaults = settings.defaults()
+  classify_loop(
+    pass,
+    list.reverse(known),
+    [],
+    [],
+    defaults,
+    rule.profile_verdict(shape, defaults),
+  )
+}
+
+type Pass {
+  Pass(
+    shape: rule.Shape,
+    create: MessageCreate,
+    now_ms: Int,
+    fetched: fn(Int) -> Option(Settings),
+    roles: Bool,
+    connected: Bool,
+  )
+}
+
+fn classify_loop(
+  pass: Pass,
+  known: List(#(Int, Option(Settings))),
+  direct: List(Int),
+  bulk: List(Int),
+  last: Settings,
+  last_verdict: rule.ProfileVerdict,
+) -> #(List(Int), List(Int)) {
+  case known {
+    [] -> #(direct, bulk)
+    [#(user, cached), ..rest] -> {
+      let row = case cached {
+        Some(_) -> cached
+        None -> pass.fetched(user)
+      }
+      case row {
+        None -> classify_loop(pass, rest, direct, bulk, last, last_verdict)
+        Some(found) -> {
+          let verdict = case found == last {
+            True -> last_verdict
+            False -> rule.profile_verdict(pass.shape, found)
+          }
+          let facts =
+            rule.Facts(
+              user:,
+              settings: found,
+              connected: pass.connected
+                && set.contains(pass.create.connected, user),
+              roles: case pass.roles {
+                True ->
+                  dict.get(pass.create.user_roles, user) |> result.unwrap([])
+                False -> []
+              },
+            )
+          case rule.complete(verdict, pass.shape, facts, now_ms: pass.now_ms) {
+            rule.Eligible(reason) ->
+              case rule.class(reason) {
+                rule.Direct ->
+                  classify_loop(
+                    pass,
+                    rest,
+                    [user, ..direct],
+                    bulk,
+                    found,
+                    verdict,
+                  )
+                rule.Bulk ->
+                  classify_loop(
+                    pass,
+                    rest,
+                    direct,
+                    [user, ..bulk],
+                    found,
+                    verdict,
+                  )
+              }
+            rule.Ineligible(_) ->
+              classify_loop(pass, rest, direct, bulk, found, verdict)
+          }
+        }
+      }
+    }
+  }
 }
 
 fn send_class(

@@ -336,8 +336,11 @@ pub fn leave_owned(
 }
 
 pub fn remove_user(state: GuildState, user: Int) -> GuildState {
-  table.entries(guild_state.sessions(state))
-  |> list.filter(fn(found) { entry.user_int(found) == user })
+  let sessions = guild_state.sessions(state)
+  table.keys_of(sessions, user)
+  |> list.filter_map(fn(key) {
+    table.get_key(sessions, key) |> option.to_result(Nil)
+  })
   |> list.fold(state, remove)
 }
 

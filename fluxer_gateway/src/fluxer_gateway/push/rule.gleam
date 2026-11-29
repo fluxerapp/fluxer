@@ -95,6 +95,14 @@ pub fn shape(
   )
 }
 
+pub fn reads_roles(shape: Shape) -> Bool {
+  !set.is_empty(shape.mentioned_roles)
+}
+
+pub fn reads_connected(shape: Shape) -> Bool {
+  shape.data.mention_here
+}
+
 pub fn evaluate(shape: Shape, facts: Facts, now_ms now_ms: Int) -> Verdict {
   case facts.user == shape.author {
     True -> Ineligible(IsAuthor)

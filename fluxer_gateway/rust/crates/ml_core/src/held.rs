@@ -31,10 +31,27 @@ impl<P: Copy + Eq + Hash> Held<P> {
         self.by_pid.clear();
     }
 
-    pub fn holds(&self, pid: &P, channel: ChannelId, stamp: &[u64]) -> bool {
-        self.by_pid
-            .get(pid)
-            .is_some_and(|(held, kept)| *held == channel && kept.as_ref() == stamp)
+    pub fn missing(&mut self, pids: &[P], channel: ChannelId, stamp: &Arc<[u64]>) -> Vec<P> {
+        let mut out = Vec::new();
+        for pid in pids {
+            let holds = match self.by_pid.get_mut(pid) {
+                Some((held, kept)) if *held == channel => {
+                    if Arc::ptr_eq(kept, stamp) {
+                        true
+                    } else if kept.as_ref() == stamp.as_ref() {
+                        *kept = Arc::clone(stamp);
+                        true
+                    } else {
+                        false
+                    }
+                }
+                _ => false,
+            };
+            if !holds {
+                out.push(*pid);
+            }
+        }
+        out
     }
 
     pub fn record<'p>(
