@@ -279,7 +279,7 @@ func (a *App) InstanceRepairing(keys []string) (*instance.Instance, error) {
 	case errors.Is(err, instance.ErrLegacy):
 		return nil, folderRefusal(dir, err)
 	case errors.Is(err, instance.ErrNewerState):
-		return nil, ui.Refused(fmt.Sprintf("A newer rexctl manages the instance in %s.", dir), "Download the latest rexctl, then try again.")
+		return nil, a.newerStateRefusal(dir)
 	case errors.As(err, &se):
 		return nil, settingRefusal(dir, se)
 	}
@@ -1009,4 +1009,50 @@ func insideRexctl(dir string) bool {
 		}
 	}
 	return false
+}
+
+func (a *App) newerStateRefusal(dir string) error {
+	self, _ := os.Executable()
+	if real, err := filepath.EvalSymlinks(self); err == nil {
+		self = real
+	}
+	msg := fmt.Sprintf("A newer rexctl manages the instance in %s. This is rexctl %s at %s.", dir, a.Version, self)
+	others := otherRexctls(self)
+	if len(others) == 0 {
+		return ui.Refused(msg, "Install the latest rexctl with curl -fsSL https://fluxer.dev/install.sh | sudo sh, then try again.")
+	}
+	return ui.Refused(msg+" This machine has another rexctl at "+ui.JoinAnd(others)+".", fmt.Sprintf("Run %s instead, and delete %s if you no longer need it. If that one refuses too, install the latest rexctl with curl -fsSL https://fluxer.dev/install.sh | sudo sh.", shellWord(others[0]), shellWord(self)))
+}
+
+func otherRexctls(self string) []string {
+	dirs := filepath.SplitList(os.Getenv("PATH"))
+	dirs = append(dirs, "/usr/local/bin", "/usr/bin")
+	if home, err := os.UserHomeDir(); err == nil {
+		dirs = append(dirs, filepath.Join(home, ".local", "bin"))
+	}
+	if user := os.Getenv("SUDO_USER"); user != "" {
+		dirs = append(dirs, filepath.Join("/home", user, ".local", "bin"))
+	}
+	seen := map[string]bool{self: true}
+	var out []string
+	for _, d := range dirs {
+		if d == "" {
+			continue
+		}
+		p := filepath.Join(d, "rexctl")
+		info, err := os.Stat(p)
+		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
+			continue
+		}
+		real := p
+		if r, err := filepath.EvalSymlinks(p); err == nil {
+			real = r
+		}
+		if seen[real] {
+			continue
+		}
+		seen[real] = true
+		out = append(out, real)
+	}
+	return out
 }
