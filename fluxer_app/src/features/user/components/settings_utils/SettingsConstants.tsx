@@ -184,12 +184,6 @@ const ALL_TABS_DESCRIPTORS: Array<SettingsTabDescriptor> = [
 		isVisible: shouldShowClaimedAccountSettings,
 	},
 	{
-		type: 'personas',
-		category: 'user_settings',
-		label: PERSONAS_DESCRIPTOR,
-		icon: UserSwitchIcon,
-	},
-	{
 		type: 'account_security',
 		category: 'user_settings',
 		label: ACCOUNT_SECURITY_DESCRIPTOR,
@@ -225,6 +219,13 @@ const ALL_TABS_DESCRIPTORS: Array<SettingsTabDescriptor> = [
 		category: 'user_settings',
 		label: LINKED_DEVICES_DESCRIPTOR,
 		icon: DevicesIcon,
+	},
+	{
+		type: 'personas',
+		category: 'user_settings',
+		label: PERSONAS_DESCRIPTOR,
+		icon: UserSwitchIcon,
+		isVisible: shouldShowClaimedAccountSettings,
 	},
 	{
 		type: 'plutonium',
