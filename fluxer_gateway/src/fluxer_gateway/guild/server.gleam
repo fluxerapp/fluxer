@@ -929,7 +929,7 @@ fn freeze(
       sessions: guild_sessions.session_refs(guild_state.sessions(state)),
       threads: store.export_handoff(guild_state.threads(state)),
       voice:,
-      table: Some(guild_state.sessions(state)),
+      table: Some(guild_sessions.portable(guild_state.sessions(state))),
       staged:,
     )
   case
@@ -1852,7 +1852,7 @@ fn apply_event(
   let state = case event {
     "GUILD_UPDATE" -> availability.transition(old_facts, state)
     "GUILD_MEMBER_ADD" | "GUILD_MEMBER_REMOVE" ->
-      maintenance.update_counts(state)
+      maintenance.membership_changed(state)
     _ -> state
   }
   let server =

@@ -80,7 +80,8 @@ fn capture(users: List(Int)) -> #(perms.Perms, plan.Capture) {
     member_list.new(guild_id, ml_config.default(), process.self(), handle)
   let assert Ok(data) =
     message.decode_data(fixture.to_dynamic(message_json(text, 9001)))
-  let #(_, snapshot) = engagement.snapshot(engagement.new(), [])
+  let #(_, snapshot) =
+    engagement.snapshot(engagement.new(), 0, fn() { [] }, fn(_) { [] })
   let found =
     Capture(
       guild: guild_id,

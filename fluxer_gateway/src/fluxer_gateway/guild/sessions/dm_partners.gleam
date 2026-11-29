@@ -113,7 +113,7 @@ fn reevaluate_scope(state: GuildState, target: Scope) -> GuildState {
   case target {
     NoScope -> state
     _ ->
-      table.entries(guild_state.sessions(state))
+      candidates(guild_state.sessions(state), target)
       |> list.filter(fn(found) {
         entry.dm_partners(found) != [] && involves(found, target)
       })
@@ -121,6 +121,21 @@ fn reevaluate_scope(state: GuildState, target: Scope) -> GuildState {
         let partners = entry.dm_partners(found)
         store(acc, found, partners, evaluate(acc, found, partners))
       })
+  }
+}
+
+fn candidates(sessions: table.Sessions, target: Scope) -> List(Entry) {
+  case target {
+    UserScope(user) ->
+      list.append(
+        table.keys_of(sessions, user),
+        table.dm_watchers(sessions, user),
+      )
+      |> list.unique
+      |> list.filter_map(fn(key) {
+        table.get_key(sessions, key) |> option.to_result(Nil)
+      })
+    AllScope | NoScope -> table.entries(sessions)
   }
 }
 

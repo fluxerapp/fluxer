@@ -6,6 +6,7 @@ import fluxer_gateway/guild/dispatch/send
 import fluxer_gateway/guild/init
 import fluxer_gateway/guild/members
 import fluxer_gateway/guild/presence/rows
+import fluxer_gateway/guild/sessions as table
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/member_list
 import fluxer_gateway/member_list/effects
@@ -24,9 +25,22 @@ pub fn apply_perms(
 ) -> #(GuildState, Option(Effects)) {
   case events {
     [] -> #(state, None)
-    _ ->
+    _ -> {
+      let reader = guild_state.perms_reader(state)
+      let before = perms.revision(reader)
       case perms.apply(guild_state.perms_handle(state), events) {
-        Ok(effects) -> #(state, Some(effects))
+        Ok(effects) -> #(
+          guild_state.set_sessions(
+            state,
+            table.patch_groups(
+              guild_state.sessions(state),
+              effects,
+              before:,
+              after: perms.revision(reader),
+            ),
+          ),
+          Some(effects),
+        )
         Error(_) -> {
           logging.log(
             logging.Error,
@@ -37,6 +51,7 @@ pub fn apply_perms(
           #(rebuild_perms(state), None)
         }
       }
+    }
   }
 }
 

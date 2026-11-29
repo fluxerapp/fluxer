@@ -14,9 +14,10 @@ pub fn watch(
   users: List(Int),
 ) -> #(GuildState, List(EngagementChange)) {
   let sessions = guild_state.sessions(state)
-  case unwatched(state, users) {
-    [] -> #(state, [])
-    fresh -> {
+  case unwatched(state, users), guild_state.is_small_guild(state) {
+    [], _ -> #(state, [])
+    _, False -> #(watch_and_resend(state, users), [])
+    fresh, True -> {
       let state =
         guild_state.set_sessions(state, table.add_interest(sessions, fresh))
       let packed = packed_ids.from_list(fresh)

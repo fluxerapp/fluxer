@@ -23,15 +23,27 @@ pub opaque type Engagement {
     active: Set(Int),
     version: Int,
     cached: Option(Cached),
+    changed: Changed,
   )
 }
 
+type Changed {
+  Users(Set(Int))
+  Everything
+}
+
 type Cached {
-  Cached(version: Int, sessions: List(SessionRef), snapshot: Snapshot)
+  Cached(version: Int, refs: Int, snapshot: Snapshot)
 }
 
 pub fn new() -> Engagement {
-  Engagement(holds: dict.new(), active: set.new(), version: 0, cached: None)
+  Engagement(
+    holds: dict.new(),
+    active: set.new(),
+    version: 0,
+    cached: None,
+    changed: Users(set.new()),
+  )
 }
 
 pub fn set_active(
@@ -50,6 +62,10 @@ pub fn set_active(
           False -> set.delete(engagement.active, user)
         },
         version: engagement.version + 1,
+        changed: case engagement.changed {
+          Users(users) -> Users(set.insert(users, user))
+          Everything -> Everything
+        },
       )
   }
 }
@@ -67,6 +83,7 @@ pub fn set_hold(
         ..engagement,
         holds: dict.insert(engagement.holds, key, hold),
         version: engagement.version + 1,
+        changed: Everything,
       )
   }
 }
@@ -89,13 +106,29 @@ fn session_engaged(engagement: Engagement, ref: SessionRef) -> Bool {
 
 pub fn snapshot(
   engagement: Engagement,
-  sessions: List(SessionRef),
+  refs: Int,
+  sessions: fn() -> List(SessionRef),
+  refs_of: fn(Int) -> List(SessionRef),
 ) -> #(Engagement, Snapshot) {
-  case engagement.cached {
-    Some(Cached(version:, sessions: cached_sessions, snapshot: built))
-      if version == engagement.version && cached_sessions == sessions
+  case engagement.cached, engagement.changed {
+    Some(Cached(version:, refs: cached_refs, snapshot: built)), _
+      if version == engagement.version && cached_refs == refs
     -> #(engagement, built)
-    _ -> {
+    Some(Cached(refs: cached_refs, snapshot: built, ..)), Users(users)
+      if cached_refs == refs
+    -> {
+      let built = patch(engagement, built, users, refs_of)
+      #(
+        Engagement(
+          ..engagement,
+          cached: Some(Cached(engagement.version, refs, built)),
+          changed: Users(set.new()),
+        ),
+        built,
+      )
+    }
+    _, _ -> {
+      let sessions = sessions()
       let built = build(engagement, sessions)
       let present =
         list.fold(sessions, set.new(), fn(acc, ref) {
@@ -107,12 +140,29 @@ pub fn snapshot(
         Engagement(
           ..engagement,
           holds:,
-          cached: Some(Cached(engagement.version, sessions, built)),
+          cached: Some(Cached(engagement.version, refs, built)),
+          changed: Users(set.new()),
         ),
         built,
       )
     }
   }
+}
+
+fn patch(
+  engagement: Engagement,
+  built: Snapshot,
+  users: Set(Int),
+  refs_of: fn(Int) -> List(SessionRef),
+) -> Snapshot {
+  let held =
+    set.fold(users, built.held, fn(held, user) {
+      case list.filter(refs_of(user), session_engaged(engagement, _)) {
+        [] -> dict.delete(held, user)
+        refs -> dict.insert(held, user, refs)
+      }
+    })
+  Snapshot(..built, engaged: packed(dict.keys(held)), held:)
 }
 
 fn build(engagement: Engagement, sessions: List(SessionRef)) -> Snapshot {

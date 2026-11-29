@@ -20,7 +20,9 @@ pub fn engaged(guild: Pid, user: Int) -> Bool {
   let #(_, snapshot) =
     engagement.snapshot(
       guild_state.push(state).engagement,
-      guild_sessions.session_refs(guild_state.sessions(state)),
+      guild_sessions.refs_revision(guild_state.sessions(state)),
+      fn() { guild_sessions.session_refs(guild_state.sessions(state)) },
+      guild_sessions.user_refs(guild_state.sessions(state), _),
     )
   engagement.is_engaged(snapshot, user)
 }

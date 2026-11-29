@@ -379,6 +379,7 @@ pub fn set_push(
 }
 
 pub fn push_inputs(state: GuildState) -> push_dispatch.PushInputs {
+  let sessions = state.sessions
   push_dispatch.PushInputs(
     facts: state.data.facts,
     reader: state.reader,
@@ -386,7 +387,9 @@ pub fn push_inputs(state: GuildState) -> push_dispatch.PushInputs {
     list: state.list,
     members: state.members,
     roles: state.data.roles,
-    sessions: guild_sessions.session_refs(state.sessions),
+    sessions: fn() { guild_sessions.session_refs(sessions) },
+    session_refs: guild_sessions.refs_revision(sessions),
+    user_refs: fn(user) { guild_sessions.user_refs(sessions, user) },
     self_ref: state.self_ref,
   )
 }

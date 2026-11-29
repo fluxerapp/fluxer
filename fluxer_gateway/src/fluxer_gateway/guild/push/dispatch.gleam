@@ -58,7 +58,9 @@ pub type PushInputs {
     list: MemberList,
     members: MembersTable,
     roles: List(Role),
-    sessions: List(SessionRef),
+    sessions: fn() -> List(SessionRef),
+    session_refs: Int,
+    user_refs: fn(Int) -> List(SessionRef),
     self_ref: GuildRef,
   )
 }
@@ -139,7 +141,12 @@ fn on_message(
       {
         False, Some(author), Some(channel), Some(message_id) -> {
           let #(engagement, snapshot) =
-            engagement.snapshot(push.engagement, inputs.sessions)
+            engagement.snapshot(
+              push.engagement,
+              inputs.session_refs,
+              inputs.sessions,
+              inputs.user_refs,
+            )
           let push = state.GuildPush(..push, engagement:)
           let capture =
             Capture(

@@ -23,6 +23,8 @@ import gleam/result
 import gleam/set
 import gleam/string
 
+const ticked_online_members = 1000
+
 pub fn count_refresh_interval_ms() -> Int {
   durations.guild().maintenance_count_refresh_interval_ms
 }
@@ -56,6 +58,16 @@ pub fn update_counts(state: GuildState) -> GuildState {
   let state = guild_state.set_public_online(state, online.public_online(state))
   publish_counts(state)
   state
+}
+
+pub fn membership_changed(state: GuildState) -> GuildState {
+  case guild_state.member_count(state) > ticked_online_members {
+    True -> {
+      publish_counts(state)
+      state
+    }
+    False -> update_counts(state)
+  }
 }
 
 pub fn publish_counts(state: GuildState) -> Nil {
