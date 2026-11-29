@@ -57,6 +57,20 @@ rexctl proxy on --bind 10.0.0.5:8080 --proxy-from 10.0.0.2
 
 In proxy mode, Fluxer trusts the visitor address in `X-Forwarded-For` from private addresses. To trust only your proxy, set [`FLUXER_EDGE_TRUSTED_PROXIES`](/operator/settings/#fluxer_edge_trusted_proxies) to its address. When people open Fluxer on a port other than 443, set `FLUXER_PUBLIC_PORT` to that port.
 
+## When the proxy runs in a container
+
+Inside a container, `127.0.0.1` is the container itself, not the machine. When Traefik, nginx or Caddy runs in Docker and connects to Fluxer on `127.0.0.1`, it fails with a 502 and "connection refused" in its log.
+
+With rexctl, bind Fluxer to the address of the Docker bridge, which containers can connect to, and allow connections from private addresses. rexctl then writes that address into the configs in the `proxy` folder.
+
+```sh
+rexctl proxy on --bind 172.17.0.1:8080 --proxy-from private
+```
+
+When the proxy container uses its own network, use the gateway address of that network in place of `172.17.0.1`. `docker network inspect <network>` shows it.
+
+When you run Fluxer yourself with docker compose, put Fluxer and the proxy on one Docker network and point the proxy at `http://fluxer:8080`. Fluxer then needs no published port for the proxy.
+
 ## Configs for each proxy
 
 Each config below sends `chat.example.com` to Fluxer on `127.0.0.1:8080`. Replace both with your own. They are the same configs `rexctl proxy config` writes.
