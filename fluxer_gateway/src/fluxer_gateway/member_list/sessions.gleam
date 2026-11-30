@@ -66,7 +66,14 @@ fn lookup(table: SessionTable, subscriber: Int) -> Result(SessionRef, Nil) {
 }
 
 pub fn refs(table: SessionTable, subscribers: List(Int)) -> List(SessionRef) {
-  list.filter_map(subscribers, lookup(table, _))
+  case ets_info(table.refs, atom.create("id")) == gone() {
+    True -> []
+    False -> list.filter_map(subscribers, lookup(table, _))
+  }
+}
+
+fn gone() -> Dynamic {
+  atom.to_dynamic(atom.create("undefined"))
 }
 
 pub fn remove(table: SessionTable, id: SessionId) -> Nil {
@@ -153,15 +160,6 @@ pub fn forget_resyncs(table: SessionTable) -> Nil {
   Nil
 }
 
-pub fn delete(table: SessionTable) -> Nil {
-  let _ = ets_delete(table.refs)
-  let _ = ets_delete(table.subscribers)
-  let _ = ets_delete(table.resynced)
-  let _ = pd_erase(table.synced)
-  let _ = ets_delete(table.parked)
-  Nil
-}
-
 @external(erlang, "erlang", "get")
 fn pd_get(key: Reference) -> Dynamic
 
@@ -201,5 +199,5 @@ fn ets_tab2list(table: Table(key, value)) -> List(#(key, value))
 @external(erlang, "ets", "delete_all_objects")
 fn ets_delete_all_objects(table: Table(key, value)) -> Bool
 
-@external(erlang, "ets", "delete")
-fn ets_delete(table: Table(key, value)) -> Bool
+@external(erlang, "ets", "info")
+fn ets_info(table: Table(key, value), item: Atom) -> Dynamic

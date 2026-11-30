@@ -477,7 +477,7 @@ pub fn native_handle(members: MemberList) -> native.MlHandle {
 
 pub fn release(members: MemberList) -> Nil {
   native.ml_release(members.handle)
-  sessions.delete(members.sessions)
+  sessions.forget_synced(members.sessions)
 }
 
 pub fn rebuild(
