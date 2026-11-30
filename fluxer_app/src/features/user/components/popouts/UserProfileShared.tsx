@@ -266,7 +266,7 @@ export const UserProfileTimezoneInfo: React.FC<{profile: Profile}> = observer(({
 		</div>
 	);
 });
-export const UserProfileMembershipInfo: React.FC<{profile: Profile; user: User}> = observer(({profile, user}) => {
+export const UserProfileMembershipInfo: React.FC<{profile: Profile; user: User; isPersona?: boolean}> = observer(({profile, user, isPersona = false}) => {
 	const {i18n} = useLingui();
 	if (profile?.guild && profile.guildMember) {
 		return (

@@ -10,15 +10,19 @@ import type React from 'react';
 import {useMemo} from 'react';
 import {Profile} from '../../models/Profile';
 import type {User} from '../../models/User';
-import {UserProfileBio} from '../popouts/UserProfileShared';
+import {UserProfileBio, UserProfileMembershipInfo, UserProfileRoles, UserProfileTimezoneInfo} from '../popouts/UserProfileShared';
 import {ProfileCardBanner} from './profile_card/ProfileCardBanner';
 import {ProfileCardContent} from './profile_card/ProfileCardContent';
 import {ProfileCardLayout} from './profile_card/ProfileCardLayout';
 import {ProfileCardUserInfo} from './profile_card/ProfileCardUserInfo';
+import { resolveProfileGuildMembership } from '../../utils/ProfileGuildMembership';
+import Permission from '@app/features/permissions/state/Permission';
+import { Permissions } from '@fluxer/constants/src/ChannelConstants.js';
 
 interface PersonaProfileCardProps {
 	user: User;
 	persona: Persona;
+	guildId?: string;
 	showPreviewLabel?: boolean;
 	openFullMainProfile?: () => void;
 }
@@ -43,6 +47,21 @@ export const PersonaProfileCard: React.FC<PersonaProfileCardProps> = observer(
 		};
 		const avatarUrls = useMemo(() => ProfileDisplayUtils.getProfileAvatarUrls(profileContext, {}), [profileContext]);
 		const bannerUrls = useMemo(() => ProfileDisplayUtils.getProfileBannerUrls(profileContext, {}), [profileContext]);
+		const profileMembership = resolveProfileGuildMembership(profile, {
+			fallbackGuildId: props.guildId,
+			userId: user.id,
+			allowStoreFallback: true,
+		});
+		const profileGuildMember = profileMembership.kind === 'guildMember' ? profileMembership.member : null;
+		const guildMember = profileGuildMember;
+			// profile?.guildId && profile.guildId === props.guildId
+			// 	? (profileGuildMember ?? storedGuildMember ?? providedGuildMember)
+			// 	: profileGuildMember;
+		const memberRoles =
+			profileMembership.kind === 'guildMember' && profileMembership.member === guildMember
+				? profileMembership.roles
+				: (guildMember?.getDisplayRoles() ?? []);
+		const canManageRoles = Permission.can(Permissions.MANAGE_ROLES, {guildId: props.guildId});
 		return (
 			<ProfileCardLayout
 				borderColor={borderColor}
@@ -78,10 +97,26 @@ export const PersonaProfileCard: React.FC<PersonaProfileCardProps> = observer(
 						shouldScroll
 						data-flx="user.profile.profile-preview.user-profile-preview-bio"
 					/>
-					{/* <UserProfileTimezoneInfo
-					profile={profile}
-					data-flx="user.profile.profile-preview.user-profile-timezone-info"
-				/> */}
+					{profile && (
+						<UserProfileTimezoneInfo profile={profile} data-flx="user.user-profile-popout.user-profile-timezone-info" />
+					)}
+					{profile && (
+						<UserProfileMembershipInfo
+							profile={profile.withGuildId(props.guildId || null)}
+							user={user}
+							isPersona
+							data-flx="user.user-profile-popout.user-profile-membership-info"
+						/>
+					)}
+					{profile && (
+						<UserProfileRoles
+							profile={profile.withGuildId(props.guildId || null)}
+							user={user}
+							memberRoles={[...memberRoles]}
+							canManageRoles={canManageRoles}
+							data-flx="user.user-profile-popout.user-profile-roles"
+						/>
+					)}
 					{/* TODO: "view main user profile" button (opens full view) */}
 					<div
 						role="button"

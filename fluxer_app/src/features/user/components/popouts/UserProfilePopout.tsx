@@ -420,6 +420,7 @@ export const UserProfilePopout: React.FC<UserProfilePopoutProps> = observer(
 					{persona?.id ? (
 						<PersonaProfileCard
 							user={user}
+							guildId={guildId}
 							persona={storedPersona || persona}
 							openFullMainProfile={openFullProfile}
 							data-flx="user.user-profile-popout.persona-profile-card"
