@@ -46,6 +46,7 @@ import fluxer_gateway/guild/presence/rows
 import fluxer_gateway/guild/push/dispatch as push_dispatch
 import fluxer_gateway/guild/push/engaged
 import fluxer_gateway/guild/query
+import fluxer_gateway/guild/reaction_fanout
 import fluxer_gateway/guild/remains.{type Remains}
 import fluxer_gateway/guild/requests
 import fluxer_gateway/guild/requests/online
@@ -171,6 +172,7 @@ type Timer {
   ReleasePerms(stale: perms.Perms, since_ms: Int)
   AckMoves
   FlushVoice
+  FlushReactions
 }
 
 type Copy {
@@ -218,6 +220,7 @@ type Server {
     copy: Option(Copy),
     moves: List(#(SessionRef, Bool)),
     voice_fanout: Fanout,
+    reaction_fanout: reaction_fanout.Fanout,
   )
 }
 
@@ -358,6 +361,7 @@ fn new_server(
     copy: None,
     moves: [],
     voice_fanout: voice_fanout.new(),
+    reaction_fanout: reaction_fanout.new(),
   )
 }
 
@@ -926,7 +930,8 @@ fn freeze(
   epoch: Epoch,
   reply: Subject(Result(BitArray, String)),
 ) -> Server {
-  let server = flush_voice(drain_joins(end_replay_wait(server)))
+  let server =
+    flush_reactions(flush_voice(drain_joins(end_replay_wait(server))))
   let lists = guild_state.pacer(server.state)
   let #(server, queued) = take_lists(server)
   let server = case server.moves {
@@ -1426,6 +1431,14 @@ fn drain_joins(server: Server) -> Server {
   case batch {
     None -> settle_auto_stop(Server(..server, gate:, drain_scheduled: False))
     Some(found) -> {
+      let watched =
+        reaction_fanout.watch(
+          server.reaction_fanout,
+          server.state,
+          list.map(found.members, fn(waiting) {
+            session.session_id_to_string(waiting.request.session.id)
+          }),
+        )
       let #(state, gate) =
         list.fold(found.members, #(server.state, gate), fn(acc, waiting) {
           let #(state, gate) = acc
@@ -1449,7 +1462,14 @@ fn drain_joins(server: Server) -> Server {
       let finished = clock.monotonic_ms()
       guild_metrics.join_batch(finished - found.started_at)
       let gate = admission.batch_done(gate, found, finished)
-      drain_joins(Server(..server, state:, gate:))
+      let reactions =
+        reaction_fanout.settle(
+          server.reaction_fanout,
+          watched,
+          server.state,
+          state,
+        )
+      drain_joins(Server(..server, state:, gate:, reaction_fanout: reactions))
     }
   }
 }
@@ -1486,13 +1506,13 @@ fn lazy_request(
   {
     False -> {
       let started = clock.monotonic_ms()
-      let state = subscriptions.handle(server.state, ref, op)
+      let server = tracked(server, [ref], subscriptions.handle(_, ref, op))
       metrics.observe_ms(
         subscriptions.lazy_request_ms,
         [],
         clock.monotonic_ms() - started,
       )
-      with_state(server, state)
+      server
     }
     True -> {
       case list_pacer.push(pacer, ref, data, clock.monotonic_ms()) {
@@ -1500,12 +1520,7 @@ fn lazy_request(
           with_state(server, guild_state.set_pacer(server.state, pacer))
         list_pacer.ServeNow(pacer, entry) -> {
           metrics.counter(list_pacer.overflow_total, [], 1)
-          with_state(
-            server,
-            subscriptions.serve(guild_state.set_pacer(server.state, pacer), [
-              entry,
-            ]),
-          )
+          serve_entries(server, pacer, [entry])
         }
       }
     }
@@ -1515,12 +1530,42 @@ fn lazy_request(
 fn settle_session(server: Server, session_id: SessionId) -> Server {
   case list_pacer.take(guild_state.pacer(server.state), session_id) {
     #(_, None) -> server
-    #(pacer, Some(entry)) ->
-      with_state(
-        server,
-        subscriptions.serve(guild_state.set_pacer(server.state, pacer), [entry]),
-      )
+    #(pacer, Some(entry)) -> serve_entries(server, pacer, [entry])
   }
+}
+
+fn serve_entries(
+  server: Server,
+  pacer: list_pacer.Pacer,
+  entries: List(list_pacer.Entry),
+) -> Server {
+  tracked(server, list.map(entries, fn(found) { found.ref }), fn(state) {
+    subscriptions.serve(guild_state.set_pacer(state, pacer), entries)
+  })
+}
+
+fn tracked(
+  server: Server,
+  refs: List(SessionRef),
+  change: fn(GuildState) -> GuildState,
+) -> Server {
+  let watched =
+    reaction_fanout.watch(
+      server.reaction_fanout,
+      server.state,
+      list.map(refs, fn(ref) { session.session_id_to_string(ref.id) }),
+    )
+  let state = change(server.state)
+  Server(
+    ..server,
+    state:,
+    reaction_fanout: reaction_fanout.settle(
+      server.reaction_fanout,
+      watched,
+      server.state,
+      state,
+    ),
+  )
 }
 
 fn schedule_lists(server: Server) -> Server {
@@ -1539,9 +1584,10 @@ fn drain_lists(server: Server) -> Server {
       server.state,
       list_pacer.ticked(guild_state.pacer(server.state)),
     )
-  with_state(
-    server,
-    serve_lists(state, clock.monotonic_ms() + lists_slice_ms, lists_slice_max),
+  serve_lists(
+    with_state(server, state),
+    clock.monotonic_ms() + lists_slice_ms,
+    lists_slice_max,
   )
 }
 
@@ -1551,16 +1597,19 @@ const lists_slice_max = 512
 
 const lists_batch = 64
 
-fn serve_lists(state: GuildState, until: Int, left: Int) -> GuildState {
+fn serve_lists(server: Server, until: Int, left: Int) -> Server {
   case left > 0 && clock.monotonic_ms() < until {
-    False -> state
+    False -> server
     True ->
       case
-        list_pacer.pop(guild_state.pacer(state), int.min(lists_batch, left))
+        list_pacer.pop(
+          guild_state.pacer(server.state),
+          int.min(lists_batch, left),
+        )
       {
-        #(_, []) -> state
+        #(_, []) -> server
         #(pacer, entries) ->
-          subscriptions.serve(guild_state.set_pacer(state, pacer), entries)
+          serve_entries(server, pacer, entries)
           |> serve_lists(until, left - list.length(entries))
       }
   }
@@ -1722,14 +1771,50 @@ fn run_voice(server: Server, effects: List(VoiceEffect)) -> Server {
         send_error(acc.state, session_id, reason)
         acc
       }
-      guild_handler.VirtualAccessSet(user, channels) ->
+      guild_handler.VirtualAccessSet(user, channels) -> {
+        let acc = flush_reactions(acc)
         with_state(
           acc,
           model.set_virtual_access(acc.state, user, channels)
             |> dm_partners.reevaluate_user(user),
         )
+      }
     }
   })
+}
+
+fn hold_reaction(
+  server: Server,
+  held: Option(dispatch.HeldReaction),
+) -> Server {
+  case held {
+    None -> server
+    Some(found) -> {
+      let #(fanout, wanted) =
+        reaction_fanout.wants_tick(reaction_fanout.hold(
+          server.reaction_fanout,
+          found,
+        ))
+      case wanted {
+        True -> {
+          process.send_after(
+            server.timers,
+            reaction_fanout.interval_ms(),
+            FlushReactions,
+          )
+          Nil
+        }
+        False -> Nil
+      }
+      Server(..server, reaction_fanout: fanout)
+    }
+  }
+}
+
+fn flush_reactions(server: Server) -> Server {
+  let #(fanout, state) =
+    reaction_fanout.flush(server.reaction_fanout, server.state)
+  Server(..server, state:, reaction_fanout: fanout)
 }
 
 fn held_voice(pair: #(Fanout, GuildState), server: Server) -> Server {
@@ -1786,8 +1871,8 @@ fn private(server: Server, control: Control) -> Step {
       Continue(incoming(server, [#(event, payload)]))
     inbox.DispatchMany(events) -> Continue(incoming(server, events))
     inbox.Replay(events) ->
-      list.fold(events, server, fn(acc, pair) {
-        apply_event(acc, pair.0, pair.1, dispatch.replay_event)
+      list.fold(events, flush_reactions(server), fn(acc, pair) {
+        apply_event(acc, pair.0, pair.1, replayed)
       })
       |> end_replay_wait
       |> Continue
@@ -1809,17 +1894,18 @@ fn private(server: Server, control: Control) -> Step {
         }
       }
     inbox.Reload(loaded, reply) -> {
-      let step = reload(server, loaded)
+      let step = reload(flush_reactions(server), loaded)
       process.send(reply, Nil)
       step
     }
     inbox.Shutdown(reply) -> {
+      let server = flush_reactions(server)
       process.send(reply, Nil)
       guild_metrics.stopped("shutdown")
       Stop(server)
     }
     inbox.Freeze(owners, reply) -> {
-      let server = flush_voice(end_replay_wait(server))
+      let server = flush_reactions(flush_voice(end_replay_wait(server)))
       let #(moved, successor) = export_state(server.state)
       let token = server.next_token
       process.send_after(
@@ -1842,6 +1928,7 @@ fn private(server: Server, control: Control) -> Step {
         None -> Continue(server)
       }
     inbox.Moved(reply) -> {
+      let server = flush_reactions(server)
       let events = case server.frozen {
         Some(frozen) -> {
           hand_over_voice(frozen)
@@ -1868,6 +1955,7 @@ fn private(server: Server, control: Control) -> Step {
       Continue(with_state(server, state))
     }
     inbox.Disown -> {
+      let server = flush_reactions(server)
       let guild = guild_state.guild_id(server.state)
       guild_state.sessions(server.state)
       |> guild_sessions.session_refs
@@ -2021,7 +2109,39 @@ fn dispatch_event(server: Server, event: String, payload: Dynamic) -> Server {
         clock.monotonic_ms(),
       ),
     )
-  apply_event(server, event, payload, dispatch.handle_event)
+  let holds =
+    option.is_none(server.frozen)
+    && { event == "MESSAGE_REACTION_ADD" || event == "MESSAGE_REACTION_REMOVE" }
+    && reaction_fanout.applies(server.state)
+  case holds {
+    True -> apply_event(server, event, payload, dispatch.hold_event)
+    False -> {
+      let server = case
+        reaction_fanout.is_empty(server.reaction_fanout)
+        || reaction_fanout.keeps_order(server.state, event, payload)
+      {
+        True -> server
+        False -> flush_reactions(server)
+      }
+      apply_event(server, event, payload, live)
+    }
+  }
+}
+
+fn live(
+  state: GuildState,
+  event: String,
+  payload: Dynamic,
+) -> #(GuildState, Option(dispatch.HeldReaction)) {
+  #(dispatch.handle_event(state, event, payload), None)
+}
+
+fn replayed(
+  state: GuildState,
+  event: String,
+  payload: Dynamic,
+) -> #(GuildState, Option(dispatch.HeldReaction)) {
+  #(dispatch.replay_event(state, event, payload), None)
 }
 
 fn catch_up_joined(server: Server) -> Server {
@@ -2056,7 +2176,8 @@ fn apply_event(
   server: Server,
   event: String,
   payload: Dynamic,
-  handle: fn(GuildState, String, Dynamic) -> GuildState,
+  handle: fn(GuildState, String, Dynamic) ->
+    #(GuildState, Option(dispatch.HeldReaction)),
 ) -> Server {
   let server = case server.frozen {
     Some(frozen) ->
@@ -2065,9 +2186,8 @@ fn apply_event(
   }
   let old_facts = guild_state.facts(server.state)
   let role_users_before = changed_role_users(server.state, event, payload)
-  let state =
-    handle(server.state, event, payload)
-    |> maintenance.prune_member_subscriptions(event, payload)
+  let #(state, held) = handle(server.state, event, payload)
+  let state = maintenance.prune_member_subscriptions(state, event, payload)
   let state = case event {
     "GUILD_UPDATE" -> availability.transition(old_facts, state)
     "GUILD_MEMBER_ADD" | "GUILD_MEMBER_REMOVE" ->
@@ -2078,6 +2198,7 @@ fn apply_event(
     with_state(server, state)
     |> voice_after_event(event, payload, role_users_before)
     |> voice_after_availability(old_facts)
+    |> hold_reaction(held)
   case event {
     "GUILD_UPDATE" -> {
       schedule_recheck(server.state, server.timers)
@@ -2324,6 +2445,7 @@ fn tick(server: Server, timer: Timer) -> Step {
     DrainLists -> Continue(drain_lists(server))
     AckMoves -> Continue(ack_moves(server))
     FlushVoice -> Continue(flush_voice(server))
+    FlushReactions -> Continue(flush_reactions(server))
     ReleasePerms(stale:, since_ms:) -> {
       case push_busy(server.state, since_ms) {
         True -> {

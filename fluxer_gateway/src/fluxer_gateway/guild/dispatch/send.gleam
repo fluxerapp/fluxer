@@ -82,6 +82,21 @@ pub fn message(
   )
 }
 
+pub fn dispatch(
+  state: GuildState,
+  to: List(Subject(SessionInbox)),
+  message: SessionInbox,
+) -> Nil {
+  case to, message {
+    [], _ -> Nil
+    _, session.GuildDispatch(event:, ..) -> {
+      guild_metrics.delivered(event, list.length(to))
+      deliver_message(state, to, message)
+    }
+    _, _ -> deliver_message(state, to, message)
+  }
+}
+
 pub fn with_broadcaster(state: GuildState) -> GuildState {
   let sessions = guild_state.sessions(state)
   case table.broadcaster(sessions) {

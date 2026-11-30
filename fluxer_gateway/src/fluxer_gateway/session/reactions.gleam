@@ -7,6 +7,7 @@ import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
+import gleam/set
 
 pub fn interval_ms() -> Int {
   durations.session().reactions_interval_ms
@@ -146,36 +147,54 @@ fn group(oldest_first: List(Reaction)) -> List(List(Reaction)) {
 fn group_frame(entries: List(Reaction)) -> #(String, RawJson) {
   case entries {
     [single] -> #("MESSAGE_REACTION_ADD", single.payload)
-    [first, ..] -> #("MESSAGE_REACTION_ADD_MANY", many_payload(first, entries))
-    [] -> #("MESSAGE_REACTION_ADD_MANY", raw_json.null())
+    _ -> #(
+      "MESSAGE_REACTION_ADD_MANY",
+      batch(list.map(entries, fn(entry) { entry.facts }), False),
+    )
   }
 }
 
-fn many_payload(first: Reaction, entries: List(Reaction)) -> RawJson {
-  let base = [
-    #("channel_id", raw_or_null(first.facts.channel_raw)),
-    #("message_id", raw_or_null(first.facts.message_raw)),
-    #("reactions", json.preprocessed_array(list.map(entries, reaction_json))),
-  ]
-  let fields = case first.facts.guild_raw {
-    Some(guild) -> list.append(base, [#("guild_id", raw_json.to_json(guild))])
-    None -> base
+pub fn batch(entries: List(ReactionFacts), member_once: Bool) -> RawJson {
+  case entries {
+    [] -> raw_json.null()
+    [first, ..] -> {
+      let base = [
+        #("channel_id", raw_or_null(first.channel_raw)),
+        #("message_id", raw_or_null(first.message_raw)),
+        #("reactions", json.preprocessed_array(items(entries, member_once))),
+      ]
+      let fields = case first.guild_raw {
+        Some(guild) ->
+          list.append(base, [#("guild_id", raw_json.to_json(guild))])
+        None -> base
+      }
+      raw_json.from_json(json.object(fields))
+    }
   }
-  raw_json.from_json(json.object(fields))
 }
 
-fn reaction_json(entry: Reaction) -> json.Json {
+fn items(entries: List(ReactionFacts), member_once: Bool) -> List(json.Json) {
+  let #(_, found) =
+    list.fold(entries, #(set.new(), []), fn(acc, facts) {
+      let #(seen, found) = acc
+      let fresh = !member_once || !set.contains(seen, facts.user)
+      #(set.insert(seen, facts.user), [reaction_json(facts, fresh), ..found])
+    })
+  list.reverse(found)
+}
+
+fn reaction_json(facts: ReactionFacts, with_member: Bool) -> json.Json {
   let base = [
-    #("user_id", raw_or_null(entry.facts.user_raw)),
-    #("emoji", case entry.facts.emoji_raw {
+    #("user_id", raw_or_null(facts.user_raw)),
+    #("emoji", case facts.emoji_raw {
       Some(emoji) -> raw_json.to_json(emoji)
       None -> json.object([])
     }),
   ]
-  case entry.facts.member_raw {
-    Some(member) ->
+  case facts.member_raw, with_member {
+    Some(member), True ->
       json.object(list.append(base, [#("member", raw_json.to_json(member))]))
-    None -> json.object(base)
+    _, _ -> json.object(base)
   }
 }
 

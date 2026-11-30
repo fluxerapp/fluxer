@@ -113,6 +113,18 @@ pub fn inboxes(targets: Targets) -> List(List(Inbox)) {
   })
 }
 
+pub fn among(targets: Targets, wanted: List(Entry)) -> List(Entry) {
+  let keys = set.from_list(list.map(wanted, entry.key))
+  list.flat_map(targets.parts, fn(part) {
+    case part {
+      Cached(entries: found, ..) ->
+        list.filter(wanted, fn(item) { dict.has_key(found, entry.key(item)) })
+      Listed(found) ->
+        list.filter(found, fn(item) { set.contains(keys, entry.key(item)) })
+    }
+  })
+}
+
 fn has(targets: Targets, key: String) -> Bool {
   list.any(targets.parts, fn(part) {
     case part {
