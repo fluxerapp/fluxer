@@ -4877,11 +4877,6 @@ msgstr "en uppladdad videofil"
 msgid "and {remainingCount} more"
 msgstr "och {remainingCount} till"
 
-#. Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the Android app on Google Play banner.
-#: src/features/devtools/components/NagbarControls.ts
-msgid "Android app nagbar"
-msgstr "Meddelandefält för Android-appen"
-
 #. Short label in the animation tab. Keep it concise.
 #: src/features/user/components/modals/tabs/accessibility_tab/AnimationTab.tsx
 msgid "Animate on interaction"
@@ -14409,6 +14404,11 @@ msgstr "Ladda ner installationsprogram"
 msgid "Download media"
 msgstr "Ladda ner medieobjekt"
 
+#. Button in the iPhone and iPad app nagbar that opens the Fluxer listing on the App Store. {appStore} is the store brand name App Store and must stay as is. Use the wording Apple uses for its own "Download on the App Store" badge in this language when one exists. Keep it short.
+#: src/features/app/components/layout/app_layout/nagbars/MobileAppNagbar.tsx
+msgid "Download on the {appStore}"
+msgstr ""
+
 #. Small text link after an Operator Pass purchase with more than one certificate page. It opens only that certificate page, as its own PDF, in the browser. {number} is the page number in the certificate PDF, starting at 1. {name} is the name chosen at checkout for that page, and several pages can have the same name. Never translate page as website or certificate as diploma, card, license or token.
 #: src/features/premium/components/operator_pass/OperatorPassPurchasesSection.tsx
 msgid "Download page {number} ({name})"
@@ -18099,7 +18099,7 @@ msgid "Get another pass"
 msgstr "Skaffa ett till Operator Pass"
 
 #. Button in the Android app nagbar that opens the Fluxer listing on Google Play. {googlePlay} is the store brand name Google Play and must stay as is. Use the wording Google Play uses for its own "Get it on Google Play" badge in this language when one exists. Keep it short.
-#: src/features/app/components/layout/app_layout/nagbars/AndroidAppNagbar.tsx
+#: src/features/app/components/layout/app_layout/nagbars/MobileAppNagbar.tsx
 msgid "Get it on {googlePlay}"
 msgstr "Ladda ner på {googlePlay}"
 
@@ -23466,6 +23466,11 @@ msgstr "Missouri"
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
 msgid "Misspelled words"
 msgstr "Felstavade ord"
+
+#. Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the banner that points to the Fluxer app on the App Store and Google Play.
+#: src/features/devtools/components/NagbarControls.ts
+msgid "Mobile app nagbar"
+msgstr ""
 
 #. Aria label on a participant tile icon that indicates the participant is on mobile.
 #. Name of one of several voice connections of the same person, shown in place of the connection ID when the user hides connection IDs.
@@ -43989,9 +43994,19 @@ msgid "You can get a full refund until {date}. This also ends your subscription 
 msgstr "Du kan få full återbetalning till och med {date}. Ditt abonnemang avslutas då också direkt."
 
 #. Nagbar body telling people that the Fluxer app for Android phones can be installed from Google Play. {googlePlay} is the store brand name Google Play and must stay as is. Keep Fluxer and Android untranslated. Keep the tone calm and plain.
-#: src/features/app/components/layout/app_layout/nagbars/AndroidAppNagbar.tsx
+#: src/features/app/components/layout/app_layout/nagbars/MobileAppNagbar.tsx
 msgid "You can get the Fluxer app for Android on {googlePlay} and chat from your phone."
 msgstr "Du kan ladda ner Fluxer-appen för Android på {googlePlay} och chatta från mobilen."
+
+#. Nagbar body shown in a web browser on an iPhone or iPad, telling people that the Fluxer app can be installed from the App Store. {appStore} is the store brand name App Store and must stay as is. Keep Fluxer, iPhone and iPad untranslated. Keep the tone calm and plain.
+#: src/features/app/components/layout/app_layout/nagbars/MobileAppNagbar.tsx
+msgid "You can get the Fluxer app for iPhone and iPad on the {appStore}."
+msgstr ""
+
+#. Nagbar body shown on computers, telling people that the Fluxer app for phones and tablets can be installed from the App Store and Google Play. Two buttons with the store names follow it. {appStore} is the store brand name App Store and {googlePlay} is the store brand name Google Play, both must stay as is. Keep Fluxer, iPhone, iPad and Android untranslated. Keep the tone calm and plain.
+#: src/features/app/components/layout/app_layout/nagbars/MobileAppNagbar.tsx
+msgid "You can get the Fluxer app for iPhone, iPad and Android on the {appStore} and {googlePlay}."
+msgstr ""
 
 #. Line under "Full refund" in the Payments settings. {amount} is the price paid, with currency, and {date} is the last day of the refund window, such as Nov 2, 2026. Both are filled in by code.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
