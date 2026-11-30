@@ -11,7 +11,7 @@ type StorageBackendName = (typeof STORAGE_BACKEND_NAMES)[number];
 type PublicScheme = 'http' | 'https';
 export const CACHE_PURGE_ADAPTER_NAMES = ['none', 'http', 'controller'] as const;
 export type CachePurgeAdapterName = (typeof CACHE_PURGE_ADAPTER_NAMES)[number];
-export const STORE_PRODUCT_SLOT_NAMES = ['monthly', 'yearly', 'gift_1_month', 'gift_1_year'] as const;
+export const STORE_PRODUCT_SLOT_NAMES = ['monthly', 'yearly', 'gift_1_month', 'gift_6_month', 'gift_1_year'] as const;
 export type StoreProductSlotName = (typeof STORE_PRODUCT_SLOT_NAMES)[number];
 export const ACCOUNT_IDENTITY_MODE_NAMES = ['email', 'username'] as const;
 type AccountIdentityModeName = (typeof ACCOUNT_IDENTITY_MODE_NAMES)[number];
@@ -305,6 +305,7 @@ export interface MasterConfig {
 			webhook_secret: string;
 			prices?: Record<string, string | undefined>;
 			legacy_prices?: Record<string, Array<string> | undefined>;
+			gift_max_quantity?: number;
 		};
 		clamav: {
 			enabled: boolean;

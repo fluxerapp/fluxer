@@ -606,6 +606,7 @@
 		"form_title": "Formular de retragere",
 		"gift_note": "Linkul cadoului se află în setări, la „Cadouri”. Copiază-l de acolo și trimite-l persoanei căreia vrei să îi dăruiești {premiumName}. Oricine are linkul îl poate valorifica.",
 		"heading": "{gift, select, yes {Chitanța pentru cadoul tău {premiumName}} other {Chitanța pentru {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Îți mulțumim că ai cumpărat un cadou {premiumName}.} other {Îți mulțumim pentru plată.}}} other {{gift, select, yes {Îți mulțumim că ai cumpărat un cadou {premiumName}. Acest e-mail este chitanța ta.} other {Îți mulțumim pentru plată. Acest e-mail este chitanța ta.}}}}",
 		"invoice_label": "Număr factură",
 		"manage_link": "Gestionează abonamentul",
@@ -617,9 +618,12 @@
 		"preheader": "Ai plătit {amountFormatted} pentru {premiumName}",
 		"product_label": "Produs",
 		"product_value": "{plan, select, monthly {{premiumName}, lunar} yearly {{premiumName}, anual} gift_1_month {{premiumName} cadou, 1 lună} gift_1_year {{premiumName} cadou, 1 an} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Nu s-a aplicat TVA, deoarece se aplică taxarea inversă. Detaliile sunt pe factură.",
 		"seller": "Vânzătorul este Fluxer Platform AB (nr. de înregistrare 559537-3993), o companie suedeză cu sediul social în Haninge. Ne poți scrie la {sellerAddress} sau ne poți trimite un e-mail la <mail>{sellerEmail}</mail>.",
 		"signoff": "Echipa {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Chitanța pentru cadoul {product_name} {premiumName}} other {Chitanța ta pentru {product_name} {premiumName}}}",
 		"tax_added": "La preț s-au adăugat taxe de {taxFormatted}",
 		"tax_included": "Include taxe de {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, lunar} yearly {{premiumName}, anual} gift_1_month {{premiumName} cadou, 1 lună} gift_1_year {{premiumName} cadou, 1 an} other {{premiumName}}}",
 		"refund_label": "Sumă rambursată",
 		"signoff": "Echipa {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Rambursarea ta pentru {product_name} {premiumName}"
 	},
 	"plutonium_renewal_notice": {

@@ -57,6 +57,7 @@ function checkoutSessionBody(
 	paymentMethod: CheckoutPaymentMethod | undefined,
 	isBusiness: boolean,
 	cnpj: string | undefined,
+	quantity: number,
 ): CreateCheckoutSessionRequest {
 	return {
 		price_id: priceId,
@@ -65,6 +66,8 @@ function checkoutSessionBody(
 		...(paymentMethod && !isGift ? {payment_method: paymentMethod} : {}),
 		...(isBusiness ? {is_business: true} : {}),
 		...(isBusiness && cnpj ? {cnpj} : {}),
+		...(isGift && quantity > 1 ? {quantity} : {}),
+		...(isGift ? {gift_links: true} : {}),
 	};
 }
 
@@ -169,13 +172,14 @@ export async function createCheckoutSession(
 	paymentMethod?: CheckoutPaymentMethod,
 	isBusiness: boolean = false,
 	cnpj?: string,
+	quantity: number = 1,
 ): Promise<string> {
 	try {
 		const country = normalizedCountryCode(countryCode);
 		const response = await http.post<UrlResponse>(checkoutEndpoint(isGift), {
-			body: checkoutSessionBody(priceId, country, isGift, paymentMethod, isBusiness, cnpj),
+			body: checkoutSessionBody(priceId, country, isGift, paymentMethod, isBusiness, cnpj, quantity),
 		});
-		logger.debug('Checkout session created', {priceId, countryCode, isGift, paymentMethod, isBusiness});
+		logger.debug('Checkout session created', {priceId, countryCode, isGift, paymentMethod, isBusiness, quantity});
 		return response.body.url;
 	} catch (error) {
 		logger.error('Checkout session creation failed', error);

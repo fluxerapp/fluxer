@@ -606,6 +606,7 @@
 		"form_title": "แบบฟอร์มถอนตัวจากการซื้อ",
 		"gift_note": "ลิงก์ของขวัญอยู่ในการตั้งค่าของคุณ ในส่วน \"ของขวัญ\" คัดลอกลิงก์จากตรงนั้นแล้วส่งให้คนที่คุณอยากมอบ {premiumName} ให้ ใครก็ตามที่มีลิงก์จะแลกรับได้",
 		"heading": "{gift, select, yes {ใบเสร็จสำหรับของขวัญ {premiumName} ของคุณ} other {ใบเสร็จสำหรับ {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {ขอบคุณที่ซื้อของขวัญ {premiumName}} other {ขอบคุณสำหรับการชำระเงิน}}} other {{gift, select, yes {ขอบคุณที่ซื้อของขวัญ {premiumName} อีเมลนี้เป็นใบเสร็จของคุณ} other {ขอบคุณสำหรับการชำระเงิน อีเมลนี้เป็นใบเสร็จของคุณ}}}}",
 		"invoice_label": "หมายเลขใบแจ้งหนี้",
 		"manage_link": "จัดการการสมัครสมาชิกของคุณ",
@@ -617,9 +618,12 @@
 		"preheader": "ชำระ {amountFormatted} สำหรับ {premiumName}",
 		"product_label": "ผลิตภัณฑ์",
 		"product_value": "{plan, select, monthly {{premiumName} รายเดือน} yearly {{premiumName} รายปี} gift_1_month {ของขวัญ {premiumName} 1 เดือน} gift_1_year {ของขวัญ {premiumName} 1 ปี} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "ไม่มีการเรียกเก็บภาษีมูลค่าเพิ่ม เนื่องจากผู้ซื้อเป็นผู้นำส่งภาษีเอง ดูรายละเอียดได้ในใบแจ้งหนี้",
 		"seller": "ผู้ขายคือ Fluxer Platform AB (เลขทะเบียน 559537-3993) บริษัทสวีเดนที่มีสำนักงานจดทะเบียนอยู่ที่ Haninge ติดต่อเราทางไปรษณีย์ที่ {sellerAddress} หรืออีเมล <mail>{sellerEmail}</mail>",
 		"signoff": "ทีม {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {ใบเสร็จของขวัญ {product_name} {premiumName} ของคุณ} other {ใบเสร็จ {product_name} {premiumName} ของคุณ}}",
 		"tax_added": "บวกภาษี {taxFormatted} เข้ากับราคาแล้ว",
 		"tax_included": "รวมภาษี {taxFormatted} แล้ว",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName} รายเดือน} yearly {{premiumName} รายปี} gift_1_month {ของขวัญ {premiumName} 1 เดือน} gift_1_year {ของขวัญ {premiumName} 1 ปี} other {{premiumName}}}",
 		"refund_label": "ยอดคืนเงิน",
 		"signoff": "ทีม {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "การคืนเงิน {product_name} {premiumName} ของคุณ"
 	},
 	"plutonium_renewal_notice": {

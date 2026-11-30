@@ -84,9 +84,10 @@ describe('InstanceConfigRepository billing and premium branding', () => {
 			terms_consent_required: null,
 			billing_emails: null,
 			default_currency: 'CHF',
-			prices: {GBP: GBP_PRICES},
+			prices: {GBP: {...GBP_PRICES, gift_6_month: null}},
 			country_currencies: {LI: 'CHF'},
 			legacy_prices: {monthly_GBP: ['price_GbpOld']},
+			gift_max_quantity: null,
 		});
 		expect(getStoredBillingConfig()).toEqual(merged);
 		expect(getEffectiveBillingConfig().catalogMode).toBe('operator');

@@ -606,6 +606,7 @@
 		"form_title": "نموذج الانسحاب",
 		"gift_note": "تجد رابط هديتك في الإعدادات ضمن \"الهدايا\". انسخه من هناك وأرسله إلى الشخص الذي تريد أن تهديه {premiumName}. يمكن لأي شخص لديه الرابط استخدام الهدية.",
 		"heading": "{gift, select, yes {إيصال هدية {premiumName}} other {إيصال {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {شكرًا لك على شراء {premiumName} هديةً.} other {شكرًا لك على دفعتك.}}} other {{gift, select, yes {شكرًا لك على شراء {premiumName} هديةً. هذه الرسالة هي إيصالك.} other {شكرًا لك على دفعتك. هذه الرسالة هي إيصالك.}}}}",
 		"invoice_label": "رقم الفاتورة",
 		"manage_link": "إدارة اشتراكك",
@@ -617,9 +618,12 @@
 		"preheader": "دفعت {amountFormatted} مقابل {premiumName}",
 		"product_label": "المنتج",
 		"product_value": "{plan, select, monthly {{premiumName}، شهريًا} yearly {{premiumName}، سنويًا} gift_1_month {هدية {premiumName}، شهر واحد} gift_1_year {هدية {premiumName}، سنة واحدة} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "لم تُحتسب ضريبة القيمة المضافة لأن آلية الاحتساب العكسي تنطبق. التفاصيل مذكورة في الفاتورة.",
 		"seller": "البائع هو Fluxer Platform AB (رقم التسجيل 559537-3993)، وهي شركة سويدية مقرها المسجل في Haninge. يمكنك مراسلتنا على العنوان {sellerAddress} أو عبر البريد الإلكتروني على <mail>{sellerEmail}</mail>.",
 		"signoff": "فريق {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {إيصال هدية {premiumName} على {product_name}} other {إيصال {premiumName} على {product_name}}}",
 		"tax_added": "أُضيفت إلى السعر ضريبة بقيمة {taxFormatted}",
 		"tax_included": "يشمل ضريبة بقيمة {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}، شهريًا} yearly {{premiumName}، سنويًا} gift_1_month {هدية {premiumName}، شهر واحد} gift_1_year {هدية {premiumName}، سنة واحدة} other {{premiumName}}}",
 		"refund_label": "المبلغ المسترد",
 		"signoff": "فريق {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "استرداد مبلغ {premiumName} على {product_name}"
 	},
 	"plutonium_renewal_notice": {

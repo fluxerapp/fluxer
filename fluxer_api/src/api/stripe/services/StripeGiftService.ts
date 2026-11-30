@@ -2,12 +2,14 @@
 
 import type {UserID} from '@app/api/BrandedTypes';
 import type {UserRow} from '@app/api/database/types/UserTypes';
+import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
 import {
 	createGiftCodeRow,
 	type GiftCode,
 	generateUniqueGiftCode,
+	isGiftLinkExpired,
 	mapGiftDurationMonthsToFields,
 } from '@app/api/models/GiftCode';
 import type {User} from '@app/api/models/User';
@@ -16,16 +18,22 @@ import {getBillingBranding} from '@app/api/stripe/BillingBranding';
 import type {ProductInfo} from '@app/api/stripe/ProductRegistry';
 import {isPastStripeTrialLimit} from '@app/api/stripe/StripeGiftTrialMetadata';
 import {mirrorSubscription} from '@app/api/stripe/StripeMirror';
+import {mintMissingGiftCodes} from '@app/api/stripe/services/GiftCodeMinting';
+import {giftRedeemLockKey} from '@app/api/stripe/services/GiftSharingService';
 import type {StripePremiumService} from '@app/api/stripe/services/StripePremiumService';
 import type {GiftTrialExtension, StripeSubscriptionService} from '@app/api/stripe/services/StripeSubscriptionService';
 import {bumpGiftInventory} from '@app/api/user/GiftInventory';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {GIFT_PARKED_SLOT_HOLDER} from '@app/api/user/repositories/VisionarySlotRepository';
-import {getEffectivePremiumUntil} from '@app/api/user/UserHelpers';
+import {checkHasActivePaidPremium, getEffectivePremiumUntil} from '@app/api/user/UserHelpers';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
-import {UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
+import {PremiumFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {CannotRedeemPlutoniumWithVisionaryError} from '@fluxer/errors/src/domains/payment/CannotRedeemPlutoniumWithVisionaryError';
 import {GiftCodeAlreadyRedeemedError} from '@fluxer/errors/src/domains/payment/GiftCodeAlreadyRedeemedError';
+import {GiftCodeCommunityMembersOnlyError} from '@fluxer/errors/src/domains/payment/GiftCodeCommunityMembersOnlyError';
+import {GiftCodeNonPremiumOnlyError} from '@fluxer/errors/src/domains/payment/GiftCodeNonPremiumOnlyError';
+import {GiftCodeRecipientOnlyError} from '@fluxer/errors/src/domains/payment/GiftCodeRecipientOnlyError';
+import {GiftLinkExpiredError} from '@fluxer/errors/src/domains/payment/GiftLinkExpiredError';
 import {NoActiveSubscriptionError} from '@fluxer/errors/src/domains/payment/NoActiveSubscriptionError';
 import {StripeError} from '@fluxer/errors/src/domains/payment/StripeError';
 import {StripeGiftRedemptionInProgressError} from '@fluxer/errors/src/domains/payment/StripeGiftRedemptionInProgressError';
@@ -35,10 +43,22 @@ import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 import {seconds} from 'itty-time';
 import type Stripe from 'stripe';
 
+type GiftCodeResolution = 'link' | 'code';
+
+function hasPremiumEntitlement(user: User): boolean {
+	return (user.premiumFlags & PremiumFlags.ENABLED_OVERRIDE) !== 0 || checkHasActivePaidPremium(user);
+}
+
+interface ResolvedGiftCode {
+	gift: GiftCode;
+	via: GiftCodeResolution;
+}
+
 export class StripeGiftService {
 	constructor(
 		private stripe: Stripe | null,
 		private userRepository: UserRepository,
+		private guildRepository: GuildRepository,
 		private cacheService: ICacheService,
 		private gatewayService: IGatewayService,
 		private premiumService: StripePremiumService,
@@ -46,12 +66,31 @@ export class StripeGiftService {
 		private storeEntitlementService: StoreEntitlementService | null = null,
 	) {}
 
-	async getGiftCode(code: string): Promise<GiftCode> {
-		const giftCode = await this.userRepository.findGiftCode(code);
-		if (!giftCode || giftCode.revokedAt) {
+	async getGiftCode(input: string): Promise<GiftCode> {
+		const resolved = await this.resolveGiftCode(input);
+		if (!resolved || (resolved.via === 'code' && resolved.gift.linkOnly)) {
 			throw new UnknownGiftCodeError();
 		}
-		return giftCode;
+		return resolved.gift;
+	}
+
+	private async resolveGiftCode(input: string): Promise<ResolvedGiftCode | null> {
+		const linkedGift = await this.userRepository.findGiftCodeByLinkCode(input);
+		if (linkedGift && linkedGift.linkCode === input && !linkedGift.revokedAt) {
+			return {gift: linkedGift, via: 'link'};
+		}
+		const gift = await this.userRepository.findGiftCode(input);
+		if (!gift || gift.revokedAt) {
+			return null;
+		}
+		return {gift, via: 'code'};
+	}
+
+	private isResolutionStillValid(gift: GiftCode, input: string, via: GiftCodeResolution, userId: UserID): boolean {
+		if (via === 'link') {
+			return gift.linkCode === input;
+		}
+		return !gift.linkOnly || gift.createdByUserId === userId;
 	}
 
 	private async findRedeemerBillingCountry(userId: UserID): Promise<string | null> {
@@ -63,8 +102,32 @@ export class StripeGiftService {
 		}
 	}
 
-	async redeemGiftCode(userId: UserID, code: string, geoipCountryCode: string | null = null): Promise<void> {
-		const lockKey = `gift_redeem_lock:${code}`;
+	private async assertClaimRulesAllow(gift: GiftCode, user: User): Promise<void> {
+		if (gift.createdByUserId === user.id) {
+			return;
+		}
+		if (isGiftLinkExpired(gift)) {
+			throw new GiftLinkExpiredError();
+		}
+		if (gift.recipientUserId !== null && gift.recipientUserId !== user.id) {
+			throw new GiftCodeRecipientOnlyError();
+		}
+		if (gift.recipientGuildId !== null && !(await this.guildRepository.getMember(gift.recipientGuildId, user.id))) {
+			throw new GiftCodeCommunityMembersOnlyError();
+		}
+		if (gift.nonPremiumOnly && hasPremiumEntitlement(user)) {
+			throw new GiftCodeNonPremiumOnlyError((await getBillingBranding()).premiumName);
+		}
+	}
+
+	async redeemGiftCode(userId: UserID, input: string, geoipCountryCode: string | null = null): Promise<void> {
+		const resolved = await this.resolveGiftCode(input);
+		if (!resolved || !this.isResolutionStillValid(resolved.gift, input, resolved.via, userId)) {
+			Logger.debug({userId}, 'Gift code not found before redemption');
+			throw new UnknownGiftCodeError();
+		}
+		const code = resolved.gift.code;
+		const lockKey = giftRedeemLockKey(code);
 		const appliedKey = `gift_redeem_applied:${code}`;
 		Logger.debug({userId, giftCode: code, lockKey, appliedKey}, 'Starting gift code redemption');
 		const hasAppliedSentinel = await this.cacheService.get<boolean>(appliedKey);
@@ -106,6 +169,10 @@ export class StripeGiftService {
 				);
 				throw new GiftCodeAlreadyRedeemedError();
 			}
+			if (!this.isResolutionStillValid(giftCode, input, resolved.via, userId)) {
+				Logger.debug({userId, giftCode: code}, 'Gift link changed before redemption');
+				throw new UnknownGiftCodeError();
+			}
 			const redeemedGiftCacheKey = `redeemed_gift_codes:${code}`;
 			if (await this.cacheService.get<boolean>(redeemedGiftCacheKey)) {
 				await this.cacheService.set(appliedKey, true, seconds('365 days'));
@@ -132,6 +199,7 @@ export class StripeGiftService {
 				},
 				'Loaded redeemer state for gift redemption',
 			);
+			await this.assertClaimRulesAllow(giftCode, user);
 			if (user.premiumType === UserPremiumTypes.LIFETIME) {
 				Logger.debug({userId, giftCode: code}, 'Rejecting redemption for lifetime user');
 				throw new CannotRedeemPlutoniumWithVisionaryError((await getBillingBranding()).premiumName);
@@ -277,6 +345,7 @@ export class StripeGiftService {
 				},
 				'Gift code redeemed',
 			);
+			await this.bumpOwnerInventory(giftCode.createdByUserId);
 		} finally {
 			await this.cacheService.releaseLock(lockKey, lockToken);
 			Logger.debug({userId, giftCode: code, lockKey}, 'Gift redemption lock released');
@@ -298,11 +367,16 @@ export class StripeGiftService {
 		purchaser: User,
 		productInfo: ProductInfo,
 		paymentIntentId: string | null,
+		giftQuantity: number,
+		linkOnly: boolean,
 	): Promise<string> {
 		const payment = await this.userRepository.getPaymentByCheckoutSession(checkoutSessionId);
 		if (!payment) {
 			Logger.error({checkoutSessionId}, 'Payment not found for gift code creation');
 			throw new StripeError('Payment not found for gift code creation');
+		}
+		if (giftQuantity > 1) {
+			return this.prepareGiftCodes(checkoutSessionId, purchaser, productInfo, paymentIntentId, giftQuantity, linkOnly);
 		}
 		if (payment.giftCode) {
 			Logger.debug({checkoutSessionId, code: payment.giftCode}, 'Gift code already exists for checkout session');
@@ -319,16 +393,7 @@ export class StripeGiftService {
 				return existingGift.code;
 			}
 		}
-		const lockKey = `gift_prepare_lock:${checkoutSessionId}`;
-		const lockToken = await this.cacheService.acquireLock(lockKey, seconds('30 seconds'));
-		if (!lockToken) {
-			const freshPayment = await this.userRepository.getPaymentByCheckoutSession(checkoutSessionId);
-			if (freshPayment?.giftCode) {
-				return freshPayment.giftCode;
-			}
-			throw new StripeError('Failed to acquire gift code preparation lock');
-		}
-		try {
+		return this.withGiftPrepareLock(checkoutSessionId, async () => {
 			const freshPayment = await this.userRepository.getPaymentByCheckoutSession(checkoutSessionId);
 			if (freshPayment?.giftCode) {
 				return freshPayment.giftCode;
@@ -343,7 +408,7 @@ export class StripeGiftService {
 				);
 				return sessionGift.code;
 			}
-			const code = await generateUniqueGiftCode((code) => this.userRepository.findGiftCode(code));
+			const code = await generateUniqueGiftCode((code) => this.userRepository.isGiftCodeTaken(code));
 			const duration = mapGiftDurationMonthsToFields(productInfo.durationMonths);
 			await this.userRepository.createGiftCode(
 				createGiftCodeRow({
@@ -354,6 +419,7 @@ export class StripeGiftService {
 					createdByUserId: purchaser.id,
 					paymentIntentId: paymentIntentId,
 					checkoutSessionId: checkoutSessionId,
+					linkOnly,
 				}),
 			);
 			await this.userRepository.linkGiftCodeToCheckoutSession(code, checkoutSessionId);
@@ -362,12 +428,80 @@ export class StripeGiftService {
 				'Gift code prepared',
 			);
 			return code;
+		});
+	}
+
+	private async prepareGiftCodes(
+		checkoutSessionId: string,
+		purchaser: User,
+		productInfo: ProductInfo,
+		paymentIntentId: string | null,
+		giftQuantity: number,
+		linkOnly: boolean,
+	): Promise<string> {
+		if (!paymentIntentId) {
+			throw new StripeError('A gift order with a quantity has no payment intent');
+		}
+		const quantity = await this.readChargedGiftQuantity(checkoutSessionId, giftQuantity);
+		return this.withGiftPrepareLock(checkoutSessionId, async () => {
+			const codes = await mintMissingGiftCodes({
+				userRepository: this.userRepository,
+				paymentIntentId,
+				checkoutSessionId,
+				buyerId: purchaser.id,
+				lines: [{durationMonths: productInfo.durationMonths, quantity}],
+				linkOnly,
+			});
+			const first = codes[0];
+			if (!first) {
+				throw new StripeError('No gift codes were created for the gift order');
+			}
+			Logger.debug(
+				{checkoutSessionId, purchaserId: purchaser.id, quantity, durationMonths: productInfo.durationMonths},
+				'Gift codes prepared',
+			);
+			return first.code;
+		});
+	}
+
+	private async readChargedGiftQuantity(checkoutSessionId: string, requested: number): Promise<number> {
+		if (!this.stripe) {
+			return requested;
+		}
+		const items = await this.stripe.checkout.sessions.listLineItems(checkoutSessionId, {limit: 1});
+		const charged = items.data[0]?.quantity ?? null;
+		if (charged === null || charged !== requested) {
+			Logger.error({checkoutSessionId, requested, charged}, 'Gift order quantity differs from the charged line item');
+		}
+		return charged ?? requested;
+	}
+
+	private async withGiftPrepareLock(checkoutSessionId: string, prepare: () => Promise<string>): Promise<string> {
+		const lockKey = `gift_prepare_lock:${checkoutSessionId}`;
+		const lockToken = await this.cacheService.acquireLock(lockKey, seconds('30 seconds'));
+		if (!lockToken) {
+			const freshPayment = await this.userRepository.getPaymentByCheckoutSession(checkoutSessionId);
+			if (freshPayment?.giftCode) {
+				return freshPayment.giftCode;
+			}
+			throw new StripeError('Failed to acquire gift code preparation lock');
+		}
+		try {
+			return await prepare();
 		} finally {
 			try {
 				await this.cacheService.releaseLock(lockKey, lockToken);
 			} catch (error) {
 				Logger.error({error, checkoutSessionId, lockKey}, 'Failed to release gift code preparation lock');
 			}
+		}
+	}
+
+	private async bumpOwnerInventory(ownerId: UserID): Promise<void> {
+		try {
+			await bumpGiftInventory(this.userRepository, this.gatewayService, ownerId);
+		} catch (error) {
+			Logger.warn({error, userId: ownerId}, 'Could not bump the gift inventory after a redemption');
 		}
 	}
 

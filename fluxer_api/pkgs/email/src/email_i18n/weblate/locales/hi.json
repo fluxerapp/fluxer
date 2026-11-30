@@ -606,6 +606,7 @@
 		"form_title": "खरीद से हटने का फ़ॉर्म",
 		"gift_note": "आपका गिफ़्ट लिंक आपकी सेटिंग्स में \"गिफ़्ट\" के अंदर है। उसे वहाँ से कॉपी करें और उस व्यक्ति को भेजें जिसे आप {premiumName} देना चाहते हैं। जिसके पास भी लिंक होगा, वह इसे रिडीम कर सकता है।",
 		"heading": "{gift, select, yes {आपके {premiumName} गिफ़्ट की रसीद} other {{premiumName} की रसीद}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {{premiumName} गिफ़्ट खरीदने के लिए धन्यवाद।} other {आपके भुगतान के लिए धन्यवाद।}}} other {{gift, select, yes {{premiumName} गिफ़्ट खरीदने के लिए धन्यवाद। यह ईमेल आपकी रसीद है।} other {आपके भुगतान के लिए धन्यवाद। यह ईमेल आपकी रसीद है।}}}}",
 		"invoice_label": "इनवॉइस नंबर",
 		"manage_link": "अपना सब्सक्रिप्शन मैनेज करें",
@@ -617,9 +618,12 @@
 		"preheader": "{premiumName} के लिए {amountFormatted} का भुगतान",
 		"product_label": "उत्पाद",
 		"product_value": "{plan, select, monthly {{premiumName}, मासिक} yearly {{premiumName}, सालाना} gift_1_month {{premiumName} गिफ़्ट, 1 महीना} gift_1_year {{premiumName} गिफ़्ट, 1 साल} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "रिवर्स चार्ज लागू होने की वजह से कोई VAT नहीं लिया गया। इसका विवरण इनवॉइस में है।",
 		"seller": "विक्रेता Fluxer Platform AB (रजिस्ट्रेशन नंबर 559537-3993) है, जो एक स्वीडिश कंपनी है और जिसका रजिस्टर्ड कार्यालय Haninge में है। हमें {sellerAddress} पर लिखें या <mail>{sellerEmail}</mail> पर ईमेल करें।",
 		"signoff": "{product_name} टीम",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {आपकी {product_name} {premiumName} गिफ़्ट की रसीद} other {आपकी {product_name} {premiumName} रसीद}}",
 		"tax_added": "कीमत में {taxFormatted} टैक्स जोड़ा गया",
 		"tax_included": "{taxFormatted} टैक्स शामिल",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, मासिक} yearly {{premiumName}, सालाना} gift_1_month {{premiumName} गिफ़्ट, 1 महीना} gift_1_year {{premiumName} गिफ़्ट, 1 साल} other {{premiumName}}}",
 		"refund_label": "रिफ़ंड की गई राशि",
 		"signoff": "{product_name} टीम",
+		"six_month_gift_product_value": "",
 		"subject": "आपका {product_name} {premiumName} रिफ़ंड"
 	},
 	"plutonium_renewal_notice": {

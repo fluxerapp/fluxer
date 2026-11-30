@@ -606,6 +606,7 @@
 		"form_title": "Modulo di recesso",
 		"gift_note": "Trovi il link del regalo nelle impostazioni, alla voce \"Regali\". Copialo da lì e invialo alla persona a cui vuoi regalare {premiumName}. Chiunque abbia il link può riscattarlo.",
 		"heading": "{gift, select, yes {Ricevuta del tuo regalo {premiumName}} other {Ricevuta di {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Grazie per aver regalato {premiumName}.} other {Grazie per il tuo pagamento.}}} other {{gift, select, yes {Grazie per aver regalato {premiumName}. Questa email è la tua ricevuta.} other {Grazie per il tuo pagamento. Questa email è la tua ricevuta.}}}}",
 		"invoice_label": "Numero di fattura",
 		"manage_link": "Gestisci il tuo abbonamento",
@@ -617,9 +618,12 @@
 		"preheader": "Pagamento di {amountFormatted} per {premiumName}",
 		"product_label": "Prodotto",
 		"product_value": "{plan, select, monthly {{premiumName}, mensile} yearly {{premiumName}, annuale} gift_1_month {{premiumName} in regalo, 1 mese} gift_1_year {{premiumName} in regalo, 1 anno} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Non è stata addebitata l'IVA perché si applica l'inversione contabile. Trovi i dettagli in fattura.",
 		"seller": "Il venditore è Fluxer Platform AB (n. di registrazione 559537-3993), una società svedese con sede legale a Haninge. Scrivici all'indirizzo {sellerAddress} o scrivi a <mail>{sellerEmail}</mail>.",
 		"signoff": "Il team di {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Ricevuta del tuo regalo {premiumName} su {product_name}} other {Ricevuta di {premiumName} su {product_name}}}",
 		"tax_added": "{taxFormatted} di imposte aggiunte al prezzo",
 		"tax_included": "Di cui {taxFormatted} di imposte",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, mensile} yearly {{premiumName}, annuale} gift_1_month {{premiumName} in regalo, 1 mese} gift_1_year {{premiumName} in regalo, 1 anno} other {{premiumName}}}",
 		"refund_label": "Importo rimborsato",
 		"signoff": "Il team di {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Rimborso di {premiumName} su {product_name}"
 	},
 	"plutonium_renewal_notice": {

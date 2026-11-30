@@ -254,6 +254,7 @@ const FIXTURE: {[K in EmailTemplateKey]: EmailTemplateVariables[K]} = {
 		invoiceNumber: 'B1Q2W3E4-0001',
 		sellerAddress: 'c/o Embassy House, Östgötagatan 12, 116 25 Stockholm, Sweden',
 		sellerEmail: 'support@fluxer.com',
+		giftCount: 1,
 	},
 	plutonium_refund_receipt: {
 		premiumName: 'Plutonium',

@@ -606,6 +606,7 @@
 		"form_title": "Obrazec za odstop od pogodbe",
 		"gift_note": "Povezava do darila je v nastavitvah v razdelku „Darila“. Tam jo kopiraj in jo pošlji osebi, ki ji želiš podariti {premiumName}. Unovči jo lahko vsak, ki ima povezavo.",
 		"heading": "{gift, select, yes {Potrdilo o nakupu darila {premiumName}} other {Potrdilo o plačilu za {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Hvala za nakup darila {premiumName}.} other {Hvala za plačilo.}}} other {{gift, select, yes {Hvala za nakup darila {premiumName}. To e-poštno sporočilo je tvoje potrdilo o plačilu.} other {Hvala za plačilo. To e-poštno sporočilo je tvoje potrdilo o plačilu.}}}}",
 		"invoice_label": "Številka računa",
 		"manage_link": "Upravljaj naročnino",
@@ -617,9 +618,12 @@
 		"preheader": "Za {premiumName} je plačanih {amountFormatted}",
 		"product_label": "Izdelek",
 		"product_value": "{plan, select, monthly {{premiumName}, mesečno} yearly {{premiumName}, letno} gift_1_month {Darilo {premiumName}, 1 mesec} gift_1_year {Darilo {premiumName}, 1 leto} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "DDV ni bil obračunan, ker velja obrnjena davčna obveznost. Podrobnosti so na računu.",
 		"seller": "Prodajalec je Fluxer Platform AB (matična št. 559537-3993), švedska družba s sedežem v občini Haninge. Piši nam na {sellerAddress} ali pošlji e-pošto na <mail>{sellerEmail}</mail>.",
 		"signoff": "Ekipa {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Potrdilo o nakupu darila {premiumName} za {product_name}} other {Potrdilo o plačilu za {premiumName} v {product_name}}}",
 		"tax_added": "K ceni je dodan davek v znesku {taxFormatted}",
 		"tax_included": "Vključno z davkom v znesku {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, mesečno} yearly {{premiumName}, letno} gift_1_month {Darilo {premiumName}, 1 mesec} gift_1_year {Darilo {premiumName}, 1 leto} other {{premiumName}}}",
 		"refund_label": "Vrnjeno",
 		"signoff": "Ekipa {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Vračilo za {premiumName} v {product_name}"
 	},
 	"plutonium_renewal_notice": {

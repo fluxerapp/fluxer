@@ -606,6 +606,7 @@
 		"form_title": "Formularz odstąpienia od umowy",
 		"gift_note": "Link do prezentu znajdziesz w ustawieniach, w sekcji „Prezenty”. Skopiuj go stamtąd i wyślij osobie, której chcesz podarować {premiumName}. Każdy, kto ma ten link, może aktywować prezent.",
 		"heading": "{gift, select, yes {Potwierdzenie zakupu prezentu {premiumName}} other {Potwierdzenie płatności za {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Dziękujemy za zakup {premiumName} w prezencie.} other {Dziękujemy za płatność.}}} other {{gift, select, yes {Dziękujemy za zakup {premiumName} w prezencie. Ten e-mail jest Twoim potwierdzeniem płatności.} other {Dziękujemy za płatność. Ten e-mail jest Twoim potwierdzeniem płatności.}}}}",
 		"invoice_label": "Numer faktury",
 		"manage_link": "Zarządzaj subskrypcją",
@@ -617,9 +618,12 @@
 		"preheader": "Zapłacono {amountFormatted} za {premiumName}",
 		"product_label": "Produkt",
 		"product_value": "{plan, select, monthly {{premiumName}, miesięcznie} yearly {{premiumName}, rocznie} gift_1_month {{premiumName}, prezent na 1 miesiąc} gift_1_year {{premiumName}, prezent na 1 rok} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Nie naliczono VAT, ponieważ ma zastosowanie odwrotne obciążenie. Szczegóły znajdziesz na fakturze.",
 		"seller": "Sprzedawcą jest Fluxer Platform AB (nr rej. 559537-3993), szwedzka spółka z siedzibą w Haninge. Możesz napisać do nas na adres {sellerAddress} lub wysłać e-mail na adres <mail>{sellerEmail}</mail>.",
 		"signoff": "Zespół {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Potwierdzenie zakupu prezentu {product_name} {premiumName}} other {Potwierdzenie płatności za {product_name} {premiumName}}}",
 		"tax_added": "Do ceny doliczono VAT w wysokości {taxFormatted}",
 		"tax_included": "W tym VAT {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, miesięcznie} yearly {{premiumName}, rocznie} gift_1_month {{premiumName}, prezent na 1 miesiąc} gift_1_year {{premiumName}, prezent na 1 rok} other {{premiumName}}}",
 		"refund_label": "Zwrócono",
 		"signoff": "Zespół {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Zwrot płatności za {product_name} {premiumName}"
 	},
 	"plutonium_renewal_notice": {

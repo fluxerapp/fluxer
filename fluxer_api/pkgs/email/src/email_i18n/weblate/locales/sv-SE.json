@@ -606,6 +606,7 @@
 		"form_title": "Ångerblankett",
 		"gift_note": "Din presentlänk finns i dina inställningar under ”Presenter”. Kopiera den där och skicka den till den du vill ge {premiumName}. Alla som har länken kan lösa in den.",
 		"heading": "{gift, select, yes {Kvitto för din {premiumName}-present} other {Kvitto för {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Tack för att du köpte {premiumName} i present.} other {Tack för din betalning.}}} other {{gift, select, yes {Tack för att du köpte {premiumName} i present. Det här mejlet är ditt kvitto.} other {Tack för din betalning. Det här mejlet är ditt kvitto.}}}}",
 		"invoice_label": "Fakturanummer",
 		"manage_link": "Hantera ditt abonnemang",
@@ -617,9 +618,12 @@
 		"preheader": "{amountFormatted} betalt för {premiumName}",
 		"product_label": "Produkt",
 		"product_value": "{plan, select, monthly {{premiumName}, månadsvis} yearly {{premiumName}, årsvis} gift_1_month {{premiumName}-presentkod, 1 månad} gift_1_year {{premiumName}-presentkod, 1 år} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Ingen moms har tagits ut eftersom omvänd betalningsskyldighet gäller. Mer information finns på fakturan.",
 		"seller": "Säljaren är Fluxer Platform AB (org.nr 559537-3993), ett svenskt aktiebolag med säte i Haninge. Skriv till oss på {sellerAddress} eller mejla <mail>{sellerEmail}</mail>.",
 		"signoff": "{product_name}-teamet",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Kvitto för din {product_name} {premiumName}-present} other {Ditt kvitto för {product_name} {premiumName}}}",
 		"tax_added": "Moms på {taxFormatted} har lagts till på priset",
 		"tax_included": "Varav moms {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, månadsvis} yearly {{premiumName}, årsvis} gift_1_month {{premiumName}-presentkod, 1 månad} gift_1_year {{premiumName}-presentkod, 1 år} other {{premiumName}}}",
 		"refund_label": "Återbetalat",
 		"signoff": "{product_name}-teamet",
+		"six_month_gift_product_value": "",
 		"subject": "Din återbetalning för {product_name} {premiumName}"
 	},
 	"plutonium_renewal_notice": {

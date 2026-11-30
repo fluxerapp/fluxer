@@ -32,7 +32,7 @@ interface StoreGiftFulfilmentDeps {
 export class StoreGiftFulfilment {
 	constructor(private readonly deps: StoreGiftFulfilmentDeps) {}
 
-	async settleGift(row: StorePurchaseRow): Promise<StorePurchaseRow> {
+	async settleGift(row: StorePurchaseRow, linkOnly = false): Promise<StorePurchaseRow> {
 		if (row.state === 'refunded') {
 			if (row.gift_code) {
 				await this.reverseStoreGift(row.gift_code, row);
@@ -47,7 +47,7 @@ export class StoreGiftFulfilment {
 		}
 		let current = row;
 		if (!current.gift_code) {
-			const candidate = await generateUniqueGiftCode((code) => this.deps.userRepository.findGiftCode(code));
+			const candidate = await generateUniqueGiftCode((code) => this.deps.userRepository.isGiftCodeTaken(code));
 			await this.deps.repository.setGiftCode(current.store_key, candidate);
 			const reloaded = await this.deps.repository.findPurchase(current.store_key);
 			if (!reloaded?.gift_code) {
@@ -61,7 +61,7 @@ export class StoreGiftFulfilment {
 		}
 		const existingGift = await this.deps.userRepository.findGiftCode(giftCode);
 		if (!existingGift) {
-			await this.createStoreGiftCode(giftCode, current.user_id, current.slot);
+			await this.createStoreGiftCode(giftCode, current.user_id, current.slot, linkOnly);
 		} else if (existingGift.revokedAt) {
 			await this.restoreStoreGift(existingGift, current);
 		}
@@ -85,7 +85,12 @@ export class StoreGiftFulfilment {
 		return current;
 	}
 
-	private async createStoreGiftCode(code: string, purchaserId: UserID, slot: StoreSlot): Promise<void> {
+	private async createStoreGiftCode(
+		code: string,
+		purchaserId: UserID,
+		slot: StoreSlot,
+		linkOnly: boolean,
+	): Promise<void> {
 		const duration = mapGiftDurationMonthsToFields(STORE_PRODUCT_SLOTS[slot].durationMonths);
 		await this.deps.userRepository.createGiftCode(
 			createGiftCodeRow({
@@ -94,6 +99,7 @@ export class StoreGiftFulfilment {
 				durationQuantity: duration.durationQuantity,
 				createdAt: new Date(),
 				createdByUserId: purchaserId,
+				linkOnly,
 			}),
 		);
 		const purchaser = await this.deps.userRepository.findUnique(purchaserId);

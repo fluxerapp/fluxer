@@ -606,6 +606,7 @@
 		"form_title": "撤回表單",
 		"gift_note": "您的禮物連結位於設定的「禮物」中。請在那裡複製連結，傳送給您想贈送 {premiumName} 的人。任何取得連結的人都可以兌換。",
 		"heading": "{gift, select, yes {您的 {premiumName} 禮物收據} other {{premiumName} 收據}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {感謝您購買 {premiumName} 禮物。} other {感謝您的付款。}}} other {{gift, select, yes {感謝您購買 {premiumName} 禮物。此電子郵件就是您的收據。} other {感謝您的付款。此電子郵件就是您的收據。}}}}",
 		"invoice_label": "發票編號",
 		"manage_link": "管理您的訂閱",
@@ -617,9 +618,12 @@
 		"preheader": "已為 {premiumName} 支付 {amountFormatted}",
 		"product_label": "產品",
 		"product_value": "{plan, select, monthly {{premiumName}，月付} yearly {{premiumName}，年付} gift_1_month {{premiumName} 禮物，1 個月} gift_1_year {{premiumName} 禮物，1 年} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "由於適用反向課稅機制，本次未收取增值稅。詳情請見發票。",
 		"seller": "賣方為 Fluxer Platform AB（公司登記號碼 559537-3993），是一家登記所在地位於 Haninge 的瑞典公司。您可以寫信至 {sellerAddress}，或寄電子郵件至 <mail>{sellerEmail}</mail> 與我們聯絡。",
 		"signoff": "{product_name} 團隊",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {您的 {product_name} {premiumName} 禮物收據} other {您的 {product_name} {premiumName} 收據}}",
 		"tax_added": "價格另加稅金 {taxFormatted}",
 		"tax_included": "含稅金 {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}，月付} yearly {{premiumName}，年付} gift_1_month {{premiumName} 禮物，1 個月} gift_1_year {{premiumName} 禮物，1 年} other {{premiumName}}}",
 		"refund_label": "退款金額",
 		"signoff": "{product_name} 團隊",
+		"six_month_gift_product_value": "",
 		"subject": "您的 {product_name} {premiumName} 退款"
 	},
 	"plutonium_renewal_notice": {

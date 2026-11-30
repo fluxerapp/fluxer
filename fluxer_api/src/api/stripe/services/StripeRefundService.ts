@@ -5,6 +5,7 @@ import {alertSupport} from '@app/api/billing/BillingSupportAlert';
 import {Config} from '@app/api/Config';
 import {Logger} from '@app/api/Logger';
 import {getBillingRepository, getKVClient, getWorkerService} from '@app/api/middleware/ServiceRegistry';
+import type {GiftCode} from '@app/api/models/GiftCode';
 import type {User} from '@app/api/models/User';
 import {
 	type GooglePlayRefundTarget,
@@ -18,6 +19,7 @@ import {extractId} from '@app/api/stripe/StripeUtils';
 import {type BillingEmailJob, enqueueBillingEmail} from '@app/api/stripe/services/BillingEmailService';
 import {primaryInvoiceLine} from '@app/api/stripe/services/BillingInvoiceDetails';
 import {addCalendarMonths} from '@app/api/stripe/services/BillingNoticeSchedule';
+import {sortGiftCodesByCreation, splitGiftOrderAmount} from '@app/api/stripe/services/GiftCodeMinting';
 import {
 	isProRataWithdrawal,
 	opensPlutoniumWithdrawalPeriod,
@@ -174,6 +176,17 @@ interface IssuedRefund {
 
 function resolveInvoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
 	return extractId(invoice.parent?.subscription_details?.subscription ?? null);
+}
+
+function giftUsage(gift: GiftCode): {startedAt: Date; endsAt: Date} | null {
+	if (!gift.redeemedAt || !gift.durationMonths) {
+		return null;
+	}
+	const redeemedAtUnix = Math.floor(gift.redeemedAt.getTime() / 1000);
+	return {
+		startedAt: gift.redeemedAt,
+		endsAt: new Date(addCalendarMonths(redeemedAtUnix, gift.durationMonths) * 1000),
+	};
 }
 
 export class StripeRefundService {
@@ -813,14 +826,35 @@ export class StripeRefundService {
 		const refunds: Array<WithdrawalRefund> = [];
 		for (const target of purchase.targets) {
 			const proRata = purchase.rule !== 'brazil' && isProRataWithdrawal(await this.withdrawalMetadata(target));
+			const giftOrderMinor = await this.giftOrderWithdrawalMinor(target, proRata, at);
 			refunds.push({
 				target,
-				amountMinor: proRata
-					? proRataWithdrawalRefundMinor(target.amountPaidCents, await this.serviceUsage(target), at)
-					: target.amountPaidCents,
+				amountMinor:
+					giftOrderMinor ??
+					(proRata
+						? proRataWithdrawalRefundMinor(target.amountPaidCents, await this.serviceUsage(target), at)
+						: target.amountPaidCents),
 			});
 		}
 		return refunds;
+	}
+
+	private async giftOrderWithdrawalMinor(target: RefundTarget, proRata: boolean, at: Date): Promise<number | null> {
+		if (!target.invoiceId.startsWith('cs_') || !target.paymentIntentId) {
+			return null;
+		}
+		const codes = sortGiftCodesByCreation(
+			await this.userRepository.findGiftCodesByPaymentIntent(target.paymentIntentId),
+		);
+		if (codes.length <= 1) {
+			return null;
+		}
+		const units = splitGiftOrderAmount(target.amountPaidCents, codes.length);
+		return codes.reduce(
+			(sum, code, index) =>
+				sum + (proRata ? proRataWithdrawalRefundMinor(units[index], giftUsage(code), at) : units[index]),
+			0,
+		);
 	}
 
 	private async serviceUsage(target: RefundTarget): Promise<{startedAt: Date; endsAt: Date} | null> {
@@ -832,14 +866,7 @@ export class StripeRefundService {
 		const gift = target.paymentIntentId
 			? await this.userRepository.findGiftCodeByPaymentIntent(target.paymentIntentId)
 			: null;
-		if (!gift?.redeemedAt || !gift.durationMonths) {
-			return null;
-		}
-		const redeemedAtUnix = Math.floor(gift.redeemedAt.getTime() / 1000);
-		return {
-			startedAt: gift.redeemedAt,
-			endsAt: new Date(addCalendarMonths(redeemedAtUnix, gift.durationMonths) * 1000),
-		};
+		return gift ? giftUsage(gift) : null;
 	}
 
 	private async withdrawalMetadata(target: RefundTarget): Promise<Readonly<Record<string, string>> | null> {

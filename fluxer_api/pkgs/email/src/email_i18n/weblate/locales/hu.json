@@ -606,6 +606,7 @@
 		"form_title": "Elállási nyilatkozat",
 		"gift_note": "Az ajándéklinket a beállításaidban, az „Ajándékok” részben találod. Másold ki onnan, és küldd el annak, akinek {premiumName} előfizetést szeretnél ajándékozni. Bárki beválthatja, akinél megvan a link.",
 		"heading": "{gift, select, yes {Nyugta a(z) {premiumName} ajándékodról} other {Nyugta a(z) {premiumName} fizetésedről}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Köszönjük, hogy {premiumName}-ajándékot vásároltál.} other {Köszönjük a fizetésedet.}}} other {{gift, select, yes {Köszönjük, hogy {premiumName}-ajándékot vásároltál. Ez az e-mail a nyugtád.} other {Köszönjük a fizetésedet. Ez az e-mail a nyugtád.}}}}",
 		"invoice_label": "Számla száma",
 		"manage_link": "Előfizetés kezelése",
@@ -617,9 +618,12 @@
 		"preheader": "{amountFormatted} összeget fizettél a(z) {premiumName} szolgáltatásért",
 		"product_label": "Termék",
 		"product_value": "{plan, select, monthly {{premiumName}, havi} yearly {{premiumName}, éves} gift_1_month {{premiumName} ajándék, 1 hónap} gift_1_year {{premiumName} ajándék, 1 év} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Nem számítottunk fel áfát, mert fordított adózás alkalmazandó. A részleteket a számlán találod.",
 		"seller": "Az eladó a Fluxer Platform AB (cégjegyzékszám: 559537-3993), egy haningei székhelyű svéd cég. Postán ezen a címen érsz el minket: {sellerAddress}, e-mailben pedig itt: <mail>{sellerEmail}</mail>.",
 		"signoff": "{product_name} csapata",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {A(z) {product_name} {premiumName} ajándék nyugtája} other {A(z) {product_name} {premiumName} nyugtád}}",
 		"tax_added": "Az árhoz {taxFormatted} adót számítottunk fel",
 		"tax_included": "Az összeg {taxFormatted} adót tartalmaz",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, havi} yearly {{premiumName}, éves} gift_1_month {{premiumName} ajándék, 1 hónap} gift_1_year {{premiumName} ajándék, 1 év} other {{premiumName}}}",
 		"refund_label": "Visszatérített összeg",
 		"signoff": "{product_name} csapata",
+		"six_month_gift_product_value": "",
 		"subject": "A(z) {product_name} {premiumName} visszatérítése"
 	},
 	"plutonium_renewal_notice": {

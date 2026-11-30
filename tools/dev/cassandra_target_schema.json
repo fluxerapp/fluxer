@@ -4143,6 +4143,34 @@
 				{
 					"name": "redeemed_billing_country_code",
 					"type": "text"
+				},
+				{
+					"name": "link_only",
+					"type": "boolean"
+				},
+				{
+					"name": "link_code",
+					"type": "text"
+				},
+				{
+					"name": "link_created_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "link_expires_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "recipient_user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "recipient_guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "non_premium_only",
+					"type": "boolean"
 				}
 			],
 			"primary_key": "((code))",
@@ -4161,6 +4189,21 @@
 				}
 			],
 			"primary_key": "((created_by_user_id), code)",
+			"options": ""
+		},
+		{
+			"name": "gift_codes_by_link_code",
+			"columns": [
+				{
+					"name": "link_code",
+					"type": "text"
+				},
+				{
+					"name": "code",
+					"type": "text"
+				}
+			],
+			"primary_key": "((link_code))",
 			"options": ""
 		},
 		{

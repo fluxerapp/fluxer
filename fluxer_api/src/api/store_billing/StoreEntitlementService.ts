@@ -120,6 +120,7 @@ interface ClaimGooglePlayPurchaseParams {
 	purchaseToken: string;
 	productId: string;
 	packageName?: string;
+	giftLinks?: boolean;
 }
 
 interface SyncAppStorePurchaseParams {
@@ -153,6 +154,7 @@ interface ApplyGooglePlayVoidedParams {
 interface SyncContext {
 	claimerId: UserID | null;
 	hintAccountToken: string | null;
+	giftLinks?: boolean;
 }
 
 interface PersistResult {
@@ -255,7 +257,11 @@ export class StoreEntitlementService {
 		}
 	}
 
-	async claimAppStoreTransaction(userId: UserID, signedTransaction: string): Promise<StorePurchaseClaimResult> {
+	async claimAppStoreTransaction(
+		userId: UserID,
+		signedTransaction: string,
+		giftLinks = false,
+	): Promise<StorePurchaseClaimResult> {
 		if (!isAppStoreConfigured()) {
 			throw new StoreBillingUnavailableError();
 		}
@@ -277,7 +283,7 @@ export class StoreEntitlementService {
 				originalTransactionId: transaction.originalTransactionId,
 				hintAccountToken: transaction.appAccountToken ?? null,
 			},
-			{claimerId: userId, hintAccountToken: normalizeAccountToken(transaction.appAccountToken)},
+			{claimerId: userId, hintAccountToken: normalizeAccountToken(transaction.appAccountToken), giftLinks},
 		);
 		return this.finishClaim(userId, row);
 	}
@@ -293,7 +299,7 @@ export class StoreEntitlementService {
 		if (!packageName || !isGooglePlayPackageConfigured(packageName)) {
 			throw new StorePurchaseInvalidError();
 		}
-		const context: SyncContext = {claimerId: userId, hintAccountToken: null};
+		const context: SyncContext = {claimerId: userId, hintAccountToken: null, giftLinks: params.giftLinks === true};
 		let row: StorePurchaseRow | null;
 		if (isGooglePlaySubscriptionProduct(params.productId)) {
 			row = await this.syncFromGooglePlaySubscription(packageName, params.purchaseToken, context, params.productId);
@@ -805,7 +811,10 @@ export class StoreEntitlementService {
 		}
 		const owner = row.user_id !== null ? await this.deps.userRepository.findUnique(row.user_id) : null;
 		if (row.kind === 'gift') {
-			row = await this.giftFulfilment.settleGift(row);
+			row = await this.giftFulfilment.settleGift(
+				row,
+				context.giftLinks === true && context.claimerId !== null && row.user_id === context.claimerId,
+			);
 		} else if (row.provider === 'google_play') {
 			row = await this.googlePlaySettlement.settleSubscription(row, owner);
 		}

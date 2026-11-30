@@ -4344,6 +4344,128 @@
 						"description": "The gift code"
 					}
 				]
+			},
+			"get": {
+				"operationId": "get_admin_gift_code",
+				"summary": "Look up gift code",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminGiftCodeResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Returns one gift code with its state, claim rules, link state, payment intent, redeemer and the countries stored at redemption. Pass the gift code or the code from its link. Creates audit log entry. Requires GIFT_CODES_GENERATE permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "code",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The gift code", "type": "string"},
+						"description": "The gift code"
+					}
+				]
+			}
+		},
+		"/admin/gift-codes/{code}/link": {
+			"delete": {
+				"operationId": "stop_admin_gift_code_link",
+				"summary": "Stop gift link",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminGiftCodeResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Stops the link of a gift nobody has redeemed. The gift goes back to its owner as ready to send, and the owner can make a new link. Pass the gift code or the code from its link. Returns 404 when the code is unknown or revoked and 400 when it was redeemed. Creates audit log entry. Requires GIFT_CODES_GENERATE permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "code",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The gift code", "type": "string"},
+						"description": "The gift code"
+					}
+				]
 			}
 		},
 		"/admin/guilds": {
@@ -19855,6 +19977,102 @@
 				"required": ["guilds", "total"],
 				"additionalProperties": false
 			},
+			"AdminGiftCodeResponse": {
+				"type": "object",
+				"properties": {
+					"code": {"type": "string", "description": "The gift code"},
+					"state": {"allOf": [{"$ref": "#/components/schemas/GiftShareStateSchema"}]},
+					"revoked": {"type": "boolean", "description": "Whether the gift code was revoked"},
+					"duration_type": {
+						"description": "Duration unit for the gift entitlement",
+						"allOf": [{"$ref": "#/components/schemas/GiftCodeDurationTypeSchema"}]
+					},
+					"duration_quantity": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "Duration quantity for the selected duration unit"
+					},
+					"created_by_user_id": {
+						"description": "The ID of the user who bought or created the gift",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"created_at": {"type": "string", "description": "ISO 8601 timestamp of when the gift was created"},
+					"stripe_payment_intent_id": {
+						"nullable": true,
+						"description": "The Stripe payment intent that paid for the gift",
+						"type": "string"
+					},
+					"link_only": {
+						"type": "boolean",
+						"description": "Whether the gift code works only for its owner and others claim it through a link"
+					},
+					"has_link": {"type": "boolean", "description": "Whether the gift has a link right now"},
+					"link_created_at": {
+						"nullable": true,
+						"description": "ISO 8601 timestamp of when the current link was made",
+						"type": "string"
+					},
+					"link_expires_at": {
+						"nullable": true,
+						"description": "ISO 8601 timestamp of when the current link stops working",
+						"type": "string"
+					},
+					"recipient_user_id": {
+						"nullable": true,
+						"description": "The only user who can claim the gift",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"recipient_guild_id": {
+						"nullable": true,
+						"description": "The community whose members can claim the gift",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"non_premium_only": {"type": "boolean", "description": "Whether people who already have premium are refused"},
+					"redeemed_by_user_id": {
+						"nullable": true,
+						"description": "The ID of the user who redeemed the gift",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"redeemed_at": {
+						"nullable": true,
+						"description": "ISO 8601 timestamp of when the gift was redeemed",
+						"type": "string"
+					},
+					"redeemed_geoip_country_code": {
+						"nullable": true,
+						"description": "Country of the IP address the gift was redeemed from",
+						"type": "string"
+					},
+					"redeemed_billing_country_code": {
+						"nullable": true,
+						"description": "Billing country of the newest payment of the user who redeemed the gift",
+						"type": "string"
+					}
+				},
+				"required": [
+					"code",
+					"state",
+					"revoked",
+					"duration_type",
+					"duration_quantity",
+					"created_by_user_id",
+					"created_at",
+					"stripe_payment_intent_id",
+					"link_only",
+					"has_link",
+					"link_created_at",
+					"link_expires_at",
+					"recipient_user_id",
+					"recipient_guild_id",
+					"non_premium_only",
+					"redeemed_by_user_id",
+					"redeemed_at",
+					"redeemed_geoip_country_code",
+					"redeemed_billing_country_code"
+				],
+				"additionalProperties": false
+			},
 			"GenerateGiftCodesRequest": {
 				"type": "object",
 				"properties": {
@@ -24145,6 +24363,23 @@
 				"description": "Why the restriction is applied. The X-Audit-Log-Reason header is required and becomes the first note"
 			},
 			"Int64StringType": {"type": "string", "pattern": "^-?\\d+$", "format": "int64"},
+			"GiftCodeDurationTypeSchema": {
+				"description": "Gift code duration unit",
+				"x-enumNames": ["days", "weeks", "months", "years"],
+				"x-enumDescriptions": [
+					"Gift duration in days",
+					"Gift duration in weeks",
+					"Gift duration in months",
+					"Gift duration in years"
+				],
+				"enum": ["days", "weeks", "months", "years"],
+				"type": "string"
+			},
+			"GiftShareStateSchema": {
+				"type": "string",
+				"enum": ["held", "shared", "expired", "redeemed"],
+				"description": "held has no working link, shared has a link that works, expired has a link past its expiry, and redeemed has been claimed"
+			},
 			"GuildAdminResponse": {
 				"type": "object",
 				"properties": {
@@ -24746,7 +24981,7 @@
 						"allOf": [{"$ref": "#/components/schemas/PremiumCurrency"}]
 					},
 					"prices": {
-						"description": "Stripe price IDs by currency for the monthly and yearly plans and the one-month and one-year gifts",
+						"description": "Stripe price IDs by currency for the monthly and yearly plans and the one-month, six-month and one-year gifts",
 						"nullable": true,
 						"type": "object",
 						"additionalProperties": {"$ref": "#/components/schemas/BillingPriceSetUpdateRequest"}
@@ -24760,6 +24995,13 @@
 						"description": "Older Stripe price IDs whose subscriptions keep renewing, by slot such as monthly_GBP",
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/BillingLegacyPricesSchema"}]
+					},
+					"gift_max_quantity": {
+						"description": "Most gifts of one length a buyer can get in one checkout, from 1 to 20. 1 hides the quantity choice.",
+						"nullable": true,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 20
 					}
 				}
 			},
@@ -25297,6 +25539,7 @@
 					"monthly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"yearly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
+					"gift_6_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_year": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]}
 				}
 			},
@@ -25404,6 +25647,13 @@
 						"type": "object",
 						"additionalProperties": {"type": "array", "items": {"type": "string"}}
 					},
+					"gift_max_quantity": {
+						"nullable": true,
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"effective_gift_max_quantity": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
 					"billing_active": {"type": "boolean"},
 					"stripe_serviceable": {"type": "boolean"},
 					"catalog_mode": {"$ref": "#/components/schemas/BillingCatalogModeSchema"},
@@ -25428,6 +25678,8 @@
 					"prices",
 					"country_currencies",
 					"legacy_prices",
+					"gift_max_quantity",
+					"effective_gift_max_quantity",
 					"billing_active",
 					"stripe_serviceable",
 					"catalog_mode",
@@ -26003,9 +26255,10 @@
 					"monthly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"yearly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
+					"gift_6_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_year": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]}
 				},
-				"required": ["monthly", "yearly", "gift_1_month", "gift_1_year"],
+				"required": ["monthly", "yearly", "gift_1_month", "gift_6_month", "gift_1_year"],
 				"additionalProperties": false
 			},
 			"DistributionRuleSchema": {
@@ -27430,7 +27683,7 @@
 					},
 					"slot": {
 						"type": "string",
-						"enum": ["monthly", "yearly", "gift_1_month", "gift_1_year"],
+						"enum": ["monthly", "yearly", "gift_1_month", "gift_6_month", "gift_1_year"],
 						"description": "Fluxer product the purchase is for"
 					},
 					"environment": {
@@ -27972,6 +28225,10 @@
 					"GENERAL_ERROR",
 					"GONE",
 					"GIFT_CODE_ALREADY_REDEEMED",
+					"GIFT_CODE_COMMUNITY_MEMBERS_ONLY",
+					"GIFT_CODE_NON_PREMIUM_ONLY",
+					"GIFT_CODE_RECIPIENT_ONLY",
+					"GIFT_LINK_EXPIRED",
 					"GUILD_TEMPLATE_INVALID",
 					"GUILD_VERIFICATION_REQUIRED",
 					"HANDOFF_ATTEMPTS_EXCEEDED",
@@ -28369,6 +28626,10 @@
 					"Something went wrong. Please try again later.",
 					"Gone.",
 					"Gift code is already redeemed.",
+					"Only members of the community this gift is for can claim it.",
+					"This gift is for people who don't have {premium_tier_name} yet.",
+					"This gift is for someone else.",
+					"This gift link has expired.",
 					"The community template data is invalid or malformed.",
 					"{reason, select, membership_age {You can talk here once you've been a member for 10 minutes.} other {Claim your account to talk in this community.}}",
 					"Too many sign-in attempts from your network. Try again in {minutes, plural, one {# minute} other {# minutes}}.",

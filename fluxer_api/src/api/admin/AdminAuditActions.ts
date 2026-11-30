@@ -78,6 +78,7 @@ export const AdminAuditReadActions = {
 	SEARCH_REPORTS: 'search_reports',
 	SEARCH_USERS: 'search_users',
 	VIEW_ENFORCEMENT_DECISION: 'view_enforcement_decision',
+	VIEW_GIFT_CODE: 'view_gift_code',
 } as const;
 
 export type AdminAuditReadAction = ValueOf<typeof AdminAuditReadActions>;

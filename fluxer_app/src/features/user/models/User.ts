@@ -565,6 +565,11 @@ export class User {
 		return this._traits.includes('premium');
 	}
 
+	hasPremiumEntitlement(): boolean {
+		if (this.premiumType != null && this.premiumType > 0) return true;
+		return this._traits.includes('premium');
+	}
+
 	private isPremiumExpiredLocally(): boolean {
 		const premiumUntil = this._premiumUntil;
 		if (!premiumUntil) return false;

@@ -606,6 +606,7 @@
 		"form_title": "Modelformulier voor herroeping",
 		"gift_note": "Je cadeaulink staat in je instellingen onder \"Cadeaus\". Kopieer hem daar en stuur hem naar de persoon aan wie je {premiumName} wilt geven. Iedereen met de link kan hem inwisselen.",
 		"heading": "{gift, select, yes {Betaalbewijs voor je {premiumName}-cadeau} other {Betaalbewijs voor {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Bedankt voor je aankoop van een {premiumName}-cadeau.} other {Bedankt voor je betaling.}}} other {{gift, select, yes {Bedankt voor je aankoop van een {premiumName}-cadeau. Deze e-mail is je betaalbewijs.} other {Bedankt voor je betaling. Deze e-mail is je betaalbewijs.}}}}",
 		"invoice_label": "Factuurnummer",
 		"manage_link": "Je abonnement beheren",
@@ -617,9 +618,12 @@
 		"preheader": "{amountFormatted} betaald voor {premiumName}",
 		"product_label": "Product",
 		"product_value": "{plan, select, monthly {{premiumName}, maandelijks} yearly {{premiumName}, jaarlijks} gift_1_month {{premiumName}-cadeau, 1 maand} gift_1_year {{premiumName}-cadeau, 1 jaar} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Er is geen btw in rekening gebracht, omdat de btw is verlegd. De details staan op de factuur.",
 		"seller": "De verkoper is Fluxer Platform AB (org.nr. 559537-3993), een Zweeds bedrijf met statutaire zetel in Haninge. Je kunt ons schrijven op {sellerAddress} of mailen naar <mail>{sellerEmail}</mail>.",
 		"signoff": "Het team van {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Betaalbewijs voor je {product_name} {premiumName}-cadeau} other {Je betaalbewijs voor {product_name} {premiumName}}}",
 		"tax_added": "Er is {taxFormatted} btw bij de prijs opgeteld",
 		"tax_included": "Inclusief {taxFormatted} btw",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, maandelijks} yearly {{premiumName}, jaarlijks} gift_1_month {{premiumName}-cadeau, 1 maand} gift_1_year {{premiumName}-cadeau, 1 jaar} other {{premiumName}}}",
 		"refund_label": "Terugbetaald",
 		"signoff": "Het team van {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Je terugbetaling voor {product_name} {premiumName}"
 	},
 	"plutonium_renewal_notice": {

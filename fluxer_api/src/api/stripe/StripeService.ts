@@ -16,6 +16,7 @@ import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlem
 import {DistributionPriceSync} from '@app/api/stripe/DistributionPriceSync';
 import {getProductRegistry, type ProductRegistry} from '@app/api/stripe/ProductRegistry';
 import {getStripeClient} from '@app/api/stripe/StripeClient';
+import {GiftSharingService} from '@app/api/stripe/services/GiftSharingService';
 import {PremiumStateService} from '@app/api/stripe/services/PremiumStateService';
 import type {CreateCheckoutSessionParams} from '@app/api/stripe/services/StripeCheckoutService';
 import {StripeCheckoutService} from '@app/api/stripe/services/StripeCheckoutService';
@@ -35,6 +36,7 @@ export class StripeService {
 	readonly checkout: StripeCheckoutService;
 	readonly subscriptions: StripeSubscriptionService;
 	readonly gifts: StripeGiftService;
+	readonly giftSharing: GiftSharingService;
 	readonly operatorPassFulfilment: OperatorPassFulfilmentService | null;
 	readonly premium: StripePremiumService;
 	readonly premiumState: PremiumStateService;
@@ -98,11 +100,18 @@ export class StripeService {
 		this.gifts = new StripeGiftService(
 			this.stripe,
 			this.userRepository,
+			this.guildRepository,
 			this.cacheService,
 			this.gatewayService,
 			this.premium,
 			this.subscriptions,
 			this.storeEntitlementService,
+		);
+		this.giftSharing = new GiftSharingService(
+			this.userRepository,
+			this.guildRepository,
+			this.cacheService,
+			this.gatewayService,
 		);
 		this.refunds = new StripeRefundService(
 			this.stripe,

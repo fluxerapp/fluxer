@@ -606,6 +606,7 @@
 		"form_title": "Form para sa pag-withdraw",
 		"gift_note": "Nasa mga setting mo ang gift link mo, sa ilalim ng \"Mga regalo\". Kopyahin ito roon at ipadala sa taong gusto mong bigyan ng {premiumName}. Puwede itong i-redeem ng sinumang may link.",
 		"heading": "{gift, select, yes {Resibo para sa regalong {premiumName} mo} other {Resibo para sa {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Salamat sa pagbili ng regalong {premiumName}.} other {Salamat sa bayad mo.}}} other {{gift, select, yes {Salamat sa pagbili ng regalong {premiumName}. Ang email na ito ang resibo mo.} other {Salamat sa bayad mo. Ang email na ito ang resibo mo.}}}}",
 		"invoice_label": "Numero ng invoice",
 		"manage_link": "Pamahalaan ang subscription mo",
@@ -617,9 +618,12 @@
 		"preheader": "{amountFormatted} ang ibinayad para sa {premiumName}",
 		"product_label": "Produkto",
 		"product_value": "{plan, select, monthly {{premiumName}, buwanan} yearly {{premiumName}, taunan} gift_1_month {Regalong {premiumName}, 1 buwan} gift_1_year {Regalong {premiumName}, 1 taon} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Walang siningil na VAT dahil reverse charge ang naaangkop. Nasa invoice ang mga detalye.",
 		"seller": "Ang nagbebenta ay ang Fluxer Platform AB (reg. no. 559537-3993), isang kumpanyang Swedish na may rehistradong tanggapan sa Haninge. Sumulat sa amin sa {sellerAddress} o mag-email sa <mail>{sellerEmail}</mail>.",
 		"signoff": "Ang team ng {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Ang resibo ng regalong {premiumName} mo sa {product_name}} other {Ang resibo mo para sa {premiumName} sa {product_name}}}",
 		"tax_added": "Idinagdag sa presyo ang {taxFormatted} na buwis",
 		"tax_included": "Kasama ang {taxFormatted} na buwis",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, buwanan} yearly {{premiumName}, taunan} gift_1_month {Regalong {premiumName}, 1 buwan} gift_1_year {Regalong {premiumName}, 1 taon} other {{premiumName}}}",
 		"refund_label": "Na-refund",
 		"signoff": "Ang team ng {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Refund mo para sa {premiumName} sa {product_name}"
 	},
 	"plutonium_renewal_notice": {

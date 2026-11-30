@@ -192,7 +192,13 @@ interface PlutoniumPaymentReceiptEmail {
 	document: BillingDocumentAttachment | null;
 	business: boolean;
 	purchase: PlutoniumPurchaseTerms | null;
+	giftLinks?: GiftReceiptLinks | null;
 	timeZone?: string | null;
+}
+
+export interface GiftReceiptLinks {
+	count: number;
+	held: boolean;
 }
 
 interface PlutoniumRefundReceiptEmail {

@@ -606,6 +606,7 @@
 		"form_title": "Formulir penarikan diri",
 		"gift_note": "Tautan hadiahmu ada di pengaturan, di bagian \"Hadiah\". Salin dari sana lalu kirimkan ke orang yang ingin kamu beri {premiumName}. Siapa pun yang punya tautannya bisa menukarkannya.",
 		"heading": "{gift, select, yes {Tanda terima hadiah {premiumName}-mu} other {Tanda terima {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Terima kasih telah membeli hadiah {premiumName}.} other {Terima kasih atas pembayaranmu.}}} other {{gift, select, yes {Terima kasih telah membeli hadiah {premiumName}. Email ini adalah tanda terimamu.} other {Terima kasih atas pembayaranmu. Email ini adalah tanda terimamu.}}}}",
 		"invoice_label": "Nomor faktur",
 		"manage_link": "Kelola langgananmu",
@@ -617,9 +618,12 @@
 		"preheader": "{amountFormatted} dibayar untuk {premiumName}",
 		"product_label": "Produk",
 		"product_value": "{plan, select, monthly {{premiumName}, bulanan} yearly {{premiumName}, tahunan} gift_1_month {Hadiah {premiumName}, 1 bulan} gift_1_year {Hadiah {premiumName}, 1 tahun} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "PPN tidak dipungut karena pembeli wajib menyetor sendiri PPN-nya. Detailnya ada di faktur.",
 		"seller": "Penjualnya adalah Fluxer Platform AB (no. reg. 559537-3993), perusahaan Swedia yang berkedudukan terdaftar di Haninge. Kirim surat ke {sellerAddress} atau kirim email ke <mail>{sellerEmail}</mail>.",
 		"signoff": "Tim {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Tanda terima hadiah {product_name} {premiumName}-mu} other {Tanda terima {product_name} {premiumName}-mu}}",
 		"tax_added": "Pajak {taxFormatted} ditambahkan ke harga",
 		"tax_included": "Termasuk pajak {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, bulanan} yearly {{premiumName}, tahunan} gift_1_month {Hadiah {premiumName}, 1 bulan} gift_1_year {Hadiah {premiumName}, 1 tahun} other {{premiumName}}}",
 		"refund_label": "Dana dikembalikan",
 		"signoff": "Tim {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Pengembalian dana {product_name} {premiumName}-mu"
 	},
 	"plutonium_renewal_notice": {

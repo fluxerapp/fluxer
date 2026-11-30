@@ -606,6 +606,7 @@
 		"form_title": "Widerrufsformular",
 		"gift_note": "Deinen Geschenklink findest du in deinen Einstellungen unter „Geschenke“. Kopiere ihn dort und schick ihn der Person, der du {premiumName} schenken möchtest. Wer den Link hat, kann ihn einlösen.",
 		"heading": "{gift, select, yes {Beleg für dein {premiumName}-Geschenk} other {Beleg für {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Danke, dass du {premiumName} verschenkst.} other {Danke für deine Zahlung.}}} other {{gift, select, yes {Danke, dass du {premiumName} verschenkst. Diese E-Mail ist dein Beleg.} other {Danke für deine Zahlung. Diese E-Mail ist dein Beleg.}}}}",
 		"invoice_label": "Rechnungsnummer",
 		"manage_link": "Dein Abo verwalten",
@@ -617,9 +618,12 @@
 		"preheader": "{amountFormatted} für {premiumName} bezahlt",
 		"product_label": "Produkt",
 		"product_value": "{plan, select, monthly {{premiumName}, monatlich} yearly {{premiumName}, jährlich} gift_1_month {{premiumName}-Geschenk, 1 Monat} gift_1_year {{premiumName}-Geschenk, 1 Jahr} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Es wurde keine Umsatzsteuer berechnet, weil die Steuerschuld auf dich als Leistungsempfänger übergeht (Reverse-Charge-Verfahren). Details findest du auf der Rechnung.",
 		"seller": "Verkäufer ist die Fluxer Platform AB (Reg.-Nr. 559537-3993), ein schwedisches Unternehmen mit Sitz in Haninge. Du erreichst uns schriftlich unter {sellerAddress} oder per E-Mail an <mail>{sellerEmail}</mail>.",
 		"signoff": "Das {product_name}-Team",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Dein Beleg für dein {premiumName}-Geschenk bei {product_name}} other {Dein Beleg für {premiumName} bei {product_name}}}",
 		"tax_added": "zzgl. {taxFormatted} MwSt.",
 		"tax_included": "inkl. {taxFormatted} MwSt.",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, monatlich} yearly {{premiumName}, jährlich} gift_1_month {{premiumName}-Geschenk, 1 Monat} gift_1_year {{premiumName}-Geschenk, 1 Jahr} other {{premiumName}}}",
 		"refund_label": "Zurückerstattet",
 		"signoff": "Das {product_name}-Team",
+		"six_month_gift_product_value": "",
 		"subject": "Deine Rückerstattung für {product_name} {premiumName}"
 	},
 	"plutonium_renewal_notice": {

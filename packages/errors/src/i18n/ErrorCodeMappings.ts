@@ -150,6 +150,10 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.GATEWAY_TIMEOUT]: 'http.gateway_timeout',
 	[APIErrorCodes.GENERAL_ERROR]: 'admin_and_system.general_error',
 	[APIErrorCodes.GIFT_CODE_ALREADY_REDEEMED]: 'invites_and_gifts.gift_code_already_redeemed',
+	[APIErrorCodes.GIFT_CODE_COMMUNITY_MEMBERS_ONLY]: 'invites_and_gifts.gift_code_community_members_only',
+	[APIErrorCodes.GIFT_CODE_NON_PREMIUM_ONLY]: 'invites_and_gifts.gift_code_non_premium_only',
+	[APIErrorCodes.GIFT_CODE_RECIPIENT_ONLY]: 'invites_and_gifts.gift_code_recipient_only',
+	[APIErrorCodes.GIFT_LINK_EXPIRED]: 'invites_and_gifts.gift_link_expired',
 	[APIErrorCodes.GONE]: 'http.gone',
 	[APIErrorCodes.GUILD_TEMPLATE_INVALID]: 'channels_and_guilds.guild_template_invalid',
 	[APIErrorCodes.GUILD_VERIFICATION_REQUIRED]: 'account.guild_verification_required',
@@ -522,6 +526,10 @@ export const ErrorCodeToI18nKey = {
 	[ValidationErrorCodes.VERIFICATION_BASIS_REQUIRES_EMAIL_DELIVERY]:
 		'admin_and_system.verification_basis_requires_email_delivery',
 	[ValidationErrorCodes.DISCRIMINATOR_OUT_OF_RANGE]: 'usernames_and_tags.discriminator_out_of_range',
+	[ValidationErrorCodes.GIFT_QUANTITY_NOT_ALLOWED]: 'invites_and_gifts.gift_quantity_not_allowed',
+	[ValidationErrorCodes.GIFT_RECIPIENT_AND_COMMUNITY_EXCLUSIVE]:
+		'invites_and_gifts.gift_recipient_and_community_exclusive',
+	[ValidationErrorCodes.GIFT_RECIPIENT_IS_SELF]: 'invites_and_gifts.gift_recipient_is_self',
 	[ValidationErrorCodes.GLOBAL_NAME_CANNOT_CONTAIN_RESERVED_TERMS]: 'usernames_and_tags.display_name_reserved_terms',
 	[ValidationErrorCodes.GLOBAL_NAME_LENGTH_INVALID]: 'usernames_and_tags.global_name_length_invalid',
 	[ValidationErrorCodes.GLOBAL_NAME_RESERVED_VALUE]: 'usernames_and_tags.global_name_reserved_value',

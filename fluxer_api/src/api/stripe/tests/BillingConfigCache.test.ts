@@ -60,14 +60,15 @@ const ENV_PRICES = {
 	gift1YearTry: 'price_gift_year_try',
 };
 
-function expectedEnvCatalog(): Record<string, Record<string, string>> {
-	const catalog: Record<string, Record<string, string>> = {};
+function expectedEnvCatalog(): Record<string, Record<string, string | null>> {
+	const catalog: Record<string, Record<string, string | null>> = {};
 	for (const currency of ['USD', 'EUR', 'BRL', 'DKK', 'INR', 'ISK', 'NOK', 'PLN', 'SEK', 'TRY']) {
 		const suffix = currency.toLowerCase();
 		catalog[currency] = {
 			monthly: `price_monthly_${suffix}`,
 			yearly: `price_yearly_${suffix}`,
 			gift_1_month: `price_gift_month_${suffix}`,
+			gift_6_month: null,
 			gift_1_year: `price_gift_year_${suffix}`,
 		};
 	}
@@ -89,12 +90,20 @@ function operatorConfig(overrides: Partial<StoredBillingConfig> = {}): StoredBil
 				monthly: 'price_gbp_monthly',
 				yearly: 'price_gbp_yearly',
 				gift_1_month: 'price_gbp_gift_month',
+				gift_6_month: null,
 				gift_1_year: 'price_gbp_gift_year',
 			},
-			CHF: {monthly: 'price_chf_monthly', yearly: 'price_chf_yearly', gift_1_month: null, gift_1_year: null},
+			CHF: {
+				monthly: 'price_chf_monthly',
+				yearly: 'price_chf_yearly',
+				gift_1_month: null,
+				gift_6_month: null,
+				gift_1_year: null,
+			},
 		},
 		country_currencies: {CH: 'CHF', LI: 'CHF'},
 		legacy_prices: {monthly_GBP: ['price_gbp_old']},
+		gift_max_quantity: null,
 		...overrides,
 	};
 }
@@ -159,6 +168,7 @@ describe('BillingConfigCache', () => {
 			prices: null,
 			country_currencies: {SE: 'SEK'},
 			legacy_prices: null,
+			gift_max_quantity: null,
 		});
 		const config = getEffectiveBillingConfig();
 		expect(config.catalogMode).toBe('env');
@@ -215,7 +225,15 @@ describe('BillingConfigCache', () => {
 				selfHosted: true,
 				premiumMode: 'mirror',
 				stored: operatorConfig({
-					prices: {GBP: {monthly: 'price_gbp_monthly', yearly: null, gift_1_month: null, gift_1_year: null}},
+					prices: {
+						GBP: {
+							monthly: 'price_gbp_monthly',
+							yearly: null,
+							gift_1_month: null,
+							gift_6_month: null,
+							gift_1_year: null,
+						},
+					},
 				}),
 				tiering: true,
 				billing: false,

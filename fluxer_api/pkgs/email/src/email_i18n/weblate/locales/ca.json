@@ -606,6 +606,7 @@
 		"form_title": "Formulari de desistiment",
 		"gift_note": "L'enllaç del teu regal és a la configuració, a «Regals». Copia'l des d'allà i envia'l a la persona a qui vulguis regalar {premiumName}. Qualsevol persona que tingui l'enllaç el pot bescanviar.",
 		"heading": "{gift, select, yes {Rebut del teu regal de {premiumName}} other {Rebut de {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Gràcies per comprar un regal de {premiumName}.} other {Gràcies pel teu pagament.}}} other {{gift, select, yes {Gràcies per comprar un regal de {premiumName}. Aquest correu és el teu rebut.} other {Gràcies pel teu pagament. Aquest correu és el teu rebut.}}}}",
 		"invoice_label": "Número de factura",
 		"manage_link": "Gestiona la subscripció",
@@ -617,9 +618,12 @@
 		"preheader": "{amountFormatted} pagats per {premiumName}",
 		"product_label": "Producte",
 		"product_value": "{plan, select, monthly {{premiumName}, mensual} yearly {{premiumName}, anual} gift_1_month {Regal de {premiumName}, 1 mes} gift_1_year {Regal de {premiumName}, 1 any} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "No s'ha cobrat l'IVA perquè s'aplica la inversió del subjecte passiu. La factura en té els detalls.",
 		"seller": "El venedor és Fluxer Platform AB (núm. de registre 559537-3993), una empresa sueca amb domicili social a Haninge. Escriu-nos a {sellerAddress} o envia'ns un correu a <mail>{sellerEmail}</mail>.",
 		"signoff": "L'equip de {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {El rebut del teu regal de {premiumName} de {product_name}} other {El teu rebut de {premiumName} de {product_name}}}",
 		"tax_added": "{taxFormatted} d'impostos afegits al preu",
 		"tax_included": "Inclou {taxFormatted} d'impostos",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, mensual} yearly {{premiumName}, anual} gift_1_month {Regal de {premiumName}, 1 mes} gift_1_year {Regal de {premiumName}, 1 any} other {{premiumName}}}",
 		"refund_label": "Reemborsat",
 		"signoff": "L'equip de {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "El reemborsament de {premiumName} de {product_name}"
 	},
 	"plutonium_renewal_notice": {

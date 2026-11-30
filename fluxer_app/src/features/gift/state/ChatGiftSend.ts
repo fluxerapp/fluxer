@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import Channels from '@app/features/channel/state/Channels';
 import * as GiftCommands from '@app/features/gift/commands/GiftCommands';
+import {giftShareUrl} from '@app/features/gift/utils/GiftUtils';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import * as MessageSubmitUtils from '@app/features/messaging/utils/MessageSubmitUtils';
 import Permission from '@app/features/permissions/state/Permission';
@@ -10,6 +10,7 @@ import AppStorage from '@app/features/platform/state/PersistentStorage';
 import Users from '@app/features/user/state/Users';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {fromTimestamp} from '@fluxer/snowflake/src/SnowflakeUtils';
+import {i18n} from '@lingui/core';
 
 const INTENT_STORAGE_KEY = 'Gifts:chatSendIntent';
 const INTENT_MAX_AGE_MS = 30 * 60 * 1000;
@@ -72,18 +73,31 @@ export async function deliverPurchasedChatGift(): Promise<boolean> {
 		const purchased = gifts.find(
 			(gift) =>
 				!known.has(gift.code) &&
-				gift.redeemed_at === null &&
+				(gift.state === 'held' || gift.state === 'shared') &&
 				gift.created_by.id === currentUser.id &&
 				Date.parse(gift.created_at) >= intent.startedAt - CREATED_AT_SKEW_MS,
 		);
 		if (!purchased || readIntent()?.startedAt !== intent.startedAt) return false;
 		AppStorage.removeItem(INTENT_STORAGE_KEY);
 		if (!canSendTo(intent.channelId)) return true;
+		const channel = Channels.getChannel(intent.channelId);
+		const recipientId = channel?.isDM() ? channel.getRecipientId() : undefined;
+		if (!recipientId) {
+			GiftCommands.openSendModal({channelId: intent.channelId, giftCode: purchased.code, purchased: true});
+			return true;
+		}
+		await GiftCommands.updateClaimRules(i18n, purchased.code, {
+			recipient_user_id: recipientId,
+			guild_id: null,
+			non_premium_only: false,
+		});
+		const linked = await GiftCommands.createLink(i18n, purchased.code, null);
+		if (linked.share_code === null) return true;
 		const nonce = fromTimestamp(Date.now());
 		if (!MessageCommands.reserveSend(intent.channelId, nonce)) return true;
 		const message = MessageSubmitUtils.createOptimisticMessage(
 			{
-				content: `${RuntimeConfig.giftEndpoint}/${purchased.code}`,
+				content: giftShareUrl(linked.share_code),
 				channelId: intent.channelId,
 				nonce,
 				currentUser,

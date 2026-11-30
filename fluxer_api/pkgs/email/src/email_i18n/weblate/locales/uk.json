@@ -606,6 +606,7 @@
 		"form_title": "Форма відмови від договору",
 		"gift_note": "Посилання на подарунок є в налаштуваннях, у розділі «Подарунки». Скопіюйте його там і надішліть людині, якій хочете подарувати {premiumName}. Активувати подарунок може будь-хто, у кого є це посилання.",
 		"heading": "{gift, select, yes {Квитанція за ваш подарунок {premiumName}} other {Квитанція за {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Дякуємо, що придбали подарунок {premiumName}.} other {Дякуємо за оплату.}}} other {{gift, select, yes {Дякуємо, що придбали подарунок {premiumName}. Цей лист є вашою квитанцією.} other {Дякуємо за оплату. Цей лист є вашою квитанцією.}}}}",
 		"invoice_label": "Номер рахунку",
 		"manage_link": "Керувати підпискою",
@@ -617,9 +618,12 @@
 		"preheader": "Оплачено {amountFormatted} за {premiumName}",
 		"product_label": "Продукт",
 		"product_value": "{plan, select, monthly {{premiumName}, щомісячна оплата} yearly {{premiumName}, щорічна оплата} gift_1_month {{premiumName}, подарунок на 1 місяць} gift_1_year {{premiumName}, подарунок на 1 рік} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "ПДВ не нараховано, бо застосовується механізм зворотного нарахування. Подробиці є в рахунку.",
 		"seller": "Продавець: Fluxer Platform AB (реєстраційний номер 559537-3993), шведська компанія із зареєстрованим місцезнаходженням у Haninge. Пишіть нам на адресу {sellerAddress} або на <mail>{sellerEmail}</mail>.",
 		"signoff": "Команда {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Квитанція за подарунок {premiumName} у {product_name}} other {Квитанція за {premiumName} у {product_name}}}",
 		"tax_added": "До ціни додано податок {taxFormatted}",
 		"tax_included": "Включно з податком {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, щомісячна оплата} yearly {{premiumName}, щорічна оплата} gift_1_month {{premiumName}, подарунок на 1 місяць} gift_1_year {{premiumName}, подарунок на 1 рік} other {{premiumName}}}",
 		"refund_label": "Повернено",
 		"signoff": "Команда {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Повернення коштів за {premiumName} у {product_name}"
 	},
 	"plutonium_renewal_notice": {

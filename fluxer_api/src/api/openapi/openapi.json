@@ -20550,8 +20550,212 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"description": "Lists all gift codes created by the authenticated user.",
-				"security": [{"sessionToken": []}]
+				"description": "Lists all gift codes created by the authenticated user. Send gift_links in the X-Fluxer-Capabilities header to get each gift as it is. Without it, every unredeemed gift that has no working link gets a link that never expires and keeps its claim rules, and code holds the link code instead of the gift ID, so a client made before gift links shares a link that works.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "x-fluxer-capabilities",
+						"in": "header",
+						"required": false,
+						"schema": {
+							"description": "Comma-separated client capabilities. A client that lists gift_links gets each gift as it is. Without it, every unredeemed gift with no working link gets one, and code holds the link code, so the client shares a link that works.",
+							"type": ["string", "null"]
+						},
+						"description": "Comma-separated client capabilities. A client that lists gift_links gets each gift as it is. Without it, every unredeemed gift with no working link gets one, and code holds the link code, so the client shares a link that works."
+					}
+				]
+			}
+		},
+		"/users/@me/gifts/{code}": {
+			"patch": {
+				"operationId": "update_user_gift_claim_rules",
+				"summary": "Update gift claim rules",
+				"tags": ["Users"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/GiftCodeMetadataResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Sets who can claim one of your unredeemed gifts. A gift can be for one user (recipient_user_id) or for members of one community you are in (guild_id), and non_premium_only refuses people who already have premium. Fields left out keep their value and null clears them. Setting a user clears the community and setting a community clears the user. The rules apply to anyone but you, and you can change them until the gift is redeemed.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "code",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The gift code", "type": "string"},
+						"description": "The gift code"
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateGiftClaimRulesRequest"}}}
+				}
+			}
+		},
+		"/users/@me/gifts/{code}/link": {
+			"post": {
+				"operationId": "create_user_gift_link",
+				"summary": "Create gift link",
+				"tags": ["Users"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/GiftCodeMetadataResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Creates a new link for one of your unredeemed gifts and stops the previous one. After this the gift code itself works only for you, and other people claim the gift through share_code. expires_in sets when the link stops working, and the gift then waits in your inventory again.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "code",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The gift code", "type": "string"},
+						"description": "The gift code"
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateGiftLinkRequest"}}}
+				}
+			},
+			"delete": {
+				"operationId": "delete_user_gift_link",
+				"summary": "Stop gift link",
+				"tags": ["Users"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/GiftCodeMetadataResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Stops the link of one of your unredeemed gifts. The gift waits in your inventory with no working link until you create a new one, and its claim rules stay as they are.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "code",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The gift code", "type": "string"},
+						"description": "The gift code"
+					}
+				]
 			}
 		},
 		"/users/@me/guild-visits": {
@@ -31623,6 +31827,102 @@
 				"items": {"$ref": "#/components/schemas/GuildVisitResponse"},
 				"description": "Guilds the current user is visiting"
 			},
+			"GiftCodeMetadataResponse": {
+				"type": "object",
+				"properties": {
+					"code": {"type": "string", "description": "The ID of the gift for the owner routes. Links use share_code."},
+					"duration_type": {
+						"description": "Duration unit for the gift entitlement",
+						"$ref": "#/components/schemas/GiftCodeDurationTypeSchema"
+					},
+					"duration_quantity": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "Duration quantity for the selected duration unit"
+					},
+					"created_by": {
+						"description": "The user who created the gift code",
+						"$ref": "#/components/schemas/UserPartialResponse"
+					},
+					"rules": {"description": "Who can claim the gift", "$ref": "#/components/schemas/GiftClaimRulesResponse"},
+					"created_at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+						"description": "Timestamp when the gift code was created"
+					},
+					"redeemed_at": {
+						"description": "Timestamp when the gift code was redeemed",
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+							},
+							{"type": "null"}
+						]
+					},
+					"redeemed_by": {
+						"description": "The user who redeemed the gift code",
+						"anyOf": [{"$ref": "#/components/schemas/UserPartialResponse"}, {"type": "null"}]
+					},
+					"state": {"$ref": "#/components/schemas/GiftShareStateSchema"},
+					"share_code": {
+						"description": "The code that goes in the gift link, or null when the gift is held",
+						"type": ["string", "null"]
+					},
+					"link_expires_at": {
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+							},
+							{"type": "null"}
+						],
+						"description": "When the current link stops working, or null for never"
+					}
+				},
+				"required": [
+					"code",
+					"duration_type",
+					"duration_quantity",
+					"created_by",
+					"rules",
+					"created_at",
+					"state",
+					"share_code",
+					"link_expires_at"
+				],
+				"additionalProperties": false
+			},
+			"CreateGiftLinkRequest": {
+				"type": "object",
+				"properties": {
+					"expires_in": {
+						"description": "Seconds until the link stops working (3600, 86400, 604800 or 2592000), or null for never",
+						"anyOf": [{"$ref": "#/components/schemas/GiftLinkExpiresInSchema"}, {"type": "null"}]
+					}
+				}
+			},
+			"UpdateGiftClaimRulesRequest": {
+				"type": "object",
+				"properties": {
+					"recipient_user_id": {
+						"description": "The only user who can claim the gift. null clears it, and leaving it out keeps the current value.",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
+					"guild_id": {
+						"description": "The community whose members can claim the gift. null clears it, and leaving it out keeps the current value.",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
+					"non_premium_only": {
+						"description": "Whether people who already have premium are refused. null turns it off.",
+						"type": ["boolean", "null"]
+					}
+				}
+			},
 			"GiftCodeMetadataListResponse": {
 				"type": "array",
 				"items": {"$ref": "#/components/schemas/GiftCodeMetadataResponse"}
@@ -33062,7 +33362,17 @@
 					},
 					"cnpj": {"$ref": "#/components/schemas/CnpjSchema"},
 					"distribution": {"$ref": "#/components/schemas/DistributionQueryParam"},
-					"distribution_token": {"$ref": "#/components/schemas/DistributionTokenParam"}
+					"distribution_token": {"$ref": "#/components/schemas/DistributionTokenParam"},
+					"quantity": {
+						"description": "How many gifts of the chosen length to buy, from 1 to 20. Only gift checkouts accept it, and the instance billing config can set a lower limit.",
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 20
+					},
+					"gift_links": {
+						"description": "Whether the client can send gifts through gift links. When true, the gifts start held and only their owner can redeem their own codes. When false or omitted, they get codes anyone can redeem. Only gift checkouts use it.",
+						"type": "boolean"
+					}
 				},
 				"required": ["price_id"]
 			},
@@ -33693,6 +34003,10 @@
 					"package_name": {
 						"description": "Package name of the app that made the purchase. Must be one of the accepted package names",
 						"type": "string"
+					},
+					"gift_links": {
+						"description": "Whether the client can send gifts through gift links. When true, a gift this claim creates starts held. When false or omitted, it gets a code anyone can redeem.",
+						"type": "boolean"
 					}
 				},
 				"required": ["purchase_token", "product_id"]
@@ -33779,6 +34093,10 @@
 					"signed_transaction": {
 						"description": "JWS signed transaction from StoreKit 2 (Transaction.jwsRepresentation)",
 						"type": "string"
+					},
+					"gift_links": {
+						"description": "Whether the client can send gifts through gift links. When true, a gift this claim creates starts held. When false or omitted, it gets a code anyone can redeem.",
+						"type": "boolean"
 					}
 				},
 				"required": ["signed_transaction"]
@@ -34094,6 +34412,10 @@
 					"monthly": {"description": "Stripe price ID for the monthly subscription", "type": ["string", "null"]},
 					"yearly": {"description": "Stripe price ID for the yearly subscription", "type": ["string", "null"]},
 					"gift_1_month": {"description": "Stripe price ID for the 1 month gift", "type": ["string", "null"]},
+					"gift_6_month": {
+						"description": "Stripe price ID for the 6 month gift, null when it is not sold",
+						"type": ["string", "null"]
+					},
 					"gift_1_year": {"description": "Stripe price ID for the 1 year gift", "type": ["string", "null"]},
 					"monthly_amount_minor": {
 						"description": "Monthly price amount in the currency minor unit",
@@ -34107,9 +34429,17 @@
 						"description": "Gift 1 month price amount in the currency minor unit",
 						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
 					},
+					"gift_6_month_amount_minor": {
+						"description": "Gift 6 month price amount in the currency minor unit",
+						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
+					},
 					"gift_1_year_amount_minor": {
 						"description": "Gift 1 year price amount in the currency minor unit",
 						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
+					},
+					"gift_max_quantity": {
+						"description": "Most gifts of one length one gift checkout can buy",
+						"anyOf": [{"type": "integer", "minimum": 1, "maximum": 20}, {"type": "null"}]
 					},
 					"currency": {"description": "Currency for the prices", "$ref": "#/components/schemas/PremiumCurrency"},
 					"gift_currency": {
@@ -36657,7 +36987,7 @@
 			"GiftCodeResponse": {
 				"type": "object",
 				"properties": {
-					"code": {"type": "string", "description": "The unique gift code string"},
+					"code": {"type": "string", "description": "The code from the gift link"},
 					"duration_type": {
 						"description": "Duration unit for the gift entitlement",
 						"$ref": "#/components/schemas/GiftCodeDurationTypeSchema"
@@ -36672,9 +37002,11 @@
 					"created_by": {
 						"description": "The user who created the gift code",
 						"anyOf": [{"$ref": "#/components/schemas/UserPartialResponse"}, {"type": "null"}]
-					}
+					},
+					"rules": {"description": "Who can claim the gift", "$ref": "#/components/schemas/GiftClaimRulesResponse"},
+					"expired": {"type": "boolean", "description": "Whether the gift link has expired"}
 				},
-				"required": ["code", "duration_type", "duration_quantity", "redeemed"],
+				"required": ["code", "duration_type", "duration_quantity", "redeemed", "rules", "expired"],
 				"additionalProperties": false
 			},
 			"GatewayBotResponse": {
@@ -43084,6 +43416,35 @@
 				"required": ["enabled"],
 				"additionalProperties": false
 			},
+			"GiftClaimRulesResponse": {
+				"type": "object",
+				"properties": {
+					"recipient": {
+						"anyOf": [{"$ref": "#/components/schemas/UserPartialResponse"}, {"type": "null"}],
+						"description": "The only user who can claim the gift, or null when it is not for one person"
+					},
+					"guild": {
+						"anyOf": [{"$ref": "#/components/schemas/GiftClaimGuildResponse"}, {"type": "null"}],
+						"description": "The community whose members can claim the gift, or null when it is not for one community"
+					},
+					"non_premium_only": {"type": "boolean", "description": "Whether people who already have premium are refused"}
+				},
+				"required": ["recipient", "guild", "non_premium_only"],
+				"additionalProperties": false
+			},
+			"GiftClaimGuildResponse": {
+				"type": "object",
+				"properties": {
+					"id": {"description": "The ID of the community", "$ref": "#/components/schemas/SnowflakeStringType"},
+					"name": {
+						"description": "The name of the community, or null when it no longer exists",
+						"type": ["string", "null"]
+					},
+					"icon": {"description": "The hash of the community icon", "type": ["string", "null"]}
+				},
+				"required": ["id", "name"],
+				"additionalProperties": false
+			},
 			"GiftCodeDurationTypeSchema": {
 				"description": "Gift code duration unit",
 				"x-enumNames": ["days", "weeks", "months", "years"],
@@ -45431,7 +45792,7 @@
 				"required": ["product_id", "slot"],
 				"additionalProperties": false
 			},
-			"StoreSlot": {"type": "string", "enum": ["monthly", "yearly", "gift_1_month", "gift_1_year"]},
+			"StoreSlot": {"type": "string", "enum": ["monthly", "yearly", "gift_1_month", "gift_6_month", "gift_1_year"]},
 			"StorePurchaseResponse": {
 				"type": "object",
 				"properties": {
@@ -46576,48 +46937,15 @@
 				"required": ["url", "proxy_url", "width", "height", "media", "content_type"],
 				"additionalProperties": false
 			},
-			"GiftCodeMetadataResponse": {
-				"type": "object",
-				"properties": {
-					"code": {"type": "string", "description": "The unique gift code string"},
-					"duration_type": {
-						"description": "Duration unit for the gift entitlement",
-						"$ref": "#/components/schemas/GiftCodeDurationTypeSchema"
-					},
-					"duration_quantity": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Duration quantity for the selected duration unit"
-					},
-					"created_by": {
-						"description": "The user who created the gift code",
-						"$ref": "#/components/schemas/UserPartialResponse"
-					},
-					"created_at": {
-						"type": "string",
-						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "Timestamp when the gift code was created"
-					},
-					"redeemed_at": {
-						"description": "Timestamp when the gift code was redeemed",
-						"anyOf": [
-							{
-								"type": "string",
-								"format": "date-time",
-								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-							},
-							{"type": "null"}
-						]
-					},
-					"redeemed_by": {
-						"description": "The user who redeemed the gift code",
-						"anyOf": [{"$ref": "#/components/schemas/UserPartialResponse"}, {"type": "null"}]
-					}
-				},
-				"required": ["code", "duration_type", "duration_quantity", "created_by", "created_at"],
-				"additionalProperties": false
+			"GiftLinkExpiresInSchema": {
+				"type": "number",
+				"enum": [3600, 86400, 604800, 2592000],
+				"description": "Seconds until a gift link stops working: 3600, 86400, 604800 or 2592000"
+			},
+			"GiftShareStateSchema": {
+				"type": "string",
+				"enum": ["held", "shared", "expired", "redeemed"],
+				"description": "held has no working link, shared has a link that works, expired has a link past its expiry, and redeemed has been claimed"
 			},
 			"GuildOperations": {
 				"type": "integer",
@@ -47568,6 +47896,10 @@
 					"GENERAL_ERROR",
 					"GONE",
 					"GIFT_CODE_ALREADY_REDEEMED",
+					"GIFT_CODE_COMMUNITY_MEMBERS_ONLY",
+					"GIFT_CODE_NON_PREMIUM_ONLY",
+					"GIFT_CODE_RECIPIENT_ONLY",
+					"GIFT_LINK_EXPIRED",
 					"GUILD_TEMPLATE_INVALID",
 					"GUILD_VERIFICATION_REQUIRED",
 					"HANDOFF_ATTEMPTS_EXCEEDED",
@@ -47965,6 +48297,10 @@
 					"Something went wrong. Please try again later.",
 					"Gone.",
 					"Gift code is already redeemed.",
+					"Only members of the community this gift is for can claim it.",
+					"This gift is for people who don't have {premium_tier_name} yet.",
+					"This gift is for someone else.",
+					"This gift link has expired.",
 					"The community template data is invalid or malformed.",
 					"{reason, select, membership_age {You can talk here once you've been a member for 10 minutes.} other {Claim your account to talk in this community.}}",
 					"Too many sign-in attempts from your network. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
