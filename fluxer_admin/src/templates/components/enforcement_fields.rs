@@ -28,6 +28,7 @@ const STATEMENT_MAX_CHARS: usize = 500;
 const ACCOUNT_DELETION_MIN_DAYS: u32 = 14;
 const ENFORCEMENT_CLOSURE_MIN_DAYS: u32 = 74;
 const RIGHTS_HOLDER_MAX_CHARS: usize = 200;
+const MAX_DECISION_REPORTS: usize = 100;
 
 const AUTOMATED_LIMIT_FLAGS: &[(u64, &str)] = &[
     (user_flag_bits::ACCOUNT_LIMITED, "Account limited"),
@@ -493,6 +494,12 @@ pub fn decision_from_form(form: &MultiValueForm) -> Result<DecisionSubmission, S
                 .ok_or_else(|| format!("Not a report ID: {line}"))
         })
         .collect::<Result<Vec<_>, _>>()?;
+    if report_ids.len() > MAX_DECISION_REPORTS {
+        return Err(format!(
+            "A decision can resolve at most {MAX_DECISION_REPORTS} reports. Remove {} and resolve them separately.",
+            report_ids.len() - MAX_DECISION_REPORTS
+        ));
+    }
     let evidence = lines(form.first("evidence"))
         .map(|line| {
             parse_message_reference(line)
@@ -617,4 +624,35 @@ pub fn take_action_href(
         href.push_str(&urlencoding::encode(&format!("{channel_id}/{message_id}")));
     }
     href
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn form_with_reports(count: usize) -> MultiValueForm {
+        let reports = (0..count)
+            .map(|index| (1_576_000_000_000_000_000_u64 + index as u64).to_string())
+            .collect::<Vec<_>>()
+            .join("%0A");
+        MultiValueForm::parse(
+            format!("reason_code=3&source=report&automation=none&internal_note=spam&report_ids={reports}")
+                .as_bytes(),
+        )
+    }
+
+    #[test]
+    fn a_decision_takes_a_hundred_reports_and_names_the_overflow_past_that() {
+        assert_eq!(
+            decision_from_form(&form_with_reports(100))
+                .map(|submission| submission.decision.report_ids.len()),
+            Ok(100)
+        );
+        assert_eq!(
+            decision_from_form(&form_with_reports(130)).err().as_deref(),
+            Some(
+                "A decision can resolve at most 100 reports. Remove 30 and resolve them separately."
+            )
+        );
+    }
 }
