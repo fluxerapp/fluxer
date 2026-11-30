@@ -20,7 +20,7 @@ import {Logger} from '@app/api/Logger';
 import type {VoiceRegionMetadata, VoiceServerRecord} from '@app/api/voice/VoiceModel';
 import {resolveRoomServiceEndpoint, toHttpUrl} from '@app/api/voice/VoiceServerEndpoints';
 import type {VoiceTopology} from '@app/api/voice/VoiceTopology';
-import {AccessToken, RoomServiceClient, TrackSource} from 'livekit-server-sdk';
+import {AccessToken, type ParticipantInfo, RoomServiceClient, TrackSource} from 'livekit-server-sdk';
 
 interface ServerClientConfig {
 	endpoint: string;
@@ -148,8 +148,7 @@ export class LiveKitService extends ILiveKitService {
 		const roomName = this.getRoomName(guildId, channelId);
 		const participantIdentity = this.getParticipantIdentity(userId, connectionId);
 		const server = this.resolveServerClient(regionId, serverId);
-		const participants = await server.roomServiceClient.listParticipants(roomName);
-		const participant = participants.find((p) => p.identity === participantIdentity);
+		const participant = await this.findParticipant(server, roomName, participantIdentity);
 		if (!participant) {
 			return;
 		}
@@ -185,6 +184,21 @@ export class LiveKitService extends ILiveKitService {
 			} else if (track.source === TrackSource.MICROPHONE && wasServerMuted) {
 				await this.setTrackMuted(server, roomName, participantIdentity, track.sid, false);
 			}
+		}
+	}
+
+	private async findParticipant(
+		server: ServerClientConfig,
+		roomName: string,
+		participantIdentity: string,
+	): Promise<ParticipantInfo | null> {
+		try {
+			return await server.roomServiceClient.getParticipant(roomName, participantIdentity);
+		} catch (error) {
+			if (LiveKitService.isHttp404(error)) {
+				return null;
+			}
+			throw error;
 		}
 	}
 
