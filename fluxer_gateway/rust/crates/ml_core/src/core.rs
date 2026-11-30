@@ -1291,7 +1291,21 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
                 self.note_skipped();
                 continue;
             }
-            self.immediate(model, *list, batch, meter);
+            self.member_list_changed(model, *list, batch, meter);
+        }
+    }
+
+    fn member_list_changed(
+        &mut self,
+        model: &Model,
+        list: ListKey,
+        batch: &mut Batch<P>,
+        meter: &mut Meter,
+    ) {
+        if self.held.enabled() && !self.diffs.enabled() {
+            self.pending.mark(list, Mark::Sync);
+        } else {
+            self.immediate(model, list, batch, meter);
         }
     }
 
@@ -1313,7 +1327,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         }
         let lists: Vec<ListKey> = self.sessions.lists().collect();
         for list in lists {
-            self.immediate(model, list, batch, meter);
+            self.member_list_changed(model, list, batch, meter);
         }
     }
 

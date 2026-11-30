@@ -9,7 +9,7 @@ use crate::core::{Dispatch, Group, Row, SyncBody, Target};
 use crate::diffs::{self, Cell, Diffs, Run, Snap, Split};
 use crate::digits;
 use crate::fragments::{Fragments, Revs};
-use crate::held::Held;
+use crate::held::{self, Held};
 use crate::ids::{GuildId, Slot, UserId};
 use crate::members::Members;
 use crate::payloads::{Payload, PayloadCache, PayloadWriter};
@@ -787,14 +787,27 @@ pub fn drive<P: Copy + Eq + Hash>(ctx: &mut Ctx<'_, P>, job: &mut Job<P>) -> Ste
                         Target::Sessions(pids) => pids,
                         Target::Session(pid) => core::slice::from_ref(pid),
                     };
-                    match (&kept, complete) {
-                        (Some(stamp), true) => ctx.held.record(pids, body.channel, stamp),
-                        _ => ctx.held.forget_all(pids),
+                    let target = match (&kept, complete, &dispatch.target) {
+                        (Some(stamp), true, Target::Sessions(_)) => {
+                            let digest = held::digest(payload.as_bytes());
+                            let fresh = ctx.held.unchanged(pids, body.channel, stamp, digest);
+                            ctx.held.record(&fresh, body.channel, stamp, digest);
+                            Target::Sessions(fresh)
+                        }
+                        (Some(stamp), true, Target::Session(_)) => {
+                            let digest = held::digest(payload.as_bytes());
+                            ctx.held.record(pids, body.channel, stamp, digest);
+                            dispatch.target
+                        }
+                        _ => {
+                            ctx.held.forget_all(pids);
+                            dispatch.target
+                        }
+                    };
+                    let empty = matches!(&target, Target::Sessions(found) if found.is_empty());
+                    if !empty {
+                        sent.push(Sent { target, payload });
                     }
-                    sent.push(Sent {
-                        target: dispatch.target,
-                        payload,
-                    });
                 }
             }
             if !queue.is_empty() && !ctx.budget.fits(ctx.meter.spent()) {

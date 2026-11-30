@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use core::hash::Hash;
+use core::hash::{BuildHasher, Hash};
 use std::sync::Arc;
 
 use foldhash::fast::FixedState;
@@ -19,7 +19,13 @@ enum Verdict {
 #[derive(Debug)]
 pub struct Held<P> {
     on: bool,
-    by_pid: HashMap<P, (ChannelId, Arc<[u64]>), FixedState>,
+    by_pid: HashMap<P, (ChannelId, Arc<[u64]>, u128), FixedState>,
+}
+
+pub fn digest(bytes: &[u8]) -> u128 {
+    let low = foldhash::quality::FixedState::with_seed(0x6d6c_6865_6c64_0001).hash_one(bytes);
+    let high = foldhash::quality::FixedState::with_seed(0x6d6c_6865_6c64_0002).hash_one(bytes);
+    (u128::from(high) << 64) | u128::from(low)
 }
 
 impl<P: Copy + Eq + Hash> Held<P> {
@@ -52,7 +58,7 @@ impl<P: Copy + Eq + Hash> Held<P> {
             HashMap::with_hasher(FixedState::with_seed(0));
         for pid in pids {
             let verdict = match self.by_pid.get_mut(pid) {
-                Some((held, kept)) if *held == channel => {
+                Some((held, kept, _)) if *held == channel => {
                     let key = Arc::as_ptr(kept).cast::<u64>() as usize;
                     let verdict = match seen.get(&key) {
                         Some(found) => *found,
@@ -90,6 +96,7 @@ impl<P: Copy + Eq + Hash> Held<P> {
         pids: impl IntoIterator<Item = &'p P>,
         channel: ChannelId,
         stamp: &Arc<[u64]>,
+        digest: u128,
     ) where
         P: 'p,
     {
@@ -97,8 +104,31 @@ impl<P: Copy + Eq + Hash> Held<P> {
             return;
         }
         for pid in pids {
-            self.by_pid.insert(*pid, (channel, Arc::clone(stamp)));
+            self.by_pid
+                .insert(*pid, (channel, Arc::clone(stamp), digest));
         }
+    }
+
+    pub fn unchanged(
+        &mut self,
+        pids: &[P],
+        channel: ChannelId,
+        stamp: &Arc<[u64]>,
+        digest: u128,
+    ) -> Vec<P> {
+        if !self.on {
+            return pids.to_vec();
+        }
+        let mut out = Vec::with_capacity(pids.len());
+        for pid in pids {
+            match self.by_pid.get_mut(pid) {
+                Some((held, kept, was)) if *held == channel && *was == digest => {
+                    *kept = Arc::clone(stamp);
+                }
+                _ => out.push(*pid),
+            }
+        }
+        out
     }
 
     pub fn forget(&mut self, pid: &P) {
