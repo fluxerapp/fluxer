@@ -1681,14 +1681,13 @@ fn remember_voice(server: Server) -> Server {
 fn run_voice(server: Server, effects: List(VoiceEffect)) -> Server {
   list.fold(effects, server, fn(acc, effect) {
     case effect {
-      guild_handler.Broadcast(event, payload, channel) -> {
-        dispatch.broadcast(acc.state, event, payload, channel)
-        acc
-      }
-      guild_handler.BroadcastMove(event, payload, left, from, to) -> {
-        dispatch.broadcast_move(acc.state, event, payload, left, from, to)
-        acc
-      }
+      guild_handler.Broadcast(event, payload, channel) ->
+        with_state(acc, dispatch.broadcast(acc.state, event, payload, channel))
+      guild_handler.BroadcastMove(event, payload, left, from, to) ->
+        with_state(
+          acc,
+          dispatch.broadcast_move(acc.state, event, payload, left, from, to),
+        )
       guild_handler.SendToSession(session_id, event, payload) -> {
         send_to_session(acc.state, session_id, event, payload)
         acc
@@ -2243,7 +2242,7 @@ fn reload(server: Server, loaded: Loaded) -> Step {
           let state = maintenance.prune_all(state)
           let state = availability.transition(old_facts, state)
           let update = guild_update_payload(state)
-          dispatch.broadcast(state, "GUILD_UPDATE", update, None)
+          let state = dispatch.broadcast(state, "GUILD_UPDATE", update, None)
           let state =
             visitor_dispatch.after(
               state,
