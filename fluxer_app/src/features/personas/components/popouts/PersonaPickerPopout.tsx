@@ -4,7 +4,7 @@ import Guilds from '@app/features/guild/state/Guilds';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import {handleDeepLinkUrl} from '@app/features/navigation/utils/DeepLinkUtils';
-import {CheckboxItem, SubMenu as MenuItemSubmenu} from '@app/features/ui/action_menu/ContextMenu';
+import {SubMenu as MenuItemSubmenu} from '@app/features/ui/action_menu/ContextMenu';
 import {MoreIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuGroups} from '@app/features/ui/action_menu/MenuGroups';
@@ -47,6 +47,11 @@ export const PERSONA_FILTER_PLACEHOLDER_DESCRIPTOR = msg({
 	message: 'Names, pronouns, or triggers',
 	comment: 'Placeholder text to hint at what can be used to filter personas in the list.',
 });
+const PERSONA_OVERRIDE_SELECTION_DESCRIPTOR = msg({
+	message: 'Select persona for...',
+	comment:
+		'Menu item to select the context for active personas (i.e. guild/community, channel, or everywhere) in the persona picker.',
+});
 const TRIGGER_BEHAVIOR_DESCRIPTOR = msg({
 	message: 'Trigger behavior',
 	comment: 'Menu item for persona trigger behaviors in the persona picker.',
@@ -55,7 +60,8 @@ const TRIGGER_BEHAVIOR_DESCRIPTOR = msg({
 export interface PersonaPickerPopoutProps {
 	channel: Channel;
 	selectedId?: string;
-	onSelect: (persona_id: string | null) => void;
+	allowContextSelection?: boolean;
+	onSelect: (persona_id: string | null, context: PersonaContextSelection) => void;
 	isMobile?: boolean;
 }
 
@@ -63,6 +69,13 @@ interface PersonaPickerItemProps {
 	persona: Persona;
 	selected?: boolean;
 	onSelect: () => void;
+}
+
+export enum PersonaContextSelection {
+	GLOBAL,
+	GUILD,
+	CHANNEL,
+	THREAD,
 }
 
 export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel, onSelect, ...props}) => {
@@ -90,8 +103,6 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 	);
 	const [globalPersonas, setGlobalPersonas] = useState(() => Personas.getOwnPersonas());
 	const [filter, setFilter] = useState('');
-	const selectedPersonaId =
-		props.selectedId ?? Personas.getActivePersonaFromContext(channel.id, channel.guildId)?.id ?? '';
 	const filteredPersonas = useMemo(() => {
 		const sources = new Map([rootPersona, ...globalPersonas].map((v) => [v.id, v]));
 		if (filter === '') return [...sources.values()];
@@ -118,6 +129,27 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 		}
 		return results;
 	}, [filter, globalPersonas]);
+
+	const originalContext = useMemo(
+		() => () => {
+			if (Personas.hasSpecificActivePersona(channel.id) && channel.isThread()) return PersonaContextSelection.THREAD;
+			if (channel.parentId && Personas.hasSpecificActivePersona(channel.parentId) && channel.isThread())
+				return PersonaContextSelection.CHANNEL;
+			if (Personas.hasSpecificActivePersona(channel.id)) return PersonaContextSelection.CHANNEL;
+			if (channel.guildId && Personas.hasSpecificActivePersona(channel.guildId)) return PersonaContextSelection.GUILD;
+			return PersonaContextSelection.GLOBAL;
+		},
+		[Personas.contextActivePersonaIds, channel],
+	);
+	const [selectedContext, setSelectedContext] = useState<PersonaContextSelection>(originalContext);
+	const determineSelectedPersona = useCallback(() => {
+		if (selectedContext === PersonaContextSelection.CHANNEL)
+			return Personas.getSpecificActivePersona(channel.id)?.id || 'UNSELECTED';
+		if (channel.guildId && selectedContext === PersonaContextSelection.GUILD)
+			return Personas.getSpecificActivePersona(channel.guildId)?.id || 'UNSELECTED';
+		return Personas.getActivePersonaFromContext(channel.id, channel.guildId)?.id;
+	}, [selectedContext, props.selectedId, Personas.contextActivePersonaIds, Personas.globalActivePersonaId]);
+	const selectedPersonaId = props.selectedId ?? determineSelectedPersona() ?? '';
 
 	useEffect(() => {
 		fetchUserPersonas().then((personas) => {
@@ -190,71 +222,107 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 		(event: React.MouseEvent<HTMLElement>) => {
 			ContextMenuCommands.openFromEvent(
 				event,
-				(_) => (
-					<MenuGroups>
-						<MenuGroup>
-							{channel.guildId && (
-								<CheckboxItem
-									checked={Personas.hasSpecificActivePersona(channel.guildId)}
-									onCheckedChange={(shouldSet) =>
-										shouldSet
-											? Personas.setSpecificActivePersona(channel.guildId!, selectedPersonaId)
-											: Personas.clearSpecificActivePersona(channel.guildId!)
-									}
-									data-flx="user.component-gallery-tab.open-context-menu.checkbox-item"
-								>
-									<Trans>Set for only this community</Trans>
-								</CheckboxItem>
-							)}
-							<CheckboxItem
-								checked={Personas.hasSpecificActivePersona(channel.id)}
-								onCheckedChange={(shouldSet) =>
-									shouldSet
-										? Personas.setSpecificActivePersona(channel.id, selectedPersonaId)
-										: Personas.clearSpecificActivePersona(channel.id)
-								}
-								data-flx="user.component-gallery-tab.open-context-menu.checkbox-item"
-							>
-								<Trans>Set for only this channel</Trans>
-							</CheckboxItem>
-						</MenuGroup>
-						<MenuGroup data-flx="user.component-gallery-tab.open-context-menu.menu-group--3">
-							<MenuItemSubmenu
-								label={i18n._(TRIGGER_BEHAVIOR_DESCRIPTOR)}
-								render={() => (
-									<>
-										<MenuItemRadio
-											selected={Personas.latchMode === PersonaSettings_LatchMode.OFF}
-											onSelect={() => (Personas.latchMode = PersonaSettings_LatchMode.OFF)}
-											data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
-										>
-											{i18n._(LATCH_OFF_DESCRIPTOR)}
-										</MenuItemRadio>
-										<MenuItemRadio
-											selected={Personas.latchMode === PersonaSettings_LatchMode.MANUAL}
-											onSelect={() => (Personas.latchMode = PersonaSettings_LatchMode.MANUAL)}
-											data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
-										>
-											{i18n._(LATCH_MANUAL_DESCRIPTOR)}
-										</MenuItemRadio>
-										<MenuItemRadio
-											selected={Personas.latchMode === PersonaSettings_LatchMode.TRIGGER_SWITCHING}
-											onSelect={() => (Personas.latchMode = PersonaSettings_LatchMode.TRIGGER_SWITCHING)}
-											data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
-										>
-											{i18n._(LATCH_TRIGGER_SWITCHING_DESCRIPTOR)}
-										</MenuItemRadio>
-									</>
+				(_) => {
+					// Immediate feedback
+					const [menuSelectedContext, setMenuSelectedContext] = useState(selectedContext);
+					function selectContext(context: PersonaContextSelection) {
+						setMenuSelectedContext(context);
+						setSelectedContext(context);
+					}
+					return (
+						<MenuGroups data-flx="personas.persona-picker-popout.open-more-menu.menu-groups">
+							<MenuGroup data-flx="user.component-gallery-tab.open-context-menu.menu-group--3">
+								{props.allowContextSelection !== false && (
+									<MenuItemSubmenu
+										label={i18n._(PERSONA_OVERRIDE_SELECTION_DESCRIPTOR)}
+										render={() => (
+											<>
+												{channel.guildId && (
+													<MenuItemRadio
+														selected={menuSelectedContext === PersonaContextSelection.GUILD}
+														onSelect={() => selectContext(PersonaContextSelection.GUILD)}
+														data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
+													>
+														<Trans>This community only</Trans>
+													</MenuItemRadio>
+												)}
+												<MenuItemRadio
+													selected={menuSelectedContext === PersonaContextSelection.CHANNEL}
+													onSelect={() => selectContext(PersonaContextSelection.CHANNEL)}
+													data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
+												>
+													<Trans>This channel only</Trans>
+												</MenuItemRadio>
+												<MenuItemRadio
+													selected={menuSelectedContext === PersonaContextSelection.GLOBAL}
+													onSelect={() => {
+														if (channel.guildId) Personas.clearSpecificActivePersona(channel.guildId);
+														Personas.clearSpecificActivePersona(channel.id);
+														selectContext(PersonaContextSelection.GLOBAL);
+													}}
+													data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
+												>
+													<Trans>Everywhere</Trans>
+												</MenuItemRadio>
+											</>
+										)}
+										data-flx="personas.persona-picker-popout.open-more-menu.menu-item-submenu"
+									/>
 								)}
-							/>
-						</MenuGroup>
-					</MenuGroups>
-				),
-				{align: 'bottom-right'},
+								<MenuItemSubmenu
+									label={i18n._(TRIGGER_BEHAVIOR_DESCRIPTOR)}
+									render={() => (
+										<>
+											<MenuItemRadio
+												selected={Personas.latchMode === PersonaSettings_LatchMode.OFF}
+												onSelect={() => (Personas.latchMode = PersonaSettings_LatchMode.OFF)}
+												data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
+											>
+												{i18n._(LATCH_OFF_DESCRIPTOR)}
+											</MenuItemRadio>
+											<MenuItemRadio
+												selected={Personas.latchMode === PersonaSettings_LatchMode.MANUAL}
+												onSelect={() => (Personas.latchMode = PersonaSettings_LatchMode.MANUAL)}
+												data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
+											>
+												{i18n._(LATCH_MANUAL_DESCRIPTOR)}
+											</MenuItemRadio>
+											<MenuItemRadio
+												selected={Personas.latchMode === PersonaSettings_LatchMode.TRIGGER_SWITCHING}
+												onSelect={() => (Personas.latchMode = PersonaSettings_LatchMode.TRIGGER_SWITCHING)}
+												data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
+											>
+												{i18n._(LATCH_TRIGGER_SWITCHING_DESCRIPTOR)}
+											</MenuItemRadio>
+										</>
+									)}
+									data-flx="personas.persona-picker-popout.open-more-menu.menu-item-submenu--2"
+								/>
+							</MenuGroup>
+						</MenuGroups>
+					);
+				},
+				{align: 'bottom-right', returnFocus: true},
 			);
 		},
-		[Personas.latchMode, Personas.contextActivePersonaIds, selectedPersonaId, i18n],
+		[
+			Personas.latchMode,
+			Personas.contextActivePersonaIds,
+			selectedPersonaId,
+			selectedContext,
+			setSelectedContext,
+			channel,
+			i18n,
+		],
 	);
+
+	const PersonaContextHint = useCallback(() => {
+		if (selectedContext === PersonaContextSelection.CHANNEL) {
+			return <Trans>Selecting for this channel only</Trans>;
+		} else if (selectedContext === PersonaContextSelection.GUILD) {
+			return <Trans>Selecting for this community only</Trans>;
+		} else return null;
+	}, [selectedContext]);
 
 	return (
 		<div className={clsx(styles.root, props.isMobile && styles.mobile)} data-flx="personas.persona-picker-popout.root">
@@ -292,6 +360,9 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 					onChange={(e) => setFilter(e.target.value)}
 					data-flx="personas.persona-picker-popout.input.set-filter.text"
 				/>
+				<div className={styles.contextLabel} data-flx="personas.persona-picker-popout.context-label">
+					<PersonaContextHint data-flx="personas.persona-picker-popout.persona-context-hint" />
+				</div>
 			</div>
 			<div className={styles.scrollingArea} data-flx="personas.persona-picker-popout.scrolling-area">
 				{filteredPersonas.map((v) => (
@@ -299,7 +370,7 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 						key={v.id}
 						persona={v}
 						selected={selectedPersonaId === v.id}
-						onSelect={() => onSelect(v.id)}
+						onSelect={() => onSelect(v.id, selectedContext)}
 						data-flx="personas.persona-picker-popout.item.select"
 					/>
 				))}
@@ -335,8 +406,9 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 						square
 						variant="ghost"
 						onClick={openMoreMenu}
-						icon={<MoreIcon size={16} />}
+						icon={<MoreIcon size={16} data-flx="personas.persona-picker-popout.more-icon" />}
 						aria-label={i18n._(MORE_ACTIONS_DESCRIPTOR)}
+						data-flx="personas.persona-picker-popout.button.open-more-menu"
 					></Button>
 				</div>
 			)}

@@ -304,6 +304,7 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 			PersonaPickerMobile.open({
 				channel: props.channel,
 				selectedId: message.persona?.id || '',
+				allowContextSelection: false,
 				onSelect: (p) => {
 					applyEdit(p);
 					PersonaPickerMobile.close();
@@ -322,6 +323,7 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 						<PersonaPickerPopout
 							channel={channel}
 							selectedId={message.persona?.id || ''}
+							allowContextSelection={false}
 							onSelect={(p: string | null) => {
 								applyEdit(p);
 								PopoutCommands.close(popoutKey);

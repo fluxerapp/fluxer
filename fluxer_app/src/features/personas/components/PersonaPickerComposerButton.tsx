@@ -18,7 +18,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import * as PersonaCommands from '../commands/Personas';
 import PersonaPickerMobile from '../state/PersonaPickerMobile';
 import styles from './PersonaPickerComposerButton.module.css';
-import {PersonaPickerPopout} from './popouts/PersonaPickerPopout';
+import {PersonaContextSelection, PersonaPickerPopout} from './popouts/PersonaPickerPopout';
 
 const SELECT_PERSONA_DESCRIPTOR = msg({
 	message: 'Select persona',
@@ -58,19 +58,21 @@ export const PersonaPickerComposerButton = observer<PersonaPickerComposerButtonP
 	}, [props.channel]);
 
 	const updatePersona = useCallback(
-		(persona_id: string | null) => {
-			if (hasChannelPersona) {
+		(persona_id: string | null, context: PersonaContextSelection) => {
+			if (context === PersonaContextSelection.CHANNEL) {
 				Personas.setSpecificActivePersona(props.channel.id, persona_id || '');
 				return;
-			} else if (hasGuildPersona) {
+			} else if (context === PersonaContextSelection.GUILD) {
 				if (!props.channel.guildId) return;
 				Personas.setSpecificActivePersona(props.channel.guildId, persona_id || '');
-				return;
-			} else {
+				Personas.clearSpecificActivePersona(props.channel.id);
+			} else if (context === PersonaContextSelection.GLOBAL || !context) {
+				Personas.clearSpecificActivePersona(props.channel.id);
+				if (props.channel.guildId) Personas.clearSpecificActivePersona(props.channel.guildId);
 				Personas.setGlobalActivePersona(persona_id || '');
 			}
 		},
-		[hasChannelPersona, hasGuildPersona, Personas],
+		[hasChannelPersona, hasGuildPersona, Personas, props.channel],
 	);
 
 	return (
@@ -101,6 +103,7 @@ export const PersonaPickerComposerButton = observer<PersonaPickerComposerButtonP
 											data-flx="personas.persona-picker-composer-button.persona-picker-popout.set-global-active-persona"
 										/>
 									),
+									preventInvert: true,
 									shouldAutoUpdate: false,
 									onOpen: () => setPersonaPickerOpen(true),
 									onClose: () => setPersonaPickerOpen(false),

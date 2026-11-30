@@ -107,3 +107,13 @@
 		margin: 0.25rem 0;
 	}
 }
+
+.contextLabel {
+	color: var(--text-primary);
+	font-weight: 500;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	&:empty {
+		display: none;
+	}
+}

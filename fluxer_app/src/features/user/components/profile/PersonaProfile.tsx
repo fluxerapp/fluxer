@@ -104,7 +104,6 @@ export const PersonaProfileCard: React.FC<PersonaProfileCardProps> = observer(
 						<UserProfileMembershipInfo
 							profile={profile.withGuildId(props.guildId || null)}
 							user={user}
-							isPersona
 							data-flx="user.user-profile-popout.user-profile-membership-info"
 						/>
 					)}
