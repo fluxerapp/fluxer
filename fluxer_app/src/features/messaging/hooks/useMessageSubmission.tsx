@@ -121,7 +121,8 @@ export const useMessageSubmission = ({
 			}
 			const currentUser = Users.getCurrentUser();
 			if (!channel || !currentUser || !accountOwnsActiveView(accountKey)) return false;
-			const personaSnapshot = persona || Personas.getActivePersonaFromContext(channel?.id, channel?.guildId)?.toSnapshot();
+			const personaSnapshot =
+				persona || Personas.getActivePersonaFromContext(channel?.id, channel?.guildId)?.toSnapshot();
 			const hasNonTextContent =
 				hasAttachments ||
 				stickers.length > 0 ||

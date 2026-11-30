@@ -1,23 +1,28 @@
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
+import Permission from '@app/features/permissions/state/Permission';
 import type {Persona} from '@app/features/personas/models/Persona';
 import {getUserAccentColor} from '@app/features/theme/utils/AccentColorUtils';
 import {Avatar} from '@app/features/ui/components/Avatar';
 import styles from '@app/features/user/components/profile/ProfilePreview.module.css';
 import * as ProfileDisplayUtils from '@app/features/user/utils/ProfileDisplayUtils';
+import {Permissions} from '@fluxer/constants/src/ChannelConstants.js';
 import {Trans} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useMemo} from 'react';
 import {Profile} from '../../models/Profile';
 import type {User} from '../../models/User';
-import {UserProfileBio, UserProfileMembershipInfo, UserProfileRoles, UserProfileTimezoneInfo} from '../popouts/UserProfileShared';
+import {resolveProfileGuildMembership} from '../../utils/ProfileGuildMembership';
+import {
+	UserProfileBio,
+	UserProfileMembershipInfo,
+	UserProfileRoles,
+	UserProfileTimezoneInfo,
+} from '../popouts/UserProfileShared';
 import {ProfileCardBanner} from './profile_card/ProfileCardBanner';
 import {ProfileCardContent} from './profile_card/ProfileCardContent';
 import {ProfileCardLayout} from './profile_card/ProfileCardLayout';
 import {ProfileCardUserInfo} from './profile_card/ProfileCardUserInfo';
-import { resolveProfileGuildMembership } from '../../utils/ProfileGuildMembership';
-import Permission from '@app/features/permissions/state/Permission';
-import { Permissions } from '@fluxer/constants/src/ChannelConstants.js';
 
 interface PersonaProfileCardProps {
 	user: User;
@@ -54,9 +59,9 @@ export const PersonaProfileCard: React.FC<PersonaProfileCardProps> = observer(
 		});
 		const profileGuildMember = profileMembership.kind === 'guildMember' ? profileMembership.member : null;
 		const guildMember = profileGuildMember;
-			// profile?.guildId && profile.guildId === props.guildId
-			// 	? (profileGuildMember ?? storedGuildMember ?? providedGuildMember)
-			// 	: profileGuildMember;
+		// profile?.guildId && profile.guildId === props.guildId
+		// 	? (profileGuildMember ?? storedGuildMember ?? providedGuildMember)
+		// 	: profileGuildMember;
 		const memberRoles =
 			profileMembership.kind === 'guildMember' && profileMembership.member === guildMember
 				? profileMembership.roles

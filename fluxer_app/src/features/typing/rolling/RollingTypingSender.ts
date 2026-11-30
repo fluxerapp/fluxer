@@ -44,7 +44,10 @@ class RollingTypingSender {
 
 	startTyping(channelId: string): void {
 		const userId = Authentication.currentUserId;
-		const personaId = this.personaId || Personas.getActivePersonaFromContext(channelId, Channels.getChannel(channelId)?.guildId)?.id || null;
+		const personaId =
+			this.personaId ||
+			Personas.getActivePersonaFromContext(channelId, Channels.getChannel(channelId)?.guildId)?.id ||
+			null;
 		if (userId == null) {
 			return;
 		}

@@ -13,7 +13,6 @@ import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import Personas from '@app/features/user/state/Personas';
 import {ChannelFlags} from '@fluxer/constants/src/ThreadConstants';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
-import { channel } from 'diagnostics_channel';
 
 export interface ForumTagInput {
 	id?: string;

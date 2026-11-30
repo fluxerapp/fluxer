@@ -266,102 +266,104 @@ export const UserProfileTimezoneInfo: React.FC<{profile: Profile}> = observer(({
 		</div>
 	);
 });
-export const UserProfileMembershipInfo: React.FC<{profile: Profile; user: User; isPersona?: boolean}> = observer(({profile, user, isPersona = false}) => {
-	const {i18n} = useLingui();
-	if (profile?.guild && profile.guildMember) {
+export const UserProfileMembershipInfo: React.FC<{profile: Profile; user: User; isPersona?: boolean}> = observer(
+	({profile, user}) => {
+		const {i18n} = useLingui();
+		if (profile?.guild && profile.guildMember) {
+			return (
+				<div
+					className={styles.membershipContainer}
+					data-flx="user.user-profile-shared.user-profile-membership-info.membership-container"
+				>
+					<span
+						className={styles.membershipTitle}
+						data-flx="user.user-profile-shared.user-profile-membership-info.membership-title"
+					>
+						<Trans>Member since</Trans>
+					</span>
+					<div
+						className={styles.membershipDates}
+						data-flx="user.user-profile-shared.user-profile-membership-info.membership-dates"
+					>
+						<div
+							className={styles.membershipDate}
+							data-flx="user.user-profile-shared.user-profile-membership-info.membership-date"
+						>
+							<Tooltip
+								text={RuntimeConfig.productName}
+								data-flx="user.user-profile-shared.user-profile-membership-info.tooltip"
+							>
+								<div
+									className={styles.membershipIcon}
+									data-flx="user.user-profile-shared.user-profile-membership-info.membership-icon"
+								>
+									<FluxerIcon
+										className={clsx(styles.iconSmall, styles.textChat)}
+										data-flx="user.user-profile-shared.user-profile-membership-info.icon-small"
+									/>
+								</div>
+							</Tooltip>
+							<span
+								className={styles.membershipDateText}
+								data-flx="user.user-profile-shared.user-profile-membership-info.membership-date-text"
+							>
+								{DateUtils.getFormattedShortDate(user.createdAt)}
+							</span>
+						</div>
+						<div
+							className={styles.membershipDate}
+							data-flx="user.user-profile-shared.user-profile-membership-info.membership-date--2"
+						>
+							<Tooltip
+								text={profile.guild.name}
+								data-flx="user.user-profile-shared.user-profile-membership-info.tooltip--2"
+							>
+								<div
+									className={styles.membershipIcon}
+									data-flx="user.user-profile-shared.user-profile-membership-info.membership-icon--2"
+								>
+									<GuildIcon
+										id={profile.guild.id}
+										name={profile.guild.name}
+										icon={profile.guild.icon}
+										className={clsx(styles.membershipGuildIcon, styles.textXs)}
+										sizePx={16}
+										data-flx="user.user-profile-shared.user-profile-membership-info.membership-guild-icon"
+									/>
+								</div>
+							</Tooltip>
+							<span
+								className={styles.membershipDateText}
+								data-flx="user.user-profile-shared.user-profile-membership-info.membership-date-text--2"
+							>
+								{DateUtils.getFormattedShortDate(profile.guildMember.joinedAt)}
+							</span>
+						</div>
+					</div>
+				</div>
+			);
+		}
 		return (
 			<div
 				className={styles.membershipContainer}
-				data-flx="user.user-profile-shared.user-profile-membership-info.membership-container"
+				data-flx="user.user-profile-shared.user-profile-membership-info.membership-container--2"
 			>
 				<span
 					className={styles.membershipTitle}
-					data-flx="user.user-profile-shared.user-profile-membership-info.membership-title"
+					data-flx="user.user-profile-shared.user-profile-membership-info.membership-title--2"
 				>
-					<Trans>Member since</Trans>
+					{i18n._(PRODUCT_MEMBER_SINCE_DESCRIPTOR, {productName: RuntimeConfig.productName})}
 				</span>
-				<div
-					className={styles.membershipDates}
-					data-flx="user.user-profile-shared.user-profile-membership-info.membership-dates"
+				<span
+					className={styles.membershipDateText}
+					data-flx="user.user-profile-shared.user-profile-membership-info.membership-date-text--3"
 				>
-					<div
-						className={styles.membershipDate}
-						data-flx="user.user-profile-shared.user-profile-membership-info.membership-date"
-					>
-						<Tooltip
-							text={RuntimeConfig.productName}
-							data-flx="user.user-profile-shared.user-profile-membership-info.tooltip"
-						>
-							<div
-								className={styles.membershipIcon}
-								data-flx="user.user-profile-shared.user-profile-membership-info.membership-icon"
-							>
-								<FluxerIcon
-									className={clsx(styles.iconSmall, styles.textChat)}
-									data-flx="user.user-profile-shared.user-profile-membership-info.icon-small"
-								/>
-							</div>
-						</Tooltip>
-						<span
-							className={styles.membershipDateText}
-							data-flx="user.user-profile-shared.user-profile-membership-info.membership-date-text"
-						>
-							{DateUtils.getFormattedShortDate(user.createdAt)}
-						</span>
-					</div>
-					<div
-						className={styles.membershipDate}
-						data-flx="user.user-profile-shared.user-profile-membership-info.membership-date--2"
-					>
-						<Tooltip
-							text={profile.guild.name}
-							data-flx="user.user-profile-shared.user-profile-membership-info.tooltip--2"
-						>
-							<div
-								className={styles.membershipIcon}
-								data-flx="user.user-profile-shared.user-profile-membership-info.membership-icon--2"
-							>
-								<GuildIcon
-									id={profile.guild.id}
-									name={profile.guild.name}
-									icon={profile.guild.icon}
-									className={clsx(styles.membershipGuildIcon, styles.textXs)}
-									sizePx={16}
-									data-flx="user.user-profile-shared.user-profile-membership-info.membership-guild-icon"
-								/>
-							</div>
-						</Tooltip>
-						<span
-							className={styles.membershipDateText}
-							data-flx="user.user-profile-shared.user-profile-membership-info.membership-date-text--2"
-						>
-							{DateUtils.getFormattedShortDate(profile.guildMember.joinedAt)}
-						</span>
-					</div>
-				</div>
+					{DateUtils.getFormattedShortDate(user.createdAt)}
+				</span>
 			</div>
 		);
-	}
-	return (
-		<div
-			className={styles.membershipContainer}
-			data-flx="user.user-profile-shared.user-profile-membership-info.membership-container--2"
-		>
-			<span
-				className={styles.membershipTitle}
-				data-flx="user.user-profile-shared.user-profile-membership-info.membership-title--2"
-			>
-				{i18n._(PRODUCT_MEMBER_SINCE_DESCRIPTOR, {productName: RuntimeConfig.productName})}
-			</span>
-			<span
-				className={styles.membershipDateText}
-				data-flx="user.user-profile-shared.user-profile-membership-info.membership-date-text--3"
-			>
-				{DateUtils.getFormattedShortDate(user.createdAt)}
-			</span>
-		</div>
-	);
-});
+	},
+);
 export const UserProfileRoles: React.FC<{
 	profile: Profile;
 	user: User;
