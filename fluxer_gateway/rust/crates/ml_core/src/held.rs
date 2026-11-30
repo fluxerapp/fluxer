@@ -131,6 +131,22 @@ impl<P: Copy + Eq + Hash> Held<P> {
         out
     }
 
+    pub fn showing(&self, user: u64) -> Vec<P> {
+        let mut seen: HashMap<usize, bool, FixedState> =
+            HashMap::with_hasher(FixedState::with_seed(0));
+        let mut out = Vec::new();
+        for (pid, (_, kept, _)) in &self.by_pid {
+            let key = Arc::as_ptr(kept).cast::<u64>() as usize;
+            let shows = *seen
+                .entry(key)
+                .or_insert_with(|| render::stamp_has_user(kept, user));
+            if shows {
+                out.push(*pid);
+            }
+        }
+        out
+    }
+
     pub fn forget(&mut self, pid: &P) {
         self.by_pid.remove(pid);
     }

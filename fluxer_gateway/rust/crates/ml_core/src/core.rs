@@ -2014,6 +2014,10 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         found.list().map(|c| (c, found.ranges().clone()))
     }
 
+    pub fn showing(&self, user: UserId) -> Option<Vec<P>> {
+        self.held.enabled().then(|| self.held.showing(user.get()))
+    }
+
     pub fn channel_counts(
         &self,
         channels: &[ChannelId],

@@ -193,6 +193,27 @@ pub fn stamp_of(members: &Members, body: &SyncBody) -> Vec<u64> {
     stamp(members, body, &row_slots)
 }
 
+pub fn stamp_has_user(stamp: &[u64], user: u64) -> bool {
+    let groups = stamp
+        .get(2)
+        .and_then(|n| usize::try_from(*n).ok())
+        .unwrap_or(0);
+    let mut at = groups.saturating_mul(2).saturating_add(3);
+    while at < stamp.len() {
+        let (width, user_at) = match stamp.get(at) {
+            Some(1) | Some(2) => (3, None),
+            Some(3) => (6, Some(2)),
+            Some(4) => (2, Some(1)),
+            _ => return false,
+        };
+        if user_at.and_then(|k| stamp.get(at.saturating_add(k))) == Some(&user) {
+            return true;
+        }
+        at = at.saturating_add(width);
+    }
+    false
+}
+
 pub fn same_rows(a: &[u64], b: &[u64]) -> bool {
     if a.len() != b.len() || a.get(2).is_none() || a.get(2) != b.get(2) {
         return false;

@@ -42,7 +42,6 @@ type TableOption {
   Set
   Keypos(Int)
   ReadConcurrency(Bool)
-  WriteConcurrency(Bool)
 }
 
 type InfoItem {
@@ -131,7 +130,6 @@ pub fn new(guild: GuildId, synced: fn(Int) -> Nil) -> Profiles {
       Set,
       Keypos(2),
       ReadConcurrency(True),
-      WriteConcurrency(True),
     ])
   let profiles = Profiles(guild: raw, table:, synced:)
   case registry_exists() {

@@ -64,6 +64,8 @@ pub mod atoms {
         ids_reply,
         subscriptions_reply,
         session_ranges,
+        showing,
+        showing_reply,
         channel_counts,
         page_ids,
         page,

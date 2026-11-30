@@ -24,6 +24,7 @@ pub const MAX_ENCODED: usize = 1 << 22;
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Query {
     SessionRanges(SessionKey),
+    Showing(UserId),
     ChannelCounts(Vec<ChannelId>),
     PageIds { offset: u32, limit: u32 },
     Subscriptions,
@@ -497,6 +498,11 @@ pub fn query(term: Term<'_>) -> Decoded<Query> {
             at(&f, 1, p)?,
             "query.session_ranges.session",
         )?));
+    }
+    if tag == atoms::showing() {
+        let p = "query.showing";
+        let f = tagged(term, &[tag], 2, p)?;
+        return Ok(Query::Showing(user(at(&f, 1, p)?, "query.showing.user")?));
     }
     if tag == atoms::channel_counts() {
         let p = "query.channel_counts";

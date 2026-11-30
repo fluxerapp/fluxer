@@ -33,6 +33,7 @@ pub type EventFacts {
     user: Option(Int),
     author: Option(Int),
     mentions: Mentions,
+    roles_only: Bool,
   )
 }
 
@@ -51,6 +52,7 @@ pub fn no_facts() -> EventFacts {
       users: set.new(),
       roles: set.new(),
     ),
+    roles_only: False,
   )
 }
 
@@ -209,6 +211,7 @@ pub fn facts(event: String, data: JsonTree) -> EventFacts {
         |> list.filter_map(json_tree.snowflake)
         |> set.from_list,
     ),
+    roles_only: False,
   )
 }
 

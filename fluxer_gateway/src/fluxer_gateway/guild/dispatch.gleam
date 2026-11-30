@@ -15,6 +15,7 @@ import fluxer_gateway/guild/dispatch/decorate
 import fluxer_gateway/guild/dispatch/event.{type EventFacts}
 import fluxer_gateway/guild/dispatch/filter
 import fluxer_gateway/guild/dispatch/indexed
+import fluxer_gateway/guild/dispatch/member_viewers
 import fluxer_gateway/guild/dispatch/model
 import fluxer_gateway/guild/dispatch/model_events
 import fluxer_gateway/guild/dispatch/send
@@ -167,7 +168,8 @@ fn run_regular(
       json_tree.Raw(guild_state.guild_id_json(state)),
     )
     |> decorate.member(state, name, _)
-  let facts = event.facts(name, decorated)
+  let facts =
+    member_viewers.mark(state, name, raw, event.facts(name, decorated))
   let scope_data = guild_threads.scope_object(parsed)
   let #(state, early) = case full && name == "CHANNEL_DELETE" {
     True -> {
@@ -590,6 +592,9 @@ fn passive_filter(
   recipients: List(Entry),
 ) -> List(Entry) {
   let small = guild_state.is_small_guild(state)
+  use <- option_guard(member_viewers.keys(state, name, facts).1, fn(keys) {
+    list.filter(recipients, fn(found) { set.contains(keys, entry.key(found)) })
+  })
   use <- bool.lazy_guard(name == "GUILD_MEMBER_ADD" && !small, fn() {
     list.filter(recipients, receives_member_add(_, facts))
   })
@@ -600,6 +605,13 @@ fn passive_filter(
       roles_of(state, found)
     })
   })
+}
+
+fn option_guard(found: Option(a), when: fn(a) -> b, otherwise: fn() -> b) -> b {
+  case found {
+    Some(value) -> when(value)
+    None -> otherwise()
+  }
 }
 
 fn receives_member_add(found: Entry, facts: EventFacts) -> Bool {

@@ -2,10 +2,11 @@
 
 import fluxer_gateway/core/id
 import fluxer_gateway/core/json_tree.{type JsonTree}
-import fluxer_gateway/core/member
+import fluxer_gateway/core/permissions
 import fluxer_gateway/core/session.{type SessionInbox}
 import fluxer_gateway/guild/dispatch/event.{type EventFacts}
 import fluxer_gateway/guild/dispatch/filter
+import fluxer_gateway/guild/dispatch/member_viewers
 import fluxer_gateway/guild/sessions as table
 import fluxer_gateway/guild/sessions/entry.{type Entry}
 import fluxer_gateway/guild/sessions/index.{type Pool}
@@ -220,12 +221,69 @@ fn scoped(
     event.GuildWide, "GUILD_MEMBER_ADD" ->
       Ok(#(state, listed(member_add(sessions, facts))))
     event.GuildWide, _ ->
-      Ok(gated(state, table.everyone(sessions), None, event_name, facts, True))
+      case member_viewers.keys(state, event_name, facts) {
+        #(state, Some(keys)) ->
+          Ok(#(state, listed(of_keys(guild_state.sessions(state), keys))))
+        #(state, None) ->
+          Ok(gated(
+            state,
+            table.everyone(sessions),
+            None,
+            event_name,
+            facts,
+            True,
+          ))
+      }
     event.ChannelEvent(None), _ -> Ok(#(state, listed([])))
     event.ChannelEvent(Some(channel_int)), _ ->
       Ok(in_channel(state, event_name, data, facts, channel_int))
-    event.GuildPermissionEvent(_), _ | event.InviteEvent(_), _ -> Error(Nil)
+    event.GuildPermissionEvent(required), _ ->
+      Ok(permitted(state, event_name, facts, required))
+    event.InviteEvent(_), _ -> Error(Nil)
   }
+}
+
+fn permitted(
+  state: GuildState,
+  event_name: String,
+  facts: EventFacts,
+  required: permissions.Permission,
+) -> #(GuildState, Targets) {
+  let pool = table.everyone(guild_state.sessions(state))
+  let #(state, candidates) = case
+    filter.granting_roles(state, required),
+    passive.gate(event_name)
+  {
+    Some(roles), passive.Everyone -> {
+      let #(state, users) = filter.holders(state, roles)
+      #(
+        state,
+        list.append(
+          of_set_in(state, pool.live, users),
+          of_set_in(state, pool.passive, users),
+        ),
+      )
+    }
+    Some(roles), passive.Live -> {
+      let #(state, users) = filter.holders(state, roles)
+      #(state, of_set_in(state, pool.live, users))
+    }
+    _, _ -> {
+      let #(state, picked) = gated(state, pool, None, event_name, facts, False)
+      #(state, entries(picked))
+    }
+  }
+  let #(state, picked) = filter.guild_permitted(state, candidates, required)
+  #(state, listed(picked))
+}
+
+fn of_set_in(
+  state: GuildState,
+  from: Dict(String, Entry),
+  users: Set(Int),
+) -> List(Entry) {
+  set.fold(users, dict.new(), fn(acc, user) { pick(state, from, user, acc) })
+  |> dict.values
 }
 
 fn in_channel(
@@ -371,7 +429,7 @@ fn mentioned(
               guild_state.sessions(state),
               channel,
               mentions.roles,
-              roles_of(state, _),
+              filter.roles_of(state, _),
             )
           let state = guild_state.set_sessions(state, sessions)
           case picks {
@@ -438,6 +496,15 @@ fn pick(
   })
 }
 
+fn of_keys(sessions: table.Sessions, keys: Set(String)) -> List(Entry) {
+  set.fold(keys, [], fn(acc, key) {
+    case table.get_key(sessions, key) {
+      Some(item) -> [item, ..acc]
+      None -> acc
+    }
+  })
+}
+
 fn member_add(sessions: table.Sessions, facts: EventFacts) -> List(Entry) {
   let bots =
     list.fold(table.bots(sessions), dict.new(), fn(acc, item) {
@@ -458,14 +525,6 @@ fn member_add(sessions: table.Sessions, facts: EventFacts) -> List(Entry) {
       })
       |> dict.values
   }
-}
-
-fn roles_of(state: GuildState, user: Int) -> List(Int) {
-  id.user_id(user)
-  |> option.from_result
-  |> option.then(guild_state.member(state, _))
-  |> option.map(fn(owner) { list.map(member.roles(owner), id.role_id_to_int) })
-  |> option.unwrap([])
 }
 
 pub fn compare(

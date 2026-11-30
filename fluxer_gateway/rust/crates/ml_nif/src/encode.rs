@@ -144,6 +144,16 @@ pub fn session_ranges<'a>(env: Env<'a>, found: Option<(ChannelId, Ranges)>) -> T
     }
 }
 
+pub fn showing<'a>(env: Env<'a>, found: Option<Vec<Subscriber>>) -> Term<'a> {
+    match found {
+        Some(pids) => {
+            let raw: Vec<u64> = pids.iter().map(|p| p.0).collect();
+            (atoms::some(), raw).encode(env)
+        }
+        None => atoms::none().encode(env),
+    }
+}
+
 pub fn channel_counts<'a>(env: Env<'a>, counts: &[(ChannelId, u32, u32)]) -> Term<'a> {
     let items: Vec<Term<'a>> = counts
         .iter()
