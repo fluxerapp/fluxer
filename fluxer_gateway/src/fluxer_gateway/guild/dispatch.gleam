@@ -528,6 +528,17 @@ pub fn broadcast(
   state
 }
 
+pub fn viewers(
+  state: GuildState,
+  event_name: String,
+  channel: ChannelId,
+  candidates: List(Entry),
+) -> #(GuildState, List(Entry)) {
+  let #(state, allowed) =
+    filter.in_audience(state, channel, audience.View, candidates)
+  #(state, passive_filter(state, event_name, event.no_facts(), allowed))
+}
+
 pub fn broadcast_move(
   state: GuildState,
   event_name: String,

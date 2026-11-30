@@ -5,7 +5,6 @@ import fluxer_gateway/core/guild.{type GuildFacts, type GuildRef} as core_guild
 import fluxer_gateway/core/id.{type UserId}
 import fluxer_gateway/core/member.{type Member} as core_member
 import fluxer_gateway/core/raw_json.{type RawJson}
-import fluxer_gateway/core/session
 import fluxer_gateway/core/user as core_user
 import fluxer_gateway/guild/data.{type GuildData}
 import fluxer_gateway/guild/inbox.{type Control}
@@ -345,9 +344,7 @@ pub fn voice_context(
     member: fn(user) { members.get(table, user) },
     channel: fn(id) { data.find_channel(guild_data, id) },
     sessions_of: fn(user) {
-      guild_sessions.entries(sessions)
-      |> list.filter(fn(found) { entry.user(found) == user })
-      |> list.map(fn(found) { session.session_id_to_string(entry.id(found)) })
+      guild_sessions.keys_of(sessions, id.user_id_to_int(user))
     },
     self_voice: state.voice_inbox,
     now_ms:,

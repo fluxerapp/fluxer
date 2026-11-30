@@ -182,8 +182,8 @@ pub fn coordinates_are_named_only_where_they_may_go_test() {
 fn effect_texts(effects: List(guild_handler.VoiceEffect)) -> List(String) {
   list.flat_map(effects, fn(effect) {
     case effect {
-      guild_handler.Broadcast(_, payload, _) -> [text(payload)]
-      guild_handler.BroadcastMove(_, payload, left, _, _) -> [
+      guild_handler.Broadcast(payload:, ..) -> [text(payload)]
+      guild_handler.BroadcastMove(payload:, left:, ..) -> [
         text(payload),
         text(left),
       ]

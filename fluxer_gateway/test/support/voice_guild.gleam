@@ -561,8 +561,8 @@ pub fn errors_to(
 pub fn broadcasts(effects: List(VoiceEffect)) -> List(View) {
   list.flat_map(effects, fn(effect) {
     case effect {
-      guild_handler.Broadcast("VOICE_STATE_UPDATE", payload, _) -> [payload]
-      guild_handler.BroadcastMove("VOICE_STATE_UPDATE", payload, left, _, _) -> [
+      guild_handler.Broadcast("VOICE_STATE_UPDATE", payload, ..) -> [payload]
+      guild_handler.BroadcastMove("VOICE_STATE_UPDATE", payload, left, ..) -> [
         left,
         payload,
       ]
