@@ -103,7 +103,7 @@ You can leave out the discriminator only when the instance tag style is `none`.
 | --- | --- | --- |
 | 200 | [relationship](#relationship-object) object | The request or friendship was returned |
 | 400 | [error response](/http-api/#error-response) | `NO_USERS_WITH_FLUXERTAG_EXIST`, `DISCRIMINATOR_REQUIRED`, `ALREADY_FRIENDS`, or a code from [the user ID route](#send-friend-request-by-user-id) |
-| 403 | [error response](/http-api/#error-response) | `UNCLAIMED_ACCOUNT_CANNOT_SEND_FRIEND_REQUESTS`, `FRIEND_REQUEST_EMAIL_VERIFICATION_REQUIRED` or `NEW_CONVERSATIONS_LIMITED` |
+| 403 | [error response](/http-api/#error-response) | `UNCLAIMED_ACCOUNT_CANNOT_SEND_FRIEND_REQUESTS`, `FRIEND_REQUEST_EMAIL_VERIFICATION_REQUIRED`, `NEW_CONVERSATIONS_LIMITED`, or `ACCOUNT_LIMITED` when your account is [limited](/http-api/users/#account-limitation) |
 
 The rate limit is 10 requests per minute, on the `user:friend_request:send` bucket.
 
@@ -127,7 +127,7 @@ The body is optional.
 | --- | --- | --- |
 | 200 | [relationship](#relationship-object) object | The request or friendship was returned |
 | 400 | [error response](/http-api/#error-response) | One of the codes below |
-| 403 | [error response](/http-api/#error-response) | `UNCLAIMED_ACCOUNT_CANNOT_SEND_FRIEND_REQUESTS`, `FRIEND_REQUEST_EMAIL_VERIFICATION_REQUIRED` or `NEW_CONVERSATIONS_LIMITED` |
+| 403 | [error response](/http-api/#error-response) | `UNCLAIMED_ACCOUNT_CANNOT_SEND_FRIEND_REQUESTS`, `FRIEND_REQUEST_EMAIL_VERIFICATION_REQUIRED`, `NEW_CONVERSATIONS_LIMITED`, or `ACCOUNT_LIMITED` when your account is [limited](/http-api/users/#account-limitation) |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_USER` when the account does not exist |
 
 A 400 has one of these codes.
