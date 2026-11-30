@@ -29,6 +29,7 @@ import fluxer_gateway/session/state.{
 } as st
 import fluxer_gateway/session/subscriptions
 import fluxer_gateway/session/visits.{ConnectVisit, Ignore, MarkVisit}
+import fluxer_gateway/telemetry/metrics
 import gleam/bool
 import gleam/dict
 import gleam/dynamic/decode
@@ -60,6 +61,9 @@ fn join_grace_ms() -> Int {
 
 const max_retry_attempts = 25
 
+pub const join_budget_deferred_total =
+  "fluxer_gateway_session_join_budget_deferred_total"
+
 fn down_reconnect_ms() -> Int {
   durations.session().guilds_down_reconnect_ms
 }
@@ -84,6 +88,7 @@ fn admit(state: State, guild: GuildId, link: Link, attempt: Int) -> State {
   let now = st.now_ms()
   case join_budget.try_send(st.guild_key(guild), process.self(), now) {
     OverQuota(retry_after_ms) -> {
+      metrics.counter(join_budget_deferred_total, [], 1)
       let internal = state.internal
       join_budget.wait(st.guild_key(guild), process.self(), fn() {
         process.send(internal, ConnectGuild(guild, attempt))

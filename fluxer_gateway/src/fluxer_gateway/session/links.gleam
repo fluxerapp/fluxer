@@ -159,6 +159,17 @@ pub fn all_resolved(links: Links) -> Bool {
   })
 }
 
+pub fn waiting_count(links: Links) -> Int {
+  links.links
+  |> dict.values
+  |> list.count(fn(link) {
+    case link {
+      Waiting(_) -> True
+      _ -> False
+    }
+  })
+}
+
 pub fn in_flight_count(links: Links) -> Int {
   dict.size(links.in_flight)
 }
