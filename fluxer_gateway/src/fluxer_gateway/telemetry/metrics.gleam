@@ -245,7 +245,19 @@ pub fn total(
 }
 
 pub fn normalise(labels: List(#(String, String))) -> List(#(String, String)) {
-  list.sort(labels, fn(a, b) { string.compare(a.0, b.0) })
+  case in_order(labels) {
+    True -> labels
+    False -> list.sort(labels, fn(a, b) { string.compare(a.0, b.0) })
+  }
+}
+
+fn in_order(labels: List(#(String, String))) -> Bool {
+  case labels {
+    [] | [_] -> True
+    [first, second, ..rest] ->
+      string.compare(first.0, second.0) != order.Gt
+      && in_order([second, ..rest])
+  }
 }
 
 fn add(key: MetricKey, by: Int) -> Nil {

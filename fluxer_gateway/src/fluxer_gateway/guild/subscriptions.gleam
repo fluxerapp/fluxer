@@ -5,6 +5,7 @@ import fluxer_gateway/core/id
 import fluxer_gateway/core/json_tree
 import fluxer_gateway/core/session.{type ClientOp, type SessionRef}
 import fluxer_gateway/guild/dispatch/send
+import fluxer_gateway/guild/list_pacer
 import fluxer_gateway/guild/metrics as guild_metrics
 import fluxer_gateway/guild/presence/row
 import fluxer_gateway/guild/presence/rows
@@ -20,8 +21,10 @@ import fluxer_gateway/guild/visitors
 import fluxer_gateway/member_list
 import fluxer_gateway/perms
 import fluxer_gateway/telemetry/metrics as telemetry
+import gleam/dynamic.{type Dynamic}
+import gleam/int
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
 import logging
 
 const guild_keys = [
@@ -31,22 +34,34 @@ const guild_keys = [
 
 pub fn handle(state: GuildState, ref: SessionRef, op: ClientOp) -> GuildState {
   case op {
-    session.LazyRequest(data) -> {
-      let parsed = json_tree.from_term(data)
-      let guild = id.guild_id_to_int(guild_state.guild_id(state))
-      case
-        unified.for_guild(parsed, guild),
-        list.any(guild_keys, fn(key) {
-          json_tree.field(parsed, key) != Error(Nil)
-        })
-      {
-        Some(subscription), _ -> apply(state, ref, subscription)
-        None, True -> apply(state, ref, unified.parse(parsed))
-        None, False -> state
+    session.LazyRequest(data) ->
+      case parse(state, data) {
+        Some(subscription) -> apply(state, ref, subscription)
+        None -> state
       }
-    }
     _ -> state
   }
+}
+
+fn parse(state: GuildState, data: Dynamic) -> Option(GuildSubscription) {
+  let parsed = json_tree.from_term(data)
+  let guild = id.guild_id_to_int(guild_state.guild_id(state))
+  case
+    unified.for_guild(parsed, guild),
+    list.any(guild_keys, fn(key) { json_tree.field(parsed, key) != Error(Nil) })
+  {
+    Some(subscription), _ -> Some(subscription)
+    None, True -> Some(unified.parse(parsed))
+    None, False -> None
+  }
+}
+
+pub fn is_member_session(state: GuildState, ref: SessionRef) -> Bool {
+  table.get_key(
+    guild_state.sessions(state),
+    session.session_id_to_string(ref.id),
+  )
+  != None
 }
 
 fn apply(
@@ -62,34 +77,240 @@ fn apply(
         None -> state
       }
     Some(found) -> {
-      let was_active = !entry.is_passive(found)
-      let #(state, changed) = case subscription.active {
-        Some(True) -> #(passive.set_active(state, ref.id), !was_active)
-        Some(False) -> #(passive.set_passive(state, ref.id), was_active)
-        None -> #(state, False)
-      }
-      let state = case subscription.sync || changed {
-        True -> passive.send_guild_sync(state, ref.id)
-        False -> state
-      }
+      let state = apply_activity(state, ref, found, subscription)
       let state =
         list.fold(subscription.channels, state, fn(acc, pair) {
           subscribe_list(acc, ref, pair.0, pair.1)
         })
-      let state = case subscription.members {
-        Some(members) -> update_members(state, ref, members)
-        None -> state
+      apply_rest(state, ref, key, subscription)
+    }
+  }
+}
+
+fn apply_activity(
+  state: GuildState,
+  ref: SessionRef,
+  found: entry.Entry,
+  subscription: GuildSubscription,
+) -> GuildState {
+  let was_active = !entry.is_passive(found)
+  let #(state, changed) = case subscription.active {
+    Some(True) -> #(passive.set_active(state, ref.id), !was_active)
+    Some(False) -> #(passive.set_passive(state, ref.id), was_active)
+    None -> #(state, False)
+  }
+  case subscription.sync || changed {
+    True -> passive.send_guild_sync(state, ref.id)
+    False -> state
+  }
+}
+
+fn apply_rest(
+  state: GuildState,
+  ref: SessionRef,
+  key: String,
+  subscription: GuildSubscription,
+) -> GuildState {
+  let state = case subscription.members {
+    Some(members) -> update_members(state, ref, members)
+    None -> state
+  }
+  let state = case subscription.typing {
+    Some(flag) -> passive.set_typing(state, ref.id, Some(flag))
+    None -> state
+  }
+  case subscription.threads, subscription.thread_member_lists {
+    None, None -> state
+    threads, lists ->
+      guild_threads.update_subscriptions(state, key, threads, lists)
+  }
+}
+
+pub fn serve(state: GuildState, entries: List(list_pacer.Entry)) -> GuildState {
+  let began = clock.monotonic_ms()
+  let #(state, wanted) =
+    list.fold(entries, #(state, []), fn(acc, found) {
+      let #(state, wanted) = acc
+      prepare(state, found, wanted)
+    })
+  let state = case list.reverse(wanted) {
+    [] -> state
+    wanted -> subscribe_many(state, wanted, began)
+  }
+  let now = clock.monotonic_ms()
+  let #(served, coalesced) =
+    list.fold(entries, #(0, 0), fn(acc, found) {
+      let requests = list_pacer.requests(found)
+      list.each(requests, fn(request) {
+        telemetry.observe_ms(lazy_request_ms, [], now - request.at_ms)
+      })
+      let count = list.length(requests)
+      let resync = case found.resync {
+        True -> 1
+        False -> 0
       }
-      let state = case subscription.typing {
-        Some(flag) -> passive.set_typing(state, ref.id, Some(flag))
-        None -> state
+      #(acc.0 + count + resync, acc.1 + int.max(0, count - 1))
+    })
+  telemetry.counter(list_pacer.served_total, [], served)
+  case coalesced {
+    0 -> Nil
+    _ -> telemetry.counter(list_pacer.coalesced_total, [], coalesced)
+  }
+  state
+}
+
+pub const lazy_request_ms = "fluxer_gateway_guild_lazy_request_ms"
+
+fn prepare(
+  state: GuildState,
+  found: list_pacer.Entry,
+  wanted: List(member_list.Wanted),
+) -> #(GuildState, List(member_list.Wanted)) {
+  let ref = found.ref
+  let key = session.session_id_to_string(ref.id)
+  let #(state, pairs) =
+    list.fold(list_pacer.requests(found), #(state, []), fn(acc, request) {
+      let #(state, pairs) = acc
+      case parse(state, request.data) {
+        None -> acc
+        Some(subscription) ->
+          case table.get_key(guild_state.sessions(state), key) {
+            None -> acc
+            Some(entry) -> {
+              let state =
+                apply_activity(state, ref, entry, subscription)
+                |> apply_rest(ref, key, subscription)
+              #(state, list.append(pairs, subscription.channels))
+            }
+          }
       }
-      case subscription.threads, subscription.thread_member_lists {
-        None, None -> state
-        threads, lists ->
-          guild_threads.update_subscriptions(state, key, threads, lists)
+    })
+  case is_member_session(state, ref) {
+    False -> #(state, wanted)
+    True -> {
+      let current =
+        member_list.subscribed_channel(guild_state.member_list(state), ref.id)
+        |> option.map(id.channel_id_to_int)
+      let outcome =
+        list.fold(pairs, Held(current, [], False), fn(held, pair) {
+          step_pair(state, ref, held, pair)
+        })
+      case outcome, current {
+        Held(Some(channel_int), ranges, moved), _ if ranges != [] ->
+          case outcome.channel != current || moved, id.channel_id(channel_int) {
+            changed, Ok(channel) -> #(state, [
+              member_list.Fresh(
+                ref:,
+                channel:,
+                ranges:,
+                full: found.resync || changed,
+              ),
+              ..wanted
+            ])
+            _, Error(_) -> #(state, resync_current(found, wanted))
+          }
+        Held(None, _, True), Some(held) -> #(
+          subscribe_list(state, ref, held, []),
+          wanted,
+        )
+        _, _ -> #(state, resync_current(found, wanted))
       }
     }
+  }
+}
+
+type Held {
+  Held(channel: Option(Int), ranges: List(#(Int, Int)), moved: Bool)
+}
+
+fn step_pair(
+  state: GuildState,
+  ref: SessionRef,
+  held: Held,
+  pair: #(Int, List(#(Int, Int))),
+) -> Held {
+  let #(channel_int, ranges) = pair
+  let allowed = case id.channel_id(channel_int) {
+    Ok(channel) -> may_view_members(state, ref, channel)
+    Error(_) -> False
+  }
+  case allowed, ranges {
+    True, [_, ..] ->
+      Held(
+        channel: Some(channel_int),
+        ranges:,
+        moved: held.moved || held.channel != Some(channel_int),
+      )
+    _, [] if held.channel == Some(channel_int) ->
+      Held(channel: None, ranges: [], moved: True)
+    False, [_, ..] -> {
+      guild_metrics.member_list_op(guild_metrics.Denied)
+      held
+    }
+    _, _ -> held
+  }
+}
+
+fn resync_current(
+  found: list_pacer.Entry,
+  wanted: List(member_list.Wanted),
+) -> List(member_list.Wanted) {
+  case found.resync {
+    True -> [member_list.Current(found.ref), ..wanted]
+    False -> wanted
+  }
+}
+
+fn subscribe_many(
+  state: GuildState,
+  wanted: List(member_list.Wanted),
+  began: Int,
+) -> GuildState {
+  case
+    member_list.subscribe_many(
+      guild_state.member_list(state),
+      wanted,
+      rows.lookup(state),
+    )
+  {
+    Ok(dispatches) -> {
+      let elapsed = clock.monotonic_ms() - began
+      let count = list.length(wanted)
+      list.each(wanted, fn(found) {
+        case found {
+          member_list.Fresh(ranges:, ..) ->
+            guild_metrics.member_list_subscribed(
+              list.length(ranges),
+              elapsed / count,
+            )
+          member_list.Current(..) -> Nil
+        }
+      })
+      send.list_dispatches(state, dispatches)
+    }
+    Error(error) -> {
+      telemetry.counter(
+        "fluxer_gateway_guild_member_list_errors_total",
+        [#("reason", error_kind(error))],
+        1,
+      )
+      logging.log(
+        logging.Warning,
+        "guild "
+          <> id.guild_id_to_string(guild_state.guild_id(state))
+          <> ": member list batch subscribe failed for "
+          <> int.to_string(list.length(wanted))
+          <> " sessions",
+      )
+    }
+  }
+  state
+}
+
+fn error_kind(error: member_list.MemberListError) -> String {
+  case error {
+    member_list.ListBadInput(_) -> "bad_input"
+    member_list.ListBroken -> "broken"
   }
 }
 
@@ -148,9 +369,10 @@ fn report_list_error(
   channel_id: id.ChannelId,
   error: member_list.MemberListError,
 ) -> Nil {
-  let #(kind, detail) = case error {
-    member_list.ListBadInput(reason) -> #("bad_input", reason)
-    member_list.ListBroken -> #("broken", "member list unavailable")
+  let kind = error_kind(error)
+  let detail = case error {
+    member_list.ListBadInput(reason) -> reason
+    member_list.ListBroken -> "member list unavailable"
   }
   telemetry.counter(
     "fluxer_gateway_guild_member_list_errors_total",

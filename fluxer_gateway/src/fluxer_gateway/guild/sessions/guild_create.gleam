@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/core/channel
+import fluxer_gateway/core/dispatch_facts
 import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/guild_create.{type GuildCreate} as created
-import fluxer_gateway/core/id.{type ChannelId, type UserId}
+import fluxer_gateway/core/id.{type UserId}
 import fluxer_gateway/core/member
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/role
@@ -40,13 +41,13 @@ pub fn build(
   let found = guild_state.member(state, user)
   let viewable = case found {
     Some(_) ->
-      perms.viewable(guild_state.perms_reader(state), user)
+      perms.viewable_ints(guild_state.perms_reader(state), user)
       |> option.from_result
       |> option.unwrap([])
     None -> []
   }
   let #(state, channels) = channels(state, user, viewer, viewable)
-  let visible = set.from_list(list.map(viewable, id.channel_id_to_int))
+  let visible = set.from_list(viewable)
   let voice_states =
     guild_handler.voice_states(guild_state.voice(state))
     |> list.filter(fn(entry) { in_channels(entry, visible) })
@@ -112,11 +113,23 @@ fn is_unavailable_mode(facts: core_guild.GuildFacts) -> Bool {
 }
 
 pub fn sync_message(state: GuildState, payload: GuildCreate) -> SessionInbox {
-  session.guild_dispatch(
-    guild_state.guild_id(state),
-    "GUILD_SYNC",
-    created.to_raw(payload),
-  )
+  let guild = guild_state.guild_id(state)
+  case payload {
+    created.Available(..) ->
+      session.GuildDispatch(
+        guild:,
+        event: "GUILD_SYNC",
+        payload: created.to_raw(payload),
+        facts: dispatch_facts.DispatchFacts(
+          guild_id: None,
+          id: Some(id.guild_id_to_int(guild)),
+          thread: dispatch_facts.Unmarked,
+          detail: dispatch_facts.Plain,
+        ),
+      )
+    created.Unavailable(..) ->
+      session.guild_dispatch(guild, "GUILD_SYNC", created.to_raw(payload))
+  }
 }
 
 fn head(state: GuildState, masked: Bool) -> #(GuildState, BitArray) {
@@ -194,20 +207,18 @@ fn channels(
   state: GuildState,
   user: UserId,
   viewer: Bool,
-  viewable: List(ChannelId),
+  viewable: List(Int),
 ) -> #(GuildState, List(RawJson)) {
-  let guild_data = guild_state.guild_data(state)
-  let by_id =
-    list.fold(guild_data.channels, dict.new(), fn(acc, row) {
-      dict.insert(acc, id.channel_id_to_int(channel.id(row)), row)
-    })
-  let rows =
-    list.filter_map(viewable, fn(channel_id) {
-      dict.get(by_id, id.channel_id_to_int(channel_id))
-    })
+  let #(state, cached) = guild_state.channel_wires(state)
   case viewer {
-    True -> #(state, list.map(rows, data.channel_wire(guild_data, _)))
-    False -> masked_channels(state, user, rows)
+    True -> #(state, list.filter_map(viewable, dict.get(cached.wires, _)))
+    False ->
+      masked_channels(
+        state,
+        user,
+        list.filter_map(viewable, dict.get(cached.rows, _)),
+        cached.wires,
+      )
   }
 }
 
@@ -215,6 +226,7 @@ fn masked_channels(
   state: GuildState,
   user: UserId,
   rows: List(channel.Channel),
+  cached: dict.Dict(Int, RawJson),
 ) -> #(GuildState, List(RawJson)) {
   let guild_data = guild_state.guild_data(state)
   let sessions = guild_state.sessions(state)
@@ -227,7 +239,10 @@ fn masked_channels(
     |> list.fold(#([], []), fn(acc, row) {
       let #(wires, fresh) = acc
       let key = id.channel_id_to_int(channel.id(row))
-      let source = data.channel_wire(guild_data, row)
+      let source = case dict.get(cached, key) {
+        Ok(found) -> found
+        Error(Nil) -> data.channel_wire(guild_data, row)
+      }
       case table.masked_channel(sessions, key, source) {
         Some(masked) -> #([masked, ..wires], fresh)
         None -> {

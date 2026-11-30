@@ -7,7 +7,6 @@ import gleam/erlang/process.{type Pid}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
-import gleam/result
 import gleam/set
 
 pub opaque type MembersTable {
@@ -87,7 +86,7 @@ pub fn get(members: MembersTable, user: UserId) -> Option(Member) {
 }
 
 pub fn has(members: MembersTable, user: UserId) -> Bool {
-  table.lookup(members.table, id.user_id_to_int(user)) |> result.is_ok
+  table.has(members.table, id.user_id_to_int(user))
 }
 
 pub fn put(members: MembersTable, row: Member) -> Nil {

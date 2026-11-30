@@ -12,6 +12,34 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/set
 
+pub type Gate {
+  Everyone
+  Typing
+  Live
+  Mentioned(author: Bool)
+  Subject
+}
+
+pub fn gate(event_name: String) -> Gate {
+  case event_name {
+    "TYPING_START" -> Typing
+    "GUILD_UPDATE"
+    | "GUILD_ROLE_UPDATE"
+    | "GUILD_ROLE_UPDATE_BULK"
+    | "CHANNEL_CREATE"
+    | "CHANNEL_UPDATE"
+    | "CHANNEL_UPDATE_BULK"
+    | "CHANNEL_DELETE"
+    | "GUILD_DELETE"
+    | "GUILD_AUDIT_LOG_ENTRY_CREATE"
+    | "PASSIVE_UPDATES" -> Everyone
+    "MESSAGE_CREATE" -> Mentioned(author: True)
+    "MESSAGE_UPDATE" -> Mentioned(author: False)
+    "GUILD_MEMBER_UPDATE" | "GUILD_MEMBER_REMOVE" -> Subject
+    _ -> Live
+  }
+}
+
 pub fn should_receive(
   found: Entry,
   event_name: String,
@@ -75,7 +103,7 @@ fn passive_receives(
   }
 }
 
-fn is_mentioned(
+pub fn is_mentioned(
   mentions: Mentions,
   found: Entry,
   roles: fn() -> List(Int),

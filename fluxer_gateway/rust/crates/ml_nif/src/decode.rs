@@ -361,6 +361,14 @@ pub fn event(term: Term<'_>) -> Decoded<Event<Subscriber>> {
             "event.set_diff_ops.on",
         )?));
     }
+    if tag == atoms::set_share_syncs() {
+        let p = "event.set_share_syncs";
+        let f = tagged(term, &[tag], 2, p)?;
+        return Ok(Event::ShareSyncs(boolean(
+            at(&f, 1, p)?,
+            "event.set_share_syncs.on",
+        )?));
+    }
     fail("event", "unknown event")
 }
 

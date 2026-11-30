@@ -7,6 +7,7 @@ import fluxer_gateway/core/member
 import fluxer_gateway/guild/data.{type Loaded, Loaded}
 import fluxer_gateway/guild/ets_owner
 import fluxer_gateway/guild/inbox.{type Control}
+import fluxer_gateway/guild/list_pacer
 import fluxer_gateway/guild/members
 import fluxer_gateway/guild/presence/row as presence_row
 import fluxer_gateway/guild/push/dispatch as push_dispatch
@@ -61,8 +62,15 @@ pub fn prepare(
   let voice =
     option.lazy_unwrap(voice, fn() { guild_handler.new(loaded.data.facts) })
   let #(handle, reader) = perms.new(guild, owner)
-  let #(ml_list, counts) =
-    member_list.new(guild, ml_config.default(), owner, handle)
+  let pacer = list_pacer.new(list.length(loaded.members))
+  let #(ml_list, counts) = case list_pacer.is_on(pacer) {
+    True -> {
+      let #(ml_list, counts) =
+        member_list.new(guild, ml_config.large(), owner, handle)
+      #(member_list.share(ml_list), counts)
+    }
+    False -> member_list.new(guild, ml_config.default(), owner, handle)
+  }
   guild_state.new(
     self_ref:,
     control:,
@@ -78,6 +86,7 @@ pub fn prepare(
     thread_inbox: process.new_subject(),
     push: push_info(push_dispatch.new(guild), loaded.data),
     sessions:,
+    pacer:,
   )
 }
 

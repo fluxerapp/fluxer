@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use core::cell::RefCell;
 use core::hash::Hash;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -16,6 +17,7 @@ use crate::diffs::Diffs;
 use crate::event::{Change, Connection, Event, Snapshot, SyncScope, Timing, Updates};
 use crate::flags::{Status, Visible};
 use crate::fragments::Fragments;
+use crate::held::Held;
 use crate::id_order::IdOrder;
 use crate::ids::{ChannelId, ClassId, GuildId, ListKey, SessionKey, Slot, UserId};
 use crate::masks::{MaskReply, MaskUpdate, Masks};
@@ -178,7 +180,70 @@ pub struct Core<P> {
     masks: Masks,
     job: Option<Job<P>>,
     render_spent: Units,
+    share: bool,
+    held: Held<P>,
+    updates_at_begin: Updates,
+    kept: BTreeMap<(ClassId, Ranges), Kept>,
+    kept_bytes: usize,
+    receivers: BTreeMap<ListKey, Receivers<P>>,
+    spreads: RefCell<BTreeMap<ListKey, (usize, Vec<Ranges>)>>,
 }
+
+#[derive(Debug)]
+struct Kept {
+    body: SyncBody,
+    users: Vec<UserId>,
+    stamp: Option<Arc<[u64]>>,
+    hidden: bool,
+    bytes: usize,
+}
+
+impl Kept {
+    fn new(body: SyncBody, hidden: bool) -> Kept {
+        let mut users: Vec<UserId> = body
+            .ops
+            .iter()
+            .flat_map(|op| op.rows.iter())
+            .filter_map(|row| match row {
+                Row::Member(user) => Some(*user),
+                Row::Group(_) => None,
+            })
+            .collect();
+        users.sort_unstable();
+        users.dedup();
+        let rows = body
+            .ops
+            .iter()
+            .map(|op| op.rows.len())
+            .fold(0usize, usize::saturating_add);
+        let bytes = [
+            core::mem::size_of::<(ClassId, Ranges, Kept)>(),
+            body.groups
+                .len()
+                .saturating_mul(core::mem::size_of::<Group>()),
+            body.ops
+                .len()
+                .saturating_mul(core::mem::size_of::<SyncOp>()),
+            rows.saturating_mul(core::mem::size_of::<Row>()),
+            users.len().saturating_mul(core::mem::size_of::<UserId>()),
+        ]
+        .into_iter()
+        .fold(0usize, usize::saturating_add);
+        Kept {
+            body,
+            users,
+            stamp: None,
+            hidden,
+            bytes,
+        }
+    }
+}
+
+type Receivers<P> = Arc<[(Ranges, Vec<P>)]>;
+
+const KEPT_LIMIT: usize = 256;
+
+const KEPT_BYTES: usize = 4 << 20;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum PageQuery {
@@ -192,6 +257,23 @@ fn budget_bytes(bytes: u64) -> usize {
 
 struct Batch<P> {
     dispatches: Vec<Dispatch<P>>,
+    shared: Shared<P>,
+}
+
+struct Shared<P> {
+    groups: Vec<(ChannelId, Ranges, Vec<P>)>,
+    sessions: BTreeSet<SessionKey>,
+    reconcile: bool,
+}
+
+impl<P> Default for Shared<P> {
+    fn default() -> Shared<P> {
+        Shared {
+            groups: Vec::new(),
+            sessions: BTreeSet::new(),
+            reconcile: false,
+        }
+    }
 }
 
 fn recipient_bits() -> Visible {
@@ -231,6 +313,13 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             masks: Masks::new(),
             job: None,
             render_spent: Units::ZERO,
+            share: false,
+            held: Held::new(config.seed),
+            updates_at_begin: Updates::UpdatesOn,
+            kept: BTreeMap::new(),
+            kept_bytes: 0,
+            receivers: BTreeMap::new(),
+            spreads: RefCell::new(BTreeMap::new()),
         })
     }
 
@@ -382,6 +471,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         self.members = members;
         self.sets = sets;
         self.sections = sections;
+        self.forget_lists();
         self.id_order = IdOrder::from_sorted(&ids);
         self.columns = table;
         self.sessions = Sessions::new();
@@ -395,6 +485,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             self.config.seed,
         );
         self.diffs.reset();
+        self.held.clear();
         self.masks.reset();
         self.updates = if snapshot.updates_off {
             Updates::UpdatesOff
@@ -431,17 +522,28 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
     }
 
     fn list_sync_cost(&self, shape: Shape, list: ListKey) -> Units {
+        let fold = |count: usize, groups: &mut dyn Iterator<Item = &Ranges>| {
+            groups.fold(
+                Units::new((count as u64).saturating_mul(32).saturating_add(16)),
+                |total, ranges| total.plus(shape.render(ranges)),
+            )
+        };
+        if let Some(spread) = self.spreads.borrow().get(&list) {
+            return fold(spread.0, &mut spread.1.iter());
+        }
         let mut groups: Vec<&Ranges> = self
             .sessions
             .subscribers(list)
             .map(|(_, s)| s.ranges())
             .collect();
-        let total = Units::new((groups.len() as u64).saturating_mul(32).saturating_add(16));
+        let count = groups.len();
         groups.sort_unstable();
         groups.dedup();
-        groups
-            .into_iter()
-            .fold(total, |total, ranges| total.plus(shape.render(ranges)))
+        let total = fold(count, &mut groups.iter().copied());
+        self.spreads
+            .borrow_mut()
+            .insert(list, (count, groups.into_iter().cloned().collect()));
+        total
     }
 
     fn marked_cost(&self, shape: Shape) -> (Units, Units) {
@@ -547,7 +649,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
                     shape.render(&ranges).plus(Units::new(32))
                 }
                 Event::Flush => all,
-                Event::Updates(_) | Event::DiffOps(_) => Units::new(4),
+                Event::Updates(_) | Event::DiffOps(_) | Event::ShareSyncs(_) => Units::new(4),
             };
             total = total.plus(cost);
         }
@@ -575,9 +677,12 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         let mut meter = Meter::new();
         let mut batch = Batch {
             dispatches: Vec::new(),
+            shared: Shared::default(),
         };
         self.pending.begin();
+        self.updates_at_begin = self.updates;
         if self.members.compaction_cost().is_some() {
+            self.forget_lists();
             self.members.compact(&mut meter);
             self.stats.compactions = self.stats.compactions.saturating_add(1);
         }
@@ -585,8 +690,12 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             self.observe(&view, &model, delta, &mut meter);
         }
         for event in events {
+            if !matches!(event, Event::Subscribe { .. }) {
+                self.close_shared(&model, &mut batch, &mut meter);
+            }
             self.event(&view, &model, event, &mut batch, &mut meter);
         }
+        self.close_shared(&model, &mut batch, &mut meter);
         self.trim_offline(&mut meter);
         Ok(Effects {
             dispatches: batch.dispatches,
@@ -604,6 +713,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         given: Option<&Delta>,
         meter: &mut Meter,
     ) {
+        self.forget_lists();
         if needs_resync(&self.last, model) {
             self.resync(view, model, meter);
             return;
@@ -786,7 +896,56 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         }
     }
 
+    fn forget_lists(&mut self) {
+        self.forget_kept();
+        self.receivers.clear();
+        self.spreads.get_mut().clear();
+    }
+
+    fn forget_kept(&mut self) {
+        self.kept.clear();
+        self.kept_bytes = 0;
+    }
+
+    fn touched(&mut self, slot: Slot) {
+        if self.kept.is_empty() {
+            return;
+        }
+        let user = self.members.user(slot);
+        let before = self.kept.len();
+        self.kept
+            .retain(|_, kept| kept.users.binary_search(&user).is_err());
+        if self.kept.len() != before {
+            self.kept_bytes = self
+                .kept
+                .values()
+                .map(|kept| kept.bytes)
+                .fold(0usize, usize::saturating_add);
+        }
+    }
+
+    fn list_cache_bytes(&self) -> usize {
+        let receivers = self
+            .receivers
+            .values()
+            .flat_map(|groups| groups.iter())
+            .map(|(_, pids)| {
+                pids.len()
+                    .saturating_mul(core::mem::size_of::<P>())
+                    .saturating_add(core::mem::size_of::<(Ranges, Vec<P>)>())
+            })
+            .fold(0usize, usize::saturating_add);
+        self.kept_bytes.saturating_add(receivers)
+    }
+
+    fn resubscribed(&mut self, channel: ChannelId) {
+        let list = ListKey::new(channel);
+        self.receivers.remove(&list);
+        self.spreads.get_mut().remove(&list);
+    }
+
     fn attach(&mut self, model: &Model, slot: Slot, meter: &mut Meter) {
+        self.forget_lists();
         let set = self.members.roleset(slot);
         let online = self.members.is_online(slot);
         self.sets.add(set, online);
@@ -798,6 +957,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
     }
 
     fn detach(&mut self, model: &Model, slot: Slot, meter: &mut Meter) {
+        self.forget_lists();
         let set = self.members.roleset(slot);
         let online = self.members.is_online(slot);
         self.sets.sub(set, online);
@@ -887,8 +1047,10 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         let now = presence.status.shown_online(presence.connected);
         if was == now {
             self.members.set_presence(slot, presence);
+            self.touched(slot);
             return;
         }
+        self.forget_kept();
         let set = self.members.roleset(slot);
         if was {
             self.remove_online(model, slot, meter);
@@ -989,12 +1151,14 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             Event::Unsubscribe { session, channel } => {
                 self.forget_session(session);
                 if self.sessions.unsubscribe(session, *channel) {
+                    self.resubscribed(*channel);
                     self.reconcile_columns(model, meter);
                 }
             }
             Event::DropSession(session) => {
                 self.forget_session(session);
-                if self.sessions.drop_session(session).is_some() {
+                if let Some(channel) = self.sessions.drop_session(session) {
+                    self.resubscribed(channel);
                     self.reconcile_columns(model, meter);
                 }
             }
@@ -1013,11 +1177,19 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             }
             Event::Updates(updates) => {
                 self.diffs.reset();
+                if *updates == Updates::UpdatesOn && self.updates_at_begin == Updates::UpdatesOff {
+                    self.held.clear();
+                }
                 self.updates = *updates;
             }
             Event::DiffOps(on) => {
                 let every = if *on { self.config.keyframe_every } else { 0 };
                 self.diffs.restart(every);
+                self.held.clear();
+            }
+            Event::ShareSyncs(on) => {
+                self.share = *on;
+                self.held.set(*on);
             }
         }
     }
@@ -1025,6 +1197,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
     fn forget_session(&mut self, session: &SessionKey) {
         if let Some(found) = self.sessions.get(session) {
             self.diffs.forget(found.pid());
+            self.held.forget(&found.pid());
         }
     }
 
@@ -1080,6 +1253,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
                     self.attach(model, slot, meter);
                 }
                 self.members.bump_member(slot);
+                self.touched(slot);
             }
             None => {
                 if let Ok(slot) = self.members.insert(user, display_name, set) {
@@ -1227,8 +1401,13 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         batch: &mut Batch<P>,
         meter: &mut Meter,
     ) {
+        let shared = self.share && !self.diffs.enabled();
+        if shared && batch.shared.sessions.contains(session) {
+            self.close_shared(model, batch, meter);
+        }
         self.forget_session(session);
         self.diffs.forget(pid);
+        self.held.forget(&pid);
         let allowed = self.members.find(user).is_some_and(|slot| {
             model.class_of_id(channel).is_some_and(|class| {
                 model
@@ -1240,21 +1419,65 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             self.stats.gate_drops = self.stats.gate_drops.saturating_add(1);
             return;
         }
+        if shared {
+            batch.shared.sessions.insert(session.clone());
+        }
         if ranges.is_empty() {
             if self.sessions.unsubscribe(session, channel) {
-                self.reconcile_columns(model, meter);
+                self.resubscribed(channel);
+                match shared {
+                    true => batch.shared.reconcile = true,
+                    false => self.reconcile_columns(model, meter),
+                }
             }
             return;
         }
-        self.sessions
+        let moved = self
+            .sessions
             .subscribe(session, pid, user, channel, ranges.clone());
+        self.resubscribed(channel);
+        if let Some(old) = moved {
+            self.resubscribed(old);
+        }
+        if shared {
+            batch.shared.reconcile = true;
+            if self.updates == Updates::UpdatesOn && !sync.is_empty() {
+                let groups = &mut batch.shared.groups;
+                match groups
+                    .iter_mut()
+                    .find(|group| group.0 == channel && group.1 == *sync)
+                {
+                    Some(group) => group.2.push(pid),
+                    None => groups.push((channel, sync.clone(), vec![pid])),
+                }
+            }
+            return;
+        }
         self.reconcile_columns(model, meter);
         if self.updates == Updates::UpdatesOn && !sync.is_empty() {
-            let body = self.body(model, channel, sync, meter);
+            let body = self.synced(model, channel, sync, meter);
             batch.dispatches.push(Dispatch {
                 target: Target::Session(pid),
                 body,
             });
+        }
+    }
+
+    fn close_shared(&mut self, model: &Model, batch: &mut Batch<P>, meter: &mut Meter) {
+        let shared = core::mem::take(&mut batch.shared);
+        if shared.reconcile {
+            self.reconcile_columns(model, meter);
+        }
+        for (channel, ranges, mut pids) in shared.groups {
+            let body = self.synced(model, channel, &ranges, meter);
+            let target = match pids.len() {
+                1 => match pids.pop() {
+                    Some(pid) => Target::Session(pid),
+                    None => continue,
+                },
+                _ => Target::Sessions(pids),
+            };
+            batch.dispatches.push(Dispatch { target, body });
         }
     }
 
@@ -1286,7 +1509,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         if !sees {
             return;
         }
-        let body = self.body(model, channel, &ranges, meter);
+        let body = self.synced(model, channel, &ranges, meter);
         batch.dispatches.push(Dispatch {
             target: Target::Session(pid),
             body,
@@ -1324,35 +1547,137 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         meter: &mut Meter,
     ) {
         let channel = list.channel();
-        let class = model.class_of_id(channel);
+        let Some(class) = model.class_of_id(channel) else {
+            return;
+        };
+        let groups = match self.receivers.get(&list) {
+            Some(groups) => {
+                meter.charge(8);
+                Arc::clone(groups)
+            }
+            None => {
+                let groups = self.receivers_of(model, list, class, meter);
+                self.receivers.insert(list, Arc::clone(&groups));
+                groups
+            }
+        };
+        let stamped = self.held.enabled() && !self.diffs.enabled();
+        for (ranges, pids) in groups.iter() {
+            let key = (class, ranges.clone());
+            self.keep(model, channel, &key, stamped, meter);
+            let Some(kept) = self.kept.get(&key) else {
+                continue;
+            };
+            let pids: Vec<P> = match &kept.stamp {
+                Some(stamp) if stamped => {
+                    meter.charge(pids.len() as u64);
+                    self.held.missing(pids, channel, stamp)
+                }
+                _ => pids.clone(),
+            };
+            if pids.is_empty() {
+                continue;
+            }
+            meter.charge(8);
+            let mut body = kept.body.clone();
+            body.channel = channel;
+            batch.dispatches.push(Dispatch {
+                target: Target::Sessions(pids),
+                body,
+            });
+        }
+    }
+
+    fn receivers_of(
+        &self,
+        model: &Model,
+        list: ListKey,
+        class: ClassId,
+        meter: &mut Meter,
+    ) -> Receivers<P> {
         let mut receivers: Vec<(&Ranges, P)> = Vec::new();
         for (_, session) in self.sessions.subscribers(list) {
             meter.charge(25);
-            let receives = class.is_some_and(|class| {
-                self.members.find(session.user()).is_some_and(|slot| {
-                    model
-                        .visible(class, self.members.roleset(slot), session.user())
-                        .contains(recipient_bits())
-                })
+            let receives = self.members.find(session.user()).is_some_and(|slot| {
+                model
+                    .visible(class, self.members.roleset(slot), session.user())
+                    .contains(recipient_bits())
             });
             if receives {
                 receivers.push((session.ranges(), session.pid()));
             }
         }
         receivers.sort_by(|a, b| a.0.cmp(b.0));
-        let groups: Vec<(Ranges, Vec<P>)> = receivers
+        receivers
             .chunk_by(|a, b| a.0 == b.0)
             .filter_map(|run| {
                 let (ranges, _) = run.first()?;
                 Some(((*ranges).clone(), run.iter().map(|(_, pid)| *pid).collect()))
             })
-            .collect();
-        for (ranges, pids) in groups {
-            let body = self.body(model, channel, &ranges, meter);
-            batch.dispatches.push(Dispatch {
-                target: Target::Sessions(pids),
-                body,
-            });
+            .collect()
+    }
+
+    fn keep(
+        &mut self,
+        model: &Model,
+        channel: ChannelId,
+        key: &(ClassId, Ranges),
+        stamped: bool,
+        meter: &mut Meter,
+    ) {
+        let ready = self.kept.get(key).is_some_and(|kept| {
+            self.columns
+                .of_class(key.0)
+                .and_then(|col| self.columns.get(col))
+                .is_some_and(|c| kept.hidden || c.offline().is_some())
+        });
+        if !ready {
+            let (body, hidden) = self.shown_body(model, channel, &key.1, meter);
+            let kept = Kept::new(body, hidden);
+            if let Some(old) = self.kept.remove(key) {
+                self.kept_bytes = self.kept_bytes.saturating_sub(old.bytes);
+            }
+            if self.kept.len() >= KEPT_LIMIT
+                || self.kept_bytes.saturating_add(kept.bytes) > KEPT_BYTES
+            {
+                self.forget_kept();
+            }
+            self.kept_bytes = self.kept_bytes.saturating_add(kept.bytes);
+            self.kept.insert(key.clone(), kept);
+        } else {
+            meter.charge(8);
+        }
+        if stamped
+            && let Some(kept) = self.kept.get_mut(key)
+            && kept.stamp.is_none()
+        {
+            let stamp: Arc<[u64]> = Arc::from(render::stamp_of(&self.members, &kept.body));
+            let bytes = stamp.len().saturating_mul(core::mem::size_of::<u64>());
+            kept.bytes = kept.bytes.saturating_add(bytes);
+            self.kept_bytes = self.kept_bytes.saturating_add(bytes);
+            kept.stamp = Some(stamp);
+        }
+    }
+
+    fn synced(
+        &mut self,
+        model: &Model,
+        channel: ChannelId,
+        ranges: &Ranges,
+        meter: &mut Meter,
+    ) -> SyncBody {
+        let Some(class) = model.class_of_id(channel) else {
+            return self.body(model, channel, ranges, meter);
+        };
+        let key = (class, ranges.clone());
+        self.keep(model, channel, &key, false, meter);
+        match self.kept.get(&key) {
+            Some(kept) => {
+                let mut body = kept.body.clone();
+                body.channel = channel;
+                body
+            }
+            None => self.body(model, channel, ranges, meter),
         }
     }
 
@@ -1388,6 +1713,16 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         ranges: &Ranges,
         meter: &mut Meter,
     ) -> SyncBody {
+        self.shown_body(model, channel, ranges, meter).0
+    }
+
+    fn shown_body(
+        &mut self,
+        model: &Model,
+        channel: ChannelId,
+        ranges: &Ranges,
+        meter: &mut Meter,
+    ) -> (SyncBody, bool) {
         let class = model.class_of_id(channel);
         let counts = class
             .map(|c| self.counts_of(model, c, meter))
@@ -1434,13 +1769,16 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
                 },
             })
             .collect();
-        SyncBody {
-            channel,
-            member_count: counts.total,
-            online_count: counts.online,
-            groups,
-            ops,
-        }
+        (
+            SyncBody {
+                channel,
+                member_count: counts.total,
+                online_count: counts.online,
+                groups,
+                ops,
+            },
+            hidden,
+        )
     }
 
     fn rows(
@@ -1529,6 +1867,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             fragments: &mut self.fragments,
             payloads: &mut self.payloads,
             diffs: &mut self.diffs,
+            held: &mut self.held,
             budget: Budget::new(Units::new(self.config.work_budget_units)),
             meter: Meter::new(),
         };
@@ -1705,6 +2044,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             .saturating_add(self.payloads.bytes())
             .saturating_add(self.diffs.bytes())
             .saturating_add(self.masks.bytes())
+            .saturating_add(self.list_cache_bytes())
             .saturating_add(core::mem::size_of::<Core<P>>());
         Stats {
             bytes: bytes as u64,

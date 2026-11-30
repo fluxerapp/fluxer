@@ -10,35 +10,24 @@ import fluxer_gateway/core/session.{type SessionId, type SessionRef}
 import fluxer_gateway/guild/members.{type MembersTable}
 import fluxer_gateway/guild/push/admission
 import fluxer_gateway/guild/push/engagement
-import fluxer_gateway/guild/push/grace
 import fluxer_gateway/guild/push/guild_info
 import fluxer_gateway/guild/push/masks
-import fluxer_gateway/guild/push/plan.{type Capture, type Routed, Capture}
+import fluxer_gateway/guild/push/plan.{type Capture, Capture}
+import fluxer_gateway/guild/push/planner
 import fluxer_gateway/guild/push/profiles
-import fluxer_gateway/guild/push/state
+import fluxer_gateway/guild/push/progress
+import fluxer_gateway/guild/push/state.{Planner, Sent}
 import fluxer_gateway/guild/push/thread_scope.{type ThreadScope}
 import fluxer_gateway/member_list.{type MemberList}
 import fluxer_gateway/perms
-import fluxer_gateway/push/fetch
-import fluxer_gateway/push/message.{type MessageCreate}
+import fluxer_gateway/push/message
 import fluxer_gateway/push/metrics
-import fluxer_gateway/push/permit
-import fluxer_gateway/push/rule
-import fluxer_gateway/push/server
-import gleam/dict
 import gleam/dynamic.{type Dynamic}
-import gleam/erlang/atom.{type Atom}
-import gleam/erlang/process.{type Pid, type Subject}
+import gleam/erlang/process.{type Subject}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
-import gleam/result
-import gleam/set
-import logging
-
-fn settings_deadline_ms() -> Int {
-  durations.guild().dispatch_settings_deadline_ms
-}
+import gleam/set.{type Set}
 
 fn profile_sweep_ms() -> Int {
   durations.guild().dispatch_profile_sweep_ms
@@ -58,13 +47,11 @@ pub type PushInputs {
     list: MemberList,
     members: MembersTable,
     roles: List(Role),
-    sessions: List(SessionRef),
+    sessions: fn() -> List(SessionRef),
+    session_refs: Int,
     self_ref: GuildRef,
   )
 }
-
-@external(erlang, "erlang", "process_flag")
-fn process_flag(flag: Atom, value: Atom) -> Atom
 
 pub fn new(guild: GuildId) -> GuildPush {
   state.new(guild)
@@ -93,16 +80,70 @@ pub fn set_info(
 }
 
 pub fn busy(push: GuildPush, admitted_by admitted_by_ms: Int) -> Bool {
-  admission.in_flight(
-    push.admission,
-    admitted_by: admitted_by_ms,
-    now_ms: clock.monotonic_ms(),
-    is_live: process.is_alive,
-  )
+  case push.planner {
+    None -> False
+    Some(link) -> {
+      let open = progress.open(link.progress)
+      let now = clock.monotonic_ms()
+      list.any(link.sent, fn(sent) {
+        sent.seq >= open
+        && sent.at_ms <= admitted_by_ms
+        && now - sent.at_ms < 3 * admission.max_age_ms()
+      })
+    }
+  }
 }
 
 pub fn release(push: GuildPush) -> Nil {
+  case push.planner {
+    Some(link) -> process.demonitor_process(link.monitor)
+    None -> Nil
+  }
+  planner.tell(push.planner, planner.Stop)
   profiles.release(push.profiles)
+}
+
+pub fn planner_down(
+  push: GuildPush,
+  monitor: process.Monitor,
+) -> Result(GuildPush, Nil) {
+  case push.planner {
+    Some(link) if link.monitor == monitor -> {
+      metrics.guild("planner_restarted")
+      let handled = progress.handled(link.progress)
+      let again =
+        list.filter(link.sent, fn(sent) {
+          sent.seq > handled && !{ sent.seq == handled + 1 && sent.resent }
+        })
+      let lost = int.max(0, link.seq - handled - list.length(again))
+      case lost > 0 {
+        True ->
+          metrics.count_labelled(
+            "guild_push_counters_total",
+            [#("key", "planner_lost")],
+            lost,
+          )
+        False -> Nil
+      }
+      let fresh = spawn_planner(push, handled)
+      let again =
+        list.sort(again, fn(a, b) { int.compare(a.seq, b.seq) })
+        |> list.map(fn(sent) {
+          case sent.resend {
+            Some(resend) -> resend(fresh.pid)
+            None -> Nil
+          }
+          Sent(..sent, resent: True)
+        })
+      Ok(
+        state.GuildPush(
+          ..push,
+          planner: Some(Planner(..fresh, seq: link.seq, sent: again)),
+        ),
+      )
+    }
+    _ -> Error(Nil)
+  }
 }
 
 pub fn apply_info(push: GuildPush, event: String, data: Dynamic) -> GuildPush {
@@ -138,9 +179,6 @@ fn on_message(
         decoded.id
       {
         False, Some(author), Some(channel), Some(message_id) -> {
-          let #(engagement, snapshot) =
-            engagement.snapshot(push.engagement, inputs.sessions)
-          let push = state.GuildPush(..push, engagement:)
           let capture =
             Capture(
               guild: push.guild,
@@ -149,7 +187,8 @@ fn on_message(
               message: message_id,
               author:,
               thread:,
-              snapshot:,
+              snapshot: engagement.empty(),
+              masks: None,
               reader: inputs.reader,
               model: inputs.model,
               members: inputs.members,
@@ -160,14 +199,27 @@ fn on_message(
               profiles: push.profiles,
               inbox: push.inbox,
             )
-          reregister_profiles(push, inputs.list)
           let push =
             push
+            |> reregister_profiles(inputs.list)
             |> sweep_profiles(inputs.list)
             |> refresh_masks(capture)
+          let all_packed =
+            option.lazy_unwrap(push.all_packed, fn() {
+              plan.packed_all(push.all_messages)
+            })
+          let push = state.GuildPush(..push, all_packed: Some(all_packed))
           case push.info.default_level > 3 {
             True -> push
-            False -> plan_message(push, capture)
+            False ->
+              push
+              |> current(inputs)
+              |> send_plan(
+                Capture(
+                  ..capture,
+                  masks: plan.masks_with(capture, fn() { all_packed }),
+                ),
+              )
           }
         }
         _, _, _, _ -> push
@@ -175,358 +227,139 @@ fn on_message(
   }
 }
 
-fn reregister_profiles(push: GuildPush, member_list: MemberList) -> Nil {
-  let _ =
-    profiles.ensure_registered(push.profiles)
-    |> list.map(masks.class_update(_, masks.ClassUncertain))
-    |> masks.update(member_list, _)
-  Nil
+fn current(push: GuildPush, inputs: PushInputs) -> GuildPush {
+  case engagement.revision(push.engagement) == Some(inputs.session_refs) {
+    True -> push
+    False -> {
+      metrics.guild("snapshot_rebuilt")
+      let engagement =
+        engagement.rebuild(
+          push.engagement,
+          inputs.sessions(),
+          inputs.session_refs,
+        )
+      planner.tell(push.planner, planner.Sync(engagement))
+      state.GuildPush(..push, engagement:)
+    }
+  }
+}
+
+fn send_plan(push: GuildPush, capture: Capture) -> GuildPush {
+  let link = running(push)
+  let seq = link.seq + 1
+  let resend = fn(pid) {
+    process.send(planner.subject(pid), planner.Plan(seq:, capture:))
+  }
+  resend(link.pid)
+  let now = clock.monotonic_ms()
+  let open = progress.open(link.progress)
+  let handled = progress.handled(link.progress)
+  let sent =
+    list.filter_map(link.sent, fn(sent) {
+      case sent.seq >= open && now - sent.at_ms < 3 * admission.max_age_ms() {
+        False -> Error(Nil)
+        True if sent.seq <= handled -> Ok(Sent(..sent, resend: None))
+        True -> Ok(sent)
+      }
+    })
+  state.GuildPush(
+    ..push,
+    planner: Some(
+      Planner(..link, seq:, sent: [
+        Sent(seq:, at_ms: now, resend: Some(resend), resent: False),
+        ..sent
+      ]),
+    ),
+  )
+}
+
+fn running(push: GuildPush) -> state.Planner {
+  case push.planner {
+    Some(link) -> link
+    None -> spawn_planner(push, 0)
+  }
+}
+
+fn spawn_planner(push: GuildPush, seq: Int) -> state.Planner {
+  let tracker = progress.new()
+  let pid =
+    planner.start(process.self(), push.engagement, tracker, handled: seq)
+  Planner(
+    pid:,
+    monitor: process.monitor(pid),
+    progress: tracker,
+    seq:,
+    sent: [],
+  )
+}
+
+fn reregister_profiles(push: GuildPush, member_list: MemberList) -> GuildPush {
+  profiles.ensure_registered(push.profiles)
+  |> uncertain(push, member_list, _)
 }
 
 fn sweep_profiles(push: GuildPush, member_list: MemberList) -> GuildPush {
   let now = clock.monotonic_ms()
   case now < push.next_profile_sweep_ms {
     True -> push
-    False -> {
-      let _ =
-        profiles.expire(push.profiles)
-        |> list.map(masks.class_update(_, masks.ClassUncertain))
-        |> masks.update(member_list, _)
-      state.GuildPush(..push, next_profile_sweep_ms: now + profile_sweep_ms())
-    }
+    False ->
+      state.GuildPush(
+        ..uncertain(push, member_list, profiles.expire(push.profiles)),
+        next_profile_sweep_ms: now + profile_sweep_ms(),
+      )
   }
 }
 
-fn mask_key(capture: Capture) -> masks.Key {
-  masks.key(
-    capture.list,
-    default_level: capture.info.default_level,
-    large: plan.is_large(capture),
-  )
+fn uncertain(
+  push: GuildPush,
+  member_list: MemberList,
+  users: List(Int),
+) -> GuildPush {
+  case users {
+    [] -> push
+    _ -> {
+      let _ =
+        list.map(users, masks.class_update(_, masks.ClassUncertain))
+        |> masks.update(member_list, _)
+      state.GuildPush(
+        ..push,
+        all_messages: set.drop(push.all_messages, users),
+        all_packed: None,
+      )
+    }
+  }
 }
 
 fn refresh_masks(push: GuildPush, capture: Capture) -> GuildPush {
-  let mask_key =
-    masks.refresh(capture.list, push.mask_key, mask_key(capture), fn() {
+  let wanted = plan.mask_key(capture)
+  case push.mask_key == Some(wanted) {
+    True -> push
+    False -> {
       let canonical = plan.canonical(capture)
-      profiles.all(push.profiles)
-      |> list.map(fn(row) {
-        masks.class_update(row.0, masks.class_of(row.1, canonical))
-      })
-    })
-  state.GuildPush(..push, mask_key:)
-}
-
-fn plan_message(push: GuildPush, capture: Capture) -> GuildPush {
-  let planned = plan.plan(capture)
-  let forum = case plan.is_large(capture) {
-    True -> None
-    False -> plan.forum_starter(capture)
-  }
-  case planned, forum {
-    plan.Nothing, None -> push
-    plan.Explicit(users), None ->
-      case list.length(users) <= plan.narrow_limit {
-        True -> {
-          narrow(capture, users)
-          push
-        }
-        False -> wide(push, capture, planned)
-      }
-    _, _ -> wide(push, capture, planned)
-  }
-}
-
-fn narrow(capture: Capture, users: List(Int)) -> Nil {
-  case guild_info.push_disabled(capture.info) {
-    True -> Nil
-    False ->
-      case plan.route(capture, users, set.new()) {
-        Ok(routed) -> deliver(capture, routed, False, False)
-        Error(reason) -> unavailable(capture, reason)
-      }
-  }
-}
-
-fn wide(push: GuildPush, capture: Capture, planned: plan.Plan) -> GuildPush {
-  let now = clock.monotonic_ms()
-  let #(verdict, pruned, counts) =
-    admission.admit(
-      push.admission,
-      now_ms: now,
-      limits: admission.default_limits(),
-      is_live: process.is_alive,
-    )
-  report_counts(counts)
-  case verdict {
-    admission.Drop -> {
-      metrics.guild("dropped_at_limit")
+      let classes =
+        profiles.all(push.profiles)
+        |> list.map(fn(row) { #(row.0, masks.class_of(row.1, canonical)) })
+      let mask_key =
+        masks.refresh(capture.list, push.mask_key, wanted, fn() {
+          list.map(classes, fn(row) { masks.class_update(row.0, row.1) })
+        })
       state.GuildPush(
         ..push,
-        admission: admission.note_dropped(push.admission, pruned),
+        mask_key:,
+        all_packed: None,
+        all_messages: list.fold(classes, set.new(), fn(acc, row) {
+          classify(acc, row.0, row.1)
+        }),
       )
     }
-    admission.Run -> start_worker(push, capture, planned, pruned, None, now)
-    admission.Wait(predecessor) ->
-      start_worker(push, capture, planned, pruned, Some(predecessor), now)
   }
 }
 
-fn report_counts(counts: admission.Counts) -> Nil {
-  repeat(counts.queued, "queued")
-  repeat(counts.slot_reclaimed, "slot_reclaimed")
-  repeat(counts.slot_deduped, "slot_deduped")
-}
-
-fn repeat(times: Int, key: String) -> Nil {
-  case times > 0 {
-    True -> {
-      metrics.guild(key)
-      repeat(times - 1, key)
-    }
-    False -> Nil
-  }
-}
-
-fn start_worker(
-  push: GuildPush,
-  capture: Capture,
-  planned: plan.Plan,
-  pruned: List(admission.Tracked(Pid)),
-  gate: Option(Pid),
-  now: Int,
-) -> GuildPush {
-  let worker = process.spawn_unlinked(fn() { run_wide(capture, planned, gate) })
-  metrics.guild("worker_started")
-  state.GuildPush(
-    ..push,
-    admission: admission.note_started(pruned, worker, now),
-  )
-}
-
-fn run_wide(capture: Capture, planned: plan.Plan, gate: Option(Pid)) -> Nil {
-  let _ = process_flag(atom.create("priority"), atom.create("low"))
-  wait_for_slot(gate)
-  case permit.acquire(permit.GuildWide, admission.max_age_ms()) {
-    Error(_) -> metrics.guild("permit_dropped")
-    Ok(held) -> {
-      case guild_info.push_disabled(capture.info) {
-        True -> Nil
-        False -> scan(capture, planned)
-      }
-      permit.release(held)
-      metrics.guild("worker_completed")
-    }
-  }
-}
-
-fn wait_for_slot(gate: Option(Pid)) -> Nil {
-  case gate {
-    None -> Nil
-    Some(predecessor) -> {
-      let monitor = process.monitor(predecessor)
-      let selector =
-        process.new_selector()
-        |> process.select_specific_monitor(monitor, fn(_) { Nil })
-      case process.selector_receive(selector, admission.max_age_ms()) {
-        Ok(Nil) -> Nil
-        Error(Nil) -> {
-          process.demonitor_process(monitor)
-          Nil
-        }
-      }
-    }
-  }
-}
-
-fn scan(capture: Capture, planned: plan.Plan) -> Nil {
-  case scan_routes(capture, planned) {
-    Ok(routes) ->
-      list.each(routes, fn(route) { deliver(capture, route.0, route.1, True) })
-    Error(reason) -> unavailable(capture, reason)
-  }
-}
-
-fn scan_routes(
-  capture: Capture,
-  planned: plan.Plan,
-) -> Result(List(#(Routed, Bool)), plan.Unavailable) {
-  let direct = message.direct_mention_ids(capture.data)
-  use #(candidates, adds) <- result.try(case capture.thread, planned {
-    Some(scope), _ -> {
-      use adds <- result.map(plan.role_adds(capture, scope, direct))
-      let base =
-        dict.keys(scope.members)
-        |> list.append(set.to_list(direct))
-        |> list.append(plan.format_members(capture.data))
-        |> list.append(set.to_list(adds))
-        |> list.unique
-      #(base, adds)
-    }
-    None, plan.Explicit(users) -> Ok(#(users, set.new()))
-    None, plan.AllMembers ->
-      plan.all_member_ids(capture)
-      |> result.map(fn(users) { #(users, set.new()) })
-    None, plan.Nothing -> Ok(#([], set.new()))
-  })
-  use main <- result.try(case candidates {
-    [] -> Ok([])
-    _ ->
-      plan.route(capture, candidates, adds)
-      |> result.map(fn(routed) { [#(routed, False)] })
-  })
-  use forum <- result.map(
-    case plan.is_large(capture), plan.forum_starter(capture) {
-      False, Some(#(forum, scope)) ->
-        plan.forum_recipients(capture, forum, scope)
-        |> result.map(fn(routed) { [#(routed, True)] })
-      _, _ -> Ok([])
-    },
-  )
-  list.append(main, forum)
-}
-
-fn unavailable(capture: Capture, reason: plan.Unavailable) -> Nil {
-  let #(key, source) = case reason {
-    plan.PermsUnavailable -> #("scan_perms_unavailable", "permission index")
-    plan.MembersUnavailable -> #("scan_table_unavailable", "members table")
-  }
-  metrics.guild(key)
-  logging.log(
-    logging.Warning,
-    "guild push skipped because the "
-      <> source
-      <> " was released before routing finished: guild_id="
-      <> int.to_string(plan.guild_int(capture))
-      <> " message_id="
-      <> int.to_string(capture.message),
-  )
-}
-
-fn deliver(
-  capture: Capture,
-  routed: Routed,
-  forum: Bool,
-  evaluate: Bool,
-) -> Nil {
-  case routed.eligible, routed.held {
-    [], [] -> Nil
-    _, _ -> {
-      let create = plan.build(capture, routed, forum)
-      case routed.eligible, evaluate {
-        [], _ -> Nil
-        _, False -> server.handle_message_create(create)
-        _, True -> evaluate_and_send(capture, create)
-      }
-      grace.hold(create, routed.held, capture.inbox)
-    }
-  }
-}
-
-fn evaluate_and_send(capture: Capture, create: MessageCreate) -> Nil {
-  let guild = plan.guild_int(capture)
-  let missing =
-    list.filter(create.recipients, fn(user) {
-      profiles.lookup(capture.profiles, user) == None
-    })
-  let fetch_started_ms = clock.monotonic_ms()
-  let fetched =
-    fetch.resolve(
-      guild:,
-      users: missing,
-      author: create.author,
-      deadline: clock.deadline_in(settings_deadline_ms()),
-    )
-  let canonical = plan.canonical(capture)
-  let classes =
-    dict.fold(fetched, [], fn(acc, user, row) {
-      case row {
-        fetch.Resolved(found) ->
-          case
-            profiles.put_fetched(
-              capture.profiles,
-              user,
-              found,
-              fetch_started_ms,
-            )
-          {
-            True -> [
-              state.FetchedClass(
-                user:,
-                settings: found,
-                class: masks.class_of(found, canonical),
-              ),
-              ..acc
-            ]
-            False -> acc
-          }
-        fetch.Unresolved(_) -> acc
-      }
-    })
-  case classes {
-    [] -> Nil
-    _ ->
-      process.send(
-        capture.inbox,
-        state.ProfilesFetched(key: mask_key(capture), classes:),
-      )
-  }
-  let shape =
-    rule.shape(
-      data: create.data,
-      guild:,
-      channel: create.channel,
-      author: create.author,
-      guild_default_level: create.guild_default_level,
-      large: create.large,
-    )
-  let now_ms = clock.system_ms()
-  let #(direct, bulk) =
-    list.fold(list.reverse(create.recipients), #([], []), fn(acc, user) {
-      let row =
-        profiles.lookup(capture.profiles, user)
-        |> option.lazy_or(fn() {
-          case dict.get(fetched, user) {
-            Ok(fetch.Resolved(found)) -> Some(found)
-            _ -> None
-          }
-        })
-      case row {
-        None -> acc
-        Some(found) -> {
-          let facts =
-            rule.Facts(
-              user:,
-              settings: found,
-              connected: set.contains(create.connected, user),
-              roles: dict.get(create.user_roles, user) |> result.unwrap([]),
-            )
-          case rule.evaluate(shape, facts, now_ms:) {
-            rule.Eligible(reason) ->
-              case rule.class(reason) {
-                rule.Direct -> #([user, ..acc.0], acc.1)
-                rule.Bulk -> #(acc.0, [user, ..acc.1])
-              }
-            rule.Ineligible(_) -> acc
-          }
-        }
-      }
-    })
-  send_class(create, direct, message.FilteredDirect)
-  send_class(create, bulk, message.FilteredBulk)
-}
-
-fn send_class(
-  create: MessageCreate,
-  users: List(Int),
-  prefilter: message.Prefilter,
-) -> Nil {
-  case users {
-    [] -> Nil
-    _ ->
-      server.handle_message_create(
-        message.MessageCreate(..create, recipients: users, prefilter:),
-      )
+fn classify(all_messages: Set(Int), user: Int, class: masks.Class) -> Set(Int) {
+  case class {
+    masks.ClassAllMessages | masks.ClassUncertain ->
+      set.insert(all_messages, user)
+    masks.ClassMuted | masks.ClassMentionsOnly -> set.delete(all_messages, user)
   }
 }
 
@@ -537,26 +370,34 @@ pub fn on_permit(
   message: PushGuildMsg,
 ) -> GuildPush {
   case message {
-    state.ProfileSynced(user) -> {
-      let _ =
-        masks.update(member_list, [
-          masks.class_update(user, masks.ClassUncertain),
-        ])
-      push
-    }
+    state.ProfileSynced(user) -> uncertain(push, member_list, [user])
     state.ProfilesFetched(key:, classes:) -> {
       let current = push.mask_key == Some(key)
-      let _ =
+      let applied =
         list.filter_map(classes, fn(fetched) {
           case profiles.lookup(push.profiles, fetched.user) {
             Some(settings) if settings == fetched.settings && current ->
-              Ok(masks.class_update(fetched.user, fetched.class))
+              Ok(#(fetched.user, fetched.class))
             Some(settings) if settings == fetched.settings ->
-              Ok(masks.class_update(fetched.user, masks.ClassUncertain))
+              Ok(#(fetched.user, masks.ClassUncertain))
             _ -> Error(Nil)
           }
         })
+      let _ =
+        list.map(applied, fn(row) { masks.class_update(row.0, row.1) })
         |> masks.update(member_list, _)
+      let all_messages = case current {
+        True ->
+          list.fold(applied, push.all_messages, fn(acc, row) {
+            classify(acc, row.0, row.1)
+          })
+        False ->
+          set.drop(push.all_messages, list.map(applied, fn(row) { row.0 }))
+      }
+      state.GuildPush(..push, all_messages:, all_packed: None)
+    }
+    state.PlannerOf(reply:) -> {
+      process.send(reply, option.map(push.planner, fn(link) { link.pid }))
       push
     }
     state.HeldSessions(sessions:, reply:) -> {

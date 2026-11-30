@@ -13,12 +13,13 @@ import fluxer_gateway/push/throttle
 import gleam/dict.{type Dict}
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
-import gleam/int
 import gleam/json
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
-import gleam/set
+
+@external(erlang, "lists", "usort")
+fn usort_ints(ids: List(Int)) -> List(Int)
 
 fn result_slack_ms() -> Int {
   durations.push().fetch_result_slack_ms
@@ -70,50 +71,48 @@ pub fn resolve(
   deadline deadline: Deadline,
 ) -> Dict(Int, Row) {
   let #(known, missing) =
-    list.fold(users, #(dict.new(), set.new()), fn(acc, user) {
+    list.filter(users, fn(user) { user != author })
+    |> settings_cache.lookup_many(guild)
+    |> list.fold(#([], []), fn(acc, pair) {
       let #(known, missing) = acc
-      case user == author || dict.has_key(known, user) {
-        True -> acc
-        False ->
-          case settings_cache.lookup_settings(user, guild) {
-            settings_cache.Cached(found) -> #(
-              dict.insert(known, user, Resolved(found)),
-              missing,
-            )
-            settings_cache.FailedEntry -> #(
-              dict.insert(known, user, Unresolved(FailedEntryReason)),
-              missing,
-            )
-            settings_cache.Uncached -> #(known, set.insert(missing, user))
-          }
+      let #(user, found) = pair
+      case found {
+        settings_cache.Cached(found) -> #(
+          [#(user, Resolved(found)), ..known],
+          missing,
+        )
+        settings_cache.FailedEntry -> #(
+          [#(user, Unresolved(FailedEntryReason)), ..known],
+          missing,
+        )
+        settings_cache.Uncached -> #(known, [user, ..missing])
       }
     })
   let fill = settings_cache.new_fill()
-  let #(rows, _) =
+  let #(fetched, _) =
     chunks.run(
       chunks: missing
-        |> set.to_list
-        |> list.sort(int.compare)
+        |> usort_ints
         |> list.sized_chunk(chunk_size),
       limit: max_in_flight,
       wait: fn() { clock.remaining_ms(deadline) + result_slack_ms() },
       work: fn(chunk) { fetch_chunk(fill, guild, chunk, deadline) },
-      state: known,
+      state: [],
       done: fn(rows, chunk, outcome) {
         case outcome {
-          Ok(chunk_rows) -> dict.merge(rows, dict.from_list(chunk_rows))
+          Ok(chunk_rows) -> [chunk_rows, ..rows]
           Error(lost) -> {
             settings_cache.release_settings(fill, chunk, guild)
             let reason = case lost {
               chunks.Crashed -> WorkerLost
               chunks.TimedOut -> Timeout
             }
-            dict.merge(rows, dict.from_list(unresolved(chunk, reason)))
+            [unresolved(chunk, reason), ..rows]
           }
         }
       },
     )
-  rows
+  dict.from_list(list.append(known, list.flatten(list.reverse(fetched))))
 }
 
 fn unresolved(users: List(Int), reason: Unresolved) -> List(#(Int, Row)) {

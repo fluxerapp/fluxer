@@ -16,7 +16,6 @@ import fluxer_gateway/perms/fixture as perms_fixture
 import fluxer_gateway/perms/snapshot
 import fluxer_gateway/push/message
 import fluxer_gateway/push/permit
-import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process
 import gleam/int
 import gleam/json
@@ -34,9 +33,6 @@ const guild = 400
 const text = 41
 
 const view_channel = 1024
-
-@external(erlang, "erlang", "system_info")
-fn system_info(item: Atom) -> Int
 
 fn int_text(value: Int) -> String {
   json.to_string(json.int(value))
@@ -80,7 +76,6 @@ fn capture(users: List(Int)) -> #(perms.Perms, plan.Capture) {
     member_list.new(guild_id, ml_config.default(), process.self(), handle)
   let assert Ok(data) =
     message.decode_data(fixture.to_dynamic(message_json(text, 9001)))
-  let #(_, snapshot) = engagement.snapshot(engagement.new(), [])
   let found =
     Capture(
       guild: guild_id,
@@ -89,7 +84,8 @@ fn capture(users: List(Int)) -> #(perms.Perms, plan.Capture) {
       message: 9001,
       author: 1,
       thread: None,
-      snapshot:,
+      snapshot: engagement.empty(),
+      masks: None,
       reader:,
       model: perms.model(reader),
       members: table,
@@ -146,17 +142,11 @@ pub fn an_idle_guild_outlives_its_queued_wide_push_test() {
   use api <- guild_api.with_api
   let reports = process.new_subject()
   let holders =
-    int.range(
-      0,
-      2 * system_info(atom.create("schedulers_online")),
-      [],
-      fn(acc, _) {
-        let holder = probe.spawn_holder(permit.GuildWide, 30_000, reports)
-        let assert Ok(probe.Acquired(_, Ok(Nil))) =
-          process.receive(reports, 2000)
-        [holder, ..acc]
-      },
-    )
+    int.range(0, permit.guild_wide_capacity(), [], fn(acc, _) {
+      let holder = probe.spawn_holder(permit.GuildWide, 30_000, reports)
+      let assert Ok(probe.Acquired(_, Ok(Nil))) = process.receive(reports, 2000)
+      [holder, ..acc]
+    })
   let found =
     fixture.new(1)
     |> fixture.with_text(10)

@@ -11,6 +11,7 @@ import fluxer_gateway/guild/data
 import fluxer_gateway/guild/dispatch/decorate
 import fluxer_gateway/guild/dispatch/event.{type EventFacts}
 import fluxer_gateway/guild/dispatch/filter
+import fluxer_gateway/guild/dispatch/indexed
 import fluxer_gateway/guild/dispatch/model
 import fluxer_gateway/guild/dispatch/model_events
 import fluxer_gateway/guild/dispatch/send
@@ -196,31 +197,56 @@ fn run_regular(
   case full {
     False -> state
     True -> {
-      let #(state, found) = case early {
-        Some(found) -> #(state, found)
-        None -> filter.recipients(state, name, decorated, scope_data, exclude)
+      let #(state, in_thread, recipients) = case early {
+        Some(found) -> #(
+          state,
+          is_in_thread(found),
+          indexed.listed(filtered(state, name, facts, found)),
+        )
+        None -> select(state, name, decorated, facts, scope_data, exclude)
       }
-      let recipients = case found {
-        filter.InThread(entries) | filter.Scoped(entries) ->
-          passive_filter(state, name, facts, entries)
-      }
-      let fan_out = list.length(recipients)
+      let fan_out = indexed.count(recipients)
       guild_metrics.fanned_out(fan_out)
-      case found {
-        filter.InThread(_) -> thread_metrics.delivered_in_thread(name, fan_out)
-        filter.Scoped(_) -> Nil
+      case in_thread {
+        True -> thread_metrics.delivered_in_thread(name, fan_out)
+        False -> Nil
       }
       let state = case fan_out >= broadcast_fan_out {
         True -> send.with_broadcaster(state)
         False -> state
       }
-      guild_threads.variants(state, name, decorated, recipients)
-      |> list.each(fn(group) {
-        case event.is_bulk_update(name) {
-          True -> send.bulk(state, group.0, name, group.1)
-          False -> send.standard(state, group.0, name, group.1)
-        }
-      })
+      case event.is_bulk_update(name), fan_out {
+        _, 0 -> Nil
+        False, _ ->
+          case guild_threads.uniform(name, decorated) {
+            Ok(payload) ->
+              send.targets(
+                state,
+                indexed.inboxes(recipients),
+                fan_out,
+                name,
+                payload,
+              )
+            Error(Nil) ->
+              guild_threads.variants(
+                state,
+                name,
+                decorated,
+                indexed.entries(recipients),
+              )
+              |> list.each(fn(group) {
+                send.standard(state, group.0, name, group.1)
+              })
+          }
+        True, _ ->
+          guild_threads.variants(
+            state,
+            name,
+            decorated,
+            indexed.entries(recipients),
+          )
+          |> list.each(fn(group) { send.bulk(state, group.0, name, group.1) })
+      }
       let state = case origin {
         Live -> push(state, name, raw, facts)
         Replayed -> state
@@ -311,6 +337,75 @@ fn deliver_to(
     }
   })
   state
+}
+
+fn select(
+  state: GuildState,
+  name: String,
+  decorated: JsonTree,
+  facts: EventFacts,
+  scope_data: thread_value.Object,
+  exclude: Option(String),
+) -> #(GuildState, Bool, indexed.Targets) {
+  let reference = fn(state) {
+    let #(state, found) =
+      filter.recipients(state, name, decorated, scope_data, exclude)
+    #(state, is_in_thread(found), filtered(state, name, facts, found))
+  }
+  let listed = fn(found: #(GuildState, Bool, List(Entry))) {
+    #(found.0, found.1, indexed.listed(found.2))
+  }
+  case guild_state.is_small_guild(state), indexed.mode() {
+    True, _ | False, indexed.Off -> listed(reference(state))
+    False, indexed.On ->
+      case indexed.targets(state, name, decorated, facts, scope_data, exclude) {
+        Ok(#(state, targets)) -> #(state, False, targets)
+        Error(Nil) -> listed(reference(state))
+      }
+    False, indexed.Verify -> {
+      let #(state, in_thread, expected) = reference(state)
+      let expected = indexed.listed(expected)
+      case indexed.sampled() {
+        False -> #(state, in_thread, expected)
+        True ->
+          case
+            indexed.recipients(
+              state,
+              name,
+              decorated,
+              facts,
+              scope_data,
+              exclude,
+            )
+          {
+            Ok(#(state, entries)) -> {
+              indexed.compare(name, indexed.entries(expected), entries)
+              #(state, in_thread, expected)
+            }
+            Error(Nil) -> #(state, in_thread, expected)
+          }
+      }
+    }
+  }
+}
+
+fn is_in_thread(found: filter.Recipients) -> Bool {
+  case found {
+    filter.InThread(_) -> True
+    filter.Scoped(_) -> False
+  }
+}
+
+fn filtered(
+  state: GuildState,
+  name: String,
+  facts: EventFacts,
+  found: filter.Recipients,
+) -> List(Entry) {
+  case found {
+    filter.InThread(entries) | filter.Scoped(entries) ->
+      passive_filter(state, name, facts, entries)
+  }
 }
 
 fn forget_removed(

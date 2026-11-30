@@ -3,7 +3,8 @@
 import fluxer_gateway/cluster/relay
 import fluxer_gateway/config/durations
 import fluxer_gateway/core/clock
-import fluxer_gateway/core/id
+import fluxer_gateway/core/dispatch_facts
+import fluxer_gateway/core/id.{type GuildId}
 import fluxer_gateway/core/json_tree.{type JsonTree}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/session.{type SessionInbox, type SessionRef}
@@ -15,8 +16,9 @@ import fluxer_gateway/guild/sessions/entry.{type Entry}
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/member_list/effects
 import fluxer_gateway/perms
+import gleam/bit_array
 import gleam/dict.{type Dict}
-import gleam/erlang/process
+import gleam/erlang/process.{type Subject}
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
@@ -43,7 +45,7 @@ pub fn deliver(
       guild_metrics.delivered(event_name, list.length(to))
       deliver_message(
         state,
-        to,
+        inboxes(to),
         session.guild_dispatch(guild_state.guild_id(state), event_name, payload),
       )
     }
@@ -60,9 +62,13 @@ pub fn deliver_tree(
     [] -> Nil
     _ -> {
       guild_metrics.delivered(event_name, list.length(to))
-      deliver_message(state, to, message(state, event_name, data))
+      deliver_message(state, inboxes(to), message(state, event_name, data))
     }
   }
+}
+
+fn inboxes(to: List(SessionRef)) -> List(Subject(SessionInbox)) {
+  list.map(to, fn(ref) { ref.inbox })
 }
 
 pub fn message(
@@ -81,12 +87,27 @@ pub fn message(
 pub fn with_broadcaster(state: GuildState) -> GuildState {
   let sessions = guild_state.sessions(state)
   case table.broadcaster(sessions) {
-    Some(found) ->
-      case broadcast.is_alive(found) {
-        True -> state
-        False -> start_broadcaster(state)
-      }
+    Some(_) -> state
     None -> start_broadcaster(state)
+  }
+}
+
+pub fn broadcaster_down(
+  state: GuildState,
+  monitor: process.Monitor,
+) -> Result(GuildState, Nil) {
+  let sessions = guild_state.sessions(state)
+  case table.broadcaster(sessions) {
+    Some(found) ->
+      case broadcast.is_down(found, monitor) {
+        True ->
+          Ok(guild_state.set_sessions(
+            state,
+            table.set_broadcaster(sessions, None),
+          ))
+        False -> Error(Nil)
+      }
+    None -> Error(Nil)
   }
 }
 
@@ -103,7 +124,7 @@ fn start_broadcaster(state: GuildState) -> GuildState {
 
 fn deliver_message(
   state: GuildState,
-  to: List(SessionRef),
+  to: List(Subject(SessionInbox)),
   message: SessionInbox,
 ) -> Nil {
   case to {
@@ -111,17 +132,13 @@ fn deliver_message(
     _ -> {
       case table.broadcaster(guild_state.sessions(state)) {
         Some(found) ->
-          case broadcast.is_alive(found) {
-            True ->
-              claim(
-                found,
-                to,
-                message,
-                clock.monotonic_ms() + claim_deadline_ms(),
-              )
-            False -> relay.send(to, message)
-          }
-        None -> relay.send(to, message)
+          claim(
+            found,
+            [to],
+            message,
+            clock.monotonic_ms() + claim_deadline_ms(),
+          )
+        None -> relay.send_inboxes(to, [message])
       }
     }
   }
@@ -129,7 +146,7 @@ fn deliver_message(
 
 fn claim(
   found: broadcast.Broadcaster,
-  to: List(SessionRef),
+  to: List(List(Subject(SessionInbox))),
   message: session.SessionInbox,
   deadline: Int,
 ) -> Nil {
@@ -150,17 +167,75 @@ pub fn list_dispatches(
   state: GuildState,
   dispatches: List(effects.Dispatch),
 ) -> Nil {
+  let guild = guild_state.guild_id(state)
   list.each(dispatches, fn(item) {
     guild_metrics.delivered(item.event, list.length(item.to))
-    relay.send(
-      item.to,
-      session.guild_dispatch(
-        guild_state.guild_id(state),
-        item.event,
-        item.payload,
-      ),
-    )
+    relay.send(item.to, list_message(guild, item))
   })
+}
+
+fn list_message(guild: GuildId, item: effects.Dispatch) -> SessionInbox {
+  let channel = case item.event == effects.event_name {
+    True -> list_channel(raw_json.to_bits(item.payload))
+    False -> Error(Nil)
+  }
+  case channel {
+    Ok(channel) ->
+      session.GuildDispatch(
+        guild:,
+        event: item.event,
+        payload: item.payload,
+        facts: dispatch_facts.DispatchFacts(
+          guild_id: Some(id.guild_id_to_int(guild)),
+          id: Some(channel),
+          thread: dispatch_facts.Unmarked,
+          detail: dispatch_facts.Plain,
+        ),
+      )
+    Error(Nil) -> session.guild_dispatch(guild, item.event, item.payload)
+  }
+}
+
+fn list_channel(payload: BitArray) -> Result(Int, Nil) {
+  case payload {
+    <<"{\"channel_id\":\"", rest:bits>> -> quoted_id(rest, 0)
+    _ -> Error(Nil)
+  }
+}
+
+fn quoted_id(rest: BitArray, size: Int) -> Result(Int, Nil) {
+  case bit_array.slice(rest, size, 1) {
+    Ok(<<"\"">>) -> bit_array.slice(rest, 0, size) |> result.try(id.parse_bits)
+    Ok(<<digit>>) if digit >= 48 && digit <= 57 && size < 20 ->
+      quoted_id(rest, size + 1)
+    _ -> Error(Nil)
+  }
+}
+
+pub fn targets(
+  state: GuildState,
+  groups: List(List(Subject(SessionInbox))),
+  count: Int,
+  event_name: String,
+  data: JsonTree,
+) -> Nil {
+  case groups {
+    [] -> Nil
+    _ -> {
+      guild_metrics.delivered(event_name, count)
+      let message = message(state, event_name, data)
+      case table.broadcaster(guild_state.sessions(state)) {
+        Some(found) ->
+          claim(
+            found,
+            groups,
+            message,
+            clock.monotonic_ms() + claim_deadline_ms(),
+          )
+        None -> relay.send_groups(groups, [message])
+      }
+    }
+  }
 }
 
 pub fn standard(
@@ -172,7 +247,7 @@ pub fn standard(
   case recipients {
     [] -> Nil
     _ -> {
-      let to = list.map(recipients, entry.ref)
+      let to = list.map(recipients, fn(found) { entry.ref(found).inbox })
       guild_metrics.delivered(event_name, list.length(to))
       deliver_message(state, to, message(state, event_name, data))
     }

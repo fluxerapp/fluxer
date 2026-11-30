@@ -2,11 +2,10 @@
 
 import fluxer_gateway/cluster/relay
 import fluxer_gateway/config/durations
-import fluxer_gateway/core/session.{type SessionInbox, type SessionRef}
-import gleam/dynamic.{type Dynamic}
-import gleam/dynamic/decode
+import fluxer_gateway/core/session.{type SessionInbox}
 import gleam/erlang/atom.{type Atom}
-import gleam/erlang/process.{type Pid, type Subject}
+import gleam/erlang/process.{type Monitor, type Pid, type Subject}
+import gleam/list
 import gleam/otp/actor
 import gleam/result
 
@@ -17,17 +16,57 @@ fn init_timeout_ms() -> Int {
 const max_mailbox = 500
 
 pub opaque type Broadcaster {
-  Broadcaster(pid: Pid, inbox: Subject(Message))
+  Broadcaster(pid: Pid, inbox: Subject(Message), depth: Depth, monitor: Monitor)
 }
 
+type Depth
+
+@external(erlang, "atomics", "new")
+fn depth_new(size: Int, options: List(#(Atom, Bool))) -> Depth
+
+@external(erlang, "atomics", "add_get")
+fn depth_add(depth: Depth, index: Int, value: Int) -> Int
+
+@external(erlang, "atomics", "sub")
+fn depth_sub(depth: Depth, index: Int, value: Int) -> Atom
+
+@external(erlang, "atomics", "sub_get")
+fn depth_sub_get(depth: Depth, index: Int, value: Int) -> Int
+
+type ProcessFlag {
+  MessageQueueData
+  FullsweepAfter
+}
+
+type QueueMode {
+  OffHeap
+}
+
+@external(erlang, "erlang", "process_flag")
+fn queue_flag(flag: ProcessFlag, mode: QueueMode) -> QueueMode
+
+@external(erlang, "erlang", "process_flag")
+fn sweep_flag(flag: ProcessFlag, value: Int) -> Int
+
+@external(erlang, "erlang", "garbage_collect")
+fn collect() -> Bool
+
+const idle_collect_inboxes = 512
+
+type Inbox =
+  Subject(SessionInbox)
+
 type Message {
-  Batch(sessions: List(SessionRef), message: SessionInbox)
+  Batch(groups: List(List(Inbox)), message: SessionInbox)
   Sync(reply: Subject(Nil))
   OwnerDown
 }
 
 pub fn start(owner: Pid) -> Result(Broadcaster, Nil) {
+  let depth = depth_new(1, [#(atom.create("signed"), True)])
   actor.new_with_initialiser(init_timeout_ms(), fn(subject) {
+    let _ = queue_flag(MessageQueueData, OffHeap)
+    let _ = sweep_flag(FullsweepAfter, 20)
     let selector =
       process.new_selector()
       |> process.select(subject)
@@ -41,8 +80,19 @@ pub fn start(owner: Pid) -> Result(Broadcaster, Nil) {
   })
   |> actor.on_message(fn(state, message) {
     case message {
-      Batch(sessions:, message:) -> {
-        relay.send(sessions, message)
+      Batch(groups:, message:) -> {
+        relay.send_groups(groups, [message])
+        case depth_sub_get(depth, 1, 1) {
+          0 ->
+            case sized(groups, 0) >= idle_collect_inboxes {
+              True -> {
+                let _ = collect()
+                Nil
+              }
+              False -> Nil
+            }
+          _ -> Nil
+        }
         actor.continue(state)
       }
       Sync(reply) -> {
@@ -53,7 +103,14 @@ pub fn start(owner: Pid) -> Result(Broadcaster, Nil) {
     }
   })
   |> actor.start
-  |> result.map(fn(started) { Broadcaster(started.pid, started.data) })
+  |> result.map(fn(started) {
+    Broadcaster(
+      pid: started.pid,
+      inbox: started.data,
+      depth:,
+      monitor: process.monitor(started.pid),
+    )
+  })
   |> result.replace_error(Nil)
 }
 
@@ -72,37 +129,39 @@ pub fn flush(broadcaster: Broadcaster) -> Nil {
 
 const flush_timeout_ms = 1000
 
-pub fn is_alive(broadcaster: Broadcaster) -> Bool {
-  process.is_alive(broadcaster.pid)
+pub fn is_down(broadcaster: Broadcaster, monitor: Monitor) -> Bool {
+  broadcaster.monitor == monitor
+}
+
+fn sized(groups: List(List(Inbox)), sum: Int) -> Int {
+  case groups {
+    [] -> sum
+    [group, ..rest] -> sized(rest, sum + list.length(group))
+  }
 }
 
 pub fn cast(
   broadcaster: Broadcaster,
-  sessions: List(SessionRef),
+  groups: List(List(Inbox)),
   message: SessionInbox,
 ) -> Bool {
-  case mailbox_len(broadcaster.pid) {
-    Ok(length) if length < max_mailbox -> {
-      force(broadcaster, sessions, message)
+  case depth_add(broadcaster.depth, 1, 1) <= max_mailbox {
+    True -> {
+      process.send(broadcaster.inbox, Batch(groups:, message:))
       True
     }
-    _ -> False
+    False -> {
+      let _ = depth_sub(broadcaster.depth, 1, 1)
+      False
+    }
   }
 }
 
 pub fn force(
   broadcaster: Broadcaster,
-  sessions: List(SessionRef),
+  groups: List(List(Inbox)),
   message: SessionInbox,
 ) -> Nil {
-  process.send(broadcaster.inbox, Batch(sessions:, message:))
+  let _ = depth_add(broadcaster.depth, 1, 1)
+  process.send(broadcaster.inbox, Batch(groups:, message:))
 }
-
-fn mailbox_len(pid: Pid) -> Result(Int, Nil) {
-  process_info(pid, atom.create("message_queue_len"))
-  |> decode.run(decode.at([1], decode.int))
-  |> result.replace_error(Nil)
-}
-
-@external(erlang, "erlang", "process_info")
-fn process_info(pid: Pid, item: Atom) -> Dynamic

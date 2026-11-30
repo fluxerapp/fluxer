@@ -5,7 +5,7 @@ import fluxer_gateway/core/clock
 import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/id.{type GuildId}
 import fluxer_gateway/core/member.{type Member}
-import fluxer_gateway/core/packed_ids
+import fluxer_gateway/core/packed_ids.{type PackedIds}
 import fluxer_gateway/core/permissions
 import fluxer_gateway/core/role.{type Role}
 import fluxer_gateway/core/session.{type SessionRef}
@@ -35,9 +35,13 @@ import gleam/set.{type Set}
 
 pub const narrow_limit = 50
 
-const view_chunk = 1000
-
 const max_format_members = 50
+
+@external(erlang, "lists", "usort")
+fn usort(ids: List(Int)) -> List(Int)
+
+@external(erlang, "lists", "umerge")
+fn umerge(left: List(Int), right: List(Int)) -> List(Int)
 
 pub type Capture {
   Capture(
@@ -48,6 +52,7 @@ pub type Capture {
     author: Int,
     thread: Option(ThreadScope),
     snapshot: Snapshot,
+    masks: Option(#(PackedIds, PackedIds)),
     reader: perms.Reader,
     model: perms.Model,
     members: MembersTable,
@@ -64,6 +69,12 @@ pub type Plan {
   Nothing
   Explicit(users: List(Int))
   AllMembers
+}
+
+pub type Work {
+  Idle
+  Narrow(users: List(Int))
+  Wide(plan: Plan)
 }
 
 pub type Unavailable {
@@ -85,6 +96,14 @@ pub fn guild_int(capture: Capture) -> Int {
 
 pub fn is_large(capture: Capture) -> Bool {
   message.is_large(Some(large_guild(capture)))
+}
+
+pub fn mask_key(capture: Capture) -> masks.Key {
+  masks.key(
+    capture.list,
+    default_level: capture.info.default_level,
+    large: is_large(capture),
+  )
 }
 
 pub fn canonical(capture: Capture) -> rule.Shape {
@@ -150,31 +169,159 @@ pub fn plan(capture: Capture) -> Plan {
   }
 }
 
+pub fn is_light(capture: Capture) -> Bool {
+  let data = capture.data
+  case capture.thread, is_large(capture) {
+    Some(_), _ -> data.mention_roles == []
+    None, False -> True
+    None, True ->
+      data.mention_roles == []
+      && !data.mention_everyone
+      && !data.mention_here
+      && case capture.masks {
+        None -> True
+        Some(found) ->
+          packed_ids.count(found.0) + packed_ids.count(found.1) <= narrow_limit
+      }
+  }
+}
+
+pub fn work(capture: Capture) -> Work {
+  let planned = plan(capture)
+  let forum = case is_large(capture) {
+    True -> None
+    False -> forum_starter(capture)
+  }
+  case planned, forum {
+    Nothing, None -> Idle
+    Explicit(users), None ->
+      case list.length(users) <= narrow_limit {
+        True -> Narrow(users)
+        False -> Wide(planned)
+      }
+    _, _ -> Wide(planned)
+  }
+}
+
+pub fn routes(
+  capture: Capture,
+  work: Work,
+) -> Result(List(#(Routed, Bool)), Unavailable) {
+  case work {
+    Idle -> Ok([])
+    Narrow(users) ->
+      route(capture, users, set.new())
+      |> result.map(fn(routed) { [#(routed, False)] })
+    Wide(planned) -> wide_routes(capture, planned)
+  }
+}
+
+fn wide_routes(
+  capture: Capture,
+  planned: Plan,
+) -> Result(List(#(Routed, Bool)), Unavailable) {
+  let direct = message.direct_mention_ids(capture.data)
+  use #(candidates, adds) <- result.try(case capture.thread, planned {
+    Some(scope), _ -> {
+      use adds <- result.map(role_adds(capture, scope, direct))
+      let base =
+        dict.keys(scope.members)
+        |> list.append(set.to_list(direct))
+        |> list.append(format_members(capture.data))
+        |> list.append(set.to_list(adds))
+        |> list.unique
+      #(base, adds)
+    }
+    None, Explicit(users) -> Ok(#(users, set.new()))
+    None, AllMembers ->
+      all_member_ids(capture)
+      |> result.map(fn(users) { #(users, set.new()) })
+    None, Nothing -> Ok(#([], set.new()))
+  })
+  use main <- result.try(case candidates {
+    [] -> Ok([])
+    _ ->
+      route(capture, candidates, adds)
+      |> result.map(fn(routed) { [#(routed, False)] })
+  })
+  use forum <- result.map(case is_large(capture), forum_starter(capture) {
+    False, Some(#(forum, scope)) ->
+      forum_recipients(capture, forum, scope)
+      |> result.map(fn(routed) { [#(routed, True)] })
+    _, _ -> Ok([])
+  })
+  list.append(main, forum)
+}
+
 fn large_plan(capture: Capture, direct: Set(Int)) -> Plan {
   let data = capture.data
-  case
-    set.is_empty(direct)
-    && data.mention_roles == []
-    && !data.mention_everyone
-    && !data.mention_here
-  {
-    True -> Nothing
-    False -> pruned_plan(capture, direct, everyone_only(data))
+  let mentions =
+    !set.is_empty(direct)
+    || data.mention_roles != []
+    || data.mention_everyone
+    || data.mention_here
+  case capture.masks, mentions {
+    None, False -> Nothing
+    None, True -> pruned_plan(capture, direct, everyone_only(data))
+    Some(found), False ->
+      case masked(found) {
+        [] -> Nothing
+        users -> Explicit(users)
+      }
+    Some(found), True -> with_masked(capture, direct, found)
   }
 }
 
 fn small_plan(capture: Capture, direct: Set(Int)) -> Plan {
-  case masks.supersets(capture.list, perms.epoch(capture.reader)) {
-    Error(_) -> AllMembers
-    Ok(#(immediate, held)) -> {
-      let masked =
-        list.append(packed_ids.to_list(immediate), packed_ids.to_list(held))
-      case pruned_plan(capture, direct, everyone_only(capture.data)) {
-        Explicit(mentioned) ->
-          Explicit(list.unique(list.append(masked, mentioned)))
-        other -> other
-      }
-    }
+  case capture.masks {
+    None -> AllMembers
+    Some(found) -> with_masked(capture, direct, found)
+  }
+}
+
+fn masked(found: #(PackedIds, PackedIds)) -> List(Int) {
+  union(packed_ids.to_list(found.0), packed_ids.to_list(found.1))
+}
+
+fn union(left: List(Int), right: List(Int)) -> List(Int) {
+  case ascending(left) && ascending(right) {
+    True -> umerge(left, right)
+    False -> usort(list.append(left, right))
+  }
+}
+
+fn with_masked(
+  capture: Capture,
+  direct: Set(Int),
+  found: #(PackedIds, PackedIds),
+) -> Plan {
+  case pruned_plan(capture, direct, everyone_only(capture.data)) {
+    Explicit(mentioned) -> Explicit(union(masked(found), mentioned))
+    other -> other
+  }
+}
+
+pub fn masks_for(
+  capture: Capture,
+  all_messages: Set(Int),
+) -> Option(#(PackedIds, PackedIds)) {
+  masks_with(capture, fn() { packed_all(all_messages) })
+}
+
+pub fn packed_all(all_messages: Set(Int)) -> PackedIds {
+  set.to_list(all_messages) |> usort |> packed_ids.from_list
+}
+
+pub fn masks_with(
+  capture: Capture,
+  all_messages: fn() -> PackedIds,
+) -> Option(#(PackedIds, PackedIds)) {
+  case capture.thread, is_large(capture) {
+    Some(_), _ -> None
+    None, True -> Some(#(all_messages(), packed_ids.empty()))
+    None, False ->
+      masks.supersets(capture.list, perms.epoch(capture.reader))
+      |> option.from_result
   }
 }
 
@@ -191,7 +338,7 @@ fn thread_plan(capture: Capture, scope: ThreadScope, direct: Set(Int)) -> Plan {
     capture.data.mention_roles != [] && thread_scope.role_add_room(scope) > 0
   {
     True -> AllMembers
-    False -> Explicit(base |> list.unique |> list.sort(int.compare))
+    False -> Explicit(usort(base))
   }
 }
 
@@ -216,7 +363,7 @@ fn pruned_plan(capture: Capture, direct: Set(Int), everyone: Bool) -> Plan {
       everyone,
     )
     |> result.map(fn(pair) {
-      list.append(packed_ids.to_list(pair.0), packed_ids.to_list(pair.1))
+      union(packed_ids.to_list(pair.0), packed_ids.to_list(pair.1))
     })
     |> result.replace_error(Nil)
   }
@@ -225,8 +372,8 @@ fn pruned_plan(capture: Capture, direct: Set(Int), everyone: Bool) -> Plan {
     True -> here_candidates(capture)
   }
   case pruned, here {
-    Ok(users), Ok(here_users) ->
-      Explicit(list.unique(list.append(users, here_users)))
+    Ok(users), Ok([]) -> Explicit(users)
+    Ok(users), Ok(here_users) -> Explicit(union(users, usort(here_users)))
     _, _ -> {
       metrics.count("push_skipped_permissions_closed", 1)
       Nothing
@@ -331,6 +478,143 @@ pub fn route(
   candidates: List(Int),
   thread_adds: Set(Int),
 ) -> Result(Routed, Unavailable) {
+  case capture.thread {
+    None -> channel_route(capture, candidates)
+    Some(_) -> thread_route(capture, candidates, thread_adds)
+  }
+}
+
+type RoleSource {
+  NoRoles
+  Holders(holders: PackedIds, roles: List(Int))
+  ReadMembers
+}
+
+fn channel_route(
+  capture: Capture,
+  candidates: List(Int),
+) -> Result(Routed, Unavailable) {
+  use visible <- result.try(viewable(capture, capture.channel, candidates))
+  case role_source(capture) {
+    ReadMembers ->
+      list.fold(
+        list.reverse(visible),
+        Routed([], [], dict.new()),
+        fn(acc, user) {
+          case member_of(capture, user) {
+            Some(found) -> add_routed(capture, acc, user, role_ints(found))
+            None -> acc
+          }
+        },
+      )
+    NoRoles ->
+      list.fold(
+        list.reverse(visible),
+        Routed([], [], dict.new()),
+        fn(acc, user) {
+          case is_member(capture, user) {
+            True -> add_routed(capture, acc, user, [])
+            False -> acc
+          }
+        },
+      )
+    Holders(holders:, roles:) -> {
+      let marks = case ascending(visible) {
+        True ->
+          Some(packed_ids.intersect_sorted(holders, visible) |> list.reverse)
+        False -> None
+      }
+      let #(routed, held, _) =
+        list.fold(
+          list.reverse(visible),
+          #(Routed([], [], dict.new()), [], marks),
+          fn(acc, user) {
+            let #(routed, held, marks) = acc
+            let #(holder, marks) = case marks {
+              Some([first, ..rest]) if first == user -> #(True, Some(rest))
+              Some(_) -> #(False, marks)
+              None -> #(packed_ids.contains_sorted(holders, user), None)
+            }
+            case is_member(capture, user) {
+              False -> #(routed, held, marks)
+              True -> {
+                let routed = add_routed(capture, routed, user, [])
+                case holder && reaches(capture, user) {
+                  True -> #(routed, [#(user, roles), ..held], marks)
+                  False -> #(routed, held, marks)
+                }
+              }
+            }
+          },
+        )
+      Routed(..routed, roles: dict.from_list(held))
+    }
+  }
+  |> intact(capture, _)
+}
+
+fn ascending(users: List(Int)) -> Bool {
+  case users {
+    [] -> True
+    [first, ..rest] -> ascending_from(first, rest)
+  }
+}
+
+fn ascending_from(previous: Int, users: List(Int)) -> Bool {
+  case users {
+    [] -> True
+    [next, ..rest] -> previous < next && ascending_from(next, rest)
+  }
+}
+
+fn reaches(capture: Capture, user: Int) -> Bool {
+  !engagement.is_engaged(capture.snapshot, user)
+  || dict.has_key(capture.snapshot.held, user)
+}
+
+fn is_member(capture: Capture, user: Int) -> Bool {
+  case id.user_id(user) {
+    Ok(found) -> members.has(capture.members, found)
+    Error(_) -> False
+  }
+}
+
+fn role_source(capture: Capture) -> RoleSource {
+  let guild = guild_int(capture)
+  let roles =
+    list.filter(capture.data.mention_roles, fn(role) { role != guild })
+    |> usort
+  let pruned = {
+    use channel_id <- result.try(
+      id.channel_id(capture.channel) |> result.replace_error(Nil),
+    )
+    use role_ids <- result.try(
+      list.try_map(roles, fn(role) {
+        id.role_id(role) |> result.replace_error(Nil)
+      }),
+    )
+    perms.push_prune(
+      capture.model,
+      channel_id,
+      snowflake.timestamp_ms(capture.message),
+      packed_ids.empty(),
+      role_ids,
+      False,
+    )
+    |> result.replace_error(Nil)
+  }
+  case roles, pruned {
+    [], _ -> NoRoles
+    _, Ok(#(holders, _)) -> Holders(holders:, roles:)
+    _, Error(Nil) -> ReadMembers
+  }
+}
+
+fn thread_route(
+  capture: Capture,
+  candidates: List(Int),
+  thread_adds: Set(Int),
+) -> Result(Routed, Unavailable) {
   let direct = message.direct_mention_ids(capture.data)
   let in_thread = fn(user) {
     case capture.thread {
@@ -357,7 +641,7 @@ pub fn route(
     let #(user, found) = pair
     case set.contains(visible, user) {
       False -> acc
-      True -> add_routed(capture, acc, user, found)
+      True -> add_routed(capture, acc, user, role_ints(found))
     }
   })
   |> intact(capture, _)
@@ -367,9 +651,12 @@ fn add_routed(
   capture: Capture,
   acc: Routed,
   user: Int,
-  found: Member,
+  held_roles: List(Int),
 ) -> Routed {
-  let roles = dict.insert(acc.roles, user, role_ints(found))
+  let roles = case held_roles {
+    [] -> acc.roles
+    _ -> dict.insert(acc.roles, user, held_roles)
+  }
   case engagement.is_engaged(capture.snapshot, user) {
     False -> Routed(..acc, eligible: [user, ..acc.eligible], roles:)
     True ->
@@ -438,25 +725,20 @@ fn viewable(
   case id.channel_id(channel_id) {
     Error(_) -> Ok([])
     Ok(channel) ->
-      users
-      |> list.sized_chunk(view_chunk)
-      |> list.try_map(fn(chunk) {
-        case
-          perms.filter_viewers(
-            capture.reader,
-            channel,
-            packed_ids.from_list(chunk),
-          )
-        {
-          Ok(found) -> Ok(packed_ids.to_list(found))
-          Error(reason) ->
-            case lost(reason) {
-              True -> Error(PermsUnavailable)
-              False -> Ok([])
-            }
-        }
-      })
-      |> result.map(list.flatten)
+      case
+        perms.filter_viewers(
+          capture.reader,
+          channel,
+          packed_ids.from_list(users),
+        )
+      {
+        Ok(found) -> Ok(packed_ids.to_list(found))
+        Error(reason) ->
+          case lost(reason) {
+            True -> Error(PermsUnavailable)
+            False -> Ok([])
+          }
+      }
   }
 }
 
@@ -503,7 +785,7 @@ pub fn forum_recipients(
     let #(user, found) = pair
     case set.contains(visible, user) {
       False -> acc
-      True -> add_routed(capture, acc, user, found)
+      True -> add_routed(capture, acc, user, role_ints(found))
     }
   })
   |> intact(capture, _)

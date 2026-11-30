@@ -17,10 +17,12 @@ pub fn engaged(guild: Pid, user: Int) -> Bool {
   let assert Ok(raw) =
     decode.run(get_state(guild), decode.at([1], decode.dynamic))
   let state = as_guild_state(raw)
-  let #(_, snapshot) =
-    engagement.snapshot(
-      guild_state.push(state).engagement,
-      guild_sessions.session_refs(guild_state.sessions(state)),
-    )
-  engagement.is_engaged(snapshot, user)
+  let sessions = guild_state.sessions(state)
+  guild_state.push(state).engagement
+  |> engagement.rebuild(
+    guild_sessions.session_refs(sessions),
+    guild_sessions.refs_revision(sessions),
+  )
+  |> engagement.snapshot
+  |> engagement.is_engaged(user)
 }

@@ -147,19 +147,24 @@ pub fn resolve_level(
   channel: Int,
   guild_default: Int,
 ) -> Int {
+  explicit_level(settings, channel)
+  |> option.lazy_unwrap(fn() { normalize_level(guild_default) })
+}
+
+pub fn explicit_level(settings: Settings, channel: Int) -> Option(Int) {
   let channel_level =
     override_for(settings, channel)
     |> option.map(fn(override) { option.unwrap(override.level, -1) })
   case channel_level {
-    Some(-1) | Some(3) | None -> resolve_guild_level(settings, guild_default)
-    Some(level) -> normalize_level(level)
+    Some(-1) | Some(3) | None -> explicit_guild_level(settings)
+    Some(level) -> Some(normalize_level(level))
   }
 }
 
-fn resolve_guild_level(settings: Settings, guild_default: Int) -> Int {
+fn explicit_guild_level(settings: Settings) -> Option(Int) {
   case option.unwrap(settings.level, -1) {
-    -1 | 3 -> normalize_level(guild_default)
-    level -> normalize_level(level)
+    -1 | 3 -> None
+    level -> Some(normalize_level(level))
   }
 }
 

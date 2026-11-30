@@ -5,8 +5,9 @@ import fluxer_gateway/config/durations
 import fluxer_gateway/core/channel
 import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/id.{type UserId}
+import fluxer_gateway/core/packed_ids
 import fluxer_gateway/core/raw_json
-import fluxer_gateway/core/session
+import fluxer_gateway/core/session.{type SessionInbox, type SessionRef}
 import fluxer_gateway/core/voice_key.{type VoiceKey}
 import fluxer_gateway/core/voice_state.{type VoiceState}
 import fluxer_gateway/guild/data.{type GuildData}
@@ -19,7 +20,7 @@ import fluxer_gateway/voice/guild_handler
 import gleam/dict.{type Dict}
 import gleam/json
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/set.{type Set}
 
@@ -28,6 +29,26 @@ pub fn interval_ms() -> Int {
 }
 
 const large_guild_members = 250
+
+const max_shared = 4
+
+type View {
+  View(
+    channels: Set(Int),
+    visible: Dict(Int, Int),
+    voice: Dict(VoiceKey, VoiceState),
+    shared: List(Shared),
+  )
+}
+
+type Shared {
+  Shared(
+    messages: Dict(Int, Int),
+    voice: Dict(VoiceKey, VoiceState),
+    frame: Option(SessionInbox),
+    refs: List(SessionRef),
+  )
+}
 
 pub fn tick(state: GuildState) -> GuildState {
   case core_guild.member_count(guild_state.facts(state)) > large_guild_members {
@@ -51,12 +72,26 @@ pub fn tick(state: GuildState) -> GuildState {
         _ -> {
           let messages = last_messages(guild_state.guild_data(state))
           let voice = guild_handler.voice_states(guild_state.voice(state))
-          let #(state, _) =
+          let reader = guild_state.perms_reader(state)
+          let #(state, views) =
             list.fold(passive, #(state, dict.new()), fn(acc, found) {
               let #(state, views) = acc
-              let #(view, views) = view_of(state, entry.user(found), views)
-              #(sync_session(state, found, view, messages, voice), views)
+              let key = view_key(reader, entry.user(found))
+              let view = case dict.get(views, key) {
+                Ok(view) -> view
+                Error(Nil) -> new_view(key, messages, voice)
+              }
+              let #(state, view) = sync_session(state, found, view)
+              #(state, dict.insert(views, key, view))
             })
+          dict.each(views, fn(_, view) {
+            list.each(view.shared, fn(shared) {
+              case shared.frame {
+                Some(frame) -> relay.send(shared.refs, frame)
+                None -> Nil
+              }
+            })
+          })
           state
         }
       }
@@ -64,31 +99,57 @@ pub fn tick(state: GuildState) -> GuildState {
   }
 }
 
+fn view_key(reader: perms.Reader, user: UserId) -> BitArray {
+  perms.viewable_ids(reader, user)
+  |> result.map(packed_ids.to_bits)
+  |> result.unwrap(<<>>)
+}
+
+fn new_view(
+  key: BitArray,
+  messages: Dict(Int, Int),
+  voice: List(VoiceState),
+) -> View {
+  let channels =
+    packed_ids.from_bits(key)
+    |> result.map(packed_ids.to_list)
+    |> result.unwrap([])
+    |> set.from_list
+  let visible =
+    dict.filter(messages, fn(channel_int, _) {
+      set.contains(channels, channel_int)
+    })
+  View(channels:, visible:, voice: visible_voice(voice, channels), shared: [])
+}
+
+fn visible_voice(
+  voice: List(VoiceState),
+  view: Set(Int),
+) -> Dict(VoiceKey, VoiceState) {
+  voice
+  |> list.filter(fn(item) {
+    voice_state.channel(item)
+    |> option.map(fn(channel_id) {
+      set.contains(view, id.channel_id_to_int(channel_id))
+    })
+    |> option.unwrap(False)
+  })
+  |> list.filter_map(fn(item) {
+    voice_state.key(item) |> result.map(fn(key) { #(key, item) })
+  })
+  |> dict.from_list
+}
+
 pub fn baseline(state: GuildState, user: UserId) -> Dict(Int, Int) {
-  let #(view, _) = view_of(state, user, dict.new())
+  let view =
+    perms.viewable(guild_state.perms_reader(state), user)
+    |> result.map(fn(channels) {
+      set.from_list(list.map(channels, id.channel_id_to_int))
+    })
+    |> result.unwrap(set.new())
   dict.filter(last_messages(guild_state.guild_data(state)), fn(channel_int, _) {
     set.contains(view, channel_int)
   })
-}
-
-fn view_of(
-  state: GuildState,
-  user: UserId,
-  views: Dict(Int, Set(Int)),
-) -> #(Set(Int), Dict(Int, Set(Int))) {
-  let key = id.user_id_to_int(user)
-  case dict.get(views, key) {
-    Ok(view) -> #(view, views)
-    Error(Nil) -> {
-      let view =
-        perms.viewable(guild_state.perms_reader(state), user)
-        |> result.map(fn(channels) {
-          set.from_list(list.map(channels, id.channel_id_to_int))
-        })
-        |> result.unwrap(set.new())
-      #(view, dict.insert(views, key, view))
-    }
-  }
 }
 
 pub fn last_messages(guild_data: GuildData) -> Dict(Int, Int) {
@@ -104,46 +165,93 @@ pub fn last_messages(guild_data: GuildData) -> Dict(Int, Int) {
 fn sync_session(
   state: GuildState,
   found: Entry,
-  view: Set(Int),
-  messages: Dict(Int, Int),
-  voice: List(VoiceState),
-) -> GuildState {
-  let current =
-    dict.filter(messages, fn(channel_int, _) { set.contains(view, channel_int) })
-    |> dict.merge(guild_threads.joined_last_messages(state, found))
+  view: View,
+) -> #(GuildState, View) {
+  let joined = guild_threads.joined_last_messages(state, found)
   let previous = entry.seen_messages(found)
+  let previous_voice = entry.seen_voice(found)
+  case dict.is_empty(joined) {
+    False -> {
+      let current = dict.merge(view.visible, joined)
+      case frame(state, current, previous, view.voice, previous_voice) {
+        Some(message) -> relay.send([entry.ref(found)], message)
+        None -> Nil
+      }
+      #(store(state, found, current, view.voice), view)
+    }
+    True -> {
+      let state = store(state, found, view.visible, view.voice)
+      case share(view.shared, previous, previous_voice, entry.ref(found), []) {
+        Ok(shared) -> #(state, View(..view, shared:))
+        Error(Nil) -> {
+          let message =
+            frame(state, view.visible, previous, view.voice, previous_voice)
+          case list.length(view.shared) < max_shared {
+            True -> #(
+              state,
+              View(..view, shared: [
+                Shared(
+                  messages: previous,
+                  voice: previous_voice,
+                  frame: message,
+                  refs: [entry.ref(found)],
+                ),
+                ..view.shared
+              ]),
+            )
+            False -> {
+              case message {
+                Some(message) -> relay.send([entry.ref(found)], message)
+                None -> Nil
+              }
+              #(state, view)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+fn share(
+  shared: List(Shared),
+  previous: Dict(Int, Int),
+  previous_voice: Dict(VoiceKey, VoiceState),
+  ref: SessionRef,
+  checked: List(Shared),
+) -> Result(List(Shared), Nil) {
+  case shared {
+    [] -> Error(Nil)
+    [first, ..rest] ->
+      case first.messages == previous && first.voice == previous_voice {
+        True ->
+          Ok(
+            list.append(list.reverse(checked), [
+              Shared(..first, refs: [ref, ..first.refs]),
+              ..rest
+            ]),
+          )
+        False -> share(rest, previous, previous_voice, ref, [first, ..checked])
+      }
+  }
+}
+
+fn frame(
+  state: GuildState,
+  current: Dict(Int, Int),
+  previous: Dict(Int, Int),
+  current_voice: Dict(VoiceKey, VoiceState),
+  previous_voice: Dict(VoiceKey, VoiceState),
+) -> Option(SessionInbox) {
   let delta =
     dict.filter(current, fn(channel_int, message) {
       dict.get(previous, channel_int) != Ok(message)
     })
-  let current_voice =
-    voice
-    |> list.filter(fn(item) {
-      voice_state.channel(item)
-      |> option.map(fn(channel_id) {
-        set.contains(view, id.channel_id_to_int(channel_id))
-      })
-      |> option.unwrap(False)
-    })
-    |> list.filter_map(fn(item) {
-      voice_state.key(item) |> result.map(fn(key) { #(key, item) })
-    })
-    |> dict.from_list
-  let updates = voice_updates(state, current_voice, entry.seen_voice(found))
-  let seen_messages = case dict.size(delta) > 0 || updates != [] {
-    True -> {
-      send(state, found, delta, updates)
-      current
-    }
-    False ->
-      dict.filter(previous, fn(channel_int, _) {
-        dict.has_key(current, channel_int)
-      })
+  let updates = voice_updates(state, current_voice, previous_voice)
+  case dict.size(delta) > 0 || updates != [] {
+    True -> Some(payload(state, delta, updates))
+    False -> None
   }
-  store(
-    state,
-    entry.set_seen(found, messages: seen_messages, voice: current_voice),
-  )
 }
 
 fn voice_updates(
@@ -178,12 +286,11 @@ fn voice_updates(
   list.append(updated, removed)
 }
 
-fn send(
+fn payload(
   state: GuildState,
-  found: Entry,
   delta: Dict(Int, Int),
   updates: List(json.Json),
-) -> Nil {
+) -> SessionInbox {
   let guild = guild_state.guild_id(state)
   let channels =
     dict.to_list(delta)
@@ -198,16 +305,21 @@ fn send(
     _ ->
       list.append(fields, [#("voice_states", json.preprocessed_array(updates))])
   }
-  relay.send(
-    [entry.ref(found)],
-    session.guild_dispatch(
-      guild,
-      "PASSIVE_UPDATES",
-      raw_json.from_json(json.object(fields)),
-    ),
+  session.guild_dispatch(
+    guild,
+    "PASSIVE_UPDATES",
+    raw_json.from_json(json.object(fields)),
   )
 }
 
-fn store(state: GuildState, found: Entry) -> GuildState {
-  guild_state.set_sessions(state, table.put(guild_state.sessions(state), found))
+fn store(
+  state: GuildState,
+  found: Entry,
+  messages: Dict(Int, Int),
+  voice: Dict(VoiceKey, VoiceState),
+) -> GuildState {
+  guild_state.set_sessions(
+    state,
+    table.set_seen(guild_state.sessions(state), found, messages:, voice:),
+  )
 }

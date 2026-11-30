@@ -133,7 +133,7 @@ fn channel_recipients(
   }
 }
 
-fn need(event_name: String, data: JsonTree) -> Result(audience.Need, Nil) {
+pub fn need(event_name: String, data: JsonTree) -> Result(audience.Need, Nil) {
   case event.is_message_access(event_name) {
     False -> Ok(audience.View)
     True ->
@@ -155,30 +155,37 @@ pub fn in_audience(
   let reader = guild_state.perms_reader(state)
   case perms.audience(reader, channel_id, wanted) {
     Error(_) -> #(state, [])
-    Ok(found) -> {
-      let revision = perms.revision(reader)
-      let sessions = guild_state.sessions(state)
-      let #(groups, allowed) =
-        list.fold(
-          candidates,
-          #(table.groups(sessions, revision), []),
-          fn(acc, item) {
-            let #(groups, allowed) = acc
-            let #(groups, group) = group_of(reader, groups, item)
-            case member_of(found, group) {
-              True -> #(groups, [item, ..allowed])
-              False -> #(groups, allowed)
-            }
-          },
-        )
-      let state =
-        guild_state.set_sessions(
-          state,
-          table.set_groups(sessions, revision, groups),
-        )
-      #(state, list.reverse(allowed))
-    }
+    Ok(found) -> allowed(state, found, candidates)
   }
+}
+
+pub fn allowed(
+  state: GuildState,
+  found: Audience,
+  candidates: List(Entry),
+) -> #(GuildState, List(Entry)) {
+  let reader = guild_state.perms_reader(state)
+  let revision = perms.revision(reader)
+  let sessions = guild_state.sessions(state)
+  let #(groups, allowed) =
+    list.fold(
+      candidates,
+      #(table.groups(sessions, revision), []),
+      fn(acc, item) {
+        let #(groups, allowed) = acc
+        let #(groups, group) = group_of(reader, groups, item)
+        case member_of(found, group) {
+          True -> #(groups, [item, ..allowed])
+          False -> #(groups, allowed)
+        }
+      },
+    )
+  let state =
+    guild_state.set_sessions(
+      state,
+      table.set_groups(sessions, revision, groups),
+    )
+  #(state, list.reverse(allowed))
 }
 
 fn group_of(

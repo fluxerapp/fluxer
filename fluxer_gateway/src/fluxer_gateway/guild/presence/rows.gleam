@@ -273,7 +273,13 @@ fn deliver_update(
         )
       case found {
         Some(broadcaster) ->
-          case broadcast.cast(broadcaster, recipients, message) {
+          case
+            broadcast.cast(
+              broadcaster,
+              [list.map(recipients, fn(ref) { ref.inbox })],
+              message,
+            )
+          {
             True -> Nil
             False ->
               rollout_metrics.count(

@@ -1,15 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/core/id.{type UserId}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/role.{type Role}
-import fluxer_gateway/core/session.{type SessionId, type SessionRef}
+import fluxer_gateway/core/session.{
+  type SessionId, type SessionInbox, type SessionRef,
+}
+import fluxer_gateway/core/voice_key.{type VoiceKey}
+import fluxer_gateway/core/voice_state.{type VoiceState}
 import fluxer_gateway/guild/dispatch/broadcast.{type Broadcaster}
 import fluxer_gateway/guild/presence/row.{type Row}
 import fluxer_gateway/guild/sessions/entry.{type Entry}
+import fluxer_gateway/guild/sessions/index.{
+  type Index, type Picked, type Pool, type Slice,
+}
 import fluxer_gateway/guild/visitors/table.{type Table}
-import fluxer_gateway/perms/audience.{type Group}
+import fluxer_gateway/perms/audience.{type Audience, type Group}
+import fluxer_gateway/perms/event.{type Effects} as perm_event
 import gleam/dict.{type Dict}
-import gleam/erlang/process.{type Monitor, type Pid}
+import gleam/erlang/process.{type Monitor, type Pid, type Subject}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -59,7 +68,7 @@ pub opaque type Sessions {
     guild_window: List(Int),
     bot_full_list: Dict(Int, Int),
     group_revision: Int,
-    groups: Dict(Int, Option(Group)),
+    index: Index,
   )
 }
 
@@ -82,7 +91,7 @@ pub fn new() -> Sessions {
     guild_window: [],
     bot_full_list: dict.new(),
     group_revision: -1,
-    groups: dict.new(),
+    index: index.new(),
   )
 }
 
@@ -105,8 +114,57 @@ pub fn rehome(sessions: Sessions, watch: fn(Pid) -> Monitor) -> Sessions {
     visitors: table.rehome(sessions.visitors, watch),
     broadcaster: None,
     group_revision: -1,
-    groups: dict.new(),
+    index: index.build(entries),
   )
+}
+
+pub fn portable(sessions: Sessions) -> Sessions {
+  Sessions(
+    ..sessions,
+    broadcaster: None,
+    group_revision: -1,
+    index: index.new(),
+  )
+}
+
+pub fn refs_revision(sessions: Sessions) -> Int {
+  index.refs(sessions.index)
+}
+
+pub fn everyone(sessions: Sessions) -> Pool {
+  index.everyone(sessions.index)
+}
+
+pub fn bots(sessions: Sessions) -> List(Entry) {
+  index.bots(sessions.index)
+}
+
+pub fn keys_of(sessions: Sessions, user: Int) -> List(String) {
+  index.keys_of(sessions.index, user)
+}
+
+pub fn dm_watchers(sessions: Sessions, user: Int) -> List(String) {
+  index.dm_watchers(sessions.index, user)
+}
+
+pub fn channel_pool(
+  sessions: Sessions,
+  revision: Int,
+  channel: Int,
+  found: Audience,
+  resolve: fn(UserId) -> Option(Group),
+) -> #(Sessions, Option(Pool)) {
+  let sessions = case sessions.group_revision == revision {
+    True -> sessions
+    False ->
+      Sessions(
+        ..sessions,
+        group_revision: revision,
+        index: index.reset_groups(sessions.index, dict.new()),
+      )
+  }
+  let #(next, pool) = index.channel(sessions.index, channel, found, resolve)
+  #(Sessions(..sessions, index: next), pool)
 }
 
 pub fn count(sessions: Sessions) -> Int {
@@ -152,7 +210,33 @@ pub fn put(sessions: Sessions, item: Entry) -> Sessions {
     entries: dict.insert(sessions.entries, key, item),
     passive: passive + passive_count(item),
     by_monitor: dict.insert(by_monitor, entry.monitor(item), key),
+    index: index.put(
+      sessions.index,
+      dict.get(sessions.entries, key) |> option.from_result,
+      item,
+    ),
   )
+}
+
+pub fn set_seen(
+  sessions: Sessions,
+  item: Entry,
+  messages messages: Dict(Int, Int),
+  voice voice: Dict(VoiceKey, VoiceState),
+) -> Sessions {
+  let key = entry.key(item)
+  case dict.has_key(sessions.entries, key) {
+    True ->
+      Sessions(
+        ..sessions,
+        entries: dict.insert(
+          sessions.entries,
+          key,
+          entry.set_seen(item, messages:, voice:),
+        ),
+      )
+    False -> put(sessions, entry.set_seen(item, messages:, voice:))
+  }
 }
 
 pub fn update(
@@ -176,6 +260,7 @@ pub fn delete(sessions: Sessions, id: SessionId) -> Sessions {
         entries: dict.delete(sessions.entries, key),
         passive: sessions.passive - passive_count(previous),
         by_monitor: dict.delete(sessions.by_monitor, entry.monitor(previous)),
+        index: index.delete(sessions.index, previous),
       )
   }
 }
@@ -465,7 +550,7 @@ pub fn online_users(sessions: Sessions) -> List(Int) {
 
 pub fn groups(sessions: Sessions, revision: Int) -> Dict(Int, Option(Group)) {
   case sessions.group_revision == revision {
-    True -> sessions.groups
+    True -> index.groups(sessions.index)
     False -> dict.new()
   }
 }
@@ -475,9 +560,81 @@ pub fn set_groups(
   revision: Int,
   groups: Dict(Int, Option(Group)),
 ) -> Sessions {
-  Sessions(..sessions, group_revision: revision, groups:)
+  let next = case sessions.group_revision == revision {
+    True -> index.extend_groups(sessions.index, groups)
+    False -> index.reset_groups(sessions.index, groups)
+  }
+  Sessions(..sessions, group_revision: revision, index: next)
 }
 
 pub fn clear_groups(sessions: Sessions) -> Sessions {
-  Sessions(..sessions, group_revision: -1, groups: dict.new())
+  let sessions = drop_groups(sessions)
+  Sessions(..sessions, index: index.forget_roles(sessions.index))
+}
+
+fn drop_groups(sessions: Sessions) -> Sessions {
+  Sessions(
+    ..sessions,
+    group_revision: -1,
+    index: index.reset_groups(sessions.index, dict.new()),
+  )
+}
+
+pub fn roles_changed(sessions: Sessions, user: Int) -> Sessions {
+  Sessions(..sessions, index: index.roles_changed(sessions.index, user))
+}
+
+pub fn forget_roles(sessions: Sessions) -> Sessions {
+  Sessions(..sessions, index: index.forget_roles(sessions.index))
+}
+
+pub fn passive_picks(
+  sessions: Sessions,
+  channel: Option(Int),
+  roles: Set(Int),
+  read: fn(Int) -> List(Int),
+) -> #(Sessions, Set(Int), Option(Picked)) {
+  let #(next, users, picks) =
+    index.passive_picks(sessions.index, channel, roles, read)
+  #(Sessions(..sessions, index: next), users, picks)
+}
+
+pub fn pool_inboxes(
+  sessions: Sessions,
+  channel: Option(Int),
+  slice: Slice,
+) -> #(Sessions, Option(List(Subject(SessionInbox)))) {
+  let #(next, found) = index.inboxes(sessions.index, channel, slice)
+  #(Sessions(..sessions, index: next), found)
+}
+
+pub fn patch_groups(
+  sessions: Sessions,
+  effects: Effects,
+  before before: Int,
+  after after: Int,
+) -> Sessions {
+  case sessions.group_revision == before {
+    False -> drop_groups(sessions)
+    True ->
+      Sessions(
+        ..sessions,
+        group_revision: after,
+        index: list.fold(
+          perm_event.steps(effects),
+          sessions.index,
+          moved_groups,
+        ),
+      )
+  }
+}
+
+fn moved_groups(current: Index, step: perm_event.Step) -> Index {
+  case step.renumbered {
+    Some(by) -> index.renumber(current, by)
+    None ->
+      list.fold(step.regroups, current, fn(acc, found) {
+        index.regroup(acc, found.user, found.new)
+      })
+  }
 }
