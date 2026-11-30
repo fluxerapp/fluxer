@@ -218,7 +218,7 @@ export function ChannelController(app: HonoApp) {
 			operationId: 'delete_channel',
 			summary: 'Delete a channel',
 			description:
-				"Permanently removes a channel and all its content. Only server administrators or the channel owner can delete channels. When `delete_messages` is set on a group DM, the caller's authored messages in the group are deleted before leaving and sudo mode verification is required.",
+				"Permanently removes a channel and all its content. Only server administrators or the channel owner can delete channels. When `delete_messages` is set on a group DM, the caller's authored messages in the group are deleted in the background and sudo mode verification is required.",
 			requestSchema: SudoVerificationSchema,
 			requestBodyRequired: false,
 			responseSchema: null,
@@ -240,7 +240,7 @@ export function ChannelController(app: HonoApp) {
 				.channelData.operations.getChannel({viewer: viewerFromCtx(ctx), userId, channelId, skipNsfwValidation: true});
 			if (delete_messages) {
 				await requireSudoMode(ctx, user, body);
-				await ctx.get('channelService').userMessageDeletion.deleteUserMessagesInScope(userId, {
+				await ctx.get('channelService').userMessageDeletion.enqueueDeleteUserMessagesInScope(userId, {
 					channelIds: [channelId],
 				});
 			}
@@ -297,7 +297,7 @@ export function ChannelController(app: HonoApp) {
 			operationId: 'remove_group_dm_recipient',
 			summary: 'Remove recipient from group DM',
 			description:
-				'Removes a user from a group direct message channel. The requesting user must be a member with appropriate permissions. When the caller removes themself with `delete_messages`, their authored messages in the group are deleted before leaving and sudo mode verification is required.',
+				'Removes a user from a group direct message channel. The requesting user must be a member with appropriate permissions. When the caller removes themself with `delete_messages`, their authored messages in the group are deleted in the background and sudo mode verification is required.',
 			requestSchema: SudoVerificationSchema,
 			requestBodyRequired: false,
 			responseSchema: null,
@@ -317,7 +317,7 @@ export function ChannelController(app: HonoApp) {
 					.get('channelService')
 					.channelData.operations.getChannel({viewer: viewerFromCtx(ctx), userId, channelId});
 				await requireSudoMode(ctx, ctx.get('user'), body);
-				await ctx.get('channelService').userMessageDeletion.deleteUserMessagesInScope(userId, {
+				await ctx.get('channelService').userMessageDeletion.enqueueDeleteUserMessagesInScope(userId, {
 					channelIds: [channelId],
 				});
 			}

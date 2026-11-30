@@ -10,6 +10,7 @@ import {
 	type LocalizedValidationError,
 } from '@fluxer/errors/src/domains/core/InputValidationError';
 import type {ValidationError} from '@fluxer/errors/src/domains/core/ValidationError';
+import {ClientClosedRequestError, isRequestBodyAborted} from '@fluxer/errors/src/error_handling/ClientAbort';
 import {schemaMetadata} from '@fluxer/schema/src/SchemaMetadata';
 import type {Context, Env, Input, MiddlewareHandler, TypedResponse, ValidationTargets} from 'hono';
 import {
@@ -177,7 +178,9 @@ export const Validator = <
 		let value: unknown;
 		switch (target) {
 			case 'json':
-				value = await requireRequestJsonBody(c.req);
+				value = await requireRequestJsonBody(c.req).catch((error: unknown) => {
+					throw isRequestBodyAborted(c) ? new ClientClosedRequestError() : error;
+				});
 				break;
 			case 'form': {
 				const formData = await c.req.formData();

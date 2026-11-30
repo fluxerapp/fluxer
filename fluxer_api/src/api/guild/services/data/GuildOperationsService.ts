@@ -895,7 +895,7 @@ export class GuildOperationsService {
 		await Promise.all(webhooks.map((webhook) => this.webhookRepository.delete(webhook.id)));
 		const threadIds = await this.channelRepository.threads.listGuildThreadIds(guildId, {parents: channels});
 		for (const channel of channels) {
-			await this.channelService.attachments.purgeChannelAttachments(channel);
+			await this.channelService.attachments.purgeChannelAttachments(channel.id);
 		}
 		await Promise.all(channels.map((channel) => this.channelRepository.messages.deleteAllChannelMessages(channel.id)));
 		for (const channel of channels) {
@@ -913,7 +913,7 @@ export class GuildOperationsService {
 				const thread = threadChannels.get(threadId);
 				if (thread) {
 					queueChannelMessageSearchDocumentDeletion(threadId, {context: {source: 'guild_delete'}});
-					await this.channelService.attachments.purgeChannelAttachments(thread);
+					await this.channelService.attachments.purgeChannelAttachments(thread.id);
 				}
 				await this.channelRepository.threads.purgeThread(threadId);
 			});

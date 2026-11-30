@@ -33,8 +33,20 @@ import {getContentTypeFromFilename, isSupportedMediaContentType} from '@pkgs/mim
 import type {IVirusScanService} from '@pkgs/virus_scan/src/IVirusScanService';
 import {temporaryFile} from 'tempy';
 
-const ATTACHMENT_PROCESSING_CONCURRENCY = 2;
+const ATTACHMENT_PROCESSING_CONCURRENCY = 5;
+const SLOW_ATTACHMENT_THRESHOLD_MS = 5000;
 const METADATA_PROBE_DEGRADED_CONTEXT = 'message_attachment';
+
+type AttachmentStepTimings = Record<string, number>;
+
+async function timeStep<T>(timings: AttachmentStepTimings, step: string, run: () => Promise<T>): Promise<T> {
+	const startedAt = performance.now();
+	try {
+		return await run();
+	} finally {
+		timings[step] = Math.round(performance.now() - startedAt);
+	}
+}
 
 interface ComputeAttachmentsParams {
 	message: Message;
@@ -80,6 +92,7 @@ interface ProcessedAttachment {
 	hasVirusDetected: boolean;
 	applyFinalObjectMetadata: boolean;
 	sniffedContentType: string | null;
+	timings: AttachmentStepTimings;
 }
 
 interface StoredAttachmentObject {
@@ -141,7 +154,7 @@ export class AttachmentProcessingService {
 		let copyResults: Array<StoredAttachmentObject | null>;
 		try {
 			copyResults = await mapWithConcurrency(results, ATTACHMENT_PROCESSING_CONCURRENCY, (result) =>
-				this.storeAttachmentObject(result.copyOperation, params.message),
+				timeStep(result.timings, 'store', () => this.storeAttachmentObject(result.copyOperation, params.message)),
 			);
 		} catch (error) {
 			if (error instanceof ContentBlockedError) {
@@ -152,6 +165,7 @@ export class AttachmentProcessingService {
 			}
 			throw error;
 		}
+		this.logStepTimings(params.message, results);
 		const bindingResults = await Promise.all(
 			results.map(async (result, index) => ({
 				index,
@@ -195,11 +209,14 @@ export class AttachmentProcessingService {
 
 	private async processAttachment(params: ProcessAttachmentParams): Promise<ProcessedAttachment> {
 		const {message, attachment, index, nsfwMode} = params;
-		const pendingUpload = await this.attachmentUploadTraceRepository.getPendingUpload({
-			uploadKey: attachment.upload_filename,
-			userId: params.uploadUserId,
-			channelId: params.uploadChannelId ?? message.channelId,
-		});
+		const timings: AttachmentStepTimings = {};
+		const pendingUpload = await timeStep(timings, 'lookup', () =>
+			this.attachmentUploadTraceRepository.getPendingUpload({
+				uploadKey: attachment.upload_filename,
+				userId: params.uploadUserId,
+				channelId: params.uploadChannelId ?? message.channelId,
+			}),
+		);
 		if (!pendingUpload) {
 			throw InputValidationError.fromCode(
 				`attachments.${index}.upload_filename`,
@@ -210,10 +227,12 @@ export class AttachmentProcessingService {
 		const uploadKey = attachment.upload_filename;
 		const sourceKey =
 			pendingUpload.upload_mode === 'presigned_singlepart'
-				? await this.snapshotUploadObject(uploadKey, params.snapshotKeys)
+				? await timeStep(timings, 'snapshot', () => this.snapshotUploadObject(uploadKey, params.snapshotKeys))
 				: uploadKey;
 		const uploadedFile = sourceKey
-			? await this.storageService.getObjectMetadata(Config.s3.buckets.uploads, sourceKey)
+			? await timeStep(timings, 'head', () =>
+					this.storageService.getObjectMetadata(Config.s3.buckets.uploads, sourceKey),
+				)
 			: null;
 		if (!sourceKey || !uploadedFile) {
 			throw InputValidationError.fromCode(`attachments.${index}.upload_filename`, ValidationErrorCodes.FILE_NOT_FOUND);
@@ -237,11 +256,13 @@ export class AttachmentProcessingService {
 		const waveform: string | null = attachment.waveform ?? null;
 		const sniffedContentType = isSupportedMediaContentType(contentType)
 			? null
-			: await this.sniffAttachmentMediaType({
-					index,
-					uploadFilename: sourceKey,
-					filename: attachment.filename,
-				});
+			: await timeStep(timings, 'sniff', () =>
+					this.sniffAttachmentMediaType({
+						index,
+						uploadFilename: sourceKey,
+						filename: attachment.filename,
+					}),
+				);
 		if (sniffedContentType !== null) {
 			Logger.warn(
 				{
@@ -262,13 +283,15 @@ export class AttachmentProcessingService {
 		const isMedia = isSupportedMediaContentType(contentType) || sniffedContentType !== null;
 		let metadata: MediaProxyMetadataResponse | null = null;
 		if (isMedia) {
-			metadata = await this.getAttachmentMediaMetadata({
-				index,
-				uploadFilename: sourceKey,
-				filename: attachment.filename,
-				nsfwMode,
-				sizeBytes: uploadedFile.contentLength,
-			});
+			metadata = await timeStep(timings, 'metadata', () =>
+				this.getAttachmentMediaMetadata({
+					index,
+					uploadFilename: sourceKey,
+					filename: attachment.filename,
+					nsfwMode,
+					sizeBytes: uploadedFile.contentLength,
+				}),
+			);
 			if (metadata) {
 				applyFinalObjectMetadata = true;
 				contentType = metadata.content_type;
@@ -292,25 +315,30 @@ export class AttachmentProcessingService {
 		let sourceLocalPath: string | null = null;
 		try {
 			if (needsLocalDownload) {
-				sourceLocalPath = temporaryFile();
-				await this.storageService.writeObjectToDisk(Config.s3.buckets.uploads, sourceKey, sourceLocalPath);
+				const localPath = temporaryFile();
+				sourceLocalPath = localPath;
+				await timeStep(timings, 'download', () =>
+					this.storageService.writeObjectToDisk(Config.s3.buckets.uploads, sourceKey, localPath),
+				);
 			}
-			if (metadata) {
-				await this.scanContentModerationHash({
-					contentHash: metadata.content_hash,
-					bucket: Config.s3.buckets.uploads,
-					key: uploadKey,
-					message,
-				});
-			} else {
-				await this.scanContentModerationWithLocalFile({
-					localPath: sourceLocalPath,
-					bucket: Config.s3.buckets.uploads,
-					key: uploadKey,
-					message,
-				});
-			}
-			const scanResult = await this.scanMalware(sourceLocalPath);
+			const moderationMetadata = metadata;
+			const moderationLocalPath = sourceLocalPath;
+			await timeStep(timings, 'moderation', () =>
+				moderationMetadata
+					? this.scanContentModerationHash({
+							contentHash: moderationMetadata.content_hash,
+							bucket: Config.s3.buckets.uploads,
+							key: uploadKey,
+							message,
+						})
+					: this.scanContentModerationWithLocalFile({
+							localPath: moderationLocalPath,
+							bucket: Config.s3.buckets.uploads,
+							key: uploadKey,
+							message,
+						}),
+			);
+			const scanResult = await timeStep(timings, 'malware', () => this.scanMalware(moderationLocalPath));
 			const processedAttachment = {
 				attachment_id: attachmentId,
 				filename: attachment.filename,
@@ -344,6 +372,7 @@ export class AttachmentProcessingService {
 					hasVirusDetected,
 					applyFinalObjectMetadata,
 					sniffedContentType,
+					timings,
 				};
 			}
 			const isAudio = contentType.startsWith('audio/');
@@ -360,10 +389,31 @@ export class AttachmentProcessingService {
 				hasVirusDetected,
 				applyFinalObjectMetadata,
 				sniffedContentType,
+				timings,
 			};
 		} finally {
 			if (sourceLocalPath) {
 				await fs.promises.unlink(sourceLocalPath).catch(() => undefined);
+			}
+		}
+	}
+
+	private logStepTimings(message: Message, results: ReadonlyArray<ProcessedAttachment>): void {
+		for (const result of results) {
+			const totalMs = Object.values(result.timings).reduce((sum, ms) => sum + ms, 0);
+			const fields = {
+				channelId: message.channelId.toString(),
+				messageId: message.id.toString(),
+				attachmentId: result.attachment.attachment_id.toString(),
+				contentType: result.attachment.content_type,
+				size: result.attachment.size.toString(),
+				totalMs,
+				steps: result.timings,
+			};
+			if (totalMs >= SLOW_ATTACHMENT_THRESHOLD_MS) {
+				Logger.info(fields, 'Slow attachment processing');
+			} else {
+				Logger.debug(fields, 'Attachment processing timings');
 			}
 		}
 	}

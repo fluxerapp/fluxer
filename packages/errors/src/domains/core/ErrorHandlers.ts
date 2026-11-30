@@ -3,6 +3,7 @@ import {isObjectLike as isRecord} from '@fluxer/record_utils/src/RecordGuards';
 
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {OAuth2Error} from '@fluxer/errors/src/domains/auth/OAuth2Error';
+import {CLIENT_CLOSED_REQUEST_STATUS, isClientAbort} from '@fluxer/errors/src/error_handling/ClientAbort';
 import {
 	getApiErrorCodeForStatus,
 	getErrorRecord,
@@ -231,9 +232,21 @@ function handleUnexpectedError<E extends BaseHonoEnv>(ctx: Context<E>): Response
 interface ResolvedErrorResponse {
 	response: Response;
 	unexpected: boolean;
+	aborted?: boolean;
 }
 
 function resolveErrorResponse<E extends BaseHonoEnv>(err: Error, ctx: Context<E>): ResolvedErrorResponse {
+	if (isClientAbort(err, ctx)) {
+		return {
+			response: createJsonErrorResponse({
+				status: CLIENT_CLOSED_REQUEST_STATUS,
+				code: APIErrorCodes.GENERAL_ERROR,
+				message: 'Client closed the request',
+			}),
+			unexpected: false,
+			aborted: true,
+		};
+	}
 	if (err instanceof OAuth2Error) {
 		return {response: err.getResponse(), unexpected: false};
 	}
@@ -269,6 +282,10 @@ function logErrorResponse<E extends BaseHonoEnv>(err: Error, resolved: ResolvedE
 		path: resolveRoutePattern(ctx),
 		requestId: ctx.get('requestId'),
 	};
+	if (resolved.aborted) {
+		logger.debug(details, 'Client closed the request');
+		return;
+	}
 	if (resolved.unexpected) {
 		logger.error(details, 'Unhandled error occurred');
 		return;

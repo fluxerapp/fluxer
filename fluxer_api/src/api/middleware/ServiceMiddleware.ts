@@ -623,7 +623,7 @@ class RequestServices implements RequestScopedServices {
 				createMessageResponseDataService(),
 				getUserCacheService(),
 			),
-			purgeChannelAttachments: (channel) => this.channelService.attachments.purgeChannelAttachments(channel),
+			purgeChannelAttachments: (channel) => this.channelService.attachments.purgeChannelAttachments(channel.id),
 			readStateService: getReadStateService(),
 			sendForumStarter: (params) => this.messageRequestService.sendForumStarter(params),
 			validateForumStarter: (params) => this.messageRequestService.validateForumStarter(params),

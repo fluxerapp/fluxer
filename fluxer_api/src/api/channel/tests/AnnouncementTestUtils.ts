@@ -32,6 +32,7 @@ import {WebhookRepository} from '@app/api/webhook/WebhookRepository';
 import crosspostMessage from '@app/api/worker/tasks/CrosspostMessage';
 import crosspostMessageChunk from '@app/api/worker/tasks/CrosspostMessageChunk';
 import guildProcessDeletion from '@app/api/worker/tasks/GuildProcessDeletion';
+import purgeChannelMessages from '@app/api/worker/tasks/PurgeChannelMessages';
 import removeChannelFollowers from '@app/api/worker/tasks/RemoveChannelFollowers';
 import syncCrosspostCopies from '@app/api/worker/tasks/SyncCrosspostCopies';
 import syncCrosspostedMessage from '@app/api/worker/tasks/SyncCrosspostedMessage';
@@ -203,6 +204,7 @@ export const crosspostTaskHandlers: Record<string, WorkerTaskHandler> = {
 	syncCrosspostCopies,
 	removeChannelFollowers,
 	guildProcessDeletion,
+	purgeChannelMessages,
 };
 
 export function enableCrosspostWorker(
