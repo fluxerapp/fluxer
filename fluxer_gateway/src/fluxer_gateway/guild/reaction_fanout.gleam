@@ -6,6 +6,7 @@ import fluxer_gateway/core/dispatch_facts.{
 import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/id.{type GuildId}
 import fluxer_gateway/core/member
+import fluxer_gateway/core/raw_json
 import fluxer_gateway/core/session.{type SessionInbox}
 import fluxer_gateway/guild/dispatch.{type HeldReaction}
 import fluxer_gateway/guild/dispatch/send
@@ -71,6 +72,10 @@ pub fn new() -> Fanout {
 pub fn interval_ms() -> Int {
   setting("guild_reaction_coalesce_ms", default_interval_ms)
   |> int.clamp(250, 1000)
+}
+
+fn pack_bytes() -> Int {
+  setting("guild_reaction_pack_bytes", 0)
 }
 
 pub fn applies(state: GuildState) -> Bool {
@@ -184,13 +189,19 @@ fn release(
         False -> state
       }
       let guild = guild_state.guild_id(state)
-      send_all(state, batching, batched(guild, items))
+      let pack = pack_bytes()
+      send_all(state, batching, batched(guild, items, pack))
       send_all(state, plain, originals(guild, items))
       list.each(special, fn(found) {
         send_all(
           state,
           [inbox(found)],
-          frames_for(guild, found, visible(items, marks, entry.key(found))),
+          frames_for(
+            guild,
+            found,
+            visible(items, marks, entry.key(found)),
+            pack,
+          ),
         )
       })
       let count = list.length(items)
@@ -238,6 +249,7 @@ fn release_one(
   now: Entry,
 ) -> Nil {
   let guild = guild_state.guild_id(after)
+  let pack = pack_bytes()
   let key = entry.key(found)
   list.each(list.reverse(fanout.order), fn(message) {
     case dict.get(fanout.pending, message) {
@@ -251,6 +263,7 @@ fn release_one(
                 guild,
                 now,
                 visible(list.reverse(items), fanout.marks, key),
+                pack,
               ),
             )
           False -> Nil
@@ -293,9 +306,10 @@ fn frames_for(
   guild: GuildId,
   found: Entry,
   items: List(Item),
+  pack: Int,
 ) -> List(SessionInbox) {
   case batches(found) {
-    True -> batched(guild, items)
+    True -> batched(guild, items, pack)
     False -> originals(guild, items)
   }
 }
@@ -332,7 +346,7 @@ fn original(guild: GuildId, item: Item) -> SessionInbox {
   )
 }
 
-fn batched(guild: GuildId, items: List(Item)) -> List(SessionInbox) {
+fn batched(guild: GuildId, items: List(Item), pack: Int) -> List(SessionInbox) {
   let #(removes, adds) =
     list.fold(items, #([], []), fn(acc, item) {
       let #(removes, adds) = acc
@@ -349,7 +363,7 @@ fn batched(guild: GuildId, items: List(Item)) -> List(SessionInbox) {
     originals(guild, list.reverse(removes)),
     list.reverse(adds)
       |> list.sized_chunk(max_batch)
-      |> list.map(add_frame(guild, _)),
+      |> list.map(add_frame(guild, _, pack)),
   )
 }
 
@@ -375,7 +389,7 @@ fn matches(added: ReactionFacts, removal: ReactionFacts) -> Bool {
   && added.emoji_name == removal.emoji_name
 }
 
-fn add_frame(guild: GuildId, chunk: List(Item)) -> SessionInbox {
+fn add_frame(guild: GuildId, chunk: List(Item), pack: Int) -> SessionInbox {
   let #(event, payload) = case chunk {
     [single] -> #("MESSAGE_REACTION_ADD", single.held.payload)
     _ -> #(
@@ -383,7 +397,12 @@ fn add_frame(guild: GuildId, chunk: List(Item)) -> SessionInbox {
       reactions.batch(list.map(chunk, fn(item) { item.held.reaction }), True),
     )
   }
-  session.GuildDispatch(guild:, event:, payload:, facts: plain(guild))
+  session.GuildDispatch(
+    guild:,
+    event:,
+    payload: raw_json.pack(payload, pack),
+    facts: plain(guild),
+  )
 }
 
 fn plain(guild: GuildId) -> DispatchFacts {
