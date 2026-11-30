@@ -16,6 +16,7 @@ import {ClientUploadedAttachmentRequest} from '@fluxer/schema/src/domains/messag
 import {
 	MessageContentRequest,
 	MessageNonceRequest,
+	omitEmptyString,
 	RichEmbedRequest,
 } from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
 import {AllowedMentionsRequest, MessageReferenceRequest} from '@fluxer/schema/src/domains/message/SharedMessageSchemas';
@@ -104,8 +105,12 @@ const WebhookMessageRequestBase = z
 		favorite_meme_id: SnowflakeType.nullish().describe('ID of a favorite meme to attach'),
 		sticker_ids: z.array(SnowflakeType).max(3).nullish().describe('Array of sticker IDs to include (max 3)'),
 		tts: z.boolean().optional().describe('Whether this is a text-to-speech message'),
-		username: WebhookNameType.nullish().describe('Override the default username of the webhook for this message'),
-		avatar_url: URLType.nullish().describe('Override the default avatar URL of the webhook for this message'),
+		username: z
+			.preprocess(omitEmptyString, WebhookNameType.nullish())
+			.describe('Override the default username of the webhook for this message'),
+		avatar_url: z
+			.preprocess(omitEmptyString, URLType.nullish())
+			.describe('Override the default avatar URL of the webhook for this message'),
 	})
 	.partial();
 
