@@ -111,8 +111,6 @@ export const GiftShareStateSchema = z
 		'held has no working link, shared has a link that works, expired has a link past its expiry, and redeemed has been claimed',
 	);
 
-export type GiftShareState = z.infer<typeof GiftShareStateSchema>;
-
 export const GiftCodeMetadataResponse = GiftCodeResponse.omit({redeemed: true, expired: true}).extend({
 	code: z.string().describe('The ID of the gift for the owner routes. Links use share_code.'),
 	created_at: z.iso.datetime().describe('Timestamp when the gift code was created'),
