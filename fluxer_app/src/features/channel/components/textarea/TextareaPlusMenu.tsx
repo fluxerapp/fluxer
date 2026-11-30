@@ -2,9 +2,9 @@
 
 import * as AccessibilityCommands from '@app/features/accessibility/commands/AccessibilityCommands';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
+import {openChatGift} from '@app/features/gift/commands/ChatGiftEntry';
 import {CANNOT_SEND_MESSAGES_IN_CHANNEL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Keybind from '@app/features/input/state/InputKeybind';
-import * as PremiumModalCommands from '@app/features/premium/commands/PremiumModalCommands';
 import {useCanSendGift} from '@app/features/premium/hooks/useCanSendGift';
 import {CREATE_THREAD_DESCRIPTOR} from '@app/features/threads/utils/ThreadMessageDescriptors';
 import {CheckboxItem, SubMenu as MenuItemSubmenu} from '@app/features/ui/action_menu/ContextMenu';
@@ -144,7 +144,7 @@ export const TextareaPlusMenu = observer(
 				{canSendGift && (
 					<MenuItem
 						icon={<GiftIcon data-flx="channel.textarea.textarea-plus-menu.gift-icon" />}
-						onClick={() => PremiumModalCommands.open({defaultGiftMode: true, giftChannelId})}
+						onClick={() => void openChatGift(giftChannelId)}
 						disabled={sendGiftHint != null}
 						hint={sendGiftHint}
 						data-flx="channel.textarea.textarea-plus-menu.menu-item.open"

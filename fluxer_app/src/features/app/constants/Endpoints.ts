@@ -148,6 +148,8 @@ export const Endpoints = {
 	GIFT: (code: string) => `/gifts/${code}`,
 	GIFT_REDEEM: (code: string) => `/gifts/${code}/redeem`,
 	USER_GIFTS: '/users/@me/gifts',
+	USER_GIFT: (code: string) => `/users/@me/gifts/${code}`,
+	USER_GIFT_LINK: (code: string) => `/users/@me/gifts/${code}/link`,
 	PREMIUM_VISIONARY_REJOIN: '/premium/visionary/rejoin',
 	PREMIUM_STATE: '/premium/state',
 	PREMIUM_PERKS_DISABLED: '/premium/perks-disabled',

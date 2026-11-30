@@ -3,10 +3,12 @@
 import styles from '@app/features/channel/components/GiftEmbed.module.css';
 import * as GiftCommands from '@app/features/gift/commands/GiftCommands';
 import Gifts from '@app/features/gift/state/Gifts';
-import {getGiftDurationText} from '@app/features/gift/utils/GiftUtils';
+import {MANAGE_GIFT_DESCRIPTOR} from '@app/features/gift/utils/GiftMessageDescriptors';
+import {getGiftClaimStatus, getGiftDurationText, getGiftRuleLines} from '@app/features/gift/utils/GiftUtils';
 import cardStyles from '@app/features/messaging/components/embeds/embed_card/EmbedCard.module.css';
 import {currentInstanceTarget} from '@app/features/platform/transport/InstanceHTTP';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import * as PlutoniumPageCommands from '@app/features/premium/commands/PlutoniumPageCommands';
 import {Button} from '@app/features/ui/button/Button';
 import Users from '@app/features/user/state/Users';
 import {getAccountGatePresentation} from '@app/features/user/utils/AccountGatePresentation';
@@ -74,6 +76,8 @@ export const GiftEmbed = observer(function GiftEmbed({code}: GiftEmbedProps) {
 				icon={<QuestionIcon weight="bold" className={styles.icon} data-flx="channel.gift-embed.unknown-icon" />}
 				title={i18n._(UNKNOWN_GIFT_DESCRIPTOR)}
 				meta={i18n._(THIS_GIFT_CODE_IS_INVALID_OR_ALREADY_CLAIMED_DESCRIPTOR)}
+				details={[]}
+				status={null}
 				action={null}
 				data-flx="channel.gift-embed.gift-card"
 			/>
@@ -95,31 +99,50 @@ export const GiftEmbed = observer(function GiftEmbed({code}: GiftEmbedProps) {
 			setRedeeming(false);
 		}
 	};
+	const claimStatus = getGiftClaimStatus(i18n, gift, Users.currentUser);
+	const blocked = claimStatus.kind === 'blocked';
 	let meta: string;
 	if (gift.redeemed) meta = i18n._(ALREADY_REDEEMED_DESCRIPTOR);
-	else if (gatePresentation) meta = gatePresentation.description;
+	else if (gatePresentation && !blocked && claimStatus.kind !== 'sender') meta = gatePresentation.description;
 	else if (creator) meta = i18n._(FROM_DESCRIPTOR, {creatorTag: NicknameUtils.getDisplayName(creator)});
 	else meta = i18n._(CLICK_TO_CLAIM_YOUR_GIFT_DESCRIPTOR);
+	const details = gift.redeemed ? [] : getGiftRuleLines(i18n, gift.rules, {includeAnyone: false});
+	const manageGift = () => {
+		Gifts.focusInventoryGift(code);
+		PlutoniumPageCommands.openGiftInventorySettings();
+	};
+	let action: React.ReactNode = null;
+	if (gift.redeemed || blocked) {
+		action = null;
+	} else if (claimStatus.kind === 'sender') {
+		action = (
+			<Button variant="secondary" small fitContent onClick={manageGift} data-flx="channel.gift-embed.manage">
+				{i18n._(MANAGE_GIFT_DESCRIPTOR)}
+			</Button>
+		);
+	} else {
+		action = (
+			<Button
+				variant="primary"
+				small
+				fitContent
+				submitting={redeeming}
+				onClick={handleRedeem}
+				data-flx="channel.gift-embed.redeem"
+			>
+				{gatePresentation ? gatePresentation.actionLabel : i18n._(CLAIM_GIFT_DESCRIPTOR)}
+			</Button>
+		);
+	}
 	return (
 		<GiftCard
-			muted={gift.redeemed}
+			muted={gift.redeemed || (blocked && claimStatus.expired)}
 			icon={<AtomIcon weight="fill" className={styles.icon} data-flx="channel.gift-embed.plutonium-icon" />}
 			title={getGiftDurationText(i18n, gift)}
 			meta={meta}
-			action={
-				gift.redeemed ? null : (
-					<Button
-						variant="primary"
-						small
-						fitContent
-						submitting={redeeming}
-						onClick={handleRedeem}
-						data-flx="channel.gift-embed.redeem"
-					>
-						{gatePresentation ? gatePresentation.actionLabel : i18n._(CLAIM_GIFT_DESCRIPTOR)}
-					</Button>
-				)
-			}
+			details={details}
+			status={blocked && !gift.redeemed ? claimStatus.reason : null}
+			action={action}
 			data-flx="channel.gift-embed.gift-card--2"
 		/>
 	);
@@ -130,12 +153,16 @@ function GiftCard({
 	icon,
 	title,
 	meta,
+	details,
+	status,
 	action,
 }: {
 	muted: boolean;
 	icon: React.ReactNode;
 	title: string;
 	meta: string;
+	details: ReadonlyArray<string>;
+	status: string | null;
 	action: React.ReactNode;
 }) {
 	return (
@@ -150,6 +177,16 @@ function GiftCard({
 				<p className={styles.meta} title={meta} data-flx="channel.gift-embed.meta">
 					{meta}
 				</p>
+				{details.map((detail) => (
+					<p key={detail} className={styles.meta} title={detail} data-flx="channel.gift-embed.detail">
+						{detail}
+					</p>
+				))}
+				{status !== null && (
+					<p className={styles.status} role="note" data-flx="channel.gift-embed.status">
+						{status}
+					</p>
+				)}
 			</div>
 			{action !== null && (
 				<div className={styles.action} data-flx="channel.gift-embed.action">

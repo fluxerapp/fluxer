@@ -8,8 +8,8 @@
 	gap: 0.75rem;
 	width: 100%;
 	max-width: 26rem;
-	height: 4.5rem;
-	padding: 0 0.875rem 0 0.75rem;
+	min-height: 4.5rem;
+	padding: 0.75rem 0.875rem 0.75rem 0.75rem;
 	overflow: hidden;
 	border: 1px solid var(--background-modifier-accent);
 	border-radius: 0.75rem;
@@ -68,6 +68,14 @@
 
 .titleMuted {
 	color: var(--text-primary-muted);
+}
+
+.status {
+	margin: 0;
+	color: var(--text-primary);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.125rem;
 }
 
 .meta {

@@ -1181,6 +1181,11 @@ msgstr "{count, plural, one {{countLabel} тыдзень} few {{countLabel} ты
 msgid "{count, plural, one {{countLabel} year} other {{countLabel} years}}"
 msgstr "{count, plural, one {{countLabel} год} few {{countLabel} гады} many {{countLabel} гадоў} other {{countLabel} года}}"
 
+#. Option in the send dialog for one gift length. duration is the gift length such as "1 month of Plutonium" and count is how many gifts of that length are waiting to be sent.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "{count, plural, one {{duration}, # ready} other {{duration}, # ready}}"
+msgstr ""
+
 #: src/features/channel/components/channel_header_components/developer_tools/StateSummaryMenu.tsx
 msgid "{count, plural, one {# active override} other {# active overrides}}"
 msgstr "{count, plural, one {# актыўнае перавызначэнне} few {# актыўныя перавызначэнні} many {# актыўных перавызначэнняў} other {# актыўнага перавызначэння}}"
@@ -1328,6 +1333,11 @@ msgstr "{count, plural, one {# рэакцыя} few {# рэакцыі} many {# р
 #: src/features/channel/components/MessageReactionsSheet.tsx
 msgid "{count, plural, one {# reactor} other {# reactors}}"
 msgstr "{count, plural, one {# карыстальнік} few {# карыстальнікі} many {# карыстальнікаў} other {# карыстальніка}}"
+
+#. Line on a gift length in the gift inventory. count is how many gifts of that length are waiting to be sent.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "{count, plural, one {# ready} other {# ready}}"
+msgstr ""
 
 #: src/features/channel/components/channel_header_components/developer_tools/MockingMenu.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
@@ -2836,6 +2846,11 @@ msgstr "3 удзельнікі (пішуць)"
 msgid "3 months"
 msgstr "3 месяцы"
 
+#. Option in the gift link expiry field. The link stops working after 30 days.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "30 days"
+msgstr ""
+
 #. Fixed duration label for a 30-minute interval. Used as a standalone label in duration text or option lists.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "30 minutes"
@@ -3042,6 +3057,11 @@ msgstr "Асобны профіль для кожнай суполкі"
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "A small mark next to your instance's name in the account switcher and the instance list. Use a square PNG or SVG with a transparent background that is still clear at 16 pixels, up to {size}."
 msgstr "Невялікі знак побач з назвай вашага экзэмпляра ў пераключальніку ўліковых запісаў і спісе экзэмпляраў. Выкарыстайце квадратны PNG або SVG з празрыстым фонам, які застаецца выразным пры 16 пікселях, памерам да {size}."
+
+#. Option in the send dialog. Only one chosen person can claim the gift.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "A specific person"
+msgstr ""
 
 #. Heading of a slide in the Operator Pass checkout dialog about the Operators' wall. The Operators' wall is a section on the website's homepage that shows Operators, the people who have an Operator Pass, with their avatars and names. Keep the word Operators in English. Never suggest the spot belongs to the buyer or is what the price pays for.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
@@ -5167,6 +5187,18 @@ msgstr "Той, хто не можа падключыцца напрамую, н
 msgid "Anyone who finds you can send a request. Turn this off to pick groups below."
 msgstr "Запыт можа адправіць кожны, хто вас знойдзе. Выключыце гэта, каб выбраць групы ніжэй."
 
+#. Note in the gift send dialog when anyone with the link can claim the gift.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Anyone who sees this link can claim it, including people who run scripts to claim gifts."
+msgstr ""
+
+#. Line in the gift list that says anyone who has the gift link can claim it.
+#. Option in the send dialog. Anyone who has the gift link can claim the gift.
+#: src/features/gift/components/GiftSendModal.tsx
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "Anyone with the link"
+msgstr ""
+
 #. Warning under the recovery key in the recovery kit modal.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
 msgid "Anyone with this key can reset your password. Never share it."
@@ -7046,10 +7078,20 @@ msgstr "Кнопкі са значкамі"
 msgid "Buy a {premiumProductName} gift from the {premiumProductName} tab to share with friends."
 msgstr "Купіце падарунак {premiumProductName} на ўкладцы {premiumProductName}, каб падзяліцца з сябрамі."
 
+#. Button in the gift send dialog when there are no gifts ready to send. Opens the gift purchase dialog.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Buy a gift"
+msgstr ""
+
 #. Checkout button for buying a gift subscription.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
 msgid "Buy gift"
 msgstr "Купіць падарунак"
+
+#. Button in the gift send dialog that opens the gift purchase dialog.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Buy more"
+msgstr ""
 
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateShared.tsx
 msgid "By creating a community, you agree to follow and uphold the <0>{PRODUCT_NAME} community guidelines</0>."
@@ -7285,6 +7327,11 @@ msgstr "Ці могуць два чалавекі мець аднолькава�
 #: src/features/app/components/setup/SetupIdentitySteps.tsx
 msgid "Can your instance send email?"
 msgstr "Ці можа ваш экзэмпляр адпраўляць электронныя лісты?"
+
+#. Line on a sent gift when the only person who can claim it deleted their account.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Can't be claimed right now. Edit it to choose someone else."
+msgstr ""
 
 #. Title of the native dialog shown when the desktop app has repeatedly failed to load because it cannot reach the servers.
 #: src/features/app/components/BootstrapErrorScreen.tsx
@@ -8468,7 +8515,9 @@ msgid "Choose"
 msgstr "Выбраць"
 
 #. Form field label or placeholder for choosing a community.
+#. Placeholder of the community picker in the gift send dialog.
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
+#: src/features/gift/components/GiftSendModal.tsx
 msgid "Choose a community"
 msgstr "Выберыце суполку"
 
@@ -8508,6 +8557,11 @@ msgstr "Прыдумайце новы пароль."
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
 msgid "Choose a new password. You get a new recovery kit and this one stops working."
 msgstr "Прыдумайце новы пароль. Вы атрымаеце новы набор для аднаўлення, а гэты перастане працаваць."
+
+#. Placeholder of the person picker in the gift send dialog.
+#: src/features/gift/components/GiftRecipientField.tsx
+msgid "Choose a person"
+msgstr ""
 
 #. Description text in the accessibility tab.
 #: src/features/user/components/modals/tabs/AccessibilityTab.tsx
@@ -8837,6 +8891,26 @@ msgstr "Замацуйце за сабой уліковы запіс, каб к�
 #: src/features/expressions/components/modals/GiftAcceptModal.tsx
 msgid "Claim your gift to activate your {premiumProductName} subscription!"
 msgstr "Атрымайце падарунак, каб актываваць падпіску {premiumProductName}!"
+
+#. Heading of the gift inventory section with gifts claimed in the last 7 days.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Claimed"
+msgstr ""
+
+#. Line on a claimed gift in the gift inventory. userTag is the display name of the person who claimed it.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Claimed by {userTag} on {date}"
+msgstr ""
+
+#. Settings section label for gifts claimed in the last 7 days.
+#: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
+msgid "Claimed gifts"
+msgstr ""
+
+#. Line on a claimed gift in the gift inventory when the person who claimed it is not known.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Claimed on {date}"
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -9507,9 +9581,11 @@ msgstr "Гэта будзе ўжывацца да суполак, да якіх 
 #. Community settings sidebar category grouping Explore and the vanity URL.
 #. Field label in the follow announcement channel dialog. The user picks the community that receives updates.
 #. Generic label for a community. Used as a field label, filter label, or fallback community name.
+#. Label of the field in the send dialog that picks the community whose members can claim the gift.
 #. Tag shown next to messages copied from a followed announcement channel. Keep it one short word.
 #: src/features/channel/components/ChannelUserTag.tsx
 #: src/features/channel/components/modals/ChannelFollowModal.tsx
+#: src/features/gift/components/GiftSendModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/GuildSettingsConstants.ts
 msgid "Community"
@@ -11373,6 +11449,11 @@ msgstr "Не ўдалося адкрыць вынік пошуку"
 msgid "Couldn't open the billing portal"
 msgstr "Не ўдалося адкрыць плацежны партал"
 
+#. Title of the error shown when posting a gift link in a channel fails. The gift link still works.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Couldn't post the gift"
+msgstr ""
+
 #. Title of the error modal shown when a cropped group icon cannot be processed.
 #: src/features/channel/components/modals/EditGroupModal.tsx
 msgid "Couldn't process image"
@@ -11626,6 +11707,11 @@ msgstr "Не ўдалося абнавіць дазвол на асабісты�
 #: src/features/guild/components/alerts/CloneSettingUpdateFailedModal.tsx
 msgid "Couldn't update emoji cloning"
 msgstr "Не ўдалося абнавіць кланіраванне эмодзі"
+
+#. Title of the error shown when changing a gift link or who can claim a gift fails.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "Couldn't update gift"
+msgstr ""
 
 #. Title of the error modal shown when toggling mention suppression bypass fails.
 #: src/features/ui/action_menu/items/StaffUserControlsMenuItems.tsx
@@ -14692,12 +14778,14 @@ msgid "Echo cancellation"
 msgstr "Прыглушэнне рэха"
 
 #. Action label for opening the edit flow for the selected item.
+#. Button on a sent gift in the gift inventory. Opens the dialog to change who can claim it.
 #. Button or menu action label in the linked accounts tab. Keep it concise.
 #. Tooltip of the toggle that returns from the preview to editing a new forum post.
 #. Top-level native menu bar title (Edit menu, holds cut/copy/paste).
 #: src/features/emoji/components/stickers/StickerGridItem.tsx
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Edit"
 msgstr "Рэдагаваць"
@@ -14795,6 +14883,11 @@ msgstr "Рэдагаваць CSS"
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Edit details"
 msgstr "Рэдагаваць звесткі"
+
+#. Title of the dialog that changes who can claim a gift that was already sent.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Edit gift"
+msgstr ""
 
 #. Permission description in the role/permission editor for the Manage Community permission. Refers to top-level community settings, not per-channel.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -17405,9 +17498,19 @@ msgstr "На {threeHours} гадзіны"
 msgid "For {twentyFourHours} hours"
 msgstr "На {twentyFourHours} гадзіны"
 
+#. Line on a gift that says which one person can claim it. userTag is the display name of that person.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "For {userTag}"
+msgstr ""
+
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "For British eyes only..."
 msgstr "Толькі для брытанскіх вачэй…"
+
+#. Line on a gift that says only members of one community can claim it. communityName is the community name.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "For members of {communityName}"
+msgstr ""
 
 #. Warning on GNOME when the push-to-mute shortcut uses a key combination. Letting go of a modifier key such as Ctrl before the main key can leave the microphone muted.
 #: src/features/user/components/modals/tabs/components/SystemShortcutsSection.tsx
@@ -18189,8 +18292,10 @@ msgstr "GIF"
 msgid "GIFs could not load"
 msgstr "Не ўдалося загрузіць GIF"
 
+#. Label of the field in the send dialog that picks which gift length to send.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/expressions/components/modals/GiftAcceptModal.tsx
+#: src/features/gift/components/GiftSendModal.tsx
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
 msgid "Gift"
 msgstr "Падарунак"
@@ -18262,8 +18367,12 @@ msgid "Gift length"
 msgstr "Працягласць падарунка"
 
 #. Form field label for a gift redemption URL.
+#. Label of the field that shows a gift link in the gift inventory.
+#. Label of the field that shows a gift link.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/expressions/components/modals/GiftSendToFriendModal.tsx
+#: src/features/gift/components/GiftSendModal.tsx
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Gift link"
 msgstr "Спасылка на падарунак"
@@ -18293,11 +18402,12 @@ msgstr "Падарунак актываваны!"
 msgid "Gift subscription"
 msgstr "Падарункавая падпіска"
 
-#. Short label in the gift inventory tab. Keep it concise.
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
-msgid "Gift URL"
-msgstr "URL падарунка"
+#. Toast after saving changes to who can claim a gift.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Gift updated"
+msgstr ""
 
+#. Toast after copying a gift link in the gift inventory.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Gift URL copied to clipboard!"
 msgstr "URL падарунка скапіраваны ў буфер абмену!"
@@ -18345,6 +18455,26 @@ msgstr "Падарункі зараз недаступныя для вашага
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "Gifts aren't available right now."
 msgstr "Падарункі зараз недаступныя."
+
+#. Description of the gift inventory section with recently claimed gifts.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Gifts claimed in the last 7 days."
+msgstr ""
+
+#. Settings section label for bought gifts that have not been sent yet.
+#: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
+msgid "Gifts ready to send"
+msgstr ""
+
+#. Description of the gift inventory section with bought gifts that have not been sent yet.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Gifts you bought wait here until you send them. Nobody can claim a gift before you send it."
+msgstr ""
+
+#. Description of the gift inventory section with gifts that were sent but not claimed yet.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Gifts you sent that nobody has claimed yet. You can change who can claim them or stop a link until someone claims it."
+msgstr ""
 
 #. Error shown when the user sends a new forum post without a title.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -20674,6 +20804,11 @@ msgstr "Гэты экзэмпляр для адной суполкі ці для
 msgid "ISO 8601"
 msgstr "ISO 8601"
 
+#. Body of the confirmation before the buyer redeems one of their own gifts. duration is the gift length such as "1 month of Plutonium".
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "It adds {duration} to your account, and you can't send it to anyone afterwards."
+msgstr ""
+
 #. Line in the dialog for an Operator Pass someone passed on to you. It is the pass.
 #: src/features/premium/components/operator_pass/OperatorPassOfferModal.tsx
 msgid "It arrives as soon as you accept."
@@ -21039,6 +21174,11 @@ msgstr "Захоўваць далучэнні"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Keep attachments when clearing an edit"
 msgstr "Захоўваць далучэнні пры ачыстцы тэксту падчас рэдагавання"
+
+#. Option in the gift link expiry field when editing a gift. Keeps the link and its current expiry.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Keep current"
+msgstr ""
 
 #. Review value when attachments are kept.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -21701,6 +21841,11 @@ msgstr "Спасылка скапіравана ў буфер абмену"
 msgid "Link copied."
 msgstr "Спасылка скапіравана."
 
+#. Line in the gift list when the gift link has stopped working. The gift itself can still be sent again.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "Link expired"
+msgstr ""
+
 #: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Link expired. Your email was likely already verified."
 msgstr "Тэрмін дзеяння спасылкі скончыўся. Мабыць, ваша электронная пошта ўжо пацверджана."
@@ -21751,6 +21896,21 @@ msgstr "Папярэдні прагляд спасылкі або ўбудава
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Link previews"
 msgstr "Папярэдні прагляд спасылак"
+
+#. Toast after stopping a gift link.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Link stopped. The gift is ready to send again."
+msgstr ""
+
+#. Label of the field in the gift send dialog that picks when the gift link stops working. The gift itself never expires.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Link stops working"
+msgstr ""
+
+#. Line in the gift list saying when a gift link stops working. relativeTime is a localised relative time such as "in 3 days" or "in 2 hours".
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "Link stops working {relativeTime}"
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -22246,6 +22406,11 @@ msgstr "Кіраваць прыладамі"
 msgid "Manage emoji & stickers"
 msgstr "Кіраваць эмодзі і стыкерамі"
 
+#. Button on a gift the viewer sent. Opens the gift list in settings at that gift.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "Manage gift"
+msgstr ""
+
 #: src/features/channel/components/modals/channel_tabs/ChannelWebhooksTab.tsx
 msgid "Manage incoming webhooks that can post messages into this channel."
 msgstr "Кіраваць уваходнымі вэб-хукамі, якія могуць публікаваць паведамленні ў гэты канал."
@@ -22279,11 +22444,6 @@ msgstr "Кіраваць дазволамі"
 msgid "Manage posts"
 msgstr "Кіраваць допісамі"
 
-#. Settings search entry description. One-line summary of what the settings search entry controls.
-#: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
-msgid "Manage purchased gift codes and gift URLs"
-msgstr "Кіраванне купленымі падарункавымі кодамі і URL падарункаў"
-
 #. Permission name: allows role management and permission overwrite editing.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Manage roles"
@@ -22303,10 +22463,6 @@ msgstr "Кіраваць галінамі"
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Manage webhooks"
 msgstr "Кіраваць вэб-хукамі"
-
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
-msgid "Manage your purchased {PREMIUM_PRODUCT_NAME} gift codes. Share the gift URL with someone special or redeem it for yourself!"
-msgstr "Кіруйце купленымі падарункавымі кодамі {PREMIUM_PRODUCT_NAME}. Падзяліцеся URL падарунка з асаблівым чалавекам або актывуйце яго для сябе!"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/SubscriptionsIndex.ts
@@ -22856,6 +23012,11 @@ msgstr "Удзельнікі без ролі выдаляюцца, калі вы
 #: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
 msgid "Members are visible after you join."
 msgstr "Удзельнікі будуць бачныя, калі вы далучыцеся."
+
+#. Option in the send dialog. Only members of one chosen community can claim the gift.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Members of a community"
+msgstr ""
 
 #. Help text of the moderated switch in the forum tag editor.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -23620,7 +23781,9 @@ msgstr "Яшчэ"
 msgid "More about this image"
 msgstr "Падрабязней пра гэту выяву"
 
+#. Accessible label of the button that opens more actions for a gift in the gift inventory.
 #. Short label in the user profile modal. Keep it concise.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "More actions"
 msgstr "Іншыя дзеянні"
@@ -24524,6 +24687,16 @@ msgstr "Нью-Гэмпшыр"
 msgctxt "us-state"
 msgid "New Jersey"
 msgstr "Нью-Джэрсі"
+
+#. Button on a sent gift in the gift inventory. Makes a new link and the old link stops working at once.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "New link"
+msgstr ""
+
+#. Toast after making a new gift link.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "New link made. The old link no longer works."
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Tooltip on the new message button at the top of the DM list.
@@ -26016,6 +26189,16 @@ msgstr "Толькі сябры могуць вам тэлефанаваць (р
 msgid "Only letters, numbers, and underscores"
 msgstr "Толькі літары, лічбы і падкрэсліванні"
 
+#. Shown on a gift and as a claim error when the sender chose that only members of one community can claim it. communityName is the community name.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "Only members of {communityName} can claim this gift."
+msgstr ""
+
+#. Claim error when only members of one community can claim a gift and the community name is not known.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "Only members of the community this gift is for can claim it."
+msgstr ""
+
 #: src/features/guild/components/modals/guild_tabs/CloneAllowedToggle.tsx
 msgid "Only members with the \"{manageCommunityPermissionLabel}\" permission can change this."
 msgstr "Змяняць гэта могуць толькі ўдзельнікі з дазволам «{manageCommunityPermissionLabel}»."
@@ -26034,6 +26217,11 @@ msgstr "Дадаваць і прыбіраць гэты тэг могуць то
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Only moderators can use this tag"
 msgstr "Гэты тэг могуць выкарыстоўваць толькі мадэратары"
+
+#. Gift claim rule label. When on, people who already have the paid plan cannot claim the gift. premiumProductName is the paid plan name.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "Only people without {premiumProductName}"
+msgstr ""
 
 #. Registration mode option where only people with an invite link can sign up.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -27606,6 +27794,11 @@ msgstr "Людзі рэгіструюцца па адрасе электронн
 msgid "People using the Fluxer mobile apps won't get notifications from your instance. You can turn this on later in the admin panel."
 msgstr "Карыстальнікі мабільных праграм Fluxer не будуць атрымліваць апавяшчэнні ад вашага экзэмпляра. Уключыць гэта можна пазней у панэлі адміністратара."
 
+#. Help text under the gift rule that keeps people who already have the paid plan from claiming the gift.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "People who already have {premiumProductName} can't claim it."
+msgstr ""
+
 #. Description under the "Anyone in my communities" privacy setup option.
 #: src/features/user/components/modals/PrivacySetupModal.tsx
 msgid "People who share a community with you can message you directly."
@@ -27734,6 +27927,11 @@ msgstr "Дазволы"
 #: src/features/user/components/modals/tabs/AuthorizedAppsTab.tsx
 msgid "Permissions for {0}"
 msgstr "Дазволы для {0}"
+
+#. Label of the field in the send dialog that picks the one person who can claim the gift.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Person"
+msgstr ""
 
 #. Report flow: section heading above the card of the person being reported.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
@@ -28218,6 +28416,11 @@ msgstr "Апублікаваць"
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Post guidelines"
 msgstr "Правілы допісаў"
+
+#. Button in the gift send dialog that posts the gift in the channel the dialog was opened from.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Post in #{channelName}"
+msgstr ""
 
 #. Toast after the forum post link was copied.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -28859,13 +29062,7 @@ msgstr "Купляйце падарункі {premiumProductName} для іншы
 msgid "Purchase history"
 msgstr "Гісторыя пакупак"
 
-#. placeholder {0}: getFormattedShortDate(new Date(gift.created_at))
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
-msgid "Purchased {0}"
-msgstr "Куплена {0}"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Purchased gifts"
 msgstr "Купленыя падарункі"
@@ -29288,6 +29485,11 @@ msgstr "Прачытаць паведамленне пра прыватнасц�
 msgid "Reading speed"
 msgstr "Хуткасць чытання"
 
+#. Heading of the gift inventory section with bought gifts that have not been sent yet.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Ready to send"
+msgstr ""
+
 #. Heading of the closing call to action on the Plutonium page for people without the paid tier.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Ready to upgrade?"
@@ -29463,6 +29665,7 @@ msgstr "Ключ аднаўлення"
 msgid "Recovery kit"
 msgstr "Набор для аднаўлення"
 
+#. Confirm button that redeems a gift on your own account.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
@@ -29486,7 +29689,6 @@ msgid "Redeem a gift code for your account"
 msgstr "Актываваць падарункавы код для свайго ўліковага запісу"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Redeem for yourself"
 msgstr "Актываваць для сябе"
@@ -29501,14 +29703,15 @@ msgstr "Актываваць падарункавы код"
 msgid "Redeem gift code form"
 msgstr "Форма актывацыі падарункавага кода"
 
-#. placeholder {0}: getFormattedShortDate(new Date(gift.redeemed_at!))
+#. Menu action on a gift length in the gift inventory. Redeems one unsent gift of that length on your own account.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
-msgid "Redeemed {0}"
-msgstr "Актывавана {0}"
+msgid "Redeem one for yourself"
+msgstr ""
 
+#. Title of the confirmation before the buyer redeems one of their own gifts.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
-msgid "Redeemed by {redeemerTag}"
-msgstr "Актываваў карыстальнік {redeemerTag}"
+msgid "Redeem this gift for yourself?"
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ApplicationsIndex.ts
@@ -32647,8 +32850,10 @@ msgstr "Перавызначэнне рэжыму ўласнага сервер�
 msgid "Self-serve refunds are available within 3 days of payment, once every 30 days. Refunding a subscription cancels it. If you are a consumer in the EU, the EEA, the UK or Brazil, you can <0>withdraw</0> until your withdrawal period ends, even after {premiumProductName} starts. Please ask for a refund before you dispute a charge. A dispute about a wrong or unauthorized charge never leads to action against your account, and <1>our terms</1> list the only cases where a dispute can. {PAYMENT_PROVIDER_NAME} handles payment securely. We never see your full card number."
 msgstr "Самастойна вярнуць грошы можна на працягу 3 дзён пасля аплаты, не часцей за раз на 30 дзён. Вяртанне грошай за падпіску скасоўвае яе. Калі вы спажывец у ЕС, ЕЭП, Вялікабрытаніі або Бразіліі, вы можаце <0>адмовіцца ад пакупкі</0>, пакуль не скончыцца тэрмін адмовы, нават пасля таго, як {premiumProductName} пачне дзейнічаць. Калі ласка, папрасіце вярнуць грошы, перш чым аспрэчваць спісанне. Аспрэчванне памылковага або неаўтарызаванага спісання ніколі не прыводзіць да мер супраць вашага ўліковага запісу, а ў <1>нашых умовах</1> пералічаны адзіныя выпадкі, калі аспрэчванне можа да іх прывесці. {PAYMENT_PROVIDER_NAME} бяспечна апрацоўвае плацяжы. Мы ніколі не бачым поўны нумар вашай карткі."
 
+#. Button in the gift send dialog that sends the gift in the direct message the dialog was opened from.
 #. Button or menu action label in the share theme modal. Keep it concise.
 #. Send-message button label in the voice message composer modal.
+#: src/features/gift/components/GiftSendModal.tsx
 #: src/features/theme/components/modals/ShareThemeModal.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
 #: src/features/voice/components/VoiceMessageComposerModal.tsx
@@ -32669,6 +32874,11 @@ msgstr "Адправіць асабістае паведамленне кары�
 #: src/features/relationship/utils/RelationshipActionUtils.tsx
 msgid "Send a friend request to {userName}, or use the staff override to add them immediately."
 msgstr "Адправіць запыт у сябры карыстальніку {userName} або дадаць адразу з правамі супрацоўніка."
+
+#. Title of the dialog that sends a gift from the gift list to a person, a community or anyone with the link.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Send a gift"
+msgstr ""
 
 #. Placeholder of the message box inside a forum post. name is the post title.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -32719,9 +32929,19 @@ msgstr "Адправіць паведамленне-дзеянне (курсів
 msgid "Send animation"
 msgstr "Адпраўка анімацыі"
 
+#. Button after a gift was sent. Keeps the same settings and clears the person to send the next gift.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Send another"
+msgstr ""
+
 #: src/features/moderation/components/report/ReportStepComplete.tsx
 msgid "Send another report"
 msgstr "Адправіць яшчэ адну скаргу"
+
+#. Button in the gift send dialog that sends the gift to the chosen person in a direct message.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Send as DM"
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -32765,9 +32985,11 @@ msgstr "Адправіць GIF {title}"
 #. Action label for sending a gift to a friend.
 #. Button or menu action label in the channel and chat mobile textarea plus bottom sheet. Keep it concise.
 #. Plus menu item that opens the gift purchase flow.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/textarea/MobileTextareaPlusBottomSheet.tsx
 #: src/features/channel/components/textarea/TextareaPlusMenu.tsx
 #: src/features/expressions/components/modals/GiftSendToFriendModal.tsx
+#: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Send gift"
 msgstr "Адправіць падарунак"
 
@@ -32823,6 +33045,11 @@ msgstr "Адпраўляць апавяшчэнні ў мабільныя пра
 msgid "Send offer"
 msgstr "Адправіць прапанову"
 
+#. Button on a gift length in the gift inventory. Opens the send dialog with the oldest unsent gift of that length.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Send one"
+msgstr ""
+
 #. Switch in the Operators' wall settings. When on, new profile names and avatars go to the Operators' wall right away.
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassWallSettings.tsx
 msgid "Send profile changes to the wall"
@@ -32875,6 +33102,11 @@ msgstr "Адправіць код пацвярджэння"
 msgid "Send voice message"
 msgstr "Адправіць галасавое паведамленне"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+#: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
+msgid "Send your gifts and choose who can claim them"
+msgstr ""
+
 #. Field label in the voice connection status popout. Shows total current outbound media bitrate.
 #: src/features/voice/components/voice_connection_status/shared.ts
 msgid "Send:"
@@ -32917,7 +33149,9 @@ msgid "Sensitive media"
 msgstr "Адчувальныя медыя"
 
 #. Generic short status label confirming an item (invite, gift, theme link) was sent.
+#. Heading of the gift inventory section with gifts that have a working link and have not been claimed yet.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Sent"
 msgstr "Адпраўлена"
 
@@ -32925,6 +33159,11 @@ msgstr "Адпраўлена"
 #: src/features/channel/components/direct_message/DMListItem.tsx
 msgid "Sent an attachment"
 msgstr "Адпраўлена далучэнне"
+
+#. Settings section label for gifts that were sent and not claimed yet.
+#: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
+msgid "Sent gifts"
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -33560,10 +33799,6 @@ msgstr "Абагульваць галасавую актыўнасць з усі
 #: src/features/moderation/components/report/ReportStepDetails.tsx
 msgid "Share what our team needs to assess this."
 msgstr "Раскажыце, што трэба нашай камандзе, каб ацаніць гэта."
-
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
-msgid "Share with a friend"
-msgstr "Падзяліцца з сябрам"
 
 #. Title of the modal shown on web before the browser screen picker opens. The user picks stream quality here first.
 #. Voice control button or tooltip label for starting screen sharing.
@@ -34936,6 +35171,11 @@ msgstr "Некаторых карыстальнікаў нельга дадац�
 msgid "Someone gifted you {premiumProductName}. Your perks stay active until {date}."
 msgstr "Хтосьці падарыў вам {premiumProductName}. Вашы перавагі дзейнічаюць да {date}."
 
+#. Error when the sender changes a gift while another person is claiming it at the same moment.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "Someone is claiming this gift right now. Try again in a moment."
+msgstr ""
+
 #. Generic error modal title for an unexpected failure.
 #: src/features/auth/flow/HandoffCodeDisplay.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -35895,10 +36135,20 @@ msgstr "Спыніць"
 msgid "Stop being an announcement channel?"
 msgstr "Адключыць канал аб’яў?"
 
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
+msgid "Stop gift link"
+msgstr ""
+
 #. Confirmation prompt in advanced settings.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Stop hiding muted channels by default?"
 msgstr "Больш не хаваць заглушаныя каналы прадвызначана?"
+
+#. Button on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Stop link"
+msgstr ""
 
 #: src/features/user/components/modals/tabs/components/MicTestSection.tsx
 msgid "Stop mic test"
@@ -37215,6 +37465,16 @@ msgstr "Гэтых людзей нельга дадаць у гэты група
 msgid "The gift code stops working, and if someone redeemed it, they lose the time it gave them."
 msgstr "Падарункавы код перастае дзейнічаць, і калі хтосьці яго актываваў, ён страчвае час, які даў код."
 
+#. Shown in the gift send dialog when the gift link was made but posting or copying it failed.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "The gift link is ready, but it couldn't be sent. Copy it and send it yourself."
+msgstr ""
+
+#. Shown after the gift link was copied from the send dialog.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "The gift link was copied. Paste it wherever you like."
+msgstr ""
+
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/editor/AppSelectors.ts
 msgid "The ID of a message."
@@ -38222,9 +38482,20 @@ msgstr "Гэты падарункавы код можа быць няправі�
 msgid "This gift has already been claimed."
 msgstr "Гэты падарунак ужо атрыманы."
 
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
-msgid "This gift has been redeemed"
-msgstr "Гэты падарунак ужо актываваны"
+#. Shown on a gift and as a claim error when the sender chose that people who already have the paid plan cannot claim it. premiumProductName is the paid plan name.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "This gift is for people who don't have {premiumProductName} yet."
+msgstr ""
+
+#. Shown on a gift and as a claim error when the sender chose one specific person who can claim it.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "This gift is for someone else."
+msgstr ""
+
+#. Shown on a gift and as a claim error when the sender set the gift link to stop working after a time.
+#: src/features/gift/utils/GiftMessageDescriptors.ts
+msgid "This gift link has expired."
+msgstr ""
 
 #. Title of the error modal shown when a group DM would exceed the maximum number of recipients.
 #: src/features/app/components/alerts/DmActionErrorModal.tsx
@@ -43514,6 +43785,11 @@ msgstr "Хто можа дадаваць"
 msgid "Who can call"
 msgstr "Хто можа тэлефанаваць"
 
+#. Label of the control in the send dialog that picks who can claim the gift.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Who can claim it"
+msgstr ""
+
 #. Review row label for the registration mode.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "Who can create an account"
@@ -44441,6 +44717,11 @@ msgstr "Вы заблакіравалі карыстальніка {username}. �
 msgid "You have no friends yet"
 msgstr "У вас пакуль няма сяброў"
 
+#. Shown in the gift send dialog when the buyer has no unsent gifts left.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "You have no gifts ready to send."
+msgstr ""
+
 #. Title of the error modal shown when a self-serve refund is blocked by the cooldown period.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "You have refunded recently"
@@ -45286,6 +45567,11 @@ msgstr "Падораны час скончыўся. Падпішыцеся, ка
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
 msgid "Your gift time is kept"
 msgstr "Падораны час захоўваецца"
+
+#. Shown after a gift was posted in a channel or direct message. The gift link is shown under it.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Your gift was posted. This is its link."
+msgstr ""
 
 #. Body text in the Plutonium subscription actions. Keep the tone plain and specific.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useSubscriptionActions.ts

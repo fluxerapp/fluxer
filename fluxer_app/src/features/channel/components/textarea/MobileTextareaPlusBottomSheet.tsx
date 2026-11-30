@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import * as PremiumModalCommands from '@app/features/premium/commands/PremiumModalCommands';
+import {openChatGift} from '@app/features/gift/commands/ChatGiftEntry';
 import {useCanSendGift} from '@app/features/premium/hooks/useCanSendGift';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {MenuBottomSheet, type MenuGroupType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
@@ -77,9 +77,7 @@ export const MobileTextareaPlusBottomSheet = observer(
 					icon: <GiftIcon data-flx="channel.textarea.mobile-textarea-plus-bottom-sheet.groups.gift-icon" />,
 					label: i18n._(SEND_GIFT_DESCRIPTOR),
 					onClick: () => {
-						ModalCommands.runAfterBottomSheetClose(onClose, () =>
-							PremiumModalCommands.open({defaultGiftMode: true, giftChannelId}),
-						);
+						ModalCommands.runAfterBottomSheetClose(onClose, () => void openChatGift(giftChannelId));
 					},
 				});
 			}

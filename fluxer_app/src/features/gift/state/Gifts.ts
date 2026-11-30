@@ -23,6 +23,7 @@ const MAX_CACHED_GIFTS = 4096;
 class Gifts {
 	gifts: Map<string, GiftState> = observable.map();
 	pendingRequests: Map<string, Promise<Gift>> = observable.map();
+	inventoryFocusShareCode: string | null = null;
 
 	constructor() {
 		makeAutoObservable(
@@ -111,9 +112,21 @@ class Gifts {
 		}
 	}
 
+	async refetchGift(code: string, target: InstanceHTTPTarget): Promise<void> {
+		const resourceKey = giftResourceKey(code, target);
+		if (this.pendingRequests.has(resourceKey)) return;
+		this.gifts.delete(resourceKey);
+		await this.fetchGift(code, target).catch(() => {});
+	}
+
+	focusInventoryGift(shareCode: string | null): void {
+		this.inventoryFocusShareCode = shareCode;
+	}
+
 	reset(): void {
 		this.gifts.clear();
 		this.pendingRequests.clear();
+		this.inventoryFocusShareCode = null;
 	}
 }
 
