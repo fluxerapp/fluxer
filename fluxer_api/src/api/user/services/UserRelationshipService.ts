@@ -15,6 +15,7 @@ import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {Relationship} from '@app/api/models/Relationship';
 import type {User} from '@app/api/models/User';
+import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
 import {assertMayStartConversation} from '@app/api/user/NewConversationLimit';
 import type {RelationshipKey} from '@app/api/user/repositories/UserRelationshipRepository';
@@ -197,6 +198,7 @@ export class UserRelationshipService {
 				return relationship;
 			}
 		}
+		assertAccountNotLimited(requesterUser);
 		const targetUser = await this.validateFriendRequest({userId, targetId});
 		await assertMayStartConversation({user: requesterUser, targetId, users: this.userRepository});
 		await this.validateRelationshipCounts({userId, targetId});
