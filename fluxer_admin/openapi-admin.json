@@ -24109,7 +24109,7 @@
 					},
 					"report_ids": {
 						"description": "Reports about the subject that this decision resolves. Required when the source is a report",
-						"maxItems": 20,
+						"maxItems": 100,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/SnowflakeType"}
 					},

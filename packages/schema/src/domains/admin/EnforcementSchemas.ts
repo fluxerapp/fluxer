@@ -32,7 +32,7 @@ export const EnforcementDecisionInput = z
 			.describe('Whether automated tools flagged this before a person on the team decided'),
 		report_ids: z
 			.array(SnowflakeType)
-			.max(20)
+			.max(100)
 			.optional()
 			.describe('Reports about the subject that this decision resolves. Required when the source is a report'),
 		evidence: z
