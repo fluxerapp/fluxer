@@ -132,20 +132,33 @@ fn settle(depth: Depth, sent: fn() -> Int) -> Nil {
 }
 
 pub fn deliver_lists(guild: GuildId, items: List(effects.Dispatch)) -> Int {
+  let pack =
+    get_int_env(
+      atom.create("fluxer_gateway"),
+      atom.create("guild_member_list_pack_bytes"),
+      0,
+    )
   list.fold(items, 0, fn(sent, item) {
     case effects.to(item) {
       [] -> sent
       to -> {
         let count = list.length(to)
         guild_metrics.delivered(item.event, count)
-        relay.send(to, list_message(guild, item))
+        relay.send(to, list_message(guild, item, pack))
         sent + count
       }
     }
   })
 }
 
-fn list_message(guild: GuildId, item: effects.Dispatch) -> SessionInbox {
+@external(erlang, "application", "get_env")
+fn get_int_env(app: Atom, key: Atom, default: Int) -> Int
+
+fn list_message(
+  guild: GuildId,
+  item: effects.Dispatch,
+  pack: Int,
+) -> SessionInbox {
   let channel = case item.event == effects.event_name {
     True -> list_channel(raw_json.to_bits(item.payload))
     False -> Error(Nil)
@@ -155,7 +168,7 @@ fn list_message(guild: GuildId, item: effects.Dispatch) -> SessionInbox {
       session.GuildDispatch(
         guild:,
         event: item.event,
-        payload: item.payload,
+        payload: raw_json.pack(item.payload, pack),
         facts: dispatch_facts.DispatchFacts(
           guild_id: Some(id.guild_id_to_int(guild)),
           id: Some(channel),
