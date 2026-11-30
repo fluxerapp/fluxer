@@ -359,6 +359,7 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 				) {
 					return;
 				}
+				if (targetElement.tagName.toLowerCase() === "body") return;
 				if (el && !el.contains(targetElement)) {
 					const targetPopout = targetElement.closest<HTMLElement>('[data-popout-key]');
 					const targetPopoutKey = targetPopout == null ? null : targetPopout.dataset.popoutKey;
