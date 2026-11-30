@@ -144,6 +144,7 @@ pub fn apply_timed(
     Some(delta) -> {
       let epoch = perms.delta_epoch(delta)
       let synced = sessions.synced_at(members.sessions, epoch)
+      let gained = synced_set(found, synced)
       let resynced = resync_events(members, delta)
       let retried = case resynced != [] || perms.delta_regained(delta) {
         True -> sessions.take_parked(members.sessions)
@@ -152,7 +153,7 @@ pub fn apply_timed(
       let wanted =
         found
         |> list.filter(fn(found) {
-          !already_synced(found, synced) && !covered(found, resynced)
+          !already_synced(members, found, gained) && !covered(found, resynced)
         })
         |> list.append(resynced)
         |> list.append(reenabled(members, found, resynced))
@@ -160,21 +161,32 @@ pub fn apply_timed(
       let ran = run(members, wanted, perms.native_deltas(delta), lookup)
       park_gated(members, retried)
       use #(dispatches, timer) <- result.map(ran)
-      let keys = case list.all(wanted, is_view_gained) {
+      let kept = case list.all(wanted, is_view_gained) {
         True -> synced
-        False -> set.new()
+        False -> []
       }
       sessions.record_synced(
         members.sessions,
         epoch,
-        list.fold(dispatches, keys, fn(keys, dispatch) {
-          list.fold(dispatch.to, keys, fn(keys, ref) {
-            set.insert(keys, event.session_key(ref.id))
-          })
+        list.fold(dispatches, kept, fn(kept, dispatch) {
+          [dispatch.subscribers, ..kept]
         }),
       )
       #(dispatches, timer)
     }
+  }
+}
+
+fn synced_set(
+  events: List(native.MlEvent),
+  synced: List(List(Int)),
+) -> Set(Int) {
+  case synced != [] && list.any(events, is_view_gained) {
+    True ->
+      list.fold(synced, set.new(), fn(found, subscribers) {
+        list.fold(subscribers, found, set.insert)
+      })
+    False -> set.new()
   }
 }
 
@@ -193,9 +205,18 @@ fn park_gated(members: MemberList, events: List(native.MlEvent)) -> Nil {
   })
 }
 
-fn already_synced(found: native.MlEvent, synced: Set(BitArray)) -> Bool {
+fn already_synced(
+  members: MemberList,
+  found: native.MlEvent,
+  synced: Set(Int),
+) -> Bool {
   case found {
-    native.ViewGained(session:, ..) -> set.contains(synced, session)
+    native.ViewGained(session:, ..) ->
+      set.size(synced) > 0
+      && case sessions.session_subscriber(members.sessions, session) {
+        Ok(subscriber) -> set.contains(synced, subscriber)
+        Error(Nil) -> False
+      }
     _ -> False
   }
 }
@@ -606,26 +627,18 @@ fn to_dispatches(
   table: SessionTable,
   found: List(native.MlDispatch),
 ) -> List(Dispatch) {
-  list.filter_map(found, to_dispatch(table, _))
-}
-
-fn to_dispatch(
-  table: SessionTable,
-  found: native.MlDispatch,
-) -> Result(Dispatch, Nil) {
-  let subscribers = case found.target {
-    native.ToSessions(subscribers) -> subscribers
-    native.ToSession(subscriber) -> [subscriber]
-  }
-  case sessions.refs(table, subscribers) {
-    [] -> Error(Nil)
-    refs ->
-      Ok(effects.Dispatch(
-        to: refs,
-        event: effects.event_name,
-        payload: raw_json.wrap(found.payload),
-      ))
-  }
+  list.map(found, fn(found) {
+    let subscribers = case found.target {
+      native.ToSessions(subscribers) -> subscribers
+      native.ToSession(subscriber) -> [subscriber]
+    }
+    effects.Dispatch(
+      subscribers:,
+      sessions: table,
+      event: effects.event_name,
+      payload: raw_json.wrap(found.payload),
+    )
+  })
 }
 
 fn timer_of(timer: native.TimerAction) -> Timer {

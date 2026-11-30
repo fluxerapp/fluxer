@@ -85,7 +85,7 @@ fn rows(found: effects.Dispatch) -> String {
 
 fn to(dispatches: List(effects.Dispatch), ref: SessionRef) -> List(String) {
   dispatches
-  |> list.filter(fn(found) { list.contains(found.to, ref) })
+  |> list.filter(fn(found) { list.contains(effects.to(found), ref) })
   |> list.map(rows)
 }
 

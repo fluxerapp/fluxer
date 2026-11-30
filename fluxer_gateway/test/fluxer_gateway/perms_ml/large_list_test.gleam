@@ -141,7 +141,7 @@ pub fn large_list_overwrite_change_sends_one_sync_per_range_set_test() {
     member_list.apply_timed(members, [], Some(perms.delta(effects)), lookup)
   assert list.length(dispatches) == 3
   let reached =
-    list.flat_map(dispatches, fn(found) { found.to })
+    list.flat_map(dispatches, effects.to)
     |> list.map(fn(found) { found.id })
   assert list.length(reached) == list.length(viewers)
   assert set.from_list(reached)
@@ -152,7 +152,7 @@ pub fn large_list_overwrite_change_sends_one_sync_per_range_set_test() {
     let assert [sent] =
       list.filter(dispatches, fn(found) {
         list.any(viewers, fn(viewer) {
-          viewer.1 == ranges && list.contains(found.to, viewer.0)
+          viewer.1 == ranges && list.contains(effects.to(found), viewer.0)
         })
       })
     assert text(sent) == fresh
@@ -188,7 +188,9 @@ pub fn large_list_presence_burst_then_role_resync_matches_fresh_view_test() {
   let assert Ok(#(dispatches, _)) =
     member_list.apply_timed(members, [], Some(perms.delta(effects)), lookup)
   let assert [sent] =
-    list.filter(dispatches, fn(found) { list.contains(found.to, watcher) })
+    list.filter(dispatches, fn(found) {
+      list.contains(effects.to(found), watcher)
+    })
   let fresh = subscribe(members, ref(2), [#(0, 99), #(100, 199)])
   assert text(sent) == fresh
   assert string.contains(fresh, "\"online_count\":3200")

@@ -169,8 +169,13 @@ pub fn list_dispatches(
 ) -> Nil {
   let guild = guild_state.guild_id(state)
   list.each(dispatches, fn(item) {
-    guild_metrics.delivered(item.event, list.length(item.to))
-    relay.send(item.to, list_message(guild, item))
+    case effects.to(item) {
+      [] -> Nil
+      to -> {
+        guild_metrics.delivered(item.event, list.length(to))
+        relay.send(to, list_message(guild, item))
+      }
+    }
   })
 }
 

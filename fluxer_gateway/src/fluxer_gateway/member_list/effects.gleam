@@ -2,9 +2,15 @@
 
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/session.{type SessionRef}
+import fluxer_gateway/member_list/sessions.{type SessionTable}
 
 pub type Dispatch {
-  Dispatch(to: List(SessionRef), event: String, payload: RawJson)
+  Dispatch(
+    subscribers: List(Int),
+    sessions: SessionTable,
+    event: String,
+    payload: RawJson,
+  )
 }
 
 pub type Timer {
@@ -14,6 +20,10 @@ pub type Timer {
 }
 
 pub const event_name = "GUILD_MEMBER_LIST_UPDATE"
+
+pub fn to(dispatch: Dispatch) -> List(SessionRef) {
+  sessions.refs(dispatch.sessions, dispatch.subscribers)
+}
 
 @internal
 pub fn later(first: Timer, next: Timer) -> Timer {
