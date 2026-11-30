@@ -179,6 +179,10 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `GATEWAY_TIMEOUT` | Gateway timeout |
 | `GENERAL_ERROR` | Something went wrong |
 | `GIFT_CODE_ALREADY_REDEEMED` | Gift code is already redeemed |
+| `GIFT_CODE_COMMUNITY_MEMBERS_ONLY` | Only members of the community this gift is for can claim it |
+| `GIFT_CODE_NON_PREMIUM_ONLY` | This gift is for people who don't have {premium_tier_name} yet |
+| `GIFT_CODE_RECIPIENT_ONLY` | This gift is for someone else |
+| `GIFT_LINK_EXPIRED` | This gift link has expired |
 | `GLOBAL_IP_BANNED` | {product_name} blocked access from this network |
 | `GLOBAL_IP_TEMPORARILY_BANNED` | {product_name} blocked access from this network |
 | `GONE` | Gone |

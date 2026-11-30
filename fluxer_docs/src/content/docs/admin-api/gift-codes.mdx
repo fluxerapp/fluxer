@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: AGPL-3.0-or-later
 title: Gift codes
-description: Generate and revoke one-use premium gift codes.
+description: Generate, look up and revoke one-use premium gift codes, and stop gift links.
 ---
 
 import RouteHeader from '@/components/RouteHeader.astro';
@@ -78,3 +78,67 @@ The request records a `revoke_gift_code` [audit entry](/admin-api/#admin-audit-e
 
 The rate limit is 30 requests per minute, on the `admin:code:generation` bucket.
 
+
+## Look up a gift code
+
+<RouteHeader method="GET" path="/v1/admin/gift-codes/{code}" auditReason />
+
+Returns one gift code. You need `gift_codes:generate`. Pass the gift code or the code at the end of a [gift link](/http-api/users/gifts/), and the response always has the gift code itself.
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| code | string | The gift code |
+| state | string | `held`, `shared`, `expired` or `redeemed`, as in the [gift inventory](/http-api/users/gifts/) |
+| revoked | boolean | Whether the code was revoked |
+| duration_type | string | The [gift duration unit](#gift-duration-units) |
+| duration_quantity | integer | The number of units |
+| created_by_user_id | snowflake | The account that bought or created the gift |
+| created_at | ISO 8601 timestamp | When the gift was created |
+| stripe_payment_intent_id | ?string | The Stripe payment intent that paid for the gift |
+| link_only | boolean | Whether the code works only for its owner, and other people claim the gift through a link |
+| has_link | boolean | Whether the gift has a link right now |
+| link_created_at | ?ISO 8601 timestamp | When the current link was made |
+| link_expires_at | ?ISO 8601 timestamp | When the current link stops working, or null for never |
+| recipient_user_id | ?snowflake | The only account that can claim the gift |
+| recipient_guild_id | ?snowflake | The community whose members can claim the gift |
+| non_premium_only | boolean | Whether accounts that already have premium are refused |
+| redeemed_by_user_id | ?snowflake | The account that redeemed the gift |
+| redeemed_at | ?ISO 8601 timestamp | When the gift was redeemed |
+| redeemed_geoip_country_code | ?string | The country of the IP address the gift was redeemed from |
+| redeemed_billing_country_code | ?string | The billing country of the newest payment of the account that redeemed the gift |
+
+The response has no link code, so staff can't claim a gift from it.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The gift code was found |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_GIFT_CODE` when no gift code or link matches |
+
+The request records a `view_gift_code` [audit entry](/admin-api/#admin-audit-entry-object) with the gift code.
+
+The rate limit is 30 requests per minute, on the `admin:code:generation` bucket.
+
+## Stop a gift link
+
+<RouteHeader method="DELETE" path="/v1/admin/gift-codes/{code}/link" auditReason />
+
+Stops the link of a gift nobody has redeemed, for example when a link was posted somewhere public by mistake. You need `gift_codes:generate`. Pass the gift code or the code at the end of its link.
+
+The gift goes back to its owner as ready to send, and the owner can make a new link. For an older gift whose code works for anyone, the code then works only for its owner, the same as when the owner stops the link.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [gift code](#response-body-1) | The link was stopped |
+| 400 | [error response](/admin-api/#error-response) | `GIFT_CODE_ALREADY_REDEEMED` when the gift was redeemed |
+| 400 | [error response](/admin-api/#error-response) | `STRIPE_GIFT_REDEMPTION_IN_PROGRESS` when someone is redeeming the gift right now |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_GIFT_CODE` when no gift code or link matches, or the code was revoked |
+
+The request records a `stop_gift_code_link` [audit entry](/admin-api/#admin-audit-entry-object) with the gift code.
+
+The rate limit is 30 requests per minute, on the `admin:code:generation` bucket.
