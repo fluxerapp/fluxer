@@ -372,7 +372,7 @@ const InviteEmbedInner = observer(function InviteEmbedInner({
 							</span>
 						</div>
 						{actionType === GuildInvitePrimaryAction.InvitesDisabled && (
-							<p className={styles.statText} data-flx="channel.invite-embed.stat-text--4">
+							<p className={`${styles.statText} ${styles.statusText}`} data-flx="channel.invite-embed.stat-text--4">
 								{guildActionState.isRaidDetected
 									? i18n._(DETECTED_A_POTENTIAL_RAID_SO_NEW_USERS_CAN_DESCRIPTOR, {
 											productName: getActiveInstanceProductName(),
