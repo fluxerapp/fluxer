@@ -49,4 +49,26 @@ export const CodesAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 			};
 		},
 	},
+	{
+		method: 'GET',
+		route: '/admin/gift-codes/:code',
+		async prepare(context) {
+			const code = await generateCode(context);
+			return {
+				request: {path: `/admin/gift-codes/${code}`},
+				expected: {action: 'view_gift_code', targetType: 'gift_code', targetId: '0', metadata: {code}},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: '/admin/gift-codes/:code/link',
+		async prepare(context) {
+			const code = await generateCode(context);
+			return {
+				request: {path: `/admin/gift-codes/${code}/link`},
+				expected: {action: 'stop_gift_code_link', targetType: 'gift_code', targetId: '0', metadata: {code}},
+			};
+		},
+	},
 ];

@@ -57,6 +57,15 @@ export class AdminCodeGenerationService {
 		return codes;
 	}
 
+	async lookupGiftCode(input: string): Promise<GiftCode> {
+		const gift =
+			(await this.userRepository.findGiftCode(input)) ?? (await this.userRepository.findGiftCodeByLinkCode(input));
+		if (!gift) {
+			throw new UnknownGiftCodeError();
+		}
+		return gift;
+	}
+
 	async revokeGiftCode(code: string): Promise<GiftCode> {
 		const lockKey = `gift_redeem_lock:${code}`;
 		const lockToken = await this.cacheService.acquireLock(lockKey, seconds('2 minutes'));
