@@ -103,7 +103,7 @@ fn text(found: effects.Dispatch) -> String {
 
 fn to(dispatches: List(effects.Dispatch), target: SessionRef) -> List(String) {
   dispatches
-  |> list.filter(fn(found) { list.contains(found.to, target) })
+  |> list.filter(fn(found) { list.contains(effects.to(found), target) })
   |> list.map(text)
 }
 
@@ -139,8 +139,8 @@ pub fn role_change_sends_one_sync_per_range_set_test() {
     )
   assert list.length(dispatches) == 2
   let assert [grouped] =
-    list.filter(dispatches, fn(found) { list.length(found.to) == 3 })
-  assert set.from_list(list.map(grouped.to, fn(found) { found.id }))
+    list.filter(dispatches, fn(found) { list.length(effects.to(found)) == 3 })
+  assert set.from_list(list.map(effects.to(grouped), fn(found) { found.id }))
     == set.from_list([one.id, two.id, three.id])
   assert text(grouped) == wide
   assert list.length(to(dispatches, narrow)) == 1

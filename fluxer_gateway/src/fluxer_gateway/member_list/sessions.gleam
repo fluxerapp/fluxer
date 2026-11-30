@@ -2,8 +2,12 @@
 
 import fluxer_gateway/core/session.{type SessionId, type SessionRef}
 import fluxer_gateway/member_list/native.{type MlEvent}
+import gleam/bit_array
+import gleam/dynamic.{type Dynamic}
 import gleam/erlang/atom.{type Atom}
+import gleam/erlang/reference.{type Reference}
 import gleam/list
+import gleam/result
 import gleam/set.{type Set}
 
 pub opaque type SessionTable {
@@ -11,7 +15,7 @@ pub opaque type SessionTable {
     refs: Table(Int, SessionRef),
     subscribers: Table(SessionId, Int),
     resynced: Table(Nil, Int),
-    synced: Table(Nil, #(Int, Set(BitArray))),
+    synced: Reference,
     parked: Table(BitArray, MlEvent),
   )
 }
@@ -23,7 +27,7 @@ pub fn new() -> SessionTable {
     refs: table("fluxer_gateway_member_list_sessions"),
     subscribers: table("fluxer_gateway_member_list_subscribers"),
     resynced: table("fluxer_gateway_member_list_resynced"),
-    synced: table("fluxer_gateway_member_list_synced"),
+    synced: reference.new(),
     parked: table("fluxer_gateway_member_list_parked"),
   )
 }
@@ -63,7 +67,14 @@ fn lookup(table: SessionTable, subscriber: Int) -> Result(SessionRef, Nil) {
 }
 
 pub fn refs(table: SessionTable, subscribers: List(Int)) -> List(SessionRef) {
-  list.filter_map(subscribers, lookup(table, _))
+  case ets_info(table.refs, atom.create("id")) == gone() {
+    True -> []
+    False -> list.filter_map(subscribers, lookup(table, _))
+  }
+}
+
+fn gone() -> Dynamic {
+  atom.to_dynamic(atom.create("undefined"))
 }
 
 pub fn remove(table: SessionTable, id: SessionId) -> Nil {
@@ -91,25 +102,63 @@ pub fn claim_resync(table: SessionTable, epoch: Int) -> Bool {
   fresh
 }
 
-pub fn synced_at(table: SessionTable, epoch: Int) -> Set(BitArray) {
-  case ets_lookup(table.synced, Nil) {
-    [#(_, #(at, keys)), ..] if at == epoch -> keys
-    _ -> set.new()
+pub opaque type Synced {
+  Synced(pending: List(List(Int)), seen: Set(Int))
+}
+
+pub fn no_synced() -> Synced {
+  Synced(pending: [], seen: set.new())
+}
+
+pub fn synced_at(table: SessionTable, epoch: Int) -> Synced {
+  let found = pd_get(table.synced)
+  case is_tuple(found) {
+    True ->
+      case to_synced(found) {
+        #(at, synced) if at == epoch -> synced
+        _ -> no_synced()
+      }
+    False -> no_synced()
   }
 }
 
-pub fn record_synced(
-  table: SessionTable,
-  epoch: Int,
-  keys: Set(BitArray),
-) -> Nil {
-  let _ = ets_insert(table.synced, #(Nil, #(epoch, keys)))
+pub fn settle_synced(synced: Synced) -> Synced {
+  Synced(
+    pending: [],
+    seen: list.fold(synced.pending, synced.seen, fn(seen, subscribers) {
+      list.fold(subscribers, seen, set.insert)
+    }),
+  )
+}
+
+pub fn synced_seen(synced: Synced) -> Set(Int) {
+  synced.seen
+}
+
+pub fn add_synced(synced: Synced, subscribers: List(Int)) -> Synced {
+  Synced(..synced, pending: [subscribers, ..synced.pending])
+}
+
+pub fn record_synced(table: SessionTable, epoch: Int, synced: Synced) -> Nil {
+  let _ = pd_put(table.synced, #(epoch, synced))
   Nil
 }
 
 pub fn forget_synced(table: SessionTable) -> Nil {
-  let _ = ets_delete_key(table.synced, Nil)
+  let _ = pd_erase(table.synced)
   Nil
+}
+
+pub fn session_subscriber(
+  table: SessionTable,
+  key: BitArray,
+) -> Result(Int, Nil) {
+  use text <- result.try(bit_array.to_string(key))
+  use id <- result.try(session.session_id_from_string(text))
+  case ets_lookup(table.subscribers, id) {
+    [#(_, found), ..] -> Ok(found)
+    [] -> Error(Nil)
+  }
 }
 
 pub fn park(table: SessionTable, session: BitArray, event: MlEvent) -> Nil {
@@ -133,14 +182,20 @@ pub fn forget_resyncs(table: SessionTable) -> Nil {
   Nil
 }
 
-pub fn delete(table: SessionTable) -> Nil {
-  let _ = ets_delete(table.refs)
-  let _ = ets_delete(table.subscribers)
-  let _ = ets_delete(table.resynced)
-  let _ = ets_delete(table.synced)
-  let _ = ets_delete(table.parked)
-  Nil
-}
+@external(erlang, "erlang", "get")
+fn pd_get(key: Reference) -> Dynamic
+
+@external(erlang, "erlang", "put")
+fn pd_put(key: Reference, value: #(Int, Synced)) -> Dynamic
+
+@external(erlang, "erlang", "erase")
+fn pd_erase(key: Reference) -> Dynamic
+
+@external(erlang, "erlang", "is_tuple")
+fn is_tuple(value: Dynamic) -> Bool
+
+@external(erlang, "gleam_stdlib", "identity")
+fn to_synced(value: Dynamic) -> #(Int, Synced)
 
 @external(erlang, "erlang", "unique_integer")
 fn unique_integer(options: List(Atom)) -> Int
@@ -166,5 +221,5 @@ fn ets_tab2list(table: Table(key, value)) -> List(#(key, value))
 @external(erlang, "ets", "delete_all_objects")
 fn ets_delete_all_objects(table: Table(key, value)) -> Bool
 
-@external(erlang, "ets", "delete")
-fn ets_delete(table: Table(key, value)) -> Bool
+@external(erlang, "ets", "info")
+fn ets_info(table: Table(key, value), item: Atom) -> Dynamic

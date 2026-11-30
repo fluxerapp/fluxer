@@ -89,7 +89,7 @@ fn is_sync_to(found: effects.Dispatch, ref: SessionRef) -> Bool {
     bit_array.to_string(raw_json.to_bits(found.payload))
     |> option.from_result
     |> option.unwrap("")
-  found.to == [ref]
+  effects.to(found) == [ref]
   && found.event == effects.event_name
   && string.contains(payload, "\"op\":\"SYNC\"")
 }

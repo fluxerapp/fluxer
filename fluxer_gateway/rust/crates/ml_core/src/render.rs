@@ -9,7 +9,7 @@ use crate::core::{Dispatch, Group, Row, SyncBody, Target};
 use crate::diffs::{self, Cell, Diffs, Run, Snap, Split};
 use crate::digits;
 use crate::fragments::{Fragments, Revs};
-use crate::held::Held;
+use crate::held::{self, Held};
 use crate::ids::{GuildId, Slot, UserId};
 use crate::members::Members;
 use crate::payloads::{Payload, PayloadCache, PayloadWriter};
@@ -191,6 +191,46 @@ fn stamp(members: &Members, body: &SyncBody, row_slots: &[Option<Slot>]) -> Vec<
 pub fn stamp_of(members: &Members, body: &SyncBody) -> Vec<u64> {
     let row_slots: Vec<Option<Slot>> = row_users(body).map(|user| members.find(user)).collect();
     stamp(members, body, &row_slots)
+}
+
+pub fn same_rows(a: &[u64], b: &[u64]) -> bool {
+    if a.len() != b.len() || a.get(2).is_none() || a.get(2) != b.get(2) {
+        return false;
+    }
+    let groups = a
+        .get(2)
+        .and_then(|n| usize::try_from(*n).ok())
+        .unwrap_or(usize::MAX);
+    let mut at = 3usize;
+    for _ in 0..groups {
+        if a.get(at).is_none() || a.get(at) != b.get(at) {
+            return false;
+        }
+        at = at.saturating_add(2);
+    }
+    while at < a.len() {
+        let (width, count) = match a.get(at) {
+            Some(1) => (3, None),
+            Some(2) => (3, Some(2)),
+            Some(3) => (6, None),
+            Some(4) => (2, None),
+            _ => return false,
+        };
+        let end = at.saturating_add(width);
+        let (Some(x), Some(y)) = (a.get(at..end), b.get(at..end)) else {
+            return false;
+        };
+        let differs = x
+            .iter()
+            .zip(y)
+            .enumerate()
+            .any(|(k, (x, y))| Some(k) != count && x != y);
+        if differs {
+            return false;
+        }
+        at = end;
+    }
+    true
 }
 
 fn ranges_of(body: &SyncBody) -> Vec<Range> {
@@ -747,14 +787,27 @@ pub fn drive<P: Copy + Eq + Hash>(ctx: &mut Ctx<'_, P>, job: &mut Job<P>) -> Ste
                         Target::Sessions(pids) => pids,
                         Target::Session(pid) => core::slice::from_ref(pid),
                     };
-                    match (&kept, complete) {
-                        (Some(stamp), true) => ctx.held.record(pids, body.channel, stamp),
-                        _ => ctx.held.forget_all(pids),
+                    let target = match (&kept, complete, &dispatch.target) {
+                        (Some(stamp), true, Target::Sessions(_)) => {
+                            let digest = held::digest(payload.as_bytes());
+                            let fresh = ctx.held.unchanged(pids, body.channel, stamp, digest);
+                            ctx.held.record(&fresh, body.channel, stamp, digest);
+                            Target::Sessions(fresh)
+                        }
+                        (Some(stamp), true, Target::Session(_)) => {
+                            let digest = held::digest(payload.as_bytes());
+                            ctx.held.record(pids, body.channel, stamp, digest);
+                            dispatch.target
+                        }
+                        _ => {
+                            ctx.held.forget_all(pids);
+                            dispatch.target
+                        }
+                    };
+                    let empty = matches!(&target, Target::Sessions(found) if found.is_empty());
+                    if !empty {
+                        sent.push(Sent { target, payload });
                     }
-                    sent.push(Sent {
-                        target: dispatch.target,
-                        payload,
-                    });
                 }
             }
             if !queue.is_empty() && !ctx.budget.fits(ctx.meter.spent()) {

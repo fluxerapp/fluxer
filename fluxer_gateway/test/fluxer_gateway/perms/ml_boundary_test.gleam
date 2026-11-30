@@ -6,6 +6,7 @@ import fluxer_gateway/core/presence
 import fluxer_gateway/core/session.{type SessionRef, SessionRef}
 import fluxer_gateway/member_list
 import fluxer_gateway/member_list/config
+import fluxer_gateway/member_list/effects
 import fluxer_gateway/member_list/event as list_event
 import fluxer_gateway/member_list/item
 import fluxer_gateway/member_list/native
@@ -328,7 +329,9 @@ pub fn rebuild_leaves_push_workers_on_the_old_handle_gone_test() {
   let assert Ok(#(rebuilt, _, dispatches)) =
     member_list.rebuild(fixture.members, fresh_perms, loaded, lookup)
   assert without_gone(collect(results, 8)) == []
-  assert list.any(dispatches, fn(found) { list.contains(found.to, watcher) })
+  assert list.any(dispatches, fn(found) {
+    list.contains(effects.to(found), watcher)
+  })
   assert member_list.subscribed_channel(rebuilt, watcher.id)
     == Some(f.channel_id(public))
   member_list.release(rebuilt)

@@ -13,6 +13,17 @@ pub const chunk_size = 262_144
 
 pub const chunk_window = 4
 
+const freeze_free_chunks = 4
+
+const freeze_ms_per_chunk = 64
+
+const freeze_bound_cap_ms = 10_000
+
+pub fn freeze_bound_ms(base_ms: Int, chunks: Int) -> Int {
+  let extra = int.max(chunks - freeze_free_chunks, 0) * freeze_ms_per_chunk
+  int.min(base_ms + extra, int.max(base_ms, freeze_bound_cap_ms))
+}
+
 pub type Part {
   Tail
   Inbox

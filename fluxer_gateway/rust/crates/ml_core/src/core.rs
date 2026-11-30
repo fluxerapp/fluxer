@@ -41,6 +41,7 @@ pub struct Config {
     pub payload_budget_bytes: u64,
     pub seed: u64,
     pub keyframe_every: u32,
+    pub counts_wait_flushes: u32,
 }
 
 impl Default for Config {
@@ -53,6 +54,7 @@ impl Default for Config {
             payload_budget_bytes: 1 << 20,
             seed: 0x6d6c_5f63_6f72_6501,
             keyframe_every: 0,
+            counts_wait_flushes: 0,
         }
     }
 }
@@ -187,6 +189,7 @@ pub struct Core<P> {
     kept_bytes: usize,
     receivers: BTreeMap<ListKey, Receivers<P>>,
     spreads: RefCell<BTreeMap<ListKey, (usize, Vec<Ranges>)>>,
+    waiting: BTreeMap<ListKey, u32>,
 }
 
 #[derive(Debug)]
@@ -320,6 +323,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             kept_bytes: 0,
             receivers: BTreeMap::new(),
             spreads: RefCell::new(BTreeMap::new()),
+            waiting: BTreeMap::new(),
         })
     }
 
@@ -697,6 +701,11 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         }
         self.close_shared(&model, &mut batch, &mut meter);
         self.trim_offline(&mut meter);
+        if !self.pending.is_armed()
+            && let Some(list) = self.waiting.keys().next().copied()
+        {
+            self.pending.mark(list, Mark::Synced);
+        }
         Ok(Effects {
             dispatches: batch.dispatches,
             timer: self.pending.finish(),
@@ -1167,18 +1176,24 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
                 self.view_gained(model, session, *channel, batch, meter)
             }
             Event::Flush => {
-                let lists = self.pending.take_flush();
+                let mut lists = self.pending.take_flush();
                 if self.updates == Updates::UpdatesOff {
+                    self.waiting.clear();
                     return;
                 }
+                let due = self.waited();
+                lists.extend(due.iter().copied());
+                lists.sort();
+                lists.dedup();
                 for list in lists {
-                    self.dispatch_list(model, list, batch, meter);
+                    self.dispatch_list(model, list, due.contains(&list), batch, meter);
                 }
             }
             Event::Updates(updates) => {
                 self.diffs.reset();
                 if *updates == Updates::UpdatesOn && self.updates_at_begin == Updates::UpdatesOff {
                     self.held.clear();
+                    self.waiting.clear();
                 }
                 self.updates = *updates;
             }
@@ -1186,10 +1201,12 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
                 let every = if *on { self.config.keyframe_every } else { 0 };
                 self.diffs.restart(every);
                 self.held.clear();
+                self.waiting.clear();
             }
             Event::ShareSyncs(on) => {
                 self.share = *on;
                 self.held.set(*on);
+                self.waiting.clear();
             }
         }
     }
@@ -1274,7 +1291,21 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
                 self.note_skipped();
                 continue;
             }
-            self.immediate(model, *list, batch, meter);
+            self.member_list_changed(model, *list, batch, meter);
+        }
+    }
+
+    fn member_list_changed(
+        &mut self,
+        model: &Model,
+        list: ListKey,
+        batch: &mut Batch<P>,
+        meter: &mut Meter,
+    ) {
+        if self.held.enabled() && !self.diffs.enabled() {
+            self.pending.mark(list, Mark::Sync);
+        } else {
+            self.immediate(model, list, batch, meter);
         }
     }
 
@@ -1296,7 +1327,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         }
         let lists: Vec<ListKey> = self.sessions.lists().collect();
         for list in lists {
-            self.immediate(model, list, batch, meter);
+            self.member_list_changed(model, list, batch, meter);
         }
     }
 
@@ -1522,7 +1553,7 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         lists.sort();
         lists.dedup();
         for l in lists {
-            self.dispatch_list(model, l, batch, meter);
+            self.dispatch_list(model, l, false, batch, meter);
         }
     }
 
@@ -1535,17 +1566,31 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
         lists.sort();
         lists.dedup();
         for l in lists {
-            self.dispatch_list(model, l, batch, meter);
+            self.dispatch_list(model, l, false, batch, meter);
         }
+    }
+
+    fn waited(&mut self) -> BTreeSet<ListKey> {
+        let mut due = BTreeSet::new();
+        self.waiting.retain(|list, left| {
+            *left = left.saturating_sub(1);
+            if *left == 0 {
+                due.insert(*list);
+            }
+            *left > 0
+        });
+        due
     }
 
     fn dispatch_list(
         &mut self,
         model: &Model,
         list: ListKey,
+        due: bool,
         batch: &mut Batch<P>,
         meter: &mut Meter,
     ) {
+        let left = self.waiting.remove(&list);
         let channel = list.channel();
         let Some(class) = model.class_of_id(channel) else {
             return;
@@ -1562,6 +1607,8 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             }
         };
         let stamped = self.held.enabled() && !self.diffs.enabled();
+        let counts_wait = stamped && !due && self.config.counts_wait_flushes > 0;
+        let mut waited = false;
         for (ranges, pids) in groups.iter() {
             let key = (class, ranges.clone());
             self.keep(model, channel, &key, stamped, meter);
@@ -1571,7 +1618,9 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             let pids: Vec<P> = match &kept.stamp {
                 Some(stamp) if stamped => {
                     meter.charge(pids.len() as u64);
-                    self.held.missing(pids, channel, stamp)
+                    let (pids, held_back) = self.held.missing(pids, channel, stamp, counts_wait);
+                    waited |= held_back;
+                    pids
                 }
                 _ => pids.clone(),
             };
@@ -1585,6 +1634,10 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
                 target: Target::Sessions(pids),
                 body,
             });
+        }
+        if waited {
+            self.waiting
+                .insert(list, left.unwrap_or(self.config.counts_wait_flushes));
         }
     }
 

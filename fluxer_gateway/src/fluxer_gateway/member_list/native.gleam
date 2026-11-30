@@ -20,6 +20,7 @@ pub type MlConfig {
     payload_budget_bytes: Int,
     seed: Int,
     keyframe_every: Int,
+    counts_wait_flushes: Int,
   )
 }
 

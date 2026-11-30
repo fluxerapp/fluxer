@@ -1,17 +1,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use core::hash::Hash;
+use core::hash::{BuildHasher, Hash};
 use std::sync::Arc;
 
 use foldhash::fast::FixedState;
 use hashbrown::HashMap;
 
 use crate::ids::ChannelId;
+use crate::render;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Verdict {
+    Holds,
+    Waits,
+    Sends,
+}
 
 #[derive(Debug)]
 pub struct Held<P> {
     on: bool,
-    by_pid: HashMap<P, (ChannelId, Arc<[u64]>), FixedState>,
+    by_pid: HashMap<P, (ChannelId, Arc<[u64]>, u128), FixedState>,
+}
+
+pub fn digest(bytes: &[u8]) -> u128 {
+    let low = foldhash::quality::FixedState::with_seed(0x6d6c_6865_6c64_0001).hash_one(bytes);
+    let high = foldhash::quality::FixedState::with_seed(0x6d6c_6865_6c64_0002).hash_one(bytes);
+    (u128::from(high) << 64) | u128::from(low)
 }
 
 impl<P: Copy + Eq + Hash> Held<P> {
@@ -31,27 +45,50 @@ impl<P: Copy + Eq + Hash> Held<P> {
         self.by_pid.clear();
     }
 
-    pub fn missing(&mut self, pids: &[P], channel: ChannelId, stamp: &Arc<[u64]>) -> Vec<P> {
+    pub fn missing(
+        &mut self,
+        pids: &[P],
+        channel: ChannelId,
+        stamp: &Arc<[u64]>,
+        counts_wait: bool,
+    ) -> (Vec<P>, bool) {
         let mut out = Vec::new();
+        let mut waited = false;
+        let mut seen: HashMap<usize, Verdict, FixedState> =
+            HashMap::with_hasher(FixedState::with_seed(0));
         for pid in pids {
-            let holds = match self.by_pid.get_mut(pid) {
-                Some((held, kept)) if *held == channel => {
-                    if Arc::ptr_eq(kept, stamp) {
-                        true
-                    } else if kept.as_ref() == stamp.as_ref() {
+            let verdict = match self.by_pid.get_mut(pid) {
+                Some((held, kept, _)) if *held == channel => {
+                    let key = Arc::as_ptr(kept).cast::<u64>() as usize;
+                    let verdict = match seen.get(&key) {
+                        Some(found) => *found,
+                        None => {
+                            let found =
+                                if Arc::ptr_eq(kept, stamp) || kept.as_ref() == stamp.as_ref() {
+                                    Verdict::Holds
+                                } else if counts_wait && render::same_rows(kept, stamp) {
+                                    Verdict::Waits
+                                } else {
+                                    Verdict::Sends
+                                };
+                            seen.insert(key, found);
+                            found
+                        }
+                    };
+                    if verdict == Verdict::Holds && !Arc::ptr_eq(kept, stamp) {
                         *kept = Arc::clone(stamp);
-                        true
-                    } else {
-                        false
                     }
+                    verdict
                 }
-                _ => false,
+                _ => Verdict::Sends,
             };
-            if !holds {
-                out.push(*pid);
+            match verdict {
+                Verdict::Holds => {}
+                Verdict::Waits => waited = true,
+                Verdict::Sends => out.push(*pid),
             }
         }
-        out
+        (out, waited)
     }
 
     pub fn record<'p>(
@@ -59,6 +96,7 @@ impl<P: Copy + Eq + Hash> Held<P> {
         pids: impl IntoIterator<Item = &'p P>,
         channel: ChannelId,
         stamp: &Arc<[u64]>,
+        digest: u128,
     ) where
         P: 'p,
     {
@@ -66,8 +104,31 @@ impl<P: Copy + Eq + Hash> Held<P> {
             return;
         }
         for pid in pids {
-            self.by_pid.insert(*pid, (channel, Arc::clone(stamp)));
+            self.by_pid
+                .insert(*pid, (channel, Arc::clone(stamp), digest));
         }
+    }
+
+    pub fn unchanged(
+        &mut self,
+        pids: &[P],
+        channel: ChannelId,
+        stamp: &Arc<[u64]>,
+        digest: u128,
+    ) -> Vec<P> {
+        if !self.on {
+            return pids.to_vec();
+        }
+        let mut out = Vec::with_capacity(pids.len());
+        for pid in pids {
+            match self.by_pid.get_mut(pid) {
+                Some((held, kept, was)) if *held == channel && *was == digest => {
+                    *kept = Arc::clone(stamp);
+                }
+                _ => out.push(*pid),
+            }
+        }
+        out
     }
 
     pub fn forget(&mut self, pid: &P) {
