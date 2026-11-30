@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {UserID} from '@app/api/BrandedTypes';
+import type {GuildID, UserID} from '@app/api/BrandedTypes';
 
 export type GiftCodeDurationType = 'days' | 'weeks' | 'months' | 'years';
 
@@ -20,7 +20,19 @@ export interface GiftCodeRow {
 	premium_reversed_seconds?: number | null;
 	redeemed_geoip_country_code?: string | null;
 	redeemed_billing_country_code?: string | null;
+	link_only?: boolean | null;
+	link_code?: string | null;
+	link_created_at?: Date | null;
+	link_expires_at?: Date | null;
+	recipient_user_id?: UserID | null;
+	recipient_guild_id?: GuildID | null;
+	non_premium_only?: boolean | null;
 	version: number;
+}
+
+export interface GiftCodeByLinkCodeRow {
+	link_code: string;
+	code: string;
 }
 
 export interface GiftRedemptionCountries {
@@ -134,11 +146,19 @@ export const GIFT_CODE_COLUMNS = [
 	'premium_reversed_seconds',
 	'redeemed_geoip_country_code',
 	'redeemed_billing_country_code',
+	'link_only',
+	'link_code',
+	'link_created_at',
+	'link_expires_at',
+	'recipient_user_id',
+	'recipient_guild_id',
+	'non_premium_only',
 	'version',
 ] as const;
 export const GIFT_CODE_BY_CREATOR_COLUMNS = ['created_by_user_id', 'code'] as const;
 export const GIFT_CODE_BY_PAYMENT_INTENT_COLUMNS = ['stripe_payment_intent_id', 'code'] as const;
 export const GIFT_CODE_BY_REDEEMER_COLUMNS = ['redeemed_by_user_id', 'code'] as const;
+export const GIFT_CODE_BY_LINK_CODE_COLUMNS = ['link_code', 'code'] as const;
 export const VISIONARY_SLOT_COLUMNS = ['slot_index', 'user_id'] as const;
 
 export interface PaymentByPaymentIntentRow {

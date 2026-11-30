@@ -1788,6 +1788,7 @@ type BillingLegacyPricesSchema map[string][]StripePriceIdSchema
 type BillingPriceSetResponse struct {
 	Gift1Month *StripePriceIdSchema `json:"gift_1_month"`
 	Gift1Year  *StripePriceIdSchema `json:"gift_1_year"`
+	Gift6Month *StripePriceIdSchema `json:"gift_6_month"`
 	Monthly    *StripePriceIdSchema `json:"monthly"`
 	Yearly     *StripePriceIdSchema `json:"yearly"`
 }
@@ -1796,6 +1797,7 @@ type BillingPriceSetResponse struct {
 type BillingPriceSetUpdateRequest struct {
 	Gift1Month *StripePriceIdSchema `json:"gift_1_month,omitempty"`
 	Gift1Year  *StripePriceIdSchema `json:"gift_1_year,omitempty"`
+	Gift6Month *StripePriceIdSchema `json:"gift_6_month,omitempty"`
 	Monthly    *StripePriceIdSchema `json:"monthly,omitempty"`
 	Yearly     *StripePriceIdSchema `json:"yearly,omitempty"`
 }
@@ -2497,9 +2499,11 @@ type InstanceBillingResponse struct {
 	EffectiveAutomaticTax         bool                                `json:"effective_automatic_tax"`
 	EffectiveBillingEmails        bool                                `json:"effective_billing_emails"`
 	EffectiveEnabled              bool                                `json:"effective_enabled"`
+	EffectiveGiftMaxQuantity      int                                 `json:"effective_gift_max_quantity"`
 	EffectiveTaxIdCollection      bool                                `json:"effective_tax_id_collection"`
 	EffectiveTermsConsentRequired bool                                `json:"effective_terms_consent_required"`
 	Enabled                       *bool                               `json:"enabled"`
+	GiftMaxQuantity               *int                                `json:"gift_max_quantity"`
 	LegacyPrices                  *map[string][]string                `json:"legacy_prices"`
 	Prices                        *map[string]BillingPriceSetResponse `json:"prices"`
 	StripeSecretKeySet            bool                                `json:"stripe_secret_key_set"`
@@ -2529,10 +2533,13 @@ type InstanceBillingUpdateRequest struct {
 	// Enabled Whether people can buy the paid tier through Stripe, which also needs a secret key, prices and the mirror premium mode
 	Enabled *bool `json:"enabled,omitempty"`
 
+	// GiftMaxQuantity Most gifts of one length a buyer can get in one checkout, from 1 to 20. 1 hides the quantity choice.
+	GiftMaxQuantity *int `json:"gift_max_quantity,omitempty"`
+
 	// LegacyPrices Older Stripe price IDs whose subscriptions keep renewing, by slot such as monthly_GBP
 	LegacyPrices *BillingLegacyPricesSchema `json:"legacy_prices,omitempty"`
 
-	// Prices Stripe price IDs by currency for the monthly and yearly plans and the one-month and one-year gifts
+	// Prices Stripe price IDs by currency for the monthly and yearly plans and the one-month, six-month and one-year gifts
 	Prices *map[string]BillingPriceSetUpdateRequest `json:"prices,omitempty"`
 
 	// StripeSecretKey Secret key of your Stripe account

@@ -606,6 +606,7 @@
 		"form_title": "Atteikuma veidlapa",
 		"gift_note": "Tava dāvanas saite ir iestatījumos sadaļā „Dāvanas“. Nokopē to tur un nosūti personai, kurai vēlies uzdāvināt {premiumName}. Ikviens, kam ir šī saite, var to izmantot.",
 		"heading": "{gift, select, yes {Kvīts par tavu {premiumName} dāvanu} other {Kvīts par {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Paldies, ka iegādājies {premiumName} dāvanu.} other {Paldies par tavu maksājumu.}}} other {{gift, select, yes {Paldies, ka iegādājies {premiumName} dāvanu. Šis e-pasts ir tava kvīts.} other {Paldies par tavu maksājumu. Šis e-pasts ir tava kvīts.}}}}",
 		"invoice_label": "Rēķina numurs",
 		"manage_link": "Pārvaldīt abonementu",
@@ -617,9 +618,12 @@
 		"preheader": "Par {premiumName} samaksāti {amountFormatted}",
 		"product_label": "Produkts",
 		"product_value": "{plan, select, monthly {{premiumName}, mēneša} yearly {{premiumName}, gada} gift_1_month {{premiumName} dāvana, 1 mēnesis} gift_1_year {{premiumName} dāvana, 1 gads} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "PVN netika iekasēts, jo tiek piemērota apgrieztā maksāšana. Sīkāka informācija ir rēķinā.",
 		"seller": "Pārdevējs ir Fluxer Platform AB (reģ. Nr. 559537-3993), Zviedrijas uzņēmums, kura juridiskā adrese ir Haninge. Raksti mums uz adresi {sellerAddress} vai raksti e-pastu uz <mail>{sellerEmail}</mail>.",
 		"signoff": "{product_name} komanda",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Tavas {product_name} {premiumName} dāvanas kvīts} other {Tava {product_name} {premiumName} kvīts}}",
 		"tax_added": "Cenai pieskaitīts nodoklis {taxFormatted}",
 		"tax_included": "Ieskaitot nodokli {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, mēneša} yearly {{premiumName}, gada} gift_1_month {{premiumName} dāvana, 1 mēnesis} gift_1_year {{premiumName} dāvana, 1 gads} other {{premiumName}}}",
 		"refund_label": "Atmaksāts",
 		"signoff": "{product_name} komanda",
+		"six_month_gift_product_value": "",
 		"subject": "Tava {product_name} {premiumName} naudas atmaksa"
 	},
 	"plutonium_renewal_notice": {

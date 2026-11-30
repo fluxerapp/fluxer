@@ -606,6 +606,7 @@
 		"form_title": "Έντυπο υπαναχώρησης",
 		"gift_note": "Ο σύνδεσμος του δώρου σας βρίσκεται στις ρυθμίσεις, στην ενότητα «Δώρα». Αντιγράψτε τον από εκεί και στείλτε τον στο άτομο στο οποίο θέλετε να χαρίσετε το {premiumName}. Όποιος έχει τον σύνδεσμο μπορεί να εξαργυρώσει το δώρο.",
 		"heading": "{gift, select, yes {Απόδειξη για το δώρο {premiumName}} other {Απόδειξη για το {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Ευχαριστούμε που αγοράσατε ένα δώρο {premiumName}.} other {Ευχαριστούμε για την πληρωμή σας.}}} other {{gift, select, yes {Ευχαριστούμε που αγοράσατε ένα δώρο {premiumName}. Αυτό το email είναι η απόδειξή σας.} other {Ευχαριστούμε για την πληρωμή σας. Αυτό το email είναι η απόδειξή σας.}}}}",
 		"invoice_label": "Αριθμός τιμολογίου",
 		"manage_link": "Διαχείριση συνδρομής",
@@ -617,9 +618,12 @@
 		"preheader": "Πληρώσατε {amountFormatted} για το {premiumName}",
 		"product_label": "Προϊόν",
 		"product_value": "{plan, select, monthly {{premiumName}, μηνιαία} yearly {{premiumName}, ετήσια} gift_1_month {{premiumName}, δώρο για 1 μήνα} gift_1_year {{premiumName}, δώρο για 1 έτος} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Δεν χρεώθηκε ΦΠΑ επειδή εφαρμόζεται η αντίστροφη επιβάρυνση. Οι λεπτομέρειες αναγράφονται στο τιμολόγιο.",
 		"seller": "Ο πωλητής είναι η Fluxer Platform AB (αριθ. μητρώου 559537-3993), σουηδική εταιρεία με καταστατική έδρα στο Haninge. Γράψτε μας στη διεύθυνση {sellerAddress} ή στείλτε email στο <mail>{sellerEmail}</mail>.",
 		"signoff": "Η ομάδα του {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Η απόδειξη για το δώρο {premiumName} στο {product_name}} other {Η απόδειξή σας για το {premiumName} στο {product_name}}}",
 		"tax_added": "Στην τιμή προστέθηκε φόρος {taxFormatted}",
 		"tax_included": "Περιλαμβάνεται φόρος {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, μηνιαία} yearly {{premiumName}, ετήσια} gift_1_month {{premiumName}, δώρο για 1 μήνα} gift_1_year {{premiumName}, δώρο για 1 έτος} other {{premiumName}}}",
 		"refund_label": "Ποσό επιστροφής",
 		"signoff": "Η ομάδα του {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Επιστροφή χρημάτων για το {premiumName} στο {product_name}"
 	},
 	"plutonium_renewal_notice": {

@@ -313,8 +313,14 @@ export interface APIConfig {
 			gift1YearInr?: string;
 			gift1YearPln?: string;
 			gift1YearTry?: string;
+			gift6MonthUsd?: string;
+			gift6MonthEur?: string;
+			gift6MonthDkk?: string;
+			gift6MonthNok?: string;
+			gift6MonthSek?: string;
 		};
 		legacyPrices?: Record<string, Array<string> | undefined>;
+		giftMaxQuantity?: number;
 	};
 	cachePurge: APICachePurgeConfig;
 	clamav: {

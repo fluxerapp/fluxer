@@ -606,6 +606,7 @@
 		"form_title": "Форма отказа от покупки",
 		"gift_note": "Ссылка на подарок находится в настройках, в разделе «Подарки». Скопируйте её там и отправьте человеку, которому хотите подарить {premiumName}. Активировать подарок может любой, у кого есть эта ссылка.",
 		"heading": "{gift, select, yes {Чек за ваш подарок {premiumName}} other {Чек за {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Спасибо, что купили подарок {premiumName}.} other {Спасибо за оплату.}}} other {{gift, select, yes {Спасибо, что купили подарок {premiumName}. Это письмо служит чеком.} other {Спасибо за оплату. Это письмо служит чеком.}}}}",
 		"invoice_label": "Номер счёта",
 		"manage_link": "Управлять подпиской",
@@ -617,9 +618,12 @@
 		"preheader": "Вы оплатили {amountFormatted} за {premiumName}",
 		"product_label": "Продукт",
 		"product_value": "{plan, select, monthly {{premiumName}, ежемесячно} yearly {{premiumName}, ежегодно} gift_1_month {{premiumName}, подарок на 1 месяц} gift_1_year {{premiumName}, подарок на 1 год} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "НДС не начислен, так как применяется механизм обратного начисления. Подробности указаны в счёте.",
 		"seller": "Продавец: Fluxer Platform AB (рег. номер 559537-3993), шведская компания с юридическим адресом в Ханинге. Пишите нам по адресу {sellerAddress} или на <mail>{sellerEmail}</mail>.",
 		"signoff": "Команда {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Чек за подарок {premiumName} в {product_name}} other {Чек за {premiumName} в {product_name}}}",
 		"tax_added": "К цене добавлен налог {taxFormatted}",
 		"tax_included": "Включая налог {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, ежемесячно} yearly {{premiumName}, ежегодно} gift_1_month {{premiumName}, подарок на 1 месяц} gift_1_year {{premiumName}, подарок на 1 год} other {{premiumName}}}",
 		"refund_label": "Возвращено",
 		"signoff": "Команда {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Возврат за {premiumName} в {product_name}"
 	},
 	"plutonium_renewal_notice": {

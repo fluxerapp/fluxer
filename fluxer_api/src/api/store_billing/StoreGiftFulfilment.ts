@@ -47,7 +47,7 @@ export class StoreGiftFulfilment {
 		}
 		let current = row;
 		if (!current.gift_code) {
-			const candidate = await generateUniqueGiftCode((code) => this.deps.userRepository.findGiftCode(code));
+			const candidate = await generateUniqueGiftCode((code) => this.deps.userRepository.isGiftCodeTaken(code));
 			await this.deps.repository.setGiftCode(current.store_key, candidate);
 			const reloaded = await this.deps.repository.findPurchase(current.store_key);
 			if (!reloaded?.gift_code) {

@@ -606,6 +606,7 @@
 		"form_title": "Withdrawal form",
 		"gift_note": "Your gift link is in your settings under \"Gifts\". Copy it there and send it to the person you want to give {premiumName} to. Anyone with the link can redeem it.",
 		"heading": "{gift, select, yes {Receipt for your {premiumName} gift} other {Receipt for {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Thank you for buying a {premiumName} gift.} other {Thank you for your payment.}}} other {{gift, select, yes {Thank you for buying a {premiumName} gift. This email is your receipt.} other {Thank you for your payment. This email is your receipt.}}}}",
 		"invoice_label": "Invoice number",
 		"manage_link": "Manage your subscription",
@@ -617,9 +618,12 @@
 		"preheader": "{amountFormatted} paid for {premiumName}",
 		"product_label": "Product",
 		"product_value": "{plan, select, monthly {{premiumName}, monthly} yearly {{premiumName}, yearly} gift_1_month {{premiumName} gift, 1 month} gift_1_year {{premiumName} gift, 1 year} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "No VAT was charged because reverse charge applies. The invoice has the details.",
 		"seller": "The seller is Fluxer Platform AB (reg. no. 559537-3993), a Swedish company with its registered seat in Haninge. Write to us at {sellerAddress} or email <mail>{sellerEmail}</mail>.",
 		"signoff": "The {product_name} team",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Your {product_name} {premiumName} gift receipt} other {Your {product_name} {premiumName} receipt}}",
 		"tax_added": "{taxFormatted} tax added to the price",
 		"tax_included": "Includes {taxFormatted} tax",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, monthly} yearly {{premiumName}, yearly} gift_1_month {{premiumName} gift, 1 month} gift_1_year {{premiumName} gift, 1 year} other {{premiumName}}}",
 		"refund_label": "Refunded",
 		"signoff": "The {product_name} team",
+		"six_month_gift_product_value": "",
 		"subject": "Your {product_name} {premiumName} refund"
 	},
 	"plutonium_renewal_notice": {

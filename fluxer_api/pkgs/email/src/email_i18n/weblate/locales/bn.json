@@ -606,6 +606,7 @@
 		"form_title": "প্রত্যাহারের ফর্ম",
 		"gift_note": "আপনার উপহারের লিঙ্ক আপনার সেটিংসে “উপহার”-এর মধ্যে আছে। সেখান থেকে কপি করে যাকে {premiumName} উপহার দিতে চান তাঁকে পাঠান। লিঙ্কটি যার কাছে থাকবে, তিনিই এটি রিডিম করতে পারবেন।",
 		"heading": "{gift, select, yes {আপনার {premiumName} উপহারের রসিদ} other {{premiumName}-এর রসিদ}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {{premiumName} উপহার কেনার জন্য ধন্যবাদ।} other {আপনার পেমেন্টের জন্য ধন্যবাদ।}}} other {{gift, select, yes {{premiumName} উপহার কেনার জন্য ধন্যবাদ। এই ইমেইলটিই আপনার রসিদ।} other {আপনার পেমেন্টের জন্য ধন্যবাদ। এই ইমেইলটিই আপনার রসিদ।}}}}",
 		"invoice_label": "ইনভয়েস নম্বর",
 		"manage_link": "আপনার সাবস্ক্রিপশন ম্যানেজ করুন",
@@ -617,9 +618,12 @@
 		"preheader": "{premiumName}-এর জন্য {amountFormatted} পরিশোধ করা হয়েছে",
 		"product_label": "প্রোডাক্ট",
 		"product_value": "{plan, select, monthly {{premiumName}, মাসিক} yearly {{premiumName}, বার্ষিক} gift_1_month {{premiumName} উপহার, ১ মাস} gift_1_year {{premiumName} উপহার, ১ বছর} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "রিভার্স চার্জ প্রযোজ্য হওয়ায় কোনো VAT নেওয়া হয়নি। বিস্তারিত ইনভয়েসে আছে।",
 		"seller": "বিক্রেতা Fluxer Platform AB (নিবন্ধন নম্বর 559537-3993), Haninge-তে নিবন্ধিত একটি সুইডিশ কোম্পানি। আমাদের কাছে {sellerAddress} ঠিকানায় চিঠি লিখুন বা <mail>{sellerEmail}</mail>-এ ইমেইল করুন।",
 		"signoff": "{product_name} টিম",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {আপনার {product_name} {premiumName} উপহারের রসিদ} other {আপনার {product_name} {premiumName} রসিদ}}",
 		"tax_added": "দামের সঙ্গে {taxFormatted} কর যোগ করা হয়েছে",
 		"tax_included": "{taxFormatted} কর অন্তর্ভুক্ত",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, মাসিক} yearly {{premiumName}, বার্ষিক} gift_1_month {{premiumName} উপহার, ১ মাস} gift_1_year {{premiumName} উপহার, ১ বছর} other {{premiumName}}}",
 		"refund_label": "রিফান্ড করা হয়েছে",
 		"signoff": "{product_name} টিম",
+		"six_month_gift_product_value": "",
 		"subject": "আপনার {product_name} {premiumName}-এর রিফান্ড"
 	},
 	"plutonium_renewal_notice": {

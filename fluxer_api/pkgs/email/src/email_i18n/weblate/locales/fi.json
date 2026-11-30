@@ -606,6 +606,7 @@
 		"form_title": "Peruuttamislomake",
 		"gift_note": "Lahjalinkkisi löytyy asetuksista kohdasta ”Lahjat”. Kopioi se sieltä ja lähetä henkilölle, jolle haluat antaa {premiumName}-lahjan. Kuka tahansa, jolla on linkki, voi lunastaa sen.",
 		"heading": "{gift, select, yes {Kuitti {premiumName}-lahjastasi} other {{premiumName}-kuitti}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Kiitos, että ostit {premiumName}-lahjan.} other {Kiitos maksustasi.}}} other {{gift, select, yes {Kiitos, että ostit {premiumName}-lahjan. Tämä sähköposti on kuittisi.} other {Kiitos maksustasi. Tämä sähköposti on kuittisi.}}}}",
 		"invoice_label": "Laskunumero",
 		"manage_link": "Hallitse tilaustasi",
@@ -617,9 +618,12 @@
 		"preheader": "Maksoit {premiumName}-ostoksesta {amountFormatted}",
 		"product_label": "Tuote",
 		"product_value": "{plan, select, monthly {{premiumName}, kuukausitilaus} yearly {{premiumName}, vuositilaus} gift_1_month {{premiumName}-lahja, 1 kuukausi} gift_1_year {{premiumName}-lahja, 1 vuosi} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Arvonlisäveroa ei veloitettu, koska ostoon sovelletaan käännettyä verovelvollisuutta. Lisätiedot ovat laskussa.",
 		"seller": "Myyjä on Fluxer Platform AB (rekisterinumero 559537-3993), ruotsalainen yhtiö, jonka kotipaikka on Haninge. Voit kirjoittaa meille osoitteeseen {sellerAddress} tai lähettää sähköpostia osoitteeseen <mail>{sellerEmail}</mail>.",
 		"signoff": "{product_name}-tiimi",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {{product_name} {premiumName} -lahjasi kuitti} other {{product_name} {premiumName} -kuittisi}}",
 		"tax_added": "Hintaan on lisätty arvonlisäveroa {taxFormatted}",
 		"tax_included": "Sisältää arvonlisäveroa {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, kuukausitilaus} yearly {{premiumName}, vuositilaus} gift_1_month {{premiumName}-lahja, 1 kuukausi} gift_1_year {{premiumName}-lahja, 1 vuosi} other {{premiumName}}}",
 		"refund_label": "Hyvitetty",
 		"signoff": "{product_name}-tiimi",
+		"six_month_gift_product_value": "",
 		"subject": "{product_name} {premiumName} -hyvityksesi"
 	},
 	"plutonium_renewal_notice": {

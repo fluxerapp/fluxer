@@ -230,10 +230,12 @@ import {
 } from '@app/api/database/types/PaymentDisputeTypes';
 import {
 	GIFT_CODE_BY_CREATOR_COLUMNS,
+	GIFT_CODE_BY_LINK_CODE_COLUMNS,
 	GIFT_CODE_BY_PAYMENT_INTENT_COLUMNS,
 	GIFT_CODE_BY_REDEEMER_COLUMNS,
 	GIFT_CODE_COLUMNS,
 	type GiftCodeByCreatorRow,
+	type GiftCodeByLinkCodeRow,
 	type GiftCodeByPaymentIntentRow,
 	type GiftCodeByRedeemerRow,
 	type GiftCodeRow,
@@ -845,6 +847,11 @@ export const GiftCodesByPaymentIntent = defineTable<
 	columns: GIFT_CODE_BY_PAYMENT_INTENT_COLUMNS,
 	primaryKey: ['stripe_payment_intent_id', 'code'],
 	partitionKey: ['stripe_payment_intent_id'],
+});
+export const GiftCodesByLinkCode = defineTable<GiftCodeByLinkCodeRow, 'link_code'>({
+	name: 'gift_codes_by_link_code',
+	columns: GIFT_CODE_BY_LINK_CODE_COLUMNS,
+	primaryKey: ['link_code'],
 });
 export const GiftCodesByRedeemer = defineTable<GiftCodeByRedeemerRow, 'redeemed_by_user_id' | 'code'>({
 	name: 'gift_codes_by_redeemer',

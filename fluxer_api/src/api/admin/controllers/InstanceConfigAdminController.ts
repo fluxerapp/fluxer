@@ -940,6 +940,7 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 					tax_id_collection: readOptionalField(billing, 'tax_id_collection'),
 					terms_consent_required: readOptionalField(billing, 'terms_consent_required'),
 					billing_emails: readOptionalField(billing, 'billing_emails'),
+					gift_max_quantity: readOptionalField(billing, 'gift_max_quantity'),
 				}),
 			);
 		},

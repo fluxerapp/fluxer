@@ -606,6 +606,7 @@
 		"form_title": "Formulár na odstúpenie od zmluvy",
 		"gift_note": "Odkaz na darček nájdeš v nastaveniach v časti „Darčeky“. Skopíruj ho tam a pošli ho osobe, ktorej chceš {premiumName} darovať. Uplatniť ho môže ktokoľvek, kto má odkaz.",
 		"heading": "{gift, select, yes {Potvrdenie o kúpe darčeka {premiumName}} other {Potvrdenie o platbe za {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Ďakujeme za kúpu darčeka {premiumName}.} other {Ďakujeme za platbu.}}} other {{gift, select, yes {Ďakujeme za kúpu darčeka {premiumName}. Tento e-mail je tvoje potvrdenie o kúpe.} other {Ďakujeme za platbu. Tento e-mail je tvoje potvrdenie o kúpe.}}}}",
 		"invoice_label": "Číslo faktúry",
 		"manage_link": "Spravovať predplatné",
@@ -617,9 +618,12 @@
 		"preheader": "Platba {amountFormatted} za {premiumName}",
 		"product_label": "Produkt",
 		"product_value": "{plan, select, monthly {{premiumName}, mesačne} yearly {{premiumName}, ročne} gift_1_month {Darček {premiumName}, 1 mesiac} gift_1_year {Darček {premiumName}, 1 rok} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "DPH nebola účtovaná, pretože sa uplatňuje prenesenie daňovej povinnosti. Podrobnosti sú na faktúre.",
 		"seller": "Predávajúcim je Fluxer Platform AB (reg. č. 559537-3993), švédska spoločnosť so sídlom v Haninge. Napíš nám na adresu {sellerAddress} alebo pošli e-mail na <mail>{sellerEmail}</mail>.",
 		"signoff": "Tím {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Potvrdenie o kúpe darčeka {premiumName} v {product_name}} other {Potvrdenie o platbe za {premiumName} v {product_name}}}",
 		"tax_added": "K cene bola pripočítaná daň {taxFormatted}",
 		"tax_included": "Vrátane dane {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, mesačne} yearly {{premiumName}, ročne} gift_1_month {Darček {premiumName}, 1 mesiac} gift_1_year {Darček {premiumName}, 1 rok} other {{premiumName}}}",
 		"refund_label": "Vrátené",
 		"signoff": "Tím {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Vrátenie peňazí za {premiumName} v {product_name}"
 	},
 	"plutonium_renewal_notice": {

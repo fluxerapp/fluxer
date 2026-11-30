@@ -265,6 +265,12 @@
     "nullable": true
   },
   {
+    "key": "billing.gift_max_quantity",
+    "type": "integer",
+    "help": "Most gifts of one length a buyer can get in one checkout, from 1 to 20. 1 hides the quantity choice",
+    "nullable": true
+  },
+  {
     "key": "billing.legacy_prices",
     "type": "json",
     "help": "Older Stripe price IDs whose subscriptions keep renewing, by slot such as monthly_GBP",
@@ -273,7 +279,7 @@
   {
     "key": "billing.prices",
     "type": "json",
-    "help": "Stripe price IDs by currency for the monthly and yearly plans and the one-month and one-year gifts",
+    "help": "Stripe price IDs by currency for the monthly and yearly plans and the one-month, six-month and one-year gifts",
     "nullable": true
   },
   {

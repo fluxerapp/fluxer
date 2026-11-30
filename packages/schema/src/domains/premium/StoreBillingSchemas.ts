@@ -10,7 +10,10 @@ import {z} from 'zod';
 
 const StoreProviderSchema = withOpenApiType(z.enum(['app_store', 'google_play']), 'StoreProvider');
 
-const StoreSlotSchema = withOpenApiType(z.enum(['monthly', 'yearly', 'gift_1_month', 'gift_1_year']), 'StoreSlot');
+const StoreSlotSchema = withOpenApiType(
+	z.enum(['monthly', 'yearly', 'gift_1_month', 'gift_6_month', 'gift_1_year']),
+	'StoreSlot',
+);
 
 const StorePurchaseKindSchema = withOpenApiType(z.enum(['subscription', 'gift']), 'StorePurchaseKind');
 

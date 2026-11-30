@@ -606,6 +606,7 @@
 		"form_title": "Sutarties atsisakymo forma",
 		"gift_note": "Dovanos nuorodą rasite nustatymų skiltyje „Dovanos“. Nukopijuokite ją ir nusiųskite žmogui, kuriam norite padovanoti {premiumName}. Ją panaudoti gali bet kas, turintis nuorodą.",
 		"heading": "{gift, select, yes {Jūsų {premiumName} dovanos kvitas} other {{premiumName} kvitas}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Ačiū, kad įsigijote {premiumName} dovaną.} other {Ačiū už mokėjimą.}}} other {{gift, select, yes {Ačiū, kad įsigijote {premiumName} dovaną. Šis el. laiškas yra jūsų kvitas.} other {Ačiū už mokėjimą. Šis el. laiškas yra jūsų kvitas.}}}}",
 		"invoice_label": "Sąskaitos faktūros numeris",
 		"manage_link": "Tvarkyti prenumeratą",
@@ -617,9 +618,12 @@
 		"preheader": "Už {premiumName} sumokėta {amountFormatted}",
 		"product_label": "Produktas",
 		"product_value": "{plan, select, monthly {{premiumName}, mėnesinis} yearly {{premiumName}, metinis} gift_1_month {{premiumName} dovana, 1 mėnuo} gift_1_year {{premiumName} dovana, 1 metai} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "PVM neskaičiuotas, nes taikomas atvirkštinis apmokestinimas. Išsami informacija pateikta sąskaitoje faktūroje.",
 		"seller": "Pardavėjas yra Fluxer Platform AB (įm. k. 559537-3993), Švedijos bendrovė, kurios registruota buveinė yra Haninge. Rašykite mums adresu {sellerAddress} arba el. paštu <mail>{sellerEmail}</mail>.",
 		"signoff": "{product_name} komanda",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Jūsų {product_name} {premiumName} dovanos kvitas} other {Jūsų {product_name} {premiumName} kvitas}}",
 		"tax_added": "Prie kainos pridėta {taxFormatted} mokesčių",
 		"tax_included": "Įskaitant {taxFormatted} mokesčių",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, mėnesinis} yearly {{premiumName}, metinis} gift_1_month {{premiumName} dovana, 1 mėnuo} gift_1_year {{premiumName} dovana, 1 metai} other {{premiumName}}}",
 		"refund_label": "Grąžinta",
 		"signoff": "{product_name} komanda",
+		"six_month_gift_product_value": "",
 		"subject": "Jūsų {product_name} {premiumName} pinigų grąžinimas"
 	},
 	"plutonium_renewal_notice": {

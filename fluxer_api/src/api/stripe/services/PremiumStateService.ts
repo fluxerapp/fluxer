@@ -28,7 +28,7 @@ import {
 } from '@app/api/store_billing/StoreBillingMappers';
 import type {StoreBillingRepository} from '@app/api/store_billing/StoreBillingRepository';
 import {isStripeSubscriptionActive} from '@app/api/store_billing/StoreEntitlementWriter';
-import {isBillingActive} from '@app/api/stripe/BillingConfigCache';
+import {getEffectiveBillingConfig, isBillingActive} from '@app/api/stripe/BillingConfigCache';
 import {applyDistributionToQuote, resolveListPriceId} from '@app/api/stripe/DistributionPricing';
 import {getProductRegistry, type RecurringBillingCycle} from '@app/api/stripe/ProductRegistry';
 import {getStripeClient} from '@app/api/stripe/StripeClient';
@@ -768,10 +768,11 @@ export class PremiumStateService {
 		if (!resolved) {
 			return null;
 		}
-		const [monthlyAmount, yearlyAmount, gift1MonthAmount, gift1YearAmount] = await Promise.all([
+		const [monthlyAmount, yearlyAmount, gift1MonthAmount, gift6MonthAmount, gift1YearAmount] = await Promise.all([
 			this.resolvePriceAmountMinor(resolved.monthly),
 			this.resolvePriceAmountMinor(resolved.yearly),
 			this.resolvePriceAmountMinor(resolved.gift_1_month),
+			this.resolvePriceAmountMinor(resolved.gift_6_month),
 			this.resolvePriceAmountMinor(resolved.gift_1_year),
 		]);
 		return applyDistributionToQuote(
@@ -780,7 +781,9 @@ export class PremiumStateService {
 				monthly_amount_minor: monthlyAmount,
 				yearly_amount_minor: yearlyAmount,
 				gift_1_month_amount_minor: gift1MonthAmount,
+				gift_6_month_amount_minor: gift6MonthAmount,
 				gift_1_year_amount_minor: gift1YearAmount,
+				gift_max_quantity: getEffectiveBillingConfig().giftMaxQuantity,
 				distribution: null,
 			},
 			distribution,

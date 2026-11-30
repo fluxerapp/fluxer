@@ -9,6 +9,7 @@ import {getProductRegistry} from '@app/api/stripe/ProductRegistry';
 import {syncStripeCustomerEmail} from '@app/api/stripe/StripeCustomer';
 import {extractId} from '@app/api/stripe/StripeUtils';
 import {enqueueBillingEmail} from '@app/api/stripe/services/BillingEmailService';
+import {readGiftQuantity} from '@app/api/stripe/services/GiftCodeMinting';
 import {bumpGiftInventory} from '@app/api/user/GiftInventory';
 import type {PaymentRepository} from '@app/api/user/repositories/PaymentRepository';
 import {createWorkerStripeService} from '@app/api/worker/tasks/WorkerStripeWebhookService';
@@ -70,11 +71,22 @@ async function reconcileCompletedGiftWithoutCode(payment: Payment, purchaser: Us
 		);
 		return;
 	}
+	let giftQuantity: number;
+	try {
+		giftQuantity = readGiftQuantity((await stripe.checkout.sessions.retrieve(payment.checkoutSessionId)).metadata);
+	} catch (error) {
+		Logger.warn(
+			{checkoutSessionId: payment.checkoutSessionId, error},
+			'Failed to read the gift quantity from Stripe during gift code reconciliation',
+		);
+		return;
+	}
 	const code = await createWorkerStripeService(getWorkerDependencies()).gifts.prepareGiftCode(
 		payment.checkoutSessionId,
 		purchaser,
 		productInfo,
 		paymentIntentId,
+		giftQuantity,
 	);
 	await userRepository.updatePayment({
 		checkout_session_id: payment.checkoutSessionId,

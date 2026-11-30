@@ -606,6 +606,7 @@
 		"form_title": "撤回用の書式",
 		"gift_note": "ギフトリンクは設定の「ギフト」にあります。そこでリンクをコピーし、{premiumName}を贈りたい相手に送ってください。リンクを知っている人なら誰でも引き換えられます。",
 		"heading": "{gift, select, yes {{premiumName}ギフトの領収書} other {{premiumName}の領収書}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {{premiumName}ギフトをご購入いただきありがとうございます。} other {お支払いいただきありがとうございます。}}} other {{gift, select, yes {{premiumName}ギフトをご購入いただきありがとうございます。このメールが領収書です。} other {お支払いいただきありがとうございます。このメールが領収書です。}}}}",
 		"invoice_label": "請求書番号",
 		"manage_link": "サブスクリプションを管理する",
@@ -617,9 +618,12 @@
 		"preheader": "{premiumName}に{amountFormatted}をお支払いいただきました",
 		"product_label": "商品",
 		"product_value": "{plan, select, monthly {{premiumName}（月額プラン）} yearly {{premiumName}（年額プラン）} gift_1_month {{premiumName}ギフト（1か月）} gift_1_year {{premiumName}ギフト（1年）} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "リバースチャージ方式が適用されるため、付加価値税（VAT）は請求していません。詳細は請求書をご覧ください。",
 		"seller": "販売者はFluxer Platform AB（登録番号559537-3993）で、Haningeに登記上の本店を置くスウェーデンの会社です。郵送は{sellerAddress}、メールは<mail>{sellerEmail}</mail>までご連絡ください。",
 		"signoff": "{product_name}チーム",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {{product_name} {premiumName}ギフトの領収書} other {{product_name} {premiumName}の領収書}}",
 		"tax_added": "価格に税額{taxFormatted}を加算",
 		"tax_included": "うち税額{taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}（月額プラン）} yearly {{premiumName}（年額プラン）} gift_1_month {{premiumName}ギフト（1か月）} gift_1_year {{premiumName}ギフト（1年）} other {{premiumName}}}",
 		"refund_label": "返金額",
 		"signoff": "{product_name}チーム",
+		"six_month_gift_product_value": "",
 		"subject": "{product_name} {premiumName}の返金"
 	},
 	"plutonium_renewal_notice": {

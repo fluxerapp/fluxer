@@ -92,6 +92,10 @@ export const IntegrationRateLimitConfigs = {
 		bucket: 'gifts:list',
 		config: {limit: 40, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	GIFT_MANAGE: {
+		bucket: 'gifts:manage',
+		config: {limit: 20, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
 	STRIPE_WEBHOOK: {
 		bucket: 'stripe:webhook',
 		config: {limit: 300, windowMs: ms('1 minute'), exemptFromGlobal: true},

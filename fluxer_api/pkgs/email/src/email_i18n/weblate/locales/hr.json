@@ -606,6 +606,7 @@
 		"form_title": "Obrazac za odustajanje od ugovora",
 		"gift_note": "Poveznicu za poklon naći ćete u postavkama pod „Pokloni”. Ondje je kopirajte i pošaljite osobi kojoj želite pokloniti {premiumName}. Iskoristiti je može svatko tko ima poveznicu.",
 		"heading": "{gift, select, yes {Potvrda o plaćanju poklona {premiumName}} other {Potvrda o plaćanju za {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Hvala vam što ste kupili {premiumName} kao poklon.} other {Hvala vam na uplati.}}} other {{gift, select, yes {Hvala vam što ste kupili {premiumName} kao poklon. Ova e-poruka vaša je potvrda o plaćanju.} other {Hvala vam na uplati. Ova e-poruka vaša je potvrda o plaćanju.}}}}",
 		"invoice_label": "Broj računa",
 		"manage_link": "Upravljaj pretplatom",
@@ -617,9 +618,12 @@
 		"preheader": "Plaćeno {amountFormatted} za {premiumName}",
 		"product_label": "Proizvod",
 		"product_value": "{plan, select, monthly {{premiumName}, mjesečno} yearly {{premiumName}, godišnje} gift_1_month {{premiumName}, poklon na 1 mjesec} gift_1_year {{premiumName}, poklon na 1 godinu} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "PDV nije obračunan jer se primjenjuje prijenos porezne obveze. Pojedinosti su na računu.",
 		"seller": "Prodavatelj je Fluxer Platform AB (matični broj 559537-3993), švedsko društvo sa sjedištem u Haningeu. Pišite nam na {sellerAddress} ili pošaljite e-poruku na <mail>{sellerEmail}</mail>.",
 		"signoff": "Tim platforme {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Potvrda o plaćanju poklona {product_name} {premiumName}} other {Potvrda o plaćanju za {product_name} {premiumName}}}",
 		"tax_added": "Cijeni je dodan porez od {taxFormatted}",
 		"tax_included": "Uključen porez od {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, mjesečno} yearly {{premiumName}, godišnje} gift_1_month {{premiumName}, poklon na 1 mjesec} gift_1_year {{premiumName}, poklon na 1 godinu} other {{premiumName}}}",
 		"refund_label": "Vraćeno",
 		"signoff": "Tim platforme {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Povrat novca za vašu pretplatu {product_name} {premiumName}"
 	},
 	"plutonium_renewal_notice": {

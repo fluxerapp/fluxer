@@ -41,7 +41,7 @@ export class AdminCodeGenerationService {
 		const durationMonths = mapGiftCodeDurationToMonths(durationType, durationQuantity);
 		const codes: Array<string> = [];
 		for (let i = 0; i < count; i += 1) {
-			const code = await generateUniqueGiftCode((code) => this.userRepository.findGiftCode(code));
+			const code = await generateUniqueGiftCode((code) => this.userRepository.isGiftCodeTaken(code));
 			const giftCodeRow: GiftCodeRow = createGiftCodeRow({
 				code: code,
 				durationMonths: durationMonths,
@@ -49,6 +49,7 @@ export class AdminCodeGenerationService {
 				durationQuantity: durationQuantity,
 				createdAt: new Date(),
 				createdByUserId: createdByUserId,
+				linkOnly: false,
 			});
 			await this.userRepository.createGiftCode(giftCodeRow);
 			codes.push(code);

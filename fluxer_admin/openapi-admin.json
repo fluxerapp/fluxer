@@ -24746,7 +24746,7 @@
 						"allOf": [{"$ref": "#/components/schemas/PremiumCurrency"}]
 					},
 					"prices": {
-						"description": "Stripe price IDs by currency for the monthly and yearly plans and the one-month and one-year gifts",
+						"description": "Stripe price IDs by currency for the monthly and yearly plans and the one-month, six-month and one-year gifts",
 						"nullable": true,
 						"type": "object",
 						"additionalProperties": {"$ref": "#/components/schemas/BillingPriceSetUpdateRequest"}
@@ -24760,6 +24760,13 @@
 						"description": "Older Stripe price IDs whose subscriptions keep renewing, by slot such as monthly_GBP",
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/BillingLegacyPricesSchema"}]
+					},
+					"gift_max_quantity": {
+						"description": "Most gifts of one length a buyer can get in one checkout, from 1 to 20. 1 hides the quantity choice.",
+						"nullable": true,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 20
 					}
 				}
 			},
@@ -25297,6 +25304,7 @@
 					"monthly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"yearly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
+					"gift_6_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_year": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]}
 				}
 			},
@@ -25404,6 +25412,13 @@
 						"type": "object",
 						"additionalProperties": {"type": "array", "items": {"type": "string"}}
 					},
+					"gift_max_quantity": {
+						"nullable": true,
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"effective_gift_max_quantity": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
 					"billing_active": {"type": "boolean"},
 					"stripe_serviceable": {"type": "boolean"},
 					"catalog_mode": {"$ref": "#/components/schemas/BillingCatalogModeSchema"},
@@ -25428,6 +25443,8 @@
 					"prices",
 					"country_currencies",
 					"legacy_prices",
+					"gift_max_quantity",
+					"effective_gift_max_quantity",
 					"billing_active",
 					"stripe_serviceable",
 					"catalog_mode",
@@ -26003,9 +26020,10 @@
 					"monthly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"yearly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
+					"gift_6_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_year": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]}
 				},
-				"required": ["monthly", "yearly", "gift_1_month", "gift_1_year"],
+				"required": ["monthly", "yearly", "gift_1_month", "gift_6_month", "gift_1_year"],
 				"additionalProperties": false
 			},
 			"DistributionRuleSchema": {
@@ -27430,7 +27448,7 @@
 					},
 					"slot": {
 						"type": "string",
-						"enum": ["monthly", "yearly", "gift_1_month", "gift_1_year"],
+						"enum": ["monthly", "yearly", "gift_1_month", "gift_6_month", "gift_1_year"],
 						"description": "Fluxer product the purchase is for"
 					},
 					"environment": {
@@ -27972,6 +27990,10 @@
 					"GENERAL_ERROR",
 					"GONE",
 					"GIFT_CODE_ALREADY_REDEEMED",
+					"GIFT_CODE_COMMUNITY_MEMBERS_ONLY",
+					"GIFT_CODE_NON_PREMIUM_ONLY",
+					"GIFT_CODE_RECIPIENT_ONLY",
+					"GIFT_LINK_EXPIRED",
 					"GUILD_TEMPLATE_INVALID",
 					"GUILD_VERIFICATION_REQUIRED",
 					"HANDOFF_ATTEMPTS_EXCEEDED",
@@ -28369,6 +28391,10 @@
 					"Something went wrong. Please try again later.",
 					"Gone.",
 					"Gift code is already redeemed.",
+					"Only members of the community this gift is for can claim it.",
+					"This gift is for people who don't have {premium_tier_name} yet.",
+					"This gift is for someone else.",
+					"This gift link has expired.",
 					"The community template data is invalid or malformed.",
 					"{reason, select, membership_age {You can talk here once you've been a member for 10 minutes.} other {Claim your account to talk in this community.}}",
 					"Too many sign-in attempts from your network. Try again in {minutes, plural, one {# minute} other {# minutes}}.",

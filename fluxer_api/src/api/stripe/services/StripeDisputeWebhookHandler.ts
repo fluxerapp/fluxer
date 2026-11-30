@@ -426,7 +426,15 @@ export class StripeDisputeWebhookHandler {
 			await this.refundPartOfManualGiftOrder(payment, paymentIntentId, charge);
 			return;
 		}
-		if (!charge.refunded && !(await hasWithdrawalRefund(paymentIntentId))) {
+		const withdrawal = !charge.refunded && (await hasWithdrawalRefund(paymentIntentId));
+		if (payment?.isGift && !charge.refunded && !withdrawal) {
+			const giftCodes = await this.userRepository.findGiftCodesByPaymentIntent(paymentIntentId);
+			if (giftCodes.length > 1) {
+				await this.refundPartOfGiftOrder(giftCodes, payment.amountCents, paymentIntentId, charge);
+				return;
+			}
+		}
+		if (!charge.refunded && !withdrawal) {
 			Logger.info(
 				{chargeId: charge.id, paymentIntentId, amountRefunded: charge.amount_refunded, amount: charge.amount},
 				'Partial refund leaves the purchase in place',
@@ -468,6 +476,29 @@ export class StripeDisputeWebhookHandler {
 		Logger.info(
 			{chargeId: charge.id, paymentIntentId, amountRefunded: charge.amount_refunded, reversed: reversed.length},
 			'Partial refund took back gift codes of a manual gift order',
+		);
+	}
+
+	private async refundPartOfGiftOrder(
+		giftCodes: Array<GiftCode>,
+		amountPaid: number,
+		paymentIntentId: string,
+		charge: Stripe.Charge,
+	): Promise<void> {
+		const lines = [
+			{
+				durationMonths: giftCodes[0]?.durationMonths ?? 0,
+				quantity: giftCodes.length,
+				amountTotal: amountPaid > 0 ? amountPaid : charge.amount,
+			},
+		];
+		const reversed = pickGiftCodesCoveringRefund(giftCodes, lines, charge.amount_refunded);
+		for (const giftCode of reversed) {
+			await this.reverseRefundedGift(giftCode, charge);
+		}
+		Logger.info(
+			{chargeId: charge.id, paymentIntentId, amountRefunded: charge.amount_refunded, reversed: reversed.length},
+			'Partial refund took back gift codes of a gift order',
 		);
 	}
 

@@ -606,6 +606,7 @@
 		"form_title": "Formulário de desistência",
 		"gift_note": "Seu link de presente fica nas suas configurações, em \"Presentes\". Copie-o de lá e envie para a pessoa que você quer presentear com o {premiumName}. Qualquer pessoa com o link pode resgatá-lo.",
 		"heading": "{gift, select, yes {Recibo do seu presente de {premiumName}} other {Recibo do {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Obrigado por comprar um presente de {premiumName}.} other {Obrigado pelo seu pagamento.}}} other {{gift, select, yes {Obrigado por comprar um presente de {premiumName}. Este e-mail é o seu recibo.} other {Obrigado pelo seu pagamento. Este e-mail é o seu recibo.}}}}",
 		"invoice_label": "Número da fatura",
 		"manage_link": "Gerenciar sua assinatura",
@@ -617,9 +618,12 @@
 		"preheader": "Você pagou {amountFormatted} pelo {premiumName}",
 		"product_label": "Produto",
 		"product_value": "{plan, select, monthly {{premiumName}, mensal} yearly {{premiumName}, anual} gift_1_month {Presente de {premiumName}, 1 mês} gift_1_year {Presente de {premiumName}, 1 ano} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Não cobramos IVA porque se aplica a autoliquidação. Os detalhes estão na fatura.",
 		"seller": "Quem vende é a Fluxer Platform AB (número de registro 559537-3993), uma empresa sueca com sede em Haninge. Escreva para nós em {sellerAddress} ou mande um e-mail para <mail>{sellerEmail}</mail>.",
 		"signoff": "Equipe do {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Recibo do seu presente de {premiumName} no {product_name}} other {Recibo do {premiumName} no {product_name}}}",
 		"tax_added": "Mais {taxFormatted} de impostos sobre o preço",
 		"tax_included": "Inclui {taxFormatted} de impostos",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, mensal} yearly {{premiumName}, anual} gift_1_month {Presente de {premiumName}, 1 mês} gift_1_year {Presente de {premiumName}, 1 ano} other {{premiumName}}}",
 		"refund_label": "Valor reembolsado",
 		"signoff": "Equipe do {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Reembolso do {premiumName} no {product_name}"
 	},
 	"plutonium_renewal_notice": {

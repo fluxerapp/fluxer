@@ -606,6 +606,7 @@
 		"form_title": "",
 		"gift_note": "",
 		"heading": "",
+		"held_gift_note": "",
 		"intro": "",
 		"invoice_label": "",
 		"manage_link": "",
@@ -617,9 +618,12 @@
 		"preheader": "",
 		"product_label": "",
 		"product_value": "",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "",
 		"seller": "",
 		"signoff": "",
+		"six_month_gift_product_value": "",
 		"subject": "",
 		"tax_added": "",
 		"tax_included": "",
@@ -648,6 +652,7 @@
 		"product_value": "",
 		"refund_label": "",
 		"signoff": "",
+		"six_month_gift_product_value": "",
 		"subject": ""
 	},
 	"plutonium_renewal_notice": {

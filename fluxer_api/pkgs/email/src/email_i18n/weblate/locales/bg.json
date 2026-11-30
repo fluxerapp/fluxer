@@ -606,6 +606,7 @@
 		"form_title": "Формуляр за отказ от договора",
 		"gift_note": "Линкът за подаръка е в настройките ти, в раздел „Подаръци“. Копирай го оттам и го изпрати на човека, на когото искаш да подариш {premiumName}. Всеки, който има линка, може да го осребри.",
 		"heading": "{gift, select, yes {Разписка за подаръка ти {premiumName}} other {Разписка за {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Благодарим ти, че купи {premiumName} като подарък.} other {Благодарим ти за плащането.}}} other {{gift, select, yes {Благодарим ти, че купи {premiumName} като подарък. Този имейл е твоята разписка.} other {Благодарим ти за плащането. Този имейл е твоята разписка.}}}}",
 		"invoice_label": "Номер на фактура",
 		"manage_link": "Управлявай абонамента си",
@@ -617,9 +618,12 @@
 		"preheader": "Платени {amountFormatted} за {premiumName}",
 		"product_label": "Продукт",
 		"product_value": "{plan, select, monthly {{premiumName}, месечно} yearly {{premiumName}, годишно} gift_1_month {{premiumName} подарък, 1 месец} gift_1_year {{premiumName} подарък, 1 година} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Не е начислен ДДС, защото се прилага обратно начисляване. Подробностите са във фактурата.",
 		"seller": "Продавач е Fluxer Platform AB (рег. № 559537-3993), шведско дружество със седалище в Ханинге. Можеш да ни пишеш на {sellerAddress} или да изпратиш имейл на <mail>{sellerEmail}</mail>.",
 		"signoff": "Екипът на {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Разписка за подаръка ти {premiumName} във {product_name}} other {Разписка за {premiumName} във {product_name}}}",
 		"tax_added": "Към цената е добавен данък {taxFormatted}",
 		"tax_included": "Включва данък {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, месечно} yearly {{premiumName}, годишно} gift_1_month {{premiumName} подарък, 1 месец} gift_1_year {{premiumName} подарък, 1 година} other {{premiumName}}}",
 		"refund_label": "Възстановена сума",
 		"signoff": "Екипът на {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Възстановено плащане за {product_name} {premiumName}"
 	},
 	"plutonium_renewal_notice": {

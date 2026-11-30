@@ -279,6 +279,7 @@ export interface InstanceBillingConfigPatch {
 	prices?: Record<string, InstanceBillingPriceSetPatch> | null;
 	country_currencies?: Record<string, string> | null;
 	legacy_prices?: Record<string, Array<string>> | null;
+	gift_max_quantity?: number | null;
 }
 
 export interface InstanceBillingAdminConfig {
@@ -300,6 +301,8 @@ export interface InstanceBillingAdminConfig {
 	prices: StoredBillingConfig['prices'];
 	country_currencies: StoredBillingConfig['country_currencies'];
 	legacy_prices: StoredBillingConfig['legacy_prices'];
+	gift_max_quantity: number | null;
+	effective_gift_max_quantity: number;
 	billing_active: boolean;
 	stripe_serviceable: boolean;
 	catalog_mode: BillingCatalogMode;
@@ -1293,6 +1296,7 @@ function normalizeBillingPrices(
 			monthly: set.monthly ?? null,
 			yearly: set.yearly ?? null,
 			gift_1_month: set.gift_1_month ?? null,
+			gift_6_month: set.gift_6_month ?? null,
 			gift_1_year: set.gift_1_year ?? null,
 		},
 	]);
@@ -3155,6 +3159,7 @@ export class InstanceConfigRepository {
 				country_currencies:
 					patch.country_currencies === undefined ? current.country_currencies : patch.country_currencies,
 				legacy_prices: patch.legacy_prices === undefined ? current.legacy_prices : patch.legacy_prices,
+				gift_max_quantity: patch.gift_max_quantity === undefined ? current.gift_max_quantity : patch.gift_max_quantity,
 			});
 		});
 		setStoredBillingConfig(next);
@@ -3183,6 +3188,8 @@ export class InstanceConfigRepository {
 			prices: stored.prices,
 			country_currencies: stored.country_currencies,
 			legacy_prices: stored.legacy_prices,
+			gift_max_quantity: stored.gift_max_quantity,
+			effective_gift_max_quantity: effective.giftMaxQuantity,
 			billing_active: isBillingActive(effective),
 			stripe_serviceable: isStripeServiceable(effective),
 			catalog_mode: effective.catalogMode,
