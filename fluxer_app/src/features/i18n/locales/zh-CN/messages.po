@@ -1397,6 +1397,11 @@ msgstr "{count, plural, other {#年}}"
 msgid "{count, plural, one {+# more badge, show all} other {+# more badges, show all}}"
 msgstr "{count, plural, other {+# 个徽章，显示全部}}"
 
+#. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more.
+#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
+msgid "{count, plural, one {Buy # gift} other {Buy # gifts}}"
+msgstr ""
+
 #. Short muted line under a row of Operator Passes in the Operator Pass settings. {numbers} is the six-digit number of the certificate page of each pass in the row, such as 000123 or 000123, 000124. {count} is how many numbers there are. Use the usual abbreviation for number in your language, as on a certificate.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "{count, plural, one {Certificate No. {numbers}} other {Certificate Nos. {numbers}}}"
@@ -2877,7 +2882,9 @@ msgid "6 hours"
 msgstr "6 小时"
 
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
+#. Gift purchase dialog option for a six-month gift.
 #: src/features/channel/components/channel_header_components/developer_tools/OptionPresets.ts
+#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "6 months"
 msgstr "6 个月"
 
@@ -19262,6 +19269,11 @@ msgstr "对方将被封禁多久。"
 msgid "How long they stay timed out."
 msgstr "对方被禁言的时长。"
 
+#. Label of the control that sets how many gifts of the chosen length to buy in one purchase.
+#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
+msgid "How many"
+msgstr ""
+
 #. Description for the /ban delete_messages option.
 #: src/features/devtools/hooks/useCommands.ts
 msgid "How much of the member's recent message history to delete."
@@ -25905,6 +25917,16 @@ msgstr "一个社区"
 msgid "One community, {name}"
 msgstr "一个社区：{name}"
 
+#. Accessible label of the button that lowers the number of gifts to buy by one.
+#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
+msgid "One gift fewer"
+msgstr ""
+
+#. Accessible label of the button that raises the number of gifts to buy by one.
+#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
+msgid "One gift more"
+msgstr ""
+
 #. Error message in the message send failed modal.
 #: src/features/messaging/components/alerts/MessageSendFailedModal.tsx
 msgid "One or more attachments couldn't be read or uploaded. The file may have been moved or deleted. Add it again and retry."
@@ -27415,10 +27437,10 @@ msgstr "在你的徽章、Operators 墙条目和 Operator 身份组被移除期�
 msgid "Paused. The person who followed this channel can no longer see it. Follow it again to resume."
 msgstr "已暂停。关注此频道的人已无法查看。请重新关注以恢复。"
 
-#. Description at the top of the gift purchase dialog.
+#. Description at the top of the gift purchase dialog. Bought gifts are kept in the gift list in Settings until the buyer sends them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
-msgid "Pay once and get a gift link to share. Gifts never renew."
-msgstr "一次性付款即可获得一个可分享的礼品链接。礼物永不续订。"
+msgid "Pay once and your gift waits in Settings until you send it. Gifts never renew."
+msgstr ""
 
 #. Plutonium subscription payment method picker description for Brazil. Explains Pix recurring vs falling back to a card.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
@@ -39345,6 +39367,11 @@ msgstr "话题"
 msgid "Total parsing time:"
 msgstr "总解析时间："
 
+#. Total price of all gifts in the purchase, shown under the gift quantity control. total is a formatted price.
+#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
+msgid "Total: {total}"
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccountSecuritySections.ts
 msgid "TOTP"
@@ -40807,6 +40834,11 @@ msgstr "邮箱未验证"
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Up to {DISCOVERY_MAX_TAGS} tags help people find your community. They show up when people search in Explore."
 msgstr "最多可添加 {DISCOVERY_MAX_TAGS} 个标签，帮助大家发现你的社区。大家在“探索”中搜索时会看到这些标签。"
+
+#. Note under the gift quantity control. max is the highest number of gifts one purchase allows, such as 20.
+#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
+msgid "Up to {max} gifts per purchase."
+msgstr ""
 
 #. Note under the Operator Pass quantity selector. {max} is the highest number of passes one purchase allows, such as 25.
 #: src/features/premium/components/operator_pass/checkout/CheckoutChooseStage.tsx

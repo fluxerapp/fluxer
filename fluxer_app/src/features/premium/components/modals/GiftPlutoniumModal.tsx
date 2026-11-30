@@ -25,25 +25,61 @@ import {
 	GIFT_PREMIUM_DESCRIPTOR,
 	PAYMENT_DISPUTE_OPEN_DESCRIPTOR,
 } from '@app/features/premium/utils/PremiumMessageDescriptors';
-import {yearlySavingsPercent} from '@app/features/premium/utils/PremiumSavings';
+import {savingsPercent} from '@app/features/premium/utils/PremiumSavings';
 import {areGiftPurchasesAvailable, getPremiumProductName} from '@app/features/premium/utils/PremiumUtils';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {RadioGroup, type RadioOption} from '@app/features/ui/radio_group/RadioGroup';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Users from '@app/features/user/state/Users';
+import * as LocaleUtils from '@app/features/user/utils/LocaleUtils';
 import {type PurchaseBlockedReason, PurchaseBlockedReasons} from '@fluxer/constants/src/AccountTierConstants';
+import {formatMinorUnitPrice} from '@fluxer/number_utils/src/PriceFormatting';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
+import {MinusIcon, PlusIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useId, useMemo, useRef, useState} from 'react';
 
-type GiftPlan = 'gift_1_month' | 'gift_1_year';
+type GiftPlan = 'gift_1_month' | 'gift_6_month' | 'gift_1_year';
+
+const GIFT_PLAN_MONTHS: Readonly<Record<GiftPlan, number>> = {gift_1_month: 1, gift_6_month: 6, gift_1_year: 12};
+const GIFT_QUANTITY_LIMIT = 20;
 
 const GIFT_DESCRIPTION_DESCRIPTOR = msg({
-	message: 'Pay once and get a gift link to share. Gifts never renew.',
-	comment: 'Description at the top of the gift purchase dialog.',
+	message: 'Pay once and your gift waits in Settings until you send it. Gifts never renew.',
+	comment:
+		'Description at the top of the gift purchase dialog. Bought gifts are kept in the gift list in Settings until the buyer sends them.',
+});
+const SIX_MONTHS_DESCRIPTOR = msg({
+	message: '6 months',
+	comment: 'Gift purchase dialog option for a six-month gift.',
+});
+const GIFT_QUANTITY_LABEL_DESCRIPTOR = msg({
+	message: 'How many',
+	comment: 'Label of the control that sets how many gifts of the chosen length to buy in one purchase.',
+});
+const GIFT_QUANTITY_CAP_DESCRIPTOR = msg({
+	message: 'Up to {max} gifts per purchase.',
+	comment: 'Note under the gift quantity control. max is the highest number of gifts one purchase allows, such as 20.',
+});
+const GIFT_TOTAL_DESCRIPTOR = msg({
+	message: 'Total: {total}',
+	comment:
+		'Total price of all gifts in the purchase, shown under the gift quantity control. total is a formatted price.',
+});
+const DECREASE_GIFT_QUANTITY_DESCRIPTOR = msg({
+	message: 'One gift fewer',
+	comment: 'Accessible label of the button that lowers the number of gifts to buy by one.',
+});
+const INCREASE_GIFT_QUANTITY_DESCRIPTOR = msg({
+	message: 'One gift more',
+	comment: 'Accessible label of the button that raises the number of gifts to buy by one.',
+});
+const BUY_GIFTS_DESCRIPTOR = msg({
+	message: '{count, plural, one {Buy # gift} other {Buy # gifts}}',
+	comment: 'Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more.',
 });
 
 const ONE_YEAR_DESCRIPTOR = msg({
@@ -78,9 +114,17 @@ export const GiftPlutoniumModal = observer(({chatChannelId}: {chatChannelId?: st
 	const currentUser = Users.currentUser;
 	const premiumState = PremiumState.loadedForUserId === currentUser?.id ? PremiumState.state : null;
 	const countryCode = GeoIP.countryCode;
-	const {priceIds, giftMonthlyPrice, giftYearlyPrice} = usePremiumData({premiumState});
+	const {priceIds, giftMonthlyPrice, giftSixMonthPrice, giftYearlyPrice} = usePremiumData({premiumState});
 	const {loadingCheckout, handleSelectPlan} = useCheckoutActions(priceIds, countryCode, MobileLayout.enabled);
 	const [plan, setPlan] = useState<GiftPlan>('gift_1_year');
+	const [requestedQuantity, setQuantity] = useState(1);
+	const quantityLabelId = useId();
+	const decreaseRef = useRef<HTMLButtonElement | null>(null);
+	const increaseRef = useRef<HTMLButtonElement | null>(null);
+	const maxQuantity = Math.min(GIFT_QUANTITY_LIMIT, Math.max(1, Math.floor(priceIds?.gift_max_quantity ?? 1)));
+	const quantity = Math.min(requestedQuantity, maxQuantity);
+	const hasSixMonth = priceIds?.gift_6_month != null;
+	const selectedPlan: GiftPlan = plan === 'gift_6_month' && !hasSixMonth ? 'gift_1_year' : plan;
 	const [isBusiness, setIsBusiness] = useState(false);
 	const [cnpj, setCnpj] = useState('');
 	const [cnpjError, setCnpjError] = useState<string | null>(null);
@@ -99,7 +143,7 @@ export const GiftPlutoniumModal = observer(({chatChannelId}: {chatChannelId?: st
 		accountGate.start(() => {
 			if (chatChannelId) beginChatGiftSend(chatChannelId);
 			else clearChatGiftSend();
-			void handleSelectPlan(plan, {isBusiness, cnpj: companyCnpj});
+			void handleSelectPlan(selectedPlan, {isBusiness, cnpj: companyCnpj, quantity});
 		});
 	};
 	const userPurchaseDisabled = premiumState?.effective.premium_purchase_disabled === true;
@@ -109,15 +153,44 @@ export const GiftPlutoniumModal = observer(({chatChannelId}: {chatChannelId?: st
 	const blockedNote =
 		accountBlockedNote ??
 		(premiumState?.effective.payment_dispute_open === true ? i18n._(PAYMENT_DISPUTE_OPEN_DESCRIPTOR) : null);
-	const pricesLoaded = giftMonthlyPrice !== PRICE_PLACEHOLDER && giftYearlyPrice !== PRICE_PLACEHOLDER;
-	const percent = yearlySavingsPercent(priceIds?.gift_1_month_amount_minor, priceIds?.gift_1_year_amount_minor);
+	const pricesLoaded =
+		giftMonthlyPrice !== PRICE_PLACEHOLDER &&
+		giftYearlyPrice !== PRICE_PLACEHOLDER &&
+		(!hasSixMonth || giftSixMonthPrice !== PRICE_PLACEHOLDER);
+	const planAmounts: Readonly<Record<GiftPlan, number | null | undefined>> = {
+		gift_1_month: priceIds?.gift_1_month_amount_minor,
+		gift_6_month: priceIds?.gift_6_month_amount_minor,
+		gift_1_year: priceIds?.gift_1_year_amount_minor,
+	};
+	const savingsFor = (option: GiftPlan) =>
+		savingsPercent(priceIds?.gift_1_month_amount_minor, planAmounts[option], GIFT_PLAN_MONTHS[option]);
+	const selectedAmount = planAmounts[selectedPlan];
+	const total =
+		quantity > 1 && selectedAmount != null
+			? formatMinorUnitPrice(
+					selectedAmount * quantity,
+					priceIds?.gift_currency,
+					LocaleUtils.getCurrentLocale(),
+					premiumState?.pricing.country_code,
+				)
+			: null;
 	const options = useMemo<ReadonlyArray<RadioOption<GiftPlan>>>(
 		() => [
 			{value: 'gift_1_year', name: i18n._(ONE_YEAR_DESCRIPTOR), desc: giftYearlyPrice},
+			...(hasSixMonth
+				? [{value: 'gift_6_month' as const, name: i18n._(SIX_MONTHS_DESCRIPTOR), desc: giftSixMonthPrice}]
+				: []),
 			{value: 'gift_1_month', name: i18n._(ONE_MONTH_DESCRIPTOR), desc: giftMonthlyPrice},
 		],
-		[giftMonthlyPrice, giftYearlyPrice, i18n],
+		[giftMonthlyPrice, giftSixMonthPrice, giftYearlyPrice, hasSixMonth, i18n],
 	);
+	const changeQuantity = (next: number) => {
+		const clamped = Math.min(maxQuantity, Math.max(1, next));
+		if (clamped === quantity) return;
+		setQuantity(clamped);
+		if (clamped <= 1) increaseRef.current?.focus();
+		else if (clamped >= maxQuantity) decreaseRef.current?.focus();
+	};
 	const title = i18n._(GIFT_PREMIUM_DESCRIPTOR, {premiumProductName: getPremiumProductName()});
 	return (
 		<Modal.Root size="small" centered data-flx="premium.gift-plutonium-modal.modal-root">
@@ -131,7 +204,7 @@ export const GiftPlutoniumModal = observer(({chatChannelId}: {chatChannelId?: st
 							</Modal.Description>
 							<RadioGroup
 								options={options}
-								value={plan}
+								value={selectedPlan}
 								onChange={setPlan}
 								disabled={loadingCheckout}
 								aria-label={i18n._(GIFT_PLAN_LABEL_DESCRIPTOR)}
@@ -139,9 +212,9 @@ export const GiftPlutoniumModal = observer(({chatChannelId}: {chatChannelId?: st
 									<div className={styles.option} data-flx="premium.gift-plutonium-modal.option">
 										<span className={styles.optionName} data-flx="premium.gift-plutonium-modal.option-name">
 											<span data-flx="premium.gift-plutonium-modal.span">{option.name}</span>
-											{option.value === 'gift_1_year' && percent != null && (
+											{savingsFor(option.value) != null && (
 												<span className={styles.saving} data-flx="premium.gift-plutonium-modal.saving">
-													{i18n._(SAVE_PERCENT_DESCRIPTOR, {percent})}
+													{i18n._(SAVE_PERCENT_DESCRIPTOR, {percent: savingsFor(option.value)})}
 												</span>
 											)}
 										</span>
@@ -152,6 +225,60 @@ export const GiftPlutoniumModal = observer(({chatChannelId}: {chatChannelId?: st
 								)}
 								data-flx="premium.gift-plutonium-modal.radio-group.set-plan"
 							/>
+							{maxQuantity > 1 && (
+								<div className={styles.quantity} data-flx="premium.gift-plutonium-modal.quantity">
+									<div className={styles.quantityRow} data-flx="premium.gift-plutonium-modal.quantity-row">
+										<span
+											id={quantityLabelId}
+											className={styles.quantityLabel}
+											data-flx="premium.gift-plutonium-modal.quantity-label"
+										>
+											{i18n._(GIFT_QUANTITY_LABEL_DESCRIPTOR)}
+										</span>
+										<div
+											className={styles.stepper}
+											role="group"
+											aria-labelledby={quantityLabelId}
+											data-flx="premium.gift-plutonium-modal.stepper"
+										>
+											<Button
+												ref={decreaseRef}
+												square
+												compact
+												variant="secondary"
+												icon={<MinusIcon weight="bold" data-flx="premium.gift-plutonium-modal.minus-icon" />}
+												aria-label={i18n._(DECREASE_GIFT_QUANTITY_DESCRIPTOR)}
+												disabled={loadingCheckout || quantity <= 1}
+												onClick={() => changeQuantity(quantity - 1)}
+												data-flx="premium.gift-plutonium-modal.button.decrease"
+											/>
+											<output
+												className={styles.quantityValue}
+												aria-live="polite"
+												data-flx="premium.gift-plutonium-modal.quantity-value"
+											>
+												{quantity}
+											</output>
+											<Button
+												ref={increaseRef}
+												square
+												compact
+												variant="secondary"
+												icon={<PlusIcon weight="bold" data-flx="premium.gift-plutonium-modal.plus-icon" />}
+												aria-label={i18n._(INCREASE_GIFT_QUANTITY_DESCRIPTOR)}
+												disabled={loadingCheckout || quantity >= maxQuantity}
+												onClick={() => changeQuantity(quantity + 1)}
+												data-flx="premium.gift-plutonium-modal.button.increase"
+											/>
+										</div>
+									</div>
+									<p className={styles.note} data-flx="premium.gift-plutonium-modal.quantity-note">
+										{total
+											? i18n._(GIFT_TOTAL_DESCRIPTOR, {total})
+											: i18n._(GIFT_QUANTITY_CAP_DESCRIPTOR, {max: maxQuantity})}
+									</p>
+								</div>
+							)}
 							<BusinessPurchaseField
 								checked={isBusiness}
 								disabled={loadingCheckout}
@@ -196,7 +323,7 @@ export const GiftPlutoniumModal = observer(({chatChannelId}: {chatChannelId?: st
 						variant="primary"
 						data-flx="premium.gift-plutonium-modal.button.buy"
 					>
-						{i18n._(BUY_GIFT_DESCRIPTOR)}
+						{quantity > 1 ? i18n._(BUY_GIFTS_DESCRIPTOR, {count: quantity}) : i18n._(BUY_GIFT_DESCRIPTOR)}
 					</Button>
 				</Modal.Footer>
 			) : (
