@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-	getMobileAppNagbarDismissedKey,
-	resolveMobileAppNagbarVariant,
-} from '@app/features/app/components/layout/app_layout/nagbars/MobileAppNagbarVariant';
 import {ACCOUNT_LIMITED_DESCRIPTOR} from '@app/features/channel/components/channel_header_components/developer_tools/OptionPresets';
 import type {Nagbar, NagbarToggleKey} from '@app/features/ui/state/Nagbar';
 import type {MessageDescriptor} from '@lingui/core';
@@ -273,9 +269,9 @@ export const getNagbarControls = (): Array<NagbarControlDefinition> => [
 		label: MOBILE_APP_NAGBAR_DESCRIPTOR,
 		forceKey: 'forceMobileApp',
 		forceHideKey: 'forceHideMobileApp',
-		resetKeys: ['forceMobileApp', 'androidAppDismissed', 'iosAppDismissed'],
+		resetKeys: ['forceMobileApp', 'mobileAppDismissed'],
 		actualStatus: USING_ACTUAL_STATE,
-		dismissedKey: getMobileAppNagbarDismissedKey(resolveMobileAppNagbarVariant()),
+		dismissedKey: 'mobileAppDismissed',
 	}),
 	createNagbarControl({
 		key: 'forceGuildMembershipCta',
