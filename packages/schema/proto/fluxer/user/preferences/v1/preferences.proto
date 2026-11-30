@@ -162,6 +162,7 @@ message NagbarDismissals {
   map<string, bool> legacy_price_opt_in = 19;
   bool android_app = 20;
   bool ios_app = 21;
+  bool mobile_app = 22;
 }
 
 message DismissedUpsells {

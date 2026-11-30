@@ -10,10 +10,6 @@ import {
 	useInstanceNoticeRefresh,
 	useVisibleInstanceNotice,
 } from '@app/features/app/components/layout/app_layout/nagbars/InstanceNoticeState';
-import {
-	getMobileAppNagbarDismissedKey,
-	resolveMobileAppNagbarVariant,
-} from '@app/features/app/components/layout/app_layout/nagbars/MobileAppNagbarVariant';
 import {isScheduledMaintenanceNagbarDismissed} from '@app/features/app/components/layout/app_layout/ScheduledMaintenanceDismissal';
 import Config from '@app/features/app/config/Config';
 import DomainMovedNotice from '@app/features/app/domain_migration/DomainMovedNotice';
@@ -211,8 +207,7 @@ export const useNagbarConditions = (): NagbarConditions => {
 		if (nagbarState.forceHideMobileApp) return false;
 		if (nagbarState.forceMobileApp) return true;
 		if (hasBrokenElectronNativeContext) return false;
-		const dismissedKey = getMobileAppNagbarDismissedKey(resolveMobileAppNagbarVariant());
-		return syncedDismissalsLoaded && !nagbarState[dismissedKey];
+		return syncedDismissalsLoaded && !nagbarState.mobileAppDismissed;
 	})();
 	const canShowVisionaryMfa = (() => {
 		if (isSelfHosted) return false;
