@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {
+	getMobileAppNagbarDismissedKey,
+	resolveMobileAppNagbarVariant,
+} from '@app/features/app/components/layout/app_layout/nagbars/MobileAppNagbarVariant';
 import {ACCOUNT_LIMITED_DESCRIPTOR} from '@app/features/channel/components/channel_header_components/developer_tools/OptionPresets';
 import type {Nagbar, NagbarToggleKey} from '@app/features/ui/state/Nagbar';
 import type {MessageDescriptor} from '@lingui/core';
@@ -10,10 +14,10 @@ const DESKTOP_DOWNLOAD_NAGBAR_DESCRIPTOR = msg({
 	comment:
 		'Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the desktop-download banner.',
 });
-const ANDROID_APP_NAGBAR_DESCRIPTOR = msg({
-	message: 'Android app nagbar',
+const MOBILE_APP_NAGBAR_DESCRIPTOR = msg({
+	message: 'Mobile app nagbar',
 	comment:
-		'Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the Android app on Google Play banner.',
+		'Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the banner that points to the Fluxer app on the App Store and Google Play.',
 });
 const COMMUNITY_MEMBERSHIP_CTA_NAGBAR_DESCRIPTOR = msg({
 	message: 'Community membership CTA nagbar',
@@ -265,13 +269,13 @@ export const getNagbarControls = (): Array<NagbarControlDefinition> => [
 		dismissedKey: 'desktopDownloadDismissed',
 	}),
 	createNagbarControl({
-		key: 'forceAndroidApp',
-		label: ANDROID_APP_NAGBAR_DESCRIPTOR,
-		forceKey: 'forceAndroidApp',
-		forceHideKey: 'forceHideAndroidApp',
-		resetKeys: ['forceAndroidApp', 'androidAppDismissed'],
+		key: 'forceMobileApp',
+		label: MOBILE_APP_NAGBAR_DESCRIPTOR,
+		forceKey: 'forceMobileApp',
+		forceHideKey: 'forceHideMobileApp',
+		resetKeys: ['forceMobileApp', 'androidAppDismissed', 'iosAppDismissed'],
 		actualStatus: USING_ACTUAL_STATE,
-		dismissedKey: 'androidAppDismissed',
+		dismissedKey: getMobileAppNagbarDismissedKey(resolveMobileAppNagbarVariant()),
 	}),
 	createNagbarControl({
 		key: 'forceGuildMembershipCta',
