@@ -274,10 +274,28 @@ fn join(
             )
           case resume_join(step, ctx, update, channel_id, perms) {
             Ok(step) -> step
-            Error(Nil) -> start_join(step, ctx, update, value, channel_id, keys)
+            Error(Nil) ->
+              limited_join(step, ctx, update, value, channel_id, keys)
           }
         }
       }
+  }
+}
+
+fn limited_join(
+  step: Step,
+  ctx: Ctx,
+  update: Update,
+  value: Member,
+  channel_id: ChannelId,
+  keys: List(String),
+) -> Step {
+  case join_guard.admit(update.session.user, channel_id, ctx.now_ms) {
+    join_guard.Admit -> start_join(step, ctx, update, value, channel_id, keys)
+    join_guard.Drop -> {
+      metrics.counter("gateway_voice_join_limited_total", [], 1)
+      step
+    }
   }
 }
 
