@@ -1191,9 +1191,9 @@ impl<P: Copy + Eq + Hash + core::fmt::Debug> Core<P> {
             }
             Event::Updates(updates) => {
                 self.diffs.reset();
-                self.waiting.clear();
                 if *updates == Updates::UpdatesOn && self.updates_at_begin == Updates::UpdatesOff {
                     self.held.clear();
+                    self.waiting.clear();
                 }
                 self.updates = *updates;
             }
