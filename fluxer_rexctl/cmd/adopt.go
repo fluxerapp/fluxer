@@ -122,7 +122,10 @@ func readAdoption(ctx context.Context, app *App, dir string) (*adoption, error) 
 		if err != nil {
 			return nil, err
 		}
-		if !inst.State.Detached() || inst.State.MovedFrom != nil {
+		if inst.State.Detached() && inst.State.MovedFrom != nil {
+			return nil, ui.Refused(fmt.Sprintf("The move to %s isn't finished yet, so rexctl can't take over Fluxer there.", dir), "Once Fluxer works from compose.yaml, run rexctl migrate --clean-up, then run rexctl adopt again.")
+		}
+		if !inst.State.Detached() {
 			return nil, ui.Refused(fmt.Sprintf("rexctl already runs Fluxer in %s.", dir), "Run rexctl status to check it.")
 		}
 		a.existing = inst
