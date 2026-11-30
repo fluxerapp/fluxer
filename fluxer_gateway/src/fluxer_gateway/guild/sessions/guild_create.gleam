@@ -12,8 +12,8 @@ import fluxer_gateway/core/session.{type IdentifyFlags, type SessionInbox}
 import fluxer_gateway/core/voice_state.{type VoiceState}
 import fluxer_gateway/guild/data
 import fluxer_gateway/guild/sessions as table
+import fluxer_gateway/guild/sessions/viewable
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
-import fluxer_gateway/perms
 import fluxer_gateway/threads/payload as thread_payload
 import fluxer_gateway/threads/value as thread_value
 import fluxer_gateway/threads/view as thread_view
@@ -39,15 +39,14 @@ pub fn build(
   let viewer = thread_viewers.is_viewer_session(flags, bot)
   let #(state, head) = head(state, !viewer)
   let found = guild_state.member(state, user)
-  let viewable = case found {
-    Some(_) ->
-      perms.viewable_ints(guild_state.perms_reader(state), user)
-      |> option.from_result
-      |> option.unwrap([])
-    None -> []
+  let #(viewable, visible) = case found {
+    Some(_) -> {
+      let view = viewable.of(state, user)
+      #(view.ints, view.set)
+    }
+    None -> #([], set.new())
   }
   let #(state, channels) = channels(state, user, viewer, viewable)
-  let visible = set.from_list(viewable)
   let voice_states =
     guild_handler.voice_states(guild_state.voice(state))
     |> list.filter(fn(entry) { in_channels(entry, visible) })

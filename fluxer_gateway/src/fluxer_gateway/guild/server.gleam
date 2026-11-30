@@ -96,6 +96,10 @@ import gleam/result
 import gleam/set.{type Set}
 import logging
 
+const inline_drain_mailbox = 64
+
+const reconcile_chunk = 128
+
 fn down_jitter_ms() -> Int {
   durations.guild().server_down_jitter_ms
 }
@@ -1275,6 +1279,11 @@ fn route(server: Server, message: Message) -> Step {
     Threads(request) ->
       Continue(with_state(server, guild_threads.handle(server.state, request)))
     Reconciled(mismatches) -> {
+      let #(mismatches, later) = reconcile.split(mismatches, reconcile_chunk)
+      case later {
+        Some(rest) -> process.send(server.reconciled, rest)
+        None -> Nil
+      }
       let #(state, changes) = reconcile.apply(server.state, mismatches)
       Continue(with_state(server, rows.apply_engagement(state, changes)))
     }
@@ -1403,9 +1412,10 @@ fn offer(
     admission.offer(server.gate, request, reply, clock.monotonic_ms())
   run_join_effects(effects)
   let server = Server(..server, gate:)
-  case server.drain_scheduled {
-    True -> server
-    False -> {
+  case server.drain_scheduled, mailbox_len() < inline_drain_mailbox {
+    True, _ -> server
+    False, True -> drain_joins(server)
+    False, False -> {
       process.send(server.timers, DrainJoins)
       Server(..server, drain_scheduled: True)
     }
@@ -1415,7 +1425,18 @@ fn offer(
 fn run_join_effects(effects: List(admission.Effect)) -> Nil {
   list.each(effects, fn(effect) {
     case effect {
-      admission.Reply(to, reply) -> process.send(to, reply)
+      admission.Reply(to, reply) -> {
+        case reply {
+          core_guild.JoinOverloaded(..) ->
+            metrics.counter(
+              "fluxer_gateway_guild_joins_overloaded_total",
+              [],
+              1,
+            )
+          _ -> Nil
+        }
+        process.send(to, reply)
+      }
       admission.Dropped(_, admission.Expired) ->
         metrics.counter("gateway_guild_joins_expired_total", [], 1)
       admission.Dropped(_, admission.Stale) ->
@@ -2528,7 +2549,11 @@ type QueueItem {
 fn queue_info(pid: process.Pid, item: QueueItem) -> #(QueueItem, Int)
 
 fn mailbox_empty() -> Bool {
-  queue_info(process.self(), MessageQueueLen).1 == 0
+  mailbox_len() == 0
+}
+
+fn mailbox_len() -> Int {
+  queue_info(process.self(), MessageQueueLen).1
 }
 
 fn push_busy(state: GuildState, admitted_by_ms: Int) -> Bool {
