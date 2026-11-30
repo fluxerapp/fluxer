@@ -339,9 +339,20 @@ pub fn virtual_grants(voice: GuildVoice) -> List(#(UserId, List(ChannelId))) {
 }
 
 pub fn voice_state_json(voice: GuildVoice, state: VoiceState) -> Json {
-  let found = case
-    guild_state.connected(voice.state, voice_state.connection_id(state))
-  {
+  entry.to_json(live_entry(voice, state), entry.Broadcast)
+}
+
+pub fn voice_state_json_without_member(
+  voice: GuildVoice,
+  state: VoiceState,
+) -> Json {
+  live_entry(voice, state)
+  |> entry.set_member(None)
+  |> entry.to_json(entry.Broadcast)
+}
+
+fn live_entry(voice: GuildVoice, state: VoiceState) -> Entry {
+  case guild_state.connected(voice.state, voice_state.connection_id(state)) {
     Ok(live) ->
       case entry.state(live) == state {
         True -> live
@@ -349,7 +360,6 @@ pub fn voice_state_json(voice: GuildVoice, state: VoiceState) -> Json {
       }
     Error(Nil) -> entry.from_state(state)
   }
-  entry.to_json(found, entry.Broadcast)
 }
 
 pub fn decode_op(

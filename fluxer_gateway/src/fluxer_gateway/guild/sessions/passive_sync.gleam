@@ -17,6 +17,7 @@ import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/guild/threads as guild_threads
 import fluxer_gateway/perms
 import fluxer_gateway/voice/guild_handler
+import fluxer_gateway/voice/large_guild
 import gleam/dict.{type Dict}
 import gleam/json
 import gleam/list
@@ -260,6 +261,13 @@ fn voice_updates(
   previous: Dict(VoiceKey, VoiceState),
 ) -> List(json.Json) {
   let voice = guild_state.voice(state)
+  let large =
+    large_guild.applies(core_guild.member_count(guild_state.facts(state)))
+  let known = case large {
+    True ->
+      dict.keys(previous) |> list.map(voice_key.connection) |> set.from_list
+    False -> set.new()
+  }
   let updated =
     dict.to_list(current)
     |> list.filter(fn(pair) {
@@ -268,7 +276,12 @@ fn voice_updates(
         Error(Nil) -> True
       }
     })
-    |> list.map(fn(pair) { guild_handler.voice_state_json(voice, pair.1) })
+    |> list.map(fn(pair) {
+      case set.contains(known, voice_key.connection(pair.0)) {
+        True -> guild_handler.voice_state_json_without_member(voice, pair.1)
+        False -> guild_handler.voice_state_json(voice, pair.1)
+      }
+    })
   let held =
     dict.keys(current) |> list.map(voice_key.connection) |> set.from_list
   let removed =
@@ -278,10 +291,11 @@ fn voice_updates(
       && !set.contains(held, voice_key.connection(pair.0))
     })
     |> list.map(fn(pair) {
-      guild_handler.voice_state_json(
-        voice,
-        voice_state.set_channel(pair.1, None),
-      )
+      let gone = voice_state.set_channel(pair.1, None)
+      case large {
+        True -> guild_handler.voice_state_json_without_member(voice, gone)
+        False -> guild_handler.voice_state_json(voice, gone)
+      }
     })
   list.append(updated, removed)
 }
