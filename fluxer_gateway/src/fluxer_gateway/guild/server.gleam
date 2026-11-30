@@ -542,6 +542,12 @@ fn handle_message(
     | Private(inbox.ResyncSessions(..)), Serving
     -> next(run(server, message))
     Private(inbox.Disown), _ -> actor.continue(server)
+    Private(inbox.HealthProbe(token, pong)), Frozen(..)
+    | Private(inbox.HealthProbe(token, pong)), Handing(..)
+    -> {
+      pong(token, clock.monotonic_ms())
+      actor.continue(server)
+    }
     Private(inbox.ResyncSessions(reply)), _ -> {
       process.send(reply, 0)
       actor.continue(server)
