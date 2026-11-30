@@ -154,7 +154,7 @@ func ContainerSpec(inst *instance.Instance, version string, env map[string]strin
 	s := engine.SingleSpec{
 		Name:        ContainerName(inst),
 		Image:       ImageRef(version),
-		Cmd:         []string{"run", "--config", containerEnvFile},
+		Cmd:         []string{"run", "--config", containerEnvFile, "--caddy-dir", containerCaddyDir},
 		Env:         []string{"FLUXER_BACKUP_ON_UPGRADE=false"},
 		Labels:      map[string]string{LabelManagedBy: ManagedByRexctl, LabelVersion: version},
 		Ports:       ContainerPorts(inst, env),
@@ -463,8 +463,12 @@ func (r *containerRT) push(ctx context.Context, e containerEngine, set *stack.Se
 		changed = true
 		break
 	}
+	caddy, err := r.pushCaddy(ctx, e)
+	if err != nil {
+		return false, err
+	}
 	pushed, err := r.pushGeoIP(ctx, e, set)
-	return changed || pushed, err
+	return changed || caddy || pushed, err
 }
 
 func (r *containerRT) pushGeoIP(ctx context.Context, e containerEngine, set *stack.Set) (bool, error) {
