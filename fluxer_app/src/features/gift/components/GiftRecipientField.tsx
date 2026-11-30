@@ -26,7 +26,7 @@ const MEMBER_LIMIT = 25;
 const MEMBER_FETCH_DEBOUNCE_MS = 300;
 
 interface GiftRecipientFieldProps {
-	label: string;
+	ariaLabel: string;
 	value: string | null;
 	fallbackUser: UserPartial | null;
 	guildId: string | null;
@@ -63,7 +63,7 @@ function privateRecipients(privateChannel: Channel | null, excludedUserId: strin
 }
 
 export const GiftRecipientField = observer(function GiftRecipientField({
-	label,
+	ariaLabel,
 	value,
 	fallbackUser,
 	guildId,
@@ -128,7 +128,7 @@ export const GiftRecipientField = observer(function GiftRecipientField({
 	}, [excludedUserId, fallbackUser, guildId, privateChannel, query, value, workerMemberIds]);
 	return (
 		<Combobox<string | null, RecipientOption>
-			label={label}
+			aria-label={ariaLabel}
 			value={value}
 			options={options}
 			onChange={onChange}

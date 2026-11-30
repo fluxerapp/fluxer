@@ -83,7 +83,7 @@ export async function deliverPurchasedChatGift(): Promise<boolean> {
 		const channel = Channels.getChannel(intent.channelId);
 		const recipientId = channel?.isDM() ? channel.getRecipientId() : undefined;
 		if (!recipientId) {
-			GiftCommands.openSendModal({channelId: intent.channelId, giftCode: purchased.code});
+			GiftCommands.openSendModal({channelId: intent.channelId, giftCode: purchased.code, purchased: true});
 			return true;
 		}
 		await GiftCommands.updateClaimRules(i18n, purchased.code, {

@@ -13,13 +13,13 @@ import Gifts from '@app/features/gift/state/Gifts';
 import {GIFT_NEW_LINK_MADE_DESCRIPTOR} from '@app/features/gift/utils/GiftMessageDescriptors';
 import {
 	getGiftDurationText,
+	getGiftLengthText,
 	getGiftLinkExpiryText,
 	getGiftRuleLines,
 	giftDurationKey,
 	giftShareUrl,
 } from '@app/features/gift/utils/GiftUtils';
 import {
-	COPIED_DESCRIPTOR,
 	TRY_AGAIN_DESCRIPTOR,
 	TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -27,7 +27,6 @@ import {currentInstanceTarget} from '@app/features/platform/transport/InstanceHT
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {getPremiumProductName} from '@app/features/premium/utils/PremiumUtils';
-import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import {Button} from '@app/features/ui/button/Button';
@@ -39,6 +38,7 @@ import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Form} from '@app/features/ui/components/form/Form';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {Spinner} from '@app/features/ui/components/Spinner';
+import MobileLayout from '@app/features/ui/state/MobileLayout';
 import * as UserCommands from '@app/features/user/commands/UserCommands';
 import styles from '@app/features/user/components/modals/tabs/GiftInventoryTab.module.css';
 import Users from '@app/features/user/state/Users';
@@ -51,17 +51,13 @@ import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
 import {DELETED_USER_USERNAME, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {CheckIcon, CopyIcon, DotsThreeIcon, GiftIcon, NetworkSlashIcon} from '@phosphor-icons/react';
+import {CopyIcon, DotsThreeIcon, GiftIcon, NetworkSlashIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useForm} from 'react-hook-form';
 
-const COPY_DESCRIPTOR = msg({
-	message: 'Copy',
-	comment: 'Button or menu action label in the gift inventory tab. Keep it concise.',
-});
 const REDEEM_GIFT_CODE_FORM_DESCRIPTOR = msg({
 	message: 'Redeem gift code form',
 	comment: 'Label in the gift inventory tab.',
@@ -81,10 +77,6 @@ const GIFT_CODE_IS_TOO_LONG_DESCRIPTOR = msg({
 const GIFT_REDEEMED_SUCCESSFULLY_DESCRIPTOR = msg({
 	message: 'Gift redeemed successfully. Enjoy your {premiumProductName}.',
 	comment: 'Toast shown after redeeming a premium gift code.',
-});
-const ENTER_GIFT_CODE_TO_REDEEM_DESCRIPTOR = msg({
-	message: 'Enter a gift code to redeem {premiumProductName} for your account.',
-	comment: 'Gift redemption form description.',
 });
 const BUY_GIFT_FROM_PREMIUM_TAB_DESCRIPTOR = msg({
 	message: 'Buy a {premiumProductName} gift from the {premiumProductName} tab to share with friends.',
@@ -115,8 +107,8 @@ const READY_TO_SEND_DESCRIPTOR = msg({
 	comment: 'Heading of the gift inventory section with bought gifts that have not been sent yet.',
 });
 const READY_TO_SEND_HELP_DESCRIPTOR = msg({
-	message: 'Gifts you bought wait here until you send them. Nobody can claim a gift before you send it.',
-	comment: 'Description of the gift inventory section with bought gifts that have not been sent yet.',
+	message: 'Nobody can claim these until you send them.',
+	comment: 'One-line description of the gift inventory section with bought gifts that have not been sent yet.',
 });
 const READY_COUNT_DESCRIPTOR = msg({
 	message: '{count, plural, one {# ready} other {# ready}}',
@@ -154,11 +146,6 @@ const SHARED_DESCRIPTOR = msg({
 	message: 'Sent',
 	comment: 'Heading of the gift inventory section with gifts that have a working link and have not been claimed yet.',
 });
-const SHARED_HELP_DESCRIPTOR = msg({
-	message:
-		'Gifts you sent that nobody has claimed yet. You can change who can claim them or stop a link until someone claims it.',
-	comment: 'Description of the gift inventory section with gifts that were sent but not claimed yet.',
-});
 const CLAIMED_DESCRIPTOR = msg({
 	message: 'Claimed',
 	comment: 'Heading of the gift inventory section with gifts claimed in the last 7 days.',
@@ -175,22 +162,22 @@ const CLAIMED_ON_DESCRIPTOR = msg({
 	message: 'Claimed on {date}',
 	comment: 'Line on a claimed gift in the gift inventory when the person who claimed it is not known.',
 });
-const GIFT_LINK_DESCRIPTOR = msg({
-	message: 'Gift link',
-	comment: 'Label of the field that shows a gift link in the gift inventory.',
+const COPY_LINK_DESCRIPTOR = msg({
+	message: 'Copy link',
+	comment: 'Button on a sent gift in the gift inventory. Copies the gift link.',
 });
 const EDIT_DESCRIPTOR = msg({
 	message: 'Edit',
-	comment: 'Button on a sent gift in the gift inventory. Opens the dialog to change who can claim it.',
+	comment: 'Menu action on a sent gift in the gift inventory. Opens the dialog to change who can claim it.',
 });
 const NEW_LINK_DESCRIPTOR = msg({
 	message: 'New link',
-	comment: 'Button on a sent gift in the gift inventory. Makes a new link and the old link stops working at once.',
+	comment: 'Menu action on a sent gift in the gift inventory. Makes a new link and the old link stops working at once.',
 });
 const STOP_LINK_DESCRIPTOR = msg({
 	message: 'Stop link',
 	comment:
-		'Button on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.',
+		'Menu action on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.',
 });
 const LINK_STOPPED_DESCRIPTOR = msg({
 	message: 'Link stopped. The gift is ready to send again.',
@@ -281,59 +268,84 @@ const ReadyGiftRow: React.FC<{group: ReadyGroup; onChange: () => void}> = observ
 		));
 	};
 	return (
-		<div className={styles.giftCard} data-flx="user.gift-inventory-tab.ready-gift-row">
-			<div className={styles.giftRow} data-flx="user.gift-inventory-tab.ready-gift-row.row">
-				<div
-					className={clsx(styles.giftIcon, styles.giftIconActive)}
-					data-flx="user.gift-inventory-tab.ready-gift-row.icon"
-				>
-					<GiftIcon className={styles.giftIconImage} data-flx="user.gift-inventory-tab.ready-gift-row.icon-image" />
-				</div>
-				<div className={styles.giftInfo} data-flx="user.gift-inventory-tab.ready-gift-row.info">
-					<h3 className={styles.giftTitle} data-flx="user.gift-inventory-tab.ready-gift-row.title">
-						{durationText}
-					</h3>
-					<p className={styles.giftMeta} data-flx="user.gift-inventory-tab.ready-gift-row.count">
-						{i18n._(READY_COUNT_DESCRIPTOR, {count: group.gifts.length})}
-					</p>
-				</div>
-				<div className={styles.giftRowActions} data-flx="user.gift-inventory-tab.ready-gift-row.actions">
-					<Button
-						variant="primary"
-						small
-						fitContent
-						onClick={() => openSendModal(onChange, first.code)}
-						data-flx="user.gift-inventory-tab.ready-gift-row.button.send-one"
-					>
-						{i18n._(SEND_ONE_DESCRIPTOR)}
-					</Button>
-					{canRedeemForSelf && (
-						<Button
-							square
-							small
-							variant="secondary"
-							icon={<DotsThreeIcon weight="bold" data-flx="user.gift-inventory-tab.ready-gift-row.dots-icon" />}
-							aria-label={i18n._(MORE_GIFT_ACTIONS_DESCRIPTOR)}
-							onClick={openMenu}
-							data-flx="user.gift-inventory-tab.ready-gift-row.button.more"
-						/>
-					)}
-				</div>
-			</div>
-		</div>
+		<GiftListRow
+			icon="active"
+			title={getGiftLengthText(i18n, first)}
+			meta={[i18n._(READY_COUNT_DESCRIPTOR, {count: group.gifts.length})]}
+			data-flx="user.gift-inventory-tab.ready-gift-row"
+		>
+			<Button
+				variant="primary"
+				small
+				fitContent
+				onClick={() => openSendModal(onChange, first.code)}
+				data-flx="user.gift-inventory-tab.ready-gift-row.button.send-one"
+			>
+				{i18n._(SEND_ONE_DESCRIPTOR)}
+			</Button>
+			{canRedeemForSelf && (
+				<Button
+					square
+					small
+					variant="secondary"
+					icon={<DotsThreeIcon weight="bold" data-flx="user.gift-inventory-tab.ready-gift-row.dots-icon" />}
+					aria-label={i18n._(MORE_GIFT_ACTIONS_DESCRIPTOR)}
+					onClick={openMenu}
+					data-flx="user.gift-inventory-tab.ready-gift-row.button.more"
+				/>
+			)}
+		</GiftListRow>
 	);
 });
+
+const GiftListRow: React.FC<{
+	icon: 'active' | 'claimed';
+	title: string;
+	meta: ReadonlyArray<string>;
+	focused?: boolean;
+	rowRef?: React.Ref<HTMLDivElement>;
+	children?: React.ReactNode;
+}> = ({icon, title, meta, focused = false, rowRef, children}) => (
+	<div
+		ref={rowRef}
+		className={clsx(styles.giftRow, focused && styles.giftRowFocused)}
+		data-flx="user.gift-inventory-tab.gift-list-row"
+	>
+		<div
+			className={clsx(styles.giftIcon, icon === 'active' ? styles.giftIconActive : styles.giftIconRedeemed)}
+			data-flx="user.gift-inventory-tab.gift-list-row.icon"
+		>
+			<GiftIcon className={styles.giftIconImage} data-flx="user.gift-inventory-tab.gift-list-row.icon-image" />
+		</div>
+		<div className={styles.giftInfo} data-flx="user.gift-inventory-tab.gift-list-row.info">
+			<h3 className={styles.giftTitle} data-flx="user.gift-inventory-tab.gift-list-row.title">
+				{title}
+			</h3>
+			{meta.map((line) => (
+				<p key={line} className={styles.giftMeta} title={line} data-flx="user.gift-inventory-tab.gift-list-row.meta">
+					{line}
+				</p>
+			))}
+		</div>
+		{children && (
+			<div className={styles.giftRowActions} data-flx="user.gift-inventory-tab.gift-list-row.actions">
+				{children}
+			</div>
+		)}
+	</div>
+);
 
 const SharedGiftRow: React.FC<{gift: GiftMetadata; focused: boolean; onChange: () => void}> = observer(
 	({gift, focused, onChange}) => {
 		const {i18n} = useLingui();
-		const [copied, setCopied] = useState(false);
-		const [busy, setBusy] = useState<'new' | 'stop' | null>(null);
+		const [busy, setBusy] = useState(false);
 		const rowRef = useRef<HTMLDivElement | null>(null);
 		const giftUrl = gift.share_code ? giftShareUrl(gift.share_code) : null;
-		const ruleLines = getGiftRuleLines(i18n, gift.rules, {includeAnyone: true});
-		const expiryText = getGiftLinkExpiryText(i18n, gift.link_expires_at);
 		const recipientGone = gift.rules.recipient?.username === DELETED_USER_USERNAME;
+		const expiryText = getGiftLinkExpiryText(i18n, gift.link_expires_at);
+		const meta = recipientGone
+			? [i18n._(CANT_BE_CLAIMED_DESCRIPTOR)]
+			: [...getGiftRuleLines(i18n, gift.rules, {includeAnyone: true}), ...(expiryText ? [expiryText] : [])];
 		useEffect(() => {
 			if (focused) rowRef.current?.scrollIntoView({block: 'center'});
 		}, [focused]);
@@ -341,9 +353,7 @@ const SharedGiftRow: React.FC<{gift: GiftMetadata; focused: boolean; onChange: (
 			if (!giftUrl) return;
 			try {
 				await TextCopyCommands.copy(i18n, giftUrl, true);
-				setCopied(true);
 				ToastCommands.createToast({type: 'success', children: i18n._(GIFT_URL_COPIED_DESCRIPTOR)});
-				setTimeout(() => setCopied(false), 2000);
 			} catch (error) {
 				logger.error('Failed to copy gift URL', error);
 				showGenericErrorModal({
@@ -354,7 +364,7 @@ const SharedGiftRow: React.FC<{gift: GiftMetadata; focused: boolean; onChange: (
 			}
 		};
 		const run = async (kind: 'new' | 'stop') => {
-			setBusy(kind);
+			setBusy(true);
 			try {
 				if (kind === 'new') {
 					await GiftCommands.createLink(i18n, gift.code, null);
@@ -366,109 +376,79 @@ const SharedGiftRow: React.FC<{gift: GiftMetadata; focused: boolean; onChange: (
 			} catch (error) {
 				logger.error('Failed to change gift link', error);
 			} finally {
-				setBusy(null);
+				setBusy(false);
 				onChange();
 			}
 		};
+		const openMenu = (event: React.MouseEvent) => {
+			ContextMenuCommands.openFromEvent(event, () => (
+				<MenuGroup data-flx="user.gift-inventory-tab.shared-gift-row.menu-group">
+					<MenuItem
+						onClick={() => openSendModal(onChange, gift.code)}
+						data-flx="user.gift-inventory-tab.shared-gift-row.menu-item.edit"
+					>
+						{i18n._(EDIT_DESCRIPTOR)}
+					</MenuItem>
+					<MenuItem
+						onClick={() => void run('new')}
+						data-flx="user.gift-inventory-tab.shared-gift-row.menu-item.new-link"
+					>
+						{i18n._(NEW_LINK_DESCRIPTOR)}
+					</MenuItem>
+					<MenuItem
+						danger
+						onClick={() => void run('stop')}
+						data-flx="user.gift-inventory-tab.shared-gift-row.menu-item.stop-link"
+					>
+						{i18n._(STOP_LINK_DESCRIPTOR)}
+					</MenuItem>
+				</MenuGroup>
+			));
+		};
 		return (
-			<div
-				ref={rowRef}
-				className={clsx(styles.giftCard, focused && styles.giftCardFocused)}
+			<GiftListRow
+				icon="active"
+				title={getGiftLengthText(i18n, gift)}
+				meta={meta}
+				focused={focused}
+				rowRef={rowRef}
 				data-flx="user.gift-inventory-tab.shared-gift-row"
 			>
-				<div className={styles.giftRow} data-flx="user.gift-inventory-tab.shared-gift-row.row">
-					<div
-						className={clsx(styles.giftIcon, styles.giftIconActive)}
-						data-flx="user.gift-inventory-tab.shared-gift-row.icon"
-					>
-						<GiftIcon className={styles.giftIconImage} data-flx="user.gift-inventory-tab.shared-gift-row.icon-image" />
-					</div>
-					<div className={styles.giftInfo} data-flx="user.gift-inventory-tab.shared-gift-row.info">
-						<h3 className={styles.giftTitle} data-flx="user.gift-inventory-tab.shared-gift-row.title">
-							{getGiftDurationText(i18n, gift)}
-						</h3>
-						{ruleLines.map((line) => (
-							<p key={line} className={styles.giftMeta} data-flx="user.gift-inventory-tab.shared-gift-row.rule">
-								{line}
-							</p>
-						))}
-						{recipientGone && (
-							<p className={styles.giftMeta} data-flx="user.gift-inventory-tab.shared-gift-row.recipient-gone">
-								{i18n._(CANT_BE_CLAIMED_DESCRIPTOR)}
-							</p>
-						)}
-						{expiryText && (
-							<p className={styles.giftMeta} data-flx="user.gift-inventory-tab.shared-gift-row.expiry">
-								{expiryText}
-							</p>
-						)}
-					</div>
-				</div>
-				<div className={styles.giftCardContent} data-flx="user.gift-inventory-tab.shared-gift-row.content">
-					{giftUrl && (
-						<Input
-							id={`gift-url-${gift.code}`}
-							label={i18n._(GIFT_LINK_DESCRIPTOR)}
-							value={giftUrl}
-							readOnly
-							onClick={(e) => e.currentTarget.select()}
-							rightElement={
-								<Button
-									compact
-									fitContent
-									onClick={handleCopy}
-									leftIcon={
-										copied ? (
-											<CheckIcon
-												size={remFromPx(16)}
-												weight="bold"
-												data-flx="user.gift-inventory-tab.shared-gift-row.check-icon"
-											/>
-										) : (
-											<CopyIcon size={remFromPx(16)} data-flx="user.gift-inventory-tab.shared-gift-row.copy-icon" />
-										)
-									}
-									data-flx="user.gift-inventory-tab.shared-gift-row.button.copy"
-								>
-									{copied ? i18n._(COPIED_DESCRIPTOR) : i18n._(COPY_DESCRIPTOR)}
-								</Button>
-							}
-							data-flx="user.gift-inventory-tab.shared-gift-row.input.select"
+				{giftUrl &&
+					(MobileLayout.enabled ? (
+						<Button
+							square
+							small
+							variant="secondary"
+							icon={<CopyIcon weight="bold" data-flx="user.gift-inventory-tab.shared-gift-row.copy-icon" />}
+							aria-label={i18n._(COPY_LINK_DESCRIPTOR)}
+							onClick={handleCopy}
+							disabled={busy}
+							data-flx="user.gift-inventory-tab.shared-gift-row.button.copy-icon"
 						/>
-					)}
-					<div className={styles.giftCardFooter} data-flx="user.gift-inventory-tab.shared-gift-row.footer">
+					) : (
 						<Button
 							variant="secondary"
 							small
-							onClick={() => openSendModal(onChange, gift.code)}
-							disabled={busy !== null}
-							data-flx="user.gift-inventory-tab.shared-gift-row.button.edit"
+							fitContent
+							onClick={handleCopy}
+							disabled={busy}
+							data-flx="user.gift-inventory-tab.shared-gift-row.button.copy"
 						>
-							{i18n._(EDIT_DESCRIPTOR)}
+							{i18n._(COPY_LINK_DESCRIPTOR)}
 						</Button>
-						<Button
-							variant="secondary"
-							small
-							onClick={() => void run('new')}
-							disabled={busy !== null}
-							submitting={busy === 'new'}
-							data-flx="user.gift-inventory-tab.shared-gift-row.button.new-link"
-						>
-							{i18n._(NEW_LINK_DESCRIPTOR)}
-						</Button>
-						<Button
-							variant="danger"
-							small
-							onClick={() => void run('stop')}
-							disabled={busy !== null}
-							submitting={busy === 'stop'}
-							data-flx="user.gift-inventory-tab.shared-gift-row.button.stop-link"
-						>
-							{i18n._(STOP_LINK_DESCRIPTOR)}
-						</Button>
-					</div>
-				</div>
-			</div>
+					))}
+				<Button
+					square
+					small
+					variant="secondary"
+					icon={<DotsThreeIcon weight="bold" data-flx="user.gift-inventory-tab.shared-gift-row.dots-icon" />}
+					aria-label={i18n._(MORE_GIFT_ACTIONS_DESCRIPTOR)}
+					onClick={openMenu}
+					submitting={busy}
+					data-flx="user.gift-inventory-tab.shared-gift-row.button.more"
+				/>
+			</GiftListRow>
 		);
 	},
 );
@@ -478,26 +458,16 @@ const ClaimedGiftRow: React.FC<{gift: GiftMetadata}> = observer(({gift}) => {
 	const date = getFormattedShortDate(new Date(gift.redeemed_at ?? gift.created_at));
 	const redeemerTag = gift.redeemed_by ? NicknameUtils.getDisplayName(gift.redeemed_by) : null;
 	return (
-		<div className={styles.giftCard} data-flx="user.gift-inventory-tab.claimed-gift-row">
-			<div className={styles.giftRow} data-flx="user.gift-inventory-tab.claimed-gift-row.row">
-				<div
-					className={clsx(styles.giftIcon, styles.giftIconRedeemed)}
-					data-flx="user.gift-inventory-tab.claimed-gift-row.icon"
-				>
-					<GiftIcon className={styles.giftIconImage} data-flx="user.gift-inventory-tab.claimed-gift-row.icon-image" />
-				</div>
-				<div className={styles.giftInfo} data-flx="user.gift-inventory-tab.claimed-gift-row.info">
-					<h3 className={styles.giftTitle} data-flx="user.gift-inventory-tab.claimed-gift-row.title">
-						{getGiftDurationText(i18n, gift)}
-					</h3>
-					<p className={styles.giftMeta} data-flx="user.gift-inventory-tab.claimed-gift-row.claimed-by">
-						{redeemerTag
-							? i18n._(CLAIMED_BY_DESCRIPTOR, {userTag: redeemerTag, date})
-							: i18n._(CLAIMED_ON_DESCRIPTOR, {date})}
-					</p>
-				</div>
-			</div>
-		</div>
+		<GiftListRow
+			icon="claimed"
+			title={getGiftLengthText(i18n, gift)}
+			meta={[
+				redeemerTag
+					? i18n._(CLAIMED_BY_DESCRIPTOR, {userTag: redeemerTag, date})
+					: i18n._(CLAIMED_ON_DESCRIPTOR, {date}),
+			]}
+			data-flx="user.gift-inventory-tab.claimed-gift-row"
+		/>
 	);
 });
 
@@ -567,7 +537,6 @@ const GiftInventoryTab: React.FC = observer(() => {
 			<SettingsSection
 				id="redeem-gift"
 				title={<Trans>Redeem a gift</Trans>}
-				description={i18n._(ENTER_GIFT_CODE_TO_REDEEM_DESCRIPTOR, {premiumProductName: getPremiumProductName()})}
 				data-flx="user.gift-inventory-tab.redeem-gift"
 			>
 				<Form
@@ -576,41 +545,40 @@ const GiftInventoryTab: React.FC = observer(() => {
 					aria-label={i18n._(REDEEM_GIFT_CODE_FORM_DESCRIPTOR)}
 					data-flx="user.gift-inventory-tab.form"
 				>
-					<div className={styles.redeemForm} data-flx="user.gift-inventory-tab.redeem-form">
-						<div className={styles.redeemInput} data-flx="user.gift-inventory-tab.redeem-input">
-							<Input
-								data-flx="user.gift-inventory-tab.input"
-								{...giftCodeForm.register('code', {
-									required: i18n._(GIFT_CODE_IS_REQUIRED_DESCRIPTOR),
-									minLength: {
-										value: 1,
-										message: i18n._(GIFT_CODE_CANNOT_BE_EMPTY_DESCRIPTOR),
-									},
-									maxLength: {
-										value: 100,
-										message: i18n._(GIFT_CODE_IS_TOO_LONG_DESCRIPTOR),
-									},
-								})}
-								error={giftCodeForm.formState.errors.code?.message}
-								label=""
-								placeholder={i18n._(ENTER_GIFT_CODE_DESCRIPTOR)}
-								autoFocus={false}
-								minLength={1}
-								maxLength={100}
-								required={true}
-							/>
-						</div>
-						<Button
-							type="submit"
-							variant="primary"
-							submitting={isGiftCodeSubmitting}
-							disabled={!giftCodeForm.watch('code')?.trim()}
-							className={styles.redeemButton}
-							data-flx="user.gift-inventory-tab.redeem-button.submit"
-						>
-							<Trans>Redeem</Trans>
-						</Button>
-					</div>
+					<Input
+						data-flx="user.gift-inventory-tab.input"
+						{...giftCodeForm.register('code', {
+							required: i18n._(GIFT_CODE_IS_REQUIRED_DESCRIPTOR),
+							minLength: {
+								value: 1,
+								message: i18n._(GIFT_CODE_CANNOT_BE_EMPTY_DESCRIPTOR),
+							},
+							maxLength: {
+								value: 100,
+								message: i18n._(GIFT_CODE_IS_TOO_LONG_DESCRIPTOR),
+							},
+						})}
+						error={giftCodeForm.formState.errors.code?.message}
+						label=""
+						placeholder={i18n._(ENTER_GIFT_CODE_DESCRIPTOR)}
+						autoFocus={false}
+						minLength={1}
+						maxLength={100}
+						required={true}
+						rightElement={
+							<Button
+								type="submit"
+								variant="primary"
+								compact
+								fitContent
+								submitting={isGiftCodeSubmitting}
+								disabled={!giftCodeForm.watch('code')?.trim()}
+								data-flx="user.gift-inventory-tab.redeem-button.submit"
+							>
+								<Trans>Redeem</Trans>
+							</Button>
+						}
+					/>
 				</Form>
 			</SettingsSection>
 			{loading && (
@@ -672,7 +640,6 @@ const GiftInventoryTab: React.FC = observer(() => {
 				<SettingsSection
 					id="purchased-gifts"
 					title={i18n._(SHARED_DESCRIPTOR)}
-					description={i18n._(SHARED_HELP_DESCRIPTOR)}
 					data-flx="user.gift-inventory-tab.purchased-gifts"
 				>
 					<div className={styles.giftsList} data-flx="user.gift-inventory-tab.shared-list">

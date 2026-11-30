@@ -3,7 +3,6 @@
 import {showDmActionErrorModal} from '@app/features/app/components/alerts/DmActionErrorModal';
 import {showGenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModalCommands';
 import * as Modal from '@app/features/app/components/dialogs/Modal';
-import {CopyLinkSection} from '@app/features/app/components/dialogs/shared/CopyLinkSection';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
 import Channels from '@app/features/channel/state/Channels';
 import * as GiftCommands from '@app/features/gift/commands/GiftCommands';
@@ -38,13 +37,13 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as PlutoniumPageCommands from '@app/features/premium/commands/PlutoniumPageCommands';
 import {getPremiumProductName} from '@app/features/premium/utils/PremiumUtils';
 import {Button} from '@app/features/ui/button/Button';
+import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
-import {Switch} from '@app/features/ui/components/form/FormSwitch';
+import {Input} from '@app/features/ui/components/form/FormInput';
 import {Spinner} from '@app/features/ui/components/Spinner';
-import {SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
 import Users from '@app/features/user/state/Users';
 import {blockIfAccountLimited} from '@app/features/user/utils/AccountLimitUtils';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -59,13 +58,18 @@ const SEND_GIFT_TITLE_DESCRIPTOR = msg({
 	message: 'Send a gift',
 	comment: 'Title of the dialog that sends a gift from the gift list to a person, a community or anyone with the link.',
 });
+const SEND_DURATION_TITLE_DESCRIPTOR = msg({
+	message: 'Send {duration}',
+	comment:
+		'Title of the dialog that sends one gift when only one gift length is ready. duration is the gift length such as "1 month of Plutonium".',
+});
 const EDIT_GIFT_TITLE_DESCRIPTOR = msg({
 	message: 'Edit gift',
 	comment: 'Title of the dialog that changes who can claim a gift that was already sent.',
 });
 const GIFT_FIELD_DESCRIPTOR = msg({
 	message: 'Gift',
-	comment: 'Label of the field in the send dialog that picks which gift length to send.',
+	comment: 'Accessible label of the field in the send dialog that picks which gift length to send.',
 });
 const GIFT_READY_OPTION_DESCRIPTOR = msg({
 	message: '{count, plural, one {{duration}, # ready} other {{duration}, # ready}}',
@@ -74,7 +78,7 @@ const GIFT_READY_OPTION_DESCRIPTOR = msg({
 });
 const WHO_CAN_CLAIM_DESCRIPTOR = msg({
 	message: 'Who can claim it',
-	comment: 'Label of the control in the send dialog that picks who can claim the gift.',
+	comment: 'Accessible label of the select in the send dialog that picks who can claim the gift.',
 });
 const SPECIFIC_PERSON_DESCRIPTOR = msg({
 	message: 'A specific person',
@@ -90,23 +94,21 @@ const ANYONE_WITH_LINK_DESCRIPTOR = msg({
 });
 const PERSON_FIELD_DESCRIPTOR = msg({
 	message: 'Person',
-	comment: 'Label of the field in the send dialog that picks the one person who can claim the gift.',
+	comment: 'Accessible label of the field in the send dialog that picks the one person who can claim the gift.',
 });
 const COMMUNITY_FIELD_DESCRIPTOR = msg({
 	message: 'Community',
-	comment: 'Label of the field in the send dialog that picks the community whose members can claim the gift.',
+	comment:
+		'Accessible label of the field in the send dialog that picks the community whose members can claim the gift.',
 });
 const CHOOSE_COMMUNITY_DESCRIPTOR = msg({
 	message: 'Choose a community',
 	comment: 'Placeholder of the community picker in the gift send dialog.',
 });
 const ANYONE_NOTE_DESCRIPTOR = msg({
-	message: 'Anyone who sees this link can claim it, including people who run scripts to claim gifts.',
-	comment: 'Note in the gift send dialog when anyone with the link can claim the gift.',
-});
-const NON_PREMIUM_HELP_DESCRIPTOR = msg({
-	message: "People who already have {premiumProductName} can't claim it.",
-	comment: 'Help text under the gift rule that keeps people who already have the paid plan from claiming the gift.',
+	message: 'Anyone who sees the link can claim it, even with a script.',
+	comment:
+		'One-line note in the gift send dialog when anyone with the link can claim the gift. A script is a program some people run to claim gifts automatically.',
 });
 const LINK_EXPIRES_DESCRIPTOR = msg({
 	message: 'Link stops working',
@@ -139,7 +141,8 @@ const SEND_ANOTHER_DESCRIPTOR = msg({
 });
 const BUY_MORE_DESCRIPTOR = msg({
 	message: 'Buy more',
-	comment: 'Button in the gift send dialog that opens the gift purchase dialog.',
+	comment:
+		'Button in the gift send dialog that opens the gift purchase dialog with the gift length and count of the last purchase already chosen.',
 });
 const BUY_GIFT_DESCRIPTOR = msg({
 	message: 'Buy a gift',
@@ -149,21 +152,30 @@ const NO_GIFTS_READY_DESCRIPTOR = msg({
 	message: 'You have no gifts ready to send.',
 	comment: 'Shown in the gift send dialog when the buyer has no unsent gifts left.',
 });
-const GIFT_POSTED_DESCRIPTOR = msg({
-	message: 'Your gift was posted. This is its link.',
-	comment: 'Shown after a gift was posted in a channel or direct message. The gift link is shown under it.',
+const GIFT_SENT_TITLE_DESCRIPTOR = msg({
+	message: 'Gift sent',
+	comment:
+		'Title of the gift send dialog after the gift was posted in a channel or direct message. The gift link is shown under it.',
 });
-const GIFT_LINK_COPIED_DESCRIPTOR = msg({
-	message: 'The gift link was copied. Paste it wherever you like.',
-	comment: 'Shown after the gift link was copied from the send dialog.',
+const GIFT_LINK_COPIED_TITLE_DESCRIPTOR = msg({
+	message: 'Gift link copied',
+	comment: 'Title of the gift send dialog after the gift link was copied. The gift link is shown under it.',
+});
+const GIFT_LINK_READY_TITLE_DESCRIPTOR = msg({
+	message: 'Gift link ready',
+	comment: 'Title of the gift send dialog when the gift link was made but posting or copying it failed.',
 });
 const GIFT_NOT_DELIVERED_DESCRIPTOR = msg({
 	message: "The gift link is ready, but it couldn't be sent. Copy it and send it yourself.",
 	comment: 'Shown in the gift send dialog when the gift link was made but posting or copying it failed.',
 });
+const COPY_DESCRIPTOR = msg({
+	message: 'Copy',
+	comment: 'Button next to a gift link that copies it.',
+});
 const GIFT_LINK_LABEL_DESCRIPTOR = msg({
 	message: 'Gift link',
-	comment: 'Label of the field that shows a gift link.',
+	comment: 'Accessible label of the field that shows a gift link.',
 });
 const GIFT_UPDATED_DESCRIPTOR = msg({
 	message: 'Gift updated',
@@ -192,13 +204,14 @@ export interface GiftSendModalProps {
 	giftCode?: string;
 	recipientId?: string;
 	showBuyMore?: boolean;
+	purchased?: boolean;
 	onChange?: () => void;
 }
 
-function sentDescriptor(delivery: Delivery, delivered: boolean): MessageDescriptor {
-	if (!delivered) return GIFT_NOT_DELIVERED_DESCRIPTOR;
-	if (delivery === 'copy') return GIFT_LINK_COPIED_DESCRIPTOR;
-	return GIFT_POSTED_DESCRIPTOR;
+function sentTitleDescriptor(delivery: Delivery, delivered: boolean): MessageDescriptor {
+	if (!delivered) return GIFT_LINK_READY_TITLE_DESCRIPTOR;
+	if (delivery === 'copy') return GIFT_LINK_COPIED_TITLE_DESCRIPTOR;
+	return GIFT_SENT_TITLE_DESCRIPTOR;
 }
 
 function isReady(gift: GiftMetadata): boolean {
@@ -222,6 +235,7 @@ export const GiftSendModal = observer(function GiftSendModal({
 	giftCode,
 	recipientId: initialRecipientId,
 	showBuyMore = false,
+	purchased = false,
 	onChange,
 }: GiftSendModalProps) {
 	const {i18n} = useLingui();
@@ -317,11 +331,11 @@ export const GiftSendModal = observer(function GiftSendModal({
 		],
 		[i18n, isEditing],
 	);
-	const claimTabs = useMemo(
+	const claimOptions = useMemo(
 		() => [
-			{id: 'person' as const, label: i18n._(SPECIFIC_PERSON_DESCRIPTOR)},
-			{id: 'community' as const, label: i18n._(COMMUNITY_MEMBERS_DESCRIPTOR)},
-			{id: 'anyone' as const, label: i18n._(ANYONE_WITH_LINK_DESCRIPTOR)},
+			{value: 'person' as ClaimTarget, label: i18n._(SPECIFIC_PERSON_DESCRIPTOR)},
+			{value: 'community' as ClaimTarget, label: i18n._(COMMUNITY_MEMBERS_DESCRIPTOR)},
+			{value: 'anyone' as ClaimTarget, label: i18n._(ANYONE_WITH_LINK_DESCRIPTOR)},
 		],
 		[i18n],
 	);
@@ -407,7 +421,7 @@ export const GiftSendModal = observer(function GiftSendModal({
 	};
 	const buyMore = () => {
 		ModalCommands.pop();
-		PlutoniumPageCommands.openGiftPlutoniumModal(channelId);
+		PlutoniumPageCommands.reopenGiftPlutoniumModal(channelId);
 	};
 
 	const title = i18n._(isEditing ? EDIT_GIFT_TITLE_DESCRIPTOR : SEND_GIFT_TITLE_DESCRIPTOR);
@@ -426,33 +440,57 @@ export const GiftSendModal = observer(function GiftSendModal({
 
 	if (sent) {
 		const remaining = activeKey ? (readyGroups.get(activeKey)?.length ?? 0) : 0;
+		const canSendAnother = !isEditing && remaining > 0;
+		const canBuyMore = !isEditing && (showBuyMore || purchased);
 		return (
 			<Modal.Root size="small" centered data-flx="gift.gift-send-modal.sent-root">
-				<Modal.Header title={title} data-flx="gift.gift-send-modal.sent-header" />
+				<Modal.Header
+					title={i18n._(sentTitleDescriptor(sent.delivery, sent.delivered))}
+					data-flx="gift.gift-send-modal.sent-header"
+				/>
 				<Modal.Content data-flx="gift.gift-send-modal.sent-content">
 					<Modal.ContentLayout data-flx="gift.gift-send-modal.sent-layout">
-						<Modal.Description data-flx="gift.gift-send-modal.sent-description">
-							{i18n._(sentDescriptor(sent.delivery, sent.delivered))}
-						</Modal.Description>
-						<CopyLinkSection
-							label={i18n._(GIFT_LINK_LABEL_DESCRIPTOR)}
+						{!sent.delivered && (
+							<Modal.Description data-flx="gift.gift-send-modal.sent-description">
+								{i18n._(GIFT_NOT_DELIVERED_DESCRIPTOR)}
+							</Modal.Description>
+						)}
+						<Input
+							readOnly
 							value={sent.url}
-							onCopy={() => TextCopyCommands.copy(i18n, sent.url)}
-							onInputClick={(event) => event.currentTarget.select()}
+							aria-label={i18n._(GIFT_LINK_LABEL_DESCRIPTOR)}
+							onClick={(event) => event.currentTarget.select()}
+							rightElement={
+								<Button
+									compact
+									fitContent
+									variant="secondary"
+									onClick={() => void TextCopyCommands.copy(i18n, sent.url)}
+									data-flx="gift.gift-send-modal.button.copy-sent-link"
+								>
+									{i18n._(COPY_DESCRIPTOR)}
+								</Button>
+							}
 							data-flx="gift.gift-send-modal.sent-link"
 						/>
 					</Modal.ContentLayout>
 				</Modal.Content>
-				<Modal.Footer data-flx="gift.gift-send-modal.sent-footer">
-					{!isEditing && remaining > 0 && (
-						<Button variant="secondary" onClick={sendAnother} data-flx="gift.gift-send-modal.button.send-another">
-							{i18n._(SEND_ANOTHER_DESCRIPTOR)}
-						</Button>
-					)}
-					<Button variant="primary" onClick={ModalCommands.pop} data-flx="gift.gift-send-modal.button.done">
-						{i18n._(DONE_DESCRIPTOR)}
-					</Button>
-				</Modal.Footer>
+				{canSendAnother || canBuyMore ? (
+					<Modal.Footer data-flx="gift.gift-send-modal.sent-footer">
+						{canBuyMore && (
+							<Button variant="secondary" onClick={buyMore} data-flx="gift.gift-send-modal.button.sent-buy-more">
+								{i18n._(BUY_MORE_DESCRIPTOR)}
+							</Button>
+						)}
+						{canSendAnother && (
+							<Button variant="primary" onClick={sendAnother} data-flx="gift.gift-send-modal.button.send-another">
+								{i18n._(SEND_ANOTHER_DESCRIPTOR)}
+							</Button>
+						)}
+					</Modal.Footer>
+				) : (
+					<Modal.DismissFooter label={i18n._(DONE_DESCRIPTOR)} data-flx="gift.gift-send-modal.sent-dismiss-footer" />
+				)}
 			</Modal.Root>
 		);
 	}
@@ -483,100 +521,104 @@ export const GiftSendModal = observer(function GiftSendModal({
 	const inChannel = channel !== null && canPostInChannel;
 	const showGiftPicker = !isEditing && pinnedGift === null && giftOptions.length > 1;
 	const channelIsPrivate = channel?.isDM() === true || channel?.isGroupDM() === true;
+	const dialogTitle =
+		showGiftPicker || isEditing
+			? title
+			: i18n._(SEND_DURATION_TITLE_DESCRIPTOR, {duration: getGiftDurationText(i18n, giftToSend)});
 	return (
 		<Modal.Root size="small" centered data-flx="gift.gift-send-modal.root">
-			<Modal.Header title={title} data-flx="gift.gift-send-modal.header" />
+			<Modal.Header title={dialogTitle} data-flx="gift.gift-send-modal.header" />
 			<Modal.Content data-flx="gift.gift-send-modal.content">
 				<Modal.ContentLayout data-flx="gift.gift-send-modal.layout">
-					{showGiftPicker ? (
+					{showGiftPicker && (
 						<Combobox
-							label={i18n._(GIFT_FIELD_DESCRIPTOR)}
+							aria-label={i18n._(GIFT_FIELD_DESCRIPTOR)}
 							value={activeKey}
 							options={giftOptions}
 							onChange={(value) => setSelectedKey(value)}
 							disabled={submitting !== null}
 							data-flx="gift.gift-send-modal.gift-select"
 						/>
-					) : (
-						<p className={styles.giftName} data-flx="gift.gift-send-modal.gift-name">
-							{getGiftDurationText(i18n, giftToSend)}
-						</p>
 					)}
-					<div className={styles.field} data-flx="gift.gift-send-modal.claim-field">
-						<span className={styles.fieldLabel} data-flx="gift.gift-send-modal.claim-label">
-							{i18n._(WHO_CAN_CLAIM_DESCRIPTOR)}
-						</span>
-						<SegmentedTabs
-							tabs={claimTabs}
-							selectedTab={target}
-							onTabChange={setClaimTarget}
-							ariaLabel={i18n._(WHO_CAN_CLAIM_DESCRIPTOR)}
-							semantics="radio"
-							data-flx="gift.gift-send-modal.segmented-tabs"
-						/>
+					<div className={styles.claimRow} data-flx="gift.gift-send-modal.claim-row">
+						<div className={styles.claimTarget} data-flx="gift.gift-send-modal.claim-target">
+							<Combobox
+								aria-label={i18n._(WHO_CAN_CLAIM_DESCRIPTOR)}
+								value={target}
+								options={claimOptions}
+								onChange={setClaimTarget}
+								disabled={submitting !== null}
+								data-flx="gift.gift-send-modal.claim-select"
+							/>
+						</div>
+						{target === 'person' && (
+							<div className={styles.claimPicker} data-flx="gift.gift-send-modal.claim-picker">
+								<GiftRecipientField
+									ariaLabel={i18n._(PERSON_FIELD_DESCRIPTOR)}
+									value={effectiveRecipientId}
+									fallbackUser={editingGift?.rules.recipient ?? null}
+									guildId={channel?.guildId ?? null}
+									privateChannel={channelIsPrivate ? channel : null}
+									excludedUserId={currentUserId}
+									disabled={submitting !== null}
+									onChange={setRecipientId}
+									data-flx="gift.gift-send-modal.recipient-field"
+								/>
+							</div>
+						)}
+						{target === 'community' && (
+							<div className={styles.claimPicker} data-flx="gift.gift-send-modal.claim-picker--community">
+								<Combobox
+									aria-label={i18n._(COMMUNITY_FIELD_DESCRIPTOR)}
+									value={effectiveGuildId}
+									options={guildOptions}
+									onChange={setGuildId}
+									placeholder={i18n._(CHOOSE_COMMUNITY_DESCRIPTOR)}
+									isSearchable
+									disabled={submitting !== null}
+									data-flx="gift.gift-send-modal.community-select"
+								/>
+							</div>
+						)}
 					</div>
-					{target === 'person' && (
-						<GiftRecipientField
-							label={i18n._(PERSON_FIELD_DESCRIPTOR)}
-							value={effectiveRecipientId}
-							fallbackUser={editingGift?.rules.recipient ?? null}
-							guildId={channel?.guildId ?? null}
-							privateChannel={channelIsPrivate ? channel : null}
-							excludedUserId={currentUserId}
-							disabled={submitting !== null}
-							onChange={setRecipientId}
-							data-flx="gift.gift-send-modal.recipient-field"
-						/>
-					)}
-					{target === 'community' && (
-						<Combobox
-							label={i18n._(COMMUNITY_FIELD_DESCRIPTOR)}
-							value={effectiveGuildId}
-							options={guildOptions}
-							onChange={setGuildId}
-							placeholder={i18n._(CHOOSE_COMMUNITY_DESCRIPTOR)}
-							isSearchable
-							disabled={submitting !== null}
-							data-flx="gift.gift-send-modal.community-select"
-						/>
-					)}
 					{target === 'anyone' && (
 						<p className={styles.note} role="note" data-flx="gift.gift-send-modal.anyone-note">
 							{i18n._(ANYONE_NOTE_DESCRIPTOR)}
 						</p>
 					)}
-					<Switch
-						label={i18n._(GIFT_ONLY_WITHOUT_PREMIUM_DESCRIPTOR, {premiumProductName})}
-						description={i18n._(NON_PREMIUM_HELP_DESCRIPTOR, {premiumProductName})}
-						value={premiumRule}
+					<Checkbox
+						checked={premiumRule}
 						onChange={setNonPremiumOnly}
 						disabled={submitting !== null}
-						data-flx="gift.gift-send-modal.switch.set-non-premium-only"
-					/>
-					<Combobox
-						label={i18n._(LINK_EXPIRES_DESCRIPTOR)}
-						value={expiryChoice}
-						options={expiryOptions}
-						onChange={(value) => setExpiry(value)}
-						disabled={submitting !== null}
-						data-flx="gift.gift-send-modal.expiry-select"
-					/>
-					{showBuyMore && (
-						<div className={styles.buyMore} data-flx="gift.gift-send-modal.buy-more">
-							<Button
-								variant="secondary"
-								small
-								fitContent
-								onClick={buyMore}
-								data-flx="gift.gift-send-modal.button.buy-more"
-							>
-								{i18n._(BUY_MORE_DESCRIPTOR)}
-							</Button>
+						data-flx="gift.gift-send-modal.checkbox.set-non-premium-only"
+					>
+						<span className={styles.checkboxLabel} data-flx="gift.gift-send-modal.non-premium-label">
+							{i18n._(GIFT_ONLY_WITHOUT_PREMIUM_DESCRIPTOR, {premiumProductName})}
+						</span>
+					</Checkbox>
+					<div className={styles.inlineField} data-flx="gift.gift-send-modal.expiry-row">
+						<span className={styles.inlineLabel} data-flx="gift.gift-send-modal.expiry-label">
+							{i18n._(LINK_EXPIRES_DESCRIPTOR)}
+						</span>
+						<div className={styles.inlineSelect} data-flx="gift.gift-send-modal.expiry-select-wrap">
+							<Combobox
+								aria-label={i18n._(LINK_EXPIRES_DESCRIPTOR)}
+								value={expiryChoice}
+								options={expiryOptions}
+								onChange={(value) => setExpiry(value)}
+								disabled={submitting !== null}
+								data-flx="gift.gift-send-modal.expiry-select"
+							/>
 						</div>
-					)}
+					</div>
 				</Modal.ContentLayout>
 			</Modal.Content>
 			<Modal.Footer data-flx="gift.gift-send-modal.footer">
+				{showBuyMore && (
+					<Button variant="secondary" onClick={buyMore} data-flx="gift.gift-send-modal.button.buy-more">
+						{i18n._(BUY_MORE_DESCRIPTOR)}
+					</Button>
+				)}
 				<Button
 					variant={!isEditing && !inChannel && target !== 'person' ? 'primary' : 'secondary'}
 					onClick={() => void submit('copy')}

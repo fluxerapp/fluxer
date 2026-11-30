@@ -1407,9 +1407,9 @@ msgstr "{count, plural, one {# שנ'} two {# שנ'} other {# שנ'}}"
 msgid "{count, plural, one {+# more badge, show all} other {+# more badges, show all}}"
 msgstr "{count, plural, one {+# תג נוסף, הצגת הכול} two {+# תגים נוספים, הצגת הכול} other {+# תגים נוספים, הצגת הכול}}"
 
-#. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more.
+#. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more and total is the formatted price of all of them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
-msgid "{count, plural, one {Buy # gift} other {Buy # gifts}}"
+msgid "{count, plural, one {Buy # gift for {total}} other {Buy # gifts for {total}}}"
 msgstr ""
 
 #. Short muted line under a row of Operator Passes in the Operator Pass settings. {numbers} is the six-digit number of the certificate page of each pass in the row, such as 000123 or 000123, 000124. {count} is how many numbers there are. Use the usual abbreviation for number in your language, as on a certificate.
@@ -1574,20 +1574,40 @@ msgstr "{duration} לפניך"
 msgid "{duration} behind you"
 msgstr "{duration} אחריך"
 
+#. Short gift length in the gift list, where every gift is Plutonium.
+#: src/features/gift/utils/GiftUtils.ts
+msgid "{durationQuantity, plural, one {# day} other {# days}}"
+msgstr ""
+
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# day} other {# days}} of {premiumProductName}"
 msgstr "{durationQuantity, plural, one {# יום} two {# ימים} other {# ימים}} של {premiumProductName}"
+
+#. Short gift length in the gift list, where every gift is Plutonium.
+#: src/features/gift/utils/GiftUtils.ts
+msgid "{durationQuantity, plural, one {# month} other {# months}}"
+msgstr ""
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# month} other {# months}} of {premiumProductName}"
 msgstr "{durationQuantity, plural, one {# חודש} two {# חודשים} other {# חודשים}} של {premiumProductName}"
 
+#. Short gift length in the gift list, where every gift is Plutonium.
+#: src/features/gift/utils/GiftUtils.ts
+msgid "{durationQuantity, plural, one {# week} other {# weeks}}"
+msgstr ""
+
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# week} other {# weeks}} of {premiumProductName}"
 msgstr "{durationQuantity, plural, one {# שבוע} two {# שבועות} other {# שבועות}} של {premiumProductName}"
+
+#. Short gift length in the gift list, where every gift is Plutonium.
+#: src/features/gift/utils/GiftUtils.ts
+msgid "{durationQuantity, plural, one {# year} other {# years}}"
+msgstr ""
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1819,6 +1839,11 @@ msgstr "{length, plural, one {# משתמש} two {# משתמשים} other {# מש
 #: src/features/voice/components/voice_participant_tile/shared.ts
 msgid "{length, plural, one {# watching} other {# watching}}"
 msgstr "{length, plural, one {צופה אחד} two {# צופים} other {# צופים}}"
+
+#. Accessible name of one option in the gift length select, such as "1 year for $49.99". length is the gift length and price is a formatted price.
+#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
+msgid "{length} for {price}"
+msgstr ""
 
 #. Tooltip of the line and column button in the status bar of the quick CSS editor.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
@@ -5190,9 +5215,9 @@ msgstr "כל מי שלא יכול להתחבר ישירות לא יכול להש
 msgid "Anyone who finds you can send a request. Turn this off to pick groups below."
 msgstr "כל מי שימצא אותך יוכל לשלוח בקשה. אפשר לכבות את האפשרות כדי לבחור קבוצות למטה."
 
-#. Note in the gift send dialog when anyone with the link can claim the gift.
+#. One-line note in the gift send dialog when anyone with the link can claim the gift. A script is a program some people run to claim gifts automatically.
 #: src/features/gift/components/GiftSendModal.tsx
-msgid "Anyone who sees this link can claim it, including people who run scripts to claim gifts."
+msgid "Anyone who sees the link can claim it, even with a script."
 msgstr ""
 
 #. Line in the gift list that says anyone who has the gift link can claim it.
@@ -7091,7 +7116,7 @@ msgstr ""
 msgid "Buy gift"
 msgstr "קניית מתנה"
 
-#. Button in the gift send dialog that opens the gift purchase dialog.
+#. Button in the gift send dialog that opens the gift purchase dialog with the gift length and count of the last purchase already chosen.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Buy more"
 msgstr ""
@@ -9581,10 +9606,10 @@ msgstr "קהילות שמצטרפים אליהן מעכשיו ישתמשו בה�
 msgid "Communities you join from now on will use this. Your current communities keep their settings."
 msgstr "קהילות שמצטרפים אליהן מעכשיו ישתמשו בהגדרה הזו. הקהילות הנוכחיות שלך ישמרו על ההגדרות שלהן."
 
+#. Accessible label of the field in the send dialog that picks the community whose members can claim the gift.
 #. Community settings sidebar category grouping Explore and the vanity URL.
 #. Field label in the follow announcement channel dialog. The user picks the community that receives updates.
 #. Generic label for a community. Used as a field label, filter label, or fallback community name.
-#. Label of the field in the send dialog that picks the community whose members can claim the gift.
 #. Tag shown next to messages copied from a followed announcement channel. Keep it one short word.
 #: src/features/channel/components/ChannelUserTag.tsx
 #: src/features/channel/components/modals/ChannelFollowModal.tsx
@@ -10653,8 +10678,8 @@ msgid "Copied URL to clipboard"
 msgstr "כתובת ה-URL הועתקה ללוח הגזירים"
 
 #. Action label that copies the selected content to the clipboard.
+#. Button next to a gift link that copies it.
 #. Button on the setup token screen that copies the terminal command.
-#. Button or menu action label in the gift inventory tab. Keep it concise.
 #. Button that copies account backup codes to the clipboard.
 #. Button that copies the account recovery key to the clipboard.
 #. Menu item on a CSS variable in the "Reference" tab of the quick CSS editor. Copies its name.
@@ -10666,12 +10691,12 @@ msgstr "כתובת ה-URL הועתקה ללוח הגזירים"
 #: src/features/auth/components/modals/BackupCodesModal.tsx
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
 #: src/features/channel/components/textarea/TextareaContextMenu.tsx
+#: src/features/gift/components/GiftSendModal.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/theme_settings/components/QuickCssReference.tsx
 #: src/features/ui/action_menu/MessageContextMenu.tsx
 #: src/features/user/components/modals/tabs/applications_tab/application_detail/OAuthBuilderSection.tsx
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Copy"
 msgstr "העתקה"
 
@@ -10863,10 +10888,12 @@ msgstr "העתקת שורות עבור hyprland.conf"
 msgid "Copy lines for hyprland.lua"
 msgstr "העתקת שורות עבור hyprland.lua"
 
+#. Button on a sent gift in the gift inventory. Copies the gift link.
 #. Generic action label that copies a URL to the clipboard.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/index.tsx
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Copy link"
 msgstr "העתקת קישור"
 
@@ -14781,8 +14808,8 @@ msgid "Echo cancellation"
 msgstr "ביטול הד"
 
 #. Action label for opening the edit flow for the selected item.
-#. Button on a sent gift in the gift inventory. Opens the dialog to change who can claim it.
 #. Button or menu action label in the linked accounts tab. Keep it concise.
+#. Menu action on a sent gift in the gift inventory. Opens the dialog to change who can claim it.
 #. Tooltip of the toggle that returns from the preview to editing a new forum post.
 #. Top-level native menu bar title (Edit menu, holds cut/copy/paste).
 #: src/features/emoji/components/stickers/StickerGridItem.tsx
@@ -15706,11 +15733,6 @@ msgstr "יש להזין קוד בפורמט ABCD-1234."
 #: src/features/app/components/setup/SetupPolicySteps.tsx
 msgid "Enter a community name between 1 and 100 characters."
 msgstr "יש להזין שם קהילה בין תו אחד ל-100 תווים."
-
-#. Gift redemption form description.
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
-msgid "Enter a gift code to redeem {premiumProductName} for your account."
-msgstr "יש להזין קוד מתנה כדי לממש את {premiumProductName} בחשבון שלך."
 
 #. Placeholder of the message composer in the new forum post composer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -18295,7 +18317,7 @@ msgstr "קובצי GIF"
 msgid "GIFs could not load"
 msgstr "לא ניתן היה לטעון קובצי GIF"
 
-#. Label of the field in the send dialog that picks which gift length to send.
+#. Accessible label of the field in the send dialog that picks which gift length to send.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/expressions/components/modals/GiftAcceptModal.tsx
 #: src/features/gift/components/GiftSendModal.tsx
@@ -18364,21 +18386,29 @@ msgstr "תהליך מלאי מתנות"
 msgid "Gift inventory nagbar"
 msgstr "שורת התראה על מלאי המתנות"
 
-#. Accessible label of the gift length options in the gift purchase dialog.
+#. Accessible label of the gift length select in the gift purchase dialog.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "Gift length"
 msgstr "משך המתנה"
 
+#. Accessible label of the field that shows a gift link.
 #. Form field label for a gift redemption URL.
-#. Label of the field that shows a gift link in the gift inventory.
-#. Label of the field that shows a gift link.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/expressions/components/modals/GiftSendToFriendModal.tsx
 #: src/features/gift/components/GiftSendModal.tsx
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Gift link"
 msgstr "קישור למתנה"
+
+#. Title of the gift send dialog after the gift link was copied. The gift link is shown under it.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Gift link copied"
+msgstr ""
+
+#. Title of the gift send dialog when the gift link was made but posting or copying it failed.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Gift link ready"
+msgstr ""
 
 #. Title for gift claim or redemption errors when the gift code does not exist or cannot be found.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
@@ -18399,6 +18429,11 @@ msgstr "המתנה מומשה בהצלחה. שיהיה בכיף עם {premiumPro
 #: src/features/gift/commands/GiftCommands.tsx
 msgid "Gift redeemed!"
 msgstr "המתנה מומשה!"
+
+#. Title of the gift send dialog after the gift was posted in a channel or direct message. The gift link is shown under it.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Gift sent"
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
@@ -18467,16 +18502,6 @@ msgstr ""
 #. Settings section label for bought gifts that have not been sent yet.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Gifts ready to send"
-msgstr ""
-
-#. Description of the gift inventory section with bought gifts that have not been sent yet.
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
-msgid "Gifts you bought wait here until you send them. Nobody can claim a gift before you send it."
-msgstr ""
-
-#. Description of the gift inventory section with gifts that were sent but not claimed yet.
-#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
-msgid "Gifts you sent that nobody has claimed yet. You can change who can claim them or stop a link until someone claims it."
 msgstr ""
 
 #. Error shown when the user sends a new forum post without a title.
@@ -19399,7 +19424,7 @@ msgstr "לכמה זמן החסימה תימשך."
 msgid "How long they stay timed out."
 msgstr "לכמה זמן פסק הזמן יימשך."
 
-#. Label of the control that sets how many gifts of the chosen length to buy in one purchase.
+#. Accessible label of the control that sets how many gifts of the chosen length to buy in one purchase.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "How many"
 msgstr ""
@@ -24691,7 +24716,7 @@ msgctxt "us-state"
 msgid "New Jersey"
 msgstr "ניו ג'רזי"
 
-#. Button on a sent gift in the gift inventory. Makes a new link and the old link stops working at once.
+#. Menu action on a sent gift in the gift inventory. Makes a new link and the old link stops working at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "New link"
 msgstr ""
@@ -25512,6 +25537,11 @@ msgstr "לא, כל שם משתמש ייחודי"
 #: src/features/app/components/setup/SetupAttachmentsStep.tsx
 msgid "No, keep everything"
 msgstr "לא, לשמור הכול"
+
+#. One-line description of the gift inventory section with bought gifts that have not been sent yet.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Nobody can claim these until you send them."
+msgstr ""
 
 #. Description of leaving personal notes off in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -27625,11 +27655,6 @@ msgstr "מושהה כל עוד התג, הרישום בקיר ותפקיד ה-Ope
 msgid "Paused. The person who followed this channel can no longer see it. Follow it again to resume."
 msgstr "מושהה. מי שעקב אחרי הערוץ הזה כבר לא יכול לראות אותו. כדי לחדש יש לעקוב אחריו שוב."
 
-#. Description at the top of the gift purchase dialog. Bought gifts are kept in the gift list in Settings until the buyer sends them.
-#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
-msgid "Pay once and your gift waits in Settings until you send it. Gifts never renew."
-msgstr ""
-
 #. Plutonium subscription payment method picker description for Brazil. Explains Pix recurring vs falling back to a card.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
 msgid "Pay with {pixPaymentMethod} Automático to authorize recurring charges directly from your Brazilian bank. Or choose \"Use card\" to enter a credit card on {paymentProviderName}'s next screen."
@@ -27797,11 +27822,6 @@ msgstr "אנשים נרשמים עם כתובת האימייל שלהם. כדי 
 msgid "People using the Fluxer mobile apps won't get notifications from your instance. You can turn this on later in the admin panel."
 msgstr "מי שמשתמש באפליקציות המובייל של Fluxer לא יקבל התראות מהמופע שלך. אפשר להפעיל את זה מאוחר יותר בלוח הניהול."
 
-#. Help text under the gift rule that keeps people who already have the paid plan from claiming the gift.
-#: src/features/gift/components/GiftSendModal.tsx
-msgid "People who already have {premiumProductName} can't claim it."
-msgstr ""
-
 #. Description under the "Anyone in my communities" privacy setup option.
 #: src/features/user/components/modals/PrivacySetupModal.tsx
 msgid "People who share a community with you can message you directly."
@@ -27931,7 +27951,7 @@ msgstr "הרשאות"
 msgid "Permissions for {0}"
 msgstr "הרשאות עבור {0}"
 
-#. Label of the field in the send dialog that picks the one person who can claim the gift.
+#. Accessible label of the field in the send dialog that picks the one person who can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Person"
 msgstr ""
@@ -32868,6 +32888,11 @@ msgstr "שליחה"
 msgid "Send ({selectedCount}/{selectionLimit})"
 msgstr "שליחה ({selectedCount}/{selectionLimit})"
 
+#. Title of the dialog that sends one gift when only one gift length is ready. duration is the gift length such as "1 month of Plutonium".
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Send {duration}"
+msgstr ""
+
 #. Slash-command description for /dm. Sends a direct message to a user.
 #: src/features/devtools/hooks/useCommands.ts
 msgid "Send a direct message to a user."
@@ -36148,7 +36173,7 @@ msgstr ""
 msgid "Stop hiding muted channels by default?"
 msgstr "להפסיק להסתיר ערוצים מושתקים כברירת מחדל?"
 
-#. Button on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.
+#. Menu action on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Stop link"
 msgstr ""
@@ -37471,11 +37496,6 @@ msgstr "קוד המתנה מפסיק לעבוד, ואם מישהו כבר מימ
 #. Shown in the gift send dialog when the gift link was made but posting or copying it failed.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "The gift link is ready, but it couldn't be sent. Copy it and send it yourself."
-msgstr ""
-
-#. Shown after the gift link was copied from the send dialog.
-#: src/features/gift/components/GiftSendModal.tsx
-msgid "The gift link was copied. Paste it wherever you like."
 msgstr ""
 
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
@@ -39638,11 +39658,6 @@ msgstr "נושא"
 msgid "Total parsing time:"
 msgstr "זמן ניתוח כולל:"
 
-#. Total price of all gifts in the purchase, shown under the gift quantity control. total is a formatted price.
-#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
-msgid "Total: {total}"
-msgstr ""
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccountSecuritySections.ts
 msgid "TOTP"
@@ -41105,11 +41120,6 @@ msgstr "אימייל לא מאומת"
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Up to {DISCOVERY_MAX_TAGS} tags help people find your community. They show up when people search in Explore."
 msgstr "עד {DISCOVERY_MAX_TAGS} תגיות עוזרות לאנשים למצוא את הקהילה שלך. הן מופיעות כשאנשים מחפשים בגילוי."
-
-#. Note under the gift quantity control. max is the highest number of gifts one purchase allows, such as 20.
-#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
-msgid "Up to {max} gifts per purchase."
-msgstr ""
 
 #. Note under the Operator Pass quantity selector. {max} is the highest number of passes one purchase allows, such as 25.
 #: src/features/premium/components/operator_pass/checkout/CheckoutChooseStage.tsx
@@ -43788,7 +43798,7 @@ msgstr "מי יכול להוסיף"
 msgid "Who can call"
 msgstr "מי יכול להתקשר"
 
-#. Label of the control in the send dialog that picks who can claim the gift.
+#. Accessible label of the select in the send dialog that picks who can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Who can claim it"
 msgstr ""
@@ -45570,11 +45580,6 @@ msgstr "תקופת המנוי שקיבלת במתנה הסתיימה. אפשר �
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
 msgid "Your gift time is kept"
 msgstr "תקופת המנוי שקיבלת במתנה נשמרת"
-
-#. Shown after a gift was posted in a channel or direct message. The gift link is shown under it.
-#: src/features/gift/components/GiftSendModal.tsx
-msgid "Your gift was posted. This is its link."
-msgstr ""
 
 #. Body text in the Plutonium subscription actions. Keep the tone plain and specific.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useSubscriptionActions.ts

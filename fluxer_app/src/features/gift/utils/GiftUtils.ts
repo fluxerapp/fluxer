@@ -51,6 +51,23 @@ const LIFETIME_DESCRIPTOR = msg({
 	comment: 'Gift duration label for a lifetime premium gift.',
 });
 
+const LENGTH_DAYS_DESCRIPTOR = msg({
+	message: '{durationQuantity, plural, one {# day} other {# days}}',
+	comment: 'Short gift length in the gift list, where every gift is Plutonium.',
+});
+const LENGTH_WEEKS_DESCRIPTOR = msg({
+	message: '{durationQuantity, plural, one {# week} other {# weeks}}',
+	comment: 'Short gift length in the gift list, where every gift is Plutonium.',
+});
+const LENGTH_MONTHS_DESCRIPTOR = msg({
+	message: '{durationQuantity, plural, one {# month} other {# months}}',
+	comment: 'Short gift length in the gift list, where every gift is Plutonium.',
+});
+const LENGTH_YEARS_DESCRIPTOR = msg({
+	message: '{durationQuantity, plural, one {# year} other {# years}}',
+	comment: 'Short gift length in the gift list, where every gift is Plutonium.',
+});
+
 interface GiftDurationTextConfig {
 	lifetime: string;
 	days: (durationQuantity: number) => string;
@@ -119,6 +136,17 @@ export function getGiftDurationText(i18n: I18n, gift: Gift | GiftDurationPayload
 	);
 }
 
+export function getGiftLengthText(i18n: I18n, gift: Gift | GiftDurationPayload): string {
+	const duration = resolveGiftDuration(gift);
+	return formatGiftDurationText(duration.durationType, duration.durationQuantity, {
+		...getDurationConfig(i18n, RuntimeConfig.isSelfHosted() ? LIFETIME_DESCRIPTOR : VISIONARY_LIFETIME_DESCRIPTOR),
+		days: (durationQuantity) => i18n._(LENGTH_DAYS_DESCRIPTOR, {durationQuantity}),
+		weeks: (durationQuantity) => i18n._(LENGTH_WEEKS_DESCRIPTOR, {durationQuantity}),
+		months: (durationQuantity) => i18n._(LENGTH_MONTHS_DESCRIPTOR, {durationQuantity}),
+		years: (durationQuantity) => i18n._(LENGTH_YEARS_DESCRIPTOR, {durationQuantity}),
+	});
+}
+
 export function getPremiumGiftDurationText(i18n: I18n, gift: Gift | GiftDurationPayload): string {
 	const duration = resolveGiftDuration(gift);
 	return formatGiftDurationText(
@@ -172,26 +200,41 @@ export function getGiftClaimErrorText(i18n: I18n, code: string | undefined, gift
 export type GiftClaimStatus =
 	| {kind: 'claimable'}
 	| {kind: 'sender'}
-	| {kind: 'blocked'; reason: string; expired: boolean};
+	| {kind: 'blocked'; reason: string; short: string; expired: boolean};
 
 export function getGiftClaimStatus(i18n: I18n, gift: Gift, viewer: User | null | undefined): GiftClaimStatus {
 	if (viewer && gift.created_by?.id === viewer.id) return {kind: 'sender'};
-	if (gift.expired) return {kind: 'blocked', reason: i18n._(GIFT_LINK_EXPIRED_DESCRIPTOR), expired: true};
+	if (gift.expired) {
+		return {
+			kind: 'blocked',
+			reason: i18n._(GIFT_LINK_EXPIRED_DESCRIPTOR),
+			short: i18n._(GIFT_LINK_EXPIRED_SHORT_DESCRIPTOR),
+			expired: true,
+		};
+	}
 	const {rules} = gift;
 	if (rules.recipient && rules.recipient.id !== viewer?.id) {
-		return {kind: 'blocked', reason: i18n._(GIFT_FOR_SOMEONE_ELSE_DESCRIPTOR), expired: false};
+		return {
+			kind: 'blocked',
+			reason: i18n._(GIFT_FOR_SOMEONE_ELSE_DESCRIPTOR),
+			short: i18n._(GIFT_FOR_USER_DESCRIPTOR, {userTag: NicknameUtils.getDisplayName(rules.recipient)}),
+			expired: false,
+		};
 	}
 	if (rules.guild && Guilds.getGuild(rules.guild.id) === undefined) {
 		return {
 			kind: 'blocked',
 			reason: i18n._(GIFT_COMMUNITY_MEMBERS_ONLY_DESCRIPTOR, {communityName: rules.guild.name}),
+			short: i18n._(GIFT_FOR_COMMUNITY_MEMBERS_DESCRIPTOR, {communityName: rules.guild.name}),
 			expired: false,
 		};
 	}
 	if (rules.non_premium_only && viewer?.hasPremiumEntitlement()) {
+		const premiumProductName = getPremiumProductName();
 		return {
 			kind: 'blocked',
-			reason: i18n._(GIFT_NON_PREMIUM_ONLY_DESCRIPTOR, {premiumProductName: getPremiumProductName()}),
+			reason: i18n._(GIFT_NON_PREMIUM_ONLY_DESCRIPTOR, {premiumProductName}),
+			short: i18n._(GIFT_ONLY_WITHOUT_PREMIUM_DESCRIPTOR, {premiumProductName}),
 			expired: false,
 		};
 	}

@@ -10,6 +10,7 @@ import {currentInstanceTarget} from '@app/features/platform/transport/InstanceHT
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as PlutoniumPageCommands from '@app/features/premium/commands/PlutoniumPageCommands';
 import {Button} from '@app/features/ui/button/Button';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import Users from '@app/features/user/state/Users';
 import {getAccountGatePresentation} from '@app/features/user/utils/AccountGatePresentation';
 import {canPerform} from '@app/features/user/utils/AccountGates';
@@ -76,8 +77,7 @@ export const GiftEmbed = observer(function GiftEmbed({code}: GiftEmbedProps) {
 				icon={<QuestionIcon weight="bold" className={styles.icon} data-flx="channel.gift-embed.unknown-icon" />}
 				title={i18n._(UNKNOWN_GIFT_DESCRIPTOR)}
 				meta={i18n._(THIS_GIFT_CODE_IS_INVALID_OR_ALREADY_CLAIMED_DESCRIPTOR)}
-				details={[]}
-				status={null}
+				metaDetail={[]}
 				action={null}
 				data-flx="channel.gift-embed.gift-card"
 			/>
@@ -101,12 +101,23 @@ export const GiftEmbed = observer(function GiftEmbed({code}: GiftEmbedProps) {
 	};
 	const claimStatus = getGiftClaimStatus(i18n, gift, Users.currentUser);
 	const blocked = claimStatus.kind === 'blocked';
+	const ruleLines = gift.redeemed
+		? []
+		: getGiftRuleLines(i18n, gift.rules, {includeAnyone: claimStatus.kind === 'sender'});
 	let meta: string;
+	let metaDetail: ReadonlyArray<string> = [];
 	if (gift.redeemed) meta = i18n._(ALREADY_REDEEMED_DESCRIPTOR);
-	else if (gatePresentation && !blocked && claimStatus.kind !== 'sender') meta = gatePresentation.description;
-	else if (creator) meta = i18n._(FROM_DESCRIPTOR, {creatorTag: NicknameUtils.getDisplayName(creator)});
-	else meta = i18n._(CLICK_TO_CLAIM_YOUR_GIFT_DESCRIPTOR);
-	const details = gift.redeemed ? [] : getGiftRuleLines(i18n, gift.rules, {includeAnyone: false});
+	else if (claimStatus.kind === 'blocked') {
+		meta = claimStatus.short;
+		metaDetail = [claimStatus.reason];
+	} else if (claimStatus.kind === 'sender') {
+		meta = ruleLines[0] ?? '';
+		metaDetail = ruleLines.length > 1 ? ruleLines : [];
+	} else if (gatePresentation) meta = gatePresentation.description;
+	else if (creator) {
+		meta = i18n._(FROM_DESCRIPTOR, {creatorTag: NicknameUtils.getDisplayName(creator)});
+		metaDetail = ruleLines.length > 0 ? [meta, ...ruleLines] : [];
+	} else meta = i18n._(CLICK_TO_CLAIM_YOUR_GIFT_DESCRIPTOR);
 	const manageGift = () => {
 		Gifts.focusInventoryGift(code);
 		PlutoniumPageCommands.openGiftInventorySettings();
@@ -136,12 +147,11 @@ export const GiftEmbed = observer(function GiftEmbed({code}: GiftEmbedProps) {
 	}
 	return (
 		<GiftCard
-			muted={gift.redeemed || (blocked && claimStatus.expired)}
+			muted={gift.redeemed || blocked}
 			icon={<AtomIcon weight="fill" className={styles.icon} data-flx="channel.gift-embed.plutonium-icon" />}
 			title={getGiftDurationText(i18n, gift)}
 			meta={meta}
-			details={details}
-			status={blocked && !gift.redeemed ? claimStatus.reason : null}
+			metaDetail={metaDetail}
 			action={action}
 			data-flx="channel.gift-embed.gift-card--2"
 		/>
@@ -153,16 +163,14 @@ function GiftCard({
 	icon,
 	title,
 	meta,
-	details,
-	status,
+	metaDetail,
 	action,
 }: {
 	muted: boolean;
 	icon: React.ReactNode;
 	title: string;
 	meta: string;
-	details: ReadonlyArray<string>;
-	status: string | null;
+	metaDetail: ReadonlyArray<string>;
 	action: React.ReactNode;
 }) {
 	return (
@@ -174,17 +182,31 @@ function GiftCard({
 				<p className={clsx(styles.title, muted && styles.titleMuted)} title={title} data-flx="channel.gift-embed.title">
 					{title}
 				</p>
-				<p className={styles.meta} title={meta} data-flx="channel.gift-embed.meta">
-					{meta}
-				</p>
-				{details.map((detail) => (
-					<p key={detail} className={styles.meta} title={detail} data-flx="channel.gift-embed.detail">
-						{detail}
-					</p>
-				))}
-				{status !== null && (
-					<p className={styles.status} role="note" data-flx="channel.gift-embed.status">
-						{status}
+				{metaDetail.length > 0 ? (
+					<Tooltip
+						text={() => (
+							<div className={styles.tooltipLines} data-flx="channel.gift-embed.meta-tooltip">
+								{metaDetail.map((line) => (
+									<span key={line} data-flx="channel.gift-embed.meta-tooltip-line">
+										{line}
+									</span>
+								))}
+							</div>
+						)}
+						data-flx="channel.gift-embed.meta-tooltip-trigger"
+					>
+						<p className={styles.meta} data-flx="channel.gift-embed.meta">
+							<span aria-hidden data-flx="channel.gift-embed.meta-short">
+								{meta}
+							</span>
+							<span className={styles.srOnly} data-flx="channel.gift-embed.meta-full">
+								{metaDetail.join(' ')}
+							</span>
+						</p>
+					</Tooltip>
+				) : (
+					<p className={styles.meta} title={meta} data-flx="channel.gift-embed.meta">
+						{meta}
 					</p>
 				)}
 			</div>

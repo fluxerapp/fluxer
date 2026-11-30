@@ -6,34 +6,49 @@
 	padding: 2rem 0;
 }
 
-.giftName {
-	margin: 0;
-	color: var(--text-primary);
-	font-size: 1rem;
-	font-weight: 600;
-	line-height: 1.25rem;
-}
-
-.field {
+.claimRow {
 	display: flex;
-	flex-direction: column;
+	flex-wrap: wrap;
 	gap: 0.5rem;
 }
 
-.fieldLabel {
-	color: var(--text-primary);
-	font-size: 0.875rem;
-	font-weight: 600;
-	line-height: 1.25rem;
+.claimTarget {
+	flex: 1 1 10rem;
+	min-width: 0;
+}
+
+.claimPicker {
+	flex: 1 1 10rem;
+	min-width: 0;
 }
 
 .note {
 	margin: 0;
 	color: var(--text-primary-muted);
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+}
+
+.checkboxLabel {
+	color: var(--text-primary);
 	font-size: 0.875rem;
 	line-height: 1.25rem;
 }
 
-.buyMore {
+.inlineField {
 	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.inlineLabel {
+	color: var(--text-primary);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+
+.inlineSelect {
+	flex: 0 1 9.5rem;
+	min-width: 0;
 }
