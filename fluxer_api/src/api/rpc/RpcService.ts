@@ -87,6 +87,7 @@ import {
 } from '@app/api/rpc/RpcTimings';
 import {getAccountTier} from '@app/api/user/AccountTier';
 import {isDateOfBirthEnforced} from '@app/api/user/DateOfBirth';
+import {dedupePushDevices} from '@app/api/user/PushDeviceIdentity';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {CustomStatusValidator} from '@app/api/user/services/CustomStatusValidator';
 import {
@@ -1800,9 +1801,10 @@ export class RpcService {
 			}>
 		> = {};
 		for (const [userId, allSubscriptions] of subscriptionsMap.entries()) {
+			const devices = dedupePushDevices(allSubscriptions);
 			const subscriptions = iosLocked.has(userId)
-				? allSubscriptions.filter((sub) => !IOS_APP_PUSH_PLATFORMS.has(sub.platform))
-				: allSubscriptions;
+				? devices.filter((sub) => !IOS_APP_PUSH_PLATFORMS.has(sub.platform))
+				: devices;
 			result[userId.toString()] = subscriptions.map((sub) => ({
 				subscription_id: sub.subscriptionId,
 				endpoint: sub.endpoint,
