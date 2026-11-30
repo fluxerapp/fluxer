@@ -568,6 +568,10 @@ func installUnits(ctx context.Context, a AutoUpgrade, paths []string, data [][]b
 		}
 	}
 	if changed || !unitIs(ctx, a.Rootless, timer, "active") {
+		if changed {
+			_ = systemctlRun(ctx, a.Rootless, "stop", timer)
+			_ = systemctlRun(ctx, a.Rootless, "clean", "--what=state", timer)
+		}
 		if err := systemctlRun(ctx, a.Rootless, "restart", timer); err != nil {
 			return err
 		}
