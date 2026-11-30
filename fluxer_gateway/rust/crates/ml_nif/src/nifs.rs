@@ -311,6 +311,17 @@ fn query_with<'a>(env: Env<'a>, list: Term<'a>, query: Term<'a>, mode: Mode) -> 
                     atoms::ranges_reply(),
                     encode::session_ranges(env, core.session_ranges(&session)),
                 )),
+                Query::Showing(user) => {
+                    let found = core.showing(user);
+                    if mode == Mode::Normal {
+                        charge_items(env, found.as_ref().map_or(0, Vec::len));
+                    }
+                    Ok(tagged(
+                        env,
+                        atoms::showing_reply(),
+                        encode::showing(env, found),
+                    ))
+                }
                 Query::ChannelCounts(channels) => {
                     let counts = core.channel_counts(&channels, mode)?;
                     if mode == Mode::Normal {

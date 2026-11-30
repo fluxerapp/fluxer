@@ -413,6 +413,14 @@ pub fn subscribed_channel(
   }
 }
 
+pub fn showing(members: MemberList, user: Int) -> Option(List(SessionRef)) {
+  case query(members, native.Showing(user)) {
+    Ok(native.ShowingReply(Some(found))) ->
+      Some(sessions.refs(members.sessions, found))
+    _ -> None
+  }
+}
+
 pub fn unsubscribe(
   members: MemberList,
   session: SessionId,
