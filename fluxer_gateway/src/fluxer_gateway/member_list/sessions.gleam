@@ -8,6 +8,7 @@ import gleam/erlang/atom.{type Atom}
 import gleam/erlang/reference.{type Reference}
 import gleam/list
 import gleam/result
+import gleam/set.{type Set}
 
 pub opaque type SessionTable {
   SessionTable(
@@ -101,24 +102,45 @@ pub fn claim_resync(table: SessionTable, epoch: Int) -> Bool {
   fresh
 }
 
-pub fn synced_at(table: SessionTable, epoch: Int) -> List(List(Int)) {
+pub opaque type Synced {
+  Synced(pending: List(List(Int)), seen: Set(Int))
+}
+
+pub fn no_synced() -> Synced {
+  Synced(pending: [], seen: set.new())
+}
+
+pub fn synced_at(table: SessionTable, epoch: Int) -> Synced {
   let found = pd_get(table.synced)
   case is_tuple(found) {
     True ->
       case to_synced(found) {
-        #(at, subscribers) if at == epoch -> subscribers
-        _ -> []
+        #(at, synced) if at == epoch -> synced
+        _ -> no_synced()
       }
-    False -> []
+    False -> no_synced()
   }
 }
 
-pub fn record_synced(
-  table: SessionTable,
-  epoch: Int,
-  subscribers: List(List(Int)),
-) -> Nil {
-  let _ = pd_put(table.synced, #(epoch, subscribers))
+pub fn settle_synced(synced: Synced) -> Synced {
+  Synced(
+    pending: [],
+    seen: list.fold(synced.pending, synced.seen, fn(seen, subscribers) {
+      list.fold(subscribers, seen, set.insert)
+    }),
+  )
+}
+
+pub fn synced_seen(synced: Synced) -> Set(Int) {
+  synced.seen
+}
+
+pub fn add_synced(synced: Synced, subscribers: List(Int)) -> Synced {
+  Synced(..synced, pending: [subscribers, ..synced.pending])
+}
+
+pub fn record_synced(table: SessionTable, epoch: Int, synced: Synced) -> Nil {
+  let _ = pd_put(table.synced, #(epoch, synced))
   Nil
 }
 
@@ -164,7 +186,7 @@ pub fn forget_resyncs(table: SessionTable) -> Nil {
 fn pd_get(key: Reference) -> Dynamic
 
 @external(erlang, "erlang", "put")
-fn pd_put(key: Reference, value: #(Int, List(List(Int)))) -> Dynamic
+fn pd_put(key: Reference, value: #(Int, Synced)) -> Dynamic
 
 @external(erlang, "erlang", "erase")
 fn pd_erase(key: Reference) -> Dynamic
@@ -173,7 +195,7 @@ fn pd_erase(key: Reference) -> Dynamic
 fn is_tuple(value: Dynamic) -> Bool
 
 @external(erlang, "gleam_stdlib", "identity")
-fn to_synced(value: Dynamic) -> #(Int, List(List(Int)))
+fn to_synced(value: Dynamic) -> #(Int, Synced)
 
 @external(erlang, "erlang", "unique_integer")
 fn unique_integer(options: List(Atom)) -> Int

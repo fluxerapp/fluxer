@@ -143,8 +143,12 @@ pub fn apply_timed(
     }
     Some(delta) -> {
       let epoch = perms.delta_epoch(delta)
-      let synced = sessions.synced_at(members.sessions, epoch)
-      let gained = synced_set(found, synced)
+      let synced = case list.any(found, is_view_gained) {
+        True ->
+          sessions.synced_at(members.sessions, epoch) |> sessions.settle_synced
+        False -> sessions.synced_at(members.sessions, epoch)
+      }
+      let gained = sessions.synced_seen(synced)
       let resynced = resync_events(members, delta)
       let retried = case resynced != [] || perms.delta_regained(delta) {
         True -> sessions.take_parked(members.sessions)
@@ -163,30 +167,17 @@ pub fn apply_timed(
       use #(dispatches, timer) <- result.map(ran)
       let kept = case list.all(wanted, is_view_gained) {
         True -> synced
-        False -> []
+        False -> sessions.no_synced()
       }
       sessions.record_synced(
         members.sessions,
         epoch,
         list.fold(dispatches, kept, fn(kept, dispatch) {
-          [dispatch.subscribers, ..kept]
+          sessions.add_synced(kept, dispatch.subscribers)
         }),
       )
       #(dispatches, timer)
     }
-  }
-}
-
-fn synced_set(
-  events: List(native.MlEvent),
-  synced: List(List(Int)),
-) -> Set(Int) {
-  case synced != [] && list.any(events, is_view_gained) {
-    True ->
-      list.fold(synced, set.new(), fn(found, subscribers) {
-        list.fold(subscribers, found, set.insert)
-      })
-    False -> set.new()
   }
 }
 
