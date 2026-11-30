@@ -516,15 +516,27 @@ pub fn broadcast(
   event_name: String,
   payload: RawJson,
   channel: Option(ChannelId),
-) -> Nil {
+) -> GuildState {
   let candidates = table.entries(guild_state.sessions(state))
-  let allowed = case channel {
-    None -> candidates
+  let #(state, allowed) = case channel {
+    None -> #(state, candidates)
     Some(channel_id) ->
-      filter.in_audience(state, channel_id, audience.View, candidates).1
+      filter.in_audience(state, channel_id, audience.View, candidates)
   }
   let recipients = passive_filter(state, event_name, event.no_facts(), allowed)
   send.deliver(state, list.map(recipients, entry.ref), event_name, payload)
+  state
+}
+
+pub fn viewers(
+  state: GuildState,
+  event_name: String,
+  channel: ChannelId,
+  candidates: List(Entry),
+) -> #(GuildState, List(Entry)) {
+  let #(state, allowed) =
+    filter.in_audience(state, channel, audience.View, candidates)
+  #(state, passive_filter(state, event_name, event.no_facts(), allowed))
 }
 
 pub fn broadcast_move(
@@ -534,10 +546,12 @@ pub fn broadcast_move(
   left: RawJson,
   from: ChannelId,
   to: ChannelId,
-) -> Nil {
+) -> GuildState {
   let candidates = table.entries(guild_state.sessions(state))
-  let new_viewers = filter.in_audience(state, to, audience.View, candidates).1
-  let old_viewers = filter.in_audience(state, from, audience.View, candidates).1
+  let #(state, new_viewers) =
+    filter.in_audience(state, to, audience.View, candidates)
+  let #(state, old_viewers) =
+    filter.in_audience(state, from, audience.View, candidates)
   let new_keys = set.from_list(list.map(new_viewers, entry.key))
   let old_only =
     list.filter(old_viewers, fn(found) {
@@ -547,4 +561,5 @@ pub fn broadcast_move(
   let stayed = passive_filter(state, event_name, event.no_facts(), old_only)
   send.deliver(state, list.map(moved, entry.ref), event_name, payload)
   send.deliver(state, list.map(stayed, entry.ref), event_name, left)
+  state
 }

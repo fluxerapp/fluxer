@@ -5,6 +5,7 @@ import {Config} from '@app/api/Config';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {resolveExperimentTargeting} from '@app/api/experiment/ExperimentTargeting';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import type {ListParticipantsParams, ListParticipantsResult} from '@app/api/infrastructure/ILiveKitService';
 import type {LiveKitService} from '@app/api/infrastructure/LiveKitService';
 import type {PinnedRoomServer, VoiceRoomStore} from '@app/api/infrastructure/VoiceRoomStore';
 import type {InstanceConfigRepository} from '@app/api/instance/InstanceConfigRepository';
@@ -76,6 +77,11 @@ interface VoicePermissions {
 }
 
 export class VoiceService {
+	private readonly roomListings = new Map<
+		string,
+		{running: Promise<ListParticipantsResult>; queued: Promise<ListParticipantsResult> | null}
+	>();
+
 	constructor(
 		private liveKitService: LiveKitService,
 		private guildRepository: GuildRepository,
@@ -365,7 +371,7 @@ export class VoiceService {
 		if (!pinnedServer) {
 			return;
 		}
-		const result = await this.liveKitService.listParticipants({
+		const result = await this.listRoomOnce({
 			guildId,
 			channelId,
 			regionId: pinnedServer.regionId,
@@ -424,6 +430,36 @@ export class VoiceService {
 		if (failures > 0) {
 			throw new Error(`Failed to update ${failures} voice participant connection(s)`);
 		}
+	}
+
+	private listRoomOnce(params: ListParticipantsParams): Promise<ListParticipantsResult> {
+		const key = [
+			params.regionId,
+			params.serverId,
+			params.guildId?.toString() ?? 'dm',
+			params.channelId.toString(),
+		].join(':');
+		const slot = this.roomListings.get(key);
+		if (!slot) {
+			return this.startRoomListing(key, params);
+		}
+		if (!slot.queued) {
+			const next = () => this.startRoomListing(key, params);
+			slot.queued = slot.running.then(next, next);
+		}
+		return slot.queued;
+	}
+
+	private startRoomListing(key: string, params: ListParticipantsParams): Promise<ListParticipantsResult> {
+		const running = this.liveKitService.listParticipants(params);
+		this.roomListings.set(key, {running, queued: null});
+		const release = () => {
+			if (this.roomListings.get(key)?.running === running) {
+				this.roomListings.delete(key);
+			}
+		};
+		running.then(release, release);
+		return running;
 	}
 
 	async updateConnectionPermissions(params: {

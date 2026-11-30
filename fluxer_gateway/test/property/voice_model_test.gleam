@@ -637,8 +637,8 @@ fn frames(host: g.Host) -> List(String) {
   g.effects(host)
   |> list.flat_map(fn(effect) {
     case effect {
-      guild_handler.Broadcast(_, payload, _) -> [payload]
-      guild_handler.BroadcastMove(_, payload, left, _, _) -> [payload, left]
+      guild_handler.Broadcast(payload:, ..) -> [payload]
+      guild_handler.BroadcastMove(payload:, left:, ..) -> [payload, left]
       guild_handler.SendToSession(_, _, payload) -> [payload]
       _ -> []
     }

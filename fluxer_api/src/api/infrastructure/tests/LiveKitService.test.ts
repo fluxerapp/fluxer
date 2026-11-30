@@ -121,7 +121,7 @@ describe('LiveKitService updateParticipant mute', () => {
 	}) {
 		const calls: Array<Array<unknown>> = [];
 		const client = {
-			listParticipants: async () => [{identity: 'user_3_conn-1', ...participant}],
+			getParticipant: async () => ({identity: 'user_3_conn-1', ...participant}),
 			updateParticipant: async (...args: Array<unknown>) => {
 				calls.push(['updateParticipant', ...args]);
 				return {identity: 'user_3_conn-1', tracks: participant.updatedTracks ?? participant.tracks};

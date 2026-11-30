@@ -62,6 +62,7 @@ import fluxer_gateway/guild/user_data
 import fluxer_gateway/guild/visitors
 import fluxer_gateway/guild/visitors/dispatch as visitor_dispatch
 import fluxer_gateway/guild/visitors/table as visitor_table
+import fluxer_gateway/guild/voice_fanout.{type Fanout}
 import fluxer_gateway/handoff/codec as handoff_codec
 import fluxer_gateway/handoff/move as handoff_move
 import fluxer_gateway/handoff/precopy
@@ -169,6 +170,7 @@ type Timer {
   FreezeDeadline(token: Int)
   ReleasePerms(stale: perms.Perms, since_ms: Int)
   AckMoves
+  FlushVoice
 }
 
 type Copy {
@@ -215,6 +217,7 @@ type Server {
     mode: Mode,
     copy: Option(Copy),
     moves: List(#(SessionRef, Bool)),
+    voice_fanout: Fanout,
   )
 }
 
@@ -354,6 +357,7 @@ fn new_server(
     mode:,
     copy: None,
     moves: [],
+    voice_fanout: voice_fanout.new(),
   )
 }
 
@@ -922,7 +926,7 @@ fn freeze(
   epoch: Epoch,
   reply: Subject(Result(BitArray, String)),
 ) -> Server {
-  let server = drain_joins(end_replay_wait(server))
+  let server = flush_voice(drain_joins(end_replay_wait(server)))
   let lists = guild_state.pacer(server.state)
   let #(server, queued) = take_lists(server)
   let server = case server.moves {
@@ -1681,14 +1685,35 @@ fn remember_voice(server: Server) -> Server {
 fn run_voice(server: Server, effects: List(VoiceEffect)) -> Server {
   list.fold(effects, server, fn(acc, effect) {
     case effect {
-      guild_handler.Broadcast(event, payload, channel) -> {
-        dispatch.broadcast(acc.state, event, payload, channel)
-        acc
-      }
-      guild_handler.BroadcastMove(event, payload, left, from, to) -> {
-        dispatch.broadcast_move(acc.state, event, payload, left, from, to)
-        acc
-      }
+      guild_handler.Broadcast(_, payload, channel, source) ->
+        voice_fanout.broadcast(
+          acc.voice_fanout,
+          acc.state,
+          payload,
+          channel,
+          source,
+        )
+        |> held_voice(acc)
+      guild_handler.BroadcastMove(_, payload, left, from, to, source) ->
+        voice_fanout.broadcast_move(
+          acc.voice_fanout,
+          acc.state,
+          payload,
+          left,
+          from,
+          to,
+          source,
+        )
+        |> held_voice(acc)
+      guild_handler.ParticipantsBroadcast(_, payload, channel, source) ->
+        voice_fanout.participants(
+          acc.voice_fanout,
+          acc.state,
+          payload,
+          channel,
+          source,
+        )
+        |> held_voice(acc)
       guild_handler.SendToSession(session_id, event, payload) -> {
         send_to_session(acc.state, session_id, event, payload)
         acc
@@ -1705,6 +1730,23 @@ fn run_voice(server: Server, effects: List(VoiceEffect)) -> Server {
         )
     }
   })
+}
+
+fn held_voice(pair: #(Fanout, GuildState), server: Server) -> Server {
+  let #(fanout, wanted) = voice_fanout.wants_tick(pair.0)
+  case wanted {
+    True -> {
+      process.send_after(server.timers, voice_fanout.interval_ms(), FlushVoice)
+      Nil
+    }
+    False -> Nil
+  }
+  Server(..server, state: pair.1, voice_fanout: fanout)
+}
+
+fn flush_voice(server: Server) -> Server {
+  let #(fanout, state) = voice_fanout.flush(server.voice_fanout, server.state)
+  Server(..server, state:, voice_fanout: fanout)
 }
 
 fn send_to_session(
@@ -1777,7 +1819,7 @@ fn private(server: Server, control: Control) -> Step {
       Stop(server)
     }
     inbox.Freeze(owners, reply) -> {
-      let server = end_replay_wait(server)
+      let server = flush_voice(end_replay_wait(server))
       let #(moved, successor) = export_state(server.state)
       let token = server.next_token
       process.send_after(
@@ -2243,7 +2285,7 @@ fn reload(server: Server, loaded: Loaded) -> Step {
           let state = maintenance.prune_all(state)
           let state = availability.transition(old_facts, state)
           let update = guild_update_payload(state)
-          dispatch.broadcast(state, "GUILD_UPDATE", update, None)
+          let state = dispatch.broadcast(state, "GUILD_UPDATE", update, None)
           let state =
             visitor_dispatch.after(
               state,
@@ -2281,6 +2323,7 @@ fn tick(server: Server, timer: Timer) -> Step {
     DrainJoins -> Continue(drain_joins(server))
     DrainLists -> Continue(drain_lists(server))
     AckMoves -> Continue(ack_moves(server))
+    FlushVoice -> Continue(flush_voice(server))
     ReleasePerms(stale:, since_ms:) -> {
       case push_busy(server.state, since_ms) {
         True -> {

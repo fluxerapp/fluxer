@@ -3,11 +3,13 @@
 import fluxer_gateway/config/durations
 import fluxer_gateway/core/channel.{type Channel}
 import fluxer_gateway/core/error.{type GatewayError}
+import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/id.{type ChannelId, type UserId}
 import fluxer_gateway/core/member.{type Member}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/voice_key.{type ConnectionId, type VoiceKey}
 import fluxer_gateway/core/voice_state
+import fluxer_gateway/telemetry/metrics
 import fluxer_gateway/voice/client_update
 import fluxer_gateway/voice/e2ee
 import fluxer_gateway/voice/entry.{type Entry}
@@ -16,6 +18,8 @@ import fluxer_gateway/voice/guild_state.{
   type Ctx, type Job, type Pending, type Step, type Update, JoinJob, MoveJob,
   Pending, State,
 }
+import fluxer_gateway/voice/join_guard
+import fluxer_gateway/voice/large_guild
 import fluxer_gateway/voice/lifecycle
 import fluxer_gateway/voice/metrics as voice_metrics
 import fluxer_gateway/voice/p2p
@@ -24,6 +28,7 @@ import fluxer_gateway/voice/region
 import fluxer_gateway/voice/store
 import fluxer_gateway/voice/stream_key
 import fluxer_gateway/voice/token.{type Outcome, type Token}
+import gleam/bool
 import gleam/dict
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -128,7 +133,7 @@ pub fn disconnect_user(
 ) -> Step {
   let step =
     step
-    |> cancel_joins(user, session)
+    |> cancel_joins(ctx, user, session)
     |> region.cancel_reissues(ctx, fn(job) {
       case job {
         guild_state.ReissueJob(user: owner, session_id:, ..) ->
@@ -158,23 +163,49 @@ pub fn disconnect_user(
   }
 }
 
-fn cancel_joins(step: Step, user: UserId, session: Option(String)) -> Step {
-  guild_state.map_state(step, fn(state) {
-    State(
-      ..state,
-      fetches: dict.filter(state.fetches, fn(_nonce, fetch) {
-        case fetch.job {
-          JoinJob(update:, ..) ->
-            update.session.user != user
-            || !lifecycle.session_matches(
-              Some(guild_state.session_text(update.session)),
-              session,
+fn cancel_joins(
+  step: Step,
+  ctx: Ctx,
+  user: UserId,
+  session: Option(String),
+) -> Step {
+  let #(kept, dropped) =
+    dict.to_list(step.state.fetches)
+    |> list.partition(fn(pair) {
+      case { pair.1 }.job {
+        JoinJob(update:, ..) ->
+          update.session.user != user
+          || !lifecycle.session_matches(
+            Some(guild_state.session_text(update.session)),
+            session,
+          )
+        _ -> True
+      }
+    })
+  case is_large(ctx) {
+    True ->
+      list.each(dropped, fn(pair) {
+        case { pair.1 }.job {
+          JoinJob(update:, channel:, ..) ->
+            join_guard.park(
+              guild_state.session_text(update.session),
+              channel,
+              pair.0,
+              pair.1,
+              ctx.now_ms,
             )
-          _ -> True
+          _ -> Nil
         }
-      }),
-    )
+      })
+    False -> Nil
+  }
+  guild_state.map_state(step, fn(state) {
+    State(..state, fetches: dict.from_list(kept))
   })
+}
+
+fn is_large(ctx: Ctx) -> Bool {
+  large_guild.applies(core_guild.member_count(ctx.facts))
 }
 
 fn resolve_keys(
@@ -223,67 +254,249 @@ fn join(
   channel_id: ChannelId,
   channel: Channel,
 ) -> Step {
-  let user = update.session.user
-  let session = guild_state.session_text(update.session)
-  let keys = resolve_keys(step, update, channel_id, [])
-  let checks = {
-    use Nil <- result.try(permissions.check(
-      ctx,
-      step.state,
-      user,
-      channel_id,
-      channel,
-      False,
-    ))
-    use Nil <- result.try(e2ee_check(step, ctx, update, channel_id))
-    use Nil <- result.try(permissions.check_camera(
-      step.state,
-      user,
-      channel_id,
-      update.flags.self_video,
-    ))
-    keys
-  }
-  case checks {
-    Error(reason) -> guild_state.send_error(step, session, reason)
-    Ok(keys) -> {
-      let step = lifecycle.clear_transition(step, user, channel_id)
-      let decision =
-        guild_state.join_decision(
-          step.state,
-          p2p.agreed(update.p2p, update.bot),
-          channel_id,
-        )
-      case decision {
-        p2p.Reject(reason) -> guild_state.send_error(step, session, reason)
-        _ -> {
+  case join_checks(step, ctx, update, channel_id, channel) {
+    Error(reason) ->
+      guild_state.send_error(
+        step,
+        guild_state.session_text(update.session),
+        reason,
+      )
+    Ok(keys) ->
+      case is_large(ctx) {
+        False -> start_join(step, ctx, update, value, channel_id, keys)
+        True -> {
           let perms =
-            guild_state.voice_permissions(ctx, step.state, user, channel_id)
-          let nonce = token.nonce()
-          let job =
-            JoinJob(
-              update:,
-              channel: channel_id,
-              member: value,
-              keys:,
-              perms:,
-              nonce:,
-              decision:,
-              e2ee: update.e2ee_capable && e2ee.enabled_for_guild(ctx.facts),
+            guild_state.voice_permissions(
+              ctx,
+              step.state,
+              update.session.user,
+              channel_id,
             )
-          request_token(
-            step,
-            ctx,
-            job,
-            update,
-            channel_id,
-            perms,
-            nonce,
-            decision,
-            None,
-          )
+          case resume_join(step, ctx, update, channel_id, perms) {
+            Ok(step) -> step
+            Error(Nil) ->
+              limited_join(step, ctx, update, value, channel_id, keys)
+          }
         }
       }
+  }
+}
+
+fn limited_join(
+  step: Step,
+  ctx: Ctx,
+  update: Update,
+  value: Member,
+  channel_id: ChannelId,
+  keys: List(String),
+) -> Step {
+  case join_guard.admit(update.session.user, channel_id, ctx.now_ms) {
+    join_guard.Admit -> start_join(step, ctx, update, value, channel_id, keys)
+    join_guard.Drop -> {
+      metrics.counter("gateway_voice_join_limited_total", [], 1)
+      step
+    }
+  }
+}
+
+fn resume_join(
+  step: Step,
+  ctx: Ctx,
+  update: Update,
+  channel: ChannelId,
+  perms: token.Permissions,
+) -> Result(Step, Nil) {
+  let session = guild_state.session_text(update.session)
+  let e2ee_on = update.e2ee_capable && e2ee.enabled_for_guild(ctx.facts)
+  let same = fn(flags, granted, e2ee) {
+    flags == update.flags && granted == perms && e2ee == e2ee_on
+  }
+  case joining(step, session, channel, same) {
+    True -> {
+      resumed("in_flight")
+      Ok(step)
+    }
+    False -> {
+      let parked =
+        join_guard.take_parked(session, channel, ctx.now_ms)
+        |> result.try(fn(parked) {
+          case revivable(ctx, parked, same) {
+            True -> Ok(parked)
+            False -> Error(Nil)
+          }
+        })
+      case parked {
+        Ok(parked) -> {
+          resumed("parked")
+          Ok(revive_fetch(step, ctx, parked))
+        }
+        Error(Nil) ->
+          join_guard.offer_for(session, channel, ctx.now_ms)
+          |> result.try(fn(offer) {
+            case same(offer.flags, offer.perms, offer.e2ee) {
+              True -> revive_offer(step, ctx, session, offer)
+              False -> Error(Nil)
+            }
+          })
+      }
+    }
+  }
+}
+
+fn resumed(kind: String) -> Nil {
+  metrics.counter("gateway_voice_join_resumed_total", [#("kind", kind)], 1)
+}
+
+fn joining(
+  step: Step,
+  session: String,
+  channel: ChannelId,
+  same: fn(entry.Flags, token.Permissions, Bool) -> Bool,
+) -> Bool {
+  dict.values(step.state.fetches)
+  |> list.any(fn(fetch) {
+    case fetch.job {
+      JoinJob(update:, channel: target, perms:, e2ee:, ..) ->
+        target == channel
+        && guild_state.session_text(update.session) == session
+        && same(update.flags, perms, e2ee)
+      _ -> False
+    }
+  })
+}
+
+fn revivable(
+  ctx: Ctx,
+  parked: join_guard.Parked,
+  same: fn(entry.Flags, token.Permissions, Bool) -> Bool,
+) -> Bool {
+  case parked.fetch.job {
+    JoinJob(update:, perms:, e2ee:, ..) ->
+      same(update.flags, perms, e2ee)
+      && {
+        option.is_some(parked.ready)
+        || ctx.now_ms - parked.fetch.started_at
+        < durations.voice().guild_handler_fetch_ttl_ms
+      }
+    _ -> False
+  }
+}
+
+fn revive_fetch(step: Step, ctx: Ctx, parked: join_guard.Parked) -> Step {
+  let step =
+    guild_state.map_state(step, fn(state) {
+      State(
+        ..state,
+        fetches: dict.insert(state.fetches, parked.nonce, parked.fetch),
+      )
+    })
+  case parked.ready {
+    Some(result) -> token_ready(step, ctx, parked.fetch.job, result)
+    None -> step
+  }
+}
+
+fn revive_offer(
+  step: Step,
+  ctx: Ctx,
+  session: String,
+  offer: join_guard.Offer,
+) -> Result(Step, Nil) {
+  let channel = offer.pending.channel
+  let conn = entry.connection_id(offer.pending.entry)
+  use <- bool.guard(store.has_connection(step.state.states, conn), Error(Nil))
+  let pending =
+    Pending(..offer.pending, expires_at: ctx.now_ms + pending_ttl_ms())
+  let stored = case store.has_connection(step.state.pending, conn) {
+    True -> Ok(step)
+    False -> lifecycle.store_pending(step, pending)
+  }
+  use step <- result.map(stored)
+  let #(step, key) = region.room_key(step, channel, offer.e2ee)
+  join_guard.remember_offer(join_guard.Offer(..offer, pending:, at: ctx.now_ms))
+  resumed("offer")
+  guild_state.emit(
+    step,
+    guild_state.ToSession(
+      session,
+      "VOICE_SERVER_UPDATE",
+      region.server_update(step, channel, offer.granted, key),
+    ),
+  )
+}
+
+fn join_checks(
+  step: Step,
+  ctx: Ctx,
+  update: Update,
+  channel_id: ChannelId,
+  channel: Channel,
+) -> Result(List(String), GatewayError) {
+  let user = update.session.user
+  let keys = resolve_keys(step, update, channel_id, [])
+  use Nil <- result.try(permissions.check(
+    ctx,
+    step.state,
+    user,
+    channel_id,
+    channel,
+    False,
+  ))
+  use Nil <- result.try(e2ee_check(step, ctx, update, channel_id))
+  use Nil <- result.try(permissions.check_camera(
+    step.state,
+    user,
+    channel_id,
+    update.flags.self_video,
+  ))
+  keys
+}
+
+fn start_join(
+  step: Step,
+  ctx: Ctx,
+  update: Update,
+  value: Member,
+  channel_id: ChannelId,
+  keys: List(String),
+) -> Step {
+  let user = update.session.user
+  let session = guild_state.session_text(update.session)
+  let step = lifecycle.clear_transition(step, user, channel_id)
+  let decision =
+    guild_state.join_decision(
+      step.state,
+      p2p.agreed(update.p2p, update.bot),
+      channel_id,
+    )
+  case decision {
+    p2p.Reject(reason) -> guild_state.send_error(step, session, reason)
+    _ -> {
+      let perms =
+        guild_state.voice_permissions(ctx, step.state, user, channel_id)
+      let nonce = token.nonce()
+      let job =
+        JoinJob(
+          update:,
+          channel: channel_id,
+          member: value,
+          keys:,
+          perms:,
+          nonce:,
+          decision:,
+          e2ee: update.e2ee_capable && e2ee.enabled_for_guild(ctx.facts),
+        )
+      request_token(
+        step,
+        ctx,
+        job,
+        update,
+        channel_id,
+        perms,
+        nonce,
+        decision,
+        None,
+      )
     }
   }
 }
@@ -324,7 +537,10 @@ pub fn token_ready(
 ) -> Step {
   let nonce = guild_state.job_nonce(job)
   case dict.get(step.state.fetches, nonce) {
-    Error(Nil) -> step
+    Error(Nil) -> {
+      join_guard.settle_parked(nonce, result)
+      step
+    }
     Ok(fetch) -> {
       voice_metrics.token_result(
         metrics_job(job),
@@ -528,7 +744,17 @@ fn admit_join(
           routing: Some(granted),
           e2ee_capable: e2ee,
         )
-      sfu_pending(step, ctx, update, channel, created, nonce, granted, e2ee)
+      sfu_pending(
+        step,
+        ctx,
+        update,
+        channel,
+        created,
+        nonce,
+        granted,
+        e2ee,
+        perms,
+      )
     }
   }
 }
@@ -588,6 +814,7 @@ fn sfu_pending(
   nonce: String,
   granted: Token,
   e2ee_on: Bool,
+  perms: token.Permissions,
 ) -> Step {
   let session = guild_state.session_text(update.session)
   let pending =
@@ -609,13 +836,23 @@ fn sfu_pending(
       |> guild_state.send_error(session, error.VoiceTokenFailed)
     Ok(step) -> {
       let #(step, key) = region.room_key(step, channel, e2ee_on)
+      let offer = region.server_update(step, channel, granted, key)
+      case is_large(ctx) {
+        True ->
+          join_guard.remember_offer(join_guard.Offer(
+            session:,
+            pending:,
+            granted:,
+            e2ee: e2ee_on,
+            perms:,
+            flags: update.flags,
+            at: ctx.now_ms,
+          ))
+        False -> Nil
+      }
       guild_state.emit(
         step,
-        guild_state.ToSession(
-          session,
-          "VOICE_SERVER_UPDATE",
-          region.server_update(step, channel, granted, key),
-        ),
+        guild_state.ToSession(session, "VOICE_SERVER_UPDATE", offer),
       )
     }
   }
@@ -762,12 +999,12 @@ fn same_channel(
 ) -> Step {
   let #(mute, deaf) = guild_state.member_mute_deaf(step.state, value)
   let flags = guild_state.apply_permissions(update.flags, perms)
-  let changed =
+  let shown =
     entry.flags(current) != flags
     || entry.has(current, voice_state.Mute) != mute
     || entry.has(current, voice_state.Deaf) != deaf
-    || entry.viewer_stream_keys(current) != keys
-  case changed {
+  let watched = entry.viewer_stream_keys(current) != keys
+  case shown || watched {
     False -> step
     True -> {
       let updated =
@@ -778,9 +1015,12 @@ fn same_channel(
         |> entry.set_viewer_stream_keys(keys)
         |> entry.bump
         |> entry.set_member(Some(guild_state.member_raw(step.state, value)))
-      step
-      |> guild_state.map_state(guild_state.put_entry(_, updated))
-      |> guild_state.broadcast(updated, entry.channel(current))
+      let step = guild_state.map_state(step, guild_state.put_entry(_, updated))
+      case shown, entry.channel(current) {
+        False, Some(channel) ->
+          guild_state.broadcast_to_participants(step, updated, channel)
+        _, _ -> guild_state.broadcast(step, updated, entry.channel(current))
+      }
     }
   }
 }
@@ -969,7 +1209,17 @@ fn move_admitted(
           routing: Some(granted),
           e2ee_capable: e2ee,
         )
-      sfu_pending(step, ctx, update, channel, created, nonce, granted, e2ee)
+      sfu_pending(
+        step,
+        ctx,
+        update,
+        channel,
+        created,
+        nonce,
+        granted,
+        e2ee,
+        perms,
+      )
     }
   }
 }

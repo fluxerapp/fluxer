@@ -109,13 +109,25 @@ pub fn is_read_only(request: VoiceRequest) -> Bool {
 }
 
 pub type VoiceEffect {
-  Broadcast(event: String, payload: RawJson, channel: Option(ChannelId))
+  Broadcast(
+    event: String,
+    payload: RawJson,
+    channel: Option(ChannelId),
+    source: Entry,
+  )
   BroadcastMove(
     event: String,
     payload: RawJson,
     left: RawJson,
     from: ChannelId,
     to: ChannelId,
+    source: Entry,
+  )
+  ParticipantsBroadcast(
+    event: String,
+    payload: RawJson,
+    channel: ChannelId,
+    source: Entry,
   )
   SendToSession(session: SessionId, event: String, payload: RawJson)
   SendError(session: SessionId, error: GatewayError)
@@ -280,6 +292,16 @@ pub fn issued_count(voice: GuildVoice) -> Int {
   store.size(voice.state.pending) + store.size(voice.state.states)
 }
 
+pub fn channel_users(voice: GuildVoice, channel: ChannelId) -> List(UserId) {
+  let joining =
+    store.in_channel(voice.state.pending, channel)
+    |> list.map(fn(pair) { voice_key.user(pair.0) })
+  store.in_channel(voice.state.states, channel)
+  |> list.map(fn(pair) { voice_key.user(pair.0) })
+  |> list.append(joining)
+  |> list.unique
+}
+
 pub fn connected_channels(voice: GuildVoice, user: UserId) -> List(ChannelId) {
   store.keys_of_user(voice.state.states, user)
   |> list.map(voice_key.channel)
@@ -317,9 +339,20 @@ pub fn virtual_grants(voice: GuildVoice) -> List(#(UserId, List(ChannelId))) {
 }
 
 pub fn voice_state_json(voice: GuildVoice, state: VoiceState) -> Json {
-  let found = case
-    guild_state.connected(voice.state, voice_state.connection_id(state))
-  {
+  entry.to_json(live_entry(voice, state), entry.Broadcast)
+}
+
+pub fn voice_state_json_without_member(
+  voice: GuildVoice,
+  state: VoiceState,
+) -> Json {
+  live_entry(voice, state)
+  |> entry.set_member(None)
+  |> entry.to_json(entry.Broadcast)
+}
+
+fn live_entry(voice: GuildVoice, state: VoiceState) -> Entry {
+  case guild_state.connected(voice.state, voice_state.connection_id(state)) {
     Ok(live) ->
       case entry.state(live) == state {
         True -> live
@@ -327,7 +360,6 @@ pub fn voice_state_json(voice: GuildVoice, state: VoiceState) -> Json {
       }
     Error(Nil) -> entry.from_state(state)
   }
-  entry.to_json(found, entry.Broadcast)
 }
 
 pub fn decode_op(
@@ -520,10 +552,12 @@ fn ensure_ticking(state: guild_state.State, ctx: Ctx) -> guild_state.State {
 
 fn convert(effect: guild_state.Effect) -> Result(VoiceEffect, Nil) {
   case effect {
-    guild_state.Broadcast(event, payload, channel) ->
-      Ok(Broadcast(event, payload, channel))
-    guild_state.BroadcastMove(event, payload, left, from, to) ->
-      Ok(BroadcastMove(event, payload, left, from, to))
+    guild_state.Broadcast(event, payload, channel, source) ->
+      Ok(Broadcast(event, payload, channel, source))
+    guild_state.BroadcastMove(event, payload, left, from, to, source) ->
+      Ok(BroadcastMove(event, payload, left, from, to, source))
+    guild_state.ParticipantsBroadcast(event, payload, channel, source) ->
+      Ok(ParticipantsBroadcast(event, payload, channel, source))
     guild_state.ToSession(target, event, payload) ->
       session.session_id_from_string(target)
       |> result.map(SendToSession(_, event, payload))
@@ -544,7 +578,8 @@ fn count_effects(effects: List(guild_state.Effect)) -> Nil {
         guild_state.ErrorTo(..) -> #(acc.0, acc.1 + 1)
         guild_state.ToSession(..)
         | guild_state.Broadcast(..)
-        | guild_state.BroadcastMove(..) -> acc
+        | guild_state.BroadcastMove(..)
+        | guild_state.ParticipantsBroadcast(..) -> acc
       }
     })
   voice_metrics.server_updates(voice_metrics.GuildScope, updates)
