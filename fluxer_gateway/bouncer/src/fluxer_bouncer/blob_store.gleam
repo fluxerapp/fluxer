@@ -6,6 +6,7 @@ import gleam/bit_array
 import gleam/dict.{type Dict}
 import gleam/int
 import gleam/list
+import gleam/result
 
 pub type Blob {
   Blob(
@@ -163,6 +164,13 @@ pub fn chunks(
         Error(Nil) -> Error(Incomplete(part, 1))
       }
     }
+  }
+}
+
+pub fn part_count(store: BlobStore, move: MoveId, part: Part) -> Int {
+  case dict.get(store.blobs, move) {
+    Ok(blob) -> dict.get(blob.counts, part) |> result.unwrap(0)
+    Error(Nil) -> 0
   }
 }
 
