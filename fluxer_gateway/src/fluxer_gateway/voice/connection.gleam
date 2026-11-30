@@ -762,12 +762,12 @@ fn same_channel(
 ) -> Step {
   let #(mute, deaf) = guild_state.member_mute_deaf(step.state, value)
   let flags = guild_state.apply_permissions(update.flags, perms)
-  let changed =
+  let shown =
     entry.flags(current) != flags
     || entry.has(current, voice_state.Mute) != mute
     || entry.has(current, voice_state.Deaf) != deaf
-    || entry.viewer_stream_keys(current) != keys
-  case changed {
+  let watched = entry.viewer_stream_keys(current) != keys
+  case shown || watched {
     False -> step
     True -> {
       let updated =
@@ -778,9 +778,12 @@ fn same_channel(
         |> entry.set_viewer_stream_keys(keys)
         |> entry.bump
         |> entry.set_member(Some(guild_state.member_raw(step.state, value)))
-      step
-      |> guild_state.map_state(guild_state.put_entry(_, updated))
-      |> guild_state.broadcast(updated, entry.channel(current))
+      let step = guild_state.map_state(step, guild_state.put_entry(_, updated))
+      case shown, entry.channel(current) {
+        False, Some(channel) ->
+          guild_state.broadcast_to_participants(step, updated, channel)
+        _, _ -> guild_state.broadcast(step, updated, entry.channel(current))
+      }
     }
   }
 }

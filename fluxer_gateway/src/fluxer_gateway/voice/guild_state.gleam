@@ -99,6 +99,12 @@ pub type Effect {
     to: ChannelId,
     source: Entry,
   )
+  ParticipantsBroadcast(
+    event: String,
+    payload: RawJson,
+    channel: ChannelId,
+    source: Entry,
+  )
   ToSession(session: String, event: String, payload: RawJson)
   ErrorTo(session: String, error: GatewayError)
 }
@@ -374,6 +380,21 @@ pub fn broadcast(
       emit(step, Broadcast("VOICE_STATE_UPDATE", payload, target, value))
     None -> step
   }
+  persist(step.state.guild, value, payload)
+  step
+}
+
+pub fn broadcast_to_participants(
+  step: Step,
+  value: Entry,
+  channel: ChannelId,
+) -> Step {
+  let payload = entry.to_raw(value, entry.Broadcast)
+  let step =
+    emit(
+      step,
+      ParticipantsBroadcast("VOICE_STATE_UPDATE", payload, channel, value),
+    )
   persist(step.state.guild, value, payload)
   step
 }

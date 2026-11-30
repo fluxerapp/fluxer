@@ -123,6 +123,12 @@ pub type VoiceEffect {
     to: ChannelId,
     source: Entry,
   )
+  ParticipantsBroadcast(
+    event: String,
+    payload: RawJson,
+    channel: ChannelId,
+    source: Entry,
+  )
   SendToSession(session: SessionId, event: String, payload: RawJson)
   SendError(session: SessionId, error: GatewayError)
   VirtualAccessSet(user: UserId, channels: List(ChannelId))
@@ -540,6 +546,8 @@ fn convert(effect: guild_state.Effect) -> Result(VoiceEffect, Nil) {
       Ok(Broadcast(event, payload, channel, source))
     guild_state.BroadcastMove(event, payload, left, from, to, source) ->
       Ok(BroadcastMove(event, payload, left, from, to, source))
+    guild_state.ParticipantsBroadcast(event, payload, channel, source) ->
+      Ok(ParticipantsBroadcast(event, payload, channel, source))
     guild_state.ToSession(target, event, payload) ->
       session.session_id_from_string(target)
       |> result.map(SendToSession(_, event, payload))
@@ -560,7 +568,8 @@ fn count_effects(effects: List(guild_state.Effect)) -> Nil {
         guild_state.ErrorTo(..) -> #(acc.0, acc.1 + 1)
         guild_state.ToSession(..)
         | guild_state.Broadcast(..)
-        | guild_state.BroadcastMove(..) -> acc
+        | guild_state.BroadcastMove(..)
+        | guild_state.ParticipantsBroadcast(..) -> acc
       }
     })
   voice_metrics.server_updates(voice_metrics.GuildScope, updates)

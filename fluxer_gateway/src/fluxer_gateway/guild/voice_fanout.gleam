@@ -86,6 +86,31 @@ pub fn broadcast(
   }
 }
 
+pub fn participants(
+  fanout: Fanout,
+  state: GuildState,
+  payload: RawJson,
+  channel: ChannelId,
+  source: Entry,
+) -> #(Fanout, GuildState) {
+  case is_on(state) {
+    False -> broadcast(fanout, state, payload, Some(channel), source)
+    True -> {
+      let candidates = live_candidates(state, [channel], entry.user(source))
+      let #(state, reached) =
+        dispatch.viewers(state, event_name, channel, candidates)
+      deliver(state, reached, payload)
+      case dict.has_key(fanout.held, entry.connection_id(source)) {
+        True -> #(
+          hold(fanout, source, payload, [channel], keys(reached)),
+          state,
+        )
+        False -> #(fanout, state)
+      }
+    }
+  }
+}
+
 pub fn broadcast_move(
   fanout: Fanout,
   state: GuildState,

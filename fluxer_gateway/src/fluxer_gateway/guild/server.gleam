@@ -1705,6 +1705,15 @@ fn run_voice(server: Server, effects: List(VoiceEffect)) -> Server {
           source,
         )
         |> held_voice(acc)
+      guild_handler.ParticipantsBroadcast(_, payload, channel, source) ->
+        voice_fanout.participants(
+          acc.voice_fanout,
+          acc.state,
+          payload,
+          channel,
+          source,
+        )
+        |> held_voice(acc)
       guild_handler.SendToSession(session_id, event, payload) -> {
         send_to_session(acc.state, session_id, event, payload)
         acc
