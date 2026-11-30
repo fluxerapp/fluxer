@@ -193,6 +193,46 @@ pub fn stamp_of(members: &Members, body: &SyncBody) -> Vec<u64> {
     stamp(members, body, &row_slots)
 }
 
+pub fn same_rows(a: &[u64], b: &[u64]) -> bool {
+    if a.len() != b.len() || a.get(2).is_none() || a.get(2) != b.get(2) {
+        return false;
+    }
+    let groups = a
+        .get(2)
+        .and_then(|n| usize::try_from(*n).ok())
+        .unwrap_or(usize::MAX);
+    let mut at = 3usize;
+    for _ in 0..groups {
+        if a.get(at).is_none() || a.get(at) != b.get(at) {
+            return false;
+        }
+        at = at.saturating_add(2);
+    }
+    while at < a.len() {
+        let (width, count) = match a.get(at) {
+            Some(1) => (3, None),
+            Some(2) => (3, Some(2)),
+            Some(3) => (6, None),
+            Some(4) => (2, None),
+            _ => return false,
+        };
+        let end = at.saturating_add(width);
+        let (Some(x), Some(y)) = (a.get(at..end), b.get(at..end)) else {
+            return false;
+        };
+        let differs = x
+            .iter()
+            .zip(y)
+            .enumerate()
+            .any(|(k, (x, y))| Some(k) != count && x != y);
+        if differs {
+            return false;
+        }
+        at = end;
+    }
+    true
+}
+
 fn ranges_of(body: &SyncBody) -> Vec<Range> {
     body.ops.iter().map(|op| op.range).collect()
 }

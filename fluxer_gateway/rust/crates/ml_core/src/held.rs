@@ -7,6 +7,14 @@ use foldhash::fast::FixedState;
 use hashbrown::HashMap;
 
 use crate::ids::ChannelId;
+use crate::render;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Verdict {
+    Holds,
+    Waits,
+    Sends,
+}
 
 #[derive(Debug)]
 pub struct Held<P> {
@@ -31,27 +39,50 @@ impl<P: Copy + Eq + Hash> Held<P> {
         self.by_pid.clear();
     }
 
-    pub fn missing(&mut self, pids: &[P], channel: ChannelId, stamp: &Arc<[u64]>) -> Vec<P> {
+    pub fn missing(
+        &mut self,
+        pids: &[P],
+        channel: ChannelId,
+        stamp: &Arc<[u64]>,
+        counts_wait: bool,
+    ) -> (Vec<P>, bool) {
         let mut out = Vec::new();
+        let mut waited = false;
+        let mut seen: HashMap<usize, Verdict, FixedState> =
+            HashMap::with_hasher(FixedState::with_seed(0));
         for pid in pids {
-            let holds = match self.by_pid.get_mut(pid) {
+            let verdict = match self.by_pid.get_mut(pid) {
                 Some((held, kept)) if *held == channel => {
-                    if Arc::ptr_eq(kept, stamp) {
-                        true
-                    } else if kept.as_ref() == stamp.as_ref() {
+                    let key = Arc::as_ptr(kept).cast::<u64>() as usize;
+                    let verdict = match seen.get(&key) {
+                        Some(found) => *found,
+                        None => {
+                            let found =
+                                if Arc::ptr_eq(kept, stamp) || kept.as_ref() == stamp.as_ref() {
+                                    Verdict::Holds
+                                } else if counts_wait && render::same_rows(kept, stamp) {
+                                    Verdict::Waits
+                                } else {
+                                    Verdict::Sends
+                                };
+                            seen.insert(key, found);
+                            found
+                        }
+                    };
+                    if verdict == Verdict::Holds && !Arc::ptr_eq(kept, stamp) {
                         *kept = Arc::clone(stamp);
-                        true
-                    } else {
-                        false
                     }
+                    verdict
                 }
-                _ => false,
+                _ => Verdict::Sends,
             };
-            if !holds {
-                out.push(*pid);
+            match verdict {
+                Verdict::Holds => {}
+                Verdict::Waits => waited = true,
+                Verdict::Sends => out.push(*pid),
             }
         }
-        out
+        (out, waited)
     }
 
     pub fn record<'p>(
