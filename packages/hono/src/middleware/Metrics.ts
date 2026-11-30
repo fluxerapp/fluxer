@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {CLIENT_CLOSED_REQUEST_STATUS, isRequestBodyAborted} from '@fluxer/errors/src/error_handling/ClientAbort';
+import {resolveRoutePattern} from '@fluxer/errors/src/error_handling/RoutePattern';
 import {isLoopbackIpAddress} from '@fluxer/ip_utils/src/IpAddress';
 import type {HttpBindings} from '@hono/node-server';
 import {type Context, type Handler, Hono, type MiddlewareHandler} from 'hono';
@@ -15,6 +17,27 @@ function isLoopbackPeer(env: unknown): boolean {
 }
 
 const DEFAULT_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
+const SLOW_REQUEST_SECONDS = 5;
+
+const REQUEST_METRICS_CLASSES = ['interactive', 'upload', 'attachments', 'aborted'] as const;
+type RequestMetricsClass = (typeof REQUEST_METRICS_CLASSES)[number];
+
+const requestMetricsClasses = new WeakMap<Context, RequestMetricsClass>();
+
+export function setRequestMetricsClass(c: Context, requestClass: RequestMetricsClass): void {
+	requestMetricsClasses.set(c, requestClass);
+}
+
+function resolveRequestMetricsClass(c: Context): RequestMetricsClass {
+	if (c.res.status === CLIENT_CLOSED_REQUEST_STATUS || isRequestBodyAborted(c)) {
+		return 'aborted';
+	}
+	return requestMetricsClasses.get(c) ?? 'interactive';
+}
+
+function escapeLabelValue(value: string): string {
+	return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
+}
 
 function statusClass(status: number): string {
 	if (status < 200) return '1xx';
@@ -72,15 +95,37 @@ export class Histogram {
 	}
 
 	render(name: string, help: string): string {
+		return [`# HELP ${name} ${help}`, `# TYPE ${name} histogram`, this.renderSamples(name)].join('\n');
+	}
+
+	renderSamples(name: string, labelKey = ''): string {
+		const prefix = labelKey === '' ? '' : `${labelKey},`;
+		const suffix = labelKey === '' ? '' : `{${labelKey}}`;
 		const lines: Array<string> = [];
-		lines.push(`# HELP ${name} ${help}`);
-		lines.push(`# TYPE ${name} histogram`);
 		for (let i = 0; i < this.buckets.length; i++) {
-			lines.push(`${name}_bucket{le="${this.buckets[i]}"} ${this.counts[i]}`);
+			lines.push(`${name}_bucket{${prefix}le="${this.buckets[i]}"} ${this.counts[i]}`);
 		}
-		lines.push(`${name}_bucket{le="+Inf"} ${this.count}`);
-		lines.push(`${name}_sum ${this.sum}`);
-		lines.push(`${name}_count ${this.count}`);
+		lines.push(`${name}_bucket{${prefix}le="+Inf"} ${this.count}`);
+		lines.push(`${name}_sum${suffix} ${this.sum}`);
+		lines.push(`${name}_count${suffix} ${this.count}`);
+		return lines.join('\n');
+	}
+}
+
+class ClassedHistogram {
+	private readonly histograms = new Map<RequestMetricsClass, Histogram>(
+		REQUEST_METRICS_CLASSES.map((requestClass) => [requestClass, new Histogram(DEFAULT_BUCKETS)]),
+	);
+
+	observe(requestClass: RequestMetricsClass, value: number): void {
+		this.histograms.get(requestClass)!.observe(value);
+	}
+
+	render(name: string, help: string): string {
+		const lines = [`# HELP ${name} ${help}`, `# TYPE ${name} histogram`];
+		for (const [requestClass, histogram] of this.histograms) {
+			lines.push(histogram.renderSamples(name, `class="${requestClass}"`));
+		}
 		return lines.join('\n');
 	}
 }
@@ -194,7 +239,8 @@ export function createMetricsPortApp(render: MetricsRenderer): Hono {
 interface MetricsState {
 	requestsTotal: Counter;
 	errorsTotal: Counter;
-	requestDuration: Histogram;
+	slowRequestsTotal: Counter;
+	requestDuration: ClassedHistogram;
 	uptime: Gauge;
 }
 
@@ -211,10 +257,11 @@ export function createMetricsMiddleware(serviceName: string): MetricsResult {
 
 	const requestsTotal = new Counter();
 	const errorsTotal = new Counter();
-	const requestDuration = new Histogram(DEFAULT_BUCKETS);
+	const slowRequestsTotal = new Counter();
+	const requestDuration = new ClassedHistogram();
 	const uptime = new Gauge(() => (performance.now() - startTime) / 1000);
 
-	const state: MetricsState = {requestsTotal, errorsTotal, requestDuration, uptime};
+	const state: MetricsState = {requestsTotal, errorsTotal, slowRequestsTotal, requestDuration, uptime};
 
 	const middleware: MiddlewareHandler = async (c, next) => {
 		if (SKIP_PATHS.has(c.req.path)) {
@@ -230,8 +277,14 @@ export function createMetricsMiddleware(serviceName: string): MetricsResult {
 		const status = c.res.status;
 		const cls = statusClass(status);
 
+		const requestClass = resolveRequestMetricsClass(c);
+
 		requestsTotal.inc(`method="${method}",status="${cls}"`);
-		requestDuration.observe(durationSeconds);
+		requestDuration.observe(requestClass, durationSeconds);
+		if (durationSeconds > SLOW_REQUEST_SECONDS) {
+			const route = escapeLabelValue(resolveRoutePattern(c));
+			slowRequestsTotal.inc(`method="${method}",route="${route}",class="${requestClass}"`);
+		}
 
 		if (status >= 500) {
 			errorsTotal.inc(`method="${method}"`);
@@ -243,6 +296,10 @@ export function createMetricsMiddleware(serviceName: string): MetricsResult {
 			requestsTotal.render(`${prefix}_http_requests_total`, 'Total HTTP requests'),
 			requestDuration.render(`${prefix}_http_request_duration_seconds`, 'HTTP request duration in seconds'),
 			errorsTotal.render(`${prefix}_http_errors_total`, 'Total HTTP 5xx errors'),
+			slowRequestsTotal.render(
+				`${prefix}_http_slow_requests_total`,
+				`HTTP requests that took longer than ${SLOW_REQUEST_SECONDS} seconds`,
+			),
 			uptime.render(`${prefix}_uptime_seconds`, 'Process uptime in seconds'),
 			...renderRegisteredSections(),
 		]);

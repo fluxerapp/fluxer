@@ -125,7 +125,7 @@ export function GuildBaseController(app: HonoApp) {
 			operationId: 'leave_guild',
 			summary: 'Leave guild',
 			description:
-				"Removes the current user from the specified guild membership. When `delete_messages` is true, the caller's authored messages in the guild are deleted before leaving; that path requires sudo mode verification.",
+				"Removes the current user from the specified guild membership. When `delete_messages` is true, the caller's authored messages in the guild are deleted in the background, and that path requires sudo mode verification.",
 			requestSchema: SudoVerificationSchema,
 			requestBodyRequired: false,
 			responseSchema: null,
@@ -147,7 +147,7 @@ export function GuildBaseController(app: HonoApp) {
 			if (delete_messages) {
 				await ctx.get('guildService').data.operations.getGuild({userId, guildId});
 				await requireSudoMode(ctx, user, body);
-				await ctx.get('channelService').userMessageDeletion.deleteUserMessagesInScope(userId, {guildId});
+				await ctx.get('channelService').userMessageDeletion.enqueueDeleteUserMessagesInScope(userId, {guildId});
 			}
 			await ctx.get('guildService').members.leaveGuild({userId, guildId}, auditLogReason);
 			return ctx.body(null, 204);
@@ -164,7 +164,7 @@ export function GuildBaseController(app: HonoApp) {
 			operationId: 'bulk_delete_my_messages_in_guild',
 			summary: 'Bulk delete my messages in guild',
 			description:
-				'Deletes every message the caller has authored across all channels of the specified guild. Caller must be a member of the guild and pass sudo mode verification.',
+				'Deletes every message the caller has authored across all channels of the specified guild. Caller must be a member of the guild and pass sudo mode verification. Returns 202 Accepted and deletes the messages in the background.',
 			responseSchema: null,
 			statusCode: 202,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -177,7 +177,7 @@ export function GuildBaseController(app: HonoApp) {
 			const body = ctx.req.valid('json');
 			await ctx.get('guildService').data.operations.getGuild({userId, guildId});
 			await requireSudoMode(ctx, user, body);
-			await ctx.get('channelService').userMessageDeletion.deleteUserMessagesInScope(userId, {guildId});
+			await ctx.get('channelService').userMessageDeletion.enqueueDeleteUserMessagesInScope(userId, {guildId});
 			return ctx.body(null, 202);
 		},
 	);

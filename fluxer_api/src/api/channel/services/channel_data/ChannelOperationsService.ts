@@ -62,6 +62,7 @@ import type {InviteRepository} from '@app/api/invite/InviteRepository';
 import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
+import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
 import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {Channel} from '@app/api/models/Channel';
 import {ChannelPermissionOverwrite} from '@app/api/models/ChannelPermissionOverwrite';
@@ -97,6 +98,8 @@ import {resolveVoiceP2pAssignment} from '@fluxer/schema/src/domains/admin/VoiceP
 import {ChannelNameType} from '@fluxer/schema/src/primitives/ChannelValidators';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
+
+const PURGE_CHANNEL_MESSAGES_DELAY_MS = 10_000;
 
 export interface ChannelUpdateData {
 	name?: string;
@@ -674,8 +677,11 @@ export class ChannelOperationsService {
 			for (const invite of channelInvites) {
 				if (invite.guildId) await enqueueEndGuildVisitsForCode(invite.guildId, invite.code);
 			}
-			await this.channelUtilsService.purgeChannelAttachments(channel);
-			await this.channelRepository.messages.deleteAllChannelMessages(channelId);
+			await getWorkerService().addJob(
+				'purgeChannelMessages',
+				{channelId: channelId.toString()},
+				{jobKey: `purge-channel-messages-${channelId}`, runAt: new Date(Date.now() + PURGE_CHANNEL_MESSAGES_DELAY_MS)},
+			);
 			queueChannelMessageSearchDocumentDeletion(channelId, {context: {source: 'channel_delete'}});
 			await dispatchChannelDelete({
 				gatewayService: this.gatewayService,
