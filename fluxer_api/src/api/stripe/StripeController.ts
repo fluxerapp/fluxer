@@ -26,9 +26,11 @@ import {GiftCodeParam, SuccessResponse} from '@fluxer/schema/src/domains/common/
 import {
 	CreateCheckoutSessionRequest,
 	CreateGiftLinkRequest,
+	GiftClientCapabilitiesHeader,
 	GiftCodeMetadataListResponse,
 	GiftCodeMetadataResponse,
 	GiftCodeResponse,
+	hasGiftLinksCapability,
 	UpdateGiftClaimRulesRequest,
 } from '@fluxer/schema/src/domains/premium/GiftCodeSchemas';
 import {
@@ -170,6 +172,7 @@ export function StripeController(app: HonoApp) {
 				distribution,
 				distribution_token,
 				quantity,
+				gift_links,
 			} = ctx.req.valid('json');
 			const userId = ctx.get('user').id;
 			const checkoutUrl = await ctx.get('stripeService').createCheckoutSession({
@@ -185,6 +188,7 @@ export function StripeController(app: HonoApp) {
 				distribution,
 				distributionToken: distribution_token,
 				quantity,
+				giftLinks: gift_links === true,
 			});
 			return ctx.json({url: checkoutUrl});
 		},
@@ -254,20 +258,25 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_user_gifts',
 			summary: 'List user gifts',
-			description: 'Lists all gift codes created by the authenticated user.',
+			description:
+				'Lists all gift codes created by the authenticated user. Send gift_links in the X-Fluxer-Capabilities header to get each gift as it is. Without it, every unredeemed gift that has no working link gets a link that never expires and keeps its claim rules, and code holds the link code instead of the gift ID, so a client made before gift links shares a link that works.',
 			responseSchema: GiftCodeMetadataListResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: 'Users',
 		}),
+		Validator('header', GiftClientCapabilitiesHeader),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
 			const stripeService = ctx.get('stripeService');
-			const gifts = await stripeService.gifts.getUserGifts(userId);
+			const giftLinks = hasGiftLinksCapability(ctx.req.valid('header')['x-fluxer-capabilities']);
+			const listed = await stripeService.gifts.getUserGifts(userId);
+			const gifts = giftLinks ? listed : await stripeService.giftSharing.shareHeldGiftsByLink(userId, listed);
 			const responses = await Promise.all(
 				gifts.map((gift) =>
 					mapGiftCodeToMetadataResponse({
 						giftCode: gift,
+						codeAsShareCode: !giftLinks,
 						userCacheService: ctx.get('userCacheService'),
 						requestCache: ctx.get('requestCache'),
 						findClaimGuild: (guildId) => stripeService.giftSharing.findClaimGuild(guildId),

@@ -47,6 +47,17 @@ One gift code the current account bought. A held gift has no link, and only its 
 
 Returns the gift codes the current account bought, newest first, with no pagination. The list leaves out revoked codes and codes redeemed more than seven days ago.
 
+### Headers
+
+| Header | Description |
+| --- | --- |
+| X-Fluxer-Capabilities? | Comma-separated client capabilities. Include `gift_links` to get each gift as it is |
+
+A client made before gift links builds gift URLs from `code`. So that such a client never shares a code that works only for its owner, a request without `gift_links` changes the list:
+
+- Each unredeemed gift that is `held` or `expired` gets a new link that never expires, and keeps its claim rules. The owner's other clients see it as `shared`.
+- `code` holds the gift's `share_code` for every unredeemed gift that has one. The owner can still [redeem](/http-api/gifts/#redeem-gift) a gift through its link, and the claim rules don't apply to them.
+
 ### Response
 
 | Status | Body | Condition |

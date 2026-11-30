@@ -120,6 +120,7 @@ Creates a one-time premium gift checkout session and returns a [redirect URL](#r
 | --- | --- | --- |
 | price_id | string | Stripe price ID of a gift (1-256 characters) |
 | quantity?<sup>3</sup> | integer | Number of gifts to buy (1-20, default 1) |
+| gift_links?<sup>4</sup> | boolean | Whether the client can send gifts through gift links (default false) |
 | country_code?<sup>1</sup> | string | Two-letter country code that picks the price catalogue (2 characters) |
 | client_geoip_country_code? | string | Two-letter country code the client detected, saved with the purchase (2 characters) |
 | eu_withdrawal_waiver_accepted? | boolean | Whether the user accepted the EU withdrawal waiver for digital content |
@@ -134,6 +135,8 @@ Creates a one-time premium gift checkout session and returns a [redirect URL](#r
 
 <sup>3</sup> At most `gift_max_quantity` from the [price IDs object](/http-api/premium/#price-ids-object). Only this route accepts it.
 
+<sup>4</sup> With `true`, the gifts start held and their own codes work only for the buyer, who shares each one through a [gift link](/http-api/users/gifts/#create-gift-link). Without it, each gift gets a code anyone can redeem, which is what clients made before gift links expect.
+
 ### Response
 
 | Status | Body | Condition |
@@ -147,7 +150,7 @@ Creates a one-time premium gift checkout session and returns a [redirect URL](#r
 | 403 | [error response](/http-api/#error-response) | `PURCHASE_EMAIL_VERIFICATION_REQUIRED` for an unverified email address |
 | 403 | [error response](/http-api/#error-response) | `PREMIUM_PURCHASE_BLOCKED` with `reason` set to `purchase_disabled` |
 
-Each [gift](/http-api/gifts/#gift-object) shows up held in [List current user gifts](/http-api/users/gifts/#list-current-user-gifts) after Stripe confirms the payment, with one code per gift.
+Each [gift](/http-api/gifts/#gift-object) shows up in [List current user gifts](/http-api/users/gifts/#list-current-user-gifts) after Stripe confirms the payment, with one code per gift. With `gift_links` it is held, and without it, it is shared.
 
 The rate limit is 3 requests per minute, on the `stripe:checkout:gift` bucket.
 

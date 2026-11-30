@@ -39,7 +39,7 @@ import {
 	getSubscriptionStartDate,
 } from '@app/api/stripe/StripeSubscriptionPeriod';
 import {extractId} from '@app/api/stripe/StripeUtils';
-import {GIFT_QUANTITY_METADATA_KEY} from '@app/api/stripe/services/GiftCodeMinting';
+import {GIFT_LINKS_METADATA_KEY, GIFT_QUANTITY_METADATA_KEY} from '@app/api/stripe/services/GiftCodeMinting';
 import {resolvePurchaseEligibility} from '@app/api/user/AccountTier';
 import {shiftGiftExtensionPastPremiumUntil} from '@app/api/user/GiftExtensionShift';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
@@ -109,6 +109,7 @@ export interface CreateCheckoutSessionParams {
 	distribution?: string;
 	distributionToken?: string;
 	quantity?: number;
+	giftLinks?: boolean;
 }
 
 const PIX_UPI_MANDATE_HEADROOM_MULTIPLIER = 1.25;
@@ -227,6 +228,7 @@ export class StripeCheckoutService {
 		distribution,
 		distributionToken,
 		quantity,
+		giftLinks = false,
 	}: CreateCheckoutSessionParams): Promise<string> {
 		const giftQuantity = this.resolveGiftQuantity(isGift, quantity);
 		const basePriceId = this.productRegistry.getBasePriceId(requestedPriceId);
@@ -293,6 +295,7 @@ export class StripeCheckoutService {
 			payment_method: effectivePaymentMethod,
 			...(distributionSale ? distributionMetadata(distributionSale.sale) : {}),
 			...(giftQuantity > 1 ? {[GIFT_QUANTITY_METADATA_KEY]: giftQuantity.toString()} : {}),
+			...(isGift && giftLinks ? {[GIFT_LINKS_METADATA_KEY]: 'true'} : {}),
 		};
 		const checkoutParams: CheckoutSessionCreateParams = {
 			customer: customerId,

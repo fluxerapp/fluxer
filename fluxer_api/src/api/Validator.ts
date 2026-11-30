@@ -85,7 +85,7 @@ function convertEmptyValuesToNull(obj: unknown, schema?: core.$ZodType, isRoot =
 }
 
 type HasUndefined<T> = undefined extends T ? true : false;
-type ValidatorTarget = 'json' | 'form' | 'query' | 'param';
+type ValidatorTarget = 'json' | 'form' | 'query' | 'param' | 'header';
 type Hook<
 	T extends ZodType,
 	E extends Env,
@@ -218,6 +218,9 @@ export const Validator = <
 				break;
 			case 'param':
 				value = c.req.param();
+				break;
+			case 'header':
+				value = c.req.header();
 				break;
 		}
 		if (options.pre) {

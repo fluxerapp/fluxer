@@ -101,6 +101,12 @@ export const ClaimAppStoreTransactionRequest = z.object({
 	signed_transaction: createStringType(1, 32768).describe(
 		'JWS signed transaction from StoreKit 2 (Transaction.jwsRepresentation)',
 	),
+	gift_links: z
+		.boolean()
+		.optional()
+		.describe(
+			'Whether the client can send gifts through gift links. When true, a gift this claim creates starts held. When false or omitted, it gets a code anyone can redeem.',
+		),
 });
 
 export type ClaimAppStoreTransactionRequest = z.infer<typeof ClaimAppStoreTransactionRequest>;
@@ -111,6 +117,12 @@ export const ClaimGooglePlayPurchaseRequest = z.object({
 	package_name: createStringType(1, 256)
 		.optional()
 		.describe('Package name of the app that made the purchase. Must be one of the accepted package names'),
+	gift_links: z
+		.boolean()
+		.optional()
+		.describe(
+			'Whether the client can send gifts through gift links. When true, a gift this claim creates starts held. When false or omitted, it gets a code anyone can redeem.',
+		),
 });
 
 export type ClaimGooglePlayPurchaseRequest = z.infer<typeof ClaimGooglePlayPurchaseRequest>;

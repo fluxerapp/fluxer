@@ -367,7 +367,8 @@ export class StripeGiftService {
 		purchaser: User,
 		productInfo: ProductInfo,
 		paymentIntentId: string | null,
-		giftQuantity = 1,
+		giftQuantity: number,
+		linkOnly: boolean,
 	): Promise<string> {
 		const payment = await this.userRepository.getPaymentByCheckoutSession(checkoutSessionId);
 		if (!payment) {
@@ -375,7 +376,7 @@ export class StripeGiftService {
 			throw new StripeError('Payment not found for gift code creation');
 		}
 		if (giftQuantity > 1) {
-			return this.prepareGiftCodes(checkoutSessionId, purchaser, productInfo, paymentIntentId, giftQuantity);
+			return this.prepareGiftCodes(checkoutSessionId, purchaser, productInfo, paymentIntentId, giftQuantity, linkOnly);
 		}
 		if (payment.giftCode) {
 			Logger.debug({checkoutSessionId, code: payment.giftCode}, 'Gift code already exists for checkout session');
@@ -418,6 +419,7 @@ export class StripeGiftService {
 					createdByUserId: purchaser.id,
 					paymentIntentId: paymentIntentId,
 					checkoutSessionId: checkoutSessionId,
+					linkOnly,
 				}),
 			);
 			await this.userRepository.linkGiftCodeToCheckoutSession(code, checkoutSessionId);
@@ -435,6 +437,7 @@ export class StripeGiftService {
 		productInfo: ProductInfo,
 		paymentIntentId: string | null,
 		giftQuantity: number,
+		linkOnly: boolean,
 	): Promise<string> {
 		if (!paymentIntentId) {
 			throw new StripeError('A gift order with a quantity has no payment intent');
@@ -447,7 +450,7 @@ export class StripeGiftService {
 				checkoutSessionId,
 				buyerId: purchaser.id,
 				lines: [{durationMonths: productInfo.durationMonths, quantity}],
-				linkOnly: true,
+				linkOnly,
 			});
 			const first = codes[0];
 			if (!first) {

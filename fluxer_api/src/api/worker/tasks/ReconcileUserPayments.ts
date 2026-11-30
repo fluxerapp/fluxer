@@ -9,7 +9,7 @@ import {getProductRegistry} from '@app/api/stripe/ProductRegistry';
 import {syncStripeCustomerEmail} from '@app/api/stripe/StripeCustomer';
 import {extractId} from '@app/api/stripe/StripeUtils';
 import {enqueueBillingEmail} from '@app/api/stripe/services/BillingEmailService';
-import {readGiftQuantity} from '@app/api/stripe/services/GiftCodeMinting';
+import {readGiftLinks, readGiftQuantity} from '@app/api/stripe/services/GiftCodeMinting';
 import {bumpGiftInventory} from '@app/api/user/GiftInventory';
 import type {PaymentRepository} from '@app/api/user/repositories/PaymentRepository';
 import {createWorkerStripeService} from '@app/api/worker/tasks/WorkerStripeWebhookService';
@@ -71,9 +71,9 @@ async function reconcileCompletedGiftWithoutCode(payment: Payment, purchaser: Us
 		);
 		return;
 	}
-	let giftQuantity: number;
+	let sessionMetadata: Stripe.Metadata | null;
 	try {
-		giftQuantity = readGiftQuantity((await stripe.checkout.sessions.retrieve(payment.checkoutSessionId)).metadata);
+		sessionMetadata = (await stripe.checkout.sessions.retrieve(payment.checkoutSessionId)).metadata;
 	} catch (error) {
 		Logger.warn(
 			{checkoutSessionId: payment.checkoutSessionId, error},
@@ -86,7 +86,8 @@ async function reconcileCompletedGiftWithoutCode(payment: Payment, purchaser: Us
 		purchaser,
 		productInfo,
 		paymentIntentId,
-		giftQuantity,
+		readGiftQuantity(sessionMetadata),
+		readGiftLinks(sessionMetadata),
 	);
 	await userRepository.updatePayment({
 		checkout_session_id: payment.checkoutSessionId,
@@ -152,6 +153,8 @@ async function reconcileStuckGiftPayment(payment: Payment, purchaser: User, stri
 			purchaser,
 			productInfo,
 			paymentIntentId,
+			readGiftQuantity(session.metadata),
+			readGiftLinks(session.metadata),
 		);
 	}
 	await userRepository.updatePayment({

@@ -4,7 +4,7 @@ import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
-import {type GiftCode, generateUniqueGiftCode} from '@app/api/models/GiftCode';
+import {type GiftCode, generateUniqueGiftCode, getGiftShareState} from '@app/api/models/GiftCode';
 import {bumpGiftInventory} from '@app/api/user/GiftInventory';
 import type {GiftClaimRules} from '@app/api/user/repositories/GiftCodeRepository';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
@@ -80,6 +80,62 @@ export class GiftSharingService {
 	async stopLink(ownerId: UserID, code: string): Promise<GiftCode> {
 		return this.withOwnedGift(ownerId, code, async (gift) => {
 			await this.userRepository.replaceGiftLink(gift.code, gift.linkCode, null);
+		});
+	}
+
+	async shareHeldGiftsByLink(ownerId: UserID, gifts: Array<GiftCode>): Promise<Array<GiftCode>> {
+		const shared: Array<GiftCode> = [];
+		let linked = 0;
+		for (const gift of gifts) {
+			if (!this.needsLinkForClientWithoutGiftLinks(gift)) {
+				shared.push(gift);
+				continue;
+			}
+			const updated = await this.openLinkWithoutExpiry(ownerId, gift).catch(async (error: unknown) => {
+				Logger.warn(
+					{error, userId: ownerId},
+					'Could not make a link for a held gift listed by a client without gift links',
+				);
+				return (await this.userRepository.findGiftCode(gift.code)) ?? gift;
+			});
+			if (updated.linkCode !== gift.linkCode) {
+				linked++;
+			}
+			shared.push(updated);
+		}
+		if (linked > 0) {
+			Logger.info({userId: ownerId, linked}, 'Made links for held gifts listed by a client without gift links');
+			try {
+				await bumpGiftInventory(this.userRepository, this.gatewayService, ownerId);
+			} catch (error) {
+				Logger.warn({error, userId: ownerId}, 'Could not bump the gift inventory after making gift links');
+			}
+		}
+		return shared;
+	}
+
+	private needsLinkForClientWithoutGiftLinks(gift: GiftCode): boolean {
+		const state = getGiftShareState(gift);
+		return gift.revokedAt === null && (state === 'held' || state === 'expired');
+	}
+
+	private async openLinkWithoutExpiry(ownerId: UserID, gift: GiftCode): Promise<GiftCode> {
+		return this.withGiftLock(gift.code, async () => {
+			const fresh = await this.findUnredeemedGift(gift.code, ownerId);
+			if (!this.needsLinkForClientWithoutGiftLinks(fresh)) {
+				return fresh;
+			}
+			const linkCode = await generateUniqueGiftCode((candidate) => this.userRepository.isGiftCodeTaken(candidate));
+			await this.userRepository.replaceGiftLink(fresh.code, fresh.linkCode, {
+				linkCode,
+				createdAt: new Date(),
+				expiresAt: null,
+			});
+			const updated = await this.userRepository.findGiftCode(fresh.code);
+			if (!updated) {
+				throw new UnknownGiftCodeError();
+			}
+			return updated;
 		});
 	}
 

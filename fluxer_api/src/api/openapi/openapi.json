@@ -20550,8 +20550,20 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"description": "Lists all gift codes created by the authenticated user.",
-				"security": [{"sessionToken": []}]
+				"description": "Lists all gift codes created by the authenticated user. Send gift_links in the X-Fluxer-Capabilities header to get each gift as it is. Without it, every unredeemed gift that has no working link gets a link that never expires and keeps its claim rules, and code holds the link code instead of the gift ID, so a client made before gift links shares a link that works.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "x-fluxer-capabilities",
+						"in": "header",
+						"required": false,
+						"schema": {
+							"description": "Comma-separated client capabilities. A client that lists gift_links gets each gift as it is. Without it, every unredeemed gift with no working link gets one, and code holds the link code, so the client shares a link that works.",
+							"type": ["string", "null"]
+						},
+						"description": "Comma-separated client capabilities. A client that lists gift_links gets each gift as it is. Without it, every unredeemed gift with no working link gets one, and code holds the link code, so the client shares a link that works."
+					}
+				]
 			}
 		},
 		"/users/@me/gifts/{code}": {
@@ -33356,6 +33368,10 @@
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 20
+					},
+					"gift_links": {
+						"description": "Whether the client can send gifts through gift links. When true, the gifts start held and only their owner can redeem their own codes. When false or omitted, they get codes anyone can redeem. Only gift checkouts use it.",
+						"type": "boolean"
 					}
 				},
 				"required": ["price_id"]
@@ -33987,6 +34003,10 @@
 					"package_name": {
 						"description": "Package name of the app that made the purchase. Must be one of the accepted package names",
 						"type": "string"
+					},
+					"gift_links": {
+						"description": "Whether the client can send gifts through gift links. When true, a gift this claim creates starts held. When false or omitted, it gets a code anyone can redeem.",
+						"type": "boolean"
 					}
 				},
 				"required": ["purchase_token", "product_id"]
@@ -34073,6 +34093,10 @@
 					"signed_transaction": {
 						"description": "JWS signed transaction from StoreKit 2 (Transaction.jwsRepresentation)",
 						"type": "string"
+					},
+					"gift_links": {
+						"description": "Whether the client can send gifts through gift links. When true, a gift this claim creates starts held. When false or omitted, it gets a code anyone can redeem.",
+						"type": "boolean"
 					}
 				},
 				"required": ["signed_transaction"]

@@ -236,7 +236,7 @@ export function createGiftCodeRow({
 	durationMonths = null,
 	paymentIntentId = null,
 	checkoutSessionId = null,
-	linkOnly = true,
+	linkOnly = false,
 }: {
 	code: string;
 	durationType: GiftCodeDurationType;

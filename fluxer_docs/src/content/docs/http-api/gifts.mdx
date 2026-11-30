@@ -8,7 +8,7 @@ import RouteHeader from '@/components/RouteHeader.astro';
 
 A gift is a code that grants premium to the account that redeems it. [Create gift checkout](/http-api/billing/#create-gift-checkout) buys one. On a self-hosted instance, the routes on this page work only while its [premium mode](/admin-api/instance/#premium-modes) is `mirror`.
 
-A gift bought on web or in a store app starts held, and its own code works only for the account that bought it. Other people claim it through a [gift link](/http-api/users/gifts/#create-gift-link), and the gift's [claim rules](#gift-claim-rules-object) decide who can. A gift made by the Admin API or a staff payment link, or bought before gift links existed, has a code anyone can redeem until its owner makes a link for it.
+A gift bought on web or in a store app by a client that sends `gift_links: true` with the purchase starts held, and its own code works only for the account that bought it. Other people claim it through a [gift link](/http-api/users/gifts/#create-gift-link), and the gift's [claim rules](#gift-claim-rules-object) decide who can. A gift bought without `gift_links`, made by the Admin API or a staff payment link, or bought before gift links existed, has a code anyone can redeem until its owner makes a link for it.
 
 ## Gift object
 

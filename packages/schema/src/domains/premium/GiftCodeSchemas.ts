@@ -54,6 +54,12 @@ export const CreateCheckoutSessionRequest = z.object({
 		.describe(
 			'How many gifts of the chosen length to buy, from 1 to 20. Only gift checkouts accept it, and the instance billing config can set a lower limit.',
 		),
+	gift_links: z
+		.boolean()
+		.optional()
+		.describe(
+			'Whether the client can send gifts through gift links. When true, the gifts start held and only their owner can redeem their own codes. When false or omitted, they get codes anyone can redeem. Only gift checkouts use it.',
+		),
 });
 
 export type CreateCheckoutSessionRequest = z.infer<typeof CreateCheckoutSessionRequest>;
@@ -124,6 +130,24 @@ export const GiftCodeMetadataResponse = GiftCodeResponse.omit({redeemed: true, e
 export type GiftCodeMetadataResponse = z.infer<typeof GiftCodeMetadataResponse>;
 
 export const GiftCodeMetadataListResponse = z.array(GiftCodeMetadataResponse);
+
+export const GIFT_LINKS_CAPABILITY = 'gift_links';
+
+export const GiftClientCapabilitiesHeader = z.object({
+	'x-fluxer-capabilities': z
+		.string()
+		.nullish()
+		.describe(
+			'Comma-separated client capabilities. A client that lists gift_links gets each gift as it is. Without it, every unredeemed gift with no working link gets one, and code holds the link code, so the client shares a link that works.',
+		),
+});
+
+export function hasGiftLinksCapability(headerValue: string | null | undefined): boolean {
+	if (!headerValue || headerValue.length > 512) {
+		return false;
+	}
+	return headerValue.split(',').some((name) => name.trim().toLowerCase() === GIFT_LINKS_CAPABILITY);
+}
 
 export const UpdateGiftClaimRulesRequest = z
 	.object({

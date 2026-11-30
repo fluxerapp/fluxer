@@ -26,7 +26,7 @@ import {
 } from '@app/api/stripe/StripeSubscriptionPeriod';
 import {extractId, isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
 import {enqueueBillingEmail} from '@app/api/stripe/services/BillingEmailService';
-import {readGiftQuantity} from '@app/api/stripe/services/GiftCodeMinting';
+import {readGiftLinks, readGiftQuantity} from '@app/api/stripe/services/GiftCodeMinting';
 import {EU_WITHDRAWAL_WAIVER_TEXT_VERSION} from '@app/api/stripe/services/StripeCheckoutService';
 import {StripeDonationCheckoutFulfilment} from '@app/api/stripe/services/StripeDonationCheckoutFulfilment';
 import type {StripeGiftService} from '@app/api/stripe/services/StripeGiftService';
@@ -252,7 +252,14 @@ export class StripeCheckoutWebhookHandler {
 		const giftQuantity = readGiftQuantity(session.metadata);
 		if (payment.isGift && (!giftCode || giftQuantity > 1)) {
 			const paymentIntentId = extractId(session.payment_intent);
-			giftCode = await this.giftService.prepareGiftCode(session.id, user, productInfo, paymentIntentId, giftQuantity);
+			giftCode = await this.giftService.prepareGiftCode(
+				session.id,
+				user,
+				productInfo,
+				paymentIntentId,
+				giftQuantity,
+				readGiftLinks(session.metadata),
+			);
 		}
 		const sideEffectResult = await this.applyCheckoutSideEffects({
 			session,

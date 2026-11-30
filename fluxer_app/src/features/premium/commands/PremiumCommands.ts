@@ -67,6 +67,7 @@ function checkoutSessionBody(
 		...(isBusiness ? {is_business: true} : {}),
 		...(isBusiness && cnpj ? {cnpj} : {}),
 		...(isGift && quantity > 1 ? {quantity} : {}),
+		...(isGift ? {gift_links: true} : {}),
 	};
 }
 

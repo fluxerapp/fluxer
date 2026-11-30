@@ -24,6 +24,7 @@ interface MapGiftCodeToResponseParams {
 
 interface MapGiftCodeToMetadataResponseParams {
 	giftCode: GiftCode;
+	codeAsShareCode?: boolean;
 	userCacheService: UserCacheService;
 	requestCache: RequestCache;
 	findClaimGuild: FindClaimGuild;
@@ -77,6 +78,7 @@ export async function mapGiftCodeToResponse({
 
 export async function mapGiftCodeToMetadataResponse({
 	giftCode,
+	codeAsShareCode = false,
 	userCacheService,
 	requestCache,
 	findClaimGuild,
@@ -86,8 +88,9 @@ export async function mapGiftCodeToMetadataResponse({
 		giftCode.redeemedByUserId ? userCacheService.getUserPartialResponse(giftCode.redeemedByUserId, requestCache) : null,
 		mapGiftClaimRules(giftCode, userCacheService, requestCache, findClaimGuild),
 	]);
+	const shareCode = getGiftShareCode(giftCode);
 	return {
-		code: giftCode.code,
+		code: codeAsShareCode && giftCode.redeemedAt === null && shareCode !== null ? shareCode : giftCode.code,
 		duration_type: giftCode.durationType,
 		duration_quantity: giftCode.durationQuantity,
 		created_at: giftCode.createdAt.toISOString(),
@@ -96,7 +99,7 @@ export async function mapGiftCodeToMetadataResponse({
 		redeemed_by: redeemedBy,
 		rules,
 		state: getGiftShareState(giftCode),
-		share_code: getGiftShareCode(giftCode),
+		share_code: shareCode,
 		link_expires_at: giftCode.linkCode ? (giftCode.linkExpiresAt?.toISOString() ?? null) : null,
 	};
 }

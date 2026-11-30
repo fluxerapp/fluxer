@@ -13,6 +13,8 @@ import type Stripe from 'stripe';
 
 export const GIFT_QUANTITY_METADATA_KEY = 'gift_quantity';
 
+export const GIFT_LINKS_METADATA_KEY = 'gift_links';
+
 export interface GiftMintLine {
 	durationMonths: number;
 	quantity: number;
@@ -25,6 +27,10 @@ export function readGiftQuantity(metadata: Stripe.Metadata | null | undefined): 
 	}
 	const quantity = Number.parseInt(raw, 10);
 	return quantity >= 1 && quantity <= GIFT_CHECKOUT_MAX_QUANTITY ? quantity : 1;
+}
+
+export function readGiftLinks(metadata: Stripe.Metadata | null | undefined): boolean {
+	return metadata?.[GIFT_LINKS_METADATA_KEY] === 'true';
 }
 
 export function splitGiftOrderAmount(amountMinor: number, count: number): Array<number> {
