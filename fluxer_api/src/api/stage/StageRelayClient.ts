@@ -12,7 +12,8 @@ import {
 } from '@app/api/stage/StageRelayMetrics';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 
-const RELAY_REQUEST_TIMEOUT_MS = 5000;
+const RELAY_HEALTH_TIMEOUT_MS = 1500;
+const RELAY_REQUEST_TIMEOUT_MS = 2000;
 const RELAY_HEALTH_CACHE_MS = 5000;
 const RELAY_HEALTH_GRACE_MS = 30_000;
 const RELAY_STATE_TTL_SECONDS = 60 * 60 * 24;
@@ -42,6 +43,11 @@ interface RelayHealth {
 	stages: number;
 }
 
+interface RelaySendResult {
+	status: number;
+	version: number | null;
+}
+
 interface RelayHealthBody {
 	ok?: boolean;
 	boot_id?: string;
@@ -68,6 +74,15 @@ function parseStageRelayUrls(raw: string | undefined): Array<string> {
 		.map((value) => value.trim().replace(/\/+$/u, ''))
 		.filter((value) => value !== '');
 	return [...new Set(urls)];
+}
+
+function parseRelayVersion(text: string): number | null {
+	try {
+		const body = JSON.parse(text) as {version?: unknown};
+		return typeof body.version === 'number' && Number.isSafeInteger(body.version) ? body.version : null;
+	} catch {
+		return null;
+	}
 }
 
 function rendezvousScore(channelId: ChannelID, url: string): string {
@@ -118,12 +133,13 @@ export class StageRelayClient {
 		for (let attempt = 0; attempt < this.urls.length; attempt += 1) {
 			const target = await this.resolve(channelId, excluded);
 			if (!target) return false;
-			const status = await this.send(target.url, 'PUT', `/stages/${id}`, body);
+			const {status, version} = await this.send(target.url, 'PUT', `/stages/${id}`, body);
 			if (status === 200) {
 				if (target.previous) {
 					stageRelayMovesTotal.inc();
 					void this.send(target.previous, 'DELETE', `/stages/${id}`, null);
 				}
+				if (version !== null && version > params.version) await this.catchUpVersion(channelId, version);
 				return true;
 			}
 			if (status === 503) this.markDraining(target.url);
@@ -139,14 +155,25 @@ export class StageRelayClient {
 		if (this.urls.includes(assigned)) {
 			await this.send(assigned, 'DELETE', `/stages/${stageRelayId(guildId, channelId)}`, null);
 		}
-		await this.kv.del(assignmentKey(channelId), versionKey(channelId));
+		await this.kv.del(assignmentKey(channelId));
 	}
 
 	async closeStage(guildId: GuildID, channelId: ChannelID): Promise<void> {
 		if (!this.isConfigured()) return;
 		const id = stageRelayId(guildId, channelId);
 		await Promise.all(this.urls.map((url) => this.send(url, 'DELETE', `/stages/${id}`, null)));
-		await this.kv.del(assignmentKey(channelId), versionKey(channelId));
+		await this.kv.del(assignmentKey(channelId));
+	}
+
+	private async catchUpVersion(channelId: ChannelID, relayVersion: number): Promise<void> {
+		const key = versionKey(channelId);
+		const current = Number.parseInt((await this.kv.get(key)) ?? '0', 10) || 0;
+		if (relayVersion <= current) return;
+		await this.kv.set(key, relayVersion.toString(), 'EX', RELAY_STATE_TTL_SECONDS);
+		Logger.warn(
+			{channelId: channelId.toString(), relayVersion, current},
+			'Stage relay version counter was behind the relay',
+		);
 	}
 
 	private async resolve(
@@ -213,7 +240,7 @@ export class StageRelayClient {
 		health.checkedAt = now;
 		this.relays.set(url, health);
 		try {
-			const response = await this.request(url, 'GET', '/health');
+			const response = await this.request(url, 'GET', '/health', undefined, RELAY_HEALTH_TIMEOUT_MS);
 			const body = response.ok ? ((await response.json()) as RelayHealthBody) : null;
 			health.reachable = body?.ok === true;
 			if (body && health.reachable) {
@@ -236,23 +263,29 @@ export class StageRelayClient {
 		return this.usableNow(url);
 	}
 
-	private async send(url: string, method: string, path: string, body: unknown): Promise<number> {
+	private async send(url: string, method: string, path: string, body: unknown): Promise<RelaySendResult> {
 		const route = method === 'PUT' ? 'put_stage' : 'delete_stage';
 		try {
 			const response = await this.request(url, method, path, body);
-			await response.text().catch(() => '');
+			const text = await response.text().catch(() => '');
 			const ok = response.ok || (method === 'DELETE' && response.status === 404);
 			stageRelayRequestsTotal.inc(`route="${route}",result="${ok ? 'ok' : response.status}"`);
 			if (!ok) Logger.warn({url, method, path, status: response.status}, 'Stage relay request failed');
-			return ok ? 200 : response.status;
+			return {status: ok ? 200 : response.status, version: ok ? parseRelayVersion(text) : null};
 		} catch (error) {
 			stageRelayRequestsTotal.inc(`route="${route}",result="error"`);
 			Logger.warn({error, url, method, path}, 'Stage relay request failed');
-			return 0;
+			return {status: 0, version: null};
 		}
 	}
 
-	private async request(url: string, method: string, path: string, body?: unknown): Promise<Response> {
+	private async request(
+		url: string,
+		method: string,
+		path: string,
+		body?: unknown,
+		timeoutMs: number = RELAY_REQUEST_TIMEOUT_MS,
+	): Promise<Response> {
 		const headers: Record<string, string> = {};
 		if (this.secret) headers['Authorization'] = `Bearer ${this.secret}`;
 		if (body !== undefined && body !== null) headers['Content-Type'] = 'application/json';
@@ -260,7 +293,7 @@ export class StageRelayClient {
 			method,
 			headers,
 			body: body !== undefined && body !== null ? JSON.stringify(body) : undefined,
-			signal: AbortSignal.timeout(RELAY_REQUEST_TIMEOUT_MS),
+			signal: AbortSignal.timeout(timeoutMs),
 		});
 	}
 }

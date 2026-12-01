@@ -133,7 +133,7 @@ func newStage(relay *Relay, id string) *Stage {
 	}
 }
 
-func (s *Stage) apply(state stageState) (applyResult, bool) {
+func (s *Stage) apply(state stageState) (applyResult, uint64, bool) {
 	desired := map[mirrorKey]roomGrant{}
 	for _, speaker := range state.Speakers {
 		for _, grant := range speaker.Rooms {
@@ -144,12 +144,13 @@ func (s *Stage) apply(state stageState) (applyResult, bool) {
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
-		return "", true
+		return "", 0, true
 	}
 	s.updatedAt = now
 	if state.Version <= s.version {
+		current := s.version
 		s.mu.Unlock()
-		return resultStale, false
+		return resultStale, current, false
 	}
 	s.version = state.Version
 	var disconnect []*lksdk.Room
@@ -192,7 +193,7 @@ func (s *Stage) apply(state stageState) (applyResult, bool) {
 	}
 	s.unpublish(removals)
 	s.start(pending)
-	return resultApplied, false
+	return resultApplied, state.Version, false
 }
 
 func (s *Stage) dueLocked(now time.Time) pendingConnects {

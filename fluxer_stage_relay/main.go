@@ -151,12 +151,12 @@ func newHandler(relay *Relay, secret string) http.Handler {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "origin_and_version_required"})
 			return
 		}
-		result := relay.apply(r.PathValue("id"), body)
+		result, version := relay.apply(r.PathValue("id"), body)
 		if result == resultDraining {
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "draining"})
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "result": result, "boot_id": relay.bootID})
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "result": result, "version": version, "boot_id": relay.bootID})
 	}))
 	mux.HandleFunc("DELETE /stages/{id}", authorized(secret, func(w http.ResponseWriter, r *http.Request) {
 		found := relay.close(r.PathValue("id"))

@@ -50,7 +50,7 @@ var speakerIdentity = regexp.MustCompile(`^user_(\d+)_.+$`)
 
 const reconcileInterval = time.Second
 
-const idleStageTimeout = 3 * time.Minute
+const idleStageTimeout = 10 * time.Minute
 
 func newRelay(log *slog.Logger) *Relay {
 	relay := &Relay{log: log, bootID: newBootID(), stages: map[string]*Stage{}}
@@ -64,7 +64,7 @@ func newBootID() string {
 	return hex.EncodeToString(buf)
 }
 
-func (r *Relay) apply(id string, state stageState) applyResult {
+func (r *Relay) apply(id string, state stageState) (applyResult, uint64) {
 	for {
 		r.mu.Lock()
 		stage, ok := r.stages[id]
@@ -72,16 +72,16 @@ func (r *Relay) apply(id string, state stageState) applyResult {
 			if r.draining.Load() {
 				r.mu.Unlock()
 				r.metrics.updates.WithLabelValues(string(resultDraining)).Inc()
-				return resultDraining
+				return resultDraining, 0
 			}
 			stage = newStage(r, id)
 			r.stages[id] = stage
 		}
 		r.mu.Unlock()
-		result, closed := stage.apply(state)
+		result, version, closed := stage.apply(state)
 		if !closed {
 			r.metrics.updates.WithLabelValues(string(result)).Inc()
-			return result
+			return result, version
 		}
 		r.forget(stage)
 	}

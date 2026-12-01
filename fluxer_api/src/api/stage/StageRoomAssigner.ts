@@ -223,7 +223,7 @@ export class StageRoomAssigner {
 				const existing = conns.get(request.connectionId);
 				if (existing !== undefined) {
 					const room = rooms.get(existing);
-					if (room && isUp(room)) {
+					if (room && isUp(room) && (room.shard === 0 || shardsAllowed)) {
 						results.push({connectionId: request.connectionId, assignment: toAssignment(room)});
 						continue;
 					}
