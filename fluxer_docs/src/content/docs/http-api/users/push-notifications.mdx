@@ -261,7 +261,7 @@ The rate limit is 40 requests per minute, on the `user:push:unsubscribe` bucket.
 
 ## Handling an incoming push
 
-Fluxer posts one `aes128gcm` record to a Web Push endpoint for each notification. A raw registration gets an unencrypted APNs or FCM message instead. A record has at most 2713 bytes of JSON. When a notification is too large, Fluxer leaves out media and icons and shortens the body text, and your client has to handle those fields being missing.
+Fluxer posts one `aes128gcm` record to a Web Push endpoint for each notification. A raw registration gets an unencrypted APNs or FCM message instead, with the title "Fluxer", the body "New message", the badge count and only the ids needed to open the channel. A record has at most 2713 bytes of JSON. When a notification is too large, Fluxer leaves out media and icons and shortens the body text, and your client has to handle those fields being missing.
 
 Fluxer sets these Web Push headers on each record.
 

@@ -5,7 +5,8 @@ pub mod fcm;
 pub mod own_relay;
 pub mod web_push;
 
-use crate::metrics::{DeliveryRoute, Provider, RelayLeg, SendResult, elapsed_ms};
+use crate::metrics::{DeliveryRoute, Provider, SendResult, elapsed_ms};
+use crate::payload;
 use crate::relay;
 use crate::server::AppState;
 use crate::subscription::{Platform, Subscription};
@@ -97,27 +98,18 @@ pub async fn send(state: &AppState, sub: &Subscription, envelope: &Value) -> Sen
     } else {
         let direct = in_process_hop(&sub.endpoint, &state.cfg.own_relay_hosts);
         match (route, direct) {
-            (Route::WebPush, Some(hop)) if hop.leg == own_relay::Leg::Apns => {
-                let hopped = hop.as_subscription(sub);
-                state.metrics.record_own_relay_shortcut(RelayLeg::Apns);
-                apns::send(state, &hopped, envelope).await
-            }
-            (Route::WebPush, Some(hop)) => {
-                match relay::FcmTarget::resolve(
-                    state.cfg.fcm.as_ref(),
-                    &hop.app_id,
-                    &hop.device_token,
-                ) {
-                    Some(target) => {
-                        state.metrics.record_own_relay_shortcut(RelayLeg::Fcm);
-                        web_push::send_to_own_fcm_relay(state, sub, envelope, target).await
-                    }
-                    None => web_push::send(state, sub, envelope).await,
+            (Route::WebPush, Some(hop)) => match in_process_target(state, &hop) {
+                Some(target) => {
+                    state.metrics.record_own_relay_shortcut(target.leg());
+                    web_push::send_in_process(state, sub, envelope, target).await
                 }
-            }
+                None => web_push::send(state, sub, envelope).await,
+            },
             (Route::WebPush, None) => web_push::send(state, sub, envelope).await,
-            (Route::LegacyApns, _) => apns::send(state, sub, envelope).await,
-            (Route::LegacyFcm, _) => fcm::send(state, sub, envelope).await,
+            (Route::LegacyApns, _) => {
+                apns::send(state, sub, &payload::content_free(envelope)).await
+            }
+            (Route::LegacyFcm, _) => fcm::send(state, sub, &payload::content_free(envelope)).await,
         }
     };
     state.metrics.record_send(
@@ -139,6 +131,26 @@ fn relay_consent_missing(state: &AppState, endpoint: &str) -> bool {
 fn in_process_hop(endpoint: &str, hosts: &[String]) -> Option<own_relay::Hop> {
     own_relay::parse(endpoint, hosts)
         .filter(|hop| matches!(hop.leg, own_relay::Leg::Apns | own_relay::Leg::Fcm))
+}
+
+fn in_process_target<'a>(
+    state: &'a AppState,
+    hop: &'a own_relay::Hop,
+) -> Option<web_push::InProcess<'a>> {
+    match hop.leg {
+        own_relay::Leg::Apns => relay::ApnsTarget::resolve(
+            state.cfg.apns.as_ref(),
+            &hop.app_id,
+            hop.environment,
+            &hop.device_token,
+        )
+        .map(web_push::InProcess::Apns),
+        own_relay::Leg::Fcm => {
+            relay::FcmTarget::resolve(state.cfg.fcm.as_ref(), &hop.app_id, &hop.device_token)
+                .map(web_push::InProcess::Fcm)
+        }
+        own_relay::Leg::ApnsVoip => None,
+    }
 }
 
 fn route_label(route: Route) -> DeliveryRoute {
