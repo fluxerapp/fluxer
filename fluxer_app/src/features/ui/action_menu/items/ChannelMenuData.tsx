@@ -85,7 +85,7 @@ import VoiceP2pRollout from '@app/features/voice/state/VoiceP2pRollout';
 import {VOICE_P2P_START_CALL_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {getMutedText} from '@app/lib/overlay/OverlayContextMenu';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {MegaphoneSimpleIcon} from '@phosphor-icons/react';
@@ -158,7 +158,7 @@ interface ChannelMenuState {
 
 function getChannelMenuState(channel: Channel, guild: Guild | undefined): ChannelMenuState {
 	const isTextChannel = channel.type === ChannelTypes.GUILD_TEXT || channel.type === ChannelTypes.GUILD_ANNOUNCEMENT;
-	const isVoiceChannel = channel.type === ChannelTypes.GUILD_VOICE;
+	const isVoiceChannel = isGuildVoiceLikeChannelType(channel.type);
 	const isLinkChannel = channel.type === ChannelTypes.GUILD_LINK;
 	const settingsGuildId = guild?.id ?? null;
 	const channelOverride = UserGuildSettings.getChannelOverride(settingsGuildId, channel.id);
@@ -181,7 +181,7 @@ function getChannelMenuState(channel: Channel, guild: Guild | undefined): Channe
 	const canEditChannel = canManageChannels || canUpdateRtcRegion;
 	const canInvite = InviteUtils.canInviteToChannel(channel.id, channel.guildId);
 	const canStartP2pCall =
-		isVoiceChannel &&
+		channel.type === ChannelTypes.GUILD_VOICE &&
 		!channel.rtcP2p &&
 		VoiceP2pRollout.enabled &&
 		Object.keys(VoiceRuntime.getAllVoiceStatesInChannel(channel.guildId ?? ME, channel.id)).length === 0 &&

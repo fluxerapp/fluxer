@@ -86,7 +86,7 @@ The request body for [Modify current guild member](#modify-current-guild-member)
 | deaf? | boolean | Whether the member is deafened in voice |
 | communication_disabled_until?<sup>5</sup> | ?ISO8601 timestamp | The time the communication timeout ends |
 | timeout_reason? | ?string | The reason for the timeout (1-512 characters) |
-| channel_id?<sup>6</sup> | ?snowflake | The voice channel to move the member into, or null to disconnect them |
+| channel_id?<sup>6</sup> | ?snowflake | The voice or stage channel to move the member into, or null to disconnect them |
 | connection_id?<sup>6</sup> | ?string | The voice connection to move, defaulting to all of them (1-32 characters) |
 
 <sup>1</sup> A blank string clears the nickname
@@ -100,6 +100,8 @@ The request body for [Modify current guild member](#modify-current-guild-member)
 <sup>5</sup> Null or a past time clears the timeout, and a time more than 365.25 days ahead returns `TIMEOUT_CANNOT_EXCEED_365_DAYS`
 
 <sup>6</sup> A `connection_id` that isn't one of the member's voice connections returns 400 `USER_NOT_IN_VOICE` instead
+
+A member moved into a [stage channel](/voice/#stage-channels) joins the audience, unless they are a stage moderator and the stage isn't live. In a stage channel, `deaf` needs `DEAFEN_MEMBERS` for the guild, and `mute` stays on the member in the audience and applies when they speak.
 
 ## List guild members
 
@@ -160,7 +162,7 @@ Updates your own membership and returns the [guild member object](#guild-member-
 | --- | --- |
 | nick | [CHANGE_NICKNAME](/http-api/permissions/), and without it Fluxer ignores `nick` |
 | mute | [MUTE_MEMBERS](/http-api/permissions/) |
-| deaf | [DEAFEN_MEMBERS](/http-api/permissions/) |
+| deaf | [DEAFEN_MEMBERS](/http-api/permissions/), for the guild when the member is in a stage channel |
 | channel_id | [MOVE_MEMBERS](/http-api/permissions/), and [VIEW_CHANNEL](/http-api/permissions/) and [CONNECT](/http-api/permissions/) in the destination |
 
 When `interaction_tier` is `legacy`, an [unverified account](/http-api/users/#account-tiers) can't change `nick`, `avatar`, `banner`, `bio`, `pronouns`, `accent_color` or `profile_flags`. `avatar`, `banner`, `bio` and `accent_color` are ignored without the `feature_per_guild_profiles` [limit](/http-api/instance/#limit-keys). A timed-out member can't change `nick`, and you can't time yourself out.
@@ -196,7 +198,7 @@ Updates another member and returns the [guild member object](#guild-member-objec
 | roles | [MANAGE_ROLES](/http-api/permissions/) and a higher role than every role added or removed |
 | timeout | [MODERATE_MEMBERS](/http-api/permissions/), and the target can't have [ADMINISTRATOR](/http-api/permissions/) |
 | mute | [MUTE_MEMBERS](/http-api/permissions/) |
-| deaf | [DEAFEN_MEMBERS](/http-api/permissions/) |
+| deaf | [DEAFEN_MEMBERS](/http-api/permissions/), for the guild when the member is in a stage channel |
 | channel_id | [MOVE_MEMBERS](/http-api/permissions/), and [VIEW_CHANNEL](/http-api/permissions/) and [CONNECT](/http-api/permissions/) in the destination |
 
 Fluxer ignores `avatar`, `banner`, `bio`, `pronouns`, `accent_color`, `profile_flags` and `mention_flags` here, but a blocked `bio` or `pronouns` still returns 403 `CONTENT_BLOCKED`. `MANAGE_ROLES` and `MODERATE_MEMBERS` are [elevated permissions](/http-api/permissions/#elevated-permissions).
@@ -213,9 +215,10 @@ The body is a [guild member update object](#guild-member-update-object).
 | --- | --- | --- |
 | 200 | [guild member](#guild-member-object) object | The membership was updated |
 | 400 | [error response](/http-api/#error-response) | `USER_NOT_IN_VOICE` when the target isn't in voice, or `TWO_FACTOR_REQUIRED` in an elevated-MFA guild |
-| 400 | [error response](/http-api/#error-response) | `INVALID_ROLE_ID` for the everyone role, or `CHANNEL_DOES_NOT_EXIST` or `CHANNEL_MUST_BE_VOICE` for `channel_id` |
+| 400 | [error response](/http-api/#error-response) | `INVALID_ROLE_ID` for the everyone role, or `CHANNEL_DOES_NOT_EXIST` or `CHANNEL_MUST_BE_VOICE` for `channel_id`, which accepts a voice or stage channel |
+| 400 | [error response](/http-api/#error-response) | For a move into a stage, `STAGE_FULL` when the stage or the guild's stages are at the instance limit, or `STAGE_CLIENT_UNSUPPORTED` when a moved connection belongs to a session without [stage support](/voice/#client-support) |
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` for a missing permission or role check, a target with ADMINISTRATOR, or a timeout on yourself |
-| 403 | [error response](/http-api/#error-response) | `CONTENT_BLOCKED` for blocked profile text |
+| 403 | [error response](/http-api/#error-response) | `CONTENT_BLOCKED` for blocked profile text, or `STAGE_CHANNELS_UNAVAILABLE` for a move into a stage while stages are off |
 
 Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update). If the member joined through an [invite](/http-api/invites/#invite-object) with `temporary` set, a non-empty `roles` makes their membership permanent.
 

@@ -8,6 +8,7 @@ import type {RelationshipWire} from '@app/features/relationship/models/Relations
 import type {GatewayCustomStatusPayload} from '@app/features/user/state/CustomStatus';
 import type {GatewayGuildSettings} from '@app/features/user/state/UserGuildSettings';
 import type {WebAuthnCredential} from '@app/features/user/state/WebAuthnCredentials';
+import type {StageInstanceWire} from '@app/features/voice/state/StageWireTypes';
 import type {RtcRegionResponse, Channel as WireChannel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {ConnectionListResponse} from '@fluxer/schema/src/domains/connection/ConnectionSchemas';
 import type {GuildEmoji, GuildSticker} from '@fluxer/schema/src/domains/guild/GuildEmojiSchemas';
@@ -176,6 +177,7 @@ export interface SnapshotGuildRow {
 	member_count: number;
 	online_count?: number;
 	threads_active?: boolean;
+	stage_instances?: ReadonlyArray<StageInstanceWire>;
 }
 
 export interface SnapshotUnavailableGuildRow {

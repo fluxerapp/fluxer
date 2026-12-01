@@ -184,6 +184,7 @@ pub fn start(
       voice: None,
       rejoining: [],
       arriving: None,
+      stage: None,
     ))
   Guild(id: found, handle: started.data)
 }

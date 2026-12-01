@@ -21,6 +21,7 @@ import {MatureLinkChannelIcon} from '@app/features/ui/components/icons/MatureLin
 import {MatureTextChannelIcon} from '@app/features/ui/components/icons/MatureTextChannelIcon';
 import {MatureVoiceChannelIcon} from '@app/features/ui/components/icons/MatureVoiceChannelIcon';
 import {NoConnectChannelIcon} from '@app/features/ui/components/icons/NoConnectChannelIcon';
+import {StageChannelIcon} from '@app/features/ui/components/icons/StageChannelIcon';
 import {TextChannelIcon} from '@app/features/ui/components/icons/TextChannelIcon';
 import {VoiceChannelIcon} from '@app/features/ui/components/icons/VoiceChannelIcon';
 import Users from '@app/features/user/state/Users';
@@ -30,6 +31,16 @@ import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants'
 import {msg} from '@lingui/core/macro';
 import {CaretDownIcon, ChatsIcon, type IconProps, ImagesSquareIcon, NotePencilIcon} from '@phosphor-icons/react';
 
+const STAGE_MATURE_DESCRIPTOR = msg({
+	message: 'Stage (mature)',
+	comment:
+		'Channel type chip label for a mature-content stage channel. A stage channel is a voice channel where a few speakers talk and everyone else listens.',
+});
+const STAGE_DESCRIPTOR = msg({
+	message: 'Stage',
+	comment:
+		'Channel type chip label for a stage channel. A stage channel is a voice channel where a few speakers talk and everyone else listens.',
+});
 const VOICE_MATURE_DESCRIPTOR = msg({
 	message: 'Voice (mature)',
 	comment: 'Channel type chip label for a mature-content voice channel.',
@@ -95,6 +106,7 @@ function isChannelRoleRequired(channel: {
 	if (!overwrite) return false;
 	switch (channel.type) {
 		case ChannelTypes.GUILD_VOICE:
+		case ChannelTypes.GUILD_STAGE_VOICE:
 			return (overwrite.deny & Permissions.CONNECT) === Permissions.CONNECT;
 		case ChannelTypes.GUILD_TEXT:
 		case ChannelTypes.GUILD_ANNOUNCEMENT:
@@ -162,6 +174,13 @@ export function getIcon(
 				);
 			return <VoiceChannelIcon data-flx="channel.channel-utils.get-icon.voice-channel-icon" {...props} />;
 		}
+		case ChannelTypes.GUILD_STAGE_VOICE: {
+			if (options?.locked)
+				return (
+					<NoConnectChannelIcon data-flx="channel.channel-utils.get-icon.no-connect-channel-icon--stage" {...props} />
+				);
+			return <StageChannelIcon data-flx="channel.channel-utils.get-icon.stage-channel-icon" {...props} />;
+		}
 		case ChannelTypes.GUILD_LINK: {
 			if (channel.nsfw)
 				return <MatureLinkChannelIcon data-flx="channel.channel-utils.get-icon.mature-link-channel-icon" {...props} />;
@@ -192,6 +211,8 @@ export function getName(channel: Channel) {
 	switch (channel.type) {
 		case ChannelTypes.GUILD_VOICE:
 			return channel.nsfw ? i18n._(VOICE_MATURE_DESCRIPTOR) : i18n._(VOICE_DESCRIPTOR);
+		case ChannelTypes.GUILD_STAGE_VOICE:
+			return channel.nsfw ? i18n._(STAGE_MATURE_DESCRIPTOR) : i18n._(STAGE_DESCRIPTOR);
 		case ChannelTypes.GUILD_CATEGORY:
 			return i18n._(CATEGORY_DESCRIPTOR);
 		case ChannelTypes.GUILD_LINK:

@@ -64,7 +64,7 @@ The Gateway drops kept events up to the sequence in a heartbeat. Send a sequence
 | --- | --- |
 | Identify | At most 256 `ignored_events` |
 | Request Guild Members | At most 100 `user_ids`, a `limit` from 0 through 100 and a nonce up to 32 bytes |
-| Lazy Request | At most 10 ranges per channel of up to 100 members each, and 1,000 member IDs per guild |
+| Lazy Request | At most 10 ranges per channel of up to 100 members each, 1,000 member IDs per guild, and 3 stage audience ranges of up to 100 members in one stage |
 | Request Guild Counts | At most 100 guild IDs and a nonce from 1 through 64 bytes |
 | Request Channel Member Counts | At most 25 channel IDs and a nonce from 1 through 64 bytes |
 | Request Forum Unreads | At most 40 posts |
@@ -76,3 +76,5 @@ Going over an Identify limit closes the connection with `4002`. Other out-of-ran
 A refused voice join does not close the connection. It sends a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) with the refusal code.
 
 A [guild voice channel](/voice/#capacity) admits at most `user_limit` users, where `0` means no limit. Once anyone has a camera on, it admits at most 25 users, and a 26th camera is refused with `VOICE_CAMERA_USER_LIMIT`. A peer-to-peer call has at most [`max_participants`](/admin-api/instance/#peer-to-peer-voice-configuration-object) participants, 2 by default and never more than 4, and refuses more with `VOICE_CHANNEL_FULL`. One user has at most `voice_connection_limit` connections in one guild voice channel (default 5, range 1-100).
+
+A [stage channel](/voice/#stage-capacity) admits at most `user_limit` participants, or the instance limit (10,000 by default) when it is `0`. A member with `MOVE_MEMBERS` can join past `user_limit` but not past the instance limit. A stage admits at most 400 audience joins a second, and a join over that rate gets [Voice Join Queued](/gateway/events/#voice-join-queued) and no Gateway Error.

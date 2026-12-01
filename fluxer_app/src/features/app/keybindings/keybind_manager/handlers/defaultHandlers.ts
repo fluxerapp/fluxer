@@ -59,7 +59,7 @@ import {
 	VOICE_MUTED_BY_MODERATORS_DESCRIPTOR,
 	VOICE_UNDEAFEN_SELF_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {JumpTypes} from '@fluxer/constants/src/JumpConstants';
 import type {I18n} from '@lingui/core';
 import React from 'react';
@@ -264,7 +264,7 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 		if (!channelId) return;
 		const channel = Channels.getChannel(channelId);
 		if (!channel) return;
-		if (channel.type !== ChannelTypes.GUILD_VOICE) {
+		if (!isGuildVoiceLikeChannelType(channel.type)) {
 			return;
 		}
 		void VoiceRuntime.withEngine('join', (engine) =>

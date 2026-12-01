@@ -54,6 +54,8 @@ Use the HTTP API to read and change resources.
 | [Calls](/http-api/calls/) | Call eligibility, regions, ringing, termination |
 | [Peer-to-peer voice](/http-api/peer-to-peer-voice/) | Connection outcome reports for peer-to-peer calls |
 | [Streams](/http-api/streams/) | Stream keys, regions, previews |
+| [Stage instances](/http-api/stage-instances/) | Starting, changing and ending live stages |
+| [Guild voice states](/http-api/guild-voice-states/) | Voice state lookup, raised hands and speakers in stages |
 | [Entrance sounds](/http-api/entrance-sounds/) | The entrance sound collection and playback |
 | [Messages](/http-api/messages/) | Messages, attachments, embeds, history, pins, reactions, typing |
 | [Guilds](/http-api/guilds/) | Guild objects and lifecycle |

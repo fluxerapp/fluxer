@@ -132,7 +132,10 @@ pub fn reports_rejection(reason: GatewayError) -> Bool {
     | error.VoiceE2eeRequired
     | error.VoiceTokenFailed
     | error.VoiceP2pConsentRequired
-    | error.VoiceP2pUnavailable -> True
+    | error.VoiceP2pUnavailable
+    | error.VoiceStageFull
+    | error.VoiceStageClientUnsupported
+    | error.VoiceStageUnavailable -> True
     _ -> False
   }
 }

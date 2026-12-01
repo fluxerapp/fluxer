@@ -365,6 +365,23 @@ class VoiceRuntime extends Store {
 		}
 	}
 
+	handleStageVoiceStatesSync(guildId: string, channelId: string, syncedStates: ReadonlyArray<VoiceState>): void {
+		const currentUserId = Users.getCurrentUser()?.id;
+		const known = voiceStates.getAllVoiceStatesInChannel(guildId, channelId);
+		const listed = new Set(syncedStates.map((voiceState) => voiceState.connection_id));
+		for (const [connectionId, voiceState] of Object.entries(known)) {
+			if (voiceState.user_id === currentUserId || listed.has(connectionId)) continue;
+			this.handleGatewayVoiceStateUpdate(guildId, {...voiceState, channel_id: null});
+		}
+		for (const voiceState of syncedStates) {
+			if (!voiceState.connection_id || voiceState.user_id === currentUserId) continue;
+			if (voiceState.channel_id !== channelId) continue;
+			const current = known[voiceState.connection_id];
+			if (current && (voiceState.version ?? 0) < (current.version ?? 0)) continue;
+			this.handleGatewayVoiceStateUpdate(guildId, {...voiceState, guild_id: voiceState.guild_id ?? guildId});
+		}
+	}
+
 	handleGatewayError(error: GatewayErrorData): void {
 		const engine = this.engine;
 		if (engine === null) {

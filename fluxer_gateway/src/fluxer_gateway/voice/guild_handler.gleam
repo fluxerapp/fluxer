@@ -87,6 +87,7 @@ pub type VoiceContext {
     sessions_of: fn(UserId) -> List(String),
     self_voice: Subject(VoiceRequest),
     now_ms: Int,
+    stage: guild_state.StageView,
   )
 }
 
@@ -246,7 +247,7 @@ pub fn resume(voice: GuildVoice, ctx: VoiceContext) -> GuildVoice {
   }
   let fetches =
     dict.map_values(voice.state.fetches, fn(_nonce, fetch) {
-      guild_state.spawn_fetch(ictx.notify, fetch.job, fetch.request)
+      guild_state.spawn_fetch(ictx, fetch.job, fetch.request)
       guild_state.Fetch(..fetch, started_at: ctx.now_ms)
     })
   GuildVoice(
@@ -300,6 +301,13 @@ pub fn channel_users(voice: GuildVoice, channel: ChannelId) -> List(UserId) {
   |> list.map(fn(pair) { voice_key.user(pair.0) })
   |> list.append(joining)
   |> list.unique
+}
+
+pub fn channel_occupied(voice: GuildVoice, channel: ChannelId) -> Bool {
+  channel_users(voice, channel) != []
+  || list.any(dict.values(voice.state.fetches), fn(fetch) {
+    fetch.job.channel == channel
+  })
 }
 
 pub fn connected_channels(voice: GuildVoice, user: UserId) -> List(ChannelId) {
@@ -360,6 +368,85 @@ fn live_entry(voice: GuildVoice, state: VoiceState) -> Entry {
       }
     Error(Nil) -> entry.from_state(state)
   }
+}
+
+pub type Peek {
+  PeekUpdate(update: guild_state.Update)
+  PeekStage(call: guild_state.StageCall, reply: guild_state.Replier)
+  PeekVoiceState(user: UserId, reply: guild_state.Replier)
+  PeekChannelStates(channel: ChannelId, reply: guild_state.Replier)
+  PeekSwitchRegion(channel: ChannelId)
+  PeekMove(
+    user: UserId,
+    moderator: UserId,
+    channel: Option(ChannelId),
+    connection: Option(voice_key.ConnectionId),
+    reply: guild_state.Replier,
+  )
+  PeekMemberVoice(user: UserId, mute: Bool, deaf: Bool)
+  PeekOther
+}
+
+pub fn peek(request: VoiceRequest) -> Peek {
+  let VoiceRequest(inner) = request
+  case inner {
+    guild_state.ClientUpdate(update) -> PeekUpdate(update)
+    guild_state.Rpc(guild_state.Stage(call), reply) -> PeekStage(call, reply)
+    guild_state.Rpc(guild_state.GetVoiceState(user), reply) ->
+      PeekVoiceState(user, reply)
+    guild_state.Rpc(guild_state.ChannelStates(channel), reply) ->
+      PeekChannelStates(channel, reply)
+    guild_state.Rpc(guild_state.SwitchRegion(channel), _) ->
+      PeekSwitchRegion(channel)
+    guild_state.Rpc(guild_state.MemberVoice(user, mute, deaf), _) ->
+      PeekMemberVoice(user, mute, deaf)
+    guild_state.Rpc(
+      guild_state.MoveMember(user, moderator, channel, conn),
+      reply,
+    ) -> PeekMove(user, moderator, channel, conn, reply)
+    _ -> PeekOther
+  }
+}
+
+pub fn reply(to: guild_state.Replier, result: Result(Json, RpcError)) -> Nil {
+  respond(to, result)
+}
+
+pub fn apply(
+  voice: GuildVoice,
+  ctx: VoiceContext,
+  body: fn(Step, Ctx) -> Step,
+) -> #(GuildVoice, List(VoiceEffect)) {
+  run(voice, ctx, body)
+}
+
+pub fn speaker_entries(voice: GuildVoice, channel: ChannelId) -> List(Entry) {
+  guild_state.channel_entries(voice.state, channel)
+}
+
+pub fn user_entries(voice: GuildVoice, user: UserId) -> List(Entry) {
+  guild_state.user_entries(voice.state, user) |> list.map(fn(pair) { pair.1 })
+}
+
+pub fn awaiting_confirm(
+  voice: GuildVoice,
+  connection: voice_key.ConnectionId,
+) -> Bool {
+  result.is_ok(guild_state.pending_of(voice.state, connection))
+  || list.any(dict.values(voice.state.fetches), fn(fetch) {
+    case fetch.job {
+      guild_state.ReissueJob(base:, ..) ->
+        entry.connection_id(base) == connection
+      _ -> False
+    }
+  })
+}
+
+pub fn entry_of(
+  voice: GuildVoice,
+  connection: voice_key.ConnectionId,
+) -> Option(Entry) {
+  guild_state.connected(voice.state, connection) |> option.from_result
 }
 
 pub fn decode_op(
@@ -513,6 +600,7 @@ fn internal(ctx: VoiceContext) -> Ctx {
       process.send_after(target, delay, VoiceRequest(request))
       Nil
     },
+    stage: ctx.stage,
   )
 }
 

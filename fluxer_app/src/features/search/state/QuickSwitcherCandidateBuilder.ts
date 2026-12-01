@@ -169,7 +169,8 @@ export function buildChannelCandidate(
 				sortWeight,
 			};
 		}
-		case ChannelTypes.GUILD_VOICE: {
+		case ChannelTypes.GUILD_VOICE:
+		case ChannelTypes.GUILD_STAGE_VOICE: {
 			if (!channel.guildId) return null;
 			const guild = getGuild(channel.guildId);
 			const title = channel.name ?? i18n._(VOICE_CHANNEL_DESCRIPTOR);

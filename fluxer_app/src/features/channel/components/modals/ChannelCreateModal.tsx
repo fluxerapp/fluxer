@@ -28,6 +28,7 @@ import {Input} from '@app/features/ui/components/form/FormInput';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {RadioGroup} from '@app/features/ui/radio_group/RadioGroup';
 import Users from '@app/features/user/state/Users';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -150,7 +151,10 @@ export const ChannelCreateModal = observer(({guildId, parentId}: {guildId: strin
 											aria-label={i18n._(CHANNEL_TYPE_SELECTION_DESCRIPTOR)}
 											value={Number(field.value)}
 											onChange={(value) => field.onChange(value.toString())}
-											options={getChannelTypeOptions(i18n, {forums: ThreadGuilds.isActive(guildId)})}
+											options={getChannelTypeOptions(i18n, {
+												forums: ThreadGuilds.isActive(guildId),
+												stages: StageChannels.isGuildEnabled(guildId),
+											})}
 											className={styles.typeGroup}
 											optionAlign="center"
 											renderContent={(option, checked) => (

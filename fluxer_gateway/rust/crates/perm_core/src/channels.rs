@@ -20,6 +20,7 @@ pub enum ChannelKind {
     Announcement,
     Forum,
     Media,
+    Stage,
     Thread(u8),
     Other(u32),
 }
@@ -34,6 +35,7 @@ impl ChannelKind {
             10 => ChannelKind::Thread(10),
             11 => ChannelKind::Thread(11),
             12 => ChannelKind::Thread(12),
+            13 => ChannelKind::Stage,
             15 => ChannelKind::Forum,
             16 => ChannelKind::Media,
             other => ChannelKind::Other(other),
@@ -48,6 +50,7 @@ impl ChannelKind {
             ChannelKind::Announcement => 5,
             ChannelKind::Forum => 15,
             ChannelKind::Media => 16,
+            ChannelKind::Stage => 13,
             ChannelKind::Thread(code) => u32::from(code),
             ChannelKind::Other(code) => code,
         }
@@ -55,6 +58,14 @@ impl ChannelKind {
 
     pub fn is_category(self) -> bool {
         self == ChannelKind::Category
+    }
+
+    pub fn applicable(self) -> Permissions {
+        match self {
+            ChannelKind::Stage => !Permissions::STAGE_INAPPLICABLE,
+            ChannelKind::Category => Permissions::all(),
+            _ => !Permissions::REQUEST_TO_SPEAK,
+        }
     }
 }
 

@@ -267,6 +267,8 @@ export interface APIConfig {
 		healthIntervalMs: number;
 		participantSweepEnabled: boolean;
 		participantSweepDryRun: boolean;
+		stageRelayUrl?: string;
+		stageRelaySecret?: string;
 	};
 	stripe: {
 		enabled: boolean;

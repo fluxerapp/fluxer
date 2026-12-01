@@ -42,7 +42,7 @@ import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {FAVORITES_GUILD_ID as ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes, MessageFlags} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType, MessageFlags} from '@fluxer/constants/src/ChannelConstants';
 import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
 import {StatusTypes} from '@fluxer/constants/src/StatusConstants';
 import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
@@ -286,9 +286,10 @@ class NotificationState {
 		switch (channel.type) {
 			case ChannelTypes.GUILD_TEXT:
 			case ChannelTypes.GUILD_ANNOUNCEMENT:
-			case ChannelTypes.GUILD_VOICE: {
+			case ChannelTypes.GUILD_VOICE:
+			case ChannelTypes.GUILD_STAGE_VOICE: {
 				const guild = channel.guildId ? Guilds.getGuild(channel.guildId) : null;
-				const channelLabel = `${channel.type === ChannelTypes.GUILD_VOICE ? '' : '#'}${channel.name}`;
+				const channelLabel = `${isGuildVoiceLikeChannelType(channel.type) ? '' : '#'}${channel.name}`;
 				const context = guild ? `${channelLabel}, ${guild.name}` : channelLabel;
 				if (useMacOSNotificationPresentation) {
 					subtitle = context;

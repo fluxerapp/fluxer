@@ -52,6 +52,12 @@ import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/Message
 import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 import {queueThreadSearchDocumentDeletion} from '@app/api/search/thread/ThreadSearchService';
 import {
+	voiceLikeChannelBitrate,
+	voiceLikeChannelConnectionLimit,
+	voiceLikeChannelUserLimit,
+} from '@app/api/stage/StageChannelFields';
+import {guildHasStageChannels} from '@app/api/stage/StageChannelsGate';
+import {
 	Channels,
 	ChannelsByGuild,
 	GuildMembers,
@@ -80,7 +86,6 @@ import {
 	GuildSplashCardAlignment,
 	GuildVerificationLevel,
 	JoinSourceTypes,
-	resolveVoiceChannelBitrate,
 	SystemChannelFlags,
 } from '@fluxer/constants/src/GuildConstants';
 import {
@@ -88,7 +93,6 @@ import {
 	MAX_GUILD_ROLES,
 	VOICE_CHANNEL_BITRATE_DEFAULT,
 	VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT,
-	VOICE_CHANNEL_USER_LIMIT_MAX,
 } from '@fluxer/constants/src/LimitConstants';
 import {THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {
@@ -222,7 +226,7 @@ function templateChannelFallbackName(type: number, locale: string | null): strin
 	if (type === ChannelTypes.GUILD_CATEGORY) {
 		return getContentMessage('guild.default_category_text', locale);
 	}
-	if (type === ChannelTypes.GUILD_VOICE) {
+	if (type === ChannelTypes.GUILD_VOICE || type === ChannelTypes.GUILD_STAGE_VOICE) {
 		return getContentMessage('guild.default_channel_voice', locale);
 	}
 	return getContentMessage('guild.default_channel_text', locale);
@@ -423,6 +427,7 @@ export class GuildOperationsService {
 			rules_channel_id: null,
 			afk_channel_id: null,
 			afk_timeout: templateSettings.afkTimeout,
+			max_stage_video_channel_users: null,
 			disabled_operations: 0,
 			member_count: 1,
 			audit_logs_indexed_at: null,
@@ -1090,7 +1095,7 @@ export class GuildOperationsService {
 				throw new GuildTemplateInvalidError();
 			}
 			seenChannelKeys.add(channelKey);
-			const fluxerType = mapOtherPlatformTemplateChannelType(channel.type);
+			const fluxerType = mapOtherPlatformTemplateChannelType(channel.type, guildHasStageChannels([]));
 			if (fluxerType == null) {
 				skippedOtherPlatformChannelTypes.add(channel.type);
 				continue;
@@ -1172,7 +1177,6 @@ export class GuildOperationsService {
 				fluxerType !== ChannelTypes.GUILD_CATEGORY && parentKey != null && parentType === ChannelTypes.GUILD_CATEGORY
 					? (channelIdMap.get(parentKey) ?? null)
 					: null;
-			const isVoice = fluxerType === ChannelTypes.GUILD_VOICE;
 			let permissionOverwrites: Map<RoleID | UserID, PermissionOverwrite> | null = null;
 			if (channel.permission_overwrites && channel.permission_overwrites.length > 0) {
 				permissionOverwrites = new Map();
@@ -1212,11 +1216,9 @@ export class GuildOperationsService {
 					content_warning_level: null,
 					content_warning_text: null,
 					rate_limit_per_user: channel.rate_limit_per_user ?? 0,
-					bitrate: isVoice ? resolveVoiceChannelBitrate(channel.bitrate, null) : null,
-					user_limit: isVoice ? Math.min(channel.user_limit ?? 0, VOICE_CHANNEL_USER_LIMIT_MAX) : null,
-					voice_connection_limit: isVoice
-						? (channel.voice_connection_limit ?? VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT)
-						: null,
+					bitrate: voiceLikeChannelBitrate(fluxerType, channel.bitrate, null),
+					user_limit: voiceLikeChannelUserLimit(fluxerType, channel.user_limit),
+					voice_connection_limit: voiceLikeChannelConnectionLimit(fluxerType, channel.voice_connection_limit),
 					rtc_region: null,
 					rtc_p2p: null,
 					last_message_id: null,

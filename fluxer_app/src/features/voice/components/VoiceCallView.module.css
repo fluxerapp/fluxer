@@ -1163,6 +1163,18 @@
 	background-color: #000;
 }
 
+.root.rootStage {
+	grid-template-rows: auto auto minmax(0, 1fr) auto;
+	grid-template-areas: 'header' 'stage' 'main' 'footer';
+}
+
+.stageBarArea {
+	grid-area: stage;
+	position: relative;
+	z-index: 26;
+	min-width: 0;
+}
+
 .rootFocused .mainContent {
 	grid-row: 1 / -1;
 	grid-column: 1 / -1;
@@ -1183,6 +1195,19 @@
 .rootFocused .controlBarContainer {
 	grid-row: 3;
 	z-index: 30;
+}
+
+.rootFocused.rootStage .stageBarArea {
+	grid-column: 1 / -1;
+	grid-row: 2;
+}
+
+.rootFocused.rootStage:has(.focusLayoutContentFullscreenMembersVisible) .mainContent {
+	grid-row: 3 / -1;
+}
+
+.rootFocused.rootStage .controlBarContainer {
+	grid-row: 4;
 }
 
 .connectionStatusContainer {

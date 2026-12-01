@@ -36,6 +36,7 @@ import fluxer_gateway/guild/sessions.{type Sessions} as guild_sessions
 import fluxer_gateway/threads/store.{type Handoff}
 import fluxer_gateway/util/spawn
 import fluxer_gateway/voice/guild_handler.{type GuildVoice}
+import fluxer_gateway/voice/stage/model.{type StageState}
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Monitor, type Subject}
 import gleam/int
@@ -952,7 +953,7 @@ fn load_and_start(
       let result = case loaded {
         Error(error) -> Error(FetchFailed(error))
         Ok(found) ->
-          spawn_guild(index, guild, found, None, None, rejoining, None)
+          spawn_guild(index, guild, found, None, None, rejoining, None, None)
       }
       start_gate.release_guild_start(permit)
       result
@@ -968,10 +969,19 @@ fn spawn_guild(
   voice: Option(GuildVoice),
   rejoining: List(SessionId),
   arriving: Option(Sessions),
+  stage: Option(StageState),
 ) -> Result(Handle, StartFailure) {
   factory_supervisor.start_child(
     factory_supervisor.get_by_name(factory_name(index)),
-    server.StartArgs(guild:, loaded:, threads:, voice:, rejoining:, arriving:),
+    server.StartArgs(
+      guild:,
+      loaded:,
+      threads:,
+      voice:,
+      rejoining:,
+      arriving:,
+      stage:,
+    ),
   )
   |> result.map(fn(started) { started.data })
   |> result.replace_error(InitFailed)
@@ -1080,6 +1090,7 @@ fn install_arriving(
                   Some(tail.voice),
                   [],
                   Some(option.unwrap(tail.table, guild_sessions.new())),
+                  Some(guild_codec.whole_stage(tail.stage)),
                 )
             }),
           )
@@ -1240,6 +1251,7 @@ fn launch_transfer(
             Some(moved.voice),
             list.map(moved.sessions, fn(ref) { ref.id }),
             None,
+            Some(moved.stage),
           ),
         ),
       )

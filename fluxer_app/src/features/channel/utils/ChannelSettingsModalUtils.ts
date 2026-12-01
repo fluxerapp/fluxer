@@ -7,7 +7,7 @@ import type {
 	ChannelSettingsTabType,
 } from '@app/features/user/components/settings_utils/ChannelSettingsConstants';
 import {getChannelSettingsTabs} from '@app/features/user/components/settings_utils/ChannelSettingsConstants';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import type {I18n} from '@lingui/core';
 
 export interface ChannelSettingsModalProps {
@@ -27,7 +27,7 @@ export function getAvailableTabs(i18n: I18n, channelId: string): Array<ChannelSe
 	}
 	const permissionContext = {channelId: channel.id, guildId: channel.guildId};
 	const canUpdateRtcRegion =
-		channel.type === ChannelTypes.GUILD_VOICE && Permission.can(Permissions.UPDATE_RTC_REGION, permissionContext);
+		isGuildVoiceLikeChannelType(channel.type) && Permission.can(Permissions.UPDATE_RTC_REGION, permissionContext);
 	return filteredTabs.filter((tab) => {
 		if (!tab.permission) return true;
 		if (Permission.can(tab.permission, permissionContext)) {

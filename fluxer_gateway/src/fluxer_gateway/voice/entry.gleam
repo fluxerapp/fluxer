@@ -347,6 +347,7 @@ fn fields(entry: Entry) -> List(#(String, Json)) {
     #("e2ee_capable", json.bool(entry.e2ee_capable)),
     #("p2p", json.bool(entry.p2p)),
     #("version", json.int(voice_state.version(state))),
+    #("request_to_speak_timestamp", json.null()),
   ]
 }
 

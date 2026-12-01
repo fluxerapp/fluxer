@@ -6,7 +6,7 @@ import {
 	isTextChannel,
 } from '@app/features/app/components/layout/utils/ChannelOrganization';
 import type {Channel} from '@app/features/channel/models/Channel';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {
 	computePositionFromPrecedingSiblingId,
 	sortChannelsForOrdering,
@@ -125,7 +125,7 @@ export const createChannelMoveOperation = ({
 			}
 			return acc;
 		}, []);
-		if (draggedChannel.type === ChannelTypes.GUILD_VOICE) {
+		if (isGuildVoiceLikeChannelType(draggedChannel.type)) {
 			const lastTextSibling = siblingIndices
 				.filter(({channel}) => isTextChannel(channel))
 				.reduce<number>((max, {index}) => Math.max(max, index), -1);
@@ -136,7 +136,7 @@ export const createChannelMoveOperation = ({
 			}
 		} else if (isTextChannel(draggedChannel)) {
 			const firstVoiceSibling = siblingIndices
-				.filter(({channel}) => channel.type === ChannelTypes.GUILD_VOICE)
+				.filter(({channel}) => isGuildVoiceLikeChannelType(channel.type))
 				.reduce<number>((min, {index}) => Math.min(min, index), Infinity);
 			if (firstVoiceSibling !== Infinity && insertIndex > firstVoiceSibling) {
 				insertIndex = firstVoiceSibling;

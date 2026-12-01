@@ -116,6 +116,7 @@ export interface GatewayVoiceStateEntry {
 	channelId: string;
 	regionId?: string;
 	serverId?: string;
+	stageRole?: 'speaker' | 'audience';
 }
 
 export interface GuildChannelAuthContext {

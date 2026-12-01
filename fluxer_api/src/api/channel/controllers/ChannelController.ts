@@ -13,10 +13,14 @@ import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {Validator} from '@app/api/Validator';
-import {ANNOUNCEMENT_CONVERTIBLE_CHANNEL_TYPES} from '@fluxer/constants/src/ChannelConstants';
+import {
+	ANNOUNCEMENT_CONVERTIBLE_CHANNEL_TYPES,
+	isGuildVoiceLikeChannelType,
+} from '@fluxer/constants/src/ChannelConstants';
 import {TEXT_THREAD_PARENT_CHANNEL_TYPES, THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {ChannelTypeConversionNotSupportedError} from '@fluxer/errors/src/domains/channel/ChannelTypeConversionNotSupportedError';
 import {UnknownChannelError} from '@fluxer/errors/src/domains/channel/UnknownChannelError';
+import {CannotChangeChannelTypeError} from '@fluxer/errors/src/domains/stage/CannotChangeChannelTypeError';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {SudoVerificationSchema} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import {
@@ -140,6 +144,14 @@ export function ChannelController(app: HonoApp) {
 				}
 				const body = isRecord(raw) ? raw : {};
 				const requestedType = body.type;
+				if (
+					typeof requestedType === 'number' &&
+					requestedType !== channelType &&
+					isGuildVoiceLikeChannelType(requestedType) &&
+					isGuildVoiceLikeChannelType(channelType)
+				) {
+					throw new CannotChangeChannelTypeError();
+				}
 				if (
 					requestedType === undefined ||
 					requestedType === null ||

@@ -104,6 +104,9 @@ Each value is an `action_type`, and the `action_type` query filter takes the sam
 | 73 | MESSAGE_BULK_DELETE | Messages deleted together. `target_id` is null and the options are `channel_id` and `count` |
 | 74 | MESSAGE_PIN | Message pinned. `target_id` is the message and the options are `channel_id` and `message_id` |
 | 75 | MESSAGE_UNPIN | Message unpinned. `target_id` is the message and the options are `channel_id` and `message_id` |
+| 83 | STAGE_INSTANCE_CREATE | Stage started. `target_id` is the stage instance and the option is `channel_id` |
+| 84 | STAGE_INSTANCE_UPDATE | Stage changed. `target_id` is the stage instance and the option is `channel_id` |
+| 85 | STAGE_INSTANCE_DELETE<sup>6</sup> | Stage ended. `target_id` is the stage instance and the option is `channel_id` |
 | 90 | STICKER_CREATE | Sticker created. `target_id` is the sticker |
 | 91 | STICKER_UPDATE | Sticker changed. `target_id` is the sticker |
 | 92 | STICKER_DELETE | Sticker deleted. `target_id` is the sticker |
@@ -120,6 +123,8 @@ Each value is an `action_type`, and the `action_type` query filter takes the sam
 <sup>4</sup> The options are `max_age`, `max_uses`, `temporary`, `channel_id` and `inviter_id`, and the last two are recorded only when the invite has them
 
 <sup>5</sup> [Follow announcement channel](/http-api/channels/#follow-announcement-channel) records these in the following guild, with `type` `2`
+
+<sup>6</sup> Not recorded when a stage [ends on its own](/http-api/stage-instances/#automatic-end) or its channel is deleted
 
 Deleting a channel deletes its threads and records only CHANNEL_DELETE.
 
@@ -305,6 +310,17 @@ Recorded by [MEMBER_MOVE](#audit-actions) and [MEMBER_DISCONNECT](#audit-actions
 | channel_id<sup>1</sup> | string | The ID of the voice channel |
 
 <sup>1</sup> A move has the previous channel as `old_value` and the destination as `new_value`, and a disconnect has only `old_value`
+
+#### Stage instance change fields
+
+Recorded by [STAGE_INSTANCE_CREATE](#audit-actions), [STAGE_INSTANCE_UPDATE](#audit-actions) and [STAGE_INSTANCE_DELETE](#audit-actions).
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | string | The ID of the stage instance |
+| channel_id | string | The ID of the stage channel |
+| topic | string | The topic of the stage (1-120 characters) |
+| privacy_level | number | The [privacy level](/http-api/stage-instances/#privacy-levels) |
 
 #### Guild ban change fields
 

@@ -322,6 +322,7 @@ fn context(host: HostState) -> VoiceContext {
     },
     self_voice: host.inbox,
     now_ms: now(),
+    stage: guild_state.no_stage(),
   )
 }
 

@@ -156,6 +156,7 @@ function resolveForwardChannelRow(channelId: string): ForwardRowIdentity | null 
 		case ChannelTypes.DM_PERSONAL_NOTES:
 			return {id: channel.id, type: 'group_dm'};
 		case ChannelTypes.GUILD_VOICE:
+		case ChannelTypes.GUILD_STAGE_VOICE:
 			return {id: channel.id, type: 'voice_channel'};
 		case ChannelTypes.GUILD_TEXT:
 		case ChannelTypes.GUILD_ANNOUNCEMENT:

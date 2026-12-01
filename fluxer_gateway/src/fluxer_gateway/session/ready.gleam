@@ -8,6 +8,7 @@ import fluxer_gateway/core/presence.{type Presence}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/gateway/sharding
 import fluxer_gateway/session/payload
+import fluxer_gateway/voice/stage/settings as stage_settings
 import gleam/dict.{type Dict}
 import gleam/dynamic/decode.{type Decoder}
 import gleam/json.{type Json}
@@ -45,7 +46,7 @@ pub type Built {
 
 const replaced_fields = [
   "guilds", "sessions", "presences", "users", "version", "session_id",
-  "relationships", "shard", "_timings_gw",
+  "relationships", "shard", "_timings_gw", "stage_channels",
 ]
 
 pub fn empty() -> ReadyData {
@@ -124,6 +125,10 @@ pub fn assemble(build: Build) -> Built {
           #("shard", raw_json.from_json(sharding.shard_to_json(shard))),
         ]
         None -> []
+      },
+      case stage_settings.enabled() {
+        True -> [#("stage_channels", raw_json.from_json(json.bool(True)))]
+        False -> []
       },
       case build.staff, build.timings {
         True, Some(timings) -> [#("_timings_gw", raw_json.from_json(timings))]

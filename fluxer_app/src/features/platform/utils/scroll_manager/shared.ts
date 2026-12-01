@@ -76,7 +76,10 @@ export const InitialScrollIntent = Object.freeze({
 
 export type InitialScrollIntent = (typeof InitialScrollIntent)[keyof typeof InitialScrollIntent];
 
-const UNREAD_ANCHOR_EXEMPT_CHANNEL_TYPES: ReadonlySet<number> = new Set<number>([ChannelTypes.GUILD_VOICE]);
+const UNREAD_ANCHOR_EXEMPT_CHANNEL_TYPES: ReadonlySet<number> = new Set<number>([
+	ChannelTypes.GUILD_VOICE,
+	ChannelTypes.GUILD_STAGE_VOICE,
+]);
 
 export interface InitialScrollIntentInput {
 	readonly channelType: number | null | undefined;

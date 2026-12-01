@@ -91,7 +91,10 @@ fn is_channel_scoped(event: String) -> Bool {
     | "MESSAGE_REACTION_REMOVE_EMOJI"
     | "TYPING_START"
     | "CHANNEL_PINS_UPDATE"
-    | "WEBHOOKS_UPDATE" -> True
+    | "WEBHOOKS_UPDATE"
+    | "STAGE_INSTANCE_CREATE"
+    | "STAGE_INSTANCE_UPDATE"
+    | "STAGE_INSTANCE_DELETE" -> True
     _ -> False
   }
 }

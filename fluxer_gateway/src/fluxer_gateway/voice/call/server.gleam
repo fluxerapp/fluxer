@@ -2030,7 +2030,7 @@ fn reissue(
             region: rtc_region,
             geo: dict.get(located, conn) |> result.unwrap(geo.unknown()),
           )
-        case token.fetch_sfu(request) {
+        case token.fetch_sfu(request, False) {
           Ok(granted) -> {
             let payload =
               server_update(channel, granted, case entry.e2ee_capable(value) {

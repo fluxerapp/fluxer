@@ -28,6 +28,7 @@ pub type IdentifyFlags {
     debounce_message_reactions: Bool,
     channel_threads: Bool,
     guild_visits: Bool,
+    stage_channels: Bool,
   )
 }
 
@@ -182,5 +183,13 @@ pub fn no_flags() -> IdentifyFlags {
     debounce_message_reactions: False,
     channel_threads: False,
     guild_visits: False,
+    stage_channels: False,
   )
+}
+
+@external(erlang, "erlang", "tuple_size")
+fn flags_size(flags: IdentifyFlags) -> Int
+
+pub fn stage_capable(flags: IdentifyFlags, bot: Bool) -> Bool {
+  bot || { flags_size(flags) > 4 && flags.stage_channels }
 }

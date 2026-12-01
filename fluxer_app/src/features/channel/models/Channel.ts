@@ -4,7 +4,7 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {noteText} from '@app/features/theme/fonts/ScriptFontLoader';
 import UserPinnedDM from '@app/features/user/state/UserPinnedDM';
 import Users from '@app/features/user/state/Users';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT} from '@fluxer/constants/src/LimitConstants';
 import {THREAD_CHANNEL_TYPES, THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import type {ChannelOverwrite, Channel as WireChannel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
@@ -16,6 +16,12 @@ import type {
 } from '@fluxer/schema/src/domains/channel/ThreadSchemas';
 import type {UserPartial} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
+
+function defaultVoiceConnectionLimit(type: number): number | null {
+	if (type === ChannelTypes.GUILD_VOICE) return VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT;
+	if (type === ChannelTypes.GUILD_STAGE_VOICE) return 1;
+	return null;
+}
 
 export class ChannelOverwriteRecord {
 	readonly id: string;
@@ -160,9 +166,7 @@ export class Channel {
 		this.parentId = channel.parent_id ?? null;
 		this.bitrate = channel.bitrate ?? null;
 		this.userLimit = channel.user_limit ?? null;
-		this.voiceConnectionLimit =
-			channel.voice_connection_limit ??
-			(this.type === ChannelTypes.GUILD_VOICE ? VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT : null);
+		this.voiceConnectionLimit = channel.voice_connection_limit ?? defaultVoiceConnectionLimit(this.type);
 		this.rtcRegion = channel.rtc_region ?? null;
 		this.rtcP2p = channel.rtc_p2p ?? false;
 		this.lastMessageId = channel.last_message_id ?? null;
@@ -226,6 +230,14 @@ export class Channel {
 
 	isVoice(): boolean {
 		return this.type === ChannelTypes.GUILD_VOICE;
+	}
+
+	isStage(): boolean {
+		return this.type === ChannelTypes.GUILD_STAGE_VOICE;
+	}
+
+	isVoiceLike(): boolean {
+		return isGuildVoiceLikeChannelType(this.type);
 	}
 
 	isMature(): boolean {

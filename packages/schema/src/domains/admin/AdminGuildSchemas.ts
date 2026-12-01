@@ -5,6 +5,7 @@ import {
 	GuildOperations,
 	GuildOperationsDescriptions,
 } from '@fluxer/constants/src/GuildConstants';
+import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import {CustomBadgeIdsType} from '@fluxer/schema/src/domains/admin/AdminBadgeSchemas';
 import {CommunityRemovalBasis} from '@fluxer/schema/src/domains/admin/EnforcementSchemas';
 import {GuildAuditLogListResponse} from '@fluxer/schema/src/domains/guild/GuildAuditLogSchemas';
@@ -197,6 +198,16 @@ export const UpdateGuildSettingsRequest = z.object({
 		'Bitmask of disabled guild operations',
 		'GuildOperations',
 	).optional(),
+	max_stage_video_channel_users: z
+		.number()
+		.int()
+		.min(0)
+		.max(STAGE_LIMITS.MAX_USER_LIMIT)
+		.nullable()
+		.optional()
+		.describe(
+			`Most participants a stage channel can have while speakers use video. Null goes back to the default of ${STAGE_LIMITS.DEFAULT_MAX_VIDEO_USERS}`,
+		),
 });
 
 export type UpdateGuildSettingsRequest = z.infer<typeof UpdateGuildSettingsRequest>;

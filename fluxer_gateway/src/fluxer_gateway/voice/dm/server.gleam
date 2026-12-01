@@ -943,7 +943,7 @@ fn admit(
       decision:,
       country_code: update.country_code,
     )
-  use outcome <- result.try(token.fetch(request))
+  use outcome <- result.try(token.fetch(request, False))
   let #(admission, granted) = case outcome {
     token.Granted(granted) -> #(
       p2p.admit(decision, p2p.SfuGrant),

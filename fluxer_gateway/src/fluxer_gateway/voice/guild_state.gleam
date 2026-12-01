@@ -81,7 +81,16 @@ pub type Ctx {
     now_ms: Int,
     notify: fn(Request) -> Nil,
     notify_after: fn(Request, Int) -> Nil,
+    stage: StageView,
   )
+}
+
+pub type StageView {
+  StageView(participants: fn(ChannelId) -> Int, max_video: Int)
+}
+
+pub fn no_stage() -> StageView {
+  StageView(participants: fn(_) { 0 }, max_video: 0)
 }
 
 pub type Effect {
@@ -183,6 +192,52 @@ pub type RpcCall {
   )
   GetVoiceState(user: UserId)
   SwitchRegion(channel: ChannelId)
+  Stage(call: StageCall)
+}
+
+pub type StageCall {
+  InstancePut(
+    instance: RawJson,
+    actor: Option(UserId),
+    promote_actor: Bool,
+    update_only: Bool,
+  )
+  InstanceRemove(
+    channel: ChannelId,
+    instance_id: Option(Int),
+    reason: RemoveReason,
+    disconnect_all: Bool,
+  )
+  StageUpdate(
+    channel: ChannelId,
+    target: UserId,
+    actor: UserId,
+    suppress: Option(Bool),
+    request: RequestChange,
+    actor_can_mute: Bool,
+    actor_can_request: Bool,
+    actor_is_moderator: Bool,
+    target_is_bot: Bool,
+  )
+  ConfirmJoins(seen: List(Seen))
+  LeftBatch(seen: List(Seen))
+  SpeakerStates(channel: ChannelId)
+}
+
+pub type RemoveReason {
+  Deleted
+  AutoClosed
+  ChannelDeleted
+}
+
+pub type RequestChange {
+  KeepRequest
+  ClearRequest
+  SetRequest(at: Int)
+}
+
+pub type Seen {
+  Seen(user: UserId, connection: ConnectionId, room: Option(String))
 }
 
 pub type Replier {
@@ -245,7 +300,7 @@ pub fn start_fetch(
   job: Job,
   request: token.Request,
 ) -> Step {
-  spawn_fetch(ctx.notify, job, request)
+  spawn_fetch(ctx, job, request)
   map_state(step, fn(state) {
     State(
       ..state,
@@ -258,15 +313,14 @@ pub fn start_fetch(
   })
 }
 
-pub fn spawn_fetch(
-  notify: fn(Request) -> Nil,
-  job: Job,
-  request: token.Request,
-) -> Nil {
+pub fn spawn_fetch(ctx: Ctx, job: Job, request: token.Request) -> Nil {
+  let stage = is_stage(ctx, request.channel)
+  let notify = ctx.notify
   process.spawn_unlinked(fn() {
     let fetched = case job {
-      ReissueJob(..) -> token.fetch_sfu(request) |> result.map(token.Granted)
-      JoinJob(..) | MoveJob(..) -> token.fetch(request)
+      ReissueJob(..) ->
+        token.fetch_sfu(request, stage) |> result.map(token.Granted)
+      JoinJob(..) | MoveJob(..) -> token.fetch(request, stage)
     }
     notify(TokenReady(job, fetched))
   })
@@ -545,9 +599,30 @@ pub fn voice_permissions(
   let bits = permissions_of(ctx, user, channel)
   let admin = permissions.has(bits, permissions.Administrator)
   let virtual = virtual_access.has_voice_access(state.access, user, channel)
-  let can_speak = admin || permissions.has(bits, permissions.Speak) || virtual
-  let can_stream = admin || permissions.has(bits, permissions.Stream) || virtual
-  token.Permissions(can_speak:, can_stream:, can_video: can_stream)
+  case is_stage(ctx, channel) {
+    True -> {
+      let can_speak = !is_timed_out(ctx, user)
+      let can_stream =
+        can_speak
+        && { admin || permissions.has(bits, permissions.Stream) || virtual }
+        && ctx.stage.participants(channel) <= ctx.stage.max_video
+      token.Permissions(can_speak:, can_stream:, can_video: can_stream)
+    }
+    False -> {
+      let can_speak =
+        admin || permissions.has(bits, permissions.Speak) || virtual
+      let can_stream =
+        admin || permissions.has(bits, permissions.Stream) || virtual
+      token.Permissions(can_speak:, can_stream:, can_video: can_stream)
+    }
+  }
+}
+
+pub fn is_stage(ctx: Ctx, channel: ChannelId) -> Bool {
+  case ctx.channel(channel) {
+    Some(value) -> channel.is_stage(value)
+    None -> False
+  }
 }
 
 pub fn apply_permissions(flags: Flags, granted: VoicePermissions) -> Flags {
@@ -583,16 +658,22 @@ pub type ChannelFacts {
     connection_limit: Int,
     rtc_p2p: Bool,
     is_voice: Bool,
+    is_stage: Bool,
   )
 }
 
 pub fn channel_facts(value: Channel) -> ChannelFacts {
   let limits = channel.voice(value)
+  let is_stage = channel.is_stage(value)
   ChannelFacts(
     user_limit: limits.user_limit,
-    connection_limit: limits.connection_limit,
-    rtc_p2p: limits.rtc_p2p,
-    is_voice: channel.kind(value) == channel.Voice,
+    connection_limit: case is_stage {
+      True -> 1
+      False -> limits.connection_limit
+    },
+    rtc_p2p: limits.rtc_p2p && !is_stage,
+    is_voice: channel.is_voice_like(channel.kind(value)),
+    is_stage:,
   )
 }
 

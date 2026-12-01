@@ -24,7 +24,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {formatNameForStreamerMode, formatNicknameForStreamerMode} from '@app/features/user/utils/NicknameUtils';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import type {AccountEngineNotification} from '@fluxer/desktop_ipc/src/AccountEngineContract';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {msg} from '@lingui/core/macro';
@@ -47,6 +47,7 @@ const GUILD_CHANNEL_TYPES: ReadonlySet<number> = new Set([
 	ChannelTypes.GUILD_TEXT,
 	ChannelTypes.GUILD_ANNOUNCEMENT,
 	ChannelTypes.GUILD_VOICE,
+	ChannelTypes.GUILD_STAGE_VOICE,
 ]);
 
 const logger = new Logger('AccountEngineNotifications');
@@ -166,7 +167,7 @@ function presentAccountNotification(
 	let title = formatNicknameForStreamerMode(message.member?.nick || author.global_name || author.username);
 	let context: string | null = null;
 	if (channelType !== null && GUILD_CHANNEL_TYPES.has(channelType) && channelName !== null) {
-		const channelLabel = `${channelType === ChannelTypes.GUILD_VOICE ? '' : '#'}${channelName}`;
+		const channelLabel = `${isGuildVoiceLikeChannelType(channelType) ? '' : '#'}${channelName}`;
 		context = guildName !== null ? `${channelLabel}, ${guildName}` : channelLabel;
 	} else if (channelType === ChannelTypes.GROUP_DM) {
 		context = channelName || i18n._(GROUP_DM_DESCRIPTOR);

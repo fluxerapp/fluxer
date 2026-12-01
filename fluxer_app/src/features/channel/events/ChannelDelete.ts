@@ -18,6 +18,7 @@ import Slowmode from '@app/features/slowmode/state/Slowmode';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import * as PiPCommands from '@app/features/ui/commands/PiPCommands';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import Webhooks from '@app/features/webhook/state/Webhooks';
 import type {Channel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 
@@ -31,6 +32,7 @@ export function cleanupChannelLocalState(channel: Channel): void {
 	const guildId = channel.guild_id;
 	PiPCommands.clearPiPForChannel(channel.id);
 	VoiceRuntime.handleChannelDelete(channel.id);
+	StageChannels.handleChannelDelete(channel.id);
 	Slowmode.deleteChannel(channel.id);
 	Drafts.deleteChannelDraft(channel.id);
 	SavedMessages.handleChannelDelete(channel);

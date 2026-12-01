@@ -16,6 +16,7 @@ A guild channel is a channel or category in a guild. These endpoints list, creat
 | --- | --- | --- |
 | 0 | GUILD_TEXT | Text channel with messages and slowmode |
 | 2 | GUILD_VOICE | Voice channel with messages, voice sessions and streams |
+| 13 | GUILD_STAGE_VOICE<sup>2</sup> | [Stage channel](/voice/#stage-channels) with messages, speakers and an audience |
 | 4 | GUILD_CATEGORY | Category that groups channels and gives them inherited permission overwrites |
 | 5 | GUILD_ANNOUNCEMENT | Text channel whose messages can be [published](/topics/announcement-channels/) to following channels |
 | 15 | GUILD_FORUM<sup>1</sup> | Channel that has [posts](/http-api/forums/) and no messages of its own |
@@ -23,6 +24,8 @@ A guild channel is a channel or category in a guild. These endpoints list, creat
 | 998 | GUILD_LINK | Channel whose only content is an external URL |
 
 <sup>1</sup> Accepted only from a bot or a session that declares the [`channel_threads` client capability](/http-api/threads/#client-capability). Any other caller gets 400 `INVALID_FORM_BODY`
+
+<sup>2</sup> Accepted only from a bot or a session that declares the `stage_channels` capability, in a guild where [stage channels](/voice/#stage-channels) are on. Otherwise the request returns 403 `STAGE_CHANNELS_UNAVAILABLE`, or 400 `INVALID_FORM_BODY` for a caller without the capability
 
 ## Create permission overwrite object
 
@@ -51,7 +54,7 @@ One entry in the body of [Modify guild channel positions](#modify-guild-channel-
 | preceding_sibling_id?<sup>3</sup> | ?snowflake | Sibling directly before this channel, or null to place it first |
 | lock_permissions?<sup>4</sup> | boolean | Whether to copy the destination category's overwrites onto the channel (default false) |
 
-<sup>1</sup> Used only when `preceding_sibling_id` is omitted. A `position` past the last sibling places the channel last. With neither field, a voice channel goes last and any other channel goes before the first voice channel
+<sup>1</sup> Used only when `preceding_sibling_id` is omitted. A `position` past the last sibling places the channel last. With neither field, a voice or stage channel goes last and any other channel goes before the first voice or stage channel
 
 <sup>2</sup> An omitted field keeps the current parent. A category can't have a parent
 
@@ -103,8 +106,8 @@ A forum channel also accepts every field of the [forum field table](/http-api/fo
 | topic? | ?string | Channel topic (1-1024 characters, or 1-4096 for a forum or media channel) |
 | url?<sup>2</sup> | ?string | Destination URL for a link channel |
 | parent_id?<sup>3</sup> | ?snowflake | Parent category |
-| bitrate?<sup>4</sup> | ?integer | Voice channel bitrate in bits per second (8000-384000, default 64000) |
-| user_limit? | ?integer | Voice channel occupancy limit (0-99, default 0 for no limit) |
+| bitrate?<sup>4</sup> | ?integer | Voice channel bitrate in bits per second (8000-384000, default 64000), or 8000-64000 in a stage channel |
+| user_limit? | ?integer | Voice channel occupancy limit (0-99, default 0 for no limit), or 0-10000 in a stage channel, where 0 is the instance limit |
 | voice_connection_limit? | ?integer | Simultaneous voice connections for one user in a voice channel (1-100, default 5) |
 | rate_limit_per_user? | ?integer | Slowmode interval in seconds (0-21600, default 0) |
 | permission_overwrites?<sup>5</sup> | array[[create permission overwrite](#create-permission-overwrite-object) object] | Complete initial overwrite collection |
@@ -133,7 +136,7 @@ A forum channel also accepts every field of the [forum field table](/http-api/fo
 
 The [limit keys](/http-api/instance/#limit-keys) `max_guild_channels` and `max_channels_per_category` cap the channels in a guild and in one category.
 
-In a category, a new voice channel goes last and any other channel goes after the text channels. Outside a category, the new channel goes last.
+In a category, a new voice or stage channel goes last and any other channel goes after the text channels. A stage channel ignores `voice_connection_limit`. Outside a category, the new channel goes last.
 
 ### Response
 
@@ -153,7 +156,7 @@ Moves channels and categories and returns 204. You need [MANAGE_CHANNELS](/http-
 
 ### JSON body
 
-The body is an array of [channel position objects](#channel-position-object). For a caller without `channel_threads`, forum and media channels count as missing. Inside a category, voice channels must come after the other channels.
+The body is an array of [channel position objects](#channel-position-object). For a caller without `channel_threads`, forum and media channels count as missing, and stage channels count as missing for a caller without `stage_channels`. Inside a category, voice and stage channels must come after the other channels.
 
 The API checks that every channel, parent and sibling in the request exists before it moves anything. Other checks run one entry at a time, and a failing entry leaves the entries before it applied. Positions are renumbered from 1, and channels you didn't name can move.
 

@@ -85,6 +85,7 @@ import {
 	timeRpcStep,
 	timeRpcStepSync,
 } from '@app/api/rpc/RpcTimings';
+import type {StageService} from '@app/api/stage/StageService';
 import {getAccountTier} from '@app/api/user/AccountTier';
 import {isDateOfBirthEnforced} from '@app/api/user/DateOfBirth';
 import {dedupePushDevices} from '@app/api/user/PushDeviceIdentity';
@@ -239,6 +240,7 @@ export class RpcService {
 		private readonly instanceConfigRepository: InstanceConfigRepository,
 		private voiceService: VoiceService | null,
 		private voiceAvailabilityService: VoiceAvailabilityService | null,
+		private stageService: StageService | null = null,
 	) {
 		this.customStatusValidator = new CustomStatusValidator(
 			this.userRepository,
@@ -312,6 +314,13 @@ export class RpcService {
 			throw new Error('Voice is not enabled on this server');
 		}
 		return this.voiceService;
+	}
+
+	private requireStageService(): StageService {
+		if (this.stageService === null) {
+			throw new Error('Stage channels are not wired into this RPC service');
+		}
+		return this.stageService;
 	}
 
 	async handleRpcRequest({request, requestCache}: HandleRpcRequestParams): Promise<RpcResponse> {
@@ -435,11 +444,80 @@ export class RpcService {
 					p2pInitiator: request.p2p_initiator,
 					p2pParticipantCount: request.p2p_participant_count,
 					countryCode: request.country_code,
+					...(request.stage_role ? {stageRole: request.stage_role} : {}),
 				});
 				return {
 					type: 'voice_get_token',
 					data: result,
 				};
+			}
+			case 'voice_get_tokens': {
+				const results = await this.requireVoiceService().getStageListenerTokens({
+					guildId: createGuildID(request.guild_id),
+					channelId: createChannelID(request.channel_id),
+					requests: request.requests.map((item) => ({
+						userId: createUserID(item.user_id),
+						connectionId: item.connection_id,
+						sessionId: item.session_id,
+						region: item.region,
+						shard: item.shard,
+						latitude: item.latitude,
+						longitude: item.longitude,
+						countryCode: item.country_code,
+						nonce: item.nonce,
+						deaf: item.deaf,
+					})),
+				});
+				return {type: 'voice_get_tokens', data: {results}};
+			}
+			case 'voice_state_bulk':
+				await this.persistGuildVoiceStatesBulk({
+					guildId: createGuildID(request.guild_id),
+					upserts: request.upserts,
+					removes: request.removes.map((remove) => remove.connection_id),
+				});
+				return {type: 'voice_state_bulk', data: {ok: true}};
+			case 'stage_instance_auto_close': {
+				const deleted = await this.requireStageService().autoClose({
+					guildId: createGuildID(request.guild_id),
+					channelId: createChannelID(request.channel_id),
+					instanceId: request.instance_id,
+				});
+				return {type: 'stage_instance_auto_close', data: {deleted}};
+			}
+			case 'stage_instance_check': {
+				const stale = await this.requireStageService().staleInstances({
+					guildId: createGuildID(request.guild_id),
+					instances: request.instances.map((item) => ({
+						channelId: createChannelID(item.channel_id),
+						instanceId: item.instance_id,
+					})),
+				});
+				return {type: 'stage_instance_check', data: {stale: stale.map((channelId) => channelId.toString())}};
+			}
+			case 'stage_rooms_close':
+				await this.requireStageService().closeRooms({
+					guildId: createGuildID(request.guild_id),
+					channelId: createChannelID(request.channel_id),
+					since: request.since ?? null,
+				});
+				return {type: 'stage_rooms_close', data: {ok: true}};
+			case 'stage_listeners_remove':
+				await this.requireVoiceService().removeStageListeners({
+					guildId: createGuildID(request.guild_id),
+					channelId: createChannelID(request.channel_id),
+					listeners: request.listeners.map((listener) => ({
+						userId: createUserID(listener.user_id),
+						connectionId: listener.connection_id,
+						room: listener.room ?? null,
+						regionId: listener.region_id ?? null,
+						serverId: listener.server_id ?? null,
+					})),
+				});
+				return {type: 'stage_listeners_remove', data: {ok: true}};
+			case 'get_stage_channels_config': {
+				const config = await this.instanceConfigRepository.getStageChannelsConfig();
+				return {type: 'get_stage_channels_config', data: {config}};
 			}
 			case 'voice_force_disconnect_participant': {
 				await this.requireVoiceService().disconnectParticipant({
@@ -463,6 +541,8 @@ export class RpcService {
 					canSpeak: request.can_speak,
 					canStream: request.can_stream,
 					canVideo: request.can_video,
+					hidden: request.hidden,
+					canPublishData: request.can_publish_data,
 				});
 				return {
 					type: 'voice_update_participant',
@@ -479,6 +559,12 @@ export class RpcService {
 					canSpeak: request.can_speak,
 					canStream: request.can_stream,
 					canVideo: request.can_video,
+					hidden: request.hidden,
+					canPublishData: request.can_publish_data,
+					mute: request.mute,
+					room: request.room ?? null,
+					regionId: request.region_id ?? null,
+					serverId: request.server_id ?? null,
 				});
 				return {
 					type: 'voice_update_participant_permissions',
@@ -1250,6 +1336,11 @@ export class RpcService {
 				return await this.handleGuildCollectionMembersRequest({guildId, requestCache, afterUserId, limit});
 			case 'voice_states':
 				return await this.handleGuildCollectionVoiceStatesRequest({guildId});
+			case 'stage_instances':
+				return {
+					...this.createGuildCollectionResponse('stage_instances'),
+					stage_instances: this.stageService ? await this.stageService.listGuildInstances(guildId) : [],
+				};
 			default: {
 				const exhaustiveCheck: never = collection;
 				throw new Error(`Unknown guild collection: ${String(exhaustiveCheck)}`);
@@ -1580,6 +1671,34 @@ export class RpcService {
 			connection_id: connectionId,
 		};
 		await this.kvClient.hset(this.guildVoiceStatesKey(guildId), connectionId, JSON.stringify(normalizedVoiceState));
+	}
+
+	private async persistGuildVoiceStatesBulk(params: {
+		guildId: GuildID;
+		upserts: ReadonlyArray<VoiceStateResponse>;
+		removes: ReadonlyArray<string>;
+	}): Promise<void> {
+		const key = this.guildVoiceStatesKey(params.guildId);
+		const pipeline = this.kvClient.pipeline();
+		let commands = 0;
+		for (const voiceState of params.upserts) {
+			const connectionId = voiceState.connection_id;
+			if (!connectionId) continue;
+			pipeline.hset(
+				key,
+				connectionId,
+				JSON.stringify({...voiceState, guild_id: params.guildId.toString(), connection_id: connectionId}),
+			);
+			commands += 1;
+		}
+		if (params.removes.length > 0) {
+			pipeline.hdel(key, ...params.removes);
+			commands += 1;
+		}
+		if (commands === 0) return;
+		const results = await pipeline.exec();
+		const failed = results.find(([error]) => error !== null);
+		if (failed?.[0]) throw failed[0];
 	}
 
 	private async removeGuildVoiceState(params: {guildId: GuildID; connectionId: string}): Promise<void> {

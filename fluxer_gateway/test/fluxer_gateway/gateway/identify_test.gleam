@@ -23,7 +23,7 @@ pub fn minimal_identify_test() {
   assert request.presence == None
   assert request.ignored_events == []
   assert request.initial_guild_id == None
-  assert request.flags == IdentifyFlags(False, False, False)
+  assert request.flags == IdentifyFlags(False, False, False, False)
 }
 
 pub fn full_identify_test() {
@@ -33,7 +33,7 @@ pub fn full_identify_test() {
     <> ",\"flags\":14,\"shard\":[1,2],\"ignored_events\":[\"typing_start\",\"MESSAGE_CREATE\",\"Typing_Start\"],"
     <> "\"initial_guild_id\":\"1234567890123\",\"presence\":{\"status\":\"idle\"}}"
   let assert Ok(request) = validate(text)
-  assert request.flags == IdentifyFlags(True, True, True)
+  assert request.flags == IdentifyFlags(True, True, True, False)
   assert request.shard == Some(#(1, 2))
   assert request.ignored_events == ["MESSAGE_CREATE", "TYPING_START"]
   assert request.initial_guild_id

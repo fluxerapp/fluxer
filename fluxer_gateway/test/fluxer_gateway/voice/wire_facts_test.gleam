@@ -53,6 +53,7 @@ pub fn channel_facts_are_typed_at_ingest_test() {
       connection_limit: 100,
       rtc_p2p: True,
       is_voice: True,
+      is_stage: False,
     )
 }
 
@@ -68,6 +69,7 @@ pub fn lenient_channel_facts_fall_back_to_defaults_test() {
       connection_limit: 5,
       rtc_p2p: False,
       is_voice: False,
+      is_stage: False,
     )
 }
 
