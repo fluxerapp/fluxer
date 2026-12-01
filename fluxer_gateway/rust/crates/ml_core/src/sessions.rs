@@ -11,6 +11,7 @@ pub struct Session<P> {
     user: UserId,
     list: Option<ChannelId>,
     ranges: Ranges,
+    ordered: bool,
 }
 
 impl<P: Copy> Session<P> {
@@ -29,6 +30,10 @@ impl<P: Copy> Session<P> {
     pub fn ranges(&self) -> &Ranges {
         &self.ranges
     }
+
+    pub fn ordered(&self) -> bool {
+        self.ordered
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -38,12 +43,14 @@ pub struct Subscription<P> {
     pub user: UserId,
     pub channel: ChannelId,
     pub ranges: Ranges,
+    pub ordered: bool,
 }
 
 #[derive(Clone, Debug)]
 pub struct Sessions<P> {
     by_key: BTreeMap<SessionKey, ChannelId>,
     by_list: BTreeMap<ListKey, BTreeMap<SessionKey, Session<P>>>,
+    legacy: BTreeMap<ListKey, usize>,
 }
 
 impl<P> Default for Sessions<P> {
@@ -51,6 +58,7 @@ impl<P> Default for Sessions<P> {
         Sessions {
             by_key: BTreeMap::new(),
             by_list: BTreeMap::new(),
+            legacy: BTreeMap::new(),
         }
     }
 }
@@ -85,6 +93,38 @@ impl<P: Copy> Sessions<P> {
         self.by_list.get(&list).is_some_and(|s| !s.is_empty())
     }
 
+    pub fn legacy_lists(&self) -> impl Iterator<Item = ListKey> + '_ {
+        self.legacy.keys().copied()
+    }
+
+    pub fn has_legacy(&self, list: ListKey) -> bool {
+        self.legacy.contains_key(&list)
+    }
+
+    pub fn ordered_lists(&self) -> impl Iterator<Item = ListKey> + '_ {
+        self.by_list
+            .iter()
+            .filter(|(list, members)| members.len() > self.legacy.get(list).copied().unwrap_or(0))
+            .map(|(list, _)| *list)
+    }
+
+    fn count_legacy(&mut self, list: ListKey, up: bool) {
+        match up {
+            true => {
+                let count = self.legacy.entry(list).or_insert(0);
+                *count = count.saturating_add(1);
+            }
+            false => {
+                if let Some(count) = self.legacy.get_mut(&list) {
+                    *count = count.saturating_sub(1);
+                    if *count == 0 {
+                        self.legacy.remove(&list);
+                    }
+                }
+            }
+        }
+    }
+
     pub fn subscribe(
         &mut self,
         key: &SessionKey,
@@ -92,6 +132,7 @@ impl<P: Copy> Sessions<P> {
         user: UserId,
         channel: ChannelId,
         ranges: Ranges,
+        ordered: bool,
     ) -> Option<ChannelId> {
         let list = ListKey::new(channel);
         let previous = self.by_key.get(key).copied();
@@ -105,13 +146,21 @@ impl<P: Copy> Sessions<P> {
             user,
             list: Some(channel),
             ranges,
+            ordered,
         };
         let members = self.by_list.entry(list).or_default();
-        match members.get_mut(key) {
-            Some(slot) => *slot = session,
+        let replaced = match members.get_mut(key) {
+            Some(slot) => Some(core::mem::replace(slot, session).ordered),
             None => {
                 members.insert(key.clone(), session);
+                None
             }
+        };
+        if replaced == Some(false) {
+            self.count_legacy(list, false);
+        }
+        if !ordered {
+            self.count_legacy(list, true);
         }
         match self.by_key.get_mut(key) {
             Some(slot) => *slot = channel,
@@ -123,11 +172,15 @@ impl<P: Copy> Sessions<P> {
     }
 
     fn unlink(&mut self, key: &SessionKey, list: ListKey) {
+        let mut legacy = false;
         if let Some(set) = self.by_list.get_mut(&list) {
-            set.remove(key);
+            legacy = set.remove(key).is_some_and(|gone| !gone.ordered);
             if set.is_empty() {
                 self.by_list.remove(&list);
             }
+        }
+        if legacy {
+            self.count_legacy(list, false);
         }
     }
 
@@ -161,6 +214,7 @@ impl<P: Copy> Sessions<P> {
                     user: s.user,
                     channel,
                     ranges: s.ranges.clone(),
+                    ordered: s.ordered,
                 })
             })
             .collect()

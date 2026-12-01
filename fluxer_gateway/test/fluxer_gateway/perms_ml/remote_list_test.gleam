@@ -100,6 +100,7 @@ pub fn permission_change_resyncs_remote_subscribers_test() {
       one,
       f.channel_id(private),
       [#(0, 99)],
+      False,
       lookup,
     )
   let assert Ok(_) =
@@ -108,6 +109,7 @@ pub fn permission_change_resyncs_remote_subscribers_test() {
       two,
       f.channel_id(private),
       [#(0, 99)],
+      False,
       lookup,
     )
   let assert Ok(_) =
@@ -116,6 +118,7 @@ pub fn permission_change_resyncs_remote_subscribers_test() {
       three,
       f.channel_id(public),
       [#(0, 99)],
+      False,
       lookup,
     )
   let assert Ok(effects) =
@@ -153,6 +156,7 @@ pub fn role_change_resyncs_every_list_once_test() {
       one,
       f.channel_id(private),
       [#(0, 99)],
+      False,
       lookup,
     )
   let assert Ok(_) =
@@ -161,6 +165,7 @@ pub fn role_change_resyncs_every_list_once_test() {
       three,
       f.channel_id(public),
       [#(0, 99)],
+      False,
       lookup,
     )
   let assert Ok(effects) =
@@ -184,6 +189,7 @@ pub fn member_change_does_not_double_sync_test() {
       one,
       f.channel_id(public),
       [#(0, 99)],
+      False,
       lookup,
     )
   let changed = f.member(3, [secret])
@@ -209,6 +215,7 @@ pub fn rebuild_then_permission_change_still_resyncs_test() {
       one,
       f.channel_id(private),
       [#(0, 99)],
+      False,
       lookup,
     )
   let assert Ok(effects) =
@@ -248,6 +255,7 @@ pub fn rebound_session_gets_later_dispatches_test() {
       old,
       f.channel_id(public),
       [#(0, 99)],
+      False,
       lookup,
     )
   let moved = SessionRef(..remote_ref(1, 9), id: old.id)

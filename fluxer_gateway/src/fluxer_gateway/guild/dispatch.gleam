@@ -180,7 +180,6 @@ fn run_regular(
     False -> #(state, None)
   }
   let updates_before = member_list_updates_enabled(state)
-  let diff_ops_before = data.diff_ops_enabled(guild_state.guild_data(state))
   let before = state
   let prior = model_events.prior(state, name, raw)
   let applied = update.apply_event(state, name, raw)
@@ -205,11 +204,6 @@ fn run_regular(
   let list_events = case updates_before == updates_after {
     True -> list_events
     False -> [list_event.updates(updates_after), ..list_events]
-  }
-  let diff_ops_after = data.diff_ops_enabled(guild_state.guild_data(state))
-  let list_events = case diff_ops_before == diff_ops_after {
-    True -> list_events
-    False -> [list_event.diff_ops(diff_ops_after), ..list_events]
   }
   let #(state, list_dispatches) =
     model.apply_member_list(state, list_events, delta)

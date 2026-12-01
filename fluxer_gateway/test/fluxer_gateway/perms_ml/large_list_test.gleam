@@ -104,6 +104,7 @@ fn subscribe(
       subscriber,
       f.channel_id(public),
       ranges,
+      False,
       lookup,
     )
   text(first)

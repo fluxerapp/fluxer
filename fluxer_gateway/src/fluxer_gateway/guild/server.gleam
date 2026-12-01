@@ -570,7 +570,9 @@ fn run(server: Server, message: Message) -> Step {
   let occupied = occupancy(server.state)
   case route(server, message) {
     Continue(next) ->
-      settle_perms(schedule_lists(after_route(catch_up_joined(next), occupied)))
+      settle_perms(
+        arm_lists(schedule_lists(after_route(catch_up_joined(next), occupied))),
+      )
     other -> other
   }
 }
@@ -1593,6 +1595,10 @@ fn tracked(
       state,
     ),
   )
+}
+
+fn arm_lists(server: Server) -> Server {
+  with_state(server, rows.arm_list_flush(server.state))
 }
 
 fn schedule_lists(server: Server) -> Server {

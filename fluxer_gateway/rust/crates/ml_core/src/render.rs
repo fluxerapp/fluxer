@@ -5,13 +5,13 @@ use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 
 use crate::budget::{Budget, Meter};
-use crate::core::{Dispatch, Group, Row, SyncBody, Target};
-use crate::diffs::{self, Cell, Diffs, Run, Snap, Split};
+use crate::core::{Dispatch, Frame, Group, OrderedDispatch, Row, SyncBody, Target};
 use crate::digits;
 use crate::fragments::{Fragments, Revs};
 use crate::held::{self, Held};
 use crate::ids::{GuildId, Slot, UserId};
 use crate::members::Members;
+use crate::ordered::{self, Op, Reason};
 use crate::payloads::{Payload, PayloadCache, PayloadWriter};
 use crate::pending::TimerAction;
 use crate::ranges::Range;
@@ -26,10 +26,20 @@ pub struct EncodedItem {
     pub page: Box<[u8]>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Kind {
+    Legacy,
+    Ops,
+    Scroll,
+    Full(Reason),
+    Holes,
+}
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Sent<P> {
     pub target: Target<P>,
     pub payload: Payload,
+    pub kind: Kind,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -65,9 +75,15 @@ pub enum FillError {
 }
 
 #[derive(Debug)]
+enum Item<P> {
+    Legacy(Dispatch<P>),
+    Ordered(OrderedDispatch<P>),
+}
+
+#[derive(Debug)]
 enum Work<P> {
     Sync {
-        queue: VecDeque<Dispatch<P>>,
+        queue: VecDeque<Item<P>>,
         sent: Vec<Sent<P>>,
         timer: TimerAction,
         skipped_absent: u64,
@@ -86,10 +102,24 @@ pub struct Job<P> {
 }
 
 impl<P> Job<P> {
-    pub fn sync(dispatches: Vec<Dispatch<P>>, timer: TimerAction, skipped_absent: u64) -> Job<P> {
+    pub fn sync(
+        dispatches: Vec<Dispatch<P>>,
+        ordered: Vec<(usize, OrderedDispatch<P>)>,
+        timer: TimerAction,
+        skipped_absent: u64,
+    ) -> Job<P> {
+        let mut queue = VecDeque::with_capacity(dispatches.len().saturating_add(ordered.len()));
+        let mut ordered = ordered.into_iter().peekable();
+        for (at, dispatch) in dispatches.into_iter().enumerate() {
+            while let Some((_, found)) = ordered.next_if(|(before, _)| *before <= at) {
+                queue.push_back(Item::Ordered(found));
+            }
+            queue.push_back(Item::Legacy(dispatch));
+        }
+        queue.extend(ordered.map(|(_, found)| Item::Ordered(found)));
         Job {
             work: Work::Sync {
-                queue: dispatches.into(),
+                queue,
                 sent: Vec::new(),
                 timer,
                 skipped_absent,
@@ -117,7 +147,6 @@ pub struct Ctx<'a, P> {
     pub members: &'a Members,
     pub fragments: &'a mut Fragments,
     pub payloads: &'a mut PayloadCache,
-    pub diffs: &'a mut Diffs<P>,
     pub held: &'a mut Held<P>,
     pub budget: Budget,
     pub meter: Meter,
@@ -389,8 +418,6 @@ fn page_item<P>(
 
 pub type ItemWriter<'w> = dyn FnMut(&mut Vec<u8>, UserId) -> bool + 'w;
 
-type SlotWriter<'w> = dyn FnMut(&mut Vec<u8>, UserId, Option<Slot>) -> bool + 'w;
-
 pub fn write_sync(guild: GuildId, body: &SyncBody, item: &mut ItemWriter<'_>) -> Vec<u8> {
     let mut out = Vec::with_capacity(256);
     write_sync_into(&mut out, guild, body, item);
@@ -460,89 +487,6 @@ fn write_sync_into(out: &mut Vec<u8>, guild: GuildId, body: &SyncBody, item: &mu
     out.extend_from_slice(b"]}");
 }
 
-fn offset(start: u32, at: usize) -> u32 {
-    start.saturating_add(u32::try_from(at).unwrap_or(u32::MAX))
-}
-
-fn run_span<'b>(body: &'b SyncBody, snap: &'b Snap, run: &Run) -> (&'b [Row], &'b [Cell]) {
-    let rows = body
-        .ops
-        .get(run.op)
-        .map_or(&[][..], |op| op.rows.as_slice());
-    let cells = snap.ops.get(run.op).map_or(&[][..], Vec::as_slice);
-    let upto = run.to.saturating_add(1).min(rows.len()).min(cells.len());
-    let from = run.from.min(upto);
-    (
-        rows.get(from..upto).unwrap_or_default(),
-        cells.get(from..upto).unwrap_or_default(),
-    )
-}
-
-fn cell_slot(cell: &Cell) -> Option<Option<Slot>> {
-    match cell {
-        Cell::Member(slot, _) => Some(Some(*slot)),
-        Cell::Unknown => Some(None),
-        Cell::Group(..) => None,
-    }
-}
-
-fn write_diff_into(
-    out: &mut Vec<u8>,
-    guild: GuildId,
-    body: &SyncBody,
-    snap: &Snap,
-    runs: &[Run],
-    item: &mut SlotWriter<'_>,
-) {
-    write_head(out, guild, body);
-    for (i, run) in runs.iter().enumerate() {
-        if i > 0 {
-            out.push(b',');
-        }
-        let start = body.ops.get(run.op).map_or(0, |op| op.range.start());
-        let (rows, cells) = run_span(body, snap, run);
-        let mut slots = cells.iter().filter_map(cell_slot);
-        write_op(
-            out,
-            rows,
-            offset(start, run.from),
-            offset(start, run.to),
-            &mut |out, user| item(out, user, slots.next().flatten()),
-        );
-    }
-    out.extend_from_slice(b"]}");
-}
-
-fn snapshot(members: &Members, body: &SyncBody, row_slots: &[Option<Slot>]) -> Snap {
-    let mut head = Vec::with_capacity(body.groups.len().saturating_mul(2).saturating_add(3));
-    head.extend([
-        u64::from(body.member_count),
-        u64::from(body.online_count),
-        body.groups.len() as u64,
-    ]);
-    for group in &body.groups {
-        head.extend([label_code(group.label), u64::from(group.count)]);
-    }
-    let mut slots = row_slots.iter();
-    let ops = body
-        .ops
-        .iter()
-        .map(|op| {
-            op.rows
-                .iter()
-                .map(|row| match row {
-                    Row::Group(group) => Cell::Group(label_code(group.label), group.count),
-                    Row::Member(_) => match slots.next().copied().flatten() {
-                        Some(slot) => Cell::Member(slot, revs(members, slot)),
-                        None => Cell::Unknown,
-                    },
-                })
-                .collect()
-        })
-        .collect();
-    Snap { head, ops }
-}
-
 pub fn write_page(ids: &[UserId], total: u32, item: &mut ItemWriter<'_>) -> Vec<u8> {
     let mut out = Vec::with_capacity(page_capacity(ids));
     write_page_into(&mut out, ids, total, item);
@@ -581,11 +525,6 @@ fn ask<P>(job: &mut Job<P>, needs: BTreeSet<UserId>) -> Step<P> {
 struct Full {
     payload: Payload,
     complete: bool,
-}
-
-enum Produced<P> {
-    One(Payload, bool),
-    Many(Vec<Sent<P>>),
 }
 
 fn full_payload<P>(
@@ -629,119 +568,249 @@ fn full_payload<P>(
     Ok(Full { payload, complete })
 }
 
-fn diff_payload<P>(
-    ctx: &mut Ctx<'_, P>,
-    missing: &BTreeSet<UserId>,
-    body: &SyncBody,
-    snap: &Snap,
-    runs: &[Run],
-) -> Result<Full, BTreeSet<UserId>> {
-    let wanted: Vec<(UserId, Option<Slot>)> = runs
-        .iter()
-        .flat_map(|run| run_span(body, snap, run).1)
-        .filter_map(|cell| match cell {
-            Cell::Member(slot, revs) => Some((revs.user, Some(*slot))),
-            Cell::Group(..) | Cell::Unknown => None,
-        })
-        .collect();
-    let (needs, items) = list_needs(ctx, missing, wanted.iter().copied());
-    if !needs.is_empty() {
-        return Err(needs);
-    }
-    let capacity = items
-        .saturating_add(256)
-        .saturating_add(body.groups.len().saturating_mul(64))
-        .saturating_add(runs.len().saturating_mul(64));
-    let mut writer = PayloadWriter::with_capacity(capacity);
-    let mut complete = true;
-    write_diff_into(
-        writer.out(),
-        ctx.guild,
-        body,
-        snap,
-        runs,
-        &mut |out, user, slot| {
-            let wrote = list_item(out, ctx, missing, user, slot);
-            complete &= wrote;
-            wrote
-        },
-    );
-    let payload = writer.finish();
-    ctx.meter.charge(
-        (diffs::run_rows(runs) as u64)
-            .saturating_mul(4)
-            .saturating_add(payload.len() as u64 / 64)
-            .saturating_add(16),
-    );
-    Ok(Full { payload, complete })
+fn member_rows<'a>(rows: impl Iterator<Item = &'a Row> + 'a) -> impl Iterator<Item = UserId> + 'a {
+    rows.filter_map(|row| match row {
+        Row::Member(user) => Some(*user),
+        Row::Group(_) => None,
+    })
 }
 
-#[allow(clippy::too_many_arguments)]
-fn sends<P: Copy + Eq + Hash>(
+fn write_tail(
+    out: &mut Vec<u8>,
+    body: &SyncBody,
+    version: u64,
+    base: Option<u64>,
+    steps: Option<&[u32]>,
+) {
+    out.extend_from_slice(b",\"ranges\":[");
+    for (i, op) in body.ops.iter().enumerate() {
+        if i > 0 {
+            out.push(b',');
+        }
+        out.push(b'[');
+        digits::int(out, u64::from(op.range.start()));
+        out.push(b',');
+        digits::int(out, u64::from(op.range.end()));
+        out.push(b']');
+    }
+    out.extend_from_slice(b"],\"version\":");
+    digits::int(out, version);
+    if let Some(base) = base {
+        out.extend_from_slice(b",\"base\":");
+        digits::int(out, base);
+    }
+    if let Some(steps) = steps {
+        out.extend_from_slice(b",\"steps\":[");
+        for (i, count) in steps.iter().enumerate() {
+            if i > 0 {
+                out.push(b',');
+            }
+            digits::int(out, u64::from(*count));
+        }
+        out.push(b']');
+    }
+    out.extend_from_slice(b",\"digest\":");
+    let digest = ordered::digest(body.ops.iter().flat_map(|op| op.rows.iter()));
+    digits::int(out, u64::from(digest));
+    out.push(b'}');
+}
+
+fn row_item<P>(out: &mut Vec<u8>, ctx: &Ctx<'_, P>, missing: &BTreeSet<UserId>, row: Row) -> bool {
+    match row {
+        Row::Group(group) => {
+            out.extend_from_slice(b"{\"group\":");
+            group_object(out, &group);
+            out.push(b'}');
+            true
+        }
+        Row::Member(user) => list_item(out, ctx, missing, user, ctx.members.find(user)),
+    }
+}
+
+fn write_ops_into<P>(
+    out: &mut Vec<u8>,
+    ctx: &Ctx<'_, P>,
+    missing: &BTreeSet<UserId>,
+    body: &SyncBody,
+    ops: &[Op],
+) -> bool {
+    write_head(out, ctx.guild, body);
+    let mut complete = true;
+    for (i, op) in ops.iter().enumerate() {
+        if i > 0 {
+            out.push(b',');
+        }
+        let (name, at, row): (&[u8], u32, Option<Row>) = match op {
+            Op::Insert(at, row) => (b"INSERT", *at, Some(*row)),
+            Op::Delete(at) => (b"DELETE", *at, None),
+            Op::Update(at, row, _) => (b"UPDATE", *at, Some(*row)),
+        };
+        out.extend_from_slice(b"{\"op\":\"");
+        out.extend_from_slice(name);
+        out.extend_from_slice(b"\",\"index\":");
+        digits::int(out, u64::from(at));
+        if let Some(row) = row {
+            out.extend_from_slice(b",\"item\":");
+            complete &= row_item(out, ctx, missing, row);
+        }
+        out.push(b'}');
+    }
+    out.push(b']');
+    complete
+}
+
+fn full_frame<P>(
     ctx: &mut Ctx<'_, P>,
     missing: &BTreeSet<UserId>,
     body: &SyncBody,
-    ranges: &[Range],
-    stamp: Vec<u64>,
-    row_slots: &[Option<Slot>],
-    rows: u64,
-    pids: &[P],
-) -> Result<Vec<Sent<P>>, BTreeSet<UserId>> {
-    let snap = snapshot(ctx.members, body, row_slots);
-    let safe = snap.complete() && !row_users(body).any(|u| missing.contains(&u));
-    let mut split = match safe {
-        true => ctx.diffs.split(body.channel, ranges, pids),
-        false => Split {
-            full: pids.to_vec(),
-            diff: Vec::new(),
-        },
+    version: u64,
+) -> Result<(Payload, bool), BTreeSet<UserId>> {
+    let ranges = ranges_of(body);
+    let rows = body.ops.iter().map(|op| op.rows.len() as u64).sum::<u64>();
+    let row_slots: Vec<Option<Slot>> = row_users(body).map(|user| ctx.members.find(user)).collect();
+    let stamp = stamp(ctx.members, body, &row_slots);
+    let full = full_payload(ctx, missing, body, &ranges, stamp, &row_slots, rows)?;
+    if full.complete {
+        let bytes = full.payload.as_bytes();
+        let head = bytes.strip_suffix(b"}").unwrap_or(bytes);
+        let mut writer = PayloadWriter::with_capacity(head.len().saturating_add(128));
+        writer.out().extend_from_slice(head);
+        write_tail(writer.out(), body, version, None, None);
+        ctx.meter
+            .charge((bytes.len() as u64 / 256).saturating_add(16));
+        return Ok((writer.finish(), true));
+    }
+    let mut writer = PayloadWriter::with_capacity(sync_capacity(body, 0));
+    let mut slots = row_slots.iter();
+    write_sync_into(writer.out(), ctx.guild, body, &mut |out, user| {
+        let mark = out.len();
+        if !list_item(out, ctx, missing, user, slots.next().copied().flatten()) {
+            out.truncate(mark);
+            out.extend_from_slice(b"{}");
+        }
+        true
+    });
+    ctx.meter.charge(rows.saturating_mul(4).saturating_add(16));
+    Ok((writer.finish(), false))
+}
+
+fn ordered_sent<P: Clone>(
+    ctx: &mut Ctx<'_, P>,
+    missing: &BTreeSet<UserId>,
+    found: &OrderedDispatch<P>,
+) -> Result<Sent<P>, BTreeSet<UserId>> {
+    let body = &found.body;
+    let full = |ctx: &mut Ctx<'_, P>, version: u64, reason: Reason| {
+        full_frame(ctx, missing, body, version).map(|(payload, complete)| Sent {
+            target: found.target.clone(),
+            payload,
+            kind: match complete {
+                true => Kind::Full(reason),
+                false => Kind::Holes,
+            },
+        })
     };
-    let mut runs = Vec::new();
-    let mut head_changed = false;
-    if !split.diff.is_empty() {
-        let found = ctx.diffs.base(body.channel, ranges).and_then(|base| {
-            head_changed = base.head != snap.head;
-            diffs::runs(base, &snap)
-        });
-        let span = usize::try_from(rows).unwrap_or(usize::MAX);
-        match found {
-            Some(found) if diffs::run_rows(&found).saturating_mul(4) <= span.saturating_mul(3) => {
-                runs = found
+    match &found.frame {
+        Frame::Full { version, reason } => full(ctx, *version, *reason),
+        Frame::Ops {
+            base,
+            version,
+            ops,
+            steps,
+        } => {
+            let rows = ops.iter().filter_map(|op| op.row()).collect::<Vec<Row>>();
+            let users = member_rows(rows.iter());
+            let (needs, items) = list_needs(
+                ctx,
+                missing,
+                users
+                    .map(|user| (user, ctx.members.find(user)))
+                    .collect::<Vec<_>>()
+                    .into_iter(),
+            );
+            if !needs.is_empty() {
+                return Err(needs);
             }
-            _ => split.full.append(&mut split.diff),
+            let mut writer = PayloadWriter::with_capacity(
+                items
+                    .saturating_add(256)
+                    .saturating_add(ops.len().saturating_mul(40))
+                    .saturating_add(body.groups.len().saturating_mul(64)),
+            );
+            let complete = write_ops_into(writer.out(), ctx, missing, body, ops);
+            if !complete {
+                return full(ctx, *version, Reason::Items);
+            }
+            write_tail(writer.out(), body, *version, Some(*base), Some(steps));
+            let payload = writer.finish();
+            ctx.meter.charge(
+                (ops.len() as u64)
+                    .saturating_mul(4)
+                    .saturating_add(payload.len() as u64 / 64)
+                    .saturating_add(16),
+            );
+            Ok(Sent {
+                target: found.target.clone(),
+                payload,
+                kind: Kind::Ops,
+            })
+        }
+        Frame::Scroll {
+            base,
+            version,
+            sync,
+        } => {
+            let users: Vec<(UserId, Option<Slot>)> =
+                member_rows(sync.iter().flat_map(|op| op.rows.iter()))
+                    .map(|user| (user, ctx.members.find(user)))
+                    .collect();
+            let (needs, items) = list_needs(ctx, missing, users.into_iter());
+            if !needs.is_empty() {
+                return Err(needs);
+            }
+            let mut writer = PayloadWriter::with_capacity(
+                items
+                    .saturating_add(256)
+                    .saturating_add(sync.len().saturating_mul(64))
+                    .saturating_add(body.groups.len().saturating_mul(64)),
+            );
+            let mut complete = true;
+            write_head(writer.out(), ctx.guild, body);
+            for (i, op) in sync.iter().enumerate() {
+                if i > 0 {
+                    writer.out().push(b',');
+                }
+                write_op(
+                    writer.out(),
+                    &op.rows,
+                    op.range.start(),
+                    op.range.end(),
+                    &mut |out, user| {
+                        let wrote = list_item(out, ctx, missing, user, ctx.members.find(user));
+                        complete &= wrote;
+                        wrote
+                    },
+                );
+            }
+            writer.out().push(b']');
+            if !complete {
+                return full(ctx, *version, Reason::Items);
+            }
+            let steps: Vec<u32> = match sync.len() {
+                0 => Vec::new(),
+                n => vec![u32::try_from(n).unwrap_or(u32::MAX)],
+            };
+            write_tail(writer.out(), body, *version, Some(*base), Some(&steps));
+            let payload = writer.finish();
+            ctx.meter
+                .charge((payload.len() as u64 / 64).saturating_add(16));
+            Ok(Sent {
+                target: found.target.clone(),
+                payload,
+                kind: Kind::Scroll,
+            })
         }
     }
-    ctx.meter.charge(rows.saturating_add(16));
-    let full = match split.full.is_empty() {
-        true => None,
-        false => Some(full_payload(
-            ctx, missing, body, ranges, stamp, row_slots, rows,
-        )?),
-    };
-    let diff = match split.diff.is_empty() || (runs.is_empty() && !head_changed) {
-        true => None,
-        false => Some(diff_payload(ctx, missing, body, &snap, &runs)?),
-    };
-    let complete =
-        full.as_ref().is_none_or(|f| f.complete) && diff.as_ref().is_none_or(|d| d.complete);
-    let mut out = Vec::with_capacity(2);
-    if let Some(full) = full {
-        out.push(Sent {
-            target: Target::Sessions(split.full.clone()),
-            payload: full.payload,
-        });
-    }
-    if let Some(diff) = diff {
-        out.push(Sent {
-            target: Target::Sessions(split.diff.clone()),
-            payload: diff.payload,
-        });
-    }
-    match safe && complete {
-        true => ctx.diffs.record(body.channel, ranges, snap, &split),
-        false => ctx.diffs.forget_all(pids),
-    }
-    Ok(out)
 }
 
 pub fn drive<P: Copy + Eq + Hash>(ctx: &mut Ctx<'_, P>, job: &mut Job<P>) -> Step<P> {
@@ -768,12 +837,30 @@ pub fn drive<P: Copy + Eq + Hash>(ctx: &mut Ctx<'_, P>, job: &mut Job<P>) -> Ste
             timer,
             skipped_absent,
         } => loop {
-            let Some(dispatch) = queue.pop_front() else {
+            let Some(item) = queue.pop_front() else {
                 break Step::Done(Done::Sync(Rendered {
                     sent: core::mem::take(sent),
                     timer: *timer,
                     skipped_absent: *skipped_absent,
                 }));
+            };
+            let dispatch = match item {
+                Item::Legacy(dispatch) => dispatch,
+                Item::Ordered(found) => {
+                    match ordered_sent(ctx, &missing, &found) {
+                        Ok(done) => sent.push(done),
+                        Err(needs) => {
+                            queue.push_front(Item::Ordered(found));
+                            job.missing = missing;
+                            return ask(job, needs);
+                        }
+                    }
+                    if !queue.is_empty() && !ctx.budget.fits(ctx.meter.spent()) {
+                        job.missing = missing;
+                        return Step::Partial(core::mem::take(sent));
+                    }
+                    continue;
+                }
             };
             let body = &dispatch.body;
             let ranges = ranges_of(body);
@@ -781,29 +868,18 @@ pub fn drive<P: Copy + Eq + Hash>(ctx: &mut Ctx<'_, P>, job: &mut Job<P>) -> Ste
             let row_slots: Vec<Option<Slot>> =
                 row_users(body).map(|user| ctx.members.find(user)).collect();
             let stamp = stamp(ctx.members, body, &row_slots);
-            let kept: Option<Arc<[u64]>> = match ctx.held.enabled() && !ctx.diffs.enabled() {
+            let kept: Option<Arc<[u64]>> = match ctx.held.enabled() {
                 true => Some(Arc::from(stamp.as_slice())),
                 false => None,
             };
-            let produced = match &dispatch.target {
-                Target::Sessions(pids) if ctx.diffs.enabled() => {
-                    sends(ctx, &missing, body, &ranges, stamp, &row_slots, rows, pids)
-                        .map(Produced::Many)
-                }
-                _ => full_payload(ctx, &missing, body, &ranges, stamp, &row_slots, rows)
-                    .map(|full| Produced::One(full.payload, full.complete)),
-            };
+            let produced = full_payload(ctx, &missing, body, &ranges, stamp, &row_slots, rows);
             match produced {
                 Err(needs) => {
-                    queue.push_front(dispatch);
+                    queue.push_front(Item::Legacy(dispatch));
                     job.missing = missing;
                     return ask(job, needs);
                 }
-                Ok(Produced::Many(found)) => sent.extend(found),
-                Ok(Produced::One(payload, complete)) => {
-                    if let Target::Session(pid) = &dispatch.target {
-                        ctx.diffs.forget(*pid);
-                    }
+                Ok(Full { payload, complete }) => {
                     let pids: &[P] = match &dispatch.target {
                         Target::Sessions(pids) => pids,
                         Target::Session(pid) => core::slice::from_ref(pid),
@@ -827,7 +903,11 @@ pub fn drive<P: Copy + Eq + Hash>(ctx: &mut Ctx<'_, P>, job: &mut Job<P>) -> Ste
                     };
                     let empty = matches!(&target, Target::Sessions(found) if found.is_empty());
                     if !empty {
-                        sent.push(Sent { target, payload });
+                        sent.push(Sent {
+                            target,
+                            payload,
+                            kind: Kind::Legacy,
+                        });
                     }
                 }
             }

@@ -91,6 +91,7 @@ fn subscribe(
       subscriber,
       f.channel_id(channel),
       ranges,
+      False,
       lookup,
     )
   text(first)
@@ -269,6 +270,7 @@ pub fn view_gained_after_a_resubscribe_is_still_sent_test() {
       one,
       f.channel_id(private),
       [#(0, 99), #(100, 199)],
+      False,
       lookup,
     )
   let assert Ok(#(again, _)) =
@@ -320,6 +322,7 @@ pub fn released_permissions_break_the_list_without_crashing_test() {
       ref(2),
       f.channel_id(public),
       [#(0, 99)],
+      False,
       lookup,
     )
     == Error(member_list.ListBroken)
@@ -346,6 +349,7 @@ pub fn dead_owner_shuts_the_list_test() {
       ref(1),
       f.channel_id(public),
       [#(0, 99)],
+      False,
       lookup,
     )
     == Error(member_list.ListBroken)
