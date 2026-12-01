@@ -181,12 +181,19 @@ export async function uploadAttachmentsViaPlans(params: {
 	});
 	let nextTransfer = 0;
 	let failed = false;
+	const transferController = new AbortController();
+	const abortTransfers = (): void => transferController.abort(signal.reason);
+	if (signal.aborted) {
+		abortTransfers();
+	} else {
+		signal.addEventListener('abort', abortTransfers, {once: true});
+	}
 	const runTransfers = async (): Promise<void> => {
 		while (!failed && nextTransfer < transfers.length) {
 			const {index, file, plan} = transfers[nextTransfer];
 			nextTransfer += 1;
 			try {
-				await transferFileForPlan(file, plan, signal, (uploaded) => {
+				await transferFileForPlan(file, plan, transferController.signal, (uploaded) => {
 					const loaded = Math.min(file.size, uploaded);
 					if (loaded > loadedBytesByIndex[index]) {
 						loadedBytesByIndex[index] = loaded;
@@ -195,6 +202,7 @@ export async function uploadAttachmentsViaPlans(params: {
 				});
 			} catch (error) {
 				failed = true;
+				transferController.abort();
 				throw error;
 			}
 			loadedBytesByIndex[index] = file.size;
@@ -202,9 +210,13 @@ export async function uploadAttachmentsViaPlans(params: {
 			reportProgress();
 		}
 	};
-	await Promise.all(
-		Array.from({length: Math.min(MAX_CONCURRENT_FILE_TRANSFERS, transfers.length)}, () => runTransfers()),
-	);
+	try {
+		await Promise.all(
+			Array.from({length: Math.min(MAX_CONCURRENT_FILE_TRANSFERS, transfers.length)}, () => runTransfers()),
+		);
+	} finally {
+		signal.removeEventListener('abort', abortTransfers);
+	}
 	return attachments.map((attachment) => {
 		const planIndex = planIndexById.get(String(attachment.id));
 		if (planIndex == null) {
