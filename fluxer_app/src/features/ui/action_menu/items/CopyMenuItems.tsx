@@ -17,7 +17,7 @@ const COPY_ROLE_ID_DESCRIPTOR = msg({
 });
 
 interface CopyUserIdMenuItemProps {
-	user: User;
+	user: Pick<User, 'id'>;
 	onClose: () => void;
 }
 
