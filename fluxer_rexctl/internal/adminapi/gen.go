@@ -2796,7 +2796,8 @@ type InstanceConfigResponse struct {
 		// UsernameFromProvider On username instances, each SSO sign-in sets the username from the provider and people can't change it in Fluxer
 		UsernameFromProvider bool `json:"username_from_provider"`
 	} `json:"sso"`
-	VoiceP2p VoiceP2pConfigResponse `json:"voice_p2p"`
+	StageChannels StageChannelsConfigResponse `json:"stage_channels"`
+	VoiceP2p      VoiceP2pConfigResponse      `json:"voice_p2p"`
 
 	// Warnings Problems the save found that did not stop it. Always empty outside a save response
 	Warnings []string `json:"warnings"`
@@ -3136,7 +3137,8 @@ type InstanceConfigUpdateRequest struct {
 		// UsernameFromProvider On username instances, each SSO sign-in sets the username from the provider and people can't change it in Fluxer
 		UsernameFromProvider *bool `json:"username_from_provider,omitempty"`
 	} `json:"sso,omitempty"`
-	VoiceP2p *VoiceP2pConfigUpdateRequest `json:"voice_p2p,omitempty"`
+	StageChannels *StageChannelsConfigUpdateRequest `json:"stage_channels,omitempty"`
+	VoiceP2p      *VoiceP2pConfigUpdateRequest      `json:"voice_p2p,omitempty"`
 }
 
 // InstanceConfigUpdateRequestIntegrationsEmailProvider Deprecated, use delivery
@@ -3436,6 +3438,150 @@ type SnowflakeType0 = string
 
 // SnowflakeType1 defines model for .
 type SnowflakeType1 = int
+
+// StageChannelsConfigResponse defines model for StageChannelsConfigResponse.
+type StageChannelsConfigResponse struct {
+	// AudienceListMs Interval between audience list updates to one subscriber
+	AudienceListMs int `json:"audience_list_ms"`
+
+	// AutoCloseMs Time without speakers after which a stage ends on its own
+	AutoCloseMs int `json:"auto_close_ms"`
+
+	// ConfirmFlushMs Interval between listener join and leave confirmation flushes
+	ConfirmFlushMs int `json:"confirm_flush_ms"`
+
+	// CountsLargeMs Interval between stage count updates in large guilds
+	CountsLargeMs int `json:"counts_large_ms"`
+
+	// CountsMs Interval between stage count updates in small guilds
+	CountsMs int `json:"counts_ms"`
+
+	// Enabled Whether stage channels can be created, started and joined on this instance
+	Enabled bool `json:"enabled"`
+
+	// Everyone Whether every guild without STAGE_CHANNELS_DISABLED has stage channels, used once stages are on for everyone
+	Everyone bool `json:"everyone"`
+
+	// GuildAudienceMax Most listeners across all stages of one guild
+	GuildAudienceMax int `json:"guild_audience_max"`
+
+	// JoinHoldMs Longest time a listener join waits on the server before the client is told to try again
+	JoinHoldMs int `json:"join_hold_ms"`
+
+	// JoinRate Listener joins admitted per second per stage
+	JoinRate int `json:"join_rate"`
+
+	// MaxParticipants Most participants one stage can have, used when the channel user limit is 0
+	MaxParticipants int `json:"max_participants"`
+
+	// MaxSpeakers Most speakers one stage can have, open invites included
+	MaxSpeakers int `json:"max_speakers"`
+
+	// ModeratorCoalesceMs Window that coalesces raised hand and invite updates sent to moderators
+	ModeratorCoalesceMs int `json:"moderator_coalesce_ms"`
+
+	// ModeratorGraceMs Time after the last moderator leaves a live stage before it ends on its own
+	ModeratorGraceMs int `json:"moderator_grace_ms"`
+
+	// OriginAudience Listeners placed in the origin room before shard rooms are used
+	OriginAudience int `json:"origin_audience"`
+
+	// PersistFlushMs Interval between listener voice state persistence flushes
+	PersistFlushMs int `json:"persist_flush_ms"`
+
+	// RequestQueueMax Most raised hands one stage can have
+	RequestQueueMax int `json:"request_queue_max"`
+
+	// ShardJoinRate Listener joins admitted per second per shard room
+	ShardJoinRate int `json:"shard_join_rate"`
+
+	// ShardSize Listeners per shard room
+	ShardSize int `json:"shard_size"`
+
+	// ShardsEnabled Whether stage listeners above the origin room capacity are placed in shard rooms behind the relay
+	ShardsEnabled bool `json:"shards_enabled"`
+
+	// TokenBatchMs Longest wait before a listener token batch is sent
+	TokenBatchMs int `json:"token_batch_ms"`
+
+	// TokenBatchSize Most listener joins in one token batch
+	TokenBatchSize int `json:"token_batch_size"`
+
+	// WatchCoalesceMs Window that coalesces speaker voice state updates to stage watchers in large guilds
+	WatchCoalesceMs int `json:"watch_coalesce_ms"`
+}
+
+// StageChannelsConfigUpdateRequest defines model for StageChannelsConfigUpdateRequest.
+type StageChannelsConfigUpdateRequest struct {
+	// AudienceListMs Interval between audience list updates to one subscriber
+	AudienceListMs *int `json:"audience_list_ms,omitempty"`
+
+	// AutoCloseMs Time without speakers after which a stage ends on its own
+	AutoCloseMs *int `json:"auto_close_ms,omitempty"`
+
+	// ConfirmFlushMs Interval between listener join and leave confirmation flushes
+	ConfirmFlushMs *int `json:"confirm_flush_ms,omitempty"`
+
+	// CountsLargeMs Interval between stage count updates in large guilds
+	CountsLargeMs *int `json:"counts_large_ms,omitempty"`
+
+	// CountsMs Interval between stage count updates in small guilds
+	CountsMs *int `json:"counts_ms,omitempty"`
+
+	// Enabled Whether stage channels can be created, started and joined on this instance
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// Everyone Whether every guild without STAGE_CHANNELS_DISABLED has stage channels, used once stages are on for everyone
+	Everyone *bool `json:"everyone,omitempty"`
+
+	// GuildAudienceMax Most listeners across all stages of one guild
+	GuildAudienceMax *int `json:"guild_audience_max,omitempty"`
+
+	// JoinHoldMs Longest time a listener join waits on the server before the client is told to try again
+	JoinHoldMs *int `json:"join_hold_ms,omitempty"`
+
+	// JoinRate Listener joins admitted per second per stage
+	JoinRate *int `json:"join_rate,omitempty"`
+
+	// MaxParticipants Most participants one stage can have, used when the channel user limit is 0
+	MaxParticipants *int `json:"max_participants,omitempty"`
+
+	// MaxSpeakers Most speakers one stage can have, open invites included
+	MaxSpeakers *int `json:"max_speakers,omitempty"`
+
+	// ModeratorCoalesceMs Window that coalesces raised hand and invite updates sent to moderators
+	ModeratorCoalesceMs *int `json:"moderator_coalesce_ms,omitempty"`
+
+	// ModeratorGraceMs Time after the last moderator leaves a live stage before it ends on its own
+	ModeratorGraceMs *int `json:"moderator_grace_ms,omitempty"`
+
+	// OriginAudience Listeners placed in the origin room before shard rooms are used
+	OriginAudience *int `json:"origin_audience,omitempty"`
+
+	// PersistFlushMs Interval between listener voice state persistence flushes
+	PersistFlushMs *int `json:"persist_flush_ms,omitempty"`
+
+	// RequestQueueMax Most raised hands one stage can have
+	RequestQueueMax *int `json:"request_queue_max,omitempty"`
+
+	// ShardJoinRate Listener joins admitted per second per shard room
+	ShardJoinRate *int `json:"shard_join_rate,omitempty"`
+
+	// ShardSize Listeners per shard room
+	ShardSize *int `json:"shard_size,omitempty"`
+
+	// ShardsEnabled Whether stage listeners above the origin room capacity are placed in shard rooms behind the relay
+	ShardsEnabled *bool `json:"shards_enabled,omitempty"`
+
+	// TokenBatchMs Longest wait before a listener token batch is sent
+	TokenBatchMs *int `json:"token_batch_ms,omitempty"`
+
+	// TokenBatchSize Most listener joins in one token batch
+	TokenBatchSize *int `json:"token_batch_size,omitempty"`
+
+	// WatchCoalesceMs Window that coalesces speaker voice state updates to stage watchers in large guilds
+	WatchCoalesceMs *int `json:"watch_coalesce_ms,omitempty"`
+}
 
 // StripePriceIdSchema defines model for StripePriceIdSchema.
 type StripePriceIdSchema = string

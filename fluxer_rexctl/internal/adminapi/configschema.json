@@ -856,6 +856,121 @@
     "help": "On username instances, each SSO sign-in sets the username from the provider and people can't change it in Fluxer"
   },
   {
+    "key": "stage_channels.audience_list_ms",
+    "type": "integer",
+    "help": "Interval between audience list updates to one subscriber"
+  },
+  {
+    "key": "stage_channels.auto_close_ms",
+    "type": "integer",
+    "help": "Time without speakers after which a stage ends on its own"
+  },
+  {
+    "key": "stage_channels.confirm_flush_ms",
+    "type": "integer",
+    "help": "Interval between listener join and leave confirmation flushes"
+  },
+  {
+    "key": "stage_channels.counts_large_ms",
+    "type": "integer",
+    "help": "Interval between stage count updates in large guilds"
+  },
+  {
+    "key": "stage_channels.counts_ms",
+    "type": "integer",
+    "help": "Interval between stage count updates in small guilds"
+  },
+  {
+    "key": "stage_channels.enabled",
+    "type": "boolean",
+    "help": "Whether stage channels can be created, started and joined on this instance"
+  },
+  {
+    "key": "stage_channels.everyone",
+    "type": "boolean",
+    "help": "Whether every guild without STAGE_CHANNELS_DISABLED has stage channels, used once stages are on for everyone"
+  },
+  {
+    "key": "stage_channels.guild_audience_max",
+    "type": "integer",
+    "help": "Most listeners across all stages of one guild"
+  },
+  {
+    "key": "stage_channels.join_hold_ms",
+    "type": "integer",
+    "help": "Longest time a listener join waits on the server before the client is told to try again"
+  },
+  {
+    "key": "stage_channels.join_rate",
+    "type": "integer",
+    "help": "Listener joins admitted per second per stage"
+  },
+  {
+    "key": "stage_channels.max_participants",
+    "type": "integer",
+    "help": "Most participants one stage can have, used when the channel user limit is 0"
+  },
+  {
+    "key": "stage_channels.max_speakers",
+    "type": "integer",
+    "help": "Most speakers one stage can have, open invites included"
+  },
+  {
+    "key": "stage_channels.moderator_coalesce_ms",
+    "type": "integer",
+    "help": "Window that coalesces raised hand and invite updates sent to moderators"
+  },
+  {
+    "key": "stage_channels.moderator_grace_ms",
+    "type": "integer",
+    "help": "Time after the last moderator leaves a live stage before it ends on its own"
+  },
+  {
+    "key": "stage_channels.origin_audience",
+    "type": "integer",
+    "help": "Listeners placed in the origin room before shard rooms are used"
+  },
+  {
+    "key": "stage_channels.persist_flush_ms",
+    "type": "integer",
+    "help": "Interval between listener voice state persistence flushes"
+  },
+  {
+    "key": "stage_channels.request_queue_max",
+    "type": "integer",
+    "help": "Most raised hands one stage can have"
+  },
+  {
+    "key": "stage_channels.shard_join_rate",
+    "type": "integer",
+    "help": "Listener joins admitted per second per shard room"
+  },
+  {
+    "key": "stage_channels.shard_size",
+    "type": "integer",
+    "help": "Listeners per shard room"
+  },
+  {
+    "key": "stage_channels.shards_enabled",
+    "type": "boolean",
+    "help": "Whether stage listeners above the origin room capacity are placed in shard rooms behind the relay"
+  },
+  {
+    "key": "stage_channels.token_batch_ms",
+    "type": "integer",
+    "help": "Longest wait before a listener token batch is sent"
+  },
+  {
+    "key": "stage_channels.token_batch_size",
+    "type": "integer",
+    "help": "Most listener joins in one token batch"
+  },
+  {
+    "key": "stage_channels.watch_coalesce_ms",
+    "type": "integer",
+    "help": "Window that coalesces speaker voice state updates to stage watchers in large guilds"
+  },
+  {
     "key": "voice_p2p.enabled",
     "type": "boolean",
     "help": "Whether people picked by the rollout can start calls that connect them directly to each other"
