@@ -8,12 +8,15 @@ import {
 	mapGiftDurationMonthsToFields,
 } from '@app/api/models/GiftCode';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
+import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {GIFT_CHECKOUT_MAX_QUANTITY} from '@fluxer/schema/src/domains/premium/GiftCodeSchemas';
 import type Stripe from 'stripe';
 
 export const GIFT_QUANTITY_METADATA_KEY = 'gift_quantity';
 
 export const GIFT_LINKS_METADATA_KEY = 'gift_links';
+
+const GIFT_MINT_CONCURRENCY = 8;
 
 export interface GiftMintLine {
 	durationMonths: number;
@@ -61,26 +64,29 @@ export async function mintMissingGiftCodes({
 	linkOnly: boolean;
 }): Promise<Array<GiftCode>> {
 	const existing = await userRepository.findGiftCodesByPaymentIntent(paymentIntentId);
-	let created = false;
+	const missing: Array<number> = [];
 	for (const months of new Set(lines.map((line) => line.durationMonths))) {
 		const wanted = lines.filter((line) => line.durationMonths === months).reduce((sum, line) => sum + line.quantity, 0);
-		const duration = mapGiftDurationMonthsToFields(months);
-		for (let count = existing.filter((code) => code.durationMonths === months).length; count < wanted; count++) {
-			await userRepository.createGiftCode(
-				createGiftCodeRow({
-					code: await generateUniqueGiftCode((code) => userRepository.isGiftCodeTaken(code)),
-					durationType: duration.durationType,
-					durationQuantity: duration.durationQuantity,
-					createdAt: new Date(),
-					createdByUserId: buyerId,
-					paymentIntentId,
-					checkoutSessionId,
-					linkOnly,
-				}),
-			);
-			created = true;
+		const have = existing.filter((code) => code.durationMonths === months).length;
+		for (let count = have; count < wanted; count++) {
+			missing.push(months);
 		}
 	}
-	const codes = created ? await userRepository.findGiftCodesByPaymentIntent(paymentIntentId) : existing;
+	await mapWithConcurrency(missing, GIFT_MINT_CONCURRENCY, async (months) => {
+		const duration = mapGiftDurationMonthsToFields(months);
+		await userRepository.createGiftCode(
+			createGiftCodeRow({
+				code: await generateUniqueGiftCode((code) => userRepository.isGiftCodeTaken(code)),
+				durationType: duration.durationType,
+				durationQuantity: duration.durationQuantity,
+				createdAt: new Date(),
+				createdByUserId: buyerId,
+				paymentIntentId,
+				checkoutSessionId,
+				linkOnly,
+			}),
+		);
+	});
+	const codes = missing.length > 0 ? await userRepository.findGiftCodesByPaymentIntent(paymentIntentId) : existing;
 	return sortGiftCodesByCreation(codes);
 }

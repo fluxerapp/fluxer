@@ -23,6 +23,9 @@ import {
 	GiftCodesByPaymentIntent,
 	GiftCodesByRedeemer,
 } from '@app/api/Tables';
+import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
+
+const GIFT_CODE_READ_CONCURRENCY = 16;
 
 const FETCH_GIFT_CODES_BY_CREATOR_QUERY = GiftCodesByCreator.selectCql({
 	where: GiftCodesByCreator.where.eq('created_by_user_id'),
@@ -222,14 +225,8 @@ export class GiftCodeRepository {
 	}
 
 	private async loadGiftCodes(codes: Array<{code: string}>): Promise<Array<GiftCode>> {
-		const gifts: Array<GiftCode> = [];
-		for (const {code} of codes) {
-			const gift = await this.findGiftCode(code);
-			if (gift) {
-				gifts.push(gift);
-			}
-		}
-		return gifts;
+		const gifts = await mapWithConcurrency(codes, GIFT_CODE_READ_CONCURRENCY, ({code}) => this.findGiftCode(code));
+		return gifts.filter((gift): gift is GiftCode => gift !== null);
 	}
 
 	async redeemGiftCode(

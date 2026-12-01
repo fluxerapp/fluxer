@@ -462,7 +462,7 @@ pub(crate) fn premium_billing_section(
                             ))
                         }
                         p class="text-xs text-neutral-500" {
-                            "How many gifts of one length a buyer can get in one checkout, from 1 to 20. \
+                            "How many gifts of one length a buyer can get in one checkout, from 1 to 99. \
                              1 hides the quantity choice. Leave blank to use the environment setting, now "
                             (billing.effective_gift_max_quantity) "."
                         }

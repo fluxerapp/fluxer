@@ -44,7 +44,7 @@ import {observer} from 'mobx-react-lite';
 import {useEffect, useMemo, useRef, useState} from 'react';
 
 const GIFT_PLAN_MONTHS: Readonly<Record<GiftPlan, number>> = {gift_1_month: 1, gift_6_month: 6, gift_1_year: 12};
-const GIFT_QUANTITY_LIMIT = 20;
+const GIFT_QUANTITY_LIMIT = 99;
 
 const SIX_MONTHS_DESCRIPTOR = msg({
 	message: '6 months',
@@ -121,6 +121,7 @@ export const GiftPlutoniumModal = observer(({chatChannelId, initialChoice}: Gift
 	const {loadingCheckout, handleSelectPlan} = useCheckoutActions(priceIds, countryCode, MobileLayout.enabled);
 	const [plan, setPlan] = useState<GiftPlan>(initialChoice?.plan ?? 'gift_1_year');
 	const [requestedQuantity, setQuantity] = useState(initialChoice?.quantity ?? 1);
+	const [quantityDraft, setQuantityDraft] = useState<string | null>(null);
 	const decreaseRef = useRef<HTMLButtonElement | null>(null);
 	const increaseRef = useRef<HTMLButtonElement | null>(null);
 	const maxQuantity = Math.min(GIFT_QUANTITY_LIMIT, Math.max(1, Math.floor(priceIds?.gift_max_quantity ?? 1)));
@@ -216,6 +217,15 @@ export const GiftPlutoniumModal = observer(({chatChannelId, initialChoice}: Gift
 		if (clamped <= 1) increaseRef.current?.focus();
 		else if (clamped >= maxQuantity) decreaseRef.current?.focus();
 	};
+	const typeQuantity = (value: string) => {
+		const digits = value.replace(/\D/g, '');
+		if (digits === '') {
+			setQuantityDraft('');
+			return;
+		}
+		setQuantityDraft(null);
+		setQuantity(Math.min(maxQuantity, Math.max(1, Number.parseInt(digits, 10))));
+	};
 	const title = i18n._(GIFT_PREMIUM_DESCRIPTOR, {premiumProductName: getPremiumProductName()});
 	return (
 		<Modal.Root size="small" centered data-flx="premium.gift-plutonium-modal.modal-root">
@@ -255,13 +265,25 @@ export const GiftPlutoniumModal = observer(({chatChannelId, initialChoice}: Gift
 											onClick={() => changeQuantity(quantity - 1)}
 											data-flx="premium.gift-plutonium-modal.button.decrease"
 										/>
-										<output
+										<input
 											className={styles.quantityValue}
-											aria-live="polite"
+											type="text"
+											inputMode="numeric"
+											maxLength={String(maxQuantity).length}
+											aria-label={i18n._(GIFT_QUANTITY_LABEL_DESCRIPTOR)}
+											value={quantityDraft ?? String(quantity)}
+											disabled={loadingCheckout}
+											onChange={(event) => typeQuantity(event.target.value)}
+											onBlur={() => setQuantityDraft(null)}
+											onKeyDown={(event) => {
+												if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+													event.preventDefault();
+													setQuantityDraft(null);
+													changeQuantity(quantity + (event.key === 'ArrowUp' ? 1 : -1));
+												}
+											}}
 											data-flx="premium.gift-plutonium-modal.quantity-value"
-										>
-											{quantity}
-										</output>
+										/>
 										<Button
 											ref={increaseRef}
 											square

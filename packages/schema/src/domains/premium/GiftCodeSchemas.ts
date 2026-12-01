@@ -13,7 +13,7 @@ import {
 } from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import {z} from 'zod';
 
-export const GIFT_CHECKOUT_MAX_QUANTITY = 20;
+export const GIFT_CHECKOUT_MAX_QUANTITY = 99;
 
 export const CheckoutPaymentMethodEnum = z.enum(['card', 'pix', 'upi']);
 
@@ -52,7 +52,7 @@ export const CreateCheckoutSessionRequest = z.object({
 		.max(GIFT_CHECKOUT_MAX_QUANTITY)
 		.optional()
 		.describe(
-			'How many gifts of the chosen length to buy, from 1 to 20. Only gift checkouts accept it, and the instance billing config can set a lower limit.',
+			'How many gifts of the chosen length to buy, from 1 to 99. Only gift checkouts accept it, and the instance billing config can set a lower limit.',
 		),
 	gift_links: z
 		.boolean()
