@@ -1461,6 +1461,16 @@ msgstr "{count, plural, one {Continua a guardare # stream e aggiungi questo} man
 msgid "{count, plural, one {Revoke # app} other {Revoke # apps}}"
 msgstr "{count, plural, one {Revoca l'accesso a # app} many {Revoca l'accesso a # app} other {Revoca l'accesso a # app}}"
 
+#. Question in the bar above the message box after buying a gift from a group or community channel. count is how many gifts were bought, length is the gift length like 1 month.
+#: src/features/gift/components/ChatGiftSendBar.tsx
+msgid "{count, plural, one {Send your {length} gift here?} other {Send your # gifts here?}}"
+msgstr ""
+
+#. Question in the bar above the message box after buying a gift from a direct message. count is how many gifts were bought, length is the gift length like 1 month, name is the display name of the other person.
+#: src/features/gift/components/ChatGiftSendBar.tsx
+msgid "{count, plural, one {Send your {length} gift to {name}?} other {Send your # gifts to {name}?}}"
+msgstr ""
+
 #: src/features/app/components/layout/GroupedVoiceParticipant.tsx
 msgid "{count, plural, one {Show # device} other {Show # devices}}"
 msgstr "{count, plural, one {Mostra # dispositivo} many {Mostra # dispositivi} other {Mostra # dispositivi}}"
@@ -1843,6 +1853,26 @@ msgstr "{length, plural, one {# spettatore} many {# spettatori} other {# spettat
 #. Accessible name of one option in the gift length select, such as "1 year for $49.99". length is the gift length and price is a formatted price.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "{length} for {price}"
+msgstr ""
+
+#. Title of the action sheet for a sent gift that one person can claim. length is the gift length, like 1 month. userTag is the display name of that person.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "{length} for {userTag}"
+msgstr ""
+
+#. Title of the action sheet for a sent gift that only members of one community can claim. length is the gift length, like 1 month. communityName is the community name.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "{length} for members of {communityName}"
+msgstr ""
+
+#. Title of the action sheet for gifts that wait to be sent. length is the gift length, like 1 month. count is how many gifts of that length are waiting to be sent.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "{length}, {count, plural, one {# ready} other {# ready}}"
+msgstr ""
+
+#. Title of the action sheet for a sent gift that anyone with the link can claim. length is the gift length, like 1 month.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "{length}, anyone with the link"
 msgstr ""
 
 #. Tooltip of the line and column button in the status bar of the quick CSS editor.
@@ -25690,6 +25720,7 @@ msgstr "Pagina non trovata"
 msgid "Not listed."
 msgstr "Non in elenco."
 
+#. Button in the bar above the message box that hides the send gift question. The gift stays ready to send.
 #. Button that cancels a subscription billing change.
 #. Button that dismisses the optional passkey offer.
 #. Quiet secondary button that skips one macOS permission for now.
@@ -25706,6 +25737,7 @@ msgstr "Non in elenco."
 #: src/features/auth/components/modals/AuthenticatorOfferModal.tsx
 #: src/features/auth/passkey_migration/PasskeyUpdateModal.tsx
 #: src/features/auth/state/NewDeviceMonitoring.tsx
+#: src/features/gift/components/ChatGiftSendBar.tsx
 #: src/features/permissions/system/components/MacPermissionPrompt.tsx
 #: src/features/user/components/modals/tabs/account_security_tab/RecoveryKitSettings.tsx
 #: src/features/user/components/RecoveryKitReminderGate.tsx
@@ -32873,9 +32905,11 @@ msgstr "Forza modalità self-hosted"
 msgid "Self-serve refunds are available within 3 days of payment, once every 30 days. Refunding a subscription cancels it. If you are a consumer in the EU, the EEA, the UK or Brazil, you can <0>withdraw</0> until your withdrawal period ends, even after {premiumProductName} starts. Please ask for a refund before you dispute a charge. A dispute about a wrong or unauthorized charge never leads to action against your account, and <1>our terms</1> list the only cases where a dispute can. {PAYMENT_PROVIDER_NAME} handles payment securely. We never see your full card number."
 msgstr "Puoi richiedere tu stesso un rimborso entro 3 giorni dal pagamento, una volta ogni 30 giorni. Il rimborso di un abbonamento ne comporta la cancellazione. Se sei un consumatore nell'UE, nello SEE, nel Regno Unito o in Brasile, puoi <0>recedere</0> fino al termine del tuo periodo di recesso, anche dopo l'avvio di {premiumProductName}. Richiedi un rimborso prima di contestare un addebito. Una contestazione per un addebito errato o non autorizzato non porta mai a provvedimenti sul tuo account, e i <1>nostri termini</1> indicano gli unici casi in cui una contestazione può portarvi. {PAYMENT_PROVIDER_NAME} gestisce i pagamenti in modo sicuro. Non vediamo mai il numero completo della tua carta."
 
+#. Button in the bar above the message box that sends the gift just bought into the conversation.
 #. Button in the gift send dialog that sends the gift in the direct message the dialog was opened from.
 #. Button or menu action label in the share theme modal. Keep it concise.
 #. Send-message button label in the voice message composer modal.
+#: src/features/gift/components/ChatGiftSendBar.tsx
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/theme/components/modals/ShareThemeModal.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx

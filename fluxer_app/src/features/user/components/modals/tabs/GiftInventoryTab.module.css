@@ -79,6 +79,14 @@
 	min-width: 0;
 }
 
+.giftTitleLine {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 0.5rem;
+	min-width: 0;
+}
+
 .giftTitle {
 	flex: 0 1 auto;
 	min-width: 0;
@@ -89,13 +97,18 @@
 	overflow-wrap: anywhere;
 }
 
-.giftMeta {
-	flex: 0 1 auto;
-	min-width: 0;
-	overflow: hidden;
+.giftAside {
 	color: var(--text-primary-muted);
 	font-size: 0.8125rem;
 	line-height: 1.25rem;
-	text-overflow: ellipsis;
 	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.giftMeta {
+	min-width: 0;
+	color: var(--text-primary-muted);
+	font-size: 0.8125rem;
+	line-height: 1.25rem;
+	overflow-wrap: anywhere;
 }
