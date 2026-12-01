@@ -400,6 +400,18 @@ fn go_live(
   resumed: Bool,
   arriving: Bool,
 ) -> #(Server, process.Selector(Message)) {
+  let server =
+    with_state(
+      server,
+      guild_state.set_push(
+        server.state,
+        push_dispatch.watch(
+          guild_state.push(server.state),
+          guild_state.members_table(server.state),
+          guild_state.facts(server.state),
+        ),
+      ),
+    )
   let state = server.state
   let handle = parts.handle
   let timers = parts.timers

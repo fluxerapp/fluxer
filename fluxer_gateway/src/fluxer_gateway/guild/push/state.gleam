@@ -1,23 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/core/id.{type GuildId}
-import fluxer_gateway/core/packed_ids.{type PackedIds}
 import fluxer_gateway/guild/push/engagement.{type Engagement}
 import fluxer_gateway/guild/push/guild_info.{type GuildInfo}
 import fluxer_gateway/guild/push/masks.{type Class}
+import fluxer_gateway/guild/push/opt_ins.{type OptIns}
 import fluxer_gateway/guild/push/profiles.{type Profiles}
 import fluxer_gateway/guild/push/progress.{type Progress}
 import fluxer_gateway/push/settings.{type Settings}
 import gleam/erlang/atom
 import gleam/erlang/process.{type Monitor, type Pid, type Subject}
 import gleam/option.{type Option, None}
-import gleam/set.{type Set}
 
 pub type GuildMessage {
   HeldSessions(sessions: List(String), reply: Subject(Holds))
   PlannerOf(reply: Subject(Option(Pid)))
   ProfileSynced(user: Int)
   ProfilesFetched(key: masks.Key, classes: List(FetchedClass))
+  OptInsFetched(
+    stamp: Int,
+    started_ms: Int,
+    rows: List(#(Int, Option(opt_ins.OptIn))),
+  )
 }
 
 pub type Holds {
@@ -48,8 +52,8 @@ pub type GuildPush {
     info: GuildInfo,
     profiles: Profiles,
     mask_key: Option(masks.Key),
-    all_messages: Set(Int),
-    all_packed: Option(PackedIds),
+    opt_ins: OptIns,
+    opt_in_loader: Option(#(Pid, Monitor)),
     next_profile_sweep_ms: Int,
   )
 }
@@ -87,8 +91,8 @@ pub fn new(guild: GuildId) -> GuildPush {
       process.send(inbox, ProfileSynced(user))
     }),
     mask_key: None,
-    all_messages: set.new(),
-    all_packed: None,
+    opt_ins: opt_ins.new(),
+    opt_in_loader: None,
     next_profile_sweep_ms: 0,
   )
 }

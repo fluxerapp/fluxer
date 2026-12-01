@@ -215,7 +215,8 @@ fn run_regular(
   let state =
     guild_state.set_push(
       state,
-      push_dispatch.apply_info(guild_state.push(state), name, raw),
+      push_dispatch.apply_info(guild_state.push(state), name, raw)
+        |> push_dispatch.member_changed(applied.member),
     )
   case full {
     False -> #(state, None)
