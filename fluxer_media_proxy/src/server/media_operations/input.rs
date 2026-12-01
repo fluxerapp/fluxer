@@ -181,7 +181,7 @@ async fn read_stored_input(
     let budget = storage::unversioned_read_budget(buffer_limit);
     match app
         .store
-        .read_object_limited(bucket, key, buffer_limit, &budget)
+        .read_object_split(bucket, key, buffer_limit, &budget)
         .await
     {
         Err(StorageError::StreamTooLong) => Ok(spool_stored_media(

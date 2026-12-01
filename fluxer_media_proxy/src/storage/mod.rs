@@ -68,6 +68,7 @@ struct BufferedObjectReadRequest<'a> {
     limit: usize,
     budget: &'a ByteBudget,
     content_digest: ContentDigestRequest,
+    split: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
