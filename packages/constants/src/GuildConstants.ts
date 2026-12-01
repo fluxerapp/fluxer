@@ -156,7 +156,6 @@ export const GuildFeatures = {
 	VISITS_ENABLED: 'VISITS_ENABLED',
 	MEMBER_DMS_DISABLED: 'MEMBER_DMS_DISABLED',
 	PLANNED_JOIN_WAVES: 'PLANNED_JOIN_WAVES',
-	MEMBER_LIST_DIFF_OPS: 'MEMBER_LIST_DIFF_OPS',
 } as const;
 
 export type GuildFeature = ValueOf<typeof GuildFeatures>;
