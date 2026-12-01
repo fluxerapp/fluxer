@@ -364,7 +364,7 @@ Calls connect to the machine on `FLUXER_LIVEKIT_TCP_PORT` and `FLUXER_LIVEKIT_UD
 </div>
 <div class="flx-setting" id="fluxer_voice_stage_relay_url">
 <dt>`FLUXER_VOICE_STAGE_RELAY_URL`</dt>
-<dd>The URL the API uses for the stage relay, which forwards speakers in large stage channels to extra voice rooms for listeners. Fluxer doesn't start the relay itself. When it's empty, or `FLUXER_VOICE_STAGE_RELAY_SECRET` is empty, stage listeners join only the stage's own voice room, up to the larger of "Listeners in the main room" and "Listeners per audience room" under Stage channels in the admin panel.</dd>
+<dd>The URL the API uses for the stage relay, which forwards speakers in large stage channels to extra voice rooms for listeners. To run more than one relay, list each one's own URL, separated by commas. Each stage then uses one relay, and moves to another when its relay stops. Fluxer doesn't start the relay itself. When it's empty, or `FLUXER_VOICE_STAGE_RELAY_SECRET` is empty, stage listeners join only the stage's own voice room, up to the larger of "Listeners in the main room" and "Listeners per audience room" under Stage channels in the admin panel.</dd>
 </div>
 </dl>
 

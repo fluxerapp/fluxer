@@ -470,7 +470,7 @@ export class VoiceService {
 		} catch {
 			return fail('no_server');
 		}
-		const {results: assignments, shardsCreated} = await this.stageRoomAssigner.assign({
+		const {results: assignments, relaySyncNeeded} = await this.stageRoomAssigner.assign({
 			guildId,
 			channelId,
 			origin,
@@ -483,7 +483,7 @@ export class VoiceService {
 				longitude: request.longitude,
 			})),
 		});
-		if (shardsCreated) this.onStageSpeakerToken?.(guildId, channelId);
+		if (relaySyncNeeded) this.onStageSpeakerToken?.(guildId, channelId);
 		const byConnection = new Map(assignments.map((result) => [result.connectionId, result]));
 		const results: Array<StageListenerTokenResult> = [];
 		const unused: Array<string> = [];

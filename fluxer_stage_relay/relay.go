@@ -3,6 +3,8 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"log/slog"
 	"regexp"
 	"sync"
@@ -16,92 +18,114 @@ type roomGrant struct {
 	Token string `json:"token"`
 }
 
-type ensureRequest struct {
-	OriginURL   string      `json:"origin_url"`
-	OriginRoom  string      `json:"origin_room"`
-	OriginToken string      `json:"origin_token"`
-	Shards      []roomGrant `json:"shards"`
-}
-
 type speakerGrant struct {
 	UserID string      `json:"user_id"`
 	Rooms  []roomGrant `json:"rooms"`
 }
 
-type speakersRequest struct {
+type stageState struct {
+	Version  uint64         `json:"version"`
+	Origin   roomGrant      `json:"origin"`
 	Speakers []speakerGrant `json:"speakers"`
 }
 
+type applyResult string
+
+const (
+	resultApplied  applyResult = "applied"
+	resultStale    applyResult = "stale"
+	resultDraining applyResult = "draining"
+)
+
 type Relay struct {
-	log       *slog.Logger
-	mu        sync.Mutex
-	stages    map[string]*Stage
-	forwarded atomic.Uint64
-	dropped   atomic.Uint64
+	log      *slog.Logger
+	metrics  *metrics
+	bootID   string
+	draining atomic.Bool
+	mu       sync.Mutex
+	stages   map[string]*Stage
 }
 
 var speakerIdentity = regexp.MustCompile(`^user_(\d+)_.+$`)
 
-const reconcileInterval = 5 * time.Second
+const reconcileInterval = time.Second
 
-const idleStageTimeout = 5 * time.Minute
+const idleStageTimeout = 10 * time.Minute
 
 func newRelay(log *slog.Logger) *Relay {
-	return &Relay{log: log, stages: map[string]*Stage{}}
+	relay := &Relay{log: log, bootID: newBootID(), stages: map[string]*Stage{}}
+	relay.metrics = newMetrics(relay)
+	return relay
 }
 
-func (r *Relay) ensure(id string, req ensureRequest) {
-	r.mu.Lock()
-	stage, ok := r.stages[id]
-	if !ok {
-		stage = newStage(r, id)
-		r.stages[id] = stage
-	}
-	r.mu.Unlock()
-	stage.setOrigin(req.OriginURL, req.OriginRoom, req.OriginToken)
-	stage.setShards(req.Shards)
+func newBootID() string {
+	buf := make([]byte, 8)
+	_, _ = rand.Read(buf)
+	return hex.EncodeToString(buf)
 }
 
-func (r *Relay) setSpeakers(id string, speakers []speakerGrant) bool {
-	r.mu.Lock()
-	stage, ok := r.stages[id]
-	r.mu.Unlock()
-	if !ok {
-		return false
+func (r *Relay) apply(id string, state stageState) (applyResult, uint64) {
+	for {
+		r.mu.Lock()
+		stage, ok := r.stages[id]
+		if !ok {
+			if r.draining.Load() {
+				r.mu.Unlock()
+				r.metrics.updates.WithLabelValues(string(resultDraining)).Inc()
+				return resultDraining, 0
+			}
+			stage = newStage(r, id)
+			r.stages[id] = stage
+		}
+		r.mu.Unlock()
+		result, version, closed := stage.apply(state)
+		if !closed {
+			r.metrics.updates.WithLabelValues(string(result)).Inc()
+			return result, version
+		}
+		r.forget(stage)
 	}
-	stage.setSpeakers(speakers)
-	return true
 }
 
 func (r *Relay) close(id string) bool {
 	r.mu.Lock()
 	stage, ok := r.stages[id]
-	delete(r.stages, id)
 	r.mu.Unlock()
 	if !ok {
 		return false
 	}
-	stage.close()
+	if stage.markClosed(false) {
+		r.forget(stage)
+		stage.teardown()
+	}
 	return true
 }
 
-func (r *Relay) closeIf(stage *Stage) {
+func (r *Relay) drop(stage *Stage) {
+	if stage.markClosed(false) {
+		r.forget(stage)
+		stage.teardown()
+	}
+}
+
+func (r *Relay) forget(stage *Stage) {
 	r.mu.Lock()
 	if r.stages[stage.id] == stage {
 		delete(r.stages, stage.id)
 	}
 	r.mu.Unlock()
-	stage.close()
 }
 
 func (r *Relay) closeAll() {
-	r.mu.Lock()
-	stages := r.stages
-	r.stages = map[string]*Stage{}
-	r.mu.Unlock()
-	for _, stage := range stages {
-		stage.close()
+	for _, stage := range r.snapshot() {
+		r.drop(stage)
 	}
+}
+
+func (r *Relay) count() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.stages)
 }
 
 func (r *Relay) snapshot() []*Stage {
@@ -114,14 +138,21 @@ func (r *Relay) snapshot() []*Stage {
 	return stages
 }
 
-func (r *Relay) reconcileLoop() {
+func (r *Relay) reconcileLoop(stop <-chan struct{}) {
 	ticker := time.NewTicker(reconcileInterval)
 	defer ticker.Stop()
-	for range ticker.C {
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+		}
 		for _, stage := range r.snapshot() {
-			if stage.idleFor() >= idleStageTimeout {
+			if stage.markClosed(true) {
 				r.log.Info("closing idle stage", "stage", stage.id)
-				r.closeIf(stage)
+				r.metrics.idleClosed.Inc()
+				r.forget(stage)
+				stage.teardown()
 				continue
 			}
 			stage.reconcile()
@@ -129,24 +160,57 @@ func (r *Relay) reconcileLoop() {
 	}
 }
 
-type stageHealth struct {
-	ID      string `json:"id"`
-	Origin  bool   `json:"origin"`
-	Sources int    `json:"sources"`
-	Mirrors int    `json:"mirrors"`
-	Shards  int    `json:"shards"`
+type relayCounts struct {
+	stages           int
+	origins          int
+	sources          int
+	mirrorsDesired   int
+	mirrorsConnected int
+	outputs          int
+	shards           int
+	draining         bool
 }
 
-func (r *Relay) health() map[string]any {
+func (r *Relay) counts() relayCounts {
+	counts := relayCounts{draining: r.draining.Load()}
+	for _, stage := range r.snapshot() {
+		health := stage.health()
+		counts.stages++
+		if health.Origin {
+			counts.origins++
+		}
+		counts.sources += health.Sources
+		counts.mirrorsDesired += health.MirrorsDesired
+		counts.mirrorsConnected += health.MirrorsConnected
+		counts.outputs += health.Outputs
+		counts.shards += health.Shards
+	}
+	return counts
+}
+
+type stageHealth struct {
+	ID               string `json:"id"`
+	Version          uint64 `json:"version"`
+	Origin           bool   `json:"origin"`
+	Sources          int    `json:"sources"`
+	MirrorsDesired   int    `json:"mirrors_desired"`
+	MirrorsConnected int    `json:"mirrors_connected"`
+	Outputs          int    `json:"outputs"`
+	Shards           int    `json:"shards"`
+}
+
+type relayHealth struct {
+	OK       bool          `json:"ok"`
+	BootID   string        `json:"boot_id"`
+	Draining bool          `json:"draining"`
+	Stages   []stageHealth `json:"stages"`
+}
+
+func (r *Relay) health() relayHealth {
 	stages := r.snapshot()
 	details := make([]stageHealth, 0, len(stages))
 	for _, stage := range stages {
 		details = append(details, stage.health())
 	}
-	return map[string]any{
-		"ok":                true,
-		"stages":            details,
-		"forwarded_packets": r.forwarded.Load(),
-		"dropped_packets":   r.dropped.Load(),
-	}
+	return relayHealth{OK: true, BootID: r.bootID, Draining: r.draining.Load(), Stages: details}
 }

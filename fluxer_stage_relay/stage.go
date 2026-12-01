@@ -5,25 +5,48 @@ package main
 import (
 	"log/slog"
 	"math"
+	"math/rand/v2"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/livekit/protocol/livekit"
 	lksdk "github.com/livekit/server-sdk-go/v2"
-	"github.com/pion/rtp"
+	"github.com/pion/interceptor"
 	"github.com/pion/webrtc/v4"
 )
 
-const keyframeInterval = 2 * time.Second
+const connectTimeout = 15 * time.Second
 
-const connectDeadline = 20 * time.Second
+const firstRetryDelay = 500 * time.Millisecond
 
-const silentDBov = 127
+const maxRetryDelay = 30 * time.Second
 
-const noLevel = -1
+const keyframeMinGap = 500 * time.Millisecond
 
-const audioLevelURI = "urn:ietf:params:rtp-hdrext:ssrc-audio-level"
+type link struct {
+	room       *lksdk.Room
+	connecting bool
+	failures   int
+	retryAt    time.Time
+}
+
+func (l *link) due(now time.Time) bool {
+	return l.room == nil && !l.connecting && !now.Before(l.retryAt)
+}
+
+func (l *link) failed(now time.Time) time.Duration {
+	l.failures++
+	delay := retryDelay(l.failures)
+	l.retryAt = now.Add(delay)
+	return delay
+}
+
+func retryDelay(failures int) time.Duration {
+	delay := firstRetryDelay << min(max(failures-1, 0), 8)
+	delay = min(delay, maxRetryDelay)
+	return delay - delay/10 + time.Duration(rand.Int64N(int64(delay)/5+1))
+}
 
 type mirrorKey struct {
 	user string
@@ -31,149 +54,172 @@ type mirrorKey struct {
 }
 
 type mirror struct {
-	key        mirrorKey
-	grant      roomGrant
-	room       *lksdk.Room
-	connecting bool
-	attempt    int
-	pubs       map[string]*lksdk.LocalTrackPublication
-	tracks     map[string]*relayTrack
+	link
+	key    mirrorKey
+	grant  roomGrant
+	pubs   map[string]*lksdk.LocalTrackPublication
+	tracks map[string]*relayTrack
+}
+
+func newMirror(key mirrorKey) *mirror {
+	return &mirror{key: key, pubs: map[string]*lksdk.LocalTrackPublication{}, tracks: map[string]*relayTrack{}}
 }
 
 type source struct {
-	sid     string
-	user    string
-	track   *webrtc.TrackRemote
-	pub     *lksdk.RemoteTrackPublication
-	rp      *lksdk.RemoteParticipant
-	extIn   map[uint8]string
-	outputs atomic.Pointer[[]*relayTrack]
-	muted   bool
+	stage        *Stage
+	sid          string
+	user         string
+	video        bool
+	quality      livekit.VideoQuality
+	track        *webrtc.TrackRemote
+	pub          *lksdk.RemoteTrackPublication
+	rp           *lksdk.RemoteParticipant
+	extIn        map[uint8]string
+	outputs      atomic.Pointer[[]*relayTrack]
+	lastKeyframe atomic.Int64
+	muted        bool
+}
+
+func (src *source) requestKeyframe(cause string) {
+	if !src.video {
+		return
+	}
+	now := time.Now().UnixNano()
+	last := src.lastKeyframe.Load()
+	if now-last < int64(keyframeMinGap) || !src.lastKeyframe.CompareAndSwap(last, now) {
+		return
+	}
+	src.rp.WritePLI(src.track.SSRC())
+	src.stage.relay.metrics.keyframeRequests.WithLabelValues(cause).Inc()
 }
 
 type Stage struct {
-	relay            *Relay
-	id               string
-	log              *slog.Logger
-	mu               sync.Mutex
-	closed           bool
-	originURL        string
-	originRoom       string
-	originToken      string
-	origin           *lksdk.Room
-	originConnecting bool
-	originAttempt    int
-	levels           sync.Map
-	shards           map[string]roomGrant
-	desired          map[mirrorKey]roomGrant
-	mirrors          map[mirrorKey]*mirror
-	sources          map[string]*source
-	activeAt         time.Time
+	relay      *Relay
+	id         string
+	log        *slog.Logger
+	mu         sync.Mutex
+	closed     bool
+	version    uint64
+	updatedAt  time.Time
+	origin     roomGrant
+	originLink link
+	originGen  int
+	levels     sync.Map
+	mirrors    map[mirrorKey]*mirror
+	sources    map[string]*source
+}
+
+type pendingConnects struct {
+	origin      bool
+	originGen   int
+	originGrant roomGrant
+	mirrors     []*mirror
+	grants      []roomGrant
+}
+
+type unpublish struct {
+	room *lksdk.Room
+	pub  *lksdk.LocalTrackPublication
 }
 
 func newStage(relay *Relay, id string) *Stage {
 	return &Stage{
-		relay:    relay,
-		id:       id,
-		log:      relay.log.With("stage", id),
-		shards:   map[string]roomGrant{},
-		desired:  map[mirrorKey]roomGrant{},
-		mirrors:  map[mirrorKey]*mirror{},
-		sources:  map[string]*source{},
-		activeAt: time.Now(),
+		relay:     relay,
+		id:        id,
+		log:       relay.log.With("stage", id),
+		updatedAt: time.Now(),
+		mirrors:   map[mirrorKey]*mirror{},
+		sources:   map[string]*source{},
 	}
 }
 
-func (s *Stage) idleFor() time.Duration {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if len(s.sources) > 0 {
-		s.activeAt = time.Now()
-		return 0
-	}
-	return time.Since(s.activeAt)
-}
-
-func (s *Stage) setOrigin(url, room, token string) {
-	s.mu.Lock()
-	changed := s.originURL != url || s.originRoom != room
-	s.originURL, s.originRoom, s.originToken = url, room, token
-	var stale *lksdk.Room
-	var sids []string
-	if changed && s.origin != nil {
-		stale = s.origin
-		s.origin = nil
-		for sid := range s.sources {
-			sids = append(sids, sid)
-		}
-	}
-	start := s.origin == nil && !s.originConnecting && !s.closed
-	if start {
-		s.originConnecting = true
-	}
-	s.mu.Unlock()
-	if stale != nil {
-		stale.Disconnect()
-	}
-	for _, sid := range sids {
-		s.onTrackGone(sid)
-	}
-	if start {
-		go s.connectOrigin()
-	}
-}
-
-func (s *Stage) setShards(shards []roomGrant) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, shard := range shards {
-		s.shards[shard.Room] = shard
-	}
-}
-
-func (s *Stage) setSpeakers(speakers []speakerGrant) {
+func (s *Stage) apply(state stageState) (applyResult, uint64, bool) {
 	desired := map[mirrorKey]roomGrant{}
-	for _, speaker := range speakers {
+	for _, speaker := range state.Speakers {
 		for _, grant := range speaker.Rooms {
 			desired[mirrorKey{user: speaker.UserID, room: grant.Room}] = grant
 		}
 	}
-	var stale []*mirror
-	var start []*mirror
+	now := time.Now()
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
-		return
+		return "", 0, true
 	}
-	s.desired = desired
-	s.activeAt = time.Now()
+	s.updatedAt = now
+	if state.Version <= s.version {
+		current := s.version
+		s.mu.Unlock()
+		return resultStale, current, false
+	}
+	s.version = state.Version
+	var disconnect []*lksdk.Room
+	var removals []unpublish
+	if s.origin.URL != state.Origin.URL || s.origin.Room != state.Origin.Room {
+		s.originGen++
+		if s.originLink.room != nil {
+			disconnect = append(disconnect, s.originLink.room)
+		}
+		s.originLink = link{}
+		for sid := range s.sources {
+			removals = append(removals, s.removeSourceLocked(sid)...)
+		}
+	}
+	s.origin = state.Origin
 	for key, found := range s.mirrors {
-		if _, keep := desired[key]; !keep {
-			stale = append(stale, found)
-			delete(s.mirrors, key)
-			s.dropOutputs(found)
+		grant, keep := desired[key]
+		if keep && grant.URL == found.grant.URL {
+			continue
+		}
+		delete(s.mirrors, key)
+		s.dropOutputs(found)
+		if found.room != nil {
+			disconnect = append(disconnect, found.room)
+			found.room = nil
 		}
 	}
 	for key, grant := range desired {
 		found, ok := s.mirrors[key]
 		if !ok {
-			found = &mirror{key: key, pubs: map[string]*lksdk.LocalTrackPublication{}, tracks: map[string]*relayTrack{}}
+			found = newMirror(key)
 			s.mirrors[key] = found
 		}
 		found.grant = grant
-		if found.room == nil && !found.connecting {
-			found.connecting = true
-			start = append(start, found)
-		}
 	}
+	pending := s.dueLocked(now)
 	s.mu.Unlock()
-	for _, found := range stale {
-		if found.room != nil {
-			found.room.Disconnect()
+	for _, room := range disconnect {
+		go room.Disconnect()
+	}
+	s.unpublish(removals)
+	s.start(pending)
+	return resultApplied, state.Version, false
+}
+
+func (s *Stage) dueLocked(now time.Time) pendingConnects {
+	var pending pendingConnects
+	if s.origin.URL != "" && s.originLink.due(now) {
+		s.originLink.connecting = true
+		pending.origin = true
+		pending.originGen = s.originGen
+		pending.originGrant = s.origin
+	}
+	for _, found := range s.mirrors {
+		if found.due(now) {
+			found.connecting = true
+			pending.mirrors = append(pending.mirrors, found)
+			pending.grants = append(pending.grants, found.grant)
 		}
 	}
-	for _, found := range start {
-		go s.connectMirror(found)
+	return pending
+}
+
+func (s *Stage) start(pending pendingConnects) {
+	if pending.origin {
+		go s.connectOrigin(pending.originGen, pending.originGrant)
+	}
+	for i, found := range pending.mirrors {
+		go s.connectMirror(found, pending.grants[i])
 	}
 }
 
@@ -183,89 +229,80 @@ func (s *Stage) reconcile() {
 		s.mu.Unlock()
 		return
 	}
-	startOrigin := s.origin == nil && !s.originConnecting && s.originURL != ""
-	if startOrigin {
-		s.originConnecting = true
-	}
-	var start []*mirror
-	for _, found := range s.mirrors {
-		if found.room == nil && !found.connecting {
-			found.connecting = true
-			start = append(start, found)
-		}
-	}
+	pending := s.dueLocked(time.Now())
 	s.mu.Unlock()
-	if startOrigin {
-		go s.connectOrigin()
-	}
-	for _, found := range start {
-		go s.connectMirror(found)
-	}
+	s.start(pending)
 }
 
-func (s *Stage) close() {
+func (s *Stage) markClosed(onlyIfIdle bool) bool {
 	s.mu.Lock()
-	s.closed = true
-	origin := s.origin
-	s.origin = nil
-	mirrors := s.mirrors
-	s.mirrors = map[mirrorKey]*mirror{}
-	s.sources = map[string]*source{}
-	s.mu.Unlock()
-	if origin != nil {
-		origin.Disconnect()
+	defer s.mu.Unlock()
+	if s.closed {
+		return false
 	}
-	for _, found := range mirrors {
+	if onlyIfIdle && time.Since(s.updatedAt) < idleStageTimeout {
+		return false
+	}
+	s.closed = true
+	return true
+}
+
+func (s *Stage) teardown() {
+	s.mu.Lock()
+	var rooms []*lksdk.Room
+	if s.originLink.room != nil {
+		rooms = append(rooms, s.originLink.room)
+	}
+	s.originLink = link{}
+	for _, found := range s.mirrors {
 		if found.room != nil {
-			found.room.Disconnect()
+			rooms = append(rooms, found.room)
+			found.room = nil
 		}
 	}
+	s.mirrors = map[mirrorKey]*mirror{}
+	for _, src := range s.sources {
+		empty := []*relayTrack{}
+		src.outputs.Store(&empty)
+	}
+	s.sources = map[string]*source{}
+	s.mu.Unlock()
+	var wg sync.WaitGroup
+	for _, room := range rooms {
+		wg.Go(room.Disconnect)
+	}
+	wg.Wait()
 }
 
 func (s *Stage) health() stageHealth {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	connected := 0
+	health := stageHealth{
+		ID:             s.id,
+		Version:        s.version,
+		Origin:         s.originLink.room != nil,
+		Sources:        len(s.sources),
+		MirrorsDesired: len(s.mirrors),
+	}
+	shards := map[string]bool{}
 	for _, found := range s.mirrors {
+		shards[found.key.room] = true
 		if found.room != nil {
-			connected++
+			health.MirrorsConnected++
 		}
+		health.Outputs += len(found.pubs)
 	}
-	return stageHealth{
-		ID:      s.id,
-		Origin:  s.origin != nil,
-		Sources: len(s.sources),
-		Mirrors: connected,
-		Shards:  len(s.shards),
-	}
+	health.Shards = len(shards)
+	return health
 }
 
-func (s *Stage) connectOrigin() {
-	s.mu.Lock()
-	url, token := s.originURL, s.originToken
-	s.originAttempt++
-	attempt := s.originAttempt
-	s.mu.Unlock()
-	watchdog := time.AfterFunc(connectDeadline, func() {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		if s.originAttempt != attempt || !s.originConnecting {
-			return
-		}
-		s.originAttempt++
-		s.originConnecting = false
-		s.log.Warn("origin connect timed out")
-	})
+func (s *Stage) connectOrigin(gen int, grant roomGrant) {
+	metrics := s.relay.metrics
+	metrics.connectAttempts.WithLabelValues(targetOrigin).Inc()
+	var ref atomic.Pointer[lksdk.Room]
 	callback := lksdk.NewRoomCallback()
 	callback.OnTrackSubscribed = func(track *webrtc.TrackRemote, pub *lksdk.RemoteTrackPublication, rp *lksdk.RemoteParticipant) {
-		s.mu.Lock()
-		current := s.originAttempt == attempt
-		s.mu.Unlock()
-		if !current {
-			_ = pub.SetSubscribed(false)
-			return
-		}
-		s.onTrack(track, pub, rp)
+		s.onTrack(gen, track, pub, rp)
 	}
 	callback.OnTrackUnsubscribed = func(track *webrtc.TrackRemote, pub *lksdk.RemoteTrackPublication, rp *lksdk.RemoteParticipant) {
 		s.onTrackGone(pub.SID())
@@ -282,61 +319,93 @@ func (s *Stage) connectOrigin() {
 			s.onTrackGone(pub.SID())
 		}
 	}
-	var room *lksdk.Room
-	callback.OnDisconnected = func() {
-		s.onOriginLost(room)
+	callback.OnDisconnectedWithReason = func(reason lksdk.DisconnectionReason) {
+		s.onOriginLost(ref.Load(), reason)
 	}
-	connected, err := lksdk.ConnectToRoomWithToken(url, token, callback, lksdk.WithAutoSubscribe(true))
-	watchdog.Stop()
+	started := time.Now()
+	room, err := lksdk.ConnectToRoomWithToken(grant.URL, grant.Token, callback,
+		lksdk.WithAutoSubscribe(true),
+		lksdk.WithConnectTimeout(connectTimeout),
+	)
 	s.mu.Lock()
-	current := s.originAttempt == attempt
+	current := !s.closed && s.originGen == gen
 	if current {
-		s.originConnecting = false
+		s.originLink.connecting = false
 	}
 	if err != nil {
-		s.mu.Unlock()
+		var delay time.Duration
 		if current {
-			s.log.Warn("origin connect failed", "error", err)
+			delay = s.originLink.failed(time.Now())
+		}
+		s.mu.Unlock()
+		metrics.connectFailures.WithLabelValues(targetOrigin).Inc()
+		if current {
+			s.log.Warn("origin connect failed", "room", grant.Room, "error", err, "retry_in", delay.String())
 		}
 		return
 	}
-	if !current || s.closed || s.originURL != url {
+	if !current {
 		s.mu.Unlock()
-		connected.Disconnect()
+		room.Disconnect()
 		return
 	}
-	room = connected
-	s.origin = connected
+	ref.Store(room)
+	s.originLink.room = room
+	s.originLink.failures = 0
 	s.mu.Unlock()
-	s.log.Info("origin connected", "room", connected.Name())
+	metrics.connectSeconds.WithLabelValues(targetOrigin).Observe(time.Since(started).Seconds())
+	s.log.Info("origin connected", "room", grant.Room)
+	if room.ConnectionState() == lksdk.ConnectionStateDisconnected {
+		s.onOriginLost(room, lksdk.GetDisconnectionReason(room.DisconnectReason()))
+	}
 }
 
-func (s *Stage) onOriginLost(room *lksdk.Room) {
+func (s *Stage) onOriginLost(room *lksdk.Room, reason lksdk.DisconnectionReason) {
+	if room == nil {
+		return
+	}
 	s.mu.Lock()
-	if room == nil || s.origin != room {
+	if s.originLink.room != room {
 		s.mu.Unlock()
 		return
 	}
-	s.origin = nil
-	sids := make([]string, 0, len(s.sources))
+	if reason == lksdk.DuplicateIdentity {
+		s.mu.Unlock()
+		s.takenOver(targetOrigin)
+		return
+	}
+	s.originLink.room = nil
+	s.originLink.retryAt = time.Now()
+	var removals []unpublish
 	for sid := range s.sources {
-		sids = append(sids, sid)
+		removals = append(removals, s.removeSourceLocked(sid)...)
 	}
 	s.mu.Unlock()
-	for _, sid := range sids {
-		s.onTrackGone(sid)
-	}
-	s.log.Warn("origin disconnected")
+	s.unpublish(removals)
+	s.relay.metrics.disconnects.WithLabelValues(targetOrigin, string(reason)).Inc()
+	s.log.Warn("origin disconnected", "reason", string(reason))
 }
 
-func (s *Stage) onTrack(track *webrtc.TrackRemote, pub *lksdk.RemoteTrackPublication, rp *lksdk.RemoteParticipant) {
+func (s *Stage) takenOver(target string) {
+	s.relay.metrics.takeovers.Inc()
+	s.relay.metrics.disconnects.WithLabelValues(target, string(lksdk.DuplicateIdentity)).Inc()
+	s.log.Warn("another relay joined with this stage's identity, dropping the stage", "target", target)
+	go s.relay.drop(s)
+}
+
+func (s *Stage) onTrack(gen int, track *webrtc.TrackRemote, pub *lksdk.RemoteTrackPublication, rp *lksdk.RemoteParticipant) {
 	match := speakerIdentity.FindStringSubmatch(rp.Identity())
 	if match == nil {
 		_ = pub.SetSubscribed(false)
 		return
 	}
-	if track.Kind() == webrtc.RTPCodecTypeVideo {
-		_ = pub.SetVideoQuality(livekit.VideoQuality_LOW)
+	video := track.Kind() == webrtc.RTPCodecTypeVideo
+	quality := livekit.VideoQuality_MEDIUM
+	if pub.Source() == livekit.TrackSource_SCREEN_SHARE {
+		quality = livekit.VideoQuality_HIGH
+	}
+	if video {
+		_ = pub.SetVideoQuality(quality)
 	}
 	extIn := map[uint8]string{}
 	if receiver := pub.Receiver(); receiver != nil {
@@ -345,24 +414,42 @@ func (s *Stage) onTrack(track *webrtc.TrackRemote, pub *lksdk.RemoteTrackPublica
 		}
 	}
 	s.log.Debug("source subscribed", "user", match[1], "kind", track.Kind().String(), "codec", track.Codec().MimeType, "extensions", extIn)
-	src := &source{sid: pub.SID(), user: match[1], track: track, pub: pub, rp: rp, extIn: extIn, muted: pub.IsMuted()}
+	src := &source{
+		stage:   s,
+		sid:     pub.SID(),
+		user:    match[1],
+		video:   video,
+		quality: quality,
+		track:   track,
+		pub:     pub,
+		rp:      rp,
+		extIn:   extIn,
+		muted:   pub.IsMuted(),
+	}
 	empty := []*relayTrack{}
 	src.outputs.Store(&empty)
 	s.mu.Lock()
-	if s.closed {
+	if s.closed || s.originGen != gen {
 		s.mu.Unlock()
+		_ = pub.SetSubscribed(false)
 		return
 	}
+	removals := s.removeSourceLocked(src.sid)
 	s.sources[src.sid] = src
-	var ready []*mirror
+	type ready struct {
+		found *mirror
+		room  *lksdk.Room
+	}
+	var targets []ready
 	for _, found := range s.mirrors {
 		if found.key.user == src.user && found.room != nil {
-			ready = append(ready, found)
+			targets = append(targets, ready{found: found, room: found.room})
 		}
 	}
 	s.mu.Unlock()
-	for _, found := range ready {
-		s.attach(found, src)
+	s.unpublish(removals)
+	for _, target := range targets {
+		s.attach(target.found, target.room, src)
 	}
 	go s.forward(src)
 }
@@ -409,60 +496,63 @@ func (s *Stage) audioLevel(user string) uint8 {
 }
 
 func (s *Stage) forward(src *source) {
-	video := src.track.Kind() == webrtc.RTPCodecTypeVideo
-	lastKeyframe := time.Time{}
+	counters := s.relay.metrics.kind(src.video)
 	for {
 		packet, _, err := src.track.ReadRTP()
 		if err != nil {
 			return
 		}
 		outputs := *src.outputs.Load()
+		if len(outputs) == 0 {
+			continue
+		}
 		level := noLevel
-		if !video {
+		if !src.video {
 			level = int(s.audioLevel(src.user))
 		}
+		size := float64(len(packet.Payload))
 		for _, out := range outputs {
 			if err := out.forward(packet, src.extIn, level); err != nil {
-				s.relay.dropped.Add(1)
+				counters.dropped.Inc()
 				continue
 			}
-			s.relay.forwarded.Add(1)
+			counters.packets.Inc()
+			counters.bytes.Add(size)
 		}
-		if video && len(outputs) > 0 && time.Since(lastKeyframe) >= keyframeInterval {
-			lastKeyframe = time.Now()
-			src.rp.WritePLI(src.track.SSRC())
+	}
+}
+
+func (s *Stage) removeSourceLocked(sid string) []unpublish {
+	src, ok := s.sources[sid]
+	if !ok {
+		return nil
+	}
+	delete(s.sources, sid)
+	empty := []*relayTrack{}
+	src.outputs.Store(&empty)
+	var removals []unpublish
+	for _, found := range s.mirrors {
+		pub, published := found.pubs[sid]
+		delete(found.pubs, sid)
+		delete(found.tracks, sid)
+		if published && found.room != nil {
+			removals = append(removals, unpublish{room: found.room, pub: pub})
 		}
+	}
+	return removals
+}
+
+func (s *Stage) unpublish(removals []unpublish) {
+	for _, item := range removals {
+		_ = item.room.LocalParticipant.UnpublishTrack(item.pub.SID())
 	}
 }
 
 func (s *Stage) onTrackGone(sid string) {
 	s.mu.Lock()
-	src, ok := s.sources[sid]
-	if !ok {
-		s.mu.Unlock()
-		return
-	}
-	delete(s.sources, sid)
-	empty := []*relayTrack{}
-	src.outputs.Store(&empty)
-	type removal struct {
-		room *lksdk.Room
-		pub  *lksdk.LocalTrackPublication
-	}
-	var removals []removal
-	for _, found := range s.mirrors {
-		if pub, ok := found.pubs[sid]; ok {
-			delete(found.pubs, sid)
-			delete(found.tracks, sid)
-			if found.room != nil {
-				removals = append(removals, removal{room: found.room, pub: pub})
-			}
-		}
-	}
+	removals := s.removeSourceLocked(sid)
 	s.mu.Unlock()
-	for _, item := range removals {
-		_ = item.room.LocalParticipant.UnpublishTrack(item.pub.SID())
-	}
+	s.unpublish(removals)
 }
 
 func (s *Stage) onMuted(sid string, muted bool) {
@@ -483,48 +573,49 @@ func (s *Stage) onMuted(sid string, muted bool) {
 	}
 }
 
-func (s *Stage) connectMirror(found *mirror) {
-	s.mu.Lock()
-	grant := found.grant
-	found.attempt++
-	attempt := found.attempt
-	s.mu.Unlock()
-	watchdog := time.AfterFunc(connectDeadline, func() {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		if found.attempt != attempt || !found.connecting {
-			return
-		}
-		found.attempt++
-		found.connecting = false
-		s.log.Warn("mirror connect timed out", "user", found.key.user, "room", found.key.room)
-	})
+func (s *Stage) connectMirror(found *mirror, grant roomGrant) {
+	metrics := s.relay.metrics
+	metrics.connectAttempts.WithLabelValues(targetMirror).Inc()
+	var ref atomic.Pointer[lksdk.Room]
 	callback := lksdk.NewRoomCallback()
-	var room *lksdk.Room
-	callback.OnDisconnected = func() {
-		s.onMirrorLost(found, room)
+	callback.OnDisconnectedWithReason = func(reason lksdk.DisconnectionReason) {
+		s.onMirrorLost(found, ref.Load(), reason)
 	}
-	connected, err := lksdk.ConnectToRoomWithToken(grant.URL, grant.Token, callback, lksdk.WithAutoSubscribe(false))
-	watchdog.Stop()
+	callback.OnLocalTrackPublished = func(pub *lksdk.LocalTrackPublication, _ *lksdk.LocalParticipant) {
+		s.onRepublished(found, ref.Load(), pub)
+	}
+	started := time.Now()
+	room, err := lksdk.ConnectToRoomWithToken(grant.URL, grant.Token, callback,
+		lksdk.WithAutoSubscribe(false),
+		lksdk.WithConnectTimeout(connectTimeout),
+		lksdk.WithInterceptors([]interceptor.Factory{keyframeInterceptorFactory{}}),
+		lksdk.WithIncludeDefaultInterceptors(true),
+	)
 	s.mu.Lock()
-	current := found.attempt == attempt
+	current := !s.closed && s.mirrors[found.key] == found
 	if current {
 		found.connecting = false
 	}
 	if err != nil {
-		s.mu.Unlock()
+		var delay time.Duration
 		if current {
-			s.log.Warn("mirror connect failed", "user", found.key.user, "room", found.key.room, "error", err)
+			delay = found.failed(time.Now())
+		}
+		s.mu.Unlock()
+		metrics.connectFailures.WithLabelValues(targetMirror).Inc()
+		if current {
+			s.log.Warn("mirror connect failed", "user", found.key.user, "room", found.key.room, "error", err, "retry_in", delay.String())
 		}
 		return
 	}
-	if !current || s.closed || s.mirrors[found.key] != found {
+	if !current {
 		s.mu.Unlock()
-		connected.Disconnect()
+		room.Disconnect()
 		return
 	}
-	room = connected
-	found.room = connected
+	ref.Store(room)
+	found.room = room
+	found.failures = 0
 	var pending []*source
 	for _, src := range s.sources {
 		if src.user == found.key.user {
@@ -532,22 +623,77 @@ func (s *Stage) connectMirror(found *mirror) {
 		}
 	}
 	s.mu.Unlock()
-	for _, src := range pending {
-		s.attach(found, src)
-	}
+	metrics.connectSeconds.WithLabelValues(targetMirror).Observe(time.Since(started).Seconds())
 	s.log.Info("mirror connected", "user", found.key.user, "room", found.key.room)
+	if room.ConnectionState() == lksdk.ConnectionStateDisconnected {
+		s.onMirrorLost(found, room, lksdk.GetDisconnectionReason(room.DisconnectReason()))
+		return
+	}
+	for _, src := range pending {
+		s.attach(found, room, src)
+	}
 }
 
-func (s *Stage) onMirrorLost(found *mirror, room *lksdk.Room) {
+func (s *Stage) onMirrorLost(found *mirror, room *lksdk.Room, reason lksdk.DisconnectionReason) {
+	if room == nil {
+		return
+	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	if room == nil || found.room != room {
+	if found.room != room || s.mirrors[found.key] != found {
+		s.mu.Unlock()
+		return
+	}
+	if reason == lksdk.DuplicateIdentity {
+		s.mu.Unlock()
+		s.takenOver(targetMirror)
 		return
 	}
 	found.room = nil
+	if reason == lksdk.RoomClosed || reason == lksdk.ParticipantRemoved {
+		found.failed(time.Now())
+	} else {
+		found.retryAt = time.Now()
+	}
 	s.dropOutputs(found)
 	found.pubs = map[string]*lksdk.LocalTrackPublication{}
 	found.tracks = map[string]*relayTrack{}
+	s.mu.Unlock()
+	s.relay.metrics.disconnects.WithLabelValues(targetMirror, string(reason)).Inc()
+	s.log.Warn("mirror disconnected", "user", found.key.user, "room", found.key.room, "reason", string(reason))
+}
+
+func (s *Stage) onRepublished(found *mirror, room *lksdk.Room, pub *lksdk.LocalTrackPublication) {
+	if room == nil {
+		return
+	}
+	s.mu.Lock()
+	if found.room != room {
+		s.mu.Unlock()
+		return
+	}
+	local := pub.TrackLocal()
+	var muted bool
+	matched := false
+	for sid, track := range found.tracks {
+		previous, published := found.pubs[sid]
+		if !published || previous == pub || local != webrtc.TrackLocal(track) {
+			continue
+		}
+		found.pubs[sid] = pub
+		if src, ok := s.sources[sid]; ok {
+			muted = src.muted
+		}
+		matched = true
+		break
+	}
+	s.mu.Unlock()
+	if !matched {
+		return
+	}
+	s.relay.metrics.republished.Inc()
+	if muted {
+		pub.SetMuted(true)
+	}
 }
 
 func (s *Stage) dropOutputs(found *mirror) {
@@ -567,106 +713,86 @@ func (s *Stage) dropOutputs(found *mirror) {
 	}
 }
 
-func (s *Stage) attach(found *mirror, src *source) {
+func (s *Stage) attach(found *mirror, room *lksdk.Room, src *source) {
 	s.mu.Lock()
-	room := found.room
-	_, exists := found.pubs[src.sid]
-	s.mu.Unlock()
-	if room == nil || exists {
+	if found.room != room || s.sources[src.sid] != src || s.mirrors[found.key] != found {
+		s.mu.Unlock()
 		return
 	}
-	track, err := newRelayTrack(src.track.Codec().RTPCodecCapability, src.sid, src.user)
+	if _, taken := found.tracks[src.sid]; taken {
+		s.mu.Unlock()
+		return
+	}
+	track, err := newRelayTrack(src)
 	if err != nil {
+		s.mu.Unlock()
 		s.log.Warn("relay track failed", "error", err)
 		return
 	}
-	pub, err := room.LocalParticipant.PublishTrack(track, &lksdk.TrackPublicationOptions{
-		Name:   src.pub.Name(),
-		Source: src.pub.Source(),
-		Stream: src.user,
-	})
+	found.tracks[src.sid] = track
+	s.mu.Unlock()
+	started := time.Now()
+	pub, err := room.LocalParticipant.PublishTrack(track, publicationOptions(src))
+	s.mu.Lock()
 	if err != nil {
+		if found.tracks[src.sid] == track {
+			delete(found.tracks, src.sid)
+		}
+		s.mu.Unlock()
+		s.relay.metrics.publishFailures.Inc()
 		s.log.Warn("mirror publish failed", "user", src.user, "room", found.key.room, "error", err)
 		return
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if found.room != room || s.sources[src.sid] != src || s.mirrors[found.key] != found {
+	if found.room != room || s.sources[src.sid] != src || s.mirrors[found.key] != found || found.tracks[src.sid] != track {
+		s.mu.Unlock()
 		go func() { _ = room.LocalParticipant.UnpublishTrack(pub.SID()) }()
 		return
 	}
 	found.pubs[src.sid] = pub
-	found.tracks[src.sid] = track
 	current := *src.outputs.Load()
 	next := make([]*relayTrack, 0, len(current)+1)
 	next = append(next, current...)
 	next = append(next, track)
 	src.outputs.Store(&next)
-	if src.muted {
-		go pub.SetMuted(true)
+	muted := src.muted
+	s.mu.Unlock()
+	s.relay.metrics.publishSeconds.Observe(time.Since(started).Seconds())
+	if muted {
+		pub.SetMuted(true)
 	}
+	src.requestKeyframe("attach")
 }
 
-type relayTrack struct {
-	*webrtc.TrackLocalStaticRTP
-	extOut atomic.Pointer[map[string]uint8]
-}
-
-var forwardedExtensions = map[string]bool{
-	audioLevelURI:                true,
-	"urn:3gpp:video-orientation": true,
-}
-
-func newRelayTrack(codec webrtc.RTPCodecCapability, id, stream string) (*relayTrack, error) {
-	local, err := webrtc.NewTrackLocalStaticRTP(codec, id, stream)
-	if err != nil {
-		return nil, err
+func publicationOptions(src *source) *lksdk.TrackPublicationOptions {
+	options := &lksdk.TrackPublicationOptions{
+		Name:   src.pub.Name(),
+		Source: src.pub.Source(),
+		Stream: src.user,
 	}
-	track := &relayTrack{TrackLocalStaticRTP: local}
-	empty := map[string]uint8{}
-	track.extOut.Store(&empty)
-	return track, nil
-}
-
-func (t *relayTrack) Bind(ctx webrtc.TrackLocalContext) (webrtc.RTPCodecParameters, error) {
-	ids := map[string]uint8{}
-	for _, ext := range ctx.HeaderExtensions() {
-		ids[ext.URI] = uint8(ext.ID)
+	info := src.pub.TrackInfo()
+	if info == nil {
+		return options
 	}
-	t.extOut.Store(&ids)
-	slog.Debug("mirror track bound", "track", t.ID(), "extensions", ids)
-	return t.TrackLocalStaticRTP.Bind(ctx)
-}
-
-func (t *relayTrack) forward(packet *rtp.Packet, extIn map[uint8]string, level int) error {
-	header := packet.Header
-	header.Extension = false
-	header.ExtensionProfile = 0
-	header.Extensions = nil
-	out := *t.extOut.Load()
-	hasLevel := false
-	for _, id := range packet.Header.GetExtensionIDs() {
-		uri := extIn[id]
-		if !forwardedExtensions[uri] {
-			continue
+	if src.video {
+		width, height := info.GetWidth(), info.GetHeight()
+		for _, layer := range info.GetLayers() {
+			if layer.GetQuality() == src.quality && layer.GetWidth() > 0 {
+				width, height = layer.GetWidth(), layer.GetHeight()
+			}
 		}
-		target, ok := out[uri]
-		if !ok {
-			continue
-		}
-		if err := header.SetExtension(target, packet.Header.GetExtension(id)); err != nil {
-			return err
-		}
-		hasLevel = hasLevel || uri == audioLevelURI
+		options.VideoWidth = int(width)
+		options.VideoHeight = int(height)
+		return options
 	}
-	if target, ok := out[audioLevelURI]; ok && !hasLevel && level != noLevel {
-		value := byte(level)
-		if level < silentDBov {
-			value |= 0x80
-		}
-		if err := header.SetExtension(target, []byte{value}); err != nil {
-			return err
+	options.Stereo = info.GetStereo()
+	options.DisableDTX = info.GetDisableDtx()
+	for _, feature := range info.GetAudioFeatures() {
+		switch feature {
+		case livekit.AudioTrackFeature_TF_STEREO:
+			options.Stereo = true
+		case livekit.AudioTrackFeature_TF_NO_DTX:
+			options.DisableDTX = true
 		}
 	}
-	return t.WriteRTP(&rtp.Packet{Header: header, Payload: packet.Payload})
+	return options
 }

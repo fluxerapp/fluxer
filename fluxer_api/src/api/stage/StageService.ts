@@ -16,7 +16,7 @@ import {assertGuildHasStageChannels, getCachedStageChannelsConfig} from '@app/ap
 import type {StageInstanceRepository} from '@app/api/stage/StageInstanceRepository';
 import type {StageMessageService} from '@app/api/stage/StageMessageService';
 import type {StageRelayClient} from '@app/api/stage/StageRelayClient';
-import {scheduleStageRelaySpeakerSync} from '@app/api/stage/StageRelaySync';
+import {scheduleStageRelaySync} from '@app/api/stage/StageRelaySync';
 import type {StageRoomAssigner} from '@app/api/stage/StageRoomAssigner';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
@@ -463,8 +463,8 @@ export class StageService {
 		await this.afterTransition(channel, guildId, targetId, result.transition, result.firstRequest);
 	}
 
-	scheduleRelaySpeakerSync(guildId: GuildID, channelId: ChannelID): void {
-		scheduleStageRelaySpeakerSync({
+	scheduleRelaySync(guildId: GuildID, channelId: ChannelID): void {
+		scheduleStageRelaySync({
 			guildId,
 			channelId,
 			gatewayService: this.deps.gatewayService,
@@ -484,10 +484,10 @@ export class StageService {
 			case StageVoiceTransitions.ACCEPT:
 			case StageVoiceTransitions.PROMOTE:
 				await this.deps.messages.postSpeaker(channel, targetId);
-				this.scheduleRelaySpeakerSync(guildId, channel.id);
+				this.scheduleRelaySync(guildId, channel.id);
 				return;
 			case StageVoiceTransitions.DEMOTE:
-				this.scheduleRelaySpeakerSync(guildId, channel.id);
+				this.scheduleRelaySync(guildId, channel.id);
 				return;
 			case StageVoiceTransitions.RAISE:
 				if (firstRequest) await this.deps.messages.postRaiseHand(channel, targetId);

@@ -3,9 +3,9 @@
 import type {ChannelID, GuildID, UserID} from '@app/api/BrandedTypes';
 import type {CreatedRoom, ILiveKitService} from '@app/api/infrastructure/ILiveKitService';
 import {guildVoiceRoomName, stageShardRoomName} from '@app/api/infrastructure/LiveKitService';
-import {Logger} from '@app/api/Logger';
 import {getCachedStageChannelsConfig} from '@app/api/stage/StageChannelsGate';
-import type {StageRelayClient, StageRelayRoom} from '@app/api/stage/StageRelayClient';
+import type {StageRelayClient, StageRelayRoom, StageRelayState} from '@app/api/stage/StageRelayClient';
+import {stageShardsReclaimedTotal} from '@app/api/stage/StageRelayMetrics';
 import type {VoiceAccessContext, VoiceAvailabilityService} from '@app/api/voice/VoiceAvailabilityService';
 import {selectVoiceRegionId} from '@app/api/voice/VoiceRegionSelection';
 import type {StageChannelsConfig} from '@fluxer/schema/src/domains/admin/StageChannelsSchemas';
@@ -22,7 +22,10 @@ const ROOM_DEPARTURE_TIMEOUT_SECONDS = 20;
 const ORIGIN_SPEAKER_HEADROOM = 50;
 const RELAY_HEADROOM = 10;
 const RELAY_TOKEN_TTL_SECONDS = 60 * 60 * 12;
+const RELAY_TOKEN_CACHE_LIMIT = 20_000;
 const STAGE_ROOM_CHANNELS_KEY = 'stage:rooms:channels';
+const SHARD_OPEN_SPACING_MS = 2000;
+const SHARD_RECLAIM_AFTER_MS = 2 * 60 * 1000;
 
 export interface StageRoomServer {
 	regionId: string;
@@ -38,6 +41,8 @@ export interface StageRoom extends StageRoomServer {
 	capacity?: number;
 	window?: number;
 	recent?: number;
+	openedAt?: number;
+	emptySince?: number;
 }
 
 interface StageAssignment extends StageRoomServer {
@@ -125,6 +130,8 @@ function parseStageRoomChannel(member: string): {guildId: string; channelId: str
 }
 
 export class StageRoomAssigner {
+	private readonly relayTokens = new Map<string, {token: string; refreshAt: number}>();
+
 	constructor(
 		private readonly kv: IKVProvider,
 		private readonly liveKitService: ILiveKitService,
@@ -157,7 +164,7 @@ export class StageRoomAssigner {
 		origin: StageRoomServer;
 		context: VoiceAccessContext;
 		requests: ReadonlyArray<StageAssignRequest>;
-	}): Promise<{results: Array<StageAssignResult>; shardsCreated: boolean}> {
+	}): Promise<{results: Array<StageAssignResult>; relaySyncNeeded: boolean}> {
 		const config = getCachedStageChannelsConfig();
 		const shardsAllowed = config.shards_enabled && (await this.relayClient.isHealthy());
 		const outcome = await this.withLock(params.channelId, async () => {
@@ -201,11 +208,13 @@ export class StageRoomAssigner {
 			};
 			const recentOf = (room: StageRoom) => (room.window === second ? (room.recent ?? 0) : 0);
 			const hasSpace = (room: StageRoom) => room.count < capacityOf(room);
+			const isUp = (room: StageRoom) => room.shard === 0 || !this.isRoomDown(room);
 			const underRate = (room: StageRoom) => !shardsAllowed || recentOf(room) < config.shard_join_rate;
 			const take = (connectionId: string, room: StageRoom) => {
 				room.count += 1;
 				room.recent = recentOf(room) + 1;
 				room.window = second;
+				delete room.emptySince;
 				touched.add(room.shard);
 				connWrites.push([connectionId, connectionValue(room.shard, assignedAt)]);
 				results.push({connectionId, assignment: toAssignment(room)});
@@ -214,13 +223,19 @@ export class StageRoomAssigner {
 				const existing = conns.get(request.connectionId);
 				if (existing !== undefined) {
 					const room = rooms.get(existing);
-					if (room) {
+					if (room && isUp(room) && (room.shard === 0 || shardsAllowed)) {
 						results.push({connectionId: request.connectionId, assignment: toAssignment(room)});
 						continue;
 					}
 				}
 				const preferred = request.shard !== undefined ? rooms.get(request.shard) : undefined;
-				if (preferred && (preferred.shard === 0 || shardsAllowed) && hasSpace(preferred) && underRate(preferred)) {
+				if (
+					preferred &&
+					(preferred.shard === 0 || shardsAllowed) &&
+					isUp(preferred) &&
+					hasSpace(preferred) &&
+					underRate(preferred)
+				) {
 					take(request.connectionId, preferred);
 					continue;
 				}
@@ -235,10 +250,13 @@ export class StageRoomAssigner {
 				}
 				const regionId = this.pickRegion(params.context, request, `${params.guildId}:${params.channelId}`);
 				const inRegion = [...rooms.values()]
-					.filter((room) => room.shard > 0 && room.regionId === regionId && hasSpace(room))
+					.filter((room) => room.shard > 0 && room.regionId === regionId && isUp(room) && hasSpace(room))
 					.sort((a, b) => recentOf(a) - recentOf(b) || a.shard - b.shard);
 				let target = inRegion.find(underRate);
-				if (!target) {
+				const openedRecently = inRegion.some(
+					(room) => room.openedAt !== undefined && assignedAt - room.openedAt < SHARD_OPEN_SPACING_MS,
+				);
+				if (!target && !openedRecently) {
 					const server = this.pickShardServer(regionId, params.context, [...rooms.values()]);
 					if (server) {
 						const shard = nextShard;
@@ -248,6 +266,7 @@ export class StageRoomAssigner {
 							room: stageShardRoomName(params.guildId, params.channelId, shard),
 							count: 0,
 							requested: shardRoomCapacity(config),
+							openedAt: assignedAt,
 						};
 						const created = await this.createRoom(opened, shardRoomCapacity(config));
 						if (created) {
@@ -275,18 +294,13 @@ export class StageRoomAssigner {
 			for (const [connectionId, value] of connWrites) pipeline.hset(connsKey, connectionId, value);
 			pipeline.sadd(STAGE_ROOM_CHANNELS_KEY, channelMember(params.guildId, params.channelId));
 			await pipeline.exec();
-			const allRooms = [...rooms.values()];
 			return {
 				results,
-				rooms: allRooms,
 				shardsCreated: newShards.length > 0,
-				relayStale: originMoved && allRooms.some((room) => room.shard > 0),
+				relayStale: originMoved && [...rooms.values()].some((room) => room.shard > 0),
 			};
 		});
-		if (outcome.shardsCreated || outcome.relayStale) {
-			await this.syncRelay(params.guildId, params.channelId, outcome.rooms);
-		}
-		return {results: outcome.results, shardsCreated: outcome.shardsCreated};
+		return {results: outcome.results, relaySyncNeeded: outcome.shardsCreated || outcome.relayStale};
 	}
 
 	async followOrigin(params: {guildId: GuildID; channelId: ChannelID; origin: StageRoomServer}): Promise<void> {
@@ -294,7 +308,7 @@ export class StageRoomAssigner {
 		const stored = parseRoom(raw ?? undefined);
 		if (!stored || (stored.serverId === params.origin.serverId && stored.regionId === params.origin.regionId)) return;
 		const config = getCachedStageChannelsConfig();
-		const rooms = await this.withLock(params.channelId, async () => {
+		await this.withLock(params.channelId, async () => {
 			const hash = await this.kv.hgetall(stageShardsKey(params.channelId));
 			const found = new Map<number, StageRoom>();
 			for (const [field, raw] of Object.entries(hash)) {
@@ -302,16 +316,12 @@ export class StageRoomAssigner {
 				const room = parseRoom(raw);
 				if (room) found.set(room.shard, room);
 			}
-			if (!found.has(0)) return null;
+			if (!found.has(0)) return;
 			const touched = new Set<number>();
-			if (!(await this.placeOrigin(found, params, config, touched))) return null;
+			if (!(await this.placeOrigin(found, params, config, touched))) return;
 			const origin = found.get(0);
 			if (origin) await this.kv.hset(stageShardsKey(params.channelId), ORIGIN_FIELD, JSON.stringify(origin));
-			return [...found.values()];
 		});
-		if (rooms?.some((room) => room.shard > 0)) {
-			await this.syncRelay(params.guildId, params.channelId, rooms);
-		}
 	}
 
 	private async placeOrigin(
@@ -406,7 +416,7 @@ export class StageRoomAssigner {
 		channelId: ChannelID;
 		known: ReadonlySet<string>;
 		assignedBefore: number;
-	}): Promise<{released: number; remaining: number}> {
+	}): Promise<{released: number; remaining: number; reclaimed: number}> {
 		const {guildId, channelId, known, assignedBefore} = params;
 		return this.withLock(channelId, async () => {
 			const shardsKey = stageShardsKey(channelId);
@@ -423,14 +433,27 @@ export class StageRoomAssigner {
 				counts.set(parsed.shard, (counts.get(parsed.shard) ?? 0) + 1);
 			}
 			const pipeline = this.kv.pipeline();
+			const now = Date.now();
 			let writes = 0;
+			let reclaimed = 0;
 			for (const [field, raw] of Object.entries(hash)) {
 				if (field === NEXT_SHARD_FIELD) continue;
 				const room = parseRoom(raw);
 				if (!room) continue;
 				const count = counts.get(room.shard) ?? 0;
-				if (room.count === count) continue;
+				if (room.shard > 0 && count === 0 && room.emptySince !== undefined) {
+					if (now - room.emptySince >= SHARD_RECLAIM_AFTER_MS) {
+						pipeline.hdel(shardsKey, field);
+						writes += 1;
+						reclaimed += 1;
+						continue;
+					}
+				}
+				const emptySince = room.shard > 0 && count === 0 ? (room.emptySince ?? now) : undefined;
+				if (room.count === count && room.emptySince === emptySince) continue;
 				room.count = count;
+				if (emptySince === undefined) delete room.emptySince;
+				else room.emptySince = emptySince;
 				pipeline.hset(shardsKey, field, JSON.stringify(room));
 				writes += 1;
 			}
@@ -439,58 +462,41 @@ export class StageRoomAssigner {
 				writes += 1;
 			}
 			if (writes > 0) await pipeline.exec();
+			if (reclaimed > 0) stageShardsReclaimedTotal.inc('', reclaimed);
 			const remaining = Object.keys(conns).length - stale.length;
 			if (remaining === 0 && known.size === 0) {
 				await this.kv.srem(STAGE_ROOM_CHANNELS_KEY, channelMember(guildId, channelId));
 			}
-			return {released: stale.length, remaining};
+			return {released: stale.length, remaining, reclaimed};
 		});
 	}
 
-	async relaySpeakerRooms(
+	async relayState(
+		guildId: GuildID,
 		channelId: ChannelID,
+		rooms: ReadonlyArray<StageRoom>,
 		speakerIds: ReadonlyArray<UserID>,
-	): Promise<Array<{user_id: string; rooms: Array<StageRelayRoom>}>> {
-		const shards = (await this.listRooms(channelId)).filter((room) => room.shard > 0);
-		const speakers: Array<{user_id: string; rooms: Array<StageRelayRoom>}> = [];
+	): Promise<StageRelayState | null> {
+		const origin = rooms.find((room) => room.shard === 0);
+		if (!origin) return null;
+		const originToken = await this.relayToken(origin, `relay_${guildId}_${channelId}`, {publish: false});
+		if (!originToken) return null;
+		const shards = rooms.filter((room) => room.shard > 0 && !this.isRoomDown(room));
+		const speakers: StageRelayState['speakers'] = [];
 		for (const userId of speakerIds) {
-			const rooms: Array<StageRelayRoom> = [];
+			const grants: Array<StageRelayRoom> = [];
 			for (const shard of shards) {
 				const token = await this.relayToken(shard, `m:${userId}`, {publish: true, userId});
-				if (token) rooms.push({room: shard.room, url: shard.endpoint, token});
+				if (token) grants.push({room: shard.room, url: shard.endpoint, token});
 			}
-			speakers.push({user_id: userId.toString(), rooms});
+			speakers.push({user_id: userId.toString(), rooms: grants});
 		}
-		return speakers;
+		return {origin: {room: origin.room, url: origin.endpoint, token: originToken}, speakers};
 	}
 
-	async ensureRelay(guildId: GuildID, channelId: ChannelID): Promise<void> {
-		await this.syncRelay(guildId, channelId, await this.listRooms(channelId));
-	}
-
-	private async syncRelay(guildId: GuildID, channelId: ChannelID, rooms: ReadonlyArray<StageRoom>): Promise<void> {
-		const origin = rooms.find((room) => room.shard === 0);
-		if (!origin) return;
-		const originToken = await this.relayToken(origin, `relay_${guildId}_${channelId}`, {publish: false});
-		if (!originToken) return;
-		const shards: Array<StageRelayRoom> = [];
-		for (const room of rooms) {
-			if (room.shard === 0) continue;
-			const token = await this.relayToken(room, `relay_${guildId}_${channelId}_s${room.shard}`, {publish: false});
-			if (token) shards.push({room: room.room, url: room.endpoint, token});
-		}
-		const ok = await this.relayClient.ensureStage({
-			guildId,
-			channelId,
-			origin: {room: origin.room, url: origin.endpoint, token: originToken},
-			shards,
-		});
-		if (!ok) {
-			Logger.warn(
-				{guildId: guildId.toString(), channelId: channelId.toString()},
-				'Stage relay did not take the shards',
-			);
-		}
+	private isRoomDown(room: StageRoom): boolean {
+		const server = this.liveKitService.getServer(room.regionId, room.serverId);
+		return server === null || this.voiceAvailabilityService.isServerDown(server);
 	}
 
 	private async relayToken(
@@ -500,6 +506,10 @@ export class StageRoomAssigner {
 	): Promise<string | null> {
 		const server = this.liveKitService.getServer(room.regionId, room.serverId);
 		if (!server) return null;
+		const cacheKey = `${room.regionId}|${room.serverId}|${server.apiKey}|${room.room}|${identity}`;
+		const now = Date.now();
+		const cached = this.relayTokens.get(cacheKey);
+		if (cached && cached.refreshAt > now) return cached.token;
 		const token = new AccessToken(server.apiKey, server.apiSecret, {
 			identity,
 			ttl: RELAY_TOKEN_TTL_SECONDS,
@@ -518,7 +528,15 @@ export class StageRoomAssigner {
 			canPublishData: false,
 			canUpdateOwnMetadata: false,
 		});
-		return token.toJwt();
+		const jwt = await token.toJwt();
+		if (this.relayTokens.size >= RELAY_TOKEN_CACHE_LIMIT) {
+			for (const [key, entry] of this.relayTokens) {
+				if (entry.refreshAt <= now) this.relayTokens.delete(key);
+			}
+			if (this.relayTokens.size >= RELAY_TOKEN_CACHE_LIMIT) this.relayTokens.clear();
+		}
+		this.relayTokens.set(cacheKey, {token: jwt, refreshAt: now + (RELAY_TOKEN_TTL_SECONDS * 1000) / 2});
+		return jwt;
 	}
 
 	private pickRegion(context: VoiceAccessContext, request: StageAssignRequest, selectionKey: string): string | null {

@@ -131,7 +131,7 @@ import {RpcService} from '@app/api/rpc/RpcService';
 import {getReportSearchService} from '@app/api/SearchFactory';
 import {SearchService} from '@app/api/search/SearchService';
 import {StageMessageService} from '@app/api/stage/StageMessageService';
-import {scheduleStageRelaySpeakerSync} from '@app/api/stage/StageRelaySync';
+import {scheduleStageRelaySync} from '@app/api/stage/StageRelaySync';
 import {StageService} from '@app/api/stage/StageService';
 import {getStageInstanceRepository, getStageRelayClient, getStageRoomAssigner} from '@app/api/stage/StageSingletons';
 import {StageWebhookBatcher} from '@app/api/stage/StageWebhookBatcher';
@@ -210,7 +210,7 @@ function getLiveKitWebhookService(): LiveKitWebhookService | null {
 				voiceTopology,
 				new StageWebhookBatcher(gatewayService, liveKitService, getStageRoomAssigner),
 				(guildId, channelId) =>
-					scheduleStageRelaySpeakerSync({
+					scheduleStageRelaySync({
 						guildId,
 						channelId,
 						gatewayService,
@@ -331,7 +331,7 @@ class RequestServices implements RequestScopedServices {
 			if (this.cachedVoice) {
 				const gatewayService = this.gatewayService;
 				this.cachedVoice.onStageSpeakerToken = (guildId, channelId) =>
-					scheduleStageRelaySpeakerSync({
+					scheduleStageRelaySync({
 						guildId,
 						channelId,
 						gatewayService,

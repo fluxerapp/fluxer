@@ -67,6 +67,7 @@ const LANE_CONFIG = {
 			'bulkBanFileShas',
 			'bulkDeleteMessagesForUsers',
 			'drainActivitySpool',
+			'syncStageRelays',
 			'liftExpiredGuildInvitePauses',
 			'endExpiredPlannedJoinWaves',
 			'restatePlannedJoinWaves',

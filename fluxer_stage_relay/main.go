@@ -11,17 +11,29 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
 )
 
+const defaultDrainSeconds = 30
+
+const shutdownTimeout = 5 * time.Second
+
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel()}))
 	slog.SetDefault(logger)
-	port := os.Getenv("FLUXER_STAGE_RELAY_PORT")
-	if port == "" {
-		port = "8080"
+	port := envOr("FLUXER_STAGE_RELAY_PORT", "8080")
+	metricsPort := envOr("FLUXER_STAGE_RELAY_METRICS_PORT", "9090")
+	if metricsPort == port {
+		logger.Error("FLUXER_STAGE_RELAY_METRICS_PORT must differ from FLUXER_STAGE_RELAY_PORT")
+		os.Exit(1)
+	}
+	drain, err := strconv.Atoi(envOr("FLUXER_STAGE_RELAY_DRAIN_SECONDS", strconv.Itoa(defaultDrainSeconds)))
+	if err != nil || drain < 0 {
+		logger.Error("FLUXER_STAGE_RELAY_DRAIN_SECONDS must be a whole number of seconds")
+		os.Exit(1)
 	}
 	secret := os.Getenv("FLUXER_STAGE_RELAY_SECRET")
 	if secret == "" {
@@ -36,21 +48,68 @@ func main() {
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      20 * time.Second,
 	}
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
-	go func() {
-		<-stop
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		_ = server.Shutdown(ctx)
-		relay.closeAll()
-	}()
-	go relay.reconcileLoop()
-	logger.Info("stage relay listening", "port", port)
-	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	metricsMux := http.NewServeMux()
+	metricsMux.Handle("GET /_metrics", relay.metrics.handler())
+	metricsServer := &http.Server{
+		Addr:              ":" + metricsPort,
+		Handler:           metricsMux,
+		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      20 * time.Second,
+	}
+	stopReconcile := make(chan struct{})
+	go relay.reconcileLoop(stopReconcile)
+	failed := make(chan error, 2)
+	go serve(server, failed)
+	go serve(metricsServer, failed)
+	logger.Info("stage relay listening", "port", port, "metrics_port", metricsPort, "boot_id", relay.bootID)
+	signals := make(chan os.Signal, 2)
+	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)
+	select {
+	case err := <-failed:
 		logger.Error("stage relay stopped", "error", err)
 		os.Exit(1)
+	case <-signals:
 	}
+	relay.draining.Store(true)
+	logger.Info("draining stages", "stages", relay.count(), "drain_seconds", drain)
+	waitForDrain(relay, time.Duration(drain)*time.Second, signals)
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	_ = server.Shutdown(ctx)
+	close(stopReconcile)
+	remaining := relay.count()
+	relay.closeAll()
+	_ = metricsServer.Shutdown(ctx)
+	logger.Info("stage relay stopped", "stages_closed", remaining)
+}
+
+func serve(server *http.Server, failed chan<- error) {
+	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		failed <- err
+	}
+}
+
+func waitForDrain(relay *Relay, limit time.Duration, signals <-chan os.Signal) {
+	deadline := time.NewTimer(limit)
+	defer deadline.Stop()
+	ticker := time.NewTicker(250 * time.Millisecond)
+	defer ticker.Stop()
+	for relay.count() > 0 {
+		select {
+		case <-deadline.C:
+			return
+		case <-signals:
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+func envOr(name, fallback string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
+	}
+	return fallback
 }
 
 func logLevel() slog.Level {
@@ -70,38 +129,38 @@ const maxBodyBytes = 4 << 20
 
 func newHandler(relay *Relay, secret string) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, relay.health())
+	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})
-	mux.HandleFunc("POST /stages/{id}", authorized(secret, func(w http.ResponseWriter, r *http.Request) {
-		var body ensureRequest
-		if !readJSON(w, r, &body) {
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		if relay.draining.Load() {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]bool{"ok": false})
 			return
 		}
-		if body.OriginURL == "" || body.OriginRoom == "" || body.OriginToken == "" {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "origin_required"})
-			return
-		}
-		relay.ensure(r.PathValue("id"), body)
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	})
+	mux.HandleFunc("GET /health", authorized(secret, func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, relay.health())
 	}))
-	mux.HandleFunc("PUT /stages/{id}/speakers", authorized(secret, func(w http.ResponseWriter, r *http.Request) {
-		var body speakersRequest
+	mux.HandleFunc("PUT /stages/{id}", authorized(secret, func(w http.ResponseWriter, r *http.Request) {
+		var body stageState
 		if !readJSON(w, r, &body) {
 			return
 		}
-		if !relay.setSpeakers(r.PathValue("id"), body.Speakers) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "unknown_stage"})
+		if body.Version == 0 || body.Origin.URL == "" || body.Origin.Room == "" || body.Origin.Token == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "origin_and_version_required"})
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+		result, version := relay.apply(r.PathValue("id"), body)
+		if result == resultDraining {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "draining"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "result": result, "version": version, "boot_id": relay.bootID})
 	}))
 	mux.HandleFunc("DELETE /stages/{id}", authorized(secret, func(w http.ResponseWriter, r *http.Request) {
-		if !relay.close(r.PathValue("id")) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "unknown_stage"})
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+		found := relay.close(r.PathValue("id"))
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true, "found": found})
 	}))
 	return mux
 }
