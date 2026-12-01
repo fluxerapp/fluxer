@@ -10,6 +10,7 @@ import type {GiftMetadata} from '@app/features/gift/commands/GiftCommands';
 import * as GiftCommands from '@app/features/gift/commands/GiftCommands';
 import {GiftSendModal} from '@app/features/gift/components/GiftSendModal';
 import Gifts from '@app/features/gift/state/Gifts';
+import {copyGiftLinks, downloadGiftLinks} from '@app/features/gift/utils/GiftLinkExport';
 import {GIFT_NEW_LINK_MADE_DESCRIPTOR} from '@app/features/gift/utils/GiftMessageDescriptors';
 import {
 	getGiftDurationText,
@@ -54,7 +55,7 @@ import {DELETED_USER_USERNAME, UserPremiumTypes} from '@fluxer/constants/src/Use
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {CopyIcon, DotsThreeIcon, GiftIcon, NetworkSlashIcon} from '@phosphor-icons/react';
+import {CopyIcon, DotsThreeIcon, DownloadSimpleIcon, GiftIcon, NetworkSlashIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -142,6 +143,20 @@ const SEND_ONE_DESCRIPTOR = msg({
 	message: 'Send one',
 	comment:
 		'Button on a gift length in the gift inventory. Opens the send dialog with the oldest unsent gift of that length.',
+});
+const SEND_SEVERAL_DESCRIPTOR = msg({
+	message: 'Send several',
+	comment:
+		'Button on a gift length in the gift inventory. Opens the send dialog to make links for several gifts of that length at once.',
+});
+const COPY_LINKS_DESCRIPTOR = msg({
+	message: 'Copy links',
+	comment: 'Button in the heading of the sent gifts section. Copies the links of all sent gifts, one link per line.',
+});
+const DOWNLOAD_LINKS_DESCRIPTOR = msg({
+	message: 'Download links',
+	comment:
+		'Accessible label of the button in the heading of the sent gifts section that downloads all sent gift links as a spreadsheet file.',
 });
 const MORE_GIFT_ACTIONS_DESCRIPTOR = msg({
 	message: 'More actions',
@@ -252,10 +267,15 @@ function getSentMenuTitle(i18n: I18n, gift: GiftMetadata, length: string): strin
 	return i18n._(SENT_MENU_TITLE_FOR_ANYONE_DESCRIPTOR, {length});
 }
 
-function openSendModal(onChange: () => void, giftCode?: string): void {
+function openSendModal(onChange: () => void, giftCode?: string, bulk = false): void {
 	ModalCommands.push(
 		modal(() => (
-			<GiftSendModal giftCode={giftCode} onChange={onChange} data-flx="user.gift-inventory-tab.gift-send-modal" />
+			<GiftSendModal
+				giftCode={giftCode}
+				onChange={onChange}
+				bulk={bulk}
+				data-flx="user.gift-inventory-tab.gift-send-modal"
+			/>
 		)),
 	);
 }
@@ -267,6 +287,8 @@ const ReadyGiftRow: React.FC<{group: ReadyGroup; onChange: () => void}> = observ
 	const first = group.gifts[0];
 	const durationText = getGiftDurationText(i18n, first);
 	const canRedeemForSelf = !isLifetimeUser && first.duration_quantity !== 0;
+	const canSendSeveral = group.gifts.length > 1;
+	const sendSeveralInMenu = canSendSeveral && MobileLayout.enabled;
 	const redeemForSelf = () => {
 		ModalCommands.push(
 			modal(() => (
@@ -298,10 +320,23 @@ const ReadyGiftRow: React.FC<{group: ReadyGroup; onChange: () => void}> = observ
 	const menuGroups = (onClose: () => void): Array<MenuGroupType> => [
 		{
 			items: [
-				{
-					label: i18n._(REDEEM_ONE_FOR_YOURSELF_DESCRIPTOR),
-					onClick: () => ModalCommands.runAfterBottomSheetClose(onClose, redeemForSelf),
-				},
+				...(sendSeveralInMenu
+					? [
+							{
+								label: i18n._(SEND_SEVERAL_DESCRIPTOR),
+								onClick: () =>
+									ModalCommands.runAfterBottomSheetClose(onClose, () => openSendModal(onChange, first.code, true)),
+							},
+						]
+					: []),
+				...(canRedeemForSelf
+					? [
+							{
+								label: i18n._(REDEEM_ONE_FOR_YOURSELF_DESCRIPTOR),
+								onClick: () => ModalCommands.runAfterBottomSheetClose(onClose, redeemForSelf),
+							},
+						]
+					: []),
 			],
 		},
 	];
@@ -312,6 +347,17 @@ const ReadyGiftRow: React.FC<{group: ReadyGroup; onChange: () => void}> = observ
 			aside={i18n._(READY_COUNT_DESCRIPTOR, {count: group.gifts.length})}
 			data-flx="user.gift-inventory-tab.ready-gift-row"
 		>
+			{canSendSeveral && !sendSeveralInMenu && (
+				<Button
+					variant="secondary"
+					small
+					fitContent
+					onClick={() => openSendModal(onChange, first.code, true)}
+					data-flx="user.gift-inventory-tab.ready-gift-row.button.send-several"
+				>
+					{i18n._(SEND_SEVERAL_DESCRIPTOR)}
+				</Button>
+			)}
 			<Button
 				variant="primary"
 				small
@@ -321,7 +367,7 @@ const ReadyGiftRow: React.FC<{group: ReadyGroup; onChange: () => void}> = observ
 			>
 				{i18n._(SEND_ONE_DESCRIPTOR)}
 			</Button>
-			{canRedeemForSelf && (
+			{(canRedeemForSelf || sendSeveralInMenu) && (
 				<GiftRowMenu title={menuTitle} groups={menuGroups} data-flx="user.gift-inventory-tab.ready-gift-row.menu" />
 			)}
 		</GiftListRow>
@@ -526,6 +572,44 @@ const SharedGiftRow: React.FC<{gift: GiftMetadata; focused: boolean; onChange: (
 	},
 );
 
+const SentGiftsActions: React.FC<{gifts: ReadonlyArray<GiftMetadata>}> = observer(({gifts}) => {
+	const {i18n} = useLingui();
+	return (
+		<div className={styles.sectionActions} data-flx="user.gift-inventory-tab.sent-gifts-actions.row">
+			{MobileLayout.enabled ? (
+				<Button
+					square
+					small
+					variant="secondary"
+					icon={<CopyIcon weight="bold" data-flx="user.gift-inventory-tab.sent-gifts-actions.copy-icon" />}
+					aria-label={i18n._(COPY_LINKS_DESCRIPTOR)}
+					onClick={() => void copyGiftLinks(i18n, gifts)}
+					data-flx="user.gift-inventory-tab.sent-gifts-actions.button.copy-links-icon"
+				/>
+			) : (
+				<Button
+					variant="secondary"
+					small
+					fitContent
+					onClick={() => void copyGiftLinks(i18n, gifts)}
+					data-flx="user.gift-inventory-tab.sent-gifts-actions.button.copy-links"
+				>
+					{i18n._(COPY_LINKS_DESCRIPTOR)}
+				</Button>
+			)}
+			<Button
+				square
+				small
+				variant="secondary"
+				icon={<DownloadSimpleIcon weight="bold" data-flx="user.gift-inventory-tab.sent-gifts-actions.download-icon" />}
+				aria-label={i18n._(DOWNLOAD_LINKS_DESCRIPTOR)}
+				onClick={() => downloadGiftLinks(i18n, gifts)}
+				data-flx="user.gift-inventory-tab.sent-gifts-actions.button.download"
+			/>
+		</div>
+	);
+});
+
 const ClaimedGiftRow: React.FC<{gift: GiftMetadata}> = observer(({gift}) => {
 	const {i18n} = useLingui();
 	const date = getFormattedShortDate(new Date(gift.redeemed_at ?? gift.created_at));
@@ -713,6 +797,12 @@ const GiftInventoryTab: React.FC = observer(() => {
 				<SettingsSection
 					id="purchased-gifts"
 					title={i18n._(SHARED_DESCRIPTOR)}
+					inlineActions
+					actions={
+						sharedGifts.length > 1 ? (
+							<SentGiftsActions gifts={sharedGifts} data-flx="user.gift-inventory-tab.sent-gifts-actions" />
+						) : undefined
+					}
 					data-flx="user.gift-inventory-tab.purchased-gifts"
 				>
 					<div className={styles.giftsList} data-flx="user.gift-inventory-tab.shared-list">

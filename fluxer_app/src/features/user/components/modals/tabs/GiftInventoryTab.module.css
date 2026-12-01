@@ -112,3 +112,9 @@
 	line-height: 1.25rem;
 	overflow-wrap: anywhere;
 }
+
+.sectionActions {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}

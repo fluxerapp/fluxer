@@ -1267,6 +1267,11 @@ msgstr "{count, plural, one {# lahja} other {# lahjaa}}"
 msgid "{count, plural, one {# image} other {# images}}"
 msgstr "{count, plural, one {# kuva} other {# kuvaa}}"
 
+#. Title of the gift send dialog after several gift links were made at once. The links are listed under it.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "{count, plural, one {# link ready} other {# links ready}}"
+msgstr ""
+
 #. Status under the forum search box once results are in.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "{count, plural, one {# matching post} other {# matching posts}}"
@@ -1456,6 +1461,11 @@ msgstr "{count, plural, one {Liity videopuheluun (# osallistuja)} other {Liity v
 #: src/features/voice/components/VoiceParticipantTile.tsx
 msgid "{count, plural, one {Keep watching # stream and add this one} other {Keep watching # streams and add this one}}"
 msgstr "{count, plural, one {Jatka # striimin katsomista ja lisää tämä} other {Jatka # striimin katsomista ja lisää tämä}}"
+
+#. Button in the gift send dialog that makes one link for each of the chosen number of gifts.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "{count, plural, one {Make # link} other {Make # links}}"
+msgstr ""
 
 #: src/features/user/components/modals/tabs/AuthorizedAppsTab.tsx
 msgid "{count, plural, one {Revoke # app} other {Revoke # apps}}"
@@ -2361,6 +2371,11 @@ msgstr "{renderedOnlineCount} paikalla"
 #: src/features/channel/components/InviteEmbed.tsx
 msgid "{renderedPresenceCount} online"
 msgstr "{renderedPresenceCount} paikalla"
+
+#. Shown under the list of new gift links when fewer gifts were ready to send than the number chosen, for example because some were sent from another device.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "{requested, plural, one {You chose # gift, but fewer were ready.} other {You chose # gifts, but fewer were ready.}}"
+msgstr ""
 
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
 msgid "{requestedLabel} could not start. Using {effectiveLabel} instead."
@@ -8951,6 +8966,8 @@ msgid "Claim your gift to activate your {premiumProductName} subscription!"
 msgstr "Lunasta lahjasi ja aktivoi {premiumProductName}-tilauksesi!"
 
 #. Heading of the gift inventory section with gifts claimed in the last 7 days.
+#. Status of a gift in the downloaded spreadsheet of gift links. Someone claimed the gift.
+#: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Claimed"
 msgstr ""
@@ -10936,6 +10953,13 @@ msgstr "Kopioi linkki sivulle"
 #: src/features/app/components/dialogs/shared/SettingsHeadingLinkButton.tsx
 msgid "Copy link to section"
 msgstr "Kopioi linkki osioon"
+
+#. Button in the heading of the sent gifts section. Copies the links of all sent gifts, one link per line.
+#. Button that copies several gift links at once, one link per line.
+#: src/features/gift/components/GiftSendModal.tsx
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Copy links"
+msgstr ""
 
 #. Generic media context menu action label when the specific type is unknown.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
@@ -14544,6 +14568,11 @@ msgstr "Lataa kuva"
 #: src/features/updater/commands/UpdaterModalCommands.tsx
 msgid "Download installer"
 msgstr "Lataa asennusohjelma"
+
+#. Accessible label of the button in the heading of the sent gifts section that downloads all sent gift links as a spreadsheet file.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Download links"
+msgstr ""
 
 #. Button or menu action label in the channel and chat media container. Keep it concise.
 #. Generic media context menu download action when the specific type is unknown.
@@ -18440,6 +18469,11 @@ msgstr ""
 msgid "Gift link ready"
 msgstr ""
 
+#. Accessible label of the field that lists several gift links, one per line.
+#: src/features/gift/components/GiftSendModal.tsx
+msgid "Gift links"
+msgstr ""
+
 #. Title for gift claim or redemption errors when the gift code does not exist or cannot be found.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Gift not found"
@@ -19454,8 +19488,10 @@ msgstr "Kuinka kauan käyttäjä on porttikiellossa."
 msgid "How long they stay timed out."
 msgstr "Kuinka kauan käyttäjä on jäähyllä."
 
-#. Accessible label of the control that sets how many gifts of the chosen length to buy in one purchase.
-#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
+#. Accessible label of the control that sets how many gifts of the chosen length to buy or send at once.
+#. Label of the field in the gift send dialog that sets how many gifts of one length to send at once.
+#: src/features/gift/components/GiftQuantityStepper.tsx
+#: src/features/gift/components/GiftSendModal.tsx
 msgid "How many"
 msgstr ""
 
@@ -21677,6 +21713,11 @@ msgstr "Vasen työkaluvihje"
 msgid "Legacy rate"
 msgstr "Vanha hinta"
 
+#. Column heading in the downloaded spreadsheet of gift links. The gift length, such as "1 month".
+#: src/features/gift/utils/GiftLinkExport.ts
+msgid "Length"
+msgstr ""
+
 #. Description text in the text to speech.
 #: src/features/user/components/modals/tabs/notifications_tab/TextToSpeech.tsx
 msgid "Let /tts read your message aloud. Disabling the setting keeps those commands as regular text."
@@ -21867,9 +21908,11 @@ msgstr "linkki"
 
 #. Channel type chip label for a linked external channel.
 #. Channel type option in the create channel modal.
+#. Column heading in the downloaded spreadsheet of gift links. The gift link.
 #. Label for the has:link option in the mobile content-type filter sheet.
 #: src/features/channel/utils/ChannelCreateModalUtils.ts
 #: src/features/channel/utils/ChannelUtils.tsx
+#: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/search/components/search/HasFilterSheet.tsx
 msgid "Link"
 msgstr "Linkki"
@@ -21960,8 +22003,10 @@ msgstr "Linkkien esikatselu"
 msgid "Link stopped. The gift is ready to send again."
 msgstr ""
 
+#. Column heading in the downloaded spreadsheet of gift links. The date and time the link stops working, or "Never".
 #. Label of the field in the gift send dialog that picks when the gift link stops working. The gift itself never expires.
 #: src/features/gift/components/GiftSendModal.tsx
+#: src/features/gift/utils/GiftLinkExport.ts
 msgid "Link stops working"
 msgstr ""
 
@@ -25695,6 +25740,11 @@ msgstr "Ei määritetty"
 msgid "Not available"
 msgstr "Ei saatavilla"
 
+#. Status of a gift in the downloaded spreadsheet of gift links. The link works and nobody has claimed it.
+#: src/features/gift/utils/GiftLinkExport.ts
+msgid "Not claimed yet"
+msgstr ""
+
 #. Explanation in the desktop update window when the computer has no free disk space left for the update files.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Not enough disk space to install the update"
@@ -26152,13 +26202,13 @@ msgstr "Yksi yhteisö"
 msgid "One community, {name}"
 msgstr "Yksi yhteisö, {name}"
 
-#. Accessible label of the button that lowers the number of gifts to buy by one.
-#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
+#. Accessible label of the button that lowers the number of gifts to buy or send by one.
+#: src/features/gift/components/GiftQuantityStepper.tsx
 msgid "One gift fewer"
 msgstr ""
 
-#. Accessible label of the button that raises the number of gifts to buy by one.
-#: src/features/premium/components/modals/GiftPlutoniumModal.tsx
+#. Accessible label of the button that raises the number of gifts to buy or send by one.
+#: src/features/gift/components/GiftQuantityStepper.tsx
 msgid "One gift more"
 msgstr ""
 
@@ -29541,6 +29591,8 @@ msgid "Reading speed"
 msgstr "Lukunopeus"
 
 #. Heading of the gift inventory section with bought gifts that have not been sent yet.
+#. Status of a gift in the downloaded spreadsheet of gift links. The gift has no working link.
+#: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Ready to send"
 msgstr ""
@@ -33136,6 +33188,11 @@ msgstr "Lähetä linkki salasanan vaihtamiseen"
 msgid "Send saved media {memeName}"
 msgstr "Lähetä tallennettu media {memeName}"
 
+#. Button on a gift length in the gift inventory. Opens the send dialog to make links for several gifts of that length at once.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Send several"
+msgstr ""
+
 #. Permission description in the role/permission editor for the Send TTS Messages permission. Keep "text-to-speech" spelled out for clarity. "/tts" is a literal command prefix typed in the message box and must not be translated.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Send text-to-speech messages with /tts. Members who turned text-to-speech on hear them read aloud."
@@ -35949,7 +36006,9 @@ msgstr "Käynnistys"
 msgid "Static Neko"
 msgstr "Staattinen Neko"
 
+#. Column heading in the downloaded spreadsheet of gift links. Whether each gift was claimed.
 #. Tray menu submenu title for the user presence status picker.
+#: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Status"
 msgstr "Tila"
@@ -43833,7 +43892,9 @@ msgid "Who can call"
 msgstr "Kuka voi soittaa"
 
 #. Accessible label of the select in the send dialog that picks who can claim the gift.
+#. Column heading in the downloaded spreadsheet of gift links. Who can claim each gift, in plain words.
 #: src/features/gift/components/GiftSendModal.tsx
+#: src/features/gift/utils/GiftLinkExport.ts
 msgid "Who can claim it"
 msgstr ""
 

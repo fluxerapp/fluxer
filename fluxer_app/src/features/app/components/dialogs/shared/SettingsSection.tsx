@@ -25,6 +25,7 @@ export interface SettingsSectionProps {
 	title: React.ReactNode;
 	description?: React.ReactNode;
 	actions?: React.ReactNode;
+	inlineActions?: boolean;
 	isAdvanced?: boolean;
 	linkable?: boolean;
 	defaultExpanded?: boolean;
@@ -38,6 +39,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
 	title,
 	description,
 	actions,
+	inlineActions = false,
 	isAdvanced = false,
 	linkable = true,
 	defaultExpanded = true,
@@ -80,7 +82,11 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
 	return (
 		<section id={id} className={clsx(styles.section, className)} data-flx="app.settings-section.section">
 			<div
-				className={clsx(styles.sectionHeader, actions && styles.sectionHeaderWithActions)}
+				className={clsx(
+					styles.sectionHeader,
+					actions && styles.sectionHeaderWithActions,
+					actions && inlineActions && styles.sectionHeaderInlineActions,
+				)}
 				data-flx="app.settings-section.section-header"
 			>
 				<div className={styles.sectionHeaderText} data-flx="app.settings-section.section-header-text">
