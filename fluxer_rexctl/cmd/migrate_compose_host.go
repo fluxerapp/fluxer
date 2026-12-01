@@ -201,16 +201,16 @@ func (h *composeHost) importerImage(ctx context.Context) (string, error) {
 		return h.image, nil
 	}
 	version := stack.EmbeddedRelease()
-	ref := rt.ImageRef(version)
+	ref := rt.ImageRef(nil, version)
 	_, had, err := h.e.LocalImage(ctx, ref)
 	if err != nil {
 		return "", rt.ContainerError(err, "Couldn't check for Fluxer "+version+" on this machine. rexctl didn't change anything.")
 	}
 	if had {
-		err = rt.FetchImage(ctx, h.e, version, nil)
+		err = rt.FetchImage(ctx, h.e, nil, version, nil)
 	} else {
 		err = h.app.UI.Step(ctx, "Downloading Fluxer "+version+" for the move off SeaweedFS", func(ctx context.Context, s *ui.Step) error {
-			if err := rt.FetchImage(ctx, h.e, version, h.app.progress(s, "Downloading")); err != nil {
+			if err := rt.FetchImage(ctx, h.e, nil, version, h.app.progress(s, "Downloading")); err != nil {
 				return err
 			}
 			s.Done("Downloaded Fluxer %s.", version)

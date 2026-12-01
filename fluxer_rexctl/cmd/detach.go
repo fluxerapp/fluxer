@@ -48,7 +48,7 @@ func runDetach(ctx context.Context, app *App) error {
 	case inst.State.Pending != nil:
 		return ui.Refused("A settings change is still in progress.", "Run rexctl doctor to finish it, then run rexctl detach again.")
 	}
-	if err := handOverRefusal(inst, false); err != nil {
+	if err := handOverRefusal(inst); err != nil {
 		return err
 	}
 	tool := instance.ComposeTool(inst.State.Engine.Kind)

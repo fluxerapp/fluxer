@@ -109,7 +109,7 @@ func VoiceContainerSpec(inst *instance.Instance, version string, env map[string]
 	}
 	s := engine.SingleSpec{
 		Name:         VoiceContainer,
-		Image:        ImageRef(version),
+		Image:        ImageRef(inst, version),
 		Cmd:          []string{"run", "--voice-only"},
 		Env:          vars,
 		User:         "0:0",

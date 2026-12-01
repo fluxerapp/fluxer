@@ -159,12 +159,17 @@ func releaseService(services map[string]composeService) bool {
 		return false
 	}
 	for _, svc := range services {
-		if !strings.HasPrefix(svc.Image, ReleaseImage+":") {
+		if !strings.HasPrefix(svc.Image, ReleaseImage+":") && !taggedImage(svc.Image) {
 			return false
 		}
 		return slices.ContainsFunc(svc.Volumes, func(v any) bool { return volumeTarget(v) == ReleaseData })
 	}
 	return false
+}
+
+func taggedImage(image string) bool {
+	i := strings.LastIndex(image, ":")
+	return i > strings.LastIndex(image, "/") && i < len(image)-1 && !strings.Contains(image, "${")
 }
 
 func volumeTarget(v any) string {

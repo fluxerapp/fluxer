@@ -600,7 +600,8 @@ func newConfigSetCmd(app *App) *cobra.Command {
 		Long:  "Change one or more settings. Leave the value out on a terminal and rexctl asks for it, with what the setting takes and its current value. Pass - as the value to read a secret from stdin, which keeps it out of your shell history.",
 		Example: `rexctl config set registration.mode invite
 rexctl config set edge.bind=127.0.0.1:8081 edge.trusted_proxies=10.0.0.5
-rexctl config set storage.secret_key -`,
+rexctl config set storage.secret_key -
+rexctl config set image.repository=localhost/fluxer`,
 		Args: func(c *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return ui.Usage("Pass a setting and its value.")

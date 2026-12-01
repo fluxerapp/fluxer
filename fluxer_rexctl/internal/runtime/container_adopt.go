@@ -279,9 +279,12 @@ func (c *ComposeInstall) readEnv() error {
 }
 
 func (c *ComposeInstall) ReleaseTag() (string, bool) {
-	tag, ok := strings.CutPrefix(c.Image, ImageRepo+":")
+	repo := engine.RepoOf(c.Image)
+	tag, ok := strings.CutPrefix(c.Image, repo+":")
 	return tag, ok && release.Valid(tag)
 }
+
+func (c *ComposeInstall) Repo() string { return engine.RepoOf(c.Image) }
 
 func (c *ComposeInstall) InstanceName() (string, bool) {
 	name, ok := strings.CutSuffix(c.Volume, volumeSuffix)

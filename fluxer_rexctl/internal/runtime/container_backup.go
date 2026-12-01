@@ -282,7 +282,7 @@ func prefixed(prefix string, files []engine.File) []engine.File {
 func (r *containerRT) oneOff(version string, args []string) engine.SingleSpec {
 	s := engine.SingleSpec{
 		Name:       r.name() + "-" + strconv.FormatInt(time.Now().UnixNano(), 36),
-		Image:      ImageRef(version),
+		Image:      ImageRef(r.inst, version),
 		Cmd:        args,
 		Env:        []string{"FLUXER_BACKUP_ON_UPGRADE=false"},
 		Labels:     map[string]string{LabelManagedBy: ManagedByRexctl},
@@ -307,6 +307,11 @@ func (b containerBackups) Restore(ctx context.Context, s *ui.Step, archive strin
 		return ui.Wrap(err, "Couldn't open "+archive+".", "Check the path and that you can read it.")
 	}
 	defer f.Close()
+	if OwnImage(r.inst) {
+		if err := FetchImage(ctx, e, r.inst, r.inst.State.Release, nil); err != nil {
+			return ContainerError(err, "Couldn't download "+ImageRef(r.inst, r.inst.State.Release)+". rexctl didn't change anything.")
+		}
+	}
 	if err := e.StopSingle(ctx, r.name(), ContainerStop); err != nil {
 		return ContainerError(err, "Couldn't stop Fluxer before the restore.")
 	}
