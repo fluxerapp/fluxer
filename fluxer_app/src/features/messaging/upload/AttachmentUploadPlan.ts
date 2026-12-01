@@ -4,7 +4,6 @@ import {Endpoints} from '@app/features/app/constants/Endpoints';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {type ChunkedUploadPart, uploadFileInChunks} from '@app/features/messaging/upload/ChunkedAttachmentUploader';
 import {CloudUpload} from '@app/features/messaging/upload/CloudUpload';
-import {wrapDesktopLocalUploadURL} from '@app/features/messaging/utils/DesktopResourceUrl';
 import type {ApiAttachmentMetadata} from '@app/features/messaging/utils/MessageRequestUtils';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -121,17 +120,15 @@ async function transferFileForPlan(
 	onBytes: (uploadedBytes: number) => void,
 ): Promise<void> {
 	if (plan.upload_mode === 'singlepart') {
-		await http.put(wrapDesktopLocalUploadURL(plan.upload_url), {
-			body: file,
-			auth: 'none',
-			headers: {
-				'Content-Type': plan.content_type,
+		await uploadFileInChunks(
+			{
+				file,
+				contentType: plan.content_type,
+				partSize: file.size,
+				parts: [{partNumber: 1, uploadUrl: plan.upload_url}],
 			},
-			signal,
-			onProgress: (event) => {
-				onBytes(event.loaded);
-			},
-		});
+			{signal, onProgress: onBytes},
+		);
 		return;
 	}
 	const parts: Array<ChunkedUploadPart> = plan.parts.map((entry) => ({
