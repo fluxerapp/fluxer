@@ -141,6 +141,8 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_VOICE_HEALTH_INTERVAL_MS":                       "${FLUXER_VOICE_HEALTH_INTERVAL_MS:-}",
 	"FLUXER_VOICE_PARTICIPANT_SWEEP_ENABLED":                "${FLUXER_VOICE_PARTICIPANT_SWEEP_ENABLED:-}",
 	"FLUXER_VOICE_PARTICIPANT_SWEEP_DRY_RUN":                "${FLUXER_VOICE_PARTICIPANT_SWEEP_DRY_RUN:-}",
+	"FLUXER_VOICE_STAGE_RELAY_URL":                          "${FLUXER_VOICE_STAGE_RELAY_URL:-}",
+	"FLUXER_VOICE_STAGE_RELAY_SECRET":                       "${FLUXER_VOICE_STAGE_RELAY_SECRET:-}",
 	"FLUXER_KLIPY_API_KEY":                                  "${FLUXER_KLIPY_API_KEY:-}",
 	"FLUXER_YOUTUBE_API_KEY":                                "${FLUXER_YOUTUBE_API_KEY:-}",
 	"FLUXER_API_UNFURL_IGNORED_HOSTS":                       "${FLUXER_API_UNFURL_IGNORED_HOSTS:-}",

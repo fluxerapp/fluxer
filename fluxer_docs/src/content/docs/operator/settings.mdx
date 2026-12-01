@@ -358,6 +358,14 @@ Calls connect to the machine on `FLUXER_LIVEKIT_TCP_PORT` and `FLUXER_LIVEKIT_UD
 <dt>`FLUXER_VOICE_PARTICIPANT_SWEEP_ENABLED`</dt>
 <dd>Whether a worker compares each voice server's call participants with the gateway's call state every minute and disconnects connections the gateway has not known for two minutes. Use `true` or `false`. When it's empty, the check runs.</dd>
 </div>
+<div class="flx-setting" id="fluxer_voice_stage_relay_secret">
+<dt>`FLUXER_VOICE_STAGE_RELAY_SECRET`</dt>
+<dd>The secret the API sends to the stage relay with each request. Use the same value as `FLUXER_STAGE_RELAY_SECRET` on the relay, such as the output of `openssl rand -hex 32`. Keep it secret.</dd>
+</div>
+<div class="flx-setting" id="fluxer_voice_stage_relay_url">
+<dt>`FLUXER_VOICE_STAGE_RELAY_URL`</dt>
+<dd>The URL the API uses for the stage relay, which forwards speakers in large stage channels to extra voice rooms for listeners. Fluxer doesn't start the relay itself. When it's empty, or `FLUXER_VOICE_STAGE_RELAY_SECRET` is empty, stage listeners join only the stage's own voice room, up to the larger of "Listeners in the main room" and "Listeners per audience room" under Stage channels in the admin panel.</dd>
+</div>
 </dl>
 
 ## Backups
