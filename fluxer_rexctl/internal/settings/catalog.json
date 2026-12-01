@@ -4290,6 +4290,12 @@
     ]
   },
   {
+    "name": "FLUXER_UNFURL_HOST_REWRITES",
+    "readers": [
+      "unfurl"
+    ]
+  },
+  {
     "name": "FLUXER_UPDATE_CHECK",
     "default": "false",
     "readers": [

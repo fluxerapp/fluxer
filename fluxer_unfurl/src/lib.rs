@@ -8,6 +8,7 @@ mod dns_txt;
 mod domain_verification;
 mod embed_normalizer;
 mod external_fetch;
+mod host_rewrites;
 mod html_markdown;
 mod html_parser;
 mod http_fetch;
@@ -24,6 +25,7 @@ mod types;
 use fluxer_common::config::EnvMap;
 use fluxer_svc::config::{Mode, ServiceConfig};
 use fluxer_svc::transport::NatsTransport;
+use host_rewrites::HostRewrites;
 use router_impl::UnfurlRouter;
 use shard_impl::{ShardConfig, UnfurlShard};
 use tokio_util::sync::CancellationToken;
@@ -31,6 +33,7 @@ use tokio_util::sync::CancellationToken;
 pub struct Config {
     service: ServiceConfig,
     role: Role,
+    host_rewrites: HostRewrites,
 }
 
 enum Role {
@@ -47,7 +50,12 @@ impl Config {
             Mode::Shard => Role::Shard(ShardConfig::from_env(env)?),
             Mode::Combined => Role::Combined(ShardConfig::from_env(env)?),
         };
-        Ok(Self { service, role })
+        let host_rewrites = HostRewrites::from_env(env)?;
+        Ok(Self {
+            service,
+            role,
+            host_rewrites,
+        })
     }
 }
 
@@ -55,6 +63,7 @@ pub async fn run(config: Config, shutdown: CancellationToken) -> anyhow::Result<
     let Config {
         service: config,
         role,
+        host_rewrites,
     } = config;
     let transport =
         NatsTransport::connect(&config.nats_url, config.nats_auth_token.as_deref()).await?;
@@ -70,16 +79,24 @@ pub async fn run(config: Config, shutdown: CancellationToken) -> anyhow::Result<
 
     match role {
         Role::Router => {
-            let router = UnfurlRouter::new(config.cache_max_entries, config.cache_ttl);
+            let router = UnfurlRouter::new(
+                config.cache_max_entries,
+                config.cache_ttl,
+                host_rewrites.clone(),
+            );
             fluxer_svc::router::run_router(&config, router, transport, shutdown).await
         }
         Role::Shard(shard_config) => {
-            let shard = UnfurlShard::new(config.cache_ttl, shard_config)?;
+            let shard = UnfurlShard::new(config.cache_ttl, shard_config, host_rewrites)?;
             fluxer_svc::shard::run_shard(&config, shard, transport, shutdown).await
         }
         Role::Combined(shard_config) => {
-            let router = UnfurlRouter::new(config.cache_max_entries, config.cache_ttl);
-            let shard = UnfurlShard::new(config.cache_ttl, shard_config)?;
+            let router = UnfurlRouter::new(
+                config.cache_max_entries,
+                config.cache_ttl,
+                host_rewrites.clone(),
+            );
+            let shard = UnfurlShard::new(config.cache_ttl, shard_config, host_rewrites)?;
             fluxer_svc::combined::run_combined(&config, router, shard, transport, shutdown).await
         }
     }

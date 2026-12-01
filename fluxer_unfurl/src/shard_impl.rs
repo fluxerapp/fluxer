@@ -5,6 +5,7 @@ use crate::cache_policy::{
     UnfurlEntryExpiry, default_empty_entry_lifetime, provider_capability, unfurl_cache_key,
 };
 use crate::embed_normalizer::normalize_embeds;
+use crate::host_rewrites::{self, HostRewrites};
 use crate::media_proxy::MediaProxyClient;
 use crate::resolvers::{self, ResolveContext, ResolverResult};
 use crate::types::{NsfwMode, UnfurlRequest, UnfurlResponse, UnfurlResult};
@@ -30,6 +31,7 @@ pub struct UnfurlShard {
     klipy_api_key: Option<String>,
     activity_pub_key: Option<Arc<RsaKeyPair>>,
     activity_pub_host_key: Option<HostKey>,
+    host_rewrites: HostRewrites,
 }
 
 pub struct ShardConfig {
@@ -104,7 +106,11 @@ impl ShardConfig {
 }
 
 impl UnfurlShard {
-    pub fn new(lifetime: Duration, config: ShardConfig) -> anyhow::Result<Self> {
+    pub fn new(
+        lifetime: Duration,
+        config: ShardConfig,
+        host_rewrites: HostRewrites,
+    ) -> anyhow::Result<Self> {
         let http_client = base_http_client_builder()
             .dns_resolver(Arc::new(crate::network_policy::PinnedDnsResolver))
             .build()
@@ -144,6 +150,7 @@ impl UnfurlShard {
             klipy_api_key: config.klipy_api_key,
             activity_pub_key: config.activity_pub_key,
             activity_pub_host_key: config.activity_pub_host_key,
+            host_rewrites,
         })
     }
 
@@ -155,12 +162,14 @@ impl UnfurlShard {
         klipy_api_key: Option<&str>,
         activity_pub_key_id: Option<&str>,
     ) -> anyhow::Result<UnfurlResult> {
-        let parsed = Url::parse(url_str)?;
+        let posted = Url::parse(url_str)?;
 
-        if self.media_proxy.is_own_url(parsed.as_str()) {
-            return Ok(self.resolve_own_media(&parsed, nsfw_mode).await);
+        if self.media_proxy.is_own_url(posted.as_str()) {
+            return Ok(self.resolve_own_media(&posted, nsfw_mode).await);
         }
 
+        let rewritten = self.host_rewrites.rewrite(&posted);
+        let parsed = rewritten.clone().unwrap_or_else(|| posted.clone());
         let (fetch_url, matched_resolver_idx) = self.find_transform(&parsed);
 
         let ctx = ResolveContext {
@@ -186,7 +195,7 @@ impl UnfurlShard {
         if let Some(idx) = matched_resolver_idx {
             match self.resolvers[idx].resolve(&ctx).await {
                 Ok(result) if !result.embeds.is_empty() => {
-                    return Ok(self.finalize_result(result));
+                    return Ok(self.finalize_posted(result, rewritten.as_ref(), &posted));
                 }
                 Ok(_) => {}
                 Err(err) => {
@@ -206,7 +215,7 @@ impl UnfurlShard {
             if resolver.matches(&fetch_url) {
                 match resolver.resolve(&ctx).await {
                     Ok(result) if !result.embeds.is_empty() => {
-                        return Ok(self.finalize_result(result));
+                        return Ok(self.finalize_posted(result, rewritten.as_ref(), &posted));
                     }
                     Ok(_) => {}
                     Err(err) => {
@@ -252,6 +261,18 @@ impl UnfurlShard {
             }
         }
         (url.clone(), None)
+    }
+
+    fn finalize_posted(
+        &self,
+        mut result: ResolverResult,
+        rewritten: Option<&Url>,
+        posted: &Url,
+    ) -> UnfurlResult {
+        if let Some(rewritten) = rewritten {
+            host_rewrites::restore_posted_links(&mut result.embeds, rewritten, posted);
+        }
+        self.finalize_result(result)
     }
 
     fn finalize_result(&self, result: ResolverResult) -> UnfurlResult {
@@ -306,7 +327,7 @@ impl ShardService for UnfurlShard {
             } => {
                 let nsfw = nsfw_mode.unwrap_or_default();
                 let cache_key = unfurl_cache_key(
-                    url,
+                    &self.host_rewrites.cache_url(url),
                     nsfw,
                     provider_capability(youtube_api_key.is_some(), klipy_api_key.is_some()),
                 );
