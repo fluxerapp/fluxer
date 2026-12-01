@@ -200,7 +200,7 @@ pub(in crate::server) async fn relay_put(
     let (store, bucket) = relay_target(&app, side);
     let (body, mut replay) = with_replay(body).await;
     let mut outcome = timed_relay_put(&app, store, &bucket, &key, relay_options(body)).await;
-    if matches!(&outcome, Err(err) if http_client::is_dropped_connection(err)) {
+    if matches!(&outcome, Err(err) if retries_upstream_put(err, retained.is_some())) {
         if replay.is_none()
             && let Some(body) = retained.take()
         {
@@ -280,6 +280,14 @@ async fn timed_relay_put(
         .relay()
         .observe_upstream_put(started_at, outcome.is_ok());
     outcome
+}
+
+fn retries_upstream_put(err: &StorageError, retained: bool) -> bool {
+    match err {
+        StorageError::NoSuchUpload => false,
+        err if http_client::is_dropped_connection(err) => true,
+        _ => retained,
+    }
 }
 
 fn buffer_reservation(app: &AppState, declared_length: u64) -> Option<BufferReservation> {
