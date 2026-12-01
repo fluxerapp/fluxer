@@ -121,6 +121,12 @@ interface CompleteMultipartAttachmentUploadsParams {
 	uploads: Array<CompleteMultipartAttachmentUploadItem>;
 }
 
+interface AbortMultipartAttachmentUploadsParams {
+	userId: UserID;
+	channelId: ChannelID;
+	uploads: Array<CompleteMultipartAttachmentUploadItem>;
+}
+
 interface UploadChannel {
 	channel: Channel;
 	guild: GuildResponse | null;
@@ -406,6 +412,30 @@ export class AttachmentUploadService {
 					throw error;
 				}
 				return {upload_filename};
+			}),
+		);
+	}
+
+	async abortMultipartAttachmentUploads({
+		userId,
+		channelId,
+		uploads,
+	}: AbortMultipartAttachmentUploadsParams): Promise<void> {
+		const bucket = Config.s3.buckets.uploads;
+		await Promise.all(
+			uploads.map(async ({upload_filename, upload_id}) => {
+				const pendingUpload = await this.attachmentUploadTraceRepository.getPendingUpload({
+					uploadKey: upload_filename,
+					userId,
+					channelId,
+					uploadMode: 'presigned_multipart',
+				});
+				if (!pendingUpload || pendingUpload.completed_at != null) {
+					return;
+				}
+				await this.storageService
+					.abortMultipartUpload({bucket, key: upload_filename, uploadId: upload_id})
+					.catch(() => undefined);
 			}),
 		);
 	}
