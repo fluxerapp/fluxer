@@ -543,6 +543,10 @@ export type InstanceHiddenBuiltInGuildBadges = z.infer<typeof InstanceHiddenBuil
 export const WellKnownFluxerResponse = z.object({
 	codename: z.string().optional().describe('Protocol generation spoken by this instance'),
 	api_code_version: z.number().int().describe('Version of the API server code'),
+	version: z
+		.string()
+		.optional()
+		.describe('Release version of the server, such as 2026.1201.31153, or dev for a local build'),
 	endpoints: InstanceEndpointsSchema,
 	captcha: InstanceCaptchaSchema,
 	features: InstanceFeaturesSchema,

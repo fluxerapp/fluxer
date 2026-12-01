@@ -18,6 +18,7 @@ The public description of one instance.
 | --- | --- | --- |
 | codename? | string | The protocol generation the instance speaks |
 | api_code_version | integer | The API code version, which goes up when clients need to change their behaviour |
+| version? | string | The release version of the server, such as `2026.1201.31153`, or `dev` for a local build |
 | endpoints | [instance endpoints](#instance-endpoints-object) object | Public service URLs |
 | captcha | [captcha configuration](#captcha-configuration-object) object | CAPTCHA configuration |
 | features | [instance features](#instance-features-object) object | Instance-wide feature switches |

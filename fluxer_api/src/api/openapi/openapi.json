@@ -40873,6 +40873,10 @@
 						"maximum": 9007199254740991,
 						"description": "Version of the API server code"
 					},
+					"version": {
+						"description": "Release version of the server, such as 2026.1201.31153, or dev for a local build",
+						"type": "string"
+					},
 					"endpoints": {"$ref": "#/components/schemas/InstanceEndpointsSchema"},
 					"captcha": {"$ref": "#/components/schemas/InstanceCaptchaSchema"},
 					"features": {"$ref": "#/components/schemas/InstanceFeaturesSchema"},
