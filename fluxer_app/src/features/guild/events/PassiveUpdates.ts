@@ -7,11 +7,14 @@ import Messages from '@app/features/messaging/state/MessagingMessages';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import StageChannels from '@app/features/voice/state/StageChannels';
+import type {StageCountsWire} from '@app/features/voice/state/StageWireTypes';
 
 export interface PassiveUpdatesPayload {
 	guild_id: string;
 	channels: Record<string, string>;
 	voice_states?: Array<VoiceState>;
+	stage_counts?: Array<StageCountsWire>;
 }
 
 export function handlePassiveUpdates(data: PassiveUpdatesPayload, _context: GatewayHandlerContext): void {
@@ -27,5 +30,8 @@ export function handlePassiveUpdates(data: PassiveUpdatesPayload, _context: Gate
 	}
 	if (voiceStates?.length) {
 		VoiceRuntime.handlePassiveVoiceStates(data.guild_id, voiceStates);
+	}
+	if (data.stage_counts?.length) {
+		StageChannels.applyPassiveCounts(data.guild_id, data.stage_counts);
 	}
 }

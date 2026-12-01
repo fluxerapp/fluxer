@@ -7,6 +7,7 @@ import fluxer_gateway/core/member
 import fluxer_gateway/core/permissions
 import fluxer_gateway/core/role
 import fluxer_gateway/core/session.{type SessionRef}
+import fluxer_gateway/core/stage_event
 import fluxer_gateway/guild/dispatch/event
 import fluxer_gateway/guild/sessions as table
 import fluxer_gateway/guild/sessions/entry.{type Entry}
@@ -16,6 +17,7 @@ import fluxer_gateway/perms/audience.{type Audience, type Group}
 import fluxer_gateway/threads/dispatch as thread_dispatch
 import fluxer_gateway/threads/value.{type Object} as _
 import fluxer_gateway/threads/viewers
+import fluxer_gateway/voice/stage/settings as stage_settings
 import gleam/dict.{type Dict}
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -101,8 +103,35 @@ fn scoped(
         Error(_) -> #(state, [])
       }
     event.ChannelEvent(None) -> #(state, [])
-    event.ChannelEvent(Some(channel_int)) ->
-      channel_recipients(state, event_name, data, channel_int, candidates)
+    event.ChannelEvent(Some(channel_int)) -> {
+      let #(state, entries) =
+        channel_recipients(state, event_name, data, channel_int, candidates)
+      case is_stage_message(state, event_name, data) {
+        True -> #(
+          state,
+          list.filter(entries, fn(found) {
+            session.stage_capable(entry.flags(found), entry.is_bot(found))
+          }),
+        )
+        False -> #(state, entries)
+      }
+    }
+  }
+}
+
+pub fn is_stage_message(
+  state: GuildState,
+  event_name: String,
+  data: JsonTree,
+) -> Bool {
+  case event_name {
+    "MESSAGE_CREATE" | "MESSAGE_UPDATE" ->
+      stage_settings.available(guild_state.facts(state))
+      && case json_tree.field(data, "type") |> result.try(json_tree.int) {
+        Ok(kind) -> stage_event.is_stage_message(kind)
+        Error(Nil) -> False
+      }
+    _ -> False
   }
 }
 

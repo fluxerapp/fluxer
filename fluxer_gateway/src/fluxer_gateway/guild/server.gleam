@@ -56,6 +56,8 @@ import fluxer_gateway/guild/sessions/dm_partners
 import fluxer_gateway/guild/sessions/entry
 import fluxer_gateway/guild/sessions/passive_sync
 import fluxer_gateway/guild/sessions/presence as session_presence
+import fluxer_gateway/guild/stage_runtime
+import fluxer_gateway/guild/stage_view
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/guild/subscriptions
 import fluxer_gateway/guild/threads as guild_threads
@@ -81,6 +83,9 @@ import fluxer_gateway/voice/guild_handler.{
   type GuildVoice, type VoiceContext, type VoiceEffect, type VoiceRequest,
 }
 import fluxer_gateway/voice/p2p
+import fluxer_gateway/voice/stage/engine as stage_engine
+import fluxer_gateway/voice/stage/env as stage_env
+import fluxer_gateway/voice/stage/model.{type StageState} as stage_model
 import gleam/bool
 import gleam/dict.{type Dict}
 import gleam/dynamic.{type Dynamic}
@@ -138,6 +143,7 @@ pub type StartArgs {
     voice: Option(GuildVoice),
     rejoining: List(SessionId),
     arriving: Option(Sessions),
+    stage: Option(StageState),
   )
   StageArgs(guild: GuildId, move: MoveId, bulk: BitArray)
 }
@@ -177,10 +183,12 @@ type Timer {
   AckMoves
   FlushVoice
   FlushReactions
+  FlushStageVoice
+  StageTick(stage_env.Msg)
 }
 
 type Copy {
-  Copy(move: MoveId, round: Int)
+  Copy(move: MoveId, round: Int, stage: Option(StageState))
 }
 
 type Parts {
@@ -237,8 +245,15 @@ fn process_flag(flag: atom.Atom, value: Int) -> Int
 pub fn start(args: StartArgs) -> actor.StartResult(Handle) {
   actor.new_with_initialiser(init_timeout_ms(), fn(_self) {
     case args {
-      StartArgs(guild:, loaded:, threads:, voice:, rejoining:, arriving:) ->
-        initialise(guild, loaded, threads, voice, rejoining, arriving)
+      StartArgs(
+        guild:,
+        loaded:,
+        threads:,
+        voice:,
+        rejoining:,
+        arriving:,
+        stage:,
+      ) -> initialise(guild, loaded, threads, voice, rejoining, arriving, stage)
       StageArgs(guild:, move:, bulk:) -> stage(guild, move, bulk)
     }
   })
@@ -288,6 +303,7 @@ fn initialise(
   voice: Option(GuildVoice),
   rejoining: List(SessionId),
   arriving: Option(Sessions),
+  stage: Option(StageState),
 ) -> Result(actor.Initialised(Server, Message, Handle), String) {
   tune(list.length(loaded.members))
   let parts = new_parts(guild)
@@ -311,6 +327,10 @@ fn initialise(
         Some(_) -> resume_voice(state)
         None -> state
       }
+      let state = case stage {
+        Some(found) -> guild_state.set_stage(state, found)
+        None -> state
+      }
       let #(server, selector) =
         go_live(
           new_server(state, parts, Serving, rejoining),
@@ -319,6 +339,10 @@ fn initialise(
           option.is_some(voice),
           option.is_some(arriving),
         )
+      let server = case stage {
+        Some(_) -> stage_resume(server)
+        None -> stage_load(server)
+      }
       actor.initialised(server)
       |> actor.selecting(selector)
       |> actor.returning(parts.handle)
@@ -459,7 +483,7 @@ fn stage(
   move: MoveId,
   bulk: BitArray,
 ) -> Result(actor.Initialised(Server, Message, Handle), String) {
-  use #(_, loaded) <- result.try(
+  use #(_, guild_codec.Precopy(loaded:, stage: precopied)) <- result.try(
     handoff_codec.decode(guild_codec.bulk(), bulk)
     |> result.replace_error("guild bulk could not be decoded"),
   )
@@ -478,6 +502,7 @@ fn stage(
       None,
       guild_sessions.new(),
     )
+    |> guild_state.set_stage(precopied)
   let staging = copy.subject(process.self())
   process.send_after(staging, staged_ttl_ms(), copy.Expire)
   guild_metrics.enter(guild_metrics.Staged)
@@ -791,10 +816,22 @@ fn snapshot(
   let state = guild_state.set_members_table(server.state, table)
   let loaded =
     Loaded(data: guild_state.guild_data(state), members: members.to_list(table))
-  case handoff_codec.encode(guild_codec.bulk(), loaded, version, 0) {
+  let stage = guild_state.stage(state)
+  case
+    handoff_codec.encode(
+      guild_codec.bulk(),
+      guild_codec.Precopy(loaded:, stage:),
+      version,
+      0,
+    )
+  {
     Ok(bytes) -> {
       process.send(reply, Ok(bytes))
-      Server(..server, state:, copy: Some(Copy(move:, round: 0)))
+      let base = case version >= guild_codec.stage_precopy_from {
+        True -> Some(stage)
+        False -> None
+      }
+      Server(..server, state:, copy: Some(Copy(move:, round: 0, stage: base)))
     }
     Error(_) -> {
       process.send(reply, Error("guild bulk could not be encoded"))
@@ -814,10 +851,12 @@ fn changes(
   reply: Subject(Result(#(BitArray, Int), String)),
 ) -> Server {
   case server.copy {
-    Some(Copy(move: current, round: previous))
+    Some(Copy(move: current, round: previous, stage: base))
       if current == move && round == previous + 1
     -> {
       let found = members.take_changes(guild_state.members_table(server.state))
+      let now = guild_state.stage(server.state)
+      let stage = option.map(base, stage_model.changes(_, now))
       let delta =
         guild_codec.Delta(
           move:,
@@ -827,17 +866,31 @@ fn changes(
             members: found.upserted,
           ),
           removed: found.removed,
+          stage:,
         )
       case handoff_codec.encode(guild_codec.delta(), delta, version, 0) {
         Ok(bytes) -> {
+          let stage_count = case stage {
+            Some(changed) -> stage_model.change_count(changed)
+            None -> 0
+          }
           process.send(
             reply,
             Ok(#(
               bytes,
-              list.length(found.upserted) + list.length(found.removed),
+              list.length(found.upserted)
+                + list.length(found.removed)
+                + stage_count,
             )),
           )
-          Server(..server, copy: Some(Copy(move:, round:)))
+          Server(
+            ..server,
+            copy: Some(Copy(
+              move:,
+              round:,
+              stage: option.map(base, fn(_) { now }),
+            )),
+          )
         }
         Error(_) -> {
           process.send(reply, Error("guild delta could not be encoded"))
@@ -876,7 +929,16 @@ fn restage(
     delta.move != move || delta.round != round || round != applied + 1,
     Error("guild delta is out of order"),
   )
-  Ok(with_state(server, apply_delta(server.state, delta.changed, delta.removed)))
+  let state = apply_delta(server.state, delta.changed, delta.removed)
+  let state = case delta.stage {
+    Some(changed) ->
+      guild_state.set_stage(
+        state,
+        stage_model.apply_changes(guild_state.stage(state), changed),
+      )
+    None -> state
+  }
+  Ok(with_state(server, state))
 }
 
 fn apply_delta(
@@ -918,6 +980,14 @@ fn activate(
     )
     |> rows.restore_engagement
     |> guild_state.set_voice(tail.voice)
+  let state = case tail.stage {
+    guild_codec.StageChanged(changed) ->
+      guild_state.set_stage(
+        state,
+        stage_model.apply_changes(guild_state.stage(state), changed),
+      )
+    other -> guild_state.set_stage(state, guild_codec.whole_stage(other))
+  }
   use state <- result.map(
     init.load(state, members.to_list(guild_state.members_table(state)))
     |> result.map_error(init_failure),
@@ -933,6 +1003,7 @@ fn activate(
       reconciled: server.reconciled,
     )
   go_live(Server(..server, state:), parts, [], True, True)
+  |> fn(pair) { #(stage_resume(pair.0), pair.1) }
 }
 
 fn freeze(
@@ -953,17 +1024,22 @@ fn freeze(
   let state = server.state
   let #(voice, _) = guild_handler.handoff(guild_state.voice(state))
   let table = guild_state.members_table(state)
-  let #(rows, staged) = case server.copy {
-    Some(Copy(move: copying, round:))
+  let current = guild_state.stage(state)
+  let #(rows, staged, stage) = case server.copy {
+    Some(Copy(move: copying, round:, stage: base))
       if copying == move && version >= guild_codec.precopy_from
     -> {
       let found = members.take_changes(table)
       #(
         found.upserted,
         Some(guild_codec.Staged(move:, round:, removed: found.removed)),
+        case base {
+          Some(base) -> guild_codec.StageSince(base:, current:)
+          None -> guild_codec.StageWhole(current)
+        },
       )
     }
-    _ -> #(members.to_list(table), None)
+    _ -> #(members.to_list(table), None, guild_codec.StageWhole(current))
   }
   let server = stop_copy(server)
   let tail =
@@ -974,6 +1050,7 @@ fn freeze(
       voice:,
       table: Some(guild_sessions.portable(guild_state.sessions(state))),
       staged:,
+      stage:,
     )
   case
     handoff_codec.encode(guild_codec.tail(), tail, version, epoch.to_int(epoch))
@@ -1514,11 +1591,36 @@ fn session_op(server: Server, ref: SessionRef, op: session.ClientOp) -> Server {
           server
         }
       }
-    session.LazyRequest(data) -> lazy_request(server, ref, op, data)
+    session.LazyRequest(data) ->
+      lazy_request(stage_lazy_request(server, ref, data), ref, op, data)
     _ -> {
       let server = settle_session(server, ref.id)
       with_state(server, requests.handle(server.state, ref, op))
     }
+  }
+}
+
+fn stage_lazy_request(
+  server: Server,
+  ref: SessionRef,
+  data: Dynamic,
+) -> Server {
+  let stage = guild_state.stage(server.state)
+  case stage_view.should_load(server.state) {
+    False -> server
+    True ->
+      case
+        stage_engine.lazy_request(
+          stage,
+          stage_env_of(server),
+          session.session_id_to_string(ref.id),
+          ref.user,
+          json_tree.from_term(data),
+        )
+      {
+        Some(outcome) -> apply_stage(server, outcome)
+        None -> server
+      }
   }
 }
 
@@ -1717,8 +1819,201 @@ fn voice_request(server: Server, request: VoiceRequest) -> Server {
 }
 
 fn run_voice_request(server: Server, request: VoiceRequest) -> Server {
+  case guild_handler.peek(request) {
+    guild_handler.PeekUpdate(update) ->
+      case
+        stage_engine.route_update(
+          guild_state.stage(server.state),
+          stage_env_of(server),
+          update,
+        )
+      {
+        Ok(outcome) -> apply_stage(server, outcome)
+        Error(Nil) -> plain_voice_request(server, request)
+      }
+    guild_handler.PeekStage(call, reply) -> {
+      let #(outcome, answer) =
+        stage_engine.handle_call(
+          guild_state.stage(server.state),
+          stage_env_of(server),
+          call,
+        )
+      let server = apply_stage(server, outcome)
+      guild_handler.reply(reply, answer)
+      server
+    }
+    guild_handler.PeekVoiceState(user, reply) ->
+      case
+        stage_engine.voice_state_of(
+          guild_state.stage(server.state),
+          stage_env_of(server),
+          user,
+        )
+      {
+        Some(found) -> {
+          guild_handler.reply(reply, Ok(json.object([#("voice_state", found)])))
+          server
+        }
+        None -> plain_voice_request(server, request)
+      }
+    guild_handler.PeekChannelStates(channel, reply) ->
+      case stage_view.is_stage_channel(server.state, channel) {
+        True -> {
+          let states =
+            stage_engine.channel_states(
+              guild_state.stage(server.state),
+              stage_env_of(server),
+              channel,
+            )
+          guild_handler.reply(
+            reply,
+            Ok(
+              json.object([#("voice_states", json.preprocessed_array(states))]),
+            ),
+          )
+          server
+        }
+        False -> plain_voice_request(server, request)
+      }
+    guild_handler.PeekSwitchRegion(channel) -> {
+      let server = plain_voice_request(server, request)
+      case stage_view.is_stage_channel(server.state, channel) {
+        True ->
+          apply_stage(
+            server,
+            stage_engine.reissue_channel(
+              guild_state.stage(server.state),
+              stage_env_of(server),
+              channel,
+            ),
+          )
+        False -> server
+      }
+    }
+    guild_handler.PeekMove(user, moderator, channel, conn, reply) ->
+      case
+        stage_engine.move_member(
+          guild_state.stage(server.state),
+          stage_env_of(server),
+          user,
+          moderator,
+          channel,
+          conn,
+        )
+      {
+        Some(#(outcome, answer)) -> {
+          let server = apply_stage(server, outcome)
+          guild_handler.reply(reply, Ok(answer))
+          server
+        }
+        None -> plain_voice_request(server, request)
+      }
+    guild_handler.PeekMemberVoice(user, mute, deaf) -> {
+      let server = plain_voice_request(server, request)
+      let stage = guild_state.stage(server.state)
+      case dict.is_empty(stage.audiences) {
+        True -> server
+        False ->
+          apply_stage(
+            server,
+            stage_engine.member_voice(
+              stage,
+              stage_env_of(server),
+              user,
+              mute,
+              deaf,
+            ),
+          )
+      }
+    }
+    guild_handler.PeekOther -> plain_voice_request(server, request)
+  }
+}
+
+fn plain_voice_request(server: Server, request: VoiceRequest) -> Server {
   use voice, context <- step_voice(server)
   guild_handler.handle(voice, context, request)
+}
+
+fn stage_env_of(server: Server) -> stage_env.Env {
+  let timers = server.timers
+  stage_view.env(
+    server.state,
+    fn(msg) { process.send(timers, StageTick(msg)) },
+    fn(msg, delay) {
+      process.send_after(timers, delay, StageTick(msg))
+      Nil
+    },
+  )
+}
+
+fn apply_stage(server: Server, outcome: stage_engine.Outcome) -> Server {
+  let state = guild_state.set_stage(server.state, outcome.state)
+  let #(state, bodies) = stage_runtime.deliver(state, outcome.effects)
+  let server = with_state(server, state)
+  list.fold(bodies, server, fn(acc, body) {
+    use voice, context <- step_voice(acc)
+    guild_handler.apply(voice, context, body)
+  })
+}
+
+fn stage_msg(server: Server, msg: stage_env.Msg) -> Server {
+  apply_stage(
+    server,
+    stage_engine.handle_msg(
+      guild_state.stage(server.state),
+      stage_env_of(server),
+      msg,
+    ),
+  )
+}
+
+fn stage_load(server: Server) -> Server {
+  case stage_view.should_load(server.state) {
+    True -> {
+      stage_engine.load(stage_env_of(server))
+      server
+    }
+    False -> server
+  }
+}
+
+fn stage_resume(server: Server) -> Server {
+  apply_stage(
+    server,
+    stage_engine.resume(guild_state.stage(server.state), stage_env_of(server)),
+  )
+}
+
+fn stage_speakers_changed(
+  server: Server,
+  effects: List(VoiceEffect),
+) -> Server {
+  let touched =
+    list.any(effects, fn(effect) {
+      case effect {
+        guild_handler.Broadcast(_, _, Some(channel), _)
+        | guild_handler.ParticipantsBroadcast(_, _, channel, _) ->
+          stage_view.is_stage_channel(server.state, channel)
+        guild_handler.BroadcastMove(_, _, _, from, to, _) ->
+          stage_view.is_stage_channel(server.state, from)
+          || stage_view.is_stage_channel(server.state, to)
+        _ -> False
+      }
+    })
+  case touched {
+    False -> server
+    True -> {
+      let outcome =
+        stage_engine.speakers_changed(
+          guild_state.stage(server.state),
+          stage_env_of(server),
+        )
+      let state = guild_state.set_stage(server.state, outcome.state)
+      let #(state, _) = stage_runtime.deliver(state, outcome.effects)
+      with_state(server, state)
+    }
+  }
 }
 
 fn hand_over_voice(frozen: Frozen) -> Nil {
@@ -1746,6 +2041,7 @@ fn step_voice(
   with_state(server, guild_state.set_voice(server.state, voice))
   |> remember_voice
   |> run_voice(effects)
+  |> stage_speakers_changed(effects)
 }
 
 fn remember_voice(server: Server) -> Server {
@@ -1859,11 +2155,35 @@ fn held_voice(pair: #(Fanout, GuildState), server: Server) -> Server {
     }
     False -> Nil
   }
+  let #(fanout, staged) = voice_fanout.wants_stage_tick(fanout)
+  case staged {
+    True -> {
+      process.send_after(
+        server.timers,
+        voice_fanout.stage_interval_ms(),
+        FlushStageVoice,
+      )
+      Nil
+    }
+    False -> Nil
+  }
   Server(..server, state: pair.1, voice_fanout: fanout)
 }
 
 fn flush_voice(server: Server) -> Server {
   let #(fanout, state) = voice_fanout.flush(server.voice_fanout, server.state)
+  let #(fanout, state) = voice_fanout.flush_stage(fanout, state)
+  Server(..server, state:, voice_fanout: fanout)
+}
+
+fn flush_plain_voice(server: Server) -> Server {
+  let #(fanout, state) = voice_fanout.flush(server.voice_fanout, server.state)
+  Server(..server, state:, voice_fanout: fanout)
+}
+
+fn flush_stage_voice(server: Server) -> Server {
+  let #(fanout, state) =
+    voice_fanout.flush_stage(server.voice_fanout, server.state)
   Server(..server, state:, voice_fanout: fanout)
 }
 
@@ -2070,6 +2390,7 @@ fn export_state(
       sessions: guild_sessions.session_refs(guild_state.sessions(state)),
       threads: store.export_handoff(guild_state.threads(state)),
       voice:,
+      stage: guild_state.stage(state),
     ),
     successor,
   )
@@ -2261,27 +2582,72 @@ fn voice_after_event(
     "GUILD_MEMBER_UPDATE" | "GUILD_MEMBER_REMOVE" ->
       case data_decode.user_id_of(payload, ["user", "id"]) {
         Ok(user) -> {
-          use voice, context <- step_voice(server)
-          guild_handler.on_member_change(voice, context, user)
+          let server = {
+            use voice, context <- step_voice(server)
+            guild_handler.on_member_change(voice, context, user)
+          }
+          stage_revalidate(server, stage_engine.Users([user]))
         }
         Error(Nil) -> server
       }
     _ ->
       case voice_scope(server.state, event, payload, role_users_before) {
         Some(scope) -> {
-          use voice, context <- step_voice(server)
-          case scope {
-            VoiceAll -> guild_handler.on_permissions_change(voice, context)
-            VoiceChannels(channels) ->
-              guild_handler.on_channels_change(voice, context, channels)
-            VoiceUsers(users) ->
-              guild_handler.on_users_change(voice, context, users)
+          let server = case scope {
             VoiceChannelDeleted(channel) ->
-              guild_handler.on_channel_delete(voice, context, channel)
+              stage_channel_deleted(server, channel)
+            _ -> server
+          }
+          let server = {
+            use voice, context <- step_voice(server)
+            case scope {
+              VoiceAll -> guild_handler.on_permissions_change(voice, context)
+              VoiceChannels(channels) ->
+                guild_handler.on_channels_change(voice, context, channels)
+              VoiceUsers(users) ->
+                guild_handler.on_users_change(voice, context, users)
+              VoiceChannelDeleted(channel) ->
+                guild_handler.on_channel_delete(voice, context, channel)
+            }
+          }
+          case scope {
+            VoiceUsers(users) ->
+              stage_revalidate(server, stage_engine.Users(users))
+            VoiceChannelDeleted(_) -> server
+            VoiceChannels(channels) ->
+              stage_revalidate(server, stage_engine.Channels(channels))
+            VoiceAll -> stage_revalidate(server, stage_engine.AllListeners)
           }
         }
         None -> server
       }
+  }
+}
+
+fn stage_revalidate(server: Server, scope: stage_engine.Scope) -> Server {
+  let stage = guild_state.stage(server.state)
+  case dict.is_empty(stage.audiences) && dict.is_empty(stage.instances) {
+    True -> server
+    False ->
+      apply_stage(
+        server,
+        stage_engine.revalidate(stage, stage_env_of(server), scope),
+      )
+  }
+}
+
+fn stage_channel_deleted(server: Server, channel: ChannelId) -> Server {
+  let stage = guild_state.stage(server.state)
+  case
+    dict.has_key(stage.audiences, channel)
+    || dict.has_key(stage.instances, channel)
+  {
+    False -> server
+    True ->
+      apply_stage(
+        server,
+        stage_engine.channel_deleted(stage, stage_env_of(server), channel),
+      )
   }
 }
 
@@ -2477,8 +2843,10 @@ fn tick(server: Server, timer: Timer) -> Step {
     DrainJoins -> Continue(drain_joins(server))
     DrainLists -> Continue(drain_lists(server))
     AckMoves -> Continue(ack_moves(server))
-    FlushVoice -> Continue(flush_voice(server))
+    FlushVoice -> Continue(flush_plain_voice(server))
     FlushReactions -> Continue(flush_reactions(server))
+    FlushStageVoice -> Continue(flush_stage_voice(server))
+    StageTick(msg) -> Continue(stage_msg(server, msg))
     ReleasePerms(stale:, since_ms:) -> {
       case push_busy(server.state, since_ms) {
         True -> {

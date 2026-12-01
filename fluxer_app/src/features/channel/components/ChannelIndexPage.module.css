@@ -336,3 +336,11 @@
 		font-size: 1rem;
 	}
 }
+
+.stageJoinEmptyMeta {
+	max-width: 100%;
+	margin: 0;
+	color: rgb(248 250 255 / 0.7);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}

@@ -52,6 +52,7 @@ import {
 } from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
+import {queueStageRequestToSpeakBackfill} from '@app/api/stage/StagePermissionBackfill';
 import {mergeDistributionRules} from '@app/api/stripe/DistributionPricing';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
@@ -241,6 +242,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		authConfig,
 		accountsConfig,
 		guildVisitsConfig,
+		stageChannelsConfig,
 	] = await Promise.all([
 		instanceConfigRepository.getSsoConfig(),
 		instanceConfigRepository.getGatewayRolloutConfig(),
@@ -254,6 +256,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		instanceConfigRepository.getAuthConfig(),
 		instanceConfigRepository.getAccountsConfig(),
 		instanceConfigRepository.getGuildVisitsConfig(),
+		instanceConfigRepository.getStageChannelsConfig(),
 	]);
 	const [
 		appPublic,
@@ -311,6 +314,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		auth: {...authConfig, instant_account_availability: instantAccountAvailability},
 		accounts: accountsConfig,
 		guild_visits: guildVisitsConfig,
+		stage_channels: stageChannelsConfig,
 		experiment_delivery: experimentDelivery,
 		registration: {
 			...registrationConfig,
@@ -742,6 +746,16 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 		async (guildVisits, {instanceConfigRepository}) => {
 			await instanceConfigRepository.updateGuildVisitsConfig(guildVisits);
 			await enqueueEndUnassignedGuildVisits();
+		},
+	),
+	stage_channels: createInstanceConfigSectionApplier(
+		({data}) => nonEmptyPatch(data.stage_channels),
+		async (patch, {instanceConfigRepository}) => {
+			const landed = await instanceConfigRepository.updateStageChannelsConfig(patch);
+			await getNatsConfigPublisher().publish('config.stage.channels', 'stage_channels_config', landed);
+			if (landed.enabled && landed.everyone) {
+				await queueStageRequestToSpeakBackfill(getKVClient(), getWorkerService());
+			}
 		},
 	),
 	experiment_delivery: createInstanceConfigSectionApplier(

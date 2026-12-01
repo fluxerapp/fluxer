@@ -180,6 +180,11 @@ msgstr "Uporabnik {actor} je spremenil preglasitve dovoljenj kanala s povezavo {
 msgid "{actor} changed the permission overrides of the media channel {channel}"
 msgstr "Uporabnik {actor} je spremenil preglasitve dovoljenj medijskega kanala {channel}"
 
+#. Activity log summary for an older entry that only recorded that the permission overrides of a stage channel were changed, without saying which. A permission override is a channel-level exception to the permissions of a role or member. Use the same word for override as the channel permissions settings, such as Add override. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
+msgid "{actor} changed the permission overrides of the stage channel {channel}"
+msgstr ""
+
 #. Activity log summary for an older entry that only recorded that the permission overrides of a text channel were changed, without saying which. A permission override is a channel-level exception to the permissions of a role or member. It allows or denies chosen permissions in one channel or category only. Use the same word for override as the channel permissions settings, such as Add override. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} changed the permission overrides of the text channel {channel}"
@@ -289,6 +294,16 @@ msgstr "Uporabnik {actor} je ustvaril medijski kanal {channel} v kategoriji {cat
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogRoleMessages.ts
 msgid "{actor} created the role {role}"
 msgstr "Uporabnik {actor} je ustvaril vlogo {role}"
+
+#. Activity log summary when a stage channel was created. A stage channel is a voice channel where a few speakers talk to a large audience. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
+msgid "{actor} created the stage channel {channel}"
+msgstr ""
+
+#. Activity log summary when a stage channel was created inside a category. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name. {category} is the category that holds it, shown as a channel chip with its name.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
+msgid "{actor} created the stage channel {channel} in {category}"
+msgstr ""
 
 #. Activity log summary when a text channel was created. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -415,6 +430,11 @@ msgstr "Uporabnik {actor} je izbrisal medijski kanal {channel}"
 msgid "{actor} deleted the role {role}"
 msgstr "Uporabnik {actor} je izbrisal vlogo {role}"
 
+#. Activity log summary when a stage channel was deleted. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the deleted channel, shown as a channel chip with the name it had.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
+msgid "{actor} deleted the stage channel {channel}"
+msgstr ""
+
 #. Activity log summary for a sticker that was deleted from the community. {actor} is the member who deleted it, shown as a clickable user chip, or the word System. {name} is the name of the deleted sticker, shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
 msgid "{actor} deleted the sticker {name}"
@@ -464,6 +484,11 @@ msgstr "Uporabnik {actor} se je odklopil iz kanala {channel}"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
 msgid "{actor} disconnected from voice"
 msgstr "Uporabnik {actor} se je odklopil iz glasovnega kanala"
+
+#. Activity log summary when a stage was ended. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
+msgid "{actor} ended the stage in {channel}"
+msgstr ""
 
 #. Activity log summary when a member followed an announcement channel, so messages published there are now copied into a channel of this community. {actor} is the member who followed it, shown as a clickable user chip, or the word System. {channel} is the channel in this community that receives the copies, shown as a channel chip.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogInviteWebhookMessages.ts
@@ -670,6 +695,11 @@ msgstr "Uporabnik {actor} je medijski kanal {oldName} preimenoval v {newName}"
 msgid "{actor} renamed the role {oldName} to {newName}"
 msgstr "Uporabnik {actor} je vlogo {oldName} preimenoval v {newName}"
 
+#. Activity log summary when the only change to a stage channel was its name. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {oldName} is the name before the change and {newName} the name after, both shown in bold. The app adds the bold, so do not add ** or <b>.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
+msgid "{actor} renamed the stage channel {oldName} to {newName}"
+msgstr ""
+
 #. Activity log summary for a sticker that got a new name and no other change. Only the name changed. The sticker was not replaced with a different one. {actor} is the member who renamed it, shown as a clickable user chip, or the word System. {oldName} is the previous sticker name and {newName} is the new one, both shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
 msgid "{actor} renamed the sticker {oldName} to {newName}"
@@ -744,6 +774,11 @@ msgstr "Uporabnik {actor} je v svojem profilu v skupnosti nastavil zaimke {text}
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
 msgid "{actor} set their nickname to {nick}"
 msgstr "Uporabnik {actor} si je nastavil vzdevek {nick}"
+
+#. Activity log summary when a stage was started. A stage is a live event in a stage channel where a few speakers talk to a large audience. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
+msgid "{actor} started the stage in {channel}"
+msgstr ""
 
 #. Activity log summary when a thread was created. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the thread, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogThreadPresentation.ts
@@ -884,6 +919,16 @@ msgstr "Uporabnik {actor} je posodobil vlogo {role}"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
 msgid "{actor} updated the roles of {target}"
 msgstr "Uporabnik {actor} je posodobil vloge uporabnika {target}"
+
+#. Activity log summary when settings of a stage channel were changed. The changes are listed as detail rows below it. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
+msgid "{actor} updated the stage channel {channel}"
+msgstr ""
+
+#. Activity log summary when a live stage was changed, for example its topic. The changes are listed as detail rows below it. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
+msgid "{actor} updated the stage in {channel}"
+msgstr ""
 
 #. Activity log summary for a sticker that was edited. The changes are listed as detail lines below it. {actor} is the member who edited it, shown as a clickable user chip, or the word System. {name} is the sticker name, shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -1269,6 +1314,11 @@ msgstr "{count, plural, one {# slika} two {# sliki} few {# slike} other {# slik}
 msgid "{count, plural, one {# link ready} other {# links ready}}"
 msgstr ""
 
+#. Number of people listening in the audience of a stage channel. Shown in the channel list and the stage header. Large counts are rounded by the server, so the number can be a round figure like 1,200.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count, plural, one {# listening} other {# listening}}"
+msgstr ""
+
 #. Status under the forum search box once results are in.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "{count, plural, one {# matching post} other {# matching posts}}"
@@ -1342,6 +1392,11 @@ msgstr "{count, plural, one {# oseba} two {# osebi} few {# osebe} other {# oseb}
 #. Line on a gift length in the gift inventory. count is how many gifts of that length are waiting to be sent.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{count, plural, one {# ready} other {# ready}}"
+msgstr ""
+
+#. Number of audience members in a stage channel who asked to speak. Shown to stage moderators.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count, plural, one {# request to speak} other {# requests to speak}}"
 msgstr ""
 
 #: src/features/channel/components/channel_header_components/developer_tools/MockingMenu.tsx
@@ -2545,6 +2600,24 @@ msgstr "Uporabnik {username} je spremenil ime kanala v {newName}."
 msgid "{username} changed the channel name."
 msgstr "Uporabnik {username} je spremenil ime kanala."
 
+#. Plain text of the system message posted when a stage topic changes. {topic} is the new topic.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} changed the stage topic to {topic}."
+msgstr ""
+
+#. Plain text of the system message posted when someone ends a stage. {topic} is the stage topic.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} ended the stage {topic}."
+msgstr ""
+
+#. Plain text of the system message posted when a stage ends.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} ended the stage."
+msgstr ""
+
 #. Plain-text system message used in previews and screen readers when someone makes this channel follow an announcement channel. name is the follower webhook name, usually the source community and channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username} followed {name} into this channel. Messages published there will appear here."
@@ -2554,6 +2627,12 @@ msgstr "Uporabnik {username} je v tem kanalu začel spremljati {name}. Sporočil
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username} has left the group."
 msgstr "Uporabnik {username} je zapustil skupino."
+
+#. Plain text of the system message posted when someone becomes a speaker in a stage.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} is now a speaker."
+msgstr ""
 
 #. Option under "Theme to edit" for the current account's own theme. {username} is the account's username and {instanceName} is the instance it is on, like fluxer.app.
 #: src/features/theme_settings/components/ThisAccountSection.tsx
@@ -2585,6 +2664,12 @@ msgstr "Uporabnik {username} je iz skupine odstranil uporabnika {userName}."
 msgid "{username} removed someone from the group."
 msgstr "Uporabnik {username} je iz skupine odstranil enega od članov."
 
+#. Plain text of the system message posted when someone first asks to speak in a stage.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} requested to speak."
+msgstr ""
+
 #. System message shown inline when a user starts a voice or video call in a DM or group DM.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username} started a call."
@@ -2594,6 +2679,18 @@ msgstr "Uporabnik {username} je začel klic."
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username} started a thread: {threadName}"
 msgstr "Uporabnik {username} je začel nit: {threadName}"
+
+#. Plain text of the system message posted when a stage starts. {topic} is the stage topic.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} started the stage {topic}."
+msgstr ""
+
+#. Plain text of the system message posted when a stage starts without a topic.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} started the stage."
+msgstr ""
 
 #. Download speed in kilobytes per second in the desktop update window. {value} is an already formatted number. Use the local abbreviation.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -3603,6 +3700,11 @@ msgstr "Dodaj oznako"
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Add a tag and press Enter"
 msgstr "Dodaj oznako in pritisni Enter"
+
+#. Error under the stage topic field when the topic is empty or only spaces.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Add a topic for the stage."
+msgstr ""
 
 #. Placeholder inside the empty channel topic input in channel settings.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/ChannelOverviewTopicEditor.tsx
@@ -5623,6 +5725,21 @@ msgstr "Ob prijavi po geslu zahtevaj še ključ za dostop"
 msgid "Ask for a second step after your password when you sign in."
 msgstr "Ob prijavi po geslu zahtevaj še drugi korak."
 
+#. Permission description in the role/permission editor for the Request to Speak permission at community scope. Stage moderators are members who can manage the channel, mute members and move members.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Ask to speak in stage channels. Stage moderators decide who becomes a speaker."
+msgstr ""
+
+#. Permission description in the channel-scoped permissions editor for the Request to Speak permission.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Ask to speak in this stage. Stage moderators decide who becomes a speaker."
+msgstr ""
+
+#. Status shown next to an audience member in a stage channel who asked to speak.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Asked to speak"
+msgstr ""
+
 #. Detail next to an uploaded theme asset in the completion list of the quick CSS editor.
 #: src/features/theme_settings/editor/CssCompletions.ts
 msgid "Asset"
@@ -5737,6 +5854,11 @@ msgstr "Priponke"
 #: src/features/app/components/setup/SetupAttachmentsStep.tsx
 msgid "Attachments stay until someone deletes them."
 msgstr "Priponke ostanejo, dokler jih kdo ne izbriše."
+
+#. Heading above the list of people listening in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Audience"
+msgstr ""
 
 #. Generic tab / section / category label for audio content or settings.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -6542,6 +6664,11 @@ msgstr "Ko držiš bližnjico za Pritisni in govori (prednostno), te slišijo bo
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Be the first to start a conversation here."
 msgstr "Začni prvi pogovor tukaj."
+
+#. Action for stage moderators in the audience that makes them a speaker straight away.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Become a speaker"
+msgstr ""
 
 #. Short label in the guild members date range modal. Keep it concise.
 #: src/features/guild/components/modals/guild_tabs/GuildMembersDateRangeModal.tsx
@@ -7509,6 +7636,11 @@ msgstr "Prekliči, če želiš izbrati drugo uporabniško ime."
 msgid "Cancel import"
 msgstr "Prekliči uvoz"
 
+#. Action for stage moderators that takes back an open invite to speak, so the member stays in the audience.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Cancel invite"
+msgstr ""
+
 #. Billing button that cancels a scheduled move to a lower subscription price.
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionActions.tsx
 msgid "Cancel price change"
@@ -7519,8 +7651,10 @@ msgstr "Prekliči spremembo cene"
 msgid "Cancel reply"
 msgstr "Prekliči odgovor"
 
+#. Button for audience members in a stage channel that withdraws their request to speak.
 #. Button or menu action label in the channel and chat mobile friend request item. Keep it concise.
 #: src/features/channel/components/friends/MobileFriendRequestItem.tsx
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Cancel request"
 msgstr "Prekliči prošnjo"
 
@@ -8122,6 +8256,11 @@ msgstr "Sistemski kanal spremenjen iz {oldChannel} na {newChannel}"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "Changed the topic from {oldText} to {newText}"
 msgstr "Tema kanala spremenjena iz {oldText} na {newText}"
+
+#. Activity log detail row under an updated stage whose topic changed. Past tense record, never an instruction. {oldTopic} and {newTopic} are shown as quoted text by the app.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
+msgid "Changed the topic from {oldTopic} to {newTopic}"
+msgstr ""
 
 #. Activity log detail row under an updated voice channel whose maximum number of people who can join at once changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person. {oldCount} is the maximum before the change and {newCount} the maximum after, both plain numbers.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -11824,6 +11963,11 @@ msgstr "Nadomestnega besedila ni bilo mogoče posodobiti. Poskusi znova."
 msgid "Couldn't update the post: {detail}"
 msgstr "Objave ni bilo mogoče posodobiti: {detail}"
 
+#. Title of the error modal shown when a stage action such as raising a hand or inviting a speaker fails.
+#: src/features/voice/commands/StageCommands.ts
+msgid "Couldn't update the stage"
+msgstr ""
+
 #. Error toast when the previews setting could not be saved.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/GuildVisitsSection.tsx
 msgid "Couldn't update this setting. Try again."
@@ -14148,8 +14292,10 @@ msgstr "Brez povezave"
 msgid "Discriminator"
 msgstr "Oznaka"
 
+#. Action for stage moderators that turns down a request to speak.
 #. Generic button label that dismisses a banner, modal, sheet, or prompt without taking the primary action.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Dismiss"
 msgstr "Opusti"
 
@@ -15109,6 +15255,11 @@ msgstr "Uredi barvo pri kazalcu"
 msgid "Edit thread"
 msgstr "Uredi nit"
 
+#. Button for stage moderators that changes the topic of the live stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Edit topic"
+msgstr ""
+
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Edit translation provider"
@@ -15737,6 +15888,16 @@ msgstr "Želiš končati obdobje odloga zdaj?"
 msgid "End screen share"
 msgstr "Končaj deljenje zaslona"
 
+#. Button for stage moderators that ends the live stage for everyone.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "End stage"
+msgstr ""
+
+#. Title of the confirmation dialog before a moderator ends a live stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "End the stage for everyone?"
+msgstr ""
+
 #. Pre-join indicator shown beneath the Join button on a DM or group DM call where at least one connected participant (typically an outdated bot) does not support E2EE.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "End-to-end encryption is unavailable because an unsupported participant is in this call."
@@ -16232,6 +16393,11 @@ msgstr "Vsi"
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Everyone in the call gets Plutonium stream quality for free, with up to 4K source resolution and 60 fps."
 msgstr "Vsi v klicu brezplačno dobijo kakovost pretakanja Plutonium z ločljivostjo vira do 4K in 60 sličicami na sekundo."
+
+#. Body of the confirmation dialog before a moderator ends a live stage for everyone.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Everyone in the stage is disconnected, and the topic is cleared."
+msgstr ""
 
 #. Description of the single community option in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -19443,6 +19609,11 @@ msgstr "Začetni zaslon"
 msgid "Host"
 msgstr "Gostitelj"
 
+#. One-line description of the stage channel type in the create channel modal.
+#: src/features/channel/utils/ChannelCreateModalUtils.ts
+msgid "Host talks and events for a large audience"
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Hotkey"
@@ -20764,6 +20935,11 @@ msgstr "Predogled uvodne slike povabila"
 msgid "Invite to community"
 msgstr "Povabi v skupnost"
 
+#. Action for stage moderators that invites an audience member to become a speaker.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Invite to speak"
+msgstr ""
+
 #. Title shown on an invite embed when the invite cannot be resolved due to a non-permanent failure.
 #: src/features/channel/components/InviteEmbed.tsx
 msgid "Invite unavailable"
@@ -20778,6 +20954,11 @@ msgstr "Skupnost samo s povabilom"
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
 msgid "Invited by {inviterDisplay}"
 msgstr "Povabilo: {inviterDisplay}"
+
+#. Status shown next to an audience member in a stage channel who was invited to speak and has not responded yet.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Invited to speak"
+msgstr ""
 
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Inviter"
@@ -21005,6 +21186,11 @@ msgstr "Pridruži se skupnosti"
 msgid "Join a P2P call?"
 msgstr "Se želiš pridružiti klicu P2P?"
 
+#. Button in the invite to speak prompt that accepts and makes the user a speaker.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Join as speaker"
+msgstr ""
+
 #. Action label in the DM channel header pill that joins an ongoing call.
 #. Primary CTA button in the mobile direct-call lobby bottom sheet. Joins the active call.
 #: src/features/channel/components/channel_view/dm_channel_view/shared.ts
@@ -21048,10 +21234,20 @@ msgstr "Pridruži se v tej napravi"
 msgid "Join P2P calls without asking"
 msgstr "Pridruži se klicem P2P brez vprašanja"
 
+#. Button that joins a stage channel as a listener.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Join stage"
+msgstr ""
+
 #. Call-to-action button label on an in-progress call system message.
 #: src/features/channel/components/CallMessage.tsx
 msgid "Join the call"
 msgstr "Pridruži se klicu"
+
+#. Helper text for stage moderators on the join view of a stage channel that is not live yet. The Start stage button shows once they join.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Join the stage, then start it when you are ready. Anyone who joins before then can already hear the speakers."
+msgstr ""
 
 #. Notice above the composer when the user is not a member of the thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -21313,6 +21509,11 @@ msgstr "Obdrži naročnino"
 #: src/features/premium/components/operator_pass/OperatorPassWallQuoteField.tsx
 msgid "Keep the quote on one line."
 msgstr "Citat naj bo v eni vrstici."
+
+#. Error under the stage topic field when the topic is too long. {max} is the largest number of characters allowed.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Keep the topic to {max} characters or fewer."
+msgstr ""
 
 #. Description text in the secrets section.
 #: src/features/user/components/modals/tabs/applications_tab/application_detail/SecretsSection.tsx
@@ -21635,6 +21836,11 @@ msgstr "Zapusti skupino"
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Leave private thread"
 msgstr "Zapusti zasebno nit"
+
+#. Button that leaves a stage channel without anyone being told.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Leave quietly"
+msgstr ""
 
 #. Switch label in the leave-group confirmation modal. Suppresses the system leave notice so other members are not pinged.
 #: src/features/guild/hooks/useLeaveGroup.tsx
@@ -22127,8 +22333,15 @@ msgstr "Litva"
 msgid "Lithuanian"
 msgstr "Litovščina"
 
+#. Lowercase state label used inside channel-list accessible text for a stage channel with a stage running.
+#: src/features/app/components/layout/ChannelItem.tsx
+msgid "live"
+msgstr ""
+
 #. Badge label shown on a live or actively-streaming surface.
+#. Status text next to the topic of a stage channel while a stage is running.
 #: src/features/ui/components/LiveBadge.tsx
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Live"
 msgstr "V živo"
 
@@ -24064,6 +24277,11 @@ msgstr "Premakni vrstico gor ali dol, ko kazalec ni na številu"
 msgid "Move to"
 msgstr "Premakni v"
 
+#. Action that moves a stage speaker back to the audience. Speakers can use it on themselves and moderators on others.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Move to audience"
+msgstr ""
+
 #. Submenu label that moves the selected participant or content into another channel.
 #. Submenu label that moves the selected participant or content into another channel.
 #: src/features/ui/action_menu/items/MoveToChannelSubmenu.tsx
@@ -25956,6 +26174,11 @@ msgstr "Obvestila niso podprta"
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
 msgid "Notify"
 msgstr "Obvesti"
+
+#. Switch in the start stage dialog that mentions everyone in the community when the stage starts.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Notify everyone"
+msgstr ""
 
 #. Description text in the channel and chat autocomplete mention. Keep the tone plain and specific.
 #: src/features/channel/components/AutocompleteMention.tsx
@@ -28544,6 +28767,11 @@ msgstr "Objavljaj v"
 msgid "Post updates other communities can follow"
 msgstr "Objavljaj obvestila, ki jim lahko sledijo druge skupnosti"
 
+#. Helper text under the Notify everyone switch in the start stage dialog.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Posts a message that mentions everyone in this community."
+msgstr ""
+
 #. Description of the media channel type option in the channel create modal.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Posts built around images and videos"
@@ -30245,6 +30473,11 @@ msgstr "Odstrani iz nedavnih instanc"
 msgid "Remove from saved media"
 msgstr "Odstrani iz shranjene predstavnosti"
 
+#. Action for stage moderators that disconnects someone from the stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Remove from stage"
+msgstr ""
+
 #. Moderation action that removes the selected member from a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Remove from thread"
@@ -30832,6 +31065,13 @@ msgstr "Zahtevaj novo povezavo za ponastavitev"
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "Request export"
 msgstr "Zahtevaj izvoz"
+
+#. Button for audience members in a stage channel that asks the moderators to let them speak.
+#. Permission name: allows members in the audience of a stage channel to ask to become a speaker. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Request to speak"
+msgstr ""
 
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
 msgid "Requested scopes"
@@ -31941,6 +32181,11 @@ msgstr "Shrani temo ali uporabi spremembe"
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 msgid "Save theme"
 msgstr "Shrani temo"
+
+#. Confirm button of the edit topic dialog for a live stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Save topic"
+msgstr ""
 
 #. Setup wizard title asking the administrator to save a recovery kit.
 #: src/features/app/components/setup/SetupRecoveryKitStep.tsx
@@ -33720,6 +33965,11 @@ msgstr "Sistemski kanal je nastavljen na {channel}"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "Set the topic to {text}"
 msgstr "Tema kanala je nastavljena na {text}"
+
+#. Activity log detail row under a started stage. Past tense record, never an instruction. {topic} is the stage topic, shown as quoted text by the app.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
+msgid "Set the topic to {topic}"
+msgstr ""
 
 #. Activity log detail line under a community settings update, shown when the community got a vanity URL, its custom invite link, when it had none. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person. Set is past tense here. {code} is the new vanity URL code, shown as boxed text.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -35780,6 +36030,59 @@ msgstr "Sledi sklada"
 msgid "Staff controls"
 msgstr "Kontrolniki za osebje"
 
+#. Channel type chip label for a stage channel. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#. Channel type option in the create channel modal. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#. Section heading in the permission editor for permissions that only apply to stage channels. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#: src/features/channel/utils/ChannelCreateModalUtils.ts
+#: src/features/channel/utils/ChannelUtils.tsx
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Stage"
+msgstr ""
+
+#. Channel type chip label for a mature-content stage channel. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#: src/features/channel/utils/ChannelUtils.tsx
+msgid "Stage (mature)"
+msgstr ""
+
+#. Generic channel-type token used inside a wider delete confirmation string.
+#. Lowercase channel type label used inside channel-list accessible text. A stage is a live event where a few speakers talk.
+#: src/features/app/components/layout/ChannelItem.tsx
+#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
+msgid "stage channel"
+msgstr ""
+
+#. Generic label for a stage channel type. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "Stage channel"
+msgstr ""
+
+#. Activity log action filter option for stages that were ended.
+#: src/features/app/config/AuditLogConstants.ts
+msgid "Stage ended"
+msgstr ""
+
+#. Activity log action filter option for stages that were started in a stage channel.
+#: src/features/app/config/AuditLogConstants.ts
+msgid "Stage started"
+msgstr ""
+
+#. Activity log action filter option for live stages whose topic was changed.
+#: src/features/app/config/AuditLogConstants.ts
+msgid "Stage updated"
+msgstr ""
+
+#. Information line in a stage channel. End-to-end encryption is turned off for stage channels.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Stages are not end-to-end encrypted"
+msgstr ""
+
+#. Body of the error modal shown when stage channels are turned off for the community or the instance.
+#. Error shown when someone tries to join a stage channel while stages are turned off for the community.
+#: src/features/voice/commands/StageCommands.ts
+#: src/features/voice/engine/media_engine_facade/shared.ts
+msgid "Stages aren't available in this community right now."
+msgstr ""
+
 #. Short label in the hdr tab. Keep it concise.
 #: src/features/user/components/modals/tabs/appearance_tab/AppearanceTabHdrTab.tsx
 msgid "Standard range"
@@ -35928,6 +36231,11 @@ msgstr "Začni deliti"
 msgid "Start speaking"
 msgstr "Začni govoriti"
 
+#. Button for stage moderators that starts a live stage in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Start stage"
+msgstr ""
+
 #. Button in the dialog offering to start a call in peer-to-peer mode. Starts an ordinary call that goes through a server instead.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Start standard call"
@@ -36048,6 +36356,11 @@ msgstr "Z nitjo, začasnim besedilnim kanalom, se lahko posvetiš enemu pogovoru
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Stay fully interactive when unfocused"
 msgstr "Ohrani polno odzivnost, ko okno ni v ospredju"
+
+#. Button in the invite to speak prompt that turns the invite down.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Stay in the audience"
+msgstr ""
 
 #. Button label in a popped-out voice window titlebar that pins the window above other windows.
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
@@ -37704,6 +38017,10 @@ msgid "The new price is already scheduled for {effectiveDate}."
 msgstr "Nova cena je že načrtovana za {effectiveDate}."
 
 #: src/features/channel/components/modals/ChannelDuplicateModal.tsx
+msgid "The new stage channel will reuse the permissions, participant limit, and bitrate from <0>{channelLabel}</0>."
+msgstr ""
+
+#: src/features/channel/components/modals/ChannelDuplicateModal.tsx
 msgid "The new voice channel will reuse the permissions, user limit, and bitrate from <0>{channelLabel}</0>."
 msgstr "Novi glasovni kanal bo prevzel dovoljenja, omejitev uporabnikov in bitno hitrost kanala <0>{channelLabel}</0>."
 
@@ -37826,6 +38143,23 @@ msgstr "Velikost avatarja v slikovnih pikah."
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "The small image in the browser tab. Use a square PNG, at least 64 by 64 pixels and up to {size}."
 msgstr "Majhna slika v zavihku brskalnika. Uporabi kvadratno sliko PNG velikosti vsaj 64 × 64 slikovnih pik in največ {size}."
+
+#. Plain text of the system message posted when a stage ends on its own. {topic} is the stage topic.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "The stage {topic} ended."
+msgstr ""
+
+#. Plain text of the system message posted when a stage ends on its own.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "The stage ended."
+msgstr ""
+
+#. Shown in a stage channel for a few minutes after the live stage ended.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "The stage has ended"
+msgstr ""
 
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/editor/AppSelectors.ts
@@ -38919,6 +39253,11 @@ msgstr "Ta član ni več v skupnosti. Osveži in poskusi znova."
 msgid "This member isn't connected to voice anymore."
 msgstr "Ta član ni več povezan z glasovnim kanalom."
 
+#. Body of the error modal shown when a stage action targets someone who has left the stage.
+#: src/features/voice/commands/StageCommands.ts
+msgid "This member isn't in the stage anymore."
+msgstr ""
+
 #. Forward dialog error shown when the forwarded message contains media that is only allowed in mature channels and the target channel is not a mature channel.
 #: src/features/app/components/dialogs/shared/UseForwardDestinations.ts
 msgid "This message can only be forwarded to mature channels"
@@ -39108,6 +39447,31 @@ msgstr "Ta povezava za prijavo je potekla ali je bila že uporabljena."
 #: src/features/auth/flow/auth_login_core/useDesktopHandoffFlow.ts
 msgid "This sign-in request expired or was cancelled in the {productName} app. Start again from the app."
 msgstr "Ta zahteva za prijavo je potekla ali je bila preklicana v aplikaciji {productName}. Začni znova v aplikaciji."
+
+#. Body of the error modal shown when inviting or promoting a stage speaker would go over the speaker limit.
+#: src/features/voice/commands/StageCommands.ts
+msgid "This stage already has as many speakers as it can have. Move someone to the audience first."
+msgstr ""
+
+#. Error shown when the gateway this session is connected to does not support stage channels yet, for example during an update.
+#: src/features/voice/engine/media_engine_facade/shared.ts
+msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
+msgstr ""
+
+#. Shown in a stage channel when no stage is live. A stage is a live event where a few speakers talk.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "This stage hasn't started yet"
+msgstr ""
+
+#. Error shown when someone tries to join a stage channel that already has as many people as it can hold.
+#: src/features/voice/engine/media_engine_facade/shared.ts
+msgid "This stage is full right now. Try again in a little while."
+msgstr ""
+
+#. Body of the error modal shown when a stage action needs a live stage, for example when the stage ended or has not started yet.
+#: src/features/voice/commands/StageCommands.ts
+msgid "This stage isn't live."
+msgstr ""
 
 #. Label above the community a sticker comes from in the sticker info card.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -39703,6 +40067,11 @@ msgstr "Poslanih je bilo preveč kod. Počakaj {duration} in poskusi znova."
 msgid "Too many communities"
 msgstr "Preveč skupnosti"
 
+#. Body of the error modal shown when the stage request-to-speak queue is full.
+#: src/features/voice/commands/StageCommands.ts
+msgid "Too many people are asking to speak right now. Try again in a moment."
+msgstr ""
+
 #: src/features/platform/transport/RestTransport.ts
 msgid "Too many requests. Try again later."
 msgstr "Preveč zahtev. Poskusi znova pozneje."
@@ -39736,6 +40105,11 @@ msgstr "Zgoraj"
 #: src/features/user/components/modals/tabs/component_gallery_tab/OverlaysTab.tsx
 msgid "Top tooltip"
 msgstr "Opis orodja zgoraj"
+
+#. Label of the topic field in the start stage and edit topic dialogs.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Topic"
+msgstr ""
 
 #. Label of the input in channel settings where a moderator writes the channel description shown in the channel header. Not an agenda item or a subject line.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/ChannelOverviewTopicEditor.tsx
@@ -42432,6 +42806,11 @@ msgstr "Videokodek za deljenje zaslona"
 msgid "Video input"
 msgstr "Video vhod"
 
+#. Information line for stage speakers. Speakers can share camera or screen only while the stage is below the participant limit for video.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Video is off while more than {count} people are in this stage."
+msgstr ""
+
 #. Short label in the channel and chat media action bottom sheet. Keep it concise.
 #: src/features/channel/components/MediaActionBottomSheet.tsx
 msgid "Video options"
@@ -43722,6 +44101,11 @@ msgstr "Kaj pride s prepustnico, je opisano v <0>pogojih za {OPERATOR_PASS_NAME}
 msgid "What happened"
 msgstr "Kaj se je zgodilo"
 
+#. Placeholder of the topic field in the start stage dialog.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "What is this stage about?"
+msgstr ""
+
 #. Display-name field placeholder in account registration forms.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "What should people call you?"
@@ -44326,6 +44710,11 @@ msgstr "Uporabljaš različico {releaseChannel} aplikacije {productName}."
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "You aren't in any communities right now."
 msgstr "Trenutno nisi v nobeni skupnosti."
+
+#. Status line in the stage controls for someone who asked to speak.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You asked to speak. A moderator will see your request."
+msgstr ""
 
 #. Warning shown before opening or composing a DM with a user the current user has blocked. {userName} is the blocked user.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -45067,6 +45456,11 @@ msgstr "Za prijavo v novi napravi je potreben eden od tvojih ključev za dostop.
 msgid "You're a {premiumProductName} member. Thanks for supporting an independent communication platform."
 msgstr "Imaš naročnino {premiumProductName}. Hvala, ker podpiraš neodvisno komunikacijsko platformo."
 
+#. Status line in the stage controls for someone who can talk.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You're a speaker"
+msgstr ""
+
 #. Plutonium page hero subtitle for lifetime Visionary members.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "You're a Visionary. Your perks never expire, and gifts for friends are always available."
@@ -45204,6 +45598,11 @@ msgstr "Tukaj si, {username}! Lepo, da si z nami."
 msgid "You're in preview mode"
 msgstr "Si v načinu predogleda"
 
+#. Status line in the stage controls for someone who is listening.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You're in the audience"
+msgstr ""
+
 #. Subtitle below the connected-call header confirming the user is connected.
 #: src/features/voice/components/bottomsheets/DirectCallLobbyBottomSheet.tsx
 msgid "You're in the call"
@@ -45218,6 +45617,11 @@ msgstr "Si v največjem dovoljenem številu skupnosti. Eno zapusti in poskusi zn
 #: src/features/voice/components/bottomsheets/VoiceLobbyBottomSheet.tsx
 msgid "You're in the voice channel"
 msgstr "Si v glasovnem kanalu"
+
+#. Prompt shown to an audience member when a stage moderator invites them to speak.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You're invited to speak"
+msgstr ""
 
 #. Quiet toast when the preview of a community ends without the person ending it. community is its name. Previewing means reading before joining.
 #: src/features/guild/commands/GuildVisitCommands.ts
@@ -45588,6 +45992,11 @@ msgstr "Naprava te bo pozvala, da shraniš posodobljen ključ za dostop za {name
 #: src/features/auth/passkey_migration/PasskeyUpdateModal.tsx
 msgid "Your device will ask you to save an updated passkey for {name}. Use the same phone or security key you just used."
 msgstr "Naprava te bo pozvala, da shraniš posodobljen ključ za dostop za {name}. Uporabi isti telefon ali varnostni ključ kot pravkar."
+
+#. Body of the error modal shown when raising a hand in a stage fails because the time sent from the device is far in the future.
+#: src/features/voice/commands/StageCommands.ts
+msgid "Your device's clock is set too far ahead. Check its date and time, then raise your hand again."
+msgstr ""
 
 #: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Your email has been verified. You can now sign in to your account."

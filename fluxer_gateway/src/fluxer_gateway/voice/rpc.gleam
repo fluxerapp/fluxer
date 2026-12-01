@@ -156,6 +156,13 @@ fn voice_disconnect(params: Params) -> Result(Json, RpcError) {
   }
 }
 
+fn speakers_only(params: Params) -> Bool {
+  case optional_field(params, "speakers_only") {
+    Some(value) -> raw_json.string(value) == Ok("true")
+    None -> False
+  }
+}
+
 fn voice_states(params: Params) -> Result(Json, RpcError) {
   let channel =
     optional_field(params, "channel_id")
@@ -169,7 +176,14 @@ fn voice_states(params: Params) -> Result(Json, RpcError) {
         Error(reason) -> Error(reason)
       }
     Ok(channel), Ok(Some(guild)) ->
-      guild_rpc.voice_call(guild, guild_state.ChannelStates(channel))
+      case speakers_only(params) {
+        True ->
+          guild_rpc.voice_call(
+            guild,
+            guild_state.Stage(guild_state.SpeakerStates(channel)),
+          )
+        False -> guild_rpc.voice_call(guild, guild_state.ChannelStates(channel))
+      }
     _, _ -> Ok(empty_states())
   }
 }

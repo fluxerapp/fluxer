@@ -241,6 +241,9 @@ pub async fn instance_config_post(
             "update_experiment_delivery" => {
                 experiments::build_experiment_delivery_update(&form).map_err(FlashData::error)
             }
+            "update_stage_channels" => {
+                experiments::build_stage_channels_update(&form).map_err(FlashData::error)
+            }
             "disable_single_community" => Ok(policy::build_single_community_update(
                 &form,
                 policy::CommunityAction::Disable,

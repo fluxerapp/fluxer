@@ -13,11 +13,11 @@ Clients send commands over the [Gateway](/gateway/overview/) WebSocket as JSON, 
 | 1 | [Heartbeat](#heartbeat) | Opcode `11` Heartbeat ACK |
 | 2 | [Identify](#identify) | [Ready](/gateway/events/#ready), opcode `7` from a draining node, a close frame, or no response while the Gateway keeps the Identify waiting |
 | 3 | [Presence Update](#presence-update) | None |
-| 4 | [Voice State Update](#voice-state-update) | [Voice State Update](/gateway/events/#voice-state-update) and [Voice Server Update](/gateway/events/#voice-server-update) |
+| 4 | [Voice State Update](#voice-state-update) | [Voice State Update](/gateway/events/#voice-state-update) and [Voice Server Update](/gateway/events/#voice-server-update), or [Voice Join Queued](/gateway/events/#voice-join-queued) for a stage |
 | 6 | [Resume](#resume) | Replayed Dispatches and [Resumed](/gateway/events/#resumed), Invalid Session, or a close frame |
 | 8 | [Request Guild Members](#request-guild-members) | [Guild Members Chunk](/gateway/events/#guild-members-chunk) |
 | 13 | [Voice Signal](#voice-signal) | [Voice Signal](/gateway/events/#voice-signal) for the target connection |
-| 14 | [Lazy Request](#lazy-request) | [Guild Sync](/gateway/events/#guild-sync) and member list and thread list updates |
+| 14 | [Lazy Request](#lazy-request) | [Guild Sync](/gateway/events/#guild-sync) and member list, thread list and stage audience list updates |
 | 15 | [Request Guild Counts](#request-guild-counts) | [Guild Counts Update](/gateway/events/#guild-counts-update) |
 | 16 | [Request Channel Member Counts](#request-channel-member-counts) | [Channel Member Counts Update](/gateway/events/#channel-member-counts-update) |
 | 28 | [Request Forum Unreads](/gateway/threads/#request-forum-unreads) | [Forum Unreads](/gateway/threads/#forum-unreads) |
@@ -119,6 +119,7 @@ Identify closes the connection on these faults.
 | 1 &lt;&lt; 1 | DEBOUNCE_MESSAGE_REACTIONS | Merges runs of reactions into [Message Reaction Add Many](/gateway/events/#message-reaction-add-many) |
 | 1 &lt;&lt; 2 | [CHANNEL_THREADS](/gateway/threads/#session-flag) | The client can parse thread, forum and media channels |
 | 1 &lt;&lt; 3 | GUILD_VISITS | The session receives the guilds the account is [visiting](/http-api/guilds/#visiting-guilds) |
+| 1 &lt;&lt; 4 | STAGE_CHANNELS | The client supports [stage channels](/voice/#client-support) |
 
 Undefined bits are ignored.
 
@@ -273,7 +274,9 @@ Opcode `4` joins, moves, updates or leaves the voice membership of the current s
 
 `guild_id: null` with `channel_id: null` and a `connection_id` leaves that direct message or group direct message call connection. Without a `connection_id` it disconnects the session from every voice membership.
 
-Joining or moving sends [Voice Server Update](/gateway/events/#voice-server-update) to you and [Voice State Update](/gateway/events/#voice-state-update) to every session that can see the channel. A refused join comes back as a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) with the refusal code.
+Joining or moving sends [Voice Server Update](/gateway/events/#voice-server-update) to you and [Voice State Update](/gateway/events/#voice-state-update) to every session that can see the channel. A refused join comes back as a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) with the refusal code. Fluxer drops an update whose `channel_id` is a guild channel other than a voice or stage channel.
+
+In a [stage channel](/voice/#stage-channels), only you get your Voice State Update while you are in the audience, and `self_video` and `self_stream` stay false. When many people join at once, Fluxer can wait up to 3 seconds before it sends the grant for a join. A join that would wait longer gets [Voice Join Queued](/gateway/events/#voice-join-queued), and sending the same join again returns the same audience room with a new grant.
 
 Updates over the [Voice State Update limit](/gateway/limits-and-rate-limits/#connection-and-command-rate-limits) are queued, and a newer update for the same `guild_id` and `connection_id` replaces one that is still waiting.
 
@@ -387,12 +390,18 @@ Opcode `14` sets the per-guild subscriptions that decide member list, typing, sy
 | member_list_channels?<sup>2</sup> | map[snowflake, array[array[integer]]] | The member list windows to subscribe to, keyed by channel ID |
 | members? | array[snowflake] | The explicit member IDs to subscribe to (at most 1,000) |
 | focused_channel_id?<sup>3</sup> | ?snowflake | The channel or public thread a visiting session has open |
+| stage_audience?<sup>4</sup> | map[snowflake, array[array[integer]]] | The stage audience list windows to subscribe to, keyed by stage channel ID |
+| stage_watch?<sup>5</sup> | array[snowflake] | The stage channels the session has open |
 
 <sup>1</sup> A non-Boolean value is ignored
 
 <sup>2</sup> Each range is `[start, end]` with `start` at least 0, `end` at least `start` and at most 100,000, and `end - start` at most 99. Invalid ranges are dropped and each channel keeps its first 10
 
 <sup>3</sup> Used only for a guild the session is visiting, where it is the only option applied. Null or an unreadable channel clears it. A visiting session gets messages and reactions only for this channel, and none for the guild's other channels
+
+<sup>4</sup> One stage channel and at most 3 ranges, each `[start, end]` with `end - start` at most 99. The session's user must be in that stage or be a [stage moderator](/http-api/stage-instances/#stage-moderators) who can view it, and otherwise the field is ignored. Fluxer checks this again before each update and drops the subscription once that is no longer true. An empty map drops the subscription. A session without the `STAGE_CHANNELS` flag can't use it
+
+<sup>5</sup> At most 2 stage channels the session can view. Each request replaces the list, and an empty array clears it. In a [large guild](/gateway/event-filtering/#stages), speaker voice states of a stage go only to sessions that watch it, and starting to watch a stage sends [Stage Voice States Sync](/gateway/events/#stage-voice-states-sync). A session without the `STAGE_CHANNELS` flag can't use it
 
 A user session is passive in a guild of more than 250 members until `active` is `true` for it, unless it is the Identify `initial_guild_id`, and a [passive session gets only some events](/gateway/event-filtering/#active-and-passive-guilds).
 

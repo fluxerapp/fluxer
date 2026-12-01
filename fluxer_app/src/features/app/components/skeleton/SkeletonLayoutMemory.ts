@@ -111,6 +111,7 @@ export function resolveSkeletonChannelProjectionKind(channelType: number): Skele
 		case ChannelTypes.DM_PERSONAL_NOTES:
 			return SkeletonChannelProjectionKind.PERSONAL_NOTES;
 		case ChannelTypes.GUILD_VOICE:
+		case ChannelTypes.GUILD_STAGE_VOICE:
 			return SkeletonChannelProjectionKind.GUILD_VOICE;
 		default:
 			return SkeletonChannelProjectionKind.GUILD;

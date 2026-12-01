@@ -2,7 +2,7 @@
 
 import fluxer_gateway/core/channel.{type Channel}
 import fluxer_gateway/core/guild.{type GuildFacts, type GuildRef} as core_guild
-import fluxer_gateway/core/id.{type UserId}
+import fluxer_gateway/core/id.{type ChannelId, type UserId}
 import fluxer_gateway/core/member.{type Member} as core_member
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/user as core_user
@@ -21,7 +21,11 @@ import fluxer_gateway/threads/context.{type Context, Context}
 import fluxer_gateway/threads/message.{type ThreadMsg}
 import fluxer_gateway/threads/store.{type ThreadStore}
 import fluxer_gateway/voice/guild_handler.{type GuildVoice, type VoiceRequest}
+import fluxer_gateway/voice/guild_state
+import fluxer_gateway/voice/stage/model.{type StageState} as stage_model
+import fluxer_gateway/voice/stage/settings as stage_settings
 import gleam/dict.{type Dict}
+import gleam/dynamic/decode
 import gleam/erlang/process.{type Subject, type Timer}
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -58,6 +62,7 @@ pub opaque type GuildState {
     repair: PermsRepair,
     pacer: list_pacer.Pacer,
     channel_wires: Option(ChannelWires),
+    stage: StageState,
   )
 }
 
@@ -111,7 +116,30 @@ pub fn new(
     repair: Intact,
     pacer:,
     channel_wires: None,
+    stage: stage_model.new(),
   )
+}
+
+pub fn stage(state: GuildState) -> StageState {
+  state.stage
+}
+
+pub fn set_stage(state: GuildState, stage: StageState) -> GuildState {
+  GuildState(..state, stage:)
+}
+
+pub fn max_stage_video_users(state: GuildState) -> Int {
+  dict.get(state.data.properties, "max_stage_video_channel_users")
+  |> result.try(raw_json.read(_, decode.int))
+  |> result.unwrap(stage_settings.default_max_video_users())
+}
+
+pub fn stage_participants(state: GuildState, channel: ChannelId) -> Int {
+  let listeners = case dict.get(state.stage.audiences, channel) {
+    Ok(found) -> dict.size(found.listeners)
+    Error(Nil) -> 0
+  }
+  listeners + list.length(guild_handler.channel_users(state.voice, channel))
 }
 
 pub fn channel_wires(state: GuildState) -> #(GuildState, ChannelWires) {
@@ -348,6 +376,10 @@ pub fn voice_context(
     },
     self_voice: state.voice_inbox,
     now_ms:,
+    stage: guild_state.StageView(
+      participants: fn(channel) { stage_participants(state, channel) },
+      max_video: max_stage_video_users(state),
+    ),
   )
 }
 

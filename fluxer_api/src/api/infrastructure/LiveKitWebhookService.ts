@@ -5,15 +5,24 @@ import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ILiveKitService, LiveKitParticipantRef} from '@app/api/infrastructure/ILiveKitService';
 import type {IVoiceRoomStore} from '@app/api/infrastructure/IVoiceRoomStore';
 import {SERVER_MUTE_ATTRIBUTE} from '@app/api/infrastructure/LiveKitService';
-import {isDMRoom, parseParticipantMetadataWithRaw, parseRoomName} from '@app/api/infrastructure/VoiceRoomContext';
+import {
+	isDMRoom,
+	isStageRelayMetadata,
+	parseParticipantMetadataWithRaw,
+	parseRoomName,
+	stageRoleOf,
+	stageRoomOf,
+} from '@app/api/infrastructure/VoiceRoomContext';
 import {Logger} from '@app/api/Logger';
+import type {StageWebhookBatcher} from '@app/api/stage/StageWebhookBatcher';
 import {
 	voiceParticipantConfirmUnavailableTotal,
 	voiceParticipantsDisconnectedTotal,
 } from '@app/api/voice/VoiceParticipantMetrics';
 import type {VoiceTopology} from '@app/api/voice/VoiceTopology';
+import {STAGE_ROLE_PARTICIPANT_ATTRIBUTE, StageParticipantRoles} from '@fluxer/constants/src/StageConstants';
 import {ms} from 'itty-time';
-import type {ParticipantPermission, WebhookEvent} from 'livekit-server-sdk';
+import type {ParticipantInfo, ParticipantPermission, WebhookEvent} from 'livekit-server-sdk';
 import {TrackSource, WebhookReceiver} from 'livekit-server-sdk';
 
 const WEBHOOK_CLOCK_TOLERANCE_SECONDS = 60;
@@ -56,6 +65,8 @@ export class LiveKitWebhookService {
 		private gatewayService: IGatewayService,
 		private liveKitService: ILiveKitService,
 		private voiceTopology: VoiceTopology,
+		private stageBatcher: StageWebhookBatcher | null = null,
+		private onStageSpeakerChange: ((guildId: GuildID, channelId: ChannelID) => void) | null = null,
 	) {
 		this.receivers = new Map();
 		this.serversByKey = new Map();
@@ -200,6 +211,9 @@ export class LiveKitWebhookService {
 			Logger.warn({roomName}, 'Unknown room name format');
 			return;
 		}
+		if (!isDMRoom(context) && context.shard > 0) {
+			return;
+		}
 		const guildId = isDMRoom(context) ? undefined : context.guildId;
 		Logger.debug(
 			{roomName, contextType: context.type, guildId: guildId?.toString(), channelId: context.channelId.toString()},
@@ -223,7 +237,13 @@ export class LiveKitWebhookService {
 		const {participant} = event;
 		const roomName = event.room?.name ?? null;
 		const metadata = participant.metadata ?? '';
+		if (isStageRelayMetadata(metadata)) {
+			return;
+		}
 		const parsed = metadata ? parseParticipantMetadataWithRaw(metadata) : null;
+		if (parsed && this.routeStageParticipant('join', participant, parsed, roomName, apiKey)) {
+			return;
+		}
 		if (!parsed) {
 			Logger.warn(
 				{participantIdentity: participant.identity, roomName, hasMetadata: Boolean(metadata)},
@@ -246,6 +266,9 @@ export class LiveKitWebhookService {
 			roomName,
 		};
 		if (outcome.status === 'confirmed') {
+			if (stageRoleOf(raw) === StageParticipantRoles.SPEAKER && context.type === 'guild') {
+				this.onStageSpeakerChange?.(context.guildId, context.channelId);
+			}
 			return;
 		}
 		if (outcome.status === 'unavailable') {
@@ -399,12 +422,24 @@ export class LiveKitWebhookService {
 			Logger.debug('Participant left without metadata, skipping');
 			return;
 		}
+		if (isStageRelayMetadata(participant.metadata)) {
+			return;
+		}
 		const parsed = parseParticipantMetadataWithRaw(participant.metadata);
 		if (!parsed) {
 			Logger.warn({metadata: participant.metadata}, 'Failed to parse participant metadata');
 			return;
 		}
+		if (this.routeStageParticipant('leave', participant, parsed, event.room?.name ?? null, apiKey)) {
+			return;
+		}
 		const {context, raw} = parsed;
+		if (context.type === 'guild' && stageRoleOf(raw) !== undefined) {
+			this.onStageSpeakerChange?.(context.guildId, context.channelId);
+			if (stageRoleOf(raw) === StageParticipantRoles.AUDIENCE) {
+				this.stageBatcher?.releaseRoom(context.channelId, context.connectionId);
+			}
+		}
 		const source = this.resolveSource(apiKey, raw);
 		Logger.debug(
 			{
@@ -498,6 +533,9 @@ export class LiveKitWebhookService {
 		if (participant.attributes[SERVER_MUTE_ATTRIBUTE] !== 'true') {
 			return;
 		}
+		if (participant.attributes?.[STAGE_ROLE_PARTICIPANT_ATTRIBUTE] === StageParticipantRoles.AUDIENCE) {
+			return;
+		}
 		const parsed = parseParticipantMetadataWithRaw(participant.metadata);
 		if (!parsed) {
 			Logger.warn({metadata: participant.metadata}, 'Failed to parse participant metadata');
@@ -522,6 +560,36 @@ export class LiveKitWebhookService {
 			serverId: source.serverId,
 			trackSid: track.sid,
 		});
+	}
+
+	private routeStageParticipant(
+		kind: 'join' | 'leave',
+		participant: ParticipantInfo,
+		parsed: NonNullable<ReturnType<typeof parseParticipantMetadataWithRaw>>,
+		roomName: string | null,
+		apiKey: string,
+	): boolean {
+		const {context, raw} = parsed;
+		const role = participant.attributes?.[STAGE_ROLE_PARTICIPANT_ATTRIBUTE] ?? stageRoleOf(raw);
+		if (role !== StageParticipantRoles.AUDIENCE || context.type !== 'guild' || this.stageBatcher === null) {
+			return false;
+		}
+		const source = this.resolveSource(apiKey, raw);
+		const entry = {
+			guildId: context.guildId,
+			channelId: context.channelId,
+			userId: context.userId,
+			connectionId: context.connectionId,
+			room: roomName ?? stageRoomOf(raw) ?? '',
+			regionId: source?.regionId ?? null,
+			serverId: source?.serverId ?? null,
+		};
+		if (kind === 'join') {
+			this.stageBatcher.enqueueJoin(entry);
+		} else {
+			this.stageBatcher.enqueueLeave(entry);
+		}
+		return true;
 	}
 
 	async processEvent(data: {event: WebhookEvent; apiKey: string}): Promise<void> {

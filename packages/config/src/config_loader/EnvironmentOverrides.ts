@@ -248,6 +248,8 @@ const NAMED_FLUXER_ENV_OVERRIDES: Record<string, NamedEnvOverride> = {
 		path: ['integrations', 'voice', 'participant_sweep_dry_run'],
 		parse: parseBoolean,
 	},
+	FLUXER_VOICE_STAGE_RELAY_URL: {path: ['integrations', 'voice', 'stage_relay_url']},
+	FLUXER_VOICE_STAGE_RELAY_SECRET: {path: ['integrations', 'voice', 'stage_relay_secret']},
 	FLUXER_SEARCH_ENGINE: {path: ['integrations', 'search', 'engine']},
 	FLUXER_SEARCH_URL: {path: ['integrations', 'search', 'url']},
 	FLUXER_SEARCH_API_KEY: {path: ['integrations', 'search', 'api_key']},

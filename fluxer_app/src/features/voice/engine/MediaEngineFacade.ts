@@ -53,6 +53,9 @@ import {
 	AFK_CHECK_INTERVAL_MS,
 	DEFERRED_DISCONNECT_TIMEOUT_MS,
 	RECONNECT_SUCCEEDED_PICK_A_SCREEN_AGAIN_IF_YOU_DESCRIPTOR,
+	STAGE_CLIENT_UNSUPPORTED_DESCRIPTOR,
+	STAGE_FULL_DESCRIPTOR,
+	STAGE_UNAVAILABLE_DESCRIPTOR,
 	VOICE_CHANNEL_NO_LONGER_AVAILABLE_DESCRIPTOR,
 	VOICE_CONNECTION_FAILED_DESCRIPTOR,
 	VOICE_CONNECTION_LIMIT_REACHED_DESCRIPTOR,
@@ -165,12 +168,16 @@ import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {setNativeAudioCaptureBridgeLifecycleBridge} from '@app/features/voice/utils/NativeAudioCaptureBridge';
 import {resolveDisplayShareEnvironment} from '@app/features/voice/utils/ScreenShareEnvironment';
 import {executeScreenShareOperation} from '@app/features/voice/utils/ScreenShareUtils';
+import {isStageSpeakerState, toStoredStageVoiceState} from '@app/features/voice/utils/StageUtils';
 import {areOrderedStringArraysEqual} from '@app/features/voice/utils/StringArrayUtils';
 import {
 	VOICE_P2P_CONSENT_REQUIRED_DESCRIPTOR,
 	VOICE_P2P_UNAVAILABLE_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
-import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
+import {
+	buildVoiceParticipantIdentity,
+	setStageMirrorConnectionResolver,
+} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {
 	isVoiceServerMuteActive,
 	isVoiceSpeakPermissionDenied,
@@ -450,6 +457,7 @@ class MediaEngineFacade extends Store {
 		this.initializeE2EEStatusSync();
 		this.initializeP2pPeerFailedModalSync();
 		this.initializeTerminalUnloadVoiceDisconnect();
+		setStageMirrorConnectionResolver((userId) => this.resolveStageMirrorConnectionId(userId));
 		(
 			window as typeof window & {
 				_mediaEngine?: MediaEngineFacade;
@@ -1059,10 +1067,34 @@ class MediaEngineFacade extends Store {
 		this.disconnectVoiceTransportForTerminalUnload();
 	}
 
+	private resolveStageMirrorConnectionId(userId: string): string | null {
+		const guildId = voiceEngineV2AppConnectionHostAdapter.guildId;
+		const channelId = voiceEngineV2AppConnectionHostAdapter.channelId;
+		if (!guildId || !channelId) return null;
+		const states = voiceEngineV2AppVoiceStateAdapter.getAllVoiceStatesInChannel(guildId, channelId);
+		for (const state of Object.values(states)) {
+			if (state.user_id === userId && isStageSpeakerState(state)) return state.connection_id;
+		}
+		return null;
+	}
+
+	handleVoiceJoinQueued(guildId: string | null, channelId: string, retryAfterMs: number): void {
+		voiceEngineV2AppConnectionHostAdapter.scheduleQueuedJoinRetry(
+			guildId,
+			channelId,
+			retryAfterMs,
+			() => sendVoiceStateConnect(guildId, channelId, LocalVoiceState.getViewerStreamKeys()),
+			() => {
+				this.abortVoiceConnection();
+				this.showVoiceErrorModal(STAGE_FULL_DESCRIPTOR, 'voice.media-engine-facade.stage-join-queue-gave-up-modal');
+			},
+		);
+	}
+
 	private resolveVoiceConnectChannel(guildId: string | null, channelId: string): Channel | null {
 		const channel = Channels.getChannel(channelId) ?? null;
 		if (!channel) return null;
-		if (channel.type === ChannelTypes.GUILD_VOICE) {
+		if (channel.type === ChannelTypes.GUILD_VOICE || channel.type === ChannelTypes.GUILD_STAGE_VOICE) {
 			if (guildId && channel.guildId !== guildId) return null;
 			return channel;
 		}
@@ -1746,11 +1778,15 @@ class MediaEngineFacade extends Store {
 	}
 
 	handlePassiveVoiceStates(guildId: string, voiceStates: Array<VoiceState>): void {
+		const currentUserId = Users.getCurrentUser()?.id;
 		for (const voiceState of voiceStates) {
-			const stateWithGuild = {
-				...voiceState,
-				guild_id: voiceState.guild_id ?? guildId,
-			};
+			const stateWithGuild = toStoredStageVoiceState(
+				{
+					...voiceState,
+					guild_id: voiceState.guild_id ?? guildId,
+				},
+				currentUserId,
+			);
 			voiceEngineV2AppVoiceStateAdapter.handleGatewayVoiceStateUpdate(guildId, stateWithGuild);
 		}
 	}
@@ -2008,6 +2044,7 @@ class MediaEngineFacade extends Store {
 			self_video: boolean;
 			self_stream: boolean;
 			suppress?: boolean;
+			request_to_speak_timestamp?: string | null;
 		},
 		guildId: string | null,
 	): VoiceEngineV2GatewayVoiceState {
@@ -2021,7 +2058,7 @@ class MediaEngineFacade extends Store {
 			selfVideo: source.self_video,
 			selfStream: source.self_stream,
 			suppress: source.suppress ?? false,
-			requestToSpeakTimestamp: null,
+			requestToSpeakTimestamp: source.request_to_speak_timestamp ?? null,
 		};
 	}
 
@@ -2667,6 +2704,9 @@ class MediaEngineFacade extends Store {
 				'e2ee-required': isInsecureBrowserContext()
 					? VOICE_E2EE_NEEDS_HTTPS_DESCRIPTOR
 					: VOICE_E2EE_REQUIRED_DESCRIPTOR,
+				'stage-full': STAGE_FULL_DESCRIPTOR,
+				'stage-client-unsupported': STAGE_CLIENT_UNSUPPORTED_DESCRIPTOR,
+				'stage-unavailable': STAGE_UNAVAILABLE_DESCRIPTOR,
 			};
 			const descriptor = descriptors[decision.toast];
 			this.showVoiceErrorModal(descriptor, `voice.media-engine-facade.gateway-${decision.toast}-error-modal`);

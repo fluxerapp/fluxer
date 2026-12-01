@@ -29,7 +29,7 @@ const public_keys = [
   "guild_id", "channel_id", "user_id", "connection_id", "session_id", "member",
   "mute", "deaf", "self_mute", "self_deaf", "self_video", "self_stream",
   "is_mobile", "suppress", "viewer_stream_keys", "e2ee_capable", "p2p",
-  "version",
+  "version", "request_to_speak_timestamp",
 ]
 
 const routing_keys = ["region_id", "server_id"]

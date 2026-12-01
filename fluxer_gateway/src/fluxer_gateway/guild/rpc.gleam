@@ -73,7 +73,12 @@ pub fn handle_local(method: String, params: Params) -> Result(Json, RpcError) {
     | "guild.get_voice_states_for_channel"
     | "guild.move_member"
     | "guild.get_voice_state"
-    | "guild.switch_voice_region" -> voice(method, params)
+    | "guild.switch_voice_region"
+    | "guild.stage_instance_put"
+    | "guild.stage_instance_remove"
+    | "guild.voice_stage_update"
+    | "guild.voice_confirm_joins"
+    | "guild.voice_left_batch" -> voice(method, params)
     _ -> Error(UnknownMethod(method))
   }
 }

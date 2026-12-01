@@ -530,6 +530,8 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			healthIntervalMs: master.integrations.voice.health_interval_ms ?? 15000,
 			participantSweepEnabled: master.integrations.voice.participant_sweep_enabled ?? true,
 			participantSweepDryRun: master.integrations.voice.participant_sweep_dry_run ?? true,
+			stageRelayUrl: master.integrations.voice.stage_relay_url,
+			stageRelaySecret: master.integrations.voice.stage_relay_secret,
 		},
 		stripe: {
 			enabled: master.integrations.stripe.enabled,

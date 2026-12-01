@@ -49,6 +49,7 @@ import type {GuildReadyData} from '@app/features/gateway/types/GatewayGuildTypes
 import type {PresenceRecord} from '@app/features/gateway/types/GatewayPresenceTypes';
 import type {VoiceState} from '@app/features/gateway/types/GatewayVoiceTypes';
 import type {RelationshipWire} from '@app/features/relationship/models/Relationship';
+import type {StageInstanceWire} from '@app/features/voice/state/StageWireTypes';
 import type {GuildMemberData} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import type {Guild as WireGuild} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 
@@ -64,6 +65,7 @@ function guildRowFromReadyData(data: GuildReadyData): SnapshotGuildRow {
 		member_count: data.member_count,
 		online_count: data.online_count,
 		...(data.threads !== undefined ? {threads_active: true} : {}),
+		...(data.stage_instances !== undefined ? {stage_instances: data.stage_instances} : {}),
 	};
 }
 
@@ -80,6 +82,7 @@ function guildRowFromWireGuild(data: WireGuild, prior: SnapshotGuildRow | undefi
 		member_count: memberCount,
 		online_count: data.online_count ?? prior?.online_count,
 		...(prior?.threads_active === true ? {threads_active: true} : {}),
+		...(prior?.stage_instances !== undefined ? {stage_instances: prior.stage_instances} : {}),
 	};
 }
 
@@ -340,6 +343,13 @@ export class SnapshotReducer {
 					this.applyVoiceStateUpdate(emit, dispatch.data.guild_id, dispatch.data);
 				}
 				return;
+			case 'STAGE_INSTANCE_CREATE':
+			case 'STAGE_INSTANCE_UPDATE':
+				this.applyStageInstance(emit, dispatch.data, true);
+				return;
+			case 'STAGE_INSTANCE_DELETE':
+				this.applyStageInstance(emit, dispatch.data, false);
+				return;
 			case 'MESSAGE_CREATE':
 				this.channelReducer.applyMessageCreate(emit, dispatch.data);
 				return;
@@ -465,6 +475,15 @@ export class SnapshotReducer {
 		}
 		this.guilds.set(data.id, row);
 		this.emitUpsert(emit, 'guild', snapshotGuildKey(data.id), row);
+	}
+
+	private applyStageInstance(emit: SnapshotEmit, instance: StageInstanceWire, live: boolean): void {
+		const row = this.guilds.get(instance.guild_id);
+		if (!row) return;
+		const others = (row.stage_instances ?? []).filter((existing) => existing.channel_id !== instance.channel_id);
+		const next = {...row, stage_instances: live ? [...others, instance] : others};
+		this.guilds.set(instance.guild_id, next);
+		this.emitUpsert(emit, 'guild', snapshotGuildKey(instance.guild_id), next);
 	}
 
 	private applyGuildCountsUpdate(emit: SnapshotEmit, data: SnapshotGuildCountsUpdatePayload): void {

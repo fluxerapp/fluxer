@@ -486,6 +486,13 @@ export class KVClient implements IKVProvider {
 		return await this.execute('hgetall', async (client) => client.hgetall(key));
 	}
 
+	async hmget(key: string, ...fields: Array<string>): Promise<Array<string | null>> {
+		if (fields.length === 0) {
+			return [];
+		}
+		return await this.execute('hmget', async (client) => client.hmget(key, ...fields));
+	}
+
 	async publish(channel: string, message: string): Promise<number> {
 		return await this.execute('publish', async (client) => client.publish(channel, message));
 	}

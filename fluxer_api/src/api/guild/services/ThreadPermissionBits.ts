@@ -8,6 +8,7 @@ import {
 	viewerActive,
 } from '@app/api/experiment/ChannelThreadsGate';
 import {CHANNEL_THREADS_CLIENT_FEATURE, type ProtectedBitActor} from '@app/api/utils/featureUtils';
+import {STAGE_CHANNELS_CLIENT_FEATURE} from '@fluxer/constants/src/StageConstants';
 import {THREAD_PERMISSIONS} from '@fluxer/constants/src/ThreadPermissionUtils';
 import type {ChannelResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
@@ -23,6 +24,7 @@ export async function resolveProtectedBitActor(params: {
 	return {
 		clientFeatures: params.clientFeatures,
 		threadBits: {mode: 'active', writer: await threadBitWriter(params)},
+		stageBitsWriter: params.clientFeatures.has(STAGE_CHANNELS_CLIENT_FEATURE) || (await params.isBot()),
 	};
 }
 

@@ -41,6 +41,7 @@ import type {UserSettingsPayload} from '@app/features/user/events/UserSettingsUp
 import type {UserUpdatePayload} from '@app/features/user/events/UserUpdate';
 import type {GatewayGuildSettings} from '@app/features/user/state/UserGuildSettings';
 import type {WebAuthnCredential} from '@app/features/user/state/WebAuthnCredentials';
+import type {StageInstanceWire} from '@app/features/voice/state/StageWireTypes';
 import type {Channel as WireChannel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {ConnectionListResponse} from '@fluxer/schema/src/domains/connection/ConnectionSchemas';
 import type {Guild as WireGuild} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
@@ -130,6 +131,9 @@ interface SnapshotDispatchDataMap {
 	readonly THREAD_LIST_SYNC: SnapshotThreadListSyncPayload;
 	readonly THREAD_MEMBER_UPDATE: SnapshotThreadMemberUpdatePayload;
 	readonly THREAD_MEMBERS_UPDATE: SnapshotThreadMembersUpdatePayload;
+	readonly STAGE_INSTANCE_CREATE: StageInstanceWire;
+	readonly STAGE_INSTANCE_UPDATE: StageInstanceWire;
+	readonly STAGE_INSTANCE_DELETE: StageInstanceWire;
 }
 
 const SnapshotDispatchEvent = Object.freeze({
@@ -181,6 +185,9 @@ const SnapshotDispatchEvent = Object.freeze({
 	THREAD_LIST_SYNC: 'THREAD_LIST_SYNC',
 	THREAD_MEMBER_UPDATE: 'THREAD_MEMBER_UPDATE',
 	THREAD_MEMBERS_UPDATE: 'THREAD_MEMBERS_UPDATE',
+	STAGE_INSTANCE_CREATE: 'STAGE_INSTANCE_CREATE',
+	STAGE_INSTANCE_UPDATE: 'STAGE_INSTANCE_UPDATE',
+	STAGE_INSTANCE_DELETE: 'STAGE_INSTANCE_DELETE',
 } as const);
 
 type SnapshotDispatchType = (typeof SnapshotDispatchEvent)[keyof typeof SnapshotDispatchEvent];

@@ -151,7 +151,7 @@ export function largestDurationUnit(seconds: number): {unit: 'days' | 'hours' | 
 
 export function channelNoun(
 	type: number | null,
-): 'text' | 'announcement' | 'voice' | 'link' | 'category' | 'forum' | 'media' | 'generic' {
+): 'text' | 'announcement' | 'voice' | 'stage' | 'link' | 'category' | 'forum' | 'media' | 'generic' {
 	switch (type) {
 		case ChannelTypes.GUILD_TEXT:
 			return 'text';
@@ -159,6 +159,8 @@ export function channelNoun(
 			return 'announcement';
 		case ChannelTypes.GUILD_VOICE:
 			return 'voice';
+		case ChannelTypes.GUILD_STAGE_VOICE:
+			return 'stage';
 		case ChannelTypes.GUILD_LINK:
 			return 'link';
 		case ChannelTypes.GUILD_CATEGORY:

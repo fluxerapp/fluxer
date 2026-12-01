@@ -55,7 +55,7 @@ import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import Users from '@app/features/user/state/Users';
 import {FAVORITES_GUILD_ID, ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {CaretDownIcon, PlusIcon, UserPlusIcon} from '@phosphor-icons/react';
@@ -238,7 +238,7 @@ const FavoriteChannelResolvedItem = observer(
 		const {scheduleChannelPreload, cancelChannelPreload, preloadChannelNow} = useChannelHoverPreload({
 			channel,
 			guild,
-			defaultHiddenForChannel: channel.type === ChannelTypes.GUILD_VOICE,
+			defaultHiddenForChannel: isGuildVoiceLikeChannelType(channel.type),
 		});
 		const handleClick = () => {
 			if (LinkChannelCommands.openLinkChannel(channel)) {

@@ -66,6 +66,7 @@ import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {resolveDisplayShareEnvironment} from '@app/features/voice/utils/ScreenShareEnvironment';
+import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {
 	getVoiceDeafenedByModeratorsStatusLabel,
 	VOICE_CAMERA_SETTINGS_DESCRIPTOR,
@@ -81,6 +82,7 @@ import {
 	VOICE_UNDEAFEN_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
+import {getVoiceChannelPermissions} from '@app/features/voice/utils/VoicePermissionUtils';
 import {
 	MUTE_DESCRIPTOR,
 	YOU_DON_T_HAVE_PERMISSION_TO_TURN_ON_DESCRIPTOR as NO_CAMERA_PERMISSION_DESCRIPTOR,
@@ -230,7 +232,12 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 	const isDeafened = localSelfDeaf;
 	const isGuildMuted = voiceState?.mute ?? false;
 	const isGuildDeafened = voiceState?.deaf ?? false;
-	const canStream = !guildId || !channelId || Permission.can(Permissions.STREAM, {channelId});
+	const canStream =
+		!guildId ||
+		!channelId ||
+		(isStageChannelId(channelId)
+			? (getVoiceChannelPermissions(channelId)?.canStream ?? false)
+			: Permission.can(Permissions.STREAM, {channelId}));
 	const screenShareDisabled = !canStream && !isScreenShareEnabled;
 	const muteReason = VoiceRuntime.getMuteReason(voiceState);
 	const isPermissionMuted = muteReason === 'permission';
@@ -315,7 +322,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					MediaEngine.channelId ?? '',
 				);
 				const participantCount = Object.keys(voiceStates).length;
-				if (participantCount > VOICE_CHANNEL_CAMERA_USER_LIMIT) {
+				if (!isStageChannelId(MediaEngine.channelId) && participantCount > VOICE_CHANNEL_CAMERA_USER_LIMIT) {
 					return;
 				}
 				ModalCommands.push(
@@ -541,7 +548,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 		[isMobile, openAnchoredMenu],
 	);
 	const isCameraLimitReached = useMemo(() => {
-		if (isCameraEnabled) return false;
+		if (isCameraEnabled || isStageChannelId(MediaEngine.channelId)) return false;
 		const voiceStates = MediaEngine.getAllVoiceStatesInChannel(MediaEngine.guildId ?? '', MediaEngine.channelId ?? '');
 		return Object.keys(voiceStates).length > VOICE_CHANNEL_CAMERA_USER_LIMIT;
 	}, [isCameraEnabled]);

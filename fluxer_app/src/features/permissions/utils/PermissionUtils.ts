@@ -409,6 +409,27 @@ function generateChannelVoicePermissionSpec(i18n: I18n): PermissionSpec {
 	};
 }
 
+function generateChannelStagePermissionSpec(i18n: I18n): PermissionSpec {
+	return {
+		title: formatPermissionCategoryLabel(i18n, 'stage'),
+		permissions: [
+			makePermissionEntry(i18n, Permissions.CONNECT, {scope: 'channel'}),
+			makePermissionEntry(i18n, Permissions.STREAM, {scope: 'channel'}),
+			makePermissionEntry(i18n, Permissions.REQUEST_TO_SPEAK, {scope: 'channel'}),
+			makePermissionEntry(i18n, Permissions.MUTE_MEMBERS, {scope: 'channel'}),
+			makePermissionEntry(i18n, Permissions.MOVE_MEMBERS, {scope: 'channel'}),
+			makePermissionEntry(i18n, Permissions.UPDATE_RTC_REGION, {scope: 'channel'}),
+		],
+	};
+}
+
+function generateStageRequestPermissionSpec(i18n: I18n, scope: PermissionScope): PermissionSpec {
+	return {
+		title: formatPermissionCategoryLabel(i18n, 'stage'),
+		permissions: [makePermissionEntry(i18n, Permissions.REQUEST_TO_SPEAK, {scope})],
+	};
+}
+
 const THREAD_PERMISSION_ORDER: ReadonlyArray<bigint> = [
 	ThreadPermissionFlags.CREATE_PUBLIC_THREADS,
 	ThreadPermissionFlags.CREATE_PRIVATE_THREADS,
@@ -480,9 +501,14 @@ function generateForumPermissionSpec(i18n: I18n): PermissionSpec {
 export function generateChannelPermissionSpecs(
 	i18n: I18n,
 	channelType: number,
-	{threads = false}: {threads?: boolean} = {},
+	{threads = false, stages = false}: {threads?: boolean; stages?: boolean} = {},
 ): Array<PermissionSpec> {
 	const specs = [generateChannelAccessPermissionSpec(i18n), generateChannelGeneralPermissionSpec(i18n)];
+	if (channelType === ChannelTypes.GUILD_STAGE_VOICE) {
+		specs.push(generateChannelTextPermissionSpec(i18n));
+		specs.push(generateChannelStagePermissionSpec(i18n));
+		return specs;
+	}
 	if (threads && THREAD_ONLY_CHANNEL_TYPES.has(channelType)) {
 		specs.push(generateForumPermissionSpec(i18n));
 		return specs;
@@ -493,11 +519,17 @@ export function generateChannelPermissionSpecs(
 	if (isVoiceChannel || isCategoryChannel) {
 		specs.push(generateChannelVoicePermissionSpec(i18n));
 	}
+	if (isCategoryChannel && stages) {
+		specs.push(generateStageRequestPermissionSpec(i18n, 'channel'));
+	}
 	return specs;
 }
 
-export function generatePermissionSpec(i18n: I18n, {threads = false}: {threads?: boolean} = {}): Array<PermissionSpec> {
-	return [
+export function generatePermissionSpec(
+	i18n: I18n,
+	{threads = false, stages = false}: {threads?: boolean; stages?: boolean} = {},
+): Array<PermissionSpec> {
+	const specs = [
 		generateGuildGeneralPermissionSpec(i18n),
 		generateGuildAccessPermissionSpec(i18n),
 		threads
@@ -506,6 +538,10 @@ export function generatePermissionSpec(i18n: I18n, {threads = false}: {threads?:
 		generateGuildModerationPermissionSpec(i18n),
 		generateGuildVoicePermissionSpec(i18n),
 	];
+	if (stages) {
+		specs.push(generateStageRequestPermissionSpec(i18n, 'guild'));
+	}
+	return specs;
 }
 
 type PermissionKey = keyof typeof Permissions | keyof typeof ThreadPermissionFlags;
@@ -530,7 +566,10 @@ function findPermissionKey(flag: bigint): PermissionKey {
 	return key as PermissionKey;
 }
 
-export function getAllBotPermissions(i18n: I18n, options: {threads?: boolean} = {}): Array<BotPermissionOption> {
+export function getAllBotPermissions(
+	i18n: I18n,
+	options: {threads?: boolean; stages?: boolean} = {},
+): Array<BotPermissionOption> {
 	return generatePermissionSpec(i18n, options).flatMap((spec) =>
 		spec.permissions.map((perm) => ({
 			id: findPermissionKey(perm.flag),

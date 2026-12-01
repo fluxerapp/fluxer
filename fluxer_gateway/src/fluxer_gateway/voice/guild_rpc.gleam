@@ -56,10 +56,11 @@ pub fn handle(
         Ok(step) -> #(step, Ok(success([])))
         Error(_) -> #(step, Error(error.RpcInternalError))
       }
+    guild_state.Stage(_) -> #(step, Error(error.RpcFailed("stage_unavailable")))
   }
 }
 
-fn voice_state_of(step: Step, user: UserId) -> Json {
+pub fn voice_state_of(step: Step, user: UserId) -> Json {
   guild_state.user_entries(step.state, user)
   |> list.map(fn(pair) { pair.1 })
   |> list.sort(fn(a, b) { int.compare(entry.version(b), entry.version(a)) })
@@ -127,6 +128,9 @@ fn atom_name(reason: GatewayError) -> String {
     error.VoiceE2eeRequired -> "voice_e2ee_required"
     error.VoiceP2pConsentRequired -> "voice_p2p_consent_required"
     error.VoiceP2pUnavailable -> "voice_p2p_unavailable"
+    error.VoiceStageFull -> "stage_full"
+    error.VoiceStageClientUnsupported -> "stage_client_unsupported"
+    error.VoiceStageUnavailable -> "stage_channels_unavailable"
     error.DmChannelNotFound -> "dm_channel_not_found"
     error.DmNotRecipient -> "dm_not_recipient"
     error.DmInvalidChannelType -> "dm_invalid_channel_type"
@@ -383,7 +387,7 @@ fn restore_checked(
   }
 }
 
-fn channel_states(step: Step, channel: ChannelId) -> Json {
+pub fn channel_states(step: Step, channel: ChannelId) -> Json {
   guild_state.channel_entries(step.state, channel)
   |> json.array(fn(value) {
     let base = [

@@ -239,6 +239,11 @@ export const VOICE_CHANNEL_DESCRIPTOR = msg({
 	message: 'Voice channel',
 	comment: 'Generic label for a voice channel type.',
 });
+export const STAGE_CHANNEL_DESCRIPTOR = msg({
+	message: 'Stage channel',
+	comment:
+		'Generic label for a stage channel type. A stage channel is a voice channel where a few speakers talk and everyone else listens.',
+});
 export const TEXT_CHANNEL_DESCRIPTOR = msg({
 	message: 'Text channel',
 	comment: 'Generic label for a text channel type.',

@@ -503,7 +503,11 @@ fn select(
   let listed = fn(found: #(GuildState, Bool, List(Entry))) {
     #(found.0, found.1, indexed.listed(found.2))
   }
-  case guild_state.is_small_guild(state), indexed.mode() {
+  case
+    guild_state.is_small_guild(state)
+    || filter.is_stage_message(state, name, decorated),
+    indexed.mode()
+  {
     True, _ | False, indexed.Off -> listed(reference(state))
     False, indexed.On ->
       case indexed.targets(state, name, decorated, facts, scope_data, exclude) {

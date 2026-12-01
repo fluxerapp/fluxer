@@ -115,6 +115,7 @@ const LANE_CONFIG = {
 			'backfillFavoriteMemeNsfw',
 			'backfillUserAclIndex',
 			'backfillDeletedUsers',
+			'backfillStageRequestToSpeak',
 			'backfillHiddenProfileBadges',
 			'syncDiscoveryIndex',
 			'syncUrlBlocklists',

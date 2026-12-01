@@ -6,6 +6,8 @@ export interface IKVPipeline {
 	expire(key: string, ttlSeconds: number): this;
 	sadd(key: string, ...members: Array<string>): this;
 	hgetall(key: string): this;
+	hset(key: string, field: string, value: string): this;
+	hdel(key: string, ...fields: Array<string>): this;
 	exec(): Promise<Array<[Error | null, unknown]>>;
 }
 
@@ -68,6 +70,7 @@ export interface IKVProvider {
 	hset(key: string, field: string, value: string): Promise<number>;
 	hdel(key: string, ...fields: Array<string>): Promise<number>;
 	hgetall(key: string): Promise<Record<string, string>>;
+	hmget(key: string, ...fields: Array<string>): Promise<Array<string | null>>;
 	publish(channel: string, message: string): Promise<number>;
 	duplicate(): IKVSubscription;
 	acquireLock(key: string, token: string, ttlSeconds: number): Promise<boolean>;

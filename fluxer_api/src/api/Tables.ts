@@ -266,6 +266,7 @@ import {
 	USER_REPORT_SUBMISSION_BY_REPORTER_COLUMNS,
 	type UserReportSubmissionByReporterRow,
 } from '@app/api/database/types/ReportTypes';
+import {STAGE_INSTANCE_COLUMNS, type StageInstanceRow} from '@app/api/database/types/StageTypes';
 import {
 	STORE_ACCOUNT_TOKEN_BY_USER_COLUMNS,
 	STORE_ACCOUNT_TOKEN_COLUMNS,
@@ -1563,4 +1564,10 @@ export const VoiceP2pConnectionReports = defineTable<VoiceP2pConnectionReportRow
 	columns: VOICE_P2P_CONNECTION_REPORT_COLUMNS,
 	primaryKey: ['user_id', 'report_id'],
 	defaultTtlSeconds: seconds('180 days'),
+});
+export const StageInstances = defineTable<StageInstanceRow, 'guild_id' | 'channel_id', 'guild_id'>({
+	name: 'stage_instances',
+	columns: STAGE_INSTANCE_COLUMNS,
+	primaryKey: ['guild_id', 'channel_id'],
+	partitionKey: ['guild_id'],
 });

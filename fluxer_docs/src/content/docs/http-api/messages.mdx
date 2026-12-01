@@ -101,6 +101,13 @@ Routes that need `MANAGE_MESSAGES` also follow the guild's [MFA level](/http-api
 | 18 | THREAD_CREATED | A thread was created from the channel |
 | 19 | REPLY | A reply to another message |
 | 21 | THREAD_STARTER_MESSAGE | The first message of a thread started from a message |
+| 27 | STAGE_START<sup>1</sup> | A stage started, with the topic as `content` |
+| 28 | STAGE_END<sup>1</sup> | A stage ended, with the topic as `content` |
+| 29 | STAGE_SPEAKER<sup>1</sup> | The author became a speaker in a stage |
+| 30 | STAGE_RAISE_HAND<sup>1</sup> | The author raised a hand in a stage for the first time |
+| 31 | STAGE_TOPIC<sup>1</sup> | The topic of a stage changed, with the new topic as `content` |
+
+<sup>1</sup> Posted in the [stage channel](/voice/#stage-channels). The author is the member who started, ended or changed the stage, or who became a speaker or raised a hand. A `STAGE_END` from a stage that [ended on its own](/http-api/stage-instances/#automatic-end) has the member who started it as the author
 
 You can only edit, pin or reply to `DEFAULT` and `REPLY` messages. Threads add the `THREAD_CREATED` and `THREAD_STARTER_MESSAGE` [system messages](/http-api/threads/#thread-messages).
 
@@ -116,6 +123,7 @@ You can only edit, pin or reply to `DEFAULT` and `REPLY` messages. Threads add t
 | 1 &lt;&lt; 8 | FAILED_TO_MENTION_SOME_ROLES_IN_THREAD | Some members of a mentioned role weren't added to the thread |
 | 1 &lt;&lt; 12 | SUPPRESS_NOTIFICATIONS | The message sends no mention notifications |
 | 1 &lt;&lt; 13 | VOICE_MESSAGE | The message is a voice message |
+| 1 &lt;&lt; 24 | STAGE_ENDED_AUTOMATICALLY | A `STAGE_END` message for a stage that ended on its own, with no speakers for 5 minutes or no moderator for 60 seconds. The author is the member who started the stage |
 
 You can set `SUPPRESS_EMBEDS`, `SUPPRESS_NOTIFICATIONS` and `VOICE_MESSAGE`. Fluxer ignores any other bit you send and sets the rest itself.
 

@@ -17,6 +17,7 @@ import {
 	VOICE_CHANNEL_USER_LIMIT_MAX,
 	VOICE_CHANNEL_USER_LIMIT_MIN,
 } from '@fluxer/constants/src/LimitConstants';
+import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import {
 	THREAD_NAME_MAX_LENGTH,
 	THREAD_NAME_MIN_LENGTH,
@@ -167,6 +168,31 @@ const ChannelCreateVoiceRequest = ChannelCreateCommon.extend({
 	name: GeneralChannelNameType.describe('The name of the channel'),
 });
 
+const StageChannelFields = {
+	bitrate: z
+		.number()
+		.int()
+		.min(STAGE_LIMITS.MIN_BITRATE)
+		.max(STAGE_LIMITS.MAX_BITRATE)
+		.nullish()
+		.describe(
+			`Stage bitrate in bits per second (${STAGE_LIMITS.MIN_BITRATE}-${STAGE_LIMITS.MAX_BITRATE}), never raised by guild features`,
+		),
+	user_limit: z
+		.number()
+		.int()
+		.min(0)
+		.max(STAGE_LIMITS.MAX_USER_LIMIT)
+		.nullish()
+		.describe(`Maximum participants in the stage (0-${STAGE_LIMITS.MAX_USER_LIMIT}, 0 means the instance limit)`),
+} as const;
+
+const ChannelCreateStageRequest = ChannelCreateCommon.extend({
+	type: createNamedLiteral(ChannelTypes.GUILD_STAGE_VOICE, 'GUILD_STAGE_VOICE', 'Channel type (stage channel)'),
+	name: GeneralChannelNameType.describe('The name of the channel'),
+	...StageChannelFields,
+});
+
 const ChannelCreateCategoryRequest = ChannelCreateCommon.extend({
 	type: createNamedLiteral(ChannelTypes.GUILD_CATEGORY, 'GUILD_CATEGORY', 'Channel type (category)'),
 	name: GeneralChannelNameType.describe('The name of the category'),
@@ -209,6 +235,7 @@ export const ChannelCreateControlRequest = z.discriminatedUnion('type', [
 	ChannelCreateTextRequest,
 	ChannelCreateAnnouncementRequest,
 	ChannelCreateVoiceRequest,
+	ChannelCreateStageRequest,
 	ChannelCreateCategoryRequest,
 	ChannelCreateLinkRequest,
 ]);
@@ -217,6 +244,7 @@ export const ChannelCreateRequest = z.discriminatedUnion('type', [
 	ChannelCreateThreadParentTextRequest,
 	ChannelCreateThreadParentAnnouncementRequest,
 	ChannelCreateVoiceRequest,
+	ChannelCreateStageRequest,
 	ChannelCreateCategoryRequest,
 	ChannelCreateLinkRequest,
 	ChannelCreateForumRequest,
@@ -242,6 +270,12 @@ const ChannelUpdateAnnouncementRequest = ChannelUpdateCommon.extend({
 const ChannelUpdateVoiceRequest = ChannelUpdateCommon.extend({
 	type: createNamedLiteral(ChannelTypes.GUILD_VOICE, 'GUILD_VOICE', 'Channel type (voice channel)'),
 	name: GeneralChannelNameType.nullish().describe('The name of the channel'),
+});
+
+const ChannelUpdateStageRequest = ChannelUpdateCommon.extend({
+	type: createNamedLiteral(ChannelTypes.GUILD_STAGE_VOICE, 'GUILD_STAGE_VOICE', 'Channel type (stage channel)'),
+	name: GeneralChannelNameType.nullish().describe('The name of the channel'),
+	...StageChannelFields,
 });
 
 const ChannelUpdateCategoryRequest = ChannelUpdateCommon.extend({
@@ -302,6 +336,7 @@ const CHANNEL_UPDATE_REQUEST_OPTIONS = [
 	ChannelUpdateTextRequest,
 	ChannelUpdateAnnouncementRequest,
 	ChannelUpdateVoiceRequest,
+	ChannelUpdateStageRequest,
 	ChannelUpdateCategoryRequest,
 	ChannelUpdateLinkRequest,
 	ChannelUpdateGroupDmRequest,
@@ -346,6 +381,7 @@ export const ChannelUpdateGatedRequest = z.discriminatedUnion('type', [
 	ChannelUpdateThreadParentTextRequest,
 	ChannelUpdateThreadParentAnnouncementRequest,
 	ChannelUpdateVoiceRequest,
+	ChannelUpdateStageRequest,
 	ChannelUpdateCategoryRequest,
 	ChannelUpdateLinkRequest,
 	ChannelUpdateGroupDmRequest,

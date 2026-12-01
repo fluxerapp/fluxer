@@ -112,6 +112,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `BOT_USER_NOT_FOUND` | Bot user wasn't found |
 | `CALL_ALREADY_EXISTS` | A call is already in progress in this channel |
 | `CANNOT_BLOCK_SYSTEM_USER` | You can't block the system user |
+| `CANNOT_CHANGE_CHANNEL_TYPE` | A voice channel can't become a stage channel, or the other way round |
 | `CANNOT_EDIT_OTHER_USER_MESSAGE` | You can't edit another user's message |
 | `CANNOT_EXECUTE_ON_DM` | This action can't be performed in a DM |
 | `CANNOT_MODIFY_SYSTEM_WEBHOOK` | You can't edit system messages |
@@ -130,6 +131,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `CHANNEL_ALREADY_FOLLOWED` | This channel already receives updates from that announcement channel |
 | `CHANNEL_HAS_FOLLOWED_CHANNELS` | Remove the followed channels posting here before converting it to an announcement channel |
 | `CHANNEL_HAS_THREADS` | Channels with threads can't be converted to announcement channels |
+| `CHANNEL_MUST_BE_STAGE` | Channel must be a stage channel |
 | `CHANNEL_TYPE_CONVERSION_NOT_SUPPORTED` | Only text and announcement channels can be converted into each other |
 | `COMMUNICATION_DISABLED` | Communication is disabled |
 | `COMMUNITY_MEMBER_DMS_DISABLED` | A community you share with this person has turned off direct messages between members who aren't friends |
@@ -312,6 +314,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `REPORT_EMAIL_VERIFICATION_REQUIRED` | Email verification is required for this action |
 | `REPORT_FLOW_OUTDATED` | The report form changed while you were filling it in |
 | `REPORT_UNDER_LEGAL_HOLD` | This report is under a legal hold and can't be deleted |
+| `REQUEST_TO_SPEAK_TIMESTAMP_INVALID` | Request to speak time must be within the next 7 days |
 | `RESOURCE_LOCKED` | This resource is being modified |
 | `RESPONSE_VALIDATION_ERROR` | Response validation failed: {errors} |
 | `SEARCH_INDEX_NOT_READY` | The search index isn't ready yet |
@@ -324,6 +327,14 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `SLOWMODE_RATE_LIMITED` | Slowmode rate limited |
 | `SSO_PROVIDER_UNAVAILABLE` | Your sign-in provider didn't respond. Try again in a moment |
 | `SSO_REQUIRED` | This instance requires single sign-on |
+| `STAGE_ALREADY_OPEN` | This stage has already started |
+| `STAGE_CHANNELS_UNAVAILABLE` | Stage channels aren't available in this community |
+| `STAGE_CLIENT_UNSUPPORTED` | Update your app to join stages |
+| `STAGE_FULL` | This stage is full |
+| `STAGE_PRIVACY_LEVEL_UNSUPPORTED` | Stages can only be open to community members |
+| `STAGE_REQUEST_QUEUE_FULL` | Too many people are asking to speak in this stage |
+| `STAGE_SPEAKERS_FULL` | This stage has the most speakers it can have |
+| `STAGE_UNAVAILABLE` | Stages are unavailable right now. Try again later |
 | `STREAM_KEY_CHANNEL_MISMATCH` | Stream key channel mismatch |
 | `STREAM_KEY_SCOPE_MISMATCH` | Stream key scope mismatch |
 | `STRIPE_BILLING_CYCLE_CHANGE_NEEDS_RESUBSCRIBE` | A Pix or UPI subscription can't switch between monthly and yearly |
@@ -377,6 +388,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `UNKNOWN_FORUM_TAG` | Tag wasn't found |
 | `UNKNOWN_GIFT_CODE` | Unknown gift code |
 | `UNKNOWN_GUILD` | Community wasn't found |
+| `UNKNOWN_GUILD_SCHEDULED_EVENT` | Unknown scheduled event |
 | `UNKNOWN_HARVEST` | Unknown data export |
 | `UNKNOWN_INVITE` | Invite wasn't found or is no longer valid |
 | `UNKNOWN_MEMBER` | Member wasn't found in this community |
@@ -385,12 +397,14 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `UNKNOWN_REPORT` | Unknown report |
 | `UNKNOWN_ROLE` | Role wasn't found |
 | `UNKNOWN_SIGN_IN_TICKET` | This sign-in attempt has expired |
+| `UNKNOWN_STAGE_INSTANCE` | Unknown stage instance |
 | `UNKNOWN_STICKER` | Unknown sticker |
 | `UNKNOWN_THREAD_MEMBER` | Thread member wasn't found |
 | `UNKNOWN_USER` | User wasn't found |
 | `UNKNOWN_USER_FLAG` | The specified user flag isn't recognized |
 | `UNKNOWN_VOICE_REGION` | Unknown voice region |
 | `UNKNOWN_VOICE_SERVER` | Unknown voice server |
+| `UNKNOWN_VOICE_STATE` | Unknown voice state |
 | `UNKNOWN_WEBAUTHN_CREDENTIAL` | Unknown WebAuthn credential |
 | `UNKNOWN_WEBHOOK` | Unknown webhook |
 | `UPDATE_FAILED` | We couldn't update the resource |
@@ -398,6 +412,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `USERNAME_SIGN_IN_ONLY` | This is only available on instances where people sign in with a username |
 | `USER_BANNED_FROM_GUILD` | This user is banned from this community |
 | `USER_IP_BANNED_FROM_GUILD` | This user's IP is banned from this community |
+| `USER_NOT_IN_STAGE` | This user isn't in the stage |
 | `USER_NOT_IN_VOICE` | This user isn't in voice |
 | `USER_OWNS_GUILDS` | This user owns communities |
 | `USE_CLAIM_ROUTE` | Add an email address to your account first |

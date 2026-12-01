@@ -5095,6 +5095,10 @@
 					"type": "int"
 				},
 				{
+					"name": "max_stage_video_channel_users",
+					"type": "int"
+				},
+				{
 					"name": "disabled_operations",
 					"type": "int"
 				},
@@ -5890,6 +5894,49 @@
 			],
 			"primary_key": "((user_id), code)",
 			"options": ""
+		},
+		{
+			"name": "stage_instances",
+			"columns": [
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "id",
+					"type": "bigint"
+				},
+				{
+					"name": "topic",
+					"type": "text"
+				},
+				{
+					"name": "privacy_level",
+					"type": "int"
+				},
+				{
+					"name": "discoverable_disabled",
+					"type": "boolean"
+				},
+				{
+					"name": "guild_scheduled_event_id",
+					"type": "bigint"
+				},
+				{
+					"name": "started_by",
+					"type": "bigint"
+				},
+				{
+					"name": "created_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((guild_id), channel_id)",
+			"options": "default_time_to_live = 0"
 		},
 		{
 			"name": "user_recovery_kits",

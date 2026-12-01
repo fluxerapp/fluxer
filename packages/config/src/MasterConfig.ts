@@ -290,6 +290,8 @@ export interface MasterConfig {
 			health_interval_ms?: number;
 			participant_sweep_enabled?: boolean;
 			participant_sweep_dry_run?: boolean;
+			stage_relay_url?: string;
+			stage_relay_secret?: string;
 		};
 		search: {
 			engine: 'elasticsearch' | 'meilisearch' | 'none';

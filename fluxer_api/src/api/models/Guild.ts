@@ -45,6 +45,7 @@ export class Guild {
 	readonly rulesChannelId: ChannelID | null;
 	readonly afkChannelId: ChannelID | null;
 	readonly afkTimeout: number;
+	readonly maxStageVideoChannelUsers: number | null;
 	readonly disabledOperations: number;
 	readonly memberCount: number;
 	private readonly auditLogsIndexedAt: Date | null;
@@ -88,6 +89,7 @@ export class Guild {
 		this.rulesChannelId = row.rules_channel_id ?? null;
 		this.afkChannelId = row.afk_channel_id ?? null;
 		this.afkTimeout = row.afk_timeout ?? 0;
+		this.maxStageVideoChannelUsers = row.max_stage_video_channel_users ?? null;
 		this.disabledOperations = row.disabled_operations ?? 0;
 		this.memberCount = row.member_count ?? 0;
 		this.auditLogsIndexedAt = row.audit_logs_indexed_at ?? null;
@@ -130,6 +132,7 @@ export class Guild {
 			rules_channel_id: this.rulesChannelId,
 			afk_channel_id: this.afkChannelId,
 			afk_timeout: this.afkTimeout,
+			max_stage_video_channel_users: this.maxStageVideoChannelUsers,
 			disabled_operations: this.disabledOperations,
 			member_count: this.memberCount,
 			audit_logs_indexed_at: this.auditLogsIndexedAt,

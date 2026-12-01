@@ -13,6 +13,7 @@ import {
 } from '@app/features/voice/components/VoiceParticipantSortUtils';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useVoiceGatewayStateVersion} from '@app/features/voice/engine/v2/VoiceEngineV2AppVoiceStateAdapter';
+import {isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
 import {SpeakerHighIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {useMemo, useRef} from 'react';
@@ -32,6 +33,7 @@ export const CollapsedCategoryVoiceParticipants = observer(
 				for (const connectionId in states) {
 					const voiceState = states[connectionId];
 					if (!voiceState) continue;
+					if (channel.isStage() && !isStageSpeakerState(voiceState)) continue;
 					if (!firstChannelByUserId.has(voiceState.user_id)) {
 						firstChannelByUserId.set(voiceState.user_id, channel);
 					}
@@ -95,6 +97,7 @@ export const CollapsedChannelAvatarStack = observer(({guild, channel}: {guild: G
 		for (const connectionId in channelStates) {
 			const voiceState = channelStates[connectionId];
 			if (!voiceState) continue;
+			if (channel.isStage() && !isStageSpeakerState(voiceState)) continue;
 			if (seenUserIds.has(voiceState.user_id)) continue;
 			seenUserIds.add(voiceState.user_id);
 			userIds.push(voiceState.user_id);

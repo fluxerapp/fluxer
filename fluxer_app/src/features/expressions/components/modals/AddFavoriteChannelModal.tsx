@@ -18,7 +18,7 @@ import {Combobox, type ComboboxOption} from '@app/features/ui/components/form/Fo
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {MagnifyingGlassIcon} from '@phosphor-icons/react';
@@ -88,7 +88,7 @@ export const AddFavoriteChannelModal = observer(({categoryId}: {categoryId?: str
 			if (
 				channel.type !== ChannelTypes.GUILD_TEXT &&
 				channel.type !== ChannelTypes.GUILD_ANNOUNCEMENT &&
-				channel.type !== ChannelTypes.GUILD_VOICE &&
+				!isGuildVoiceLikeChannelType(channel.type) &&
 				channel.type !== ChannelTypes.GUILD_LINK
 			) {
 				continue;

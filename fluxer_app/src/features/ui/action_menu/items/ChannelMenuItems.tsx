@@ -57,8 +57,14 @@ import * as UserGuildSettingsCommands from '@app/features/user/commands/UserGuil
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import {getMutedText, getNotificationSettingsLabel} from '@app/lib/overlay/OverlayContextMenu';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes, GUILD_TEXT_BASED_CHANNEL_TYPES, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {
+	ChannelTypes,
+	GUILD_TEXT_BASED_CHANNEL_TYPES,
+	isGuildVoiceLikeChannelType,
+	Permissions,
+} from '@fluxer/constants/src/ChannelConstants';
 import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
+import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -77,10 +83,19 @@ const VOICE_CHANNEL_DESCRIPTOR = msg({
 	message: 'voice channel',
 	comment: 'Generic channel-type token used inside a wider delete confirmation string.',
 });
+const STAGE_CHANNEL_TOKEN_DESCRIPTOR = msg({
+	message: 'stage channel',
+	comment: 'Generic channel-type token used inside a wider delete confirmation string.',
+});
 const TEXT_CHANNEL_DESCRIPTOR = msg({
 	message: 'text channel',
 	comment: 'Generic channel-type token used inside a wider delete confirmation string.',
 });
+function deleteChannelTypeDescriptor(type: number): MessageDescriptor {
+	if (type === ChannelTypes.GUILD_VOICE) return VOICE_CHANNEL_DESCRIPTOR;
+	if (type === ChannelTypes.GUILD_STAGE_VOICE) return STAGE_CHANNEL_TOKEN_DESCRIPTOR;
+	return TEXT_CHANNEL_DESCRIPTOR;
+}
 const THIS_CHANNEL_DESCRIPTOR = msg({
 	message: 'this channel',
 	comment: 'Generic fallback token used inside a wider delete confirmation string.',
@@ -339,7 +354,7 @@ export const EditChannelMenuItem: React.FC<ChannelMenuItemProps> = observer(({ch
 		guildId: channel.guildId,
 	});
 	const canUpdateRtcRegion =
-		channel.type === ChannelTypes.GUILD_VOICE &&
+		isGuildVoiceLikeChannelType(channel.type) &&
 		Permission.can(Permissions.UPDATE_RTC_REGION, {channelId: channel.id, guildId: channel.guildId});
 	const handleEditChannel = useCallback(() => {
 		ModalCommands.push(
@@ -376,8 +391,7 @@ export const DeleteChannelMenuItem: React.FC<ChannelMenuItemProps> = observer(({
 	});
 	const handleDeleteChannel = useCallback(() => {
 		onClose();
-		const channelType =
-			channel.type === ChannelTypes.GUILD_VOICE ? i18n._(VOICE_CHANNEL_DESCRIPTOR) : i18n._(TEXT_CHANNEL_DESCRIPTOR);
+		const channelType = i18n._(deleteChannelTypeDescriptor(channel.type));
 		const channelLabel = channel.name ? `#${channel.name}` : i18n._(THIS_CHANNEL_DESCRIPTOR);
 		ModalCommands.push(
 			modal(() => (

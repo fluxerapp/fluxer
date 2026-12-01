@@ -19,6 +19,7 @@ import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import {SignalStrengthIcon} from '@app/features/voice/components/SignalStrengthIcon';
+import {StageVoicePanelPrompt} from '@app/features/voice/components/stage/StageVoicePanelPrompt';
 import styles from '@app/features/voice/components/VoiceConnectionStatus.module.css';
 import {
 	useVoiceParticipantAvatarEntries,
@@ -398,6 +399,12 @@ const ResolvedVoiceConnectionStatusInner = observer(function ResolvedVoiceConnec
 					</div>
 				)}
 			</div>
+			{isConnected && channel.isStage() && (
+				<StageVoicePanelPrompt
+					channel={channel}
+					data-flx="voice.voice-connection-status.voice-connection-status-inner.stage-voice-panel-prompt"
+				/>
+			)}
 			<div
 				className={styles.mediaSection}
 				data-flx="voice.voice-connection-status.voice-connection-status-inner.media-section"

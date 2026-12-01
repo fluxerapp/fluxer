@@ -6,7 +6,7 @@ description: Channel objects and the routes that read, change, delete and follow
 
 import RouteHeader from '@/components/RouteHeader.astro';
 
-A channel is where people send messages or join a voice call. Guild channels and threads belong to a [guild](/http-api/guilds/), and direct messages, group direct messages and personal notes don't.
+A channel is where people send messages, join a voice call or listen to a stage. Guild channels and threads belong to a [guild](/http-api/guilds/), and direct messages, group direct messages and personal notes don't.
 
 ## Channel object
 
@@ -26,10 +26,10 @@ Every channel has `id` and `type`, and the other fields are present only on the 
 | owner_id? | ?snowflake | The ID of the owner (group direct messages and threads) |
 | position? | integer | The sort position (guild channels other than threads) |
 | parent_id? | ?snowflake | The ID of the parent category, or of the parent channel for a thread |
-| bitrate? | ?integer | The bitrate in bits per second (voice channels) |
-| user_limit? | ?integer | The most members allowed in the channel at once, `0` for no limit (voice channels) |
+| bitrate? | ?integer | The bitrate in bits per second (voice and stage channels) |
+| user_limit? | ?integer | The most members allowed in the channel at once, `0` for no limit, or for the instance limit in a stage channel (voice and stage channels) |
 | voice_connection_limit? | ?integer | The most voice connections one user can have at once (voice channels) |
-| rtc_region? | ?string | The ID of the [RTC region](#rtc-region-object), null for automatic (voice channels) |
+| rtc_region? | ?string | The ID of the [RTC region](#rtc-region-object), null for automatic (voice and stage channels) |
 | rtc_p2p? | boolean | Whether calls use [peer-to-peer voice](/gateway/events/#peer-to-peer-voice) (voice channels) |
 | last_message_id? | ?snowflake | The ID of the most recent message |
 | last_pin_timestamp? | ?ISO8601 timestamp | When a message was last pinned |
@@ -90,6 +90,7 @@ A [thread](/http-api/threads/#thread-object) or [forum channel](/http-api/forums
 | 0 | GUILD_TEXT | Guild text channel |
 | 1 | DM | Direct message between two users |
 | 2 | GUILD_VOICE | Guild voice channel, which also has messages |
+| 13 | GUILD_STAGE_VOICE | [Stage channel](/voice/#stage-channels) with speakers and an audience, which also has messages |
 | 3 | GROUP_DM | Group direct message |
 | 4 | GUILD_CATEGORY | Guild category |
 | 5 | GUILD_ANNOUNCEMENT | Text channel that other channels can [follow](/topics/announcement-channels/) |
@@ -102,6 +103,8 @@ A [thread](/http-api/threads/#thread-object) or [forum channel](/http-api/forums
 | 999 | DM_PERSONAL_NOTES | Your personal notes, whose ID is your user ID |
 
 A bot always sees threads, forum channels and media channels. A user session sees them only when it declares the [`channel_threads` client capability](/http-api/threads/#client-capability), and an OAuth2 token never does. Other callers get 404 `UNKNOWN_CHANNEL` for them.
+
+Stage channels don't follow this rule. Every caller gets them, and a client without [stage support](/voice/#client-support) should hide type 13.
 
 ## Permission overwrite object
 
@@ -212,14 +215,14 @@ The rate limit is 100 requests per 10 seconds, on the `channel:read::channel_id`
 
 <RouteHeader method="GET" path="/v1/channels/{channel_id}/rtc-regions" />
 
-Returns the [RTC regions](#rtc-region-object) you can pick for a guild voice channel, sorted by name. [Hidden regions](/admin-api/voice/#hidden-regions) are left out. You need the same access as for [Get channel](#get-channel), and bots can't call it.
+Returns the [RTC regions](#rtc-region-object) you can pick for a guild voice or stage channel, sorted by name. [Hidden regions](/admin-api/voice/#hidden-regions) are left out. You need the same access as for [Get channel](#get-channel), and bots can't call it.
 
 ### Response
 
 | Status | Body | Condition |
 | --- | --- | --- |
 | 200 | array[[RTC region](#rtc-region-object) object] | The regions were returned |
-| 400 | [error response](/http-api/#error-response) | `INVALID_CHANNEL_TYPE` when the channel is not a guild voice channel |
+| 400 | [error response](/http-api/#error-response) | `INVALID_CHANNEL_TYPE` when the channel is not a guild voice or stage channel |
 
 The rate limit is 100 requests per 10 seconds, on the `channel:read::channel_id` bucket.
 
@@ -254,7 +257,7 @@ Every field is optional, and a field the channel type doesn't use is ignored.
 | url? | ?string | The `http` or `https` destination of a link channel (1-2,048 characters), null to clear it |
 | parent_id? | ?snowflake | The ID of the parent category, null to move the channel to the top level |
 | bitrate?<sup>1</sup> | ?integer | The voice bitrate in bits per second (8,000-384,000) |
-| user_limit? | ?integer | The most members allowed in a voice channel at once (0-99, `0` for no limit) |
+| user_limit?<sup>3</sup> | ?integer | The most members allowed in a voice channel at once (0-99, `0` for no limit) |
 | voice_connection_limit? | ?integer | The most voice connections one user can have at once (1-100) |
 | permission_overwrites? | array[[permission overwrite](#permission-overwrite-object) object] | Every overwrite of the channel, replacing the current ones |
 | nsfw_override? | ?boolean | Whether this channel overrides the inherited 18+ marking, null to inherit |
@@ -268,6 +271,10 @@ Every field is optional, and a field the channel type doesn't use is ignored.
 <sup>1</sup> Values over the guild's maximum are lowered to it. The maximum is 96,000 unless the guild has an [audio bitrate feature](/http-api/guilds/#guild-features).
 
 <sup>2</sup> Turning it on needs peer-to-peer voice enabled on the instance and [for you](/http-api/experiments/#peer-to-peer-voice-assignment-object), or returns 400 `GUILD_FEATURE_NOT_TOGGLEABLE`.
+
+<sup>3</sup> A stage channel takes 0 to 10,000, and `0` means the instance limit.
+
+A stage channel takes a `bitrate` of 8,000 to 64,000, which the audio bitrate features don't raise. It ignores `voice_connection_limit`, and `rtc_p2p: true` returns 400 `INVALID_FORM_BODY`.
 
 A text or announcement channel also accepts `type` to switch between the two.
 
@@ -304,6 +311,7 @@ The decoded icon can't be larger than the [`avatar_max_size`](/http-api/instance
 | --- | --- | --- |
 | 200 | [channel](#channel-object) object | The channel was changed |
 | 400 | [error response](/http-api/#error-response) | `CHANNEL_TYPE_CONVERSION_NOT_SUPPORTED` when `type` is not `0` or `5` |
+| 400 | [error response](/http-api/#error-response) | `CANNOT_CHANGE_CHANNEL_TYPE` when `type` would turn a voice channel into a stage channel or back |
 | 400 | [error response](/http-api/#error-response) | `CHANNEL_HAS_FOLLOWED_CHANNELS` when converting to announcement while the channel follows an announcement channel |
 | 400 | [error response](/http-api/#error-response) | `CHANNEL_HAS_THREADS` when converting to announcement while the channel has a private thread |
 | 400 | [error response](/http-api/#error-response) | `MAX_CATEGORY_CHANNELS` when the new parent category is full |
@@ -363,7 +371,7 @@ The body is optional. With `delete_messages` set, a user session needs [sudo mod
 | 400 | [error response](/http-api/#error-response) | `CANNOT_EXECUTE_ON_DM` for your personal notes channel |
 | 403 | [error response](/http-api/#error-response) | `SUDO_MODE_REQUIRED` when `delete_messages` is set without sudo mode |
 
-Deleting a guild channel sends [Channel Delete](/gateway/events/#channel-delete) to the guild. Fluxer sends no [Thread Delete](/gateway/threads/#thread-delete) for its threads, and you should remove every thread whose `parent_id` is the channel. Deleting a category moves its channels to the top level, with a [Channel Update](/gateway/events/#channel-update) for each.
+Deleting a guild channel sends [Channel Delete](/gateway/events/#channel-delete) to the guild. Deleting a live stage channel first ends the stage with [Stage Instance Delete](/gateway/events/#stage-instance-delete), writes no `STAGE_INSTANCE_DELETE` audit log entry and disconnects everyone in it. Fluxer sends no [Thread Delete](/gateway/threads/#thread-delete) for its threads, and you should remove every thread whose `parent_id` is the channel. Deleting a category moves its channels to the top level, with a [Channel Update](/gateway/events/#channel-update) for each.
 
 Closing a direct message only hides it for you.
 
