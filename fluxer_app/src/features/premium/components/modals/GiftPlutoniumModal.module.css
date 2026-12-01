@@ -64,11 +64,22 @@
 }
 
 .quantityValue {
+	box-sizing: border-box;
+	width: 2rem;
 	min-width: 1.75rem;
+	padding: 0;
+	border: none;
+	border-radius: 0.25rem;
+	background: transparent;
+	font-family: inherit;
 	color: var(--text-primary);
 	font-size: 1rem;
 	font-weight: 700;
 	line-height: 1.5rem;
 	text-align: center;
 	font-variant-numeric: tabular-nums;
+}
+
+.quantityValue:focus-visible {
+	outline: 0.125rem solid var(--focus-primary);
 }

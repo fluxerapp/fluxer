@@ -24997,11 +24997,11 @@
 						"allOf": [{"$ref": "#/components/schemas/BillingLegacyPricesSchema"}]
 					},
 					"gift_max_quantity": {
-						"description": "Most gifts of one length a buyer can get in one checkout, from 1 to 20. 1 hides the quantity choice.",
+						"description": "Most gifts of one length a buyer can get in one checkout, from 1 to 99. 1 hides the quantity choice.",
 						"nullable": true,
 						"type": "integer",
 						"minimum": 1,
-						"maximum": 20
+						"maximum": 99
 					}
 				}
 			},

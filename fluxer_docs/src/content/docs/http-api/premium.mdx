@@ -50,7 +50,7 @@ The recurring and gift checkout prices for one country.
 | currency | string | [Display currency](#display-currencies) of the recurring prices |
 | gift_currency<sup>1</sup> | ?string | [Display currency](#display-currencies) of the gift prices |
 | distribution | ?[price distribution](#price-distribution-object) object | The distribution whose channel prices these are, or null for the standard prices |
-| gift_max_quantity | integer | The most gifts one [gift checkout](/http-api/billing/#create-gift-checkout) can buy, from 1 to 20 |
+| gift_max_quantity | integer | The most gifts one [gift checkout](/http-api/billing/#create-gift-checkout) can buy, from 1 to 99 |
 
 <sup>1</sup> Null when no currency has both gift prices set up, and gift checkout is unavailable then.
 

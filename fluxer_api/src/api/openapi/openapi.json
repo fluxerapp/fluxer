@@ -33364,10 +33364,10 @@
 					"distribution": {"$ref": "#/components/schemas/DistributionQueryParam"},
 					"distribution_token": {"$ref": "#/components/schemas/DistributionTokenParam"},
 					"quantity": {
-						"description": "How many gifts of the chosen length to buy, from 1 to 20. Only gift checkouts accept it, and the instance billing config can set a lower limit.",
+						"description": "How many gifts of the chosen length to buy, from 1 to 99. Only gift checkouts accept it, and the instance billing config can set a lower limit.",
 						"type": "integer",
 						"minimum": 1,
-						"maximum": 20
+						"maximum": 99
 					},
 					"gift_links": {
 						"description": "Whether the client can send gifts through gift links. When true, the gifts start held and only their owner can redeem their own codes. When false or omitted, they get codes anyone can redeem. Only gift checkouts use it.",
@@ -34439,7 +34439,7 @@
 					},
 					"gift_max_quantity": {
 						"description": "Most gifts of one length one gift checkout can buy",
-						"anyOf": [{"type": "integer", "minimum": 1, "maximum": 20}, {"type": "null"}]
+						"anyOf": [{"type": "integer", "minimum": 1, "maximum": 99}, {"type": "null"}]
 					},
 					"currency": {"description": "Currency for the prices", "$ref": "#/components/schemas/PremiumCurrency"},
 					"gift_currency": {

@@ -489,7 +489,7 @@ Stripe billing for premium. Each `effective_` field gives the value in use.
 | effective_tax_id_collection | boolean | Whether checkout collects a buyer tax ID |
 | effective_terms_consent_required | boolean | Whether checkout requires terms consent |
 | effective_billing_emails | boolean | Whether this instance sends billing emails |
-| gift_max_quantity | ?integer | Saved limit on gifts per gift checkout (1-20), or null for 1 |
+| gift_max_quantity | ?integer | Saved limit on gifts per gift checkout (1-99), or null for 1 |
 | effective_gift_max_quantity | integer | The most gifts one gift checkout can buy |
 | default_currency | ?string | Currency when no country mapping applies, or null |
 | prices | ?map[string, [billing price set](#billing-price-set-object) object] | Saved price sets by currency, or null to use the environment |

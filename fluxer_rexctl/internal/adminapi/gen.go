@@ -2533,7 +2533,7 @@ type InstanceBillingUpdateRequest struct {
 	// Enabled Whether people can buy the paid tier through Stripe, which also needs a secret key, prices and the mirror premium mode
 	Enabled *bool `json:"enabled,omitempty"`
 
-	// GiftMaxQuantity Most gifts of one length a buyer can get in one checkout, from 1 to 20. 1 hides the quantity choice.
+	// GiftMaxQuantity Most gifts of one length a buyer can get in one checkout, from 1 to 99. 1 hides the quantity choice.
 	GiftMaxQuantity *int `json:"gift_max_quantity,omitempty"`
 
 	// LegacyPrices Older Stripe price IDs whose subscriptions keep renewing, by slot such as monthly_GBP

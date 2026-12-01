@@ -15,7 +15,7 @@ pub const BILLING_PRICE_SLOTS: [&str; 5] = [
     "gift_6_month",
     "gift_1_year",
 ];
-pub const GIFT_MAX_QUANTITY_LIMIT: i64 = 20;
+pub const GIFT_MAX_QUANTITY_LIMIT: i64 = 99;
 pub const PREMIUM_PRODUCT_NAME_MAX_CHARS: usize = 40;
 pub const TRI_STATE_DEFAULT: &str = "default";
 pub const TRI_STATE_ON: &str = "on";

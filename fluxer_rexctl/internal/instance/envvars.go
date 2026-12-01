@@ -669,7 +669,7 @@ var envVars = []envVar{
 	{"FLUXER_STORE_BILLING_SANDBOX_ENTITLES_ALL", "hosted", "Whether sandbox store purchases, gifts included, count for every account with no time limit."},
 	{"FLUXER_STORE_BILLING_SANDBOX_SUBSCRIPTIONS", "hosted", "Whether sandbox App Store and Google Play subscriptions count for every account for 7 days after each purchase. On by default."},
 	{"FLUXER_STORE_BILLING_SANDBOX_USER_IDS", "hosted", "The accounts whose sandbox store purchases count."},
-	{"FLUXER_STRIPE_GIFT_MAX_QUANTITY", "hosted", "The most gifts of one length a buyer can get in one Stripe checkout, from 1 to 20. The instance billing setting overrides it. When it's empty, Fluxer uses 1."},
+	{"FLUXER_STRIPE_GIFT_MAX_QUANTITY", "hosted", "The most gifts of one length a buyer can get in one Stripe checkout, from 1 to 99. The instance billing setting overrides it. When it's empty, Fluxer uses 1."},
 	{"FLUXER_STRIPE_PRICE_GIFT_1_MONTH_BRL", "prices", "The price ID of the one-month gift in BRL."},
 	{"FLUXER_STRIPE_PRICE_GIFT_1_MONTH_DKK", "prices", "The price ID of the one-month gift in DKK."},
 	{"FLUXER_STRIPE_PRICE_GIFT_1_MONTH_EUR", "prices", "The price ID of the one-month gift in EUR."},
