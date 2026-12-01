@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::config::ProviderEnvironment;
-use crate::subscription::Subscription;
 use url::Url;
 
 const APNS_SEGMENT: &str = "apns";
@@ -22,34 +21,6 @@ pub struct Hop {
     pub app_id: String,
     pub environment: Option<ProviderEnvironment>,
     pub device_token: String,
-}
-
-impl Hop {
-    pub fn as_subscription(&self, sub: &Subscription) -> Subscription {
-        Subscription {
-            subscription_id: sub.subscription_id.clone(),
-            endpoint: self.device_token.clone(),
-            p256dh_key: None,
-            auth_key: None,
-            platform: Some(
-                match self.leg {
-                    Leg::Apns => "ios_apns",
-                    Leg::ApnsVoip => "ios_apns_voip",
-                    Leg::Fcm => "android_fcm",
-                }
-                .to_owned(),
-            ),
-            app_id: Some(self.app_id.clone()),
-            provider_environment: self.environment.map(|environment| {
-                match environment {
-                    ProviderEnvironment::Production => "production",
-                    ProviderEnvironment::Development => "development",
-                }
-                .to_owned()
-            }),
-            thread_channels: sub.thread_channels,
-        }
-    }
 }
 
 pub fn parse(endpoint: &str, hosts: &[String]) -> Option<Hop> {

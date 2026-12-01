@@ -5,7 +5,7 @@ pub mod envelope;
 mod quota;
 pub mod reject;
 
-use crate::config::{FcmConfig, ProviderEnvironment, RelayConfig};
+use crate::config::{ApnsConfig, FcmConfig, ProviderEnvironment, RelayConfig};
 use crate::metrics::{Metrics, RelayLeg, RelayResult};
 use crate::server::{Sidecar, serve};
 use crate::tokens::{TokenCache, TokenError};
@@ -270,6 +270,65 @@ pub async fn forward_fcm(
         let delivery = Delivery::parse(Some(urgency), Some(ttl_seconds))?;
         let payload = envelope::encode_payload(record);
         send_fcm(http, tokens, metrics, target, &delivery, &payload).await
+    }
+    .await;
+    verdict
+        .err()
+        .map_or(StatusCode::OK, |rejection| rejection.reason.status())
+        .as_u16()
+}
+
+pub struct ApnsTarget<'a> {
+    cfg: &'a ApnsConfig,
+    environment: ProviderEnvironment,
+    topic: &'a str,
+    device_token: &'a str,
+}
+
+impl<'a> ApnsTarget<'a> {
+    pub fn resolve(
+        cfg: Option<&'a ApnsConfig>,
+        app_id: &str,
+        environment: Option<ProviderEnvironment>,
+        device_token: &'a str,
+    ) -> Option<Self> {
+        let cfg = cfg?;
+        let environment = environment?;
+        Some(Self {
+            topic: cfg.topic_for(app_id, environment)?,
+            cfg,
+            environment,
+            device_token,
+        })
+    }
+}
+
+pub async fn forward_apns(
+    http: &reqwest::Client,
+    tokens: &TokenCache,
+    metrics: &Metrics,
+    target: &ApnsTarget<'_>,
+    record: &[u8],
+    urgency: &str,
+    ttl_seconds: &str,
+) -> u16 {
+    let verdict = async {
+        if !device_token_is_shaped(RelayLeg::Apns, target.device_token) {
+            return Err(Rejection::new(Reason::DeviceTokenInvalid));
+        }
+        let delivery = Delivery::parse(Some(urgency), Some(ttl_seconds))?;
+        let payload = envelope::encode_payload(record);
+        let headers =
+            envelope::apns_headers(delivery.urgency, unix_seconds(), delivery.ttl_seconds);
+        let request = ApnsRequest {
+            environment: target.environment,
+            topic: target.topic,
+            device_token: target.device_token,
+            headers: &headers,
+            body: envelope::apns_body(&payload, delivery.urgency)?,
+        };
+        let outcome = vendor::send_apns(http, tokens, metrics, target.cfg, request).await;
+        finish(metrics, RelayLeg::Apns, outcome)
     }
     .await;
     verdict

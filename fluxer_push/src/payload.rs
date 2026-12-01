@@ -11,6 +11,7 @@ const CLEAR_ACTION: &str = "clear_channel";
 const RING_TYPE: &str = "call_ring";
 const FALLBACK_TAG: &str = "fluxer-message";
 const FALLBACK_TITLE: &str = "Fluxer";
+const CONTENT_FREE_BODY: &str = "New message";
 const APNS_CATEGORY: &str = "fluxer_message";
 const FCM_CLICK_ACTION: &str = "FLUXER_MESSAGE";
 const APNS_SOUND: &str = "default";
@@ -199,6 +200,37 @@ fn put_caller(data: &mut Value, job: &RingJob) {
     for (key, value) in caller {
         if let Some(value) = value.filter(|value| !value.is_empty()) {
             object.insert(key.to_owned(), value.into());
+        }
+    }
+}
+
+pub fn content_free(envelope: &Value) -> Value {
+    match record_kind(envelope) {
+        RecordKind::Clear => envelope.clone(),
+        RecordKind::Ring => {
+            let mut working = envelope.clone();
+            drop_keys(&mut working, &RING_AVATAR_KEYS);
+            drop_keys(&mut working, &RING_IDENTITY_KEYS);
+            working
+        }
+        RecordKind::Message => {
+            let tag = field(envelope, "tag").unwrap_or(FALLBACK_TAG);
+            let data = minimal_data(envelope.get("data"));
+            let url = data.get("url").and_then(non_empty).unwrap_or_default();
+            json!({
+                "web_push": WEB_PUSH_MARKER,
+                "title": FALLBACK_TITLE,
+                "body": CONTENT_FREE_BODY,
+                "tag": tag,
+                "data": data,
+                "notification": {
+                    "title": FALLBACK_TITLE,
+                    "body": CONTENT_FREE_BODY,
+                    "tag": tag,
+                    "navigate": url,
+                    "data": data,
+                },
+            })
         }
     }
 }
