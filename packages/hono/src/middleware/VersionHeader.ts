@@ -3,7 +3,7 @@
 import {Headers as HttpHeaders} from '@fluxer/constants/src/Headers';
 import type {MiddlewareHandler} from 'hono';
 
-function resolveFluxerVersion(): string {
+export function resolveFluxerVersion(): string {
 	const value = process.env.BUILD_VERSION?.trim();
 	return value && value.length > 0 ? value : 'dev';
 }
