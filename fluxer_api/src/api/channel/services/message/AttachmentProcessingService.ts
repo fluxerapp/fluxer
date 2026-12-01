@@ -115,6 +115,10 @@ interface StoredAttachmentObject {
 	height?: number;
 }
 
+async function removeLocalFile(localPath: string): Promise<void> {
+	await fs.promises.unlink(localPath).catch(() => undefined);
+}
+
 export class AttachmentProcessingService {
 	constructor(
 		private storageService: IStorageService,
@@ -134,7 +138,7 @@ export class AttachmentProcessingService {
 			for (const key of snapshotKeys) {
 				this.deleteUploadObject(Config.s3.buckets.uploads, key);
 			}
-			await Promise.all(localPaths.map((localPath) => fs.promises.unlink(localPath).catch(() => undefined)));
+			await Promise.all(localPaths.map(removeLocalFile));
 		}
 	}
 
@@ -290,6 +294,7 @@ export class AttachmentProcessingService {
 			}),
 		);
 		if (!ingested || !isSupportedMediaContentType(ingested.metadata.content_type)) {
+			await removeLocalFile(ingestPath);
 			return null;
 		}
 		const {metadata, stripped} = ingested;
@@ -375,6 +380,10 @@ export class AttachmentProcessingService {
 				message,
 			}),
 		);
+		const storeFromLocalFile = pendingUpload.upload_mode === 'presigned_singlepart';
+		if (!storeFromLocalFile) {
+			await removeLocalFile(localPath);
+		}
 		const attachmentId = createAttachmentID(await this.snowflakeService.generate());
 		const waveform: string | null = attachment.waveform ?? null;
 		if (waveform && !contentType.startsWith('audio/')) {
@@ -410,7 +419,7 @@ export class AttachmentProcessingService {
 				destinationKey: makeAttachmentCdnKey(message.channelId, attachmentId, attachment.filename),
 				newContentType: contentType,
 			},
-			localSource: pendingUpload.upload_mode === 'presigned_singlepart' ? {path: localPath, stripped: null} : null,
+			localSource: storeFromLocalFile ? {path: localPath, stripped: null} : null,
 			uploadMode: pendingUpload.upload_mode,
 			hasVirusDetected: false,
 			applyFinalObjectMetadata: false,
@@ -658,7 +667,11 @@ export class AttachmentProcessingService {
 		message: Message,
 	): Promise<StoredAttachmentObject | null> {
 		if (localSource) {
-			return this.storeLocalAttachmentObject(operation, localSource, message);
+			try {
+				return await this.storeLocalAttachmentObject(operation, localSource, message);
+			} finally {
+				await removeLocalFile(localSource.path);
+			}
 		}
 		const {sourceBucket, sourceKey, destinationBucket, destinationKey, newContentType} = operation;
 		const copyOriginal = () =>
