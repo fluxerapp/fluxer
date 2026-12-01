@@ -93,6 +93,7 @@
 
 .virtualListAnimating .virtualRow {
 	transition: transform 160ms ease-out;
+	background-color: var(--background-secondary-lighter);
 }
 
 .virtualRowEnter {
