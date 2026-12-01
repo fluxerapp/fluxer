@@ -4,12 +4,14 @@ package ui
 
 import (
 	"image/color"
+	"io"
 	"regexp"
 	"slices"
 	"strings"
 	"unicode"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -17,36 +19,32 @@ type rexSize int
 
 const (
 	rexGlyph rexSize = iota
-	rexCompact
 	rexFull
 	rexASCII
 )
 
+const rexMinWidth = 60
+
 var rexPalette = map[byte]color.Color{
 	'a': lipgloss.Color("#6f6bf2"),
-	'd': lipgloss.Color("#4641d9"),
-	'l': lipgloss.Color("#b0adff"),
-	'w': lipgloss.Color("#ffffff"),
-	'e': lipgloss.Color("#1c1a4a"),
-	't': lipgloss.Color("#f4f3ff"),
-	'm': lipgloss.Color("#2b2794"),
+	'b': lipgloss.Color("#4641d9"),
 	'c': lipgloss.Color("#2b2794"),
-	's': lipgloss.Color("#7fd4ff"),
+	'e': lipgloss.Color("#1c1a4a"),
 }
 
 var rexFullIdle = []string{
 	".........aaaaaa.",
-	"........aaweaaaa",
+	"........aaeaaaaa",
 	"........aaaaaaaa",
-	"........aaatttt.",
+	"........aaacc...",
 	"........aaaaaa..",
 	"........aaaa....",
-	"d......aaaaac...",
-	"dd....aalllac...",
-	".ddaaaalllla....",
-	"..ddaaaaaaa.....",
-	"......dd.aa.....",
-	"......cc.cc.....",
+	"a......aaaaab...",
+	"aa....aaaaaab...",
+	".aaaaaaaaaaa....",
+	"..aaaaaaaaa.....",
+	"......aa.aa.....",
+	"......bb.bb.....",
 }
 
 type rexFrame int
@@ -62,30 +60,12 @@ const (
 )
 
 var rexFullFrames = map[rexFrame]map[int]string{
-	frameBlink:   {1: "........aaddaaaa"},
-	frameTalk:    {3: "........aaatttt.", 4: "........aammmm..", 5: "........aaaaat.."},
-	frameWorried: {0: ".........aaaaaas", 1: "........aaewaaaa"},
-	frameSad:     {1: "........aaddaaaa", 3: "........aaaaaaa.", 6: "d......aaaaa....", 8: ".ddaaaallllac..."},
-	frameParty:   {1: "........aawaaaaa", 5: ".......caaaa....", 6: "d......aaaaa...."},
-	frameSleep:   {1: "........aaddaaaa", 3: "........aaaaaaa."},
-}
-
-var rexCompactIdle = []string{
-	"....aaa.",
-	"...aawea",
-	"...aatt.",
-	"...aaa..",
-	"d.aaaac.",
-	".daalla.",
-	"..aa.a..",
-	"..cc.c..",
-}
-
-var rexCompactFrames = map[rexFrame]map[int]string{
-	frameBlink: {1: "...aadda"},
-	frameSad:   {1: "...aadda", 2: "...aaaa."},
-	frameParty: {4: "d.aaaa..", 3: "..caa..."},
-	frameSleep: {1: "...aadda"},
+	frameBlink:   {1: "........aabaaaaa"},
+	frameTalk:    {3: "........aaaaaaa."},
+	frameWorried: {3: "........aaaaaaa."},
+	frameSad:     {1: "........aabaaaaa", 3: "........aaaaaaa.", 6: "a......aaaaa....", 8: ".aaaaaaaaaaab..."},
+	frameParty:   {5: "........aaaab...", 7: "aa....aaaaaa...."},
+	frameSleep:   {1: "........aabaaaaa", 3: "........aaaaaaa."},
 }
 
 var rexASCIIArt = []string{
@@ -115,13 +95,9 @@ func moodFrame(m Mood) rexFrame {
 	return frameIdle
 }
 
-func spriteRows(size rexSize, f rexFrame) []string {
-	base, frames := rexFullIdle, rexFullFrames
-	if size == rexCompact {
-		base, frames = rexCompactIdle, rexCompactFrames
-	}
-	rows := append([]string(nil), base...)
-	for i, r := range frames[f] {
+func spriteRows(f rexFrame) []string {
+	rows := append([]string(nil), rexFullIdle...)
+	for i, r := range rexFullFrames[f] {
 		rows[i] = r
 	}
 	return rows
@@ -129,12 +105,10 @@ func spriteRows(size rexSize, f rexFrame) []string {
 
 func rexSizeFor(width int, ascii bool) rexSize {
 	switch {
-	case width < 40, ascii && width < 56:
+	case width < rexMinWidth:
 		return rexGlyph
 	case ascii:
 		return rexASCII
-	case width < 60:
-		return rexCompact
 	}
 	return rexFull
 }
@@ -142,9 +116,7 @@ func rexSizeFor(width int, ascii bool) rexSize {
 func (s rexSize) width() int {
 	switch s {
 	case rexFull:
-		return 16
-	case rexCompact:
-		return 8
+		return len(rexFullIdle[0])
 	case rexASCII:
 		return rexASCIIWidth
 	}
@@ -153,13 +125,25 @@ func (s rexSize) width() int {
 
 func pixelOn(p byte) bool {
 	switch p {
-	case 'a', 'd', 'c', 'm', 'e':
+	case 'a', 'b':
 		return true
 	}
 	return false
 }
 
-func rexCell(top, bottom byte, colour bool) string {
+func basicColours(w io.Writer) bool {
+	cw, ok := w.(*colorprofile.Writer)
+	return ok && cw.Profile < colorprofile.ANSI256
+}
+
+func rexColour(p byte, ansi bool) color.Color {
+	if ansi && p == 'e' {
+		return lipgloss.Black
+	}
+	return rexPalette[p]
+}
+
+func rexCell(top, bottom byte, colour, ansi bool) string {
 	if !colour {
 		t, b := pixelOn(top), pixelOn(bottom)
 		switch {
@@ -176,14 +160,14 @@ func rexCell(top, bottom byte, colour bool) string {
 	case top == '.' && bottom == '.':
 		return " "
 	case top == '.':
-		return lipgloss.NewStyle().Foreground(rexPalette[bottom]).Render("▄")
+		return lipgloss.NewStyle().Foreground(rexColour(bottom, ansi)).Render("▄")
 	case bottom == '.':
-		return lipgloss.NewStyle().Foreground(rexPalette[top]).Render("▀")
+		return lipgloss.NewStyle().Foreground(rexColour(top, ansi)).Render("▀")
 	}
-	return lipgloss.NewStyle().Foreground(rexPalette[top]).Background(rexPalette[bottom]).Render("▀")
+	return lipgloss.NewStyle().Foreground(rexColour(top, ansi)).Background(rexColour(bottom, ansi)).Render("▀")
 }
 
-func renderSprite(rows []string, colour bool) []string {
+func renderSprite(rows []string, colour, ansi bool) []string {
 	var out []string
 	for y := 0; y < len(rows); y += 2 {
 		var b strings.Builder
@@ -192,7 +176,7 @@ func renderSprite(rows []string, colour bool) []string {
 			if y+1 < len(rows) {
 				bottom = rows[y+1][x]
 			}
-			b.WriteString(rexCell(rows[y][x], bottom, colour))
+			b.WriteString(rexCell(rows[y][x], bottom, colour, ansi))
 		}
 		out = append(out, b.String())
 	}
@@ -212,8 +196,8 @@ func rexASCIIRows(m Mood) []string {
 
 func rexArt(lk look, size rexSize, f rexFrame, m Mood) []string {
 	switch size {
-	case rexFull, rexCompact:
-		return renderSprite(spriteRows(size, f), lk.colour)
+	case rexFull:
+		return renderSprite(spriteRows(f), lk.colour, lk.ansi)
 	case rexASCII:
 		rows := rexASCIIRows(m)
 		for i, r := range rows {
