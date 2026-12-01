@@ -8,6 +8,8 @@ import {wrapDesktopLocalUploadURL} from '@app/features/messaging/utils/DesktopRe
 import type {ApiAttachmentMetadata} from '@app/features/messaging/utils/MessageRequestUtils';
 import {http} from '@app/features/platform/transport/RestTransport';
 
+const MAX_CONCURRENT_FILE_TRANSFERS = 3;
+
 interface PresignedAttachmentUploadSinglepartResponse {
 	upload_mode: 'singlepart';
 	id: string | number;
@@ -163,9 +165,7 @@ export async function uploadAttachmentsViaPlans(params: {
 			CloudUpload.updateSendingProgress(nonce, (completedUploads / files.length) * 100);
 		}
 	};
-	for (let index = 0; index < attachments.length; index += 1) {
-		const attachment = attachments[index];
-		const file = files[index];
+	const transfers = attachments.map((attachment, index) => {
 		const planIndex = planIndexById.get(String(attachment.id));
 		if (planIndex == null) {
 			throw new Error(`Missing presigned upload metadata for attachment ${attachment.id}`);
@@ -177,16 +177,45 @@ export async function uploadAttachmentsViaPlans(params: {
 				upload_id: plan.upload_id,
 			});
 		}
-		await transferFileForPlan(file, plan, signal, (uploaded) => {
-			const loaded = Math.min(file.size, uploaded);
-			if (loaded > loadedBytesByIndex[index]) {
-				loadedBytesByIndex[index] = loaded;
-				reportProgress();
+		return {index, file: files[index], plan};
+	});
+	let nextTransfer = 0;
+	let failed = false;
+	const transferController = new AbortController();
+	const abortTransfers = (): void => transferController.abort(signal.reason);
+	if (signal.aborted) {
+		abortTransfers();
+	} else {
+		signal.addEventListener('abort', abortTransfers, {once: true});
+	}
+	const runTransfers = async (): Promise<void> => {
+		while (!failed && nextTransfer < transfers.length) {
+			const {index, file, plan} = transfers[nextTransfer];
+			nextTransfer += 1;
+			try {
+				await transferFileForPlan(file, plan, transferController.signal, (uploaded) => {
+					const loaded = Math.min(file.size, uploaded);
+					if (loaded > loadedBytesByIndex[index]) {
+						loadedBytesByIndex[index] = loaded;
+						reportProgress();
+					}
+				});
+			} catch (error) {
+				failed = true;
+				transferController.abort();
+				throw error;
 			}
-		});
-		loadedBytesByIndex[index] = file.size;
-		completedUploads += 1;
-		reportProgress();
+			loadedBytesByIndex[index] = file.size;
+			completedUploads += 1;
+			reportProgress();
+		}
+	};
+	try {
+		await Promise.all(
+			Array.from({length: Math.min(MAX_CONCURRENT_FILE_TRANSFERS, transfers.length)}, () => runTransfers()),
+		);
+	} finally {
+		signal.removeEventListener('abort', abortTransfers);
 	}
 	return attachments.map((attachment) => {
 		const planIndex = planIndexById.get(String(attachment.id));

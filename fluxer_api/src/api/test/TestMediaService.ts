@@ -5,8 +5,10 @@ import fs from 'node:fs';
 import {Config} from '@app/api/Config';
 import {
 	IMediaService,
+	type MediaProxyIngestedObject,
 	type MediaProxyMetadataRequest,
 	type MediaProxyMetadataResponse,
+	type MediaProxyMetadataUploadRequest,
 	type MediaProxySniffResponse,
 	type MediaProxyStorageObject,
 	type MediaProxyStrippedObject,
@@ -115,6 +117,20 @@ export class TestMediaService extends IMediaService {
 	): Promise<MediaProxyStrippedObject | null> {
 		await fs.promises.writeFile(outputPath, await this.storageService.readObject(source.bucket, source.key));
 		return {contentType, width: 100, height: 100};
+	}
+
+	async ingestUpload(
+		request: MediaProxyMetadataUploadRequest,
+		outputPath: string,
+	): Promise<MediaProxyIngestedObject | null> {
+		const metadata = await this.getMetadata(request);
+		if (!metadata) return null;
+		const source = {bucket: Config.s3.buckets.uploads, key: request.upload_filename};
+		const stripped = await this.stripObjectMetadata(source, metadata.content_type, outputPath);
+		if (!stripped) {
+			await fs.promises.writeFile(outputPath, await this.storageService.readObject(source.bucket, source.key));
+		}
+		return {metadata, stripped};
 	}
 
 	async stripImageMetadata(image: Uint8Array): Promise<Uint8Array | null> {

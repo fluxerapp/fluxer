@@ -10,9 +10,9 @@ use crate::{
     server::{
         format_policy::is_svg_content_type,
         media_operations::{
-            MediaFailure, MediaInput, MediaInputLimit, MetadataOutput, STORED_SNIFF_PREFIX_BYTES,
-            StrippedMedia, load_media_input, probe_audio_duration, read_sniff_prefix,
-            resolve_metadata, strip_media,
+            IngestedMedia, MediaFailure, MediaInput, MediaInputLimit, MetadataOutput,
+            STORED_SNIFF_PREFIX_BYTES, StrippedMedia, ingest_media, load_media_input,
+            probe_audio_duration, read_sniff_prefix, resolve_metadata, strip_media,
         },
         response::{
             GeneratedMediaResponse,
@@ -40,6 +40,8 @@ use std::sync::Arc;
 
 const MEDIA_WIDTH_HEADER: &str = "x-fluxer-media-width";
 const MEDIA_HEIGHT_HEADER: &str = "x-fluxer-media-height";
+const INGEST_METADATA_HEADER: &str = "x-fluxer-ingest-metadata";
+const INGEST_STRIPPED_HEADER: &str = "x-fluxer-ingest-stripped";
 
 #[derive(Debug, Deserialize)]
 struct MetadataRequest {
@@ -183,6 +185,58 @@ pub(in crate::server) async fn metadata_handler(
         metadata["base64"] = serde_json::Value::String(general_purpose::STANDARD.encode(&data));
     }
     json_response(StatusCode::OK, metadata.to_string())
+}
+
+pub(in crate::server) async fn ingest_handler(
+    State(app): State<Arc<AppState>>,
+    headers: HeaderMap,
+    request: Request<Body>,
+) -> Response {
+    if !check_internal_auth(&headers, app.cfg.secret_key.expose()) {
+        return text(StatusCode::UNAUTHORIZED, "Unauthorized");
+    }
+    let body = match read_limited_body(request).await {
+        Ok(body) => body,
+        Err(status) => return text(status, canonical_reason_str(status)),
+    };
+    let req: MetadataRequest = match serde_json::from_slice::<MetadataRequest>(&body) {
+        Ok(req) if req.version == Some(2) && matches!(req.typ.as_str(), "upload" | "s3") => req,
+        _ => return text(StatusCode::BAD_REQUEST, "Bad Request"),
+    };
+    let scan_nsfw = match req.nsfw.as_str() {
+        "block" | "flag" => true,
+        "allow" => false,
+        _ => return text(StatusCode::BAD_REQUEST, "Bad Request"),
+    };
+    let input = match req.into_media_input() {
+        Ok(input) => input,
+        Err(failure) => return failure.into_response(),
+    };
+    let IngestedMedia {
+        metadata,
+        stored,
+        stripped,
+    } = match ingest_media(&app, input, scan_nsfw).await {
+        Ok(ingested) => ingested,
+        Err(failure) => return failure.into_response(),
+    };
+    let encoded_metadata = general_purpose::STANDARD.encode(metadata.to_string());
+    let mut builder = Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_LENGTH, stored.data.len())
+        .header(INGEST_METADATA_HEADER, encoded_metadata)
+        .header(INGEST_STRIPPED_HEADER, if stripped { "1" } else { "0" });
+    if !stored.content_type.is_empty() {
+        builder = builder.header(header::CONTENT_TYPE, stored.content_type);
+    }
+    if let Some((width, height)) = stored.dimensions {
+        builder = builder
+            .header(MEDIA_WIDTH_HEADER, width)
+            .header(MEDIA_HEIGHT_HEADER, height);
+    }
+    builder
+        .body(Body::from(stored.data))
+        .unwrap_or_else(|_| text(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error"))
 }
 
 pub(in crate::server) async fn thumbnail_handler(

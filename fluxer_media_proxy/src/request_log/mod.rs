@@ -98,6 +98,8 @@ pub fn classify_route(path: &str) -> RequestKind {
         "/_sniff" => Some(RequestKind::Sniff),
         "/_thumbnail" => Some(RequestKind::Thumbnail),
         "/_frames" => Some(RequestKind::Frames),
+        "/_strip" => Some(RequestKind::Strip),
+        "/_ingest" => Some(RequestKind::Ingest),
         _ => None,
     } {
         return kind;

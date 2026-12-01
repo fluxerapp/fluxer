@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {monitorEventLoopDelay} from 'node:perf_hooks';
 import {CLIENT_CLOSED_REQUEST_STATUS, isRequestBodyAborted} from '@fluxer/errors/src/error_handling/ClientAbort';
 import {resolveRoutePattern} from '@fluxer/errors/src/error_handling/RoutePattern';
 import {isLoopbackIpAddress} from '@fluxer/ip_utils/src/IpAddress';
@@ -130,6 +131,29 @@ class ClassedHistogram {
 	}
 }
 
+export class LabeledHistogram {
+	private readonly series = new Map<string, Histogram>();
+
+	constructor(private readonly buckets: Array<number>) {}
+
+	observe(labelKey: string, value: number): void {
+		let histogram = this.series.get(labelKey);
+		if (histogram === undefined) {
+			histogram = new Histogram(this.buckets);
+			this.series.set(labelKey, histogram);
+		}
+		histogram.observe(value);
+	}
+
+	render(name: string, help: string): string {
+		const lines = [`# HELP ${name} ${help}`, `# TYPE ${name} histogram`];
+		for (const [labelKey, histogram] of this.series) {
+			lines.push(histogram.renderSamples(name, labelKey));
+		}
+		return lines.join('\n');
+	}
+}
+
 export class Gauge {
 	private valueFn: () => number;
 
@@ -166,12 +190,12 @@ function renderRegisteredSections(): Array<string> {
 
 interface RegisteredMetric {
 	help: string;
-	metric: Counter | Histogram | Gauge;
+	metric: Counter | Histogram | LabeledHistogram | Gauge;
 }
 
 const registeredMetrics = new Map<string, RegisteredMetric>();
 
-function register<T extends Counter | Histogram | Gauge>(
+function register<T extends Counter | Histogram | LabeledHistogram | Gauge>(
 	name: string,
 	help: string,
 	create: () => T,
@@ -195,6 +219,14 @@ export function registerCounter(name: string, help: string): Counter {
 
 export function registerHistogram(name: string, help: string, buckets: Array<number> = DEFAULT_BUCKETS): Histogram {
 	return register(name, help, () => new Histogram(buckets), Histogram);
+}
+
+export function registerLabeledHistogram(
+	name: string,
+	help: string,
+	buckets: Array<number> = DEFAULT_BUCKETS,
+): LabeledHistogram {
+	return register(name, help, () => new LabeledHistogram(buckets), LabeledHistogram);
 }
 
 export function registerGauge(name: string, help: string, valueFn: () => number): Gauge {
@@ -251,6 +283,15 @@ interface MetricsResult {
 	state: MetricsState;
 }
 
+function renderEventLoopDelay(name: string, delay: ReturnType<typeof monitorEventLoopDelay>): string {
+	const lines = [`# HELP ${name} Event loop delay since the previous scrape, by quantile`, `# TYPE ${name} gauge`];
+	for (const quantile of [0.5, 0.99, 1]) {
+		lines.push(`${name}{quantile="${quantile}"} ${delay.count === 0 ? 0 : delay.percentile(quantile * 100) / 1e9}`);
+	}
+	delay.reset();
+	return lines.join('\n');
+}
+
 export function createMetricsMiddleware(serviceName: string): MetricsResult {
 	const prefix = `fluxer_${serviceName}`;
 	const startTime = performance.now();
@@ -260,6 +301,8 @@ export function createMetricsMiddleware(serviceName: string): MetricsResult {
 	const slowRequestsTotal = new Counter();
 	const requestDuration = new ClassedHistogram();
 	const uptime = new Gauge(() => (performance.now() - startTime) / 1000);
+	const eventLoopDelay = monitorEventLoopDelay({resolution: 10});
+	eventLoopDelay.enable();
 
 	const state: MetricsState = {requestsTotal, errorsTotal, slowRequestsTotal, requestDuration, uptime};
 
@@ -301,6 +344,7 @@ export function createMetricsMiddleware(serviceName: string): MetricsResult {
 				`HTTP requests that took longer than ${SLOW_REQUEST_SECONDS} seconds`,
 			),
 			uptime.render(`${prefix}_uptime_seconds`, 'Process uptime in seconds'),
+			renderEventLoopDelay(`${prefix}_event_loop_delay_seconds`, eventLoopDelay),
 			...renderRegisteredSections(),
 		]);
 	const metricsHandler = createLoopbackMetricsHandler(renderMetrics);

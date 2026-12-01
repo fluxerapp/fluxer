@@ -4,7 +4,10 @@ use super::{
     BufferedObjectReadRequest, BufferedStorageObject, ContentDigestRequest, HeadResult,
     ObjectStreamPlan, StorageError, Store, StreamObject, StreamRange,
     relay_body::{RelayBody, RelayPutOptions, SizedFileBody},
-    response_body::{exact_response_stream, read_response_bytes, read_response_bytes_up_to},
+    response_body::{
+        exact_response_stream, read_response_bytes, read_response_bytes_split,
+        read_response_bytes_up_to,
+    },
 };
 use crate::{aws_sigv4, config::Config, http_headers, range};
 use axum::body::Body;
@@ -18,6 +21,8 @@ use tokio::io::AsyncSeekExt as _;
 pub(super) const UNSIGNED_PAYLOAD: &str = "UNSIGNED-PAYLOAD";
 
 const S3_ERROR_BODY_BYTES_MAX: usize = 2048;
+const SPLIT_READ_PART_BYTES: usize = 8 * 1024 * 1024;
+const SPLIT_READ_PARALLEL_PARTS: usize = 4;
 
 const QUERY_ENCODE_SET: &AsciiSet = &CONTROLS
     .add(b' ')
@@ -72,6 +77,103 @@ impl Store {
             data,
             content_type,
         })
+    }
+
+    pub(super) async fn read_s3_split(
+        &self,
+        request: BufferedObjectReadRequest<'_>,
+    ) -> Result<BufferedStorageObject, StorageError> {
+        let url = self.s3_read_url(request.bucket, request.key)?;
+        let first = self
+            .get_s3_range(request.bucket, &url, 0, SPLIT_READ_PART_BYTES, None)
+            .await?;
+        let total = header_str(first.headers(), header::CONTENT_RANGE)
+            .and_then(|value| range::parse_content_range(Some(&value)))
+            .and_then(|content_range| content_range.size);
+        let etag = header_str(first.headers(), header::ETAG);
+        let (StatusCode::PARTIAL_CONTENT, Some(total), Some(etag)) = (first.status(), total, etag)
+        else {
+            drop(first);
+            return self.read_s3(request).await;
+        };
+        if total > request.limit {
+            return Err(StorageError::StreamTooLong);
+        }
+        let content_type = response_content_type(first.headers());
+        let url = url.as_str();
+        let etag = etag.as_str();
+        let rest = (SPLIT_READ_PART_BYTES..total)
+            .step_by(SPLIT_READ_PART_BYTES)
+            .map(|start| async move {
+                let response = self
+                    .get_s3_range(
+                        request.bucket,
+                        url,
+                        start,
+                        SPLIT_READ_PART_BYTES,
+                        Some(etag),
+                    )
+                    .await?;
+                if response.status() != StatusCode::PARTIAL_CONTENT {
+                    return Err(StorageError::ObjectChanged);
+                }
+                Ok(response)
+            })
+            .collect::<Vec<_>>();
+        let data = read_response_bytes_split(
+            first,
+            rest,
+            SPLIT_READ_PARALLEL_PARTS,
+            SPLIT_READ_PART_BYTES,
+            total,
+            request.budget,
+        )
+        .await?;
+        Ok(BufferedStorageObject {
+            content_digest: match request.content_digest {
+                ContentDigestRequest::Omit => None,
+                ContentDigestRequest::Include => Some(Sha256::digest(data.as_ref()).into()),
+            },
+            data,
+            content_type,
+        })
+    }
+
+    async fn get_s3_range(
+        &self,
+        bucket: &str,
+        url: &str,
+        start: usize,
+        len: usize,
+        if_match: Option<&str>,
+    ) -> Result<reqwest::Response, StorageError> {
+        let range_value = format!("bytes={start}-{}", start + len - 1);
+        let mut signed = vec![(header::RANGE, "Range", range_value.as_str())];
+        if let Some(etag) = if_match {
+            signed.push((header::IF_MATCH, "If-Match", etag));
+        }
+        let extra = signed
+            .iter()
+            .map(|&(_, name, value)| aws_sigv4::Header { name, value })
+            .collect::<Vec<_>>();
+        let mut headers = self.read_headers(bucket, Method::GET, url, &extra)?;
+        for (header_name, _, value) in signed {
+            headers.insert(
+                header_name,
+                value
+                    .parse()
+                    .map_err(|_| StorageError::S3("invalid read header".to_owned()))?,
+            );
+        }
+        let response = self.client.get(url).headers(headers).send().await?;
+        let status = response.status();
+        if let Some(error) = self.read_status_error(bucket, status) {
+            return Err(error);
+        }
+        if status.is_success() || status == StatusCode::RANGE_NOT_SATISFIABLE {
+            return Ok(response);
+        }
+        Err(StorageError::S3(s3_error_summary(response).await))
     }
 
     pub(super) async fn head_s3(

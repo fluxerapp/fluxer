@@ -141,6 +141,7 @@ fn build_router(state: Arc<AppState>, drain: HttpRequestDrain) -> Router {
         .route("/_thumbnail", post(routes::internal::thumbnail_handler))
         .route("/_frames", post(routes::internal::frames_handler))
         .route("/_strip", post(routes::internal::strip_handler))
+        .route("/_ingest", post(routes::internal::ingest_handler))
         .route(
             "/_audio_duration",
             post(routes::internal::audio_duration_handler),
