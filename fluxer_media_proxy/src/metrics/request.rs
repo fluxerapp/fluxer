@@ -11,6 +11,8 @@ pub enum RequestKind {
     Sniff,
     Thumbnail,
     Frames,
+    Strip,
+    Ingest,
     AssetImage,
     GuildMemberImage,
     Attachment,
@@ -22,12 +24,14 @@ pub enum RequestKind {
 }
 
 impl RequestKind {
-    pub const ALL: [RequestKind; 13] = [
+    pub const ALL: [RequestKind; 15] = [
         Self::Health,
         Self::Metadata,
         Self::Sniff,
         Self::Thumbnail,
         Self::Frames,
+        Self::Strip,
+        Self::Ingest,
         Self::AssetImage,
         Self::GuildMemberImage,
         Self::Attachment,
@@ -45,6 +49,8 @@ impl RequestKind {
             Self::Sniff => "sniff",
             Self::Thumbnail => "thumbnail",
             Self::Frames => "frames",
+            Self::Strip => "strip",
+            Self::Ingest => "ingest",
             Self::AssetImage => "asset_image",
             Self::GuildMemberImage => "guild_member_image",
             Self::Attachment => "attachment",

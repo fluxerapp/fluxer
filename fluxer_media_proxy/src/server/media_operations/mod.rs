@@ -9,6 +9,7 @@ pub(in crate::server) use input::{
     MediaInput, MediaInputLimit, STORED_SNIFF_PREFIX_BYTES, load_media_input, read_sniff_prefix,
     spool_stored_media,
 };
+use strip::strip_loaded_media;
 pub(in crate::server) use strip::{StrippedMedia, probe_audio_duration, strip_media};
 
 use crate::{
@@ -35,6 +36,7 @@ use bytes::Bytes;
 use http_body::Body as _;
 use input::LoadedMediaInput;
 use std::{sync::Arc, time::Duration};
+use tracing::warn;
 
 const SERVED_VARIANT_TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -79,6 +81,52 @@ pub(in crate::server) async fn resolve_metadata(
         }
     }
     Ok(MetadataOutput { metadata, data })
+}
+
+pub(in crate::server) struct IngestedMedia {
+    pub(in crate::server) metadata: serde_json::Value,
+    pub(in crate::server) stored: StrippedMedia,
+    pub(in crate::server) stripped: bool,
+}
+
+pub(in crate::server) async fn ingest_media(
+    app: &Arc<AppState>,
+    input: MediaInput,
+    scan_nsfw: bool,
+) -> Result<IngestedMedia, MediaFailure> {
+    let input = load_media_input(app, input, MediaInputLimit::INTERNAL_REQUEST).await?;
+    let nsfw = if scan_nsfw {
+        app.media.nsfw().policy()
+    } else {
+        app.media.nsfw().record_declined_scan();
+        NSFWPolicy::Disabled
+    };
+    let metadata = extract_metadata(app, &input, true, nsfw).await?;
+    let content_type = metadata["content_type"].as_str().map(ToOwned::to_owned);
+    let original = input.data.clone();
+    match strip_loaded_media(app, input.data, content_type.clone()).await {
+        Ok(stored) => Ok(IngestedMedia {
+            metadata,
+            stored,
+            stripped: true,
+        }),
+        Err(failure) => {
+            warn!(
+                reason = failure.code(),
+                filename = input.filename.as_str(),
+                "ingest kept the original bytes because stripping failed"
+            );
+            Ok(IngestedMedia {
+                metadata,
+                stored: StrippedMedia {
+                    data: original,
+                    content_type: content_type.unwrap_or_default(),
+                    dimensions: None,
+                },
+                stripped: false,
+            })
+        }
+    }
 }
 
 async fn served_variant_metadata(
