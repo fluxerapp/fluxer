@@ -176,6 +176,8 @@ export class Nagbar implements NagbarSettings {
 				giftInventory: s.giftInventoryDismissed,
 				desktopDownload: s.desktopDownloadDismissed,
 				mobileApp: s.mobileAppDismissed,
+				iosApp: s.mobileAppDismissed,
+				androidApp: s.mobileAppDismissed,
 				guildMembershipCta: s.guildMembershipCtaDismissed,
 				visionaryMfa: s.visionaryMfaDismissed,
 				pendingBulkDeletion: {...s.pendingBulkDeletionDismissed},
@@ -194,7 +196,7 @@ export class Nagbar implements NagbarSettings {
 				s.premiumOnboardingDismissed = m.premiumOnboarding;
 				s.giftInventoryDismissed = m.giftInventory;
 				s.desktopDownloadDismissed = m.desktopDownload;
-				s.mobileAppDismissed = m.mobileApp;
+				s.mobileAppDismissed = m.mobileApp || m.iosApp || m.androidApp;
 				s.guildMembershipCtaDismissed = m.guildMembershipCta;
 				s.visionaryMfaDismissed = m.visionaryMfa;
 				s.pendingBulkDeletionDismissed = {...m.pendingBulkDeletion};
