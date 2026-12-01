@@ -3,6 +3,7 @@
 interface GatewayGuildSubscription {
 	active?: boolean;
 	member_list_channels?: Record<string, Array<[number, number]>>;
+	member_list_ops?: number;
 	typing?: boolean;
 	members?: Array<string>;
 	sync?: boolean;
