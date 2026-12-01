@@ -59,6 +59,7 @@ interface RootProps {
 	snapPoints?: Array<number>;
 	surface?: Surface;
 	zIndex?: number;
+	fitContent?: boolean;
 	className?: string;
 	role?: 'dialog' | 'alertdialog';
 	ariaLabel?: string;
@@ -283,6 +284,7 @@ const RootComponent: React.FC<RootProps> = ({
 	snapPoints = [0, 0.6, 1],
 	surface = 'secondary',
 	zIndex: explicitZIndex,
+	fitContent = false,
 	className,
 	role = 'dialog',
 	ariaLabel,
@@ -760,7 +762,7 @@ const RootComponent: React.FC<RootProps> = ({
 			<div
 				ref={containerRef}
 				data-rsbs-container=""
-				className={clsx(styles.container, surfaceClassMap[surface])}
+				className={clsx(styles.container, fitContent && styles.containerFitContent, surfaceClassMap[surface])}
 				role={role}
 				aria-modal="true"
 				aria-labelledby={labelledBy}

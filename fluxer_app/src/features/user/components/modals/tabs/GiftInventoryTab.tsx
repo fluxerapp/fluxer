@@ -16,6 +16,7 @@ import {
 	getGiftLengthText,
 	getGiftLinkExpiryText,
 	getGiftRuleLines,
+	giftCommunityName,
 	giftDurationKey,
 	giftShareUrl,
 } from '@app/features/gift/utils/GiftUtils';
@@ -27,8 +28,7 @@ import {currentInstanceTarget} from '@app/features/platform/transport/InstanceHT
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {getPremiumProductName} from '@app/features/premium/utils/PremiumUtils';
-import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
-import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
+import {DataMenuRenderer} from '@app/features/ui/action_menu/DataMenuRenderer';
 import {Button} from '@app/features/ui/button/Button';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -38,7 +38,9 @@ import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Form} from '@app/features/ui/components/form/Form';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {Spinner} from '@app/features/ui/components/Spinner';
+import {MenuBottomSheet, type MenuGroupType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
 import * as UserCommands from '@app/features/user/commands/UserCommands';
 import styles from '@app/features/user/components/modals/tabs/GiftInventoryTab.module.css';
 import Users from '@app/features/user/state/Users';
@@ -49,6 +51,7 @@ import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
 import {DELETED_USER_USERNAME, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
+import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {CopyIcon, DotsThreeIcon, GiftIcon, NetworkSlashIcon} from '@phosphor-icons/react';
@@ -114,6 +117,26 @@ const READY_COUNT_DESCRIPTOR = msg({
 	message: '{count, plural, one {# ready} other {# ready}}',
 	comment:
 		'Line on a gift length in the gift inventory. count is how many gifts of that length are waiting to be sent.',
+});
+const READY_MENU_TITLE_DESCRIPTOR = msg({
+	message: '{length}, {count, plural, one {# ready} other {# ready}}',
+	comment:
+		'Title of the action sheet for gifts that wait to be sent. length is the gift length, like 1 month. count is how many gifts of that length are waiting to be sent.',
+});
+const SENT_MENU_TITLE_FOR_USER_DESCRIPTOR = msg({
+	message: '{length} for {userTag}',
+	comment:
+		'Title of the action sheet for a sent gift that one person can claim. length is the gift length, like 1 month. userTag is the display name of that person.',
+});
+const SENT_MENU_TITLE_FOR_COMMUNITY_DESCRIPTOR = msg({
+	message: '{length} for members of {communityName}',
+	comment:
+		'Title of the action sheet for a sent gift that only members of one community can claim. length is the gift length, like 1 month. communityName is the community name.',
+});
+const SENT_MENU_TITLE_FOR_ANYONE_DESCRIPTOR = msg({
+	message: '{length}, anyone with the link',
+	comment:
+		'Title of the action sheet for a sent gift that anyone with the link can claim. length is the gift length, like 1 month.',
 });
 const SEND_ONE_DESCRIPTOR = msg({
 	message: 'Send one',
@@ -217,6 +240,18 @@ function groupReadyGifts(gifts: ReadonlyArray<GiftMetadata>): Array<ReadyGroup> 
 	return Array.from(groups, ([key, items]) => ({key, gifts: items}));
 }
 
+function getSentMenuTitle(i18n: I18n, gift: GiftMetadata, length: string): string {
+	if (gift.rules.recipient) {
+		return i18n._(SENT_MENU_TITLE_FOR_USER_DESCRIPTOR, {
+			length,
+			userTag: NicknameUtils.getDisplayName(gift.rules.recipient),
+		});
+	}
+	const communityName = giftCommunityName(gift.rules);
+	if (communityName) return i18n._(SENT_MENU_TITLE_FOR_COMMUNITY_DESCRIPTOR, {length, communityName});
+	return i18n._(SENT_MENU_TITLE_FOR_ANYONE_DESCRIPTOR, {length});
+}
+
 function openSendModal(onChange: () => void, giftCode?: string): void {
 	ModalCommands.push(
 		modal(() => (
@@ -258,20 +293,23 @@ const ReadyGiftRow: React.FC<{group: ReadyGroup; onChange: () => void}> = observ
 			)),
 		);
 	};
-	const openMenu = (event: React.MouseEvent) => {
-		ContextMenuCommands.openFromEvent(event, () => (
-			<MenuGroup data-flx="user.gift-inventory-tab.ready-gift-row.menu-group">
-				<MenuItem onClick={redeemForSelf} data-flx="user.gift-inventory-tab.ready-gift-row.menu-item.redeem">
-					{i18n._(REDEEM_ONE_FOR_YOURSELF_DESCRIPTOR)}
-				</MenuItem>
-			</MenuGroup>
-		));
-	};
+	const title = getGiftLengthText(i18n, first);
+	const menuTitle = i18n._(READY_MENU_TITLE_DESCRIPTOR, {length: title, count: group.gifts.length});
+	const menuGroups = (onClose: () => void): Array<MenuGroupType> => [
+		{
+			items: [
+				{
+					label: i18n._(REDEEM_ONE_FOR_YOURSELF_DESCRIPTOR),
+					onClick: () => ModalCommands.runAfterBottomSheetClose(onClose, redeemForSelf),
+				},
+			],
+		},
+	];
 	return (
 		<GiftListRow
 			icon="active"
-			title={getGiftLengthText(i18n, first)}
-			meta={[i18n._(READY_COUNT_DESCRIPTOR, {count: group.gifts.length})]}
+			title={title}
+			aside={i18n._(READY_COUNT_DESCRIPTOR, {count: group.gifts.length})}
 			data-flx="user.gift-inventory-tab.ready-gift-row"
 		>
 			<Button
@@ -284,28 +322,64 @@ const ReadyGiftRow: React.FC<{group: ReadyGroup; onChange: () => void}> = observ
 				{i18n._(SEND_ONE_DESCRIPTOR)}
 			</Button>
 			{canRedeemForSelf && (
-				<Button
-					square
-					small
-					variant="secondary"
-					icon={<DotsThreeIcon weight="bold" data-flx="user.gift-inventory-tab.ready-gift-row.dots-icon" />}
-					aria-label={i18n._(MORE_GIFT_ACTIONS_DESCRIPTOR)}
-					onClick={openMenu}
-					data-flx="user.gift-inventory-tab.ready-gift-row.button.more"
-				/>
+				<GiftRowMenu title={menuTitle} groups={menuGroups} data-flx="user.gift-inventory-tab.ready-gift-row.menu" />
 			)}
 		</GiftListRow>
+	);
+});
+
+const GiftRowMenu: React.FC<{
+	title: string;
+	groups: (onClose: () => void) => Array<MenuGroupType>;
+	busy?: boolean;
+}> = observer(({title, groups, busy = false}) => {
+	const {i18n} = useLingui();
+	const [sheetOpen, setSheetOpen] = useState(false);
+	const closeSheet = useCallback(() => setSheetOpen(false), []);
+	const openMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
+		if (isMobileExperienceEnabled()) {
+			setSheetOpen(true);
+			return;
+		}
+		ContextMenuCommands.openFromEvent(event, ({onClose}) => (
+			<DataMenuRenderer groups={groups(onClose)} data-flx="user.gift-inventory-tab.gift-row-menu.menu" />
+		));
+	};
+	return (
+		<>
+			<Button
+				square
+				small
+				variant="secondary"
+				icon={<DotsThreeIcon weight="bold" data-flx="user.gift-inventory-tab.gift-row-menu.dots-icon" />}
+				aria-label={i18n._(MORE_GIFT_ACTIONS_DESCRIPTOR)}
+				onClick={openMenu}
+				submitting={busy}
+				data-flx="user.gift-inventory-tab.gift-row-menu.button.more"
+			/>
+			{sheetOpen && (
+				<MenuBottomSheet
+					isOpen={true}
+					onClose={closeSheet}
+					title={title}
+					groups={groups(closeSheet)}
+					fitContent
+					data-flx="user.gift-inventory-tab.gift-row-menu.sheet"
+				/>
+			)}
+		</>
 	);
 });
 
 const GiftListRow: React.FC<{
 	icon: 'active' | 'claimed';
 	title: string;
-	meta: ReadonlyArray<string>;
+	aside?: string;
+	meta?: ReadonlyArray<string>;
 	focused?: boolean;
 	rowRef?: React.Ref<HTMLDivElement>;
 	children?: React.ReactNode;
-}> = ({icon, title, meta, focused = false, rowRef, children}) => (
+}> = ({icon, title, aside, meta = [], focused = false, rowRef, children}) => (
 	<div
 		ref={rowRef}
 		className={clsx(styles.giftRow, focused && styles.giftRowFocused)}
@@ -318,11 +392,18 @@ const GiftListRow: React.FC<{
 			<GiftIcon className={styles.giftIconImage} data-flx="user.gift-inventory-tab.gift-list-row.icon-image" />
 		</div>
 		<div className={styles.giftInfo} data-flx="user.gift-inventory-tab.gift-list-row.info">
-			<h3 className={styles.giftTitle} data-flx="user.gift-inventory-tab.gift-list-row.title">
-				{title}
-			</h3>
+			<div className={styles.giftTitleLine} data-flx="user.gift-inventory-tab.gift-list-row.title-line">
+				<h3 className={styles.giftTitle} data-flx="user.gift-inventory-tab.gift-list-row.title">
+					{title}
+				</h3>
+				{aside && (
+					<span className={styles.giftAside} data-flx="user.gift-inventory-tab.gift-list-row.aside">
+						{aside}
+					</span>
+				)}
+			</div>
 			{meta.map((line) => (
-				<p key={line} className={styles.giftMeta} title={line} data-flx="user.gift-inventory-tab.gift-list-row.meta">
+				<p key={line} className={styles.giftMeta} data-flx="user.gift-inventory-tab.gift-list-row.meta">
 					{line}
 				</p>
 			))}
@@ -380,35 +461,31 @@ const SharedGiftRow: React.FC<{gift: GiftMetadata; focused: boolean; onChange: (
 				onChange();
 			}
 		};
-		const openMenu = (event: React.MouseEvent) => {
-			ContextMenuCommands.openFromEvent(event, () => (
-				<MenuGroup data-flx="user.gift-inventory-tab.shared-gift-row.menu-group">
-					<MenuItem
-						onClick={() => openSendModal(onChange, gift.code)}
-						data-flx="user.gift-inventory-tab.shared-gift-row.menu-item.edit"
-					>
-						{i18n._(EDIT_DESCRIPTOR)}
-					</MenuItem>
-					<MenuItem
-						onClick={() => void run('new')}
-						data-flx="user.gift-inventory-tab.shared-gift-row.menu-item.new-link"
-					>
-						{i18n._(NEW_LINK_DESCRIPTOR)}
-					</MenuItem>
-					<MenuItem
-						danger
-						onClick={() => void run('stop')}
-						data-flx="user.gift-inventory-tab.shared-gift-row.menu-item.stop-link"
-					>
-						{i18n._(STOP_LINK_DESCRIPTOR)}
-					</MenuItem>
-				</MenuGroup>
-			));
-		};
+		const title = getGiftLengthText(i18n, gift);
+		const menuTitle = recipientGone ? title : getSentMenuTitle(i18n, gift, title);
+		const menuGroups = (onClose: () => void): Array<MenuGroupType> => [
+			{
+				items: [
+					{
+						label: i18n._(EDIT_DESCRIPTOR),
+						onClick: () => ModalCommands.runAfterBottomSheetClose(onClose, () => openSendModal(onChange, gift.code)),
+					},
+					{
+						label: i18n._(NEW_LINK_DESCRIPTOR),
+						onClick: () => ModalCommands.runAfterBottomSheetClose(onClose, () => void run('new')),
+					},
+					{
+						label: i18n._(STOP_LINK_DESCRIPTOR),
+						danger: true,
+						onClick: () => ModalCommands.runAfterBottomSheetClose(onClose, () => void run('stop')),
+					},
+				],
+			},
+		];
 		return (
 			<GiftListRow
 				icon="active"
-				title={getGiftLengthText(i18n, gift)}
+				title={title}
 				meta={meta}
 				focused={focused}
 				rowRef={rowRef}
@@ -438,15 +515,11 @@ const SharedGiftRow: React.FC<{gift: GiftMetadata; focused: boolean; onChange: (
 							{i18n._(COPY_LINK_DESCRIPTOR)}
 						</Button>
 					))}
-				<Button
-					square
-					small
-					variant="secondary"
-					icon={<DotsThreeIcon weight="bold" data-flx="user.gift-inventory-tab.shared-gift-row.dots-icon" />}
-					aria-label={i18n._(MORE_GIFT_ACTIONS_DESCRIPTOR)}
-					onClick={openMenu}
-					submitting={busy}
-					data-flx="user.gift-inventory-tab.shared-gift-row.button.more"
+				<GiftRowMenu
+					title={menuTitle}
+					groups={menuGroups}
+					busy={busy}
+					data-flx="user.gift-inventory-tab.shared-gift-row.menu"
 				/>
 			</GiftListRow>
 		);
