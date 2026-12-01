@@ -193,10 +193,18 @@ func kvBlock(lk look, rows []KV, width int) []string {
 			}
 			continue
 		}
+		if r.Hint != "" {
+			value = Inline(r.Value)
+		}
 		parts := strings.Split(wrapKeepHyphens(value, room), "\n")
 		out = append(out, pre+parts[0])
 		for _, p := range parts[1:] {
 			out = append(out, strings.Repeat(" ", indent)+p)
+		}
+		if r.Hint != "" {
+			for _, p := range strings.Split(wrapKeepHyphens(Inline(r.Hint), room), "\n") {
+				out = append(out, strings.Repeat(" ", indent)+lk.th.Muted.Render(p))
+			}
 		}
 	}
 	return out
@@ -550,15 +558,15 @@ func (u *UI) Next(commands ...string) {
 		u.emit(u.rewriteSelf("next: "+strings.Join(parts, ", ")) + "\n")
 		return
 	}
-	u.emit(u.nextLine(commands) + "\n")
+	u.emit(u.nextLine(commands, "  ") + "\n")
 }
 
-func (u *UI) nextLine(commands []string) string {
+func (u *UI) nextLine(commands []string, lead string) string {
 	lk := u.look()
 	w := min(u.Width(), maxContentCol) - 2
 	sep := gap
-	line := "  " + lk.th.Muted.Render("Next") + " "
-	indent := "       "
+	line := lead + lk.th.Muted.Render("Next") + sep
+	indent := strings.Repeat(" ", len(lead)+len("Next")+len(sep))
 	var lines []string
 	first := true
 	for _, c := range commands {
@@ -766,9 +774,16 @@ func (u *UI) Success(s Success) {
 	if s.URL != "" {
 		cardTitle = hostOf(s.URL)
 	}
-	lines := u.cardLines(Card{Title: cardTitle, Tone: ToneOK, Rows: rows, QR: qr})
+	var lines []string
+	if len(rows) > 0 {
+		lines = u.cardLines(Card{Title: cardTitle, Tone: ToneOK, Rows: rows, QR: qr})
+	}
 	if len(s.Next) > 0 {
-		lines = append(lines, u.nextLine(s.Next))
+		lead := "  "
+		if len(rows) > 0 && u.cardWidth() >= cardNarrow {
+			lead = "   "
+		}
+		lines = append(lines, u.nextLine(s.Next, lead))
 	}
 	u.block(lines)
 }
