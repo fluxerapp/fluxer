@@ -110,7 +110,7 @@ fn is_layout_text(row: Channel) -> Bool {
 }
 
 fn is_layout_voice(row: Channel) -> Bool {
-  channel.kind(row) == channel.Voice
+  channel.is_voice_like(channel.kind(row))
 }
 
 fn everyone_can_view(
@@ -154,7 +154,7 @@ pub fn first_everyone_viewable(guild_data: GuildData) -> Option(ChannelId) {
   |> sort_for_ordering
   |> list.find(fn(row) {
     case channel.kind(row) {
-      channel.Text | channel.Voice | channel.Announcement ->
+      channel.Text | channel.Voice | channel.Stage | channel.Announcement ->
         everyone_can_view(row, guild, everyone)
       _ -> False
     }

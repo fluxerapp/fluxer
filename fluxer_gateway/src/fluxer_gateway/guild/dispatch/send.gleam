@@ -3,8 +3,7 @@
 import fluxer_gateway/cluster/relay
 import fluxer_gateway/config/durations
 import fluxer_gateway/core/clock
-import fluxer_gateway/core/dispatch_facts
-import fluxer_gateway/core/id.{type GuildId}
+import fluxer_gateway/core/id
 import fluxer_gateway/core/json_tree.{type JsonTree}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/session.{type SessionInbox, type SessionRef}
@@ -16,7 +15,6 @@ import fluxer_gateway/guild/sessions/entry.{type Entry}
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/member_list/effects
 import fluxer_gateway/perms
-import gleam/bit_array
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Subject}
 import gleam/list
@@ -82,6 +80,21 @@ pub fn message(
     payload: encode(data),
     facts: event.dispatch_facts(event_name, data),
   )
+}
+
+pub fn dispatch(
+  state: GuildState,
+  to: List(Subject(SessionInbox)),
+  message: SessionInbox,
+) -> Nil {
+  case to, message {
+    [], _ -> Nil
+    _, session.GuildDispatch(event:, ..) -> {
+      guild_metrics.delivered(event, list.length(to))
+      deliver_message(state, to, message)
+    }
+    _, _ -> deliver_message(state, to, message)
+  }
 }
 
 pub fn with_broadcaster(state: GuildState) -> GuildState {
@@ -150,15 +163,23 @@ fn claim(
   message: session.SessionInbox,
   deadline: Int,
 ) -> Nil {
-  case broadcast.cast(found, to, message) {
+  claim_with(
+    fn() { broadcast.cast(found, to, message) },
+    fn() { broadcast.force(found, to, message) },
+    deadline,
+  )
+}
+
+fn claim_with(offer: fn() -> Bool, force: fn() -> Nil, deadline: Int) -> Nil {
+  case offer() {
     True -> Nil
     False ->
       case clock.monotonic_ms() < deadline {
         True -> {
           process.sleep(claim_backoff_ms())
-          claim(found, to, message, deadline)
+          claim_with(offer, force, deadline)
         }
-        False -> broadcast.force(found, to, message)
+        False -> force()
       }
   }
 }
@@ -168,47 +189,18 @@ pub fn list_dispatches(
   dispatches: List(effects.Dispatch),
 ) -> Nil {
   let guild = guild_state.guild_id(state)
-  list.each(dispatches, fn(item) {
-    guild_metrics.delivered(item.event, list.length(item.to))
-    relay.send(item.to, list_message(guild, item))
-  })
-}
-
-fn list_message(guild: GuildId, item: effects.Dispatch) -> SessionInbox {
-  let channel = case item.event == effects.event_name {
-    True -> list_channel(raw_json.to_bits(item.payload))
-    False -> Error(Nil)
-  }
-  case channel {
-    Ok(channel) ->
-      session.GuildDispatch(
-        guild:,
-        event: item.event,
-        payload: item.payload,
-        facts: dispatch_facts.DispatchFacts(
-          guild_id: Some(id.guild_id_to_int(guild)),
-          id: Some(channel),
-          thread: dispatch_facts.Unmarked,
-          detail: dispatch_facts.Plain,
-        ),
+  case dispatches, table.broadcaster(guild_state.sessions(state)) {
+    [], _ -> Nil
+    _, Some(found) ->
+      claim_with(
+        fn() { broadcast.cast_lists(found, guild, dispatches) },
+        fn() { broadcast.force_lists(found, guild, dispatches) },
+        clock.monotonic_ms() + claim_deadline_ms(),
       )
-    Error(Nil) -> session.guild_dispatch(guild, item.event, item.payload)
-  }
-}
-
-fn list_channel(payload: BitArray) -> Result(Int, Nil) {
-  case payload {
-    <<"{\"channel_id\":\"", rest:bits>> -> quoted_id(rest, 0)
-    _ -> Error(Nil)
-  }
-}
-
-fn quoted_id(rest: BitArray, size: Int) -> Result(Int, Nil) {
-  case bit_array.slice(rest, size, 1) {
-    Ok(<<"\"">>) -> bit_array.slice(rest, 0, size) |> result.try(id.parse_bits)
-    Ok(<<digit>>) if digit >= 48 && digit <= 57 && size < 20 ->
-      quoted_id(rest, size + 1)
-    _ -> Error(Nil)
+    _, None -> {
+      let _ = broadcast.deliver_lists(guild, dispatches)
+      Nil
+    }
   }
 }
 

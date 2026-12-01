@@ -176,7 +176,7 @@ describe('instance config billing on a self-hosted instance', () => {
 		const admin = await createAdmin(context.harness);
 		await patchConfig(context.harness, admin, {billing: OPERATOR_BILLING, policy: {premium_mode: 'mirror'}}).execute();
 		const kept = await patchConfig(context.harness, admin, {billing: {default_currency: 'GBP'}}).execute();
-		expect(kept.billing.prices).toEqual(OPERATOR_BILLING.prices);
+		expect(kept.billing.prices).toEqual({GBP: {...OPERATOR_BILLING.prices.GBP, gift_6_month: null}});
 		const cleared = await patchConfig(context.harness, admin, {
 			billing: {enabled: true, stripe_webhook_secret: null, prices: null, legacy_prices: null},
 		}).execute();

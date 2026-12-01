@@ -606,6 +606,7 @@
 		"form_title": "טופס ביטול עסקה",
 		"gift_note": "הקישור למתנה נמצא בהגדרות שלך, בקטע \"מתנות\". אפשר להעתיק אותו משם ולשלוח אותו למי שיקבל ממך את {premiumName} במתנה. כל מי שיש לו את הקישור יכול לממש את המתנה.",
 		"heading": "{gift, select, yes {קבלה על מתנת ה-{premiumName} שלך} other {קבלה על {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {תודה שקנית {premiumName} במתנה.} other {תודה על התשלום.}}} other {{gift, select, yes {תודה שקנית {premiumName} במתנה. האימייל הזה הוא הקבלה שלך.} other {תודה על התשלום. האימייל הזה הוא הקבלה שלך.}}}}",
 		"invoice_label": "מספר חשבונית",
 		"manage_link": "ניהול המנוי",
@@ -617,9 +618,12 @@
 		"preheader": "שילמת {amountFormatted} על {premiumName}",
 		"product_label": "מוצר",
 		"product_value": "{plan, select, monthly {{premiumName}, חודשי} yearly {{premiumName}, שנתי} gift_1_month {{premiumName} במתנה, חודש אחד} gift_1_year {{premiumName} במתנה, שנה אחת} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "לא נגבה מע\"מ כי חל מנגנון חיוב הפוך. הפרטים מופיעים בחשבונית.",
 		"seller": "המוכר הוא Fluxer Platform AB (מספר רישום 559537-3993), חברה שוודית שמושבה הרשום ב-Haninge. אפשר לכתוב לנו לכתובת {sellerAddress} או לשלוח אימייל אל <mail>{sellerEmail}</mail>.",
 		"signoff": "צוות {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {הקבלה על מתנת ה-{premiumName} שלך ב-{product_name}} other {הקבלה שלך על {premiumName} ב-{product_name}}}",
 		"tax_added": "נוסף למחיר מס בסך {taxFormatted}",
 		"tax_included": "כולל מס בסך {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, חודשי} yearly {{premiumName}, שנתי} gift_1_month {{premiumName} במתנה, חודש אחד} gift_1_year {{premiumName} במתנה, שנה אחת} other {{premiumName}}}",
 		"refund_label": "סכום שהוחזר",
 		"signoff": "צוות {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "ההחזר שלך על {premiumName} ב-{product_name}"
 	},
 	"plutonium_renewal_notice": {

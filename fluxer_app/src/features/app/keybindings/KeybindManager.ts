@@ -109,7 +109,7 @@ import type {
 	GlobalShortcutsSyncPayload,
 } from '@app/types/electron.d';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {shouldPreferLayoutKey} from '@fluxer/desktop_ipc/src/GlobalShortcutKeyNames';
 import type {I18n} from '@lingui/core';
 import CombokeysImport from 'combokeys';
@@ -1769,7 +1769,7 @@ class KeybindManager {
 		if (!channelId) return false;
 		const channel = Channels.getChannel(channelId);
 		if (!channel) return false;
-		if (channel.type === ChannelTypes.GUILD_VOICE) {
+		if (isGuildVoiceLikeChannelType(channel.type)) {
 			return isKeybindBlockedByCompactVoiceCallView({
 				action,
 				channelType: channel.type,

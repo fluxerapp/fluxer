@@ -20,6 +20,7 @@ export const STORE_PRODUCT_SLOTS: Record<StoreSlot, StoreProductSlotShape> = {
 	monthly: {kind: 'subscription', billingCycle: 'monthly', durationMonths: 1},
 	yearly: {kind: 'subscription', billingCycle: 'yearly', durationMonths: 12},
 	gift_1_month: {kind: 'gift', billingCycle: null, durationMonths: 1},
+	gift_6_month: {kind: 'gift', billingCycle: null, durationMonths: 6},
 	gift_1_year: {kind: 'gift', billingCycle: null, durationMonths: 12},
 };
 

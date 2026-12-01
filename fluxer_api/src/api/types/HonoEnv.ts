@@ -58,6 +58,7 @@ import type {ReadStateService} from '@app/api/read_state/ReadStateService';
 import type {ReportRequestService} from '@app/api/report/ReportRequestService';
 import type {RpcService} from '@app/api/rpc/RpcService';
 import type {SearchService} from '@app/api/search/SearchService';
+import type {StageService} from '@app/api/stage/StageService';
 import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
 import type {StripeService} from '@app/api/stripe/StripeService';
 import type {ThemeService} from '@app/api/theme/ThemeService';
@@ -156,6 +157,7 @@ export interface HonoEnv {
 		requestCache: RequestCache;
 		rpcService: RpcService;
 		searchService: SearchService;
+		stageService: StageService;
 		snowflakeService: ISnowflakeService;
 		storageService: IStorageService;
 		gifService: NatsGifProvider;

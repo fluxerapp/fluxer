@@ -233,7 +233,7 @@ pub fn step(source: Source, event: Event, now: Int) -> #(Source, List(Effect)) {
           chunk_effects,
           forwards,
           phase_effects,
-          [After(FreezeTimer, source.timings.freeze_bound_ms)],
+          [After(FreezeTimer, freeze_bound(source))],
         ]),
       )
     }
@@ -514,6 +514,14 @@ fn resend_unacked(source: Source) -> List(Effect) {
       |> list.sort(int.compare)
       |> list.map(chunk_effect(source.move, stream, _))
   }
+}
+
+fn freeze_bound(source: Source) -> Int {
+  let chunks = case source.stream {
+    Some(stream) -> stream.count
+    None -> 0
+  }
+  blob.freeze_bound_ms(source.timings.freeze_bound_ms, chunks)
 }
 
 fn stream_sent(source: Source) -> Bool {

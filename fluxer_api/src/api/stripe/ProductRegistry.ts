@@ -15,6 +15,7 @@ export enum ProductType {
 	MONTHLY_SUBSCRIPTION = 'monthly_subscription',
 	YEARLY_SUBSCRIPTION = 'yearly_subscription',
 	GIFT_1_MONTH = 'gift_1_month',
+	GIFT_6_MONTH = 'gift_6_month',
 	GIFT_1_YEAR = 'gift_1_year',
 }
 
@@ -47,6 +48,11 @@ const LEGACY_SLOT_SHAPES: Record<string, Omit<ProductInfo, 'currency'> | undefin
 		durationMonths: 1,
 		isGift: true,
 	},
+	gift_6_month: {
+		type: ProductType.GIFT_6_MONTH,
+		durationMonths: 6,
+		isGift: true,
+	},
 	gift_1_year: {
 		type: ProductType.GIFT_1_YEAR,
 		durationMonths: 12,
@@ -69,7 +75,15 @@ const LEGACY_SLOT_CURRENCIES: Record<string, Currency | undefined> = {
 
 const OPERATOR_CURRENCY_PATTERN = /^[A-Z]{3}$/;
 
-const CATALOG_SLOTS: ReadonlyArray<keyof BillingPriceSet> = ['monthly', 'yearly', 'gift_1_month', 'gift_1_year'];
+const CATALOG_SLOTS: ReadonlyArray<keyof BillingPriceSet> = [
+	'monthly',
+	'yearly',
+	'gift_1_month',
+	'gift_6_month',
+	'gift_1_year',
+];
+
+export type GiftPriceSlot = 'gift_1_month' | 'gift_6_month' | 'gift_1_year';
 
 function parseLegacySlotCurrency(suffix: string, catalogMode: EffectiveBillingConfig['catalogMode']): Currency | null {
 	if (catalogMode === 'operator') {
@@ -96,6 +110,7 @@ export interface ResolvedPriceIds {
 	monthly: string | null;
 	yearly: string | null;
 	gift_1_month: string | null;
+	gift_6_month: string | null;
 	gift_1_year: string | null;
 	currency: Currency;
 	gift_currency: Currency | null;
@@ -188,12 +203,8 @@ export class ProductRegistry {
 		return billingCycle === 'monthly' ? set.monthly : set.yearly;
 	}
 
-	getGiftPriceId(duration: 'gift_1_month' | 'gift_1_year', currency: string): string | null {
-		const set = this.getPriceSet(currency);
-		if (!set) {
-			return null;
-		}
-		return duration === 'gift_1_month' ? set.gift_1_month : set.gift_1_year;
+	getGiftPriceId(duration: GiftPriceSlot, currency: string): string | null {
+		return this.getPriceSet(currency)?.[duration] ?? null;
 	}
 
 	resolveLocalizedPriceIds(countryCode?: string | null): ResolvedPriceIds | null {
@@ -207,6 +218,7 @@ export class ProductRegistry {
 			monthly: recurringPrices.monthly,
 			yearly: recurringPrices.yearly,
 			gift_1_month: giftPrices?.gift_1_month ?? null,
+			gift_6_month: giftPrices?.gift_6_month ?? null,
 			gift_1_year: giftPrices?.gift_1_year ?? null,
 			currency: recurringPrices.currency,
 			gift_currency: giftPrices?.gift_currency ?? null,
@@ -228,12 +240,17 @@ export class ProductRegistry {
 
 	private resolveGiftPriceIds(
 		preferredCurrencies: Array<Currency>,
-	): Pick<ResolvedPriceIds, 'gift_1_month' | 'gift_1_year' | 'gift_currency'> | null {
+	): Pick<ResolvedPriceIds, 'gift_1_month' | 'gift_6_month' | 'gift_1_year' | 'gift_currency'> | null {
 		for (const currency of preferredCurrencies) {
 			const gift1Month = this.getGiftPriceId('gift_1_month', currency);
 			const gift1Year = this.getGiftPriceId('gift_1_year', currency);
 			if (gift1Month && gift1Year) {
-				return {gift_1_month: gift1Month, gift_1_year: gift1Year, gift_currency: currency};
+				return {
+					gift_1_month: gift1Month,
+					gift_6_month: this.getGiftPriceId('gift_6_month', currency),
+					gift_1_year: gift1Year,
+					gift_currency: currency,
+				};
 			}
 		}
 		return null;

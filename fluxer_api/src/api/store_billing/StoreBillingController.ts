@@ -136,10 +136,10 @@ export function StoreBillingController(app: HonoApp) {
 			tags: 'Premium',
 		}),
 		async (ctx) => {
-			const {signed_transaction} = ctx.req.valid('json');
+			const {signed_transaction, gift_links} = ctx.req.valid('json');
 			const result = await ctx
 				.get('storeEntitlementService')
-				.claimAppStoreTransaction(ctx.get('user').id, signed_transaction);
+				.claimAppStoreTransaction(ctx.get('user').id, signed_transaction, gift_links === true);
 			return ctx.json({purchase: mapStorePurchaseToResponse(result.purchase), gift_code: result.giftCode});
 		},
 	);
@@ -166,6 +166,7 @@ export function StoreBillingController(app: HonoApp) {
 				purchaseToken: body.purchase_token,
 				productId: body.product_id,
 				packageName: body.package_name,
+				giftLinks: body.gift_links === true,
 			});
 			return ctx.json({purchase: mapStorePurchaseToResponse(result.purchase), gift_code: result.giftCode});
 		},

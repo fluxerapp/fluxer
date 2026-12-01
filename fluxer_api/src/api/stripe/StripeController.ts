@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {createGuildID, createUserID, type GuildID} from '@app/api/BrandedTypes';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {HostedOnlyRoute, routeAvailableWhen} from '@app/api/middleware/BillingRouteAvailability';
 import {CaptchaMiddleware} from '@app/api/middleware/CaptchaMiddleware';
@@ -24,8 +25,15 @@ import {StripeWebhookSignatureMissingError} from '@fluxer/errors/src/domains/pay
 import {GiftCodeParam, SuccessResponse} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import {
 	CreateCheckoutSessionRequest,
+	CreateGiftLinkRequest,
+	CreateGiftLinksRequest,
+	CreateGiftLinksResponse,
+	GiftClientCapabilitiesHeader,
 	GiftCodeMetadataListResponse,
+	GiftCodeMetadataResponse,
 	GiftCodeResponse,
+	hasGiftLinksCapability,
+	UpdateGiftClaimRulesRequest,
 } from '@fluxer/schema/src/domains/premium/GiftCodeSchemas';
 import {
 	ChangeSubscriptionRequest,
@@ -118,6 +126,7 @@ export function StripeController(app: HonoApp) {
 				cnpj,
 				distribution,
 				distribution_token,
+				quantity,
 			} = ctx.req.valid('json');
 			const userId = ctx.get('user').id;
 			const checkoutUrl = await ctx.get('stripeService').createCheckoutSession({
@@ -133,6 +142,7 @@ export function StripeController(app: HonoApp) {
 				cnpj,
 				distribution,
 				distributionToken: distribution_token,
+				quantity,
 			});
 			return ctx.json({url: checkoutUrl});
 		},
@@ -163,6 +173,8 @@ export function StripeController(app: HonoApp) {
 				cnpj,
 				distribution,
 				distribution_token,
+				quantity,
+				gift_links,
 			} = ctx.req.valid('json');
 			const userId = ctx.get('user').id;
 			const checkoutUrl = await ctx.get('stripeService').createCheckoutSession({
@@ -177,6 +189,8 @@ export function StripeController(app: HonoApp) {
 				cnpj,
 				distribution,
 				distributionToken: distribution_token,
+				quantity,
+				giftLinks: gift_links === true,
 			});
 			return ctx.json({url: checkoutUrl});
 		},
@@ -197,11 +211,14 @@ export function StripeController(app: HonoApp) {
 		Validator('param', GiftCodeParam),
 		async (ctx) => {
 			const {code} = ctx.req.valid('param');
-			const giftCode = await ctx.get('stripeService').gifts.getGiftCode(code);
+			const stripeService = ctx.get('stripeService');
+			const giftCode = await stripeService.gifts.getGiftCode(code);
 			const response = await mapGiftCodeToResponse({
 				giftCode,
+				shareCode: code,
 				userCacheService: ctx.get('userCacheService'),
 				requestCache: ctx.get('requestCache'),
+				findClaimGuild: (guildId) => stripeService.giftSharing.findClaimGuild(guildId),
 				includeCreator: true,
 			});
 			return ctx.json(response);
@@ -243,25 +260,189 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_user_gifts',
 			summary: 'List user gifts',
-			description: 'Lists all gift codes created by the authenticated user.',
+			description:
+				'Lists all gift codes created by the authenticated user. Send gift_links in the X-Fluxer-Capabilities header to get each gift as it is. Without it, every unredeemed gift that has no working link gets a link that never expires and keeps its claim rules, and code holds the link code instead of the gift ID, so a client made before gift links shares a link that works.',
 			responseSchema: GiftCodeMetadataListResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: 'Users',
 		}),
+		Validator('header', GiftClientCapabilitiesHeader),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
-			const gifts = await ctx.get('stripeService').gifts.getUserGifts(userId);
+			const stripeService = ctx.get('stripeService');
+			const giftLinks = hasGiftLinksCapability(ctx.req.valid('header')['x-fluxer-capabilities']);
+			const listed = await stripeService.gifts.getUserGifts(userId);
+			const gifts = giftLinks ? listed : await stripeService.giftSharing.shareHeldGiftsByLink(userId, listed);
 			const responses = await Promise.all(
 				gifts.map((gift) =>
 					mapGiftCodeToMetadataResponse({
 						giftCode: gift,
+						codeAsShareCode: !giftLinks,
 						userCacheService: ctx.get('userCacheService'),
 						requestCache: ctx.get('requestCache'),
+						findClaimGuild: (guildId) => stripeService.giftSharing.findClaimGuild(guildId),
 					}),
 				),
 			);
 			return ctx.json(responses);
+		},
+	);
+	app.patch(
+		'/users/@me/gifts/:code',
+		GiftRouteAvailable,
+		RateLimitMiddleware(RateLimitConfigs.GIFT_MANAGE),
+		LoginRequired,
+		DefaultUserOnly,
+		OpenAPI({
+			operationId: 'update_user_gift_claim_rules',
+			summary: 'Update gift claim rules',
+			description:
+				'Sets who can claim one of your unredeemed gifts. A gift can be for one user (recipient_user_id) or for members of one community you are in (guild_id), and non_premium_only refuses people who already have premium. Fields left out keep their value and null clears them. Setting a user clears the community and setting a community clears the user. The rules apply to anyone but you, and you can change them until the gift is redeemed.',
+			responseSchema: GiftCodeMetadataResponse,
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: 'Users',
+		}),
+		Validator('param', GiftCodeParam),
+		Validator('json', UpdateGiftClaimRulesRequest),
+		async (ctx) => {
+			const {code} = ctx.req.valid('param');
+			const {recipient_user_id, guild_id, non_premium_only} = ctx.req.valid('json');
+			const stripeService = ctx.get('stripeService');
+			const gift = await stripeService.giftSharing.updateClaimRules(ctx.get('user').id, code, {
+				recipientUserId: recipient_user_id == null ? recipient_user_id : createUserID(recipient_user_id),
+				guildId: guild_id == null ? guild_id : createGuildID(guild_id),
+				nonPremiumOnly: non_premium_only,
+			});
+			return ctx.json(
+				await mapGiftCodeToMetadataResponse({
+					giftCode: gift,
+					userCacheService: ctx.get('userCacheService'),
+					requestCache: ctx.get('requestCache'),
+					findClaimGuild: (guildId) => stripeService.giftSharing.findClaimGuild(guildId),
+				}),
+			);
+		},
+	);
+	app.post(
+		'/users/@me/gifts/:code/link',
+		GiftRouteAvailable,
+		RateLimitMiddleware(RateLimitConfigs.GIFT_MANAGE),
+		LoginRequired,
+		DefaultUserOnly,
+		OpenAPI({
+			operationId: 'create_user_gift_link',
+			summary: 'Create gift link',
+			description:
+				'Creates a new link for one of your unredeemed gifts and stops the previous one. After this the gift code itself works only for you, and other people claim the gift through share_code. expires_in sets when the link stops working, and the gift then waits in your inventory again.',
+			responseSchema: GiftCodeMetadataResponse,
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: 'Users',
+		}),
+		Validator('param', GiftCodeParam),
+		Validator('json', CreateGiftLinkRequest),
+		async (ctx) => {
+			const {code} = ctx.req.valid('param');
+			const {expires_in} = ctx.req.valid('json');
+			const stripeService = ctx.get('stripeService');
+			const gift = await stripeService.giftSharing.createLink(ctx.get('user').id, code, expires_in ?? null);
+			return ctx.json(
+				await mapGiftCodeToMetadataResponse({
+					giftCode: gift,
+					userCacheService: ctx.get('userCacheService'),
+					requestCache: ctx.get('requestCache'),
+					findClaimGuild: (guildId) => stripeService.giftSharing.findClaimGuild(guildId),
+				}),
+			);
+		},
+	);
+	app.delete(
+		'/users/@me/gifts/:code/link',
+		GiftRouteAvailable,
+		RateLimitMiddleware(RateLimitConfigs.GIFT_MANAGE),
+		LoginRequired,
+		DefaultUserOnly,
+		OpenAPI({
+			operationId: 'delete_user_gift_link',
+			summary: 'Stop gift link',
+			description:
+				'Stops the link of one of your unredeemed gifts. The gift waits in your inventory with no working link until you create a new one, and its claim rules stay as they are.',
+			responseSchema: GiftCodeMetadataResponse,
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: 'Users',
+		}),
+		Validator('param', GiftCodeParam),
+		async (ctx) => {
+			const {code} = ctx.req.valid('param');
+			const stripeService = ctx.get('stripeService');
+			const gift = await stripeService.giftSharing.stopLink(ctx.get('user').id, code);
+			return ctx.json(
+				await mapGiftCodeToMetadataResponse({
+					giftCode: gift,
+					userCacheService: ctx.get('userCacheService'),
+					requestCache: ctx.get('requestCache'),
+					findClaimGuild: (guildId) => stripeService.giftSharing.findClaimGuild(guildId),
+				}),
+			);
+		},
+	);
+	app.post(
+		'/users/@me/gifts/links',
+		GiftRouteAvailable,
+		RateLimitMiddleware(RateLimitConfigs.GIFT_BULK_LINK),
+		LoginRequired,
+		DefaultUserOnly,
+		OpenAPI({
+			operationId: 'create_user_gift_links',
+			summary: 'Create gift links in bulk',
+			description:
+				'Makes links for up to 99 of your gifts that are ready to send, with the same claim rules and link expiry for each. A bulk send can be for members of one community or anyone with the link,, and it can refuse people who already have premium. It is never for one person, so recipient_user_id is refused. Pick the gifts by length (duration_type, duration_quantity and count, oldest first) or by ID (codes). Gifts that were sent, redeemed or are being changed at the same moment are left out, so the response can have fewer gifts than requested. Send an idempotency_key to make a retry return the same gifts.',
+			responseSchema: CreateGiftLinksResponse,
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: 'Users',
+		}),
+		Validator('json', CreateGiftLinksRequest),
+		async (ctx) => {
+			const body = ctx.req.valid('json');
+			const stripeService = ctx.get('stripeService');
+			const result = await stripeService.giftSharing.createLinks(ctx.get('user').id, {
+				length:
+					body.duration_type !== undefined && body.duration_quantity !== undefined
+						? {durationType: body.duration_type, durationQuantity: body.duration_quantity}
+						: null,
+				codes: body.codes ?? null,
+				count: body.count ?? body.codes?.length ?? 0,
+				rules: {
+					guildId: body.guild_id == null ? null : createGuildID(body.guild_id),
+					nonPremiumOnly: body.non_premium_only ?? false,
+				},
+				expiresInSeconds: body.expires_in ?? null,
+				idempotencyKey: body.idempotency_key ?? null,
+			});
+			const claimGuilds = new Map<GuildID, ReturnType<typeof stripeService.giftSharing.findClaimGuild>>();
+			const findClaimGuild = (guildId: GuildID) => {
+				let guild = claimGuilds.get(guildId);
+				if (!guild) {
+					guild = stripeService.giftSharing.findClaimGuild(guildId);
+					claimGuilds.set(guildId, guild);
+				}
+				return guild;
+			};
+			const gifts = await Promise.all(
+				result.gifts.map((gift) =>
+					mapGiftCodeToMetadataResponse({
+						giftCode: gift,
+						userCacheService: ctx.get('userCacheService'),
+						requestCache: ctx.get('requestCache'),
+						findClaimGuild,
+					}),
+				),
+			);
+			return ctx.json({requested: result.requested, gifts});
 		},
 	);
 	app.get(

@@ -15,6 +15,7 @@ import {
 	STICKER_MAX_SIZE,
 } from '@fluxer/constants/src/LimitConstants';
 import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
+import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import {resolveLimit} from '@fluxer/limits/src/LimitResolver';
 import type {Guild as WireGuild} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type {GuildRole as WireGuildRole} from '@fluxer/schema/src/domains/guild/GuildRoleSchemas';
@@ -53,6 +54,7 @@ export class Guild {
 	readonly rulesChannelId: string | null;
 	readonly afkChannelId: string | null;
 	readonly afkTimeout: number;
+	readonly maxStageVideoChannelUsers: number;
 	readonly roles: Readonly<Record<string, GuildRole>>;
 	readonly verificationLevel: number;
 	readonly mfaLevel: number;
@@ -94,6 +96,7 @@ export class Guild {
 		this.rulesChannelId = this.normalizeRulesChannelId(guild);
 		this.afkChannelId = this.normalizeAfkChannelId(guild);
 		this.afkTimeout = this.normalizeAfkTimeout(guild);
+		this.maxStageVideoChannelUsers = this.normalizeMaxStageVideoChannelUsers(guild);
 		this.roles = this.normalizeRoles(guild);
 		this.verificationLevel = this.normalizeVerificationLevel(guild);
 		this.mfaLevel = this.normalizeMfaLevel(guild);
@@ -193,6 +196,15 @@ export class Guild {
 
 	private normalizeAfkTimeout(guild: GuildConstructorInput): number {
 		return this.normalizeFieldWithDefault(guild, 'afk_timeout', 'afkTimeout', 0);
+	}
+
+	private normalizeMaxStageVideoChannelUsers(guild: GuildConstructorInput): number {
+		return this.normalizeFieldWithDefault(
+			guild,
+			'max_stage_video_channel_users',
+			'maxStageVideoChannelUsers',
+			STAGE_LIMITS.DEFAULT_MAX_VIDEO_USERS,
+		);
 	}
 
 	private normalizeRoles(guild: GuildConstructorInput): Readonly<Record<string, GuildRole>> {
@@ -320,6 +332,7 @@ export class Guild {
 			rules_channel_id: this.rulesChannelId,
 			afk_channel_id: this.afkChannelId,
 			afk_timeout: this.afkTimeout,
+			max_stage_video_channel_users: this.maxStageVideoChannelUsers,
 			verification_level: this.verificationLevel,
 			mfa_level: this.mfaLevel,
 			nsfw_level: this.nsfwLevel,

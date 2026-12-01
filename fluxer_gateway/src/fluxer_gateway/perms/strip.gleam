@@ -42,6 +42,7 @@ pub fn of_kind(source: ChannelKind) -> native.ChannelKind {
     channel.Announcement -> native.Announcement
     channel.Forum -> native.Forum
     channel.Media -> native.Media
+    channel.Stage -> native.Stage
     channel.AnnouncementThread | channel.PublicThread | channel.PrivateThread ->
       native.ThreadKind(channel.kind_to_int(source))
     channel.Dm | channel.GroupDm | channel.OtherKind(_) ->

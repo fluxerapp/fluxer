@@ -18,9 +18,11 @@ const max_member_list_channels = 50
 
 const thread_keys = ["threads", "thread_member_lists"]
 
+const list_ops_key = "member_list_ops"
+
 const stored_keys = [
   "active", "sync", "typing", "members", "thread_member_lists", "threads",
-  "focused_channel_id",
+  "focused_channel_id", list_ops_key,
 ]
 
 pub type GuildSub {
@@ -187,7 +189,11 @@ fn accept_unconnected(
 }
 
 fn merge(existing: GuildSub, incoming: Incoming) -> GuildSub {
-  let fields = dict.merge(existing.fields, incoming.fields)
+  let kept = case incoming.member_lists {
+    Some(_) -> dict.delete(existing.fields, list_ops_key)
+    None -> existing.fields
+  }
+  let fields = dict.merge(kept, incoming.fields)
   let member_lists = case incoming.member_lists {
     None -> existing.member_lists
     Some(channels) -> {
@@ -282,15 +288,17 @@ pub fn replay_member_lists(
   )
   case dict.is_empty(sub.member_lists) {
     True -> None
-    False ->
-      Some(
-        wrap(guild, [
-          #(
-            "member_list_channels",
-            json.dict(sub.member_lists, fn(key) { key }, raw_json.to_json),
-          ),
-        ]),
+    False -> {
+      let channels = #(
+        "member_list_channels",
+        json.dict(sub.member_lists, fn(key) { key }, raw_json.to_json),
       )
+      let fields = case dict.get(sub.fields, list_ops_key) {
+        Ok(raw) -> [channels, #(list_ops_key, raw_json.to_json(raw))]
+        Error(Nil) -> [channels]
+      }
+      Some(wrap(guild, fields))
+    }
   }
 }
 

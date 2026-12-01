@@ -606,6 +606,7 @@
 		"form_title": "Cayma formu",
 		"gift_note": "Hediye bağlantınız ayarlarınızda \"Hediyeler\" bölümünde yer alıyor. Bağlantıyı oradan kopyalayın ve {premiumName} hediye etmek istediğiniz kişiye gönderin. Bağlantıya sahip olan herkes hediyeyi kullanabilir.",
 		"heading": "{gift, select, yes {{premiumName} hediyenizin makbuzu} other {{premiumName} makbuzu}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Bir {premiumName} hediyesi satın aldığınız için teşekkür ederiz.} other {Ödemeniz için teşekkür ederiz.}}} other {{gift, select, yes {Bir {premiumName} hediyesi satın aldığınız için teşekkür ederiz. Bu e-posta makbuzunuzdur.} other {Ödemeniz için teşekkür ederiz. Bu e-posta makbuzunuzdur.}}}}",
 		"invoice_label": "Fatura numarası",
 		"manage_link": "Aboneliğinizi yönetin",
@@ -617,9 +618,12 @@
 		"preheader": "{premiumName} için {amountFormatted} ödediniz",
 		"product_label": "Ürün",
 		"product_value": "{plan, select, monthly {{premiumName}, aylık} yearly {{premiumName}, yıllık} gift_1_month {{premiumName} hediyesi, 1 ay} gift_1_year {{premiumName} hediyesi, 1 yıl} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "KDV'yi alıcı beyan edeceği için KDV tahsil edilmedi. Ayrıntılar faturada yer alıyor.",
 		"seller": "Satıcı, kayıtlı merkezi Haninge'de bulunan İsveç şirketi Fluxer Platform AB'dir (sicil no. 559537-3993). Bize {sellerAddress} adresinden yazabilir veya <mail>{sellerEmail}</mail> adresine e-posta gönderebilirsiniz.",
 		"signoff": "{product_name} ekibi",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {{product_name} {premiumName} hediye makbuzunuz} other {{product_name} {premiumName} makbuzunuz}}",
 		"tax_added": "Fiyata {taxFormatted} vergi eklendi",
 		"tax_included": "{taxFormatted} vergi dahil",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, aylık} yearly {{premiumName}, yıllık} gift_1_month {{premiumName} hediyesi, 1 ay} gift_1_year {{premiumName} hediyesi, 1 yıl} other {{premiumName}}}",
 		"refund_label": "İade edilen tutar",
 		"signoff": "{product_name} ekibi",
+		"six_month_gift_product_value": "",
 		"subject": "{product_name} {premiumName} iadeniz"
 	},
 	"plutonium_renewal_notice": {

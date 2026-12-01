@@ -44,11 +44,12 @@ type look struct {
 	still  bool
 	rex    bool
 	colour bool
+	ansi   bool
 	width  int
 }
 
 func (u *UI) look() look {
-	return look{th: u.themed(), g: u.glyphs, still: u.tier == TierStill, rex: u.ShowsRex(), colour: u.colour, width: u.Width()}
+	return look{th: u.themed(), g: u.glyphs, still: u.tier == TierStill, rex: u.ShowsRex(), colour: u.colour, ansi: basicColours(u.errw), width: u.Width()}
 }
 
 type liveRun struct {

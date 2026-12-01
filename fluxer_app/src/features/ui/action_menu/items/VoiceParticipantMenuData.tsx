@@ -135,6 +135,7 @@ import {canPerform} from '@app/features/user/utils/AccountGates';
 import {blockedDmConfirmModal, openDMChannelOrShowError} from '@app/features/user/utils/DMActionUtils';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import * as StageCommands from '@app/features/voice/commands/StageCommands';
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import {LazyCameraPreviewModalInRoom} from '@app/features/voice/components/LazyVoiceComponents';
@@ -147,11 +148,18 @@ import PopoutWindowManager, {
 	isVoicePopoutSupported,
 	type VoiceTilePopoutSource,
 } from '@app/features/voice/state/PopoutWindowManager';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import StreamAudioPrefs from '@app/features/voice/state/StreamAudioPrefs';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import * as CallUtils from '@app/features/voice/utils/CallUtils';
 import {hasActiveDirectCallWithUser} from '@app/features/voice/utils/PrivateCallMenuUtils';
+import {
+	CANCEL_INVITE_DESCRIPTOR,
+	INVITE_TO_SPEAK_DESCRIPTOR,
+	MOVE_TO_AUDIENCE_DESCRIPTOR,
+} from '@app/features/voice/utils/StageMessageDescriptors';
+import {canManageStageSpeakers, resolveStageRole} from '@app/features/voice/utils/StageUtils';
 import {
 	getVoiceVideoSettingsLabel,
 	VOICE_COMMUNITY_DEAFEN_DESCRIPTOR,
@@ -169,10 +177,15 @@ import {
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
-import {ChannelTypes, Permissions, TEXT_BASED_CHANNEL_TYPES} from '@fluxer/constants/src/ChannelConstants';
+import {
+	isGuildVoiceLikeChannelType,
+	Permissions,
+	TEXT_BASED_CHANNEL_TYPES,
+} from '@fluxer/constants/src/ChannelConstants';
 import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
 import {msg, plural} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
+import {HeadphonesIcon, MicrophoneIcon} from '@phosphor-icons/react';
 import {useCallback, useMemo} from 'react';
 
 const logger = new Logger('VoiceParticipantMenuData');
@@ -346,12 +359,19 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 	}, [guildId, user.id, allVoiceStates]);
 	const hasMultipleConnections = userVoiceStates.length > 1;
 	const userVoiceState = guildId ? VoiceRuntime.getVoiceState(guildId, user.id) : null;
+	const stageTargetState = connectionVoiceState ?? userVoiceState;
+	const stageTargetChannel = stageTargetState?.channel_id
+		? (Channels.getChannel(stageTargetState.channel_id) ?? null)
+		: null;
+	const isStageTarget = stageTargetChannel?.isStage() ?? false;
+	const canManageTargetStage = isStageTarget && canManageStageSpeakers(stageTargetChannel);
+	const stageTargetRole = isStageTarget ? resolveStageRole(stageTargetState) : null;
 	const voiceChannels = useMemo(() => {
 		if (!guildId) return [];
 		const channels = Channels.getGuildChannels(guildId);
 		return channels
 			.filter((channel) => {
-				if (channel.type !== ChannelTypes.GUILD_VOICE) return false;
+				if (!isGuildVoiceLikeChannelType(channel.type)) return false;
 				if (userVoiceState?.channel_id === channel.id) return false;
 				return Permission.can(Permissions.CONNECT, {guildId, channelId: channel.id});
 			})
@@ -1186,6 +1206,64 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 				relationshipActions.push(...nextRelationshipActions);
 			}
 		}
+		if (guildId && isStageTarget && stageTargetChannel) {
+			const stageChannelId = stageTargetChannel.id;
+			if (stageTargetRole === 'speaker' && (isCurrentUser || canManageTargetStage)) {
+				moderationActions.push({
+					icon: (
+						<HeadphonesIcon
+							size={16}
+							weight="bold"
+							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-move-to-audience-icon"
+						/>
+					),
+					label: i18n._(MOVE_TO_AUDIENCE_DESCRIPTOR),
+					onClick: () => {
+						onClose();
+						void (isCurrentUser
+							? StageCommands.moveSelfToAudience(guildId, stageChannelId)
+							: StageCommands.moveToAudience(guildId, stageChannelId, user.id));
+					},
+				});
+			}
+			if (!isCurrentUser && canManageTargetStage && stageTargetRole === 'invited') {
+				moderationActions.push({
+					icon: (
+						<HeadphonesIcon
+							size={16}
+							weight="bold"
+							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-cancel-invite-icon"
+						/>
+					),
+					label: i18n._(CANCEL_INVITE_DESCRIPTOR),
+					onClick: () => {
+						onClose();
+						void StageCommands.moveToAudience(guildId, stageChannelId, user.id);
+					},
+				});
+			}
+			if (
+				!isCurrentUser &&
+				canManageTargetStage &&
+				StageChannels.isLive(stageChannelId) &&
+				(stageTargetRole === 'audience' || stageTargetRole === 'requesting')
+			) {
+				moderationActions.push({
+					icon: (
+						<MicrophoneIcon
+							size={16}
+							weight="bold"
+							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-invite-icon"
+						/>
+					),
+					label: i18n._(INVITE_TO_SPEAK_DESCRIPTOR),
+					onClick: () => {
+						onClose();
+						void StageCommands.inviteToSpeak(guildId, stageChannelId, user.id);
+					},
+				});
+			}
+		}
 		if (guildId && member) {
 			const nextModerationActions: Array<MenuItemType | MenuCheckboxType> = [];
 			if ((canMuteMembers || canDeafenMembers) && (isCurrentUser || canManageTarget(user.id))) {
@@ -1395,6 +1473,10 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 		user,
 		guildId,
 		connectionId,
+		isStageTarget,
+		stageTargetChannel,
+		canManageTargetStage,
+		stageTargetRole,
 		surface,
 		source,
 		isCurrentUser,

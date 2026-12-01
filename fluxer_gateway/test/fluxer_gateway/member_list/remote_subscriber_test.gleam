@@ -89,7 +89,7 @@ fn is_sync_to(found: effects.Dispatch, ref: SessionRef) -> Bool {
     bit_array.to_string(raw_json.to_bits(found.payload))
     |> option.from_result
     |> option.unwrap("")
-  found.to == [ref]
+  effects.to(found) == [ref]
   && found.event == effects.event_name
   && string.contains(payload, "\"op\":\"SYNC\"")
 }
@@ -104,6 +104,7 @@ pub fn remote_subscriber_receives_sync_test() {
       ref,
       fixture.channel_id(text),
       [#(0, 99)],
+      False,
       lookup,
     )
   assert list.any(dispatches, is_sync_to(_, ref))
@@ -120,6 +121,7 @@ pub fn rebuild_keeps_remote_subscriber_test() {
       ref,
       fixture.channel_id(text),
       [#(0, 99)],
+      False,
       lookup,
     )
   let viewer_member = fixture.make_member(viewer, None, user_json)
@@ -144,6 +146,7 @@ pub fn unsubscribe_stops_dispatches_to_remote_subscriber_test() {
       ref,
       fixture.channel_id(text),
       [#(0, 99)],
+      False,
       lookup,
     )
   let assert Ok(_) = member_list.unsubscribe(members, ref.id)

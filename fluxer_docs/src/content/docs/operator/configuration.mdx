@@ -248,6 +248,16 @@ With `network.attach` set, rexctl publishes no ports on this machine. Fluxer lis
 </TabItem>
 </Tabs>
 
+## Run your own image
+
+With rexctl, an instance in one container can run an image with your own change. [Build it from the release you run](/operator/build-from-source/#build-a-change-on-top-of-a-release) and tag it with that version, such as `localhost/fluxer:{{FLUXER_VERSION}}`. Then give rexctl the name without the tag.
+
+```sh
+rexctl config set image.repository=localhost/fluxer
+```
+
+rexctl adds the release version as the tag, and upgrades stop until you build the new release the same way. `rexctl config set image.repository=` goes back to the stock image.
+
 ## Passwords and keys Fluxer makes
 
 On its first start, Fluxer creates its own passwords and keys and keeps them in `secrets.env` in its data folder. You never need to set them. Every backup includes them.

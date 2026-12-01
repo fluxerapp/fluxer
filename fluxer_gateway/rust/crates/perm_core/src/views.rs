@@ -104,7 +104,12 @@ impl View<'_> {
             who @ Who::Member { base, .. } => Ok(match scope {
                 Scope::Guild => base.permissions(),
                 Scope::Channel(id) => match self.model.channels.by_id(id) {
-                    Some(channel) => who.channel_bits(user, channel),
+                    Some(channel) => match base {
+                        crate::rolesets::Base::All => Permissions::all(),
+                        crate::rolesets::Base::Bits(_) => {
+                            who.channel_bits(user, channel) & channel.kind().applicable()
+                        }
+                    },
                     None => match base {
                         crate::rolesets::Base::All => Permissions::all(),
                         crate::rolesets::Base::Bits(_) => Permissions::empty(),

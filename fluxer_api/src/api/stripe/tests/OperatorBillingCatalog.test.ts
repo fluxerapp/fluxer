@@ -59,18 +59,21 @@ const OPERATOR_PRICES = {
 		monthly: 'price_opgbpmonthly',
 		yearly: 'price_opgbpyearly',
 		gift_1_month: 'price_opgbpgiftmonth',
+		gift_6_month: null,
 		gift_1_year: 'price_opgbpgiftyear',
 	},
 	SEK: {
 		monthly: 'price_opsekmonthly',
 		yearly: 'price_opsekyearly',
 		gift_1_month: null,
+		gift_6_month: null,
 		gift_1_year: null,
 	},
 	CHF: {
 		monthly: 'price_opchfmonthly',
 		yearly: 'price_opchfyearly',
 		gift_1_month: 'price_opchfgiftmonth',
+		gift_6_month: null,
 		gift_1_year: 'price_opchfgiftyear',
 	},
 };
@@ -91,6 +94,7 @@ function operatorBilling(overrides: Partial<StoredBillingConfig> = {}): StoredBi
 		prices: OPERATOR_PRICES,
 		country_currencies: {SE: 'SEK', CH: 'CHF'},
 		legacy_prices: {monthly_GBP: ['price_opgbplegacymonthly']},
+		gift_max_quantity: null,
 		...overrides,
 	};
 }
@@ -425,7 +429,13 @@ describe('operator billing catalog', () => {
 		test('serves subscription prices without gifts when no currency has gift prices', async () => {
 			useOperatorBilling({
 				prices: {
-					GBP: {monthly: 'price_opgbpmonthly', yearly: 'price_opgbpyearly', gift_1_month: null, gift_1_year: null},
+					GBP: {
+						monthly: 'price_opgbpmonthly',
+						yearly: 'price_opgbpyearly',
+						gift_1_month: null,
+						gift_6_month: null,
+						gift_1_year: null,
+					},
 				},
 			});
 			const prices = await createBuilder<PriceIdsResponse>(harness, '')
@@ -453,7 +463,7 @@ describe('operator billing catalog', () => {
 			const suffix = crypto.randomBytes(4).toString('hex');
 			const monthly = `price_mirrormiss${suffix}monthly`;
 			const yearly = `price_mirrormiss${suffix}yearly`;
-			useOperatorBilling({prices: {GBP: {monthly, yearly, gift_1_month: null, gift_1_year: null}}});
+			useOperatorBilling({prices: {GBP: {monthly, yearly, gift_1_month: null, gift_6_month: null, gift_1_year: null}}});
 			expect(await getBillingRepository().prices.findById(monthly)).toBeNull();
 			const account = await createAccount();
 			const state = await createBuilder<PremiumStateResponse>(harness, account.token)

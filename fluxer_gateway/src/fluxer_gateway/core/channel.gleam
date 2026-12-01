@@ -45,6 +45,7 @@ pub type ChannelKind {
   PrivateThread
   Forum
   Media
+  Stage
   OtherKind(type_code: Int)
 }
 
@@ -70,6 +71,7 @@ pub fn kind_from_int(code: Int) -> ChannelKind {
     10 -> AnnouncementThread
     11 -> PublicThread
     12 -> PrivateThread
+    13 -> Stage
     15 -> Forum
     16 -> Media
     other -> OtherKind(other)
@@ -87,6 +89,7 @@ pub fn kind_to_int(kind: ChannelKind) -> Int {
     AnnouncementThread -> 10
     PublicThread -> 11
     PrivateThread -> 12
+    Stage -> 13
     Forum -> 15
     Media -> 16
     OtherKind(code) -> code
@@ -98,6 +101,17 @@ pub fn is_thread_kind(kind: ChannelKind) -> Bool {
     AnnouncementThread | PublicThread | PrivateThread -> True
     _ -> False
   }
+}
+
+pub fn is_voice_like(kind: ChannelKind) -> Bool {
+  case kind {
+    Voice | Stage -> True
+    _ -> False
+  }
+}
+
+pub fn is_stage(channel: Channel) -> Bool {
+  channel.kind == Stage
 }
 
 pub fn is_thread_only_kind(kind: ChannelKind) -> Bool {

@@ -3,8 +3,8 @@
 import type {ChannelID, GuildID, MessageID, RoleID, UserID} from '@app/api/BrandedTypes';
 import type {ChannelRow, PermissionOverwrite} from '@app/api/database/types/ChannelTypes';
 import {ChannelPermissionOverwrite} from '@app/api/models/ChannelPermissionOverwrite';
-import {type ChannelType, ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
-import {VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT} from '@fluxer/constants/src/LimitConstants';
+import {voiceLikeChannelConnectionLimit} from '@app/api/stage/StageChannelFields';
+import type {ChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {
 	THREAD_CHANNEL_TYPES,
 	THREAD_ONLY_CHANNEL_TYPES,
@@ -60,9 +60,7 @@ export class Channel {
 		this.rateLimitPerUser = row.rate_limit_per_user ?? 0;
 		this.bitrate = row.bitrate ?? 0;
 		this.userLimit = row.user_limit ?? 0;
-		this.voiceConnectionLimit =
-			row.voice_connection_limit ??
-			(this.type === ChannelTypes.GUILD_VOICE ? VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT : null);
+		this.voiceConnectionLimit = row.voice_connection_limit ?? voiceLikeChannelConnectionLimit(this.type, null);
 		this.rtcRegion = row.rtc_region ?? null;
 		this.rtcP2p = row.rtc_p2p ?? false;
 		this.lastMessageId = row.last_message_id ?? null;

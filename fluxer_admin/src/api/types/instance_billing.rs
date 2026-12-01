@@ -8,7 +8,14 @@ pub const BILLING_MAX_CURRENCIES: usize = 64;
 pub const BILLING_MAX_COUNTRY_CURRENCIES: usize = 300;
 pub const BILLING_MAX_LEGACY_SLOTS: usize = 256;
 pub const BILLING_MAX_LEGACY_PRICES_PER_SLOT: usize = 32;
-pub const BILLING_PRICE_SLOTS: [&str; 4] = ["monthly", "yearly", "gift_1_month", "gift_1_year"];
+pub const BILLING_PRICE_SLOTS: [&str; 5] = [
+    "monthly",
+    "yearly",
+    "gift_1_month",
+    "gift_6_month",
+    "gift_1_year",
+];
+pub const GIFT_MAX_QUANTITY_LIMIT: i64 = 99;
 pub const PREMIUM_PRODUCT_NAME_MAX_CHARS: usize = 40;
 pub const TRI_STATE_DEFAULT: &str = "default";
 pub const TRI_STATE_ON: &str = "on";
@@ -27,6 +34,8 @@ pub struct BillingPriceSet {
     pub monthly: Option<String>,
     pub yearly: Option<String>,
     pub gift_1_month: Option<String>,
+    #[serde(default)]
+    pub gift_6_month: Option<String>,
     pub gift_1_year: Option<String>,
 }
 
@@ -39,8 +48,13 @@ impl BillingPriceSet {
         self.monthly.is_none()
             && self.yearly.is_none()
             && self.gift_1_month.is_none()
+            && self.gift_6_month.is_none()
             && self.gift_1_year.is_none()
     }
+}
+
+fn default_gift_max_quantity() -> i64 {
+    1
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -60,6 +74,10 @@ pub struct InstanceBillingResponse {
     pub prices: Option<BTreeMap<String, BillingPriceSet>>,
     pub country_currencies: Option<BTreeMap<String, String>>,
     pub legacy_prices: Option<BTreeMap<String, Vec<String>>>,
+    #[serde(default)]
+    pub gift_max_quantity: Option<i64>,
+    #[serde(default = "default_gift_max_quantity")]
+    pub effective_gift_max_quantity: i64,
     #[serde(default)]
     pub billing_active: bool,
     #[serde(default)]
@@ -99,6 +117,8 @@ pub struct InstanceBillingUpdateRequest {
     pub country_currencies: Option<Option<BTreeMap<String, String>>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub legacy_prices: Option<Option<BTreeMap<String, Vec<String>>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gift_max_quantity: Option<Option<i64>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub automatic_tax: Option<Option<bool>>,
     #[serde(skip_serializing_if = "Option::is_none")]

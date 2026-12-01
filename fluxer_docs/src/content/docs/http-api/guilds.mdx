@@ -34,6 +34,7 @@ A guild is a community with its own channels, roles, members and settings. [Mana
 | rules_channel_id | ?snowflake | The ID of the rules channel |
 | afk_channel_id | ?snowflake | Voice channel that inactive members are moved to |
 | afk_timeout | integer | AFK timeout in seconds (60-3600) |
+| max_stage_video_channel_users | integer | The most participants a [stage](/voice/#stage-channels) can have while speakers share video (300 by default, set by instance staff) |
 | features | array[string] | [Guild features](#guild-features), in no fixed order |
 | badge_ids | array[string] | [Badge](/http-api/instance/#guild-badge-object) IDs, in no fixed order. Look them up with [List guild badges](/http-api/instance/#list-guild-badges) (at most 200) |
 | verification_level | integer | [Verification level](#verification-levels) |
@@ -193,7 +194,7 @@ A template lists the roles and channels that [Create guild](#create-guild) creat
 | default_auto_archive_duration? | ?integer | Default [auto archive duration](/http-api/threads/#auto-archive-durations) in minutes for new threads |
 | flags? | ?integer | [Channel flags](/http-api/forums/#channel-flags) of a forum or media channel |
 
-<sup>1</sup> 0 creates a text channel, 2 or 13 a voice channel, 4 a category, 5 an announcement channel, 15 a forum channel and 16 a media channel. Fluxer skips any other type
+<sup>1</sup> 0 creates a text channel, 2 a voice channel, 13 a stage channel when the guild can use [stage channels](/voice/#stage-channels) and a voice channel otherwise, 4 a category, 5 an announcement channel, 15 a forum channel and 16 a media channel. Fluxer skips any other type
 
 <sup>2</sup> Fluxer applies only role overwrites whose `id` is a role in the template, and ID `0` is the everyone role
 
@@ -338,11 +339,12 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 | INVITES_DISABLED<sup>3</sup> | Guild invites can't be used |
 | LARGE_GUILD_OVERRIDE<sup>4</sup> | Guild is marked as a large guild |
 | MEMBER_DMS_DISABLED<sup>3</sup> | Members who aren't friends can't [message each other](/http-api/users/private-channels/#direct-messages) through this guild |
-| MEMBER_LIST_DIFF_OPS | Member list updates send only the rows that changed |
 | MORE_EMOJI<sup>4</sup> | Raises the emoji limit |
 | MORE_STICKERS<sup>4</sup> | Raises the sticker limit |
 | PARTNERED | Guild has partnered status |
 | PLANNED_JOIN_WAVES | Guild expects large planned waves of new members. Invites aren't paused after a raid |
+| STAGE_CHANNELS<sup>6</sup> | Guild can create and use [stage channels](/voice/#stage-channels) |
+| STAGE_CHANNELS_DISABLED<sup>6</sup> | Stage channels are off for the guild, even where the instance turns them on for every guild |
 | RAID_DETECTED | Set together with `INVITES_DISABLED` while invites are paused after a raid |
 | TEXT_CHANNEL_FLEXIBLE_NAMES<sup>3</sup> | Text, announcement, forum and media channel names keep uppercase letters, spaces and punctuation |
 | UNAVAILABLE_FOR_EVERYONE<sup>5</sup> | Guild is unavailable to every account, including the owner |
@@ -366,6 +368,8 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 <sup>4</sup> Has no effect unless an instance [limit rule](/http-api/instance/#limit-keys) uses it
 
 <sup>5</sup> Guild and channel routes return 403 `MISSING_ACCESS`
+
+<sup>6</sup> Set by instance staff. Without stage channels, stage routes and joins return `STAGE_CHANNELS_UNAVAILABLE`
 
 ## Visiting guilds
 
@@ -540,7 +544,7 @@ Changes guild settings and returns the updated [guild object](#guild-object). Yo
 | icon? | ?base64 string | Guild icon, or null to clear it |
 | system_channel_id? | ?snowflake | Text or announcement channel for system messages, or null to clear it |
 | system_channel_flags? | integer | [System channel flags](#system-channel-flags) |
-| afk_channel_id? | ?snowflake | AFK voice channel ID, or null to clear it |
+| afk_channel_id? | ?snowflake | AFK voice channel ID, which can't be a stage channel, or null to clear it |
 | afk_timeout? | integer | AFK timeout in seconds (60-3600) |
 | default_message_notifications? | integer | [Default message notification level](#default-message-notification-levels) |
 | verification_level? | integer | [Verification level](#verification-levels) |

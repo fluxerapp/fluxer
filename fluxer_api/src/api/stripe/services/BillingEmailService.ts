@@ -53,6 +53,7 @@ import {
 	subscriptionNoticeContext,
 	upcomingChargeAmounts,
 } from '@app/api/stripe/services/BillingSubscriptionDetails';
+import {readGiftQuantity} from '@app/api/stripe/services/GiftCodeMinting';
 import {isManualGiftOrderSession} from '@app/api/stripe/services/StripeManualGiftOrderHandler';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {getPaidPremiumAccessEndsAt} from '@app/api/user/UserHelpers';
@@ -81,6 +82,7 @@ const PLAN_BY_PRODUCT_TYPE: Record<ProductType, PlutoniumPlan> = {
 	[ProductType.MONTHLY_SUBSCRIPTION]: 'monthly',
 	[ProductType.YEARLY_SUBSCRIPTION]: 'yearly',
 	[ProductType.GIFT_1_MONTH]: 'gift_1_month',
+	[ProductType.GIFT_6_MONTH]: 'gift_6_month',
 	[ProductType.GIFT_1_YEAR]: 'gift_1_year',
 };
 
@@ -970,6 +972,7 @@ export class BillingEmailService {
 				document: document ? billingDocumentAttachment(document) : null,
 				business: false,
 				purchase: purchaseTermsFromMetadata(session.metadata ?? {}, paidAt, null),
+				giftLinks: manualOrder ? null : {count: readGiftQuantity(session.metadata), held: true},
 				timeZone: recipient.timeZone,
 			},
 			`cs:${session.id}`,

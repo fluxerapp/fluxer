@@ -52,6 +52,16 @@ export class KVPipeline implements IKVPipeline {
 		return this;
 	}
 
+	hset(key: string, field: string, value: string): this {
+		this.commands.push((commander) => commander.hset(key, field, value));
+		return this;
+	}
+
+	hdel(key: string, ...fields: Array<string>): this {
+		this.commands.push((commander) => commander.hdel(key, ...fields));
+		return this;
+	}
+
 	async exec(): Promise<Array<PipelineExecResult>> {
 		const command = `${this.mode}.exec`;
 		const commands = this.commands;

@@ -25,6 +25,8 @@ import {inputValidationErrorFromZodIssues} from '@app/api/Validator';
 import {MAX_ATTACHMENTS_PER_MESSAGE} from '@fluxer/constants/src/LimitConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
+import {ClientClosedRequestError, isRequestBodyAborted} from '@fluxer/errors/src/error_handling/ClientAbort';
+import {setRequestMetricsClass} from '@fluxer/hono/src/middleware/Metrics';
 import type {
 	ClientAttachmentReferenceRequest,
 	ClientAttachmentRequest,
@@ -390,6 +392,7 @@ export async function readMessageJsonBody(ctx: Context<HonoEnv>): Promise<unknow
 		const raw = await ctx.req.text();
 		return raw.trim().length === 0 ? {} : parseJsonPreservingLargeIntegers(raw);
 	} catch {
+		if (isRequestBodyAborted(ctx)) throw new ClientClosedRequestError();
 		throw InputValidationError.fromCode('message_data', ValidationErrorCodes.INVALID_MESSAGE_DATA);
 	}
 }
@@ -404,5 +407,12 @@ export async function parseMessageRequestBody<T extends z.ZodType<MessageRequest
 		return (await parseMultipartMessageData(ctx, user, channelId, schema)) as z.output<T>;
 	const result = schema.safeParse(normalizeMessageRequestPayload(await readMessageJsonBody(ctx)));
 	if (!result.success) throw inputValidationErrorFromZodIssues(result.error.issues);
+	if (hasUploadedAttachments(result.data)) setRequestMetricsClass(ctx, 'attachments');
 	return result.data;
+}
+
+function hasUploadedAttachments(data: MessageRequest | MessageUpdateRequest): boolean {
+	return (data.attachments ?? []).some(
+		(attachment) => typeof (attachment as {upload_filename?: unknown}).upload_filename === 'string',
+	);
 }

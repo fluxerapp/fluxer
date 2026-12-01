@@ -58,7 +58,7 @@ import {usePurchaseAccountGate} from '@app/features/premium/hooks/usePurchaseAcc
 import PremiumState from '@app/features/premium/state/PremiumState';
 import {forgetPurchaseIntent, type PurchasePlan, peekPurchaseIntent} from '@app/features/premium/state/PurchaseIntent';
 import {MANAGE_SUBSCRIPTION_DESCRIPTOR} from '@app/features/premium/utils/PremiumMessageDescriptors';
-import {yearlySavingsPercent} from '@app/features/premium/utils/PremiumSavings';
+import {savingsPercent as computeSavingsPercent} from '@app/features/premium/utils/PremiumSavings';
 import {getPremiumProductFullName, getPremiumProductName} from '@app/features/premium/utils/PremiumUtils';
 import {getSubscriptionStatus} from '@app/features/premium/utils/SubscriptionStatus';
 import {getPremiumPageVariables} from '@app/features/theme/utils/InstanceBrandColors';
@@ -131,7 +131,7 @@ export const PlutoniumPage = observer(function PlutoniumPage() {
 		canStartSubscription: subscriptionStatus.canStartSubscription,
 		hasBillingRelationship,
 	});
-	const savingsPercent = yearlySavingsPercent(priceIds?.monthly_amount_minor, priceIds?.yearly_amount_minor);
+	const savingsPercent = computeSavingsPercent(priceIds?.monthly_amount_minor, priceIds?.yearly_amount_minor, 12);
 	const savingsLabel = savingsPercent != null ? i18n._(SAVE_PERCENT_DESCRIPTOR, {percent: savingsPercent}) : null;
 	const uploadSizes = resolveUploadSizes(i18n.locale);
 	const purchaseBlockedNote = resolvePurchaseBlockedNote(i18n, accountGate.blockedReason, paymentDisputeOpen);

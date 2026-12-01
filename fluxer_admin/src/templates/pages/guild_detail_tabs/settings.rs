@@ -18,6 +18,8 @@ const SELECT_CLS: &str = "block w-full rounded-md border border-neutral-300 px-3
                            text-sm shadow-sm focus:border-brand-primary focus:outline-none \
                            focus:ring-1 focus:ring-brand-primary";
 const CONTENT_WARNING_TEXT_MAX_LENGTH: usize = 200;
+const STAGE_VIDEO_LIMIT_DEFAULT: i32 = 300;
+const STAGE_VIDEO_LIMIT_MAX: i32 = 10000;
 const DISABLED_OPERATIONS: &[(&str, i32)] = &[
     ("PUSH_NOTIFICATIONS", 1 << 0),
     ("EVERYONE_MENTIONS", 1 << 1),
@@ -94,6 +96,23 @@ pub fn settings_tab(
                             guild.default_message_notifications.unwrap_or(0),
                             &[(0, "All messages"), (1, "Only mentions")],
                         ))
+                        div class="space-y-2" {
+                            label for="guild-max-stage-video-channel-users"
+                                class="block text-sm font-medium text-neutral-700" {
+                                "Stage Video Limit"
+                            }
+                            input type="number"
+                                id="guild-max-stage-video-channel-users"
+                                name="max_stage_video_channel_users"
+                                min="0"
+                                max=(STAGE_VIDEO_LIMIT_MAX)
+                                step="1"
+                                value=(guild.max_stage_video_channel_users.unwrap_or(STAGE_VIDEO_LIMIT_DEFAULT))
+                                class=(INPUT_CLS);
+                            p class="text-xs text-neutral-500" {
+                                "Speakers in a stage can use video while the stage has at most this many people. The default is " (STAGE_VIDEO_LIMIT_DEFAULT) "."
+                            }
+                        }
                     }
                     div class="mt-6 space-y-4 border-t border-neutral-200 pt-6" {
                         h3 class="text-sm font-semibold text-neutral-900" {
@@ -285,6 +304,10 @@ fn settings_tab_readonly(guild: &GuildDetailInfo, username_sign_in: bool) -> Mar
     } else {
         "No"
     };
+    let stage_video_limit = guild
+        .max_stage_video_channel_users
+        .unwrap_or(STAGE_VIDEO_LIMIT_DEFAULT)
+        .to_string();
     let content_warning_status = if guild.content_warning_level == Some(1) {
         "Yes"
     } else {
@@ -304,6 +327,7 @@ fn settings_tab_readonly(guild: &GuildDetailInfo, username_sign_in: bool) -> Mar
                     (readonly_field("Default Notifications", notifications_label))
                     (readonly_field("Adult Content (18+)", nsfw_status))
                     (readonly_field("Content Warning", content_warning_status))
+                    (readonly_field("Stage Video Limit", &stage_video_limit))
                 }
             }))
         }

@@ -606,6 +606,7 @@
 		"form_title": "Форма адмовы ад дагавора",
 		"gift_note": "Спасылка на падарунак ёсць у наладах, у раздзеле «Падарункі». Скапіруйце яе там і адпраўце чалавеку, якому хочаце падарыць {premiumName}. Актываваць падарунак можа кожны, хто мае гэту спасылку.",
 		"heading": "{gift, select, yes {Квітанцыя за ваш падарунак {premiumName}} other {Квітанцыя за {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Дзякуй за пакупку падарунка {premiumName}.} other {Дзякуй за аплату.}}} other {{gift, select, yes {Дзякуй за пакупку падарунка {premiumName}. Гэты ліст з’яўляецца вашай квітанцыяй.} other {Дзякуй за аплату. Гэты ліст з’яўляецца вашай квітанцыяй.}}}}",
 		"invoice_label": "Нумар рахунку",
 		"manage_link": "Кіраваць падпіскай",
@@ -617,9 +618,12 @@
 		"preheader": "Аплачана {amountFormatted} за {premiumName}",
 		"product_label": "Прадукт",
 		"product_value": "{plan, select, monthly {{premiumName}, штомесяц} yearly {{premiumName}, штогод} gift_1_month {{premiumName}, падарунак на 1 месяц} gift_1_year {{premiumName}, падарунак на 1 год} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "ПДВ не налічаны, бо ўжываецца механізм зваротнага налічэння. Падрабязнасці ёсць у рахунку.",
 		"seller": "Прадавец: Fluxer Platform AB (рэг. № 559537-3993), шведская кампанія з юрыдычным адрасам у Ханінге. Пішыце нам па адрасе {sellerAddress} або на <mail>{sellerEmail}</mail>.",
 		"signoff": "Каманда {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Квітанцыя за падарунак {premiumName} у {product_name}} other {Квітанцыя за {premiumName} у {product_name}}}",
 		"tax_added": "Да цаны дададзены падатак {taxFormatted}",
 		"tax_included": "Уключае падатак {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, штомесяц} yearly {{premiumName}, штогод} gift_1_month {{premiumName}, падарунак на 1 месяц} gift_1_year {{premiumName}, падарунак на 1 год} other {{premiumName}}}",
 		"refund_label": "Вернута",
 		"signoff": "Каманда {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Вяртанне грошай за {product_name} {premiumName}"
 	},
 	"plutonium_renewal_notice": {

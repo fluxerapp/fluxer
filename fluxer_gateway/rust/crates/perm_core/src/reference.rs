@@ -223,7 +223,10 @@ impl Reference {
             (Who::Owner | Who::Admin, _) => Ok(Permissions::all()),
             (Who::Stranger, _) => Ok(Permissions::empty()),
             (Who::Member(bits, _), Scope::Guild) => Ok(*bits),
-            (_, Scope::Channel(id)) => Ok(self.who_channel(&who, Some(user), id)),
+            (_, Scope::Channel(id)) => Ok(self.who_channel(&who, Some(user), id)
+                & self
+                    .channel(id)
+                    .map_or(Permissions::all(), |c| c.kind.applicable())),
         }
     }
 
@@ -610,7 +613,10 @@ impl Reference {
             self.channel(*id).is_some_and(|c| {
                 matches!(
                     c.kind,
-                    ChannelKind::Text | ChannelKind::Voice | ChannelKind::Announcement
+                    ChannelKind::Text
+                        | ChannelKind::Voice
+                        | ChannelKind::Stage
+                        | ChannelKind::Announcement
                 ) && self.everyone_view(c)
             })
         })

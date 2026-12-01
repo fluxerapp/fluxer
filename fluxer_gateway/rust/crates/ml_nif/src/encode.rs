@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use ml_core::render::Sent;
-use ml_core::{ChannelId, Done, MaskReply, Payload, Ranges, Step, Target, TimerAction, UserId};
+use ml_core::{
+    ChannelId, Done, Kind, MaskReply, Payload, Ranges, Reason, Step, Target, TimerAction, UserId,
+};
 use rustler::{Binary, Encoder, Env, NewBinary, ResourceArc, Term};
 
 use crate::atoms;
@@ -79,6 +81,25 @@ fn target<'a>(env: Env<'a>, target: &Target<Subscriber>) -> Term<'a> {
     }
 }
 
+fn kind<'a>(env: Env<'a>, kind: Kind) -> Term<'a> {
+    let atom = match kind {
+        Kind::Legacy => atoms::legacy(),
+        Kind::Ops => atoms::ops(),
+        Kind::Scroll => atoms::scroll(),
+        Kind::Holes => atoms::holes(),
+        Kind::Full(reason) => match reason {
+            Reason::Subscribe => atoms::full_subscribe(),
+            Reason::View => atoms::full_view(),
+            Reason::Barrier => atoms::full_barrier(),
+            Reason::Size => atoms::full_size(),
+            Reason::Check => atoms::full_check(),
+            Reason::Items => atoms::full_items(),
+            Reason::Evicted => atoms::full_evicted(),
+        },
+    };
+    atom.encode(env)
+}
+
 fn dispatches<'a>(env: Env<'a>, sent: &[Sent<Subscriber>]) -> Term<'a> {
     let items: Vec<Term<'a>> = sent
         .iter()
@@ -87,6 +108,7 @@ fn dispatches<'a>(env: Env<'a>, sent: &[Sent<Subscriber>]) -> Term<'a> {
                 atoms::dispatch(),
                 target(env, &s.target),
                 payload(env, &s.payload),
+                kind(env, s.kind),
             )
                 .encode(env)
         })
@@ -133,13 +155,27 @@ pub fn step<'a>(env: Env<'a>, step: &Step<Subscriber>) -> Term<'a> {
     }
 }
 
-pub fn session_ranges<'a>(env: Env<'a>, found: Option<(ChannelId, Ranges)>) -> Term<'a> {
+pub fn session_ranges<'a>(
+    env: Env<'a>,
+    found: Option<(ChannelId, Ranges)>,
+    ordered: bool,
+) -> Term<'a> {
     match found {
         Some((channel, list)) => (
             atoms::some(),
-            (channel.get(), ranges(env, &list)).encode(env),
+            (channel.get(), ranges(env, &list), ordered).encode(env),
         )
             .encode(env),
+        None => atoms::none().encode(env),
+    }
+}
+
+pub fn showing<'a>(env: Env<'a>, found: Option<Vec<Subscriber>>) -> Term<'a> {
+    match found {
+        Some(pids) => {
+            let raw: Vec<u64> = pids.iter().map(|p| p.0).collect();
+            (atoms::some(), raw).encode(env)
+        }
         None => atoms::none().encode(env),
     }
 }

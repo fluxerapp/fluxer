@@ -39,6 +39,7 @@ import {
 	getSubscriptionStartDate,
 } from '@app/api/stripe/StripeSubscriptionPeriod';
 import {extractId} from '@app/api/stripe/StripeUtils';
+import {GIFT_LINKS_METADATA_KEY, GIFT_QUANTITY_METADATA_KEY} from '@app/api/stripe/services/GiftCodeMinting';
 import {resolvePurchaseEligibility} from '@app/api/user/AccountTier';
 import {shiftGiftExtensionPastPremiumUntil} from '@app/api/user/GiftExtensionShift';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
@@ -46,7 +47,9 @@ import {type Currency, isLocalizedCurrency, shouldDisableAdaptivePricing} from '
 import {type PurchaseBlockedReason, PurchaseBlockedReasons} from '@fluxer/constants/src/AccountTierConstants';
 import {isEuEeaCountryCode} from '@fluxer/constants/src/EuropeanEconomicArea';
 import {PremiumFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
+import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {PurchaseEmailVerificationRequiredError} from '@fluxer/errors/src/domains/auth/EmailVerificationRequiredError';
+import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {PremiumPurchaseBlockedError} from '@fluxer/errors/src/domains/payment/PremiumPurchaseBlockedError';
 import {StripeError} from '@fluxer/errors/src/domains/payment/StripeError';
 import {StripeInvalidProductConfigurationError} from '@fluxer/errors/src/domains/payment/StripeInvalidProductConfigurationError';
@@ -105,6 +108,8 @@ export interface CreateCheckoutSessionParams {
 	cnpj?: string;
 	distribution?: string;
 	distributionToken?: string;
+	quantity?: number;
+	giftLinks?: boolean;
 }
 
 const PIX_UPI_MANDATE_HEADROOM_MULTIPLIER = 1.25;
@@ -222,7 +227,10 @@ export class StripeCheckoutService {
 		cnpj,
 		distribution,
 		distributionToken,
+		quantity,
+		giftLinks = false,
 	}: CreateCheckoutSessionParams): Promise<string> {
+		const giftQuantity = this.resolveGiftQuantity(isGift, quantity);
 		const basePriceId = this.productRegistry.getBasePriceId(requestedPriceId);
 		const {customerId, productInfo, user} = await this.prepareCheckoutContext({
 			userId,
@@ -286,6 +294,8 @@ export class StripeCheckoutService {
 			...(billing.termsConsentRequired && !brazil && waiverContext.required ? {withdrawal_pro_rata: 'true'} : {}),
 			payment_method: effectivePaymentMethod,
 			...(distributionSale ? distributionMetadata(distributionSale.sale) : {}),
+			...(giftQuantity > 1 ? {[GIFT_QUANTITY_METADATA_KEY]: giftQuantity.toString()} : {}),
+			...(isGift && giftLinks ? {[GIFT_LINKS_METADATA_KEY]: 'true'} : {}),
 		};
 		const checkoutParams: CheckoutSessionCreateParams = {
 			customer: customerId,
@@ -305,7 +315,7 @@ export class StripeCheckoutService {
 			line_items: [
 				{
 					price: priceId,
-					quantity: 1,
+					quantity: giftQuantity,
 				},
 			],
 			mode: checkoutMode,
@@ -349,6 +359,16 @@ export class StripeCheckoutService {
 			waiverContext,
 			distributionSale: distributionSale?.sale ?? null,
 		});
+	}
+
+	private resolveGiftQuantity(isGift: boolean, quantity: number | undefined): number {
+		if (quantity === undefined) {
+			return 1;
+		}
+		if (!isGift || quantity > getEffectiveBillingConfig().giftMaxQuantity) {
+			throw InputValidationError.fromCode('quantity', ValidationErrorCodes.GIFT_QUANTITY_NOT_ALLOWED);
+		}
+		return quantity;
 	}
 
 	private async resolveDistributionSale({
@@ -551,7 +571,7 @@ export class StripeCheckoutService {
 		if (!localizedPrices) throw new StripeError('Stripe price ids missing for supported currencies');
 		const allowedPriceIds = new Set(
 			(isGift
-				? [localizedPrices.gift_1_month, localizedPrices.gift_1_year]
+				? [localizedPrices.gift_1_month, localizedPrices.gift_6_month, localizedPrices.gift_1_year]
 				: [localizedPrices.monthly, localizedPrices.yearly]
 			).filter((candidate): candidate is string => Boolean(candidate)),
 		);
@@ -733,10 +753,11 @@ export class StripeCheckoutService {
 	async getPriceIds(countryCode?: string, distribution?: string): Promise<PriceIdsResponse> {
 		const resolvedPrices = this.productRegistry.resolveLocalizedPriceIds(countryCode);
 		if (!resolvedPrices) throw new StripeError('Stripe price ids missing for supported currencies');
-		const [monthlyPrice, yearlyPrice, gift1MonthPrice, gift1YearPrice] = await Promise.all([
+		const [monthlyPrice, yearlyPrice, gift1MonthPrice, gift6MonthPrice, gift1YearPrice] = await Promise.all([
 			this.getStripePriceSummary(resolvedPrices.monthly),
 			this.getStripePriceSummary(resolvedPrices.yearly),
 			this.getStripePriceSummary(resolvedPrices.gift_1_month),
+			this.getStripePriceSummary(resolvedPrices.gift_6_month),
 			this.getStripePriceSummary(resolvedPrices.gift_1_year),
 		]);
 		return applyDistributionToQuote(
@@ -745,7 +766,9 @@ export class StripeCheckoutService {
 				monthly_amount_minor: monthlyPrice?.unitAmountMinor ?? null,
 				yearly_amount_minor: yearlyPrice?.unitAmountMinor ?? null,
 				gift_1_month_amount_minor: gift1MonthPrice?.unitAmountMinor ?? null,
+				gift_6_month_amount_minor: gift6MonthPrice?.unitAmountMinor ?? null,
 				gift_1_year_amount_minor: gift1YearPrice?.unitAmountMinor ?? null,
+				gift_max_quantity: getEffectiveBillingConfig().giftMaxQuantity,
 				distribution: null,
 			},
 			distribution,

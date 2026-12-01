@@ -141,6 +141,8 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_VOICE_HEALTH_INTERVAL_MS":                       "${FLUXER_VOICE_HEALTH_INTERVAL_MS:-}",
 	"FLUXER_VOICE_PARTICIPANT_SWEEP_ENABLED":                "${FLUXER_VOICE_PARTICIPANT_SWEEP_ENABLED:-}",
 	"FLUXER_VOICE_PARTICIPANT_SWEEP_DRY_RUN":                "${FLUXER_VOICE_PARTICIPANT_SWEEP_DRY_RUN:-}",
+	"FLUXER_VOICE_STAGE_RELAY_URL":                          "${FLUXER_VOICE_STAGE_RELAY_URL:-}",
+	"FLUXER_VOICE_STAGE_RELAY_SECRET":                       "${FLUXER_VOICE_STAGE_RELAY_SECRET:-}",
 	"FLUXER_KLIPY_API_KEY":                                  "${FLUXER_KLIPY_API_KEY:-}",
 	"FLUXER_YOUTUBE_API_KEY":                                "${FLUXER_YOUTUBE_API_KEY:-}",
 	"FLUXER_API_UNFURL_IGNORED_HOSTS":                       "${FLUXER_API_UNFURL_IGNORED_HOSTS:-}",
@@ -471,6 +473,7 @@ var childEnv = map[string]map[string]string{
 		"FLUXER_SVC_MODE":                       "combined",
 		"FLUXER_MEDIA_PROXY_ENDPOINT":           "http://media-proxy:8080",
 		"FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64": "${FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64:-}",
+		"FLUXER_UNFURL_HOST_REWRITES":           "${FLUXER_UNFURL_HOST_REWRITES:-}",
 	}),
 
 	spec.Admin: with(rustEnv, map[string]string{

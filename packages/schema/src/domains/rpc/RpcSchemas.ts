@@ -10,6 +10,7 @@ import {AccountTierSchema} from '@fluxer/schema/src/domains/account/AccountTierS
 import {ChannelThreadsConfigResponse} from '@fluxer/schema/src/domains/admin/ChannelThreadsSchemas';
 import {GatewayRolloutConfigResponse} from '@fluxer/schema/src/domains/admin/GatewayRolloutSchemas';
 import {LegacyPushServiceDeliveryWire} from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
+import {StageChannelsConfigResponse} from '@fluxer/schema/src/domains/admin/StageChannelsSchemas';
 import {WebAuthnCredentialResponse} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import {ChannelResponse, RtcRegionResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import {
@@ -22,6 +23,7 @@ import {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberS
 import {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import {GuildRoleResponse} from '@fluxer/schema/src/domains/guild/GuildRoleSchemas';
 import {FavoriteMemeResponse} from '@fluxer/schema/src/domains/meme/MemeSchemas';
+import {StageInstanceResponse} from '@fluxer/schema/src/domains/stage/StageInstanceSchemas';
 import {CustomStatusPayload} from '@fluxer/schema/src/domains/user/UserRequestSchemas';
 import {
 	CustomStatusResponse,
@@ -48,6 +50,7 @@ export const RpcGuildCollectionType = z.enum([
 	'stickers',
 	'members',
 	'voice_states',
+	'stage_instances',
 ]);
 
 export type RpcGuildCollectionType = z.infer<typeof RpcGuildCollectionType>;
@@ -63,6 +66,51 @@ const ReadStateResponse = z.object({
 
 const RPC_THREAD_MEMBERS_PAGE_MAX = 1000;
 const RPC_THREAD_MEMBERS_THREADS_MAX = 100;
+
+const RPC_STAGE_TOKEN_BATCH_MAX = 1000;
+const RPC_STAGE_BULK_MAX = 10000;
+const RPC_STAGE_CHECK_MAX = 500;
+
+const StageTokenRequestItem = z.object({
+	user_id: SnowflakeType.describe('ID of the listener joining the stage'),
+	connection_id: createStringType(1, 128).describe('Connection ID the gateway assigned to the listener'),
+	session_id: createStringType(1, 128).describe('Gateway session ID of the listener'),
+	region: createStringType(RTC_REGION_ID_MIN_LENGTH, RTC_REGION_ID_MAX_LENGTH)
+		.nullish()
+		.describe('Voice region the listener prefers'),
+	shard: z
+		.string()
+		.regex(/^\d{1,6}$/u)
+		.nullish()
+		.describe('Shard the listener had before it left, as a decimal string, tried first while it has room'),
+	latitude: createStringType(1, 32).optional().describe('Client latitude for region selection'),
+	longitude: createStringType(1, 32).optional().describe('Client longitude for region selection'),
+	country_code: z
+		.string()
+		.regex(/^[A-Z]{2}$/u)
+		.optional()
+		.describe('ISO 3166-1 alpha-2 country code of the session, omitted when unknown'),
+	nonce: createStringType(1, 64).describe('Token nonce for webhook confirmation'),
+	deaf: z.boolean().describe('Whether the listener is server deafened'),
+});
+
+const StageTokenResult = z.union([
+	z.object({
+		connection_id: z.string().describe('Connection ID of the listener'),
+		token: z.string().describe('Voice server token'),
+		endpoint: z.string().describe('Voice server endpoint URL'),
+		room: z.string().describe('LiveKit room the listener joins'),
+		shard: z.string().regex(/^\d+$/u).describe('Shard of the room as a decimal string, 0 for the origin room'),
+		region_id: createStringType(1, 64).optional().describe('Voice region of the room'),
+		server_id: createStringType(1, 128).optional().describe('Voice server of the room'),
+	}),
+	z.object({
+		connection_id: z.string().describe('Connection ID of the listener'),
+		error: z
+			.enum(['stage_full', 'no_server', 'token_failed', 'not_stage', 'unclaimed', 'verification_required'])
+			.describe('Why no token was issued'),
+	}),
+]);
 
 const ThreadGateRpcResponse = z.object({
 	active: z.boolean().describe('Whether the channel threads experiment is active for the guild'),
@@ -166,6 +214,83 @@ export const RpcRequest = z.discriminatedUnion('type', [
 			.regex(/^[A-Z]{2}$/u)
 			.optional()
 			.describe('ISO 3166-1 alpha-2 country code of the session, omitted when unknown'),
+		stage_role: z
+			.literal('speaker')
+			.optional()
+			.describe('Set for a speaker joining a stage channel. Listeners use voice_get_tokens'),
+	}),
+	z.object({
+		type: z.literal('voice_get_tokens').describe('Request type for a batch of stage listener tokens'),
+		guild_id: SnowflakeType.describe('ID of the guild'),
+		channel_id: SnowflakeType.describe('ID of the stage channel'),
+		requests: z.array(StageTokenRequestItem).min(1).max(RPC_STAGE_TOKEN_BATCH_MAX).describe('Listener joins'),
+	}),
+	z.object({
+		type: z.literal('voice_state_bulk').describe('Request type for persisting stage listener voice states in bulk'),
+		guild_id: SnowflakeType.describe('ID of the guild'),
+		upserts: z.array(VoiceStateResponse).max(RPC_STAGE_BULK_MAX).describe('Voice states to write'),
+		removes: z
+			.array(
+				z.object({
+					user_id: SnowflakeType.describe('ID of the user'),
+					connection_id: createStringType(1, 128).describe('Connection ID to remove'),
+				}),
+			)
+			.max(RPC_STAGE_BULK_MAX)
+			.describe('Voice states to remove'),
+	}),
+	z.object({
+		type: z.literal('stage_instance_auto_close').describe('Request type for ending a stage that has had no speakers'),
+		guild_id: SnowflakeType.describe('ID of the guild'),
+		channel_id: SnowflakeType.describe('ID of the stage channel'),
+		instance_id: SnowflakeType.describe('ID of the stage instance the gateway saw idle'),
+	}),
+	z.object({
+		type: z.literal('stage_instance_check').describe('Request type for checking which live stages the API still holds'),
+		guild_id: SnowflakeType.describe('ID of the guild'),
+		instances: z
+			.array(
+				z.object({
+					channel_id: SnowflakeType.describe('ID of the stage channel'),
+					instance_id: SnowflakeType.describe('ID of the stage instance the gateway holds'),
+				}),
+			)
+			.max(RPC_STAGE_CHECK_MAX)
+			.describe('Stage instances the gateway holds'),
+	}),
+	z.object({
+		type: z.literal('stage_rooms_close').describe('Request type for closing the voice rooms of an ended stage'),
+		guild_id: SnowflakeType.describe('ID of the guild'),
+		channel_id: SnowflakeType.describe('ID of the stage channel'),
+		since: z
+			.number()
+			.int()
+			.nonnegative()
+			.optional()
+			.describe('Unix time in milliseconds. The rooms stay open when a room place was given at or after it'),
+	}),
+	z.object({
+		type: z
+			.literal('stage_listeners_remove')
+			.describe('Request type for disconnecting stage listeners and freeing their room places'),
+		guild_id: SnowflakeType.describe('ID of the guild'),
+		channel_id: SnowflakeType.describe('ID of the stage channel'),
+		listeners: z
+			.array(
+				z.object({
+					user_id: SnowflakeType.describe('ID of the listener'),
+					connection_id: createStringType(1, 128).describe('Connection ID of the listener'),
+					room: createStringType(1, 256).nullish().describe('Room the listener was given, null before a grant'),
+					region_id: createStringType(1, 64).nullish().describe('Voice region of the room'),
+					server_id: createStringType(1, 128).nullish().describe('Voice server of the room'),
+				}),
+			)
+			.min(1)
+			.max(RPC_STAGE_TOKEN_BATCH_MAX)
+			.describe('Listeners to disconnect'),
+	}),
+	z.object({
+		type: z.literal('get_stage_channels_config').describe('Request type for fetching stage channel settings'),
 	}),
 	z.object({
 		type: z.literal('kick_temporary_member').describe('Request type for kicking temporary guild members'),
@@ -191,6 +316,9 @@ export const RpcRequest = z.discriminatedUnion('type', [
 		can_speak: z.boolean().optional().describe('Whether the user can speak'),
 		can_stream: z.boolean().optional().describe('Whether the user can stream'),
 		can_video: z.boolean().optional().describe('Whether the user can use video'),
+		hidden: z.boolean().optional().describe('Whether the participant is hidden from other participants'),
+		can_publish_data: z.boolean().optional().describe('Whether the participant can send data messages'),
+		stage_role: z.enum(['speaker', 'audience']).optional().describe('Stage role of the participant'),
 	}),
 	z.object({
 		type: z
@@ -204,6 +332,13 @@ export const RpcRequest = z.discriminatedUnion('type', [
 		can_stream: z.boolean().describe('Whether the user can stream'),
 		can_video: z.boolean().describe('Whether the user can use video'),
 		deaf: z.boolean().describe('Whether the user is deafened'),
+		hidden: z.boolean().optional().describe('Whether the connection is hidden from other participants'),
+		can_publish_data: z.boolean().optional().describe('Whether the connection can send data messages'),
+		stage_role: z.enum(['speaker', 'audience']).optional().describe('Stage role of the connection'),
+		mute: z.boolean().optional().describe('Whether the user is server muted, kept as it is when omitted'),
+		room: createStringType(1, 256).nullish().describe('Room of the connection, the channel room when omitted'),
+		region_id: createStringType(1, 64).nullish().describe('Voice region of the room, the pinned one when omitted'),
+		server_id: createStringType(1, 128).nullish().describe('Voice server of the room, the pinned one when omitted'),
 	}),
 	z.object({
 		type: z.literal('call_ended').describe('Request type for notifying that a call has ended'),
@@ -393,6 +528,10 @@ export const RpcResponseGuildCollectionData = z.object({
 	voice_states: z.array(VoiceStateResponse).nullish().describe('List of guild voice states in this chunk'),
 	thread_gate: ThreadGateRpcResponse.optional().describe('Channel threads gate decision for the guild'),
 	thread_tainted: z.boolean().optional().describe('Whether the guild has ever held thread data'),
+	stage_instances: z
+		.array(StageInstanceResponse)
+		.optional()
+		.describe('Live stage instances of the guild, sent with the stage_instances collection'),
 	thread_only_channels: z
 		.array(ChannelResponse)
 		.optional()
@@ -482,6 +621,7 @@ export const RpcResponse = z.discriminatedUnion('type', [
 					tokenNonce: z.string().describe('Token nonce for webhook confirmation'),
 					regionId: createStringType(1, 64).optional().describe('Voice region selected for the connection'),
 					serverId: createStringType(1, 128).optional().describe('Voice server selected for the connection'),
+					room: z.string().optional().describe('LiveKit room the connection joins'),
 				}),
 				z.object({
 					p2p: z.literal(true).describe('Marks a peer-to-peer grant'),
@@ -504,6 +644,40 @@ export const RpcResponse = z.discriminatedUnion('type', [
 				}),
 			])
 			.describe('Voice connection credentials'),
+	}),
+	z.object({
+		type: z.literal('voice_get_tokens').describe('Response type for a batch of stage listener tokens'),
+		data: z
+			.object({results: z.array(StageTokenResult).describe('One result per requested listener')})
+			.describe('Stage listener tokens'),
+	}),
+	z.object({
+		type: z.literal('voice_state_bulk').describe('Response type for bulk stage voice state persistence'),
+		data: z.object({ok: z.boolean().describe('Whether the voice states were written')}),
+	}),
+	z.object({
+		type: z.literal('stage_instance_auto_close').describe('Response type for ending an idle stage'),
+		data: z.object({deleted: z.boolean().describe('Whether the stage instance was deleted')}),
+	}),
+	z.object({
+		type: z.literal('stage_instance_check').describe('Response type for checking live stages'),
+		data: z.object({
+			stale: z.array(SnowflakeStringType).describe('Stage channels whose instance no longer exists or has another ID'),
+		}),
+	}),
+	z.object({
+		type: z.literal('stage_rooms_close').describe('Response type for closing stage voice rooms'),
+		data: z.object({ok: z.boolean().describe('Whether the rooms were closed')}),
+	}),
+	z.object({
+		type: z.literal('stage_listeners_remove').describe('Response type for disconnecting stage listeners'),
+		data: z.object({ok: z.boolean().describe('Whether the listeners were handled')}),
+	}),
+	z.object({
+		type: z.literal('get_stage_channels_config').describe('Response type for stage channel settings'),
+		data: z
+			.object({config: StageChannelsConfigResponse.describe('Stage channel settings')})
+			.describe('Stage channel settings result'),
 	}),
 	z.object({
 		type: z.literal('kick_temporary_member').describe('Response type for temporary member kick'),

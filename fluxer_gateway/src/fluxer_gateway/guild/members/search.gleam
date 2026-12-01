@@ -43,7 +43,7 @@ pub fn page(
     |> set.union(set.from_list(members.with_any_role(table, roles)))
     |> set.union(direct)
   let candidates = case request.mention_everyone, universe {
-    True, None -> members.sorted_user_ints(table)
+    True, None -> members.sorted_user_ints_after(table, request.cursor)
     True, Some(thread_members) ->
       thread_members
       |> set.filter(fn(user) {

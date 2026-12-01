@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {UserID} from '@app/api/BrandedTypes';
+import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import type {GiftCodeDurationType, GiftCodeRow} from '@app/api/database/types/PaymentTypes';
 import {addMonthsClamp} from '@app/api/stripe/StripeUtils';
 import * as RandomUtils from '@app/api/utils/RandomUtils';
@@ -118,6 +118,13 @@ export class GiftCode {
 	readonly premiumReversedSeconds: number | null;
 	readonly redeemedGeoipCountryCode: string | null;
 	readonly redeemedBillingCountryCode: string | null;
+	readonly linkOnly: boolean;
+	readonly linkCode: string | null;
+	readonly linkCreatedAt: Date | null;
+	readonly linkExpiresAt: Date | null;
+	readonly recipientUserId: UserID | null;
+	readonly recipientGuildId: GuildID | null;
+	readonly nonPremiumOnly: boolean;
 	readonly version: number;
 
 	constructor(row: GiftCodeRow) {
@@ -137,6 +144,13 @@ export class GiftCode {
 		this.premiumReversedSeconds = row.premium_reversed_seconds ?? null;
 		this.redeemedGeoipCountryCode = row.redeemed_geoip_country_code ?? null;
 		this.redeemedBillingCountryCode = row.redeemed_billing_country_code ?? null;
+		this.linkOnly = row.link_only ?? false;
+		this.linkCode = row.link_code ?? null;
+		this.linkCreatedAt = row.link_created_at ?? null;
+		this.linkExpiresAt = row.link_expires_at ?? null;
+		this.recipientUserId = row.recipient_user_id ? (row.recipient_user_id as UserID) : null;
+		this.recipientGuildId = row.recipient_guild_id ? (row.recipient_guild_id as GuildID) : null;
+		this.nonPremiumOnly = row.non_premium_only ?? false;
 		this.version = row.version;
 	}
 
@@ -157,19 +171,52 @@ export class GiftCode {
 			premium_reversed_seconds: this.premiumReversedSeconds,
 			redeemed_geoip_country_code: this.redeemedGeoipCountryCode,
 			redeemed_billing_country_code: this.redeemedBillingCountryCode,
+			link_only: this.linkOnly,
+			link_code: this.linkCode,
+			link_created_at: this.linkCreatedAt,
+			link_expires_at: this.linkExpiresAt,
+			recipient_user_id: this.recipientUserId,
+			recipient_guild_id: this.recipientGuildId,
+			non_premium_only: this.nonPremiumOnly,
 			version: this.version,
 		};
 	}
+}
+
+export type GiftShareState = 'held' | 'shared' | 'expired' | 'redeemed';
+
+export function isGiftLinkExpired(gift: GiftCode, now: Date = new Date()): boolean {
+	return gift.linkCode !== null && gift.linkExpiresAt !== null && gift.linkExpiresAt.getTime() <= now.getTime();
+}
+
+export function getGiftShareState(gift: GiftCode, now: Date = new Date()): GiftShareState {
+	if (gift.redeemedAt !== null) {
+		return 'redeemed';
+	}
+	if (gift.linkOnly && gift.linkCode === null) {
+		return 'held';
+	}
+	if (isGiftLinkExpired(gift, now)) {
+		return 'expired';
+	}
+	return 'shared';
+}
+
+export function getGiftShareCode(gift: GiftCode): string | null {
+	if (gift.linkOnly) {
+		return gift.linkCode;
+	}
+	return gift.code;
 }
 
 const CODE_LENGTH = 32;
 
 const MAX_GENERATION_ATTEMPTS = 100;
 
-export async function generateUniqueGiftCode(findGiftCode: (code: string) => Promise<unknown>): Promise<string> {
+export async function generateUniqueGiftCode(isTaken: (code: string) => Promise<unknown>): Promise<string> {
 	for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
 		const candidate = RandomUtils.randomString(CODE_LENGTH);
-		const exists = await findGiftCode(candidate);
+		const exists = await isTaken(candidate);
 		if (!exists) {
 			return candidate;
 		}
@@ -189,6 +236,7 @@ export function createGiftCodeRow({
 	durationMonths = null,
 	paymentIntentId = null,
 	checkoutSessionId = null,
+	linkOnly = false,
 }: {
 	code: string;
 	durationType: GiftCodeDurationType;
@@ -198,6 +246,7 @@ export function createGiftCodeRow({
 	durationMonths?: number | null;
 	paymentIntentId?: string | null;
 	checkoutSessionId?: string | null;
+	linkOnly?: boolean;
 }): GiftCodeRow {
 	return {
 		code,
@@ -213,6 +262,13 @@ export function createGiftCodeRow({
 		checkout_session_id: checkoutSessionId,
 		redeemed_geoip_country_code: null,
 		redeemed_billing_country_code: null,
+		link_only: linkOnly,
+		link_code: null,
+		link_created_at: null,
+		link_expires_at: null,
+		recipient_user_id: null,
+		recipient_guild_id: null,
+		non_premium_only: false,
 		version: 1,
 	};
 }

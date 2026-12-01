@@ -8,6 +8,7 @@ pub opaque type Deadline {
 
 type TimeUnit {
   Millisecond
+  Microsecond
 }
 
 @external(erlang, "erlang", "monotonic_time")
@@ -18,6 +19,10 @@ fn system_time(unit: TimeUnit) -> Int
 
 pub fn monotonic_ms() -> Int {
   monotonic_time(Millisecond)
+}
+
+pub fn system_us() -> Int {
+  system_time(Microsecond)
 }
 
 pub fn system_ms() -> Int {

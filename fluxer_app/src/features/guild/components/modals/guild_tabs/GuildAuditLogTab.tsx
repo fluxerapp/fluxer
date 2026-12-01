@@ -47,6 +47,7 @@ import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import type {IconWeight} from '@phosphor-icons/react';
 import {
+	BroadcastIcon,
 	BuildingsIcon,
 	CaretDownIcon,
 	ChatsIcon,
@@ -158,6 +159,9 @@ const actionIconMap: Partial<Record<AuditLogActionType, IconComponent>> = {
 	[AuditLogActionType.MESSAGE_BULK_DELETE]: TrashIcon,
 	[AuditLogActionType.MESSAGE_PIN]: PencilSimpleIcon,
 	[AuditLogActionType.MESSAGE_UNPIN]: PencilSimpleIcon,
+	[AuditLogActionType.STAGE_INSTANCE_CREATE]: BroadcastIcon,
+	[AuditLogActionType.STAGE_INSTANCE_UPDATE]: BroadcastIcon,
+	[AuditLogActionType.STAGE_INSTANCE_DELETE]: BroadcastIcon,
 	[AuditLogActionType.THREAD_CREATE]: ChatsIcon,
 	[AuditLogActionType.THREAD_UPDATE]: ChatsIcon,
 	[AuditLogActionType.THREAD_DELETE]: ChatsIcon,

@@ -32,7 +32,7 @@ pub fn handle(params: Params) -> Result(Json, RpcError) {
     Error(Nil) -> Error(RpcFailed(validation_error))
     Ok(Request(guild:, page:)) ->
       case large_view(guild, page) {
-        Some(view) -> Ok(direct_only(view, page))
+        Some(view) -> Ok(from_view(view, page))
         None -> ask(guild, page)
       }
   }
@@ -56,28 +56,20 @@ fn large_view(guild: id.GuildId, page: inbox.MentionPage) -> Option(View) {
     Ok(view) ->
       case
         core_guild.member_count(view.data.facts) >= large_guild_members,
+        page.mention_here,
         data.find_channel(view.data, page.channel)
       {
-        True, Some(_) -> Some(view)
-        _, _ -> None
+        True, False, Some(_) -> Some(view)
+        _, _, _ -> None
       }
     Error(Nil) -> None
   }
 }
 
-fn direct_only(view: View, page: inbox.MentionPage) -> Json {
-  search.page(
-    view.members,
-    inbox.MentionPage(
-      ..page,
-      mention_everyone: False,
-      mention_here: False,
-      roles: [],
-    ),
-    set.new(),
-    None,
-    fn(user, channel) { perms.can_view(view.reader, user, channel) == Ok(True) },
-  )
+fn from_view(view: View, page: inbox.MentionPage) -> Json {
+  search.page(view.members, page, set.new(), None, fn(user, channel) {
+    perms.can_view(view.reader, user, channel) == Ok(True)
+  })
   |> search.to_json
 }
 

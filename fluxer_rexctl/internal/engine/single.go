@@ -303,13 +303,29 @@ func (e *Engine) RepoDigestOf(ctx context.Context, ref string) string {
 	if err != nil {
 		return ""
 	}
-	repo, _, _ := strings.Cut(ref, ":")
+	repo := RepoOf(ref)
 	for _, d := range res.RepoDigests {
-		if strings.HasPrefix(d, repo+"@") {
+		if name, _, ok := strings.Cut(d, "@"); ok && SameRepo(name, repo) {
 			return d
 		}
 	}
 	return ""
+}
+
+func (e *Engine) ForeignPlatform(ctx context.Context, ref string) (string, bool) {
+	c, err := e.api()
+	if err != nil || e.Platform == "" {
+		return "", false
+	}
+	res, err := c.ImageInspect(ctx, ref)
+	if err != nil || res.Architecture == "" {
+		return "", false
+	}
+	built := platform(res.Architecture)
+	if built == "" {
+		built = res.Os + "/" + res.Architecture
+	}
+	return built, built != e.Platform
 }
 
 func (e *Engine) RepoDigestsOf(ctx context.Context, ref string) []string {
@@ -321,10 +337,10 @@ func (e *Engine) RepoDigestsOf(ctx context.Context, ref string) []string {
 	if err != nil {
 		return nil
 	}
-	repo, _, _ := strings.Cut(ref, ":")
+	repo := RepoOf(ref)
 	var out []string
 	for _, d := range res.RepoDigests {
-		if strings.HasPrefix(d, repo+"@") {
+		if name, _, ok := strings.Cut(d, "@"); ok && SameRepo(name, repo) {
 			out = append(out, d)
 		}
 	}
@@ -368,7 +384,7 @@ func (e *Engine) ImageTags(ctx context.Context, repo string) ([]string, error) {
 	for _, img := range res.Items {
 		for _, ref := range img.RepoTags {
 			i := strings.LastIndex(ref, ":")
-			if i > strings.LastIndex(ref, "/") && sameRepo(ref[:i], repo) {
+			if i > strings.LastIndex(ref, "/") && SameRepo(ref[:i], repo) {
 				out = append(out, ref[i+1:])
 			}
 		}
@@ -376,7 +392,15 @@ func (e *Engine) ImageTags(ctx context.Context, repo string) ([]string, error) {
 	return out, nil
 }
 
-func sameRepo(a, b string) bool {
+func RepoOf(ref string) string {
+	ref, _, _ = strings.Cut(ref, "@")
+	if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
+		return ref[:i]
+	}
+	return ref
+}
+
+func SameRepo(a, b string) bool {
 	norm := func(s string) string {
 		for _, p := range []string{"localhost/", "docker.io/library/", "docker.io/"} {
 			s = strings.TrimPrefix(s, p)

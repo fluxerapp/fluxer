@@ -47,17 +47,28 @@ import {
 	LazyCompactVoiceCallStreamHeaderInfo,
 	LazyVoiceCallView,
 } from '@app/features/voice/components/LazyVoiceComponents';
+import {StageBar} from '@app/features/voice/components/stage/StageBar';
 import {useVoiceCallFullscreenViewState} from '@app/features/voice/components/useVoiceCallAppFullscreen';
 import {VoiceE2EEIndicator} from '@app/features/voice/components/VoiceE2EEIndicator';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useCompactCallExpansionState} from '@app/features/voice/hooks/useCompactCallExpansionState';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
 import {getGuildVoiceCallExpansionKey} from '@app/features/voice/state/CompactVoiceCallHeight';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import {
 	goBackFromMobileVoiceTextChatHistoryEntry,
 	isCurrentMobileVoiceTextChatHistoryEntry,
 	pushMobileVoiceTextChatHistoryEntry,
 } from '@app/features/voice/utils/MobileVoiceTextChatHistory';
+import {
+	JOIN_STAGE_DESCRIPTOR,
+	STAGE_ENDED_DESCRIPTOR,
+	STAGE_LISTENING_COUNT_DESCRIPTOR,
+	STAGE_NOT_ENCRYPTED_DESCRIPTOR,
+	STAGE_NOT_STARTED_DESCRIPTOR,
+	STAGE_NOT_STARTED_MODERATOR_HINT_DESCRIPTOR,
+} from '@app/features/voice/utils/StageMessageDescriptors';
+import {canModerateStage} from '@app/features/voice/utils/StageUtils';
 import {useFluxerDocumentTitle} from '@app/features/window/hooks/useFluxerDocumentTitle';
 import Window from '@app/features/window/state/Window';
 import {AccountVerificationNeeds, TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
@@ -170,10 +181,97 @@ const VoiceChannelJoinEmptyState = observer(function VoiceChannelJoinEmptyState(
 		</div>
 	);
 });
+const StageChannelJoinEmptyState = observer(function StageChannelJoinEmptyState({
+	channel,
+	onJoin,
+	submitting,
+}: {
+	channel: Channel;
+	onJoin: () => void;
+	submitting: boolean;
+}) {
+	const {i18n} = useLingui();
+	const instance = StageChannels.getInstance(channel.id);
+	const counts = StageChannels.getCounts(channel.id);
+	const moderator = canModerateStage(channel);
+	const stageLocked = !Permission.can(Permissions.CONNECT, channel);
+	let stateText: string;
+	if (instance) {
+		stateText = instance.topic;
+	} else if (StageChannels.hasEnded(channel.id)) {
+		stateText = i18n._(STAGE_ENDED_DESCRIPTOR);
+	} else {
+		stateText = i18n._(STAGE_NOT_STARTED_DESCRIPTOR);
+	}
+	return (
+		<div
+			className={styles.voiceJoinEmptyState}
+			data-flx="channel.channel-view.guild-channel-view.stage-channel-join-empty-state.voice-join-empty-state"
+		>
+			<div
+				className={styles.voiceJoinEmptyContent}
+				data-flx="channel.channel-view.guild-channel-view.stage-channel-join-empty-state.voice-join-empty-content"
+			>
+				<div
+					className={styles.voiceJoinEmptyMark}
+					aria-hidden="true"
+					data-flx="channel.channel-view.guild-channel-view.stage-channel-join-empty-state.voice-join-empty-mark"
+				>
+					{ChannelUtils.getIcon(
+						channel,
+						{className: styles.voiceJoinEmptyIcon},
+						stageLocked ? {locked: true} : undefined,
+					)}
+				</div>
+				<h2
+					className={styles.voiceJoinEmptyTitle}
+					data-flx="channel.channel-view.guild-channel-view.stage-channel-join-empty-state.title"
+				>
+					{stateText}
+				</h2>
+				{(instance || counts.listenerCount > 0) && (
+					<p
+						className={styles.stageJoinEmptyMeta}
+						data-flx="channel.channel-view.guild-channel-view.stage-channel-join-empty-state.listening"
+					>
+						{i18n._(STAGE_LISTENING_COUNT_DESCRIPTOR, {count: counts.listenerCount})}
+					</p>
+				)}
+				{!instance && moderator && (
+					<p
+						className={styles.stageJoinEmptyMeta}
+						data-flx="channel.channel-view.guild-channel-view.stage-channel-join-empty-state.moderator-hint"
+					>
+						{i18n._(STAGE_NOT_STARTED_MODERATOR_HINT_DESCRIPTOR)}
+					</p>
+				)}
+				<Button
+					type="button"
+					variant="primary"
+					onClick={stageLocked ? undefined : onJoin}
+					disabled={stageLocked}
+					fitContent
+					submitting={submitting}
+					data-flx="channel.channel-view.guild-channel-view.stage-channel-join-empty-state.button.join"
+				>
+					{i18n._(JOIN_STAGE_DESCRIPTOR)}
+				</Button>
+				<p
+					className={styles.stageJoinEmptyMeta}
+					data-flx="channel.channel-view.guild-channel-view.stage-channel-join-empty-state.not-encrypted"
+				>
+					{i18n._(STAGE_NOT_ENCRYPTED_DESCRIPTOR)}
+				</p>
+			</div>
+		</div>
+	);
+});
+
 export const GuildChannelView = observer(({channelId, guildId}: GuildChannelViewProps) => {
 	const channel = Channels.getChannel(channelId);
 	const guild = guildId ? Guilds.getGuild(guildId) : null;
-	const isVoiceChannel = channel?.type === ChannelTypes.GUILD_VOICE;
+	const isVoiceChannel = Boolean(channel?.isVoiceLike());
+	const isStageChannel = Boolean(channel?.isStage());
 	const memberListDefaultHiddenForChannel = Boolean(isVoiceChannel);
 	const isMemberListVisible = useMemberListVisible({
 		channelId,
@@ -271,6 +369,11 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			return true;
 		});
 	}, [channelId, handleToggleVoiceTextCallExpanded, isVoiceChannel]);
+	useEffect(() => {
+		if (!isStageChannel || !guildId) return;
+		StageChannels.watchStage(guildId, channelId);
+		return () => StageChannels.unwatchStage(guildId, channelId);
+	}, [channelId, guildId, isStageChannel]);
 	const handleCollapseVoiceTextCallFullscreen = useCallback(() => {
 		handleCloseVoiceCallFullscreenView();
 		handleOpenVoiceTextChat();
@@ -319,9 +422,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			document.removeEventListener('keydown', handleGlobalKeydown, options);
 		};
 	}, [isSearchActive, searchState]);
-	const channelTitlePart = channel
-		? `${channel.type === ChannelTypes.GUILD_VOICE ? '' : '#'}${channel.name ?? ''}`
-		: null;
+	const channelTitlePart = channel ? `${channel.isVoiceLike() ? '' : '#'}${channel.name ?? ''}` : null;
 	const guildTitlePart = guild ? guild.name : null;
 	useFluxerDocumentTitle(channel ? [channelTitlePart, guildTitlePart] : undefined);
 	if (!(guild && channel)) {
@@ -353,8 +454,9 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			</ThreadSplitView>
 		);
 	}
+	const JoinEmptyState = isStageChannel ? StageChannelJoinEmptyState : VoiceChannelJoinEmptyState;
 	const voiceJoinEmptyState = isVoiceChannel ? (
-		<VoiceChannelJoinEmptyState
+		<JoinEmptyState
 			channel={channel}
 			onJoin={handleVoiceJoinButtonClick}
 			submitting={isVoiceConnectionPending}
@@ -542,6 +644,9 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 							reserveHeaderChrome={isConnectedToThisChannel}
 							data-flx="channel.channel-view.guild-channel-view.channel-compact-call-surface--2"
 						/>
+						{isStageChannel && isConnectedToThisChannel && (
+							<StageBar channel={channel} data-flx="channel.channel-view.guild-channel-view.stage-bar" />
+						)}
 					</div>
 				}
 				chatArea={

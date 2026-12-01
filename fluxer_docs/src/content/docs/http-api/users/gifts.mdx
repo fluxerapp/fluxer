@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: AGPL-3.0-or-later
 title: Gift inventory
-description: Premium gift codes the current account bought, and whether each was redeemed.
+description: Premium gift codes the current account bought, their links and claim rules, and whether each was redeemed.
 ---
 
 import RouteHeader from '@/components/RouteHeader.astro';
@@ -12,25 +12,51 @@ A new code sets `has_unread_gift_inventory` on the [user object](/http-api/users
 
 ## Gift inventory object
 
-One gift code the current account bought. Any account can [redeem](/http-api/gifts/#redeem-gift) a code that hasn't been redeemed yet.
+One gift code the current account bought. A held gift has no link, and only its owner can [redeem](/http-api/gifts/#redeem-gift) it. Other people claim a shared gift through its link.
 
 ### Structure
 
 | Field | Type | Description |
 | --- | --- | --- |
-| code | string | The gift code |
+| code | string | The gift's own code, used in the routes on this page |
 | duration_type | string | The [duration unit](/http-api/gifts/#gift-duration-units) of `duration_quantity` |
 | duration_quantity | integer | The number of `duration_type` units the code grants |
 | created_at | ISO8601 timestamp | When the code was created |
 | created_by | [partial user](/http-api/users/#partial-user-object) object | The account that bought the code |
 | redeemed_at? | ?ISO8601 timestamp | When the code was redeemed, or null if it is unredeemed |
 | redeemed_by? | ?[partial user](/http-api/users/#partial-user-object) object | The account that redeemed the code, or null if it is unredeemed |
+| state | string | The [gift share state](#gift-share-states) |
+| share_code<sup>1</sup> | ?string | The code to put in the gift URL, or null when the gift has no working link |
+| link_expires_at | ?ISO8601 timestamp | When the current link stops working, or null when it never does |
+| rules | [gift claim rules](/http-api/gifts/#gift-claim-rules-object) object | Who can claim the gift |
+
+<sup>1</sup> Build gift URLs from `share_code` only. For a held gift `code` works for nobody but its owner
+
+## Gift share states
+
+| Value | Description |
+| --- | --- |
+| held | The gift has no link and nobody else can claim it |
+| shared | The gift has a working link, or it is an older gift whose own code anyone can redeem |
+| expired | The link has expired. The gift is held again and keeps its claim rules |
+| redeemed | Someone redeemed the gift |
 
 ## List current user gifts
 
 <RouteHeader method="GET" path="/v1/users/@me/gifts" />
 
 Returns the gift codes the current account bought, newest first, with no pagination. The list leaves out revoked codes and codes redeemed more than seven days ago.
+
+### Headers
+
+| Header | Description |
+| --- | --- |
+| X-Fluxer-Capabilities? | Comma-separated client capabilities. Include `gift_links` to get each gift as it is |
+
+A client made before gift links builds gift URLs from `code`. So that such a client never shares a code that works only for its owner, a request without `gift_links` changes the list:
+
+- Each unredeemed gift that is `held` or `expired` gets a new link that never expires, and keeps its claim rules. The owner's other clients see it as `shared`.
+- `code` holds the gift's `share_code` for every unredeemed gift that has one. The owner can still [redeem](/http-api/gifts/#redeem-gift) a gift through its link, and the claim rules don't apply to them.
 
 ### Response
 
@@ -40,3 +66,105 @@ Returns the gift codes the current account bought, newest first, with no paginat
 | 404 | [error response](/http-api/#error-response) | `NOT_FOUND` when a self-hosted instance's [premium mode](/admin-api/instance/#premium-modes) isn't `mirror` |
 
 The rate limit is 40 requests per 10 seconds, on the `gifts:list` bucket.
+
+## Modify gift claim rules
+
+<RouteHeader method="PATCH" path="/v1/users/@me/gifts/{code}" />
+
+Sets who can claim a gift the current account owns and returns the updated [gift inventory](#gift-inventory-object) object. A field you leave out keeps its value, and null clears it. The link stays the same.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| recipient_user_id? | ?snowflake | The only account that can claim the gift |
+| guild_id? | ?snowflake | The community whose members can claim the gift. You must be a member |
+| non_premium_only? | ?boolean | Whether accounts that already have premium are refused |
+
+Setting both `recipient_user_id` and `guild_id` fails validation. The recipient can't be a bot, a deleted account or you.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [gift inventory](#gift-inventory-object) object | The rules were saved |
+| 400 | [error response](/http-api/#error-response) | `INVALID_FORM_BODY` for a recipient and a community together, an unknown recipient or a community you aren't in |
+| 400 | [error response](/http-api/#error-response) | `GIFT_CODE_ALREADY_REDEEMED` when the gift was redeemed |
+| 400 | [error response](/http-api/#error-response) | `STRIPE_GIFT_REDEMPTION_IN_PROGRESS` when someone is redeeming the gift at the same time |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_GIFT_CODE` when the gift does not exist, was revoked or belongs to another account |
+
+The rate limit is 20 requests per 10 seconds, on the `gifts:manage` bucket.
+
+## Create gift link
+
+<RouteHeader method="POST" path="/v1/users/@me/gifts/{code}/link" />
+
+Makes a new link for a gift the current account owns and returns the updated [gift inventory](#gift-inventory-object) object. The old link stops working at once. The gift's own code never changes, and after this call it works only for you.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| expires_in? | ?integer | Seconds until the link stops working, one of `3600`, `86400`, `604800` and `2592000`, or null for never (default null) |
+
+A link code has the same length and characters as a gift code, and gift URLs and gift embeds work with either. When a link expires, the gift is held again. The gift itself never expires.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [gift inventory](#gift-inventory-object) object | The link was made |
+| 400 | [error response](/http-api/#error-response) | `GIFT_CODE_ALREADY_REDEEMED` when the gift was redeemed |
+| 400 | [error response](/http-api/#error-response) | `STRIPE_GIFT_REDEMPTION_IN_PROGRESS` when someone is redeeming the gift at the same time |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_GIFT_CODE` when the gift does not exist, was revoked or belongs to another account |
+
+The rate limit is 20 requests per 10 seconds, on the `gifts:manage` bucket.
+
+## Create gift links in bulk
+
+<RouteHeader method="POST" path="/v1/users/@me/gifts/links" />
+
+Makes a link for each of up to 99 gifts the current account owns that are `held` or `expired`, with the same claim rules and link expiry for every gift. A bulk send is for members of one community or for anyone with the link, never for one person. Pick the gifts by length, oldest first, or by their codes. Gifts that were sent, redeemed or are being changed at the same moment are left out, and the response then has fewer gifts than requested. In the web app this is "Send several" in Settings > Gifts, and the "Sent" heading there can copy every link or download them as a CSV file.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| duration_type? | string | The [duration unit](/http-api/gifts/#gift-duration-units) of the gifts to send. Send it with `duration_quantity` and `count`, or send `codes` |
+| duration_quantity? | integer | The duration quantity of the gifts to send |
+| codes? | array[string] | The codes of the gifts to send, 1 to 99 |
+| count? | integer | How many links to make, 1 to 99. Required with a length, and with `codes` it defaults to the number of codes |
+| guild_id? | ?snowflake | The community whose members can claim each gift. You must be a member |
+| non_premium_only? | ?boolean | Whether accounts that already have premium are refused |
+| expires_in? | ?integer | Seconds until the links stop working, one of `3600`, `86400`, `604800` and `2592000`, or null for never (default null) |
+| idempotency_key? | string | A key of up to 64 characters. A retry with the same key within 24 hours returns the same gifts and makes no new links |
+
+The rules follow [Modify gift claim rules](#modify-gift-claim-rules) without `recipient_user_id`, and every new link follows [Create gift link](#create-gift-link). Your other clients get one inventory update for the whole request.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | object with `requested` (integer) and `gifts` (array[[gift inventory](#gift-inventory-object) object], oldest first) | The links were made. `gifts` is empty when no gift was ready |
+| 400 | [error response](/http-api/#error-response) | `INVALID_FORM_BODY` for a length and codes together, a missing `count`, or any field not listed above, `recipient_user_id` included |
+| 400 | [error response](/http-api/#error-response) | `STRIPE_GIFT_REDEMPTION_IN_PROGRESS` when a request with the same `idempotency_key` is still running |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_GUILD` for a community you aren't in |
+
+The rate limit is 5 requests per minute, on the `gifts:bulk_link` bucket.
+
+## Delete gift link
+
+<RouteHeader method="DELETE" path="/v1/users/@me/gifts/{code}/link" />
+
+Stops the link of a gift the current account owns and returns the updated [gift inventory](#gift-inventory-object) object. The gift is held again and keeps its claim rules.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [gift inventory](#gift-inventory-object) object | The link was stopped |
+| 400 | [error response](/http-api/#error-response) | `GIFT_CODE_ALREADY_REDEEMED` when the gift was redeemed |
+| 400 | [error response](/http-api/#error-response) | `STRIPE_GIFT_REDEMPTION_IN_PROGRESS` when someone is redeeming the gift at the same time |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_GIFT_CODE` when the gift does not exist, was revoked or belongs to another account |
+
+The rate limit is 20 requests per 10 seconds, on the `gifts:manage` bucket.

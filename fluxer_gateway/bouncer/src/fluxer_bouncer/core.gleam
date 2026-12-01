@@ -2132,7 +2132,12 @@ fn move_timers(state: State, now_ms: Int) -> Step {
     let abandoned = age > 4 * timings(state).blob_ttl_ms
     let committed = move.record.phase == CommitWritten
     let frozen_too_long = case move.frozen_at {
-      Some(at) -> now_ms - at > timings(state).freeze_bound_ms
+      Some(at) ->
+        now_ms - at
+        > blob.freeze_bound_ms(
+          timings(state).freeze_bound_ms,
+          blob_store.part_count(state.blobs, move.record.move, Tail),
+        )
       None -> False
     }
     case move.role, open(move) {

@@ -177,6 +177,12 @@ func releaseDiffers(spec engine.SingleSpec, project string, podman bool) []strin
 	return out
 }
 
+const upgradeCommandVar = "FLUXER_UPGRADE_COMMAND"
+
+func ownUpgradeCommand(inst *instance.Instance, kind engine.Kind) string {
+	return "Build Fluxer {version} as " + ImageRepo(inst) + ":{version}, change the image line in compose.yaml and run " + instance.ComposeTool(string(kind)) + " up -d"
+}
+
 func detachedEnv(env map[string]string, set *stack.Set) ([]byte, error) {
 	var b strings.Builder
 	b.WriteString("# Fluxer settings, written by rexctl detach. Every setting is at https://docs.fluxer.com/operator/settings/\n")
@@ -261,6 +267,13 @@ func (r *containerRT) detach(ctx context.Context, o DetachOptions) (Detached, er
 	envData, err := detachedEnv(env, set)
 	if err != nil {
 		return out, err
+	}
+	if OwnImage(r.inst) {
+		q, err := envQuote(ownUpgradeCommand(r.inst, r.kind))
+		if err != nil {
+			return out, err
+		}
+		envData = append(envData, []byte(upgradeCommandVar+"="+q+"\n")...)
 	}
 	spec := ContainerSpec(r.inst, r.inst.State.Release, env)
 	compose := ComposeYAML(spec, r.inst.Project(), r.kind == engine.Podman)
@@ -422,7 +435,7 @@ func UndoHandOver(ctx context.Context, r Runtime, s *ui.Step, backupDir, oldDir 
 	if err != nil {
 		return out, errors.Join(ErrNotHandedOver, err)
 	}
-	if !runsData(p, out.Volume, out.Folder) {
+	if !runsData(p, ImageRepo(c.inst), out.Volume, out.Folder) {
 		return out, ErrNotHandedOver
 	}
 	if out.Folder != "" {
@@ -457,9 +470,9 @@ func UndoHandOver(ctx context.Context, r Runtime, s *ui.Step, backupDir, oldDir 
 	return out, nil
 }
 
-func runsData(p *engine.Project, volume, folder string) bool {
+func runsData(p *engine.Project, repo, volume, folder string) bool {
 	svc, ok := p.Model.Services[composeService]
-	if !ok || len(p.Model.Services) != 1 || !strings.HasPrefix(svc.Image, ImageRepo+":") {
+	if !ok || len(p.Model.Services) != 1 || !engine.SameRepo(engine.RepoOf(svc.Image), repo) {
 		return false
 	}
 	for _, v := range svc.Volumes {

@@ -19,7 +19,7 @@ import {getEffectiveMatureContentGeoContext} from '@app/features/moderation/util
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {getRegionDisplayName} from '@app/features/user/utils/UserGeo';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -113,7 +113,7 @@ export const ChannelAccessGateModal = observer(
 		const resolved = GuildMatureContentAgree.getResolvedContext({channelId: channelId ?? channel?.id ?? null, guildId});
 		const hasCustomWarningText = resolved.effectiveWarningText != null && resolved.effectiveWarningText.length > 0;
 		const warningBody = hasCustomWarningText ? resolved.effectiveWarningText : getDefaultContentWarningText(i18n);
-		const isVoiceChannel = channel?.type === ChannelTypes.GUILD_VOICE;
+		const isVoiceChannel = channel != null && isGuildVoiceLikeChannelType(channel.type);
 		const isLinkChannel = channel?.type === ChannelTypes.GUILD_LINK;
 		const title = useMemo(() => {
 			if (

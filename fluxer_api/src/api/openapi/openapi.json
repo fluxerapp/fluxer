@@ -2725,7 +2725,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"description": "Permanently removes a channel and all its content. Only server administrators or the channel owner can delete channels. When `delete_messages` is set on a group DM, the caller's authored messages in the group are deleted before leaving and sudo mode verification is required.",
+				"description": "Permanently removes a channel and all its content. Only server administrators or the channel owner can delete channels. When `delete_messages` is set on a group DM, the caller's authored messages in the group are deleted in the background and sudo mode verification is required.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -3803,7 +3803,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"description": "Deletes every message the caller has authored in the specified channel and in its threads, active and archived. When the channel is a thread, only that thread is cleared. Requires sudo mode verification. Returns 202 Accepted once matching messages have been removed.",
+				"description": "Deletes every message the caller has authored in the specified channel and in its threads, active and archived. When the channel is a thread, only that thread is cleared. Requires sudo mode verification. Returns 202 Accepted and deletes the matching messages in the background.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -5676,7 +5676,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"description": "Removes a user from a group direct message channel. The requesting user must be a member with appropriate permissions. When the caller removes themself with `delete_messages`, their authored messages in the group are deleted before leaving and sudo mode verification is required.",
+				"description": "Removes a user from a group direct message channel. The requesting user must be a member with appropriate permissions. When the caller removes themself with `delete_messages`, their authored messages in the group are deleted in the background and sudo mode verification is required.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11713,6 +11713,266 @@
 				}
 			}
 		},
+		"/guilds/{guild_id}/voice-states/@me": {
+			"get": {
+				"operationId": "get_current_user_voice_state",
+				"summary": "Get current user voice state",
+				"tags": ["Guilds"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/VoiceStateResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Get the voice state of the current user in the guild. Returns 404 when the user is not in voice.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					}
+				]
+			},
+			"patch": {
+				"operationId": "update_current_user_voice_state",
+				"summary": "Update current user voice state",
+				"tags": ["Guilds"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Raise or lower a hand, accept or decline an invite to speak, or move yourself between the audience and the speakers of a stage you are in. suppress=false needs MUTE_MEMBERS and a request_to_speak_timestamp needs REQUEST_TO_SPEAK.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/VoiceStateUpdateSelfRequest"}}}
+				}
+			}
+		},
+		"/guilds/{guild_id}/voice-states/{user_id}": {
+			"get": {
+				"operationId": "get_user_voice_state",
+				"summary": "Get user voice state",
+				"tags": ["Guilds"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/VoiceStateResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Get the voice state of a member of the guild. Returns 404 when the member is not in voice, or is in a channel where you lack VIEW_CHANNEL or CONNECT.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					},
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the user"
+					}
+				]
+			},
+			"patch": {
+				"operationId": "update_user_voice_state",
+				"summary": "Update user voice state",
+				"tags": ["Guilds"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Invite a member of the audience to speak, make a bot a speaker, or move a speaker to the audience. Needs MUTE_MEMBERS on the stage.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					},
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the user"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/VoiceStateUpdateUserRequest"}}}
+				}
+			}
+		},
 		"/guilds/{guild_id}/webhooks": {
 			"get": {
 				"operationId": "list_guild_webhooks",
@@ -16830,6 +17090,257 @@
 				]
 			}
 		},
+		"/stage-instances": {
+			"post": {
+				"operationId": "create_stage_instance",
+				"summary": "Start a stage",
+				"tags": ["Channels"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/StageInstanceResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Start a stage in a stage channel. Needs MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS on the channel. send_start_notification also needs MENTION_EVERYONE. Fires STAGE_INSTANCE_CREATE and supports X-Audit-Log-Reason.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/StageInstanceCreateRequest"}}}
+				}
+			}
+		},
+		"/stage-instances/{channel_id}": {
+			"get": {
+				"operationId": "get_stage_instance",
+				"summary": "Get a stage",
+				"tags": ["Channels"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/StageInstanceResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Get the stage instance of a stage channel while the stage is live. Needs VIEW_CHANNEL.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "channel_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the channel", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the channel"
+					}
+				]
+			},
+			"patch": {
+				"operationId": "update_stage_instance",
+				"summary": "Update a stage",
+				"tags": ["Channels"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/StageInstanceResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Change the topic of a live stage. Needs MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS on the channel. Fires STAGE_INSTANCE_UPDATE and supports X-Audit-Log-Reason.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "channel_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the channel", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the channel"
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/StageInstanceUpdateRequest"}}}
+				}
+			},
+			"delete": {
+				"operationId": "delete_stage_instance",
+				"summary": "End a stage",
+				"tags": ["Channels"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "End a live stage. Speakers move to the audience and nobody is disconnected. With disconnect_all=true everyone in the stage is disconnected, which also needs MOVE_MEMBERS. Needs MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS on the channel. Fires STAGE_INSTANCE_DELETE and supports X-Audit-Log-Reason.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "channel_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the channel", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the channel"
+					},
+					{
+						"name": "disconnect_all",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Fluxer extension. Also disconnects everyone in the stage. Needs MOVE_MEMBERS",
+							"default": "false",
+							"type": "string"
+						},
+						"description": "Fluxer extension. Also disconnects everyone in the stage. Needs MOVE_MEMBERS"
+					}
+				]
+			}
+		},
 		"/stickers/{sticker_id}/metadata": {
 			"get": {
 				"operationId": "get_sticker_metadata",
@@ -20550,8 +21061,269 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"description": "Lists all gift codes created by the authenticated user.",
-				"security": [{"sessionToken": []}]
+				"description": "Lists all gift codes created by the authenticated user. Send gift_links in the X-Fluxer-Capabilities header to get each gift as it is. Without it, every unredeemed gift that has no working link gets a link that never expires and keeps its claim rules, and code holds the link code instead of the gift ID, so a client made before gift links shares a link that works.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "x-fluxer-capabilities",
+						"in": "header",
+						"required": false,
+						"schema": {
+							"description": "Comma-separated client capabilities. A client that lists gift_links gets each gift as it is. Without it, every unredeemed gift with no working link gets one, and code holds the link code, so the client shares a link that works.",
+							"type": ["string", "null"]
+						},
+						"description": "Comma-separated client capabilities. A client that lists gift_links gets each gift as it is. Without it, every unredeemed gift with no working link gets one, and code holds the link code, so the client shares a link that works."
+					}
+				]
+			}
+		},
+		"/users/@me/gifts/links": {
+			"post": {
+				"operationId": "create_user_gift_links",
+				"summary": "Create gift links in bulk",
+				"tags": ["Users"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateGiftLinksResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Makes links for up to 99 of your gifts that are ready to send, with the same claim rules and link expiry for each. A bulk send can be for members of one community or anyone with the link,, and it can refuse people who already have premium. It is never for one person, so recipient_user_id is refused. Pick the gifts by length (duration_type, duration_quantity and count, oldest first) or by ID (codes). Gifts that were sent, redeemed or are being changed at the same moment are left out, so the response can have fewer gifts than requested. Send an idempotency_key to make a retry return the same gifts.",
+				"security": [{"sessionToken": []}],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateGiftLinksRequest"}}}
+				}
+			}
+		},
+		"/users/@me/gifts/{code}": {
+			"patch": {
+				"operationId": "update_user_gift_claim_rules",
+				"summary": "Update gift claim rules",
+				"tags": ["Users"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/GiftCodeMetadataResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Sets who can claim one of your unredeemed gifts. A gift can be for one user (recipient_user_id) or for members of one community you are in (guild_id), and non_premium_only refuses people who already have premium. Fields left out keep their value and null clears them. Setting a user clears the community and setting a community clears the user. The rules apply to anyone but you, and you can change them until the gift is redeemed.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "code",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The gift code", "type": "string"},
+						"description": "The gift code"
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateGiftClaimRulesRequest"}}}
+				}
+			}
+		},
+		"/users/@me/gifts/{code}/link": {
+			"post": {
+				"operationId": "create_user_gift_link",
+				"summary": "Create gift link",
+				"tags": ["Users"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/GiftCodeMetadataResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Creates a new link for one of your unredeemed gifts and stops the previous one. After this the gift code itself works only for you, and other people claim the gift through share_code. expires_in sets when the link stops working, and the gift then waits in your inventory again.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "code",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The gift code", "type": "string"},
+						"description": "The gift code"
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateGiftLinkRequest"}}}
+				}
+			},
+			"delete": {
+				"operationId": "delete_user_gift_link",
+				"summary": "Stop gift link",
+				"tags": ["Users"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/GiftCodeMetadataResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Stops the link of one of your unredeemed gifts. The gift waits in your inventory with no working link until you create a new one, and its claim rules stay as they are.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "code",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The gift code", "type": "string"},
+						"description": "The gift code"
+					}
+				]
 			}
 		},
 		"/users/@me/guild-visits": {
@@ -20924,7 +21696,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"description": "Removes the current user from the specified guild membership. When `delete_messages` is true, the caller's authored messages in the guild are deleted before leaving; that path requires sudo mode verification.",
+				"description": "Removes the current user from the specified guild membership. When `delete_messages` is true, the caller's authored messages in the guild are deleted in the background, and that path requires sudo mode verification.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -20998,7 +21770,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"description": "Deletes every message the caller has authored across all channels of the specified guild. Caller must be a member of the guild and pass sudo mode verification.",
+				"description": "Deletes every message the caller has authored across all channels of the specified guild. Caller must be a member of the guild and pass sudo mode verification. Returns 202 Accepted and deletes the messages in the background.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -31504,6 +32276,10 @@
 						"description": "AFK timeout in seconds before moving users to the AFK channel",
 						"$ref": "#/components/schemas/Int32Type"
 					},
+					"max_stage_video_channel_users": {
+						"description": "Most participants a stage channel can have while speakers use video",
+						"$ref": "#/components/schemas/Int32Type"
+					},
 					"features": {
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/GuildFeatureSchema"},
@@ -31622,6 +32398,165 @@
 				"type": "array",
 				"items": {"$ref": "#/components/schemas/GuildVisitResponse"},
 				"description": "Guilds the current user is visiting"
+			},
+			"GiftCodeMetadataResponse": {
+				"type": "object",
+				"properties": {
+					"code": {"type": "string", "description": "The ID of the gift for the owner routes. Links use share_code."},
+					"duration_type": {
+						"description": "Duration unit for the gift entitlement",
+						"$ref": "#/components/schemas/GiftCodeDurationTypeSchema"
+					},
+					"duration_quantity": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "Duration quantity for the selected duration unit"
+					},
+					"created_by": {
+						"description": "The user who created the gift code",
+						"$ref": "#/components/schemas/UserPartialResponse"
+					},
+					"rules": {"description": "Who can claim the gift", "$ref": "#/components/schemas/GiftClaimRulesResponse"},
+					"created_at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+						"description": "Timestamp when the gift code was created"
+					},
+					"redeemed_at": {
+						"description": "Timestamp when the gift code was redeemed",
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+							},
+							{"type": "null"}
+						]
+					},
+					"redeemed_by": {
+						"description": "The user who redeemed the gift code",
+						"anyOf": [{"$ref": "#/components/schemas/UserPartialResponse"}, {"type": "null"}]
+					},
+					"state": {"$ref": "#/components/schemas/GiftShareStateSchema"},
+					"share_code": {
+						"description": "The code that goes in the gift link, or null when the gift is held",
+						"type": ["string", "null"]
+					},
+					"link_expires_at": {
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+							},
+							{"type": "null"}
+						],
+						"description": "When the current link stops working, or null for never"
+					}
+				},
+				"required": [
+					"code",
+					"duration_type",
+					"duration_quantity",
+					"created_by",
+					"rules",
+					"created_at",
+					"state",
+					"share_code",
+					"link_expires_at"
+				],
+				"additionalProperties": false
+			},
+			"CreateGiftLinkRequest": {
+				"type": "object",
+				"properties": {
+					"expires_in": {
+						"description": "Seconds until the link stops working (3600, 86400, 604800 or 2592000), or null for never",
+						"anyOf": [{"$ref": "#/components/schemas/GiftLinkExpiresInSchema"}, {"type": "null"}]
+					}
+				}
+			},
+			"UpdateGiftClaimRulesRequest": {
+				"type": "object",
+				"properties": {
+					"recipient_user_id": {
+						"description": "The only user who can claim the gift. null clears it, and leaving it out keeps the current value.",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
+					"guild_id": {
+						"description": "The community whose members can claim the gift. null clears it, and leaving it out keeps the current value.",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
+					"non_premium_only": {
+						"description": "Whether people who already have premium are refused. null turns it off.",
+						"type": ["boolean", "null"]
+					}
+				}
+			},
+			"CreateGiftLinksRequest": {
+				"type": "object",
+				"properties": {
+					"duration_type": {
+						"description": "The duration unit of the gifts to send. Send it with duration_quantity and count, or send codes.",
+						"$ref": "#/components/schemas/GiftCodeDurationTypeSchema"
+					},
+					"duration_quantity": {
+						"description": "The duration quantity of the gifts to send, where 0 is lifetime",
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"codes": {
+						"description": "The IDs of the gifts to send, from 1 to 99. Gifts that are not ready to send are left out.",
+						"minItems": 1,
+						"maxItems": 99,
+						"type": "array",
+						"items": {"type": "string"}
+					},
+					"count": {
+						"description": "How many links to make, from 1 to 99. Required with a gift length. With codes it defaults to the number of codes.",
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 99
+					},
+					"guild_id": {
+						"description": "The community whose members can claim each gift",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
+					"non_premium_only": {
+						"description": "Whether people who already have premium are refused",
+						"type": ["boolean", "null"]
+					},
+					"expires_in": {
+						"description": "Seconds until the links stop working (3600, 86400, 604800 or 2592000), or null for never",
+						"anyOf": [{"$ref": "#/components/schemas/GiftLinkExpiresInSchema"}, {"type": "null"}]
+					},
+					"idempotency_key": {
+						"description": "A key you choose for this request. A retry with the same key within 24 hours returns the same gifts and makes no new links.",
+						"type": "string"
+					}
+				},
+				"additionalProperties": false
+			},
+			"CreateGiftLinksResponse": {
+				"type": "object",
+				"properties": {
+					"requested": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "How many links the request asked for"
+					},
+					"gifts": {
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/GiftCodeMetadataResponse"},
+						"description": "The gifts that got a link, oldest first. It has fewer than requested when fewer gifts were ready."
+					}
+				},
+				"required": ["requested", "gifts"],
+				"additionalProperties": false
 			},
 			"GiftCodeMetadataListResponse": {
 				"type": "array",
@@ -33062,7 +33997,17 @@
 					},
 					"cnpj": {"$ref": "#/components/schemas/CnpjSchema"},
 					"distribution": {"$ref": "#/components/schemas/DistributionQueryParam"},
-					"distribution_token": {"$ref": "#/components/schemas/DistributionTokenParam"}
+					"distribution_token": {"$ref": "#/components/schemas/DistributionTokenParam"},
+					"quantity": {
+						"description": "How many gifts of the chosen length to buy, from 1 to 99. Only gift checkouts accept it, and the instance billing config can set a lower limit.",
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 99
+					},
+					"gift_links": {
+						"description": "Whether the client can send gifts through gift links. When true, the gifts start held and only their owner can redeem their own codes. When false or omitted, they get codes anyone can redeem. Only gift checkouts use it.",
+						"type": "boolean"
+					}
 				},
 				"required": ["price_id"]
 			},
@@ -33177,6 +34122,67 @@
 				},
 				"required": ["id", "guild_id", "name", "animated", "allow_cloning"],
 				"additionalProperties": false
+			},
+			"StageInstanceUpdateRequest": {
+				"type": "object",
+				"properties": {
+					"topic": {"description": "The topic of the stage (1-120 characters)", "type": "string"},
+					"privacy_level": {
+						"description": "Who can see the stage. Only GUILD_ONLY (2) is supported",
+						"$ref": "#/components/schemas/StageInstancePrivacyLevelSchemaInput"
+					}
+				}
+			},
+			"StageInstanceResponse": {
+				"type": "object",
+				"properties": {
+					"id": {"description": "The ID of the stage instance", "$ref": "#/components/schemas/SnowflakeStringType"},
+					"guild_id": {
+						"description": "The ID of the guild the stage belongs to",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					},
+					"channel_id": {
+						"description": "The ID of the stage channel",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					},
+					"topic": {"type": "string", "description": "The topic of the stage (1-120 characters)"},
+					"privacy_level": {"$ref": "#/components/schemas/StageInstancePrivacyLevelSchema"},
+					"discoverable_disabled": {"type": "boolean", "description": "Deprecated. Always true"},
+					"guild_scheduled_event_id": {
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}],
+						"description": "The ID of the scheduled event for this stage. Always null"
+					}
+				},
+				"required": [
+					"id",
+					"guild_id",
+					"channel_id",
+					"topic",
+					"privacy_level",
+					"discoverable_disabled",
+					"guild_scheduled_event_id"
+				],
+				"additionalProperties": false
+			},
+			"StageInstanceCreateRequest": {
+				"type": "object",
+				"properties": {
+					"channel_id": {"description": "The ID of the stage channel", "$ref": "#/components/schemas/SnowflakeType"},
+					"topic": {"description": "The topic of the stage (1-120 characters)", "type": "string"},
+					"privacy_level": {
+						"description": "Who can see the stage. Only GUILD_ONLY (2) is supported",
+						"$ref": "#/components/schemas/StageInstancePrivacyLevelSchemaInput"
+					},
+					"send_start_notification": {
+						"description": "Whether @everyone is notified that the stage started. Needs MENTION_EVERYONE",
+						"type": "boolean"
+					},
+					"guild_scheduled_event_id": {
+						"description": "The ID of the scheduled event for this stage. Must be null or left out",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					}
+				},
+				"required": ["channel_id", "topic"]
 			},
 			"AdminSignedDownloadResponse": {
 				"type": "string",
@@ -33693,6 +34699,10 @@
 					"package_name": {
 						"description": "Package name of the app that made the purchase. Must be one of the accepted package names",
 						"type": "string"
+					},
+					"gift_links": {
+						"description": "Whether the client can send gifts through gift links. When true, a gift this claim creates starts held. When false or omitted, it gets a code anyone can redeem.",
+						"type": "boolean"
 					}
 				},
 				"required": ["purchase_token", "product_id"]
@@ -33779,6 +34789,10 @@
 					"signed_transaction": {
 						"description": "JWS signed transaction from StoreKit 2 (Transaction.jwsRepresentation)",
 						"type": "string"
+					},
+					"gift_links": {
+						"description": "Whether the client can send gifts through gift links. When true, a gift this claim creates starts held. When false or omitted, it gets a code anyone can redeem.",
+						"type": "boolean"
 					}
 				},
 				"required": ["signed_transaction"]
@@ -34094,6 +35108,10 @@
 					"monthly": {"description": "Stripe price ID for the monthly subscription", "type": ["string", "null"]},
 					"yearly": {"description": "Stripe price ID for the yearly subscription", "type": ["string", "null"]},
 					"gift_1_month": {"description": "Stripe price ID for the 1 month gift", "type": ["string", "null"]},
+					"gift_6_month": {
+						"description": "Stripe price ID for the 6 month gift, null when it is not sold",
+						"type": ["string", "null"]
+					},
 					"gift_1_year": {"description": "Stripe price ID for the 1 year gift", "type": ["string", "null"]},
 					"monthly_amount_minor": {
 						"description": "Monthly price amount in the currency minor unit",
@@ -34107,9 +35125,17 @@
 						"description": "Gift 1 month price amount in the currency minor unit",
 						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
 					},
+					"gift_6_month_amount_minor": {
+						"description": "Gift 6 month price amount in the currency minor unit",
+						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
+					},
 					"gift_1_year_amount_minor": {
 						"description": "Gift 1 year price amount in the currency minor unit",
 						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
+					},
+					"gift_max_quantity": {
+						"description": "Most gifts of one length one gift checkout can buy",
+						"anyOf": [{"type": "integer", "minimum": 1, "maximum": 99}, {"type": "null"}]
 					},
 					"currency": {"description": "Currency for the prices", "$ref": "#/components/schemas/PremiumCurrency"},
 					"gift_currency": {
@@ -35477,6 +36503,108 @@
 				"description": "The ZIP archive containing the requested user data"
 			},
 			"WebhookListResponse": {"type": "array", "items": {"$ref": "#/components/schemas/WebhookResponse"}},
+			"VoiceStateUpdateUserRequest": {
+				"type": "object",
+				"properties": {
+					"channel_id": {
+						"description": "The ID of the stage channel the user is in",
+						"$ref": "#/components/schemas/SnowflakeType"
+					},
+					"suppress": {
+						"description": "False invites the user to speak, or makes a bot a speaker. True moves the user to the audience",
+						"type": "boolean"
+					}
+				},
+				"required": ["channel_id"]
+			},
+			"VoiceStateResponse": {
+				"type": "object",
+				"properties": {
+					"guild_id": {
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}],
+						"description": "The guild ID this voice state is for, null if in a DM call"
+					},
+					"channel_id": {
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}],
+						"description": "The channel ID the user is connected to, null if disconnected"
+					},
+					"user_id": {
+						"description": "The user ID this voice state is for",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					},
+					"connection_id": {"description": "The unique connection identifier", "type": ["string", "null"]},
+					"session_id": {"description": "The session ID for this voice state", "type": "string"},
+					"member": {
+						"description": "The guild member data, if in a guild voice channel",
+						"$ref": "#/components/schemas/GuildMemberResponse"
+					},
+					"mute": {"type": "boolean", "description": "Whether the user is server muted"},
+					"deaf": {"type": "boolean", "description": "Whether the user is server deafened"},
+					"self_mute": {"type": "boolean", "description": "Whether the user has muted themselves"},
+					"self_deaf": {"type": "boolean", "description": "Whether the user has deafened themselves"},
+					"suppress": {
+						"description": "Whether the user is prevented from speaking by channel permissions. In a stage channel it marks a member of the audience",
+						"type": "boolean"
+					},
+					"request_to_speak_timestamp": {
+						"description": "When the user asked to speak in a stage channel, or null",
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+							},
+							{"type": "null"}
+						]
+					},
+					"self_video": {"description": "Whether the user has their camera enabled", "type": "boolean"},
+					"self_stream": {"description": "Whether the user is streaming", "type": "boolean"},
+					"is_mobile": {"description": "Whether the user is connected from a mobile device", "type": "boolean"},
+					"viewer_stream_keys": {
+						"description": "The stream keys the user is currently viewing",
+						"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]
+					},
+					"version": {
+						"description": "The voice state version for ordering updates",
+						"$ref": "#/components/schemas/Int32Type"
+					},
+					"p2p": {
+						"description": "Whether this connection exchanges media peer-to-peer. A channel or call is peer-to-peer iff it has at least one voice state and every voice state in it has p2p=true.",
+						"type": "boolean"
+					},
+					"e2ee_capable": {
+						"description": "Whether the client that produced this voice state advertised E2EE support in IDENTIFY. A channel is end-to-end encrypted iff every connected voice state in it has e2ee_capable=true.",
+						"type": "boolean"
+					}
+				},
+				"required": ["guild_id", "channel_id", "user_id", "mute", "deaf", "self_mute", "self_deaf"],
+				"additionalProperties": false
+			},
+			"VoiceStateUpdateSelfRequest": {
+				"type": "object",
+				"properties": {
+					"channel_id": {
+						"description": "The ID of the stage channel the user is in",
+						"$ref": "#/components/schemas/SnowflakeType"
+					},
+					"suppress": {
+						"description": "Whether the user is in the audience. Setting false needs MUTE_MEMBERS",
+						"type": "boolean"
+					},
+					"request_to_speak_timestamp": {
+						"description": "When the user asked to speak, now or up to 7 days ahead. Needs REQUEST_TO_SPEAK. Null clears the request or accepts an invite to speak",
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+							},
+							{"type": "null"}
+						]
+					}
+				},
+				"required": ["channel_id"]
+			},
 			"GuildVanityURLUpdateRequest": {
 				"type": "object",
 				"properties": {
@@ -36340,6 +37468,7 @@
 					{"$ref": "#/components/schemas/GuildTextChannelCreateRequest"},
 					{"$ref": "#/components/schemas/GuildAnnouncementChannelCreateRequest"},
 					{"$ref": "#/components/schemas/GuildVoiceChannelCreateRequest"},
+					{"$ref": "#/components/schemas/GuildStageVoiceChannelCreateRequest"},
 					{"$ref": "#/components/schemas/GuildCategoryChannelCreateRequest"},
 					{"$ref": "#/components/schemas/GuildLinkChannelCreateRequest"},
 					{"$ref": "#/components/schemas/GuildForumChannelCreateRequest"},
@@ -36444,6 +37573,9 @@
 					"MESSAGE_BULK_DELETE",
 					"MESSAGE_PIN",
 					"MESSAGE_UNPIN",
+					"STAGE_INSTANCE_CREATE",
+					"STAGE_INSTANCE_UPDATE",
+					"STAGE_INSTANCE_DELETE",
 					"THREAD_CREATE",
 					"THREAD_UPDATE",
 					"THREAD_DELETE"
@@ -36484,13 +37616,16 @@
 					"Messages were bulk deleted",
 					"Message was pinned",
 					"Message was unpinned",
+					"Stage was started",
+					"Stage was updated",
+					"Stage was ended",
 					"Thread was created",
 					"Thread was updated",
 					"Thread was deleted"
 				],
 				"enum": [
 					1, 10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 40, 41, 42, 50, 51, 52, 60, 61, 62,
-					90, 91, 92, 72, 73, 74, 75, 110, 111, 112
+					90, 91, 92, 72, 73, 74, 75, 83, 84, 85, 110, 111, 112
 				]
 			},
 			"Int32Type": {"type": "integer", "minimum": 0, "maximum": 2147483647, "format": "int32"},
@@ -36657,7 +37792,7 @@
 			"GiftCodeResponse": {
 				"type": "object",
 				"properties": {
-					"code": {"type": "string", "description": "The unique gift code string"},
+					"code": {"type": "string", "description": "The code from the gift link"},
 					"duration_type": {
 						"description": "Duration unit for the gift entitlement",
 						"$ref": "#/components/schemas/GiftCodeDurationTypeSchema"
@@ -36672,9 +37807,11 @@
 					"created_by": {
 						"description": "The user who created the gift code",
 						"anyOf": [{"$ref": "#/components/schemas/UserPartialResponse"}, {"type": "null"}]
-					}
+					},
+					"rules": {"description": "Who can claim the gift", "$ref": "#/components/schemas/GiftClaimRulesResponse"},
+					"expired": {"type": "boolean", "description": "Whether the gift link has expired"}
 				},
-				"required": ["code", "duration_type", "duration_quantity", "redeemed"],
+				"required": ["code", "duration_type", "duration_quantity", "redeemed", "rules", "expired"],
 				"additionalProperties": false
 			},
 			"GatewayBotResponse": {
@@ -38168,6 +39305,99 @@
 							"user_limit": {
 								"description": "Maximum users allowed in voice channel (0-99, 0 means unlimited)",
 								"anyOf": [{"type": "integer", "minimum": 0, "maximum": 99}, {"type": "null"}]
+							},
+							"voice_connection_limit": {
+								"description": "Maximum active voice connections allowed per user in a voice channel (1-100)",
+								"anyOf": [{"type": "integer", "minimum": 1, "maximum": 100}, {"type": "null"}]
+							},
+							"permission_overwrites": {
+								"description": "Permission overwrites for roles and members",
+								"maxItems": 10000,
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"description": "The ID of the role or user to overwrite permissions for",
+											"$ref": "#/components/schemas/SnowflakeType"
+										},
+										"type": {
+											"description": "The type of overwrite (0 = role, 1 = member)",
+											"x-enumNames": ["ROLE", "MEMBER"],
+											"enum": [0, 1],
+											"type": "integer"
+										},
+										"allow": {
+											"description": "Bitwise value of allowed permissions",
+											"$ref": "#/components/schemas/UnsignedInt64Type"
+										},
+										"deny": {
+											"description": "Bitwise value of denied permissions",
+											"$ref": "#/components/schemas/UnsignedInt64Type"
+										}
+									},
+									"required": ["id", "type"]
+								}
+							},
+							"rate_limit_per_user": {
+								"description": "Slowmode delay in seconds (0-21600)",
+								"anyOf": [{"type": "integer", "minimum": 0, "maximum": 21600}, {"type": "null"}]
+							},
+							"nsfw": {
+								"description": "Legacy: setting true maps to nsfw_override=true; setting false maps to nsfw_override=null (inherit). Prefer nsfw_override.",
+								"type": ["boolean", "null"]
+							},
+							"nsfw_override": {
+								"description": "Per-channel adult-content override (true=on, false=off, null=inherit from category then guild). Takes precedence over the legacy `nsfw` field if both are present.",
+								"type": ["boolean", "null"]
+							},
+							"content_warning_level": {
+								"description": "Channel-level content warning override (0=inherit, 1=force-warn)",
+								"$ref": "#/components/schemas/ContentWarningLevelInput"
+							},
+							"content_warning_text": {
+								"description": "Custom channel content warning text (max 200 characters); null inherits from parent or guild",
+								"anyOf": [{"type": "string", "maxLength": 200}, {"type": "null"}]
+							},
+							"icon": {
+								"description": "Base64-encoded icon image for group DM channels",
+								"anyOf": [{"$ref": "#/components/schemas/Base64ImageType"}, {"type": "null"}]
+							},
+							"owner_id": {
+								"description": "ID of the new owner for group DM channels",
+								"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+							},
+							"nicks": {
+								"description": "Custom nicknames for users in this channel",
+								"$ref": "#/components/schemas/ChannelNicknameOverrides"
+							},
+							"rtc_region": {
+								"description": "Voice region ID for the voice channel (1-64 characters)",
+								"type": ["string", "null"]
+							},
+							"rtc_p2p": {
+								"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
+								"type": "boolean"
+							},
+							"name": {"description": "The name of the channel", "type": ["string", "null"]}
+						}
+					},
+					{
+						"type": "object",
+						"properties": {
+							"topic": {"description": "The channel topic (1-1024 characters)", "type": ["string", "null"]},
+							"url": {"description": "External URL for link channels", "type": ["string", "null"]},
+							"parent_id": {
+								"description": "ID of the parent category for this channel",
+								"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+							},
+							"bitrate": {
+								"description": "Stage bitrate in bits per second (8000-64000), never raised by guild features",
+								"anyOf": [{"type": "integer", "minimum": 8000, "maximum": 64000}, {"type": "null"}]
+							},
+							"user_limit": {
+								"description": "Maximum participants in the stage (0-10000, 0 means the instance limit)",
+								"anyOf": [{"type": "integer", "minimum": 0, "maximum": 10000}, {"type": "null"}]
 							},
 							"voice_connection_limit": {
 								"description": "Maximum active voice connections allowed per user in a voice channel (1-100)",
@@ -41560,7 +42790,7 @@
 				"description": "IDs of the custom badges assigned to it"
 			},
 			"GuildFeatureSchema": {
-				"description": "A guild feature flag Known values: ANIMATED_ICON, ANIMATED_BANNER, AUDIO_BITRATE_128_KBPS, AUDIO_BITRATE_256_KBPS, AUDIO_BITRATE_384_KBPS, BANNER, CLONE_EMOJI_DISABLED, CLONE_EMOJI_ENABLED, CLONE_STICKER_DISABLED, CLONE_STICKER_ENABLED, DETACHED_BANNER, INVITE_SPLASH, INVITES_DISABLED, RAID_DETECTED, TEXT_CHANNEL_FLEXIBLE_NAMES, HIDE_OWNER_CROWN, MORE_EMOJI, MORE_STICKERS, UNLIMITED_EMOJI, UNLIMITED_STICKERS, EXPRESSION_PURGE_ALLOWED, VANITY_URL, DISCOVERABLE, PARTNERED, VERIFIED, VIP_VOICE, VOICE_E2EE, UNAVAILABLE_FOR_EVERYONE, UNAVAILABLE_FOR_EVERYONE_BUT_STAFF, UNAVAILABLE_HIDDEN, VISIONARY, LARGE_GUILD_OVERRIDE, VERY_LARGE_GUILD, ANNOUNCEMENT_CHANNELS_DISABLED, VISITS_ENABLED, MEMBER_DMS_DISABLED, PLANNED_JOIN_WAVES, MEMBER_LIST_DIFF_OPS (other values allowed)",
+				"description": "A guild feature flag Known values: ANIMATED_ICON, ANIMATED_BANNER, AUDIO_BITRATE_128_KBPS, AUDIO_BITRATE_256_KBPS, AUDIO_BITRATE_384_KBPS, BANNER, CLONE_EMOJI_DISABLED, CLONE_EMOJI_ENABLED, CLONE_STICKER_DISABLED, CLONE_STICKER_ENABLED, DETACHED_BANNER, INVITE_SPLASH, INVITES_DISABLED, RAID_DETECTED, TEXT_CHANNEL_FLEXIBLE_NAMES, HIDE_OWNER_CROWN, MORE_EMOJI, MORE_STICKERS, UNLIMITED_EMOJI, UNLIMITED_STICKERS, EXPRESSION_PURGE_ALLOWED, VANITY_URL, DISCOVERABLE, PARTNERED, VERIFIED, VIP_VOICE, VOICE_E2EE, UNAVAILABLE_FOR_EVERYONE, UNAVAILABLE_FOR_EVERYONE_BUT_STAFF, UNAVAILABLE_HIDDEN, VISIONARY, LARGE_GUILD_OVERRIDE, VERY_LARGE_GUILD, ANNOUNCEMENT_CHANNELS_DISABLED, VISITS_ENABLED, MEMBER_DMS_DISABLED, PLANNED_JOIN_WAVES, STAGE_CHANNELS, STAGE_CHANNELS_DISABLED (other values allowed)",
 				"x-enumNames": [
 					"ANIMATED_ICON",
 					"ANIMATED_BANNER",
@@ -41599,7 +42829,8 @@
 					"VISITS_ENABLED",
 					"MEMBER_DMS_DISABLED",
 					"PLANNED_JOIN_WAVES",
-					"MEMBER_LIST_DIFF_OPS"
+					"STAGE_CHANNELS",
+					"STAGE_CHANNELS_DISABLED"
 				],
 				"x-enumDescriptions": [
 					"Guild can have an animated icon",
@@ -41639,14 +42870,15 @@
 					"People with an invite or a discovery listing can read channels that @everyone can see without joining",
 					"Members who aren't friends can't use the guild as a shared guild for direct messages",
 					"Guild expects large planned waves of new members. Invites are not paused after a raid",
-					"Member list updates send only the rows that changed"
+					"Guild can create and run stage channels",
+					"Guild cannot create or run stage channels, even when they are on for everyone"
 				],
 				"type": "string"
 			},
 			"ChannelType": {
 				"description": "The type of the channel",
 				"type": "integer",
-				"enum": [0, 1, 2, 3, 4, 5, 10, 11, 12, 15, 16, 998, 999],
+				"enum": [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 15, 16, 998, 999],
 				"format": "int32",
 				"x-enumNames": [
 					"GUILD_TEXT",
@@ -41658,6 +42890,7 @@
 					"ANNOUNCEMENT_THREAD",
 					"PUBLIC_THREAD",
 					"PRIVATE_THREAD",
+					"GUILD_STAGE_VOICE",
 					"GUILD_FORUM",
 					"GUILD_MEDIA",
 					"GUILD_LINK",
@@ -41673,6 +42906,7 @@
 					"A public thread within an announcement channel",
 					"A public thread within a text, forum or media channel",
 					"A private thread within a text channel",
+					"A voice channel for hosting events with an audience",
 					"A channel that can only contain threads",
 					"A channel that can only contain threads in a gallery view",
 					"A link channel for external resources",
@@ -41715,7 +42949,12 @@
 						"value": "4096",
 						"description": "This message will not trigger push or desktop notifications"
 					},
-					{"name": "VOICE_MESSAGE", "value": "8192", "description": "This message is a voice message"}
+					{"name": "VOICE_MESSAGE", "value": "8192", "description": "This message is a voice message"},
+					{
+						"name": "STAGE_ENDED_AUTOMATICALLY",
+						"value": "16777216",
+						"description": "This stage end message is for a stage that ended on its own"
+					}
 				]
 			},
 			"AllowedMentionsRequest": {
@@ -42402,7 +43641,7 @@
 			"MessageType": {
 				"description": "The type of message",
 				"type": "integer",
-				"enum": [0, 1, 2, 3, 4, 5, 6, 7, 12, 18, 19, 21],
+				"enum": [0, 1, 2, 3, 4, 5, 6, 7, 12, 18, 19, 21, 27, 28, 29, 30, 31],
 				"format": "int32",
 				"x-enumNames": [
 					"DEFAULT",
@@ -42416,7 +43655,12 @@
 					"CHANNEL_FOLLOW_ADD",
 					"THREAD_CREATED",
 					"REPLY",
-					"THREAD_STARTER_MESSAGE"
+					"THREAD_STARTER_MESSAGE",
+					"STAGE_START",
+					"STAGE_END",
+					"STAGE_SPEAKER",
+					"STAGE_RAISE_HAND",
+					"STAGE_TOPIC"
 				],
 				"x-enumDescriptions": [
 					"A regular message",
@@ -42430,7 +43674,12 @@
 					"System message posted when a channel starts following an announcement channel",
 					"A system message indicating a thread was created",
 					"A reply message",
-					"The first message of a thread, pointing at its source"
+					"The first message of a thread, pointing at its source",
+					"A stage started, with the topic as content",
+					"A stage ended, with the topic as content",
+					"The author became a speaker in a stage",
+					"The author raised a hand in a stage for the first time",
+					"The topic of a stage changed, with the new topic as content"
 				]
 			},
 			"MessageEmbedChildResponse": {
@@ -42819,6 +44068,11 @@
 						"description": "Allows management of guild expressions"
 					},
 					{
+						"name": "REQUEST_TO_SPEAK",
+						"value": "4294967296",
+						"description": "Allows requesting to speak in stage channels"
+					},
+					{
 						"name": "USE_EXTERNAL_STICKERS",
 						"value": "137438953472",
 						"description": "Allows using stickers from other guilds"
@@ -43082,6 +44336,35 @@
 				"type": "object",
 				"properties": {"enabled": {"type": "boolean", "description": "Whether this account moves to the new domain"}},
 				"required": ["enabled"],
+				"additionalProperties": false
+			},
+			"GiftClaimRulesResponse": {
+				"type": "object",
+				"properties": {
+					"recipient": {
+						"anyOf": [{"$ref": "#/components/schemas/UserPartialResponse"}, {"type": "null"}],
+						"description": "The only user who can claim the gift, or null when it is not for one person"
+					},
+					"guild": {
+						"anyOf": [{"$ref": "#/components/schemas/GiftClaimGuildResponse"}, {"type": "null"}],
+						"description": "The community whose members can claim the gift, or null when it is not for one community"
+					},
+					"non_premium_only": {"type": "boolean", "description": "Whether people who already have premium are refused"}
+				},
+				"required": ["recipient", "guild", "non_premium_only"],
+				"additionalProperties": false
+			},
+			"GiftClaimGuildResponse": {
+				"type": "object",
+				"properties": {
+					"id": {"description": "The ID of the community", "$ref": "#/components/schemas/SnowflakeStringType"},
+					"name": {
+						"description": "The name of the community, or null when it no longer exists",
+						"type": ["string", "null"]
+					},
+					"icon": {"description": "The hash of the community icon", "type": ["string", "null"]}
+				},
+				"required": ["id", "name"],
 				"additionalProperties": false
 			},
 			"GiftCodeDurationTypeSchema": {
@@ -43550,7 +44833,7 @@
 				"type": "integer",
 				"enum": [
 					1, 10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 40, 41, 42, 50, 51, 52, 60, 61, 62,
-					90, 91, 92, 72, 73, 74, 75, 110, 111, 112
+					90, 91, 92, 72, 73, 74, 75, 83, 84, 85, 110, 111, 112
 				],
 				"format": "int32",
 				"x-enumNames": [
@@ -43589,6 +44872,9 @@
 					"MESSAGE_BULK_DELETE",
 					"MESSAGE_PIN",
 					"MESSAGE_UNPIN",
+					"STAGE_INSTANCE_CREATE",
+					"STAGE_INSTANCE_UPDATE",
+					"STAGE_INSTANCE_DELETE",
 					"THREAD_CREATE",
 					"THREAD_UPDATE",
 					"THREAD_DELETE"
@@ -43629,6 +44915,9 @@
 					"Messages were bulk deleted",
 					"Message was pinned",
 					"Message was unpinned",
+					"Stage was started",
+					"Stage was updated",
+					"Stage was ended",
 					"Thread was created",
 					"Thread was updated",
 					"Thread was deleted"
@@ -43984,6 +45273,83 @@
 						"enum": [4]
 					},
 					"name": {"description": "The name of the category", "type": "string"}
+				},
+				"required": ["type", "name"]
+			},
+			"GuildStageVoiceChannelCreateRequest": {
+				"type": "object",
+				"properties": {
+					"topic": {"description": "The channel topic (1-1024 characters)", "type": ["string", "null"]},
+					"url": {"description": "External URL for link channels", "type": ["string", "null"]},
+					"parent_id": {
+						"description": "ID of the parent category for this channel",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
+					"bitrate": {
+						"description": "Stage bitrate in bits per second (8000-64000), never raised by guild features",
+						"anyOf": [{"type": "integer", "minimum": 8000, "maximum": 64000}, {"type": "null"}]
+					},
+					"user_limit": {
+						"description": "Maximum participants in the stage (0-10000, 0 means the instance limit)",
+						"anyOf": [{"type": "integer", "minimum": 0, "maximum": 10000}, {"type": "null"}]
+					},
+					"voice_connection_limit": {
+						"description": "Maximum active voice connections allowed per user in a voice channel (1-100)",
+						"anyOf": [{"type": "integer", "minimum": 1, "maximum": 100}, {"type": "null"}]
+					},
+					"permission_overwrites": {
+						"description": "Permission overwrites for roles and members",
+						"maxItems": 10000,
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"description": "The ID of the role or user to overwrite permissions for",
+									"$ref": "#/components/schemas/SnowflakeType"
+								},
+								"type": {
+									"description": "The type of overwrite (0 = role, 1 = member)",
+									"x-enumNames": ["ROLE", "MEMBER"],
+									"enum": [0, 1],
+									"type": "integer"
+								},
+								"allow": {
+									"description": "Bitwise value of allowed permissions",
+									"$ref": "#/components/schemas/UnsignedInt64Type"
+								},
+								"deny": {
+									"description": "Bitwise value of denied permissions",
+									"$ref": "#/components/schemas/UnsignedInt64Type"
+								}
+							},
+							"required": ["id", "type"]
+						}
+					},
+					"rate_limit_per_user": {
+						"description": "Slowmode delay in seconds (0-21600)",
+						"anyOf": [{"type": "integer", "minimum": 0, "maximum": 21600}, {"type": "null"}]
+					},
+					"nsfw": {"default": false, "description": "Whether the channel is marked as NSFW", "type": "boolean"},
+					"nsfw_override": {
+						"description": "Per-channel adult-content override (true=on, false=off, null=inherit from category then guild). Takes precedence over the legacy `nsfw` field if both are present.",
+						"type": ["boolean", "null"]
+					},
+					"content_warning_level": {
+						"description": "Channel-level content warning override (0=inherit, 1=force-warn)",
+						"$ref": "#/components/schemas/ContentWarningLevelInput"
+					},
+					"content_warning_text": {
+						"description": "Custom channel content warning text (max 200 characters); null inherits from parent or guild",
+						"anyOf": [{"type": "string", "maxLength": 200}, {"type": "null"}]
+					},
+					"type": {
+						"type": "integer",
+						"x-enumNames": ["GUILD_STAGE_VOICE"],
+						"x-enumDescriptions": ["Channel type (stage channel)"],
+						"enum": [13]
+					},
+					"name": {"description": "The name of the channel", "type": "string"}
 				},
 				"required": ["type", "name"]
 			},
@@ -45431,7 +46797,7 @@
 				"required": ["product_id", "slot"],
 				"additionalProperties": false
 			},
-			"StoreSlot": {"type": "string", "enum": ["monthly", "yearly", "gift_1_month", "gift_1_year"]},
+			"StoreSlot": {"type": "string", "enum": ["monthly", "yearly", "gift_1_month", "gift_6_month", "gift_1_year"]},
 			"StorePurchaseResponse": {
 				"type": "object",
 				"properties": {
@@ -46335,6 +47701,30 @@
 				"enum": ["user", "bot", "webhook"],
 				"type": "string"
 			},
+			"StageInstancePrivacyLevelSchemaInput": {
+				"description": "Who can see the stage",
+				"type": "integer",
+				"minimum": 0,
+				"maximum": 2147483647,
+				"format": "int32",
+				"x-enumNames": ["PUBLIC", "GUILD_ONLY"],
+				"x-enumDescriptions": [
+					"Deprecated. The stage is visible publicly. Not supported",
+					"The stage is visible to members of the guild only"
+				],
+				"enum": [1, 2]
+			},
+			"StageInstancePrivacyLevelSchema": {
+				"description": "Who can see the stage",
+				"type": "integer",
+				"enum": [1, 2],
+				"format": "int32",
+				"x-enumNames": ["PUBLIC", "GUILD_ONLY"],
+				"x-enumDescriptions": [
+					"Deprecated. The stage is visible publicly. Not supported",
+					"The stage is visible to members of the guild only"
+				]
+			},
 			"DistributionTokenParam": {
 				"description": "Opaque purchase token from the distribution, kept for reporting",
 				"type": "string",
@@ -46576,48 +47966,15 @@
 				"required": ["url", "proxy_url", "width", "height", "media", "content_type"],
 				"additionalProperties": false
 			},
-			"GiftCodeMetadataResponse": {
-				"type": "object",
-				"properties": {
-					"code": {"type": "string", "description": "The unique gift code string"},
-					"duration_type": {
-						"description": "Duration unit for the gift entitlement",
-						"$ref": "#/components/schemas/GiftCodeDurationTypeSchema"
-					},
-					"duration_quantity": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Duration quantity for the selected duration unit"
-					},
-					"created_by": {
-						"description": "The user who created the gift code",
-						"$ref": "#/components/schemas/UserPartialResponse"
-					},
-					"created_at": {
-						"type": "string",
-						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "Timestamp when the gift code was created"
-					},
-					"redeemed_at": {
-						"description": "Timestamp when the gift code was redeemed",
-						"anyOf": [
-							{
-								"type": "string",
-								"format": "date-time",
-								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-							},
-							{"type": "null"}
-						]
-					},
-					"redeemed_by": {
-						"description": "The user who redeemed the gift code",
-						"anyOf": [{"$ref": "#/components/schemas/UserPartialResponse"}, {"type": "null"}]
-					}
-				},
-				"required": ["code", "duration_type", "duration_quantity", "created_by", "created_at"],
-				"additionalProperties": false
+			"GiftLinkExpiresInSchema": {
+				"type": "number",
+				"enum": [3600, 86400, 604800, 2592000],
+				"description": "Seconds until a gift link stops working: 3600, 86400, 604800 or 2592000"
+			},
+			"GiftShareStateSchema": {
+				"type": "string",
+				"enum": ["held", "shared", "expired", "redeemed"],
+				"description": "held has no working link, shared has a link that works, expired has a link past its expiry, and redeemed has been claimed"
 			},
 			"GuildOperations": {
 				"type": "integer",
@@ -47568,6 +48925,10 @@
 					"GENERAL_ERROR",
 					"GONE",
 					"GIFT_CODE_ALREADY_REDEEMED",
+					"GIFT_CODE_COMMUNITY_MEMBERS_ONLY",
+					"GIFT_CODE_NON_PREMIUM_ONLY",
+					"GIFT_CODE_RECIPIENT_ONLY",
+					"GIFT_LINK_EXPIRED",
 					"GUILD_TEMPLATE_INVALID",
 					"GUILD_VERIFICATION_REQUIRED",
 					"HANDOFF_ATTEMPTS_EXCEEDED",
@@ -47839,7 +49200,22 @@
 					"PASSWORD_REQUIRED_TO_CLAIM",
 					"GUILD_VISITS_DISABLED",
 					"GUILD_VISIT_AGE_RESTRICTED",
-					"GUILD_VISIT_NOT_FOUND"
+					"GUILD_VISIT_NOT_FOUND",
+					"CHANNEL_MUST_BE_STAGE",
+					"STAGE_ALREADY_OPEN",
+					"UNKNOWN_STAGE_INSTANCE",
+					"UNKNOWN_VOICE_STATE",
+					"USER_NOT_IN_STAGE",
+					"STAGE_SPEAKERS_FULL",
+					"STAGE_REQUEST_QUEUE_FULL",
+					"STAGE_FULL",
+					"STAGE_PRIVACY_LEVEL_UNSUPPORTED",
+					"UNKNOWN_GUILD_SCHEDULED_EVENT",
+					"REQUEST_TO_SPEAK_TIMESTAMP_INVALID",
+					"CANNOT_CHANGE_CHANNEL_TYPE",
+					"STAGE_CHANNELS_UNAVAILABLE",
+					"STAGE_CLIENT_UNSUPPORTED",
+					"STAGE_UNAVAILABLE"
 				],
 				"description": "Known error codes returned by API operations",
 				"x-enumDescriptions": [
@@ -47965,6 +49341,10 @@
 					"Something went wrong. Please try again later.",
 					"Gone.",
 					"Gift code is already redeemed.",
+					"Only members of the community this gift is for can claim it.",
+					"This gift is for people who don't have {premium_tier_name} yet.",
+					"This gift is for someone else.",
+					"This gift link has expired.",
 					"The community template data is invalid or malformed.",
 					"{reason, select, membership_age {You can talk here once you've been a member for 10 minutes.} other {Claim your account to talk in this community.}}",
 					"Too many sign-in attempts from your network. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
@@ -48236,7 +49616,22 @@
 					"{reason, select, email_delivery_off {Set a password to keep this account. This instance can't send email codes.} local_credential_basis {Set a password to keep this account. This instance asks every account for a password or passkey.} other {Set a password to keep this account.}}",
 					"This community asks people to join before previewing it.",
 					"This community is for adults only.",
-					"You're not previewing this community anymore."
+					"You're not previewing this community anymore.",
+					"This channel isn't a stage.",
+					"This stage has already started.",
+					"This stage isn't live.",
+					"This user isn't in voice.",
+					"This user isn't in the stage.",
+					"This stage already has as many speakers as it can have.",
+					"Too many people are waiting to speak. Try again later.",
+					"This stage is full.",
+					"Stages can only be open to members of the community.",
+					"This event doesn't exist.",
+					"The request to speak time can't be more than 7 days ahead.",
+					"Voice channels and stages can't be converted into each other.",
+					"Stages aren't available in this community.",
+					"Update the app to join stages.",
+					"Stages aren't available right now. Try again in a moment."
 				]
 			}
 		},

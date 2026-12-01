@@ -244,6 +244,22 @@ func validImage(v string) error {
 	return nil
 }
 
+func validRepository(v string) error {
+	if v == "" {
+		return nil
+	}
+	named, err := reference.ParseNormalizedNamed(v)
+	if err != nil || strings.Contains(v, "://") {
+		return errors.New("Use an image repository such as localhost/fluxer or registry.example.com/me/fluxer.")
+	}
+	_, tagged := named.(reference.Tagged)
+	_, digested := named.(reference.Digested)
+	if tagged || digested {
+		return errors.New("Leave out the tag. rexctl adds the release version, such as :2026.1201.31153.")
+	}
+	return nil
+}
+
 func validRegistry(v string) error {
 	bad := errors.New("Use a registry host such as registry.example.com or localhost:5000, without https://.")
 	if v == "" || strings.Contains(v, "://") {

@@ -238,6 +238,36 @@ When you delete the built-in server or its region in the admin panel, calls can'
 
 Set `FLUXER_LIVEKIT_BUNDLED=false`, or run `rexctl config set voice.bundled false`. Calls then go only to the servers you add, and can't start until you add one. `FLUXER_LIVEKIT_ENABLED=false` turns calls off.
 
+## Stage channels
+
+Stage channels use the same voice servers as calls. Turn them on under "Stage channels" on the "Instance Config" page of the admin panel.
+
+Without the stage relay, every listener joins the stage's own voice room. It holds the larger of "Listeners in the main room" and "Listeners per audience room", 1,000 with the default limits. Further listeners are told the stage is full. With only the built-in voice server, raise those limits for larger stages.
+
+The stage relay copies what speakers say into audience rooms, which can be on other voice servers, so one stage can use several machines. Fluxer doesn't start the relay. To run it next to the single container, add it to `compose.yaml`.
+
+```yaml
+  stage-relay:
+    image: ghcr.io/fluxerapp/fluxer-stage-relay:latest
+    restart: unless-stopped
+    env_file: stage-relay.env
+```
+
+Make a secret with `openssl rand -hex 32` and put it in both files.
+
+```sh title="stage-relay.env"
+FLUXER_STAGE_RELAY_SECRET=<secret>
+```
+
+```sh title="fluxer.env"
+FLUXER_VOICE_STAGE_RELAY_URL=http://stage-relay:8080
+FLUXER_VOICE_STAGE_RELAY_SECRET=<secret>
+```
+
+Run `docker compose up -d`, then turn on "Spread large audiences over audience rooms through the relay" under "Stage channels". While the relay is down, Fluxer keeps every listener in the main room.
+
+The relay joins each voice server the way an app does, through its public endpoint and call ports. Its own port only needs to be open to Fluxer. On a systemd install or another machine, run the same image or build `fluxer_stage_relay` from the source tree, and set `FLUXER_VOICE_STAGE_RELAY_URL` to its address.
+
 ## Look after servers
 
 | Command | What it does |

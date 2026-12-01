@@ -230,10 +230,12 @@ import {
 } from '@app/api/database/types/PaymentDisputeTypes';
 import {
 	GIFT_CODE_BY_CREATOR_COLUMNS,
+	GIFT_CODE_BY_LINK_CODE_COLUMNS,
 	GIFT_CODE_BY_PAYMENT_INTENT_COLUMNS,
 	GIFT_CODE_BY_REDEEMER_COLUMNS,
 	GIFT_CODE_COLUMNS,
 	type GiftCodeByCreatorRow,
+	type GiftCodeByLinkCodeRow,
 	type GiftCodeByPaymentIntentRow,
 	type GiftCodeByRedeemerRow,
 	type GiftCodeRow,
@@ -264,6 +266,7 @@ import {
 	USER_REPORT_SUBMISSION_BY_REPORTER_COLUMNS,
 	type UserReportSubmissionByReporterRow,
 } from '@app/api/database/types/ReportTypes';
+import {STAGE_INSTANCE_COLUMNS, type StageInstanceRow} from '@app/api/database/types/StageTypes';
 import {
 	STORE_ACCOUNT_TOKEN_BY_USER_COLUMNS,
 	STORE_ACCOUNT_TOKEN_COLUMNS,
@@ -845,6 +848,11 @@ export const GiftCodesByPaymentIntent = defineTable<
 	columns: GIFT_CODE_BY_PAYMENT_INTENT_COLUMNS,
 	primaryKey: ['stripe_payment_intent_id', 'code'],
 	partitionKey: ['stripe_payment_intent_id'],
+});
+export const GiftCodesByLinkCode = defineTable<GiftCodeByLinkCodeRow, 'link_code'>({
+	name: 'gift_codes_by_link_code',
+	columns: GIFT_CODE_BY_LINK_CODE_COLUMNS,
+	primaryKey: ['link_code'],
 });
 export const GiftCodesByRedeemer = defineTable<GiftCodeByRedeemerRow, 'redeemed_by_user_id' | 'code'>({
 	name: 'gift_codes_by_redeemer',
@@ -1556,4 +1564,10 @@ export const VoiceP2pConnectionReports = defineTable<VoiceP2pConnectionReportRow
 	columns: VOICE_P2P_CONNECTION_REPORT_COLUMNS,
 	primaryKey: ['user_id', 'report_id'],
 	defaultTtlSeconds: seconds('180 days'),
+});
+export const StageInstances = defineTable<StageInstanceRow, 'guild_id' | 'channel_id', 'guild_id'>({
+	name: 'stage_instances',
+	columns: STAGE_INSTANCE_COLUMNS,
+	primaryKey: ['guild_id', 'channel_id'],
+	partitionKey: ['guild_id'],
 });

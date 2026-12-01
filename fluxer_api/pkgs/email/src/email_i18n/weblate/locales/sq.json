@@ -606,6 +606,7 @@
 		"form_title": "Formulari i tërheqjes",
 		"gift_note": "Lidhja e dhuratës është te cilësimet, nën „Dhuratat“. Kopjoje atje dhe dërgoja personit të cilit do t'i dhurosh {premiumName}. Kushdo që ka lidhjen mund ta përdorë.",
 		"heading": "{gift, select, yes {Dëftesë për dhuratën {premiumName}} other {Dëftesë për {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Faleminderit që bleve një dhuratë {premiumName}.} other {Faleminderit për pagesën.}}} other {{gift, select, yes {Faleminderit që bleve një dhuratë {premiumName}. Ky email është dëftesa jote.} other {Faleminderit për pagesën. Ky email është dëftesa jote.}}}}",
 		"invoice_label": "Numri i faturës",
 		"manage_link": "Menaxho abonimin",
@@ -617,9 +618,12 @@
 		"preheader": "{amountFormatted} të paguara për {premiumName}",
 		"product_label": "Produkti",
 		"product_value": "{plan, select, monthly {{premiumName}, mujor} yearly {{premiumName}, vjetor} gift_1_month {Dhuratë {premiumName}, 1 muaj} gift_1_year {Dhuratë {premiumName}, 1 vit} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Nuk u faturua TVSH sepse zbatohet autongarkesa. Detajet janë në faturë.",
 		"seller": "Shitësi është Fluxer Platform AB (nr. regjistrimi 559537-3993), një kompani suedeze me seli të regjistruar në Haninge. Na shkruaj në {sellerAddress} ose na dërgo email në <mail>{sellerEmail}</mail>.",
 		"signoff": "Ekipi i {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Dëftesa e dhuratës {premiumName} në {product_name}} other {Dëftesa për {premiumName} në {product_name}}}",
 		"tax_added": "{taxFormatted} taksë e shtuar në çmim",
 		"tax_included": "Përfshin {taxFormatted} taksë",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, mujor} yearly {{premiumName}, vjetor} gift_1_month {Dhuratë {premiumName}, 1 muaj} gift_1_year {Dhuratë {premiumName}, 1 vit} other {{premiumName}}}",
 		"refund_label": "Rimbursuar",
 		"signoff": "Ekipi i {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Rimbursimi për {premiumName} në {product_name}"
 	},
 	"plutonium_renewal_notice": {

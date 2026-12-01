@@ -47,7 +47,7 @@ use self::{
     accounts::{AccountsSectionInput, account_identity_section, accounts_section},
     captcha::captcha_section,
     connections::connection_providers_section,
-    experiments::{domain_migration_section, voice_p2p_section},
+    experiments::{domain_migration_section, stage_channels_section, voice_p2p_section},
     integrations::integrations_config_section,
     media::{HostingMode, media_access_section, media_config_section},
     policy::policy_config_section,
@@ -297,6 +297,7 @@ pub fn instance_config_page(
                             (domain_migration_section(base, config_form, &instance_config.domain_migration))
                         }
                         (voice_p2p_section(base, config_form, &instance_config.voice_p2p))
+                        (stage_channels_section(base, config_form, &instance_config.stage_channels))
                         (experiment_delivery_section(base, config_form, &instance_config.experiment_delivery))
                         @if let Some(limit_config) = limit_config {
                             (limit_config_section(base, limit_config))

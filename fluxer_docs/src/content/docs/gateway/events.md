@@ -41,6 +41,8 @@ The session that made a change receives the Dispatch like any other session. The
 - [Guild Members Chunk](#guild-members-chunk)
 - [Thread List Sync](/gateway/threads/#thread-list-sync)
 - [Thread Member List Update](/gateway/threads/#thread-member-list-update)
+- [Stage Audience List Update](#stage-audience-list-update)
+- [Voice Join Queued](#voice-join-queued)
 
 A single Dispatch over about 2 MiB is sent but [never kept for replay](/gateway/limits-and-rate-limits/#replay-and-backpressure).
 
@@ -125,6 +127,12 @@ A single Dispatch over about 2 MiB is sent but [never kept for replay](/gateway/
 | [Voice Server Update](#voice-server-update) | The session receives or replaces its own voice grant |
 | [Voice Signal](#voice-signal) | A signalling message from another peer-to-peer connection |
 | [Entrance Sound Play](#entrance-sound-play) | A participant's entrance sound plays in a voice channel |
+| [Voice Join Queued](#voice-join-queued) | A stage join must be sent again later |
+| [Stage Instance Create](#stage-instance-create) | A stage goes live |
+| [Stage Instance Update](#stage-instance-update) | A live stage changes |
+| [Stage Instance Delete](#stage-instance-delete) | A stage ends |
+| [Stage Counts Update](#stage-counts-update) | The speaker, audience or raised hand count of a stage changes |
+| [Stage Audience List Update](#stage-audience-list-update) | A subscribed stage audience list changed |
 | [Call Create](#call-create) | A private channel call begins or becomes visible |
 | [Call Update](#call-update) | The ringing set, participant roster, or region of a call changes |
 | [Call Delete](#call-delete) | A call ends or becomes unavailable |
@@ -162,6 +170,7 @@ The session's initial state, sent once after a successful [Identify](/gateway/co
 | longitude? | string | Longitude of the connecting address as a decimal string |
 | auth_session_id_hash? | string | Base64url hash identifying the authentication session |
 | shard? | array[integer] | The accepted `[shard_id, shard_count]` pair, when Identify sent one |
+| stage_channels? | boolean | `true` when the Gateway supports [stage channels](/voice/#stage-channels) |
 | _timings? | object | HTTP-side timing breakdown, only for a staff account |
 | _timings_gw? | object | Gateway-side timing breakdown, only for a staff account |
 
@@ -189,18 +198,24 @@ The guild state in Ready, [Guild Create](#guild-create) and [Guild Sync](#guild-
 | member_count | integer | Total member count |
 | online_count | integer | Members with a live session and a status other than `offline` or `invisible` |
 | presences<sup>2</sup> | array[[presence object](#presence-object)] | Always an empty array |
-| voice_states | array[[voice state object](#voice-state-object)] | Voice states in channels the session can view |
+| voice_states<sup>4</sup> | array[[voice state object](#voice-state-object)] | Voice states in channels the session can view |
 | joined_at | ?ISO8601 timestamp | When the account joined the guild, null when it is not a member |
 | unavailable? | boolean | Whether the guild is unavailable |
 | visiting? | boolean | Whether the account is [visiting](/http-api/guilds/#visiting-guilds) the guild without being a member |
 | unavailable_hidden? | boolean | Whether an unavailable guild is hidden from the client |
 | threads?<sup>3</sup> | array[[thread](/http-api/threads/#thread-object) object] | [Active threads](/gateway/threads/#guild-threads) the user joined and can view, or every one a bot can view |
+| stage_instances?<sup>5</sup> | array[[stage instance](/http-api/stage-instances/#stage-instance-object) object] | The live stages in channels the session can view |
+| stage_counts?<sup>5</sup> | array[[stage count object](#stage-count-object)] | The counts of stage channels the session can view that have a live stage or people in the audience |
 
 <sup>1</sup> Only the session's own member and the members in `voice_states`. Use [Request Guild Members](/gateway/commands/#request-guild-members) or a member list from [Lazy Request](/gateway/commands/#lazy-request) for the rest
 
 <sup>2</sup> Presences arrive as [Presence Update](#presence-update)
 
 <sup>3</sup> Only for a session with [thread access](/gateway/threads/#session-flag)
+
+<sup>4</sup> For a stage channel, only speakers and the session's own voice states. A [stage moderator](/http-api/stage-instances/#stage-moderators) also gets the audience members with a raised hand or an open invite
+
+<sup>5</sup> Only for a session with the `STAGE_CHANNELS` [session flag](/gateway/commands/#session-flags) or a bot, and empty when the guild has no live stage
 
 An unavailable guild has only `id`, `unavailable: true` and, when hidden, `unavailable_hidden: true`.
 
@@ -663,6 +678,7 @@ Fluxer sends this every 30 seconds, when something changed, for a guild with mor
 | guild_id | snowflake | Guild the update is about |
 | channels | map[snowflake, snowflake] | New `last_message_id` for each changed channel the session can view |
 | voice_states? | array[[voice state object](#voice-state-object)] | Changed voice states, with a null `channel_id` for someone who left |
+| stage_counts? | array[[stage count object](#stage-count-object)] | Changed counts of stage channels the session can view |
 
 ## Messages and reactions
 
@@ -856,7 +872,8 @@ A participant's voice state changed. The payload is a [voice state object](#voic
 | self_video | boolean | Whether the participant sends camera video |
 | self_stream<sup>1</sup> | boolean | Whether the connection is sharing its screen |
 | is_mobile | boolean | Whether the participant is on a mobile app |
-| suppress | boolean | Whether the participant is suppressed |
+| suppress | boolean | Whether the participant is suppressed, which in a stage channel means [in the audience](/http-api/guild-voice-states/#stage-roles) |
+| request_to_speak_timestamp | ?ISO8601 timestamp | When the participant raised a hand or was invited to speak in a stage channel, null otherwise |
 | viewer_stream_keys | array[string] | Streams this connection is watching |
 | e2ee_capable | boolean | Whether the participant's app supports encrypted call media |
 | p2p | boolean | Whether this connection sends media [peer-to-peer](#peer-to-peer-voice) |
@@ -878,6 +895,8 @@ The session got a voice grant, sent only to the session that asked. A LiveKit gr
 | channel_id | snowflake | The channel the grant is for |
 | guild_id? | snowflake | The guild the channel belongs to, absent for a call |
 | e2ee_key?<sup>3</sup> | string | Room key for the channel's call media, issued by the server |
+| room?<sup>4</sup> | string | The LiveKit room the grant is for |
+| shard?<sup>4</sup> | ?integer | The audience room number in a stage, null for the main room |
 
 <sup>1</sup> On a LiveKit grant
 
@@ -885,7 +904,9 @@ The session got a voice grant, sent only to the session that asked. A LiveKit gr
 
 <sup>3</sup> On a LiveKit grant for a channel with encrypted call media. The server creates this key
 
-A new grant comes when the connection opens, moves to another channel or changes region. A LiveKit grant for a connection that had a peer-to-peer grant means the call switched to LiveKit. Close your peer connections and connect with the new grant.
+<sup>4</sup> On a LiveKit grant for a guild voice or stage channel
+
+A new grant comes when the connection opens, moves to another channel or changes region, and in a stage channel when the member becomes a speaker or moves to the audience. A LiveKit grant for a connection that had a peer-to-peer grant means the call switched to LiveKit. Close your peer connections and connect with the new grant.
 
 #### ICE server object
 
@@ -954,6 +975,84 @@ A participant played their entrance sound in the voice channel they are in. Ever
 | duration_ms | integer | Sound duration in milliseconds |
 | content_type | string | MIME type of the sound file |
 
+### <span id="voice-join-queued"></span>VOICE_JOIN_QUEUED
+
+The Gateway didn't admit a [Voice State Update](/gateway/commands/#voice-state-update) to a stage channel yet because many people are joining, and holding it would have taken more than 3 seconds. Only the session that sent it receives this. The user now has a place in line for that stage, and `retry_after_ms` grows with the place. Send the same join again after `retry_after_ms`, with a random delay of up to 250 milliseconds. A join sent on time is admitted once its turn comes, or gets this event again with a shorter wait. The place is kept for 30 seconds past `retry_after_ms`, so a user who gives up loses it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id | snowflake | The guild the stage belongs to |
+| channel_id | snowflake | The stage channel |
+| retry_after_ms | integer | The milliseconds to wait before sending the join again |
+
+### <span id="stage-instance-create"></span>STAGE_INSTANCE_CREATE
+
+A stage went live. The payload is the [stage instance object](/http-api/stage-instances/#stage-instance-object). Sessions that can view the channel and have the `STAGE_CHANNELS` [session flag](/gateway/commands/#session-flags), and bots, receive it, and the same goes for Stage Instance Update and Stage Instance Delete.
+
+### <span id="stage-instance-update"></span>STAGE_INSTANCE_UPDATE
+
+A live stage changed. The payload is the [stage instance object](/http-api/stage-instances/#stage-instance-object).
+
+### <span id="stage-instance-delete"></span>STAGE_INSTANCE_DELETE
+
+A stage ended. The payload is the [stage instance object](/http-api/stage-instances/#stage-instance-object) as it was before. When the stage channel is deleted, this comes before [Channel Delete](#channel-delete).
+
+### <span id="stage-counts-update"></span>STAGE_COUNTS_UPDATE
+
+The counts of a stage channel changed. A stage channel has counts while it has a live stage or people in the audience, so counts also come for a stage that hasn't started yet. Active sessions that can view the channel and have the `STAGE_CHANNELS` flag receive it at most every 2 seconds, or every 10 seconds in a [large guild](/gateway/event-filtering/#active-and-passive-guilds), and only when a rounded value changed. A passive session gets the counts in [Passive Updates](#passive-updates). The payload is a [stage count object](#stage-count-object) with `guild_id` added.
+
+#### Stage count object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| channel_id | snowflake | The stage channel |
+| listener_count | integer | Members in the audience |
+| speaker_count | integer | Speakers |
+| request_count | integer | Audience members with a raised hand |
+| video_enabled | boolean | Whether speakers can share video, which is false while the stage has more participants than the guild's `max_stage_video_channel_users` |
+
+`speaker_count` is exact, and `video_enabled` uses the exact participant count. `listener_count` and `request_count` are exact below 100, rounded down to a multiple of 10 below 1,000 and rounded down to a multiple of 100 from there.
+
+### <span id="stage-voice-states-sync"></span>STAGE_VOICE_STATES_SYNC
+
+The voice states of a stage that a session should have, in a [large guild](/gateway/event-filtering/#stages). A session receives it when it starts watching a stage with `stage_watch` in [Lazy Request](/gateway/commands/#guild-subscription-object) or joins the audience of a stage it doesn't watch, and receives it with an empty `voice_states` when it stops watching or leaves. Replace every voice state you have for the channel, except your own, with the ones in `voice_states`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id | snowflake | The guild the stage belongs to |
+| channel_id | snowflake | The stage channel |
+| voice_states | array[[voice state](#voice-state-object) object] | The speakers, and for a stage moderator the members with a raised hand or an open invite |
+
+### <span id="stage-audience-list-update"></span>STAGE_AUDIENCE_LIST_UPDATE
+
+The audience list of a stage that the session subscribed to with `stage_audience` in [Lazy Request](/gateway/commands/#guild-subscription-object) changed. Fluxer sends it at most once a second for each session.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id | snowflake | The guild the stage belongs to |
+| channel_id | snowflake | The stage channel |
+| count | integer | Members in the audience |
+| ops | array[[stage audience list operation object](#stage-audience-list-operation-object)] | Operations to apply in order |
+
+The list has stage moderators in the audience first, then invited members, then raised hands from the oldest, and then everyone else in the order they joined.
+
+#### Stage audience list operation object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| op | string | `SYNC`, `INSERT`, `UPDATE` or `DELETE` |
+| range? | array[integer] | The inclusive `[start, end]` range a `SYNC` replaces |
+| items? | array[[stage audience list item object](#stage-audience-list-item-object)] | The items of a `SYNC` |
+| index? | integer | The position an `INSERT`, `UPDATE` or `DELETE` applies to |
+| item? | [stage audience list item object](#stage-audience-list-item-object) | The item of an `INSERT` or `UPDATE` |
+
+#### Stage audience list item object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| voice_state | [voice state object](#voice-state-object) | The audience member's voice state |
+| member | [guild member](/http-api/guild-members/#guild-member-object) object | The audience member |
+
 ### <span id="call-create"></span>CALL_CREATE
 
 A call started in a private channel, or the session learned of an active one after [Ready](#ready) or a lost connection. Every recipient of the channel receives it, and the same goes for [Call Update](#call-update) and [Call Delete](#call-delete).
@@ -1019,3 +1118,4 @@ The answer to [Request Channel Member Counts](/gateway/commands/#request-channel
 | channel_id | snowflake | Channel the counts are for |
 | member_count | integer | Members who can view the channel |
 | online_count | integer | Online members who can view the channel |
+| listener_count? | integer | The rounded audience size of a stage channel, as in [Stage Counts Update](#stage-counts-update) |

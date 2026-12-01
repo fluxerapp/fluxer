@@ -1100,7 +1100,7 @@ fn on_internal(state: State, message: Internal) -> Step {
         StillDown(state) -> Go(state)
       }
     PresenceTimeout(attempt) -> Go(presence_link.on_timeout(state, attempt))
-    ReadyDeadline -> next(readiness.send_ready(state))
+    ReadyDeadline -> next(readiness.at_deadline(state))
     EnablePresenceUpdates -> Go(dispatch.enable_presences(state))
     RepairTick -> {
       st.schedule(state, links.jitter(repair_interval_ms(), 20), RepairTick)

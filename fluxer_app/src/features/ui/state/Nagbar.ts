@@ -16,7 +16,7 @@ interface NagbarSettings {
 	premiumOnboardingDismissed: boolean;
 	giftInventoryDismissed: boolean;
 	desktopDownloadDismissed: boolean;
-	androidAppDismissed: boolean;
+	mobileAppDismissed: boolean;
 	pendingBulkDeletionDismissed: Record<string, boolean>;
 	invitesDisabledDismissed: Record<string, boolean>;
 	guildMfaRequirementDismissed: Record<string, boolean>;
@@ -35,7 +35,7 @@ interface NagbarSettings {
 	forcePremiumOnboarding: boolean;
 	forceGiftInventory: boolean;
 	forceDesktopDownload: boolean;
-	forceAndroidApp: boolean;
+	forceMobileApp: boolean;
 	forceGuildMembershipCta: boolean;
 	forceVisionaryMfa: boolean;
 	forceTermsAcceptance: boolean;
@@ -55,7 +55,7 @@ interface NagbarSettings {
 	forceHidePremiumOnboarding: boolean;
 	forceHideGiftInventory: boolean;
 	forceHideDesktopDownload: boolean;
-	forceHideAndroidApp: boolean;
+	forceHideMobileApp: boolean;
 	forceHideGuildMembershipCta: boolean;
 	forceHideVisionaryMfa: boolean;
 	forceHideTermsAcceptance: boolean;
@@ -85,7 +85,7 @@ export class Nagbar implements NagbarSettings {
 	premiumOnboardingDismissed = false;
 	giftInventoryDismissed = false;
 	desktopDownloadDismissed = false;
-	androidAppDismissed = false;
+	mobileAppDismissed = false;
 	pendingBulkDeletionDismissed: Record<string, boolean> = {};
 	invitesDisabledDismissed: Record<string, boolean> = {};
 	guildMfaRequirementDismissed: Record<string, boolean> = {};
@@ -106,7 +106,7 @@ export class Nagbar implements NagbarSettings {
 	forcePremiumOnboarding = false;
 	forceGiftInventory = false;
 	forceDesktopDownload = false;
-	forceAndroidApp = false;
+	forceMobileApp = false;
 	forceGuildMembershipCta = false;
 	forceVisionaryMfa = false;
 	forceTermsAcceptance = false;
@@ -126,7 +126,7 @@ export class Nagbar implements NagbarSettings {
 	forceHidePremiumOnboarding = false;
 	forceHideGiftInventory = false;
 	forceHideDesktopDownload = false;
-	forceHideAndroidApp = false;
+	forceHideMobileApp = false;
 	forceHideGuildMembershipCta = false;
 	forceHideVisionaryMfa = false;
 	forceHideTermsAcceptance = false;
@@ -156,7 +156,7 @@ export class Nagbar implements NagbarSettings {
 				'premiumOnboardingDismissed',
 				'giftInventoryDismissed',
 				'desktopDownloadDismissed',
-				'androidAppDismissed',
+				'mobileAppDismissed',
 				'pendingBulkDeletionDismissed',
 				'invitesDisabledDismissed',
 				'guildMfaRequirementDismissed',
@@ -175,7 +175,9 @@ export class Nagbar implements NagbarSettings {
 				premiumOnboarding: s.premiumOnboardingDismissed,
 				giftInventory: s.giftInventoryDismissed,
 				desktopDownload: s.desktopDownloadDismissed,
-				androidApp: s.androidAppDismissed,
+				mobileApp: s.mobileAppDismissed,
+				iosApp: s.mobileAppDismissed,
+				androidApp: s.mobileAppDismissed,
 				guildMembershipCta: s.guildMembershipCtaDismissed,
 				visionaryMfa: s.visionaryMfaDismissed,
 				pendingBulkDeletion: {...s.pendingBulkDeletionDismissed},
@@ -194,7 +196,7 @@ export class Nagbar implements NagbarSettings {
 				s.premiumOnboardingDismissed = m.premiumOnboarding;
 				s.giftInventoryDismissed = m.giftInventory;
 				s.desktopDownloadDismissed = m.desktopDownload;
-				s.androidAppDismissed = m.androidApp;
+				s.mobileAppDismissed = m.mobileApp || m.iosApp || m.androidApp;
 				s.guildMembershipCtaDismissed = m.guildMembershipCta;
 				s.visionaryMfaDismissed = m.visionaryMfa;
 				s.pendingBulkDeletionDismissed = {...m.pendingBulkDeletion};
@@ -288,7 +290,7 @@ export class Nagbar implements NagbarSettings {
 		this.premiumOnboardingDismissed = false;
 		this.giftInventoryDismissed = false;
 		this.desktopDownloadDismissed = false;
-		this.androidAppDismissed = false;
+		this.mobileAppDismissed = false;
 		this.pendingBulkDeletionDismissed = {};
 		this.invitesDisabledDismissed = {};
 		this.guildMfaRequirementDismissed = {};
@@ -308,7 +310,7 @@ export class Nagbar implements NagbarSettings {
 		this.forcePremiumOnboarding = false;
 		this.forceGiftInventory = false;
 		this.forceDesktopDownload = false;
-		this.forceAndroidApp = false;
+		this.forceMobileApp = false;
 		this.forceGuildMembershipCta = false;
 		this.forceVisionaryMfa = false;
 		this.forceTermsAcceptance = false;
@@ -328,7 +330,7 @@ export class Nagbar implements NagbarSettings {
 		this.forceHidePremiumOnboarding = false;
 		this.forceHideGiftInventory = false;
 		this.forceHideDesktopDownload = false;
-		this.forceHideAndroidApp = false;
+		this.forceHideMobileApp = false;
 		this.forceHideGuildMembershipCta = false;
 		this.forceHideVisionaryMfa = false;
 		this.forceHideTermsAcceptance = false;

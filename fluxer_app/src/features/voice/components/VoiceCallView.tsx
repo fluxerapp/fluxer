@@ -38,6 +38,7 @@ import {
 import {usePoppedOutTransition} from '@app/features/voice/components/popout/usePoppedOutTransition';
 import {StreamFocusHeaderInfo} from '@app/features/voice/components/StreamFocusHeaderInfo';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
+import {StageBar} from '@app/features/voice/components/stage/StageBar';
 import {useStreamSpectators} from '@app/features/voice/components/useStreamSpectators';
 import {useStreamTrackInfo} from '@app/features/voice/components/useStreamTrackInfo';
 import {
@@ -154,6 +155,7 @@ const VoiceCallViewInner = observer(
 	}) => {
 		const {i18n} = useLingui();
 		useMediaEngineVersion();
+		const isStage = channel.isStage();
 		const containerRef = useRef<HTMLDivElement>(null);
 		const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
 		const setPortalHostRef = useCallback((node: HTMLDivElement | null) => {
@@ -467,6 +469,7 @@ const VoiceCallViewInner = observer(
 						styles.voiceRoot,
 						isFocusFullscreenLayout && styles.rootFocused,
 						isVoiceCallAppFullscreen && styles.voiceCallFullscreen,
+						isStage && styles.rootStage,
 						mobileFocusMembersVisible && styles.mobileFocusMembersVisible,
 						isPointerHudActive && styles.pointerActive,
 						isChromePinned && styles.contextMenuActive,
@@ -633,6 +636,11 @@ const VoiceCallViewInner = observer(
 							)}
 						</div>
 					</NativeDragRegion>
+					{isStage && (
+						<div className={styles.stageBarArea} data-flx="voice.voice-call-view.voice-call-view-inner.stage-bar-area">
+							<StageBar channel={channel} data-flx="voice.voice-call-view.voice-call-view-inner.stage-bar" />
+						</div>
+					)}
 					<div className={mainContentClassName} data-flx="voice.voice-call-view.voice-call-view-inner.div--5">
 						{hasRenderableTiles ? (
 							<VoiceCallLayoutContent

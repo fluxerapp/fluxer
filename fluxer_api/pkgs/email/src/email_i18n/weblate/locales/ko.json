@@ -606,6 +606,7 @@
 		"form_title": "청약 철회 양식",
 		"gift_note": "선물 링크는 설정의 \"선물\"에 있습니다. 거기서 링크를 복사해 {premiumName}을(를) 선물하고 싶은 분께 보내 주세요. 링크만 있으면 누구나 사용할 수 있습니다.",
 		"heading": "{gift, select, yes {{premiumName} 선물 영수증} other {{premiumName} 영수증}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {{premiumName} 선물을 구매해 주셔서 감사합니다.} other {결제해 주셔서 감사합니다.}}} other {{gift, select, yes {{premiumName} 선물을 구매해 주셔서 감사합니다. 이 이메일이 영수증입니다.} other {결제해 주셔서 감사합니다. 이 이메일이 영수증입니다.}}}}",
 		"invoice_label": "인보이스 번호",
 		"manage_link": "구독 관리하기",
@@ -617,9 +618,12 @@
 		"preheader": "{premiumName} 결제 금액 {amountFormatted}",
 		"product_label": "상품",
 		"product_value": "{plan, select, monthly {{premiumName}, 월간} yearly {{premiumName}, 연간} gift_1_month {{premiumName} 선물, 1개월} gift_1_year {{premiumName} 선물, 1년} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "구매자가 부가가치세를 직접 신고 및 납부하는 방식(리버스 차지)이 적용되어 부가가치세를 청구하지 않았습니다. 자세한 내용은 인보이스에서 확인하실 수 있습니다.",
 		"seller": "판매자는 하닝에(Haninge)에 등기상 소재지를 둔 스웨덴 회사 Fluxer Platform AB(등록 번호 559537-3993)입니다. 우편은 {sellerAddress}, 이메일은 <mail>{sellerEmail}</mail>로 연락해 주세요.",
 		"signoff": "{product_name} 팀 드림",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {{product_name} {premiumName} 선물 영수증} other {{product_name} {premiumName} 영수증}}",
 		"tax_added": "가격에 세금 {taxFormatted} 별도 추가",
 		"tax_included": "세금 {taxFormatted} 포함",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, 월간} yearly {{premiumName}, 연간} gift_1_month {{premiumName} 선물, 1개월} gift_1_year {{premiumName} 선물, 1년} other {{premiumName}}}",
 		"refund_label": "환불 금액",
 		"signoff": "{product_name} 팀 드림",
+		"six_month_gift_product_value": "",
 		"subject": "{product_name} {premiumName} 환불"
 	},
 	"plutonium_renewal_notice": {

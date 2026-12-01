@@ -128,6 +128,7 @@ SELECT l.value FROM r, ${T.list} l WHERE l.key = $1 AND l.seq >= r.h + r.lo AND 
 	hset: `SELECT ${F.hset}($1, $2, $3) AS changed`,
 	hdel: `SELECT ${F.hdel}($1, $2) AS changed`,
 	hgetall: `SELECT field, value FROM ${T.hash} h WHERE h.key = $1 AND ${NOT_EXPIRED('h')} ORDER BY field`,
+	hmget: `SELECT field, value FROM ${T.hash} h WHERE h.key = $1 AND h.field = ANY($2) AND ${NOT_EXPIRED('h')}`,
 	drainHash: `WITH k AS (DELETE FROM ${T.key} WHERE key = $1 RETURNING kind, ${LIVE} AS live),
 h AS (DELETE FROM ${T.hash} WHERE key = $1 RETURNING field, value),
 s AS (DELETE FROM ${T.set} WHERE key = $1 RETURNING 1),
@@ -610,6 +611,16 @@ export class PostgresKVProvider implements IKVProvider {
 		return await this.run('hgetall', async () => await this.hgetallWith(this.pool, key));
 	}
 
+	async hmget(key: string, ...fields: Array<string>): Promise<Array<string | null>> {
+		if (fields.length === 0) return [];
+		return await this.run('hmget', async () => {
+			const {rows} = await this.query(this.pool, SQL.hmget, [encodeKV(key), fields.map(encodeKV)]);
+			const found = new Map<string, string>();
+			for (const row of rows) found.set(decode(row.field), decode(row.value));
+			return fields.map((field) => found.get(field) ?? null);
+		});
+	}
+
 	async publish(channel: string, message: string): Promise<number> {
 		const payload = JSON.stringify([channel, message]);
 		if (Buffer.byteLength(payload, 'utf8') > POSTGRES_KV_NOTIFY_MAX_PAYLOAD_BYTES) {
@@ -862,6 +873,14 @@ export class PostgresKVProvider implements IKVProvider {
 			expire: async (db, key, ttlSeconds) => await this.expireWith(db, key, assertTtlSeconds('expire', ttlSeconds)),
 			sadd: async (db, key, members) => await this.saddWith(db, key, members),
 			hgetall: async (db, key) => await this.hgetallWith(db, key),
+			hset: async (db, key, field, value) => {
+				const {rows} = await this.query(db, SQL.hset, [encodeKV(key), encodeKV(field), encodeKV(value)]);
+				return int(rows[0].changed);
+			},
+			hdel: async (db, key, fields) => {
+				const {rows} = await this.query(db, SQL.hdel, [encodeKV(key), fields.map(encodeKV)]);
+				return int(rows[0].changed);
+			},
 			drainHash: async (db, key) => {
 				const {rows} = await this.query(db, SQL.drainHash, [encodeKV(key)]);
 				const row = rows[0];

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {
+	CreatedRoom,
 	GetParticipantResult,
 	ILiveKitService,
 	ListParticipantsResult,
@@ -29,6 +30,12 @@ export class DisabledLiveKitService implements ILiveKitService {
 	}
 
 	async setParticipantPermission(): Promise<void> {}
+
+	async createRoom(): Promise<CreatedRoom | null> {
+		return null;
+	}
+
+	async deleteRoom(): Promise<void> {}
 
 	async listRooms(): Promise<ListRoomsResult> {
 		return {status: 'ok', rooms: []};

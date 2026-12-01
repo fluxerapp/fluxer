@@ -8,9 +8,13 @@ import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {mapGuildFeatures} from '@app/api/guild/GuildFeatureUtils';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
+import {Logger} from '@app/api/Logger';
+import {getCachedStageChannelsConfig} from '@app/api/stage/StageChannelsGate';
+import {getStageInstanceRepository} from '@app/api/stage/StageSingletons';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {MEDIA_PROXY_ICON_SIZE_DEFAULT} from '@fluxer/constants/src/MediaProxyAssetSizes';
 import type {MediaProxyImageSize} from '@fluxer/constants/src/MediaProxyImageSizes';
+import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import type {
 	ListGuildMembersRequest,
 	ListUserGuildsRequest,
@@ -27,6 +31,19 @@ interface AdminGuildLookupServiceDeps {
 	gatewayService: IGatewayService;
 }
 
+async function listStageInstancesForAdmin(
+	guildId: GuildID,
+): Promise<Array<{id: string; channel_id: string; topic: string}>> {
+	if (!getCachedStageChannelsConfig().enabled) return [];
+	try {
+		const rows = await getStageInstanceRepository().listByGuild(guildId);
+		return rows.map((row) => ({id: row.id.toString(), channel_id: row.channel_id.toString(), topic: row.topic}));
+	} catch (error) {
+		Logger.warn({error, guildId: guildId.toString()}, 'Failed to load stage instances for the admin guild lookup');
+		return [];
+	}
+}
+
 export class AdminGuildLookupService {
 	constructor(private readonly deps: AdminGuildLookupServiceDeps) {}
 
@@ -37,10 +54,11 @@ export class AdminGuildLookupService {
 		if (!guild) {
 			return {guild: null};
 		}
-		const [channels, roles, ownerUser] = await Promise.all([
+		const [channels, roles, ownerUser, stageInstances] = await Promise.all([
 			channelRepository.channelData.listGuildChannels(guildId, 'maintenance'),
 			guildRepository.listRoles(guildId),
 			userRepository.findUnique(guild.ownerId),
+			listStageInstancesForAdmin(guildId),
 		]);
 		return {
 			guild: {
@@ -65,6 +83,8 @@ export class AdminGuildLookupService {
 				default_message_notifications: guild.defaultMessageNotifications,
 				afk_channel_id: guild.afkChannelId?.toString() ?? null,
 				afk_timeout: guild.afkTimeout,
+				max_stage_video_channel_users: guild.maxStageVideoChannelUsers ?? STAGE_LIMITS.DEFAULT_MAX_VIDEO_USERS,
+				stage_instances: stageInstances,
 				system_channel_id: guild.systemChannelId?.toString() ?? null,
 				system_channel_flags: guild.systemChannelFlags,
 				rules_channel_id: guild.rulesChannelId?.toString() ?? null,

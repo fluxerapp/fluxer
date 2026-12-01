@@ -358,6 +358,14 @@ Calls connect to the machine on `FLUXER_LIVEKIT_TCP_PORT` and `FLUXER_LIVEKIT_UD
 <dt>`FLUXER_VOICE_PARTICIPANT_SWEEP_ENABLED`</dt>
 <dd>Whether a worker compares each voice server's call participants with the gateway's call state every minute and disconnects connections the gateway has not known for two minutes. Use `true` or `false`. When it's empty, the check runs.</dd>
 </div>
+<div class="flx-setting" id="fluxer_voice_stage_relay_secret">
+<dt>`FLUXER_VOICE_STAGE_RELAY_SECRET`</dt>
+<dd>The secret the API sends to the stage relay with each request. Use the same value as `FLUXER_STAGE_RELAY_SECRET` on the relay, such as the output of `openssl rand -hex 32`. Keep it secret.</dd>
+</div>
+<div class="flx-setting" id="fluxer_voice_stage_relay_url">
+<dt>`FLUXER_VOICE_STAGE_RELAY_URL`</dt>
+<dd>The URL the API uses for the stage relay, which forwards speakers in large stage channels to extra voice rooms for listeners. Fluxer doesn't start the relay itself. When it's empty, or `FLUXER_VOICE_STAGE_RELAY_SECRET` is empty, stage listeners join only the stage's own voice room, up to the larger of "Listeners in the main room" and "Listeners per audience room" under Stage channels in the admin panel.</dd>
+</div>
 </dl>
 
 ## Backups
@@ -1488,6 +1496,10 @@ The admin panel can also save the Bluesky settings and keys, and its values win.
 <dt>`FLUXER_UNFURL_ENABLED`</dt>
 <dd class="flx-setting-default">Default `true`</dd>
 <dd>Whether Fluxer makes link previews, including previews of fediverse posts. Use `true` or `false`. With `false`, fluxerd doesn't start the unfurl service and the API stops asking for previews. The instance then has no ActivityPub actor, and linking a Bluesky account or verifying a domain connection doesn't work, because both need the unfurl service.</dd>
+</div>
+<div class="flx-setting" id="fluxer_unfurl_host_rewrites">
+<dt>`FLUXER_UNFURL_HOST_REWRITES`</dt>
+<dd>Hosts whose links Fluxer previews from another site, for self-hosted instances. List `host=other-host` pairs separated by commas, such as `x.com=fxtwitter.com,twitter.com=fxtwitter.com,pixiv.net=phixiv.net`. A link matches when its host is exactly the first host or that host with `www.` in front. Subdomains match only when you list them. Fluxer then fetches the same link on the second host, with the same path, query and fragment, and builds the preview from that page. The preview still links to the address that was posted. The second host goes through the same network rules, size limits and media proxy as any other link. When it's empty, Fluxer fetches every link from its own host. A change takes effect when the unfurl service restarts.</dd>
 </div>
 <div class="flx-setting" id="fluxer_youtube_api_key">
 <dt>`FLUXER_YOUTUBE_API_KEY`</dt>

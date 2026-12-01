@@ -606,6 +606,7 @@
 		"form_title": "Formulář pro odstoupení od smlouvy",
 		"gift_note": "Odkaz na dárek najdete v nastavení v části „Dárky“. Zkopírujte ho a pošlete člověku, kterému chcete {premiumName} darovat. Uplatnit ho může kdokoli, kdo odkaz má.",
 		"heading": "{gift, select, yes {Potvrzení o platbě za dárek {premiumName}} other {Potvrzení o platbě za {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Děkujeme, že jste koupili {premiumName} jako dárek.} other {Děkujeme za platbu.}}} other {{gift, select, yes {Děkujeme, že jste koupili {premiumName} jako dárek. Tento e-mail slouží jako potvrzení o platbě.} other {Děkujeme za platbu. Tento e-mail slouží jako potvrzení o platbě.}}}}",
 		"invoice_label": "Číslo faktury",
 		"manage_link": "Spravovat předplatné",
@@ -617,9 +618,12 @@
 		"preheader": "Za {premiumName} jste zaplatili {amountFormatted}",
 		"product_label": "Produkt",
 		"product_value": "{plan, select, monthly {{premiumName}, měsíčně} yearly {{premiumName}, ročně} gift_1_month {{premiumName}, dárek na 1 měsíc} gift_1_year {{premiumName}, dárek na 1 rok} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "DPH nebyla účtována, protože se uplatňuje režim přenesení daňové povinnosti. Podrobnosti najdete na faktuře.",
 		"seller": "Prodávajícím je Fluxer Platform AB (reg. č. 559537-3993), švédská společnost se sídlem v Haninge. Napište nám na adresu {sellerAddress} nebo pošlete e-mail na <mail>{sellerEmail}</mail>.",
 		"signoff": "Tým {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Potvrzení o platbě za dárek {premiumName} ve službě {product_name}} other {Potvrzení o platbě za {premiumName} ve službě {product_name}}}",
 		"tax_added": "K ceně byla připočtena daň {taxFormatted}",
 		"tax_included": "Včetně daně {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, měsíčně} yearly {{premiumName}, ročně} gift_1_month {{premiumName}, dárek na 1 měsíc} gift_1_year {{premiumName}, dárek na 1 rok} other {{premiumName}}}",
 		"refund_label": "Vráceno",
 		"signoff": "Tým {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Vrácení platby za {premiumName} ve službě {product_name}"
 	},
 	"plutonium_renewal_notice": {

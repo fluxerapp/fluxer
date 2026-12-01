@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {UserID} from '@app/api/BrandedTypes';
+import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {
 	BatchBuilder,
 	executeConditional,
@@ -10,12 +10,22 @@ import {
 } from '@app/api/database/CassandraQueryExecution';
 import {Db} from '@app/api/database/CassandraTypes';
 import {
+	type GiftCodeByLinkCodeRow,
 	type GiftCodeRow,
 	type GiftRedemptionCountries,
 	NO_GIFT_REDEMPTION_COUNTRIES,
 } from '@app/api/database/types/PaymentTypes';
 import {GiftCode, mapGiftCodeDurationToMonths, mapGiftDurationMonthsToFields} from '@app/api/models/GiftCode';
-import {GiftCodes, GiftCodesByCreator, GiftCodesByPaymentIntent, GiftCodesByRedeemer} from '@app/api/Tables';
+import {
+	GiftCodes,
+	GiftCodesByCreator,
+	GiftCodesByLinkCode,
+	GiftCodesByPaymentIntent,
+	GiftCodesByRedeemer,
+} from '@app/api/Tables';
+import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
+
+const GIFT_CODE_READ_CONCURRENCY = 16;
 
 const FETCH_GIFT_CODES_BY_CREATOR_QUERY = GiftCodesByCreator.selectCql({
 	where: GiftCodesByCreator.where.eq('created_by_user_id'),
@@ -36,6 +46,22 @@ const FETCH_GIFT_CODE_QUERY = GiftCodes.selectCql({
 	where: GiftCodes.where.eq('code'),
 	limit: 1,
 });
+const FETCH_GIFT_CODE_BY_LINK_CODE_QUERY = GiftCodesByLinkCode.selectCql({
+	where: GiftCodesByLinkCode.where.eq('link_code'),
+	limit: 1,
+});
+
+export interface GiftClaimRules {
+	recipientUserId: UserID | null;
+	recipientGuildId: GuildID | null;
+	nonPremiumOnly: boolean;
+}
+
+export interface GiftLink {
+	linkCode: string;
+	createdAt: Date;
+	expiresAt: Date | null;
+}
 
 function normaliseGiftCodeRowForWrite(data: GiftCodeRow): GiftCodeRow {
 	let durationType = data.duration_type ?? null;
@@ -65,6 +91,13 @@ function normaliseGiftCodeRowForWrite(data: GiftCodeRow): GiftCodeRow {
 		premium_reversed_seconds: data.premium_reversed_seconds ?? null,
 		redeemed_geoip_country_code: data.redeemed_geoip_country_code ?? null,
 		redeemed_billing_country_code: data.redeemed_billing_country_code ?? null,
+		link_only: data.link_only ?? false,
+		link_code: data.link_code ?? null,
+		link_created_at: data.link_created_at ?? null,
+		link_expires_at: data.link_expires_at ?? null,
+		recipient_user_id: data.recipient_user_id ?? null,
+		recipient_guild_id: data.recipient_guild_id ?? null,
+		non_premium_only: data.non_premium_only ?? false,
 	};
 }
 
@@ -94,6 +127,62 @@ export class GiftCodeRepository {
 					code: normalisedData.code,
 				}),
 			);
+		}
+		if (normalisedData.link_code) {
+			batch.addPrepared(
+				GiftCodesByLinkCode.upsertAll({link_code: normalisedData.link_code, code: normalisedData.code}),
+			);
+		}
+		await batch.execute();
+	}
+
+	async findGiftCodeByLinkCode(linkCode: string): Promise<GiftCode | null> {
+		const row = await fetchOne<GiftCodeByLinkCodeRow>(FETCH_GIFT_CODE_BY_LINK_CODE_QUERY, {link_code: linkCode});
+		if (!row) {
+			return null;
+		}
+		return this.findGiftCode(row.code);
+	}
+
+	async isGiftCodeTaken(code: string): Promise<boolean> {
+		const [gift, link] = await Promise.all([
+			fetchOne<GiftCodeRow>(FETCH_GIFT_CODE_QUERY, {code}),
+			fetchOne<GiftCodeByLinkCodeRow>(FETCH_GIFT_CODE_BY_LINK_CODE_QUERY, {link_code: code}),
+		]);
+		return gift !== null || link !== null;
+	}
+
+	async setGiftClaimRules(code: string, rules: GiftClaimRules): Promise<void> {
+		await upsertOne(
+			GiftCodes.patchByPk(
+				{code},
+				{
+					recipient_user_id: Db.set(rules.recipientUserId),
+					recipient_guild_id: Db.set(rules.recipientGuildId),
+					non_premium_only: Db.set(rules.nonPremiumOnly),
+				},
+			),
+		);
+	}
+
+	async replaceGiftLink(code: string, previousLinkCode: string | null, link: GiftLink | null): Promise<void> {
+		const batch = new BatchBuilder();
+		batch.addPrepared(
+			GiftCodes.patchByPk(
+				{code},
+				{
+					link_only: Db.set(true),
+					link_code: Db.set(link?.linkCode ?? null),
+					link_created_at: Db.set(link?.createdAt ?? null),
+					link_expires_at: Db.set(link?.expiresAt ?? null),
+				},
+			),
+		);
+		if (previousLinkCode !== null) {
+			batch.addPrepared(GiftCodesByLinkCode.deleteByPk({link_code: previousLinkCode}));
+		}
+		if (link !== null) {
+			batch.addPrepared(GiftCodesByLinkCode.upsertAll({link_code: link.linkCode, code}));
 		}
 		await batch.execute();
 	}
@@ -136,14 +225,8 @@ export class GiftCodeRepository {
 	}
 
 	private async loadGiftCodes(codes: Array<{code: string}>): Promise<Array<GiftCode>> {
-		const gifts: Array<GiftCode> = [];
-		for (const {code} of codes) {
-			const gift = await this.findGiftCode(code);
-			if (gift) {
-				gifts.push(gift);
-			}
-		}
-		return gifts;
+		const gifts = await mapWithConcurrency(codes, GIFT_CODE_READ_CONCURRENCY, ({code}) => this.findGiftCode(code));
+		return gifts.filter((gift): gift is GiftCode => gift !== null);
 	}
 
 	async redeemGiftCode(

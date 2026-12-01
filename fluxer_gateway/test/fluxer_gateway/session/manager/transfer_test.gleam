@@ -72,6 +72,7 @@ fn sample_seed() -> Seed {
         debounce_message_reactions: False,
         channel_threads: False,
         guild_visits: False,
+        stage_channels: False,
       ),
       ignored_events: [],
       initial_guild_id: None,

@@ -38,7 +38,7 @@ func (in *installer) containerMachine(ctx context.Context, c *ui.Checklist) {
 			return ui.StateFail, ui.Sentence(err.Error()), nil
 		}
 		in.rel = rel
-		return ui.StateOK, "Fluxer " + rel.Version + " runs from " + rt.ImageRef(rel.Version), nil
+		return ui.StateOK, "Fluxer " + rel.Version + " runs from " + rt.ImageRef(nil, rel.Version), nil
 	})
 	if in.engine == nil {
 		in.ran["engine"], in.ran["podman-subids"], in.ran["windows-linux-containers"], in.ran["container-network"] = true, true, true, true
@@ -193,7 +193,7 @@ func unmanagedVolume(ctx context.Context, e *engine.Engine, volume string) bool 
 		return false
 	}
 	for _, c := range cs {
-		if !strings.HasPrefix(c.Image, rt.ImageRepo) || c.Labels[rt.LabelManagedBy] != "" {
+		if !strings.HasPrefix(c.Image, rt.StockRepo) || c.Labels[rt.LabelManagedBy] != "" {
 			continue
 		}
 		if wd := c.Labels[composeWorkingDir]; wd == "" || !insideRexctl(wd) {

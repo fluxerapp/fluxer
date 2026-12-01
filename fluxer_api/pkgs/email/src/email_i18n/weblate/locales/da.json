@@ -606,6 +606,7 @@
 		"form_title": "Fortrydelsesformular",
 		"gift_note": "Dit gavelink ligger i dine indstillinger under \"Gaver\". Kopiér det der, og send det til den person, du vil give {premiumName}. Alle med linket kan indløse det.",
 		"heading": "{gift, select, yes {Kvittering for din {premiumName}-gave} other {Kvittering for {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Tak, fordi du købte {premiumName} som gave.} other {Tak for din betaling.}}} other {{gift, select, yes {Tak, fordi du købte {premiumName} som gave. Denne e-mail er din kvittering.} other {Tak for din betaling. Denne e-mail er din kvittering.}}}}",
 		"invoice_label": "Fakturanummer",
 		"manage_link": "Administrer dit abonnement",
@@ -617,9 +618,12 @@
 		"preheader": "{amountFormatted} betalt for {premiumName}",
 		"product_label": "Produkt",
 		"product_value": "{plan, select, monthly {{premiumName}, månedlig} yearly {{premiumName}, årlig} gift_1_month {{premiumName}-gave, 1 måned} gift_1_year {{premiumName}-gave, 1 år} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Der er ikke opkrævet moms, fordi der gælder omvendt betalingspligt. Detaljerne står på fakturaen.",
 		"seller": "Sælgeren er Fluxer Platform AB (org.nr. 559537-3993), et svensk selskab med hjemsted i Haninge. Skriv til os på {sellerAddress}, eller send en e-mail til <mail>{sellerEmail}</mail>.",
 		"signoff": "Teamet bag {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Kvittering for din {product_name} {premiumName}-gave} other {Din kvittering for {product_name} {premiumName}}}",
 		"tax_added": "Moms på {taxFormatted} er lagt oven i prisen",
 		"tax_included": "Heraf moms {taxFormatted}",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, månedlig} yearly {{premiumName}, årlig} gift_1_month {{premiumName}-gave, 1 måned} gift_1_year {{premiumName}-gave, 1 år} other {{premiumName}}}",
 		"refund_label": "Tilbagebetalt",
 		"signoff": "Teamet bag {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Tilbagebetaling for {premiumName} på {product_name}"
 	},
 	"plutonium_renewal_notice": {

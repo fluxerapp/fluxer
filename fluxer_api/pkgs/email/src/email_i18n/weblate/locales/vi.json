@@ -606,6 +606,7 @@
 		"form_title": "Mẫu rút khỏi hợp đồng",
 		"gift_note": "Liên kết quà tặng nằm trong phần cài đặt, mục \"Quà tặng\". Hãy sao chép liên kết ở đó và gửi cho người bạn muốn tặng {premiumName}. Bất kỳ ai có liên kết đều có thể kích hoạt quà.",
 		"heading": "{gift, select, yes {Biên lai cho quà tặng {premiumName} của bạn} other {Biên lai cho {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Cảm ơn bạn đã mua quà tặng {premiumName}.} other {Cảm ơn bạn đã thanh toán.}}} other {{gift, select, yes {Cảm ơn bạn đã mua quà tặng {premiumName}. Email này là biên lai của bạn.} other {Cảm ơn bạn đã thanh toán. Email này là biên lai của bạn.}}}}",
 		"invoice_label": "Số hóa đơn",
 		"manage_link": "Quản lý gói đăng ký của bạn",
@@ -617,9 +618,12 @@
 		"preheader": "Đã thanh toán {amountFormatted} cho {premiumName}",
 		"product_label": "Sản phẩm",
 		"product_value": "{plan, select, monthly {{premiumName}, hằng tháng} yearly {{premiumName}, hằng năm} gift_1_month {Quà tặng {premiumName}, 1 tháng} gift_1_year {Quà tặng {premiumName}, 1 năm} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Không tính thuế GTGT vì áp dụng cơ chế bên mua tự kê khai và nộp thuế. Hóa đơn có ghi chi tiết.",
 		"seller": "Người bán là Fluxer Platform AB (số đăng ký 559537-3993), một công ty Thụy Điển có trụ sở đăng ký tại Haninge. Bạn có thể gửi thư cho chúng tôi theo địa chỉ {sellerAddress} hoặc gửi email đến <mail>{sellerEmail}</mail>.",
 		"signoff": "Đội ngũ {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Biên lai quà tặng {product_name} {premiumName} của bạn} other {Biên lai {product_name} {premiumName} của bạn}}",
 		"tax_added": "Cộng thêm {taxFormatted} tiền thuế vào giá",
 		"tax_included": "Đã bao gồm {taxFormatted} tiền thuế",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, hằng tháng} yearly {{premiumName}, hằng năm} gift_1_month {Quà tặng {premiumName}, 1 tháng} gift_1_year {Quà tặng {premiumName}, 1 năm} other {{premiumName}}}",
 		"refund_label": "Số tiền đã hoàn",
 		"signoff": "Đội ngũ {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Hoàn tiền {product_name} {premiumName} của bạn"
 	},
 	"plutonium_renewal_notice": {

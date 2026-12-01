@@ -91,6 +91,7 @@ fn subscribe(
       subscriber,
       f.channel_id(channel),
       ranges,
+      False,
       lookup,
     )
   text(first)
@@ -103,7 +104,7 @@ fn text(found: effects.Dispatch) -> String {
 
 fn to(dispatches: List(effects.Dispatch), target: SessionRef) -> List(String) {
   dispatches
-  |> list.filter(fn(found) { list.contains(found.to, target) })
+  |> list.filter(fn(found) { list.contains(effects.to(found), target) })
   |> list.map(text)
 }
 
@@ -139,8 +140,8 @@ pub fn role_change_sends_one_sync_per_range_set_test() {
     )
   assert list.length(dispatches) == 2
   let assert [grouped] =
-    list.filter(dispatches, fn(found) { list.length(found.to) == 3 })
-  assert set.from_list(list.map(grouped.to, fn(found) { found.id }))
+    list.filter(dispatches, fn(found) { list.length(effects.to(found)) == 3 })
+  assert set.from_list(list.map(effects.to(grouped), fn(found) { found.id }))
     == set.from_list([one.id, two.id, three.id])
   assert text(grouped) == wide
   assert list.length(to(dispatches, narrow)) == 1
@@ -269,6 +270,7 @@ pub fn view_gained_after_a_resubscribe_is_still_sent_test() {
       one,
       f.channel_id(private),
       [#(0, 99), #(100, 199)],
+      False,
       lookup,
     )
   let assert Ok(#(again, _)) =
@@ -320,6 +322,7 @@ pub fn released_permissions_break_the_list_without_crashing_test() {
       ref(2),
       f.channel_id(public),
       [#(0, 99)],
+      False,
       lookup,
     )
     == Error(member_list.ListBroken)
@@ -346,6 +349,7 @@ pub fn dead_owner_shuts_the_list_test() {
       ref(1),
       f.channel_id(public),
       [#(0, 99)],
+      False,
       lookup,
     )
     == Error(member_list.ListBroken)

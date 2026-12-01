@@ -11,6 +11,7 @@ interface BottomSheetProps {
 	title?: string;
 	initialSnap?: number;
 	snapPoints?: Array<number>;
+	fitContent?: boolean;
 	disablePadding?: boolean;
 	disableDefaultHeader?: boolean;
 	zIndex?: number;
@@ -32,6 +33,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = observer(
 		title,
 		initialSnap = 1,
 		snapPoints = [0, 0.5, 0.8, 1],
+		fitContent = false,
 		disablePadding = false,
 		disableDefaultHeader = false,
 		zIndex,
@@ -75,6 +77,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = observer(
 				onClose={onClose}
 				snapPoints={snapPoints}
 				initialSnap={initialSnap}
+				fitContent={fitContent}
 				surface={surface}
 				zIndex={zIndex}
 				className={containerClassName}

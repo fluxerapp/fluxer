@@ -181,6 +181,8 @@ Before a restore, rexctl backs up the instance as it is now and prints the comma
 
 The compose file and `docker run` use the tag you give them, and nothing upgrades Fluxer behind your back. With rexctl on Linux, `rexctl auto-upgrade on` upgrades every day or once a week, at about 04:00 unless you pass `--at`, with the same backup and go-back as `rexctl upgrade`. rexctl doesn't offer automatic upgrades on Docker Desktop.
 
+When the instance runs [your own build](/operator/build-from-source/#run-your-own-build), each run looks for your image of the new release first. Until you build it, the run stops before it changes anything and the old release keeps running.
+
 Each run asks `fluxer.dev` for the newest release itself. It doesn't need `FLUXER_UPDATE_CHECK`, and turning on automatic upgrades doesn't turn the check on.
 
 We don't recommend tools that pull a new image by themselves, such as Watchtower or Podman's auto-update. Fluxer still backs up first, but going back needs a manual restore.

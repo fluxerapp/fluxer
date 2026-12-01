@@ -33,6 +33,7 @@ pub type EventFacts {
     user: Option(Int),
     author: Option(Int),
     mentions: Mentions,
+    roles_only: Bool,
   )
 }
 
@@ -51,6 +52,7 @@ pub fn no_facts() -> EventFacts {
       users: set.new(),
       roles: set.new(),
     ),
+    roles_only: False,
   )
 }
 
@@ -89,7 +91,10 @@ fn is_channel_scoped(event: String) -> Bool {
     | "MESSAGE_REACTION_REMOVE_EMOJI"
     | "TYPING_START"
     | "CHANNEL_PINS_UPDATE"
-    | "WEBHOOKS_UPDATE" -> True
+    | "WEBHOOKS_UPDATE"
+    | "STAGE_INSTANCE_CREATE"
+    | "STAGE_INSTANCE_UPDATE"
+    | "STAGE_INSTANCE_DELETE" -> True
     _ -> False
   }
 }
@@ -209,6 +214,7 @@ pub fn facts(event: String, data: JsonTree) -> EventFacts {
         |> list.filter_map(json_tree.snowflake)
         |> set.from_list,
     ),
+    roles_only: False,
   )
 }
 

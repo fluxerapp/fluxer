@@ -102,6 +102,7 @@ const COPYABLE_CHANNEL_MENTION_TYPES = new Set<number>([
 	ChannelTypes.GUILD_TEXT,
 	ChannelTypes.GUILD_ANNOUNCEMENT,
 	ChannelTypes.GUILD_VOICE,
+	ChannelTypes.GUILD_STAGE_VOICE,
 	ChannelTypes.GUILD_LINK,
 	ChannelTypes.GUILD_CATEGORY,
 	ChannelTypes.ANNOUNCEMENT_THREAD,

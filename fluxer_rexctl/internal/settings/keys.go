@@ -80,6 +80,7 @@ const (
 	RustProcess     = "rust.process"
 	StorageBackend  = "storage.backend"
 	DataFolder      = "data.folder"
+	ImageRepository = "image.repository"
 	KVMode          = "kv.mode"
 	LiveKitEnabled  = "FLUXER_LIVEKIT_ENABLED"
 	UnfurlEnabled   = "FLUXER_UNFURL_ENABLED"
@@ -260,6 +261,9 @@ func buildNamed() []Key {
 		{Name: DataFolder, Type: "folder", Validate: validFolder, Takes: "a full path to an empty folder on this machine, like /mnt/disk/fluxer, or empty for the container engine's volume",
 			Confirm: "rexctl stops Fluxer, copies its data to the new place, checks the copy and starts Fluxer there. The old copy stays until you delete it.",
 			Help:    "The folder on this machine that holds Fluxer's data in its container, or empty to keep it in a volume of the container engine"},
+		{Name: ImageRepository, Type: "repository", Validate: validRepository, Takes: "an image repository without a tag, like localhost/fluxer or registry.example.com/me/fluxer, or empty for ghcr.io/fluxerapp/fluxer",
+			Confirm: "rexctl creates Fluxer's container again from that image, with the same data. When Fluxer doesn't start from it, rexctl goes back to the image it ran before.",
+			Help:    "The repository of the Fluxer image this instance runs, such as localhost/fluxer, without a tag. rexctl adds the release version as the tag. Empty for ghcr.io/fluxerapp/fluxer"},
 		{Name: KVMode, Type: "choice", Vars: []string{"FLUXER_KV_MODE"}, Options: []string{KVStandalone, KVCluster, KVPostgres}, Validate: oneOf(KVStandalone, KVCluster, KVPostgres), File: kvPostgresOverlayFile,
 			Confirm: migrateConfirm,
 			Help:    "postgres to keep cache, rate limit and queue data in the database, standalone for one Valkey server, or cluster for a Redis-compatible cluster at FLUXER_KV_URL"},

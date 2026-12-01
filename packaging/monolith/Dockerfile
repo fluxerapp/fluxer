@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 ARG SOURCE=export
+ARG BASE=scratch
 
 FROM ubuntu:22.04@sha256:9abcaffc92a5279fff3a6a41635c0800ea33e528425fb389658806476e7defde AS toolchain
 
@@ -43,6 +44,35 @@ RUN --mount=type=cache,target=/opt/toolchain/cargo/registry \
     --mount=type=cache,target=/root/.cache \
     --mount=type=cache,target=/root/go/pkg/mod \
     tools/dist/build.sh /out
+
+FROM ${BASE} AS base
+
+FROM toolchain AS parts
+
+ARG ONLY=server
+ARG PROFILE
+ARG CARGO_BUILD_JOBS
+
+ENV FLUXER_TOOLCHAIN=/opt/toolchain \
+    PNPM_STORE_DIR=/root/.cache/pnpm-store
+
+COPY --from=base /opt/fluxer/current /dist
+WORKDIR /src
+COPY . .
+
+RUN --mount=type=cache,target=/opt/toolchain/cargo/registry \
+    --mount=type=cache,target=/opt/toolchain/cargo/git \
+    --mount=type=cache,target=/src/target \
+    --mount=type=cache,target=/root/.cache \
+    --mount=type=cache,target=/root/go/pkg/mod \
+    tools/dist/build.sh --only "$ONLY" --into /dist --no-pack /out
+
+FROM base AS patched
+
+ARG ONLY=server
+
+COPY --from=parts /dist /opt/fluxer/current
+LABEL app.fluxer.rebuilt="${ONLY}"
 
 FROM scratch AS export
 COPY --from=build /out/*.tar.zst /out/SHA256SUMS /

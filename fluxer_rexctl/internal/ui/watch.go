@@ -126,17 +126,24 @@ func dashHeader(lk look, v View, o dashOpts) []string {
 	w := o.width
 	artW := 0
 	var art []string
-	if o.rex != nil && (w < 50 || lk.g.ascii) {
+	full := w >= rexMinWidth && !lk.g.ascii
+	if o.rex != nil && !full {
 		left[0] = rexArt(lk, rexGlyph, 0, o.rex.mood)[0] + " " + left[0]
 	}
-	if o.rex != nil && w >= 50 && !lk.g.ascii {
-		art = rexArt(lk, rexCompact, o.rex.frame(), o.rex.mood)
-		artW = rexCompact.width() + 3
+	if o.rex != nil && full {
+		art = rexArt(lk, rexFull, o.rex.frame(), o.rex.mood)
+		artW = rexFull.width() + 3
 	}
 	room := w - artW - 1
 	lines := max(len(left), len(right))
 	var text []string
-	if room < 50 {
+	fits := room >= 50
+	for i := range lines {
+		if fits && i < len(left) && i < len(right) {
+			fits = ansi.StringWidth(left[i])+2+ansi.StringWidth(right[i]) <= room
+		}
+	}
+	if !fits {
 		text = append(append(text, left...), packMeta(lk, meta, half, room)...)
 	} else {
 		for i := range lines {
@@ -160,14 +167,15 @@ func dashHeader(lk look, v View, o dashOpts) []string {
 		return out
 	}
 	h := max(len(art), len(text))
+	top := max(0, (len(art)-len(text))/2)
 	out := make([]string, h)
 	for i := range h {
-		a, t := strings.Repeat(" ", rexCompact.width()), ""
+		a, t := strings.Repeat(" ", rexFull.width()), ""
 		if i < len(art) {
-			a = art[i]
+			a = padRight(art[i], rexFull.width())
 		}
-		if i < len(text) {
-			t = text[i]
+		if j := i - top; j >= 0 && j < len(text) {
+			t = text[j]
 		}
 		out[i] = strings.TrimRight(" "+a+"   "+ansi.Truncate(t, room, lk.g.Ellipsis), " ")
 	}
@@ -419,6 +427,7 @@ func (u *UI) stdoutLook() look {
 		lk.th = plainTheme()
 		lk.colour = false
 	}
+	lk.ansi = basicColours(u.outw)
 	return lk
 }
 

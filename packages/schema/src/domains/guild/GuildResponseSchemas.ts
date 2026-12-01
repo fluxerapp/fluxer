@@ -130,10 +130,11 @@ export const GuildFeatureSchema = withOpenApiType(
 				'PLANNED_JOIN_WAVES',
 				'Guild expects large planned waves of new members. Invites are not paused after a raid',
 			],
+			[GuildFeatures.STAGE_CHANNELS, 'STAGE_CHANNELS', 'Guild can create and run stage channels'],
 			[
-				GuildFeatures.MEMBER_LIST_DIFF_OPS,
-				'MEMBER_LIST_DIFF_OPS',
-				'Member list updates send only the rows that changed',
+				GuildFeatures.STAGE_CHANNELS_DISABLED,
+				'STAGE_CHANNELS_DISABLED',
+				'Guild cannot create or run stage channels, even when they are on for everyone',
 			],
 		],
 		'A guild feature flag',
@@ -170,6 +171,9 @@ export const GuildResponse = z.object({
 	rules_channel_id: SnowflakeStringType.nullish().describe('The ID of the rules channel'),
 	afk_channel_id: SnowflakeStringType.nullish().describe('The ID of the AFK voice channel'),
 	afk_timeout: Int32Type.describe('AFK timeout in seconds before moving users to the AFK channel'),
+	max_stage_video_channel_users: Int32Type.optional().describe(
+		'Most participants a stage channel can have while speakers use video',
+	),
 	features: GuildFeatureListSchema,
 	badge_ids: CustomBadgeIdListResponse.describe(
 		'IDs of the custom badges assigned to the community. Look them up in guild_badges of the instance discovery document. When guild_badges_partial is true, look up the IDs that are not there with GET /instance/badges?ids=...&version=custom_badges_version, and skip IDs that it does not return',
@@ -297,6 +301,7 @@ export interface Guild {
 	readonly rules_channel_id?: string | null;
 	readonly afk_channel_id?: string | null;
 	readonly afk_timeout?: number;
+	readonly max_stage_video_channel_users?: number;
 	readonly features: ReadonlyArray<string>;
 	readonly badge_ids?: ReadonlyArray<string>;
 	readonly verification_level?: number;

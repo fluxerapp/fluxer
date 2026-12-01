@@ -606,6 +606,7 @@
 		"form_title": "Formulaire de rétractation",
 		"gift_note": "Votre lien cadeau se trouve dans vos paramètres, sous « Cadeaux ». Copiez-le et envoyez-le à la personne à qui vous voulez offrir {premiumName}. Toute personne qui a le lien peut l’utiliser.",
 		"heading": "{gift, select, yes {Reçu de votre cadeau {premiumName}} other {Reçu pour {premiumName}}}",
+		"held_gift_note": "",
 		"intro": "{document, select, yes {{gift, select, yes {Merci d’avoir offert {premiumName}.} other {Merci pour votre paiement.}}} other {{gift, select, yes {Merci d’avoir offert {premiumName}. Cet e-mail est votre reçu.} other {Merci pour votre paiement. Cet e-mail est votre reçu.}}}}",
 		"invoice_label": "Numéro de facture",
 		"manage_link": "Gérer votre abonnement",
@@ -617,9 +618,12 @@
 		"preheader": "Paiement de {amountFormatted} pour {premiumName}",
 		"product_label": "Produit",
 		"product_value": "{plan, select, monthly {{premiumName}, mensuel} yearly {{premiumName}, annuel} gift_1_month {{premiumName} cadeau, 1 mois} gift_1_year {{premiumName} cadeau, 1 an} other {{premiumName}}}",
+		"quantity_label": "",
+		"quantity_value": "",
 		"reverse_charge": "Aucune TVA n’a été facturée, car l’autoliquidation s’applique. Le détail figure sur la facture.",
 		"seller": "Le vendeur est Fluxer Platform AB (numéro d’immatriculation 559537-3993), une société suédoise dont le siège social est à Haninge. Écrivez-nous à {sellerAddress} ou envoyez un e-mail à <mail>{sellerEmail}</mail>.",
 		"signoff": "L’équipe {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "{gift, select, yes {Reçu de votre cadeau {premiumName} sur {product_name}} other {Votre reçu {premiumName} sur {product_name}}}",
 		"tax_added": "TVA de {taxFormatted} en sus du prix",
 		"tax_included": "Dont {taxFormatted} de TVA",
@@ -648,6 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, mensuel} yearly {{premiumName}, annuel} gift_1_month {{premiumName} cadeau, 1 mois} gift_1_year {{premiumName} cadeau, 1 an} other {{premiumName}}}",
 		"refund_label": "Montant remboursé",
 		"signoff": "L’équipe {product_name}",
+		"six_month_gift_product_value": "",
 		"subject": "Votre remboursement {premiumName} sur {product_name}"
 	},
 	"plutonium_renewal_notice": {

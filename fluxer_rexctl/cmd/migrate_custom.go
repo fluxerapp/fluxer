@@ -168,11 +168,60 @@ func (r *customReview) services(v *yaml.Node) {
 				r.extraHosts(where, field)
 			case k.Value == "environment":
 				r.add(k.Line, where, "the new layout runs every part of Fluxer with one set of settings. Set these "+r.setVia()+", then remove them here.")
+			case k.Value == "image" || k.Value == "build":
+				r.add(k.Line, where, imageFix(name))
 			default:
 				r.add(k.Line, where, "the new layout has no separate "+name+" container for this. Set what it does "+r.setVia()+" if a setting covers it, then remove it.")
 			}
 		}
 	}
+}
+
+func (r *customReview) images(custom []byte) error {
+	dec := yaml.NewDecoder(bytes.NewReader(custom))
+	for {
+		var doc yaml.Node
+		err := dec.Decode(&doc)
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
+			continue
+		}
+		root := doc.Content[0]
+		for i := 0; i+1 < len(root.Content); i += 2 {
+			if root.Content[i].Value != "services" || root.Content[i+1].Kind != yaml.MappingNode {
+				continue
+			}
+			svcs := root.Content[i+1]
+			for j := 0; j+1 < len(svcs.Content); j += 2 {
+				name, body := svcs.Content[j].Value, svcs.Content[j+1]
+				if body.Kind != yaml.MappingNode {
+					continue
+				}
+				for k := 0; k+1 < len(body.Content); k += 2 {
+					if key := body.Content[k]; key.Value == "image" || key.Value == "build" {
+						r.add(key.Line, "services."+name+"."+key.Value, imageFix(name))
+					}
+				}
+			}
+		}
+	}
+}
+
+func imageFix(svc string) string {
+	if thirdParty(svc) {
+		return "the new layout has its own " + svc + " in the one image. Remove this line."
+	}
+	return "the new layout runs every part of Fluxer from one image. Remove this line and move with the stock image. Afterwards, build your change into the image and set " + settings.ImageRepository + ", as in docs.fluxer.com/operator/build-from-source/#run-your-own-build."
+}
+
+func thirdParty(svc string) bool {
+	_, ok := settings.ImageVars[strings.TrimSuffix(svc, "-init")]
+	return ok
 }
 
 func (r *customReview) serviceVolumes(svc, where string, v *yaml.Node) {

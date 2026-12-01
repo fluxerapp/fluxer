@@ -479,11 +479,11 @@ export class AttachmentUploadService {
 		await this.messageService.crosspostPropagation.propagateEdit(updatedMessage);
 	}
 
-	async purgeChannelAttachments(channel: Channel): Promise<void> {
+	async purgeChannelAttachments(channelId: ChannelID): Promise<void> {
 		const batchSize = 100;
 		let beforeMessageId: MessageID | undefined;
 		while (true) {
-			const messages = await this.channelRepository.messages.listMessages(channel.id, beforeMessageId, batchSize);
+			const messages = await this.channelRepository.messages.listMessages(channelId, beforeMessageId, batchSize);
 			if (messages.length === 0) {
 				return;
 			}

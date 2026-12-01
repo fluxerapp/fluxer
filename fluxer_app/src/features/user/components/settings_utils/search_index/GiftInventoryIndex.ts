@@ -50,8 +50,16 @@ const REDEEM_FOR_YOURSELF_DESCRIPTOR = msg({
 	message: 'Redeem for yourself',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
-const MANAGE_PURCHASED_GIFT_CODES_AND_GIFT_URLS_DESCRIPTOR = msg({
-	message: 'Manage purchased gift codes and gift URLs',
+const SEND_GIFT_DESCRIPTOR = msg({
+	message: 'Send gift',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
+const STOP_GIFT_LINK_DESCRIPTOR = msg({
+	message: 'Stop gift link',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
+const SEND_AND_MANAGE_GIFTS_DESCRIPTOR = msg({
+	message: 'Send your gifts and choose who can claim them',
 	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
 });
 export const giftInventoryIndex: Array<SearchableSettingDescriptor> = [
@@ -79,7 +87,9 @@ export const giftInventoryIndex: Array<SearchableSettingDescriptor> = [
 			SHARE_GIFT_DESCRIPTOR,
 			COPY_GIFT_LINK_DESCRIPTOR,
 			REDEEM_FOR_YOURSELF_DESCRIPTOR,
+			SEND_GIFT_DESCRIPTOR,
+			STOP_GIFT_LINK_DESCRIPTOR,
 		],
-		description: MANAGE_PURCHASED_GIFT_CODES_AND_GIFT_URLS_DESCRIPTOR,
+		description: SEND_AND_MANAGE_GIFTS_DESCRIPTOR,
 	},
 ];

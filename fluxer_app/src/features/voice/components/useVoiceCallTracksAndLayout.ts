@@ -34,6 +34,7 @@ import CallMediaPrefs from '@app/features/voice/state/CallMediaPrefs';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
+import {isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
 import {
 	buildVoiceParticipantIdentity,
 	parseVoiceParticipantIdentity,
@@ -221,8 +222,18 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds}: UseVoice
 	const liveKitTrackRefs = useOptionalLiveKitVoiceCallTrackRefs(VOICE_CALL_TRACK_SOURCES, {onlySubscribed: false});
 	const connectionVoiceStates = MediaEngine.connectionVoiceStates;
 	const participantSnapshots = MediaEngine.participants;
-	const tracks = liveKitTrackRefs.tracks;
-	const participants = liveKitTrackRefs.participants;
+	const isStage = channel.isStage();
+	const {tracks, participants} = useMemo(() => {
+		if (!isStage) return liveKitTrackRefs;
+		const isOnStage = (participant: Participant) => {
+			const {connectionId} = parseVoiceParticipantIdentity(participant.identity);
+			return isStageSpeakerState(connectionId ? connectionVoiceStates[connectionId] : null);
+		};
+		return {
+			tracks: liveKitTrackRefs.tracks.filter((trackRef) => isOnStage(trackRef.participant)),
+			participants: liveKitTrackRefs.participants.filter(isOnStage),
+		};
+	}, [isStage, liveKitTrackRefs, connectionVoiceStates]);
 	const userCacheSize = Users.usersList.length;
 	const participantCount = useMemo(() => countKnownVoiceParticipants(participants), [participants, userCacheSize]);
 	const renderableTracks = useMemo(() => tracks.filter(isKnownVoiceTrackRef), [tracks, userCacheSize]);

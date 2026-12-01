@@ -33,6 +33,7 @@ import SettingsSidebar from '@app/features/ui/state/SettingsSidebar';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import {flip, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole} from '@floating-ui/react';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {THREAD_PERMISSIONS, withImplicitThreadBits} from '@fluxer/constants/src/ThreadPermissionUtils';
@@ -406,10 +407,14 @@ const ChannelPermissionsTab: React.FC<{channelId: string}> = observer(({channelI
 		[selectedOverwrite, handleOverwriteUpdate, applyPermissionState],
 	);
 	const threadsActive = ThreadGuilds.isActive(channel?.guildId);
+	const stagesActive = StageChannels.isGuildEnabled(channel?.guildId);
 	const permissionSpecs = useMemo(() => {
 		if (!channel) return [];
-		return PermissionUtils.generateChannelPermissionSpecs(i18n, channel.type, {threads: threadsActive});
-	}, [channel, i18n.locale, threadsActive]);
+		return PermissionUtils.generateChannelPermissionSpecs(i18n, channel.type, {
+			threads: threadsActive,
+			stages: stagesActive,
+		});
+	}, [channel, i18n.locale, threadsActive, stagesActive]);
 	const filteredPermissionSpecs = useMemo(() => {
 		if (!permissionSearchQuery) return permissionSpecs;
 		return permissionSpecs

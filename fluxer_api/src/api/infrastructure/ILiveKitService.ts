@@ -2,6 +2,7 @@
 
 import type {ChannelID, GuildID, UserID} from '@app/api/BrandedTypes';
 import type {VoiceRegionMetadata, VoiceServerRecord} from '@app/api/voice/VoiceModel';
+import type {StageParticipantRole} from '@fluxer/constants/src/StageConstants';
 import type {ParticipantPermission} from 'livekit-server-sdk';
 
 export interface CreateTokenParams {
@@ -17,6 +18,8 @@ export interface CreateTokenParams {
 	canSpeak?: boolean;
 	canStream?: boolean;
 	canVideo?: boolean;
+	stageRole?: StageParticipantRole;
+	roomName?: string;
 }
 
 export interface UpdateParticipantParams {
@@ -31,6 +34,9 @@ export interface UpdateParticipantParams {
 	canSpeak?: boolean;
 	canStream?: boolean;
 	canVideo?: boolean;
+	hidden?: boolean;
+	canPublishData?: boolean;
+	roomName?: string;
 }
 
 export interface MuteMicrophoneTrackParams {
@@ -57,6 +63,26 @@ export interface LiveKitParticipantRef {
 	serverId: string;
 	roomName: string;
 	identity: string;
+}
+
+export interface CreateRoomParams {
+	regionId: string;
+	serverId: string;
+	roomName: string;
+	maxParticipants: number;
+	emptyTimeoutSeconds: number;
+	departureTimeoutSeconds: number;
+	metadata?: string;
+}
+
+export interface CreatedRoom {
+	maxParticipants: number;
+}
+
+export interface DeleteRoomParams {
+	regionId: string;
+	serverId: string;
+	roomName: string;
 }
 
 export interface ListRoomsParams {
@@ -86,6 +112,7 @@ export interface ListParticipantsParams {
 	channelId: ChannelID;
 	regionId: string;
 	serverId: string;
+	roomName?: string;
 }
 
 interface ListParticipantsSuccess {
@@ -130,6 +157,10 @@ export abstract class ILiveKitService {
 	abstract setParticipantPermission(params: SetParticipantPermissionParams): Promise<void>;
 
 	abstract listRooms(params: ListRoomsParams): Promise<ListRoomsResult>;
+
+	abstract createRoom(params: CreateRoomParams): Promise<CreatedRoom | null>;
+
+	abstract deleteRoom(params: DeleteRoomParams): Promise<void>;
 
 	abstract listParticipants(params: ListParticipantsParams): Promise<ListParticipantsResult>;
 

@@ -3,11 +3,14 @@
 import styles from '@app/features/channel/components/GiftEmbed.module.css';
 import * as GiftCommands from '@app/features/gift/commands/GiftCommands';
 import Gifts from '@app/features/gift/state/Gifts';
-import {getGiftDurationText} from '@app/features/gift/utils/GiftUtils';
+import {MANAGE_GIFT_DESCRIPTOR} from '@app/features/gift/utils/GiftMessageDescriptors';
+import {getGiftClaimStatus, getGiftDurationText, getGiftRuleLines} from '@app/features/gift/utils/GiftUtils';
 import cardStyles from '@app/features/messaging/components/embeds/embed_card/EmbedCard.module.css';
 import {currentInstanceTarget} from '@app/features/platform/transport/InstanceHTTP';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import * as PlutoniumPageCommands from '@app/features/premium/commands/PlutoniumPageCommands';
 import {Button} from '@app/features/ui/button/Button';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import Users from '@app/features/user/state/Users';
 import {getAccountGatePresentation} from '@app/features/user/utils/AccountGatePresentation';
 import {canPerform} from '@app/features/user/utils/AccountGates';
@@ -74,6 +77,7 @@ export const GiftEmbed = observer(function GiftEmbed({code}: GiftEmbedProps) {
 				icon={<QuestionIcon weight="bold" className={styles.icon} data-flx="channel.gift-embed.unknown-icon" />}
 				title={i18n._(UNKNOWN_GIFT_DESCRIPTOR)}
 				meta={i18n._(THIS_GIFT_CODE_IS_INVALID_OR_ALREADY_CLAIMED_DESCRIPTOR)}
+				metaDetail={[]}
 				action={null}
 				data-flx="channel.gift-embed.gift-card"
 			/>
@@ -95,31 +99,60 @@ export const GiftEmbed = observer(function GiftEmbed({code}: GiftEmbedProps) {
 			setRedeeming(false);
 		}
 	};
+	const claimStatus = getGiftClaimStatus(i18n, gift, Users.currentUser);
+	const blocked = claimStatus.kind === 'blocked';
+	const ruleLines = gift.redeemed
+		? []
+		: getGiftRuleLines(i18n, gift.rules, {includeAnyone: claimStatus.kind === 'sender'});
 	let meta: string;
+	let metaDetail: ReadonlyArray<string> = [];
 	if (gift.redeemed) meta = i18n._(ALREADY_REDEEMED_DESCRIPTOR);
-	else if (gatePresentation) meta = gatePresentation.description;
-	else if (creator) meta = i18n._(FROM_DESCRIPTOR, {creatorTag: NicknameUtils.getDisplayName(creator)});
-	else meta = i18n._(CLICK_TO_CLAIM_YOUR_GIFT_DESCRIPTOR);
+	else if (claimStatus.kind === 'blocked') {
+		meta = claimStatus.short;
+		metaDetail = [claimStatus.reason];
+	} else if (claimStatus.kind === 'sender') {
+		meta = ruleLines[0] ?? '';
+		metaDetail = ruleLines.length > 1 ? ruleLines : [];
+	} else if (gatePresentation) meta = gatePresentation.description;
+	else if (creator) {
+		meta = i18n._(FROM_DESCRIPTOR, {creatorTag: NicknameUtils.getDisplayName(creator)});
+		metaDetail = ruleLines.length > 0 ? [meta, ...ruleLines] : [];
+	} else meta = i18n._(CLICK_TO_CLAIM_YOUR_GIFT_DESCRIPTOR);
+	const manageGift = () => {
+		Gifts.focusInventoryGift(code);
+		PlutoniumPageCommands.openGiftInventorySettings();
+	};
+	let action: React.ReactNode = null;
+	if (gift.redeemed || blocked) {
+		action = null;
+	} else if (claimStatus.kind === 'sender') {
+		action = (
+			<Button variant="secondary" small fitContent onClick={manageGift} data-flx="channel.gift-embed.manage">
+				{i18n._(MANAGE_GIFT_DESCRIPTOR)}
+			</Button>
+		);
+	} else {
+		action = (
+			<Button
+				variant="primary"
+				small
+				fitContent
+				submitting={redeeming}
+				onClick={handleRedeem}
+				data-flx="channel.gift-embed.redeem"
+			>
+				{gatePresentation ? gatePresentation.actionLabel : i18n._(CLAIM_GIFT_DESCRIPTOR)}
+			</Button>
+		);
+	}
 	return (
 		<GiftCard
-			muted={gift.redeemed}
+			muted={gift.redeemed || blocked}
 			icon={<AtomIcon weight="fill" className={styles.icon} data-flx="channel.gift-embed.plutonium-icon" />}
 			title={getGiftDurationText(i18n, gift)}
 			meta={meta}
-			action={
-				gift.redeemed ? null : (
-					<Button
-						variant="primary"
-						small
-						fitContent
-						submitting={redeeming}
-						onClick={handleRedeem}
-						data-flx="channel.gift-embed.redeem"
-					>
-						{gatePresentation ? gatePresentation.actionLabel : i18n._(CLAIM_GIFT_DESCRIPTOR)}
-					</Button>
-				)
-			}
+			metaDetail={metaDetail}
+			action={action}
 			data-flx="channel.gift-embed.gift-card--2"
 		/>
 	);
@@ -130,12 +163,14 @@ function GiftCard({
 	icon,
 	title,
 	meta,
+	metaDetail,
 	action,
 }: {
 	muted: boolean;
 	icon: React.ReactNode;
 	title: string;
 	meta: string;
+	metaDetail: ReadonlyArray<string>;
 	action: React.ReactNode;
 }) {
 	return (
@@ -147,9 +182,33 @@ function GiftCard({
 				<p className={clsx(styles.title, muted && styles.titleMuted)} title={title} data-flx="channel.gift-embed.title">
 					{title}
 				</p>
-				<p className={styles.meta} title={meta} data-flx="channel.gift-embed.meta">
-					{meta}
-				</p>
+				{metaDetail.length > 0 ? (
+					<Tooltip
+						text={() => (
+							<div className={styles.tooltipLines} data-flx="channel.gift-embed.meta-tooltip">
+								{metaDetail.map((line) => (
+									<span key={line} data-flx="channel.gift-embed.meta-tooltip-line">
+										{line}
+									</span>
+								))}
+							</div>
+						)}
+						data-flx="channel.gift-embed.meta-tooltip-trigger"
+					>
+						<p className={styles.meta} data-flx="channel.gift-embed.meta">
+							<span aria-hidden data-flx="channel.gift-embed.meta-short">
+								{meta}
+							</span>
+							<span className={styles.srOnly} data-flx="channel.gift-embed.meta-full">
+								{metaDetail.join(' ')}
+							</span>
+						</p>
+					</Tooltip>
+				) : (
+					<p className={styles.meta} title={meta} data-flx="channel.gift-embed.meta">
+						{meta}
+					</p>
+				)}
 			</div>
 			{action !== null && (
 				<div className={styles.action} data-flx="channel.gift-embed.action">

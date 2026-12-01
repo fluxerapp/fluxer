@@ -7,6 +7,8 @@ import fluxer_gateway/core/dispatch_facts.{
 import fluxer_gateway/core/guild.{UpdateDmPartners} as core_guild
 import fluxer_gateway/core/id.{type GuildId, type UserId}
 import fluxer_gateway/core/raw_json.{type RawJson}
+import fluxer_gateway/core/session
+import fluxer_gateway/core/stage_event
 import fluxer_gateway/core/user
 import fluxer_gateway/presence/status as presence_status
 import fluxer_gateway/session/links
@@ -44,7 +46,10 @@ pub fn incoming(
   facts: DispatchFacts,
 ) -> State {
   let state = track_user(state, facts)
-  case thread_backstop(state, event, payload, facts) {
+  case
+    stage_backstop(state, event)
+    |> result.try(fn(_) { thread_backstop(state, event, payload, facts) })
+  {
     Error(Nil) -> state
     Ok(payload) -> {
       let withheld =
@@ -57,6 +62,16 @@ pub fn incoming(
           route(announce(state, event, facts), source, event, payload, facts)
       }
     }
+  }
+}
+
+fn stage_backstop(state: State, event: String) -> Result(Nil, Nil) {
+  case
+    !session.stage_capable(state.flags, state.bot)
+    && stage_event.is_stage(event)
+  {
+    True -> Error(Nil)
+    False -> Ok(Nil)
   }
 }
 
@@ -145,8 +160,13 @@ fn has_guild_context(event: String, facts: DispatchFacts) -> Bool {
 }
 
 fn ignored(state: State, event: String, facts: DispatchFacts) -> Bool {
-  set.contains(state.ignored, event)
-  && !{ event == "MESSAGE_CREATE" && is_mentioned(state, facts) }
+  let listed = case event {
+    "MESSAGE_REACTION_ADD_MANY" ->
+      set.contains(state.ignored, event)
+      || set.contains(state.ignored, "MESSAGE_REACTION_ADD")
+    _ -> set.contains(state.ignored, event)
+  }
+  listed && !{ event == "MESSAGE_CREATE" && is_mentioned(state, facts) }
 }
 
 fn is_mentioned(state: State, facts: DispatchFacts) -> Bool {

@@ -530,6 +530,8 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			healthIntervalMs: master.integrations.voice.health_interval_ms ?? 15000,
 			participantSweepEnabled: master.integrations.voice.participant_sweep_enabled ?? true,
 			participantSweepDryRun: master.integrations.voice.participant_sweep_dry_run ?? true,
+			stageRelayUrl: master.integrations.voice.stage_relay_url,
+			stageRelaySecret: master.integrations.voice.stage_relay_secret,
 		},
 		stripe: {
 			enabled: master.integrations.stripe.enabled,
@@ -577,9 +579,15 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 						gift1YearInr: master.integrations.stripe.prices.gift_1_year_inr,
 						gift1YearPln: master.integrations.stripe.prices.gift_1_year_pln,
 						gift1YearTry: master.integrations.stripe.prices.gift_1_year_try,
+						gift6MonthUsd: master.integrations.stripe.prices.gift_6_month_usd,
+						gift6MonthEur: master.integrations.stripe.prices.gift_6_month_eur,
+						gift6MonthDkk: master.integrations.stripe.prices.gift_6_month_dkk,
+						gift6MonthNok: master.integrations.stripe.prices.gift_6_month_nok,
+						gift6MonthSek: master.integrations.stripe.prices.gift_6_month_sek,
 					}
 				: undefined,
 			legacyPrices: master.integrations.stripe.legacy_prices,
+			giftMaxQuantity: master.integrations.stripe.gift_max_quantity,
 		},
 		cachePurge: {
 			adapter: master.integrations.cache_purge.adapter,

@@ -366,7 +366,7 @@ function plutoniumUrl(appBaseUrl: string): string {
 }
 
 function isGiftPlan(plan: string): boolean {
-	return plan === 'gift_1_month' || plan === 'gift_1_year' || plan === 'gift_bundle';
+	return plan === 'gift_1_month' || plan === 'gift_6_month' || plan === 'gift_1_year' || plan === 'gift_bundle';
 }
 
 function getPaymentDisputeTermsUrl(product: 'operator_pass' | 'plutonium', marketingBaseUrl: string): string {
@@ -1182,11 +1182,14 @@ export class EmailService implements IEmailService {
 		},
 		plutonium_payment_receipt: async (email, params, locale) => {
 			const gift = isGiftPlan(params.plan);
+			const sixMonthGift = params.plan === 'gift_6_month';
 			const totals = formatTotals(params.totals, locale);
 			const document = params.document;
 			const purchase = params.purchase;
 			const renewal = purchase?.renewal ?? null;
 			const withdrawal = purchase?.seller && purchase.withdrawalEndsOn ? purchase.withdrawalEndsOn : null;
+			const giftLinks = gift ? (params.giftLinks ?? null) : null;
+			const giftNoteKey = giftLinks?.held ? 'held_gift_note' : 'gift_note';
 			return this.sendTemplatedEmail(
 				email,
 				'plutonium_payment_receipt',
@@ -1211,6 +1214,7 @@ export class EmailService implements IEmailService {
 					invoiceNumber: params.invoiceNumber ?? '',
 					sellerAddress: getOperatorPassSellerAddress(locale),
 					sellerEmail: OPERATOR_PASS_TRADER_EMAIL,
+					giftCount: giftLinks?.count ?? 1,
 				},
 				{
 					slots: (template) => ({
@@ -1218,7 +1222,8 @@ export class EmailService implements IEmailService {
 							[
 								[template.invoice_label, gift ? null : params.invoiceNumber],
 								[template.date_label, template.date_value],
-								[template.product_label, template.product_value],
+								[template.product_label, sixMonthGift ? template.six_month_gift_product_value : template.product_value],
+								[template.quantity_label, giftLinks && giftLinks.count > 1 ? template.quantity_value : null],
 								[template.period_label, params.period && !gift ? template.period_value : null],
 							],
 							[template.total_label, totals.totalWithCode],
@@ -1230,7 +1235,7 @@ export class EmailService implements IEmailService {
 						),
 						cta: null,
 						lead:
-							[gift ? template.gift_note : null, document ? template.document_attached : null]
+							[gift ? template[giftNoteKey] : null, document ? template.document_attached : null]
 								.filter(Boolean)
 								.join('\n\n') || null,
 						...(purchase
@@ -1266,6 +1271,7 @@ export class EmailService implements IEmailService {
 			);
 		},
 		plutonium_refund_receipt: async (email, params, locale) => {
+			const sixMonthGift = params.plan === 'gift_6_month';
 			const amountFormatted = formatMinorUnitPrice(params.amountMinor, params.currency, locale);
 			return this.sendTemplatedEmail(
 				email,
@@ -1289,7 +1295,7 @@ export class EmailService implements IEmailService {
 						...summary(
 							[
 								[template.invoice_label, params.invoiceNumber],
-								[template.product_label, template.product_value],
+								[template.product_label, sixMonthGift ? template.six_month_gift_product_value : template.product_value],
 								[template.original_label, template.original_value],
 								[template.date_label, template.date_value],
 								[template.credit_note_label, params.creditNote?.number],

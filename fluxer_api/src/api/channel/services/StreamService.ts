@@ -5,7 +5,7 @@ import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import type {StreamPreviewService} from '@app/api/channel/services/StreamPreviewService';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {InvalidChannelTypeError} from '@fluxer/errors/src/domains/channel/InvalidChannelTypeError';
 import {InvalidStreamKeyFormatError} from '@fluxer/errors/src/domains/channel/InvalidStreamKeyFormatError';
 import {InvalidStreamThumbnailPayloadError} from '@fluxer/errors/src/domains/channel/InvalidStreamThumbnailPayloadError';
@@ -81,7 +81,7 @@ export class StreamService {
 		viewer: ThreadViewer;
 		channelId: ChannelID;
 		parsedKey: ParsedStreamKey;
-	}): Promise<void> {
+	}): Promise<number> {
 		const channel = await this.channelService.channelData.operations.getChannel({
 			userId: params.userId,
 			viewer: params.viewer,
@@ -94,7 +94,7 @@ export class StreamService {
 			if (params.parsedKey.guildId !== channel.guildId.toString()) {
 				throw new StreamKeyScopeMismatchError();
 			}
-			if (channel.type !== ChannelTypes.GUILD_VOICE) {
+			if (!isGuildVoiceLikeChannelType(channel.type)) {
 				throw new InvalidChannelTypeError();
 			}
 			const hasConnect = await this.gatewayService.checkPermission({
@@ -117,6 +117,7 @@ export class StreamService {
 		if (params.parsedKey.channelId !== params.channelId.toString()) {
 			throw new StreamKeyChannelMismatchError();
 		}
+		return channel.type;
 	}
 
 	private async assertStreamMutationAccess(params: {
@@ -125,7 +126,7 @@ export class StreamService {
 		channelId: ChannelID;
 		parsedKey: ParsedStreamKey;
 	}): Promise<void> {
-		await this.assertStreamChannelAccess(params);
+		const channelType = await this.assertStreamChannelAccess(params);
 		const guildId = this.getGuildIdFromParsedKeyOrThrow(params.parsedKey);
 		if (guildId !== undefined) {
 			const hasStream = await this.gatewayService.checkPermission({
@@ -141,12 +142,14 @@ export class StreamService {
 		const {voiceStates} = await this.gatewayService.getVoiceStatesForChannel({
 			guildId,
 			channelId: params.channelId,
+			speakersOnly: channelType === ChannelTypes.GUILD_STAGE_VOICE,
 		});
 		const ownsStream = voiceStates.some(
 			(voiceState) =>
 				voiceState.userId === params.userId.toString() &&
 				voiceState.channelId === params.channelId.toString() &&
-				voiceState.connectionId === params.parsedKey.connectionId,
+				voiceState.connectionId === params.parsedKey.connectionId &&
+				voiceState.stageRole !== 'audience',
 		);
 		if (!ownsStream) {
 			throw new AccessDeniedError();

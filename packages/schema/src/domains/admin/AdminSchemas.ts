@@ -53,6 +53,10 @@ import {
 	DistributionPricingUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/InstanceDistributionPricingSchemas';
 import {PushRelayConfigResponse, PushRelayConfigUpdateRequest} from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
+import {
+	StageChannelsConfigResponse,
+	StageChannelsConfigUpdateRequest,
+} from '@fluxer/schema/src/domains/admin/StageChannelsSchemas';
 import {VoiceP2pConfigResponse, VoiceP2pConfigUpdateRequest} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
 import {ConnectionProviderIdType} from '@fluxer/schema/src/domains/connection/OAuthConnectionSchemas';
 import {
@@ -1019,6 +1023,7 @@ export const InstanceConfigResponse = z.object({
 	}),
 	accounts: AccountsConfigSchema,
 	guild_visits: GuildVisitsConfigResponse,
+	stage_channels: StageChannelsConfigResponse,
 	experiment_delivery: ExperimentDeliveryConfigResponse,
 	registration: InstanceRegistrationResponse,
 	self_hosted: z.boolean(),
@@ -1119,6 +1124,7 @@ export const InstanceConfigUpdateRequest = z.object({
 	auth: AuthConfigUpdateRequest.nullish(),
 	accounts: AccountsConfigUpdateRequest.nullish(),
 	guild_visits: GuildVisitsConfigUpdateRequest.nullish(),
+	stage_channels: StageChannelsConfigUpdateRequest.nullish(),
 	experiment_delivery: ExperimentDeliveryConfigUpdateRequest.nullish(),
 	registration: z
 		.object({
@@ -1971,6 +1977,18 @@ const AdminLookupGuildSchema = z.object({
 	default_message_notifications: DefaultMessageNotificationsSchema,
 	afk_channel_id: SnowflakeStringType.nullable(),
 	afk_timeout: Int32Type,
+	max_stage_video_channel_users: Int32Type.describe(
+		'Most participants a stage channel can have while speakers use video',
+	),
+	stage_instances: z
+		.array(
+			z.object({
+				id: SnowflakeStringType,
+				channel_id: SnowflakeStringType,
+				topic: z.string(),
+			}),
+		)
+		.describe('Live stages in the guild'),
 	system_channel_id: SnowflakeStringType.nullable(),
 	system_channel_flags: createBitflagInt32Type(
 		SystemChannelFlags,

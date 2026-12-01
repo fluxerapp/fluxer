@@ -991,7 +991,7 @@ func unmanagedFluxer(ps string, fromRexctl func(string) bool) bool {
 	for _, line := range strings.Split(ps, "\n") {
 		fields := append(strings.Split(strings.TrimSpace(line), "\t"), "", "")
 		image, label, wd := fields[0], fields[1], fields[2]
-		if strings.HasPrefix(image, rt.ImageRepo) && label == "" && (wd == "" || !fromRexctl(wd)) {
+		if strings.HasPrefix(image, rt.StockRepo) && label == "" && (wd == "" || !fromRexctl(wd)) {
 			return true
 		}
 	}

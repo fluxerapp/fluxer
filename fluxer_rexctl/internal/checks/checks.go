@@ -131,6 +131,7 @@ var order = []string{
 	"env-file",
 	"stack-files",
 	"stack-edits",
+	"image",
 	"pending-change",
 	"upgrade-unfinished",
 	"restore-unfinished",

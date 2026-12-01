@@ -176,7 +176,11 @@ describe('Google Play self-service refunds', () => {
 		const account = await createTestAccount(harness);
 		const friend = await createTestAccount(harness);
 		const {giftCode} = await claimGift(account);
-		await createBuilder(harness, friend.token).post(`/gifts/${giftCode}/redeem`).expect(204).execute();
+		const shared = await createBuilder<{share_code: string}>(harness, account.token)
+			.post(`/users/@me/gifts/${giftCode}/link`)
+			.body({})
+			.execute();
+		await createBuilder(harness, friend.token).post(`/gifts/${shared.share_code}/redeem`).expect(204).execute();
 
 		expect(await eligibility(account)).toMatchObject({eligible: false, reason: 'no_refundable_purchase'});
 		await createBuilder(harness, account.token)

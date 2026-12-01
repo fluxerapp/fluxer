@@ -30,7 +30,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {useContextMenuTrigger} from '@app/features/ui/hooks/useContextMenuTrigger';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
@@ -284,7 +284,7 @@ export const MentionRenderer = observer(function MentionRenderer({
 			if (
 				channel.type !== ChannelTypes.GUILD_TEXT &&
 				channel.type !== ChannelTypes.GUILD_ANNOUNCEMENT &&
-				channel.type !== ChannelTypes.GUILD_VOICE &&
+				!isGuildVoiceLikeChannelType(channel.type) &&
 				channel.type !== ChannelTypes.GUILD_LINK &&
 				!isMentionableThreadFeatureChannel(channel)
 			) {

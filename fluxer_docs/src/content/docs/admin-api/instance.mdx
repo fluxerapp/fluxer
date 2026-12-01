@@ -489,6 +489,8 @@ Stripe billing for premium. Each `effective_` field gives the value in use.
 | effective_tax_id_collection | boolean | Whether checkout collects a buyer tax ID |
 | effective_terms_consent_required | boolean | Whether checkout requires terms consent |
 | effective_billing_emails | boolean | Whether this instance sends billing emails |
+| gift_max_quantity | ?integer | Saved limit on gifts per gift checkout (1-99), or null for 1 |
+| effective_gift_max_quantity | integer | The most gifts one gift checkout can buy |
 | default_currency | ?string | Currency when no country mapping applies, or null |
 | prices | ?map[string, [billing price set](#billing-price-set-object) object] | Saved price sets by currency, or null to use the environment |
 | country_currencies | ?object | Saved map of two-letter country codes to currencies, or null |
@@ -498,7 +500,7 @@ Stripe billing for premium. Each `effective_` field gives the value in use.
 | catalog_mode | string | `operator` while `prices` is saved, otherwise `env` |
 | webhook_url | string | The URL to register as the Stripe webhook endpoint |
 
-<sup>1</sup> A slot is `monthly`, `yearly`, `gift_1_month` or `gift_1_year` and a currency, such as `monthly_GBP`. Subscriptions on a listed price keep renewing
+<sup>1</sup> A slot is `monthly`, `yearly`, `gift_1_month`, `gift_6_month` or `gift_1_year` and a currency, such as `monthly_GBP`. Subscriptions on a listed price keep renewing
 
 <sup>2</sup> True when billing is on, a Stripe secret key is set, the premium mode is `mirror` and at least one currency has a monthly and a yearly price
 
@@ -543,6 +545,7 @@ The Stripe price IDs for one currency.
 | monthly | ?string | Price ID of the monthly plan |
 | yearly | ?string | Price ID of the yearly plan |
 | gift_1_month | ?string | Price ID of the one-month gift |
+| gift_6_month | ?string | Price ID of the six-month gift, or null to hide that length |
 | gift_1_year | ?string | Price ID of the one-year gift |
 
 ## Distribution pricing object

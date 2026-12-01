@@ -9,11 +9,12 @@ import fluxer_gateway/core/id
 import fluxer_gateway/core/session.{SessionRef}
 import fluxer_gateway/guild/data
 import fluxer_gateway/guild/handoff/codec as guild_codec
-import fluxer_gateway/guild/handoff/wire_v3
+import fluxer_gateway/guild/handoff/wire_v4
 import fluxer_gateway/guild/sessions as guild_sessions
 import fluxer_gateway/handoff/codec
 import fluxer_gateway/threads/store
 import fluxer_gateway/voice/guild_handler
+import fluxer_gateway/voice/stage/model as stage_model
 import gleam/dynamic.{type Dynamic}
 import gleam/erlang/atom
 import gleam/erlang/process
@@ -76,6 +77,7 @@ fn tail_of(loaded: data.Loaded) -> guild_codec.Tail {
     voice: guild_handler.new(loaded.data.facts),
     table: None,
     staged: None,
+    stage: guild_codec.StageWhole(stage_model.new()),
   )
 }
 
@@ -116,6 +118,7 @@ pub fn tail_round_trips_live_state_test() {
       voice:,
       table: Some(guild_sessions.new()),
       staged: None,
+      stage: guild_codec.StageWhole(stage_model.new()),
     )
   list.each([1, 2, 3], fn(version) {
     let assert Ok(bytes) = codec.encode(writer(version), tail, version, 4)
@@ -131,10 +134,10 @@ pub fn tail_round_trips_live_state_test() {
 }
 
 pub fn a_tail_without_guild_state_is_refused_test() {
-  list.each([2, 3], fn(version) {
+  list.each([2, 3, 4], fn(version) {
     let assert Ok(body) =
       guild_codec.write_tail(
-        wire_v3.GuildTailV3(..fixtures.expected_tail(), loaded: None),
+        wire_v4.GuildTailV4(..fixtures.expected_tail(), loaded: None),
         version,
       )
     let assert Ok(bytes) =
@@ -154,24 +157,24 @@ pub fn a_tail_without_guild_state_is_refused_test() {
 pub fn previous_and_current_releases_interoperate_test() {
   let previous = guild_codec.range_up_to(guild_codec.current - 1)
   let current = guild_codec.range()
-  assert codec_range.write_version(current, previous) == Ok(2)
-  assert codec_range.write_version(previous, current) == Ok(2)
-  assert codec_range.write_version(current, current) == Ok(3)
+  assert codec_range.write_version(current, previous) == Ok(3)
+  assert codec_range.write_version(previous, current) == Ok(3)
+  assert codec_range.write_version(current, current) == Ok(4)
   let tail = tail_of(fixtures.loaded([5, 6]))
   let old_codec = guild_codec.tail_with(previous)
   let new_codec = guild_codec.tail()
-  let assert Ok(rolled_back) = codec.encode(new_codec, tail, 2, 3)
+  let assert Ok(rolled_back) = codec.encode(new_codec, tail, 3, 3)
   let assert Ok(#(_, on_old)) = codec.decode(old_codec, rolled_back)
   assert list.length(on_old.loaded.members) == 2
-  let assert Ok(rolled_forward) = codec.encode(old_codec, tail, 2, 3)
+  let assert Ok(rolled_forward) = codec.encode(old_codec, tail, 3, 3)
   let assert Ok(#(_, on_new)) = codec.decode(new_codec, rolled_forward)
   assert list.length(on_new.loaded.members) == 2
-  let assert Ok(too_new) = codec.encode(new_codec, tail, 3, 3)
-  assert codec.decode(old_codec, too_new) == Error(codec.UnreadableVersion(3))
-  assert codec.encode(old_codec, tail, 3, 3)
-    == Error(codec.UnwritableVersion(3))
-  assert codec.encode(new_codec, tail, 1, 3)
-    == Error(codec.UnwritableVersion(1))
+  let assert Ok(too_new) = codec.encode(new_codec, tail, 4, 3)
+  assert codec.decode(old_codec, too_new) == Error(codec.UnreadableVersion(4))
+  assert codec.encode(old_codec, tail, 4, 3)
+    == Error(codec.UnwritableVersion(4))
+  assert codec.encode(new_codec, tail, 2, 3)
+    == Error(codec.UnwritableVersion(2))
 }
 
 fn move_id() -> message.MoveId {
@@ -200,10 +203,12 @@ pub fn a_staged_tail_carries_only_changes_and_needs_version_three_test() {
 
 pub fn precopy_bulk_and_delta_round_trip_at_version_three_only_test() {
   let loaded = fixtures.loaded([5, 6, 7])
-  let assert Ok(bulk) = codec.encode(guild_codec.bulk(), loaded, 3, 0)
+  let precopy = guild_codec.Precopy(loaded:, stage: stage_model.new())
+  let assert Ok(bulk) = codec.encode(guild_codec.bulk(), precopy, 3, 0)
   let assert Ok(#(_, back)) = codec.decode(guild_codec.bulk(), bulk)
-  assert guild_codec.bulk_record(back, 0) == guild_codec.bulk_record(loaded, 0)
-  assert codec.encode(guild_codec.bulk(), loaded, 2, 0)
+  assert guild_codec.bulk_record(back.loaded, 0)
+    == guild_codec.bulk_record(loaded, 0)
+  assert codec.encode(guild_codec.bulk(), precopy, 2, 0)
     == Error(codec.UnwritableVersion(2))
   let delta =
     guild_codec.Delta(
@@ -211,6 +216,7 @@ pub fn precopy_bulk_and_delta_round_trip_at_version_three_only_test() {
       round: 2,
       changed: fixtures.loaded([6]),
       removed: [5],
+      stage: None,
     )
   let assert Ok(bytes) = codec.encode(guild_codec.delta(), delta, 3, 0)
   let assert Ok(#(_, decoded)) = codec.decode(guild_codec.delta(), bytes)
@@ -230,7 +236,7 @@ pub fn forwarded_inbox_messages_round_trip_test() {
   let assert Ok(session_id) =
     session.session_id_from_string("0123456789abcdef0123456789abcdef")
   let message = guild_codec.Public(core_guild.Leave(session_id, process.self()))
-  let assert Ok(bytes) = codec.encode(guild_codec.inbox(), message, 2, 8)
+  let assert Ok(bytes) = codec.encode(guild_codec.inbox(), message, 3, 8)
   let assert Ok(#(header, decoded)) = codec.decode(guild_codec.inbox(), bytes)
   assert header.part == blob.Inbox
   assert decoded == message
@@ -243,5 +249,7 @@ pub fn corrupt_bodies_are_errors_not_crashes_test() {
     == Error(codec.Malformed("expected guild_tail_v2"))
   assert guild_codec.read_tail(3, codec.term_body(#("other", 1)))
     == Error(codec.Malformed("expected guild_tail_v3"))
-  assert guild_codec.read_tail(4, <<>>) == Error(codec.UnreadableVersion(4))
+  assert guild_codec.read_tail(4, codec.term_body(#("other", 1)))
+    == Error(codec.Malformed("expected guild_tail_v4"))
+  assert guild_codec.read_tail(5, <<>>) == Error(codec.UnreadableVersion(5))
 }

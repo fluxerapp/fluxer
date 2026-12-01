@@ -588,6 +588,15 @@ pub fn forget_roles(sessions: Sessions) -> Sessions {
   Sessions(..sessions, index: index.forget_roles(sessions.index))
 }
 
+pub fn role_holders(
+  sessions: Sessions,
+  roles: Set(Int),
+  read: fn(Int) -> List(Int),
+) -> #(Sessions, Set(Int)) {
+  let #(next, users) = index.role_holders(sessions.index, roles, read)
+  #(Sessions(..sessions, index: next), users)
+}
+
 pub fn passive_picks(
   sessions: Sessions,
   channel: Option(Int),

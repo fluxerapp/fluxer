@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+	type ChannelID,
 	createChannelID,
 	createRoleID,
 	type GuildID,
@@ -40,11 +41,13 @@ import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
 import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import {profileSubstringBlocklistCache} from '@app/api/middleware/ProfileSubstringBlocklistCache';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
+import {getChannelRepository} from '@app/api/middleware/ServiceSingletons';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserSettings} from '@app/api/models/UserSettings';
 import {finishOperatorPassJoin, resolveOperatorPassJoin} from '@app/api/operator_pass/OperatorPassLabsRole';
+import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import type {TierContext} from '@app/api/user/AccountTier';
 import {assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
@@ -55,7 +58,7 @@ import {mapUserSettingsToResponse} from '@app/api/user/UserMappers';
 import {addGuildToUncategorizedFolder, removeGuildFromUserFolders} from '@app/api/user/utils/GuildFolderUtils';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
-import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {
 	GuildFeatures,
 	type JoinSourceType,
@@ -77,6 +80,9 @@ import {MaxGuildsError} from '@fluxer/errors/src/domains/guild/MaxGuildsError';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import {UnknownGuildMemberError} from '@fluxer/errors/src/domains/guild/UnknownGuildMemberError';
 import {CommunicationDisabledError} from '@fluxer/errors/src/domains/moderation/CommunicationDisabledError';
+import {StageChannelsUnavailableError} from '@fluxer/errors/src/domains/stage/StageChannelsUnavailableError';
+import {StageClientUnsupportedError} from '@fluxer/errors/src/domains/stage/StageClientUnsupportedError';
+import {StageFullError} from '@fluxer/errors/src/domains/stage/StageFullError';
 import {UserNotInVoiceError} from '@fluxer/errors/src/domains/user/UserNotInVoiceError';
 import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
@@ -942,6 +948,9 @@ export class GuildMemberOperationsService {
 				if (!(await hasPermission(Permissions.MOVE_MEMBERS))) {
 					throw new MissingPermissionsError();
 				}
+				if (data.channel_id !== null) {
+					await this.assertStageMoveAllowed(guildId, createChannelID(data.channel_id));
+				}
 				const previousChannelId = await this.fetchCurrentChannelId(guildId, targetId);
 				const result = await this.gatewayService.moveMember({
 					guildId,
@@ -962,6 +971,12 @@ export class GuildMemberOperationsService {
 						case 'target_missing_connect':
 						case 'moderator_missing_connect':
 							throw new MissingPermissionsError();
+						case 'stage_full':
+							throw new StageFullError();
+						case 'stage_client_unsupported':
+							throw new StageClientUnsupportedError();
+						case 'stage_channels_unavailable':
+							throw new StageChannelsUnavailableError();
 						default:
 							throw new UserNotInVoiceError();
 					}
@@ -997,6 +1012,13 @@ export class GuildMemberOperationsService {
 				}
 			}
 		}
+	}
+
+	private async assertStageMoveAllowed(guildId: GuildID, channelId: ChannelID): Promise<void> {
+		const channel = await getChannelRepository().channelData.findUnique(channelId);
+		if (!channel || channel.guildId !== guildId || channel.type !== ChannelTypes.GUILD_STAGE_VOICE) return;
+		const guild = await this.guildRepository.findUnique(guildId);
+		assertGuildHasStageChannels(guild?.features);
 	}
 
 	private async dispatchUserSettingsUpdate({

@@ -42,6 +42,7 @@ A permission lets a member do one thing in a guild, such as send a message or ba
 | 1 &lt;&lt; 28 | MANAGE_ROLES | Manage roles below your highest role, assign them and set channel overwrites |
 | 1 &lt;&lt; 29 | MANAGE_WEBHOOKS | Create, modify and delete webhooks and follow announcement channels |
 | 1 &lt;&lt; 30 | MANAGE_EXPRESSIONS | Modify and delete emojis and stickers that other members created |
+| 1 &lt;&lt; 32 | REQUEST_TO_SPEAK<sup>1</sup> | Raise a hand to speak in a [stage channel](/voice/#stage-permissions) |
 | 1 &lt;&lt; 34 | MANAGE_THREADS<sup>1</sup> | Archive, lock, rename and delete threads and see every private thread |
 | 1 &lt;&lt; 35 | CREATE_PUBLIC_THREADS<sup>1</sup> | Start public and announcement threads |
 | 1 &lt;&lt; 36 | CREATE_PRIVATE_THREADS<sup>1</sup> | Start private threads |
@@ -66,8 +67,11 @@ You can only write a gated bit when your request declares the feature it needs, 
 | --- | --- |
 | `VIEW_CHANNEL_MEMBERS` | A request that declares `view_channel_members_permission` |
 | The four thread bits | A bot, or a user session that declares the [`channel_threads`](/http-api/threads/#client-capability) capability |
+| `REQUEST_TO_SPEAK` | A bot, or a user session that declares the `stage_channels` capability |
 
 When you can't write a gated bit, Fluxer keeps that bit at its stored value and writes the rest of the mask. A new role created with `permissions` starts with the bit cleared. One created without `permissions` copies the everyone role's mask, gated bits included. Callers that can't write the thread bits also don't see them in role masks, overwrite masks or `permissions` values.
+
+The everyone role of a new guild has `REQUEST_TO_SPEAK`. An existing guild gets it on the everyone role when instance staff turn on stage channels for it, unless a channel overwrite already denies the bit to that role.
 
 ## Elevated permissions
 
@@ -82,6 +86,8 @@ In a channel, Fluxer then applies the channel's overwrites in this order, removi
 1. The everyone role overwrite.
 2. The overwrites for the member's roles, combined, where an allow on one role beats a deny on another.
 3. The member's own overwrite.
+
+In a [stage channel](/voice/#stage-permissions), `SPEAK`, `USE_VAD`, `PRIORITY_SPEAKER` and `DEAFEN_MEMBERS` are removed from the computed permissions. `REQUEST_TO_SPEAK` is removed in every channel other than a stage channel or a category.
 
 A category is visible when you can view at least one channel in it. A thread has no overwrites of its own and [uses the permissions of its parent](/http-api/threads/#thread-permissions).
 

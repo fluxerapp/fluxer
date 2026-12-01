@@ -226,10 +226,13 @@ func ensureContainerVoiceHost(ctx context.Context, app *App, inst *instance.Inst
 	if version == "" {
 		return ui.Failed("rexctl doesn't know which Fluxer release this voice machine runs.", "Run rexctl upgrade.")
 	}
-	image := rt.ImageRef(version)
+	image := rt.ImageRef(inst, version)
 	if _, found, err := e.LocalImage(ctx, image); err != nil || !found {
 		s.Title("Downloading " + image)
 		if err := e.PullImage(ctx, image, app.progress(s, "Downloading")); err != nil {
+			if missing := rt.MissingImage(inst, version, err); missing != nil {
+				return missing
+			}
 			return ui.Wrap(rt.EngineError(e.Kind, err), "Couldn't download "+image+".", "Check this machine's internet connection, then run the same command again.")
 		}
 	}

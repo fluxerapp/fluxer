@@ -19,6 +19,8 @@ export interface PostgresKVPipelineCommands {
 	expire(db: pg.PoolClient, key: string, ttlSeconds: number): Promise<number>;
 	sadd(db: pg.PoolClient, key: string, members: Array<string>): Promise<number>;
 	hgetall(db: pg.PoolClient, key: string): Promise<Record<string, string>>;
+	hset(db: pg.PoolClient, key: string, field: string, value: string): Promise<number>;
+	hdel(db: pg.PoolClient, key: string, fields: Array<string>): Promise<number>;
 	drainHash(db: pg.PoolClient, key: string): Promise<{hash: Record<string, string>; deleted: number}>;
 	normalizeError(command: string, error: unknown): Error;
 }
@@ -28,7 +30,9 @@ type Operation =
 	| {command: 'del'; key: string}
 	| {command: 'expire'; key: string; ttlSeconds: number}
 	| {command: 'sadd'; key: string; members: Array<string>}
-	| {command: 'hgetall'; key: string};
+	| {command: 'hgetall'; key: string}
+	| {command: 'hset'; key: string; field: string; value: string}
+	| {command: 'hdel'; key: string; fields: Array<string>};
 
 type Step = {kind: 'setex'; entries: Array<PostgresKVSetexEntry>} | {kind: 'single'; operation: Operation};
 
@@ -65,6 +69,16 @@ export class PostgresKVPipeline implements IKVPipeline {
 		return this;
 	}
 
+	hset(key: string, field: string, value: string): this {
+		this.operations.push({command: 'hset', key, field, value});
+		return this;
+	}
+
+	hdel(key: string, ...fields: Array<string>): this {
+		this.operations.push({command: 'hdel', key, fields});
+		return this;
+	}
+
 	async exec(): Promise<Array<PipelineResult>> {
 		const operations = this.operations;
 		this.operations = [];
@@ -72,7 +86,11 @@ export class PostgresKVPipeline implements IKVPipeline {
 		if (operations.length === 0) return [];
 		let client: pg.PoolClient;
 		try {
-			if (operations.some((operation) => operation.command === 'setex' || operation.command === 'sadd')) {
+			if (
+				operations.some(
+					(operation) => operation.command === 'setex' || operation.command === 'sadd' || operation.command === 'hset',
+				)
+			) {
 				await this.commands.assertUnderCap();
 			}
 			client = await this.commands.connect();
@@ -151,6 +169,10 @@ export class PostgresKVPipeline implements IKVPipeline {
 				return operation.members.length === 0 ? 0 : await this.commands.sadd(client, operation.key, operation.members);
 			case 'hgetall':
 				return await this.commands.hgetall(client, operation.key);
+			case 'hset':
+				return await this.commands.hset(client, operation.key, operation.field, operation.value);
+			case 'hdel':
+				return operation.fields.length === 0 ? 0 : await this.commands.hdel(client, operation.key, operation.fields);
 		}
 	}
 }
