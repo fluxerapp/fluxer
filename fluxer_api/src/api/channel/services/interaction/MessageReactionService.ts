@@ -8,12 +8,11 @@ import {dispatchChannelEvent} from '@app/api/channel/services/ChannelGatewayDisp
 import {ensureTextChannel, isOperationDisabled} from '@app/api/channel/services/message/MessageHelpers';
 import {assertThreadInteractionAllowed} from '@app/api/channel/services/thread/ThreadInteractionGuards';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import {resolveGuildLimit} from '@app/api/guild/services/content/ExpressionHelpers';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
-import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import type {Channel} from '@app/api/models/Channel';
 import type {MessageReaction} from '@app/api/models/MessageReaction';
-import type {User} from '@app/api/models/User';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {mapUserToPartialResponse} from '@app/api/user/UserMappers';
@@ -21,7 +20,6 @@ import {checkUserGlobalExpressions} from '@app/api/utils/EmojiUtils';
 import {assertGuildMemberCanCommunicate} from '@app/api/utils/GuildCommunicationUtils';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
-import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {MAX_REACTIONS_PER_MESSAGE, MAX_USERS_PER_MESSAGE_REACTION} from '@fluxer/constants/src/LimitConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {MaxReactionsPerMessageError} from '@fluxer/errors/src/domains/channel/MaxReactionsPerMessageError';
@@ -30,7 +28,6 @@ import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMes
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
-import {resolveLimit} from '@fluxer/limits/src/LimitResolver';
 import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {isValidSingleUnicodeEmoji} from '@fluxer/schema/src/primitives/EmojiValidators';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
@@ -69,20 +66,6 @@ export class MessageReactionService {
 		private limitConfigService: LimitConfigService,
 	) {}
 
-	private resolveLimitForUser(params: {
-		user: User | null;
-		guildFeatures?: Iterable<string> | null;
-		key: LimitKey;
-		fallback: number;
-	}): number {
-		const ctx = createLimitMatchContext({user: params.user, guildFeatures: params.guildFeatures});
-		const limitValue = resolveLimit(this.limitConfigService.getConfigSnapshot(), ctx, params.key);
-		if (!Number.isFinite(limitValue) || limitValue < 0) {
-			return Math.max(0, Math.floor(params.fallback));
-		}
-		return Math.floor(limitValue);
-	}
-
 	private async assertMessageHistoryAccess({
 		authChannel,
 		messageId,
@@ -109,14 +92,12 @@ export class MessageReactionService {
 		emoji,
 		limit,
 		after,
-		userId,
 	}: {
 		authChannel: AuthenticatedChannel;
 		messageId: MessageID;
 		emoji: string;
 		limit?: number;
 		after?: UserID;
-		userId: UserID;
 	}): Promise<{
 		users: Array<UserPartialResponse>;
 		has_more: boolean;
@@ -125,14 +106,12 @@ export class MessageReactionService {
 		const {channel, guild} = authChannel;
 		ensureTextChannel(channel);
 		await this.assertMessageHistoryAccess({authChannel, messageId});
-		const requestingUser = await this.userRepository.findUnique(userId);
-		const guildFeatures = guild?.features ?? null;
-		const runtimeMaxUsers = this.resolveLimitForUser({
-			user: requestingUser ?? null,
-			guildFeatures,
-			key: 'max_users_per_message_reaction',
-			fallback: MAX_USERS_PER_MESSAGE_REACTION,
-		});
+		const runtimeMaxUsers = resolveGuildLimit(
+			this.limitConfigService,
+			'max_users_per_message_reaction',
+			MAX_USERS_PER_MESSAGE_REACTION,
+			guild?.features ?? null,
+		);
 		const limitCap = runtimeMaxUsers > 0 ? runtimeMaxUsers : Number.MAX_SAFE_INTEGER;
 		const defaultLimit = Math.min(limitCap, 25);
 		const requestedLimit = limit !== undefined && Number.isFinite(limit) ? Math.floor(limit) : defaultLimit;
@@ -193,18 +172,18 @@ export class MessageReactionService {
 			assertAccountNotLimited(requestingUser);
 		}
 		const guildFeatures = guild?.features ?? null;
-		const maxUsersPerReaction = this.resolveLimitForUser({
-			user: requestingUser ?? null,
+		const maxUsersPerReaction = resolveGuildLimit(
+			this.limitConfigService,
+			'max_users_per_message_reaction',
+			MAX_USERS_PER_MESSAGE_REACTION,
 			guildFeatures,
-			key: 'max_users_per_message_reaction',
-			fallback: MAX_USERS_PER_MESSAGE_REACTION,
-		});
-		const maxReactionsPerMessage = this.resolveLimitForUser({
-			user: requestingUser ?? null,
+		);
+		const maxReactionsPerMessage = resolveGuildLimit(
+			this.limitConfigService,
+			'max_reactions_per_message',
+			MAX_REACTIONS_PER_MESSAGE,
 			guildFeatures,
-			key: 'max_reactions_per_message',
-			fallback: MAX_REACTIONS_PER_MESSAGE,
-		});
+		);
 		const emojiKey = this.parseReactionEmojiKey(emoji);
 		const userReactionExists = await this.channelRepository.messageInteractions.checkUserReactionExists(
 			channel.id,
