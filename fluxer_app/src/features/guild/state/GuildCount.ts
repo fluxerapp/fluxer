@@ -20,16 +20,18 @@ interface HydratableGuild {
 const MAX_ENTRIES = 256;
 const FRESH_TTL_MS = 60 * 1000;
 const REQUEST_DEBOUNCE_MS = 100;
+const IN_FLIGHT_TIMEOUT_MS = 10 * 1000;
 
 class GuildCount {
 	private readonly cache = observable.map<string, GuildCounts>(undefined, {deep: false});
 	private pending: Set<string> = new Set();
+	private inFlight: Map<string, number> = new Map();
 	private flushTimer: NodeJS.Timeout | null = null;
 
 	constructor() {
-		makeAutoObservable<GuildCount, 'cache' | 'pending' | 'flushTimer'>(
+		makeAutoObservable<GuildCount, 'cache' | 'pending' | 'inFlight' | 'flushTimer'>(
 			this,
-			{cache: false, pending: false, flushTimer: false},
+			{cache: false, pending: false, inFlight: false, flushTimer: false},
 			{autoBind: true},
 		);
 	}
@@ -55,6 +57,7 @@ class GuildCount {
 		const force = options.force ?? false;
 		const ttlMs = options.ttlMs ?? FRESH_TTL_MS;
 		if (this.pending.has(guildId)) return;
+		if (this.isInFlight(guildId)) return;
 		if (!force && !this.isStale(guildId, ttlMs)) return;
 		this.pending.add(guildId);
 		this.scheduleFlush();
@@ -83,22 +86,32 @@ class GuildCount {
 				onlineCount: typeof entry.online_count === 'number' ? entry.online_count : 0,
 				fetchedAt: now,
 			});
-			this.pending.delete(entry.guild_id);
+			this.inFlight.delete(entry.guild_id);
 		}
 	}
 
 	handleGuildDelete(guildId: string): void {
 		this.cache.delete(guildId);
 		this.pending.delete(guildId);
+		this.inFlight.delete(guildId);
 	}
 
 	handleSessionInvalidated(): void {
 		this.cache.clear();
 		this.pending.clear();
+		this.inFlight.clear();
 		if (this.flushTimer != null) {
 			clearTimeout(this.flushTimer);
 			this.flushTimer = null;
 		}
+	}
+
+	private isInFlight(guildId: string): boolean {
+		const sentAt = this.inFlight.get(guildId);
+		if (sentAt === undefined) return false;
+		if (Date.now() - sentAt < IN_FLIGHT_TIMEOUT_MS) return true;
+		this.inFlight.delete(guildId);
+		return false;
 	}
 
 	private hydrate(guilds: ReadonlyArray<HydratableGuild>): void {
@@ -138,10 +151,12 @@ class GuildCount {
 	private flushPending(): void {
 		if (this.pending.size === 0) return;
 		const guildIds = Array.from(this.pending);
+		this.pending.clear();
 		const socket = GatewaySessions.foregroundConnection.socket;
-		if (!socket) {
-			this.pending.clear();
-			return;
+		if (!socket) return;
+		const now = Date.now();
+		for (const guildId of guildIds) {
+			this.inFlight.set(guildId, now);
 		}
 		socket.requestGuildCounts(guildIds);
 	}
