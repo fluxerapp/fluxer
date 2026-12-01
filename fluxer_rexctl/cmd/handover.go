@@ -36,14 +36,7 @@ type handedOver struct {
 	schedule string
 }
 
-func handOverRefusal(inst *instance.Instance, move bool) error {
-	if repo := rt.ImageRepoInUse(); repo != rt.ImageRepo {
-		fix := "Unset REXCTL_IMAGE_REPO, then run this again."
-		if move {
-			fix = "Unset REXCTL_IMAGE_REPO, or keep rexctl running it with --to docker."
-		}
-		return ui.Refused(fmt.Sprintf("This instance runs the image %s, and the admin panel's upgrade command only works with %s.", repo, rt.ImageRepo), fix)
-	}
+func handOverRefusal(inst *instance.Instance) error {
 	if len(inst.State.Voice) > 0 {
 		ids := make([]string, len(inst.State.Voice))
 		for i, v := range inst.State.Voice {
@@ -66,7 +59,7 @@ func settingsFitEnvFile(values map[string]string) error {
 func handOver(ctx context.Context, app *App, inst *instance.Instance, o handOverOptions) (handedOver, error) {
 	u := app.UI
 	res := handedOver{tool: instance.ComposeTool(inst.State.Engine.Kind)}
-	if err := handOverRefusal(inst, o.Move); err != nil {
+	if err := handOverRefusal(inst); err != nil {
 		return res, err
 	}
 	r, err := app.Runtime(ctx, inst)
@@ -358,7 +351,7 @@ func undoHandOver(ctx context.Context, app *App, moved, old *instance.Instance, 
 			var err error
 			undone, err = rt.UndoHandOver(ctx, r, s, backups, old.Dir)
 			if errors.Is(err, rt.ErrNotHandedOver) {
-				return ui.Refused(fmt.Sprintf("rexctl can't go back from %s, because compose.yaml there no longer runs %s on %s.", moved.Dir, rt.ImageRepo, rt.DataPlace(moved)), "Put back the compose.yaml rexctl wrote there, then run "+migrateCommand+" --undo again.")
+				return ui.Refused(fmt.Sprintf("rexctl can't go back from %s, because compose.yaml there no longer runs %s on %s.", moved.Dir, rt.ImageRepo(moved), rt.DataPlace(moved)), "Put back the compose.yaml rexctl wrote there, then run "+migrateCommand+" --undo again.")
 			}
 			if err != nil {
 				return rt.ContainerError(err, "Couldn't stop and back up Fluxer in "+moved.Dir+". rexctl didn't go back.")

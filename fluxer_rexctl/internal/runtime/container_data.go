@@ -68,7 +68,7 @@ func mountData(inst *instance.Instance, s *engine.SingleSpec, folder, target str
 func (r *containerRT) dataHelper(from, to string, script string) engine.SingleSpec {
 	s := engine.SingleSpec{
 		Name:       r.name() + "-data-" + strconv.FormatInt(time.Now().UnixNano(), 36),
-		Image:      ImageRef(r.inst.State.Release),
+		Image:      ImageRef(r.inst, r.inst.State.Release),
 		Entrypoint: []string{"sh", "-c"},
 		Cmd:        []string{script},
 		User:       "0:0",

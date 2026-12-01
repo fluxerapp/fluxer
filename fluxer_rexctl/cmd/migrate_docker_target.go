@@ -163,6 +163,12 @@ func (t *moveBase) checkOldLayout(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	pre := &customReview{dir: t.inst.Dir, handRun: t.inst.State.HandRun != nil}
+	if err := pre.images(custom); err == nil {
+		if err := pre.refusal(); err != nil {
+			return err
+		}
+	}
 	e, err := t.app.Engine(ctx, t.inst)
 	if err == nil {
 		t.live, err = deploy.Load(ctx, t.inst, e)
@@ -798,7 +804,7 @@ func (t *containerTarget) Preflight(ctx context.Context, chosen map[string]strin
 		return err
 	}
 	if t.compose {
-		if err := handOverRefusal(t.inst, true); err != nil {
+		if err := handOverRefusal(t.inst); err != nil {
 			return err
 		}
 		if err := settingsFitEnvFile(merged(t.inst.State.Settings, t.chosen)); err != nil {
@@ -860,10 +866,10 @@ func (t *containerTarget) Prepare(ctx context.Context) error {
 		return rt.EngineError(t.engine, err)
 	}
 	version := stack.EmbeddedRelease()
-	_, had, err := e.LocalImage(ctx, rt.ImageRef(version))
+	_, had, err := e.LocalImage(ctx, rt.ImageRef(nil, version))
 	had = had || err != nil
 	err = t.app.UI.Step(ctx, "Downloading Fluxer "+version, func(ctx context.Context, s *ui.Step) error {
-		if err := rt.FetchImage(ctx, e, version, t.app.progress(s, "Downloading")); err != nil {
+		if err := rt.FetchImage(ctx, e, nil, version, t.app.progress(s, "Downloading")); err != nil {
 			return err
 		}
 		s.Done("Downloaded Fluxer %s.", version)
@@ -877,7 +883,7 @@ func (t *containerTarget) Prepare(ctx context.Context) error {
 	}
 	err = t.checkDatabase(ctx, e)
 	if err != nil && !had {
-		if rerr := e.RemoveImages(context.WithoutCancel(ctx), []string{rt.ImageRef(version)}); rerr != nil {
+		if rerr := e.RemoveImages(context.WithoutCancel(ctx), []string{rt.ImageRef(nil, version)}); rerr != nil {
 			t.app.UI.Detail("removing the download of Fluxer %s: %v", version, rerr)
 		}
 	}

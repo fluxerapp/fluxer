@@ -5,9 +5,12 @@ package cmd
 import (
 	"context"
 
+	"github.com/distribution/reference"
+
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/release"
+	rt "github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime/upgrade"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
@@ -35,6 +38,9 @@ func upgradeCard(ctx context.Context, app *App, inst *instance.Instance, eng *up
 	if release.Valid(inst.State.Release) {
 		rows = append(rows, ui.KV{Key: "Now on", Value: "Fluxer " + from})
 	}
+	if rt.KindOf(inst) == rt.Container && rt.OwnImage(inst) {
+		rows = append(rows, ui.KV{Key: "Image", Value: ownImageWhere(inst, to)})
+	}
 	download, saved := eng.Sizes(ctx, rel, policy)
 	switch {
 	case download == 0:
@@ -54,6 +60,15 @@ func upgradeCard(ctx context.Context, app *App, inst *instance.Instance, eng *up
 	}
 	rows = append(rows, ui.KV{Key: "Database", Value: databaseWords(from, policy)})
 	app.UI.Card(ui.Card{Title: "Upgrade to Fluxer " + to, Rows: rows})
+}
+
+func ownImageWhere(inst *instance.Instance, version string) string {
+	ref := rt.ImageRef(inst, version)
+	named, err := reference.ParseNormalizedNamed(ref)
+	if err != nil || reference.Domain(named) == "localhost" {
+		return ref + ", your own build, on this machine"
+	}
+	return ref + ", your own build, downloads from " + reference.Domain(named)
 }
 
 func upgradeCheckCard(app *App, cur string, rel *release.Release) {

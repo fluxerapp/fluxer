@@ -100,7 +100,7 @@ func CheckPostgresFromContainer(ctx context.Context, e postgresProbe, version, r
 	if !ok {
 		return nil
 	}
-	ref := ImageRef(version)
+	ref := ImageRef(nil, version)
 	_, here, err := e.LocalImage(ctx, ref)
 	switch {
 	case err != nil:
@@ -108,7 +108,7 @@ func CheckPostgresFromContainer(ctx context.Context, e postgresProbe, version, r
 	case !here:
 		return fmt.Errorf("%w: %s", ErrNoImage, ref)
 	}
-	if err := checkDigest(ctx, e, version); err != nil {
+	if err := checkDigest(ctx, e, nil, version); err != nil {
 		return err
 	}
 	spec := engine.SingleSpec{

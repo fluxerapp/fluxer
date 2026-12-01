@@ -151,7 +151,7 @@ func EngineError(kind engine.Kind, err error) error {
 	case engine.ClassAuth:
 		return failed("The image registry refused to send Fluxer's images.", "Sign in to the registry with docker login, or check images.registry with rexctl config get images.registry.")
 	case engine.ClassImageNotFound:
-		return failed("The image registry doesn't have an image Fluxer needs.", "Check the images.* settings with rexctl config list, then try again.")
+		return failed("The image registry doesn't have an image Fluxer needs.", "Check the image settings with rexctl config list, then try again.")
 	case engine.ClassDNS:
 		return failed("This machine can't look up the image registry.", "Check this machine's DNS settings, then try again.")
 	case engine.ClassTLS:

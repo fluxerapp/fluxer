@@ -109,6 +109,11 @@ func runRollback(ctx context.Context, app *App, f *rollbackFlags) error {
 		if err != nil {
 			return ui.Wrap(err, "Couldn't read your backups.", "Run rexctl backup list to see why.")
 		}
+		if r, err := app.Runtime(ctx, inst); err == nil {
+			if err := rt.CheckBackImage(ctx, r, inst.State.PreviousRelease); err != nil {
+				return err
+			}
+		}
 		choices := rollbackChoices(eng, inst, list, !native)
 		restoreDB := f.RestoreDB || dataMoved(eng, inst, choices, native)
 		if restoreDB && !f.RestoreDB {

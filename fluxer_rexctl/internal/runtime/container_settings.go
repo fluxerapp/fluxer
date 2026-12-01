@@ -67,6 +67,9 @@ func (c containerSettings) Validate(ctx context.Context, p *deploy.Prepared) err
 	if err := c.dataProblem(ctx, p); err != nil {
 		return err
 	}
+	if err := c.imageProblem(ctx, p); err != nil {
+		return err
+	}
 	if err := c.bundledProblem(p); err != nil {
 		return err
 	}
@@ -91,6 +94,27 @@ func (c containerSettings) Validate(ctx context.Context, p *deploy.Prepared) err
 	return &ui.ExitError{Code: ui.ExitRefused, Err: err, Tail: strings.Split(text, "\n"),
 		Msg: "Fluxer can't start with that change, so rexctl left your settings as they were.",
 		Fix: "Fix what fluxerd reports below, then try again."}
+}
+
+func imageChanged(old, next map[string]string) bool {
+	return strings.TrimSpace(old[settings.ImageRepository]) != strings.TrimSpace(next[settings.ImageRepository])
+}
+
+func (c containerSettings) imageProblem(ctx context.Context, p *deploy.Prepared) error {
+	r := c.r
+	if !imageChanged(r.inst.State.Settings, p.Settings) {
+		return nil
+	}
+	next := &instance.Instance{Dir: r.inst.Dir, State: &instance.State{Settings: p.Settings}}
+	version := r.inst.State.Release
+	ref := ImageRef(next, version)
+	return r.u.Step(ctx, "Checking "+ref, func(ctx context.Context, s *ui.Step) error {
+		if err := r.checkImage(ctx, s, next, version); err != nil {
+			return err
+		}
+		s.Done("%s is Fluxer %s.", ref, version)
+		return nil
+	})
 }
 
 func networkChanged(old, next map[string]string) bool {
@@ -227,7 +251,7 @@ func (c containerSettings) Preview(ctx context.Context, p *deploy.Prepared) (Pre
 	if err != nil {
 		return pv, ContainerError(err, "rexctl can't work out Fluxer's settings with that change.")
 	}
-	if networkChanged(c.r.inst.State.Settings, p.Settings) {
+	if networkChanged(c.r.inst.State.Settings, p.Settings) || imageChanged(c.r.inst.State.Settings, p.Settings) {
 		pv.Restarts = []string{"all"}
 		return pv, nil
 	}

@@ -64,6 +64,7 @@ type statusJSON struct {
 	Domain         string       `json:"domain"`
 	Release        string       `json:"release"`
 	RunningRelease string       `json:"running_release"`
+	Image          string       `json:"image,omitempty"`
 	Runtime        string       `json:"runtime"`
 	Engine         string       `json:"engine"`
 	Project        string       `json:"project"`
@@ -169,6 +170,9 @@ func readStatus(ctx context.Context, inst *instance.Instance, r rt.Runtime) stat
 	}
 	if u := inst.State.Upgrade; u != nil {
 		m.out.Upgrade = u.To
+	}
+	if rt.KindOf(inst) == rt.Container && rt.OwnImage(inst) && inst.State.Release != "" {
+		m.out.Image = rt.ImageRef(inst, inst.State.Release)
 	}
 	if legacyCompose(inst) {
 		m.out.Layout = "legacy"
@@ -494,6 +498,9 @@ func statusView(m statusModel, now time.Time) ui.View {
 			version += ", " + n.Version + " is out"
 		}
 		meta = append(meta, ui.KV{Key: "Version", Value: version})
+	}
+	if m.out.Image != "" {
+		meta = append(meta, ui.KV{Key: "Image", Value: m.out.Image + " (your own build)"})
 	}
 	meta = append(meta, ui.KV{Key: "Runs on", Value: m.info.Label}, ui.KV{Key: "Folder", Value: m.out.Dir})
 	v.Meta = meta

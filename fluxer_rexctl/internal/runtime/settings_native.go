@@ -37,6 +37,9 @@ func (nativeSettings) Supports(key string) (bool, string) {
 	if slices.Contains(settings.ContainerNetworkKeys, key) {
 		return false, key + " only changes Fluxer's container, and a systemd instance uses this machine's own network."
 	}
+	if key == settings.ImageRepository {
+		return false, key + " only changes the image of Fluxer's container, and a systemd instance runs the release tarball. Build the tarball with your change instead, as in docs.fluxer.com/operator/build-from-source/."
+	}
 	if settings.DockerOnly(key) {
 		return false, key + " only changes Docker containers, and this instance runs natively without them."
 	}

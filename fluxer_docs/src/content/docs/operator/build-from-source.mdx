@@ -1,10 +1,10 @@
 ---
 # SPDX-License-Identifier: AGPL-3.0-or-later
 title: Building from source
-description: You build Fluxer into a tarball or container image, and run it like a release.
+description: You build Fluxer with your own changes into a container image or tarball, and run it like a release.
 ---
 
-You can build each release's tarball and container image yourself from the [repository](https://github.com/fluxerapp/fluxer). Then run them with the steps for [Docker](/operator/docker/) or [Linux by hand](/operator/linux-manual/).
+You can build each release's tarball and container image yourself from the [repository](https://github.com/fluxerapp/fluxer). Then run them [with rexctl](#run-your-own-build), or with the steps for [Docker](/operator/docker/) or [Linux by hand](/operator/linux-manual/).
 
 ## Before you start
 
@@ -18,6 +18,27 @@ You can build each release's tarball and container image yourself from the [repo
 - For the image, Docker Engine 23 or later, or Docker Desktop, with BuildKit, which both use by default. `make image SOURCE=fromdist` also needs the `--build-context` flag that BuildKit adds to `docker build`.
 - Free disk for the build cache, which takes about 15 GB, and for the image. A first build compiles the Rust services, the gateway and the web app, and is slow on a laptop.
 - For the release tarball, an Ubuntu 22.04 machine, or Docker as for the image.
+
+## Build a change on top of a release
+
+For a change to the Rust services, such as link previews, you can build only those on top of the published image of the release you run. That takes one Rust build and skips the web app, the gateway and the media libraries.
+
+Check out the release you run, then make your change there.
+
+```sh
+git fetch --tags
+git checkout fluxer-release@{{FLUXER_VERSION}}
+```
+
+Build with the published image as the base, and tag the result with the same version.
+
+```sh
+make image BASE=ghcr.io/fluxerapp/fluxer:{{FLUXER_VERSION}} IMAGE=localhost/fluxer:{{FLUXER_VERSION}}
+```
+
+The version, the settings and the health check come from the published image. `ONLY` picks the parts to build again, as a list such as `ONLY=server,api`, from `server`, `api`, `gateway` and `fluxerd`. The default is `server`, which has the Rust services. For a change to the media proxy or the web app, [build the whole image](#build-the-image).
+
+`make image` stops unless your checkout is the release in `BASE`, with or without your own commits on top. The image is for the processor type of the machine that builds it, such as x86-64 or ARM. Build on the machine that runs Fluxer, or on one with the same processor type. rexctl refuses an image built for another one.
 
 ## Build the image
 
@@ -49,6 +70,47 @@ The upgrade command in the admin panel pulls the published image. To show your o
 ```sh title="fluxer.env"
 FLUXER_UPGRADE_COMMAND=Build Fluxer {version}, set FLUXER_VERSION={version} in .env and run docker compose up -d
 ```
+
+## Run your own build
+
+To run Fluxer with a change of your own, build an image from the release you run and tell rexctl to use it. rexctl adds the release version as the tag, and the setting stays the same across upgrades.
+
+```sh
+rexctl config set image.repository=localhost/fluxer
+```
+
+rexctl looks for the image on the machine before it downloads anything, and a build on the same machine needs no registry. Start the name with a registry host such as `localhost/`, which Docker and Podman both keep as it is. rexctl checks that the image is the release the instance runs. It then creates Fluxer's container again from your image with the same data, and goes back to the image it ran before if Fluxer doesn't start. `rexctl status` shows the image while it isn't the stock one.
+
+The setting works for an instance in one container. Under systemd, [build the release tarball](#build-the-release-tarball) with your change instead.
+
+### Build on another machine
+
+To build on one machine and run Fluxer on another, push the image to a registry that the Fluxer machine can pull from.
+
+```sh
+docker tag localhost/fluxer:{{FLUXER_VERSION}} registry.example.com/me/fluxer:{{FLUXER_VERSION}}
+docker push registry.example.com/me/fluxer:{{FLUXER_VERSION}}
+```
+
+If the registry needs a password, run `docker login registry.example.com` on the Fluxer machine, as the user who runs rexctl. Automatic upgrades run as the user who owns the instance folder, so that user needs the sign-in too. Then set `image.repository=registry.example.com/me/fluxer` there.
+
+### Upgrades with your own build
+
+Before each upgrade, build the new release with your change and give it the same name with the new version. When the image for the new release isn't there, `rexctl upgrade` and automatic upgrades stop before they change anything and show the tag to build. The old release keeps running, and the next automatic upgrade tries again. `rexctl rollback` goes back to the image the older release ran.
+
+If your change alters the database, [back up](/operator/backups/) before you switch to your image. Going back to the stock image then needs that backup.
+
+### Back to the stock image
+
+This switches the instance back to `ghcr.io/fluxerapp/fluxer` with the same data.
+
+```sh
+rexctl config set image.repository=
+```
+
+### Without rexctl
+
+With Docker, change the `image` line in `compose.yaml` or the last line of `docker run`. With Kubernetes, set `image.repository` in the Helm chart, and `image.tag` when your tag isn't the chart's version.
 
 ## Build the release tarball
 
