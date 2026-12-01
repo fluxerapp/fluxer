@@ -23,6 +23,6 @@ ENV BUILD_VERSION="${BUILD_VERSION}"
 
 USER 65532:65532
 
-EXPOSE 8080
+EXPOSE 8080 9090
 
 CMD ["/usr/local/bin/fluxer-stage-relay"]

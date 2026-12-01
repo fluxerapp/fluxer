@@ -24,6 +24,7 @@ const COMPONENTS: &[&str] = &[
     "fluxer-messages",
     "fluxer-push",
     "fluxer-snowflakes",
+    "fluxer-stage-relay",
     "fluxer-static",
     "fluxer-unfurl",
     "fluxer-users",

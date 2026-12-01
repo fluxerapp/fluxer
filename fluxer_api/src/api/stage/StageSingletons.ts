@@ -8,7 +8,7 @@ import {StageRelayClient} from '@app/api/stage/StageRelayClient';
 import {StageRoomAssigner} from '@app/api/stage/StageRoomAssigner';
 
 export const getStageInstanceRepository = singleton(() => new StageInstanceRepository());
-export const getStageRelayClient = singleton(() => new StageRelayClient());
+export const getStageRelayClient = singleton(() => new StageRelayClient(getKVClient()));
 
 let cachedAssigner: StageRoomAssigner | null = null;
 

@@ -266,7 +266,9 @@ FLUXER_VOICE_STAGE_RELAY_SECRET=<secret>
 
 Run `docker compose up -d`, then turn on "Spread large audiences over audience rooms through the relay" under "Stage channels". While the relay is down, Fluxer keeps every listener in the main room.
 
-The relay joins each voice server the way an app does, through its public endpoint and call ports. Its own port only needs to be open to Fluxer. On a systemd install or another machine, run the same image or build `fluxer_stage_relay` from the source tree, and set `FLUXER_VOICE_STAGE_RELAY_URL` to its address.
+The relay joins each voice server the way an app does, through its public endpoint and call ports. Its own port only needs to be open to Fluxer. It serves Prometheus metrics at `/_metrics` on port 9090, or on `FLUXER_STAGE_RELAY_METRICS_PORT`.
+
+A relay that gets a stop signal keeps forwarding for up to 30 seconds, or `FLUXER_STAGE_RELAY_DRAIN_SECONDS`, while Fluxer moves its stages to another relay. To run more than one relay, give each its own address and list them all in `FLUXER_VOICE_STAGE_RELAY_URL`, separated by commas. Don't put several relays behind one address, because each stage has to go to the same relay every time. On a systemd install or another machine, run the same image or build `fluxer_stage_relay` from the source tree, and set `FLUXER_VOICE_STAGE_RELAY_URL` to its address.
 
 ## Look after servers
 
