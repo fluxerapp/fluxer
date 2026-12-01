@@ -141,10 +141,14 @@ pub fn to_list(members: MembersTable) -> List(Member) {
 }
 
 pub fn sorted_user_ints(members: MembersTable) -> List(Int) {
-  members.table
-  |> table.to_list
-  |> list.map(fn(row) { row.0 })
-  |> list.sort(int.compare)
+  table.sorted_keys_after(members.table, None)
+}
+
+pub fn sorted_user_ints_after(
+  members: MembersTable,
+  after: Option(Int),
+) -> List(Int) {
+  table.sorted_keys_after(members.table, after)
 }
 
 pub fn with_role(members: MembersTable, role: RoleId) -> List(Int) {
