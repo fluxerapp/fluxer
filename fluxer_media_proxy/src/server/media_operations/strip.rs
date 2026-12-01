@@ -30,7 +30,7 @@ impl AsRef<[u8]> for StrippedFile {
     }
 }
 
-fn normalize_content_type(content_type: &str) -> String {
+pub(in crate::server) fn normalize_content_type(content_type: &str) -> String {
     content_type
         .split(';')
         .next()

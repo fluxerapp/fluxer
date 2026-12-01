@@ -9,8 +9,8 @@ pub(in crate::server) use input::{
     MediaInput, MediaInputLimit, STORED_SNIFF_PREFIX_BYTES, load_media_input, read_sniff_prefix,
     spool_stored_media,
 };
-use strip::strip_loaded_media;
 pub(in crate::server) use strip::{StrippedMedia, probe_audio_duration, strip_media};
+use strip::{normalize_content_type, strip_loaded_media};
 
 use crate::{
     constants::{self, AssetExtension},
@@ -101,10 +101,27 @@ pub(in crate::server) async fn ingest_media(
         app.media.nsfw().record_declined_scan();
         NSFWPolicy::Disabled
     };
-    let metadata = extract_metadata(app, &input, true, nsfw).await?;
+    let sniffed = mime::sniff(&input.data).mime;
+    let (metadata, early_strip) = tokio::join!(
+        extract_metadata(app, &input, true, nsfw),
+        strip_loaded_media(app, input.data.clone(), Some(sniffed.to_owned())),
+    );
+    let metadata = metadata?;
     let content_type = metadata["content_type"].as_str().map(ToOwned::to_owned);
-    let original = input.data.clone();
-    match strip_loaded_media(app, input.data, content_type.clone()).await {
+    let sniffed_type = content_type
+        .as_deref()
+        .is_none_or(|content_type| normalize_content_type(content_type) == sniffed);
+    let stripped = match early_strip {
+        Ok(stored) if sniffed_type => Ok(stored),
+        Err(failure @ (MediaFailure::StripTimeout | MediaFailure::StripUnsupportedType))
+            if sniffed_type =>
+        {
+            Err(failure)
+        }
+        _ => strip_loaded_media(app, input.data.clone(), content_type.clone()).await,
+    };
+    let original = input.data;
+    match stripped {
         Ok(stored) => Ok(IngestedMedia {
             metadata,
             stored,
