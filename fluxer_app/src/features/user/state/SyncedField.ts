@@ -200,8 +200,13 @@ export async function makeSyncedField<
 		}
 		transitionOnly({type: 'sync.localReadyToPush'});
 	};
+	const withRemoteUnknownFields = (candidate: M): M => {
+		const current = UserSettings.getSubPreference(config.field) as M | undefined;
+		if (current?.$unknown == null || current.$unknown.length === 0) return candidate;
+		return {...(candidate as Message), $unknown: [...current.$unknown]} as M;
+	};
 	const push = (candidate: M): void => {
-		void UserSettings.setSubPreference(config.field, candidate).catch((error) => {
+		void UserSettings.setSubPreference(config.field, withRemoteUnknownFields(candidate)).catch((error) => {
 			const status =
 				error != null && typeof error === 'object' && typeof (error as {status?: unknown}).status === 'number'
 					? ((error as {status: number}).status as number)
