@@ -167,6 +167,7 @@ export class ChannelService {
 			this.messages,
 			limitConfigService,
 			gatewayService,
+			cacheService,
 		);
 		this.groupDms = new GroupDmOperationsService(
 			channelRepository,

@@ -499,6 +499,7 @@ export const ErrorCodeToI18nKey = {
 	[ValidationErrorCodes.TOO_MANY_FILES]: 'attachments_and_uploads.too_many_files',
 	[ValidationErrorCodes.UNRESOLVED_ATTACHMENT_URL]: 'attachments_and_uploads.unresolved_attachment_url',
 	[ValidationErrorCodes.UPLOADED_ATTACHMENT_NOT_FOUND]: 'attachments_and_uploads.uploaded_attachment_not_found',
+	[ValidationErrorCodes.UPLOADED_PARTS_MISSING]: 'attachments_and_uploads.uploaded_parts_missing',
 	[ValidationErrorCodes.URL_LENGTH_INVALID]: 'urls.url_length_invalid',
 	[ValidationErrorCodes.URL_HOSTNAME_NOT_RESOLVABLE]: 'urls.url_hostname_not_resolvable',
 	[ValidationErrorCodes.URL_MUST_USE_HTTPS]: 'urls.url_must_use_https',
