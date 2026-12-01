@@ -367,6 +367,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
         let Ok(view) = perms.view() else {
             return Effects {
                 dispatches: Vec::new(),
+                ordered: Vec::new(),
                 timer: TimerAction::KeepTimer,
                 skipped_absent: self.skipped,
                 spent: Units::ZERO,
@@ -389,6 +390,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
         };
         Effects {
             dispatches: out,
+            ordered: Vec::new(),
             timer,
             skipped_absent: self.skipped,
             spent: Units::ZERO,
@@ -520,6 +522,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
                 channel,
                 ranges,
                 sync,
+                ..
             } => {
                 let allowed = self.names.contains_key(user)
                     && Self::sees(view, *channel, *user, Visible::VIEW | Visible::VIEW_MEMBERS);
@@ -601,7 +604,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
                 }
             }
             Event::Updates(updates) => self.updates_on = *updates == Updates::UpdatesOn,
-            Event::DiffOps(_) | Event::ShareSyncs(_) => {}
+            Event::ShareSyncs(_) => {}
         }
     }
 

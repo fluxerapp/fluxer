@@ -266,6 +266,7 @@ fn subscriptions<'a>(env: Env<'a>, list: &MemberList, mode: Mode) -> Result<Term
                 s.user.get().encode(env),
                 s.channel.get().encode(env),
                 encode::ranges(env, &s.ranges),
+                s.ordered.encode(env),
             ];
             rustler::types::tuple::make_tuple(env, &fields)
         })
@@ -309,7 +310,11 @@ fn query_with<'a>(env: Env<'a>, list: Term<'a>, query: Term<'a>, mode: Mode) -> 
                 Query::SessionRanges(session) => Ok(tagged(
                     env,
                     atoms::ranges_reply(),
-                    encode::session_ranges(env, core.session_ranges(&session)),
+                    encode::session_ranges(
+                        env,
+                        core.session_ranges(&session),
+                        core.session_ordered(&session),
+                    ),
                 )),
                 Query::Showing(user) => {
                     let found = core.showing(user);

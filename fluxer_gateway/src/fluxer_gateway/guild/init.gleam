@@ -194,7 +194,6 @@ pub fn list_snapshot(
     }
   })
   |> ml_snapshot.set_updates(data.updates_enabled(loaded.data))
-  |> ml_snapshot.set_diff_ops(data.diff_ops_enabled(loaded.data))
 }
 
 pub fn reload_snapshot(

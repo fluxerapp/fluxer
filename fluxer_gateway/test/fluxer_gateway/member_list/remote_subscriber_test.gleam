@@ -104,6 +104,7 @@ pub fn remote_subscriber_receives_sync_test() {
       ref,
       fixture.channel_id(text),
       [#(0, 99)],
+      False,
       lookup,
     )
   assert list.any(dispatches, is_sync_to(_, ref))
@@ -120,6 +121,7 @@ pub fn rebuild_keeps_remote_subscriber_test() {
       ref,
       fixture.channel_id(text),
       [#(0, 99)],
+      False,
       lookup,
     )
   let viewer_member = fixture.make_member(viewer, None, user_json)
@@ -144,6 +146,7 @@ pub fn unsubscribe_stops_dispatches_to_remote_subscriber_test() {
       ref,
       fixture.channel_id(text),
       [#(0, 99)],
+      False,
       lookup,
     )
   let assert Ok(_) = member_list.unsubscribe(members, ref.id)

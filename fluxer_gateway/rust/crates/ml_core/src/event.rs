@@ -59,6 +59,7 @@ pub enum Event<P> {
         channel: ChannelId,
         ranges: Ranges,
         sync: Ranges,
+        ordered: bool,
     },
     Unsubscribe {
         session: SessionKey,
@@ -72,7 +73,6 @@ pub enum Event<P> {
     },
     Flush,
     Updates(Updates),
-    DiffOps(bool),
     ShareSyncs(bool),
 }
 

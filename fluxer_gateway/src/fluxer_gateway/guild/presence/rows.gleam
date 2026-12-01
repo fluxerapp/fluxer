@@ -153,6 +153,13 @@ pub fn flush_list(state: GuildState) -> GuildState {
   apply_list(guild_state.set_list_flush(state, None), [list_event.flush()])
 }
 
+pub fn arm_list_flush(state: GuildState) -> GuildState {
+  case member_list.take_flush(guild_state.member_list(state)) {
+    True -> list_timer(state, effects.ArmTimer)
+    False -> state
+  }
+}
+
 pub fn list_timer(state: GuildState, timer: effects.Timer) -> GuildState {
   case timer, guild_state.list_flush(state) {
     effects.ArmTimer, None ->

@@ -333,6 +333,36 @@ impl BlockedList {
             .map(|i| (b, i))
     }
 
+    pub fn rank(
+        &self,
+        col: ColId,
+        slot: Slot,
+        members: &Members,
+        meter: &mut Meter,
+    ) -> Option<u32> {
+        let (block, at) = self.position(slot, members, meter)?;
+        let data = self.cols.get(col.index())?.as_ref()?;
+        let mask = data.masks.get(block)?;
+        if !get_bit(mask, at) {
+            return None;
+        }
+        meter.charge(block as u64 / 8);
+        let before = data
+            .counts
+            .get(..block)?
+            .iter()
+            .fold(0u32, |sum, count| sum.saturating_add(u32::from(*count)));
+        let whole = at / 64;
+        let within = mask
+            .iter()
+            .take(whole)
+            .fold(0u32, |sum, word| sum.saturating_add(word.count_ones()));
+        let part = mask.get(whole).map_or(0, |word| {
+            (word & ((1u64 << (at % 64)).wrapping_sub(1))).count_ones()
+        });
+        Some(before.saturating_add(within).saturating_add(part))
+    }
+
     pub fn insert(
         &mut self,
         slot: Slot,

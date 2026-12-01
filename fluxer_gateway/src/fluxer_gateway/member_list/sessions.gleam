@@ -17,6 +17,9 @@ pub opaque type SessionTable {
     resynced: Table(Nil, Int),
     synced: Reference,
     parked: Table(BitArray, MlEvent),
+    capable: Table(BitArray, Bool),
+    flush: Reference,
+    gate: Reference,
   )
 }
 
@@ -29,6 +32,9 @@ pub fn new() -> SessionTable {
     resynced: table("fluxer_gateway_member_list_resynced"),
     synced: reference.new(),
     parked: table("fluxer_gateway_member_list_parked"),
+    capable: table("fluxer_gateway_member_list_capable"),
+    flush: reference.new(),
+    gate: reference.new(),
   )
 }
 
@@ -177,10 +183,45 @@ pub fn take_parked(table: SessionTable) -> List(MlEvent) {
   list.map(found, fn(row) { row.1 })
 }
 
+pub fn set_capable(
+  table: SessionTable,
+  session: BitArray,
+  capable: Bool,
+) -> Nil {
+  let _ = case capable {
+    True -> ets_insert(table.capable, #(session, True))
+    False -> ets_delete_key(table.capable, session)
+  }
+  Nil
+}
+
+pub fn capable(table: SessionTable, session: BitArray) -> Bool {
+  ets_lookup(table.capable, session) != []
+}
+
+pub fn switch_gate(table: SessionTable, allowed: Bool) -> Bool {
+  pd_put_flag(table.gate, allowed) != dynamic.bool(allowed)
+}
+
 pub fn forget_resyncs(table: SessionTable) -> Nil {
   let _ = ets_delete_key(table.resynced, Nil)
   Nil
 }
+
+pub fn note_flush(table: SessionTable, armed: Bool) -> Nil {
+  let _ = case armed {
+    True -> pd_put_flag(table.flush, True)
+    False -> pd_erase(table.flush)
+  }
+  Nil
+}
+
+pub fn take_flush(table: SessionTable) -> Bool {
+  pd_erase(table.flush) == dynamic.bool(True)
+}
+
+@external(erlang, "erlang", "put")
+fn pd_put_flag(key: Reference, value: Bool) -> Dynamic
 
 @external(erlang, "erlang", "get")
 fn pd_get(key: Reference) -> Dynamic

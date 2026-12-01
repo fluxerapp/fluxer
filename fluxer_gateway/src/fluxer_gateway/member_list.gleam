@@ -7,6 +7,7 @@ import fluxer_gateway/core/session.{type SessionId, type SessionRef}
 import fluxer_gateway/member_list/config.{type Config} as ml_config
 import fluxer_gateway/member_list/effects.{type Dispatch, type Timer}
 import fluxer_gateway/member_list/event.{type Event}
+import fluxer_gateway/member_list/metrics as ml_metrics
 import fluxer_gateway/member_list/native
 import fluxer_gateway/member_list/ranges as ml_ranges
 import fluxer_gateway/member_list/sessions.{type SessionTable}
@@ -14,6 +15,10 @@ import fluxer_gateway/member_list/snapshot.{type Snapshot} as ml_snapshot
 import fluxer_gateway/perms.{type Delta, type Perms}
 import fluxer_gateway/perms/event as perm_event
 import fluxer_gateway/perms/native as perms_native
+import gleam/bit_array
+import gleam/dynamic.{type Dynamic}
+import gleam/dynamic/decode
+import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{type Pid}
 import gleam/int
 import gleam/list
@@ -51,11 +56,169 @@ pub type Wanted {
     channel: ChannelId,
     ranges: List(#(Int, Int)),
     full: Bool,
+    ordered: Bool,
   )
   Current(ref: SessionRef)
 }
 
 const max_events = 64
+
+@external(erlang, "application", "get_env")
+fn get_env(app: Atom, key: Atom, default: Dynamic) -> Dynamic
+
+pub fn ordered_allowed(guild: GuildId) -> Bool {
+  let app = atom.create("fluxer_gateway")
+  let enabled =
+    get_env(
+      app,
+      atom.create("guild_member_list_ordered_ops"),
+      dynamic.bool(False),
+    )
+  enabled == dynamic.bool(True)
+  && case
+    decode.run(
+      get_env(
+        app,
+        atom.create("guild_member_list_ordered_ops_guilds"),
+        dynamic.list([]),
+      ),
+      decode.list(decode.int),
+    )
+  {
+    Ok([]) -> True
+    Ok(guilds) -> list.contains(guilds, id.guild_id_to_int(guild))
+    Error(_) -> False
+  }
+}
+
+fn apply_gated(
+  members: MemberList,
+  events: List(native.MlEvent),
+  deltas: List(perms_native.PermDelta),
+  lookup: Lookup,
+) -> Result(#(List(native.MlDispatch), Timer), MemberListError) {
+  let allowed = ordered_allowed(members.guild)
+  let switched = sessions.switch_gate(members.sessions, allowed)
+  let current = case switched {
+    True -> current_subscriptions(members)
+    False -> []
+  }
+  let leaving =
+    list.fold(current, set.new(), fn(acc, found) {
+      case found.ordered && !allowed {
+        True -> set.insert(acc, found.session)
+        False -> acc
+      }
+    })
+  let #(subscribed, events) =
+    list.map_fold(events, set.new(), fn(subscribed, found) {
+      case found {
+        native.Subscribe(session:, ordered:, ranges:, ..) -> #(
+          set.insert(subscribed, session),
+          case set.contains(leaving, session) {
+            True -> native.Subscribe(..found, ordered: False, sync: ranges)
+            False -> native.Subscribe(..found, ordered: ordered && allowed)
+          },
+        )
+        _ -> #(subscribed, found)
+      }
+    })
+  let moved = moves(members, current, allowed, subscribed)
+  use #(found, timer) <- result.try(apply(
+    members,
+    list.append(events, moved),
+    deltas,
+    lookup,
+  ))
+  case allowed || !switched {
+    True -> Ok(#(found, timer))
+    False -> strand(members, found, timer)
+  }
+}
+
+fn current_subscriptions(members: MemberList) -> List(native.MlSubscription) {
+  case query(members, native.Subscriptions) {
+    Ok(native.SubscriptionsReply(found)) -> found
+    _ -> []
+  }
+}
+
+fn strand(
+  members: MemberList,
+  found: List(native.MlDispatch),
+  timer: Timer,
+) -> Result(#(List(native.MlDispatch), Timer), MemberListError) {
+  let stuck =
+    list.filter(current_subscriptions(members), fn(subscription) {
+      subscription.ordered
+    })
+  case stuck {
+    [] -> Ok(#(found, timer))
+    _ -> {
+      let dropped =
+        list.map(stuck, fn(subscription) {
+          native.DropSession(subscription.session)
+        })
+      use #(_, later) <- result.map(apply(members, dropped, [], fn(_) { [] }))
+      list.each(stuck, fn(subscription) {
+        sessions.park(
+          members.sessions,
+          subscription.session,
+          native.Subscribe(
+            session: subscription.session,
+            subscriber: subscription.subscriber,
+            user: subscription.user,
+            channel: subscription.channel,
+            ranges: subscription.ranges,
+            sync: subscription.ranges,
+            ordered: True,
+          ),
+        )
+      })
+      #(found, effects.later(timer, later))
+    }
+  }
+}
+
+fn run_gated(
+  members: MemberList,
+  events: List(native.MlEvent),
+  deltas: List(perms_native.PermDelta),
+  lookup: Lookup,
+) -> Result(#(List(Dispatch), Timer), MemberListError) {
+  use #(found, timer) <- result.map(apply_gated(members, events, deltas, lookup))
+  #(to_dispatches(members.sessions, found), timer)
+}
+
+fn moves(
+  members: MemberList,
+  current: List(native.MlSubscription),
+  allowed: Bool,
+  subscribed: Set(BitArray),
+) -> List(native.MlEvent) {
+  list.filter_map(current, fn(found) {
+    let ordered =
+      allowed
+      && { found.ordered || sessions.capable(members.sessions, found.session) }
+    case
+      found.ordered == ordered
+      || found.ranges == []
+      || set.contains(subscribed, found.session)
+    {
+      True -> Error(Nil)
+      False ->
+        Ok(native.Subscribe(
+          session: found.session,
+          subscriber: found.subscriber,
+          user: found.user,
+          channel: found.channel,
+          ranges: found.ranges,
+          sync: found.ranges,
+          ordered:,
+        ))
+    }
+  })
+}
 
 pub fn new(
   guild: GuildId,
@@ -101,17 +264,10 @@ pub fn load(
     })
     |> result.map_error(from_native_error),
   )
-  let modes =
-    [
-      #(ml_snapshot.diff_ops(source), native.SetDiffOps(True)),
-      #(members.shared, native.SetShareSyncs(True)),
-    ]
-    |> list.filter(pair.first)
-    |> list.map(pair.second)
-  case modes {
-    [] -> Ok(Nil)
-    _ ->
-      run(members, modes, [], fn(_) { [] })
+  case members.shared {
+    False -> Ok(Nil)
+    True ->
+      run(members, [native.SetShareSyncs(True)], [], fn(_) { [] })
       |> result.replace(Nil)
   }
 }
@@ -134,7 +290,7 @@ pub fn apply_timed(
   case delta {
     None -> {
       sessions.forget_synced(members.sessions)
-      run(
+      run_gated(
         members,
         list.append(found, reenabled(members, found, [])),
         [],
@@ -162,7 +318,7 @@ pub fn apply_timed(
         |> list.append(resynced)
         |> list.append(reenabled(members, found, resynced))
         |> list.append(retried)
-      let ran = run(members, wanted, perms.native_deltas(delta), lookup)
+      let ran = run_gated(members, wanted, perms.native_deltas(delta), lookup)
       park_gated(members, retried)
       use #(dispatches, timer) <- result.map(ran)
       let kept = case list.all(wanted, is_view_gained) {
@@ -186,7 +342,7 @@ fn park_gated(members: MemberList, events: List(native.MlEvent)) -> Nil {
     case found {
       native.Subscribe(session:, channel:, ..) ->
         case query(members, native.SessionRanges(session)) {
-          Ok(native.RangesReply(Some(#(current, [_, ..]))))
+          Ok(native.RangesReply(Some(#(current, [_, ..], _))))
             if current == channel
           -> Nil
           _ -> sessions.park(members.sessions, session, found)
@@ -272,6 +428,7 @@ pub fn subscribe(
   subscriber: SessionRef,
   channel: ChannelId,
   requested: List(#(Int, Int)),
+  ordered: Bool,
   lookup: Lookup,
 ) -> Result(List(Dispatch), MemberListError) {
   let key = event.session_key(subscriber.id)
@@ -283,7 +440,7 @@ pub fn subscribe(
       fn() { native.ml_query_dirty(members.handle, native.SessionRanges(key)) },
     )
   {
-    Ok(native.RangesReply(Some(#(found, items)))) if found == channel_int ->
+    Ok(native.RangesReply(Some(#(found, items, _)))) if found == channel_int ->
       ml_ranges.from_list(items)
     _ -> ml_ranges.empty()
   }
@@ -297,10 +454,12 @@ pub fn subscribe(
       channel: channel_int,
       ranges: ml_ranges.to_list(wanted),
       sync: ml_ranges.to_list(sync),
+      ordered:,
     )
+  sessions.set_capable(members.sessions, key, ordered)
   sessions.forget_synced(members.sessions)
   sessions.unpark(members.sessions, key)
-  use #(found, _) <- result.map(apply(members, [subscribe], [], lookup))
+  use #(found, _) <- result.map(apply_gated(members, [subscribe], [], lookup))
   sessions.put(members.sessions, token, subscriber)
   to_dispatches(members.sessions, found)
 }
@@ -335,22 +494,23 @@ pub fn subscribe_many(
     list.filter_map(wanted, fn(found) {
       let key = event.session_key(found.ref.id)
       let current = case query(members, native.SessionRanges(key)) {
-        Ok(native.RangesReply(Some(#(channel, [_, ..] as items)))) ->
-          Some(#(channel, items))
+        Ok(native.RangesReply(Some(#(channel, [_, ..] as items, ordered)))) ->
+          Some(#(channel, items, ordered))
         _ -> None
       }
       let token = sessions.subscriber(members.sessions, found.ref.id)
       let user = id.user_id_to_int(found.ref.user)
       case found, current {
-        Fresh(channel:, ranges:, full:, ..), _ -> {
+        Fresh(channel:, ranges:, full:, ordered:, ..), _ -> {
           let channel_int = id.channel_id_to_int(channel)
           let wanted = ml_ranges.normalize(ml_ranges.parse_request(ranges))
           let old = case current, full {
-            Some(#(held, items)), False if held == channel_int ->
+            Some(#(held, items, _)), False if held == channel_int ->
               ml_ranges.from_list(items)
             _, _ -> ml_ranges.empty()
           }
           let ranges = ml_ranges.to_list(wanted)
+          sessions.set_capable(members.sessions, key, ordered)
           Ok(#(
             found.ref,
             token,
@@ -361,10 +521,11 @@ pub fn subscribe_many(
               channel: channel_int,
               ranges:,
               sync: ml_ranges.to_list(ml_ranges.to_sync(new: wanted, old:)),
+              ordered:,
             ),
           ))
         }
-        Current(..), Some(#(channel, items)) ->
+        Current(..), Some(#(channel, items, ordered)) ->
           Ok(#(
             found.ref,
             token,
@@ -375,6 +536,7 @@ pub fn subscribe_many(
               channel:,
               ranges: items,
               sync: items,
+              ordered: ordered || sessions.capable(members.sessions, key),
             ),
           ))
         Current(..), None -> Error(Nil)
@@ -386,7 +548,7 @@ pub fn subscribe_many(
     sessions.unpark(members.sessions, event.session_key(ref.id))
     sessions.put(members.sessions, token, ref)
   })
-  use #(found, _) <- result.map(apply(
+  use #(found, _) <- result.map(apply_gated(
     members,
     list.map(planned, fn(found) { found.2 }),
     [],
@@ -407,7 +569,7 @@ pub fn subscribed_channel(
   session: SessionId,
 ) -> Option(ChannelId) {
   case query(members, native.SessionRanges(event.session_key(session))) {
-    Ok(native.RangesReply(Some(#(found, [_, ..])))) ->
+    Ok(native.RangesReply(Some(#(found, [_, ..], _)))) ->
       id.channel_id(found) |> option.from_result
     _ -> None
   }
@@ -430,6 +592,7 @@ pub fn unsubscribe(
       []
     })
   sessions.remove(members.sessions, session)
+  sessions.set_capable(members.sessions, event.session_key(session), False)
   sessions.forget_synced(members.sessions)
   sessions.unpark(members.sessions, event.session_key(session))
   result.map(dropped, pair.first)
@@ -474,6 +637,10 @@ pub fn native_handle(members: MemberList) -> native.MlHandle {
   members.handle
 }
 
+pub fn take_flush(members: MemberList) -> Bool {
+  sessions.take_flush(members.sessions)
+}
+
 pub fn release(members: MemberList) -> Nil {
   native.ml_release(members.handle)
   sessions.forget_synced(members.sessions)
@@ -505,10 +672,12 @@ pub fn rebuild(
           channel: found.channel,
           ranges: found.ranges,
           sync: found.ranges,
+          ordered: found.ordered
+            || sessions.capable(members.sessions, found.session),
         )
       })
       |> list.append(sessions.take_parked(members.sessions))
-    let ran = run(fresh, events, [], lookup)
+    let ran = run_gated(fresh, events, [], lookup)
     park_gated(fresh, events)
     ran
   }
@@ -563,7 +732,14 @@ fn apply(
     )
     Ok(#([dispatches, ..acc.0], effects.later(acc.1, timer_of(timer))))
   })
-  |> result.map(fn(found) { #(list.flatten(list.reverse(found.0)), found.1) })
+  |> result.map(fn(found) {
+    case found.1 {
+      effects.ArmTimer -> sessions.note_flush(members.sessions, True)
+      effects.CancelTimer -> sessions.note_flush(members.sessions, False)
+      effects.KeepTimer -> Nil
+    }
+    #(list.flatten(list.reverse(found.0)), found.1)
+  })
   |> result.map_error(from_native_error)
 }
 
@@ -631,6 +807,11 @@ fn to_dispatches(
       native.ToSessions(subscribers) -> subscribers
       native.ToSession(subscriber) -> [subscriber]
     }
+    ml_metrics.sent(
+      found.kind,
+      list.length(subscribers),
+      bit_array.byte_size(found.payload),
+    )
     effects.Dispatch(
       subscribers:,
       sessions: table,

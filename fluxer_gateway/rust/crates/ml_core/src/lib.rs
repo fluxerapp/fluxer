@@ -15,7 +15,6 @@ pub mod casefold;
 pub mod casefold_table;
 pub mod classes;
 pub mod core;
-pub mod diffs;
 pub mod digits;
 pub mod event;
 pub mod flags;
@@ -26,6 +25,7 @@ pub mod ids;
 pub mod masks;
 pub mod members;
 pub mod names;
+pub mod ordered;
 pub mod payloads;
 pub mod pending;
 pub mod ranges;
@@ -36,16 +36,17 @@ pub mod sections;
 pub mod sessions;
 
 pub use crate::core::{
-    Accounting, Config, Core, CoreError, Dispatch, Effects, Group, MAX_EVENTS, Mode, PageQuery,
-    Row, Stats, SyncBody, SyncOp, Target,
+    Accounting, Config, Core, CoreError, Dispatch, Effects, Frame, Group, MAX_EVENTS, Mode,
+    OrderedDispatch, PageQuery, Row, Stats, SyncBody, SyncOp, Target,
 };
 pub use crate::event::{Change, Connection, Event, Snapshot, SyncScope, Timing, Updates};
 pub use crate::flags::Status;
 pub use crate::ids::{ListKey, SessionKey, Slot};
 pub use crate::masks::{MaskReply, MaskUpdate};
+pub use crate::ordered::{Op, Reason, Why};
 pub use crate::payloads::{Guarded, Payload};
 pub use crate::pending::{Mark, TimerAction};
 pub use crate::ranges::{Range, Ranges};
-pub use crate::render::{Done, EncodedItem, Page, Rendered, Sent, Step};
+pub use crate::render::{Done, EncodedItem, Kind, Page, Rendered, Sent, Step};
 pub use crate::sections::Label;
 pub use perm_core::{ChannelId, ClassId, Delta, GuildId, RoleId, RoleIdx, RoleSetId, UserId};

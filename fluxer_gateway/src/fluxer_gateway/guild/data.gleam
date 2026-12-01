@@ -128,10 +128,6 @@ pub fn updates_enabled(data: GuildData) -> Bool {
   !operation_disabled(data, disabled_member_list_updates)
 }
 
-pub fn diff_ops_enabled(data: GuildData) -> Bool {
-  core_guild.has_feature(data.facts, "MEMBER_LIST_DIFF_OPS")
-}
-
 pub fn operation_disabled(data: GuildData, bit: Int) -> Bool {
   let bits =
     decoded_property(data, "disabled_operations", operations())

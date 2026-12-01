@@ -126,6 +126,7 @@ fn subscribe(fixture: Fixture, user: Int, channel: Int) -> SessionRef {
       found,
       f.channel_id(channel),
       [#(0, 99)],
+      False,
       lookup,
     )
   found

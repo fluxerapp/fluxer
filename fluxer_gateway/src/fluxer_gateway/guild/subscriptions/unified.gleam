@@ -16,6 +16,8 @@ const max_member_ids = 1000
 
 const max_thread_member_lists = 10
 
+const ordered_list_ops = 1
+
 pub type GuildSubscription {
   GuildSubscription(
     active: Option(Bool),
@@ -26,7 +28,12 @@ pub type GuildSubscription {
     focus: Option(Option(Int)),
     threads: Option(Bool),
     thread_member_lists: Option(List(Int)),
+    list_ops: Int,
   )
+}
+
+pub fn ordered(subscription: GuildSubscription) -> Bool {
+  subscription.list_ops == ordered_list_ops
 }
 
 pub fn for_guild(data: JsonTree, guild: Int) -> Option(GuildSubscription) {
@@ -58,6 +65,9 @@ pub fn parse(data: JsonTree) -> GuildSubscription {
       json_tree.field(data, "thread_member_lists"),
       max_thread_member_lists,
     ),
+    list_ops: json_tree.field(data, "member_list_ops")
+      |> result.try(json_tree.int)
+      |> result.unwrap(0),
   )
 }
 

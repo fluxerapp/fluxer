@@ -10,7 +10,7 @@ use rustler::{Env, LocalPid, Monitor, Resource, ResourceArc};
 
 pub const IN_PLACE_MEMBERS: u32 = 10_000;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct Subscriber(pub u64);
 
 #[derive(Clone, PartialEq, Eq, Debug)]
