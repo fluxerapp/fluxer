@@ -186,6 +186,79 @@ export const CreateGiftLinkRequest = z.object({
 
 export type CreateGiftLinkRequest = z.infer<typeof CreateGiftLinkRequest>;
 
+export const GIFT_BULK_LINK_MAX_COUNT = GIFT_CHECKOUT_MAX_QUANTITY;
+
+export const CreateGiftLinksRequest = z
+	.strictObject({
+		duration_type: GiftCodeDurationTypeSchema.optional().describe(
+			'The duration unit of the gifts to send. Send it with duration_quantity and count, or send codes.',
+		),
+		duration_quantity: z
+			.number()
+			.int()
+			.min(0)
+			.optional()
+			.describe('The duration quantity of the gifts to send, where 0 is lifetime'),
+		codes: z
+			.array(createStringType(1, 64))
+			.min(1)
+			.max(GIFT_BULK_LINK_MAX_COUNT)
+			.optional()
+			.describe('The IDs of the gifts to send, from 1 to 99. Gifts that are not ready to send are left out.'),
+		count: z
+			.number()
+			.int()
+			.min(1)
+			.max(GIFT_BULK_LINK_MAX_COUNT)
+			.optional()
+			.describe(
+				'How many links to make, from 1 to 99. Required with a gift length. With codes it defaults to the number of codes.',
+			),
+		guild_id: SnowflakeType.nullish().describe('The community whose members can claim each gift'),
+		non_premium_only: z.boolean().nullish().describe('Whether people who already have premium are refused'),
+		expires_in: GiftLinkExpiresInSchema.nullish().describe(
+			'Seconds until the links stop working (3600, 86400, 604800 or 2592000), or null for never',
+		),
+		idempotency_key: createStringType(1, 64)
+			.optional()
+			.describe(
+				'A key you choose for this request. A retry with the same key within 24 hours returns the same gifts and makes no new links.',
+			),
+	})
+	.superRefine((value, ctx) => {
+		const byLength = value.duration_type !== undefined || value.duration_quantity !== undefined;
+		if (byLength && value.codes !== undefined) {
+			ctx.addIssue({code: 'custom', message: ValidationErrorCodes.INVALID_FORMAT, path: ['codes']});
+		}
+		if (!byLength && value.codes === undefined) {
+			ctx.addIssue({code: 'custom', message: ValidationErrorCodes.INVALID_FORMAT, path: ['duration_type']});
+		}
+		if (byLength && (value.duration_type === undefined || value.duration_quantity === undefined)) {
+			ctx.addIssue({
+				code: 'custom',
+				message: ValidationErrorCodes.INVALID_FORMAT,
+				path: [value.duration_type === undefined ? 'duration_type' : 'duration_quantity'],
+			});
+		}
+		if (byLength && value.count === undefined) {
+			ctx.addIssue({code: 'custom', message: ValidationErrorCodes.INVALID_FORMAT, path: ['count']});
+		}
+		if (value.codes !== undefined && value.count !== undefined && value.count > value.codes.length) {
+			ctx.addIssue({code: 'custom', message: ValidationErrorCodes.INVALID_FORMAT, path: ['count']});
+		}
+	});
+
+export type CreateGiftLinksRequest = z.infer<typeof CreateGiftLinksRequest>;
+
+export const CreateGiftLinksResponse = z.object({
+	requested: z.number().int().describe('How many links the request asked for'),
+	gifts: z
+		.array(GiftCodeMetadataResponse)
+		.describe('The gifts that got a link, oldest first. It has fewer than requested when fewer gifts were ready.'),
+});
+
+export type CreateGiftLinksResponse = z.infer<typeof CreateGiftLinksResponse>;
+
 export const AdminGiftCodeResponse = z.object({
 	code: z.string().describe('The gift code'),
 	state: GiftShareStateSchema,

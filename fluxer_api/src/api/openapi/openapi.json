@@ -20566,6 +20566,63 @@
 				]
 			}
 		},
+		"/users/@me/gifts/links": {
+			"post": {
+				"operationId": "create_user_gift_links",
+				"summary": "Create gift links in bulk",
+				"tags": ["Users"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateGiftLinksResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Makes links for up to 99 of your gifts that are ready to send, with the same claim rules and link expiry for each. A bulk send can be for members of one community or anyone with the link,, and it can refuse people who already have premium. It is never for one person, so recipient_user_id is refused. Pick the gifts by length (duration_type, duration_quantity and count, oldest first) or by ID (codes). Gifts that were sent, redeemed or are being changed at the same moment are left out, so the response can have fewer gifts than requested. Send an idempotency_key to make a retry return the same gifts.",
+				"security": [{"sessionToken": []}],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateGiftLinksRequest"}}}
+				}
+			}
+		},
 		"/users/@me/gifts/{code}": {
 			"patch": {
 				"operationId": "update_user_gift_claim_rules",
@@ -31922,6 +31979,69 @@
 						"type": ["boolean", "null"]
 					}
 				}
+			},
+			"CreateGiftLinksRequest": {
+				"type": "object",
+				"properties": {
+					"duration_type": {
+						"description": "The duration unit of the gifts to send. Send it with duration_quantity and count, or send codes.",
+						"$ref": "#/components/schemas/GiftCodeDurationTypeSchema"
+					},
+					"duration_quantity": {
+						"description": "The duration quantity of the gifts to send, where 0 is lifetime",
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"codes": {
+						"description": "The IDs of the gifts to send, from 1 to 99. Gifts that are not ready to send are left out.",
+						"minItems": 1,
+						"maxItems": 99,
+						"type": "array",
+						"items": {"type": "string"}
+					},
+					"count": {
+						"description": "How many links to make, from 1 to 99. Required with a gift length. With codes it defaults to the number of codes.",
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 99
+					},
+					"guild_id": {
+						"description": "The community whose members can claim each gift",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
+					"non_premium_only": {
+						"description": "Whether people who already have premium are refused",
+						"type": ["boolean", "null"]
+					},
+					"expires_in": {
+						"description": "Seconds until the links stop working (3600, 86400, 604800 or 2592000), or null for never",
+						"anyOf": [{"$ref": "#/components/schemas/GiftLinkExpiresInSchema"}, {"type": "null"}]
+					},
+					"idempotency_key": {
+						"description": "A key you choose for this request. A retry with the same key within 24 hours returns the same gifts and makes no new links.",
+						"type": "string"
+					}
+				},
+				"additionalProperties": false
+			},
+			"CreateGiftLinksResponse": {
+				"type": "object",
+				"properties": {
+					"requested": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "How many links the request asked for"
+					},
+					"gifts": {
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/GiftCodeMetadataResponse"},
+						"description": "The gifts that got a link, oldest first. It has fewer than requested when fewer gifts were ready."
+					}
+				},
+				"required": ["requested", "gifts"],
+				"additionalProperties": false
 			},
 			"GiftCodeMetadataListResponse": {
 				"type": "array",
