@@ -101,6 +101,10 @@ pub fn override_for(
   dict.get(settings.overrides, channel) |> option.from_result
 }
 
+pub fn override_channels(settings: Settings) -> List(Int) {
+  dict.keys(settings.overrides)
+}
+
 pub fn override_mute(override: ChannelOverride) -> Mute {
   override.mute
 }

@@ -5,6 +5,7 @@ import fluxer_gateway/core/channel.{type Channel}
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/guild.{type GuildFacts, type GuildRef}
 import fluxer_gateway/core/id.{type GuildId}
+import fluxer_gateway/core/packed_ids
 import fluxer_gateway/core/role.{type Role}
 import fluxer_gateway/core/session.{type SessionId, type SessionRef}
 import fluxer_gateway/guild/members.{type MembersTable}
@@ -12,12 +13,15 @@ import fluxer_gateway/guild/push/admission
 import fluxer_gateway/guild/push/engagement
 import fluxer_gateway/guild/push/guild_info
 import fluxer_gateway/guild/push/masks
+import fluxer_gateway/guild/push/opt_in_loader
+import fluxer_gateway/guild/push/opt_ins
 import fluxer_gateway/guild/push/plan.{type Capture, Capture}
 import fluxer_gateway/guild/push/planner
 import fluxer_gateway/guild/push/profiles
 import fluxer_gateway/guild/push/progress
 import fluxer_gateway/guild/push/state.{Planner, Sent}
 import fluxer_gateway/guild/push/thread_scope.{type ThreadScope}
+import fluxer_gateway/guild/state/members as member_change
 import fluxer_gateway/member_list.{type MemberList}
 import fluxer_gateway/perms
 import fluxer_gateway/push/message
@@ -27,7 +31,6 @@ import gleam/erlang/process.{type Subject}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
-import gleam/set.{type Set}
 
 fn profile_sweep_ms() -> Int {
   durations.guild().dispatch_profile_sweep_ms
@@ -99,11 +102,31 @@ pub fn release(push: GuildPush) -> Nil {
     Some(link) -> process.demonitor_process(link.monitor)
     None -> Nil
   }
+  case push.opt_in_loader {
+    Some(#(pid, monitor)) -> {
+      process.demonitor_process(monitor)
+      process.send(opt_in_loader.subject(pid), opt_in_loader.Stop)
+    }
+    None -> Nil
+  }
   planner.tell(push.planner, planner.Stop)
   profiles.release(push.profiles)
 }
 
 pub fn planner_down(
+  push: GuildPush,
+  monitor: process.Monitor,
+) -> Result(GuildPush, Nil) {
+  case push.opt_in_loader {
+    Some(#(_, found)) if found == monitor -> {
+      metrics.guild("opt_ins_loader_down")
+      Ok(state.GuildPush(..push, opt_in_loader: None))
+    }
+    _ -> link_down(push, monitor)
+  }
+}
+
+fn link_down(
   push: GuildPush,
   monitor: process.Monitor,
 ) -> Result(GuildPush, Nil) {
@@ -148,6 +171,82 @@ pub fn planner_down(
 
 pub fn apply_info(push: GuildPush, event: String, data: Dynamic) -> GuildPush {
   state.GuildPush(..push, info: guild_info.apply_event(push.info, event, data))
+}
+
+pub fn watch(
+  push: GuildPush,
+  members: MembersTable,
+  facts: GuildFacts,
+) -> GuildPush {
+  case
+    !guild_info.push_disabled(push.info)
+    && message.is_large(
+      Some(message.large_guild(guild.member_count(facts), guild.features(facts))),
+    )
+  {
+    True -> watch_opt_ins(push, members)
+    False -> push
+  }
+}
+
+fn watch_opt_ins(push: GuildPush, members: MembersTable) -> GuildPush {
+  case push.opt_in_loader {
+    Some(_) -> push
+    None -> {
+      let pid =
+        opt_in_loader.start(
+          process.self(),
+          id.guild_id_to_int(push.guild),
+          members,
+          push.inbox,
+        )
+      state.GuildPush(..push, opt_in_loader: Some(#(pid, process.monitor(pid))))
+    }
+  }
+}
+
+pub fn member_changed(
+  push: GuildPush,
+  change: member_change.Change,
+) -> GuildPush {
+  case change {
+    member_change.Added(user) -> refetch_opt_in(push, id.user_id_to_int(user))
+    member_change.Removed(user) -> {
+      let user = id.user_id_to_int(user)
+      case push.opt_in_loader {
+        None -> push
+        Some(_) ->
+          state.GuildPush(
+            ..push,
+            opt_ins: opt_ins.touch(
+                push.opt_ins,
+                user,
+                opt_in_loader.stamp(),
+                clock.monotonic_ms(),
+              )
+              |> opt_ins.set(user, None),
+          )
+      }
+    }
+    member_change.Updated(_) | member_change.Unchanged -> push
+  }
+}
+
+fn refetch_opt_in(push: GuildPush, user: Int) -> GuildPush {
+  case push.opt_in_loader {
+    None -> push
+    Some(#(pid, _)) -> {
+      let opt_ins =
+        opt_ins.touch(
+          push.opt_ins,
+          user,
+          opt_in_loader.stamp(),
+          clock.monotonic_ms(),
+        )
+      process.send(opt_in_loader.subject(pid), opt_in_loader.Refetch([user]))
+      state.GuildPush(..push, opt_ins:)
+    }
+  }
 }
 
 pub fn on_event(
@@ -204,11 +303,14 @@ fn on_message(
             |> reregister_profiles(inputs.list)
             |> sweep_profiles(inputs.list)
             |> refresh_masks(capture)
-          let all_packed =
-            option.lazy_unwrap(push.all_packed, fn() {
-              plan.packed_all(push.all_messages)
-            })
-          let push = state.GuildPush(..push, all_packed: Some(all_packed))
+          let #(push, all_packed) = case plan.is_large(capture) {
+            False -> #(push, packed_ids.empty())
+            True -> {
+              let push = watch_opt_ins(push, inputs.members)
+              let #(opt_ins, found) = opt_ins.candidates(push.opt_ins, channel)
+              #(state.GuildPush(..push, opt_ins:), found)
+            }
+          }
           case push.info.default_level > 3 {
             True -> push
             False ->
@@ -295,37 +397,29 @@ fn spawn_planner(push: GuildPush, seq: Int) -> state.Planner {
 
 fn reregister_profiles(push: GuildPush, member_list: MemberList) -> GuildPush {
   profiles.ensure_registered(push.profiles)
-  |> uncertain(push, member_list, _)
+  |> uncertain(member_list, _)
+  push
 }
 
 fn sweep_profiles(push: GuildPush, member_list: MemberList) -> GuildPush {
   let now = clock.monotonic_ms()
   case now < push.next_profile_sweep_ms {
     True -> push
-    False ->
-      state.GuildPush(
-        ..uncertain(push, member_list, profiles.expire(push.profiles)),
-        next_profile_sweep_ms: now + profile_sweep_ms(),
-      )
+    False -> {
+      uncertain(member_list, profiles.expire(push.profiles))
+      state.GuildPush(..push, next_profile_sweep_ms: now + profile_sweep_ms())
+    }
   }
 }
 
-fn uncertain(
-  push: GuildPush,
-  member_list: MemberList,
-  users: List(Int),
-) -> GuildPush {
+fn uncertain(member_list: MemberList, users: List(Int)) -> Nil {
   case users {
-    [] -> push
+    [] -> Nil
     _ -> {
       let _ =
         list.map(users, masks.class_update(_, masks.ClassUncertain))
         |> masks.update(member_list, _)
-      state.GuildPush(
-        ..push,
-        all_messages: set.drop(push.all_messages, users),
-        all_packed: None,
-      )
+      Nil
     }
   }
 }
@@ -336,30 +430,15 @@ fn refresh_masks(push: GuildPush, capture: Capture) -> GuildPush {
     True -> push
     False -> {
       let canonical = plan.canonical(capture)
-      let classes =
-        profiles.all(push.profiles)
-        |> list.map(fn(row) { #(row.0, masks.class_of(row.1, canonical)) })
       let mask_key =
         masks.refresh(capture.list, push.mask_key, wanted, fn() {
-          list.map(classes, fn(row) { masks.class_update(row.0, row.1) })
+          profiles.all(push.profiles)
+          |> list.map(fn(row) {
+            masks.class_update(row.0, masks.class_of(row.1, canonical))
+          })
         })
-      state.GuildPush(
-        ..push,
-        mask_key:,
-        all_packed: None,
-        all_messages: list.fold(classes, set.new(), fn(acc, row) {
-          classify(acc, row.0, row.1)
-        }),
-      )
+      state.GuildPush(..push, mask_key:)
     }
-  }
-}
-
-fn classify(all_messages: Set(Int), user: Int, class: masks.Class) -> Set(Int) {
-  case class {
-    masks.ClassAllMessages | masks.ClassUncertain ->
-      set.insert(all_messages, user)
-    masks.ClassMuted | masks.ClassMentionsOnly -> set.delete(all_messages, user)
   }
 }
 
@@ -370,7 +449,10 @@ pub fn on_permit(
   message: PushGuildMsg,
 ) -> GuildPush {
   case message {
-    state.ProfileSynced(user) -> uncertain(push, member_list, [user])
+    state.ProfileSynced(user) -> {
+      uncertain(member_list, [user])
+      refetch_opt_in(push, user)
+    }
     state.ProfilesFetched(key:, classes:) -> {
       let current = push.mask_key == Some(key)
       let applied =
@@ -386,16 +468,19 @@ pub fn on_permit(
       let _ =
         list.map(applied, fn(row) { masks.class_update(row.0, row.1) })
         |> masks.update(member_list, _)
-      let all_messages = case current {
-        True ->
-          list.fold(applied, push.all_messages, fn(acc, row) {
-            classify(acc, row.0, row.1)
-          })
-        False ->
-          set.drop(push.all_messages, list.map(applied, fn(row) { row.0 }))
-      }
-      state.GuildPush(..push, all_messages:, all_packed: None)
+      push
     }
+    state.OptInsFetched(stamp:, started_ms:, rows:) ->
+      state.GuildPush(
+        ..push,
+        opt_ins: opt_ins.fetched(
+          push.opt_ins,
+          stamp,
+          started_ms,
+          rows,
+          clock.monotonic_ms(),
+        ),
+      )
     state.PlannerOf(reply:) -> {
       process.send(reply, option.map(push.planner, fn(link) { link.pid }))
       push

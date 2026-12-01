@@ -301,17 +301,6 @@ fn with_masked(
   }
 }
 
-pub fn masks_for(
-  capture: Capture,
-  all_messages: Set(Int),
-) -> Option(#(PackedIds, PackedIds)) {
-  masks_with(capture, fn() { packed_all(all_messages) })
-}
-
-pub fn packed_all(all_messages: Set(Int)) -> PackedIds {
-  set.to_list(all_messages) |> usort |> packed_ids.from_list
-}
-
 pub fn masks_with(
   capture: Capture,
   all_messages: fn() -> PackedIds,
