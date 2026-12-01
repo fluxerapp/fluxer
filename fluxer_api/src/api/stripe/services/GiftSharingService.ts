@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {GuildID, UserID} from '@app/api/BrandedTypes';
+import type {GiftCodeDurationType} from '@app/api/database/types/PaymentTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
@@ -8,6 +9,7 @@ import {type GiftCode, generateUniqueGiftCode, getGiftShareState} from '@app/api
 import {bumpGiftInventory} from '@app/api/user/GiftInventory';
 import type {GiftClaimRules} from '@app/api/user/repositories/GiftCodeRepository';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
+import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
@@ -30,6 +32,28 @@ export interface GiftClaimGuild {
 	name: string;
 	iconHash: string | null;
 }
+
+export interface GiftBulkLinkRequest {
+	length: {durationType: GiftCodeDurationType; durationQuantity: number} | null;
+	codes: ReadonlyArray<string> | null;
+	count: number;
+	rules: {guildId: GuildID | null; nonPremiumOnly: boolean};
+	expiresInSeconds: number | null;
+	idempotencyKey: string | null;
+}
+
+export interface GiftBulkLinkResult {
+	requested: number;
+	gifts: Array<GiftCode>;
+}
+
+interface StoredGiftBulkLinkResult {
+	requested: number;
+	codes: Array<string>;
+}
+
+const BULK_LINK_CONCURRENCY = 8;
+const BULK_LINK_RESULT_TTL_SECONDS = seconds('1 day');
 
 export function giftRedeemLockKey(code: string): string {
 	return `gift_redeem_lock:${code}`;
@@ -77,6 +101,129 @@ export class GiftSharingService {
 		});
 	}
 
+	async createLinks(ownerId: UserID, request: GiftBulkLinkRequest): Promise<GiftBulkLinkResult> {
+		if (request.idempotencyKey === null) {
+			return this.createLinksNow(ownerId, request);
+		}
+		const resultKey = `gift_bulk_links:${ownerId}:${request.idempotencyKey}`;
+		const lockKey = `${resultKey}:lock`;
+		const lockToken = await this.cacheService.acquireLock(lockKey, seconds('2 minutes'));
+		if (!lockToken) {
+			throw new StripeGiftRedemptionInProgressError();
+		}
+		try {
+			const stored = await this.cacheService.get<StoredGiftBulkLinkResult>(resultKey);
+			if (stored) {
+				return {requested: stored.requested, gifts: await this.findOwnedGifts(ownerId, stored.codes)};
+			}
+			const result = await this.createLinksNow(ownerId, request);
+			await this.cacheService.set<StoredGiftBulkLinkResult>(
+				resultKey,
+				{requested: result.requested, codes: result.gifts.map((gift) => gift.code)},
+				BULK_LINK_RESULT_TTL_SECONDS,
+			);
+			return result;
+		} finally {
+			await this.cacheService.releaseLock(lockKey, lockToken);
+		}
+	}
+
+	private async createLinksNow(ownerId: UserID, request: GiftBulkLinkRequest): Promise<GiftBulkLinkResult> {
+		const rules: GiftClaimRules = {
+			recipientUserId: null,
+			recipientGuildId: request.rules.guildId,
+			nonPremiumOnly: request.rules.nonPremiumOnly,
+		};
+		if (rules.recipientGuildId !== null) {
+			await this.assertOwnerInGuild(ownerId, rules.recipientGuildId);
+		}
+		const candidates = await this.findBulkCandidates(ownerId, request);
+		const linked: Array<GiftCode> = [];
+		let next = 0;
+		while (linked.length < request.count && next < candidates.length) {
+			const round = candidates.slice(next, next + request.count - linked.length);
+			next += round.length;
+			const results = await mapWithConcurrency(round, BULK_LINK_CONCURRENCY, (code) =>
+				this.linkReadyGift(ownerId, code, rules, request.expiresInSeconds).catch((error: unknown) => {
+					Logger.warn({error, userId: ownerId}, 'Could not make a link for a gift in a bulk send');
+					return null;
+				}),
+			);
+			for (const gift of results) {
+				if (gift) linked.push(gift);
+			}
+		}
+		if (linked.length > 0) {
+			Logger.info({userId: ownerId, requested: request.count, linked: linked.length}, 'Made gift links in bulk');
+			try {
+				await bumpGiftInventory(this.userRepository, this.gatewayService, ownerId);
+			} catch (error) {
+				Logger.warn({error, userId: ownerId}, 'Could not bump the gift inventory after a bulk send');
+			}
+		}
+		linked.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+		return {requested: request.count, gifts: linked};
+	}
+
+	private async findBulkCandidates(ownerId: UserID, request: GiftBulkLinkRequest): Promise<Array<string>> {
+		if (request.codes !== null) {
+			return Array.from(new Set(request.codes));
+		}
+		const length = request.length;
+		if (length === null) {
+			return [];
+		}
+		const gifts = await this.userRepository.findGiftCodesByCreator(ownerId);
+		return gifts
+			.filter(
+				(gift) =>
+					this.isReadyToSend(gift) &&
+					gift.durationType === length.durationType &&
+					gift.durationQuantity === length.durationQuantity,
+			)
+			.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+			.map((gift) => gift.code);
+	}
+
+	private isReadyToSend(gift: GiftCode): boolean {
+		const state = getGiftShareState(gift);
+		return gift.revokedAt === null && gift.redeemedByUserId === null && (state === 'held' || state === 'expired');
+	}
+
+	private async linkReadyGift(
+		ownerId: UserID,
+		code: string,
+		rules: GiftClaimRules,
+		expiresInSeconds: number | null,
+	): Promise<GiftCode | null> {
+		const lockKey = giftRedeemLockKey(code);
+		const lockToken = await this.cacheService.acquireLock(lockKey, seconds('30 seconds'));
+		if (!lockToken) {
+			return null;
+		}
+		try {
+			const fresh = await this.userRepository.findGiftCode(code);
+			if (!fresh || fresh.createdByUserId !== ownerId || !this.isReadyToSend(fresh)) {
+				return null;
+			}
+			await this.userRepository.setGiftClaimRules(fresh.code, rules);
+			const linkCode = await generateUniqueGiftCode((candidate) => this.userRepository.isGiftCodeTaken(candidate));
+			const createdAt = new Date();
+			const expiresAt = expiresInSeconds === null ? null : new Date(createdAt.getTime() + expiresInSeconds * 1000);
+			await this.userRepository.replaceGiftLink(fresh.code, fresh.linkCode, {linkCode, createdAt, expiresAt});
+			return await this.userRepository.findGiftCode(fresh.code);
+		} finally {
+			await this.cacheService.releaseLock(lockKey, lockToken);
+		}
+	}
+
+	private async findOwnedGifts(ownerId: UserID, codes: ReadonlyArray<string>): Promise<Array<GiftCode>> {
+		const gifts = await mapWithConcurrency(codes, BULK_LINK_CONCURRENCY, (code) =>
+			this.userRepository.findGiftCode(code),
+		);
+		return gifts.filter((gift): gift is GiftCode => gift !== null && gift.createdByUserId === ownerId);
+	}
+
 	async stopLink(ownerId: UserID, code: string): Promise<GiftCode> {
 		return this.withOwnedGift(ownerId, code, async (gift) => {
 			await this.userRepository.replaceGiftLink(gift.code, gift.linkCode, null);
@@ -87,7 +234,7 @@ export class GiftSharingService {
 		const shared: Array<GiftCode> = [];
 		let linked = 0;
 		for (const gift of gifts) {
-			if (!this.needsLinkForClientWithoutGiftLinks(gift)) {
+			if (!this.isReadyToSend(gift)) {
 				shared.push(gift);
 				continue;
 			}
@@ -114,15 +261,10 @@ export class GiftSharingService {
 		return shared;
 	}
 
-	private needsLinkForClientWithoutGiftLinks(gift: GiftCode): boolean {
-		const state = getGiftShareState(gift);
-		return gift.revokedAt === null && (state === 'held' || state === 'expired');
-	}
-
 	private async openLinkWithoutExpiry(ownerId: UserID, gift: GiftCode): Promise<GiftCode> {
 		return this.withGiftLock(gift.code, async () => {
 			const fresh = await this.findUnredeemedGift(gift.code, ownerId);
-			if (!this.needsLinkForClientWithoutGiftLinks(fresh)) {
+			if (!this.isReadyToSend(fresh)) {
 				return fresh;
 			}
 			const linkCode = await generateUniqueGiftCode((candidate) => this.userRepository.isGiftCodeTaken(candidate));

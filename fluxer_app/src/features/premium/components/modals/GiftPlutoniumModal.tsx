@@ -5,6 +5,7 @@ import {useCheckoutActions} from '@app/features/app/components/dialogs/component
 import {usePremiumData} from '@app/features/app/components/dialogs/components/plutonium/hooks/usePremiumData';
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import GeoIP from '@app/features/app/state/GeoIP';
+import {GiftQuantityStepper} from '@app/features/gift/components/GiftQuantityStepper';
 import {beginChatGiftSend, clearChatGiftSend} from '@app/features/gift/state/ChatGiftSend';
 import {
 	CANCEL_DESCRIPTOR,
@@ -39,9 +40,8 @@ import {formatMinorUnitPrice} from '@fluxer/number_utils/src/PriceFormatting';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MinusIcon, PlusIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 
 const GIFT_PLAN_MONTHS: Readonly<Record<GiftPlan, number>> = {gift_1_month: 1, gift_6_month: 6, gift_1_year: 12};
 const GIFT_QUANTITY_LIMIT = 99;
@@ -49,18 +49,6 @@ const GIFT_QUANTITY_LIMIT = 99;
 const SIX_MONTHS_DESCRIPTOR = msg({
 	message: '6 months',
 	comment: 'Gift purchase dialog option for a six-month gift.',
-});
-const GIFT_QUANTITY_LABEL_DESCRIPTOR = msg({
-	message: 'How many',
-	comment: 'Accessible label of the control that sets how many gifts of the chosen length to buy in one purchase.',
-});
-const DECREASE_GIFT_QUANTITY_DESCRIPTOR = msg({
-	message: 'One gift fewer',
-	comment: 'Accessible label of the button that lowers the number of gifts to buy by one.',
-});
-const INCREASE_GIFT_QUANTITY_DESCRIPTOR = msg({
-	message: 'One gift more',
-	comment: 'Accessible label of the button that raises the number of gifts to buy by one.',
 });
 const BUY_GIFTS_DESCRIPTOR = msg({
 	message: '{count, plural, one {Buy # gift for {total}} other {Buy # gifts for {total}}}',
@@ -121,9 +109,6 @@ export const GiftPlutoniumModal = observer(({chatChannelId, initialChoice}: Gift
 	const {loadingCheckout, handleSelectPlan} = useCheckoutActions(priceIds, countryCode, MobileLayout.enabled);
 	const [plan, setPlan] = useState<GiftPlan>(initialChoice?.plan ?? 'gift_1_year');
 	const [requestedQuantity, setQuantity] = useState(initialChoice?.quantity ?? 1);
-	const [quantityDraft, setQuantityDraft] = useState<string | null>(null);
-	const decreaseRef = useRef<HTMLButtonElement | null>(null);
-	const increaseRef = useRef<HTMLButtonElement | null>(null);
 	const maxQuantity = Math.min(GIFT_QUANTITY_LIMIT, Math.max(1, Math.floor(priceIds?.gift_max_quantity ?? 1)));
 	const quantity = Math.min(requestedQuantity, maxQuantity);
 	const hasSixMonth = priceIds?.gift_6_month != null;
@@ -210,22 +195,6 @@ export const GiftPlutoniumModal = observer(({chatChannelId, initialChoice}: Gift
 			</span>
 		);
 	};
-	const changeQuantity = (next: number) => {
-		const clamped = Math.min(maxQuantity, Math.max(1, next));
-		if (clamped === quantity) return;
-		setQuantity(clamped);
-		if (clamped <= 1) increaseRef.current?.focus();
-		else if (clamped >= maxQuantity) decreaseRef.current?.focus();
-	};
-	const typeQuantity = (value: string) => {
-		const digits = value.replace(/\D/g, '');
-		if (digits === '') {
-			setQuantityDraft('');
-			return;
-		}
-		setQuantityDraft(null);
-		setQuantity(Math.min(maxQuantity, Math.max(1, Number.parseInt(digits, 10))));
-	};
 	const title = i18n._(GIFT_PREMIUM_DESCRIPTOR, {premiumProductName: getPremiumProductName()});
 	return (
 		<Modal.Root size="small" centered data-flx="premium.gift-plutonium-modal.modal-root">
@@ -248,54 +217,13 @@ export const GiftPlutoniumModal = observer(({chatChannelId, initialChoice}: Gift
 									/>
 								</div>
 								{maxQuantity > 1 && (
-									<div
-										className={styles.stepper}
-										role="group"
-										aria-label={i18n._(GIFT_QUANTITY_LABEL_DESCRIPTOR)}
-										data-flx="premium.gift-plutonium-modal.stepper"
-									>
-										<Button
-											ref={decreaseRef}
-											square
-											compact
-											variant="ghost"
-											icon={<MinusIcon weight="bold" data-flx="premium.gift-plutonium-modal.minus-icon" />}
-											aria-label={i18n._(DECREASE_GIFT_QUANTITY_DESCRIPTOR)}
-											disabled={loadingCheckout || quantity <= 1}
-											onClick={() => changeQuantity(quantity - 1)}
-											data-flx="premium.gift-plutonium-modal.button.decrease"
-										/>
-										<input
-											className={styles.quantityValue}
-											type="text"
-											inputMode="numeric"
-											maxLength={String(maxQuantity).length}
-											aria-label={i18n._(GIFT_QUANTITY_LABEL_DESCRIPTOR)}
-											value={quantityDraft ?? String(quantity)}
-											disabled={loadingCheckout}
-											onChange={(event) => typeQuantity(event.target.value)}
-											onBlur={() => setQuantityDraft(null)}
-											onKeyDown={(event) => {
-												if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-													event.preventDefault();
-													setQuantityDraft(null);
-													changeQuantity(quantity + (event.key === 'ArrowUp' ? 1 : -1));
-												}
-											}}
-											data-flx="premium.gift-plutonium-modal.quantity-value"
-										/>
-										<Button
-											ref={increaseRef}
-											square
-											compact
-											variant="ghost"
-											icon={<PlusIcon weight="bold" data-flx="premium.gift-plutonium-modal.plus-icon" />}
-											aria-label={i18n._(INCREASE_GIFT_QUANTITY_DESCRIPTOR)}
-											disabled={loadingCheckout || quantity >= maxQuantity}
-											onClick={() => changeQuantity(quantity + 1)}
-											data-flx="premium.gift-plutonium-modal.button.increase"
-										/>
-									</div>
+									<GiftQuantityStepper
+										value={quantity}
+										max={maxQuantity}
+										disabled={loadingCheckout}
+										onChange={setQuantity}
+										data-flx="premium.gift-plutonium-modal.gift-quantity-stepper.set-quantity"
+									/>
 								)}
 							</div>
 							<BusinessPurchaseField
