@@ -880,12 +880,12 @@ impl<P: Copy + Ord + Hash + core::fmt::Debug> Core<P> {
         }
         self.close_shared(&model, &mut batch, &mut meter);
         self.trim_offline(&mut meter);
-        self.ordered_settle(&model);
         if !self.pending.is_armed()
             && let Some(list) = self.waiting.keys().next().copied()
         {
             self.pending.mark(list, Mark::Synced);
         }
+        self.ordered_settle(&model);
         Ok(Effects {
             dispatches: batch.dispatches,
             ordered: batch.ordered,
@@ -2322,8 +2322,20 @@ impl<P: Copy + Ord + Hash + core::fmt::Debug> Core<P> {
     ) -> u64 {
         let key = (class, ranges.clone());
         let chans = self.group_receivers(model, class, ranges, meter);
-        self.ordered.entry(key.clone(), reason);
-        self.dispatch_group(model, class, ranges, &chans, None, Some(pid), batch, meter);
+        let group = self.ordered.entry(key.clone(), reason);
+        match group.reset.is_none() && ordered::counts_only(&group.log) {
+            true => {
+                group.pids = chans
+                    .iter()
+                    .flat_map(|(_, pids)| pids.iter().copied())
+                    .collect();
+                group.pids.sort_unstable();
+                group.pids.dedup();
+            }
+            false => {
+                self.dispatch_group(model, class, ranges, &chans, None, Some(pid), batch, meter);
+            }
+        }
         let others = chans
             .iter()
             .flat_map(|(_, pids)| pids.iter())
@@ -2823,9 +2835,18 @@ impl<P: Copy + Ord + Hash + core::fmt::Debug> Core<P> {
         if self.ordered.is_empty() || self.updates == Updates::UpdatesOff {
             return;
         }
+        let counts_wait = self.held.enabled() && self.config.counts_wait_flushes > 0;
         for class in self.ordered_classes() {
-            self.ordered_waiting.remove(&class);
-            self.dispatch_class(model, class, false, batch, meter);
+            match self.dispatch_class(model, class, counts_wait, batch, meter) {
+                true => {
+                    self.ordered_waiting
+                        .entry(class)
+                        .or_insert(self.config.counts_wait_flushes);
+                }
+                false => {
+                    self.ordered_waiting.remove(&class);
+                }
+            }
         }
     }
 
