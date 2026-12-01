@@ -402,8 +402,11 @@ impl KlipyClient {
         let url = self.create_url(endpoint, params)?;
         let mut last_error = None;
         for attempt in 0..MAX_RETRIES {
-            match self.fetch_json_once(url.clone(), endpoint).await {
-                Ok(value) => return Ok(value),
+            match self.fetch_json_response(url.clone(), endpoint).await {
+                Ok(KlipyJsonFetch::Found(value)) => return Ok(value),
+                Ok(KlipyJsonFetch::NotFound) => anyhow::bail!(
+                    "KLIPY {endpoint} request returned 404, which KLIPY sends when the API key is invalid"
+                ),
                 Err(error) if attempt + 1 < MAX_RETRIES => {
                     last_error = Some(error);
                     sleep(BACKOFF_BASE_DELAY * 2_u32.pow(attempt as u32)).await;
@@ -412,18 +415,6 @@ impl KlipyClient {
             }
         }
         Err(last_error.unwrap_or_else(|| anyhow::anyhow!("exceeded KLIPY retry limit")))
-    }
-
-    async fn fetch_json_once<T>(&self, url: Url, label: &str) -> anyhow::Result<T>
-    where
-        T: serde::de::DeserializeOwned,
-    {
-        match self.fetch_json_response(url, label).await? {
-            KlipyJsonFetch::Found(value) => Ok(value),
-            KlipyJsonFetch::NotFound => {
-                anyhow::bail!("KLIPY {label} request returned not found")
-            }
-        }
     }
 
     async fn fetch_json_response<T>(
