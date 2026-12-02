@@ -23626,13 +23626,9 @@
 						"description": "The total number of times this reaction has been used",
 						"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
 					},
-					"me": {
-						"description": "Whether the current user has reacted with this emoji",
-						"nullable": true,
-						"type": "boolean"
-					}
+					"me": {"type": "boolean", "description": "Whether the current user has reacted with this emoji"}
 				},
-				"required": ["emoji", "count"],
+				"required": ["emoji", "count", "me"],
 				"additionalProperties": false
 			},
 			"MessageStickerResponse": {
