@@ -14,6 +14,7 @@ var Services = []string{
 }
 
 const (
+	Network            = "fluxer"
 	ObjectsInitService = "objects-init"
 	ObjectsVolume      = "objects-data"
 	SeaweedFSVolume    = "seaweedfs-data"
