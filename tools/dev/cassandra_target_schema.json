@@ -1576,21 +1576,6 @@
 			"options": ""
 		},
 		{
-			"name": "authorized_ip_trust_keys_v1",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "trust_key",
-					"type": "text"
-				}
-			],
-			"primary_key": "((user_id), trust_key)",
-			"options": ""
-		},
-		{
 			"name": "authorized_networks_v1",
 			"columns": [
 				{
@@ -1608,21 +1593,6 @@
 			],
 			"primary_key": "((user_id), network_hash)",
 			"options": "default_time_to_live = 7776000"
-		},
-		{
-			"name": "authorized_ips_v2",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "ip",
-					"type": "text"
-				}
-			],
-			"primary_key": "((user_id), ip)",
-			"options": ""
 		},
 		{
 			"name": "banned_avatar_hashes",
