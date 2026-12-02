@@ -113,7 +113,6 @@ const LANE_CONFIG = {
 			'syncThreadSearchDocument',
 			'backfillThreadSearch',
 			'backfillPasskeyTrait',
-			'migrateAuthorizedNetworks',
 			'backfillFavoriteMemeNsfw',
 			'backfillUserAclIndex',
 			'backfillDeletedUsers',
