@@ -139,6 +139,7 @@
 	"attachments_and_uploads.too_many_files": "Занадта шмат файлаў. Дазволена не больш за {maxFiles, plural, one {# файл} few {# файлы} many {# файлаў} other {# файла}}.",
 	"attachments_and_uploads.unresolved_attachment_url": "Выяўлены неразвязаны URL `attachment://`. Яго трэба было развязаць да апрацоўкі ўбудаванняў.",
 	"attachments_and_uploads.uploaded_attachment_not_found": "Загружанае далучэнне {filename} не знойдзена.",
+	"attachments_and_uploads.uploaded_parts_missing": "",
 	"auth_and_oauth.bot_already_in_guild": "Гэты бот ужо ёсць у суполцы.",
 	"auth_and_oauth.bot_users_cannot_create_auth_sessions": "Боты не могуць ствараць сеансы аўтарызацыі.",
 	"auth_and_oauth.bot_users_cannot_use_auth_endpoints": "Боты не могуць выкарыстоўваць канцавыя кропкі аўтарызацыі.",

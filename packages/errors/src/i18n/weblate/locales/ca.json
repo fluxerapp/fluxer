@@ -139,6 +139,7 @@
 	"attachments_and_uploads.too_many_files": "Hi ha massa fitxers. Se'n permeten com a màxim {maxFiles, plural, one {# fitxer} many {# fitxers} other {# fitxers}}.",
 	"attachments_and_uploads.unresolved_attachment_url": "S'ha detectat un URL `attachment://` sense resoldre. S'hauria d'haver resolt abans de processar el contingut incrustat.",
 	"attachments_and_uploads.uploaded_attachment_not_found": "No s'ha trobat el fitxer adjunt pujat {filename}.",
+	"attachments_and_uploads.uploaded_parts_missing": "",
 	"auth_and_oauth.bot_already_in_guild": "Aquest bot ja és a la comunitat.",
 	"auth_and_oauth.bot_users_cannot_create_auth_sessions": "Els usuaris bot no poden crear sessions d'autenticació.",
 	"auth_and_oauth.bot_users_cannot_use_auth_endpoints": "Els usuaris bot no poden fer servir els punts d'accés d'autenticació.",

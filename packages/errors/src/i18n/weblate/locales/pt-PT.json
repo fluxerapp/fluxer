@@ -139,6 +139,7 @@
 	"attachments_and_uploads.too_many_files": "Demasiados ficheiros. É permitido um máximo de {maxFiles, plural, one {# ficheiro} many {# ficheiros} other {# ficheiros}}.",
 	"attachments_and_uploads.unresolved_attachment_url": "Foi detetado um URL `attachment://` por resolver. Devia ter sido resolvido antes do processamento da pré-visualização.",
 	"attachments_and_uploads.uploaded_attachment_not_found": "O anexo carregado {filename} não foi encontrado.",
+	"attachments_and_uploads.uploaded_parts_missing": "",
 	"auth_and_oauth.bot_already_in_guild": "Este bot já está na comunidade.",
 	"auth_and_oauth.bot_users_cannot_create_auth_sessions": "Os utilizadores bot não podem criar sessões de autenticação.",
 	"auth_and_oauth.bot_users_cannot_use_auth_endpoints": "Os utilizadores bot não podem usar endpoints de autenticação.",

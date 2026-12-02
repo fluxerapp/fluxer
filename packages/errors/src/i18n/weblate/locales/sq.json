@@ -139,6 +139,7 @@
 	"attachments_and_uploads.too_many_files": "Shumë skedarë. Lejohen maksimumi {maxFiles, plural, one {# skedar} other {# skedarë}}.",
 	"attachments_and_uploads.unresolved_attachment_url": "U gjet një URL `attachment://` e pazgjidhur. Duhej të ishte zgjidhur para përpunimit të embed-it.",
 	"attachments_and_uploads.uploaded_attachment_not_found": "Bashkëngjitja e ngarkuar {filename} nuk u gjet.",
+	"attachments_and_uploads.uploaded_parts_missing": "",
 	"auth_and_oauth.bot_already_in_guild": "Ky bot është tashmë në komunitet.",
 	"auth_and_oauth.bot_users_cannot_create_auth_sessions": "Përdoruesit bot nuk mund të krijojnë sesione vërtetimi.",
 	"auth_and_oauth.bot_users_cannot_use_auth_endpoints": "Përdoruesit bot nuk mund të përdorin pikat fundore të vërtetimit.",

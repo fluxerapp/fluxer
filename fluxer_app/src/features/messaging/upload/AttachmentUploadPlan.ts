@@ -4,10 +4,11 @@ import {Endpoints} from '@app/features/app/constants/Endpoints';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {type ChunkedUploadPart, uploadFileInChunks} from '@app/features/messaging/upload/ChunkedAttachmentUploader';
 import {CloudUpload} from '@app/features/messaging/upload/CloudUpload';
-import {wrapDesktopLocalUploadURL} from '@app/features/messaging/utils/DesktopResourceUrl';
 import type {ApiAttachmentMetadata} from '@app/features/messaging/utils/MessageRequestUtils';
 import {http} from '@app/features/platform/transport/RestTransport';
+import {Logger} from '@app/features/platform/utils/AppLogger';
 
+const logger = new Logger('AttachmentUploadPlan');
 const MAX_CONCURRENT_FILE_TRANSFERS = 3;
 
 interface PresignedAttachmentUploadSinglepartResponse {
@@ -119,17 +120,15 @@ async function transferFileForPlan(
 	onBytes: (uploadedBytes: number) => void,
 ): Promise<void> {
 	if (plan.upload_mode === 'singlepart') {
-		await http.put(wrapDesktopLocalUploadURL(plan.upload_url), {
-			body: file,
-			auth: 'none',
-			headers: {
-				'Content-Type': plan.content_type,
+		await uploadFileInChunks(
+			{
+				file,
+				contentType: plan.content_type,
+				partSize: file.size,
+				parts: [{partNumber: 1, uploadUrl: plan.upload_url}],
 			},
-			signal,
-			onProgress: (event) => {
-				onBytes(event.loaded);
-			},
-		});
+			{signal, onProgress: onBytes},
+		);
 		return;
 	}
 	const parts: Array<ChunkedUploadPart> = plan.parts.map((entry) => ({
@@ -248,7 +247,14 @@ export async function uploadTextareaAttachmentViaPlan(params: {
 		const uploadProgress = Math.round((Math.min(file.size, uploadedBytes) / file.size) * 100);
 		CloudUpload.updateAttachment(channelId, attachmentId, {status: 'uploading', uploadProgress});
 	};
-	await transferFileForPlan(file, plan, signal, reportProgress);
+	try {
+		await transferFileForPlan(file, plan, signal, reportProgress);
+	} catch (error) {
+		if (plan.upload_mode === 'multipart') {
+			abortMultipartAttachmentUploads(channelId, [{upload_filename: plan.upload_filename, upload_id: plan.upload_id}]);
+		}
+		throw error;
+	}
 	if (plan.upload_mode === 'multipart') {
 		await completeMultipartAttachmentUploads(
 			channelId,
@@ -273,4 +279,11 @@ export async function completeMultipartAttachmentUploads(
 		body,
 		signal,
 	});
+}
+
+export function abortMultipartAttachmentUploads(channelId: string, uploads: Array<MultipartAttachmentUpload>): void {
+	if (uploads.length === 0) return;
+	void http
+		.post(Endpoints.CHANNEL_ATTACHMENTS_ABORT(channelId), {body: {uploads}})
+		.catch((error) => logger.debug('Failed to abort multipart attachment uploads', error));
 }

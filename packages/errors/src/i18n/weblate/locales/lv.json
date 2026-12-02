@@ -139,6 +139,7 @@
 	"attachments_and_uploads.too_many_files": "Pārāk daudz failu. Atļauts ne vairāk kā {maxFiles, plural, zero {# faili} one {# fails} other {# faili}}.",
 	"attachments_and_uploads.unresolved_attachment_url": "Atrasts neatrisināts `attachment://` URL. Tam bija jābūt atrisinātam pirms iegultā satura apstrādes.",
 	"attachments_and_uploads.uploaded_attachment_not_found": "Augšupielādētais pielikums {filename} netika atrasts.",
+	"attachments_and_uploads.uploaded_parts_missing": "",
 	"auth_and_oauth.bot_already_in_guild": "Šis bots jau ir kopienā.",
 	"auth_and_oauth.bot_users_cannot_create_auth_sessions": "Botu lietotāji nevar izveidot autentifikācijas sesijas.",
 	"auth_and_oauth.bot_users_cannot_use_auth_endpoints": "Botu lietotāji nevar izmantot autentifikācijas galapunktus.",

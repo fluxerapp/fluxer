@@ -139,6 +139,7 @@
 	"attachments_and_uploads.too_many_files": "অনেক বেশি ফাইল। সর্বোচ্চ {maxFiles, plural, one {#টি ফাইল} other {#টি ফাইল}} দেওয়া যায়।",
 	"attachments_and_uploads.unresolved_attachment_url": "সমাধান না হওয়া `attachment://` URL পাওয়া গেছে। এমবেড প্রসেস করার আগেই এটি সমাধান হওয়ার কথা ছিল।",
 	"attachments_and_uploads.uploaded_attachment_not_found": "আপলোড করা অ্যাটাচমেন্ট {filename} পাওয়া যায়নি।",
+	"attachments_and_uploads.uploaded_parts_missing": "",
 	"auth_and_oauth.bot_already_in_guild": "এই বট আগেই কমিউনিটিতে আছে।",
 	"auth_and_oauth.bot_users_cannot_create_auth_sessions": "বট ব্যবহারকারীরা অথ সেশন তৈরি করতে পারে না।",
 	"auth_and_oauth.bot_users_cannot_use_auth_endpoints": "বট ব্যবহারকারীরা অথ এন্ডপয়েন্ট ব্যবহার করতে পারে না।",

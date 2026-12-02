@@ -855,6 +855,7 @@ Finishes 1 to 10 multipart uploads after you've uploaded every part. If completi
 | 200 | response body | The uploads were finished |
 | 400 | [error response](/http-api/#error-response) | `INVALID_FORM_BODY` with `UPLOADED_ATTACHMENT_NOT_FOUND` for an unknown upload |
 | 400 | [error response](/http-api/#error-response) | `INVALID_FORM_BODY` with `NO_UPLOADED_PARTS_TO_FINALIZE` when no part was uploaded |
+| 400 | [error response](/http-api/#error-response) | `INVALID_FORM_BODY` with `UPLOADED_PARTS_MISSING` when a part is missing or the parts don't add up to the planned file size |
 | 400 | [error response](/http-api/#error-response) | `FILE_SIZE_TOO_LARGE` when the uploaded file is over the size limit |
 
 The `channel:attachment:upload::channel_id` bucket allows 10 requests per 10 seconds.

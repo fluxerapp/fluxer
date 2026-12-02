@@ -59,6 +59,11 @@ impl HTTPClientOptions {
         }
     }
 
+    pub fn without_read_timeout(mut self) -> Self {
+        self.read_timeout_ms = None;
+        self
+    }
+
     pub fn external(request_timeout_ms: NonZeroU64) -> Self {
         let mut options = Self::new(
             NonZeroU64::new(EXTERNAL_CONNECT_TIMEOUT_MS)

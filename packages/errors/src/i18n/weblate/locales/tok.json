@@ -139,6 +139,7 @@
 	"attachments_and_uploads.too_many_files": "",
 	"attachments_and_uploads.unresolved_attachment_url": "",
 	"attachments_and_uploads.uploaded_attachment_not_found": "",
+	"attachments_and_uploads.uploaded_parts_missing": "",
 	"auth_and_oauth.bot_already_in_guild": "",
 	"auth_and_oauth.bot_users_cannot_create_auth_sessions": "",
 	"auth_and_oauth.bot_users_cannot_use_auth_endpoints": "",

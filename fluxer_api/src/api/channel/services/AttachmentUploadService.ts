@@ -61,7 +61,9 @@ import type {
 	PresignedAttachmentUploadRequestItem,
 	PresignedAttachmentUploadResponseItem,
 } from '@fluxer/schema/src/domains/message/AttachmentUploadSchemas';
+import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 import {getContentTypeFromFilename} from '@pkgs/mime_utils/src/ContentTypeUtils';
+import {seconds} from 'itty-time';
 
 interface DeleteAttachmentParams {
 	userId: UserID;
@@ -119,6 +121,12 @@ interface CompleteMultipartAttachmentUploadsParams {
 	uploads: Array<CompleteMultipartAttachmentUploadItem>;
 }
 
+interface AbortMultipartAttachmentUploadsParams {
+	userId: UserID;
+	channelId: ChannelID;
+	uploads: Array<CompleteMultipartAttachmentUploadItem>;
+}
+
 interface UploadChannel {
 	channel: Channel;
 	guild: GuildResponse | null;
@@ -136,6 +144,7 @@ export class AttachmentUploadService {
 		private messageService: MessageService,
 		private limitConfigService: LimitConfigService,
 		private gatewayService: IGatewayService,
+		private cacheService: ICacheService,
 	) {}
 
 	async storeFormDataFile({
@@ -284,6 +293,11 @@ export class AttachmentUploadService {
 						contentType: derivedContentType,
 					}),
 				);
+				await this.cacheService.set(
+					multipartUploadSizeCacheKey(uploadKey),
+					attachment.file_size,
+					MULTIPART_UPLOAD_SIZE_TTL_SECONDS,
+				);
 				const parts = await Promise.all(
 					Array.from({length: partCount}, async (_, index) => {
 						const partNumber = index + 1;
@@ -371,6 +385,13 @@ export class AttachmentUploadService {
 						.catch(() => undefined);
 					throw new FileSizeTooLargeError(maxFileSize);
 				}
+				const declaredSize = await this.cacheService.get<number>(multipartUploadSizeCacheKey(upload_filename));
+				if (!hasEveryPart(parts, declaredSize)) {
+					throw InputValidationError.fromCode(
+						`uploads.${index}.upload_id`,
+						ValidationErrorCodes.UPLOADED_PARTS_MISSING,
+					);
+				}
 				try {
 					await runAttachmentStorageOperation(() =>
 						this.storageService.completeMultipartUpload({
@@ -391,6 +412,30 @@ export class AttachmentUploadService {
 					throw error;
 				}
 				return {upload_filename};
+			}),
+		);
+	}
+
+	async abortMultipartAttachmentUploads({
+		userId,
+		channelId,
+		uploads,
+	}: AbortMultipartAttachmentUploadsParams): Promise<void> {
+		const bucket = Config.s3.buckets.uploads;
+		await Promise.all(
+			uploads.map(async ({upload_filename, upload_id}) => {
+				const pendingUpload = await this.attachmentUploadTraceRepository.getPendingUpload({
+					uploadKey: upload_filename,
+					userId,
+					channelId,
+					uploadMode: 'presigned_multipart',
+				});
+				if (!pendingUpload || pendingUpload.completed_at != null) {
+					return;
+				}
+				await this.storageService
+					.abortMultipartUpload({bucket, key: upload_filename, uploadId: upload_id})
+					.catch(() => undefined);
 			}),
 		);
 	}
@@ -562,6 +607,27 @@ export class AttachmentUploadService {
 		});
 		return {channel, guild, assertCanAttachFiles: async () => {}};
 	}
+}
+
+const MULTIPART_UPLOAD_SIZE_TTL_SECONDS = seconds('1 day');
+
+function multipartUploadSizeCacheKey(uploadKey: string): string {
+	return `attachment_upload_size:${uploadKey}`;
+}
+
+function hasEveryPart(parts: Array<{partNumber: number; size?: number}>, declaredSize: number | null): boolean {
+	if (parts.some((part, index) => part.partNumber !== index + 1 || part.size == null)) {
+		return false;
+	}
+	const sizes = parts.map((part) => part.size ?? 0);
+	const partSize = declaredSize == null ? sizes[0] : resolveAttachmentUploadPartSize(declaredSize);
+	const uniform = sizes.every((size, index) =>
+		index < sizes.length - 1 ? size === partSize : size > 0 && size <= partSize,
+	);
+	if (declaredSize == null) {
+		return uniform;
+	}
+	return uniform && sizes.reduce((sum, size) => sum + size, 0) === declaredSize;
 }
 
 async function runAttachmentStorageOperation<T>(operation: () => Promise<T>): Promise<T> {

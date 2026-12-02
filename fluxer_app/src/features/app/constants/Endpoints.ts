@@ -68,6 +68,7 @@ export const Endpoints = {
 	OAUTH_AUTHORIZATIONS_REVOKE: '/oauth2/@me/authorizations/revoke',
 	CHANNEL: (channelId: string) => `/channels/${channelId}`,
 	CHANNEL_ATTACHMENTS: (channelId: string) => `/channels/${channelId}/attachments`,
+	CHANNEL_ATTACHMENTS_ABORT: (channelId: string) => `/channels/${channelId}/attachments/abort`,
 	CHANNEL_ATTACHMENTS_COMPLETE: (channelId: string) => `/channels/${channelId}/attachments/complete`,
 	CHANNEL_INVITES: (channelId: string) => `/channels/${channelId}/invites`,
 	CHANNEL_RECIPIENT: (channelId: string, userId: string) => `/channels/${channelId}/recipients/${userId}`,
