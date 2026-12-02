@@ -43,7 +43,7 @@ const (
 	containerModes       = "modes.env"
 	containerStampRel    = "VERSION"
 	ContainerStop        = 130 * time.Second
-	ContainerUID         = 65532
+	ContainerUID         = native.ContainerUID
 	restartUnlessStopped = "unless-stopped"
 	restartAlways        = "always"
 	restartNever         = "no"

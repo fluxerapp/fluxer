@@ -77,7 +77,7 @@ rexctl skips the public DNS check for the tailnet name, and calls use the machin
 
 ## Docker without tailscale serve
 
-Docker can also get the certificate from Tailscale when the Tailscale socket is mounted into the container. First let user 65532, the account Fluxer runs as inside the container, ask Tailscale for the machine's certificate.
+Docker can also get the certificate from Tailscale when the Tailscale socket is mounted into the container. First let user 65532, the account Fluxer runs as inside the container, ask Tailscale for the machine's certificate. If you [run as another user](/operator/docker/#run-as-another-user), use that user ID.
 
 ```sh
 echo 'TS_PERMIT_CERT_UID=65532' | sudo tee -a /etc/default/tailscaled

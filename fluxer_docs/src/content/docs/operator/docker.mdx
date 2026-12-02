@@ -33,7 +33,7 @@ Set `FLUXER_DOMAIN` in `fluxer.env`, then run `docker compose up -d` and `docker
 - Ports 80 and 443 on TCP, 443 on UDP, 7881 on TCP and 7882 on UDP, published on every one of the machine's addresses.
 - Two files in a folder you choose, `compose.yaml` and `fluxer.env`, both yours to edit. `compose.yaml` runs the release it came with and sets `FLUXER_INSTALL_METHOD` to `compose`, so the admin panel shows the compose upgrade command.
 
-Fluxer runs as user ID 65532 inside the container.
+Fluxer runs as user ID 65532 inside the container, unless you [run it as another user](#run-as-another-user).
 
 ## Before you start
 
@@ -121,6 +121,30 @@ The container is called `fluxer`, and `docker logs fluxer` shows its log.
 
 Keep `--stop-timeout 130`, because Docker's default of 10 seconds stops PostgreSQL before it has shut down. The compose file and this line use the same volume, and you can switch between them without losing data.
 
+## Run as another user
+
+The image runs as user ID 65532 and group ID 65532. To run it as another user, such as the owner of a folder on a NAS, set `user:` in `compose.yaml`, or pass `--user` to `docker run`.
+
+```yaml title="compose.yaml"
+services:
+  fluxer:
+    user: "1026:100"
+```
+
+Any user and group ID works, with nothing else to change in the image.
+
+- With the `fluxer-data` volume, a new volume works for any user. Fluxer's files in it belong to the user you set.
+- With a folder on the machine in place of the volume, make that user the folder's owner before the first start, such as with `sudo chown 1026:100 /volume1/docker/fluxer/data`.
+- With `user: "0:0"`, Fluxer starts as root, gives the data folder and everything in it to the user that owns the data, or else the folder's owner, and then runs as that user. A folder that belongs to root, such as one Docker made, goes to user ID 65532. Volumes and files mounted inside the data folder keep their owner. PostgreSQL never runs as root.
+
+Data from an earlier start belongs to the user that started it, and Fluxer stops with a message that gives both user IDs when another user starts it. Start it as the old user again, or stop Fluxer with `docker compose down` and give the files to the new one.
+
+```sh
+docker compose run --rm --no-deps --user 0:0 --entrypoint chown fluxer -R 1026:100 /var/lib/fluxer
+```
+
+Files you mount into the container, such as `fluxer.env` in a folder, [secrets in files](/operator/configuration/#secrets-in-files) and certificates, need to be readable by the user Fluxer runs as. rexctl always runs Fluxer as user ID 65532.
+
 ## Moved here with rexctl
 
 A folder that `rexctl migrate --to compose` or `rexctl detach` wrote works the same as the one above, with a few differences.
@@ -134,7 +158,7 @@ A folder that `rexctl migrate --to compose` or `rexctl detach` wrote works the s
 docker compose cp fluxer:/var/lib/fluxer/backups ./fluxer-backups
 ```
 
-A custom certificate, CA or GeoIP database that rexctl copied into the volume stays there, under `/var/lib/fluxer/host`. rexctl no longer copies it from the instance folder. To replace one, copy the new file over it, give it to the user Fluxer runs as and restart Fluxer.
+A custom certificate, CA or GeoIP database that rexctl copied into the volume stays there, under `/var/lib/fluxer/host`. rexctl no longer copies it from the instance folder. To replace one, copy the new file over it, give it to the user Fluxer runs as and restart Fluxer. The example uses user ID 65532, so use your own if you [run Fluxer as another user](#run-as-another-user).
 
 ```sh
 docker compose cp fullchain.pem fluxer:/var/lib/fluxer/host/certs/fullchain.pem

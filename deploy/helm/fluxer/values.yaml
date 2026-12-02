@@ -81,6 +81,10 @@ shmSize: 256Mi
 
 terminationGracePeriodSeconds: 130
 
+runAsUser: 65532
+runAsGroup: 65532
+fsGroup: 65532
+
 networkPolicy:
   enabled: false
   from: []

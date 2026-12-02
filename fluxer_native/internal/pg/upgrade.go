@@ -93,9 +93,14 @@ func Upgrade(ctx context.Context, o UpgradeOptions) error {
 }
 
 func (o UpgradeOptions) pgUpgrade(ctx context.Context, args ...string) error {
+	env, cleanup, err := lookupEnv()
+	if err != nil {
+		return err
+	}
+	defer cleanup()
 	cmd := exec.CommandContext(ctx, filepath.Join(o.To.BinDir, "pg_upgrade"), args...)
 	cmd.Dir = o.WorkDir
-	cmd.Env = append(os.Environ(), "PGPASSWORD="+o.Password)
+	cmd.Env = append(append(os.Environ(), "PGPASSWORD="+o.Password), env...)
 	var out bytes.Buffer
 	cmd.Stdout = io.MultiWriter(&out, o.log())
 	cmd.Stderr = cmd.Stdout

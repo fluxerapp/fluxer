@@ -19,7 +19,7 @@ Open `https://chat.yourdomain.org` and use the setup token to create the first a
 
 The commands on this page use `<fullname>` for the name of the StatefulSet, its Services and its claim. It is `<release>-fluxer`, or the release name alone when it contains `fluxer`. A release named `fluxer` gives `fluxer`, and a release named `chat` gives `chat-fluxer`.
 
-The pod runs as user and group 65532. On OpenShift, grant the `nonroot-v2` SCC to the namespace's service account, because `restricted-v2` refuses a fixed user ID.
+The pod runs as user and group 65532, set by `runAsUser`, `runAsGroup` and `fsGroup`. Fluxer works with any user ID. On OpenShift, set all three to `null` so that `restricted-v2` picks the IDs, or grant the `nonroot-v2` SCC to the namespace's service account to keep 65532.
 
 ## Web traffic
 
@@ -247,6 +247,7 @@ kubectl -n fluxer delete secret fluxer-env fluxer-unfurl-env
 | `resources` | CPU and memory for the pod. Fluxer sizes its threads from the CPUs it can use | 250m and 1Gi requested, 3Gi limit |
 | `shmSize` | Shared memory for PostgreSQL | `256Mi` |
 | `terminationGracePeriodSeconds` | Time for Fluxer to stop every part and PostgreSQL last | `130` |
+| `runAsUser`, `runAsGroup`, `fsGroup` | User and group IDs of the pod. `null` leaves one to the cluster | `65532` |
 | `networkPolicy.enabled` | Create a NetworkPolicy for traffic into the pod | `false` |
 | `networkPolicy.from` | Peers allowed to connect to port 8080 in proxy mode. Empty allows everyone | `[]` |
 | `podAnnotations` | Annotations on the pod | `{}` |

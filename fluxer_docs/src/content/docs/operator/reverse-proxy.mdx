@@ -225,7 +225,7 @@ Put both files in a `certs` folder next to `fluxer.env`, then add this line to `
 FLUXER_EDGE_TLS=fullchain.pem privkey.pem
 ```
 
-Then mount the folder with `-v ./certs:/etc/fluxer/certs:ro` on the `docker run` line, or with `- ./certs:/etc/fluxer/certs:ro` under `volumes` in `compose.yaml`. Fluxer runs as user ID 65532 in the container, so the files need to belong to that user ID.
+Then mount the folder with `-v ./certs:/etc/fluxer/certs:ro` on the `docker run` line, or with `- ./certs:/etc/fluxer/certs:ro` under `volumes` in `compose.yaml`. Fluxer runs as user ID 65532 in the container unless you [run as another user](/operator/docker/#run-as-another-user), so the files need to belong to that user ID.
 
 ```sh
 sudo chown 65532:65532 certs/*.pem && sudo chmod 0400 certs/privkey.pem

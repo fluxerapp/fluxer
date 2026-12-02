@@ -14,7 +14,7 @@ It takes about 20 minutes.
 
 ## What this changes
 
-- One Container Manager project called `fluxer`, with one container and one Docker volume called `fluxer-data` for the data.
+- One Container Manager project called `fluxer`, with one container and one Docker volume called `fluxer-data` for the data, or a [shared folder](#keep-the-data-in-a-shared-folder) of your own.
 - A folder such as `/volume1/docker/fluxer` with `compose.yaml` and `fluxer.env`.
 - A reverse proxy rule in DSM for your domain, to port 8080 on the NAS, and a Let's Encrypt certificate for the domain in DSM.
 - Ports 7881 on TCP and 7882 on UDP for voice.
@@ -98,21 +98,67 @@ Fluxer can also run on the NAS's own address, such as `192.168.1.20`, and sign i
 ```sh title="fluxer.env"
 FLUXER_DOMAIN=192.168.1.20
 FLUXER_PUBLIC_PORT=8443
+FLUXER_HTTP_PORT=8080
+FLUXER_HTTPS_PORT=8443
 ```
 
-Leave out `FLUXER_EDGE_MODE`. In `compose.yaml`, replace the five lines under `ports` with the four lines below, which move the web ports to 8080 and 8443.
+Fluxer listens on 8080 and 8443 inside the container as well, because Synology's Docker does not let a container that runs without root listen on ports 80 or 443.
+
+Leave out `FLUXER_EDGE_MODE`. In `compose.yaml`, replace the five lines under `ports` with these four.
 
 ```yaml title="compose.yaml"
 services:
   fluxer:
     ports:
-      - "8080:80"
-      - "8443:443"
+      - "8080:8080"
+      - "8443:8443"
       - "7881:7881"
       - "7882:7882/udp"
 ```
 
 Open `https://192.168.1.20:8443` with your own address. Browsers show a certificate warning until you [install Fluxer's root certificate](/operator/requirements/#trusting-fluxers-own-authority) on each device. Each device can download the certificate file from `http://192.168.1.20:8080/fluxer-root.crt` with any browser.
+
+## Keep the data in a shared folder
+
+The `fluxer-data` volume needs no setup and is the simplest choice. To keep the data in a folder you can see in File Station, run Fluxer as your own DSM user and make that user the folder's owner.
+
+<Steps>
+
+1. Over SSH, print your user ID and group ID.
+
+   ```sh
+   id
+   ```
+
+   The first user on a NAS is often `uid=1026` with the group `users`, which is `gid=100`.
+
+2. Create the folder and give it to that user, with your own IDs.
+
+   ```sh
+   sudo mkdir -p /volume1/docker/fluxer/data
+   sudo chown 1026:100 /volume1/docker/fluxer/data
+   sudo chmod 700 /volume1/docker/fluxer/data
+   ```
+
+3. In `compose.yaml`, set `user:` to the same IDs, mount the folder in place of the volume, and remove `fluxer-data` from the `volumes` list at the end of the file.
+
+   ```yaml title="compose.yaml"
+   services:
+     fluxer:
+       user: "1026:100"
+       volumes:
+         - /volume1/docker/fluxer/data:/var/lib/fluxer
+   ```
+
+4. In Container Manager, stop the project, choose Build, and start it again.
+
+</Steps>
+
+A user that can read and write the folder through a group, such as one you made for Docker, works too. Set `user:` to that user ID and the group ID that has access.
+
+PostgreSQL refuses a data folder that other users can open. If the log says the `postgres` folder has invalid permissions, the shared folder's permission settings in DSM are in the way. Use the `fluxer-data` volume instead.
+
+Data from the `fluxer-data` volume or from another user ID stays with its old owner, and Fluxer stops with a message that gives both user IDs. See [Run as another user](/operator/docker/#run-as-another-user) to give the files to the new user.
 
 ## Upgrade and back up
 

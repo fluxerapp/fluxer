@@ -23,7 +23,7 @@ This uses cert-manager with a ClusterIssuer called `letsencrypt`. On an IP addre
 
 ## What this changes
 
-- One StatefulSet with one pod, running as user ID 65532 with every capability dropped. Its name is the release name when that contains `fluxer`, such as `fluxer-0`, and otherwise the release name followed by `-fluxer`, such as `team-fluxer-0`.
+- One StatefulSet with one pod, running as user ID 65532 by default with every capability dropped. Its name is the release name when that contains `fluxer`, such as `fluxer-0`, and otherwise the release name followed by `-fluxer`, such as `team-fluxer-0`.
 - One PersistentVolumeClaim, `data-fluxer-0` or `data-team-fluxer-0`, for the database, uploads, search index, certificates, passwords and keys. It stays when you uninstall the chart, until you delete it yourself.
 - A ConfigMap with your settings, and a Service.
 - An Ingress, in the default proxy mode.
@@ -46,7 +46,7 @@ The install below gets its certificate from [cert-manager](https://cert-manager.
 
 On a namespace that enforces Pod Security `baseline` or `restricted`, host ports are refused, so add `--set voice.expose=loadBalancer`. The pod then meets `restricted`.
 
-The pod runs as user and group 65532. On OpenShift, grant the `nonroot-v2` SCC to the namespace's service account, because `restricted-v2` refuses a fixed user ID.
+The pod runs as user and group 65532, set by `runAsUser`, `runAsGroup` and `fsGroup`. Fluxer works with any user ID. On OpenShift, set all three to `null` so that `restricted-v2` picks the IDs, or grant the `nonroot-v2` SCC to the namespace's service account to keep 65532.
 
 Fluxer runs as one pod, and a second replica isn't possible. Upgrades, node drains and restores take the instance offline for a few minutes, because [only one copy can run](/operator/how-it-works/#availability).
 
@@ -185,6 +185,7 @@ Most installs don't need these, and `helm show values` prints the rest.
 | `extraEnv`, `extraVolumes`, `extraVolumeMounts` | `[]` | More environment and volumes, such as a CA bundle |
 | `priorityClassName` | | The pod's PriorityClass |
 | `terminationGracePeriodSeconds` | `130` | How long Fluxer has to stop every part, with PostgreSQL last |
+| `runAsUser`, `runAsGroup`, `fsGroup` | `65532` | The user and group IDs of the pod. `null` leaves one to the cluster. |
 
 Settings go in `config`, and passwords in a Secret you manage, which `existingSecret` points to. The chart refuses a password or key in `config`, because a ConfigMap is plain text, and settings that a chart value sets, such as `FLUXER_DOMAIN`.
 

@@ -397,6 +397,18 @@
 			"type": "integer",
 			"minimum": 30
 		},
+		"runAsUser": {
+			"type": ["integer", "null"],
+			"minimum": 1
+		},
+		"runAsGroup": {
+			"type": ["integer", "null"],
+			"minimum": 1
+		},
+		"fsGroup": {
+			"type": ["integer", "null"],
+			"minimum": 1
+		},
 		"networkPolicy": {
 			"type": "object",
 			"additionalProperties": false,
