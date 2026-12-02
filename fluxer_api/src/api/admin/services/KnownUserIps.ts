@@ -21,13 +21,6 @@ async function collectSightings(userRepository: UserRepository, user: User): Pro
 		sightings.push({ip: user.moderationIp, seenAt: user.lastActiveAt});
 	}
 	try {
-		for (const {ip} of await userRepository.getAuthorizedIps(user.id)) {
-			if (ip) sightings.push({ip, seenAt: null});
-		}
-	} catch (error) {
-		Logger.warn({error, userId: user.id.toString()}, 'Failed to list the authorized IPs of a user');
-	}
-	try {
 		for (const session of await userRepository.listAuthSessions(user.id)) {
 			if (session.clientIp) sightings.push({ip: session.clientIp, seenAt: session.approximateLastUsedAt});
 		}

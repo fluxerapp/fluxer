@@ -2,9 +2,7 @@
 
 import {clearTestEmails, createTestAccount, findLastTestEmail, listTestEmails} from '@app/api/auth/tests/AuthTestUtils';
 import {createUserID} from '@app/api/BrandedTypes';
-import {deleteOneOrMany, upsertOne} from '@app/api/database/CassandraQueryExecution';
 import {getInstanceConfigRepository, getUserRepository} from '@app/api/middleware/ServiceSingletons';
-import {AuthorizedIps} from '@app/api/Tables';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder, createBuilderWithoutAuth} from '@app/api/test/TestRequestBuilder';
@@ -102,32 +100,6 @@ describe('User authorised IPs', () => {
 			.post('/auth/login')
 			.body({email: account.email, password: account.password})
 			.header('x-forwarded-for', rotatedIp)
-			.expect(HTTP_STATUS.OK)
-			.execute();
-	});
-	test('upgrades legacy exact IPv6 authorizations to prefix-aware trust', async () => {
-		const account = await createTestAccount(harness);
-		const userId = createUserID(BigInt(account.userId));
-		const legacyIp = '2a01:e0a:d10:95b0:8f54:410e:f290:1c66';
-		const rotatedIp = '2a01:e0a:d10:95b0:01e4:53a8:d0dd:7733';
-		const laterRotatedIp = '2a01:e0a:d10:95b0:b53f:16d3:aff2:9b0f';
-		await upsertOne(AuthorizedIps.insert({user_id: userId, ip: legacyIp}));
-		await createBuilderWithoutAuth<LoginResponse>(harness)
-			.post('/auth/login')
-			.body({email: account.email, password: account.password})
-			.header('x-forwarded-for', rotatedIp)
-			.expect(HTTP_STATUS.OK)
-			.execute();
-		await deleteOneOrMany(
-			AuthorizedIps.deleteByPk({
-				user_id: userId,
-				ip: legacyIp,
-			}),
-		);
-		await createBuilderWithoutAuth<LoginResponse>(harness)
-			.post('/auth/login')
-			.body({email: account.email, password: account.password})
-			.header('x-forwarded-for', laterRotatedIp)
 			.expect(HTTP_STATUS.OK)
 			.execute();
 	});

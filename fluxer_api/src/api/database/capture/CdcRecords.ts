@@ -198,6 +198,7 @@ export const CDC_SKIPPED: ReadonlySet<string> = new Set([
 	'attachment_upload_traces_by_attachment',
 	'attachment_upload_traces_by_key',
 	'auth_sessions_by_app_channel',
+	'authorized_networks_v1',
 	'auth_sessions_by_user_id',
 	'billing_customers_by_user_id',
 	'billing_documents_by_month',

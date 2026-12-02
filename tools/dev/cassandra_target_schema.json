@@ -1591,6 +1591,25 @@
 			"options": ""
 		},
 		{
+			"name": "authorized_networks_v1",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "network_hash",
+					"type": "text"
+				},
+				{
+					"name": "last_used_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((user_id), network_hash)",
+			"options": "default_time_to_live = 7776000"
+		},
+		{
 			"name": "authorized_ips_v2",
 			"columns": [
 				{

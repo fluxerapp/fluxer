@@ -145,7 +145,7 @@ export async function revertEmailChange(
 	await users.deleteAllWebAuthnCredentials(user.id);
 	await users.deleteAllAuthorizedIps(user.id);
 	await revokeAllAuthSessions(ctx.services, user.id);
-	await users.createAuthorizedIp(user.id, requireConfiguredClientIp(request, config.proxy));
+	await users.createAuthorizedIp(updatedUser, requireConfiguredClientIp(request, config.proxy));
 	await dispatchUserUpdate(gateway, updatedUser);
 	const [authToken] = await AuthSession.createAuthSession(ctx, {
 		user: updatedUser,

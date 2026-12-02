@@ -153,7 +153,7 @@ describe('An address someone else registered with a password', () => {
 
 		const user = await getUserRepository().findUniqueAssert(createUserID(BigInt(squatter.userId)));
 		expect(user.emailVerified).toBe(false);
-		expect((await getUserRepository().getAuthorizedIps(user.id)).map((entry) => entry.ip)).toContain(SQUATTER_IP);
+		expect(await getUserRepository().checkIpAuthorized(user.id, SQUATTER_IP)).toBe(true);
 		const oauth = await createBuilder(harness, `Bearer ${grant.token}`).get('/users/@me').executeRaw();
 		expect(oauth.response.status).toBe(HTTP_STATUS.OK);
 

@@ -390,6 +390,7 @@ export async function setWebAuthnTwoFactor(
 	const updatedUser = await users.patchUpsert(userId, {authenticator_types: authenticatorTypes}, user.toRow());
 	let backupCodes: Array<MfaBackupCode> | null = null;
 	if (enabled) {
+		await users.deleteAllAuthorizedIps(userId);
 		const existingBackupCodes = await users.listMfaBackupCodes(userId);
 		if (existingBackupCodes.every((backupCode) => backupCode.consumed)) {
 			backupCodes = await users.createMfaBackupCodes(userId, AuthUtility.generateBackupCodes());

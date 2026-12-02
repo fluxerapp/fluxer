@@ -220,7 +220,7 @@ export async function completeIpAuthorization(
 		throw InputValidationError.fromCode('token', ValidationErrorCodes.INVALID_OR_EXPIRED_AUTHORIZATION_TOKEN);
 	}
 	AuthUtility.assertNonBotUser(ctx, user);
-	await users.createAuthorizedIp(user.id, payload.origin.ip);
+	await users.createAuthorizedIp(user, payload.origin.ip);
 	const [sessionToken] = await AuthSession.createAuthSession(ctx, {user, origin: payload.origin});
 	emitLogin(user, true, {newIp: true});
 	await cache.delete(cacheKey);
@@ -335,7 +335,7 @@ export async function login(
 				instanceConfigRepository.getEffectiveEmailConfig(),
 			]);
 			if (integrationsConfig.email.disable_new_ip_authorization || !effectiveEmailConfig.enabled) {
-				await users.createAuthorizedIp(currentUser.id, clientIp);
+				await users.createAuthorizedIp(currentUser, clientIp);
 			} else {
 				const ticket = createIpAuthorizationTicket(await RandomUtils.randomString(64));
 				const authToken = createIpAuthorizationToken(await RandomUtils.randomString(64));
@@ -535,13 +535,6 @@ export async function completeMfaLogin(
 		await applyPendingRecovery(ctx, user, ticket),
 		ticket,
 	);
-	if (await cache.get<boolean>(mfaTicketNetworkKey(ticket))) {
-		await cache.delete(mfaTicketNetworkKey(ticket));
-		await ctx.services.users.createAuthorizedIp(
-			sessionUser.id,
-			requireConfiguredClientIp(request, ctx.services.config.proxy),
-		);
-	}
 	await cache.delete(`mfa-ticket:${ticket}`);
 	await rateLimit.resetLimit(`mfa:ticket:${ticket}`);
 	await rateLimit.resetLimit(`mfa:user:${user.id}`);
@@ -564,22 +557,14 @@ export async function loginMfaWebAuthn(
 	return {user_id: user.id.toString(), token};
 }
 
-function mfaTicketNetworkKey(ticket: string): string {
-	return `mfa-ticket-network:${ticket}`;
-}
-
 export async function createMfaTicketResponse(
 	ctx: ApiContext,
 	user: User,
 	webauthnIsSecondFactor: boolean,
-	options: {authorizeNetwork?: boolean} = {},
 ): Promise<LoginMfaResult> {
 	const {cache} = ctx.services;
 	const ticket = createMfaTicket(await RandomUtils.randomString(64));
 	await cache.set(`mfa-ticket:${ticket}`, user.id.toString(), seconds('5 minutes'));
-	if (options.authorizeNetwork) {
-		await cache.set(mfaTicketNetworkKey(ticket), true, seconds('5 minutes'));
-	}
 	const hasTotp = user.authenticatorTypes.has(UserAuthenticatorTypes.TOTP);
 	const hasBackupCodes = await AuthMfa.hasUnconsumedBackupCodes(ctx, user.id);
 	const allowedMethods: Array<string> = [];

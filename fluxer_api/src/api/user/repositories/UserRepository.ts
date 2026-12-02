@@ -362,8 +362,8 @@ export class UserRepository {
 		return this.ipAuthorizationRepository.checkIpAuthorized(userId, ip);
 	}
 
-	async createAuthorizedIp(userId: UserID, ip: string): Promise<void> {
-		return this.ipAuthorizationRepository.createAuthorizedIp(userId, ip);
+	async createAuthorizedIp(user: Pick<User, 'id' | 'authenticatorTypes'>, ip: string): Promise<void> {
+		return this.ipAuthorizationRepository.createAuthorizedIp(user, ip);
 	}
 
 	async createIpAuthorizationToken(userId: UserID, token: string, email: string): Promise<void> {
@@ -377,12 +377,23 @@ export class UserRepository {
 		return this.ipAuthorizationRepository.authorizeIpByToken(token);
 	}
 
-	async getAuthorizedIps(userId: UserID): Promise<
-		Array<{
-			ip: string;
-		}>
-	> {
-		return this.ipAuthorizationRepository.getAuthorizedIps(userId);
+	async listAuthorizedNetworks(userId: UserID): Promise<Array<{lastUsedAt: Date}>> {
+		return this.ipAuthorizationRepository.listAuthorizedNetworks(userId);
+	}
+
+	async importAuthorizedNetworks(
+		userId: UserID,
+		networks: ReadonlyArray<{networkKey: string; lastUsedAt: Date}>,
+	): Promise<number> {
+		return this.ipAuthorizationRepository.importAuthorizedNetworks(userId, networks);
+	}
+
+	async listLegacyAuthorizedIps(userId: UserID): Promise<{ips: Array<string>; trustKeys: Array<string>}> {
+		return this.ipAuthorizationRepository.listLegacyAuthorizedIps(userId);
+	}
+
+	async deleteLegacyAuthorizedIps(userId: UserID): Promise<number> {
+		return this.ipAuthorizationRepository.deleteLegacyAuthorizedIps(userId);
 	}
 
 	async deleteAllAuthorizedIps(userId: UserID): Promise<void> {
