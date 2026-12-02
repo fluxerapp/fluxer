@@ -3022,7 +3022,7 @@ fn map_reactions(
                 animated: group.animated.then_some(true),
             },
             count: group.count,
-            me: group.me.then_some(true),
+            me: group.me,
         })
         .collect()
 }

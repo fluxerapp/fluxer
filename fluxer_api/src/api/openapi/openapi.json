@@ -47633,9 +47633,9 @@
 						"description": "The total number of times this reaction has been used",
 						"$ref": "#/components/schemas/Int32Type"
 					},
-					"me": {"description": "Whether the current user has reacted with this emoji", "type": ["boolean", "null"]}
+					"me": {"type": "boolean", "description": "Whether the current user has reacted with this emoji"}
 				},
-				"required": ["emoji", "count"],
+				"required": ["emoji", "count", "me"],
 				"additionalProperties": false
 			},
 			"MessageSearchScope": {

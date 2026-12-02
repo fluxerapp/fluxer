@@ -584,7 +584,7 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 				animated: entry.animated || undefined,
 			},
 			count: entry.count,
-			me: entry.me ? true : undefined,
+			me: entry.me,
 		}));
 	}
 }
