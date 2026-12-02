@@ -19,10 +19,10 @@ import {
 } from '@app/api/Tables';
 import type {UserAccountRepository} from '@app/api/user/repositories/account/UserAccountRepository';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
-import {getSameIpDecisionKey} from '@fluxer/ip_utils/src/IpAddress';
+import {getSameIpDecisionKey, normalizeIpString, parseIpAddress} from '@fluxer/ip_utils/src/IpAddress';
 import {ms} from 'itty-time';
 
-export const AUTHORIZED_NETWORK_IDLE_MS = ms('90 days');
+const AUTHORIZED_NETWORK_IDLE_MS = ms('90 days');
 const MAX_AUTHORIZED_NETWORKS_PER_USER = 20;
 const AUTHORIZED_NETWORK_REFRESH_MS = ms('1 day');
 const NETWORK_HASH_KEY_LABEL = 'authorized-network-v1';
@@ -37,6 +37,14 @@ const GET_AUTHORIZED_NETWORK_CQL = AuthorizedNetworks.selectCql({
 });
 const LIST_AUTHORIZED_NETWORKS_CQL = AuthorizedNetworks.selectCql({
 	where: AuthorizedNetworks.where.eq('user_id'),
+});
+const CHECK_LEGACY_AUTHORIZED_IP_CQL = LegacyAuthorizedIps.selectCql({
+	where: [LegacyAuthorizedIps.where.eq('user_id'), LegacyAuthorizedIps.where.eq('ip')],
+	limit: 1,
+});
+const CHECK_LEGACY_TRUST_KEY_CQL = LegacyAuthorizedIpTrustKeys.selectCql({
+	where: [LegacyAuthorizedIpTrustKeys.where.eq('user_id'), LegacyAuthorizedIpTrustKeys.where.eq('trust_key')],
+	limit: 1,
 });
 const LIST_LEGACY_AUTHORIZED_IPS_CQL = LegacyAuthorizedIps.selectCql({
 	where: LegacyAuthorizedIps.where.eq('user_id'),
@@ -58,12 +66,12 @@ function hashAuthorizedNetwork(userId: UserID, networkKey: string): string {
 	return createHmac('sha256', networkHashKey()).update(`${userId}:${networkKey}`).digest('base64url').slice(0, 22);
 }
 
-function isFresh(lastUsedAt: Date, now: number): boolean {
-	return now - lastUsedAt.getTime() < AUTHORIZED_NETWORK_IDLE_MS;
+function normalizeLegacyIp(ip: string): string {
+	return parseIpAddress(ip)?.normalized ?? normalizeIpString(ip);
 }
 
-function remainingTtlSeconds(lastUsedAt: Date, now: number): number {
-	return Math.ceil((lastUsedAt.getTime() + AUTHORIZED_NETWORK_IDLE_MS - now) / 1000);
+function isFresh(lastUsedAt: Date, now: number): boolean {
+	return now - lastUsedAt.getTime() < AUTHORIZED_NETWORK_IDLE_MS;
 }
 
 export class IpAuthorizationRepository {
@@ -71,21 +79,27 @@ export class IpAuthorizationRepository {
 
 	async checkIpAuthorized(userId: UserID, ip: string, now = Date.now()): Promise<boolean> {
 		const networkKey = getSameIpDecisionKey(ip);
-		if (!networkKey) {
+		if (networkKey) {
+			const networkHash = hashAuthorizedNetwork(userId, networkKey);
+			const row = await fetchOne<AuthorizedNetworkRow>(GET_AUTHORIZED_NETWORK_CQL, {
+				user_id: userId,
+				network_hash: networkHash,
+			});
+			if (row && isFresh(row.last_used_at, now)) {
+				if (now - row.last_used_at.getTime() >= AUTHORIZED_NETWORK_REFRESH_MS) {
+					await upsertOne(
+						AuthorizedNetworks.insert({user_id: userId, network_hash: networkHash, last_used_at: new Date(now)}),
+					);
+				}
+				return true;
+			}
+		}
+		if (!(await this.checkLegacyIpAuthorized(userId, ip))) {
 			return false;
 		}
-		const networkHash = hashAuthorizedNetwork(userId, networkKey);
-		const row = await fetchOne<AuthorizedNetworkRow>(GET_AUTHORIZED_NETWORK_CQL, {
-			user_id: userId,
-			network_hash: networkHash,
-		});
-		if (!row || !isFresh(row.last_used_at, now)) {
-			return false;
-		}
-		if (now - row.last_used_at.getTime() >= AUTHORIZED_NETWORK_REFRESH_MS) {
-			await upsertOne(
-				AuthorizedNetworks.insert({user_id: userId, network_hash: networkHash, last_used_at: new Date(now)}),
-			);
+		const user = await this.userAccountRepository.findUnique(userId);
+		if (networkKey && user && !userHasMfa(user)) {
+			await this.rememberNetwork(userId, networkKey, now);
 		}
 		return true;
 	}
@@ -98,39 +112,13 @@ export class IpAuthorizationRepository {
 		if (!networkKey) {
 			return;
 		}
-		await upsertOne(
-			AuthorizedNetworks.insert({
-				user_id: user.id,
-				network_hash: hashAuthorizedNetwork(user.id, networkKey),
-				last_used_at: new Date(now),
-			}),
-		);
-		await this.trimAuthorizedNetworks(user.id, now);
-	}
-
-	async importAuthorizedNetworks(
-		userId: UserID,
-		networks: ReadonlyArray<{networkKey: string; lastUsedAt: Date}>,
-		now = Date.now(),
-	): Promise<number> {
-		const newest = [...networks]
-			.filter((network) => isFresh(network.lastUsedAt, now))
-			.sort((left, right) => right.lastUsedAt.getTime() - left.lastUsedAt.getTime())
-			.slice(0, MAX_AUTHORIZED_NETWORKS_PER_USER);
-		for (const network of newest) {
-			await upsertOne(
-				AuthorizedNetworks.insertWithTtl(
-					{
-						user_id: userId,
-						network_hash: hashAuthorizedNetwork(userId, network.networkKey),
-						last_used_at: network.lastUsedAt,
-					},
-					remainingTtlSeconds(network.lastUsedAt, now),
-				),
-			);
+		await this.rememberNetwork(user.id, networkKey, now);
+		const legacyIp = normalizeLegacyIp(ip);
+		await upsertOne(LegacyAuthorizedIps.insert({user_id: user.id, ip: legacyIp}));
+		const legacyTrustKey = getSameIpDecisionKey(legacyIp);
+		if (legacyTrustKey) {
+			await upsertOne(LegacyAuthorizedIpTrustKeys.insert({user_id: user.id, trust_key: legacyTrustKey}));
 		}
-		await this.trimAuthorizedNetworks(userId, now);
-		return newest.length;
 	}
 
 	async createIpAuthorizationToken(userId: UserID, token: string, email: string): Promise<void> {
@@ -177,23 +165,50 @@ export class IpAuthorizationRepository {
 		await this.deleteLegacyAuthorizedIps(userId);
 	}
 
-	async listLegacyAuthorizedIps(userId: UserID): Promise<{ips: Array<string>; trustKeys: Array<string>}> {
+	private async deleteLegacyAuthorizedIps(userId: UserID): Promise<void> {
 		const [ips, trustKeys] = await Promise.all([
 			fetchMany<LegacyAuthorizedIpRow>(LIST_LEGACY_AUTHORIZED_IPS_CQL, {user_id: userId}),
 			fetchMany<LegacyAuthorizedIpTrustKeyRow>(LIST_LEGACY_AUTHORIZED_IP_TRUST_KEYS_CQL, {user_id: userId}),
 		]);
-		return {ips: ips.map((row) => row.ip), trustKeys: trustKeys.map((row) => row.trust_key)};
+		for (const row of ips) {
+			await deleteOneOrMany(LegacyAuthorizedIps.deleteByPk({user_id: userId, ip: row.ip}));
+		}
+		for (const row of trustKeys) {
+			await deleteOneOrMany(LegacyAuthorizedIpTrustKeys.deleteByPk({user_id: userId, trust_key: row.trust_key}));
+		}
 	}
 
-	async deleteLegacyAuthorizedIps(userId: UserID): Promise<number> {
-		const {ips, trustKeys} = await this.listLegacyAuthorizedIps(userId);
-		for (const ip of ips) {
-			await deleteOneOrMany(LegacyAuthorizedIps.deleteByPk({user_id: userId, ip}));
+	private async checkLegacyIpAuthorized(userId: UserID, ip: string): Promise<boolean> {
+		const legacyIp = normalizeLegacyIp(ip);
+		const trustKey = getSameIpDecisionKey(legacyIp);
+		if (
+			trustKey &&
+			(await fetchOne<LegacyAuthorizedIpTrustKeyRow>(CHECK_LEGACY_TRUST_KEY_CQL, {
+				user_id: userId,
+				trust_key: trustKey,
+			}))
+		) {
+			return true;
 		}
-		for (const trustKey of trustKeys) {
-			await deleteOneOrMany(LegacyAuthorizedIpTrustKeys.deleteByPk({user_id: userId, trust_key: trustKey}));
+		if (await fetchOne<LegacyAuthorizedIpRow>(CHECK_LEGACY_AUTHORIZED_IP_CQL, {user_id: userId, ip: legacyIp})) {
+			return true;
 		}
-		return ips.length + trustKeys.length;
+		if (!trustKey || trustKey === legacyIp) {
+			return false;
+		}
+		const rows = await fetchMany<LegacyAuthorizedIpRow>(LIST_LEGACY_AUTHORIZED_IPS_CQL, {user_id: userId});
+		return rows.some((row) => getSameIpDecisionKey(row.ip) === trustKey);
+	}
+
+	private async rememberNetwork(userId: UserID, networkKey: string, now: number): Promise<void> {
+		await upsertOne(
+			AuthorizedNetworks.insert({
+				user_id: userId,
+				network_hash: hashAuthorizedNetwork(userId, networkKey),
+				last_used_at: new Date(now),
+			}),
+		);
+		await this.trimAuthorizedNetworks(userId, now);
 	}
 
 	private async trimAuthorizedNetworks(userId: UserID, now: number): Promise<void> {

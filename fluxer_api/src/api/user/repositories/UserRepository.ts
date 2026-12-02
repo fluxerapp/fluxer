@@ -381,21 +381,6 @@ export class UserRepository {
 		return this.ipAuthorizationRepository.listAuthorizedNetworks(userId);
 	}
 
-	async importAuthorizedNetworks(
-		userId: UserID,
-		networks: ReadonlyArray<{networkKey: string; lastUsedAt: Date}>,
-	): Promise<number> {
-		return this.ipAuthorizationRepository.importAuthorizedNetworks(userId, networks);
-	}
-
-	async listLegacyAuthorizedIps(userId: UserID): Promise<{ips: Array<string>; trustKeys: Array<string>}> {
-		return this.ipAuthorizationRepository.listLegacyAuthorizedIps(userId);
-	}
-
-	async deleteLegacyAuthorizedIps(userId: UserID): Promise<number> {
-		return this.ipAuthorizationRepository.deleteLegacyAuthorizedIps(userId);
-	}
-
 	async deleteAllAuthorizedIps(userId: UserID): Promise<void> {
 		return this.ipAuthorizationRepository.deleteAllAuthorizedIps(userId);
 	}
