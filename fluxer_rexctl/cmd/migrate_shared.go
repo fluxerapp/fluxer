@@ -5,6 +5,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -31,7 +32,7 @@ func (t *moveBase) shareNetwork(ctx context.Context) error {
 		return nil
 	}
 	if t.runtime != instance.RuntimeContainer && s.Network != "" {
-		return ui.Refused(fmt.Sprintf("%s in the compose project %s connect to Fluxer on the network %s, and the systemd service can't join it.", ui.JoinAnd(s.Others), s.Project, s.Network), "Run "+migrateCommand+" --to compose or --to docker instead, which keep Fluxer's container on that network.")
+		return ui.Refused(fmt.Sprintf("%s in the compose project %s %s to Fluxer on the network %s, and the systemd service can't join it.", ui.JoinAnd(s.Joined), s.Project, oneOrMany(len(s.Joined), "connects", "connect"), s.Network), "Run "+migrateCommand+" --to compose or --to docker instead, which keep Fluxer's container on that network.")
 	}
 	e, err := t.app.Engine(ctx, t.inst)
 	if err != nil {
@@ -128,6 +129,7 @@ func finishShared(ctx context.Context, app *App, old, moved *instance.Instance) 
 	if s == nil {
 		return
 	}
+	pinOld(ctx, app, old)
 	if !s.Included {
 		app.UI.Warn(fmt.Sprintf("%s in %s still lists Fluxer's compose files, so %s there would start the old containers again.", relPathOr(s.Dir, s.Files), s.Dir, s.RootCommand()), fmt.Sprintf("Take the files in %s out of it. Fluxer now runs from %s.", old.Dir, moved.Dir))
 		return
@@ -159,7 +161,65 @@ func relPathOr(dir string, files []string) string {
 	return ui.JoinAnd(files)
 }
 
-func undoShared(app *App, old *instance.Instance) error {
+func pinOld(ctx context.Context, app *App, old *instance.Instance) {
+	s := old.Shared()
+	e, err := app.Engine(ctx, old)
+	if err != nil {
+		app.UI.Detail("reading the old containers: %v", err)
+		return
+	}
+	containers, err := e.Named(s.Project, "").PS(ctx)
+	if err != nil {
+		app.UI.Detail("reading the old containers: %v", err)
+		return
+	}
+	pinned := map[string]string{}
+	for _, c := range containers {
+		if !slices.Contains(s.Services, c.Service) {
+			continue
+		}
+		info, ok, err := e.Inspect(ctx, c.ID)
+		if err != nil || !ok || info.Restart != "always" {
+			continue
+		}
+		if err := e.SetRestart(ctx, c.Name, "no"); err != nil {
+			app.UI.Detail("keeping %s stopped after a restart: %v", c.Name, err)
+			continue
+		}
+		pinned[c.Name] = info.Restart
+	}
+	if len(pinned) == 0 {
+		return
+	}
+	s.Restart = pinned
+	if err := old.Save(); err != nil {
+		app.UI.Detail("saving %s: %v", old.Dir, err)
+	}
+}
+
+func unpinOld(ctx context.Context, app *App, old *instance.Instance) {
+	s := old.Shared()
+	if s == nil || len(s.Restart) == 0 {
+		return
+	}
+	e, err := app.Engine(ctx, old)
+	if err != nil {
+		app.UI.Detail("reading the old containers: %v", err)
+		return
+	}
+	for _, name := range slices.Sorted(maps.Keys(s.Restart)) {
+		if _, ok, err := e.Inspect(ctx, name); err != nil || !ok {
+			continue
+		}
+		if err := e.SetRestart(ctx, name, s.Restart[name]); err != nil {
+			app.UI.Detail("putting back the restart policy of %s: %v", name, err)
+		}
+	}
+	s.Restart = nil
+}
+
+func undoShared(ctx context.Context, app *App, old *instance.Instance) error {
+	unpinOld(ctx, app, old)
 	back, err := old.RestoreStubs()
 	if err != nil {
 		return ui.Wrap(err, fmt.Sprintf("Couldn't put back the compose files in %s.", old.Dir), fmt.Sprintf("Rename each %s copy there back to its own name, then run %s --undo again.", instance.PreMoveSuffix, migrateCommand))
@@ -201,7 +261,7 @@ func sharedCleanUpLine(old *instance.Instance) string {
 	}
 	line := fmt.Sprintf("Your compose files in %s still include %s, which define %s now, and the %s copies there hold the old files.", s.Dir, ui.JoinAnd(s.Fluxer), sharedKeeps(s), instance.PreMoveSuffix)
 	if s.Network != "" {
-		return line + fmt.Sprintf(" To take the include out, first give %s the network %s with external: true, so Fluxer's container stays reachable.", ui.JoinAnd(s.Others), s.Network)
+		return line + fmt.Sprintf(" To take the include out, first give %s the network %s with external: true, so Fluxer's container stays reachable.", ui.JoinAnd(s.Joined), s.Network)
 	}
 	return line + " You can take that include out."
 }

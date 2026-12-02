@@ -588,7 +588,7 @@ func finishGoneUndo(ctx context.Context, app *App, old *instance.Instance) error
 
 func finishUndo(ctx context.Context, app *App, old *instance.Instance, rules []instance.OpenedPort, s schedules) error {
 	return app.Locked(ctx, old, func() error {
-		if err := undoShared(app, old); err != nil {
+		if err := undoShared(ctx, app, old); err != nil {
 			return err
 		}
 		old.State.MovedTo = ""

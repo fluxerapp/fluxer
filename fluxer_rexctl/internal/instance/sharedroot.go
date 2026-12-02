@@ -20,6 +20,7 @@ import (
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/envfile"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
 
@@ -29,18 +30,20 @@ const (
 )
 
 type SharedRoot struct {
-	Project  string     `json:"project"`
-	Dir      string     `json:"dir"`
-	Files    []string   `json:"files"`
-	EnvFiles []string   `json:"env_files,omitempty"`
-	Fluxer   []string   `json:"fluxer_files"`
-	Included bool       `json:"included,omitempty"`
-	Services []string   `json:"services"`
-	Others   []string   `json:"others"`
-	Volumes  []string   `json:"volumes,omitempty"`
-	Network  string     `json:"network,omitempty"`
-	Aliases  []string   `json:"aliases,omitempty"`
-	Stubs    []StubFile `json:"stubs,omitempty"`
+	Project  string            `json:"project"`
+	Dir      string            `json:"dir"`
+	Files    []string          `json:"files"`
+	EnvFiles []string          `json:"env_files,omitempty"`
+	Fluxer   []string          `json:"fluxer_files"`
+	Included bool              `json:"included,omitempty"`
+	Services []string          `json:"services"`
+	Others   []string          `json:"others"`
+	Volumes  []string          `json:"volumes,omitempty"`
+	Network  string            `json:"network,omitempty"`
+	Joined   []string          `json:"joined,omitempty"`
+	Aliases  []string          `json:"aliases,omitempty"`
+	Stubs    []StubFile        `json:"stubs,omitempty"`
+	Restart  map[string]string `json:"restart,omitempty"`
 }
 
 type StubFile struct {
@@ -119,6 +122,9 @@ func (h *HandRunFolder) readShared(ctx context.Context, e *engine.Engine, others
 			s.EnvFiles = append(s.EnvFiles, filepath.Clean(f))
 		}
 	}
+	if dotEnv := filepath.Join(s.Dir, ".env"); strings.TrimSpace(envFiles) == "" && isFile(dotEnv) {
+		s.EnvFiles = []string{dotEnv}
+	}
 	env, err := readEnvFiles(s.EnvFiles)
 	if err != nil {
 		return err
@@ -148,6 +154,11 @@ func (h *HandRunFolder) readShared(ctx context.Context, e *engine.Engine, others
 	if len(s.Fluxer) == 0 {
 		return sharedRefusal(fmt.Sprintf("The compose project %s runs Fluxer, and none of its compose files in %s include the files in %s.", h.Project, s.Dir, h.Dir), fmt.Sprintf("Move by hand with docker compose and fluxerd import, as in %s.", MoveByHandDocs))
 	}
+	if s.Included {
+		if err := h.extendsFluxer(s, l, env); err != nil {
+			return err
+		}
+	}
 	root, err := engine.LoadRoot(ctx, engine.Spec{Name: h.Project, Dir: s.Dir, Files: s.Files, Env: env})
 	if err != nil {
 		return &ui.ExitError{Code: ui.ExitRefused, Msg: fmt.Sprintf("rexctl can't read the compose files in %s.", s.Dir), Fix: "Check that docker compose config works in that folder, then run this again.", Err: err}
@@ -157,6 +168,15 @@ func (h *HandRunFolder) readShared(ctx context.Context, e *engine.Engine, others
 		return &ui.ExitError{Code: ui.ExitRefused, Msg: fmt.Sprintf("rexctl can't read the compose files in %s.", h.Dir), Fix: "Check that docker compose config works in that folder, then run this again.", Err: err}
 	}
 	s.Services = slices.Sorted(maps.Keys(own.Model.Services))
+	var foreign []string
+	for _, name := range slices.Concat(s.Services, slices.Sorted(maps.Keys(own.Model.DisabledServices))) {
+		if !slices.Contains(stack.Services, name) {
+			foreign = append(foreign, name)
+		}
+	}
+	if len(foreign) > 0 {
+		return sharedRefusal(fmt.Sprintf("The compose files in %s also run %s, which %s not part of Fluxer, and the move would stop and remove %s with Fluxer.", h.Dir, ui.JoinAnd(foreign), oneOrMany(len(foreign), "is", "are"), oneOrMany(len(foreign), "it", "them")), fmt.Sprintf("Move %s to compose files outside %s, run docker compose up -d in %s, then run this again.", ui.JoinAnd(foreign), h.Dir, s.Dir))
+	}
 	for name := range root.Model.Services {
 		if !slices.Contains(s.Services, name) {
 			s.Others = append(s.Others, name)
@@ -164,6 +184,9 @@ func (h *HandRunFolder) readShared(ctx context.Context, e *engine.Engine, others
 	}
 	slices.Sort(s.Others)
 	if err := s.check(root.Model, own.Model, h.Dir); err != nil {
+		return err
+	}
+	if err := h.sameAsRoot(ctx, s, root.Model, own.Model, env); err != nil {
 		return err
 	}
 	for _, v := range own.Model.Volumes {
@@ -201,8 +224,17 @@ func readEnvFiles(files []string) (map[string]string, error) {
 }
 
 func (s *SharedRoot) check(root, own *types.Project, dir string) error {
-	for _, name := range s.Others {
-		svc := root.Services[name]
+	all := maps.Clone(root.Services)
+	for name, svc := range root.DisabledServices {
+		if _, fluxer := own.DisabledServices[name]; !fluxer && !slices.Contains(s.Services, name) {
+			all[name] = svc
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(all)) {
+		svc := all[name]
+		if slices.Contains(s.Services, name) {
+			continue
+		}
 		for _, ref := range serviceRefs(svc) {
 			if slices.Contains(s.Services, ref) {
 				return sharedRefusal(fmt.Sprintf("%s in the compose project %s depends on %s, which is part of Fluxer, and the move takes %s out of that project.", name, s.Project, ref, ref), fmt.Sprintf("Take %s out of the depends_on, links, volumes_from or network_mode of %s, run docker compose up -d in %s, then run this again.", ref, name, s.Dir))
@@ -217,29 +249,15 @@ func (s *SharedRoot) check(root, own *types.Project, dir string) error {
 			}
 		}
 	}
-	part := &types.Project{Services: types.Services{}}
-	for _, name := range s.Services {
-		svc, ok := root.Services[name]
-		if !ok {
-			continue
-		}
-		part.Services[name] = svc
-	}
-	if diff := modelDiff(part, own, dir); len(diff) > 0 {
-		var where []string
-		for _, d := range diff {
-			svc, _, _ := strings.Cut(d, " ")
-			if !slices.Contains(where, svc) {
-				where = append(where, svc)
-			}
-		}
-		return sharedRefusal(fmt.Sprintf("The compose files in %s change %s, and rexctl moves Fluxer only as the files in %s run it.", s.Dir, ui.JoinAnd(where), dir), fmt.Sprintf("Move those changes into %s in %s, run docker compose up -d in %s, then run this again.", CustomCompose, dir, s.Dir))
-	}
 	var shared []string
+	joined := map[string][]string{}
 	for _, name := range s.Others {
 		for key := range root.Services[name].Networks {
-			if _, ok := own.Networks[key]; ok && !slices.Contains(shared, key) {
-				shared = append(shared, key)
+			if _, ok := own.Networks[key]; ok {
+				if !slices.Contains(shared, key) {
+					shared = append(shared, key)
+				}
+				joined[key] = append(joined[key], name)
 			}
 		}
 	}
@@ -247,7 +265,7 @@ func (s *SharedRoot) check(root, own *types.Project, dir string) error {
 	case 0:
 		return nil
 	case 1:
-		s.Network = root.Networks[shared[0]].Name
+		s.Network, s.Joined = root.Networks[shared[0]].Name, joined[shared[0]]
 	default:
 		slices.Sort(shared)
 		return sharedRefusal(fmt.Sprintf("%s in the compose project %s share the networks %s with Fluxer, and rexctl can put Fluxer's container on one of them.", ui.JoinAnd(s.Others), s.Project, ui.JoinAnd(shared)), fmt.Sprintf("Have them use one network for Fluxer, run docker compose up -d in %s, then run this again.", s.Dir))
@@ -256,6 +274,74 @@ func (s *SharedRoot) check(root, own *types.Project, dir string) error {
 		s.Aliases = []string{edgeService}
 	}
 	return nil
+}
+
+func (h *HandRunFolder) extendsFluxer(s *SharedRoot, l composeLayout, env map[string]string) error {
+	for _, f := range slices.Concat(s.Files, l.compose) {
+		if within(h.Dir, f) || !isFile(f) {
+			continue
+		}
+		r, err := readComposeRefs(f, env)
+		if err != nil {
+			return &ui.ExitError{Code: ui.ExitRefused, Msg: fmt.Sprintf("rexctl can't read %s.", f), Fix: "Check that docker compose config works in " + s.Dir + ", then run this again.", Err: err}
+		}
+		for _, x := range r.extends {
+			if within(h.Dir, x) {
+				return sharedRefusal(fmt.Sprintf("%s takes a service from %s with extends, and the move empties that file.", f, x), fmt.Sprintf("Copy that service from %s into %s, run docker compose up -d in %s, then run this again.", x, f, s.Dir))
+			}
+		}
+	}
+	return nil
+}
+
+func rootPart(root *types.Project, services []string) *types.Project {
+	part := &types.Project{Services: types.Services{}}
+	for _, name := range services {
+		if svc, ok := root.Services[name]; ok {
+			part.Services[name] = svc
+		}
+	}
+	return part
+}
+
+func (h *HandRunFolder) sameAsRoot(ctx context.Context, s *SharedRoot, root, own *types.Project, env map[string]string) error {
+	diff := modelDiff(rootPart(root, s.Services), own, h.Dir)
+	if len(diff) == 0 {
+		return nil
+	}
+	var vars []string
+	for _, k := range slices.Sorted(maps.Keys(env)) {
+		if v, ok := h.Env[k]; ok && v == env[k] {
+			continue
+		}
+		with := maps.Clone(h.Env)
+		if with == nil {
+			with = map[string]string{}
+		}
+		with[k] = env[k]
+		m, err := engine.LoadRoot(ctx, engine.Spec{Name: h.Project, Dir: h.Dir, Files: h.sharedFiles(s), Env: with})
+		if err != nil || len(modelDiff(m.Model, own, h.Dir)) > 0 {
+			vars = append(vars, k)
+		}
+	}
+	if len(vars) > 0 {
+		return sharedRefusal(fmt.Sprintf("%s sets %s, which docker compose uses for Fluxer's files in place of the %s in %s.", ui.JoinAnd(s.EnvFiles), ui.JoinAnd(vars), oneOrMany(len(vars), "value", "values"), filepath.Join(h.Dir, ".env")), fmt.Sprintf("Set %s in %s to the same %s as in %s, then run this again.", ui.JoinAnd(vars), filepath.Join(h.Dir, ".env"), oneOrMany(len(vars), "value", "values"), ui.JoinAnd(s.EnvFiles)))
+	}
+	var where []string
+	for _, d := range diff {
+		svc, _, _ := strings.Cut(d, " ")
+		if !slices.Contains(where, svc) {
+			where = append(where, svc)
+		}
+	}
+	return sharedRefusal(fmt.Sprintf("The compose files in %s change %s, and rexctl moves Fluxer only as the files in %s run it.", s.Dir, ui.JoinAnd(where), h.Dir), fmt.Sprintf("Move those changes into %s in %s, run docker compose up -d in %s, then run this again.", CustomCompose, h.Dir, s.Dir))
+}
+
+func oneOrMany(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
 }
 
 func serviceRefs(svc types.ServiceConfig) []string {

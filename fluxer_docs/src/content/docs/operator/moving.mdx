@@ -270,8 +270,9 @@ Run rexctl in the Fluxer folder as usual. rexctl finds the project from the runn
 - When another app connects to Fluxer on a network of the project, such as a proxy that sends requests to `edge:8080`, the new container joins that network as `edge`. The proxy needs no change. rexctl keeps this in the settings `network.attach`, `network.keep_default` and `network.aliases`.
 - Once Fluxer runs again, rexctl empties the compose files that the parent includes from the Fluxer folder, so `docker compose up -d` in the parent folder starts no old Fluxer containers. The emptied files keep only the network the other apps use, and each earlier file stays next to it with `.pre-move` at the end of its name. `rexctl migrate --undo` puts them back.
 - When the parent lists Fluxer's files itself, such as in `COMPOSE_FILE`, rexctl changes nothing there and tells you to take them out.
+- Old Fluxer containers with the restart policy `always` get `no` once the new container runs, so a restart of the machine doesn't start them next to it. `rexctl migrate --undo` puts the policy back.
 
-rexctl stops before it changes anything when another app depends on a Fluxer service, mounts a Fluxer volume, or when the parent's files change a Fluxer service. Put such changes in `custom.compose.yml` in the Fluxer folder first.
+rexctl stops before it changes anything when another app depends on a Fluxer service, mounts a Fluxer volume, or when the parent's files change a Fluxer service. Put such changes in `custom.compose.yml` in the Fluxer folder first. It also stops when the compose files in the Fluxer folder run an app that isn't Fluxer, when another app takes a service from a file in the Fluxer folder with `extends`, and when the parent's `.env` gives a variable of Fluxer's files another value than the `.env` in the Fluxer folder.
 
 ### Compose files of your own
 
