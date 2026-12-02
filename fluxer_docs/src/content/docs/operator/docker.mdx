@@ -135,7 +135,7 @@ Any user and group ID works, with nothing else to change in the image.
 
 - With the `fluxer-data` volume, a new volume works for any user. Fluxer's files in it belong to the user you set.
 - With a folder on the machine in place of the volume, make that user the folder's owner before the first start, such as with `sudo chown 1026:100 /volume1/docker/fluxer/data`.
-- With `user: "0:0"`, Fluxer starts as root, gives the data folder and everything in it to the folder's owner, and then runs as that owner. A folder that belongs to root, such as one Docker made, goes to user ID 65532. PostgreSQL never runs as root.
+- With `user: "0:0"`, Fluxer starts as root, gives the data folder and everything in it to the user that owns the data, or else the folder's owner, and then runs as that user. A folder that belongs to root, such as one Docker made, goes to user ID 65532. Volumes and files mounted inside the data folder keep their owner. PostgreSQL never runs as root.
 
 Data from an earlier start belongs to the user that started it, and Fluxer stops with a message that gives both user IDs when another user starts it. Start it as the old user again, or stop Fluxer with `docker compose down` and give the files to the new one.
 

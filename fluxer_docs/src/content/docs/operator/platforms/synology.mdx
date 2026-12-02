@@ -152,6 +152,8 @@ The `fluxer-data` volume needs no setup and is the simplest choice. To keep the 
 
 A user that can read and write the folder through a group, such as one you made for Docker, works too. Set `user:` to that user ID and the group ID that has access.
 
+PostgreSQL refuses a data folder that other users can open. If the log says the `postgres` folder has invalid permissions, the shared folder's permission settings in DSM are in the way. Use the `fluxer-data` volume instead.
+
 Data from the `fluxer-data` volume or from another user ID stays with its old owner, and Fluxer stops with a message that gives both user IDs. See [Run as another user](/operator/docker/#run-as-another-user) to give the files to the new user.
 
 ## Upgrade and back up

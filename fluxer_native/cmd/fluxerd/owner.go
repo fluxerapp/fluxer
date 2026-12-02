@@ -131,24 +131,66 @@ func setIDs(uid, gid int) error {
 	return syscall.Setuid(uid)
 }
 
-func chownTree(root string, uid, gid int) error {
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if path != root && backup.SnapshotDir(d) {
-			return fs.SkipDir
-		}
-		owner, group, ok := ownerOf(path)
-		if ok && owner == uid && group == gid {
-			return nil
-		}
-		return os.Lchown(path, uid, gid)
-	})
+func chownTree(dir string, uid, gid int) error {
+	root, err := os.OpenRoot(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	mounts := mountsUnder(dir)
+	return fs.WalkDir(root.FS(), ".", func(path string, d fs.DirEntry, err error) error {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if path != "." && (mounts[path] || backup.SnapshotDir(d)) {
+			if d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		fi, err := d.Info()
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if st, ok := fi.Sys().(*syscall.Stat_t); !ok || int(st.Uid) == uid && int(st.Gid) == gid {
+			return nil
+		}
+		if err := root.Lchown(path, uid, gid); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		return nil
+	})
+}
+
+func mountsUnder(dir string) map[string]bool {
+	mounts := map[string]bool{}
+	raw, err := os.ReadFile("/proc/self/mountinfo")
+	if err != nil {
+		return mounts
+	}
+	for line := range strings.Lines(string(raw)) {
+		fields := strings.Fields(line)
+		if len(fields) < 5 {
+			continue
+		}
+		point, err := strconv.Unquote(`"` + strings.ReplaceAll(fields[4], `"`, `\"`) + `"`)
+		if err != nil {
+			continue
+		}
+		if rel, err := filepath.Rel(dir, point); err == nil && rel != "." && filepath.IsLocal(rel) {
+			mounts[rel] = true
+		}
+	}
+	return mounts
 }
 
 func checkWritable(name string) error {
@@ -177,7 +219,7 @@ func checkWritable(name string) error {
 }
 
 func mismatch(folder, path string, owner, group, euid, egid int) error {
-	return fmt.Errorf("%s belongs to uid %d, but Fluxer runs as uid %d and can't use it. Give the folder to uid %d with chown -R %d:%d %s on the host, or run Fluxer as uid %d with user: \"%d:%d\" in compose or --user %d:%d", path, owner, euid, euid, euid, egid, folder, owner, owner, group, owner, group)
+	return fmt.Errorf("%s belongs to uid %d, but Fluxer runs as uid %d and can't use it. Give %s to uid %d by running chown -R %d:%d %s as root in a container with the same data, such as with docker compose run --rm --no-deps --user 0:0 --entrypoint chown fluxer -R %d:%d %s, or run Fluxer as uid %d with user: \"%d:%d\" in compose or --user %d:%d", path, owner, euid, folder, euid, euid, egid, folder, euid, egid, folder, owner, owner, group, owner, group)
 }
 
 func tighten(dir string, euid int) {
