@@ -42,6 +42,7 @@ import {
 	subscribeLinuxAppearance,
 } from '@electron/main/LinuxAppearance';
 import {setLinuxLauncherBadge} from '@electron/main/LinuxLauncherBadge';
+import {registerLocalNicknameIpcHandlers} from '@electron/main/LocalNicknameIpc';
 import {refreshTccStatus, registerMacTccIpcHandlers} from '@electron/main/MacTcc';
 import {setNativeStrings} from '@electron/main/MainI18n';
 import {copyRemoteFileToClipboard, parseClipboardWriteFileOptions} from '@electron/main/MediaClipboard';
@@ -204,6 +205,7 @@ function applyUnreadBadge(badge: number): void {
 export function registerIpcHandlers(): void {
 	registerVoiceDebugEventSinkPopoutIpcHandlers();
 	registerVoiceBackgroundMediaCacheHandlers();
+	registerLocalNicknameIpcHandlers();
 	ipcMain.handle(DESKTOP_MODULE_CHANNELS.ensure, (event, moduleName: unknown) => {
 		requirePrivilegedRendererDocumentSender(event, DESKTOP_MODULE_CHANNELS.ensure);
 		return ensureDesktopModule(moduleName);

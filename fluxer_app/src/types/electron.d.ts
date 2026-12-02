@@ -285,6 +285,8 @@ export interface ElectronAPI {
 	pickThemeLocalFiles?(): Promise<Array<ThemeLocalFileReference>>;
 	readThemeLocalFiles?(paths: Array<string>): Promise<Array<ThemeLocalFileReadResult>>;
 	clearThemeLocalFiles?(): Promise<void>;
+	readLocalNicknames?(guildId: string): Promise<Record<string, string>>;
+	writeLocalNickname?(guildId: string, userId: string, nickname: string | null): Promise<Record<string, string>>;
 	importThemeDirectory?(): Promise<Array<ThemeDirectoryCssFile>>;
 	pickThemeLinkedFiles?(options?: {multiple?: boolean}): Promise<Array<ThemeDirectoryCssFile>>;
 	watchThemeLinkedFiles?(paths: Array<string>): Promise<void>;

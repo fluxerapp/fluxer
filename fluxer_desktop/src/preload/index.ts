@@ -455,6 +455,10 @@ const api: ElectronAPI = {
 	pickThemeLocalFiles: () => ipcRenderer.invoke('theme-local-files-pick'),
 	readThemeLocalFiles: (paths: Array<string>) => ipcRenderer.invoke('theme-local-files-read', paths),
 	clearThemeLocalFiles: () => ipcRenderer.invoke('theme-local-files-clear'),
+	readLocalNicknames: (guildId: string): Promise<Record<string, string>> =>
+		ipcRenderer.invoke('local-nicknames:read', guildId),
+	writeLocalNickname: (guildId: string, userId: string, nickname: string | null): Promise<Record<string, string>> =>
+		ipcRenderer.invoke('local-nicknames:write', guildId, userId, nickname),
 	importThemeDirectory: () => ipcRenderer.invoke('theme-directory-import'),
 	pickThemeLinkedFiles: (options?: {multiple?: boolean}) => ipcRenderer.invoke('theme-linked-files-pick', options),
 	watchThemeLinkedFiles: (paths: Array<string>) => ipcRenderer.invoke('theme-linked-files-watch', paths),
