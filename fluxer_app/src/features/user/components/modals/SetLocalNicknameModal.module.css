@@ -1,0 +1,10 @@
+.identityName {
+	margin-bottom: 12px;
+	overflow: hidden;
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 24px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+

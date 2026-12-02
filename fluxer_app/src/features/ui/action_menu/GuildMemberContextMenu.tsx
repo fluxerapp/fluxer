@@ -25,6 +25,7 @@ import {CopyUserIdMenuItem} from '@app/features/ui/action_menu/items/CopyMenuIte
 import {DebugGuildMemberMenuItem, DebugUserMenuItem} from '@app/features/ui/action_menu/items/DebugMenuItems';
 import {ChangeNicknameMenuItem, ManageRolesMenuItem} from '@app/features/ui/action_menu/items/GuildMemberMenuItems';
 import {InviteToCommunityMenuItem} from '@app/features/ui/action_menu/items/InviteMenuItems';
+import {LocalNicknameMenuItem} from '@app/features/ui/action_menu/items/LocalNicknameMenuItem';
 import {MentionUserMenuItem} from '@app/features/ui/action_menu/items/MentionUserMenuItem';
 import {MessageUserMenuItem} from '@app/features/ui/action_menu/items/MessageUserMenuItem';
 import {
@@ -200,6 +201,12 @@ export const GuildMemberContextMenu: React.FC<GuildMemberContextMenuProps> = obs
 					/>
 				</MenuGroup>
 				<MenuGroup data-flx="ui.action-menu.guild-member-context-menu.menu-group--2">
+					<LocalNicknameMenuItem
+						guildId={guildId}
+						user={user}
+						onClose={onClose}
+						data-flx="ui.action-menu.guild-member-context-menu.local-nickname-menu-item"
+					/>
 					{canManageNicknames && member && (
 						<ChangeNicknameMenuItem
 							guildId={guildId}

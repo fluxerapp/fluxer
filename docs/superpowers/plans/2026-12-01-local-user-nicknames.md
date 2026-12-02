@@ -69,9 +69,9 @@ Commit message: `feat(desktop): persist local user nicknames`
 
 **Files:**
 - Create: `fluxer_app/src/features/user/state/LocalNicknames.ts`
-- Create: `fluxer_app/src/features/user/state/LocalNicknames.test.ts`
+- Create: `fluxer_app/tests/features/user/state/LocalNicknames.test.ts`
 - Create: `fluxer_app/src/features/user/utils/LocalNicknameFormat.ts`
-- Create: `fluxer_app/src/features/user/utils/LocalNicknameFormat.test.ts`
+- Create: `fluxer_app/tests/features/user/utils/LocalNicknameFormat.test.ts`
 - Create: `fluxer_app/src/features/user/components/modals/SetLocalNicknameModal.tsx`
 - Create: `fluxer_app/src/features/ui/action_menu/items/LocalNicknameMenuItem.tsx`
 - Modify: `fluxer_app/src/features/user/utils/NicknameUtils.ts`

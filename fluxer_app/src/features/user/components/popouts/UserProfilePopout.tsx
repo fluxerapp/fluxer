@@ -165,7 +165,9 @@ export const UserProfilePopout: React.FC<UserProfilePopoutProps> = observer(
 			requestClose();
 		}, [requestClose]);
 		const displayName = guildMember?.nick
-			? NicknameUtils.formatNicknameForStreamerMode(guildMember.nick)
+			? NicknameUtils.formatNicknameForStreamerMode(
+					NicknameUtils.applyLocalNicknameForGuild(guildMember.nick, user, guildId),
+				)
 			: NicknameUtils.getNickname(user, guildId);
 		const handleMessage = async () => {
 			requestClose();

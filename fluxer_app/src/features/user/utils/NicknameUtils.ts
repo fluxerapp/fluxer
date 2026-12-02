@@ -8,6 +8,8 @@ import Relationships from '@app/features/relationship/state/Relationships';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
 import {noteText} from '@app/features/theme/fonts/ScriptFontLoader';
 import type {User} from '@app/features/user/models/User';
+import LocalNicknames from '@app/features/user/state/LocalNicknames';
+import {applyLocalNickname} from '@app/features/user/utils/LocalNicknameFormat';
 import {formatUserTag} from '@app/features/user/utils/UserTagUtils';
 import {FLUXERBOT_ID} from '@fluxer/constants/src/AppConstants';
 
@@ -114,18 +116,26 @@ export function getUntruncatedNickname(user: User, guildId?: string | null, chan
 			name = channelNickname;
 		}
 	}
-	return name;
+	return applyLocalNicknameForGuild(name, user, resolvedGuildId);
+}
+
+export function applyLocalNicknameForGuild(name: string, user: User, guildId?: string | null): string {
+	return applyLocalNickname(name, LocalNicknames.get(user.id, guildId), user.username);
 }
 
 export function getUntruncatedGuildMemberNickname(member: {guildId: string; nick: string | null; user: User}): string {
 	const relationshipNickname = resolveRelationshipNickname(member.user.id);
 	if (relationshipNickname !== null) {
-		return relationshipNickname;
+		return applyLocalNicknameForGuild(relationshipNickname, member.user, member.guildId);
 	}
 	if (member.nick !== null && member.nick.length > 0) {
-		return member.nick;
+		return applyLocalNicknameForGuild(member.nick, member.user, member.guildId);
 	}
-	return member.user.displayName || member.user.globalName || member.user.username || member.user.id || '';
+	return applyLocalNicknameForGuild(
+		member.user.displayName || member.user.globalName || member.user.username || member.user.id || '',
+		member.user,
+		member.guildId,
+	);
 }
 
 export function getGuildMemberNickname(member: {guildId: string; nick: string | null; user: User}): string {

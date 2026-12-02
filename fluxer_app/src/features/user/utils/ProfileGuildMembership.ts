@@ -88,7 +88,9 @@ export function getProfileMembershipDisplayName(
 	fallbackGuildId?: string,
 ): string {
 	if (membership.kind === 'guildMember') {
-		return NicknameUtils.formatNameForStreamerMode(membership.member.nick ?? user.displayName);
+		return NicknameUtils.formatNameForStreamerMode(
+			NicknameUtils.applyLocalNicknameForGuild(membership.member.nick ?? user.displayName, user, membership.guildId),
+		);
 	}
 	return NicknameUtils.getNickname(user, fallbackGuildId ?? null);
 }
