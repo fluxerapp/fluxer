@@ -34,16 +34,17 @@ const (
 )
 
 type HandRunFolder struct {
-	Dir      string
-	Project  string
-	Ejected  *State
-	Env      map[string]string
-	Files    []string
-	Overlays []stack.Overlay
-	Custom   string
-	Renamed  map[string]string
-	Composed bool
-	Deps     []string
+	Dir         string
+	Project     string
+	ProjectFrom string
+	Ejected     *State
+	Env         map[string]string
+	Files       []string
+	Overlays    []stack.Overlay
+	Custom      string
+	Renamed     map[string]string
+	Composed    bool
+	Deps        []string
 
 	listed     []string
 	lookup     bool
@@ -94,7 +95,7 @@ func ReadHandRun(dir string) (*HandRunFolder, error) {
 	if !projectName.MatchString(l.Project) {
 		return nil, handRunRefusal(fmt.Sprintf("rexctl can't use the compose project name %s.", l.Project), "Set COMPOSE_PROJECT_NAME in .env to lowercase letters, digits, dashes and underscores, then run this again.")
 	}
-	h.Project = l.Project
+	h.Project, h.ProjectFrom = l.Project, l.ProjectFrom
 	data, err := os.ReadFile(filepath.Join(abs, EnvFileName))
 	if err != nil {
 		return nil, err

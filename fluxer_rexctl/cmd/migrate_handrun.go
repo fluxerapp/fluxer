@@ -18,6 +18,7 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/migrate"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/release"
+	rt "github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
 
@@ -92,6 +93,17 @@ func runHandRun(ctx context.Context, app *App, dir string, f *migrateFlags) erro
 	e, err := app.anyEngine(ctx, &instance.Instance{Dir: dir, State: &instance.State{Engine: folder.EngineRef()}})
 	if err != nil {
 		return err
+	}
+	note, err := folder.RunningProject(ctx, e)
+	if err != nil {
+		var ee *ui.ExitError
+		if errors.As(err, &ee) {
+			return err
+		}
+		return rt.EngineError(e.Kind, err)
+	}
+	if note != "" {
+		app.UI.Info("%s", note)
 	}
 	rel, from, err := handRunRelease(folder)
 	if err != nil {

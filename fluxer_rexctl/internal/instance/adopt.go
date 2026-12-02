@@ -18,7 +18,10 @@ import (
 
 var errAlreadyManaged = errors.New("instance: already managed by rexctl")
 
-const LegacyRelease = "legacy"
+const (
+	LegacyRelease  = "legacy"
+	ProjectFromEnv = "COMPOSE_PROJECT_NAME"
+)
 
 var (
 	defaultComposeNames  = []string{"compose.yaml", "compose.yml", "docker-compose.yml", "docker-compose.yaml"}
@@ -32,6 +35,7 @@ type Legacy struct {
 	Dir          string
 	ComposeFiles []string
 	Project      string
+	ProjectFrom  string
 	ImageTag     string
 
 	env      *envfile.File
@@ -90,7 +94,7 @@ func detectLegacy(dir string, ejected bool) (*Legacy, error) {
 		l.ImageTag = "v1"
 	}
 	base, _ := l.read(files[0])
-	l.Project = legacyProjectName(abs, env.Map(), os.Environ(), base)
+	l.Project, l.ProjectFrom = legacyProjectName(abs, env.Map(), os.Environ(), base, filepath.Base(files[0]))
 	return l, nil
 }
 
@@ -184,14 +188,14 @@ func hasFluxerKey(env *envfile.File) bool {
 	return false
 }
 
-func legacyProjectName(dir string, env map[string]string, environ []string, baseCompose []byte) string {
+func legacyProjectName(dir string, env map[string]string, environ []string, baseCompose []byte, baseName string) (string, string) {
 	for i := len(environ) - 1; i >= 0; i-- {
 		if k, v, ok := strings.Cut(environ[i], "="); ok && k == "COMPOSE_PROJECT_NAME" && v != "" {
-			return v
+			return v, ProjectFromEnv
 		}
 	}
 	if v := env["COMPOSE_PROJECT_NAME"]; v != "" {
-		return v
+		return v, ProjectFromEnv
 	}
 	sc := bufio.NewScanner(bytes.NewReader(baseCompose))
 	for sc.Scan() {
@@ -204,10 +208,10 @@ func legacyProjectName(dir string, env map[string]string, environ []string, base
 			name = d[1]
 		}
 		if name != "" && !strings.Contains(name, "$") {
-			return name
+			return name, "the name: line in " + baseName
 		}
 	}
-	return projectNameInvalid.ReplaceAllString(strings.ToLower(filepath.Base(dir)), "")
+	return projectNameInvalid.ReplaceAllString(strings.ToLower(filepath.Base(dir)), ""), "the folder name"
 }
 
 func within(dir, path string) bool {

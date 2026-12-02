@@ -58,6 +58,13 @@ func (p *Project) Up(ctx context.Context, o UpOptions) error {
 	for key, name := range plan.Kept {
 		model.Volumes[key] = types.VolumeConfig{Name: name, External: true}
 	}
+	stale := slices.DeleteFunc(slices.Clone(plan.Stale), func(svc string) bool { return len(o.Services) > 0 && !slices.Contains(o.Services, svc) })
+	if len(stale) > 0 {
+		detailf("engine: %v run from containers another folder created, recreating them", stale)
+		if err := p.removeServices(keep, c, stale); err != nil {
+			return err
+		}
+	}
 	if len(o.Services) == 0 {
 		if len(plan.Remove) > 0 {
 			if err := p.removeServices(keep, c, plan.Remove); err != nil {

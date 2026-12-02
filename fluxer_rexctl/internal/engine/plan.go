@@ -27,8 +27,9 @@ func (p *Project) Plan(ctx context.Context) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
+	stale := p.staleServices(containers)
 	containers = slices.DeleteFunc(containers, func(c Container) bool { return p.elsewhere(c.Labels) })
-	plan := &Plan{Create: []string{}, Recreate: []string{}, Remove: []string{}, Networks: []string{}, LabelOnly: []string{}, Volumes: []string{}, Kept: map[string]string{}}
+	plan := &Plan{Create: []string{}, Recreate: []string{}, Stale: stale, Remove: []string{}, Networks: []string{}, LabelOnly: []string{}, Volumes: []string{}, Kept: map[string]string{}}
 	byService := map[string][]Container{}
 	for _, c := range containers {
 		byService[c.Service] = append(byService[c.Service], c)
@@ -37,6 +38,10 @@ func (p *Project) Plan(ctx context.Context) (*Plan, error) {
 	for _, name := range p.Services() {
 		svc := p.Model.Services[name]
 		cs := byService[name]
+		if slices.Contains(stale, name) {
+			plan.Recreate = append(plan.Recreate, name)
+			continue
+		}
 		if len(cs) == 0 {
 			plan.Create = append(plan.Create, name)
 			continue
@@ -213,5 +218,27 @@ func (p *Project) DroppedMounts(shipped *Project) []string {
 			}
 		}
 	}
+	return out
+}
+
+func (p *Project) staleServices(containers []Container) []string {
+	here, there := map[string]bool{}, map[string]bool{}
+	for _, c := range containers {
+		if _, ok := p.Model.Services[c.Service]; !ok {
+			continue
+		}
+		if p.elsewhere(c.Labels) {
+			there[c.Service] = true
+		} else {
+			here[c.Service] = true
+		}
+	}
+	var out []string
+	for svc := range there {
+		if !here[svc] {
+			out = append(out, svc)
+		}
+	}
+	slices.Sort(out)
 	return out
 }

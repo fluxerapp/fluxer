@@ -209,7 +209,7 @@ var (
 )
 
 func VoiceOnNetwork(inst *instance.Instance) []AttachedVoice {
-	network := inst.Project() + "_fluxer"
+	network := inst.Network()
 	var out []AttachedVoice
 	add := func(owner *instance.Instance) {
 		for _, srv := range owner.State.Voice {

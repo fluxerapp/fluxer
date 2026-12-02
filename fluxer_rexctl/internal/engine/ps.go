@@ -269,7 +269,7 @@ type listedContainer struct {
 
 func groupProjects(list []listedContainer) []ProjectInfo {
 	states := map[string]map[string]int{}
-	files := map[string]string{}
+	info := map[string]*ProjectInfo{}
 	for _, ct := range list {
 		name := ct.Labels[api.ProjectLabel]
 		if name == "" {
@@ -277,10 +277,18 @@ func groupProjects(list []listedContainer) []ProjectInfo {
 		}
 		if states[name] == nil {
 			states[name] = map[string]int{}
+			info[name] = &ProjectInfo{Name: name}
 		}
 		states[name][ct.State]++
-		if f := ct.Labels[api.ConfigFilesLabel]; f != "" && files[name] == "" {
-			files[name] = f
+		p := info[name]
+		if f := ct.Labels[api.ConfigFilesLabel]; f != "" && p.ConfigFiles == "" {
+			p.ConfigFiles = f
+		}
+		if d := ct.Labels[api.WorkingDirLabel]; d != "" && !slices.Contains(p.WorkingDirs, d) {
+			p.WorkingDirs = append(p.WorkingDirs, d)
+		}
+		if svc := ct.Labels[api.ServiceLabel]; svc != "" && ct.Labels[api.OneoffLabel] != "True" && !slices.Contains(p.Services, svc) {
+			p.Services = append(p.Services, svc)
 		}
 	}
 	out := make([]ProjectInfo, 0, len(states))
@@ -290,7 +298,11 @@ func groupProjects(list []listedContainer) []ProjectInfo {
 			parts = append(parts, state+"("+strconv.Itoa(n)+")")
 		}
 		slices.Sort(parts)
-		out = append(out, ProjectInfo{Name: name, Status: strings.Join(parts, ", "), ConfigFiles: files[name]})
+		p := info[name]
+		p.Status = strings.Join(parts, ", ")
+		slices.Sort(p.Services)
+		slices.Sort(p.WorkingDirs)
+		out = append(out, *p)
 	}
 	slices.SortFunc(out, func(a, b ProjectInfo) int { return strings.Compare(a.Name, b.Name) })
 	return out

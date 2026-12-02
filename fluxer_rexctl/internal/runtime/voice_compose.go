@@ -38,7 +38,7 @@ func (v composeVoice) Write(srv *instance.VoiceServer) error {
 func (v composeVoice) Prepare(srv *instance.VoiceServer, pending []instance.VoiceServer) error {
 	inst := v.c.inst
 	srv.Project = voice.ProjectName(inst.Project(), srv.ID)
-	srv.Network = inst.Project() + "_fluxer"
+	srv.Network = inst.Network()
 	srv.Webhook = "http://api:8080/webhooks/livekit"
 	srv.Edge = voice.EdgeInstance
 	return nil
@@ -73,7 +73,7 @@ func (v composeVoice) IPv6Blocked(ctx context.Context, bindIP string) (string, s
 		return "", "", err
 	}
 	on, _ := strconv.ParseBool(strings.TrimSpace(v.c.inst.State.Settings[settings.IPv6]))
-	_, has6, err := e.NetworkIPv6(ctx, v.c.inst.Project()+"_fluxer")
+	_, has6, err := e.NetworkIPv6(ctx, v.c.inst.Network())
 	if err != nil {
 		return "", "", v.c.engineError(err, "rexctl can't read Fluxer's network.")
 	}

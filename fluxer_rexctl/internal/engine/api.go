@@ -81,6 +81,7 @@ const (
 type Plan struct {
 	Create    []string
 	Recreate  []string
+	Stale     []string
 	Remove    []string
 	Networks  []string
 	LabelOnly []string
@@ -179,6 +180,8 @@ type ProjectInfo struct {
 	Name        string
 	Status      string
 	ConfigFiles string
+	WorkingDirs []string
+	Services    []string
 }
 
 type Readiness struct {

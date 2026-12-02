@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/compose-spec/compose-go/v2/template"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/envfile"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
@@ -219,6 +220,33 @@ func (i *Instance) Project() string {
 		return i.State.Project
 	}
 	return ""
+}
+
+func (i *Instance) Network() string {
+	own := i.Project() + "_" + stack.Network
+	data, err := os.ReadFile(i.Path(CustomCompose))
+	if err != nil {
+		return own
+	}
+	var doc struct {
+		Networks map[string]struct {
+			Name     string `yaml:"name"`
+			External any    `yaml:"external"`
+		} `yaml:"networks"`
+	}
+	if yaml.Unmarshal(data, &doc) != nil {
+		return own
+	}
+	n, ok := doc.Networks[stack.Network]
+	switch {
+	case !ok:
+		return own
+	case n.Name != "" && !strings.Contains(n.Name, "$"):
+		return n.Name
+	case n.External == true:
+		return stack.Network
+	}
+	return own
 }
 
 func (i *Instance) Set() (*stack.Set, error) {

@@ -829,8 +829,9 @@ func runningServices(ctx context.Context, p *engine.Project) ([]string, error) {
 		return nil, err
 	}
 	seen := map[string]bool{}
+	own := p.Services()
 	for _, c := range ps {
-		if c.State == "running" && c.Service != "" {
+		if c.State == "running" && c.Service != "" && (own == nil || slices.Contains(own, c.Service)) {
 			seen[c.Service] = true
 		}
 	}
