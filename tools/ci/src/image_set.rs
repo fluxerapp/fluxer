@@ -7,7 +7,10 @@ use serde::Deserialize;
 use std::collections::BTreeSet;
 
 const DEFAULT_REGISTRY: &str = "ghcr.io/fluxerapp";
-const DEFAULT_MOVING_TAGS: &str = "v1,latest";
+const RELEASE_IMAGE: &str = "fluxer";
+const RELEASE_TAG_PREFIX: &str = "fluxer-release@";
+const RELEASE_MOVING_TAGS: &[&str] = &["latest"];
+const COMPONENT_MOVING_TAGS: &[&str] = &["v1", "latest"];
 const OCI_INDEX_MEDIA_TYPE: &str = "application/vnd.oci.image.index.v1+json";
 const DOCKER_MANIFEST_LIST_MEDIA_TYPE: &str =
     "application/vnd.docker.distribution.manifest.list.v2+json";
@@ -39,19 +42,19 @@ pub struct ImageSetArgs {
 #[derive(Debug, Subcommand, Clone)]
 #[clap(rename_all = "kebab_case")]
 enum ImageSetCommand {
-    Promote(PromoteArgs),
+    PromoteRelease(PromoteReleaseArgs),
 }
 
 #[derive(Debug, Args, Clone)]
-struct PromoteArgs {
+struct PromoteReleaseArgs {
     #[arg(long)]
-    component: String,
+    version: String,
     #[arg(long)]
-    build_version: String,
+    commit: Option<String>,
     #[arg(long, default_value = DEFAULT_REGISTRY)]
     registry: String,
-    #[arg(long, default_value = DEFAULT_MOVING_TAGS)]
-    moving_tags: String,
+    #[arg(long)]
+    dry_run: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -75,55 +78,135 @@ struct RegistryPlatform {
     architecture: String,
 }
 
+#[derive(Debug)]
+struct ReleaseImage {
+    name: &'static str,
+    version: String,
+    tags: Vec<String>,
+}
+
 pub fn run(args: ImageSetArgs) -> Result<()> {
     match args.command {
-        ImageSetCommand::Promote(args) => run_promote(args),
+        ImageSetCommand::PromoteRelease(args) => run_promote_release(args),
     }
 }
 
-fn run_promote(args: PromoteArgs) -> Result<()> {
-    let component = component(&args.component)?;
-    parse_version_instant(&args.build_version)?;
+fn run_promote_release(args: PromoteReleaseArgs) -> Result<()> {
+    parse_version_instant(&args.version)?;
     validate_registry(&args.registry)?;
-    let tags = moving_tags(&args.moving_tags)?;
+    let commit = git_commit(
+        args.commit
+            .as_deref()
+            .map(str::trim)
+            .filter(|commit| !commit.is_empty())
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("{RELEASE_TAG_PREFIX}{}", args.version))
+            .as_str(),
+    )?;
+    let merged = output_text(CommandSpec::new("git").args([
+        "tag",
+        "--merged",
+        &commit,
+        "--list",
+        "fluxer-*@*",
+    ]))?;
+    let images = release_images(&args.version, merged.lines())?;
+    println!(
+        "fluxer-release@{} at {commit} moves these tags:",
+        args.version
+    );
 
-    let image = format!("{}/{component}", args.registry);
-    let digest = inspect_digest(&format!("{image}:{}", args.build_version))?;
-    if tags.is_empty() {
-        println!("No moving tags requested for {image}.");
-        return Ok(());
-    }
-
-    for warning in unpublished_moving_tags(&args.registry, component, &tags, |reference| {
-        inspect_digest(reference).is_ok()
-    }) {
-        println!("warning: {warning}");
-    }
-
-    run_command(promote_command(&image, &digest, &tags))
-}
-
-fn unpublished_moving_tags<F>(
-    registry: &str,
-    component: &str,
-    tags: &[String],
-    mut published: F,
-) -> Vec<String>
-where
-    F: FnMut(&str) -> bool,
-{
-    let mut warnings = Vec::new();
-    for other in COMPONENTS.iter().filter(|other| **other != component) {
-        for tag in tags {
-            if !published(&format!("{registry}/{other}:{tag}")) {
-                warnings.push(format!(
-                    "{other} has no published {tag} image, so {tag} stays an incomplete set until the build-{} workflow runs",
-                    workflow_suffix(other)
-                ));
+    let mut moves = Vec::new();
+    for image in &images {
+        let repository = format!("{}/{}", args.registry, image.name);
+        let digest = inspect_digest(&format!("{repository}:{}", image.version))?;
+        let mut stale = Vec::new();
+        for tag in &image.tags {
+            let current = inspect_digest(&format!("{repository}:{tag}"))
+                .unwrap_or_else(|_| "none".to_string());
+            let state = if current == digest {
+                "unchanged"
+            } else {
+                "moves"
+            };
+            println!(
+                "  {repository}:{tag} {current} -> {digest} ({}:{}) {state}",
+                image.name, image.version
+            );
+            if current != digest {
+                stale.push(tag.clone());
             }
         }
+        if !stale.is_empty() {
+            moves.push((repository, digest, stale));
+        }
     }
-    warnings
+
+    if args.dry_run {
+        println!("Dry run, so no tag moved.");
+        return Ok(());
+    }
+    for (repository, digest, tags) in &moves {
+        run_command(promote_command(repository, digest, tags))?;
+        for tag in tags {
+            let moved = inspect_digest(&format!("{repository}:{tag}"))?;
+            ensure!(
+                &moved == digest,
+                "{repository}:{tag} is {moved} after the move, expected {digest}"
+            );
+        }
+    }
+    println!("{} images had tags to move.", moves.len());
+    Ok(())
+}
+
+fn release_images<'a>(
+    version: &str,
+    merged_tags: impl IntoIterator<Item = &'a str>,
+) -> Result<Vec<ReleaseImage>> {
+    let merged: Vec<&str> = merged_tags.into_iter().map(str::trim).collect();
+    let mut images = vec![ReleaseImage {
+        name: RELEASE_IMAGE,
+        version: version.to_string(),
+        tags: RELEASE_MOVING_TAGS
+            .iter()
+            .map(|tag| tag.to_string())
+            .collect(),
+    }];
+    for component in COMPONENTS {
+        let prefix = format!("{component}@");
+        let newest = merged
+            .iter()
+            .filter_map(|tag| tag.strip_prefix(&prefix))
+            .filter_map(|candidate| {
+                parse_version_instant(candidate)
+                    .ok()
+                    .map(|instant| (instant, candidate))
+            })
+            .max()
+            .map(|(_, candidate)| candidate.to_string())
+            .with_context(|| {
+                format!("fluxer-release@{version} contains no {component} release, so its tags can't move")
+            })?;
+        images.push(ReleaseImage {
+            name: component,
+            version: newest,
+            tags: COMPONENT_MOVING_TAGS
+                .iter()
+                .map(|tag| tag.to_string())
+                .collect(),
+        });
+    }
+    Ok(images)
+}
+
+fn git_commit(reference: &str) -> Result<String> {
+    output_text(
+        CommandSpec::new("git")
+            .args(["rev-parse", "--verify"])
+            .arg(format!("{reference}^{{commit}}")),
+    )
+    .with_context(|| format!("{reference} is not a commit in this checkout"))
 }
 
 fn promote_command(image: &str, digest: &str, tags: &[String]) -> CommandSpec {
@@ -132,18 +215,6 @@ fn promote_command(image: &str, digest: &str, tags: &[String]) -> CommandSpec {
         spec = spec.arg("-t").arg(format!("{image}:{tag}"));
     }
     spec.arg(format!("{image}@{digest}"))
-}
-
-fn component(image: &str) -> Result<&'static str> {
-    COMPONENTS
-        .iter()
-        .copied()
-        .find(|candidate| *candidate == image)
-        .with_context(|| format!("Unknown release component {image:?}"))
-}
-
-fn workflow_suffix(image: &str) -> &str {
-    image.strip_prefix("fluxer-").unwrap_or(image)
 }
 
 fn validate_digest(digest: &str) -> Result<String> {
@@ -177,23 +248,6 @@ fn validate_registry(registry: &str) -> Result<()> {
         "Invalid registry {registry:?}: expected a namespace, not an image reference"
     );
     Ok(())
-}
-
-fn moving_tags(raw: &str) -> Result<Vec<String>> {
-    let mut tags = Vec::new();
-    for entry in raw.split(',') {
-        let tag = entry.trim();
-        if tag.is_empty() {
-            continue;
-        }
-        ensure!(
-            tag.bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')),
-            "Invalid moving tag {tag:?}: expected letters, digits, dots, underscores and hyphens"
-        );
-        tags.push(tag.to_string());
-    }
-    Ok(tags)
 }
 
 fn inspect_digest(reference: &str) -> Result<String> {

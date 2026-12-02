@@ -619,7 +619,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
-      packages: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -697,21 +696,39 @@ jobs:
             exit 1
           fi
 
+  moving-tags:
+    name: move v1 and latest to this release
+    needs:
+      - version
+      - publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      COMMIT: ${{ needs.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.version.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Rust toolchain (CI helpers)
+        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        with:
+          toolchain: "1.98.1"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-
-      - name: move the latest tag to this release
-        env:
-          DIGEST: ${{ needs.image-index.outputs.digest }}
-        run: |
-          set -euo pipefail
-          docker buildx imagetools create -t "${IMAGE}:latest" "${IMAGE}@${DIGEST}"
-          latest="$(docker buildx imagetools inspect "${IMAGE}:latest" --format '{{json .Manifest}}' | python3 -c 'import json, sys; print(json.load(sys.stdin)["digest"])')"
-          if [ "${latest}" != "${DIGEST}" ]; then
-            echo "${IMAGE}:latest is ${latest}, expected ${DIGEST}" >&2
-            exit 1
-          fi
+      - name: move the tags to the images this release contains
+        run: >-
+          tools/ci/run.sh image-set
+          promote-release
+          --version "${VERSION}"
+          --commit "${COMMIT}"
+          --registry "ghcr.io/${GHCR_OWNER}"
