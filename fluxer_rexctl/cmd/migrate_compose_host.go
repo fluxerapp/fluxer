@@ -72,7 +72,13 @@ func (h *composeHost) Stop(ctx context.Context, services []string) error {
 }
 
 func (h *composeHost) Halt(ctx context.Context) error {
-	if err := h.e.Named(h.inst.Project(), h.inst.Dir).Stop(ctx); err != nil {
+	var err error
+	if h.inst.Shared() != nil {
+		err = h.p.Stop(ctx, h.p.Services()...)
+	} else {
+		err = h.e.Named(h.inst.Project(), h.inst.Dir).Stop(ctx)
+	}
+	if err != nil {
 		return err
 	}
 	h.inst.State.Stopped = true

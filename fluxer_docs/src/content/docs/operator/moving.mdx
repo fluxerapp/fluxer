@@ -243,13 +243,36 @@ curl -fsSL https://fluxer.dev/install.sh | sh -s -- migrate --to compose --dry-r
 - The compose files must be the ones from the release you run, or [your own files](#compose-files-of-your-own) that run the same containers. rexctl downloads that release's archive and compares each file, and it ignores line endings and spaces at the ends of lines. A renamed copy works too, such as `compose.yaml` for `docker-compose.yml` or `compose.proxy.yaml` for `docker-compose.proxy.yml`. When a file differs, rexctl shows the first lines that changed, and which release the containers run when they run another one.
 - With both `compose.yaml` and `docker-compose.yml` in the folder and no `COMPOSE_FILE` in `.env`, docker compose uses `compose.yaml`. Unless it is a copy of `docker-compose.yml`, move it out of the folder.
 - Put your own changes in `custom.compose.yml` and list it in `COMPOSE_FILE` in `.env`. rexctl refuses a second file of changes and an edited release file. `custom.compose.yml` itself can't use `include`, `build`, `env_file` or `extends`, because rexctl checks each line of it before the move and needs every change in that file. When rexctl refuses your files, [move by hand with docker compose](#move-by-hand-with-docker-compose).
-- rexctl takes the compose project from `COMPOSE_PROJECT_NAME` in `.env`. Without it, rexctl uses the project of the Fluxer containers that run from the folder, even when the `name:` line in the compose files says another one, and says so in the plan. When no containers run, it uses the `name:` line or the folder name, the way docker compose does. A project that also runs other apps doesn't work, and rexctl stops before it changes anything.
+- rexctl takes the compose project from `COMPOSE_PROJECT_NAME` in `.env`. Without it, rexctl uses the project of the Fluxer containers that run from the folder, even when the `name:` line in the compose files says another one, and says so in the plan. When no containers run, it uses the `name:` line or the folder name, the way docker compose does. When the project also runs other apps, see [Fluxer next to other apps](#fluxer-next-to-other-apps).
 - rexctl reads the release from `FLUXER_IMAGE_TAG` in `.env`. Without it, rexctl expects 2026.1124.80040, the last release with these files. For an older release, set `FLUXER_IMAGE_TAG` to it first.
 - rexctl keeps a record in `.rexctl` in that folder, puts backups in `backups` and leaves your files as they are. When the move changes Valkey or SeaweedFS on the running instance first, rexctl updates `.env` to match and keeps the old one as `.env.before-rexctl`. If `.env` then lists a compose file from the release that the folder doesn't have, rexctl copies that file in from the release. Your own files then still describe what runs.
 - Until the move is over, leave the files in that folder as they are. rexctl compares them with its record and refuses to act on the old containers when one changed. A copy of each is in `.rexctl/handrun`. While the record is there, rexctl runs only `rexctl migrate`, `rexctl status` and `rexctl logs` in that folder.
 - `rexctl migrate --clean-up` removes the record along with the old containers. To remove the record without a move, or after `--undo`, run `rexctl migrate --forget`. Your compose files, `.env` and backups stay. Once rexctl has updated `.env`, `rexctl migrate --undo kv` and `--undo storage` refuse, because `.env` would no longer match what runs.
 
 A folder that the old `rexctl eject` left works the same way. rexctl keeps the old record in `.rexctl/state.ejected.json`.
+
+### Fluxer next to other apps
+
+A compose file in a parent folder can run Fluxer together with other apps in one compose project, such as a `compose.yaml` that includes the release files from the Fluxer folder next to a proxy and other services.
+
+```yaml
+include:
+  - path:
+      - ./fluxer/docker-compose.yml
+      - ./fluxer/docker-compose.proxy.yml
+  - ./caddy/compose.yaml
+```
+
+Run rexctl in the Fluxer folder as usual. rexctl finds the project from the running containers and loads the parent's files the way `docker compose config` does. The move then works like this:
+
+- rexctl stops, backs up and removes only Fluxer's containers and volumes. The other apps keep running.
+- The new container runs as a compose project of its own, `fluxer`, or the parent project's name with `-fluxer` when that name is taken.
+- When another app connects to Fluxer on a network of the project, such as a proxy that sends requests to `edge:8080`, the new container joins that network as `edge`. The proxy needs no change. rexctl keeps this in the settings `network.attach`, `network.keep_default` and `network.aliases`.
+- Once Fluxer runs again, rexctl empties the compose files that the parent includes from the Fluxer folder, so `docker compose up -d` in the parent folder starts no old Fluxer containers. The emptied files keep only the network the other apps use, and each earlier file stays next to it with `.pre-move` at the end of its name. `rexctl migrate --undo` puts them back.
+- When the parent lists Fluxer's files itself, such as in `COMPOSE_FILE`, rexctl changes nothing there and tells you to take them out.
+- Old Fluxer containers with the restart policy `always` get `no` once the new container runs, so a restart of the machine doesn't start them next to it. `rexctl migrate --undo` puts the policy back.
+
+rexctl stops before it changes anything when another app depends on a Fluxer service, mounts a Fluxer volume, or when the parent's files change a Fluxer service. Put such changes in `custom.compose.yml` in the Fluxer folder first. It also stops when the compose files in the Fluxer folder run an app that isn't Fluxer, when another app takes a service from a file in the Fluxer folder with `extends`, and when the parent's `.env` gives a variable of Fluxer's files another value than the `.env` in the Fluxer folder.
 
 ### Compose files of your own
 
@@ -275,7 +298,7 @@ services:
 rexctl doesn't compare the text of these files with the release. It loads them the way `docker compose config` does, with every `extends`, `include` and `env_file` filled in, and compares the containers they run with the ones the release runs with the settings in `.env`. When something differs, rexctl lists each service, mount or setting and changes nothing.
 
 - Every file they use must be in the folder or in a folder inside it, but not in `.rexctl`. This includes a `.env` next to a file that `include` adds, which docker compose loads for that file. rexctl keeps a copy of each one in `.rexctl/handrun` and refuses to act on the old containers when one of them changed.
-- The services, images, settings, volumes and networks must be the ones of the release, apart from what `custom.compose.yml` changes. List `custom.compose.yml` last in `COMPOSE_FILE`, and don't use it from another file with `include` or `extends`. A compose project that also runs other apps doesn't work, because the move would stop them too. Run Fluxer in a project of its own first.
+- The services, images, settings, volumes and networks must be the ones of the release, apart from what `custom.compose.yml` changes. List `custom.compose.yml` last in `COMPOSE_FILE`, and don't use it from another file with `include` or `extends`. A compose project that also runs other apps works as in [Fluxer next to other apps](#fluxer-next-to-other-apps).
 - Paths in a file in another folder start from that folder. The move copies the edge's certificates, `caddy.d` and `ca` only from the folders the release uses in the instance folder, so a file in `edge/` mounts `../certs`, not `./certs`.
 - A variable that `env_file` adds and the release doesn't set counts as a difference. Put Fluxer's settings in `.env`, where the release takes them from.
 - A service with `build` doesn't work, because the move needs the images of the release.

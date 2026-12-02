@@ -450,6 +450,14 @@ func RemoveProjectVolumes(ctx context.Context, e *engine.Engine, project string)
 	return errors.Join(errs...)
 }
 
+func RemoveVolumes(ctx context.Context, e *engine.Engine, names []string) error {
+	var errs []error
+	for _, name := range names {
+		errs = append(errs, e.RemoveVolume(ctx, name))
+	}
+	return errors.Join(errs...)
+}
+
 func ownVolumes(vols []engine.Volume, project string) []string {
 	var out []string
 	for _, v := range vols {

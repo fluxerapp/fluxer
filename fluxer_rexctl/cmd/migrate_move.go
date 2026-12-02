@@ -80,7 +80,7 @@ func moveModesOf(inst *instance.Instance) (before, during []migrate.Option) {
 	for _, o := range []migrate.Option{migrate.OptKV, migrate.OptStorage} {
 		switch {
 		case o == migrate.OptStorage && uploads, slices.Contains(done, o):
-		case slices.Contains(lacks, o):
+		case slices.Contains(lacks, o), inst.Shared() != nil:
 			during = append(during, o)
 		default:
 			before = append(before, o)
@@ -143,6 +143,9 @@ func movePlanTo(inst *instance.Instance, to, dir string, modes []migrate.Option,
 	_, during := moveModesOf(inst)
 	for _, o := range during {
 		detail := fmt.Sprintf("while Fluxer is stopped, because Fluxer %s can't make this change itself", inst.State.Release)
+		if s := inst.Shared(); s != nil {
+			detail = "while Fluxer is stopped, so the old containers stay as the compose files in " + s.Dir + " describe them"
+		}
 		if o == migrate.OptStorage {
 			detail = "while Fluxer is stopped, and it needs free space for a second copy of the uploads"
 		}
@@ -290,6 +293,7 @@ func runMove(ctx context.Context, app *App, inst *instance.Instance, f *migrateF
 	}
 	if moved.State.MovedFrom.HandsOver() {
 		app.UI.OK("Fluxer %s runs from %s. The backup from before the move is %s.", moved.State.Release, moved.Dir, r.Backup)
+		finishShared(ctx, app, inst, moved)
 		return finishHandOver(ctx, app, inst, moved, readSchedules(ctx, app, inst))
 	}
 	if moved.State.MovedFrom != nil {
@@ -299,6 +303,7 @@ func runMove(ctx context.Context, app *App, inst *instance.Instance, f *migrateF
 		}
 	}
 	app.UI.OK("Fluxer %s runs from %s. The backup from before the move is %s.", moved.State.Release, moved.Dir, r.Backup)
+	finishShared(ctx, app, inst, moved)
 	if len(folders) > 0 {
 		app.UI.Info("The old containers kept their data in %s on this machine. rexctl leaves these folders as they are, also after rexctl migrate --clean-up, so delete them yourself once you no longer need them.", ui.JoinAnd(folders))
 	}
@@ -583,6 +588,9 @@ func finishGoneUndo(ctx context.Context, app *App, old *instance.Instance) error
 
 func finishUndo(ctx context.Context, app *App, old *instance.Instance, rules []instance.OpenedPort, s schedules) error {
 	return app.Locked(ctx, old, func() error {
+		if err := undoShared(ctx, app, old); err != nil {
+			return err
+		}
 		old.State.MovedTo = ""
 		for _, p := range rules {
 			if !slices.Contains(old.State.Firewall, p) {
@@ -659,6 +667,13 @@ func runCleanUpMove(ctx context.Context, app *App, inst *instance.Instance, conf
 		}
 		left, foreign := "", ""
 		err = app.UI.Step(ctx, "Removing the old containers", func(ctx context.Context, s *ui.Step) error {
+			if old.Shared() != nil {
+				if err := removeSharedOld(ctx, e, old); err != nil {
+					return err
+				}
+				s.Done("Removed the old containers and their volumes.")
+				return nil
+			}
 			p, err := deploy.Load(ctx, old, e)
 			if err != nil {
 				return err
@@ -699,6 +714,9 @@ func runCleanUpMove(ctx context.Context, app *App, inst *instance.Instance, conf
 	app.UI.OK("The move to %s is complete.", moved.Dir)
 	if _, err := moveFolderTarget(moved, oldDir); !handsOver && err == nil {
 		app.UI.Info("To move this instance back to %s, run %s.", oldDir, runThere(moved.Dir, "move-folder", oldDir))
+	}
+	if line := sharedCleanUpLine(old); line != "" {
+		app.UI.Info("%s", line)
 	}
 	handRunCleanedUp(app, old)
 	if handsOver {

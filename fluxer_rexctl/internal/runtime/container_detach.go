@@ -72,15 +72,23 @@ func ComposeYAML(spec engine.SingleSpec, project string, podman bool) []byte {
 		if spec.KeepDefault {
 			b.WriteString("      default: {}\n")
 		}
-		if spec.Address == "" {
+		if spec.Address == "" && len(spec.Aliases) == 0 {
 			b.WriteString("      " + spec.Network + ": {}\n")
 		} else {
+			b.WriteString("      " + spec.Network + ":\n")
+		}
+		if spec.Address != "" {
 			key := "ipv4_address"
 			if a, err := netip.ParseAddr(spec.Address); err == nil && !a.Unmap().Is4() {
 				key = "ipv6_address"
 			}
-			b.WriteString("      " + spec.Network + ":\n")
 			b.WriteString("        " + key + ": " + spec.Address + "\n")
+		}
+		if len(spec.Aliases) > 0 {
+			b.WriteString("        aliases:\n")
+			for _, a := range spec.Aliases {
+				b.WriteString("          - " + a + "\n")
+			}
 		}
 	}
 	b.WriteString("    volumes:\n")

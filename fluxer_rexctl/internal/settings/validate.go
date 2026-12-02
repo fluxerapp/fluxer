@@ -83,6 +83,8 @@ func validFolder(v string) error {
 
 var networkName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
 
+var aliasName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$`)
+
 func validNetwork(v string) error {
 	switch {
 	case v == "":
@@ -91,6 +93,15 @@ func validNetwork(v string) error {
 		return errors.New("Use the name of a network, like br0, as docker network ls shows it.")
 	case v == "host" || v == "none":
 		return errors.New("Use a network that gives Fluxer's container its own address, like a bridge, macvlan or ipvlan network.")
+	}
+	return nil
+}
+
+func validAliases(v string) error {
+	for a := range strings.SplitSeq(v, ",") {
+		if a = strings.TrimSpace(a); a != "" && !aliasName.MatchString(a) {
+			return errors.New("Use host names of letters, digits, dots, dashes and underscores, separated by commas, like edge.")
+		}
 	}
 	return nil
 }

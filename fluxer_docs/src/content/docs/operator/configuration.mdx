@@ -245,6 +245,8 @@ rexctl checks that the network exists and that the address is in its subnet and 
 
 With `network.attach` set, rexctl publishes no ports on this machine. Fluxer listens on the container's own address with its HTTP, HTTPS and voice ports, and behind a proxy on the port in `edge.bind`. To keep the ports published on this machine as well, set `network.keep_default=true`, and the container stays on the engine's default network next to yours. `rexctl config unset network.attach network.address` puts the container back on the default network.
 
+Other containers on that network connect to Fluxer with the container's name as the host. To add more host names, set `network.aliases`, such as `rexctl config set network.aliases=edge` for a proxy that sends requests to `edge:8080`.
+
 </TabItem>
 </Tabs>
 

@@ -45,6 +45,7 @@ type HandRunFolder struct {
 	Renamed     map[string]string
 	Composed    bool
 	Deps        []string
+	Shared      *SharedRoot
 
 	listed     []string
 	lookup     bool
@@ -388,6 +389,7 @@ func (h *HandRunFolder) state(e *engine.Engine, release string, refs map[string]
 	if err != nil {
 		return nil, err
 	}
+	hr.Shared = h.Shared
 	s.HandRun = hr
 	s.normalize()
 	return s, nil
@@ -515,7 +517,11 @@ func HandRunChanged(inst *Instance) string {
 		return ""
 	}
 	for _, f := range hr.Files {
-		if sum, err := fileSum(inst.Path(f.Name)); err != nil || sum != f.SHA256 {
+		sum, err := fileSum(inst.Path(f.Name))
+		if stub, ok := hr.Shared.stubSum(f.Name); ok && err == nil && sum == stub {
+			continue
+		}
+		if err != nil || sum != f.SHA256 {
 			return f.Name
 		}
 	}
@@ -566,11 +572,13 @@ func (i *Instance) handRunFolder() (*HandRunFolder, error) {
 	if err != nil {
 		return nil, err
 	}
-	files, err := resolveComposeFiles(i.Dir, env, os.Environ())
-	if err != nil {
+	h := &HandRunFolder{Dir: i.Dir, Project: i.Project(), Env: env, Renamed: i.State.HandRun.renamed(), Shared: i.Shared()}
+	var files []string
+	if h.Shared != nil {
+		files = h.sharedFiles(h.Shared)
+	} else if files, err = resolveComposeFiles(i.Dir, env, os.Environ()); err != nil {
 		return nil, err
 	}
-	h := &HandRunFolder{Dir: i.Dir, Project: i.Project(), Env: env, Renamed: i.State.HandRun.renamed()}
 	for _, f := range files {
 		h.Files = append(h.Files, relPath(i.Dir, f))
 	}
