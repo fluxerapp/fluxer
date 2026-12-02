@@ -98,16 +98,20 @@ Fluxer can also run on the NAS's own address, such as `192.168.1.20`, and sign i
 ```sh title="fluxer.env"
 FLUXER_DOMAIN=192.168.1.20
 FLUXER_PUBLIC_PORT=8443
+FLUXER_HTTP_PORT=8080
+FLUXER_HTTPS_PORT=8443
 ```
 
-Leave out `FLUXER_EDGE_MODE`. In `compose.yaml`, replace the five lines under `ports` with the four lines below, which move the web ports to 8080 and 8443.
+Fluxer listens on 8080 and 8443 inside the container as well, because Synology's Docker does not let a container that runs without root listen on ports 80 or 443.
+
+Leave out `FLUXER_EDGE_MODE`. In `compose.yaml`, replace the five lines under `ports` with these four.
 
 ```yaml title="compose.yaml"
 services:
   fluxer:
     ports:
-      - "8080:80"
-      - "8443:443"
+      - "8080:8080"
+      - "8443:8443"
       - "7881:7881"
       - "7882:7882/udp"
 ```
