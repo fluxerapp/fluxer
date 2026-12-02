@@ -217,6 +217,7 @@ export async function getPasskeyBridgeOptions(
 				credentials: userId === undefined ? null : await requireLegacyCredentials(ctx, userId),
 			},
 			context: 'bridge',
+			userVerification: record.purpose === 'login_mfa' ? 'discouraged' : 'required',
 			userId,
 		});
 		if (record.challenge !== null) {
