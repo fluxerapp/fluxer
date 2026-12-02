@@ -15,10 +15,9 @@ import (
 	"strings"
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/native"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 )
-
-const containerUID = 65532
 
 const (
 	localDiskFix = "Pick a folder on a local disk with a Linux file system like ext4, XFS, Btrfs or ZFS."
@@ -80,14 +79,33 @@ func runDataFolder(_ context.Context, e *Env) Result {
 		}
 		risky = "Fluxer's data folder " + fsProblem(dir, fsName) + " You chose this folder with --force."
 	}
-	if uid, _, ok := host.OwnerOf(info); ok && uid != containerUID && e.Instance != nil && !e.Instance.State.Engine.Rootless() {
-		return fail(fmt.Sprintf("Fluxer's data folder %s belongs to user %d, and Fluxer's container runs as user %d.", dir, uid, containerUID),
-			fmt.Sprintf("Run chown -R %d:%d %s, then run rexctl restart.", containerUID, containerUID, dir))
+	if e.Instance != nil && !e.Instance.State.Engine.Rootless() {
+		if path, uid := foreignOwner(dir, info); path != "" {
+			what := fmt.Sprintf("%s in Fluxer's data folder", path)
+			if path == dir {
+				what = fmt.Sprintf("Fluxer's data folder %s", dir)
+			}
+			return fail(fmt.Sprintf("%s belongs to user %d, and rexctl runs Fluxer's container as user %d.", what, uid, native.ContainerUID),
+				fmt.Sprintf("Run chown -R %d:%d %s, then run rexctl restart.", native.ContainerUID, native.ContainerUID, dir))
+		}
 	}
 	if risky != "" {
 		return warn(risky, moveDataFix)
 	}
 	return pass(fmt.Sprintf("Fluxer keeps its data in %s, on a local disk.", dir))
+}
+
+func foreignOwner(dir string, info fs.FileInfo) (string, int) {
+	if uid, _, ok := host.OwnerOf(info); ok && uid != native.ContainerUID {
+		return dir, uid
+	}
+	for _, name := range []string{"secrets.env", "modes.env", "postgres"} {
+		path := filepath.Join(dir, name)
+		if uid, _, ok := host.FileOwner(path); ok && uid != native.ContainerUID {
+			return path, uid
+		}
+	}
+	return "", 0
 }
 
 func NewDataFolderProblem(dir string, force bool) (msg, fix string) {

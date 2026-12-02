@@ -109,6 +109,16 @@ func dispatch(args []string) int {
 		"users":            cmdUsers,
 	}
 	name, rest := args[0], args[1:]
+	if _, known := commands[name]; known || name == "run" {
+		if err := dropRoot(name, rest); err != nil {
+			fmt.Fprintf(os.Stderr, "fluxerd %s: %v\n", name, err)
+			return 1
+		}
+		if err := checkWritable(name); err != nil {
+			fmt.Fprintf(os.Stderr, "fluxerd %s: %v\n", name, err)
+			return 1
+		}
+	}
 	switch name {
 	case "run":
 		return cmdRun(rest)

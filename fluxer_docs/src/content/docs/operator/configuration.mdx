@@ -94,7 +94,7 @@ secrets:
 
 With `docker run`, add `-v ./smtp-password.txt:/run/secrets/smtp-password:ro` to the line, which mounts the file at the same path.
 
-The file has to be readable by the account Fluxer runs as, which is user ID 65532 in the container. Docker keeps the file's owner and mode, so give that account the file.
+The file has to be readable by the account Fluxer runs as, which is user ID 65532 in the container unless you [run as another user](/operator/docker/#run-as-another-user). Docker keeps the file's owner and mode, so give that account the file.
 
 ```sh
 sudo chown 65532 smtp-password.txt && sudo chmod 400 smtp-password.txt
@@ -131,7 +131,7 @@ To keep only the uploads somewhere else, put them in an S3-compatible store with
 <Tabs syncKey="runtime">
 <TabItem label="Docker">
 
-Create the folder and give it to the user Fluxer runs as, which is user ID 65532 in the container.
+Create the folder and give it to the user Fluxer runs as, which is user ID 65532 in the container unless you [run as another user](/operator/docker/#run-as-another-user).
 
 ```sh
 sudo mkdir -p /mnt/disk/fluxer && sudo chown 65532:65532 /mnt/disk/fluxer && sudo chmod 700 /mnt/disk/fluxer

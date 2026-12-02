@@ -127,14 +127,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     && sed -ri 's/^#?[[:space:]]*create_main_cluster[[:space:]]*=.*/create_main_cluster = false/' \
         /etc/postgresql-common/createcluster.conf \
     && grep -q '^create_main_cluster = false$' /etc/postgresql-common/createcluster.conf \
-    && apt-get install -y --no-install-recommends tini postgresql-17 $(cat /run/runtime-packages) \
+    && apt-get install -y --no-install-recommends tini libnss-wrapper postgresql-17 $(cat /run/runtime-packages) \
     && test ! -e /etc/postgresql/17/main
 
 COPY --from=unpack /release /opt/fluxer/current
 
 RUN groupadd --gid 65532 fluxer \
     && useradd --uid 65532 --gid 65532 --home-dir /var/lib/fluxer --no-create-home --shell /usr/sbin/nologin fluxer \
-    && install -d -o 65532 -g 65532 -m 0700 /var/lib/fluxer /run/fluxer \
+    && install -d -o 65532 -g 65532 -m 1777 /var/lib/fluxer /run/fluxer \
     && for f in /opt/fluxer/current/bin/* /opt/fluxer/current/gateway/erts-*/bin/beam.smp; do \
         out="$(ldd "$f" 2>&1)" || continue; \
         if printf '%s\n' "$out" | grep 'not found'; then echo "$f has unresolved libraries" >&2; exit 1; fi; \

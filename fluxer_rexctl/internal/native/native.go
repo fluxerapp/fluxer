@@ -373,6 +373,7 @@ var pathKeys = []string{
 const (
 	ContainerData  = "/var/lib/fluxer"
 	ContainerFiles = ContainerData + "/host"
+	ContainerUID   = 65532
 	certsPrefix    = "/certs/"
 )
 

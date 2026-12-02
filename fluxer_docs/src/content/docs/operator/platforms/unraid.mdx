@@ -55,7 +55,7 @@ Unraid 6.12 or later with the Docker Compose Manager plugin, a pool such as `cac
 
    This is the published compose file with your settings written into it, proxy mode turned on and a fixed container name of `fluxer`.
 
-   To keep the data in a folder in place of the `fluxer-data` volume, make user ID 65532 its owner, because Fluxer runs as that user.
+   To keep the data in a folder in place of the `fluxer-data` volume, make user ID 65532 its owner, because Fluxer runs as that user. To run Fluxer as `nobody` and `users` as other Unraid apps do, add `user: "99:100"` under `fluxer` and give the folder to `99:100`. See [Run as another user](/operator/docker/#run-as-another-user).
 
 3. Choose "Compose Up".
 

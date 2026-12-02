@@ -10,7 +10,6 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
-	"os/user"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -55,9 +54,6 @@ func Prepare(ctx context.Context, o Options) error {
 	}
 	if entries, err := os.ReadDir(o.DataDir); err == nil && len(entries) > 0 {
 		return fmt.Errorf("postgres: %s has files but no PG_VERSION, so it is not a Postgres data directory. Move it away and start again", o.DataDir)
-	}
-	if _, err := user.LookupId(strconv.Itoa(os.Getuid())); err != nil {
-		return fmt.Errorf("postgres: initdb needs a passwd entry for uid %d. Run fluxerd as uid 65532 (the image user) or add a user for this uid", os.Getuid())
 	}
 	staging := o.DataDir + ".init"
 	if err := os.RemoveAll(staging); err != nil {
@@ -128,17 +124,22 @@ func initCluster(ctx context.Context, o Options, dir string, extra ...string) er
 	if err := pwfile.Close(); err != nil {
 		return err
 	}
+	env, cleanup, err := lookupEnv()
+	if err != nil {
+		return err
+	}
+	defer cleanup()
 	argv := append([]string{o.bin("initdb"), "-D", dir, "-U", o.User,
 		"--auth-host=scram-sha-256", "--auth-local=scram-sha-256",
 		"--locale=C.UTF-8", "-E", "UTF8", "--pwfile=" + pwfile.Name()}, extra...)
-	if err := run(ctx, nil, argv...); err != nil {
+	if err := run(ctx, env, nil, argv...); err != nil {
 		return err
 	}
 	if o.Database == "postgres" {
 		return nil
 	}
 	create := fmt.Sprintf("CREATE DATABASE %s;\n", quoteIdent(o.Database))
-	return run(ctx, strings.NewReader(create), o.bin("postgres"), "--single", "-D", dir, "-c", "listen_addresses=", "postgres")
+	return run(ctx, env, strings.NewReader(create), o.bin("postgres"), "--single", "-D", dir, "-c", "listen_addresses=", "postgres")
 }
 
 func Argv(o Options) []string {
@@ -183,8 +184,11 @@ func quoteIdent(s string) string {
 	return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
 }
 
-func run(ctx context.Context, stdin *strings.Reader, argv ...string) error {
+func run(ctx context.Context, env []string, stdin *strings.Reader, argv ...string) error {
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
+	if env != nil {
+		cmd.Env = append(os.Environ(), env...)
+	}
 	if stdin != nil {
 		cmd.Stdin = stdin
 	}

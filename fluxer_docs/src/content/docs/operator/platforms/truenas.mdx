@@ -53,7 +53,7 @@ TrueNAS Community Edition 25.04 or later, or TrueNAS SCALE 24.10, with Docker ap
        name: fluxer-data
    ```
 
-   To keep the data in a dataset in place of the `fluxer-data` volume, make user ID 65532 its owner, because Fluxer runs as that user.
+   To keep the data in a dataset in place of the `fluxer-data` volume, make user ID 65532 its owner, because Fluxer runs as that user. To run Fluxer as the `apps` user as other TrueNAS apps do, add `user: "568:568"` under `fluxer` and give the dataset to `568:568`. See [Run as another user](/operator/docker/#run-as-another-user).
 
 3. Save the app.
 

@@ -255,7 +255,7 @@ mkdir config && mv fluxer.env config/
 docker compose up -d
 ```
 
-Fluxer runs as user ID 65532 in the container, so that user ID needs to be able to open `config/fluxer.env`.
+Fluxer runs as user ID 65532 in the container, or as the user you set with `user:`, so that user ID needs to be able to open `config/fluxer.env`. See [Run as another user](/operator/docker/#run-as-another-user).
 
 After a change to `config/fluxer.env`, check it and then reload Fluxer.
 

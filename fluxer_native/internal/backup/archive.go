@@ -184,7 +184,7 @@ func (w *archiveWriter) addTree(src, prefix string, skip []string) error {
 		if err != nil {
 			return err
 		}
-		if slices.Contains(skip, filepath.ToSlash(rel)) || snapshotDir(d) {
+		if slices.Contains(skip, filepath.ToSlash(rel)) || SnapshotDir(d) {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
@@ -220,7 +220,7 @@ func (w *archiveWriter) addTree(src, prefix string, skip []string) error {
 
 var snapshotDirs = []string{".zfs", ".snapshot", ".snapshots", "#snapshot", "~snapshot", "@Recently-Snapshot"}
 
-func snapshotDir(d os.DirEntry) bool {
+func SnapshotDir(d os.DirEntry) bool {
 	return d != nil && d.IsDir() && slices.Contains(snapshotDirs, d.Name())
 }
 

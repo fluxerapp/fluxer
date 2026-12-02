@@ -24,7 +24,7 @@ Each key has a key ID, which can be any name you pick, such as `key-1` or `blues
 
 In the admin panel, open "Bluesky OAuth" under "Runtime Integrations" in "Instance Config". Enter the key ID under "New signing key ID" and paste the whole PEM file with its BEGIN and END lines under "New private key". When you save, the new key replaces every key that was saved in the admin panel before it.
 
-You can also set [`FLUXER_AUTH_BLUESKY_KEYS`](/operator/settings/#fluxer_auth_bluesky_keys) to a JSON array. Each entry has a `kid` and either a `private_key` with the PEM text or a `private_key_path` with the path of the file Fluxer loads, for example `[{"kid":"key-1","private_key_path":"/etc/fluxer/bluesky-key.pem"}]`. In Docker, mount it with `-v ./bluesky-key.pem:/etc/fluxer/bluesky-key.pem:ro`, readable by user ID 65532. Under systemd, put it in `/etc/fluxer` readable by the `fluxer` group. With rexctl, use `rexctl config set integrations.bluesky.keys`.
+You can also set [`FLUXER_AUTH_BLUESKY_KEYS`](/operator/settings/#fluxer_auth_bluesky_keys) to a JSON array. Each entry has a `kid` and either a `private_key` with the PEM text or a `private_key_path` with the path of the file Fluxer loads, for example `[{"kid":"key-1","private_key_path":"/etc/fluxer/bluesky-key.pem"}]`. In Docker, mount it with `-v ./bluesky-key.pem:/etc/fluxer/bluesky-key.pem:ro`, readable by user ID 65532 or the user you set with `user:`. Under systemd, put it in `/etc/fluxer` readable by the `fluxer` group. With rexctl, use `rexctl config set integrations.bluesky.keys`.
 
 Keys saved in the admin panel replace the ones from the environment.
 
