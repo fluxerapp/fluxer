@@ -60,7 +60,7 @@ Fluxer releases have a date and time as their version, such as `2026.1114.195738
 
 - The image `ghcr.io/fluxerapp/fluxer` has amd64 and arm64 under one tag, with a software bill of materials (SBOM) and SLSA build provenance attached.
 - The image and the Helm chart are signed with Sigstore cosign, without a long-lived key. `checksums.txt` lists the release tarballs for systemd and the rexctl downloads and is signed the same way. The tarballs and the rexctl downloads also have GitHub build provenance that `gh attestation verify` can check on your machine.
-- `:latest` moves to each new release. A version tag never moves, and a digest pins one exact image. The release's `compose.yaml`, the Helm chart and these docs use a version tag, so nothing upgrades until you change it.
+- `:latest` moves only when a release comes out, and moves back if a release is withdrawn. The images for each service, such as `ghcr.io/fluxerapp/fluxer-stage-relay`, have `:latest` and `:v1` tags that move at the same time, to the builds the release contains. Builds made between releases only get a version tag. A version tag never moves, and a digest pins one exact image. The release's `compose.yaml`, the Helm chart and these docs use a version tag, so nothing upgrades until you change it.
 
 Check an image's signature with cosign.
 
