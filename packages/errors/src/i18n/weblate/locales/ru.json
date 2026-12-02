@@ -139,6 +139,7 @@
 	"attachments_and_uploads.too_many_files": "Слишком много файлов. Можно не больше {maxFiles, plural, one {# файла} few {# файлов} many {# файлов} other {# файла}}.",
 	"attachments_and_uploads.unresolved_attachment_url": "Обнаружен неразрешённый URL `attachment://`. Он должен был быть разрешён до обработки встраиваемых элементов.",
 	"attachments_and_uploads.uploaded_attachment_not_found": "Не удалось найти загруженное вложение {filename}.",
+	"attachments_and_uploads.uploaded_parts_missing": "",
 	"auth_and_oauth.bot_already_in_guild": "Этот бот уже находится в сообществе.",
 	"auth_and_oauth.bot_users_cannot_create_auth_sessions": "Пользователи-боты не могут создавать сеансы авторизации.",
 	"auth_and_oauth.bot_users_cannot_use_auth_endpoints": "Пользователи-боты не могут использовать эндпоинты авторизации.",

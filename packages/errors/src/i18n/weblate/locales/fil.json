@@ -139,6 +139,7 @@
 	"attachments_and_uploads.too_many_files": "Masyadong maraming file. Hanggang {maxFiles, plural, one {# file} other {# file}} lang ang pinapayagan.",
 	"attachments_and_uploads.unresolved_attachment_url": "May nakitang hindi na-resolve na `attachment://` URL. Dapat na-resolve na ito bago ang pagproseso ng embed.",
 	"attachments_and_uploads.uploaded_attachment_not_found": "Hindi nahanap ang na-upload na attachment na {filename}.",
+	"attachments_and_uploads.uploaded_parts_missing": "",
 	"auth_and_oauth.bot_already_in_guild": "Nasa komunidad na ang bot na ito.",
 	"auth_and_oauth.bot_users_cannot_create_auth_sessions": "Hindi puwedeng gumawa ng mga auth session ang mga bot user.",
 	"auth_and_oauth.bot_users_cannot_use_auth_endpoints": "Hindi puwedeng gamitin ng mga bot user ang mga auth endpoint.",

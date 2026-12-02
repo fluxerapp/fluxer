@@ -139,6 +139,7 @@
 	"attachments_and_uploads.too_many_files": "Preveč datotek. Dovoljeno je največ {maxFiles, plural, one {# datoteka} two {# datoteki} few {# datoteke} other {# datotek}}.",
 	"attachments_and_uploads.unresolved_attachment_url": "Zaznan je nerazrešen URL `attachment://`. Moral bi biti razrešen pred obdelavo vdelave.",
 	"attachments_and_uploads.uploaded_attachment_not_found": "Naložene priponke {filename} ni bilo mogoče najti.",
+	"attachments_and_uploads.uploaded_parts_missing": "",
 	"auth_and_oauth.bot_already_in_guild": "Ta bot je že v skupnosti.",
 	"auth_and_oauth.bot_users_cannot_create_auth_sessions": "Uporabniki-boti ne morejo ustvarjati sej za preverjanje pristnosti.",
 	"auth_and_oauth.bot_users_cannot_use_auth_endpoints": "Uporabniki-boti ne morejo uporabljati končnih točk za preverjanje pristnosti.",

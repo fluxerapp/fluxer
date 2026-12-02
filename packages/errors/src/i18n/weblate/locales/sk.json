@@ -139,6 +139,7 @@
 	"attachments_and_uploads.too_many_files": "Príliš veľa súborov. Povolených je najviac {maxFiles, plural, one {# súbor} few {# súbory} many {# súboru} other {# súborov}}.",
 	"attachments_and_uploads.unresolved_attachment_url": "Zistená nevyriešená adresa URL `attachment://`. Mala byť vyriešená pred spracovaním vloženého obsahu.",
 	"attachments_and_uploads.uploaded_attachment_not_found": "Nahraná príloha {filename} sa nenašla.",
+	"attachments_and_uploads.uploaded_parts_missing": "",
 	"auth_and_oauth.bot_already_in_guild": "Tento bot už v komunite je.",
 	"auth_and_oauth.bot_users_cannot_create_auth_sessions": "Používatelia typu bot nemôžu vytvárať relácie overenia.",
 	"auth_and_oauth.bot_users_cannot_use_auth_endpoints": "Používatelia typu bot nemôžu používať koncové body overenia.",
