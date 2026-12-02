@@ -55,6 +55,7 @@ import {queueHiddenProfileBadgesBackfill} from '@app/api/worker/tasks/BackfillHi
 import {queuePasskeyTraitBackfill} from '@app/api/worker/tasks/BackfillPasskeyTrait';
 import {queueUserAclIndexBackfill} from '@app/api/worker/tasks/BackfillUserAclIndex';
 import {singleCommunityJoinPending} from '@app/api/worker/tasks/JoinSingleCommunityMembers';
+import {queueAuthorizedNetworksMigration} from '@app/api/worker/tasks/MigrateAuthorizedNetworks';
 import {clearWorkerDependencies, setWorkerDependencies} from '@app/api/worker/WorkerContext';
 import {
 	guildInvitePauseDeps,
@@ -275,6 +276,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 		Logger.info('JetStream stream and lane consumers verified');
 		await queueBlocklistFeedStartupJobs(dependencies.kvClient, workerService, Config.blocklistFeeds.enabled);
 		await queuePasskeyTraitBackfill(dependencies.kvClient, workerService);
+		await queueAuthorizedNetworksMigration(dependencies.kvClient, workerService);
 		await queueUserAclIndexBackfill(dependencies.kvClient, workerService);
 		await queueDeletedUsersBackfill(dependencies.kvClient, workerService);
 		await queueHiddenProfileBadgesBackfill(dependencies.kvClient, workerService);

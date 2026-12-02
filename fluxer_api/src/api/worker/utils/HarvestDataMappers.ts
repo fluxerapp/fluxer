@@ -141,9 +141,7 @@ interface UserDataJsonParams {
 		channel_id: bigint;
 		sort_order: number;
 	}>;
-	authorizedIps: Array<{
-		ip: string;
-	}>;
+	authorizedNetworks: Array<{lastUsedAt: Date}>;
 	activityData: {
 		last_active_at: Date | null;
 		last_active_ip: string | null;
@@ -215,16 +213,16 @@ export function mapOAuthApplication(app: Application) {
 }
 
 export function mapSecurityData(params: {
-	authorizedIps: Array<{
-		ip: string;
-	}>;
+	authorizedNetworks: Array<{lastUsedAt: Date}>;
 	activityData: {
 		last_active_at: Date | null;
 		last_active_ip: string | null;
 	};
 }) {
 	return {
-		authorized_ips: params.authorizedIps,
+		authorized_login_locations: params.authorizedNetworks.map((network) => ({
+			last_used_at: network.lastUsedAt.toISOString(),
+		})),
 		activity_tracking: {
 			last_active_at: params.activityData.last_active_at?.toISOString() ?? null,
 			last_active_ip: params.activityData.last_active_ip,
@@ -274,7 +272,7 @@ export function buildUserDataJson(params: UserDataJsonParams) {
 		oauthClients,
 		connections,
 		pinnedDms,
-		authorizedIps,
+		authorizedNetworks,
 		activityData,
 	} = params;
 	const responseFields = {
@@ -705,6 +703,6 @@ export function buildUserDataJson(params: UserDataJsonParams) {
 			channel_id: pin.channel_id.toString(),
 			sort_order: pin.sort_order,
 		})),
-		...mapSecurityData({authorizedIps, activityData}),
+		...mapSecurityData({authorizedNetworks, activityData}),
 	};
 }

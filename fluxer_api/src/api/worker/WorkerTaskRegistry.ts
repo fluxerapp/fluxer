@@ -46,6 +46,7 @@ import indexGuildMembers from '@app/api/worker/tasks/IndexGuildMembers';
 import joinSingleCommunityMembers from '@app/api/worker/tasks/JoinSingleCommunityMembers';
 import liftExpiredGuildInvitePauses from '@app/api/worker/tasks/LiftExpiredGuildInvitePauses';
 import messageShred from '@app/api/worker/tasks/MessageShred';
+import migrateAuthorizedNetworks from '@app/api/worker/tasks/MigrateAuthorizedNetworks';
 import notifyRegistrationApprovers from '@app/api/worker/tasks/NotifyRegistrationApprovers';
 import operatorPassConsentRetention from '@app/api/worker/tasks/OperatorPassConsentRetention';
 import operatorPassFulfilmentSweep from '@app/api/worker/tasks/OperatorPassFulfilmentSweep';
@@ -162,6 +163,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	operatorPassLabsDelivery,
 	operatorPassLabsGreeting,
 	operatorPassLabsVisionaryRoleSync,
+	migrateAuthorizedNetworks,
 	operatorPassWaitlistCleanup,
 	processAssetDeletionQueue,
 	processCachePurgeQueue,

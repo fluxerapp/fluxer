@@ -463,13 +463,11 @@ async function completeCodeSignIn(
 		allowed.authenticatorTypes.has(UserAuthenticatorTypes.WEBAUTHN);
 	if (hasMfa) {
 		AuthUtility.assertMfaTicketAllowed(ctx, allowed);
-		const mfa = await createMfaTicketResponse(ctx, allowed, await resolveWebAuthnSecondFactor(ctx, allowed), {
-			authorizeNetwork: true,
-		});
+		const mfa = await createMfaTicketResponse(ctx, allowed, await resolveWebAuthnSecondFactor(ctx, allowed));
 		return {kind: 'mfa', mfa};
 	}
 	const user = allowed.emailVerified ? allowed : await takeOverUnconfirmedAccount(ctx, allowed);
-	await users.createAuthorizedIp(user.id, params.clientIp);
+	await users.createAuthorizedIp(user, params.clientIp);
 	const [token] = await AuthSession.createAuthSession(ctx, {
 		user,
 		origin: AuthSession.resolveSessionOrigin(ctx, params.request),
