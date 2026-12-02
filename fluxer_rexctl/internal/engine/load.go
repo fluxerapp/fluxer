@@ -69,6 +69,14 @@ func LoadResolved(ctx context.Context, s Spec) (*Project, error) {
 	return labelled(s, model), nil
 }
 
+func LoadRoot(ctx context.Context, s Spec) (*Project, error) {
+	model, err := loadModel(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	return &Project{Name: model.Name, Dir: s.Dir, Model: model}, nil
+}
+
 func (e *Engine) LoadPublished(ctx context.Context, s Spec) (*Project, error) {
 	model, err := loadModel(ctx, s)
 	if err != nil {

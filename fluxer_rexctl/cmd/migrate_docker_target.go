@@ -55,6 +55,7 @@ type moveBase struct {
 	data      *string
 	force     bool
 	hosts     []string
+	project   string
 }
 
 func (t *moveBase) Dir() string                 { return t.dir }
@@ -95,8 +96,11 @@ func (t *moveBase) preflight(ctx context.Context, chosen map[string]string) erro
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
+	if err := t.shareNetwork(ctx); err != nil {
+		return err
+	}
 	for _, o := range instance.Others(t.dir) {
-		if instance.RealPath(o.Dir) != instance.RealPath(t.inst.Dir) && o.Project() == t.inst.Project() && o.Moved() == nil {
+		if instance.RealPath(o.Dir) != instance.RealPath(t.inst.Dir) && o.Project() == t.projectName() && o.Moved() == nil {
 			return ui.Refused(fmt.Sprintf("The Fluxer in %s already uses the name %s.", o.Dir, o.Project()), "Remove it with rexctl uninstall --dir "+shellWord(o.Dir)+" first.")
 		}
 	}
@@ -370,7 +374,7 @@ func (t *moveBase) install(ctx context.Context, runtimeFlag string) error {
 	if err := t.saveUnits(ctx); err != nil {
 		return ui.Wrap(err, "Couldn't keep a copy of the services that run the old containers.", "Run "+migrateCommand+" --verbose to see why.")
 	}
-	args := []string{"install", "--runtime", runtimeFlag, "--for-migrate", "--migrate-from", t.inst.Dir, "--dir", t.dir, "--project", t.inst.Project(), "--domain", t.inst.Domain(), "--setup", "browser", "--no-start", "--yes"}
+	args := []string{"install", "--runtime", runtimeFlag, "--for-migrate", "--migrate-from", t.inst.Dir, "--dir", t.dir, "--project", t.projectName(), "--domain", t.inst.Domain(), "--setup", "browser", "--no-start", "--yes"}
 	args = append(args, installNetworkArgs(t.inst.Domain(), t.chosen)...)
 	if dir := t.chosen[settings.DataFolder]; dir != "" {
 		args = append(args, "--data-folder", dir)

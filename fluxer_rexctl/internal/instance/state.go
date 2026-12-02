@@ -108,6 +108,7 @@ type HandRun struct {
 	At        time.Time     `json:"at"`
 	Files     []HandRunFile `json:"files"`
 	EnvSHA256 string        `json:"env_sha256"`
+	Shared    *SharedRoot   `json:"shared,omitempty"`
 }
 
 type HandRunFile struct {

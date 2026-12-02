@@ -65,6 +65,7 @@ type SingleSpec struct {
 	ExtraHosts   []string
 	Network      string
 	Address      string
+	Aliases      []string
 	KeepDefault  bool
 	NetworkOf    string
 }
@@ -177,7 +178,7 @@ func createOptions(s SingleSpec) (client.ContainerCreateOptions, error) {
 		hc.NetworkMode = container.NetworkMode("container:" + s.NetworkOf)
 	case s.Network != "" && !s.KeepDefault:
 		hc.NetworkMode = container.NetworkMode(s.Network)
-		nc = &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{s.Network: endpoint(s.Address, 0)}}
+		nc = &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{s.Network: endpoint(s.Address, 0, s.Aliases)}}
 	}
 	if s.Restart != "" {
 		hc.RestartPolicy = container.RestartPolicy{Name: container.RestartPolicyMode(s.Restart)}

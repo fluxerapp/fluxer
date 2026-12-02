@@ -72,8 +72,8 @@ func (e *Engine) Network(ctx context.Context, name string) (NetworkInfo, bool, e
 	return out, true, nil
 }
 
-func endpoint(addr string, priority int) *network.EndpointSettings {
-	ep := &network.EndpointSettings{GwPriority: priority}
+func endpoint(addr string, priority int, aliases []string) *network.EndpointSettings {
+	ep := &network.EndpointSettings{GwPriority: priority, Aliases: aliases}
 	a, err := netip.ParseAddr(addr)
 	if err != nil {
 		return ep
@@ -94,6 +94,6 @@ func (e *Engine) connectSecond(ctx context.Context, s SingleSpec) error {
 	if err != nil {
 		return err
 	}
-	_, err = c.NetworkConnect(ctx, s.Network, client.NetworkConnectOptions{Container: s.Name, EndpointConfig: endpoint(s.Address, -1)})
+	_, err = c.NetworkConnect(ctx, s.Network, client.NetworkConnectOptions{Container: s.Name, EndpointConfig: endpoint(s.Address, -1, s.Aliases)})
 	return e.single("network connect", err)
 }

@@ -179,6 +179,7 @@ func SyncHandRunEnv(inst *Instance, changes map[string]string, now time.Time) ([
 		}
 	}
 	old := inst.State.HandRun
+	hr.Shared = old.Shared
 	inst.State.HandRun = hr
 	if err := inst.Save(); err != nil {
 		inst.State.HandRun = old

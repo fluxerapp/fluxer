@@ -35,7 +35,7 @@ func (h *HandRunFolder) RunningProject(ctx context.Context, e *engine.Engine) (s
 	if h.ProjectFrom != ProjectFromEnv {
 		note = h.pickProject(projects, fluxer, here)
 	}
-	if err := h.sharedProject(projects); err != nil {
+	if err := h.sharedProject(ctx, e, projects); err != nil {
 		return "", err
 	}
 	if slices.ContainsFunc(fluxer, func(p engine.ProjectInfo) bool { return p.Name == h.Project }) || len(fluxer) == 0 {
@@ -56,7 +56,7 @@ func (h *HandRunFolder) RunningProject(ctx context.Context, e *engine.Engine) (s
 	return "", ui.Refused(msg+fmt.Sprintf(" Docker has Fluxer containers in the compose projects %s.", ui.JoinAnd(names)), "Set COMPOSE_PROJECT_NAME in .env to the project that runs the containers of this folder, such as "+names[0]+", then run this again.")
 }
 
-func (h *HandRunFolder) sharedProject(projects []engine.ProjectInfo) error {
+func (h *HandRunFolder) sharedProject(ctx context.Context, e *engine.Engine, projects []engine.ProjectInfo) error {
 	i := slices.IndexFunc(projects, func(p engine.ProjectInfo) bool { return p.Name == h.Project })
 	if i < 0 {
 		return nil
@@ -70,14 +70,7 @@ func (h *HandRunFolder) sharedProject(projects []engine.ProjectInfo) error {
 	if len(other) == 0 {
 		return nil
 	}
-	is, these := "is", "it"
-	if len(other) > 1 {
-		is, these = "are", "them"
-	}
-	return ui.Refused(
-		fmt.Sprintf("The compose project %s also runs %s, which %s not part of Fluxer, and the move would stop or remove %s too.", h.Project, ui.JoinAnd(other), is, these),
-		fmt.Sprintf("Give %s a compose project of its own, so that only Fluxer runs as %s, then run this again. Or move by hand with docker compose and fluxerd import, as in %s.", ui.JoinAnd(other), h.Project, MoveByHandDocs),
-	)
+	return h.readShared(ctx, e, other)
 }
 
 func (h *HandRunFolder) pickProject(all, fluxer, here []engine.ProjectInfo) string {
@@ -97,6 +90,9 @@ func (h *HandRunFolder) pickProject(all, fluxer, here []engine.ProjectInfo) stri
 }
 
 func (h *HandRunFolder) startedHere(p engine.ProjectInfo) bool {
+	if h.includedHere(p) {
+		return true
+	}
 	if slices.ContainsFunc(p.WorkingDirs, func(d string) bool { return filepath.Clean(d) == h.Dir }) {
 		return true
 	}

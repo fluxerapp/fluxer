@@ -53,7 +53,7 @@ func (e *Env) ownNames() []string {
 func runContainerNetwork(ctx context.Context, e *Env) Result {
 	s := e.networkSettings()
 	name, addr := s[settings.NetworkAttach], s[settings.NetworkAddress]
-	if name == "" && addr == "" && s[settings.NetworkDefault] == "" {
+	if name == "" && addr == "" && s[settings.NetworkDefault] == "" && s[settings.NetworkAliases] == "" {
 		return skip("")
 	}
 	eng := e.networkEngine()
@@ -111,6 +111,8 @@ func NetworkSettingsProblem(ctx context.Context, eng *engine.Engine, s map[strin
 			return "network.address is set, and network.attach is empty.", "Set network.attach to the network the address is on, or clear network.address."
 		case settings.KeepDefault(s):
 			return "network.keep_default is on, and network.attach is empty.", "Set network.attach to the network for Fluxer's container, or clear network.keep_default."
+		case len(settings.Aliases(s)) > 0:
+			return "network.aliases is set, and network.attach is empty.", "Set network.attach to the network the names are for, or clear network.aliases."
 		}
 		return "", ""
 	}

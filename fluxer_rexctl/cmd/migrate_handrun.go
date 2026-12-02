@@ -147,7 +147,7 @@ func runHandRun(ctx context.Context, app *App, dir string, f *migrateFlags) erro
 		return err
 	}
 	modes := minimalModes(staged)
-	items := handRunPlan(staged, f.To, target, modes)
+	items := append(handRunPlan(staged, f.To, target, modes), sharedPlan(staged, targetProject(staged, target))...)
 	handRunReport(app, plan, rel, from, len(modes) > 0)
 	if f.DryRun {
 		app.UI.Plan("rexctl would do this", items...)
@@ -294,6 +294,9 @@ func handRunReport(app *App, plan *instance.HandRunPlan, rel, from string, modes
 		fmt.Sprintf("The release is %s, which rexctl read from %s.", rel, from),
 		fmt.Sprintf("The compose files are %s.", ui.JoinAnd(folder.Files)),
 	}
+	if s := folder.Shared; s != nil {
+		body = append(body, fmt.Sprintf("They run as part of the compose project %s from %s, next to %s.", s.Project, s.Dir, ui.JoinAnd(s.Others)))
+	}
 	if folder.Composed {
 		line := "They use include, extends or env_file, so rexctl compared the containers they run with the release, not their text."
 		if len(folder.Deps) > 0 {
@@ -352,6 +355,10 @@ func handRunCleanedUp(app *App, old *instance.Instance) {
 		return
 	}
 	app.forget(old.Dir)
+	if s := old.Shared(); s != nil && s.Included {
+		app.UI.Info("The old containers are gone. rexctl removed its record from %s. Keep the folder while your compose files in %s include files from it.", old.Dir, s.Dir)
+		return
+	}
 	app.UI.Info("The old containers are gone. rexctl removed its record from %s. Your own files there are no longer in use, and you can delete the folder.", old.Dir)
 }
 
