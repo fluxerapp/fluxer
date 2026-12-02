@@ -57,10 +57,6 @@ import {
 	type EmailVerificationTokenRow,
 	IP_AUTHORIZATION_TOKEN_COLUMNS,
 	type IpAuthorizationTokenRow,
-	LEGACY_AUTHORIZED_IP_COLUMNS,
-	LEGACY_AUTHORIZED_IP_TRUST_KEY_COLUMNS,
-	type LegacyAuthorizedIpRow,
-	type LegacyAuthorizedIpTrustKeyRow,
 	MFA_BACKUP_CODE_COLUMNS,
 	type MfaBackupCodeRow,
 	PASSWORD_CHANGE_TICKET_COLUMNS,
@@ -1168,16 +1164,6 @@ export const IpAuthorizationTokens = defineTable<IpAuthorizationTokenRow, 'token
 	columns: IP_AUTHORIZATION_TOKEN_COLUMNS,
 	primaryKey: ['token_', 'user_id'],
 	defaultTtlSeconds: seconds('30 minutes'),
-});
-export const LegacyAuthorizedIps = defineTable<LegacyAuthorizedIpRow, 'user_id' | 'ip'>({
-	name: 'authorized_ips_v2',
-	columns: LEGACY_AUTHORIZED_IP_COLUMNS,
-	primaryKey: ['user_id', 'ip'],
-});
-export const LegacyAuthorizedIpTrustKeys = defineTable<LegacyAuthorizedIpTrustKeyRow, 'user_id' | 'trust_key'>({
-	name: 'authorized_ip_trust_keys_v1',
-	columns: LEGACY_AUTHORIZED_IP_TRUST_KEY_COLUMNS,
-	primaryKey: ['user_id', 'trust_key'],
 });
 export const AuthorizedNetworks = defineTable<AuthorizedNetworkRow, 'user_id' | 'network_hash', 'user_id'>({
 	name: 'authorized_networks_v1',
