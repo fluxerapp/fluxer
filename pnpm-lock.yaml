@@ -677,9 +677,6 @@ importers:
       harfbuzzjs:
         specifier: 'catalog:'
         version: 1.6.3
-      hi-base32:
-        specifier: 'catalog:'
-        version: 0.6.0
       hono:
         specifier: 'catalog:'
         version: 4.13.14
@@ -756,6 +753,9 @@ importers:
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
+      hi-base32:
+        specifier: 'catalog:'
+        version: 0.6.0
       msw:
         specifier: 'catalog:'
         version: 2.15.0(@types/node@26.6.6)(typescript@7.0.2)
