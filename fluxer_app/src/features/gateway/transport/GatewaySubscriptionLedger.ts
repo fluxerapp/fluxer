@@ -7,6 +7,7 @@ interface GatewayGuildSubscription {
 	typing?: boolean;
 	members?: Array<string>;
 	sync?: boolean;
+	sync_nonce?: number;
 	threads?: boolean;
 	thread_member_lists?: Array<string>;
 	focused_channel_id?: string | null;

@@ -435,7 +435,11 @@ class GuildMembers {
 			if (userIds && userIds.length > 0) {
 				requestOptions.userIds = userIds;
 			}
-			socket?.requestGuildMembers(requestOptions);
+			if (socket?.requestGuildMembers(requestOptions) !== true) {
+				clearTimeout(timeoutId);
+				this.pendingRequests.delete(nonce);
+				reject(new Error('Gateway socket is not connected'));
+			}
 		});
 	}
 
