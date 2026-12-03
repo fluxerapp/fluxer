@@ -69,7 +69,6 @@
 		"cassandra-driver": "catalog:",
 		"emoji-regex": "catalog:",
 		"harfbuzzjs": "catalog:",
-		"hi-base32": "catalog:",
 		"hono": "catalog:",
 		"html-entities": "catalog:",
 		"ioredis": "catalog:",
@@ -97,6 +96,7 @@
 		"@types/archiver": "catalog:",
 		"esbuild": "catalog:",
 		"fflate": "^0.8.3",
+		"hi-base32": "catalog:",
 		"msw": "catalog:",
 		"typescript": "catalog:ts7",
 		"vitest": "catalog:"

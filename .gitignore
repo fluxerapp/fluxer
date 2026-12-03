@@ -12,7 +12,6 @@
 **/.cache/
 **/.swc/
 **/__pycache__/
-**/_build/
 **/coverage/
 **/dist/
 !/tools/dist/

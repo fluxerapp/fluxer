@@ -16,7 +16,6 @@
 **/.cache/
 **/.venv/
 **/__pycache__/
-**/_build/
 **/coverage/
 **/dist/
 !/tools/dist/
