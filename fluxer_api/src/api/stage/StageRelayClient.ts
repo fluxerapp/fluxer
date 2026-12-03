@@ -16,6 +16,7 @@ const RELAY_HEALTH_TIMEOUT_MS = 1500;
 const RELAY_REQUEST_TIMEOUT_MS = 2000;
 const RELAY_HEALTH_CACHE_MS = 5000;
 const RELAY_HEALTH_GRACE_MS = 30_000;
+const RELAY_HEALTH_PROBE_MS = 10_000;
 const RELAY_STATE_TTL_SECONDS = 60 * 60 * 24;
 
 export interface StageRelayRoom {
@@ -92,6 +93,7 @@ function rendezvousScore(channelId: ChannelID, url: string): string {
 export class StageRelayClient {
 	private readonly urls: Array<string>;
 	private readonly relays = new Map<string, RelayHealth>();
+	private probeTimer: ReturnType<typeof setInterval> | null = null;
 
 	constructor(
 		private readonly kv: IKVProvider,
@@ -100,6 +102,16 @@ export class StageRelayClient {
 	) {
 		this.urls = parseStageRelayUrls(rawUrls);
 		trackUsableStageRelays(() => this.urls.filter((url) => this.usableNow(url)).length);
+		if (this.isConfigured()) {
+			void this.probe();
+			this.probeTimer = setInterval(() => void this.probe(), RELAY_HEALTH_PROBE_MS);
+			this.probeTimer.unref();
+		}
+	}
+
+	stop(): void {
+		if (this.probeTimer) clearInterval(this.probeTimer);
+		this.probeTimer = null;
 	}
 
 	isConfigured(): boolean {
@@ -208,6 +220,10 @@ export class StageRelayClient {
 		await this.kv.set(key, pick, 'EX', RELAY_STATE_TTL_SECONDS);
 		Logger.info({channelId: channelId.toString(), from: known, to: pick}, 'Stage moved to another stage relay');
 		return {url: pick, previous: known};
+	}
+
+	private async probe(): Promise<void> {
+		await Promise.all(this.urls.map((url) => this.usable(url)));
 	}
 
 	private stageCount(url: string): number {
