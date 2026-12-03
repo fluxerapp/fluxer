@@ -403,7 +403,7 @@ function armTrayForcedExit(reason: 'quit' | 'restart'): void {
 	trayForcedExitTimer.unref?.();
 }
 
-function quitFromTray(): void {
+export function quitFromTray(): void {
 	if (!controller) {
 		destroyDesktopTray();
 		app.quit();

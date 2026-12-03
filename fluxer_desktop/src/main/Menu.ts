@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {DESKTOP_APP_NAME} from '@electron/common/DesktopIdentity';
+import {quitFromTray} from '@electron/main/DesktopTray';
 import {canCheckForUpdatesFromShell, checkForUpdatesFromShell} from '@electron/main/DesktopUpdatePrompt';
 import {onLocaleChange, t} from '@electron/main/MainI18n';
 import {openExternalDeduped} from '@electron/main/OpenExternal';
@@ -82,8 +83,8 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 					},
 					{type: 'separator'},
 					{
-						role: 'quit',
 						label: t('desktop.appMenu.exit'),
+						click: quitFromTray,
 					},
 				],
 	});
@@ -203,9 +204,12 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 							}
 						},
 					},
-			{role: 'zoom', label: t('desktop.appMenu.zoomWindow')},
 			...(isMac
-				? [{type: 'separator' as const}, {role: 'front' as const, label: t('desktop.appMenu.bringAllToFront')}]
+				? [
+						{role: 'zoom' as const, label: t('desktop.appMenu.zoomWindow')},
+						{type: 'separator' as const},
+						{role: 'front' as const, label: t('desktop.appMenu.bringAllToFront')},
+					]
 				: [
 						{
 							label: t('desktop.appMenu.close'),

@@ -6,6 +6,7 @@ import {
 	SEARCH_SETTINGS_FIELD_LABEL_DESCRIPTOR,
 	SEARCH_SETTINGS_PLACEHOLDER_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {isPrimaryModifierPressed} from '@app/features/platform/utils/PlatformHelpers';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -49,7 +50,7 @@ export const SettingsSearch: React.FC<SettingsSearchProps> = observer(
 		}, [query]);
 		useEffect(() => {
 			const handleKeyDown = (event: KeyboardEvent) => {
-				if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
+				if (isPrimaryModifierPressed(event) && event.key.toLowerCase() === 'f') {
 					event.preventDefault();
 					event.stopPropagation();
 					searchInputRef.current?.focus();

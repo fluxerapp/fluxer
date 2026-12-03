@@ -138,6 +138,7 @@ import {
 	TURN_CUSTOM_CSS_ON_OR_OFF_DESCRIPTOR,
 } from '@app/features/theme_settings/utils/ThemeSettingsMessageDescriptors';
 import {isElectron} from '@app/features/ui/utils/ElectronRuntime';
+import {isNativeLinux} from '@app/features/ui/utils/NativeUtils';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
 import UserSettings from '@app/features/user/state/UserSettings';
 import {VOICE_TOGGLE_DEAFEN_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
@@ -446,13 +447,13 @@ const getDefaultKeybinds = (
 		{
 			action: 'nav_guild_prev',
 			label: i18n._(SWITCH_BETWEEN_COMMUNITIES_DESCRIPTOR),
-			combo: {key: 'ArrowUp', ctrlOrMeta: true, alt: true},
+			combo: isApplePlatform() ? {key: 'ArrowUp', ctrlOrMeta: true, alt: true} : {key: ''},
 			section: 'navigation',
 		},
 		{
 			action: 'nav_guild_next',
 			label: i18n._(SWITCH_BETWEEN_COMMUNITIES_DESCRIPTOR),
-			combo: {key: 'ArrowDown', ctrlOrMeta: true, alt: true},
+			combo: isApplePlatform() ? {key: 'ArrowDown', ctrlOrMeta: true, alt: true} : {key: ''},
 			section: 'navigation',
 		},
 		{
@@ -498,13 +499,13 @@ const getDefaultKeybinds = (
 		{
 			action: 'nav_mention_prev',
 			label: i18n._(JUMP_BETWEEN_UNREAD_CHANNELS_WITH_MENTIONS_DESCRIPTOR),
-			combo: {key: 'ArrowUp', alt: true, shift: true, ctrlOrMeta: true},
+			combo: isApplePlatform() ? {key: 'ArrowUp', alt: true, shift: true, ctrlOrMeta: true} : {key: ''},
 			section: 'navigation',
 		},
 		{
 			action: 'nav_mention_next',
 			label: i18n._(JUMP_BETWEEN_UNREAD_CHANNELS_WITH_MENTIONS_DESCRIPTOR),
-			combo: {key: 'ArrowDown', alt: true, shift: true, ctrlOrMeta: true},
+			combo: isApplePlatform() ? {key: 'ArrowDown', alt: true, shift: true, ctrlOrMeta: true} : {key: ''},
 			section: 'navigation',
 		},
 		{
@@ -516,7 +517,7 @@ const getDefaultKeybinds = (
 		{
 			action: 'nav_toggle_last_guild_dms',
 			label: i18n._(TOGGLE_BETWEEN_LAST_COMMUNITY_AND_DMS_DESCRIPTOR),
-			combo: {key: 'ArrowRight', alt: true, ctrlOrMeta: true},
+			combo: isApplePlatform() ? {key: 'ArrowRight', alt: true, ctrlOrMeta: true} : {key: ''},
 			section: 'navigation',
 		},
 		{
@@ -736,7 +737,7 @@ const getDefaultKeybinds = (
 			action: 'chat_upload',
 			label: i18n._(UPLOAD_A_FILE_DESCRIPTOR),
 			combo: {key: 'u', ctrlOrMeta: true, shift: true},
-			editableFocusBehavior: 'allow',
+			...(isNativeLinux() ? {ignoreWhileTyping: true} : {editableFocusBehavior: 'allow' as const}),
 			section: 'chat',
 		},
 		{
@@ -921,7 +922,7 @@ const getDefaultKeybinds = (
 		{
 			action: 'chat_send_voice_message',
 			label: i18n._(SEND_VOICE_MESSAGE_DESCRIPTOR),
-			combo: {key: 'v', code: 'KeyV', ctrlOrMeta: true, alt: true},
+			combo: isApplePlatform() ? {key: 'v', code: 'KeyV', ctrlOrMeta: true, alt: true} : {key: ''},
 			editableFocusBehavior: 'allow',
 			assignable: true,
 			section: 'chat',
