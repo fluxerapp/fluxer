@@ -999,7 +999,7 @@ A stage ended. The payload is the [stage instance object](/http-api/stage-instan
 
 ### <span id="stage-counts-update"></span>STAGE_COUNTS_UPDATE
 
-The counts of a stage channel changed. A stage channel has counts while it has a live stage or people in the audience, so counts also come for a stage that hasn't started yet. Active sessions that can view the channel and have the `STAGE_CHANNELS` flag receive it at most every 2 seconds, or every 10 seconds in a [large guild](/gateway/event-filtering/#active-and-passive-guilds), and only when a rounded value changed. A passive session gets the counts in [Passive Updates](#passive-updates). The payload is a [stage count object](#stage-count-object) with `guild_id` added.
+The counts of a stage channel changed. A stage channel has counts while it has a live stage or people in the audience, so counts also come for a stage that hasn't started yet. Active sessions that can view the channel and have the `STAGE_CHANNELS` flag receive it at most every 2 seconds, or every 10 seconds in a [large guild](/gateway/event-filtering/#active-and-passive-guilds), and only when a value changed. A passive session gets the counts in [Passive Updates](#passive-updates). The payload is a [stage count object](#stage-count-object) with `guild_id` added.
 
 #### Stage count object
 
@@ -1011,7 +1011,7 @@ The counts of a stage channel changed. A stage channel has counts while it has a
 | request_count | integer | Audience members with a raised hand |
 | video_enabled | boolean | Whether speakers can share video, which is false while the stage has more participants than the guild's `max_stage_video_channel_users` |
 
-`speaker_count` is exact, and `video_enabled` uses the exact participant count. `listener_count` and `request_count` are exact below 100, rounded down to a multiple of 10 below 1,000 and rounded down to a multiple of 100 from there.
+Every count is exact, and `video_enabled` uses the exact participant count.
 
 ### <span id="stage-voice-states-sync"></span>STAGE_VOICE_STATES_SYNC
 
@@ -1025,7 +1025,7 @@ The voice states of a stage that a session should have, in a [large guild](/gate
 
 ### <span id="stage-audience-list-update"></span>STAGE_AUDIENCE_LIST_UPDATE
 
-The audience list of a stage that the session subscribed to with `stage_audience` in [Lazy Request](/gateway/commands/#guild-subscription-object) changed. Fluxer sends it at most once a second for each session.
+The audience list of a stage that the session subscribed to with `stage_audience` in [Lazy Request](/gateway/commands/#guild-subscription-object) changed. Fluxer sends the first one as soon as the session subscribes to a window, and later ones at most once a second for each session.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -1034,24 +1034,28 @@ The audience list of a stage that the session subscribed to with `stage_audience
 | count | integer | Members in the audience |
 | ops | array[[stage audience list operation object](#stage-audience-list-operation-object)] | Operations to apply in order |
 
-The list has stage moderators in the audience first, then invited members, then raised hands from the oldest, and then everyone else in the order they joined.
+The list has stage moderators in the audience first, then raised hands and invites from the oldest, and then everyone else in the order they joined. An invite to a member with a raised hand keeps the time of the raised hand.
 
 #### Stage audience list operation object
 
 | Field | Type | Description |
 | --- | --- | --- |
-| op | string | `SYNC`, `INSERT`, `UPDATE` or `DELETE` |
-| range? | array[integer] | The inclusive `[start, end]` range a `SYNC` replaces |
-| items? | array[[stage audience list item object](#stage-audience-list-item-object)] | The items of a `SYNC` |
-| index? | integer | The position an `INSERT`, `UPDATE` or `DELETE` applies to |
-| item? | [stage audience list item object](#stage-audience-list-item-object) | The item of an `INSERT` or `UPDATE` |
+| op | string | Always `SYNC` |
+| range | array[integer] | The inclusive `[start, end]` range the items replace |
+| items | array[[stage audience list item object](#stage-audience-list-item-object)] | The items of the range, fewer than the range when the list is shorter |
 
 #### Stage audience list item object
 
 | Field | Type | Description |
 | --- | --- | --- |
-| voice_state | [voice state object](#voice-state-object) | The audience member's voice state |
-| member | [guild member](/http-api/guild-members/#guild-member-object) object | The audience member |
+| user_id | snowflake | The audience member |
+| connection_id | string | The member's voice connection |
+| suppress | boolean | `false` while the member has an open invite to speak, as in the [stage roles](/http-api/guild-voice-states/#stage-roles) |
+| request_to_speak_timestamp? | ISO8601 timestamp | When the member raised a hand or was invited, left out otherwise |
+| moderator? | boolean | `true` for a [stage moderator](/http-api/stage-instances/#stage-moderators), left out otherwise |
+| user | object | The `username`, `discriminator`, `global_name`, `avatar`, `avatar_color`, `bot` and `flags` fields of the [partial user](/http-api/users/#partial-user-object), each left out when it is null, 0 or false. It is empty when the member isn't cached |
+| nick? | string | The member's nickname in the guild |
+| avatar? | string | The member's guild avatar hash |
 
 ### <span id="call-create"></span>CALL_CREATE
 
@@ -1118,4 +1122,4 @@ The answer to [Request Channel Member Counts](/gateway/commands/#request-channel
 | channel_id | snowflake | Channel the counts are for |
 | member_count | integer | Members who can view the channel |
 | online_count | integer | Online members who can view the channel |
-| listener_count? | integer | The rounded audience size of a stage channel, as in [Stage Counts Update](#stage-counts-update) |
+| listener_count? | integer | The audience size of a stage channel, as in [Stage Counts Update](#stage-counts-update) |

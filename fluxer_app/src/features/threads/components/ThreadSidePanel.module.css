@@ -51,7 +51,7 @@
 	flex-shrink: 0;
 	width: var(--channel-header-icon-size);
 	height: var(--channel-header-icon-size);
-	color: var(--text-primary-muted);
+	color: var(--channel-header-text-muted);
 }
 
 .headerTitle {

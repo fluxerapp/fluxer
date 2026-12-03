@@ -39,18 +39,13 @@ function isLocalStageSpeaker(guildId: string | null | undefined, channelId: stri
 	return isStageSpeakerState(getLocalStageVoiceState(guildId, channelId));
 }
 
-function roundedCountCeiling(value: number): number {
-	if (value < 100) return value;
-	if (value < 1000) return value + 9;
-	return value + 99;
-}
-
 export function isStageVideoAllowed(guildId: string, channelId: string): boolean {
 	const guild = Guilds.getGuild(guildId);
 	const maxVideoUsers = guild?.maxStageVideoChannelUsers ?? STAGE_LIMITS.DEFAULT_MAX_VIDEO_USERS;
-	const counts = StageChannels.getCounts(channelId);
-	if (counts.videoEnabled !== null) return counts.videoEnabled;
-	return roundedCountCeiling(counts.listenerCount) + counts.speakerCount <= maxVideoUsers;
+	const videoEnabled = StageChannels.getCounts(channelId).videoEnabled;
+	if (videoEnabled !== null) return videoEnabled;
+	const counts = StageChannels.getStageCounts(guildId, channelId);
+	return counts.listeners + counts.speakers <= maxVideoUsers;
 }
 
 function getStageChannelPermissions(guildId: string, channelId: string, permissions: bigint): VoiceChannelPermissions {

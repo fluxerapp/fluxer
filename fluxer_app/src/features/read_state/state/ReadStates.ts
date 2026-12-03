@@ -31,6 +31,7 @@ import {
 	parseTimestamp,
 	type ReadStateAckRequestEntry,
 } from '@app/features/read_state/state/read_states/shared';
+import {isQuietStageMessage} from '@app/features/read_state/utils/QuietStageMessage';
 import Relationships from '@app/features/relationship/state/Relationships';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import Dimension from '@app/features/ui/state/Dimension';
@@ -615,6 +616,16 @@ class ReadStates {
 		const hadUnreadOrMentions = state.isUnreadOrMentioned();
 		if (isNewerMessageId(action.message.id, state.lastMessageId)) {
 			state.lastMessageId = action.message.id;
+		}
+		if (isQuietStageMessage(action.message.type, action.message.mention_everyone)) {
+			if (!hadUnreadOrMentions && state.ackMessageId != null) {
+				const result = this.applyAck(state, {messageId: action.message.id, local: true});
+				if (result.acked && result.messageId != null) {
+					this.queueAppliedAck(action.channelId, result, {immediate: false});
+				}
+			}
+			this.notifyChange(action.channelId);
+			return;
 		}
 		const decision = resolveReadStateIncomingMessageDecision({
 			isCurrentUserAuthor: currentUser != null && action.message.author.id === currentUser.id,

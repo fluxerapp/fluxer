@@ -104,13 +104,12 @@ pub fn update(run: Run, env: Env, ask: Ask) -> #(Run, Result(Json, RpcError)) {
     True ->
       case decide(run, env, ask) {
         Error(reason) -> #(run, Ok(failure(refusal(reason))))
-        Ok(#(run, transition, first)) -> #(
+        Ok(#(run, transition)) -> #(
           run,
           Ok(
             json.object([
               #("success", json.bool(True)),
               #("transition", json.string(name(transition))),
-              #("first_request", json.bool(first)),
             ]),
           ),
         )
@@ -132,11 +131,7 @@ fn target_of(run: Run, env: Env, channel: ChannelId, user: UserId) -> Target {
   }
 }
 
-fn decide(
-  run: Run,
-  env: Env,
-  ask: Ask,
-) -> Result(#(Run, Transition, Bool), Refusal) {
+fn decide(run: Run, env: Env, ask: Ask) -> Result(#(Run, Transition), Refusal) {
   let self = ask.actor == ask.target
   let timed_out = stage_env.is_timed_out(env, ask.target)
   let live = model.is_live(run.state, ask.channel)
@@ -144,8 +139,8 @@ fn decide(
     Absent -> Error(NotInChannel)
     AsSpeaker(found) ->
       case ask.suppress {
-        Some(True) -> Ok(#(demote(run, env, ask.channel, found), Demote, False))
-        _ -> Ok(#(run, NoChange, False))
+        Some(True) -> Ok(#(demote(run, env, ask.channel, found), Demote))
+        _ -> Ok(#(run, NoChange))
       }
     AsListener(found) ->
       case ask.suppress, ask.request, self {
@@ -155,63 +150,55 @@ fn decide(
               Ok(#(
                 set_request(run, env, ask.channel, found, NoRequest),
                 Decline,
-                False,
               ))
             Raised(_) ->
-              Ok(#(
-                set_request(run, env, ask.channel, found, NoRequest),
-                Lower,
-                False,
-              ))
-            NoRequest -> Ok(#(run, NoChange, False))
+              Ok(#(set_request(run, env, ask.channel, found, NoRequest), Lower))
+            NoRequest -> Ok(#(run, NoChange))
           }
         Some(False), _, True if ask.actor_can_mute ->
           promote_checked(run, env, ask.channel, found, timed_out, Promote)
         Some(False), _, False if ask.target_is_bot ->
           promote_checked(run, env, ask.channel, found, timed_out, Promote)
         Some(False), _, False ->
-          case found.request, timed_out, live {
-            Invited(_), _, _ -> Ok(#(run, NoChange, False))
-            _, True, _ -> Error(TimedOut)
-            _, False, False -> Error(NotLive)
-            _, False, True ->
+          case found.request, timed_out {
+            Invited(_), _ -> Ok(#(run, NoChange))
+            _, True -> Error(TimedOut)
+            request, False ->
               case
                 stage_env.speaker_slots_used(run, env, ask.channel)
                 >= settings.max_speakers()
               {
                 True -> Error(SpeakersFull)
-                False ->
+                False -> {
+                  let at = case request {
+                    Raised(at) -> at
+                    _ -> env.now_ms
+                  }
                   Ok(#(
-                    set_request(
-                      run,
-                      env,
-                      ask.channel,
-                      found,
-                      Invited(env.now_ms),
-                    ),
+                    set_request(run, env, ask.channel, found, Invited(at)),
                     Invite,
-                    False,
                   ))
+                }
               }
           }
-        Some(False), _, True -> Ok(#(run, NoChange, False))
+        Some(False), _, True ->
+          case found.request {
+            Invited(_) ->
+              promote_checked(run, env, ask.channel, found, timed_out, Accept)
+            _ -> Ok(#(run, NoChange))
+          }
         None, guild_state.SetRequest(_), True if !live -> Error(NotLive)
         None, guild_state.SetRequest(at), True ->
           raise(run, env, ask, found, at, timed_out)
         None, guild_state.ClearRequest, True ->
           case found.request {
-            Invited(_) if !live -> Error(NotLive)
             Invited(_) ->
               promote_checked(run, env, ask.channel, found, timed_out, Accept)
             Raised(_) ->
-              Ok(#(
-                set_request(run, env, ask.channel, found, NoRequest),
-                Lower,
-                False,
-              ))
-            NoRequest -> Ok(#(run, NoChange, False))
+              Ok(#(set_request(run, env, ask.channel, found, NoRequest), Lower))
+            NoRequest -> Ok(#(run, NoChange))
           }
-        None, _, _ -> Ok(#(run, NoChange, False))
+        None, _, _ -> Ok(#(run, NoChange))
       }
   }
 }
@@ -223,21 +210,18 @@ fn raise(
   found: Listener,
   at: Int,
   timed_out: Bool,
-) -> Result(#(Run, Transition, Bool), Refusal) {
+) -> Result(#(Run, Transition), Refusal) {
   let aud = stage_env.audience(run, env, ask.channel)
   case found.request, timed_out, ask.actor_can_request {
+    Invited(_), _, _ ->
+      Ok(#(set_request(run, env, ask.channel, found, NoRequest), Decline))
     _, True, _ -> Error(TimedOut)
-    Invited(_), _, _ -> Ok(#(run, NoChange, False))
-    _, _, False -> Ok(#(run, NoChange, False))
-    Raised(_), _, True -> Ok(#(run, NoChange, False))
+    _, _, False -> Ok(#(run, NoChange))
+    Raised(_), _, True -> Ok(#(run, NoChange))
     NoRequest, False, True ->
       case aud.hands >= settings.request_queue_max() {
         True -> Error(QueueFull)
-        False -> {
-          let first = !set.contains(aud.requested, found.user)
-          let aud =
-            Audience(..aud, requested: set.insert(aud.requested, found.user))
-          let run = stage_env.put_audience(run, ask.channel, aud)
+        False ->
           Ok(#(
             set_request(
               run,
@@ -247,9 +231,7 @@ fn raise(
               Raised(int.max(at, env.now_ms)),
             ),
             Raise,
-            first,
           ))
-        }
       }
   }
 }
@@ -261,7 +243,7 @@ fn promote_checked(
   found: Listener,
   timed_out: Bool,
   transition: Transition,
-) -> Result(#(Run, Transition, Bool), Refusal) {
+) -> Result(#(Run, Transition), Refusal) {
   let own_invite = case found.request {
     Invited(_) -> 1
     _ -> 0
@@ -273,7 +255,7 @@ fn promote_checked(
   {
     True, _ -> Error(TimedOut)
     False, True -> Error(SpeakersFull)
-    False, False -> Ok(#(promote(run, env, channel, found), transition, False))
+    False, False -> Ok(#(promote(run, env, channel, found), transition))
   }
 }
 
@@ -415,7 +397,6 @@ pub fn instance_put(
             channel,
             Audience(
               ..aud,
-              requested: set.new(),
               recent: dict.new(),
               last_speaker_at: env.now_ms,
               moderator_seen_at: None,
@@ -440,7 +421,7 @@ pub fn instance_put(
                   Promote,
                 )
               {
-                Ok(#(promoted, _, _)) -> #(promoted, True)
+                Ok(#(promoted, _)) -> #(promoted, True)
                 Error(_) -> #(run, False)
               }
             AsSpeaker(_) -> #(run, True)

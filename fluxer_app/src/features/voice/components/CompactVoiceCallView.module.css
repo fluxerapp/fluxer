@@ -340,3 +340,49 @@
 .containerResizing {
 	user-select: none;
 }
+
+.stageControlBarSection {
+	position: relative;
+	inset: auto;
+	flex: none;
+	align-items: center;
+	height: calc(5rem + env(safe-area-inset-bottom, 0px));
+	padding: 0 1rem env(safe-area-inset-bottom, 0px);
+	box-sizing: border-box;
+	border-top: 0.0625rem solid var(--stage-hairline);
+	background-color: var(--stage-strip);
+}
+
+.stageCornerWrap {
+	inset-inline-end: 1rem;
+	bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+	gap: var(--spacing-1);
+}
+
+.stageInviteCorner {
+	position: absolute;
+	inset-inline-start: 1rem;
+	bottom: calc(2.5rem - 1.0625rem + env(safe-area-inset-bottom, 0px));
+	z-index: 13;
+}
+
+.stageCornerWrap button {
+	width: 2rem;
+	height: 2rem;
+	border: none;
+	border-radius: var(--radius-lg);
+	background: none;
+	box-shadow: none;
+	color: var(--text-secondary);
+}
+
+.stageCornerWrap button > svg {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+.stageCornerWrap button:hover {
+	border: none;
+	background-color: var(--stage-surface-hover);
+	color: var(--text-primary);
+}

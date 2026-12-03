@@ -31,6 +31,7 @@ import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItemRadio} from '@app/features/ui/action_menu/MenuItemRadio';
 import {CharacterCounter} from '@app/features/ui/character_counter/CharacterCounter';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
+import {TextChannelIcon} from '@app/features/ui/components/icons/TextChannelIcon';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -38,7 +39,7 @@ import type {User} from '@app/features/user/models/User';
 import {autoUpdate, FloatingPortal, flip, offset, size, useFloating} from '@floating-ui/react';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {HashIcon, MagnifyingGlassIcon, XIcon} from '@phosphor-icons/react';
+import {MagnifyingGlassIcon, XIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useMemo} from 'react';
 
@@ -142,7 +143,7 @@ export const MessageSearchBar = observer(
 									selected={activeScope === option.value}
 									closeOnSelect
 									onSelect={() => handleScopeSelect(option.value)}
-									icon={React.createElement(SCOPE_ICON_COMPONENTS[option.value] ?? HashIcon, {
+									icon={React.createElement(SCOPE_ICON_COMPONENTS[option.value] ?? TextChannelIcon, {
 										size: 16,
 										weight: 'bold',
 									})}
@@ -165,9 +166,9 @@ export const MessageSearchBar = observer(
 		}, [scopeOptions, activeScope]);
 		const ScopeIconComponent = useMemo(() => {
 			if (!activeScope) {
-				return HashIcon;
+				return TextChannelIcon;
 			}
-			return SCOPE_ICON_COMPONENTS[activeScope] ?? HashIcon;
+			return SCOPE_ICON_COMPONENTS[activeScope] ?? TextChannelIcon;
 		}, [activeScope]);
 		const scopeTooltipText = useMemo(() => {
 			if (activeScopeOption?.label) {

@@ -4,7 +4,7 @@ import styles from '@app/features/channel/components/AutocompleteChannel.module.
 import {AutocompleteItem} from '@app/features/channel/components/AutocompleteItem';
 import type {AutocompleteListProps} from '@app/features/channel/components/AutocompleteTypes';
 import {isChannel} from '@app/features/channel/components/AutocompleteTypes';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import * as HighlightCommands from '@app/features/messaging/commands/HighlightCommands';
 import {observer} from 'mobx-react-lite';
 
@@ -24,7 +24,11 @@ export const AutocompleteChannel = observer(
 			<AutocompleteItem
 				key={option.channel.id}
 				id={getOptionId?.(index)}
-				icon={ChannelUtils.getIcon(option.channel, {className: styles.channelIcon})}
+				icon=<ChannelIcon
+					channel={option.channel}
+					className={styles.channelIcon}
+					data-flx="channel.autocomplete-channel.channel-icon"
+				/>
 				name={option.channel.name}
 				isKeyboardSelected={index === keyboardFocusIndex}
 				isHovered={index === hoverIndex}

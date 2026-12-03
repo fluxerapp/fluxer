@@ -1117,6 +1117,15 @@ class Messages {
 		return false;
 	}
 
+	handleLocalMessage(action: {channelId: string; message: WireMessage}): boolean {
+		const existing = ChannelMessages.get(action.channelId);
+		if (!existing?.ready || this.seededAnchors.has(action.channelId)) return false;
+		const updated = existing.applyIncomingMessage(action.message, Dimension.channelPinnedToEnd(action.channelId));
+		this.commitMessages(updated);
+		this.notifyChange();
+		return true;
+	}
+
 	handleSendFailed(action: {channelId: string; nonce: string}): boolean {
 		const existing = ChannelMessages.get(action.channelId);
 		if (!existing?.has(action.nonce)) return false;

@@ -252,6 +252,7 @@ pub fn move_member(
                       found.self_deaf,
                       found.is_mobile,
                       0,
+                      Some(found.connection),
                     )
                 }
               })
@@ -284,21 +285,15 @@ pub fn move_member(
             list.map(entries, fn(found) {
               option.unwrap(entry.session_id(found), "")
             })
-          let role = join.role(run, env, user, channel)
-          let refusal = case role {
-            join.AsSpeaker -> access_refusal(env, sessions)
-            join.AsAudience -> move_refusal(run, env, user, channel, sessions)
-          }
-          case refusal, role {
-            Some(reason), _ -> Some(#(run, failure(reason)))
-            None, join.AsSpeaker -> None
-            None, join.AsAudience ->
+          case move_refusal(run, env, user, channel, sessions) {
+            Some(reason) -> Some(#(run, failure(reason)))
+            None ->
               list.fold(entries, run, fn(acc, found) {
                 let session = option.unwrap(entry.session_id(found), "")
                 acc
                 |> stage_env.emit(
                   stage_env.OnVoice(fn(step, ctx) {
-                    speaker.evict(step, ctx, entry.connection_id(found))
+                    speaker.release(step, ctx, entry.connection_id(found))
                   }),
                 )
                 |> join.place(
@@ -310,6 +305,7 @@ pub fn move_member(
                   entry.has(found, core_voice_state.SelfDeaf),
                   entry.has(found, core_voice_state.IsMobile),
                   0,
+                  Some(entry.connection_id(found)),
                 )
               })
               |> moved
@@ -592,14 +588,17 @@ pub fn resume(state: StageState, env: Env) -> Outcome {
         stage_env.put_audience(
           acc,
           channel,
-          Audience(
-            ..aud,
-            queue: queued,
-            held: set.from_list(queued),
-            deferred: fifo.new(),
-            tokens_sent_at: None,
+          model.rerank(
+            Audience(
+              ..aud,
+              queue: queued,
+              held: set.from_list(queued),
+              deferred: fifo.new(),
+              tokens_sent_at: None,
+            ),
           ),
         )
+        |> dirty.touch_list(env, channel)
       case queued {
         [] -> acc
         _ -> join.flush_tokens(acc, env, channel)
@@ -769,10 +768,7 @@ pub fn snapshot_counts(
   |> list.filter(visible)
   |> list.map(fn(channel) {
     let aud = model.audience(state, channel, env.now_ms)
-    wire.counts_entry(
-      channel,
-      model.rounded(flush.counts_of(env, channel, aud)),
-    )
+    wire.counts_entry(channel, flush.counts_of(env, channel, aud))
   })
 }
 

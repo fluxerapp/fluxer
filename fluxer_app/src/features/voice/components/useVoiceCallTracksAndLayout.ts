@@ -341,18 +341,21 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds}: UseVoice
 		channel.guildId ?? null,
 		channel.id,
 	);
-	const sortedCameraTracksAll = useMemo(
-		() => [...cameraTracksAll].sort(compareTracks),
-		[cameraTracksAll, compareTracks],
+	const videoCameraTracks = useMemo(
+		() =>
+			cameraTracksAll.filter((tr) => {
+				if (!isTrackReference(tr)) return false;
+				if (!tr.publication) return false;
+				return !tr.publication.isMuted;
+			}),
+		[cameraTracksAll],
 	);
-	const filteredCameraTracks = useMemo(() => {
-		if (VoiceSettings.showNonVideoParticipants) return cameraTracksAll;
-		return cameraTracksAll.filter((tr) => {
-			if (!isTrackReference(tr)) return false;
-			if (!tr.publication) return false;
-			return !tr.publication.isMuted;
-		});
-	}, [cameraTracksAll, VoiceSettings.showNonVideoParticipants]);
+	const mediaCameraTracks = isStage ? videoCameraTracks : cameraTracksAll;
+	const sortedCameraTracksAll = useMemo(
+		() => [...mediaCameraTracks].sort(compareTracks),
+		[mediaCameraTracks, compareTracks],
+	);
+	const filteredCameraTracks = VoiceSettings.showNonVideoParticipants && !isStage ? cameraTracksAll : videoCameraTracks;
 	const sortedFilteredCameraTracks = useMemo(
 		() => [...filteredCameraTracks].sort(compareTracks),
 		[filteredCameraTracks, compareTracks],

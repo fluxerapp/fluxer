@@ -68,15 +68,15 @@ Raises or lowers your hand, accepts or declines an invite to speak, or changes w
 | suppress? | boolean | `true` to move to the audience, `false` to become a speaker |
 | request_to_speak_timestamp? | ?ISO8601 timestamp | A time to raise your hand, or null to lower it or accept an invite |
 
-Raised hands and invites belong to the live stage. Raising a hand and accepting an invite need a live stage, and ending the stage clears every hand and invite, also for members who left and come back. `suppress: false` needs `MUTE_MEMBERS` in the channel. A timestamp needs `REQUEST_TO_SPEAK` and must be no more than 7 days in the future. Fluxer stores the later of it and the current time, so a timestamp in the past counts as now and a client with a slow clock can still raise a hand. You can always send `suppress: true` or a null timestamp.
+Raising a hand needs a live stage. Invites also work before the stage starts and never run out, and ending the stage clears every hand and invite, also for members who left and come back. With `MUTE_MEMBERS` in the channel, `suppress: false` makes you a speaker. Without it, `suppress: false` accepts an open invite and changes nothing otherwise. A timestamp needs `REQUEST_TO_SPEAK` and must be no more than 7 days in the future. Fluxer stores the later of it and the current time, so a timestamp in the past counts as now and a client with a slow clock can still raise a hand. You can always send `suppress: true` or a null timestamp.
 
 | Your role | You send | Result |
 | --- | --- | --- |
 | Audience | A timestamp | Raises your hand |
 | Audience with a raised hand | A null timestamp | Lowers your hand |
-| Invited to speak | A null timestamp | Accepts, and you become a speaker |
-| Invited to speak | `suppress: true` | Declines, and you stay in the audience |
-| Audience | `suppress: false` | You become a speaker |
+| Invited to speak | A null timestamp or `suppress: false` | Accepts, and you become a speaker |
+| Invited to speak | `suppress: true`, or a timestamp on a live stage | Declines, and you stay in the audience |
+| Audience, with `MUTE_MEMBERS` | `suppress: false` | You become a speaker |
 | Speaker | `suppress: true` | You move to the audience |
 
 ### Response
@@ -89,14 +89,14 @@ Raised hands and invites belong to the live stage. Raising a hand and accepting 
 | 400 | [error response](/http-api/#error-response) | `REQUEST_TO_SPEAK_TIMESTAMP_INVALID` when the timestamp is outside the allowed window |
 | 400 | [error response](/http-api/#error-response) | `STAGE_SPEAKERS_FULL` when the stage has 50 speakers and open invites |
 | 400 | [error response](/http-api/#error-response) | `STAGE_REQUEST_QUEUE_FULL` when 1,000 hands are already raised |
-| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when you lack `MUTE_MEMBERS` or `REQUEST_TO_SPEAK` for the change, or have an active timeout and try to speak or raise your hand |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when you lack `REQUEST_TO_SPEAK` to raise your hand, or have an active timeout and try to speak or raise your hand |
 | 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when stage channels are off for the guild |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_CHANNEL` when the channel doesn't exist in the guild |
-| 404 | [error response](/http-api/#error-response) | `UNKNOWN_STAGE_INSTANCE` when you raise your hand or accept an invite and no stage is live |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_STAGE_INSTANCE` when you raise your hand and no stage is live |
 | 429 | [error response](/http-api/#error-response) | `RATE_LIMITED` when you raised your hand less than 2 seconds ago |
 | 503 | [error response](/http-api/#error-response) | `STAGE_UNAVAILABLE` when the Gateway didn't respond |
 
-When you become a speaker, Fluxer posts a `STAGE_SPEAKER` [system message](/http-api/messages/#message-types), at most once a minute for each member. Your first raised hand in a stage instance posts a `STAGE_RAISE_HAND` message, and later ones post nothing.
+When you become a speaker, Fluxer posts a `STAGE_SPEAKER` [system message](/http-api/messages/#message-types), at most once a minute for each member. A raised hand posts no message.
 
 The rate limit is 5 requests per 10 seconds, on the `guild:voice_state:update_self::guild_id` bucket. You can raise your hand at most once every 2 seconds, and a faster raise returns 429. Lowering your hand and accepting an invite are never held back by this, so you can accept an invite right after raising your hand.
 
@@ -113,7 +113,7 @@ Invites a member to speak, makes a bot a speaker, or moves a member to the audie
 | channel_id | snowflake | The ID of the stage channel the member is in |
 | suppress? | boolean | `false` to invite a member or make a bot a speaker, `true` to move the member to the audience |
 
-`suppress: false` invites a member who isn't a bot, with `request_to_speak_timestamp` set to the current time, and the member decides with [Modify current user voice state](#modify-current-user-voice-state). A bot becomes a speaker at once. `suppress: true` moves a speaker to the audience and clears a raised hand or an open invite.
+`suppress: false` invites a member who isn't a bot, with or without a raised hand, and the member decides with [Modify current user voice state](#modify-current-user-voice-state). The invite keeps the time of a raised hand as `request_to_speak_timestamp`, and otherwise uses the current time. A bot becomes a speaker at once. `suppress: true` moves a speaker to the audience and clears a raised hand or an open invite.
 
 ### Response
 
@@ -127,7 +127,6 @@ Invites a member to speak, makes a bot a speaker, or moves a member to the audie
 | 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when stage channels are off for the guild |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_CHANNEL` when the channel doesn't exist in the guild |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_USER` when the member doesn't exist |
-| 404 | [error response](/http-api/#error-response) | `UNKNOWN_STAGE_INSTANCE` when you invite a member who isn't a bot and no stage is live |
 | 503 | [error response](/http-api/#error-response) | `STAGE_UNAVAILABLE` when the Gateway didn't respond |
 
 A bot that becomes a speaker gets a `STAGE_SPEAKER` [system message](/http-api/messages/#message-types) with the same limit as above.

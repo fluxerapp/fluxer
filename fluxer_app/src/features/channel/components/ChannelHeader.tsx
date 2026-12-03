@@ -18,6 +18,7 @@ import {ChannelDetailsBottomSheet} from '@app/features/channel/components/bottom
 import {ChannelSearchBottomSheet} from '@app/features/channel/components/bottomsheets/ChannelSearchBottomSheet';
 import styles from '@app/features/channel/components/ChannelHeader.module.css';
 import {CHANNEL_HEADER_DM_AVATAR_SIZE_PX} from '@app/features/channel/components/ChannelHeaderMetrics';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {UserTag} from '@app/features/channel/components/ChannelUserTag';
 import {
 	ADD_FRIENDS_TO_GROUP_DESCRIPTOR,
@@ -57,7 +58,6 @@ import {ChannelTopicModal} from '@app/features/channel/components/modals/Channel
 import {CreateDMModal} from '@app/features/channel/components/modals/CreateDMModal';
 import {EditGroupModal} from '@app/features/channel/components/modals/EditGroupModal';
 import type {Channel} from '@app/features/channel/models/Channel';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {isGroupDmFull} from '@app/features/channel/utils/GroupDmUtils';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
@@ -86,7 +86,11 @@ import Relationships from '@app/features/relationship/state/Relationships';
 import type {SearchSegment} from '@app/features/search/utils/SearchSegmentManager';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {ThreadContextMenu} from '@app/features/threads/components/ThreadContextMenu';
-import {ThreadNotificationSettingsButton, ThreadsButton} from '@app/features/threads/components/ThreadHeaderButtons';
+import {
+	hasThreadsButton,
+	ThreadNotificationSettingsButton,
+	ThreadsButton,
+} from '@app/features/threads/components/ThreadHeaderButtons';
 import {ThreadParentCrumb} from '@app/features/threads/components/ThreadParentCrumb';
 import {useThreadPanelState} from '@app/features/threads/components/ThreadSidePanel';
 import {ChannelContextMenu} from '@app/features/ui/action_menu/ChannelContextMenu';
@@ -111,7 +115,6 @@ import * as UserProfileCommands from '@app/features/user/commands/UserProfileCom
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CallState from '@app/features/voice/state/CallState';
-import {computeChannelE2EEStatus} from '@app/features/voice/state/ChannelE2EEStatus';
 import * as CallUtils from '@app/features/voice/utils/CallUtils';
 import {VOICE_CALL_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {ME} from '@fluxer/constants/src/AppConstants';
@@ -172,11 +175,6 @@ export const ChannelHeader = observer(
 		const {isMembersOpen} = MemberList;
 		const isMobile = MobileLayout.isMobileLayout();
 		const isCallChannelConnected = Boolean(VoiceRuntime.connected && VoiceRuntime.channelId === channel?.id);
-		const channelIsE2EEEncrypted =
-			isCallChannelConnected && channel
-				? computeChannelE2EEStatus(channel.guildId ?? null, channel.id) === 'encrypted'
-				: false;
-		const e2eeIconOptions = channelIsE2EEEncrypted ? {e2eeEncrypted: true} : undefined;
 		const isVoiceCallActive =
 			!isMobile &&
 			Boolean(
@@ -581,6 +579,10 @@ export const ChannelHeader = observer(
 		if (isGuildChannel) {
 			mobileActionCount += 1;
 		}
+		if (channel && hasThreadsButton(channel)) {
+			desktopLeadingActionCount += 1;
+			mobileActionCount += 1;
+		}
 		const searchPanelOpen = Boolean(isSearchResultsVisible);
 		const threadPanelState = useThreadPanelState(channel);
 		const isThreadPanelOpen = threadPanelState.thread !== undefined || threadPanelState.createMessageId !== undefined;
@@ -700,7 +702,11 @@ export const ChannelHeader = observer(
 				} else {
 					mobileTitle = (
 						<>
-							{ChannelUtils.getIcon(channel, {className: styles.channelIcon}, e2eeIconOptions)}
+							<ChannelIcon
+								channel={channel}
+								className={styles.channelIcon}
+								data-flx="channel.channel-header.channel-icon"
+							/>
 							<Tooltip
 								text={isGuildChannelNameOverflowing && channelName ? channelName : ''}
 								data-flx="channel.channel-header.tooltip--3"
@@ -827,7 +833,11 @@ export const ChannelHeader = observer(
 			} else if (isPersonalNotes) {
 				headerTitle = (
 					<div className={styles.avatarWrapper} data-flx="channel.channel-header.avatar-wrapper--2">
-						{ChannelUtils.getIcon(channel, {className: styles.channelIcon}, e2eeIconOptions)}
+						<ChannelIcon
+							channel={channel}
+							className={styles.channelIcon}
+							data-flx="channel.channel-header.channel-icon--2"
+						/>
 						<Tooltip
 							text={isGuildChannelNameOverflowing && channelName ? channelName : ''}
 							data-flx="channel.channel-header.tooltip--7"
@@ -857,7 +867,11 @@ export const ChannelHeader = observer(
 								data-flx="channel.channel-header.thread-parent-crumb"
 							/>
 						)}
-						{ChannelUtils.getIcon(channel, {className: styles.channelIcon}, e2eeIconOptions)}
+						<ChannelIcon
+							channel={channel}
+							className={styles.channelIcon}
+							data-flx="channel.channel-header.channel-icon--3"
+						/>
 						<Tooltip
 							text={isGuildChannelNameOverflowing && channelName ? channelName : ''}
 							data-flx="channel.channel-header.tooltip--8"

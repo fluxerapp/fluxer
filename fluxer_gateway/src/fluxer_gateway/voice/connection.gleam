@@ -117,6 +117,10 @@ fn reject(step: Step, session: Option(String), reason: GatewayError) -> Step {
 
 pub fn remove_one(step: Step, ctx: Ctx, key: VoiceKey, old: Entry) -> Step {
   guild_state.spawn_force_disconnect(step.state.guild, old)
+  release_one(step, ctx, key, old)
+}
+
+pub fn release_one(step: Step, ctx: Ctx, key: VoiceKey, old: Entry) -> Step {
   let removed = [#(key, old)]
   step
   |> lifecycle.remove_states(removed)

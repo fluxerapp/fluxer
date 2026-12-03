@@ -12,7 +12,6 @@ import fluxer_gateway/member_list
 import fluxer_gateway/perms
 import fluxer_gateway/threads/store as thread_store
 import fluxer_gateway/voice/stage/engine as stage_engine
-import fluxer_gateway/voice/stage/model as stage_model
 import gleam/dynamic.{type Dynamic}
 import gleam/int
 import gleam/json.{type Json}
@@ -78,12 +77,10 @@ fn entries(
             True -> [
               #(
                 "listener_count",
-                json.int(
-                  stage_model.round(stage_engine.listener_count(
-                    guild_state.stage(state),
-                    channel_id,
-                  )),
-                ),
+                json.int(stage_engine.listener_count(
+                  guild_state.stage(state),
+                  channel_id,
+                )),
               ),
             ]
             False -> []

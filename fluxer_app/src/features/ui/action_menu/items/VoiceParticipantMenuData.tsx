@@ -148,7 +148,6 @@ import PopoutWindowManager, {
 	isVoicePopoutSupported,
 	type VoiceTilePopoutSource,
 } from '@app/features/voice/state/PopoutWindowManager';
-import StageChannels from '@app/features/voice/state/StageChannels';
 import StreamAudioPrefs from '@app/features/voice/state/StreamAudioPrefs';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
@@ -158,8 +157,9 @@ import {
 	CANCEL_INVITE_DESCRIPTOR,
 	INVITE_TO_SPEAK_DESCRIPTOR,
 	MOVE_TO_AUDIENCE_DESCRIPTOR,
+	SPEAK_ON_STAGE_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
-import {canManageStageSpeakers, resolveStageRole} from '@app/features/voice/utils/StageUtils';
+import {canManageStageSpeakers, resolveStageRole, type StageRole} from '@app/features/voice/utils/StageUtils';
 import {
 	getVoiceVideoSettingsLabel,
 	VOICE_COMMUNITY_DEAFEN_DESCRIPTOR,
@@ -185,7 +185,7 @@ import {
 import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
 import {msg, plural} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {HeadphonesIcon, MicrophoneIcon} from '@phosphor-icons/react';
+import {HeadphonesIcon, MicrophoneIcon, MicrophoneStageIcon, XIcon} from '@phosphor-icons/react';
 import {useCallback, useMemo} from 'react';
 
 const logger = new Logger('VoiceParticipantMenuData');
@@ -222,6 +222,7 @@ export interface VoiceParticipantMenuDataOptions extends VoiceParticipantMenuReq
 	deviceConnectionCount?: number;
 	isDeviceGroupExpanded?: boolean;
 	onToggleDeviceGroup?: () => void;
+	stageTarget?: {channelId: string; role: StageRole};
 }
 
 export interface VoiceParticipantMenuData {
@@ -236,6 +237,7 @@ export interface VoiceParticipantMenuData {
 	hasMultipleConnections: boolean;
 	voiceChannels: Array<{id: string; name: string}>;
 	hasVoiceChannels: boolean;
+	isStageTarget: boolean;
 }
 
 export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOptions): VoiceParticipantMenuData {
@@ -253,6 +255,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 		deviceConnectionCount = 0,
 		isDeviceGroupExpanded = false,
 		onToggleDeviceGroup,
+		stageTarget,
 	} = options;
 	const source = normalizeVoiceParticipantMenuRequest({surface, source: requestedSource});
 	const streamKey = source.kind === 'screen-share' ? source.streamKey : undefined;
@@ -360,12 +363,14 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 	const hasMultipleConnections = userVoiceStates.length > 1;
 	const userVoiceState = guildId ? VoiceRuntime.getVoiceState(guildId, user.id) : null;
 	const stageTargetState = connectionVoiceState ?? userVoiceState;
-	const stageTargetChannel = stageTargetState?.channel_id
-		? (Channels.getChannel(stageTargetState.channel_id) ?? null)
-		: null;
+	const stageTargetChannelId = stageTargetState?.channel_id ?? stageTarget?.channelId ?? null;
+	const stageTargetChannel = stageTargetChannelId ? (Channels.getChannel(stageTargetChannelId) ?? null) : null;
 	const isStageTarget = stageTargetChannel?.isStage() ?? false;
 	const canManageTargetStage = isStageTarget && canManageStageSpeakers(stageTargetChannel);
-	const stageTargetRole = isStageTarget ? resolveStageRole(stageTargetState) : null;
+	let stageTargetRole: StageRole | null = null;
+	if (isStageTarget) {
+		stageTargetRole = stageTargetState?.channel_id ? resolveStageRole(stageTargetState) : (stageTarget?.role ?? null);
+	}
 	const voiceChannels = useMemo(() => {
 		if (!guildId) return [];
 		const channels = Channels.getGuildChannels(guildId);
@@ -390,6 +395,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 		const voiceActions: Array<VoiceParticipantMenuLeafItem> = [];
 		const relationshipActions: Array<MenuItemType> = [];
 		const moderationActions: Array<MenuItemType | MenuCheckboxType> = [];
+		const stageActions: Array<MenuItemType> = [];
 		const advancedActions: Array<VoiceParticipantMenuLeafItem> = [];
 		const createCopyDeviceIdAction = (targetConnectionId: string): MenuItemType => ({
 			icon: (
@@ -622,7 +628,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 				onClick: isBlocked ? handleOpenBlockedDm : handleMessage,
 			});
 		}
-		if (!isCurrentUser && !friendsDisabled && relationshipType === RelationshipTypes.FRIEND) {
+		if (!isStageTarget && !isCurrentUser && !friendsDisabled && relationshipType === RelationshipTypes.FRIEND) {
 			relationshipActions.push({
 				icon: (
 					<ChangeNicknameIcon
@@ -644,7 +650,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 				},
 			});
 		}
-		if (!isCurrentUser && !user.bot && !hasActiveDirectCall && !directMessagesDisabled) {
+		if (!isStageTarget && !isCurrentUser && !user.bot && !hasActiveDirectCall && !directMessagesDisabled) {
 			primaryActions.push({
 				icon: (
 					<VoiceCallIcon size={16} data-flx="ui.action-menu.items.voice-participant-menu-data.groups.voice-call-icon" />
@@ -659,7 +665,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 				},
 			});
 		}
-		if (!isCurrentUser) {
+		if (!isStageTarget && !isCurrentUser) {
 			primaryActions.push({
 				icon: (
 					<AddNoteIcon size={16} data-flx="ui.action-menu.items.voice-participant-menu-data.groups.add-note-icon" />
@@ -907,7 +913,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 						}
 					},
 				},
-				buildEntranceSoundControls(),
+				...(isStageTarget ? [] : [buildEntranceSoundControls()]),
 			);
 			if (isTargetInLocalVoiceRoom && connectionId && source.kind === 'camera') {
 				mediaActions.push({
@@ -1042,7 +1048,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 			const hasManageNicknamesPermission = Permission.can(Permissions.MANAGE_NICKNAMES, {guildId});
 			const canManageNicknames =
 				(isCurrentUser && hasChangeNicknamePermission) || (!isCurrentUser && hasManageNicknamesPermission);
-			if (canManageNicknames && !isCurrentUser) {
+			if (canManageNicknames && !isCurrentUser && !isStageTarget) {
 				guildActions.push({
 					icon: (
 						<ChangeNicknameIcon
@@ -1130,7 +1136,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 					case RelationshipTypes.BLOCKED:
 						break;
 					default:
-						if (!user.bot && canPerform(Users.currentUser, TierGatedActions.FRIEND_REQUEST).allowed) {
+						if (!isStageTarget && !user.bot && canPerform(Users.currentUser, TierGatedActions.FRIEND_REQUEST).allowed) {
 							nextRelationshipActions.push({
 								icon: (
 									<SendFriendRequestIcon
@@ -1208,28 +1214,43 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 		}
 		if (guildId && isStageTarget && stageTargetChannel) {
 			const stageChannelId = stageTargetChannel.id;
-			if (stageTargetRole === 'speaker' && (isCurrentUser || canManageTargetStage)) {
-				moderationActions.push({
+			const listening = stageTargetRole === 'audience' || stageTargetRole === 'requesting';
+			if (!isCurrentUser && canManageTargetStage && listening) {
+				stageActions.push({
 					icon: (
-						<HeadphonesIcon
+						<MicrophoneIcon
 							size={16}
-							weight="bold"
-							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-move-to-audience-icon"
+							weight="fill"
+							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-invite-icon"
 						/>
 					),
-					label: i18n._(MOVE_TO_AUDIENCE_DESCRIPTOR),
+					label: i18n._(INVITE_TO_SPEAK_DESCRIPTOR),
 					onClick: () => {
 						onClose();
-						void (isCurrentUser
-							? StageCommands.moveSelfToAudience(guildId, stageChannelId)
-							: StageCommands.moveToAudience(guildId, stageChannelId, user.id));
+						void StageCommands.bringToStage(guildId, stageChannelId, user.id);
+					},
+				});
+			}
+			if (isCurrentUser && canManageTargetStage && (listening || stageTargetRole === 'invited')) {
+				stageActions.push({
+					icon: (
+						<MicrophoneStageIcon
+							size={16}
+							weight="fill"
+							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-speak-icon"
+						/>
+					),
+					label: i18n._(SPEAK_ON_STAGE_DESCRIPTOR),
+					onClick: () => {
+						onClose();
+						void StageCommands.speakOnStage(guildId, stageChannelId);
 					},
 				});
 			}
 			if (!isCurrentUser && canManageTargetStage && stageTargetRole === 'invited') {
-				moderationActions.push({
+				stageActions.push({
 					icon: (
-						<HeadphonesIcon
+						<XIcon
 							size={16}
 							weight="bold"
 							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-cancel-invite-icon"
@@ -1242,24 +1263,21 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 					},
 				});
 			}
-			if (
-				!isCurrentUser &&
-				canManageTargetStage &&
-				StageChannels.isLive(stageChannelId) &&
-				(stageTargetRole === 'audience' || stageTargetRole === 'requesting')
-			) {
-				moderationActions.push({
+			if (stageTargetRole === 'speaker' && (isCurrentUser || canManageTargetStage)) {
+				stageActions.push({
 					icon: (
-						<MicrophoneIcon
+						<HeadphonesIcon
 							size={16}
-							weight="bold"
-							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-invite-icon"
+							weight="fill"
+							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-move-to-audience-icon"
 						/>
 					),
-					label: i18n._(INVITE_TO_SPEAK_DESCRIPTOR),
+					label: i18n._(MOVE_TO_AUDIENCE_DESCRIPTOR),
 					onClick: () => {
 						onClose();
-						void StageCommands.inviteToSpeak(guildId, stageChannelId, user.id);
+						void (isCurrentUser
+							? StageCommands.moveSelfToAudience(guildId, stageChannelId)
+							: StageCommands.moveToAudience(guildId, stageChannelId, user.id));
 					},
 				});
 			}
@@ -1322,7 +1340,9 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.disconnect-icon--4"
 						/>
 					),
-					label: i18n._(connectionId ? VOICE_DISCONNECT_DEVICE_DESCRIPTOR : VOICE_DISCONNECT_DESCRIPTOR),
+					label: i18n._(
+						connectionId && !isStageTarget ? VOICE_DISCONNECT_DEVICE_DESCRIPTOR : VOICE_DISCONNECT_DESCRIPTOR,
+					),
 					onClick: async () => {
 						try {
 							await GuildMemberCommands.update(guildId, user.id, {
@@ -1452,6 +1472,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 				TextCopyCommands.copy(i18n, user.id, true);
 			},
 		});
+		if (stageActions.length > 0) menuGroups.unshift({items: stageActions});
 		if (!isCurrentUser && volumeActions.length > 0) menuGroups.push({items: volumeActions});
 		const participantActions: Array<VoiceParticipantMenuLeafItem> = [
 			...voiceActions,
@@ -1546,5 +1567,6 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 		hasMultipleConnections,
 		voiceChannels,
 		hasVoiceChannels: voiceChannels.length > 0,
+		isStageTarget,
 	};
 }

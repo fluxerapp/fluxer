@@ -25279,7 +25279,7 @@
 						"type": "integer",
 						"minimum": 10000,
 						"maximum": 86400000,
-						"description": "Time without speakers after which a stage ends on its own"
+						"description": "Time without speakers or moderators after which a stage ends on its own"
 					},
 					"moderator_grace_ms": {
 						"type": "integer",
@@ -26162,7 +26162,7 @@
 						"type": "integer",
 						"minimum": 10000,
 						"maximum": 86400000,
-						"description": "Time without speakers after which a stage ends on its own"
+						"description": "Time without speakers or moderators after which a stage ends on its own"
 					},
 					"moderator_grace_ms": {
 						"default": 60000,

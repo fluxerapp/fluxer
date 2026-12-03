@@ -3,9 +3,10 @@
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import {EVERYONE_MENTION, HERE_MENTION} from '@app/features/app/config/I18nDisplayConstants';
 import Authentication from '@app/features/auth/state/Authentication';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
+import {renderChannelOption} from '@app/features/channel/components/ChannelOptionLabel';
 import Channels from '@app/features/channel/state/Channels';
 import {MUTE_CHANNEL_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import styles from '@app/features/guild/components/modals/GuildNotificationSettingsModal.module.css';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
@@ -31,9 +32,8 @@ import {MentionReplyPreferences} from '@fluxer/constants/src/UserConstants';
 import type {ChannelId} from '@fluxer/schema/src/branded/WireIds';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {FolderIcon, XIcon} from '@phosphor-icons/react';
+import {XIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
-import type React from 'react';
 
 const DEFAULT_UNREAD_BADGES_OPTION_DESCRIPTOR = msg({
 	message: 'Default',
@@ -157,7 +157,6 @@ const REMOVE_OVERRIDE_BUTTON_ARIA_DESCRIPTOR = msg({
 interface ChannelOption {
 	value: string;
 	label: string;
-	icon: React.ReactNode;
 	categoryName?: string;
 	isCategory: boolean;
 }
@@ -174,13 +173,6 @@ export const GuildNotificationSettingsModal = observer(({guildId}: {guildId: str
 		...categories.map((cat) => ({
 			value: cat.id,
 			label: cat.name || '',
-			icon: (
-				<FolderIcon
-					size={16}
-					className={styles.iconTertiary}
-					data-flx="guild.guild-notification-settings-modal.icon-tertiary"
-				/>
-			),
 			isCategory: true,
 		})),
 		...channels
@@ -190,7 +182,6 @@ export const GuildNotificationSettingsModal = observer(({guildId}: {guildId: str
 				return {
 					value: ch.id,
 					label: ch.name || '',
-					icon: ChannelUtils.getIcon(ch, {size: 16, className: styles.iconTertiary}),
 					categoryName: category?.name ?? undefined,
 					isCategory: false,
 				};
@@ -423,6 +414,7 @@ export const GuildNotificationSettingsModal = observer(({guildId}: {guildId: str
 						<Combobox<string | null>
 							value={null}
 							options={selectOptions}
+							renderOption={renderChannelOption}
 							onChange={handleAddOverride}
 							placeholder={i18n._(SELECT_CHANNEL_OR_CATEGORY_PLACEHOLDER_DESCRIPTOR)}
 							data-flx="guild.guild-notification-settings-modal.select.add-override"
@@ -489,18 +481,12 @@ export const GuildNotificationSettingsModal = observer(({guildId}: {guildId: str
 													className={styles.channelInfo}
 													data-flx="guild.guild-notification-settings-modal.channel-info"
 												>
-													{isCategory ? (
-														<FolderIcon
-															size={remFromPx(20)}
-															className={styles.channelIcon}
-															data-flx="guild.guild-notification-settings-modal.channel-icon"
-														/>
-													) : (
-														ChannelUtils.getIcon(channel, {
-															size: 20,
-															className: styles.channelIcon,
-														})
-													)}
+													<ChannelIcon
+														channel={channel}
+														size="md"
+														className={styles.channelIcon}
+														data-flx="guild.guild-notification-settings-modal.channel-icon"
+													/>
 													<div
 														className={styles.channelDetails}
 														data-flx="guild.guild-notification-settings-modal.channel-details"

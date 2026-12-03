@@ -15,6 +15,7 @@ import {useContextMenuHoverState} from '@app/features/app/hooks/useContextMenuHo
 import {useHover} from '@app/features/app/hooks/useHover';
 import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
 import {DMBottomSheet} from '@app/features/channel/components/bottomsheets/DMBottomSheet';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {MENTION_COUNT_ARIA_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -44,7 +45,7 @@ import {ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MonitorPlayIcon, SpeakerHighIcon} from '@phosphor-icons/react';
+import {MonitorPlayIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {AnimatePresence, motion} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
@@ -302,12 +303,13 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 					>
 						{row.key === 'screenshare' ? (
 							<MonitorPlayIcon
-								weight="fill"
+								weight="bold"
 								className={guildStyles.guildVoiceIcon}
 								data-flx="app.sidebar-nav.guild-list-dm-item.tooltip-content.monitor-play-icon"
 							/>
 						) : (
-							<SpeakerHighIcon
+							<ChannelIcon
+								channel={{type: ChannelTypes.GUILD_VOICE}}
 								className={guildStyles.guildVoiceIcon}
 								data-flx="app.sidebar-nav.guild-list-dm-item.tooltip-content.speaker-high-icon"
 							/>

@@ -9,6 +9,10 @@ export const VOICE_CALL_DESCRIPTOR = msg({
 	comment:
 		'Aria label for the compact / floating voice call tile. {statusText} is one of the connection status strings.',
 });
+export const STAGE_CALL_DESCRIPTOR = msg({
+	message: 'Stage. {statusText}.',
+	comment: 'Aria label for the compact stage view. {statusText} is one of the connection status strings.',
+});
 export const RESIZE_CALL_VIEW_DESCRIPTOR = msg({
 	message: 'Resize call view',
 	comment: 'Aria label on the resize handle of the floating voice call tile.',

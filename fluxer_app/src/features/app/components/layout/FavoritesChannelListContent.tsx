@@ -22,6 +22,7 @@ import {GuildChannelListSkeleton} from '@app/features/app/components/skeleton/Gu
 import {useChannelHoverPreload} from '@app/features/app/hooks/useChannelHoverPreload';
 import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
 import * as LinkChannelCommands from '@app/features/channel/commands/LinkChannelCommands';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {UNKNOWN_CHANNEL_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
@@ -369,12 +370,14 @@ const FavoriteChannelResolvedItem = observer(
 							)}
 							data-flx="app.favorites-channel-list-content.favorite-channel-item.div--5"
 						>
-							{ChannelUtils.getIcon(channel, {
-								className: clsx(
+							<ChannelIcon
+								channel={channel}
+								className={clsx(
 									favoritesChannelListStyles.channelBadgeIcon,
 									shouldShowSelectedState && favoritesChannelListStyles.channelBadgeSelectedIcon,
-								),
-							})}
+								)}
+								data-flx="app.favorites-channel-list-content.favorite-channel-resolved-item.channel-icon"
+							/>
 						</div>
 					)}
 				</div>

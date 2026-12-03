@@ -1,0 +1,160 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	box-sizing: border-box;
+	min-width: 0;
+	margin-inline-start: 0.5rem;
+	padding: 0.75rem 0.5rem;
+	border-bottom: 0.0625rem solid var(--background-modifier-hover);
+	color: var(--text-primary);
+}
+
+.liveRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-2);
+	height: 1.25rem;
+}
+
+.live {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: var(--status-online);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.25rem;
+}
+
+:global(.theme-light) .live {
+	color: color-mix(in srgb, var(--status-online) 72%, #000);
+}
+
+.liveDot {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background-color: currentColor;
+}
+
+.dismiss {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	margin-inline-end: -0.25rem;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-md);
+	background: none;
+	color: var(--text-tertiary);
+	cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.dismiss:hover {
+		background-color: var(--background-modifier-hover);
+		color: var(--text-primary);
+	}
+}
+
+.topic {
+	display: block;
+	min-width: 0;
+	height: 1.25rem;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	border: none;
+	background: none;
+	color: var(--text-primary);
+	font: inherit;
+	font-size: 1rem;
+	font-weight: 700;
+	line-height: 1.25rem;
+	text-align: start;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.meta,
+.speakers {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.25rem;
+	white-space: nowrap;
+}
+
+.meta {
+	gap: 0.25rem;
+	height: 1.25rem;
+}
+
+.metaIcon {
+	flex: 0 0 auto;
+	width: 1rem;
+	height: 1rem;
+	color: var(--text-tertiary);
+}
+
+.channelName {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.separator {
+	flex: 0 0 auto;
+	width: 0.1875rem;
+	height: 0.1875rem;
+	margin-inline: 0.25rem;
+	border-radius: 50%;
+	background-color: var(--text-tertiary);
+}
+
+.audience {
+	flex: 0 0 auto;
+}
+
+.speakers {
+	gap: 0.375rem;
+	height: 1.25rem;
+}
+
+.avatars {
+	display: flex;
+	flex: 0 0 auto;
+	padding-inline-start: 0.25rem;
+}
+
+.avatar {
+	display: flex;
+	margin-inline-start: -0.25rem;
+	border-radius: 50%;
+	box-shadow: 0 0 0 0.125rem var(--background-secondary);
+}
+
+.speakerText {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.listenIn {
+	width: 100%;
+	height: 2rem;
+	margin-top: 0.5rem;
+}

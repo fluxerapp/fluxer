@@ -3,19 +3,20 @@
 import {ResettableStates} from '@app/features/app/state/ResettableStates';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import type {GuildReadyData} from '@app/features/gateway/types/GatewayGuildTypes';
-import type {VoiceState} from '@app/features/gateway/types/GatewayVoiceTypes';
 import Guilds from '@app/features/guild/state/Guilds';
-import GuildMembers from '@app/features/member/state/GuildMembers';
+import Users from '@app/features/user/state/Users';
+import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import type {
-	StageAudienceItemWire,
 	StageAudienceListUpdatePayload,
+	StageAudienceRowWire,
 	StageCountsWire,
 	StageInstanceWire,
 } from '@app/features/voice/state/StageWireTypes';
+import {isStageSpeakerState, resolveStageRole, type StageRole} from '@app/features/voice/utils/StageUtils';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {makeAutoObservable, observable} from 'mobx';
 
-interface StageInstance {
+export interface StageInstance {
 	readonly id: string;
 	readonly guildId: string;
 	readonly channelId: string;
@@ -30,17 +31,24 @@ interface StageCounts {
 	readonly videoEnabled: boolean | null;
 }
 
-export interface StageAudienceEntry {
+export interface StageAudienceRow {
 	readonly userId: string;
-	readonly voiceState: VoiceState;
+	readonly connectionId: string;
+	readonly role: StageRole;
+	readonly nick: string | null;
+	readonly memberAvatar: string | null;
 }
 
 type AudienceRanges = Array<[number, number]>;
 
-interface AudienceSubscription {
+export interface StageCountsView {
+	readonly speakers: number;
+	readonly listeners: number;
+}
+
+interface JoinedStage {
 	readonly guildId: string;
 	readonly channelId: string;
-	readonly ranges: AudienceRanges;
 }
 
 const AUDIENCE_RANGE_SPAN = 100;
@@ -63,12 +71,16 @@ function rangesEqual(left: AudienceRanges, right: AudienceRanges): boolean {
 	);
 }
 
-interface StageAudienceList {
+export interface StageAudienceList {
 	readonly guildId: string;
 	readonly channelId: string;
-	count: number;
-	items: Array<StageAudienceEntry | null>;
+	readonly count: number;
+	readonly items: ReadonlyArray<StageAudienceRow | null>;
+	readonly loaded: boolean;
+	readonly fresh: boolean;
 }
+
+const DEFAULT_AUDIENCE_RANGES: AudienceRanges = [[0, AUDIENCE_RANGE_SPAN - 1]];
 
 const STAGE_ENDED_NOTICE_MS = 5 * 60 * 1000;
 const EMPTY_COUNTS: StageCounts = {listenerCount: 0, speakerCount: 0, requestCount: 0, videoEnabled: null};
@@ -101,6 +113,30 @@ function countsEqual(left: StageCounts, right: StageCounts): boolean {
 	);
 }
 
+function toAudienceRow(wire: StageAudienceRowWire): StageAudienceRow {
+	if (!Users.getUser(wire.user_id) && wire.user.username) {
+		Users.cacheUsers([
+			{
+				id: wire.user_id,
+				username: wire.user.username,
+				discriminator: wire.user.discriminator ?? '0',
+				global_name: wire.user.global_name ?? null,
+				avatar: wire.user.avatar ?? null,
+				avatar_color: wire.user.avatar_color ?? null,
+				bot: wire.user.bot ?? false,
+				flags: wire.user.flags ?? 0,
+			},
+		]);
+	}
+	return {
+		userId: wire.user_id,
+		connectionId: wire.connection_id,
+		role: resolveStageRole(wire),
+		nick: wire.nick ?? null,
+		memberAvatar: wire.avatar ?? null,
+	};
+}
+
 class StageChannels {
 	supported = false;
 	private readonly instances = observable.map<string, StageInstance>(undefined, {deep: false});
@@ -108,11 +144,12 @@ class StageChannels {
 	private readonly guildChannels = new Map<string, Set<string>>();
 	private readonly ended = observable.set<string>();
 	private readonly endedTimers = new Map<string, ReturnType<typeof setTimeout>>();
-	audienceList: StageAudienceList | null = null;
-	private audienceSubscription: AudienceSubscription | null = null;
+	private readonly audienceLists = observable.map<string, StageAudienceList>(undefined, {deep: false});
+	private joinedStage: JoinedStage | null = null;
+	private audienceRanges: AudienceRanges = DEFAULT_AUDIENCE_RANGES;
+	private sentAudience: JoinedStage | null = null;
 	private readonly viewing = new Map<string, string>();
 	private readonly sentWatch = new Map<string, string>();
-	private readonly barsShown = observable.map<string, number>();
 
 	constructor() {
 		makeAutoObservable<
@@ -122,10 +159,11 @@ class StageChannels {
 			| 'guildChannels'
 			| 'ended'
 			| 'endedTimers'
-			| 'audienceSubscription'
+			| 'audienceLists'
+			| 'audienceRanges'
+			| 'sentAudience'
 			| 'viewing'
 			| 'sentWatch'
-			| 'barsShown'
 		>(
 			this,
 			{
@@ -134,10 +172,11 @@ class StageChannels {
 				guildChannels: false,
 				ended: false,
 				endedTimers: false,
-				audienceSubscription: false,
+				audienceLists: false,
+				audienceRanges: false,
+				sentAudience: false,
 				viewing: false,
 				sentWatch: false,
-				barsShown: false,
 			},
 			{autoBind: true},
 		);
@@ -157,6 +196,11 @@ class StageChannels {
 		return this.instances.get(channelId) ?? null;
 	}
 
+	getLiveInstances(guildId: string | null | undefined): Array<StageInstance> {
+		if (!guildId) return [];
+		return [...this.instances.values()].filter((instance) => instance.guildId === guildId);
+	}
+
 	isLive(channelId: string | null | undefined): boolean {
 		return this.getInstance(channelId) !== null;
 	}
@@ -172,8 +216,27 @@ class StageChannels {
 	}
 
 	getAudienceList(channelId: string | null | undefined): StageAudienceList | null {
-		if (!channelId || this.audienceList?.channelId !== channelId) return null;
-		return this.audienceList;
+		if (!channelId) return null;
+		return this.audienceLists.get(channelId) ?? null;
+	}
+
+	getListenerCount(channelId: string | null | undefined): number {
+		const list = this.getAudienceList(channelId);
+		if (list?.loaded && this.joinedStage?.channelId === channelId) return list.count;
+		return this.getCounts(channelId).listenerCount;
+	}
+
+	getSpeakerCount(guildId: string | null | undefined, channelId: string | null | undefined): number {
+		if (!guildId || !channelId) return 0;
+		const speakers = new Set<string>();
+		for (const voiceState of Object.values(VoiceRuntime.getAllVoiceStatesInChannel(guildId, channelId))) {
+			if (voiceState.user_id && isStageSpeakerState(voiceState)) speakers.add(voiceState.user_id);
+		}
+		return speakers.size;
+	}
+
+	getStageCounts(guildId: string | null | undefined, channelId: string | null | undefined): StageCountsView {
+		return {speakers: this.getSpeakerCount(guildId, channelId), listeners: this.getListenerCount(channelId)};
 	}
 
 	handleGatewayReady(supported: boolean, guilds: ReadonlyArray<GuildReadyData>): void {
@@ -182,32 +245,16 @@ class StageChannels {
 		this.instances.clear();
 		this.counts.clear();
 		this.guildChannels.clear();
-		this.audienceList = null;
 		for (const guild of guilds) {
 			if (guild.unavailable) continue;
 			this.ingestGuild(guild);
 		}
-		this.resendAudienceSubscription();
+		this.sentAudience = null;
+		this.markAudienceStale();
+		this.sendAudienceSubscription();
 		this.sentWatch.clear();
 		for (const guildId of this.viewing.keys()) {
 			this.sendWatch(guildId);
-		}
-	}
-
-	isBarShown(channelId: string): boolean {
-		return (this.barsShown.get(channelId) ?? 0) > 0;
-	}
-
-	showBar(channelId: string): void {
-		this.barsShown.set(channelId, (this.barsShown.get(channelId) ?? 0) + 1);
-	}
-
-	hideBar(channelId: string): void {
-		const shown = (this.barsShown.get(channelId) ?? 0) - 1;
-		if (shown > 0) {
-			this.barsShown.set(channelId, shown);
-		} else {
-			this.barsShown.delete(channelId);
 		}
 	}
 
@@ -251,8 +298,10 @@ class StageChannels {
 	handleGuildCreate(guild: GuildReadyData): void {
 		this.dropGuild(guild.id);
 		this.ingestGuild(guild);
-		if (this.audienceSubscription?.guildId === guild.id) {
-			this.resendAudienceSubscription();
+		if (this.joinedStage?.guildId === guild.id) {
+			this.sentAudience = null;
+			this.markAudienceStale();
+			this.sendAudienceSubscription();
 		}
 	}
 
@@ -267,9 +316,7 @@ class StageChannels {
 		for (const channels of this.guildChannels.values()) {
 			channels.delete(channelId);
 		}
-		if (this.audienceList?.channelId === channelId) {
-			this.audienceList = null;
-		}
+		this.audienceLists.delete(channelId);
 	}
 
 	upsertInstance(wire: StageInstanceWire): void {
@@ -323,99 +370,96 @@ class StageChannels {
 		}
 	}
 
-	subscribeAudience(guildId: string, channelId: string, ranges: AudienceRanges): void {
-		const current = this.audienceSubscription;
-		if (
-			current &&
-			current.channelId === channelId &&
-			current.guildId === guildId &&
-			rangesEqual(current.ranges, ranges)
-		) {
-			return;
+	setJoinedStage(guildId: string | null, channelId: string | null): void {
+		const next = guildId && channelId ? {guildId, channelId} : null;
+		const current = this.joinedStage;
+		if (current?.guildId === next?.guildId && current?.channelId === next?.channelId) return;
+		if (current && this.sentAudience) {
+			this.sendAudienceRanges(current.guildId, current.channelId, []);
 		}
-		if (current && (current.channelId !== channelId || current.guildId !== guildId)) {
-			this.sendAudienceSubscription(current.guildId, current.channelId, []);
+		if (current) this.audienceLists.delete(current.channelId);
+		this.joinedStage = next;
+		this.sentAudience = null;
+		this.audienceRanges = DEFAULT_AUDIENCE_RANGES;
+		if (next) {
+			this.audienceLists.set(next.channelId, {
+				guildId: next.guildId,
+				channelId: next.channelId,
+				count: this.getCounts(next.channelId).listenerCount,
+				items: [],
+				loaded: false,
+				fresh: false,
+			});
 		}
-		if (this.audienceList?.channelId !== channelId || this.audienceList.guildId !== guildId) {
-			this.audienceList = {guildId, channelId, count: 0, items: []};
-		}
-		this.audienceSubscription = {guildId, channelId, ranges};
-		this.sendAudienceSubscription(guildId, channelId, ranges);
+		this.markAudienceStale();
+		this.sendAudienceSubscription();
 	}
 
-	unsubscribeAudience(guildId: string, channelId: string): void {
-		const current = this.audienceSubscription;
-		if (!current || current.channelId !== channelId || current.guildId !== guildId) return;
-		this.audienceSubscription = null;
-		this.sendAudienceSubscription(guildId, channelId, []);
-		if (this.audienceList?.channelId === channelId) {
-			this.audienceList = null;
+	setAudienceRanges(channelId: string, ranges: AudienceRanges): void {
+		if (this.joinedStage?.channelId !== channelId || rangesEqual(this.audienceRanges, ranges)) return;
+		this.audienceRanges = ranges;
+		this.sentAudience = null;
+		this.sendAudienceSubscription();
+	}
+
+	private markAudienceStale(): void {
+		const joined = this.joinedStage;
+		const list = joined ? this.audienceLists.get(joined.channelId) : undefined;
+		if (!joined || !list?.fresh) return;
+		this.audienceLists.set(joined.channelId, {...list, fresh: false});
+	}
+
+	private sendAudienceSubscription(): void {
+		const joined = this.joinedStage;
+		if (!joined || this.sentAudience) return;
+		if (this.sendAudienceRanges(joined.guildId, joined.channelId, this.audienceRanges)) {
+			this.sentAudience = joined;
 		}
 	}
 
-	private resendAudienceSubscription(): void {
-		const current = this.audienceSubscription;
-		if (!current) return;
-		this.audienceList = {guildId: current.guildId, channelId: current.channelId, count: 0, items: []};
-		this.sendAudienceSubscription(current.guildId, current.channelId, current.ranges);
-	}
-
-	private sendAudienceSubscription(guildId: string, channelId: string, ranges: AudienceRanges): void {
-		if (!this.supported) return;
+	private sendAudienceRanges(guildId: string, channelId: string, ranges: AudienceRanges): boolean {
+		if (!this.supported) return false;
 		const socket = GatewaySessions.foregroundConnection.socket;
-		if (!socket?.isConnected()) return;
+		if (!socket?.isConnected()) return false;
 		socket.updateGuildSubscriptions({subscriptions: {[guildId]: {stage_audience: {[channelId]: ranges}}}});
+		return true;
 	}
 
 	applyAudienceListUpdate(payload: StageAudienceListUpdatePayload): void {
-		const list = this.audienceList;
-		if (!list || list.channelId !== payload.channel_id || list.guildId !== payload.guild_id) return;
-		const items = list.items.slice();
+		if (this.joinedStage?.channelId !== payload.channel_id) return;
+		const current = this.audienceLists.get(payload.channel_id);
+		const items = current?.fresh ? current.items.slice() : [];
 		for (const op of payload.ops) {
-			switch (op.op) {
-				case 'SYNC': {
-					const [start, end] = op.range;
-					for (let index = start; index <= end; index++) {
-						const item = op.items[index - start];
-						items[index] = item ? this.toAudienceEntry(payload.guild_id, item) : null;
-					}
-					break;
-				}
-				case 'INSERT':
-					items.splice(op.index, 0, this.toAudienceEntry(payload.guild_id, op.item));
-					break;
-				case 'UPDATE':
-					items[op.index] = this.toAudienceEntry(payload.guild_id, op.item);
-					break;
-				case 'DELETE':
-					items.splice(op.index, 1);
-					break;
+			const [start, end] = op.range;
+			for (let index = start; index <= end; index++) {
+				const item = op.items[index - start];
+				items[index] = item ? toAudienceRow(item) : null;
 			}
 		}
 		const count = Math.max(0, payload.count);
 		items.length = Math.min(items.length, count);
-		list.items = items;
-		list.count = count;
+		this.audienceLists.set(payload.channel_id, {
+			guildId: payload.guild_id,
+			channelId: payload.channel_id,
+			count,
+			items,
+			loaded: true,
+			fresh: true,
+		});
 	}
 
 	reset(): void {
 		this.supported = false;
-		this.audienceSubscription = null;
+		this.joinedStage = null;
+		this.sentAudience = null;
+		this.audienceRanges = DEFAULT_AUDIENCE_RANGES;
+		this.audienceLists.clear();
 		this.viewing.clear();
 		this.sentWatch.clear();
 		this.clearEnded();
 		this.instances.clear();
 		this.counts.clear();
 		this.guildChannels.clear();
-		this.audienceList = null;
-	}
-
-	private toAudienceEntry(guildId: string, item: StageAudienceItemWire): StageAudienceEntry {
-		const member = item.member ?? item.voice_state.member;
-		if (member) {
-			GuildMembers.hydrateIfMissing(guildId, member);
-		}
-		return {userId: item.voice_state.user_id, voiceState: item.voice_state};
 	}
 
 	private ingestGuild(guild: GuildReadyData): void {
@@ -441,8 +485,8 @@ class StageChannels {
 			if (instance.guildId === guildId) this.instances.delete(channelId);
 		}
 		this.guildChannels.delete(guildId);
-		if (this.audienceList?.guildId === guildId) {
-			this.audienceList = null;
+		for (const [channelId, list] of this.audienceLists) {
+			if (list.guildId === guildId) this.audienceLists.delete(channelId);
 		}
 	}
 
@@ -458,6 +502,14 @@ class StageChannels {
 }
 
 const stageChannels = new StageChannels();
+
+export function useStageCounts(
+	guildId: string | null | undefined,
+	channelId: string | null | undefined,
+): StageCountsView {
+	useVoiceRuntimeVersion();
+	return stageChannels.getStageCounts(guildId, channelId);
+}
 
 ResettableStates.register(stageChannels, () => stageChannels.reset());
 

@@ -76,9 +76,9 @@ export type StageInstanceDeleteQuery = z.infer<typeof StageInstanceDeleteQuery>;
 
 export const StageCountsResponse = z.object({
 	channel_id: SnowflakeStringType.describe('The ID of the stage channel'),
-	listener_count: Int32Type.describe('Listeners in the stage, rounded'),
+	listener_count: Int32Type.describe('Listeners in the stage'),
 	speaker_count: Int32Type.describe('Speakers in the stage'),
-	request_count: Int32Type.describe('Raised hands in the stage, rounded'),
+	request_count: Int32Type.describe('Raised hands in the stage'),
 });
 
 export type StageCountsResponse = z.infer<typeof StageCountsResponse>;

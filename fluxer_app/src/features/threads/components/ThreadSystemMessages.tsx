@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Divider} from '@app/features/channel/components/ChannelDivider';
+import {resolveChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {Message as MessageComponent} from '@app/features/channel/components/ChannelMessage';
 import {SystemMessage} from '@app/features/channel/components/SystemMessage';
 import {SystemMessageUsername} from '@app/features/channel/components/SystemMessageUsername';
@@ -14,9 +15,9 @@ import {openThreadFromEvent, preventShiftSelection} from '@app/features/threads/
 import styles from '@app/features/threads/components/ThreadSystemMessages.module.css';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import * as D from '@app/features/threads/utils/ThreadMessageDescriptors';
-import {MessagePreviewContext} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, MessagePreviewContext} from '@fluxer/constants/src/ChannelConstants';
 import {useLingui} from '@lingui/react/macro';
-import {ChatsIcon, TrashIcon} from '@phosphor-icons/react';
+import {TrashIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {useCallback} from 'react';
 
@@ -68,8 +69,8 @@ export const ThreadCreatedMessage = observer(({message}: {message: Message}) => 
 	);
 	return (
 		<SystemMessage
-			icon={ChatsIcon}
-			iconWeight="bold"
+			icon={resolveChannelIcon({type: ChannelTypes.PUBLIC_THREAD})}
+			iconWeight="fill"
 			message={message}
 			messageContent={messageContent}
 			data-flx="threads.thread-created-message.system-message"

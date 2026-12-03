@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {
 	getSearchPageCount,
 	getSortModeOptions,
 } from '@app/features/channel/components/channel_search_results/ChannelSearchResultsShared';
 import {useSearchResultCollapsedGroups} from '@app/features/channel/hooks/useSearchResultCollapsedGroups';
+import {TextChannelIcon} from '@app/features/ui/components/icons/TextChannelIcon';
 import {msg} from '@lingui/core/macro';
 import '@app/features/channel/components/ChannelSearchHighlight.css';
 import sharedStyles from '@app/features/app/components/bottomsheets/shared.module.css';
@@ -18,7 +20,6 @@ import {SearchResultMessageList} from '@app/features/channel/components/SearchRe
 import {type ChannelSearchFilters, useChannelSearch} from '@app/features/channel/hooks/useChannelSearch';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {
 	CLEAR_SEARCH_DESCRIPTOR,
 	NEXT_DESCRIPTOR,
@@ -67,7 +68,6 @@ import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {MessagePreviewContext} from '@fluxer/constants/src/ChannelConstants';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {HashIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
@@ -612,9 +612,11 @@ export const ChannelSearchBottomSheet: React.FC<ChannelSearchBottomSheetProps> =
 															className={styles.channelSection}
 															data-flx="channel.channel-search-bottom-sheet.render-content.channel-section"
 														>
-															{ChannelUtils.getIcon(messageChannel, {
-																className: styles.channelIcon,
-															})}
+															<ChannelIcon
+																channel={messageChannel}
+																className={styles.channelIcon}
+																data-flx="channel.channel-search-bottom-sheet.render-content.channel-icon"
+															/>
 															<span
 																className={styles.channelName}
 																data-flx="channel.channel-search-bottom-sheet.render-content.channel-name"
@@ -757,11 +759,7 @@ export const ChannelSearchBottomSheet: React.FC<ChannelSearchBottomSheetProps> =
 										label={i18n._(IN_DESCRIPTOR)}
 										value={getInChannelLabel()}
 										icon={
-											<HashIcon
-												size={remFromPx(14)}
-												weight="bold"
-												data-flx="channel.channel-search-bottom-sheet.hash-icon"
-											/>
+											<TextChannelIcon size={remFromPx(14)} data-flx="channel.channel-search-bottom-sheet.hash-icon" />
 										}
 										onPress={() => setChannelSheetOpen(true)}
 										onRemove={inChannelIds.length > 0 ? () => setInChannelIds([]) : undefined}

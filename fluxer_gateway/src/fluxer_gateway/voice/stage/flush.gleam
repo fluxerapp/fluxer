@@ -41,18 +41,18 @@ pub fn counts(run: Run, env: Env) -> Run {
   list.fold(stage_channels(run), run, fn(acc, channel) {
     let acc = video_gate(acc, env, channel)
     let aud = stage_env.audience(acc, env, channel)
-    let now = model.rounded(counts_of(env, channel, aud))
+    let now = counts_of(env, channel, aud)
     case now == aud.sent {
       True -> acc
       False ->
         acc
-        |> stage_env.put_audience(channel, Audience(..aud, sent: now))
         |> stage_env.emit(ToViewers(
           channel,
           stage_event.counts_update,
           wire.counts(env.guild, channel, now),
           True,
         ))
+        |> stage_env.put_audience(channel, Audience(..aud, sent: now))
     }
   })
 }
@@ -82,7 +82,7 @@ pub fn passive_counts(
   list.fold(stage_channels(run), #(run, []), fn(acc, channel) {
     let #(run, changed) = acc
     let aud = stage_env.audience(run, env, channel)
-    let now = model.rounded(counts_of(env, channel, aud))
+    let now = counts_of(env, channel, aud)
     case now == aud.passive_sent {
       True -> acc
       False -> #(
@@ -144,9 +144,9 @@ pub fn idle(run: Run, env: Env) -> Run {
   let run =
     dict.fold(run.state.instances, run, fn(acc, channel, instance) {
       let aud = stage_env.audience(acc, env, channel)
-      let aud = case env.speakers(channel) {
-        [_, ..] -> Audience(..aud, last_speaker_at: env.now_ms)
-        [] -> aud
+      let aud = case env.speakers(channel), aud.moderator_here {
+        [_, ..], _ | [], True -> Audience(..aud, last_speaker_at: env.now_ms)
+        [], False -> aud
       }
       let quiet = env.now_ms - aud.last_speaker_at >= settings.auto_close_ms()
       let abandoned = case aud.moderator_here, aud.moderator_seen_at {

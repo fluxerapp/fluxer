@@ -3,6 +3,7 @@
 import {getActiveInstanceProductName} from '@app/features/app/state/ActiveInstanceProductName';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import styles from '@app/features/channel/components/barriers/BarrierComponents.module.css';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {openChannelFollowModal} from '@app/features/channel/components/modals/ChannelFollowModal';
 import {TypingAnnouncer, TypingUsers} from '@app/features/channel/components/TypingUsers';
 import wrapperStyles from '@app/features/channel/components/textarea/InputWrapper.module.css';
@@ -22,16 +23,10 @@ import {
 import {ACCOUNT_LIMITED_NOTICE_DESCRIPTOR} from '@app/features/user/utils/AccountLimitUtils';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {TEXT_DID_NOT_GO_THROUGH_DESCRIPTOR} from '@app/features/user/utils/MessagingPausedHelpEmail';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {
-	ClockIcon,
-	InfoIcon,
-	MegaphoneSimpleIcon,
-	ProhibitIcon,
-	TimerIcon,
-	WarningCircleIcon,
-} from '@phosphor-icons/react';
+import {ClockIcon, InfoIcon, ProhibitIcon, TimerIcon, WarningCircleIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useEffect, useRef, useState} from 'react';
@@ -318,9 +313,9 @@ export const AnnouncementFollowBarrier = observer(({channel}: {channel: Channel}
 				</Trans>
 			}
 			icon={
-				<MegaphoneSimpleIcon
+				<ChannelIcon
+					channel={{type: ChannelTypes.GUILD_ANNOUNCEMENT}}
 					size={remFromPx(18)}
-					weight="fill"
 					data-flx="channel.barriers.barrier-components.announcement-follow-barrier.megaphone-simple-icon"
 				/>
 			}

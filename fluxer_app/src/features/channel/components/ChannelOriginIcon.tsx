@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import styles from '@app/features/channel/components/ChannelOriginIcon.module.css';
 import type {Channel} from '@app/features/channel/models/Channel';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import Guilds from '@app/features/guild/state/Guilds';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
@@ -43,7 +43,11 @@ export function ChannelBadgedIcon({channel, children, highlighted = false, size}
 				className={clsx(styles.badge, highlighted && styles.badgeHighlighted)}
 				data-flx="channel.channel-origin-icon.channel-badged-icon.badge"
 			>
-				{ChannelUtils.getIcon(channel, {className: styles.badgeIcon, weight: 'bold'})}
+				<ChannelIcon
+					channel={channel}
+					className={styles.badgeIcon}
+					data-flx="channel.channel-origin-icon.channel-badged-icon.badge-icon"
+				/>
 			</div>
 		</div>
 	);
@@ -58,10 +62,11 @@ export const ChannelOriginIcon = observer(function ChannelOriginIcon({
 	if (guild == null) {
 		return (
 			<span className={styles.frame} style={originIconStyle(size)} data-flx="channel.channel-origin-icon.frame">
-				{ChannelUtils.getIcon(channel, {
-					className: clsx(styles.fallbackIcon, highlighted && styles.fallbackIconHighlighted),
-					weight: 'bold',
-				})}
+				<ChannelIcon
+					channel={channel}
+					className={clsx(styles.fallbackIcon, highlighted && styles.fallbackIconHighlighted)}
+					data-flx="channel.channel-origin-icon.fallback-icon"
+				/>
 			</span>
 		);
 	}

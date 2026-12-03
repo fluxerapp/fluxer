@@ -76,7 +76,7 @@ export const PopoutTitlebar: React.FC<PopoutTitlebarProps> = ({
 							title={pinLabel}
 							data-flx="voice.popout-titlebar.control-button.toggle-always-on-top"
 						>
-							<PinIcon weight="bold" data-flx="voice.popout-titlebar.pin-icon" />
+							<PinIcon weight="fill" data-flx="voice.popout-titlebar.pin-icon" />
 						</button>
 					</FocusRing>
 				)}

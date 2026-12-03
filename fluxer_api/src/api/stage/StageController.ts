@@ -164,7 +164,7 @@ export function StageController(app: HonoApp) {
 			security: SECURITY,
 			tags: ['Guilds'],
 			description:
-				'Raise or lower a hand, accept or decline an invite to speak, or move yourself between the audience and the speakers of a stage you are in. suppress=false needs MUTE_MEMBERS and a request_to_speak_timestamp needs REQUEST_TO_SPEAK.',
+				'Raise or lower a hand, accept or decline an invite to speak, or move yourself between the audience and the speakers of a stage you are in. With MUTE_MEMBERS, suppress=false puts you on the stage. Without it, suppress=false accepts an open invite. A request_to_speak_timestamp needs REQUEST_TO_SPEAK.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -215,7 +215,7 @@ export function StageController(app: HonoApp) {
 			security: SECURITY,
 			tags: ['Guilds'],
 			description:
-				'Invite a member of the audience to speak, make a bot a speaker, or move a speaker to the audience. Needs MUTE_MEMBERS on the stage.',
+				'Invite a member of the audience to speak, make a bot a speaker, or move a speaker to the audience. An invite works with or without a raised hand, and the member becomes a speaker only after they accept it. suppress=true on a raised hand dismisses the request. Needs MUTE_MEMBERS on the stage.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;

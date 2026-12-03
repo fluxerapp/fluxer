@@ -858,7 +858,7 @@ const StreamSettingsAudioGroup = observer((props: StreamSettingsAudioGroupProps)
 								<span className={styles.row} data-flx="voice.stream-settings-menu-content.audio-group.audio-device-row">
 									<WaveformIcon
 										className={styles.audioDeviceIcon}
-										weight="fill"
+										weight="bold"
 										aria-hidden={true}
 										data-flx="voice.stream-settings-menu-content.audio-group.audio-device-icon"
 									/>

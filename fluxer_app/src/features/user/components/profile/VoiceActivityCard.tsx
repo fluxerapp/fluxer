@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {GroupDMAvatar} from '@app/features/app/components/shared/GroupDMAvatar';
+import {ChannelIcon, resolveChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import type {VoiceState} from '@app/features/gateway/types/GatewayVoiceTypes';
@@ -38,13 +39,14 @@ import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
 import type {UserVoiceActivity} from '@app/features/voice/hooks/useUserVoiceActivities';
 import {useVoiceJoinEligibility} from '@app/features/voice/hooks/useVoiceJoinEligibility';
+import {JOIN_STAGE_DESCRIPTOR} from '@app/features/voice/utils/StageMessageDescriptors';
 import {canViewStreamPreview} from '@app/features/voice/utils/StreamPreviewPermissionUtils';
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {PhoneIcon, SpeakerHighIcon} from '@phosphor-icons/react';
+import {PhoneIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -66,6 +68,15 @@ const YOU_DON_T_HAVE_PERMISSION_TO_JOIN_THIS_DESCRIPTOR = msg({
 const OPEN_VOICE_DESCRIPTOR = msg({
 	message: 'Open voice',
 	comment: 'Button or menu action label in the user settings voice activity card. Keep it concise.',
+});
+const CANNOT_JOIN_STAGE_DESCRIPTOR = msg({
+	message: "You can't join this stage",
+	comment: 'Tooltip on the disabled join button of the profile card that shows someone is in a stage channel.',
+});
+const OPEN_STAGE_DESCRIPTOR = msg({
+	message: 'Open stage',
+	comment:
+		'Button on the profile card that shows someone is in a stage channel. Shown when you are already in the same stage.',
 });
 const WATCHING_DESCRIPTOR = msg({
 	message: 'Watching',
@@ -101,6 +112,7 @@ export const VoiceActivityCard: React.FC<VoiceActivityCardProps> = observer(({ac
 	const {i18n} = useLingui();
 	const {voiceState, connectionId, guildId, channelId, channel, guild, isStreaming, streamKey, participantUsers} =
 		activity;
+	const isStage = channel?.isStage() === true;
 	const isConnectedToChannel = useMemo(() => {
 		if (!channelId) return false;
 		return VoiceRuntime.channelId === channelId && VoiceRuntime.guildId === (guildId ?? null);
@@ -208,12 +220,13 @@ export const VoiceActivityCard: React.FC<VoiceActivityCardProps> = observer(({ac
 	}, [avatarStackUsers, guildId, channelId, i18n.locale]);
 	const cannotJoinReason = useMemo(() => {
 		if (isConnectedToChannel || canJoin) return null;
-		return i18n._(YOU_DON_T_HAVE_PERMISSION_TO_JOIN_THIS_DESCRIPTOR);
-	}, [isConnectedToChannel, canJoin, i18n.locale]);
+		return i18n._(isStage ? CANNOT_JOIN_STAGE_DESCRIPTOR : YOU_DON_T_HAVE_PERMISSION_TO_JOIN_THIS_DESCRIPTOR);
+	}, [isConnectedToChannel, canJoin, isStage, i18n.locale]);
 	const buttonLabel = useMemo(() => {
-		if (isConnectedToChannel) return i18n._(OPEN_VOICE_DESCRIPTOR);
-		return i18n._(JOIN_VOICE_DESCRIPTOR);
-	}, [isConnectedToChannel, i18n.locale]);
+		if (isConnectedToChannel) return i18n._(isStage ? OPEN_STAGE_DESCRIPTOR : OPEN_VOICE_DESCRIPTOR);
+		return i18n._(isStage ? JOIN_STAGE_DESCRIPTOR : JOIN_VOICE_DESCRIPTOR);
+	}, [isConnectedToChannel, isStage, i18n.locale]);
+	const ActionIcon = isStage ? resolveChannelIcon({type: ChannelTypes.GUILD_STAGE_VOICE}) : PhoneIcon;
 	return (
 		<div className={styles.card} data-flx="user.profile.voice-activity-card.card">
 			<div className={styles.headerContextGroup} data-flx="user.profile.voice-activity-card.header-context-group">
@@ -231,7 +244,7 @@ export const VoiceActivityCard: React.FC<VoiceActivityCardProps> = observer(({ac
 							</>
 						) : (
 							<span className={styles.activityLabel} data-flx="user.profile.voice-activity-card.activity-label--2">
-								<Trans>In voice</Trans>
+								{isStage ? <Trans>In a stage</Trans> : <Trans>In voice</Trans>}
 							</span>
 						)}
 					</div>
@@ -283,7 +296,7 @@ export const VoiceActivityCard: React.FC<VoiceActivityCardProps> = observer(({ac
 								fitContainer
 								disabled={true}
 								leftIcon={
-									<PhoneIcon
+									<ActionIcon
 										weight="fill"
 										className={styles.actionIcon}
 										data-flx="user.profile.voice-activity-card.action-icon"
@@ -302,7 +315,7 @@ export const VoiceActivityCard: React.FC<VoiceActivityCardProps> = observer(({ac
 						fitContainer
 						onClick={handleJoinOrOpenVoice}
 						leftIcon={
-							<PhoneIcon
+							<ActionIcon
 								weight="fill"
 								className={styles.actionIcon}
 								data-flx="user.profile.voice-activity-card.action-icon--2"
@@ -368,11 +381,19 @@ const VoiceActivityContext: React.FC<VoiceActivityContextProps> = observer(({cha
 					className={styles.contextChevron}
 					data-flx="user.profile.voice-activity-card.voice-activity-context.context-chevron"
 				/>
-				<SpeakerHighIcon
-					weight="fill"
-					className={styles.contextIcon}
-					data-flx="user.profile.voice-activity-card.voice-activity-context.context-icon"
-				/>
+				{channel.isStage() ? (
+					<ChannelIcon
+						channel={{type: ChannelTypes.GUILD_STAGE_VOICE}}
+						className={styles.contextIcon}
+						data-flx="user.profile.voice-activity-card.voice-activity-context.context-stage-icon"
+					/>
+				) : (
+					<ChannelIcon
+						channel={{type: ChannelTypes.GUILD_VOICE}}
+						className={styles.contextIcon}
+						data-flx="user.profile.voice-activity-card.voice-activity-context.context-icon"
+					/>
+				)}
 				<span
 					className={styles.contextChannelName}
 					data-flx="user.profile.voice-activity-card.voice-activity-context.context-channel-name"

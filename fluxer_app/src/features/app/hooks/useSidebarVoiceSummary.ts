@@ -8,6 +8,7 @@ import {
 	sortVoiceParticipantItemsWithSnapshot,
 } from '@app/features/voice/components/VoiceParticipantSortUtils';
 import type {NormalizedVoiceState} from '@app/features/voice/engine/VoiceGatewayStateMachine';
+import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {useRef} from 'react';
 
 export const SidebarVoiceSummaryScope = Object.freeze({
@@ -35,7 +36,7 @@ interface ChannelSidebarVoiceSummaryInput {
 type SidebarVoiceSummaryInput = GuildSidebarVoiceSummaryInput | ChannelSidebarVoiceSummaryInput;
 
 export interface SidebarVoiceRow {
-	readonly key: 'voice' | 'screenshare';
+	readonly key: 'voice' | 'stage' | 'screenshare';
 	readonly users: ReadonlyArray<User>;
 }
 
@@ -69,6 +70,7 @@ function resolveVoiceBadgeActivity(
 	hasVoiceActivity: boolean,
 	hasScreenshare: boolean,
 	hasVideo: boolean,
+	onlyStages: boolean,
 ): VoiceBadgeActivity | null {
 	if (!hasVoiceActivity) {
 		return null;
@@ -79,13 +81,14 @@ function resolveVoiceBadgeActivity(
 	if (hasVideo) {
 		return 'video';
 	}
-	return 'voice';
+	return onlyStages ? 'stage' : 'voice';
 }
 
 class SidebarVoiceParticipantCollector {
 	private readonly seenUserIds = new Set<string>();
 	private readonly collectedVoiceUsers: Array<User> = [];
 	private readonly collectedStreamingUsers: Array<User> = [];
+	private readonly collectedStageUsers: Array<User> = [];
 	private screensharePresent = false;
 	private videoPresent = false;
 
@@ -97,6 +100,10 @@ class SidebarVoiceParticipantCollector {
 		return this.collectedStreamingUsers;
 	}
 
+	get stageUsers(): ReadonlyArray<User> {
+		return this.collectedStageUsers;
+	}
+
 	get hasScreenshare(): boolean {
 		return this.screensharePresent;
 	}
@@ -105,11 +112,11 @@ class SidebarVoiceParticipantCollector {
 		return this.videoPresent;
 	}
 
-	collectByConnection(voiceStates: SidebarVoiceStatesByConnection): void {
+	collectByConnection(voiceStates: SidebarVoiceStatesByConnection, stage: boolean): void {
 		for (const connectionId in voiceStates) {
 			const voiceState = voiceStates[connectionId];
 			if (!voiceState) continue;
-			this.collectVoiceState(voiceState);
+			this.collectVoiceState(voiceState, stage);
 		}
 	}
 
@@ -117,11 +124,11 @@ class SidebarVoiceParticipantCollector {
 		for (const channelId in voiceStates) {
 			const channelStates = voiceStates[channelId];
 			if (!channelStates) continue;
-			this.collectByConnection(channelStates);
+			this.collectByConnection(channelStates, isStageChannelId(channelId));
 		}
 	}
 
-	private collectVoiceState(voiceState: NormalizedVoiceState): void {
+	private collectVoiceState(voiceState: NormalizedVoiceState, stage: boolean): void {
 		const isScreensharing = voiceState.self_stream === true;
 		const isVideo = voiceState.self_video === true;
 		if (isScreensharing) {
@@ -139,6 +146,8 @@ class SidebarVoiceParticipantCollector {
 		}
 		if (isScreensharing) {
 			this.collectedStreamingUsers.push(user);
+		} else if (stage) {
+			this.collectedStageUsers.push(user);
 		} else {
 			this.collectedVoiceUsers.push(user);
 		}
@@ -156,9 +165,11 @@ export function useSidebarVoiceSummary(input: SidebarVoiceSummaryInput): Sidebar
 	}
 	const voiceUserSortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
 	const streamingUserSortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
+	const stageUserSortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
 	if (!hasAnySidebarVoiceState(input)) {
 		voiceUserSortSnapshotRef.current.entries.clear();
 		streamingUserSortSnapshotRef.current.entries.clear();
+		stageUserSortSnapshotRef.current.entries.clear();
 		return EMPTY_SIDEBAR_VOICE_SUMMARY;
 	}
 	const participantCollector = new SidebarVoiceParticipantCollector();
@@ -166,7 +177,7 @@ export function useSidebarVoiceSummary(input: SidebarVoiceSummaryInput): Sidebar
 		if (input.scope === SidebarVoiceSummaryScope.GUILD) {
 			participantCollector.collectByChannel(input.voiceStates);
 		} else {
-			participantCollector.collectByConnection(input.voiceStates);
+			participantCollector.collectByConnection(input.voiceStates, isStageChannelId(input.channelId));
 		}
 	}
 	const sortedVoiceUsers = sortVoiceParticipantItemsWithSnapshot(participantCollector.voiceUsers, {
@@ -185,9 +196,20 @@ export function useSidebarVoiceSummary(input: SidebarVoiceSummaryInput): Sidebar
 		channelId,
 		getTieBreaker: undefined,
 	});
+	const sortedStageUsers = sortVoiceParticipantItemsWithSnapshot(participantCollector.stageUsers, {
+		snapshot: stageUserSortSnapshotRef.current,
+		getParticipantKey: getUserId,
+		getUserId,
+		guildId,
+		channelId,
+		getTieBreaker: undefined,
+	});
 	const voiceRows: Array<SidebarVoiceRow> = [];
 	if (sortedVoiceUsers.length > 0) {
 		voiceRows.push({key: 'voice', users: sortedVoiceUsers});
+	}
+	if (sortedStageUsers.length > 0) {
+		voiceRows.push({key: 'stage', users: sortedStageUsers});
 	}
 	if (sortedStreamingUsers.length > 0) {
 		voiceRows.push({key: 'screenshare', users: sortedStreamingUsers});
@@ -197,6 +219,7 @@ export function useSidebarVoiceSummary(input: SidebarVoiceSummaryInput): Sidebar
 		hasVoiceActivity,
 		participantCollector.hasScreenshare,
 		participantCollector.hasVideo,
+		sortedVoiceUsers.length === 0 && sortedStageUsers.length > 0,
 	);
 	return {voiceRows, hasVoiceActivity, badgeActivity};
 }

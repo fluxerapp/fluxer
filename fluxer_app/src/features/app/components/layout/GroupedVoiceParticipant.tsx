@@ -252,7 +252,7 @@ export const GroupedVoiceParticipant = observer(function GroupedVoiceParticipant
 						<div className={styles.avatarAndName} data-flx="app.grouped-voice-participant.avatar-and-name">
 							<AvatarWithPresence
 								user={user}
-								size={24}
+								size={20}
 								speaking={stateAgg.anySpeaking}
 								guildId={guildId}
 								data-flx="app.grouped-voice-participant.avatar-with-presence"

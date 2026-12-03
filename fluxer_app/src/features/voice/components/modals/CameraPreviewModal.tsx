@@ -742,6 +742,7 @@ const CameraPreviewModalContent = observer((props: CameraPreviewModalProps) => {
 								onClick={handleOpenBackgroundGallery}
 								leftIcon={
 									<ImageIcon
+										weight="bold"
 										size={remFromPx(16)}
 										data-flx="voice.camera-preview-modal.camera-preview-modal-content.image-icon"
 									/>
@@ -852,6 +853,7 @@ const CameraPreviewModalContent = observer((props: CameraPreviewModalProps) => {
 							onClick={handleEnableCamera}
 							leftIcon={
 								<CameraIcon
+									weight="fill"
 									size={remFromPx(16)}
 									data-flx="voice.camera-preview-modal.camera-preview-modal-content.camera-icon"
 								/>
@@ -869,6 +871,7 @@ const CameraPreviewModalContent = observer((props: CameraPreviewModalProps) => {
 								onClick={undefined}
 								leftIcon={
 									<CameraIcon
+										weight="fill"
 										size={remFromPx(16)}
 										data-flx="voice.camera-preview-modal.camera-preview-modal-content.camera-icon--2"
 									/>
