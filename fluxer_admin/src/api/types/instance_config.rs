@@ -1610,7 +1610,7 @@ pub const STAGE_CHANNELS_LIMITS: &[StageChannelsLimit] = &[
         min: 10_000,
         max: 86_400_000,
         default: 300_000,
-        helper: "A live stage without speakers for this long ends on its own.",
+        helper: "A live stage with no speakers and no moderator for this long ends on its own.",
     },
     StageChannelsLimit {
         key: "moderator_grace_ms",

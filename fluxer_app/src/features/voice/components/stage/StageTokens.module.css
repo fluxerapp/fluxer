@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.tokens {
+	--stage-canvas: var(--background-primary);
+	--stage-surface: var(--background-tertiary);
+	--stage-surface-hover: var(--control-button-hover-bg);
+	--stage-strip: var(--background-secondary);
+	--stage-control: var(--background-tertiary);
+	--stage-control-hover: color-mix(in srgb, var(--background-tertiary), var(--text-primary) 8%);
+	--stage-hairline: var(--background-modifier-accent);
+	--stage-speaking: var(--status-online);
+	--stage-avatar-mix: 24%;
+	--stage-disc: color-mix(in srgb, var(--stage-canvas) 72%, transparent);
+}
+
+:global(.theme-light) .tokens {
+	--stage-surface: var(--background-secondary);
+	--stage-avatar-mix: 18%;
+}
+
+.liveButton {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 0;
+	height: 2.25rem;
+	padding: 0 var(--spacing-4);
+	border: none;
+	border-radius: var(--radius-lg);
+	background-color: color-mix(in srgb, var(--status-online) 76%, #000);
+	color: #fff;
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.25rem;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color 120ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.liveButton:hover:not(:disabled) {
+		background-color: color-mix(in srgb, var(--status-online) 66%, #000);
+	}
+}
+
+.liveButton:active:not(:disabled) {
+	background-color: color-mix(in srgb, var(--status-online) 60%, #000);
+}
+
+.liveButton:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}

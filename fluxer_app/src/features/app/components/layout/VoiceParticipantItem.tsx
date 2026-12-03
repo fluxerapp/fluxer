@@ -28,6 +28,7 @@ import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/V
 import {useStreamWatchDoubleClick} from '@app/features/voice/hooks/useStreamWatchDoubleClick';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
+import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {isParticipantVoicePermissionMuted} from '@app/features/voice/utils/VoicePermissionUtils';
 import {ME} from '@fluxer/constants/src/AppConstants';
@@ -199,7 +200,7 @@ export const VoiceParticipantItem = observer(function VoiceParticipantItem({
 		setIsProfilePopoutOpen(false);
 	}, []);
 	const DeviceIcon = voiceState?.is_mobile ? DeviceMobileIcon : DesktopIcon;
-	const showConnectionId = VoiceSettings.showVoiceConnectionId;
+	const showConnectionId = VoiceSettings.showVoiceConnectionId && !isStageChannelId(voiceState?.channel_id);
 	const deviceName = useMemo(() => {
 		if (showConnectionId && voiceState?.connection_id) return voiceState.connection_id;
 		if (!voiceState) return i18n._(UNKNOWN_DEVICE_DESCRIPTOR);
@@ -247,14 +248,14 @@ export const VoiceParticipantItem = observer(function VoiceParticipantItem({
 					>
 						<DeviceIcon
 							className={styles.iconContainer}
-							weight="regular"
+							weight="fill"
 							data-flx="app.voice-participant-item.icon-container"
 						/>
 					</div>
 				) : (
 					<AvatarWithPresence
 						user={user}
-						size={24}
+						size={20}
 						speaking={isActuallySpeaking}
 						guildId={guildId}
 						data-flx="app.voice-participant-item.avatar-with-presence"

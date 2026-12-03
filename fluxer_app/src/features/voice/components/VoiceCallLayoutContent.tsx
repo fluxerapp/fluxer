@@ -349,7 +349,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 												>
 													{compact ? (
 														<UsersIcon
-															weight="bold"
+															weight="fill"
 															className={styles.iconMedium}
 															data-flx="voice.voice-call-layout-content.focus-layout-node.icon-medium"
 														/>
@@ -477,7 +477,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 											>
 												{compact ? (
 													<UsersIcon
-														weight="bold"
+														weight="fill"
 														className={styles.iconMedium}
 														data-flx="voice.voice-call-layout-content.focus-layout-node.icon-medium--4"
 													/>
@@ -536,7 +536,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 									data-flx="voice.voice-call-layout-content.focus-layout-node.members-toggle-button"
 								>
 									<UsersIcon
-										weight="bold"
+										weight="fill"
 										className={styles.focusMembersToggleIcon}
 										data-flx="voice.voice-call-layout-content.focus-layout-node.members-toggle-users-icon"
 									/>

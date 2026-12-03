@@ -146,19 +146,15 @@ fn existing(
       case entry.channel(speaker) == Some(channel) {
         True -> forward(run, update)
         False ->
-          case role(run, env, user, channel) {
-            AsSpeaker -> forward(run, update)
-            AsAudience ->
-              run
-              |> forward(
-                Update(
-                  ..update,
-                  channel: guild_state.Leave,
-                  connection_id: Some(conn),
-                ),
-              )
-              |> fresh(env, Update(..update, connection_id: None), channel)
-          }
+          run
+          |> forward(
+            Update(
+              ..update,
+              channel: guild_state.Leave,
+              connection_id: Some(conn),
+            ),
+          )
+          |> fresh(env, Update(..update, connection_id: None), channel)
       }
     None, None -> forward(run, update)
   }
@@ -217,22 +213,6 @@ fn persist_if_confirmed(
   }
 }
 
-pub type Role {
-  AsSpeaker
-  AsAudience
-}
-
-pub fn role(run: Run, env: Env, user: UserId, channel: ChannelId) -> Role {
-  let moderator = stage_env.is_moderator(env, user, channel)
-  let live = model.is_live(run.state, channel)
-  let room =
-    stage_env.speaker_slots_used(run, env, channel) < settings.max_speakers()
-  case moderator && !live && room && !stage_env.is_timed_out(env, user) {
-    True -> AsSpeaker
-    False -> AsAudience
-  }
-}
-
 fn fresh(run: Run, env: Env, update: Update, channel: ChannelId) -> Run {
   let user = update.session.user
   let session = guild_state.session_text(update.session)
@@ -243,16 +223,9 @@ fn fresh(run: Run, env: Env, update: Update, channel: ChannelId) -> Run {
   {
     Ok(found) if found.session == session -> retry(run, env, channel, found)
     _ ->
-      case
-        list.contains(env.speaker_users(channel), user),
-        role(run, env, user, channel)
-      {
-        True, _ -> forward(run, update)
-        False, AsSpeaker ->
-          run
-          |> drop_user(env, channel, user)
-          |> forward(update)
-        False, AsAudience -> admit(run, env, update, channel)
+      case list.contains(env.speaker_users(channel), user) {
+        True -> forward(run, update)
+        False -> admit(run, env, update, channel)
       }
   }
 }
@@ -304,6 +277,7 @@ fn admit(run: Run, env: Env, update: Update, channel: ChannelId) -> Run {
             update.flags.self_deaf,
             update.flags.is_mobile,
             ready_in,
+            None,
           )
       }
     }
@@ -320,6 +294,7 @@ pub fn place(
   self_deaf: Bool,
   is_mobile: Bool,
   ready_in: Int,
+  kept: Option(ConnectionId),
 ) -> Run {
   let run = drop_user(run, env, channel, user)
   let aud = stage_env.audience(run, env, channel)
@@ -330,7 +305,7 @@ pub fn place(
   let created =
     Listener(
       user:,
-      connection: mint_connection(),
+      connection: option.lazy_unwrap(kept, mint_connection),
       session:,
       nonce: token.nonce(),
       geo: located,
@@ -341,10 +316,7 @@ pub fn place(
       joined_at: env.now_ms,
       request: case restored {
         Some(recent) ->
-          case
-            option.is_some(recent.instance)
-            && recent.instance == model.instance_id(run.state, channel)
-          {
+          case recent.instance == model.instance_id(run.state, channel) {
             True -> recent.request
             False -> NoRequest
           }
@@ -1015,16 +987,7 @@ fn granted(run: Run, env: Env, channel: ChannelId, found: TokenResult) -> Run {
             )
           let run =
             stage_env.put_audience(run, channel, model.put_listener(aud, next))
-          let run = case first {
-            True ->
-              run
-              |> dirty.send_own(env, Some(channel), next)
-              |> watch.listener_joined(env, channel, next.session, next.user)
-            False -> run
-          }
-          stage_env.emit(
-            run,
-            Send(
+            |> stage_env.emit(Send(
               [current.session],
               "VOICE_SERVER_UPDATE",
               wire.server_update(
@@ -1036,8 +999,14 @@ fn granted(run: Run, env: Env, channel: ChannelId, found: TokenResult) -> Run {
                 room,
                 shard,
               ),
-            ),
-          )
+            ))
+          case first {
+            True ->
+              run
+              |> dirty.send_own(env, Some(channel), next)
+              |> watch.listener_joined(env, channel, next.session, next.user)
+            False -> run
+          }
         }
       }
     }

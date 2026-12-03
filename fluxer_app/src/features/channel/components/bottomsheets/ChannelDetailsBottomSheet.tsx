@@ -51,6 +51,7 @@ import {DMMembersList} from '@app/features/channel/components/bottomsheets/chann
 import {MoreOptionsSheet} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/MoreOptionsSheet';
 import {NotificationSettingsSheet} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/NotificationSettingsSheet';
 import {QuickActionButton} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/QuickActionButton';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {createMuteConfig} from '@app/features/channel/components/MuteOptions';
 import {ChannelFollowModal} from '@app/features/channel/components/modals/ChannelFollowModal';
 import {CreateDMModal} from '@app/features/channel/components/modals/CreateDMModal';
@@ -123,7 +124,6 @@ import {ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {MessageDescriptor} from '@lingui/core';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {MegaphoneSimpleIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useState} from 'react';
@@ -546,7 +546,11 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 									{canFollowAnnouncementChannel(channel) && (
 										<QuickActionButton
 											icon={
-												<MegaphoneSimpleIcon size={20} data-flx="channel.channel-details-bottom-sheet.follow-icon" />
+												<ChannelIcon
+													channel={{type: ChannelTypes.GUILD_ANNOUNCEMENT}}
+													size={20}
+													data-flx="channel.channel-details-bottom-sheet.follow-icon"
+												/>
 											}
 											label={i18n._(FOLLOW_DESCRIPTOR)}
 											onClick={handleFollowChannel}

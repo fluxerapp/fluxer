@@ -131,7 +131,7 @@ export const StreamWatchHoverCard: React.FC<StreamWatchHoverCardProps> = ({
 							leftIcon={
 								<MonitorPlayIcon
 									size={remFromPx(18)}
-									weight="fill"
+									weight="bold"
 									data-flx="voice.stream-watch-hover-card.monitor-play-icon"
 								/>
 							}
@@ -154,7 +154,7 @@ export const StreamWatchHoverCard: React.FC<StreamWatchHoverCardProps> = ({
 							leftIcon={
 								<MonitorPlayIcon
 									size={remFromPx(18)}
-									weight="fill"
+									weight="bold"
 									data-flx="voice.stream-watch-hover-card.monitor-play-icon--2"
 								/>
 							}

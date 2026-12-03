@@ -7,7 +7,6 @@ import fluxer_gateway/voice/geo.{type Geo}
 import fluxer_gateway/voice/stage/fifo.{type Fifo}
 import fluxer_gateway/voice/stage/ranking.{type Ranking}
 import gleam/dict.{type Dict}
-import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
@@ -415,6 +414,17 @@ fn adjust(audience: Audience, value: Listener, by: Int) -> Audience {
   )
 }
 
+pub fn rerank(audience: Audience) -> Audience {
+  let ranking =
+    dict.fold(audience.listeners, ranking.new(), fn(acc, _, value) {
+      case value.phase {
+        Confirmed -> ranking.add(rank_key(value), acc)
+        _ -> acc
+      }
+    })
+  Audience(..audience, ranking:)
+}
+
 fn rank_key(value: Listener) -> ranking.Key {
   let #(group, at, user) = order_key(value)
   #(group, at, user, value.connection)
@@ -479,29 +489,12 @@ pub fn is_visible_to_moderators(value: Listener) -> Bool {
   value.request != NoRequest
 }
 
-pub fn round(value: Int) -> Int {
-  case value {
-    n if n < 100 -> int.max(n, 0)
-    n if n < 1000 -> n / 10 * 10
-    n -> n / 100 * 100
-  }
-}
-
-pub fn rounded(counts: Counts) -> Counts {
-  Counts(
-    ..counts,
-    listeners: round(counts.listeners),
-    requests: round(counts.requests),
-  )
-}
-
 pub fn order_key(value: Listener) -> #(Int, Int, Int) {
   let user = id.user_id_to_int(value.user)
   case value.moderator, value.request {
     True, _ -> #(0, value.joined_at, user)
-    False, Invited(at) -> #(1, at, user)
-    False, Raised(at) -> #(2, at, user)
-    False, NoRequest -> #(3, value.joined_at, user)
+    False, Raised(at) | False, Invited(at) -> #(1, at, user)
+    False, NoRequest -> #(2, value.joined_at, user)
   }
 }
 

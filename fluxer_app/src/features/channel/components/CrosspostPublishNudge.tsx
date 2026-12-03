@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import styles from '@app/features/channel/components/CrosspostPublishNudge.module.css';
 import {requestMessageCrosspost, useMessagePermissions} from '@app/features/channel/components/MessageActionUtils';
 import type {Channel} from '@app/features/channel/models/Channel';
 import PublishNudge from '@app/features/channel/state/PublishNudge';
 import {DISMISS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import {AnnouncementChannelIcon} from '@app/features/ui/components/icons/AnnouncementChannelIcon';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -47,7 +47,7 @@ export const CrosspostPublishNudge = observer(({message, channel}: CrosspostPubl
 	return (
 		<div className={styles.row} data-message-copy-hidden="true" data-flx="channel.crosspost-publish-nudge.row">
 			<div className={styles.pill} data-flx="channel.crosspost-publish-nudge.pill">
-				<AnnouncementChannelIcon className={styles.icon} data-flx="channel.crosspost-publish-nudge.icon" />
+				<ChannelIcon channel={channel} className={styles.icon} data-flx="channel.crosspost-publish-nudge.icon" />
 				<span className={styles.label} data-flx="channel.crosspost-publish-nudge.label">
 					{i18n._(SHARE_WITH_FOLLOWERS_DESCRIPTOR)}
 				</span>

@@ -93,7 +93,7 @@ A refused join sends no Voice Server Update. The session that asked gets a [Gate
 
 A stage channel is a voice channel for events, where a few speakers talk to an audience that listens. It has text chat like a voice channel. A guild can create stage channels when it has the `STAGE_CHANNELS` [feature](/http-api/guilds/#guild-features) and stage channels are on for the instance, and the routes and commands for them return `STAGE_CHANNELS_UNAVAILABLE` otherwise.
 
-A stage is live while its channel has a [stage instance](/http-api/stage-instances/), which has a topic and a start message. [Stage moderators](/http-api/stage-instances/#stage-moderators) start, change and end it. A stage with no speakers for 5 minutes, or with no stage moderator for about a minute after the last one leaves, [ends on its own](/http-api/stage-instances/#automatic-end).
+A stage is live while its channel has a [stage instance](/http-api/stage-instances/), which has a topic and a start message. [Stage moderators](/http-api/stage-instances/#stage-moderators) start, change and end it. A stage with no speakers and no stage moderator for 5 minutes, or with no stage moderator for about a minute after the last one leaves, [ends on its own](/http-api/stage-instances/#automatic-end).
 
 ### Client support
 
@@ -107,13 +107,13 @@ An HTTP request declares `stage_channels` in the `X-Fluxer-Features` header to c
 
 Every member in a stage is either a speaker or in the audience, and [guild voice states](/http-api/guild-voice-states/#stage-roles) has the four combinations of `suppress` and `request_to_speak_timestamp`. Speakers can publish audio, and also video while the stage has at most `max_stage_video_channel_users` participants (the [guild field](/http-api/guilds/#guild-object), 300 by default). The audience can only listen and watch.
 
-A stage moderator joining a stage that isn't live becomes a speaker. Everyone else, and moderators once the stage is live, join in the audience. When a moderator starts the stage while connected to it, they become a speaker.
+Everyone joins in the audience, also stage moderators. A member with `MUTE_MEMBERS` can become a speaker at any time, also before the stage starts, and a moderator who starts the stage while connected to it becomes a speaker.
 
 | To | Who | How |
 | --- | --- | --- |
 | Raise or lower a hand | An audience member with `REQUEST_TO_SPEAK` | [Modify current user voice state](/http-api/guild-voice-states/#modify-current-user-voice-state) with a timestamp or null |
 | Invite someone to speak | A member with `MUTE_MEMBERS` | [Modify user voice state](/http-api/guild-voice-states/#modify-user-voice-state) with `suppress: false` |
-| Accept or decline an invite | The invited member | Modify current user voice state with a null timestamp, or with `suppress: true` |
+| Accept or decline an invite | The invited member | Modify current user voice state with a null timestamp or `suppress: false` to accept, or with `suppress: true` to decline |
 | Become a speaker | A member with `MUTE_MEMBERS` | Modify current user voice state with `suppress: false` |
 | Move a speaker to the audience | The speaker, or a member with `MUTE_MEMBERS` | `suppress: true` on either route |
 

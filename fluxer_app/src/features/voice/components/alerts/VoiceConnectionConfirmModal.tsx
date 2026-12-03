@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as Modal from '@app/features/app/components/dialogs/Modal';
+import Channels from '@app/features/channel/state/Channels';
 import {Button} from '@app/features/ui/button/Button';
 import {
 	useVoiceConnectionConfirmModalLogic,
@@ -42,22 +43,42 @@ export const VoiceConnectionConfirmModal: React.FC<VoiceConnectionConfirmModalPr
 		});
 		const existingConnectionsCount = providedExistingConnectionsCount ?? liveExistingConnectionsCount;
 		const limit = connectionLimit ?? existingConnectionsCount;
-		const content = allowJustJoin
-			? plural(
-					{count: existingConnectionsCount},
-					{
-						one: "You're already connected to this voice channel from # other device. What would you like to do?",
-						other: "You're already connected to this voice channel from # other devices. What would you like to do?",
-					},
-				)
-			: plural(
-					{count: limit},
-					{
-						one: "You're already using the one allowed connection for this voice channel. Switch to this device or cancel.",
-						other:
-							"You're already using all # allowed connections for this voice channel. Switch to this device or cancel.",
-					},
-				);
+		const isStage = Channels.getChannel(channelId)?.isStage() ?? false;
+		let content: string;
+		if (isStage) {
+			content = allowJustJoin
+				? plural(
+						{count: existingConnectionsCount},
+						{
+							one: "You're already in this stage on # other device. What would you like to do?",
+							other: "You're already in this stage on # other devices. What would you like to do?",
+						},
+					)
+				: plural(
+						{count: limit},
+						{
+							one: "You're already in this stage on another device. Switch to this device or cancel.",
+							other: "You're already using all # allowed connections for this stage. Switch to this device or cancel.",
+						},
+					);
+		} else {
+			content = allowJustJoin
+				? plural(
+						{count: existingConnectionsCount},
+						{
+							one: "You're already connected to this voice channel from # other device. What would you like to do?",
+							other: "You're already connected to this voice channel from # other devices. What would you like to do?",
+						},
+					)
+				: plural(
+						{count: limit},
+						{
+							one: "You're already using the one allowed connection for this voice channel. Switch to this device or cancel.",
+							other:
+								"You're already using all # allowed connections for this voice channel. Switch to this device or cancel.",
+						},
+					);
+		}
 		return (
 			<Modal.Root size="small" centered data-flx="voice.voice-connection-confirm-modal.modal-root">
 				<Modal.Header

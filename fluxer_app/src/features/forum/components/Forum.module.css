@@ -793,6 +793,8 @@
 }
 
 .emptyIcon {
+	width: 3rem;
+	height: 3rem;
 	color: var(--text-tertiary);
 }
 

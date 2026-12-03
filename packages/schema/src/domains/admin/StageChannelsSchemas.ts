@@ -80,7 +80,7 @@ const stageChannelsConfigFields = {
 		.int()
 		.min(10_000)
 		.max(24 * 60 * 60 * 1000)
-		.describe('Time without speakers after which a stage ends on its own'),
+		.describe('Time without speakers or moderators after which a stage ends on its own'),
 	moderator_grace_ms: z
 		.number()
 		.int()

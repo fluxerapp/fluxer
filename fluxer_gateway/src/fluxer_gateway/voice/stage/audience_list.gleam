@@ -5,13 +5,13 @@ import fluxer_gateway/core/json_tree.{type JsonTree}
 import fluxer_gateway/core/member
 import fluxer_gateway/core/raw_json
 import fluxer_gateway/core/stage_event
-import fluxer_gateway/voice/entry
+import fluxer_gateway/core/user as core_user
+import fluxer_gateway/core/voice_key
 import fluxer_gateway/voice/stage/env.{type Env, type Run, Send} as stage_env
 import fluxer_gateway/voice/stage/model.{
   type Audience, type Listener, Audience, ListFlush, StageState, Window,
 }
 import fluxer_gateway/voice/stage/ranking
-import fluxer_gateway/voice/stage/settings
 import fluxer_gateway/voice/stage/wire
 import gleam/dict
 import gleam/int
@@ -98,16 +98,75 @@ pub fn subscribe(
             Error(Nil) -> Window(user:, start: pair.0, end: pair.1, sent: None)
           }
         })
-      run
-      |> stage_env.put_audience(
+      let #(run, windows) = send_first(run, env, channel, aud, session, windows)
+      let aud = stage_env.audience(run, env, channel)
+      stage_env.put_audience(
+        run,
         channel,
         Audience(
           ..aud,
           subscribers: dict.insert(aud.subscribers, session, windows),
-          list_dirty: True,
         ),
       )
-      |> stage_env.arm(env, ListFlush, settings.audience_list_ms())
+    }
+  }
+}
+
+fn send_first(
+  run: Run,
+  env: Env,
+  channel: ChannelId,
+  aud: Audience,
+  session: String,
+  windows: List(model.Window),
+) -> #(Run, List(model.Window)) {
+  let fresh =
+    list.filter(windows, fn(window) { window.sent == None })
+    |> list.map(fn(window) { #(window.start, window.end) })
+  case fresh {
+    [] -> #(run, windows)
+    _ -> {
+      let pages = ranking.pages(aud.ranking, fresh)
+      let items = fn(key) {
+        dict.get(pages, key)
+        |> result.unwrap([])
+        |> list.filter_map(fn(connection) {
+          dict.get(aud.listeners, connection)
+        })
+      }
+      let sent =
+        list.map(windows, fn(window) {
+          case window.sent {
+            Some(_) -> window
+            None -> {
+              let found = items(#(window.start, window.end))
+              Window(
+                ..window,
+                sent: Some(
+                  list.map(found, fn(item) { #(item.connection, item.version) }),
+                ),
+              )
+            }
+          }
+        })
+      let ops =
+        list.map(fresh, fn(key) {
+          raw_json.from_json(sync_op(env, key, items(key)))
+        })
+      let payload =
+        raw_json.object([
+          #("guild_id", raw_json.from_json(id.guild_json(env.guild))),
+          #("channel_id", raw_json.from_json(id.channel_json(channel))),
+          #("count", raw_json.from_json(json.int(ranking.size(aud.ranking)))),
+          #("ops", raw_json.array(ops)),
+        ])
+      #(
+        stage_env.emit(
+          run,
+          Send([session], stage_event.audience_list_update, payload),
+        ),
+        sent,
+      )
     }
   }
 }
@@ -221,7 +280,7 @@ fn flush_one(run: Run, env: Env, channel: ChannelId, aud: Audience) -> Run {
                   dict.insert(
                     ops,
                     key,
-                    raw_json.from_json(sync_op(env, channel, key, items)),
+                    raw_json.from_json(sync_op(env, key, items)),
                   )
                 }
               }
@@ -265,34 +324,68 @@ fn flush_one(run: Run, env: Env, channel: ChannelId, aud: Audience) -> Run {
   )
 }
 
-fn sync_op(
-  env: Env,
-  channel: ChannelId,
-  window: #(Int, Int),
-  items: List(Listener),
-) -> Json {
+fn sync_op(env: Env, window: #(Int, Int), items: List(Listener)) -> Json {
   json.object([
     #("op", json.string("SYNC")),
     #("range", json.array([window.0, window.1], json.int)),
-    #(
-      "items",
-      json.array(items, fn(found) {
-        let current = env.member(found.user)
-        json.object([
-          #(
-            "voice_state",
-            wire.listener_json(env.guild, Some(channel), found, None),
-          ),
-          #(
-            "member",
-            json.nullable(current, fn(value) {
-              member.wire(value)
-              |> entry.patch_member(found.mute, found.deaf)
-              |> raw_json.to_json
-            }),
-          ),
-        ])
-      }),
-    ),
+    #("items", json.preprocessed_array(list.map(items, row(env, _)))),
   ])
+}
+
+fn row(env: Env, found: Listener) -> Json {
+  let current = env.member(found.user)
+  let user = case current {
+    Some(value) ->
+      pick(core_user.wire(member.user(value)), [
+        "username", "discriminator", "global_name", "avatar", "avatar_color",
+        "bot", "flags",
+      ])
+    None -> []
+  }
+  let display = case current {
+    Some(value) -> pick(member.wire(value), ["nick", "avatar"])
+    None -> []
+  }
+  let request = case model.request_at(found) {
+    Some(at) -> [
+      #(
+        "request_to_speak_timestamp",
+        raw_json.from_json(json.string(wire.timestamp(at))),
+      ),
+    ]
+    None -> []
+  }
+  let moderator = case found.moderator {
+    True -> [#("moderator", raw_json.from_json(json.bool(True)))]
+    False -> []
+  }
+  raw_json.object(
+    list.flatten([
+      [
+        #("user_id", raw_json.from_json(id.user_json(found.user))),
+        #(
+          "connection_id",
+          raw_json.from_json(voice_key.connection_json(found.connection)),
+        ),
+        #("suppress", raw_json.from_json(json.bool(model.suppressed(found)))),
+        #("user", raw_json.object(user)),
+      ],
+      request,
+      moderator,
+      display,
+    ]),
+  )
+  |> raw_json.to_json
+}
+
+fn pick(
+  raw: raw_json.RawJson,
+  keys: List(String),
+) -> List(#(String, raw_json.RawJson)) {
+  list.filter_map(keys, fn(key) {
+    case raw_json.field(raw, key) |> result.map(raw_json.to_bits) {
+      Ok(<<"null">>) | Ok(<<"0">>) | Ok(<<"false">>) | Error(Nil) -> Error(Nil)
+      Ok(bits) -> Ok(#(key, raw_json.wrap(bits)))
+    }
+  })
 }

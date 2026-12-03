@@ -1320,6 +1320,11 @@ msgstr "{count, plural, one {# regalo} other {# regalo}}"
 msgid "{count, plural, one {# image} other {# images}}"
 msgstr "{count, plural, one {# larawan} other {# larawan}}"
 
+#. Number of people in the audience of a stage channel. Shown under the stage topic and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count, plural, one {# in audience} other {# in audience}}"
+msgstr ""
+
 #. Screen reader fragment for link previews (embeds) without a title on a message. count is the number.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# link preview} other {# link previews}}"
@@ -1328,11 +1333,6 @@ msgstr ""
 #. Title of the gift send dialog after several gift links were made at once. The links are listed under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {# link ready} other {# links ready}}"
-msgstr ""
-
-#. Number of people listening in the audience of a stage channel. Shown in the channel list and the stage header. Large counts are rounded by the server, so the number can be a round figure like 1,200.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{count, plural, one {# listening} other {# listening}}"
 msgstr ""
 
 #. Status under the forum search box once results are in.
@@ -1396,6 +1396,11 @@ msgstr "{count, plural, one {# iba pa} other {# iba pa}}"
 msgid "{count, plural, one {# participant in call} other {# participants in call}}"
 msgstr "{count, plural, one {# kalahok sa call} other {# kalahok sa call}}"
 
+#. Shown under the channel name before joining a live stage when two or more people are on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count, plural, one {# person is speaking.} other {# people are speaking.}}"
+msgstr ""
+
 #. Label on the collapsed block in the message list that hides suspected spam. count is how many messages are hidden; clicking the label reveals them.
 #: src/features/channel/components/BlockedMessageGroups.tsx
 msgid "{count, plural, one {# potential spammer message} other {# potential spammer messages}}"
@@ -1415,11 +1420,6 @@ msgstr "{count, plural, one {# nag-react} other {# nag-react}}"
 msgid "{count, plural, one {# ready} other {# ready}}"
 msgstr ""
 
-#. Number of audience members in a stage channel who asked to speak. Shown to stage moderators.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{count, plural, one {# request to speak} other {# requests to speak}}"
-msgstr ""
-
 #: src/features/channel/components/channel_header_components/developer_tools/MockingMenu.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# segundo} other {# segundo}}"
@@ -1428,6 +1428,11 @@ msgstr "{count, plural, one {# segundo} other {# segundo}}"
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "{count, plural, one {# space} other {# spaces}}"
 msgstr "{count, plural, one {# space} other {# space}}"
+
+#. Number of people on stage in a live stage channel. Shown under the stage topic.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count, plural, one {# speaking} other {# speaking}}"
+msgstr ""
 
 #. Screen reader fragment listing the stickers on a message. count is the number of stickers, stickerNames is a comma separated list of their names.
 #: src/features/messaging/utils/MessageAccessibleName.ts
@@ -1596,6 +1601,14 @@ msgid "{count, plural, one {You're already connected to this voice channel from 
 msgstr "{count, plural, one {Nakakonekta ka na sa voice channel na ito mula sa # pang device. Ano ang gusto mong gawin?} other {Nakakonekta ka na sa voice channel na ito mula sa # pang device. Ano ang gusto mong gawin?}}"
 
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
+msgid "{count, plural, one {You're already in this stage on # other device. What would you like to do?} other {You're already in this stage on # other devices. What would you like to do?}}"
+msgstr ""
+
+#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
+msgid "{count, plural, one {You're already in this stage on another device. Switch to this device or cancel.} other {You're already using all # allowed connections for this stage. Switch to this device or cancel.}}"
+msgstr ""
+
+#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "{count, plural, one {You're already using the one allowed connection for this voice channel. Switch to this device or cancel.} other {You're already using all # allowed connections for this voice channel. Switch to this device or cancel.}}"
 msgstr "{count, plural, one {Nagamit mo na ang lahat ng # pinapayagang koneksyon para sa voice channel na ito. Lumipat sa device na ito o kanselahin.} other {Nagamit mo na ang lahat ng # pinapayagang koneksyon para sa voice channel na ito. Lumipat sa device na ito o kanselahin.}}"
 
@@ -1611,6 +1624,11 @@ msgstr "{count, plural, one {Nasa # komunidad ka na, ang pinakamaraming puwede m
 #: src/features/premium/components/operator_pass/checkout/OperatorPassPriceBlock.tsx
 msgid "{count} × {price}, including tax, paid once."
 msgstr "{count} × {price}, kasama ang buwis, isang beses na bayad."
+
+#. Character counter next to the stage topic field. {count} is the current length and {max} the limit.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count}/{max}"
+msgstr ""
 
 #. Custom status clear-time label. dayLabel is a relative day such as "today" or a formatted date; timeString is the localized time.
 #: src/features/user/components/modals/CustomStatusModal.tsx
@@ -1768,6 +1786,16 @@ msgstr "{extension} file"
 #: src/features/app/config/TimeWindowPresets.ts
 msgid "{fifteenMinutes} minutes"
 msgstr "{fifteenMinutes} minuto"
+
+#. Shown before joining a live stage when two people are on stage. The placeholders are their display names.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{first} and {second} are speaking"
+msgstr ""
+
+#. Shown before joining a live stage when three or more people are on stage. The placeholders are the first two display names and how many more speakers there are.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{first}, {second} and {count, plural, one {# other} other {# others}} are speaking"
+msgstr ""
 
 #. Short label in the sidebar navigation guild folder item. Preserve {folderName}; it is inserted by code.
 #: src/features/app/components/layout/sidebar_nav/GuildFolderItem.tsx
@@ -2028,15 +2056,50 @@ msgstr "{months, plural, one {# buwan} other {# buwan}}"
 msgid "{name} ({host})"
 msgstr "{name} ({host})"
 
+#. Says who is speaking on the live stage card above the channel list. The placeholder is the first speaker, the count is how many more people are speaking.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name} and {count, plural, one {# other} other {# others}}"
+msgstr ""
+
 #. Default name for a role created by duplicating another role in the community roles settings tab. {name} is the source role name; translate the whole label so "copy" can move or inflect as the language needs.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
 msgid "{name} copy"
 msgstr "Kopya ng {name}"
 
+#. Shown under the channel name before joining a live stage when one person is on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name} is currently speaking."
+msgstr ""
+
 #. Title of the last setup wizard screen. name is the instance name.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "{name} is ready"
 msgstr "Handa na ang {name}"
+
+#. Shown before joining a live stage when one person is on stage. The placeholder is their display name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name} is speaking"
+msgstr ""
+
+#. Accessible label of a person in the stage audience who asked to speak. The placeholder is the display name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name}, hand raised"
+msgstr ""
+
+#. Accessible label of a person in the stage audience who was invited to speak and has not answered. The placeholder is the display name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name}, invited to speak"
+msgstr ""
+
+#. Accessible label of a speaker tile in a stage. The placeholder is the display name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name}, speaker"
+msgstr ""
+
+#. Accessible label of a muted speaker tile in a stage. The placeholder is the display name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name}, speaker, muted"
+msgstr ""
 
 #. Time window preset label for a single-hour interval. The number is interpolated.
 #: src/features/app/config/TimeWindowPresets.ts
@@ -3192,6 +3255,11 @@ msgstr "May mas mababang presyo. Magsisimula ang paglipat sa <0>{listPriceEffect
 msgid "a minute"
 msgstr "isang minuto"
 
+#. Toast shown when a stage moderator moves you off the stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator moved you to the audience."
+msgstr ""
+
 #. Desktop updater modal body when the exact target version is unknown. productName is the app name.
 #: src/features/updater/commands/UpdaterModalCommands.tsx
 msgid "A new desktop version is available. Download the installer, then run it to update {productName}."
@@ -3330,6 +3398,12 @@ msgstr "Tanggapin"
 msgctxt "incoming-call-action"
 msgid "Accept"
 msgstr "Sagutin"
+
+#. Button on the bar at the top of the app for a stage listener who was invited to speak by a moderator. Puts them on stage with their microphone still off. Next to it is a button that declines the invite.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-speaker-invite"
+msgid "Accept"
+msgstr ""
 
 #. Relationship action label for accepting an incoming friend request.
 #: src/features/relationship/utils/RelationshipMessageDescriptors.ts
@@ -4775,6 +4849,11 @@ msgstr "Payagan ang mga tao na i-preview ang komunidad na ito bago sumali"
 msgid "Allow pressing Escape to exit keyboard navigation mode"
 msgstr "Payagang pindutin ang Escape para lumabas sa keyboard navigation mode"
 
+#. Switch at the top of the requests to speak panel for stage moderators. When on, everyone in the community can raise their hand in this stage. @everyone is the name of the role that every member has.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Allow requests from @everyone"
+msgstr ""
+
 #. Toggle label that allows role mentions in notifications.
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Allow role mentions"
@@ -5751,11 +5830,6 @@ msgstr ""
 msgid "Ask to speak in this stage. Stage moderators decide who becomes a speaker."
 msgstr ""
 
-#. Status shown next to an audience member in a stage channel who asked to speak.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Asked to speak"
-msgstr ""
-
 #. Detail next to an uploaded theme asset in the completion list of the quick CSS editor.
 #: src/features/theme_settings/editor/CssCompletions.ts
 msgid "Asset"
@@ -6675,11 +6749,6 @@ msgstr "Marinig nang mas malakas kaysa sa ibang miyembro habang pinipindot ang k
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Be the first to start a conversation here."
 msgstr "Ikaw ang maunang magsimula ng usapan dito."
-
-#. Action for stage moderators in the audience that makes them a speaker straight away.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Become a speaker"
-msgstr ""
 
 #. Short label in the guild members date range modal. Keep it concise.
 #: src/features/guild/components/modals/guild_tabs/GuildMembersDateRangeModal.tsx
@@ -7662,8 +7731,8 @@ msgstr "Kanselahin ang pagbabago ng presyo"
 msgid "Cancel reply"
 msgstr "Kanselahin ang sagot"
 
-#. Button for audience members in a stage channel that withdraws their request to speak.
 #. Button or menu action label in the channel and chat mobile friend request item. Keep it concise.
+#. Tooltip of the hand button for a stage listener whose hand is raised. Takes back their request to speak.
 #: src/features/channel/components/friends/MobileFriendRequestItem.tsx
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Cancel request"
@@ -8536,10 +8605,12 @@ msgstr "Lumampas nang {remaining} sa limit ng character"
 msgid "Characters in a single message"
 msgstr "Mga character sa isang mensahe"
 
+#. Button in the stage header that shows or hides the text chat of the stage channel.
 #. Short heading in the keyboard shortcuts cheatsheet.
 #. User settings tab for chat message, media, and input behavior.
 #: src/features/input/components/modals/KeyboardShortcutsCheatsheetModal.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Chat"
 msgstr "Chat"
 
@@ -9600,6 +9671,11 @@ msgstr "I-collapse"
 #: src/features/app/components/layout/sidebar_nav/GuildFolderItem.tsx
 msgid "Collapse {folderName}"
 msgstr "I-collapse ang {folderName}"
+
+#. Accessible label of the stage section heading button while the section is open. The placeholder is the section name, Speakers or Audience.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Collapse {section}"
+msgstr ""
 
 #. Action label that collapses every channel category.
 #: src/features/ui/action_menu/items/CategoryMenuData.tsx
@@ -10755,6 +10831,11 @@ msgstr "Magpatuloy gamit ang SSO"
 #: src/features/auth/flow/identifier_first/AuthIdentifierEmailStep.tsx
 msgid "Continue without email"
 msgstr "Magpatuloy nang walang email"
+
+#. Secondary button for stage moderators on a stage that has not started. Joins the stage without making it live, for example for a sound check.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Continue without starting"
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -11979,11 +12060,6 @@ msgstr "Hindi ma-update ang alt text. Pakisubukan ulit."
 msgid "Couldn't update the post: {detail}"
 msgstr "Hindi ma-update ang post: {detail}"
 
-#. Title of the error modal shown when a stage action such as raising a hand or inviting a speaker fails.
-#: src/features/voice/commands/StageCommands.ts
-msgid "Couldn't update the stage"
-msgstr ""
-
 #. Error toast when the previews setting could not be saved.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/GuildVisitsSection.tsx
 msgid "Couldn't update this setting. Try again."
@@ -13076,8 +13152,10 @@ msgstr "Piliin kung naka-@mention ka bilang default sa mga sagot"
 msgid "Decision ID: {decisionId}"
 msgstr "ID ng desisyon: {decisionId}"
 
+#. Button for a stage listener who was invited to speak. Keeps them in the audience.
 #. Button that declines an incoming Operator Pass offer.
 #: src/features/premium/components/operator_pass/OperatorPassOfferModal.tsx
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Decline"
 msgstr "Tanggihan"
 
@@ -14271,6 +14349,11 @@ msgstr "I-disconnect ang {providerName}?"
 msgid "Disconnect all devices"
 msgstr "I-disconnect ang lahat ng device"
 
+#. Button in the dialog when the last stage moderator disconnects. Disconnects and ends the stage for everyone.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Disconnect and end"
+msgstr ""
+
 #. Voice menu action that disconnects one active device or session from voice chat.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Disconnect device"
@@ -14313,7 +14396,7 @@ msgstr "Hindi nakakonekta"
 msgid "Discriminator"
 msgstr "Discriminator"
 
-#. Action for stage moderators that turns down a request to speak.
+#. Button in the requests to speak panel for stage moderators that turns down a request to speak.
 #. Generic button label that dismisses a banner, modal, sheet, or prompt without taking the primary action.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -14335,6 +14418,11 @@ msgstr "Isara pa rin"
 #: src/features/messaging/components/pages/RecentMentionsPage.tsx
 msgid "Dismiss mention"
 msgstr "Alisin ang mention"
+
+#. Button that hides the "requested to speak" message in the stage chat for a stage moderator.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Dismiss message"
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
@@ -14504,6 +14592,11 @@ msgstr "Gusto mo rin bang i-block ang mga direktang mensahe mula sa mga bot sa k
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
 msgid "Do you also want to block direct messages from members of your existing communities?"
 msgstr "Gusto mo rin bang i-block ang mga direktang mensahe mula sa mga miyembro ng kasalukuyan mong mga komunidad?"
+
+#. Title of the dialog when the last stage moderator on stage disconnects from a live stage. The moderator can leave and keep the stage live, or leave and end it.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Do you want to also end the stage?"
+msgstr ""
 
 #. Body of the confirmation shown before joining a community listed in Explore from an expression info card. {communityName} is the community name.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -15914,9 +16007,14 @@ msgstr "Ihinto ang screen share"
 msgid "End stage"
 msgstr ""
 
+#. Menu item on the disconnect button for stage moderators. Ends the live stage for everyone in it.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "End stage for everyone"
+msgstr ""
+
 #. Title of the confirmation dialog before a moderator ends a live stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "End the stage for everyone?"
+msgid "End the stage?"
 msgstr ""
 
 #. Pre-join indicator shown beneath the Join button on a DM or group DM call where at least one connected participant (typically an outdated bot) does not support E2EE.
@@ -16415,9 +16513,9 @@ msgstr "Lahat"
 msgid "Everyone in the call gets Plutonium stream quality for free, with up to 4K source resolution and 60 fps."
 msgstr "Lahat ng nasa call ay makakakuha ng kalidad ng stream ng Plutonium nang libre, hanggang 4K na source resolution at 60 fps."
 
-#. Body of the confirmation dialog before a moderator ends a live stage for everyone.
+#. Body of the confirmation dialog before a moderator ends a live stage, when ending it disconnects everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Everyone in the stage is disconnected, and the topic is cleared."
+msgid "Everyone in the stage is disconnected."
 msgstr ""
 
 #. Description of the single community option in the setup wizard.
@@ -16477,6 +16575,11 @@ msgstr "huwag isama ang bahagi ng filename ng attachment"
 msgid "Exit"
 msgstr "Lumabas"
 
+#. Button next to the stage controls that leaves full screen.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Exit full screen"
+msgstr ""
+
 #. Tooltip / aria label on the fullscreen toggle in the compact voice call tile (currently in fullscreen).
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Exit fullscreen"
@@ -16500,6 +16603,11 @@ msgstr "Lumabas sa preview"
 #: src/features/app/components/floating/UnreadChannelsContent.tsx
 msgid "Expand"
 msgstr "Palawakin"
+
+#. Accessible label of the stage section heading button while the section is collapsed. The placeholder is the section name, Speakers or Audience.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Expand {section}"
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -17780,6 +17888,11 @@ msgstr "Para sa mga mata ng British lang..."
 msgid "For members of {communityName}"
 msgstr ""
 
+#. Line under the Join without starting option that stage moderators see on a stage that has not started.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "For mic checks. Start when you're ready."
+msgstr ""
+
 #. Warning on GNOME when the push-to-mute shortcut uses a key combination. Letting go of a modifier key such as Ctrl before the main key can leave the microphone muted.
 #: src/features/user/components/modals/tabs/components/SystemShortcutsSection.tsx
 msgid "For push-to-mute, use a single key without Ctrl, Alt or Shift. With a combination, let go of the main key first or the microphone can stay muted."
@@ -18257,6 +18370,11 @@ msgstr "Buong pangalan"
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Full refund"
 msgstr "Buong refund"
+
+#. Button next to the stage controls, or stage menu item at narrow widths, that shows the stage in full screen.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Full screen"
+msgstr ""
 
 #. Screen-reader-only identity detail appended to a user mention in the message composer. Preserve {tag}; it contains the full user tag.
 #: src/features/lexical/composer/nodes/ComposerMentionPill.tsx
@@ -19131,6 +19249,11 @@ msgstr "Pagpapangkat"
 msgid "H.265 (requires opt-in)"
 msgstr "H.265 (kailangang i-on)"
 
+#. Status in the voice panel while you are asking to speak in a stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Hand raised"
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
@@ -19505,10 +19628,20 @@ msgstr "Itago ang password"
 msgid "Hide preview thumbnail"
 msgstr "Itago ang preview thumbnail"
 
+#. Tooltip of the stage header button that closes the requests to speak panel for stage moderators.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Hide requests"
+msgstr ""
+
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Hide the window when minimized and reopen from the tray"
 msgstr "Itago ang window kapag na-minimize at buksan ulit mula sa tray"
+
+#. Accessible label for the X button on the live stage card above the channel list. The card comes back for the next stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Hide this stage"
+msgstr ""
 
 #. Short label in the messages tab. Keep it concise.
 #: src/features/user/components/modals/tabs/appearance_tab/MessagesTab.tsx
@@ -20292,6 +20425,10 @@ msgstr "Sa browser, gumagana lang ang push-to-talk habang naka-focus ang tab ng 
 msgid "In a call"
 msgstr "Nasa call"
 
+#: src/features/user/components/profile/VoiceActivityCard.tsx
+msgid "In a stage"
+msgstr ""
+
 #. Status label in the mobile direct-call lobby bottom sheet when the user is connected.
 #. Status text in the DM channel header pill while the user is actively in the call on this device.
 #: src/features/channel/components/channel_view/dm_channel_view/shared.ts
@@ -20817,6 +20954,12 @@ msgctxt "invite-noun"
 msgid "Invite"
 msgstr "Imbitasyon"
 
+#. Button in the bottom left corner of a stage. Opens the invite modal for this stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-prejoin-invite"
+msgid "Invite"
+msgstr ""
+
 #. Join source label on the community members page. Shows the invite code the member joined through, in parentheses.
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
 msgid "Invite ({sourceInviteCode})"
@@ -20941,6 +21084,11 @@ msgstr "Mag-imbita ng mga tao"
 msgid "Invite revoked"
 msgstr "Binawi ang imbitasyon"
 
+#. Disabled button in the requests to speak panel after a moderator invited someone to speak, until that person accepts or declines.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Invite sent"
+msgstr ""
+
 #. Toast confirming a community invite was sent to a DM recipient. guildName is the community name.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
 msgid "Invite sent for {guildName}"
@@ -20956,7 +21104,7 @@ msgstr "Preview ng invite splash"
 msgid "Invite to community"
 msgstr "Imbitahan sa komunidad"
 
-#. Action for stage moderators that invites an audience member to become a speaker.
+#. Action for stage moderators that invites an audience member to become a speaker. The member has to accept before they are on stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Invite to speak"
 msgstr ""
@@ -20976,7 +21124,7 @@ msgstr "Komunidad na para lang sa may imbitasyon"
 msgid "Invited by {inviterDisplay}"
 msgstr "Inimbitahan ni {inviterDisplay}"
 
-#. Status shown next to an audience member in a stage channel who was invited to speak and has not responded yet.
+#. Status in the voice panel and on the stage controls for someone who was invited to speak and has not responded yet.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Invited to speak"
 msgstr ""
@@ -21207,11 +21355,6 @@ msgstr "Sumali sa komunidad"
 msgid "Join a P2P call?"
 msgstr "Sumali sa P2P call?"
 
-#. Button in the invite to speak prompt that accepts and makes the user a speaker.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Join as speaker"
-msgstr ""
-
 #. Action label in the DM channel header pill that joins an ongoing call.
 #. Primary CTA button in the mobile direct-call lobby bottom sheet. Joins the active call.
 #: src/features/channel/components/channel_view/dm_channel_view/shared.ts
@@ -21265,9 +21408,9 @@ msgstr ""
 msgid "Join the call"
 msgstr "Sumali sa call"
 
-#. Helper text for stage moderators on the join view of a stage channel that is not live yet. The Start stage button shows once they join.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Join the stage, then start it when you are ready. Anyone who joins before then can already hear the speakers."
+#. Confirm dialog body shown before joining a stage channel from a context where confirmation is required.
+#: src/features/voice/hooks/usePendingVoiceConnection.tsx
+msgid "Join this stage as a listener?"
 msgstr ""
 
 #. Notice above the composer when the user is not a member of the thread.
@@ -21858,15 +22001,15 @@ msgstr "Umalis sa grupo"
 msgid "Leave private thread"
 msgstr "Umalis sa private na thread"
 
-#. Button that leaves a stage channel without anyone being told.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Leave quietly"
-msgstr ""
-
 #. Switch label in the leave-group confirmation modal. Suppresses the system leave notice so other members are not pinged.
 #: src/features/guild/hooks/useLeaveGroup.tsx
 msgid "Leave silently"
 msgstr "Umalis nang tahimik"
+
+#. Button for a stage speaker that moves them back to the audience and turns off their camera and screen share. They stay connected and keep listening.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Leave the stage"
+msgstr ""
 
 #. Note under the SMTP username and password fields in the setup wizard. SMTP relays on a private network often need no sign-in.
 #: src/features/app/components/setup/SetupEmailSteps.tsx
@@ -22339,6 +22482,16 @@ msgstr "Ilista ang komunidad mo sa Explore para mahanap at masalihan ito ng iba.
 msgid "Listed in Explore"
 msgstr "Nakalista sa Explore"
 
+#. Button on the live stage card above the channel list. Joins the stage as a listener.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Listen in"
+msgstr ""
+
+#. Status in the voice panel while you are in the audience of a stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Listening"
+msgstr ""
+
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Lists"
@@ -22365,9 +22518,7 @@ msgid "live"
 msgstr ""
 
 #. Badge label shown on a live or actively-streaming surface.
-#. Status text next to the topic of a stage channel while a stage is running.
 #: src/features/ui/components/LiveBadge.tsx
-#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Live"
 msgstr "Live"
 
@@ -22376,6 +22527,11 @@ msgstr "Live"
 msgctxt "operators-wall-status"
 msgid "Live"
 msgstr "Live"
+
+#. Label with a green dot at the top of the card that appears above the channel list while a stage in this community is live.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Live now"
+msgstr ""
 
 #. Setting in "Editor settings" of the quick CSS editor. When on, the app changes as you type.
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
@@ -23455,6 +23611,11 @@ msgstr "Mga mention"
 msgid "Mentions and timestamps"
 msgstr "Mga mention at timestamp"
 
+#. Helper text under the Notify everyone switch in the start stage dialog.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Mentions everyone in this community."
+msgstr ""
+
 #. Description text in the recent mentions page. Preserve {recentMentionsRetentionDays}; it is inserted by code.
 #: src/features/messaging/components/pages/RecentMentionsPage.tsx
 msgid "Mentions of you show up here for {recentMentionsRetentionDays} days."
@@ -24159,6 +24320,11 @@ msgstr "Iba pang opsyon"
 msgid "More options for {name}"
 msgstr "Iba pang opsyon para sa {name}"
 
+#. Accessible label of the menu button in the stage header with Edit topic and End stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "More stage options"
+msgstr ""
+
 #. Submenu label that contains additional sticker context menu actions.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
 msgid "More sticker actions"
@@ -24305,7 +24471,7 @@ msgstr "Itaas o ibaba ang linya kapag wala sa numero ang cursor"
 msgid "Move to"
 msgstr "Ilipat sa"
 
-#. Action that moves a stage speaker back to the audience. Speakers can use it on themselves and moderators on others.
+#. Menu item that moves a stage speaker back to the audience and turns off their camera and screen share. Moderators can use it on other speakers.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Move to audience"
 msgstr ""
@@ -24552,6 +24718,11 @@ msgstr "I-mute ang ibang miyembro sa mga voice channel para sa lahat."
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Mute sounds"
 msgstr "I-mute ang mga tunog"
+
+#. Button for a stage listener that silences the stage for them only.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Mute stage"
+msgstr ""
 
 #. Action that mutes notifications and unread badges for a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -25657,6 +25828,11 @@ msgstr "Walang recovery kit? Humingi sa isang admin ng instance na ito ng link p
 msgid "No remaining recipients to create a group DM with."
 msgstr "Wala nang natitirang tatanggap para gumawa ng group DM."
 
+#. Title of the empty requests to speak panel that stage moderators see when nobody is asking to speak.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "No requests"
+msgstr ""
+
 #. Error thrown when a message search returns an empty HTTP body. Reaches the user as a toast or inline error.
 #: src/features/search/utils/SearchUtils.ts
 msgid "No response body received"
@@ -25851,6 +26027,11 @@ msgstr "No-op na mga in-app na ulat"
 msgid "No, every username is unique"
 msgstr "Hindi, natatangi ang bawat username"
 
+#. Button in the dialog when the last stage moderator disconnects. Disconnects and keeps the stage live.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "No, just disconnect"
+msgstr ""
+
 #. Setup wizard option that keeps attachments until someone deletes them.
 #: src/features/app/components/setup/SetupAttachmentsStep.tsx
 msgid "No, keep everything"
@@ -25875,6 +26056,16 @@ msgstr "Walang makakapag-sign up nang mag-isa. Gagawa ka ng mga invite link sa a
 #: src/features/channel/components/MessageReactionsSheet.tsx
 msgid "Nobody has reacted with this yet."
 msgstr "Wala pang nag-react nito."
+
+#. Shown in the audience section of a stage when nobody is listening.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Nobody is listening yet."
+msgstr ""
+
+#. Shown in the speakers section of a live stage when nobody is on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Nobody is speaking right now."
+msgstr ""
 
 #: src/features/channel/components/guild_members_page/MembersTableEmptyState.tsx
 msgid "Nobody matches that search."
@@ -26205,7 +26396,7 @@ msgstr "Abisuhan"
 
 #. Switch in the start stage dialog that mentions everyone in the community when the stage starts.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Notify everyone"
+msgid "Notify @everyone"
 msgstr ""
 
 #. Description text in the channel and chat autocomplete mention. Keep the tone plain and specific.
@@ -26629,6 +26820,11 @@ msgstr "Ipakita lang ang mga preview ng mensahe para sa mga DM na may hindi pa n
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 msgid "Only speakers"
 msgstr "Mga speaker lang"
+
+#. Line under the "requested to speak" message in the stage chat. That message is shown only to stage moderators and only on their device.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Only stage moderators can see this."
+msgstr ""
 
 #. Tooltip on the 2FA-for-moderation switch in the community moderation settings tab when the viewer is not the owner. Plain explanatory tone.
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
@@ -27135,6 +27331,11 @@ msgstr "Buksan ang mga setting"
 #: src/features/updater/commands/UpdaterModalCommands.tsx
 msgid "Open software center"
 msgstr "Buksan ang software center"
+
+#. Button on the profile card that shows someone is in a stage channel. Shown when you are already in the same stage.
+#: src/features/user/components/profile/VoiceActivityCard.tsx
+msgid "Open stage"
+msgstr ""
 
 #. Action that opens the sticker URL in an external browser.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
@@ -28353,6 +28554,11 @@ msgstr "Pumili ng plan at mag-o-on ang mga perk mo pagkatapos na pagkatapos ng c
 msgid "Pick a reverse image search provider"
 msgstr "Pumili ng provider ng reverse image search"
 
+#. Line under the Start stage option that stage moderators see on a stage that has not started.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Pick a topic and go live."
+msgstr ""
+
 #. Title of the picker modal when choosing a translation provider.
 #: src/features/search/components/modals/SearchProviderPickerModal.tsx
 msgid "Pick a translation provider"
@@ -28707,6 +28913,11 @@ msgstr "Polish"
 msgid "Pop back in"
 msgstr "Ibalik"
 
+#. Button next to the stage controls, or stage menu item at narrow widths, that opens the stage in a separate window.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Pop out"
+msgstr ""
+
 #. Tooltip / aria label on the voice call footer button that opens the call in a separate window.
 #: src/features/voice/components/VoiceCallCornerControls.tsx
 msgid "Pop out call"
@@ -28796,11 +29007,6 @@ msgstr "I-post sa"
 #: src/features/channel/utils/ChannelCreateModalUtils.ts
 msgid "Post updates other communities can follow"
 msgstr "Mag-post ng mga update na puwedeng i-follow ng ibang komunidad"
-
-#. Helper text under the Notify everyone switch in the start stage dialog.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Posts a message that mentions everyone in this community."
-msgstr ""
 
 #. Description of the media channel type option in the channel create modal.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -29741,6 +29947,11 @@ msgstr "Sa mga radio button, puwedeng pumili ng isang opsyon mula sa isang grupo
 msgid "Radio group"
 msgstr "Grupo ng radio"
 
+#. Tooltip of the disabled hand button for a stage listener when the moderators do not allow requests to speak.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Raising your hand is turned off"
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Rate"
@@ -29940,7 +30151,7 @@ msgstr "Mga kamakailang paghahanap"
 msgid "Recently active"
 msgstr "Kamakailang aktibo"
 
-#. placeholder {0}: ChannelUtils.getIcon(channel, {size: 16, className: styles.channelIcon})
+#. placeholder {0}: renderChannelIcon(channel)
 #. placeholder {1}: channel.name
 #: src/features/invite/components/modals/InviteModal.tsx
 msgid "Recipients will be taken to {0} <0>{1}</0>"
@@ -30502,11 +30713,6 @@ msgstr "Alisin sa mga kamakailang instance"
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Remove from saved media"
 msgstr "Alisin sa mga naka-save na media"
-
-#. Action for stage moderators that disconnects someone from the stage channel.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Remove from stage"
-msgstr ""
 
 #. Moderation action that removes the selected member from a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -31101,8 +31307,8 @@ msgstr "Humingi ng bagong reset link"
 msgid "Request export"
 msgstr "Humingi ng export"
 
-#. Button for audience members in a stage channel that asks the moderators to let them speak.
 #. Permission name: allows members in the audience of a stage channel to ask to become a speaker. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#. Tooltip of the hand button for a stage listener. Asks the moderators to let them speak.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Request to speak"
@@ -31116,6 +31322,16 @@ msgstr "Mga hinihinging scope"
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Requests"
 msgstr "Mga request"
+
+#. Heading of the list of stage listeners who asked to speak. Also the label of the button that opens it. Shown to stage moderators.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Requests to speak"
+msgstr ""
+
+#. Line under No requests in the empty requests to speak panel for stage moderators.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Requests to speak will show up here."
+msgstr ""
 
 #. Switch label in the community moderation settings tab. Requires moderators to have two-factor auth enabled before they can ban, kick, time out, or delete messages. Security-sensitive; keep tone plain.
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
@@ -32112,6 +32328,7 @@ msgstr "Saturation"
 #. Button or menu action label in the rename channel modal. Keep it concise.
 #. Button that saves the Operators' wall settings.
 #. Button that saves the forum tag editor or tag picker.
+#. Confirm button of the edit topic dialog for a live stage.
 #. Confirm button on the alert shown before saving an edit to a published announcement message.
 #. Save button in the community-folder settings modal footer.
 #: src/features/app/components/dialogs/shared/MobileSettingsComponents.tsx
@@ -32137,6 +32354,7 @@ msgstr "Saturation"
 #: src/features/user/components/modals/NoteEditSheet.tsx
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassWallSettings.tsx
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Save"
 msgstr "I-save"
 
@@ -32216,11 +32434,6 @@ msgstr "I-save ang tema o ilapat ang mga pagbabago"
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 msgid "Save theme"
 msgstr "I-save ang tema"
-
-#. Confirm button of the edit topic dialog for a live stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Save topic"
-msgstr ""
 
 #. Setup wizard title asking the administrator to save a recovery kit.
 #: src/features/app/components/setup/SetupRecoveryKitStep.tsx
@@ -34776,6 +34989,11 @@ msgstr "Ipakita ang mga problema"
 msgid "Show quick reactions"
 msgstr "Ipakita ang mga quick reaction"
 
+#. Tooltip of the stage header button that opens the requests to speak panel for stage moderators.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Show requests"
+msgstr ""
+
 #. Short label for an advanced message input preference.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show saved media in expression autocomplete"
@@ -35900,12 +36118,29 @@ msgstr "Basahin nang malakas ang mga mensahe"
 msgid "Speak now. Press Stop when you are done, and you can trim the recording afterwards."
 msgstr "Magsalita na. Pindutin ang Itigil kapag tapos ka na, at puwede mong i-trim ang recording pagkatapos."
 
+#. Button for a stage moderator in the audience that puts them on stage right away.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Speak on stage"
+msgstr ""
+
 #. Fallback speaker label in the voice settings menu when the OS does not report a device name.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Status in the voice panel while you are on stage and can talk.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
+#: src/features/voice/utils/StageMessageDescriptors.ts
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Speaker"
 msgstr "Speaker"
+
+#. Heading above the people who can talk in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Speakers"
+msgstr ""
+
+#. Body of the confirmation dialog before a moderator ends a live stage, when the moderator cannot disconnect people.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Speakers move to the audience and nobody is disconnected."
+msgstr ""
 
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
@@ -36078,6 +36313,7 @@ msgstr "Mga kontrol ng staff"
 #. Channel type chip label for a stage channel. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #. Channel type option in the create channel modal. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #. Section heading in the permission editor for permissions that only apply to stage channels. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#: src/features/app/components/layout/MobileBottomNav.tsx
 #: src/features/channel/utils/ChannelCreateModalUtils.ts
 #: src/features/channel/utils/ChannelUtils.tsx
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -36106,9 +36342,24 @@ msgstr ""
 msgid "Stage ended"
 msgstr ""
 
+#. Overlay text shown in the in-app stage area while the stage view is in a separate popped-out window.
+#: src/features/voice/components/popout/PoppedOutOverlay.tsx
+msgid "Stage is popped out"
+msgstr ""
+
+#. Tooltip on the badge that marks a stage moderator on a speaker tile.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Stage moderator"
+msgstr ""
+
 #. Activity log action filter option for stages that were started in a stage channel.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage started"
+msgstr ""
+
+#. Label of the topic field in the start stage and edit topic dialogs.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Stage topic"
 msgstr ""
 
 #. Activity log action filter option for live stages whose topic was changed.
@@ -36116,13 +36367,13 @@ msgstr ""
 msgid "Stage updated"
 msgstr ""
 
-#. Information line in a stage channel. End-to-end encryption is turned off for stage channels.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Stages are not end-to-end encrypted"
+#. Aria label for the compact stage view. {statusText} is one of the connection status strings.
+#: src/features/voice/components/compact_voice_call_view/shared.ts
+msgid "Stage. {statusText}."
 msgstr ""
 
-#. Body of the error modal shown when stage channels are turned off for the community or the instance.
 #. Error shown when someone tries to join a stage channel while stages are turned off for the community.
+#. Toast shown when stage channels are turned off for the community or the instance.
 #: src/features/voice/commands/StageCommands.ts
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "Stages aren't available in this community right now."
@@ -36401,11 +36652,6 @@ msgstr "Manatiling nakatuon sa usapan gamit ang thread, isang pansamantalang tex
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Stay fully interactive when unfocused"
 msgstr "Manatiling interactive kahit hindi naka-focus"
-
-#. Button in the invite to speak prompt that turns the invite down.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Stay in the audience"
-msgstr ""
 
 #. Button label in a popped-out voice window titlebar that pins the window above other windows.
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
@@ -38199,9 +38445,9 @@ msgstr ""
 msgid "The stage ended."
 msgstr ""
 
-#. Shown in a stage channel for a few minutes after the live stage ended.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "The stage has ended"
+#. Toast shown when inviting or promoting a stage speaker would go over the speaker limit.
+#: src/features/voice/commands/StageCommands.ts
+msgid "The stage is full."
 msgstr ""
 
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
@@ -39296,7 +39542,7 @@ msgstr "Wala na sa komunidad ang miyembrong ito. Mag-refresh at subukan ulit."
 msgid "This member isn't connected to voice anymore."
 msgstr "Hindi na nakakonekta sa voice ang miyembrong ito."
 
-#. Body of the error modal shown when a stage action targets someone who has left the stage.
+#. Toast shown when a stage action targets someone who has left the stage.
 #: src/features/voice/commands/StageCommands.ts
 msgid "This member isn't in the stage anymore."
 msgstr ""
@@ -39491,17 +39737,22 @@ msgstr "Nag-expire na o nagamit na ang sign-in link na ito."
 msgid "This sign-in request expired or was cancelled in the {productName} app. Start again from the app."
 msgstr "Nag-expire na o kinansela sa {productName} app ang sign-in request na ito. Magsimula ulit mula sa app."
 
-#. Body of the error modal shown when inviting or promoting a stage speaker would go over the speaker limit.
-#: src/features/voice/commands/StageCommands.ts
-msgid "This stage already has as many speakers as it can have. Move someone to the audience first."
-msgstr ""
-
 #. Error shown when the gateway this session is connected to does not support stage channels yet, for example during an update.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
 msgstr ""
 
-#. Shown in a stage channel when no stage is live. A stage is a live event where a few speakers talk.
+#. Shown in a stage channel for a few minutes after the live stage ended.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "This stage has ended"
+msgstr ""
+
+#. Shown in the speakers section to people still in a stage channel for a few minutes after the live stage ended.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "This stage has ended."
+msgstr ""
+
+#. Shown in a stage channel when no stage is live. A stage is a live event where a few speakers talk to an audience.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage hasn't started yet"
 msgstr ""
@@ -39511,7 +39762,7 @@ msgstr ""
 msgid "This stage is full right now. Try again in a little while."
 msgstr ""
 
-#. Body of the error modal shown when a stage action needs a live stage, for example when the stage ended or has not started yet.
+#. Toast shown when a stage action needs a live stage, for example when the stage ended or has not started yet.
 #: src/features/voice/commands/StageCommands.ts
 msgid "This stage isn't live."
 msgstr ""
@@ -40115,9 +40366,9 @@ msgstr "Masyadong maraming code ang naipadala. Maghintay nang {duration} at subu
 msgid "Too many communities"
 msgstr "Masyadong maraming komunidad"
 
-#. Body of the error modal shown when the stage request-to-speak queue is full.
+#. Toast shown when raising a hand in a stage fails because too many people are already asking to speak.
 #: src/features/voice/commands/StageCommands.ts
-msgid "Too many people are asking to speak right now. Try again in a moment."
+msgid "Too many people are asking to speak right now."
 msgstr ""
 
 #: src/features/platform/transport/RestTransport.ts
@@ -40153,11 +40404,6 @@ msgstr "Itaas"
 #: src/features/user/components/modals/tabs/component_gallery_tab/OverlaysTab.tsx
 msgid "Top tooltip"
 msgstr "Tooltip sa itaas"
-
-#. Label of the topic field in the start stage and edit topic dialogs.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Topic"
-msgstr ""
 
 #. Label of the input in channel settings where a moderator writes the channel description shown in the channel header. Not an agenda item or a subject line.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/ChannelOverviewTopicEditor.tsx
@@ -41383,6 +41629,11 @@ msgstr "I-unmute ang mga paborito"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Unmute microphone"
 msgstr "I-unmute ang mikropono"
+
+#. Button for a stage listener that turns the stage sound back on for them.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Unmute stage"
+msgstr ""
 
 #. Action that unmutes a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -42854,11 +43105,6 @@ msgstr "Video codec para sa screen sharing"
 msgid "Video input"
 msgstr "Video input"
 
-#. Information line for stage speakers. Speakers can share camera or screen only while the stage is below the participant limit for video.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Video is off while more than {count} people are in this stage."
-msgstr ""
-
 #. Short label in the channel and chat media action bottom sheet. Keep it concise.
 #: src/features/channel/components/MediaActionBottomSheet.tsx
 msgid "Video options"
@@ -43518,6 +43764,11 @@ msgstr "Hinihintay na matapos ang slowmode sa {forwardChannelDisplayName}."
 msgid "Waiting for slowmode in one or more selected channels to expire."
 msgstr "Hinihintay na matapos ang slowmode sa isa o higit pang napiling channel."
 
+#. Shown in the speakers section to listeners who joined a stage that has not started yet.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Waiting for the stage to start."
+msgstr ""
+
 #. Label in the messages tab.
 #: src/features/user/components/modals/tabs/appearance_tab/MessagesTab.tsx
 msgid "Waiting for you to..."
@@ -44149,11 +44400,6 @@ msgstr "Nakasaad sa <0>mga tuntunin ng {OPERATOR_PASS_NAME}</0> ang kasama sa pa
 msgid "What happened"
 msgstr "Ang nangyari"
 
-#. Placeholder of the topic field in the start stage dialog.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "What is this stage about?"
-msgstr ""
-
 #. Display-name field placeholder in account registration forms.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "What should people call you?"
@@ -44173,6 +44419,11 @@ msgstr "Ano ang isasama"
 #: src/features/devtools/hooks/useCommands.ts
 msgid "What to search for."
 msgstr "Ang hahanapin."
+
+#. Placeholder of the topic field in the start stage dialog.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "What will you be talking about?"
+msgstr ""
 
 #. Informational overlay on your own screen-share tile while the shared screen or window sends no new frames, for example when it is static or minimised. Not an error.
 #: src/features/voice/components/VoiceParticipantTile.tsx
@@ -44759,11 +45010,6 @@ msgstr "Gumagamit ka ng {releaseChannel} na build ng {productName}."
 msgid "You aren't in any communities right now."
 msgstr "Wala ka pang komunidad sa ngayon."
 
-#. Status line in the stage controls for someone who asked to speak.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You asked to speak. A moderator will see your request."
-msgstr ""
-
 #. Warning shown before opening or composing a DM with a user the current user has blocked. {userName} is the blocked user.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "You blocked {userName}. You won't be able to send messages unless you unblock them."
@@ -44844,6 +45090,11 @@ msgstr "Puwede mong makuha ulit ang buong {amount} hanggang {date}."
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "You can get the full {amount} back until {date}. This also ends your subscription right away."
 msgstr "Puwede mong makuha ulit ang buong {amount} hanggang {date}. Agad din nitong tatapusin ang subscription mo."
+
+#. Shown to listeners on a stage that has not started yet, above the Join stage button.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You can join now and wait."
+msgstr ""
 
 #: src/features/premium/components/pages/PremiumCallbackPage.tsx
 msgid "You can now close this tab and return to the app."
@@ -45025,6 +45276,11 @@ msgstr "Hindi ka puwedeng magkaroon ng higit sa {maxBackgroundImages} background
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
 msgid "You can't join this community"
 msgstr "Hindi ka puwedeng sumali sa komunidad na ito"
+
+#. Tooltip on the disabled join button of the profile card that shows someone is in a stage channel.
+#: src/features/user/components/profile/VoiceActivityCard.tsx
+msgid "You can't join this stage"
+msgstr ""
 
 #. Label in the user settings voice activity card. Keep the tone plain and specific.
 #: src/features/user/components/profile/VoiceActivityCard.tsx
@@ -45249,6 +45505,21 @@ msgstr "May {count, plural, one {# naka-save na media} other {# naka-save na med
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
 msgid "You have been banned from this community."
 msgstr "Na-ban ka sa komunidad na ito."
+
+#. Desktop notification when a stage moderator invites you to speak. {channel} is the stage channel name and {topic} the stage topic.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You have been invited to speak in {channel} about {topic}."
+msgstr ""
+
+#. Desktop notification when a stage moderator invites you to speak in a stage that has not started yet. {channel} is the stage channel name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You have been invited to speak in {channel}."
+msgstr ""
+
+#. Bar at the top of the app when a stage moderator invited you to speak. Next to it are Accept and Decline buttons.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You have been invited to speak."
+msgstr ""
 
 #: src/features/channel/components/barriers/BarrierComponents.tsx
 msgid "You have blocked {username}. Unblock them to send messages."
@@ -45504,11 +45775,6 @@ msgstr "Kakailanganin mo ang isa sa mga passkey mo para mag-sign in sa bagong de
 msgid "You're a {premiumProductName} member. Thanks for supporting an independent communication platform."
 msgstr "Miyembro ka ng {premiumProductName}. Salamat sa pagsuporta sa isang independent na communication platform."
 
-#. Status line in the stage controls for someone who can talk.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You're a speaker"
-msgstr ""
-
 #. Plutonium page hero subtitle for lifetime Visionary members.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "You're a Visionary. Your perks never expire, and gifts for friends are always available."
@@ -45646,11 +45912,6 @@ msgstr "Nandito ka na, {username}! Masaya kaming kasama ka."
 msgid "You're in preview mode"
 msgstr "Nasa preview mode ka"
 
-#. Status line in the stage controls for someone who is listening.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You're in the audience"
-msgstr ""
-
 #. Subtitle below the connected-call header confirming the user is connected.
 #: src/features/voice/components/bottomsheets/DirectCallLobbyBottomSheet.tsx
 msgid "You're in the call"
@@ -45665,11 +45926,6 @@ msgstr "Nasa pinakamaraming bilang ka na ng komunidad. Umalis sa isa at subukan 
 #: src/features/voice/components/bottomsheets/VoiceLobbyBottomSheet.tsx
 msgid "You're in the voice channel"
 msgstr "Nasa voice channel ka"
-
-#. Prompt shown to an audience member when a stage moderator invites them to speak.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You're invited to speak"
-msgstr ""
 
 #. Quiet toast when the preview of a community ends without the person ending it. community is its name. Previewing means reading before joining.
 #: src/features/guild/commands/GuildVisitCommands.ts
@@ -45720,6 +45976,11 @@ msgstr "Naka-sign in ka bilang {current}. Gusto mo bang lumipat sa {created}?"
 #: src/features/voice/components/StreamWatchHoverPopout.tsx
 msgid "You're streaming!"
 msgstr "Nagsi-stream ka!"
+
+#. Body of the dialog when the last stage moderator on stage disconnects from a live stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You're the last moderator on stage."
+msgstr ""
 
 #: src/features/channel/components/barriers/BarrierComponents.tsx
 msgid "You're timed out. Messaging, reactions, and voice are paused until the timeout expires."
@@ -46041,7 +46302,7 @@ msgstr "Hihilingin ng device mo na mag-save ka ng na-update na passkey para sa {
 msgid "Your device will ask you to save an updated passkey for {name}. Use the same phone or security key you just used."
 msgstr "Hihilingin ng device mo na mag-save ka ng na-update na passkey para sa {name}. Gamitin ang parehong phone o security key na kagagamit mo lang."
 
-#. Body of the error modal shown when raising a hand in a stage fails because the time sent from the device is far in the future.
+#. Toast shown when raising a hand in a stage fails because the time sent from the device is far in the future.
 #: src/features/voice/commands/StageCommands.ts
 msgid "Your device's clock is set too far ahead. Check its date and time, then raise your hand again."
 msgstr ""

@@ -136,6 +136,7 @@ import {
 	type ScreenSharePublicationOperation,
 	syncScreenSharePublication,
 } from '@app/features/voice/utils/ScreenShareSubscriptionPolicy';
+import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {canViewStreamPreview} from '@app/features/voice/utils/StreamPreviewPermissionUtils';
 import {
 	getVoiceDeafenedByModeratorsStatusLabel,
@@ -1466,25 +1467,29 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 											/>
 										</Tooltip>
 									)}
-									<Tooltip
-										text={voiceState?.is_mobile ? i18n._(MOBILE_DEVICE_DESCRIPTOR) : i18n._(DESKTOP_DEVICE_DESCRIPTOR)}
-										position="top"
-										data-flx="voice.voice-participant-tile.voice-participant-tile-inner.tooltip--4"
-									>
-										{voiceState?.is_mobile ? (
-											<DeviceMobileIcon
-												weight="regular"
-												className={styles.participantIconWhite}
-												data-flx="voice.voice-participant-tile.voice-participant-tile-inner.participant-icon-white"
-											/>
-										) : (
-											<DesktopIcon
-												weight="regular"
-												className={styles.participantIconWhite}
-												data-flx="voice.voice-participant-tile.voice-participant-tile-inner.participant-icon-white--2"
-											/>
-										)}
-									</Tooltip>
+									{!isStageChannelId(MediaEngine.channelId) && (
+										<Tooltip
+											text={
+												voiceState?.is_mobile ? i18n._(MOBILE_DEVICE_DESCRIPTOR) : i18n._(DESKTOP_DEVICE_DESCRIPTOR)
+											}
+											position="top"
+											data-flx="voice.voice-participant-tile.voice-participant-tile-inner.tooltip--4"
+										>
+											{voiceState?.is_mobile ? (
+												<DeviceMobileIcon
+													weight="bold"
+													className={styles.participantIconWhite}
+													data-flx="voice.voice-participant-tile.voice-participant-tile-inner.participant-icon-white"
+												/>
+											) : (
+												<DesktopIcon
+													weight="bold"
+													className={styles.participantIconWhite}
+													data-flx="voice.voice-participant-tile.voice-participant-tile-inner.participant-icon-white--2"
+												/>
+											)}
+										</Tooltip>
+									)}
 								</div>
 								<div
 									className={voiceCallStyles.participantMetadataLabel}
@@ -1502,7 +1507,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 											{participantDisplayName}
 										</span>
 									</Tooltip>
-									{connectionId && VoiceSettings.showVoiceConnectionId && (
+									{connectionId && VoiceSettings.showVoiceConnectionId && !isStageChannelId(MediaEngine.channelId) && (
 										<Tooltip
 											text={i18n._(CONNECTION_DESCRIPTOR, {connectionId})}
 											position="top"

@@ -23,6 +23,7 @@ export const NagbarType = {
 	GUILD_MEMBERSHIP_CTA: 'guild-membership-cta',
 	VISIONARY_MFA: 'visionary-mfa',
 	VOICE_SESSION_RESTORE: 'voice-session-restore',
+	STAGE_SPEAKER_INVITE: 'stage-speaker-invite',
 	TERMS_ACCEPTANCE: 'terms-acceptance',
 	SOFTWARE_ENCODER: 'software-encoder',
 	STREAMER_MODE: 'streamer-mode',
@@ -65,6 +66,7 @@ export interface NagbarConditions {
 	canShowGuildMembershipCta: boolean;
 	canShowVisionaryMfa: boolean;
 	canShowVoiceSessionRestore: boolean;
+	canShowStageSpeakerInvite: boolean;
 	needsTermsAcceptance: boolean;
 	canShowSoftwareEncoder: boolean;
 	canShowStreamerMode: boolean;

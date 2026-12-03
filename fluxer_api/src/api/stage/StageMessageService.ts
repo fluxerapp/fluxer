@@ -18,7 +18,6 @@ type StageMessageType =
 	| typeof MessageTypes.STAGE_START
 	| typeof MessageTypes.STAGE_END
 	| typeof MessageTypes.STAGE_SPEAKER
-	| typeof MessageTypes.STAGE_RAISE_HAND
 	| typeof MessageTypes.STAGE_TOPIC;
 
 export class StageMessageService {
@@ -44,10 +43,6 @@ export class StageMessageService {
 
 	async postTopic(channel: Channel, userId: UserID, topic: string): Promise<void> {
 		await this.post(channel, userId, MessageTypes.STAGE_TOPIC, topic, false);
-	}
-
-	async postRaiseHand(channel: Channel, userId: UserID): Promise<void> {
-		await this.post(channel, userId, MessageTypes.STAGE_RAISE_HAND, null, false);
 	}
 
 	async postSpeaker(channel: Channel, userId: UserID): Promise<void> {

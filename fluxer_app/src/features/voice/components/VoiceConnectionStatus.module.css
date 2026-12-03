@@ -13,6 +13,10 @@
 	flex-shrink: 0;
 }
 
+.voiceConnectionContainerStage {
+	gap: 0;
+}
+
 .statusRow {
 	display: flex;
 	align-items: center;
@@ -586,4 +590,12 @@
 	gap: var(--spacing-4);
 	padding-top: var(--spacing-3);
 	border-top: 0.0625rem solid var(--background-modifier-hover);
+}
+
+.controlSlot {
+	display: contents;
+}
+
+.controlReserved {
+	visibility: hidden;
 }

@@ -2,7 +2,7 @@
 
 import {useAccountAvatarURL} from '@app/features/auth/AccountAvatarUtils';
 import Accounts from '@app/features/auth/state/Accounts';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Account} from '@app/features/platform/state/AuthSession';
 import styles from '@app/features/search/components/quick_switcher/OtherAccountAvatar.module.css';
 import {MockAvatar} from '@app/features/ui/components/MockAvatar';
@@ -45,7 +45,13 @@ function channelTypeIcon(channelType: number) {
 			<UsersIcon weight="bold" className={styles.badgeIcon} data-flx="search.other-account-channel-icon.users-icon" />
 		);
 	}
-	return ChannelUtils.getIcon({type: channelType}, {className: styles.badgeIcon, weight: 'bold'});
+	return (
+		<ChannelIcon
+			channel={{type: channelType}}
+			className={styles.badgeIcon}
+			data-flx="search.quick-switcher.other-account-avatar.channel-type-icon.badge-icon"
+		/>
+	);
 }
 
 export const OtherAccountChannelIcon = ({

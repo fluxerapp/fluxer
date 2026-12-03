@@ -7,6 +7,7 @@ import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {ChannelSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import * as ChannelCommands from '@app/features/channel/commands/ChannelCommands';
 import * as LinkChannelCommands from '@app/features/channel/commands/LinkChannelCommands';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {ChannelDuplicateModal} from '@app/features/channel/components/modals/ChannelDuplicateModal';
 import {ChannelFollowModal} from '@app/features/channel/components/modals/ChannelFollowModal';
 import {useDeleteMyMessagesInChannel} from '@app/features/channel/hooks/useDeleteMyMessagesInChannel';
@@ -88,7 +89,6 @@ import {ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MegaphoneSimpleIcon} from '@phosphor-icons/react';
 import {useMemo} from 'react';
 
 const CHANNEL_LINK_COPIED_DESCRIPTOR = msg({
@@ -486,9 +486,9 @@ export function useChannelMenuData(
 			if (state.canFollow) {
 				inviteItems.push({
 					icon: (
-						<MegaphoneSimpleIcon
+						<ChannelIcon
+							channel={{type: ChannelTypes.GUILD_ANNOUNCEMENT}}
 							size={remFromPx(20)}
-							weight="fill"
 							data-flx="ui.action-menu.items.channel-menu-data.groups.follow-icon"
 						/>
 					),

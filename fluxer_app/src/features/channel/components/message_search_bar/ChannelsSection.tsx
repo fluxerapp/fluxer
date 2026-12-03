@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {AutocompleteOption} from '@app/features/channel/components/message_search_bar/AutocompleteOption';
 import styles from '@app/features/channel/components/message_search_bar/MessageSearchBar.module.css';
 import {resolveChannelSuggestionDisplayName} from '@app/features/channel/components/message_search_bar/MessageSearchBarUtils';
 import type {Channel} from '@app/features/channel/models/Channel';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -69,7 +69,11 @@ export const ChannelsSection: React.FC<ChannelsSectionProps> = observer(
 								data-flx="channel.message-search-bar.channels-section.option-content"
 							>
 								<div className={styles.channelRow} data-flx="channel.message-search-bar.channels-section.channel-row">
-									{ChannelUtils.getIcon(channelOption, {className: styles.channelIcon})}
+									<ChannelIcon
+										channel={channelOption}
+										className={styles.channelIcon}
+										data-flx="channel.message-search-bar.channels-section.channel-icon"
+									/>
 									<span
 										className={styles.channelName}
 										data-flx="channel.message-search-bar.channels-section.channel-name"

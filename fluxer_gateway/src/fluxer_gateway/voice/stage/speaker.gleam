@@ -161,9 +161,9 @@ pub fn disconnect_all(step: Step, ctx: Ctx, channel: ChannelId) -> Step {
   lifecycle.disconnect_channel(step, ctx, channel)
 }
 
-pub fn evict(step: Step, ctx: Ctx, connection: ConnectionId) -> Step {
+pub fn release(step: Step, ctx: Ctx, connection: ConnectionId) -> Step {
   case store.by_connection(step.state.states, connection) {
-    Ok(#(key, old)) -> voice_connection.remove_one(step, ctx, key, old)
+    Ok(#(key, old)) -> voice_connection.release_one(step, ctx, key, old)
     Error(Nil) -> step
   }
 }

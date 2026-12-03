@@ -2,12 +2,30 @@
 
 import {SystemMessage} from '@app/features/channel/components/SystemMessage';
 import {SystemMessageUsername} from '@app/features/channel/components/SystemMessageUsername';
+import Channels from '@app/features/channel/state/Channels';
 import {useSystemMessageData} from '@app/features/messaging/hooks/useSystemMessageData';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import styles from '@app/features/theme/styles/Message.module.css';
+import {Button} from '@app/features/ui/button/Button';
+import * as StageCommands from '@app/features/voice/commands/StageCommands';
+import stageStyles from '@app/features/voice/components/stage/StageSystemMessage.module.css';
+import {dismissRaiseHandLine, isLocalRaiseHandLine} from '@app/features/voice/state/StageRaiseHandLines';
+import {
+	DISMISS_MESSAGE_DESCRIPTOR,
+	INVITE_TO_SPEAK_DESCRIPTOR,
+	MODERATORS_ONLY_LINE_DESCRIPTOR,
+} from '@app/features/voice/utils/StageMessageDescriptors';
 import {MessageFlags, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
-import {Trans} from '@lingui/react/macro';
-import {BroadcastIcon, HandPalmIcon, MicrophoneIcon, PencilSimpleIcon, StopCircleIcon} from '@phosphor-icons/react';
+import {Trans, useLingui} from '@lingui/react/macro';
+import {
+	BroadcastIcon,
+	EyeIcon,
+	HandPalmIcon,
+	MicrophoneIcon,
+	PencilSimpleIcon,
+	StopCircleIcon,
+} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
@@ -33,7 +51,7 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 			return (
 				<SystemMessage
 					icon={BroadcastIcon}
-					iconWeight="bold"
+					iconWeight="fill"
 					message={message}
 					messageContent={
 						message.content ? (
@@ -68,7 +86,7 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 			return (
 				<SystemMessage
 					icon={MicrophoneIcon}
-					iconWeight="bold"
+					iconWeight="fill"
 					message={message}
 					messageContent={<Trans>{username} is now a speaker.</Trans>}
 					data-flx="voice.stage-system-message.stage-speaker"
@@ -78,9 +96,16 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 			return (
 				<SystemMessage
 					icon={HandPalmIcon}
-					iconWeight="bold"
+					iconWeight="fill"
 					message={message}
-					messageContent={<Trans>{username} requested to speak.</Trans>}
+					messageContent={
+						<>
+							<Trans>{username} requested to speak.</Trans>
+							{isLocalRaiseHandLine(message.id) && (
+								<RaiseHandActions message={message} data-flx="voice.stage-system-message.raise-hand-actions" />
+							)}
+						</>
+					}
 					data-flx="voice.stage-system-message.stage-raise-hand"
 				/>
 			);
@@ -88,7 +113,7 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 			return (
 				<SystemMessage
 					icon={PencilSimpleIcon}
-					iconWeight="bold"
+					iconWeight="fill"
 					message={message}
 					messageContent={
 						<Trans>
@@ -101,6 +126,44 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 		default:
 			return null;
 	}
+});
+
+const RaiseHandActions = observer(function RaiseHandActions({message}: {message: Message}) {
+	const {i18n} = useLingui();
+	const channel = Channels.getChannel(message.channelId);
+	const guildId = channel?.guildId ?? '';
+	return (
+		<span className={stageStyles.actions} data-flx="voice.stage-system-message.raise-hand-actions.actions">
+			<Button
+				small
+				variant="primary"
+				onClick={() => {
+					void StageCommands.bringToStage(guildId, message.channelId, message.author.id);
+					dismissRaiseHandLine(message.channelId, message.id);
+				}}
+				data-flx="voice.stage-system-message.raise-hand-actions.invite"
+			>
+				{i18n._(INVITE_TO_SPEAK_DESCRIPTOR)}
+			</Button>
+			<span className={stageStyles.note} data-flx="voice.stage-system-message.raise-hand-actions.note">
+				<EyeIcon
+					size={remFromPx(16)}
+					weight="fill"
+					aria-hidden={true}
+					data-flx="voice.stage-system-message.raise-hand-actions.eye-icon"
+				/>
+				{i18n._(MODERATORS_ONLY_LINE_DESCRIPTOR)}
+				<button
+					type="button"
+					className={stageStyles.dismiss}
+					onClick={() => dismissRaiseHandLine(message.channelId, message.id)}
+					data-flx="voice.stage-system-message.raise-hand-actions.dismiss"
+				>
+					{i18n._(DISMISS_MESSAGE_DESCRIPTOR)}
+				</button>
+			</span>
+		</span>
+	);
 });
 
 function StageEndContent({

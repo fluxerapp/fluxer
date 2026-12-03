@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {VoiceState} from '@app/features/gateway/types/GatewayVoiceTypes';
-import type {GuildMemberData} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 
 export interface StageInstanceWire {
 	id: string;
@@ -25,21 +24,38 @@ export interface StageCountsUpdatePayload extends StageCountsWire {
 	guild_id: string;
 }
 
-export interface StageAudienceItemWire {
-	voice_state: VoiceState;
-	member?: GuildMemberData;
+interface StageAudienceUserWire {
+	username?: string;
+	discriminator?: string;
+	global_name?: string | null;
+	avatar?: string | null;
+	avatar_color?: number | null;
+	bot?: boolean;
+	flags?: number;
 }
 
-type StageAudienceListOpWire =
-	| {op: 'SYNC'; range: [number, number]; items: Array<StageAudienceItemWire>}
-	| {op: 'INSERT' | 'UPDATE'; index: number; item: StageAudienceItemWire}
-	| {op: 'DELETE'; index: number};
+export interface StageAudienceRowWire {
+	user_id: string;
+	connection_id: string;
+	suppress: boolean;
+	request_to_speak_timestamp?: string;
+	moderator?: boolean;
+	user: StageAudienceUserWire;
+	nick?: string | null;
+	avatar?: string | null;
+}
+
+interface StageAudienceSyncOpWire {
+	op: 'SYNC';
+	range: [number, number];
+	items: Array<StageAudienceRowWire>;
+}
 
 export interface StageAudienceListUpdatePayload {
 	guild_id: string;
 	channel_id: string;
 	count: number;
-	ops: Array<StageAudienceListOpWire>;
+	ops: Array<StageAudienceSyncOpWire>;
 }
 
 export interface VoiceJoinQueuedPayload {

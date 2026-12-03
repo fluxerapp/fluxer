@@ -808,7 +808,7 @@ export const VoiceMoreOptionsMenu: React.FC<VoiceMoreOptionsMenuProps> = observe
 				<CheckboxItem
 					icon={
 						<MonitorIcon
-							weight="fill"
+							weight="bold"
 							className={styles.icon}
 							data-flx="voice.voice-settings-menus.voice-more-options-menu.icon.show-my-screen-share"
 						/>
@@ -851,7 +851,7 @@ export const VoiceMoreOptionsMenu: React.FC<VoiceMoreOptionsMenuProps> = observe
 					<MenuItem
 						icon={
 							<ArrowsLeftRightIcon
-								weight="fill"
+								weight="bold"
 								className={styles.icon}
 								data-flx="voice.voice-settings-menus.voice-more-options-menu.icon.switch-to-standard-call"
 							/>

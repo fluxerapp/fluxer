@@ -104,7 +104,6 @@ export interface VoiceStageUpdateParams {
 
 export interface VoiceStageUpdateResult {
 	transition: StageVoiceTransition;
-	firstRequest: boolean;
 }
 
 export interface StageVoiceIdentity {
@@ -1156,14 +1155,13 @@ export class GatewayService {
 		const result = await this.stageCall<{
 			success: boolean;
 			transition?: StageVoiceTransition;
-			first_request?: boolean;
 			error?: string;
 		}>('guild.voice_stage_update', body);
 		if (!result.success) {
 			const createError = GATEWAY_ERROR_TO_DOMAIN_ERROR[result.error ?? ''];
 			throw createError ? createError() : new BadGatewayError();
 		}
-		return {transition: result.transition ?? 'none', firstRequest: result.first_request === true};
+		return {transition: result.transition ?? 'none'};
 	}
 
 	async voiceStateGet({guildId, userId}: {guildId: GuildID; userId: UserID}): Promise<GatewayVoiceStateWire | null> {

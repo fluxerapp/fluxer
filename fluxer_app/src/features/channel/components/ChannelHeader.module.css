@@ -34,6 +34,9 @@
 }
 
 .headerContainerCallActive {
+	--channel-header-mobile-button-background: var(--voice-overlay-light, rgb(255 255 255 / 0.12));
+	--channel-header-mobile-button-background-pressed: var(--voice-overlay-light-strong, rgb(255 255 255 / 0.2));
+	--channel-header-mobile-button-color: #fff;
 	--channel-header-text-primary: #fff;
 	--channel-header-text-muted: #fff;
 	--channel-header-text-tertiary: #fff;
@@ -52,7 +55,7 @@
 	position: absolute;
 	top: 0;
 	inset-inline-end: 0;
-	bottom: -4.5rem;
+	bottom: calc(0rem - var(--channel-header-gradient-extension, 4.5rem));
 	inset-inline-start: 0;
 	background: var(
 		--voice-header-gradient,
@@ -452,10 +455,30 @@
 	height: var(--channel-header-action-size-mobile);
 	width: var(--channel-header-action-size-mobile);
 	flex-shrink: 0;
+	padding: 0;
+	border: none;
 	border-radius: var(--radius-full);
-	background-color: var(--background-tertiary);
-	color: var(--channel-header-text-primary);
+	background-color: var(--channel-header-mobile-button-background, var(--background-tertiary));
+	color: var(--channel-header-mobile-button-color, var(--channel-header-text-primary));
 	cursor: pointer;
+	transition: background-color var(--transition-fast);
+}
+
+.iconButtonMobile[aria-expanded='true'],
+.iconButtonMobile:active {
+	background-color: var(
+		--channel-header-mobile-button-background-pressed,
+		color-mix(in srgb, var(--background-tertiary), var(--text-primary) 10%)
+	);
+}
+
+@media (hover: hover) {
+	.iconButtonMobile:hover {
+		background-color: var(
+			--channel-header-mobile-button-background-pressed,
+			color-mix(in srgb, var(--background-tertiary), var(--text-primary) 10%)
+		);
+	}
 }
 
 .buttonIcon {

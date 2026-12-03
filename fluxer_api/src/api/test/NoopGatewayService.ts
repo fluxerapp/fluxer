@@ -810,7 +810,7 @@ export class NoopGatewayService implements IGatewayService {
 	}): Promise<void> {}
 
 	async voiceStageUpdate(_params: VoiceStageUpdateParams): Promise<VoiceStageUpdateResult> {
-		return {transition: 'none', firstRequest: false};
+		return {transition: 'none'};
 	}
 
 	async voiceStateGet(_params: {guildId: GuildID; userId: UserID}): Promise<GatewayVoiceStateWire | null> {

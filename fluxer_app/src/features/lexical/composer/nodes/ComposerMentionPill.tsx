@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import Channels from '@app/features/channel/state/Channels';
-import * as ChannelDisplayUtils from '@app/features/channel/utils/ChannelUtils';
 import Guilds from '@app/features/guild/state/Guilds';
 import {ComposerMentionContext} from '@app/features/lexical/composer/ComposerMentionContext';
 import styles from '@app/features/lexical/composer/nodes/ComposerInline.module.css';
@@ -69,9 +69,11 @@ export const ComposerMentionPill = observer(({mentionType, mentionId, display}: 
 				data-lexical-mention-type="channel"
 				data-flx="lexical.composer.nodes.composer-mention-pill.span--2"
 			>
-				{ChannelDisplayUtils.getIcon(channel == null ? {type: ChannelTypes.GUILD_TEXT} : channel, {
-					className: mentionRendererStyles.channelIcon,
-				})}
+				<ChannelIcon
+					channel={channel ?? {type: ChannelTypes.GUILD_TEXT}}
+					className={mentionRendererStyles.channelIcon}
+					data-flx="lexical.composer.nodes.composer-mention-pill.channel-icon"
+				/>
 				<span className={mentionRendererStyles.label} data-flx="lexical.composer.nodes.composer-mention-pill.span--3">
 					{label}
 				</span>
