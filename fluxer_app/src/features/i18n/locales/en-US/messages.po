@@ -38354,6 +38354,11 @@ msgstr "The pass is yours now."
 msgid "The pass opens #operators to talk about self-hosting, bots and the API. Hampus, who created {productName}, joins in when he can."
 msgstr "The pass opens #operators to talk about self-hosting, bots and the API. Hampus, who created {productName}, joins in when he can."
 
+#. Error shown in the desktop app after a passkey sign-in prompt ends on a computer whose system prompt has no option to use a passkey from a phone. "Sign in with your browser" is the label of a button on the same screen.
+#: src/features/auth/utils/PasskeyErrorMessages.ts
+msgid "The passkey prompt ended. On this computer the app can't use a passkey from your phone. To use your phone, choose Sign in with your browser."
+msgstr "The passkey prompt ended. On this computer the app can't use a passkey from your phone. To use your phone, choose Sign in with your browser."
+
 #. Error shown when the browser passkey prompt ends without a passkey.
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "The passkey prompt was cancelled, timed out or was blocked by your browser. Try again and finish the prompt on your device."
@@ -44724,6 +44729,11 @@ msgstr "Windows cut off at the top or bottom of the screen, and docked DevTools,
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Windows default"
 msgstr "Windows default"
+
+#. Error shown in the Windows desktop app when Windows refuses a passkey prompt because another passkey request is still open on the computer.
+#: src/features/auth/utils/PasskeyErrorMessages.ts
+msgid "Windows is still busy with another passkey request, maybe from another app or a browser tab. Close any open passkey prompt and try again."
+msgstr "Windows is still busy with another passkey request, maybe from another app or a browser tab. Close any open passkey prompt and try again."
 
 #. Switch description in the leave-community or leave-group confirmation. Warns that deleting the caller's messages is destructive.
 #: src/features/guild/components/modals/LeaveConfirmModal.tsx

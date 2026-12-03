@@ -22,7 +22,8 @@ interface NativeCeremonyRequestContext {
 	instanceKey?: string;
 }
 
-const NATIVE_CEREMONY_ERROR_NAME = /\b(NotAllowedError|InvalidStateError|NoAuthenticatorError|NotSupportedError): /u;
+const NATIVE_CEREMONY_ERROR_NAME =
+	/\b(NotAllowedError|InvalidStateError|NoAuthenticatorError|NotSupportedError|PasskeyBusyError): /u;
 
 function withNativeCeremonyErrorName(error: unknown): unknown {
 	if (!(error instanceof Error) || parsePasskeyPinFailure(error) !== null) {
@@ -65,6 +66,13 @@ export async function isWebAuthnSupported(): Promise<boolean> {
 		return electronApi != null && (await electronApi.passkeyIsSupported?.()) === true;
 	}
 	return browserSupportsWebAuthn();
+}
+
+export async function supportsPhonePasskeys(): Promise<boolean> {
+	if (!Platform.isElectron) {
+		return true;
+	}
+	return (await getElectronAPI()?.passkeySupportsPhone?.()) !== false;
 }
 
 export async function assertWebAuthnSupported(): Promise<void> {

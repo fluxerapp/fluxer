@@ -403,6 +403,7 @@ export interface ElectronAPI {
 	downloadDismiss?(id: string): void;
 	downloadsClear?(): void;
 	passkeyIsSupported?(): Promise<boolean>;
+	passkeySupportsPhone?(): Promise<boolean>;
 	passkeyRegister?(
 		options: unknown,
 		requestContext?: {pin?: string; instanceKey?: string},
