@@ -327,14 +327,6 @@ class Messages {
 		return {messages, older: deferred.older, hasMoreBefore: deferred.hasMoreBefore, tops: deferred.tops};
 	}
 
-	hasBootReconciliation(): boolean {
-		return this.bootRequests.size > 0;
-	}
-
-	async whenBootChannelsReconciled(): Promise<void> {
-		await Promise.all(this.bootRequests.values());
-	}
-
 	refreshBootChannel(channelId: string): Promise<unknown> {
 		const pending = this.bootRequests.get(channelId);
 		if (pending !== undefined) return pending;

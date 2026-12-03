@@ -25,8 +25,8 @@ interface AckQueueCallbacks {
 	isPreviewChannel: (channelId: string) => boolean;
 	currentUserId: () => string | null;
 	getState: (channelId: string) => Pick<ReadStateEntry, 'ackMessageId' | 'inFlightAckMessageId'> | undefined;
-	postAckEntries: (entries: Array<ReadStateAckRequestEntry>) => Promise<ReadStateAckResponse | null>;
-	applyResponse: (response: ReadStateAckResponse | null) => void;
+	postAckEntries: (entries: Array<ReadStateAckRequestEntry>) => Promise<ReadStateAckResponse>;
+	applyResponse: (response: ReadStateAckResponse) => void;
 	reportError: (error: unknown) => void;
 }
 

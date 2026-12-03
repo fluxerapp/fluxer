@@ -95,10 +95,6 @@ export function formatOperatorPassCalendarDay(day: string): string {
 	return formatCalendarDay(parseCalendarDay(day));
 }
 
-export function formatOperatorPassSinceDate(iso: string | Date): string {
-	return getDateFormatter(getCurrentOrDetectedLocale(), {dateStyle: 'long'}).format(new Date(iso));
-}
-
 export type OperatorPassWallNameProblem = 'required' | 'too_long' | 'rejected';
 
 export function getOperatorPassWallNameProblem(name: string, optOut: boolean): OperatorPassWallNameProblem | null {

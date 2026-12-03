@@ -252,13 +252,6 @@ export function useMessageSearchAutocomplete({
 		});
 	}, [openSearchInput]);
 	useEffect(() => {
-		if (contextId == null || channelGuildId == null || contextId !== channelGuildId) return;
-		SearchHistory.adoptLegacyEntries(
-			contextId,
-			Channels.getGuildChannels(channelGuildId).map((guildChannel) => guildChannel.id),
-		);
-	}, [contextId, channelGuildId]);
-	useEffect(() => {
 		const handleGlobalKeydown = (event: KeyboardEvent) => {
 			const isFind = (event.key === 'f' || event.key === 'F') && isPrimaryModifierPressed(event);
 			if (!isFind) return;

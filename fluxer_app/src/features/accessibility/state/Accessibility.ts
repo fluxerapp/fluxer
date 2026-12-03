@@ -44,13 +44,10 @@ export const ACCESSIBILITY_CUSTOM_THEME_SYNC_STORAGE_KEY = 'Accessibility:custom
 const ACCESSIBILITY_MOTION_STORAGE_KEY = 'Accessibility:motion';
 const ACCESSIBILITY_SHOW_NEKO_STORAGE_KEY = 'Accessibility:showNeko';
 const ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY = 'Accessibility:keepNekoStill';
-const ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY = 'Accessibility:pinNekoToTextarea';
 const ACCESSIBILITY_VIDEO_SEEK_PREVIEW_THUMBNAILS_STORAGE_KEY = 'Accessibility:videoSeekPreviewThumbnails';
 const SYNCED_PREFERENCES_LOCAL_STORAGE_KEY = 'UserSettings:syncedPreferencesLocal';
 const getShowNekoStorageKey = (userId: string): string => `${ACCESSIBILITY_SHOW_NEKO_STORAGE_KEY}:${userId}`;
 const getKeepNekoStillStorageKey = (userId: string): string => `${ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY}:${userId}`;
-const getLegacyPinNekoToTextareaStorageKey = (userId: string): string =>
-	`${ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY}:${userId}`;
 
 interface AccessibilityStartupSettings {
 	zoomLevel: number;
@@ -285,16 +282,8 @@ function readLocalKeepNekoStill(
 		if (userValue !== null) {
 			return userValue;
 		}
-		const legacyUserValue = readStoredBoolean(storage, getLegacyPinNekoToTextareaStorageKey(userId));
-		if (legacyUserValue !== null) {
-			return legacyUserValue;
-		}
 	}
-	return (
-		readStoredBoolean(storage, ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY) ??
-		readStoredBoolean(storage, ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY) ??
-		false
-	);
+	return readStoredBoolean(storage, ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY) ?? false;
 }
 
 function readLocalVideoSeekPreviewThumbnails(storage: StartupSettingsStorage = AppStorage): boolean {
@@ -326,18 +315,11 @@ function readAndMigrateLocalKeepNekoStill(userId: string | null = readStoredSess
 	}
 	try {
 		const userKey = getKeepNekoStillStorageKey(userId);
-		const legacyUserKey = getLegacyPinNekoToTextareaStorageKey(userId);
-		const hasMigratableValue =
-			AppStorage.getItem(ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY) !== null ||
-			AppStorage.getItem(ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY) !== null ||
-			AppStorage.getItem(legacyUserKey) !== null;
-		if (hasMigratableValue) {
+		if (AppStorage.getItem(ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY) !== null) {
 			if (AppStorage.getItem(userKey) === null) {
 				AppStorage.setItem(userKey, JSON.stringify(value));
 			}
 			AppStorage.removeItem(ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY);
-			AppStorage.removeItem(ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY);
-			AppStorage.removeItem(legacyUserKey);
 		}
 	} catch {}
 	return value;
@@ -363,8 +345,6 @@ function persistLocalKeepNekoStill(value: boolean, userId: string | null = readS
 		);
 		if (userId !== null) {
 			AppStorage.removeItem(ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY);
-			AppStorage.removeItem(ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY);
-			AppStorage.removeItem(getLegacyPinNekoToTextareaStorageKey(userId));
 		}
 	} catch {}
 }
@@ -1139,15 +1119,12 @@ class Accessibility {
 				if (
 					event.key !== null &&
 					event.key !== ACCESSIBILITY_SHOW_NEKO_STORAGE_KEY &&
-					event.key !== ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY &&
-					event.key !== ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY
+					event.key !== ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY
 				) {
 					const userId = readStoredSessionUserId(AppStorage);
 					if (
 						userId === null ||
-						(event.key !== getShowNekoStorageKey(userId) &&
-							event.key !== getKeepNekoStillStorageKey(userId) &&
-							event.key !== getLegacyPinNekoToTextareaStorageKey(userId))
+						(event.key !== getShowNekoStorageKey(userId) && event.key !== getKeepNekoStillStorageKey(userId))
 					) {
 						return;
 					}
