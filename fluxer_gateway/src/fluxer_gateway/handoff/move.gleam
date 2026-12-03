@@ -111,13 +111,6 @@ pub fn engine_name() -> Name(Command) {
   env.process_name("fluxer_gateway_handoff_engine")
 }
 
-pub fn start(
-  adapters: List(Adapter),
-  limits: Limits,
-) -> Result(Engine, MoveError) {
-  start_with(adapters, limits, ports.unwired())
-}
-
 pub fn start_with(
   adapters: List(Adapter),
   limits: Limits,
@@ -173,10 +166,6 @@ pub fn from_home_local(message: ToMover) -> Nil {
 
 pub fn from_home(engine: Engine, message: ToMover) -> Nil {
   process.send(engine.inbox, FromHome(message))
-}
-
-pub fn home_changed(engine: Engine) -> Nil {
-  process.send(engine.inbox, HomeChanged)
 }
 
 pub fn move_bucket(

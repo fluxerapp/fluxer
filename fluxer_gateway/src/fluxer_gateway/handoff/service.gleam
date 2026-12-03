@@ -487,7 +487,6 @@ pub fn push_peer() -> Result(node.Node, Nil) {
 
 pub fn accepts_push_jobs(mine: Entry, found: Entry) -> Bool {
   found.worker.node != mine.worker.node
-  && wire.speaks(node.from_atom(found.worker.node), wire.move_forms_epoch)
   && list.any(found.profile.codecs, fn(range) { range.ns == key.push })
 }
 

@@ -2,7 +2,6 @@
 
 import bouncer_proto/epoch.{type Epoch}
 import bouncer_proto/message.{type MoveId}
-import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/durations
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/error.{type GatewayError}
@@ -380,7 +379,7 @@ pub fn join(
     user,
     value,
     session_id,
-    state.for_peer(member, speaks_moves(subject)),
+    member,
     connection,
     max,
     geo,
@@ -426,17 +425,7 @@ pub fn rebind(
   session_id: String,
   member: Member,
 ) -> Nil {
-  process.send(
-    subject,
-    Rebind(session_id, state.for_peer(member, speaks_moves(subject))),
-  )
-}
-
-fn speaks_moves(subject: Subject(Message)) -> Bool {
-  case process.subject_owner(subject) {
-    Ok(pid) -> wire.pid_speaks(pid, wire.move_forms_epoch)
-    Error(Nil) -> True
-  }
+  process.send(subject, Rebind(session_id, member))
 }
 
 pub fn update_voice_state(
@@ -1078,14 +1067,7 @@ fn step(server: Server, message: Message) -> Outcome {
     }
     Join(user, value, session_id, member, connection, max, geo, reply) ->
       Server(..server, located: locate(server.located, value, geo))
-      |> join_session(
-        user,
-        value,
-        session_id,
-        state.from_wire(member),
-        connection,
-        max,
-      )
+      |> join_session(user, value, session_id, member, connection, max)
       |> reply_with(reply)
     Confirm(conn, reply) -> {
       let found = dict.has_key(call.pending, conn)
@@ -1244,7 +1226,6 @@ fn step(server: Server, message: Message) -> Outcome {
     ReissuerDone(redirect) -> Running(forget_reissuer(server, redirect))
     Thaw(_) -> Running(server)
     Rebind(session_id, member) -> {
-      let member = state.from_wire(member)
       case state.rebind(call, session_id, member) {
         Error(Nil) -> Running(server)
         Ok(#(previous, call)) -> {
@@ -1657,8 +1638,7 @@ fn disconnect_user_in(
       }
       list.each(notified, fn(session_id) {
         case dict.get(call.sessions, session_id) {
-          Ok(member) ->
-            state.force_disconnect(member, session_id, call.channel, conn)
+          Ok(member) -> state.force_disconnect(member, call.channel, conn)
           Error(Nil) -> Nil
         }
       })
@@ -1971,13 +1951,10 @@ fn convert_to_sfu(
 fn notify_converted(call: Call, value: Entry) -> Nil {
   case
     option.then(entry.session_id(value), fn(session_id) {
-      dict.get(call.sessions, session_id)
-      |> result.map(fn(member) { #(session_id, member) })
-      |> option.from_result
+      dict.get(call.sessions, session_id) |> option.from_result
     })
   {
-    Some(#(session_id, member)) ->
-      state.converted(member, session_id, entry.connection_id(value))
+    Some(member) -> state.converted(member, entry.connection_id(value))
     None -> Nil
   }
 }

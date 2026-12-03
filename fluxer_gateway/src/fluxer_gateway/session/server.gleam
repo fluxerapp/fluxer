@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/durations
 import fluxer_gateway/core/error
 import fluxer_gateway/core/guild as core_guild
@@ -935,15 +934,14 @@ fn on_control(state: State, message: Control) -> Step {
     control.MoveDone(..) -> Go(state)
     control.HandOff(target, reply) -> {
       let state = dispatch.flush_reactions(state)
-      let speaks_moves = wire.speaks(target, wire.move_forms_epoch)
       let committed =
-        transfer.push(target, export(state, speaks_moves), speaks_moves)
+        transfer.push(target, export(state))
         |> result.map(transfer.commit)
       case committed {
         Ok(transfer.Adopted(target)) -> {
           registry.depart(state.me)
           process.send(reply, True)
-          departure.run(state, target, speaks_moves)
+          departure.run(state, target)
           stop(State(..state, fenced: True))
         }
         Ok(transfer.Unconfirmed) -> {
@@ -1035,7 +1033,7 @@ fn reattach(state: State, socket: SocketRef, seq: Int) -> State {
   }
 }
 
-fn export(state: State, speaks_moves: Bool) -> Seed {
+fn export(state: State) -> Seed {
   let #(buffer, dropped_up_to) = replay_buffer.transfer(state.replay)
   Seed(
     id: state.id,
@@ -1069,8 +1067,8 @@ fn export(state: State, speaks_moves: Bool) -> Seed {
     health: state.health,
     presence_view: state.presence_view,
     transferred: True,
-    moved: case state.ready, speaks_moves {
-      None, True ->
+    moved: case state.ready {
+      None ->
         Some(seed.Moved(
           source: state.me,
           linked: links.linked(state.links),
@@ -1083,7 +1081,7 @@ fn export(state: State, speaks_moves: Bool) -> Seed {
           suppress_presences: state.suppress_presences,
           pending_presences: state.pending_presences,
         ))
-      _, _ -> None
+      Some(_) -> None
     },
   )
 }

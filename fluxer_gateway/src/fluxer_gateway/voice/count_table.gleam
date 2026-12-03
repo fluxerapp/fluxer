@@ -198,10 +198,6 @@ pub fn rows() -> List(Row) {
   }
 }
 
-pub fn connection_ids() -> List(ConnectionId) {
-  rows() |> list.map(fn(row) { voice_key.connection(row.key) })
-}
-
 pub fn total() -> Int {
   list.length(rows())
 }

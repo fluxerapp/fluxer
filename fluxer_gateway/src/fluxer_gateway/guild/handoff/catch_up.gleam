@@ -18,10 +18,6 @@ pub opaque type CatchUp {
   )
 }
 
-pub fn none() -> CatchUp {
-  Idle
-}
-
 pub fn new(sessions: List(SessionId), now_ms: Int, window_ms: Int) -> CatchUp {
   case sessions {
     [] -> Idle

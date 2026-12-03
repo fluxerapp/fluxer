@@ -37,10 +37,6 @@ pub fn remaining_ms(deadline: Deadline) -> Int {
   int.max(deadline.at_monotonic_ms - monotonic_ms(), 0)
 }
 
-pub fn is_expired(deadline: Deadline) -> Bool {
-  remaining_ms(deadline) == 0
-}
-
 pub fn earliest(a: Deadline, b: Deadline) -> Deadline {
   case a.at_monotonic_ms <= b.at_monotonic_ms {
     True -> a

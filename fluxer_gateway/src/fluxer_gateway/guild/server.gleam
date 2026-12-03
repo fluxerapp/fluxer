@@ -839,11 +839,11 @@ fn snapshot(
   {
     Ok(bytes) -> {
       process.send(reply, Ok(bytes))
-      let base = case version >= guild_codec.stage_precopy_from {
-        True -> Some(stage)
-        False -> None
-      }
-      Server(..server, state:, copy: Some(Copy(move:, round: 0, stage: base)))
+      Server(
+        ..server,
+        state:,
+        copy: Some(Copy(move:, round: 0, stage: Some(stage))),
+      )
     }
     Error(_) -> {
       process.send(reply, Error("guild bulk could not be encoded"))
@@ -1038,9 +1038,7 @@ fn freeze(
   let table = guild_state.members_table(state)
   let current = guild_state.stage(state)
   let #(rows, staged, stage) = case server.copy {
-    Some(Copy(move: copying, round:, stage: base))
-      if copying == move && version >= guild_codec.precopy_from
-    -> {
+    Some(Copy(move: copying, round:, stage: base)) if copying == move -> {
       let found = members.take_changes(table)
       #(
         found.upserted,

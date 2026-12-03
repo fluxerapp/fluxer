@@ -20,12 +20,6 @@ pub fn is_stage(event: String) -> Bool {
   string.starts_with(event, "STAGE_") || event == join_queued
 }
 
-pub fn is_instance(event: String) -> Bool {
-  event == instance_create
-  || event == instance_update
-  || event == instance_delete
-}
-
 pub fn is_stage_message(kind: Int) -> Bool {
   kind >= 27 && kind <= 31
 }

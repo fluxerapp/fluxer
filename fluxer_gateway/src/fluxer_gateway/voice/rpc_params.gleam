@@ -84,36 +84,6 @@ pub fn guild_call(
       use deaf <- result.try(bool_field(params, "deaf"))
       Ok(GuildCall(guild, guild_state.MemberVoice(user, mute, deaf)))
     }
-    "guild.disconnect_voice_user_if_in_channel" -> {
-      use guild <- result.try(guild_id(params, "guild_id"))
-      use user <- result.try(user_id(params, "user_id"))
-      use channel <- result.try(channel_id(params, "expected_channel_id"))
-      Ok(GuildCall(
-        guild,
-        guild_state.DisconnectIfInChannel(
-          user,
-          channel,
-          optional_connection(params),
-        ),
-      ))
-    }
-    "guild.confirm_voice_connection_from_livekit" -> {
-      use guild <- result.try(guild_id(params, "guild_id"))
-      use _ <- result.try(params.field(params, "connection_id"))
-      Ok(GuildCall(
-        guild,
-        guild_state.Confirm(
-          optional_connection(params),
-          optional_text(params, "token_nonce"),
-        ),
-      ))
-    }
-    "guild.get_voice_states_for_channel" ->
-      case guild_id(params, "guild_id"), channel_id(params, "channel_id") {
-        Ok(guild), Ok(channel) ->
-          Ok(GuildCall(guild, guild_state.ChannelStates(channel)))
-        _, _ -> Ok(EmptyStates)
-      }
     "guild.move_member" -> {
       use guild <- result.try(guild_id(params, "guild_id"))
       use user <- result.try(user_id(params, "user_id"))

@@ -66,17 +66,6 @@ pub fn validate_snowflake(value: Dynamic) -> Result(Int, GatewayError) {
   }
 }
 
-pub fn validate_snowflake_list(
-  value: Dynamic,
-) -> Result(List(Int), GatewayError) {
-  case decode.run(value, decode.list(decode.dynamic)) {
-    Error(_) -> Error(error.ValidationExpectedList)
-    Ok(_) ->
-      decode.run(value, snowflake_list())
-      |> result.replace_error(error.ValidationInvalidSnowflakeList)
-  }
-}
-
 fn checked_int(value: Int) -> Decoder(Int) {
   case id.check(value) {
     Ok(valid) -> decode.success(valid)

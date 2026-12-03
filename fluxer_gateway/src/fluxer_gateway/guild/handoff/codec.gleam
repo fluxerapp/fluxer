@@ -7,25 +7,16 @@ import bouncer_proto/message.{type MoveId}
 import fluxer_gateway/core/channel
 import fluxer_gateway/core/guild.{type GuildRequest}
 import fluxer_gateway/core/id
-import fluxer_gateway/core/json_scan
 import fluxer_gateway/core/member
 import fluxer_gateway/core/raw_json
 import fluxer_gateway/core/session.{type SessionRef, SessionRef}
 import fluxer_gateway/core/voice_state
 import fluxer_gateway/guild/data.{type Loaded, Loaded}
 import fluxer_gateway/guild/data/decode as data_decode
-import fluxer_gateway/guild/handoff/wire_v1.{
-  type GuildBulkV1, type GuildTailV1, type SessionV1, GuildBulkV1, GuildTailV1,
-  InboxV1, SessionV1,
-}
-import fluxer_gateway/guild/handoff/wire_v2.{
-  type GuildBulkV2, type GuildTailV2, GuildBulkV2, GuildTailV2,
-}
-import fluxer_gateway/guild/handoff/wire_v3.{
-  type GuildDeltaV3, type GuildTailV3, GuildDeltaV3, GuildTailV3,
-}
 import fluxer_gateway/guild/handoff/wire_v4.{
-  type GuildTailV4, GuildDeltaV4, GuildPrecopyV4, GuildTailV4,
+  type GuildBulkV2, type GuildDeltaV3, type GuildTailV4, type SessionV1,
+  GuildBulkV2, GuildDeltaV3, GuildDeltaV4, GuildPrecopyV4, GuildTailV4, InboxV1,
+  SessionV1,
 }
 import fluxer_gateway/guild/inbox
 import fluxer_gateway/guild/sessions.{type Sessions}
@@ -41,13 +32,11 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/set
 
-pub const oldest_read = 1
+pub const oldest_read = 4
 
 pub const current = 4
 
-pub const precopy_from = 3
-
-pub const stage_precopy_from = 4
+pub const precopy_from = 4
 
 pub type Tail {
   Tail(
@@ -99,27 +88,19 @@ pub type Inbound {
 }
 
 pub fn range() -> CodecRange {
-  range_up_to(current)
-}
-
-pub fn range_up_to(newest: Int) -> CodecRange {
   CodecRange(
     ns: key.guild,
     oldest_read: oldest_read,
-    max_read: newest,
-    max_write: newest,
+    max_read: current,
+    max_write: current,
   )
 }
 
 pub fn tail() -> Codec(Tail) {
-  tail_with(range())
-}
-
-pub fn tail_with(range: CodecRange) -> Codec(Tail) {
   Codec(
     ns: key.guild,
     part: blob.Tail,
-    range:,
+    range: range(),
     encode_body: encode_tail,
     decode_body: decode_tail,
   )
@@ -141,7 +122,6 @@ pub fn bulk() -> Codec(Precopy) {
     range: precopy_range(),
     encode_body: fn(value: Precopy, version) {
       case version {
-        3 -> Ok(codec.term_body(bulk_record(value.loaded, 0)))
         4 ->
           Ok(
             codec.term_body(GuildPrecopyV4(
@@ -152,24 +132,15 @@ pub fn bulk() -> Codec(Precopy) {
         other -> Error(codec.UnwritableVersion(other))
       }
     },
-    decode_body: fn(version, body) {
-      case version {
-        3 -> {
-          use record <- result.try(codec.term_record(body, "guild_bulk_v2", 9))
-          use loaded <- result.map(loaded_of(record))
-          Precopy(loaded:, stage: stage_model.new())
-        }
-        _ -> {
-          use GuildPrecopyV4(bulk:, stage:) <- result.try(codec.term_record(
-            body,
-            "guild_precopy_v4",
-            2,
-          ))
-          use loaded <- result.try(loaded_of(bulk))
-          use stage <- result.map(codec.term_record(stage, "stage_state", 8))
-          Precopy(loaded:, stage:)
-        }
-      }
+    decode_body: fn(_version, body) {
+      use GuildPrecopyV4(bulk:, stage:) <- result.try(codec.term_record(
+        body,
+        "guild_precopy_v4",
+        2,
+      ))
+      use loaded <- result.try(loaded_of(bulk))
+      use stage <- result.map(codec.term_record(stage, "stage_state", 8))
+      Precopy(loaded:, stage:)
     },
   )
 }
@@ -181,7 +152,6 @@ pub fn delta() -> Codec(Delta) {
     range: precopy_range(),
     encode_body: fn(value: Delta, version) {
       case version, value.stage {
-        3, _ -> Ok(codec.term_body(delta_record(value)))
         4, stage ->
           Ok(
             codec.term_body(
@@ -194,23 +164,17 @@ pub fn delta() -> Codec(Delta) {
         other, _ -> Error(codec.UnwritableVersion(other))
       }
     },
-    decode_body: fn(version, body) {
-      case version {
-        3 -> {
-          use record <- result.try(codec.term_record(body, "guild_delta_v3", 4))
-          delta_of(record, None)
-        }
-        _ -> {
-          use GuildDeltaV4(delta: record, stage:) <- result.try(
-            codec.term_record(body, "guild_delta_v4", 2),
-          )
-          use stage <- result.try(case stage {
-            <<>> -> Ok(None)
-            found -> codec.term_record(found, "changes", 3) |> result.map(Some)
-          })
-          delta_of(record, stage)
-        }
-      }
+    decode_body: fn(_version, body) {
+      use GuildDeltaV4(delta: record, stage:) <- result.try(codec.term_record(
+        body,
+        "guild_delta_v4",
+        2,
+      ))
+      use stage <- result.try(case stage {
+        <<>> -> Ok(None)
+        found -> codec.term_record(found, "changes", 3) |> result.map(Some)
+      })
+      delta_of(record, stage)
     },
   )
 }
@@ -253,139 +217,11 @@ pub fn inbox() -> Codec(Inbound) {
   )
 }
 
-pub fn upgrade_bulk_v1(old: GuildBulkV1) -> GuildBulkV2 {
-  GuildBulkV2(
-    guild_id: old.guild_id,
-    event_index: old.event_index,
-    guild: old.guild,
-    roles: old.roles,
-    channels: old.channels,
-    emojis: old.emojis,
-    stickers: old.stickers,
-    member_count: list.length(old.members),
-    members: join_array(old.members),
-  )
-}
-
-pub fn downgrade_bulk_v2(new: GuildBulkV2) -> GuildBulkV1 {
-  GuildBulkV1(
-    guild_id: new.guild_id,
-    event_index: new.event_index,
-    guild: new.guild,
-    roles: new.roles,
-    channels: new.channels,
-    emojis: new.emojis,
-    stickers: new.stickers,
-    members: json_scan.array(new.members) |> result.unwrap([]),
-  )
-}
-
-pub fn upgrade_tail_v1(old: GuildTailV1) -> GuildTailV2 {
-  GuildTailV2(
-    guild_id: old.guild_id,
-    event_index: old.event_index,
-    loaded: option.map(old.loaded, upgrade_bulk_v1),
-    sessions: old.sessions,
-    threads: old.threads,
-    voice: old.voice,
-    delta: old.delta,
-    table: old.table,
-  )
-}
-
-pub fn downgrade_tail_v2(new: GuildTailV2) -> GuildTailV1 {
-  GuildTailV1(
-    guild_id: new.guild_id,
-    event_index: new.event_index,
-    loaded: option.map(new.loaded, downgrade_bulk_v2),
-    sessions: new.sessions,
-    threads: new.threads,
-    voice: new.voice,
-    delta: new.delta,
-    table: new.table,
-  )
-}
-
-pub fn upgrade_tail_v2(old: GuildTailV2) -> GuildTailV3 {
-  GuildTailV3(
-    guild_id: old.guild_id,
-    event_index: old.event_index,
-    loaded: old.loaded,
-    staged: None,
-    sessions: old.sessions,
-    threads: old.threads,
-    voice: old.voice,
-    delta: old.delta,
-    table: old.table,
-  )
-}
-
-pub fn downgrade_tail_v3(new: GuildTailV3) -> Result(GuildTailV2, CodecError) {
-  case new.staged {
-    Some(_) -> Error(codec.UnwritableVersion(wire_v2.version))
-    None ->
-      Ok(GuildTailV2(
-        guild_id: new.guild_id,
-        event_index: new.event_index,
-        loaded: new.loaded,
-        sessions: new.sessions,
-        threads: new.threads,
-        voice: new.voice,
-        delta: new.delta,
-        table: new.table,
-      ))
-  }
-}
-
-pub fn upgrade_tail_v3(old: GuildTailV3) -> GuildTailV4 {
-  GuildTailV4(
-    guild_id: old.guild_id,
-    event_index: old.event_index,
-    loaded: old.loaded,
-    staged: old.staged,
-    sessions: old.sessions,
-    threads: old.threads,
-    voice: old.voice,
-    delta: old.delta,
-    table: old.table,
-    stage: <<>>,
-  )
-}
-
-pub fn downgrade_tail_v4(new: GuildTailV4) -> Result(GuildTailV3, CodecError) {
-  case new.stage {
-    <<>> ->
-      Ok(GuildTailV3(
-        guild_id: new.guild_id,
-        event_index: new.event_index,
-        loaded: new.loaded,
-        staged: new.staged,
-        sessions: new.sessions,
-        threads: new.threads,
-        voice: new.voice,
-        delta: new.delta,
-        table: new.table,
-      ))
-    _ -> Error(codec.UnwritableVersion(wire_v3.version))
-  }
-}
-
 pub fn read_tail(
   version: Int,
   body: BitArray,
 ) -> Result(GuildTailV4, CodecError) {
   case version {
-    1 ->
-      codec.term_record(body, "guild_tail_v1", 8)
-      |> result.map(fn(old) {
-        upgrade_tail_v3(upgrade_tail_v2(upgrade_tail_v1(old)))
-      })
-    2 ->
-      codec.term_record(body, "guild_tail_v2", 8)
-      |> result.map(fn(old) { upgrade_tail_v3(upgrade_tail_v2(old)) })
-    3 ->
-      codec.term_record(body, "guild_tail_v3", 9)
-      |> result.map(upgrade_tail_v3)
     4 -> codec.term_record(body, "guild_tail_v4", 10)
     other -> Error(codec.UnreadableVersion(other))
   }
@@ -396,15 +232,6 @@ pub fn write_tail(
   version: Int,
 ) -> Result(BitArray, CodecError) {
   case version {
-    1 ->
-      downgrade_tail_v4(record)
-      |> result.try(downgrade_tail_v3)
-      |> result.map(fn(older) { codec.term_body(downgrade_tail_v2(older)) })
-    2 ->
-      downgrade_tail_v4(record)
-      |> result.try(downgrade_tail_v3)
-      |> result.map(codec.term_body)
-    3 -> downgrade_tail_v4(record) |> result.map(codec.term_body)
     4 -> Ok(codec.term_body(record))
     other -> Error(codec.UnwritableVersion(other))
   }

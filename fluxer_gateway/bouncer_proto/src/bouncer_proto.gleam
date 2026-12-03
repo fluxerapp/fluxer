@@ -2,13 +2,9 @@
 
 import gleam/int
 
-pub const oldest_protocol = 1
+pub const oldest_protocol = 3
 
 pub const current_protocol = 3
-
-pub const sync_answer_protocol = 2
-
-pub const fresh_answer_protocol = 3
 
 pub type ProtocolRange {
   ProtocolRange(oldest: Int, current: Int)

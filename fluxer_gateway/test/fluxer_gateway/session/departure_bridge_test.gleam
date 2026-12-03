@@ -22,14 +22,11 @@ type Seen {
   Seen(inbox: List(SessionInbox), controls: List(Control))
 }
 
-fn depart(speaks_moves: Bool) -> Seen {
-  depart_with(speaks_moves, fn(_) { Nil })
+fn depart() -> Seen {
+  depart_with(fn(_) { Nil })
 }
 
-fn depart_with(
-  speaks_moves: Bool,
-  extra: fn(session.SessionRef) -> Nil,
-) -> Seen {
+fn depart_with(extra: fn(session.SessionRef) -> Nil) -> Seen {
   use <- h.with_api(api())
   let #(ref, _, _) = h.ready_session("tok-bridge")
   let live = h.state_of(ref)
@@ -44,7 +41,7 @@ fn depart_with(
       session.send(me, Dispatch("MESSAGE_CREATE", message("late")))
       control.send(me, control.PresenceRejoinCheck)
       extra(me)
-      departure.run(moving, target, speaks_moves)
+      departure.run(moving, target)
       process.send(seen, Nil)
     })
   let assert Ok(Nil) = process.receive(seen, 15_000)
@@ -63,14 +60,8 @@ fn drain(inbox: Subject(a), found: List(a)) -> List(a) {
   }
 }
 
-pub fn a_move_to_an_epoch_four_target_forwards_raw_messages_test() {
-  let seen = depart(False)
-  assert seen.inbox == [Dispatch("MESSAGE_CREATE", message("late"))]
-  assert seen.controls == [control.PresenceRejoinCheck]
-}
-
 pub fn a_move_to_a_current_target_relays_and_reports_done_test() {
-  let seen = depart(True)
+  let seen = depart()
   assert seen.inbox == []
   assert seen.controls
     == [
@@ -85,10 +76,8 @@ pub fn a_resume_during_departure_reaches_the_target_test() {
   let socket =
     session.SocketRef(pid: process.self(), outbox: process.new_subject())
   let resume = control.Resume("tok-bridge", 1, socket, reply)
-  let seen = depart_with(True, fn(me) { control.send(me, resume) })
+  let seen = depart_with(fn(me) { control.send(me, resume) })
   assert list.contains(seen.controls, control.RelayedControl(resume))
-  let seen = depart_with(False, fn(me) { control.send(me, resume) })
-  assert list.contains(seen.controls, resume)
 }
 
 pub fn a_socket_reattaching_to_a_session_held_by_another_socket_is_told_to_reconnect_test() {

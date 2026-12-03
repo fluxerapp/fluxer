@@ -87,13 +87,6 @@ pub fn size(pacer: Pacer) -> Int {
   }
 }
 
-pub fn is_pending(pacer: Pacer, session: SessionId) -> Bool {
-  case pacer {
-    Inline -> False
-    Pacer(entries:, ..) -> dict.has_key(entries, session)
-  }
-}
-
 pub fn requests(entry: Entry) -> List(Request) {
   list.reverse(entry.requests)
 }

@@ -161,11 +161,3 @@ pub fn in_flight(
     && is_live(item.plan)
   })
 }
-
-pub fn released(
-  waiting_since_ms: Int,
-  now_ms: Int,
-  predecessor_live: Bool,
-) -> Bool {
-  !predecessor_live || now_ms - waiting_since_ms >= max_age_ms()
-}

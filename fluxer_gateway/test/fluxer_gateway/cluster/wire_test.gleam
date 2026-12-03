@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import bouncer_proto/codec_range
-import bouncer_proto/key
-import bouncer_proto/worker.{
-  type Entry, Draining, Entry, Profile, Ready, WorkerId,
-}
+import bouncer_proto/worker.{Draining, Entry, Profile, Ready, WorkerId}
 import fluxer_gateway/cluster/lease
 import fluxer_gateway/cluster/links
 import fluxer_gateway/cluster/wire
@@ -142,30 +138,10 @@ fn unlatch() -> Nil {
   Nil
 }
 
-pub fn push_jobs_are_handed_only_to_a_push_peer_that_speaks_the_move_forms_test() {
-  let _ = links.replace([])
-  let push = codec_range.unmovable(key.push)
-  let with_codecs = fn(found: Entry, codecs) {
-    Entry(..found, profile: Profile(..found.profile, codecs:))
-  }
-  let mine = with_codecs(me(build_info.wire_epoch), [push])
-  let old = with_codecs(peer("wire-p4@h", "push", 4, Ready), [push])
-  let new = with_codecs(peer("wire-p5@h", "push", 5, Ready), [push])
-  let guilds = peer("wire-g5@h", "guilds", 5, Ready)
-  assert links.replace([mine, old, new, guilds])
-  assert !service.accepts_push_jobs(mine, old)
-  assert service.accepts_push_jobs(mine, new)
-  assert !service.accepts_push_jobs(mine, guilds)
-  assert !service.accepts_push_jobs(mine, mine)
-  let _ = links.replace([])
-  Nil
-}
-
 pub fn an_unknown_peer_outside_bouncer_mode_is_taken_as_the_current_epoch_test() {
   let _ = links.replace([])
   let unknown = node.from_atom(atom.create("wire-q@h"))
   assert wire.epoch_of(unknown) == build_info.wire_epoch
-  assert wire.speaks(unknown, wire.move_forms_epoch)
 }
 
 pub fn an_unknown_peer_in_bouncer_mode_is_taken_as_the_floor_test() {

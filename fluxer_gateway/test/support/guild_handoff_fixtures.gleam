@@ -5,9 +5,9 @@ import fluxer_gateway/core/id
 import fluxer_gateway/guild/data.{type Loaded}
 import fluxer_gateway/guild/data/decode as data_decode
 import fluxer_gateway/guild/handoff/codec as guild_codec
-import fluxer_gateway/guild/handoff/wire_v1.{EventV1}
-import fluxer_gateway/guild/handoff/wire_v2.{type GuildBulkV2}
-import fluxer_gateway/guild/handoff/wire_v4.{type GuildTailV4, GuildTailV4}
+import fluxer_gateway/guild/handoff/wire_v4.{
+  type GuildBulkV2, type GuildTailV4, EventV1, GuildTailV4,
+}
 import fluxer_gateway/handoff/codec
 import gleam/dict
 import gleam/dynamic.{type Dynamic}

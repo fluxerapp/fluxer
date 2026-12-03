@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/config/durations
-import gleam/dict.{type Dict}
 import gleam/dynamic.{type Dynamic}
 import gleam/erlang/atom.{type Atom}
 import gleam/float
@@ -37,40 +36,11 @@ pub type RequestType {
   ReadState
 }
 
-type Bucket {
-  Bucket(requests: Int, accepts: Int)
-}
-
-pub opaque type Window {
-  Window(buckets: Dict(Int, Bucket))
-}
-
-pub fn new_window() -> Window {
-  Window(buckets: dict.new())
-}
-
 fn slot(now_ms: Int) -> Int {
   case now_ms >= 0 {
     True -> now_ms / bucket_ms()
     False -> { now_ms - bucket_ms() + 1 } / bucket_ms()
   }
-}
-
-fn live(window: Window, now_ms: Int) -> Window {
-  let current = slot(now_ms)
-  let oldest = current - bucket_count + 1
-  Window(
-    buckets: dict.filter(window.buckets, fn(index, _) {
-      index >= oldest && index <= current
-    }),
-  )
-}
-
-pub fn totals(window: Window, now_ms: Int) -> #(Int, Int) {
-  let Window(buckets) = live(window, now_ms)
-  dict.fold(buckets, #(0, 0), fn(acc, _, bucket) {
-    #(acc.0 + bucket.requests, acc.1 + bucket.accepts)
-  })
 }
 
 pub fn probability_of(requests: Int, accepts: Int) -> Float {
@@ -83,43 +53,6 @@ pub fn probability_of(requests: Int, accepts: Int) -> Float {
         int.to_float(excess) /. int.to_float(requests + 1),
       )
   }
-}
-
-pub fn rejection_probability(window: Window, now_ms: Int) -> Float {
-  let #(requests, accepts) = totals(window, now_ms)
-  probability_of(requests, accepts)
-}
-
-fn bump(window: Window, now_ms: Int, requests: Int, accepts: Int) -> Window {
-  let Window(buckets) = live(window, now_ms)
-  let index = slot(now_ms)
-  let current =
-    dict.get(buckets, index) |> result.unwrap(Bucket(requests: 0, accepts: 0))
-  Window(buckets: dict.insert(
-    buckets,
-    index,
-    Bucket(
-      requests: current.requests + requests,
-      accepts: current.accepts + accepts,
-    ),
-  ))
-}
-
-pub fn offer_window(
-  window: Window,
-  now_ms: Int,
-  draw: Float,
-) -> #(Decision, Window) {
-  let p = rejection_probability(window, now_ms)
-  let counted = bump(window, now_ms, 1, 0)
-  case draw <. p {
-    True -> #(Rejected, counted)
-    False -> #(Admitted, counted)
-  }
-}
-
-pub fn accept_window(window: Window, now_ms: Int) -> Window {
-  bump(window, now_ms, 0, 1)
 }
 
 type AtomicsRef

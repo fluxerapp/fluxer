@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/durations
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/guild as core_guild
@@ -13,11 +12,11 @@ import fluxer_gateway/presence/client
 import fluxer_gateway/session/control.{type Control}
 import fluxer_gateway/session/links
 import fluxer_gateway/session/state.{type State, Attached, Detached, PresenceUp}
-import gleam/bool
-import gleam/erlang/process.{type Monitor, type Pid}
+import gleam/erlang/process.{type Monitor}
 import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
+import gleam/result
 import gleam/set.{type Set}
 
 fn socket_wait_ms() -> Int {
@@ -42,7 +41,6 @@ type SocketWait {
 type Departure {
   Departure(
     target: SessionRef,
-    speaks_moves: Bool,
     watch: Monitor,
     seq: Int,
     pending: Set(Int),
@@ -59,14 +57,14 @@ type Incoming {
   Down(Monitor)
 }
 
-pub fn run(state: State, target: SessionRef, speaks_moves: Bool) -> Nil {
+pub fn run(state: State, target: SessionRef) -> Nil {
   let now = clock.monotonic_ms()
-  let rebinding = speaks_moves && option.is_none(state.ready)
+  let rebinding = option.is_none(state.ready)
   let guilds = case rebinding {
     True ->
       links.linked(state.links)
       |> list.filter(fn(guild_ref) {
-        speaks(process.subject_owner(guild_ref.inbox))
+        result.is_ok(process.subject_owner(guild_ref.inbox))
       })
     False -> []
   }
@@ -75,7 +73,7 @@ pub fn run(state: State, target: SessionRef, speaks_moves: Bool) -> Nil {
   })
   let presence = case rebinding, state.presence {
     True, PresenceUp(link, _) ->
-      case speaks(client.link_pid(link)) {
+      case result.is_ok(client.link_pid(link)) {
         True -> {
           client.repoint(link, target, state.me)
           AwaitingPresence
@@ -101,7 +99,6 @@ pub fn run(state: State, target: SessionRef, speaks_moves: Bool) -> Nil {
   let departure =
     Departure(
       target:,
-      speaks_moves:,
       watch:,
       seq: state.seq,
       pending: guilds
@@ -114,13 +111,6 @@ pub fn run(state: State, target: SessionRef, speaks_moves: Bool) -> Nil {
     )
   wait(state, departure)
   process.demonitor_process(watch)
-}
-
-fn speaks(owner: Result(Pid, Nil)) -> Bool {
-  case owner {
-    Ok(pid) -> wire.pid_speaks(pid, wire.move_forms_epoch)
-    Error(Nil) -> False
-  }
 }
 
 fn selector(state: State) -> process.Selector(Incoming) {
@@ -223,9 +213,9 @@ fn pass(state: State, departure: Departure, incoming: Incoming) -> Departure {
         _ -> departure
       }
     Inbox(session.GuildLost(guild, retry_after_ms)) -> {
-      case speaks_guild_lost(departure.target) {
-        True -> relay(departure, session.GuildLost(guild, retry_after_ms))
-        False ->
+      case process.subject_owner(departure.target.inbox) {
+        Ok(_) -> relay(departure, session.GuildLost(guild, retry_after_ms))
+        Error(Nil) ->
           relay_control(departure, control.GuildUnavailable(guild, False))
       }
       departure
@@ -246,29 +236,15 @@ fn pass(state: State, departure: Departure, incoming: Incoming) -> Departure {
 }
 
 fn relay(departure: Departure, message: SessionInbox) -> Nil {
-  case departure.speaks_moves {
-    True -> control.send(departure.target, control.Relayed(message))
-    False -> session.send(departure.target, message)
-  }
+  control.send(departure.target, control.Relayed(message))
 }
 
 fn relay_control(departure: Departure, message: Control) -> Nil {
-  case departure.speaks_moves {
-    True -> control.send(departure.target, control.RelayedControl(message))
-    False -> control.send(departure.target, message)
-  }
-}
-
-fn speaks_guild_lost(target: SessionRef) -> Bool {
-  case process.subject_owner(target.inbox) {
-    Ok(pid) -> wire.pid_speaks(pid, wire.guild_lost_epoch)
-    Error(Nil) -> False
-  }
+  control.send(departure.target, control.RelayedControl(message))
 }
 
 fn finish(state: State, departure: Departure) -> Nil {
   let departure = drain(state, selector(state), departure)
-  use <- bool.guard(!departure.speaks_moves, Nil)
   control.send(
     departure.target,
     control.MoveDone(
