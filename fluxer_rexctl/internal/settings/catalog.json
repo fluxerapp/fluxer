@@ -1342,6 +1342,21 @@
     ]
   },
   {
+    "name": "FLUXER_EMAIL_FALLBACK_FAILOVER",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
     "name": "FLUXER_EMAIL_FALLBACK_SMTP_HEADERS",
     "readers": [
       "admin",
@@ -1450,6 +1465,21 @@
   },
   {
     "name": "FLUXER_EMAIL_FROM_NAME",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_EMAIL_OUTBOX_TEMPLATES",
     "readers": [
       "admin",
       "api",

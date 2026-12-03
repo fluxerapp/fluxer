@@ -8,6 +8,7 @@ import {
 	stopCassandraWriteCapture,
 } from '@app/api/database/capture/CassandraWriteCaptureLifecycle';
 import {ensurePostgresKvSchema, PostgresKvQueryExecutor} from '@app/api/database/PostgresKvQueryExecutor';
+import {startEmailOutboxSampler} from '@app/api/email/EmailOutboxSampler';
 import {
 	activityEventsPublishing,
 	jetStreamActivityPublisher,
@@ -215,6 +216,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 	const heartbeat = new WorkerHeartbeat({logger: Logger});
 	const runners: Array<WorkerRunner> = [];
 	let cron: CronScheduler | null = null;
+	let stopEmailOutboxSampler: (() => void) | null = null;
 	let stopPromise: Promise<void> | null = null;
 
 	const cleanupStep = async (label: string, fn: () => Promise<void> | void): Promise<void> => {
@@ -227,6 +229,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 
 	const performStop = async (): Promise<void> => {
 		await cleanupStep('heartbeat', () => heartbeat.stop());
+		await cleanupStep('email outbox sampler', () => stopEmailOutboxSampler?.());
 		await cleanupStep('cron', () => cron?.stop());
 		await cleanupStep('account actions', stopAccountActionConsumer);
 		await cleanupStep('runners', async () => {
@@ -300,6 +303,10 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 			});
 			Logger.info('Account action consumer started');
 		}
+		const emailLane = activeWorkerLanes.find((lane) => lane.name === 'email');
+		if (emailLane) {
+			stopEmailOutboxSampler = startEmailOutboxSampler(queue, emailLane.consumerName, dependencies.cacheService);
+		}
 		cron = new CronScheduler(workerService, Logger, dependencies.kvClient, heartbeat);
 		registerCronJobs(cron, queue.getJobsStreamMaxAgeMs(), dependencies.kvClient);
 		for (const lane of activeWorkerLanes) {
@@ -320,6 +327,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 				concurrency: lane.concurrency,
 				maxDeliver: lane.maxDeliver,
 				ackWaitMs: lane.ackWaitMs,
+				eraseHandledMessages: lane.eraseHandledMessages,
 				heartbeat,
 			});
 			runners.push(runner);

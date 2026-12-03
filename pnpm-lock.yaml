@@ -841,6 +841,9 @@ importers:
       '@fluxer/constants':
         specifier: workspace:*
         version: link:../../../packages/constants
+      '@fluxer/hono':
+        specifier: workspace:*
+        version: link:../../../packages/hono
       '@fluxer/i18n':
         specifier: workspace:*
         version: link:../../../packages/i18n

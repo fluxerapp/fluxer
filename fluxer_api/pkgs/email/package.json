@@ -15,6 +15,7 @@
 	},
 	"dependencies": {
 		"@fluxer/constants": "workspace:*",
+		"@fluxer/hono": "workspace:*",
 		"@fluxer/i18n": "workspace:*",
 		"@fluxer/logger": "workspace:*",
 		"@fluxer/number_utils": "workspace:*",

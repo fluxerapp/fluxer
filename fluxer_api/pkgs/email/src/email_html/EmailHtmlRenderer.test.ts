@@ -686,7 +686,7 @@ function captureService(): {service: EmailService; sent: Array<EmailMessage>} {
 	const provider: IEmailProvider = {
 		sendEmail: async (message) => {
 			sent.push(message);
-			return true;
+			return {ok: true, replyCode: '250', relay: 'primary'};
 		},
 	};
 	return {service: new EmailService(CONFIG, provider), sent};

@@ -14,7 +14,7 @@ import type {OperatorPassCurrency} from '@fluxer/schema/src/domains/operator_pas
 import type {CassandraConsistencyName, CassandraSerialConsistencyName} from '@pkgs/cassandra/src/Client';
 
 export type APIWorkerMode = 'all_lanes' | 'single_lane' | 'single_task';
-export type APIWorkerLaneName = 'realtime' | 'unfurl' | 'lifecycle' | 'batch' | 'crosspost';
+export type APIWorkerLaneName = 'realtime' | 'unfurl' | 'lifecycle' | 'batch' | 'crosspost' | 'email';
 
 export interface AppStoreAppConfig {
 	bundleId: string;
@@ -233,8 +233,10 @@ export interface APIConfig {
 		supportAlertEmail: string | null;
 		appBaseUrl: string;
 		smtp?: SmtpConfig;
+		outboxTemplates: ReadonlyArray<string>;
 		fallback?: {
 			domains: Array<string>;
+			failover: boolean;
 			smtp: SmtpConfig & {headers?: Record<string, string>};
 		};
 	};
@@ -463,6 +465,7 @@ export interface APIConfig {
 			lifecycle?: number;
 			batch?: number;
 			crosspost?: number;
+			email?: number;
 		};
 	};
 }

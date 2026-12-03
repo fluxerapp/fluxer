@@ -497,9 +497,11 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			supportAlertEmail: master.integrations.email.support_alert_email?.trim() || null,
 			appBaseUrl: resolveEmailAppBaseUrl(master),
 			smtp: master.integrations.email.smtp ? toSmtpConfig(master.integrations.email.smtp) : undefined,
+			outboxTemplates: master.integrations.email.outbox_templates ?? [],
 			fallback: master.integrations.email.fallback
 				? {
 						domains: master.integrations.email.fallback.domains,
+						failover: master.integrations.email.fallback.failover ?? false,
 						smtp: {
 							...toSmtpConfig(master.integrations.email.fallback.smtp),
 							headers: master.integrations.email.fallback.smtp.headers,
@@ -747,6 +749,7 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 				lifecycle: apiWorkerConfig?.lane_concurrency_overrides?.lifecycle,
 				batch: apiWorkerConfig?.lane_concurrency_overrides?.batch,
 				crosspost: apiWorkerConfig?.lane_concurrency_overrides?.crosspost,
+				email: apiWorkerConfig?.lane_concurrency_overrides?.email,
 			},
 		},
 	};
