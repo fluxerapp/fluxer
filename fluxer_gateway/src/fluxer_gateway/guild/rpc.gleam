@@ -68,9 +68,6 @@ pub fn handle_local(method: String, params: Params) -> Result(Json, RpcError) {
     | "guild.get_channel_count" -> channels.handle(method, params)
     "guild.resolve_mention_sources_page" -> mentions.handle(params)
     "guild.update_member_voice"
-    | "guild.disconnect_voice_user_if_in_channel"
-    | "guild.confirm_voice_connection_from_livekit"
-    | "guild.get_voice_states_for_channel"
     | "guild.move_member"
     | "guild.get_voice_state"
     | "guild.switch_voice_region"

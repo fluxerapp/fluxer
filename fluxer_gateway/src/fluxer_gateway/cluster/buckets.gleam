@@ -149,18 +149,6 @@ pub fn expire_routes(now_mono: Int) -> Int {
   })
 }
 
-pub fn watch(bucket: BucketId) -> Result(Nil, BucketsError) {
-  case start() {
-    Error(error) -> Error(error)
-    Ok(Nil) -> Ok(table.insert(watch_table(), #(bucket)))
-  }
-}
-
-pub fn watched() -> List(BucketId) {
-  let rows: List(#(BucketId)) = table.to_list(watch_table())
-  list.map(rows, fn(row) { row.0 })
-}
-
 pub fn placement(entity: Key) -> Placement {
   case route_row(entity) {
     Ok(#(_, target, route_epoch, _)) -> at(target, route_epoch)

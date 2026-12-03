@@ -108,7 +108,7 @@ fn handle(store: Store, message: Message) -> actor.Next(Store, Message) {
   case message {
     Receive(arrived, nonce, reply) -> {
       process.send(reply, True)
-      actor.continue(put(store, seed.from_wire(arrived), nonce))
+      actor.continue(put(store, arrived, nonce))
     }
     Commit(key, nonce, reply) ->
       case dict.get(store.entries, key) {
@@ -257,21 +257,13 @@ fn await_located(
   }
 }
 
-pub fn push(
-  target: Node,
-  outgoing: Seed,
-  speaks_moves: Bool,
-) -> Result(Pushed, Nil) {
+pub fn push(target: Node, outgoing: Seed) -> Result(Pushed, Nil) {
   let key = session.session_id_to_string(outgoing.id)
   let nonce = unique_integer()
   let deadline = clock.deadline_in(push_timeout_ms())
   let reply = process.new_subject()
   case
-    remote.send_named(
-      target,
-      names.transfer(),
-      Receive(seed.for_peer(outgoing, speaks_moves), nonce, reply),
-    )
+    remote.send_named(target, names.transfer(), Receive(outgoing, nonce, reply))
   {
     Error(_) -> Error(Nil)
     Ok(Nil) ->

@@ -246,7 +246,7 @@ fn disconnect(model: Model, rng: Rng) -> Result(#(Model, Rng), String) {
       None -> []
     }
   ]
-  let _ = handle("call.disconnect_user_if_in_channel", fields)
+  let _ = handle("voice.disconnect_user_if_in_channel", fields)
   let gone = case conn {
     Some(conn) -> [conn]
     None -> list.map(mine, fn(pair) { pair.0 })

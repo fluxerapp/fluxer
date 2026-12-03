@@ -33,14 +33,6 @@ type State {
   )
 }
 
-pub fn start(
-  adapters: List(Adapter),
-) -> Result(actor.Started(Subject(ToMover)), actor.StartError) {
-  build(adapters, ports.unwired(), move.from_home_local, True, fn(_) {
-    process.named_subject(transport.mover_name())
-  })
-}
-
 pub fn start_registered(
   adapters: List(Adapter),
   ports: Ports,
@@ -106,16 +98,8 @@ fn initial(
   )
 }
 
-pub fn arriving() -> List(MoveId) {
-  []
-}
-
 pub fn arriving_in(inbound: Subject(Message)) -> List(MoveId) {
   process.call(inbound, 1000, Arriving)
-}
-
-pub fn home_changed(inbound: Subject(Message)) -> Nil {
-  process.send(inbound, HomeChanged)
 }
 
 fn handle(state: State, message: Message) -> actor.Next(State, Message) {

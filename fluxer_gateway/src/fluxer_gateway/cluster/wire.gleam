@@ -29,10 +29,6 @@ pub const bridges: List(Bridge) = [
   ),
 ]
 
-pub const move_forms_epoch = 5
-
-pub const guild_lost_epoch = 6
-
 pub const room_key_epoch = 7
 
 pub type Assessment {

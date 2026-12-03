@@ -60,15 +60,6 @@ pub fn validate_snowflake_reasons_test() {
   assert edge.validate_snowflake(dynamic.int(5)) == Ok(5)
 }
 
-pub fn validate_snowflake_list_reasons_test() {
-  assert edge.validate_snowflake_list(dynamic.int(1))
-    == Error(error.ValidationExpectedList)
-  assert edge.validate_snowflake_list(
-      dynamic.list([dynamic.int(1), dynamic.string("bad")]),
-    )
-    == Error(error.ValidationInvalidSnowflakeList)
-}
-
 pub fn decode_json_test() {
   let assert Ok(value) = edge.decode_json(<<"{\"a\":\"5\"}":utf8>>)
   assert decode.run(value, decode.at(["a"], edge.snowflake())) == Ok(5)

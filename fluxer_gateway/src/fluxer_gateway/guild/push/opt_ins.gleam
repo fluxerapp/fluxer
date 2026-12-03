@@ -29,10 +29,6 @@ pub fn new() -> OptIns {
   OptIns(users: dict.new(), touched: dict.new(), channels: dict.new())
 }
 
-pub fn size(opt_ins: OptIns) -> Int {
-  dict.size(opt_ins.users)
-}
-
 pub fn of_settings(found: Settings) -> Option(OptIn) {
   case
     settings.mobile_push(found) && settings.mute(found) != settings.MutedForever

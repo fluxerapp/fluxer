@@ -247,18 +247,6 @@ pub fn viewable_ids(
   |> normal
 }
 
-pub fn viewable_ints(
-  reader: Reader,
-  user: UserId,
-) -> Result(List(Int), PermsError) {
-  use ids <- result.try(viewable_ids(reader, user))
-  let ints = packed_ids.to_list(ids)
-  case list.all(ints, fn(value) { result.is_ok(id.check(value)) }) {
-    True -> Ok(ints)
-    False -> Error(Broken)
-  }
-}
-
 pub fn shares_view_many(
   reader: Reader,
   user: UserId,

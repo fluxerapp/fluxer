@@ -467,10 +467,6 @@ pub fn listening(port: Int, name) -> supervision.ChildSpecification(Nil) {
   )
 }
 
-pub fn bound_port() -> Result(Int, Nil) {
-  port_of(listener_name())
-}
-
 pub fn port_of(name) -> Result(Int, Nil) {
   use _ <- result.map(process.named(name))
   glisten.get_server_info(name, port_query_timeout_ms).port

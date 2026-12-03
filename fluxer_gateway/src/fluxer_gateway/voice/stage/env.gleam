@@ -226,11 +226,6 @@ pub fn api_spawn(kind: String, fields: List(#(String, Json))) -> Nil {
   Nil
 }
 
-pub fn first_some(values: List(Option(a))) -> Option(a) {
-  list.find_map(values, fn(value) { option.to_result(value, Nil) })
-  |> option.from_result
-}
-
 pub fn none_if_empty(text: String) -> Option(String) {
   case text {
     "" -> None

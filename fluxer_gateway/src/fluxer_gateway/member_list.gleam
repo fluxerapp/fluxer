@@ -276,10 +276,6 @@ pub fn share(members: MemberList) -> MemberList {
   MemberList(..members, shared: True)
 }
 
-pub fn is_shared(members: MemberList) -> Bool {
-  members.shared
-}
-
 pub fn apply_timed(
   members: MemberList,
   events: List(Event),

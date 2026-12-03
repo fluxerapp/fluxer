@@ -364,13 +364,10 @@ fn ask_sync(state: State, peer: Int) -> Step {
 
 fn answer_sync(state: State, peer: Int) -> PeerMessage {
   let records = leases.confirmed_records(state.leases)
-  case dict.get(state.protocols, peer) {
-    Ok(version)
-      if state.fresh && version >= bouncer_proto.fresh_answer_protocol
-    -> FreshAnswer(records)
-    Ok(version) if version >= bouncer_proto.sync_answer_protocol ->
-      SyncAnswer(records)
-    _ -> SyncReply(records)
+  case dict.get(state.protocols, peer), state.fresh {
+    Ok(_), True -> FreshAnswer(records)
+    Ok(_), False -> SyncAnswer(records)
+    Error(Nil), _ -> SyncReply(records)
   }
 }
 
@@ -1740,18 +1737,13 @@ fn on_peer(state: State, peer: Int, message: PeerMessage, now_ms: Int) -> Step {
     SyncRequest -> #(state, [ToPeer(peer, answer_sync(state, peer))])
     SyncAnswer(found) -> synced_from(state, peer, found, fresh: False)
     FreshAnswer(found) -> synced_from(state, peer, found, fresh: True)
-    SyncReply(found) ->
-      case set.contains(state.asked, peer), dict.get(state.protocols, peer) {
-        True, Ok(version) if version < bouncer_proto.sync_answer_protocol ->
-          synced_from(state, peer, found, fresh: False)
-        _, _ -> #(
-          State(
-            ..state,
-            leases: leases.sync(state.leases, found, fate(state, Some(peer))),
-          ),
-          [],
-        )
-      }
+    SyncReply(found) -> #(
+      State(
+        ..state,
+        leases: leases.sync(state.leases, found, fate(state, Some(peer))),
+      ),
+      [],
+    )
     MirrorMove(record) -> on_mirror_move(state, peer, record, now_ms)
     MirrorChunk(move_id, part, index, count, bytes) ->
       case dict.get(state.moves, move_id) {

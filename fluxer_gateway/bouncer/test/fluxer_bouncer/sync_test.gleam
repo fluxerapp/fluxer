@@ -4,12 +4,8 @@ import bouncer_proto
 import bouncer_proto/epoch
 import bouncer_proto/key.{type BucketId, Key}
 import bouncer_proto/lease.{type BucketRecord, Held}
-import bouncer_proto/message.{
-  BucketEmptied, CloseBucket, FromPeer, PeerHello, SyncAnswer, SyncReply,
-  SyncRequest, WorkerHello,
-}
+import bouncer_proto/message.{BucketEmptied, CloseBucket, WorkerHello}
 import bouncer_proto/worker.{type WorkerId}
-import fluxer_bouncer/config
 import fluxer_bouncer/core
 import fluxer_bouncer/sim.{type Sim}
 import gleam/dict.{type Dict}
@@ -139,37 +135,6 @@ pub fn a_bouncer_cut_off_from_the_majority_loses_sync_and_catches_up_test() {
   assert sim.synced(cluster, 0)
   assert sorted(cluster, 0) == sorted(cluster, 1)
   assert_kept(cluster, moved)
-}
-
-pub fn a_bouncer_answers_an_old_peer_in_the_old_shape_test() {
-  let assert Ok(built) =
-    config.build(hostname: "b-0", count: "3", basename: "b", dns_name: "sim")
-  let state = core.new(built, 1, 0, 1_000_000)
-  let old = bouncer_proto.ProtocolRange(oldest: 1, current: 1)
-  let #(state, _) =
-    core.step(state, core.Received(FromPeer(1, PeerHello(1, 7, old))), 10)
-  let #(state, effects) =
-    core.step(state, core.Received(FromPeer(1, SyncRequest)), 20)
-  assert effects == [core.ToPeer(1, SyncReply([]))]
-  let #(state, _) =
-    core.step(
-      state,
-      core.Received(FromPeer(
-        2,
-        PeerHello(2, 9, bouncer_proto.ProtocolRange(oldest: 1, current: 2)),
-      )),
-      30,
-    )
-  let #(state, effects) =
-    core.step(state, core.Received(FromPeer(2, SyncRequest)), 40)
-  assert effects == [core.ToPeer(2, SyncAnswer([]))]
-  let #(state, _) =
-    core.step(state, core.Received(FromPeer(1, SyncReply([]))), 50)
-  let #(state, _) =
-    core.step(state, core.Received(FromPeer(2, SyncAnswer([]))), 60)
-  assert core.status(state).peers_synced == 2
-  let #(state, _) = core.step(state, core.Tick, 5000)
-  assert core.synced(state)
 }
 
 fn span(from: Int, count: Int) -> List(Int) {
