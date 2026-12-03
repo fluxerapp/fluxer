@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Utas ini dikunci.",
 	"tickets.ticket_already_completed": "Tiket ini sudah selesai.",
 	"tos_and_age.date_of_birth_format_invalid": "Masukkan tanggal lahirmu yang sebenarnya.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Kamu harus menyetujui ketentuan layanan untuk membuat akun.",
 	"tos_and_age.must_be_minimum_age": "Kamu harus berusia minimal {minAge, plural, other {# tahun}} untuk membuat akun.",
 	"unknown_entities.unknown_badge": "Lencana tidak ditemukan.",

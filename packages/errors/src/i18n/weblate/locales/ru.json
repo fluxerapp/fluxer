@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Эта ветка заблокирована.",
 	"tickets.ticket_already_completed": "Этот тикет уже завершён.",
 	"tos_and_age.date_of_birth_format_invalid": "Укажите свою настоящую дату рождения.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Чтобы создать аккаунт, нужно принять условия использования.",
 	"tos_and_age.must_be_minimum_age": "Чтобы создать аккаунт, вам должно быть не меньше {minAge, plural, one {# года} few {# лет} many {# лет} other {# года}}.",
 	"unknown_entities.unknown_badge": "Значок не найден.",

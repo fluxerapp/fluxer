@@ -618,6 +618,7 @@
 	"threads.thread_locked": "השרשור הזה נעול.",
 	"tickets.ticket_already_completed": "כרטיס זה כבר הושלם.",
 	"tos_and_age.date_of_birth_format_invalid": "יש להזין את תאריך הלידה האמיתי שלך.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "יש להסכים לתנאי השירות כדי ליצור חשבון.",
 	"tos_and_age.must_be_minimum_age": "הגיל המינימלי ליצירת חשבון הוא {minAge, plural, one {שנה אחת} two {שנתיים} other {#}}.",
 	"unknown_entities.unknown_badge": "התג לא נמצא.",

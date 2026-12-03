@@ -629,6 +629,7 @@ These are the values of `code` inside `errors`.
 | `IDENTIFIER_FIRST_REQUIRES_EMAIL_IDENTITY` | Email-first sign-in only works when people sign in with an email |
 | `IMAGE_DIMENSIONS_OUT_OF_RANGE` | Image width and height must each be between {min} and {max} pixels |
 | `IMAGE_SIZE_EXCEEDS_LIMIT` | Image size exceeds {maxSize} bytes |
+| `IMPLAUSIBLE_DATE_OF_BIRTH` | That date of birth doesn't look right. Check the year |
 | `INSTANCE_ADDRESS_REQUIRED` | This instance uses usernames |
 | `INSTANT_ACCOUNTS_REQUIRE_CAPTCHA` | Turn on the captcha before allowing instant accounts |
 | `INTEGER_OUT_OF_INT64_RANGE` | Integer value is out of the valid int64 range |

@@ -618,6 +618,7 @@
 	"threads.thread_locked": "此子区已锁定。",
 	"tickets.ticket_already_completed": "此工单已完成。",
 	"tos_and_age.date_of_birth_format_invalid": "请输入你的真实出生日期。",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "创建账号前，你需要同意服务条款。",
 	"tos_and_age.must_be_minimum_age": "你必须年满 {minAge, plural, other {# 岁}}才能注册账号。",
 	"unknown_entities.unknown_badge": "未找到徽章。",

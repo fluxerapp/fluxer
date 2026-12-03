@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Bu konu kilitli.",
 	"tickets.ticket_already_completed": "Bu bilet zaten tamamlandı.",
 	"tos_and_age.date_of_birth_format_invalid": "Gerçek doğum tarihinizi girin.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Hesap oluşturmak için hizmet şartlarını kabul etmeniz gerekir.",
 	"tos_and_age.must_be_minimum_age": "Hesap oluşturmak için en az {minAge, plural, one {# yaşında} other {# yaşında}} olmalısınız.",
 	"unknown_entities.unknown_badge": "Rozet bulunamadı.",

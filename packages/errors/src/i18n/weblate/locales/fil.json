@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Naka-lock ang thread na ito.",
 	"tickets.ticket_already_completed": "Nakumpleto na ang ticket na ito.",
 	"tos_and_age.date_of_birth_format_invalid": "Ilagay ang totoo mong petsa ng kapanganakan.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Kailangan mong tanggapin ang mga tuntunin ng serbisyo para makagawa ng account.",
 	"tos_and_age.must_be_minimum_age": "Dapat hindi bababa sa {minAge, plural, one {# taong gulang} other {# taong gulang}} ka para makagawa ng account.",
 	"unknown_entities.unknown_badge": "Hindi nahanap ang badge.",

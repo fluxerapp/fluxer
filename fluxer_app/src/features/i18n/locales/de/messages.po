@@ -13005,7 +13005,6 @@ msgstr "Auswahl des Datumsformats"
 
 #. Short label in the authentication auth minimal register form core. Keep the tone plain and specific.
 #. Short label in the authentication auth register form core. Keep the tone plain and specific.
-#. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/AuthRegisterFormCore.tsx
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Date of birth"
@@ -16336,7 +16335,7 @@ msgstr "Gib dein Passwort ein"
 msgid "Enter your password."
 msgstr "Gib dein Passwort ein."
 
-#. Calm error under the date of birth field when the date is today, in the future, impossible, or more than 120 years ago.
+#. Calm error under the date of birth field when the date does not exist or is more than 120 years ago.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Enter your real date of birth."
 msgstr "Gib dein echtes Geburtsdatum ein."
@@ -37989,6 +37988,11 @@ msgstr "Dieser Account kann gerade keinen Pass erhalten, zum Beispiel weil er ge
 #: src/features/auth/flow/auth_login_core/useDesktopHandoffFlow.ts
 msgid "That code is not valid on {instanceHost}. Check the code in the {productName} app and try again."
 msgstr "Dieser Code ist auf {instanceHost} nicht gültig. Überprüfe den Code in der {productName}-App und versuche es erneut."
+
+#. Calm error under the date of birth field when the date is less than 5 years ago, today or in the future, which usually means the wrong year was picked.
+#: src/features/auth/flow/DateOfBirthField.tsx
+msgid "That date of birth doesn't look right. Check the year."
+msgstr ""
 
 #. Body of the passkey page after the passkey prompt failed or was dismissed. Keep plain.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx

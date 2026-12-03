@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Denne tråden er låst.",
 	"tickets.ticket_already_completed": "Denne saken er allerede fullført.",
 	"tos_and_age.date_of_birth_format_invalid": "Skriv inn den virkelige fødselsdatoen din.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Du må godta vilkårene for bruk for å opprette en konto.",
 	"tos_and_age.must_be_minimum_age": "Du må være minst {minAge, plural, one {# år} other {# år}} for å opprette en konto.",
 	"unknown_entities.unknown_badge": "Merket ble ikke funnet.",

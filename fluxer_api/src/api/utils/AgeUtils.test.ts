@@ -102,7 +102,7 @@ describe('parseDateOfBirth', () => {
 		refuses('2001-02-29', '2026-10-10');
 		refuses('2000-13-01', '2026-10-10');
 		refuses('2000-1-01', '2026-10-10');
-		accepts('2026-10-09', '2026-10-10');
+		refuses('2026-10-09', '2026-10-10');
 	});
 
 	it('handles leap-day birthdays and leap-day boundaries', () => {

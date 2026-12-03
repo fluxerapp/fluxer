@@ -527,7 +527,7 @@ If you lose the response, try to sign in before you retry, because registration 
 
 <sup>3</sup> A known breached password returns the field code `PASSWORD_IS_TOO_COMMON`
 
-<sup>4</sup> Used when the instance [collects date of birth](/http-api/instance/#public-registration-fields-object). An age under the minimum for the region (13 by default) returns the field code `MUST_BE_MINIMUM_AGE`. Without it, the account joins its invite's community after it [sets one](/http-api/users/current-user/#set-date-of-birth)
+<sup>4</sup> Used when the instance [collects date of birth](/http-api/instance/#public-registration-fields-object). A date less than 5 years ago, including today and later, returns the field code `IMPLAUSIBLE_DATE_OF_BIRTH`. An age under the minimum for the region (13 by default) returns the field code `MUST_BE_MINIMUM_AGE`. Without it, the account joins its invite's community after it [sets one](/http-api/users/current-user/#set-date-of-birth)
 
 <sup>5</sup> Must be true on an instance with terms or a privacy policy, or you get the field code `MUST_AGREE_TO_TOS_AND_PRIVACY_POLICY`
 

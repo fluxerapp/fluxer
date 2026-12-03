@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Toto vlákno je uzamčené.",
 	"tickets.ticket_already_completed": "Tento tiket už byl dokončen.",
 	"tos_and_age.date_of_birth_format_invalid": "Zadejte své skutečné datum narození.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Pro vytvoření účtu musíte přijmout podmínky služby.",
 	"tos_and_age.must_be_minimum_age": "K vytvoření účtu vám musí být alespoň {minAge, plural, one {# rok} few {# roky} many {# roku} other {# let}}.",
 	"unknown_entities.unknown_badge": "Odznak nebyl nalezen.",

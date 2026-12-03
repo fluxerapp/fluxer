@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Ez a szál zárolva van.",
 	"tickets.ticket_already_completed": "Ezt a hibajegyet már lezárták.",
 	"tos_and_age.date_of_birth_format_invalid": "Add meg a valódi születési dátumodat.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Fiók létrehozásához el kell fogadnod a szolgáltatási feltételeket.",
 	"tos_and_age.must_be_minimum_age": "Legalább {minAge, plural, one {# évesnek} other {# évesnek}} kell lenned ahhoz, hogy fiókot hozz létre.",
 	"unknown_entities.unknown_badge": "A jelvény nem található.",

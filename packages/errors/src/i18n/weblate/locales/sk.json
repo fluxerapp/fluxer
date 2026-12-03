@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Toto vlákno je zamknuté.",
 	"tickets.ticket_already_completed": "Tento tiket už bol dokončený.",
 	"tos_and_age.date_of_birth_format_invalid": "Zadaj svoj skutočný dátum narodenia.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Na vytvorenie účtu musíš prijať podmienky služby.",
 	"tos_and_age.must_be_minimum_age": "Na vytvorenie účtu musíš mať aspoň {minAge, plural, one {# rok} few {# roky} many {# roka} other {# rokov}}.",
 	"unknown_entities.unknown_badge": "Odznak sa nenašiel.",

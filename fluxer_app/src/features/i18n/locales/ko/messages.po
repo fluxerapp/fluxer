@@ -13005,7 +13005,6 @@ msgstr "날짜 형식 선택"
 
 #. Short label in the authentication auth minimal register form core. Keep the tone plain and specific.
 #. Short label in the authentication auth register form core. Keep the tone plain and specific.
-#. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/AuthRegisterFormCore.tsx
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Date of birth"
@@ -16336,7 +16335,7 @@ msgstr "비밀번호를 입력하세요"
 msgid "Enter your password."
 msgstr "비밀번호를 입력하세요."
 
-#. Calm error under the date of birth field when the date is today, in the future, impossible, or more than 120 years ago.
+#. Calm error under the date of birth field when the date does not exist or is more than 120 years ago.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Enter your real date of birth."
 msgstr "실제 생년월일을 입력해 주세요."
@@ -37989,6 +37988,11 @@ msgstr "해당 계정은 지금 패스를 받을 수 없습니다. 예를 들어
 #: src/features/auth/flow/auth_login_core/useDesktopHandoffFlow.ts
 msgid "That code is not valid on {instanceHost}. Check the code in the {productName} app and try again."
 msgstr "해당 코드는 {instanceHost}에서 유효하지 않습니다. {productName} 앱에서 코드를 확인한 후 다시 시도하세요."
+
+#. Calm error under the date of birth field when the date is less than 5 years ago, today or in the future, which usually means the wrong year was picked.
+#: src/features/auth/flow/DateOfBirthField.tsx
+msgid "That date of birth doesn't look right. Check the year."
+msgstr ""
 
 #. Body of the passkey page after the passkey prompt failed or was dismissed. Keep plain.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx

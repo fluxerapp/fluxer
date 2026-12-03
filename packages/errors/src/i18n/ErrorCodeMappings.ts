@@ -668,6 +668,7 @@ export const ErrorCodeToI18nKey = {
 	[ValidationErrorCodes.INTEGER_OUT_OF_INT64_RANGE]: 'limits.integer_out_of_int64_range',
 	[ValidationErrorCodes.INVALID_AUDIT_LOG_REASON]: 'admin_and_system.invalid_audit_log_reason',
 	[ValidationErrorCodes.INVALID_CODE]: 'auth_and_oauth.invalid_code',
+	[ValidationErrorCodes.IMPLAUSIBLE_DATE_OF_BIRTH]: 'tos_and_age.date_of_birth_implausible',
 	[ValidationErrorCodes.INVALID_DATE_OF_BIRTH_FORMAT]: 'tos_and_age.date_of_birth_format_invalid',
 	[ValidationErrorCodes.INVALID_INTEGER_FORMAT]: 'admin_and_system.invalid_integer_format',
 	[ValidationErrorCodes.INVALID_ISO_TIMESTAMP]: 'admin_and_system.must_be_iso_timestamp',

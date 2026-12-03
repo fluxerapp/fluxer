@@ -9,7 +9,7 @@ import {AGE_BLOCKED_BODY_DESCRIPTOR} from '@app/features/auth/components/AgeBloc
 import FormField from '@app/features/auth/flow/AuthFormField';
 import styles from '@app/features/auth/flow/AuthPageStyles.module.css';
 import {DateOfBirthField} from '@app/features/auth/flow/DateOfBirthField';
-import {asksDateOfBirthAtSignUp} from '@app/features/auth/flow/DateOfBirthRules';
+import {asksDateOfBirthAtSignUp, isPlausibleDateOfBirthInput} from '@app/features/auth/flow/DateOfBirthRules';
 import {type RegisterFormFields, readRegistrationUrlCode} from '@app/features/auth/flow/RegisterFormFields';
 import {
 	getRegistrationLegalConsentConfig,
@@ -424,6 +424,9 @@ export const AuthRegisterFormCore = observer(function AuthRegisterFormCore({
 		ageBlocked ||
 		(requireUsername && !usernameFormatValid) ||
 		(uniqueUsernames && usernameAvailability === 'taken') ||
+		(collectDateOfBirth &&
+			Boolean(selectedYear && selectedMonth && selectedDay) &&
+			!isPlausibleDateOfBirthInput(selectedYear, selectedMonth, selectedDay)) ||
 		shouldDisableSubmit(missingFields);
 	if (isPublicRegistrationClosed) {
 		return (

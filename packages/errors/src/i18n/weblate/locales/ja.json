@@ -618,6 +618,7 @@
 	"threads.thread_locked": "このスレッドはロックされています。",
 	"tickets.ticket_already_completed": "このチケットはすでに完了しています。",
 	"tos_and_age.date_of_birth_format_invalid": "実際の生年月日を入力してください。",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "アカウントを作成するには利用規約に同意する必要があります。",
 	"tos_and_age.must_be_minimum_age": "アカウントを作成するには{minAge, plural, other {#歳}}以上である必要があります。",
 	"unknown_entities.unknown_badge": "バッジが見つかりませんでした。",

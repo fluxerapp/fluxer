@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Ta nit je zaklenjena.",
 	"tickets.ticket_already_completed": "Ta zadeva je že zaključena.",
 	"tos_and_age.date_of_birth_format_invalid": "Vnesi svoj pravi datum rojstva.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Za ustvarjanje računa moraš sprejeti pogoje uporabe.",
 	"tos_and_age.must_be_minimum_age": "Za ustvarjanje računa moraš imeti najmanj {minAge, plural, one {# leto} two {# leti} few {# leta} other {# let}}.",
 	"unknown_entities.unknown_badge": "Značke ni bilo mogoče najti.",

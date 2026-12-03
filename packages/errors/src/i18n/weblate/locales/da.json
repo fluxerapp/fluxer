@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Denne tråd er låst.",
 	"tickets.ticket_already_completed": "Denne sag er allerede afsluttet.",
 	"tos_and_age.date_of_birth_format_invalid": "Indtast din rigtige fødselsdato.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Du skal acceptere servicevilkårene for at oprette en konto.",
 	"tos_and_age.must_be_minimum_age": "Du skal være mindst {minAge, plural, one {# år} other {# år}} gammel for at oprette en konto.",
 	"unknown_entities.unknown_badge": "Badget blev ikke fundet.",

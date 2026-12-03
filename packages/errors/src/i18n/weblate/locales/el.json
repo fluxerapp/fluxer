@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Αυτό το νήμα είναι κλειδωμένο.",
 	"tickets.ticket_already_completed": "Αυτό το αίτημα έχει ήδη ολοκληρωθεί.",
 	"tos_and_age.date_of_birth_format_invalid": "Εισαγάγετε την πραγματική ημερομηνία γέννησής σας.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Πρέπει να αποδεχτείτε τους όρους παροχής υπηρεσιών για να δημιουργήσετε λογαριασμό.",
 	"tos_and_age.must_be_minimum_age": "Πρέπει να είστε τουλάχιστον {minAge, plural, one {# έτους} other {# ετών}} για να δημιουργήσετε λογαριασμό.",
 	"unknown_entities.unknown_badge": "Δεν βρήκαμε το σήμα.",

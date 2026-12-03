@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Ce fil est verrouillé.",
 	"tickets.ticket_already_completed": "Ce ticket a déjà été traité.",
 	"tos_and_age.date_of_birth_format_invalid": "Saisissez votre vraie date de naissance.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Vous devez accepter les conditions d’utilisation pour créer un compte.",
 	"tos_and_age.must_be_minimum_age": "Vous devez avoir au moins {minAge, plural, one {# an} other {# ans}} pour créer un compte.",
 	"unknown_entities.unknown_badge": "Badge introuvable.",

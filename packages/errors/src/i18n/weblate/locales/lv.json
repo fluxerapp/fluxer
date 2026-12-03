@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Šis pavediens ir slēgts.",
 	"tickets.ticket_already_completed": "Šis pieteikums jau ir pabeigts.",
 	"tos_and_age.date_of_birth_format_invalid": "Ievadi savu īsto dzimšanas datumu.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Lai izveidotu kontu, tev jāpieņem pakalpojuma noteikumi.",
 	"tos_and_age.must_be_minimum_age": "Lai izveidotu kontu, tev jābūt vismaz {minAge, plural, zero {# gadus} one {# gadu} other {# gadus}} vecam.",
 	"unknown_entities.unknown_badge": "Nozīmīte netika atrasta.",

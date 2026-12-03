@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Ten wątek jest zablokowany.",
 	"tickets.ticket_already_completed": "To zgłoszenie zostało już zakończone.",
 	"tos_and_age.date_of_birth_format_invalid": "Podaj swoją prawdziwą datę urodzenia.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Aby utworzyć konto, musisz zaakceptować warunki korzystania z usługi.",
 	"tos_and_age.must_be_minimum_age": "Musisz mieć co najmniej {minAge, plural, one {# rok} few {# lata} many {# lat} other {# roku}}, aby utworzyć konto.",
 	"unknown_entities.unknown_badge": "Nie znaleziono odznaki.",
