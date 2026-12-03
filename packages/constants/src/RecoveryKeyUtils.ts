@@ -2,7 +2,7 @@
 
 const RECOVERY_KEY_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const RECOVERY_KEY_BYTE_LENGTH = 20;
-export const RECOVERY_KEY_LENGTH = 32;
+const RECOVERY_KEY_LENGTH = 32;
 const RECOVERY_KEY_GROUP_SIZE = 4;
 export const RECOVERY_KEY_SEPARATOR = '-';
 
@@ -20,7 +20,7 @@ function mapInputCharacter(character: string): string | null {
 	return mapped.length === 1 && RECOVERY_KEY_ALPHABET.includes(mapped) ? mapped : null;
 }
 
-export function encodeRecoveryKey(bytes: Uint8Array): string {
+function encodeRecoveryKey(bytes: Uint8Array): string {
 	if (bytes.length !== RECOVERY_KEY_BYTE_LENGTH) {
 		throw new Error(`Recovery key needs exactly ${RECOVERY_KEY_BYTE_LENGTH} bytes`);
 	}
@@ -39,7 +39,7 @@ export function encodeRecoveryKey(bytes: Uint8Array): string {
 	return output;
 }
 
-export function formatRecoveryKey(key: string): string {
+function formatRecoveryKey(key: string): string {
 	const groups: Array<string> = [];
 	for (let index = 0; index < key.length; index += RECOVERY_KEY_GROUP_SIZE) {
 		groups.push(key.slice(index, index + RECOVERY_KEY_GROUP_SIZE));
