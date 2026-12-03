@@ -13,6 +13,9 @@ import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuComma
 import {Avatar} from '@app/features/ui/components/Avatar';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import FocusRingManager from '@app/features/ui/focus_ring/FocusRingManager';
+import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
+import {MenuBottomSheet} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {
 	LATCH_MANUAL_DESCRIPTOR,
@@ -36,9 +39,6 @@ import {fetchUserPersonas} from '../../commands/Personas';
 import {Persona} from '../../models/Persona';
 import PersonaPickerMobile from '../../state/PersonaPickerMobile';
 import * as styles from './PersonaPickerPopout.module.css';
-import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
-import FocusRingManager from '@app/features/ui/focus_ring/FocusRingManager';
-import { MenuBottomSheet } from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 
 const MAIN_ACCOUNT_DESCRIPTOR = msg({
 	message: 'This is your account.',
@@ -60,15 +60,15 @@ const TRIGGER_BEHAVIOR_DESCRIPTOR = msg({
 
 const OVERRIDE_THIS_GUILD_DESCRIPTOR = msg({
 	message: 'This community only',
-	comment: 'Menu item for which context to activate a persona for.'
+	comment: 'Menu item for which context to activate a persona for.',
 });
 const OVERRIDE_THIS_CHANNEL_DESCRIPTOR = msg({
 	message: 'This channel only',
-	comment: 'Menu item for which context to activate a persona for.'
+	comment: 'Menu item for which context to activate a persona for.',
 });
 const OVERRIDE_NONE_DESCRIPTOR = msg({
 	message: 'Everywhere',
-	comment: 'Menu item for which context to activate a persona for.'
+	comment: 'Menu item for which context to activate a persona for.',
 });
 
 export interface PersonaPickerPopoutProps {
@@ -102,65 +102,70 @@ interface PersonaPickerMobileMoreMenuSheetProps {
 	channel: Channel;
 }
 
-const PersonaPickerMobileMoreMenuSheet = observer<PersonaPickerMobileMoreMenuSheetProps>(({isOpen, onClose, selectedContext, setSelectedContext, channel}) => {
-	const i18n = useLingui();
-	return <MenuBottomSheet
-		isOpen={isOpen}
-		onClose={onClose}
-		groups={[
-			{
-				"items": [
+const PersonaPickerMobileMoreMenuSheet = observer<PersonaPickerMobileMoreMenuSheetProps>(
+	({isOpen, onClose, selectedContext, setSelectedContext, channel}) => {
+		const i18n = useLingui();
+		return (
+			<MenuBottomSheet
+				isOpen={isOpen}
+				onClose={onClose}
+				groups={[
 					{
-						"id": "PERSONA_OVERRIDE_SELECTION",
-						"label": i18n._(PERSONA_OVERRIDE_SELECTION_DESCRIPTOR),
-						"items": [
+						items: [
 							{
-								"label": i18n._(OVERRIDE_THIS_GUILD_DESCRIPTOR),
-								"selected": selectedContext === PersonaContextSelection.GUILD,
-								"onSelect": () => setSelectedContext(PersonaContextSelection.GUILD)
+								id: 'PERSONA_OVERRIDE_SELECTION',
+								label: i18n._(PERSONA_OVERRIDE_SELECTION_DESCRIPTOR),
+								items: [
+									{
+										label: i18n._(OVERRIDE_THIS_GUILD_DESCRIPTOR),
+										selected: selectedContext === PersonaContextSelection.GUILD,
+										onSelect: () => setSelectedContext(PersonaContextSelection.GUILD),
+									},
+									{
+										label: i18n._(OVERRIDE_THIS_CHANNEL_DESCRIPTOR),
+										selected: selectedContext === PersonaContextSelection.CHANNEL,
+										onSelect: () => setSelectedContext(PersonaContextSelection.CHANNEL),
+									},
+									{
+										label: i18n._(OVERRIDE_NONE_DESCRIPTOR),
+										selected: selectedContext === PersonaContextSelection.GLOBAL,
+										onSelect: () => {
+											if (channel.guildId) Personas.clearSpecificActivePersona(channel.guildId);
+											Personas.clearSpecificActivePersona(channel.id);
+											setSelectedContext(PersonaContextSelection.GLOBAL);
+										},
+									},
+								],
 							},
 							{
-								"label": i18n._(OVERRIDE_THIS_CHANNEL_DESCRIPTOR),
-								"selected": selectedContext === PersonaContextSelection.CHANNEL,
-								"onSelect": () => setSelectedContext(PersonaContextSelection.CHANNEL)
+								id: 'TRIGGER_BEHAVIOR',
+								label: i18n._(TRIGGER_BEHAVIOR_DESCRIPTOR),
+								items: [
+									{
+										label: i18n._(LATCH_OFF_DESCRIPTOR),
+										selected: Personas.latchMode === PersonaSettings_LatchMode.OFF,
+										onSelect: () => (Personas.latchMode = PersonaSettings_LatchMode.OFF),
+									},
+									{
+										label: i18n._(LATCH_MANUAL_DESCRIPTOR),
+										selected: Personas.latchMode === PersonaSettings_LatchMode.MANUAL,
+										onSelect: () => (Personas.latchMode = PersonaSettings_LatchMode.MANUAL),
+									},
+									{
+										label: i18n._(LATCH_TRIGGER_SWITCHING_DESCRIPTOR),
+										selected: Personas.latchMode === PersonaSettings_LatchMode.TRIGGER_SWITCHING,
+										onSelect: () => (Personas.latchMode = PersonaSettings_LatchMode.TRIGGER_SWITCHING),
+									},
+								],
 							},
-							{
-								"label": i18n._(OVERRIDE_NONE_DESCRIPTOR),
-								"selected": selectedContext === PersonaContextSelection.GLOBAL,
-								"onSelect": () => {
-									if (channel.guildId) Personas.clearSpecificActivePersona(channel.guildId);
-									Personas.clearSpecificActivePersona(channel.id);
-									setSelectedContext(PersonaContextSelection.GLOBAL);
-								},
-							}
-						]
+						],
 					},
-					{
-						"id": "TRIGGER_BEHAVIOR",
-						"label": i18n._(TRIGGER_BEHAVIOR_DESCRIPTOR),
-						"items": [
-							{
-								"label": i18n._(LATCH_OFF_DESCRIPTOR),
-								"selected": Personas.latchMode === PersonaSettings_LatchMode.OFF,
-								"onSelect": () => (Personas.latchMode = PersonaSettings_LatchMode.OFF)
-							},
-							{
-								"label": i18n._(LATCH_MANUAL_DESCRIPTOR),
-								"selected": Personas.latchMode === PersonaSettings_LatchMode.MANUAL,
-								"onSelect": () => (Personas.latchMode = PersonaSettings_LatchMode.MANUAL)
-							},
-							{
-								"label": i18n._(LATCH_TRIGGER_SWITCHING_DESCRIPTOR),
-								"selected": Personas.latchMode === PersonaSettings_LatchMode.TRIGGER_SWITCHING,
-								"onSelect": () => (Personas.latchMode = PersonaSettings_LatchMode.TRIGGER_SWITCHING)
-							},
-						]
-					}
-				]
-			}
-		]}
-	/>
-});
+				]}
+				data-flx="personas.persona-picker-popout.persona-picker-mobile-more-menu-sheet.menu-bottom-sheet"
+			/>
+		);
+	},
+);
 
 export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel, onSelect, ...props}) => {
 	const i18n = useLingui();
@@ -427,7 +432,11 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 						</MenuGroups>
 					);
 				},
-				{align: 'bottom-right', returnFocus: false, onClose: () => setTimeout(() => filterInputRef.current?.focus(), 10)},
+				{
+					align: 'bottom-right',
+					returnFocus: false,
+					onClose: () => setTimeout(() => filterInputRef.current?.focus(), 10),
+				},
 			);
 		},
 		[
@@ -454,8 +463,12 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 
 	const surfaceRef = useRef<HTMLDivElement | null>(null);
 	return (
-		<div ref={surfaceRef} className={clsx(styles.root, props.isMobile && styles.mobile)} data-flx="personas.persona-picker-popout.root">
-			<FocusRingScope containerRef={surfaceRef}>
+		<div
+			ref={surfaceRef}
+			className={clsx(styles.root, props.isMobile && styles.mobile)}
+			data-flx="personas.persona-picker-popout.root"
+		>
+			<FocusRingScope containerRef={surfaceRef} data-flx="personas.persona-picker-popout.focus-ring-scope">
 				<div className={styles.header} data-flx="personas.persona-picker-popout.header">
 					<Input
 						label={<Trans>Filter personas</Trans>}
@@ -514,18 +527,22 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 							fitContainer
 							variant="secondary"
 							disabled={isMobileMoreMenuOpen}
-							onClick={() => setMobileMoreMenuOpen((v) => (!v))}
+							onClick={() => setMobileMoreMenuOpen((v) => !v)}
 							leftIcon={<MoreIcon data-flx="personas.persona-picker-popout.more-icon" />}
+							data-flx="personas.persona-picker-popout.button.set-mobile-more-menu-open"
 						>
 							{i18n._(MORE_ACTIONS_DESCRIPTOR)}
 						</Button>
-						{isMobileMoreMenuOpen && <PersonaPickerMobileMoreMenuSheet
-							isOpen={isMobileMoreMenuOpen}
-							onClose={() => setMobileMoreMenuOpen(false)}
-							selectedContext={selectedContext}
-							setSelectedContext={setSelectedContext}
-							channel={channel}
-						/>}
+						{isMobileMoreMenuOpen && (
+							<PersonaPickerMobileMoreMenuSheet
+								isOpen={isMobileMoreMenuOpen}
+								onClose={() => setMobileMoreMenuOpen(false)}
+								selectedContext={selectedContext}
+								setSelectedContext={setSelectedContext}
+								channel={channel}
+								data-flx="personas.persona-picker-popout.persona-picker-mobile-more-menu-sheet"
+							/>
+						)}
 					</>
 				) : (
 					<div className={styles.footer} data-flx="personas.persona-picker-popout.footer">

@@ -421,11 +421,11 @@ export const MenuBottomSheet: React.FC<MenuBottomSheetProps> = observer(
 		}, [onClose]);
 		const activeSubmenu = useMemo(() => {
 			if (activeSubmenuItem?.id) {
-				const item = groups.flatMap((g) => g.items).find((i) => "id" in i && i.id === activeSubmenuItem.id);
-				if (item && "items" in item) return item;
+				const item = groups.flatMap((g) => g.items).find((i) => 'id' in i && i.id === activeSubmenuItem.id);
+				if (item && 'items' in item) return item;
 			}
 			return activeSubmenuItem;
-		}, [groups, activeSubmenuItem])
+		}, [groups, activeSubmenuItem]);
 		if (activeSubmenu) {
 			const submenuGroups: Array<MenuGroupType> = [{items: activeSubmenu.items}];
 			const backButton = (
