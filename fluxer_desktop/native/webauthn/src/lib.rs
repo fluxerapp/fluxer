@@ -308,6 +308,14 @@ fn run_get(input: &mut GetInput) -> Result<GetResult> {
     }
 }
 
+#[napi(js_name = "cancel")]
+pub fn cancel() {
+    #[cfg(target_os = "windows")]
+    {
+        windows::cancel_active_ceremony();
+    }
+}
+
 #[napi(js_name = "create")]
 pub fn create(options: Object) -> Result<AsyncTask<CreateTask>> {
     let input = parse_create_input(&options)?;
