@@ -20,7 +20,7 @@ import {
 	withThreadParentFieldsMany,
 } from '@app/api/channel/services/thread/ThreadParentSettings';
 import type {PermissionOverwrite} from '@app/api/database/types/ChannelTypes';
-import {ensureActiveGuildTainted, type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {ensureActiveGuildTainted, type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {ChannelHelpers, type ChannelReorderOperation} from '@app/api/guild/services/channel/ChannelHelpers';
@@ -359,7 +359,7 @@ export class ChannelOperationsService {
 			throw new ResourceLockedError();
 		}
 		try {
-			const hideThreadOnly = hidesThreadOnlyChannels(params.viewer, guildId);
+			const hideThreadOnly = hidesThreadOnlyChannels(params.viewer);
 			const allChannels = await this.listPositionableChannels(guildId, hideThreadOnly);
 			const channelMap = new Map(allChannels.map((ch) => [ch.id, ch]));
 			for (const update of updates) {
@@ -706,6 +706,6 @@ export class ChannelOperationsService {
 	}
 }
 
-function hidesThreadOnlyChannels(viewer: ThreadViewer | undefined, guildId: GuildID): boolean {
-	return viewer != null && !viewerActive(viewer, guildId);
+function hidesThreadOnlyChannels(viewer: ThreadViewer | undefined): boolean {
+	return viewer != null && !userViewerActive(viewer);
 }

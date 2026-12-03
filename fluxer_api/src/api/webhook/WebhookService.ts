@@ -26,7 +26,7 @@ import {
 	channelToContentWarningView,
 	guildResponseToContentWarningView,
 } from '@app/api/channel/utils/EffectiveContentWarning';
-import {isTainted, type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {isTainted, type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildService} from '@app/api/guild/services/GuildService';
 import type {AvatarService} from '@app/api/infrastructure/AvatarService';
@@ -810,7 +810,7 @@ export class WebhookService {
 		viewer: ThreadViewer,
 		webhooks: Array<Webhook>,
 	): Promise<Array<Webhook>> {
-		if (viewerActive(viewer, guildId) || !(await isTainted(guildId))) return webhooks;
+		if (userViewerActive(viewer) || !(await isTainted(guildId))) return webhooks;
 		const channelIds = [...new Set(webhooks.flatMap((webhook) => (webhook.channelId ? [webhook.channelId] : [])))];
 		if (channelIds.length === 0) return webhooks;
 		const forumIds = new Set(

@@ -100,10 +100,6 @@ export function ssoDiscoveryCacheKey(issuer: string): string {
 	return `sso:oidc-discovery:v2:${issuerCacheId(issuer)}`;
 }
 
-export function legacySsoDiscoveryCacheKey(issuer: string): string {
-	return `sso:oidc-discovery:${issuerCacheId(issuer)}`;
-}
-
 function isDiscoveryFresh(entry: DiscoveryCacheEntry): boolean {
 	return Date.now() - entry.fetchedAt < (entry.failed ? DISCOVERY_FAILURE_FRESH_MS : DISCOVERY_FRESH_MS);
 }

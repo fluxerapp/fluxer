@@ -111,13 +111,6 @@ interface PendingSsoLink {
 	claims: ResolvedSsoClaims;
 }
 
-interface LegacyPendingSsoLink {
-	userId: string;
-	providerId: string;
-	subject: string;
-	groups: Array<string> | null;
-}
-
 interface SsoSignIn {
 	token: string;
 	user_id: string;
@@ -413,18 +406,6 @@ function rethrowAsSsoError(error: unknown): never {
 	}
 }
 
-function claimsFromLegacyPendingLink(pending: LegacyPendingSsoLink): ResolvedSsoClaims {
-	return {
-		email: null,
-		emailVerified: false,
-		preferredUsername: null,
-		name: null,
-		sub: pending.subject,
-		groups: pending.groups,
-		groupsOverage: false,
-	};
-}
-
 function warnAboutMissingIssuer(): void {
 	const now = Date.now();
 	if (now - missingIssuerWarnedAt < MISSING_ISSUER_WARNING_INTERVAL_MS) return;
@@ -616,7 +597,7 @@ export class SsoService {
 
 	async completePendingLink(user: User, ticket: string): Promise<{user: User; authMethod?: 'sso'}> {
 		const {cache} = this.apiContext.services;
-		const pending = await cache.getAndDelete<PendingSsoLink | LegacyPendingSsoLink>(pendingSsoLinkKey(ticket));
+		const pending = await cache.getAndDelete<PendingSsoLink>(pendingSsoLinkKey(ticket));
 		if (!pending) {
 			return {user};
 		}
@@ -625,10 +606,10 @@ export class SsoService {
 			if (pending.userId !== user.id.toString() || pending.providerId !== config.providerId) {
 				throw InputValidationError.fromCode('ticket', ValidationErrorCodes.SESSION_TIMEOUT);
 			}
-			const claims = 'claims' in pending ? pending.claims : claimsFromLegacyPendingLink(pending);
+			const {claims} = pending;
 			const linkedUser = await this.bindSsoIdentity(user, claims.sub, config);
 			await this.joinCommunityAndSyncRoles(linkedUser, claims, config, createRequestCache());
-			if ('claims' in pending && !isSignInRefused(linkedUser)) {
+			if (!isSignInRefused(linkedUser)) {
 				await this.syncFromProvider(linkedUser, claims, config);
 			}
 			return {user: linkedUser, authMethod: 'sso'};

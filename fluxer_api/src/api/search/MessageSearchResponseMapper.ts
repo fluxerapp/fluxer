@@ -8,7 +8,7 @@ import {createMessageResponseDataService} from '@app/api/channel/services/messag
 import {maskThreadArtifactsByChannel} from '@app/api/channel/services/message/ThreadMessageResponses';
 import {mapThreadMemberToResponse, mapThreadToResponse} from '@app/api/channel/services/thread/ThreadMappers';
 import {loadThreadViews} from '@app/api/channel/services/thread/ThreadViews';
-import {THREAD_CHANNEL_TYPES, type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {THREAD_CHANNEL_TYPES, type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import {maskChannelResponseThreadBits} from '@app/api/guild/services/ThreadPermissionBits';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
@@ -48,8 +48,7 @@ export class MessageSearchResponseMapper {
 				.filter(
 					(channel): channel is Channel =>
 						channel !== null &&
-						(!THREAD_CHANNEL_TYPES.has(channel.type) ||
-							(channel.guildId !== null && viewerActive(viewer, channel.guildId))),
+						(!THREAD_CHANNEL_TYPES.has(channel.type) || (channel.guildId !== null && userViewerActive(viewer))),
 				)
 				.map((channel) => [channel.id.toString(), channel] as const),
 		);

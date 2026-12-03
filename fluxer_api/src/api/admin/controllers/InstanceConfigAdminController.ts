@@ -6,7 +6,7 @@ import {recordAdminRead, recordAdminWrite} from '@app/api/admin/AdminAuditRecord
 import {migrateSsoIdentities} from '@app/api/admin/controllers/SsoIdentityAdminController';
 import {startAttachmentDecayReconcile} from '@app/api/attachment/AttachmentDecayReconcileRun';
 import {maybeAutoJoinInvite} from '@app/api/auth/AuthRegistration';
-import {legacySsoDiscoveryCacheKey, ssoDiscoveryCacheKey} from '@app/api/auth/services/OidcClient';
+import {ssoDiscoveryCacheKey} from '@app/api/auth/services/OidcClient';
 import {ssoProviderIdOf} from '@app/api/auth/services/SsoIdentityLinks';
 import {SsoIdentityRepository} from '@app/api/auth/services/SsoIdentityRepository';
 import {tryDiscoverOidcProviderMetadata} from '@app/api/auth/services/SsoUtils';
@@ -821,7 +821,6 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 			for (const issuer of new Set([current.issuer, validated.issuer])) {
 				if (!issuer) continue;
 				await ctx.get('cacheService').delete(ssoDiscoveryCacheKey(issuer));
-				await ctx.get('cacheService').delete(legacySsoDiscoveryCacheKey(issuer));
 			}
 			if (validated.providerUnreachable) {
 				warnings.push(

@@ -21,7 +21,11 @@ import {
 	maskThreadArtifactsByChannel,
 } from '@app/api/channel/services/message/ThreadMessageResponses';
 import type {PushSubscriptionRow} from '@app/api/database/types/UserTypes';
-import {THREAD_FEATURE_CHANNEL_TYPES, type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {
+	THREAD_FEATURE_CHANNEL_TYPES,
+	type ThreadViewer,
+	userViewerActive,
+} from '@app/api/experiment/ChannelThreadsGate';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
@@ -417,8 +421,7 @@ export class UserContentService {
 			channels
 				.filter(
 					(channel) =>
-						THREAD_FEATURE_CHANNEL_TYPES.has(channel.type) &&
-						(channel.guildId === null || !viewerActive(viewer, channel.guildId)),
+						THREAD_FEATURE_CHANNEL_TYPES.has(channel.type) && (channel.guildId === null || !userViewerActive(viewer)),
 				)
 				.map((channel) => channel.id.toString()),
 		);

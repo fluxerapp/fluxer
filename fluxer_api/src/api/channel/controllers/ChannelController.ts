@@ -3,7 +3,7 @@
 import {requireSudoMode} from '@app/api/auth/services/SudoVerificationService';
 import {createChannelID, createUserID} from '@app/api/BrandedTypes';
 import {GatedJsonValidator} from '@app/api/channel/threads/GatedJsonValidator';
-import {viewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
+import {userViewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {GroupDmRecipientAddProtectionMiddleware} from '@app/api/middleware/GroupDmProtectionMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
@@ -177,7 +177,7 @@ export function ChannelController(app: HonoApp) {
 			},
 			active: (ctx) => {
 				const guildId = ctx.get('channelUpdateGuildId');
-				return guildId !== undefined && viewerActive(viewerFromCtx(ctx), guildId);
+				return guildId !== undefined && userViewerActive(viewerFromCtx(ctx));
 			},
 		}),
 		OpenAPI({
