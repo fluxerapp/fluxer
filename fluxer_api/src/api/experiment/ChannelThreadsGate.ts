@@ -52,10 +52,6 @@ export function userViewerActive(viewer: ThreadViewer): boolean {
 	return viewer.kind === 'system' || viewer.bot || viewer.capable;
 }
 
-export function viewerActive(viewer: ThreadViewer, _guildId: GuildID | bigint | string): boolean {
-	return userViewerActive(viewer);
-}
-
 function isSessionBacked(authTokenType: AuthTokenType | undefined): boolean {
 	return authTokenType === 'session' || authTokenType === 'attachment_media';
 }

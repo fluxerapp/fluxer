@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createGuildID, createUserID} from '@app/api/BrandedTypes';
-import {viewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
+import {userViewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
@@ -20,7 +20,7 @@ const controlAuditLogQuery = Validator('query', GuildAuditLogListQuery) as unkno
 
 const ControlAuditLogQueryForNonViewers: MiddlewareHandler<HonoEnv> = async (ctx, next) => {
 	const guildId = ctx.req.param('guild_id');
-	if (guildId !== undefined && viewerActive(viewerFromCtx(ctx), guildId)) return next();
+	if (guildId !== undefined && userViewerActive(viewerFromCtx(ctx))) return next();
 	return controlAuditLogQuery(ctx, next);
 };
 

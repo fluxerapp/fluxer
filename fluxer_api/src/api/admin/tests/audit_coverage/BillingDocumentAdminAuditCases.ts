@@ -3,9 +3,7 @@
 import type {AdminAuditCoverageCase} from '@app/api/admin/tests/audit_coverage/AdminAuditCoverage';
 import {createTestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {BillingDocumentRepository} from '@app/api/billing_documents/BillingDocumentRepository';
-import {emptyLegacyImportCounts, writeLegacyImportProgress} from '@app/api/billing_documents/LegacyStripeInvoiceImport';
 import type {BillingDocumentRow} from '@app/api/database/types/BillingDocumentTypes';
-import {getKVClient} from '@app/api/middleware/ServiceRegistry';
 
 async function seedDocument(documentId: bigint, userId: bigint | null): Promise<BillingDocumentRow> {
 	return new BillingDocumentRepository().createDocument({
@@ -77,48 +75,6 @@ export const BillingDocumentAdminAuditCases: ReadonlyArray<AdminAuditCoverageCas
 					targetType: 'billing_document',
 					targetId: '910004',
 					metadata: {source_key: 'in:audit_910004', number: 'PL-910004'},
-				},
-			};
-		},
-	},
-	{
-		method: 'POST',
-		route: '/admin/billing-documents/legacy-import',
-		async prepare() {
-			return {
-				request: {
-					path: '/admin/billing-documents/legacy-import',
-					body: {before: '2026-11-01T00:00:00.000Z', dry_run: true},
-				},
-				expected: {
-					action: 'start_billing_document_legacy_import',
-					targetType: 'billing_documents',
-					targetId: '0',
-					metadata: {before: '2026-11-01T00:00:00.000Z', dry_run: 'true', resumed: 'false'},
-				},
-			};
-		},
-	},
-	{
-		method: 'GET',
-		route: '/admin/billing-documents/legacy-import',
-		async prepare() {
-			await writeLegacyImportProgress(getKVClient(), {
-				...emptyLegacyImportCounts(),
-				run: '2026-11-01T00:00:00.000Z',
-				before: '2026-11-01T00:00:00.000Z',
-				dry_run: true,
-				cursor: null,
-				done: false,
-				updated_at: '2026-11-01T00:00:00.000Z',
-			});
-			return {
-				request: {path: '/admin/billing-documents/legacy-import'},
-				expected: {
-					action: 'get_billing_document_legacy_import',
-					targetType: 'billing_documents',
-					targetId: '0',
-					metadata: {dry_run: 'true', done: 'false', scanned: '0'},
 				},
 			};
 		},

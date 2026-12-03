@@ -4,7 +4,7 @@ import {type ChannelID, type GuildID, guildIdToRoleId, type UserID} from '@app/a
 import {Config} from '@app/api/Config';
 import type {ChannelDataRepository} from '@app/api/channel/repositories/ChannelDataRepository';
 import type {GuildDiscoveryRow} from '@app/api/database/types/GuildDiscoveryTypes';
-import {type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import {mapGuildToGuildResponse} from '@app/api/guild/GuildModel';
 import type {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -357,7 +357,7 @@ export class GuildDiscoveryService {
 			channel.guildId !== guildId ||
 			!everyoneRole ||
 			THREAD_CHANNEL_TYPES.has(channel.type) ||
-			(THREAD_ONLY_CHANNEL_TYPES.has(channel.type) && !viewerActive(viewer, guildId))
+			(THREAD_ONLY_CHANNEL_TYPES.has(channel.type) && !userViewerActive(viewer))
 		) {
 			throw new DiscoveryNotDiscoverableError();
 		}

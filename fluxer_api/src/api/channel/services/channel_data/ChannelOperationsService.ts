@@ -42,7 +42,7 @@ import {
 	isTainted,
 	THREAD_FEATURE_CHANNEL_TYPES,
 	type ThreadViewer,
-	viewerActive,
+	userViewerActive,
 } from '@app/api/experiment/ChannelThreadsGate';
 import {resolveExperimentTargeting} from '@app/api/experiment/ExperimentTargeting';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
@@ -135,7 +135,7 @@ export interface ChannelUpdateData {
 
 function assertOverwriteTarget(channel: Channel, viewer: ThreadViewer | undefined): void {
 	if (!THREAD_FEATURE_CHANNEL_TYPES.has(channel.type)) return;
-	const active = viewer !== undefined && channel.guildId !== null && viewerActive(viewer, channel.guildId);
+	const active = viewer !== undefined && channel.guildId !== null && userViewerActive(viewer);
 	if (!active) throw new UnknownChannelError();
 	if (channel.isThread()) throw new InvalidChannelTypeError();
 }

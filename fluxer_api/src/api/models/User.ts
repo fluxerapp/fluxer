@@ -7,8 +7,6 @@ import {checkIsPremium, getEffectivePremiumUntil} from '@app/api/user/UserHelper
 import {type AttestedAgeFloor, isAttestedAgeFloor} from '@fluxer/constants/src/AgeRangeConstants';
 import {isProfileBadgeKey, type ProfileBadgeKey} from '@fluxer/constants/src/BadgeConstants';
 import {
-	extractPremiumFlagsFromLegacyUserFlags,
-	legacyHiddenProfileBadges,
 	type MentionReplyPreference,
 	ProfileFieldPrivacyFlags,
 	type UserAuthenticatorType,
@@ -109,9 +107,8 @@ export class User {
 		this.timezonePrivacyFlags = row.timezone_privacy_flags ?? ProfileFieldPrivacyFlags.EVERYONE;
 		this.dateOfBirth = row.date_of_birth ? row.date_of_birth.toString() : null;
 		this.locale = row.locale ?? null;
-		const rawFlags = row.flags ?? 0n;
-		this.flags = rawFlags;
-		this.premiumFlags = (row.premium_flags ?? 0) | extractPremiumFlagsFromLegacyUserFlags(rawFlags);
+		this.flags = row.flags ?? 0n;
+		this.premiumFlags = row.premium_flags ?? 0;
 		this.premiumType = (row.premium_type ?? null) as UserPremiumType | null;
 		this.premiumSince = row.premium_since ?? null;
 		this.premiumUntil = row.premium_until ?? null;
@@ -143,10 +140,7 @@ export class User {
 		this.acls = row.acls ?? new Set();
 		this._traits = row.traits ?? new Set();
 		this.badgeIds = row.badge_ids ?? new Set();
-		this.hiddenProfileBadges = new Set([
-			...[...(row.hidden_profile_badges ?? [])].filter(isProfileBadgeKey),
-			...legacyHiddenProfileBadges(rawFlags, this.premiumFlags),
-		]);
+		this.hiddenProfileBadges = new Set([...(row.hidden_profile_badges ?? [])].filter(isProfileBadgeKey));
 		this.lastRefundAt = row.first_refund_at ?? null;
 		this.giftInventoryServerSeq = row.gift_inventory_server_seq ?? null;
 		this.giftInventoryClientSeq = row.gift_inventory_client_seq ?? null;

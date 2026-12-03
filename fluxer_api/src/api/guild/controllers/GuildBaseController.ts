@@ -205,7 +205,7 @@ export function GuildBaseController(app: HonoApp) {
 				.get('guildVisitService')
 				.getGuildForVisitor({userId, guildId, viewer, requestCache: ctx.get('requestCache')});
 			const guild = visitorGuild ?? (await ctx.get('guildService').data.operations.getGuild({userId, guildId}));
-			return ctx.json(await maskGuildResponseThreadBits(guildId, viewer, guild));
+			return ctx.json(await maskGuildResponseThreadBits(viewer, guild));
 		},
 	);
 	app.patch(
@@ -242,7 +242,7 @@ export function GuildBaseController(app: HonoApp) {
 			const requestCache = ctx.get('requestCache');
 			const auditLogReason = ctx.get('auditLogReason') ?? null;
 			const guild = await ctx.get('guildService').updateGuild({userId, guildId, data, requestCache}, auditLogReason);
-			return ctx.json(await maskGuildResponseThreadBits(guildId, viewerFromCtx(ctx), guild));
+			return ctx.json(await maskGuildResponseThreadBits(viewerFromCtx(ctx), guild));
 		},
 	);
 	app.post(

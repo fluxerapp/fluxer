@@ -1077,46 +1077,6 @@ describe('Auth SSO flow', () => {
 			expect(signIn).not.toHaveProperty('token');
 		});
 
-		it('finishes a second factor sign-in that was waiting when the server was upgraded', async () => {
-			const account = await accountThenSso();
-			const sub = `itest-sso-mfa-legacy-${Date.now()}`;
-			const code = providerCode(account.email, sub);
-			await complete(await startSignIn(), code);
-			const [backupCode] = await enableTotp(harness, account);
-			const challenge = await complete<SsoMfaChallengeResponse>(await startSignIn(), code);
-			const key = `sso:pending-link:${challenge.ticket}`;
-			const stored = JSON.parse((await getKVClient().get(key)) ?? '{}');
-			await getKVClient().set(
-				key,
-				JSON.stringify({userId: stored.userId, providerId: stored.providerId, subject: sub, groups: null}),
-			);
-			const login = await createBuilderWithoutAuth<{token: string}>(harness)
-				.post('/auth/login/mfa/totp')
-				.body({ticket: challenge.ticket, code: backupCode})
-				.execute();
-			expect(login.token).toEqual(expect.any(String));
-			expect((await new SsoIdentityRepository().findUserId(stored.providerId, sub))?.toString()).toBe(account.userId);
-		});
-
-		it('stores the subject and groups an older server needs to finish a second factor sign-in', async () => {
-			const account = await accountThenSso();
-			const sub = `itest-sso-mfa-older-${Date.now()}`;
-			const code = providerCode(account.email, sub);
-			await complete(await startSignIn(), code);
-			const [backupCode] = await enableTotp(harness, account);
-			const challenge = await complete<SsoMfaChallengeResponse>(await startSignIn(), code);
-			const key = `sso:pending-link:${challenge.ticket}`;
-			const stored = JSON.parse((await getKVClient().get(key)) ?? '{}');
-			expect(stored).toMatchObject({subject: sub, groups: null});
-			const {claims: _claims, ...olderServerView} = stored;
-			await getKVClient().set(key, JSON.stringify(olderServerView));
-			const login = await createBuilderWithoutAuth<{token: string}>(harness)
-				.post('/auth/login/mfa/totp')
-				.body({ticket: challenge.ticket, code: backupCode})
-				.execute();
-			expect(login.token).toEqual(expect.any(String));
-		});
-
 		it('keeps the connect state under a key that older servers never read', async () => {
 			const account = await accountThenSso();
 			const {state} = await startLink(account);

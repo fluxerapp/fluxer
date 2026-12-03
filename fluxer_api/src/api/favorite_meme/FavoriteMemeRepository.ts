@@ -128,10 +128,6 @@ export class FavoriteMemeRepository {
 		await fetchOne(FavoriteMemes.patchByPk({user_id: userId, meme_id: memeId}, {placeholder: Db.set(placeholder)}));
 	}
 
-	async updateNsfw(userId: UserID, memeId: MemeID, nsfw: boolean): Promise<void> {
-		await fetchOne(FavoriteMemes.patchByPk({user_id: userId, meme_id: memeId}, {nsfw: Db.set(nsfw)}));
-	}
-
 	async delete(userId: UserID, memeId: MemeID): Promise<void> {
 		const batch = new BatchBuilder();
 		batch.addPrepared(FavoriteMemes.deleteByPk({user_id: userId, meme_id: memeId}));

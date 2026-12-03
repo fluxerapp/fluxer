@@ -6,7 +6,7 @@ import type {ChannelRow} from '@app/api/database/types/ChannelTypes';
 import {
 	THREAD_CHANNEL_TYPES,
 	THREAD_FEATURE_CHANNEL_TYPES,
-	viewerActive,
+	userViewerActive,
 	viewerFromCtx,
 } from '@app/api/experiment/ChannelThreadsGate';
 import type {ReadStateMarker} from '@app/api/read_state/ReadStateRepository';
@@ -77,7 +77,7 @@ export async function resolveReadStateMarker(params: {
 	if (!channel) return null;
 	const marker = readStateMarkerFor(channel);
 	if (!marker) return null;
-	return viewerActive({kind: 'user', userId, bot: false, capable}, marker.guildId) ? marker : null;
+	return userViewerActive({kind: 'user', userId, bot: false, capable}) ? marker : null;
 }
 
 export function clearReadStateChannelMetaCacheForTesting(): void {

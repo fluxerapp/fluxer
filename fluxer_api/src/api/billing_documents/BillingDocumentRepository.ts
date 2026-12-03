@@ -191,7 +191,7 @@ export class BillingDocumentRepository {
 		return {series, number};
 	}
 
-	async createDocument(row: BillingDocumentRow, {indexMonth = true} = {}): Promise<BillingDocumentRow> {
+	async createDocument(row: BillingDocumentRow): Promise<BillingDocumentRow> {
 		const created = await executeConditional(BillingDocuments.insertIfNotExists(row));
 		const stored = created ? row : await this.findDocument(row.document_id);
 		if (!stored) {
@@ -206,14 +206,12 @@ export class BillingDocumentRepository {
 				}),
 			);
 		}
-		if (indexMonth) {
-			await upsertOne(
-				BillingDocumentsByMonth.upsertAll({
-					month: stockholmDate(stored.issued_at.toISOString()).slice(0, 7),
-					document_id: stored.document_id,
-				}),
-			);
-		}
+		await upsertOne(
+			BillingDocumentsByMonth.upsertAll({
+				month: stockholmDate(stored.issued_at.toISOString()).slice(0, 7),
+				document_id: stored.document_id,
+			}),
+		);
 		return stored;
 	}
 

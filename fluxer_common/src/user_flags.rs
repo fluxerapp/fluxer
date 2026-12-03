@@ -7,7 +7,6 @@ const USER_FLAG_SPAMMER: i64 = 1 << 6;
 pub const USER_FLAG_PROFILE_HIDDEN: i64 = 1 << 7;
 const USER_FLAG_DELETED: i64 = 1 << 34;
 const USER_FLAG_DISABLED: i64 = 1 << 38;
-const LEGACY_USER_FLAG_STAFF_HIDDEN: i64 = 1 << 57;
 const PUBLIC_USER_FLAGS: i64 = USER_FLAG_STAFF
     | USER_FLAG_PARTNER
     | USER_FLAG_BUG_HUNTER
@@ -27,9 +26,6 @@ pub fn visible_user_flags(flags: i64, hidden_profile_badges: &[String]) -> i32 {
         if hidden_profile_badges.iter().any(|hidden| hidden == key) {
             visible &= !flag;
         }
-    }
-    if flags & LEGACY_USER_FLAG_STAFF_HIDDEN != 0 {
-        visible &= !USER_FLAG_STAFF;
     }
     (flags & visible) as i32
 }
