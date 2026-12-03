@@ -69,7 +69,8 @@
 		color: var(--surface-interactive-selected-color);
 	}
 
-	&:hover {
+	&:hover,
+	&.highlightedResult {
 		background: var(--surface-interactive-hover-bg);
 	}
 }
@@ -116,4 +117,16 @@
 	&:empty {
 		display: none;
 	}
+}
+
+.srOnly {
+	position: absolute;
+	width: 0.0625rem;
+	height: 0.0625rem;
+	padding: 0;
+	margin: -0.0625rem;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
 }

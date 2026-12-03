@@ -78,6 +78,7 @@ const KEYBIND_COMMAND_VALUES = [
 	'message_copy_id',
 	'chat_toggle_saved_media',
 	'chat_send_voice_message',
+	'chat_change_persona',
 	'voice_push_to_talk',
 	'voice_push_to_talk_priority',
 	'voice_push_to_mute',

@@ -2,7 +2,11 @@
 
 import type {HoldAction} from '@app/features/app/keybindings/utils/RuntimeKeybinds';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
-import {COPY_TEXT_DESCRIPTOR, DELETE_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {
+	CHANGE_PERSONA_DESCRIPTOR,
+	COPY_TEXT_DESCRIPTOR,
+	DELETE_MESSAGE_DESCRIPTOR,
+} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AccountKeybinds from '@app/features/input/state/AccountKeybinds';
 import GlobalShortcuts from '@app/features/input/state/GlobalShortcuts';
 import {HoldSources} from '@app/features/input/state/HoldSources';
@@ -908,6 +912,14 @@ const getDefaultKeybinds = (
 			action: 'chat_send_voice_message',
 			label: i18n._(SEND_VOICE_MESSAGE_DESCRIPTOR),
 			combo: {key: 'v', code: 'KeyV', ctrlOrMeta: true, alt: true},
+			editableFocusBehavior: 'allow',
+			assignable: true,
+			section: 'chat',
+		},
+		{
+			action: 'chat_change_persona',
+			label: i18n._(CHANGE_PERSONA_DESCRIPTOR),
+			combo: {key: 'p', code: 'KeyP', ctrlOrMeta: true, alt: true},
 			editableFocusBehavior: 'allow',
 			assignable: true,
 			section: 'chat',

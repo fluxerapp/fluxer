@@ -522,6 +522,11 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 		if (!canOpenVoiceMessageComposerForChannel(channelId)) return;
 		openVoiceMessageComposerModal(channelId);
 	});
+	host.register('chat_change_persona', ({type}) => {
+		if (type !== 'press' || !host.currentChannelId) return;
+		const channelId = ActiveComposer.resolve(host.currentChannelId);
+		ComponentBus.dispatch('PERSONA_PICKER_TOGGLE', {channelId});
+	});
 	host.register('nav_add_guild', ({type}) => {
 		if (type !== 'press') return;
 		if (RuntimeConfig.singleCommunityEnabled) return;

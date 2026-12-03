@@ -1,7 +1,9 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import buttonStyles from '@app/features/channel/components/textarea/TextareaButton.module.css';
 import type {Channel} from '@app/features/channel/models/Channel';
+import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {Button} from '@app/features/ui/button/Button';
+import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import {Avatar} from '@app/features/ui/components/Avatar';
 import {openPopout} from '@app/features/ui/popover/PopoverPopout';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -75,6 +77,51 @@ export const PersonaPickerComposerButton = observer<PersonaPickerComposerButtonP
 		[hasChannelPersona, hasGuildPersona, Personas, props.channel],
 	);
 
+	const popoutKey = 'PERSONA_PICKER';
+	const openPersonaPicker = useCallback(() => {
+		if (isMobile) {
+			PersonaPickerMobile.open({
+				channel: props.channel,
+				onSelect: updatePersona,
+			});
+		} else {
+			openPopout(
+				personaPickerRef.current!,
+				{
+					position: 'top-start',
+					render: () => (
+						<PersonaPickerPopout
+							channel={props.channel}
+							onSelect={updatePersona}
+							data-flx="personas.persona-picker-composer-button.persona-picker-popout.set-global-active-persona"
+						/>
+					),
+					preventInvert: true,
+					shouldAutoUpdate: false,
+					onOpen: () => setPersonaPickerOpen(true),
+					onClose: () => setPersonaPickerOpen(false),
+				},
+				popoutKey,
+			);
+		}
+	}, [isMobile, setPersonaPickerOpen, props.channel, personaPickerRef.current, updatePersona]);
+
+	useEffect(() => {
+		const unsubscribe = ComponentBus.subscribe('PERSONA_PICKER_TOGGLE', (payload?: unknown) => {
+			const data = payload as {channelId?: string} | undefined;
+			if (data == null || data.channelId !== props.channel.id) {
+				return;
+			}
+			if (personaPickerOpen) {
+				PersonaPickerMobile.close();
+				PopoutCommands.close(popoutKey);
+			} else {
+				openPersonaPicker();
+			}
+		});
+		return unsubscribe;
+	}, [props.channel.id, openPersonaPicker, personaPickerOpen]);
+
 	return (
 		hasPersonas &&
 		Accessibility.showPersonaPickerButton && (
@@ -85,33 +132,7 @@ export const PersonaPickerComposerButton = observer<PersonaPickerComposerButtonP
 					square
 					compact
 					variant="ghost"
-					onClick={(_: React.MouseEvent) => {
-						if (isMobile) {
-							PersonaPickerMobile.open({
-								channel: props.channel,
-								onSelect: updatePersona,
-							});
-						} else {
-							openPopout(
-								personaPickerRef.current!,
-								{
-									position: 'top-start',
-									render: () => (
-										<PersonaPickerPopout
-											channel={props.channel}
-											onSelect={updatePersona}
-											data-flx="personas.persona-picker-composer-button.persona-picker-popout.set-global-active-persona"
-										/>
-									),
-									preventInvert: true,
-									shouldAutoUpdate: false,
-									onOpen: () => setPersonaPickerOpen(true),
-									onClose: () => setPersonaPickerOpen(false),
-								},
-								0,
-							);
-						}
-					}}
+					onClick={openPersonaPicker}
 					className={clsx(
 						buttonStyles.button,
 						buttonStyles.buttonCompact,

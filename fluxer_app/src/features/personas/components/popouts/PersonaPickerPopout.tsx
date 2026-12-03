@@ -33,7 +33,7 @@ import {clsx} from 'clsx';
 import {runInAction} from 'mobx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {fetchUserPersonas} from '../../commands/Personas';
 import {Persona} from '../../models/Persona';
 import PersonaPickerMobile from '../../state/PersonaPickerMobile';
@@ -68,6 +68,7 @@ export interface PersonaPickerPopoutProps {
 interface PersonaPickerItemProps {
 	persona: Persona;
 	selected?: boolean;
+	highlightedResult?: boolean;
 	onSelect: () => void;
 }
 
@@ -101,6 +102,7 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 			}),
 		[user],
 	);
+	const [keyboardFocusedPersonaIndex, setKeyboardFocusedPersonaIndex] = useState(0);
 	const [globalPersonas, setGlobalPersonas] = useState(() => Personas.getOwnPersonas());
 	const [filter, setFilter] = useState('');
 	const filteredPersonas = useMemo(() => {
@@ -129,6 +131,10 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 		}
 		return results;
 	}, [filter, globalPersonas]);
+	useEffect(() => {
+		// Unset whenever focus changes
+		setKeyboardFocusedPersonaIndex(0);
+	}, [filter]);
 
 	const originalContext = useMemo(
 		() => () => {
@@ -160,24 +166,58 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 		});
 	}, [user]);
 
+	const keyboardArrowHandler = useCallback(
+		(e: React.KeyboardEvent) => {
+			if (e.key === 'ArrowUp') {
+				e.preventDefault();
+				e.stopPropagation();
+				if (keyboardFocusedPersonaIndex <= 0) return;
+				setKeyboardFocusedPersonaIndex((v) => v - 1);
+			} else if (e.key === 'ArrowDown') {
+				e.preventDefault();
+				e.stopPropagation();
+				if (keyboardFocusedPersonaIndex + 1 >= filteredPersonas.length) return;
+				setKeyboardFocusedPersonaIndex((v) => v + 1);
+			} else if (e.key === 'Enter') {
+				e.preventDefault();
+				e.stopPropagation();
+				onSelect(filteredPersonas[keyboardFocusedPersonaIndex].id, selectedContext);
+			}
+		},
+		[keyboardFocusedPersonaIndex, setKeyboardFocusedPersonaIndex, filteredPersonas],
+	);
+
 	const Item = useCallback(
-		({persona, selected, onSelect}: PersonaPickerItemProps) => {
+		({persona, selected, onSelect, highlightedResult}: PersonaPickerItemProps) => {
 			const onKeyDown = useCallback(
 				(e: React.KeyboardEvent) => {
 					isKeyboardActivationKey(e.key) && onSelect();
 				},
 				[onSelect, persona],
 			);
+
+			const itemRef = useRef<HTMLDivElement>(null);
+			useEffect(() => {
+				if (highlightedResult) {
+					itemRef.current?.scrollIntoView({
+						behavior: 'smooth',
+						block: 'nearest',
+						inline: 'center',
+					});
+				}
+			}, [highlightedResult]);
+
 			return (
-				<FocusRing data-flx="personas.persona-picker-popout.item.focus-ring">
+				<FocusRing focused={highlightedResult || undefined} data-flx="personas.persona-picker-popout.item.focus-ring">
 					<div
 						role="option"
 						tabIndex={0}
-						className={styles.item}
+						className={clsx(styles.item, highlightedResult && styles.highlightedResult)}
 						onClick={onSelect}
 						onKeyDown={onKeyDown}
 						data-selected={selected || undefined}
 						data-flx="personas.persona-picker-popout.item.item.select"
+						ref={itemRef}
 					>
 						<Avatar
 							className={styles.avatar}
@@ -358,18 +398,30 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 					value={filter}
 					type="text"
 					onChange={(e) => setFilter(e.target.value)}
+					onKeyDown={keyboardArrowHandler}
 					data-flx="personas.persona-picker-popout.input.set-filter.text"
 				/>
 				<div className={styles.contextLabel} data-flx="personas.persona-picker-popout.context-label">
 					<PersonaContextHint data-flx="personas.persona-picker-popout.persona-context-hint" />
 				</div>
+				<output
+					aria-live="polite"
+					aria-atomic="true"
+					className={styles.srOnly}
+					data-flx="personas.persona-picker-popout.sr-only"
+				>
+					{filteredPersonas[keyboardFocusedPersonaIndex]?.display_name ||
+						filteredPersonas[keyboardFocusedPersonaIndex]?.internal_name ||
+						''}
+				</output>
 			</div>
 			<div className={styles.scrollingArea} data-flx="personas.persona-picker-popout.scrolling-area">
-				{filteredPersonas.map((v) => (
+				{filteredPersonas.map((v, i) => (
 					<Item
 						key={v.id}
 						persona={v}
 						selected={selectedPersonaId === v.id}
+						highlightedResult={keyboardFocusedPersonaIndex === i}
 						onSelect={() => onSelect(v.id, selectedContext)}
 						data-flx="personas.persona-picker-popout.item.select"
 					/>
