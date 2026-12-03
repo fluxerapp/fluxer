@@ -13,6 +13,7 @@ import {StreamPreviewService} from '@app/api/channel/services/StreamPreviewServi
 import type {APIConfig} from '@app/api/config/APIConfig';
 import {ConnectionRepository} from '@app/api/connection/ConnectionRepository';
 import {DonationRepository} from '@app/api/donation/DonationRepository';
+import {EmailOutbox, resolveOutboxTemplates} from '@app/api/email/EmailOutbox';
 import {createEmailProvider} from '@app/api/email/EmailProviderFactory';
 import {EnforcementDecisionRepository} from '@app/api/enforcement/EnforcementDecisionRepository';
 import {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
@@ -273,7 +274,7 @@ function createEmailServiceForConfig(
 function createRuntimeEmailService(bouncedEmailChecker: UserBouncedEmailChecker): IEmailService {
 	return new Proxy({} as IEmailService, {
 		get(_target, property) {
-			return async (...args: Array<unknown>): Promise<boolean> => {
+			return async (...args: Array<unknown>): Promise<unknown> => {
 				const instanceConfigRepository = getInstanceConfigRepository();
 				const emailConfig = await instanceConfigRepository.getEffectiveEmailConfig();
 				const delegate = createEmailServiceForConfig(
@@ -286,7 +287,7 @@ function createRuntimeEmailService(bouncedEmailChecker: UserBouncedEmailChecker)
 				if (typeof method !== 'function') {
 					throw new Error(`Unknown email service method: ${String(property)}`);
 				}
-				return (method as (this: IEmailService, ...methodArgs: Array<unknown>) => Promise<boolean>).apply(
+				return (method as (this: IEmailService, ...methodArgs: Array<unknown>) => Promise<unknown>).apply(
 					delegate,
 					args,
 				);
@@ -366,7 +367,10 @@ export const getEmailService: () => IEmailService = singleton(() => {
 			return user?.emailBounced ?? false;
 		},
 	};
-	return createRuntimeEmailService(bouncedEmailChecker);
+	const runtime = createRuntimeEmailService(bouncedEmailChecker);
+	const templates = resolveOutboxTemplates(Config.email.outboxTemplates);
+	if (templates.size === 0) return runtime;
+	return new EmailOutbox({direct: runtime, cache: getCacheService(), workerService: getWorkerService, templates});
 });
 let _injectedUnfurlerService: IUnfurlerService | undefined;
 

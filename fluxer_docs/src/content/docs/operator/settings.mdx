@@ -789,6 +789,10 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 <dt>`FLUXER_EMAIL_FALLBACK_DOMAINS`</dt>
 <dd>Recipient domains, separated by commas, whose mail goes through the fallback SMTP provider, such as `gmail.com,googlemail.com`. Only exact domain matches count, and `*` alone sends all mail through the fallback provider.</dd>
 </div>
+<div class="flx-setting" id="fluxer_email_fallback_failover">
+<dt>`FLUXER_EMAIL_FALLBACK_FAILOVER`</dt>
+<dd>Whether the fallback SMTP provider also stands in for your main SMTP server. Use `true` or `false`. When it's `true`, a message the main server refuses for its own reasons, such as a full sending quota, a 5xx or 4xx reply or a lost connection, goes out through the fallback provider instead, and after five such failures in a minute every message goes through the fallback provider for five minutes. Refusals for a bad address never move. `FLUXER_EMAIL_FALLBACK_DOMAINS` is optional when this is on. When it's empty, it's off.</dd>
+</div>
 <div class="flx-setting" id="fluxer_email_fallback_smtp_headers">
 <dt>`FLUXER_EMAIL_FALLBACK_SMTP_HEADERS`</dt>
 <dd>Extra headers added to every message sent through the fallback provider, as a JSON object that maps header names to string values. Core headers such as From, To, Subject and Reply-To can't be set here.</dd>
@@ -820,6 +824,10 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 <div class="flx-setting" id="fluxer_email_from_name">
 <dt>`FLUXER_EMAIL_FROM_NAME`</dt>
 <dd>The sender name on email from Fluxer. When it's empty, Fluxer uses the product name of the instance.</dd>
+</div>
+<div class="flx-setting" id="fluxer_email_outbox_templates">
+<dt>`FLUXER_EMAIL_OUTBOX_TEMPLATES`</dt>
+<dd>The email templates that a background worker sends from a queue instead of the request sending them at once, separated by commas, such as `email_verification,email_verification_code`, or `all` for every template except billing email. The worker tries again with growing waits until the code or link in the email expires. When it's empty, every email is sent at once, as before.</dd>
 </div>
 <div class="flx-setting" id="fluxer_email_provider">
 <dt>`FLUXER_EMAIL_PROVIDER`</dt>
@@ -1292,7 +1300,7 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 </div>
 <div class="flx-setting" id="fluxer_api_worker_lane_concurrency_overrides">
 <dt>`FLUXER_API_WORKER_LANE_CONCURRENCY_OVERRIDES`</dt>
-<dd>How many jobs each worker lane runs at once, as a JSON object that maps each lane to a whole number of at least 1. The lanes are `realtime`, `unfurl`, `lifecycle`, `batch` and `crosspost`. Lanes left out use 10, 20, 8, 12 and 8 in that order, scaled down on any machine with fewer than 4 CPU cores.</dd>
+<dd>How many jobs each worker lane runs at once, as a JSON object that maps each lane to a whole number of at least 1. The lanes are `realtime`, `unfurl`, `lifecycle`, `batch`, `crosspost` and `email`. Lanes left out use 10, 20, 8, 12, 8 and 10 in that order, scaled down on any machine with fewer than 4 CPU cores.</dd>
 </div>
 <div class="flx-setting" id="fluxer_client_ip_header_name">
 <dt>`FLUXER_CLIENT_IP_HEADER_NAME`</dt>

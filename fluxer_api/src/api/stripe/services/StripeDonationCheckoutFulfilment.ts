@@ -157,7 +157,6 @@ export class StripeDonationCheckoutFulfilment {
 		}
 		Logger.info(
 			{
-				email,
 				customerId,
 				subscriptionId,
 				businessName: customerDetails.businessName,
@@ -223,7 +222,7 @@ export class StripeDonationCheckoutFulfilment {
 			locale,
 		);
 		if (!sent) {
-			Logger.error({sessionId, email, interval}, 'Failed to send donation confirmation email');
+			Logger.error({sessionId, interval}, 'Failed to send donation confirmation email');
 			throw new StripeError('Failed to send donation confirmation email');
 		}
 		await this.cacheService.set(confirmationSentKey, true, DONATION_CONFIRMATION_SENT_TTL_SECONDS);

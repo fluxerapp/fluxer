@@ -73,6 +73,7 @@ import restatePlannedJoinWaves from '@app/api/worker/tasks/RestatePlannedJoinWav
 import scanBillingNotices from '@app/api/worker/tasks/ScanBillingNotices';
 import seedThreadPermissions from '@app/api/worker/tasks/SeedThreadPermissions';
 import sendBillingEmail from '@app/api/worker/tasks/SendBillingEmail';
+import sendEmail from '@app/api/worker/tasks/SendEmail';
 import sendOperatorPassWithdrawalReceipt from '@app/api/worker/tasks/SendOperatorPassWithdrawalReceipt';
 import {sendSystemDm} from '@app/api/worker/tasks/SendSystemDm';
 import sweepFilesystemStorage from '@app/api/worker/tasks/SweepFilesystemStorage';
@@ -174,6 +175,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	seedThreadPermissions,
 	scanBillingNotices,
 	sendBillingEmail,
+	sendEmail,
 	removeChannelFollowers,
 	sendSystemDm,
 	sendOperatorPassWithdrawalReceipt,

@@ -619,13 +619,12 @@ export class StripeSubscriptionWebhookHandler {
 		if (donor) {
 			if (donor.stripeSubscriptionId === subscription.id) {
 				await this.donationRepository.cancelDonorSubscription(donor.email);
-				Logger.info({email: donor.email, subscriptionId: subscription.id}, 'Donation subscription deleted');
+				Logger.info({subscriptionId: subscription.id}, 'Donation subscription deleted');
 				return;
 			}
 			await this.donationRepository.deleteDonorSubscriptionMapping(subscription.id, donor.email);
 			Logger.info(
 				{
-					email: donor.email,
 					subscriptionId: subscription.id,
 					currentSubscriptionId: donor.stripeSubscriptionId,
 				},
@@ -716,7 +715,6 @@ export class StripeSubscriptionWebhookHandler {
 			}
 			Logger.info(
 				{
-					email: donor.email,
 					subscriptionId: subscription.id,
 					currentSubscriptionId: donor.stripeSubscriptionId,
 					status: subscription.status,
@@ -759,7 +757,6 @@ export class StripeSubscriptionWebhookHandler {
 		});
 		Logger.debug(
 			{
-				email: donor.email,
 				subscriptionId: subscription.id,
 				currentPeriodEnd,
 				status: subscription.status,

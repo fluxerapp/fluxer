@@ -233,10 +233,10 @@ async function processUser(
 		if (sent) {
 			await deletionEligibilityService.markWarningSent(userId);
 			result.warningsSent++;
-			Logger.debug({userId, email: user.email}, 'Sent inactivity warning email');
+			Logger.debug({userId}, 'Sent inactivity warning email');
 		}
 	} catch (emailError) {
-		Logger.error({error: emailError, userId, email: user.email}, 'Failed to send inactivity warning email');
+		Logger.error({error: emailError, userId}, 'Failed to send inactivity warning email');
 		result.errors++;
 	}
 }

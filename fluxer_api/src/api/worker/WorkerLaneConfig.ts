@@ -10,6 +10,7 @@ interface LaneSettings {
 	readonly maxAckPending: number;
 	readonly ackWaitMs: number;
 	readonly maxDeliver: number;
+	readonly eraseHandledMessages: boolean;
 }
 
 const LANE_CONFIG = {
@@ -21,6 +22,7 @@ const LANE_CONFIG = {
 		maxAckPending: 50,
 		ackWaitMs: 15000,
 		maxDeliver: 3,
+		eraseHandledMessages: false,
 	},
 	unfurl: {
 		consumerName: 'workers_unfurl',
@@ -30,6 +32,7 @@ const LANE_CONFIG = {
 		maxAckPending: 200,
 		ackWaitMs: 30000,
 		maxDeliver: 3,
+		eraseHandledMessages: false,
 	},
 	lifecycle: {
 		consumerName: 'workers_lifecycle',
@@ -80,6 +83,7 @@ const LANE_CONFIG = {
 		maxAckPending: 50,
 		ackWaitMs: 60000,
 		maxDeliver: 25,
+		eraseHandledMessages: false,
 	},
 	batch: {
 		consumerName: 'workers_batch',
@@ -132,6 +136,7 @@ const LANE_CONFIG = {
 		maxAckPending: 100,
 		ackWaitMs: 120000,
 		maxDeliver: 25,
+		eraseHandledMessages: false,
 	},
 	crosspost: {
 		consumerName: 'workers_crosspost',
@@ -147,6 +152,17 @@ const LANE_CONFIG = {
 		maxAckPending: 64,
 		ackWaitMs: 60000,
 		maxDeliver: 25,
+		eraseHandledMessages: false,
+	},
+	email: {
+		consumerName: 'workers_email',
+		tasks: ['sendEmail'] as const,
+		retiredTasks: [],
+		concurrency: 10,
+		maxAckPending: 250000,
+		ackWaitMs: 30000,
+		maxDeliver: 10,
+		eraseHandledMessages: true,
 	},
 } satisfies Record<APIWorkerLaneName, LaneSettings>;
 
@@ -161,6 +177,7 @@ interface WorkerLaneDefinition {
 	maxAckPending: number;
 	ackWaitMs: number;
 	maxDeliver: number;
+	eraseHandledMessages: boolean;
 }
 
 interface WorkerLaneRuntimeConfig {
@@ -192,6 +209,7 @@ function makeLane(name: APIWorkerLaneName): WorkerLaneDefinition {
 		maxAckPending: config.maxAckPending,
 		ackWaitMs: config.ackWaitMs,
 		maxDeliver: config.maxDeliver,
+		eraseHandledMessages: config.eraseHandledMessages,
 	};
 }
 
@@ -201,6 +219,7 @@ const WORKER_LANES: ReadonlyArray<WorkerLaneDefinition> = [
 	makeLane('lifecycle'),
 	makeLane('batch'),
 	makeLane('crosspost'),
+	makeLane('email'),
 ];
 const WORKER_LANE_MAP = buildWorkerLaneMap();
 const WORKER_LANE_NAMES = Object.freeze(WORKER_LANES.map((lane) => lane.name));
@@ -243,6 +262,7 @@ function resolveSingleTaskLane(taskName: WorkerTaskName | undefined): WorkerLane
 		maxAckPending: parentLane.maxAckPending,
 		ackWaitMs: parentLane.ackWaitMs,
 		maxDeliver: parentLane.maxDeliver,
+		eraseHandledMessages: parentLane.eraseHandledMessages,
 	};
 }
 

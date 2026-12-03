@@ -294,7 +294,13 @@ function logErrorResponse<E extends BaseHonoEnv>(err: Error, resolved: ResolvedE
 		logger.error(details, 'Request failed');
 		return;
 	}
-	logger.debug(details, 'Request rejected');
+	logger.debug(
+		{
+			...details,
+			err: {type: err.name, message: err.message, code: (err as {code?: unknown}).code, stack: err.stack},
+		},
+		'Request rejected',
+	);
 }
 
 export function AppErrorHandler<E extends BaseHonoEnv = BaseHonoEnv>(

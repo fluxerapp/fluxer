@@ -167,7 +167,6 @@ export class StripeCheckoutWebhookHandler {
 			Logger.warn(
 				{
 					sessionId: session.id,
-					email: session.metadata?.donation_email,
 					paymentStatus: session.payment_status,
 				},
 				'Async payment failed for donation checkout session; no confirmation sent',

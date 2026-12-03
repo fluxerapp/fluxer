@@ -3,7 +3,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {parseArgs} from 'node:util';
-import type {EmailConfig, EmailMessage, IEmailProvider} from '@pkgs/email/src/EmailProviderTypes';
+import type {EmailConfig, EmailMessage, EmailSendResult, IEmailProvider} from '@pkgs/email/src/EmailProviderTypes';
 import {EmailService} from '@pkgs/email/src/EmailService';
 import {EMAIL_I18N_LOCALE_MESSAGES} from '@pkgs/email/src/email_i18n/EmailI18nLocales';
 import type {EmailTemplateVariables} from '@pkgs/email/src/email_i18n/EmailI18nTypes';
@@ -77,9 +77,9 @@ function passTotals(locale: string, quantity: number): BillingTotals {
 class CaptureEmailProvider implements IEmailProvider {
 	last: EmailMessage | null = null;
 
-	async sendEmail(message: EmailMessage): Promise<boolean> {
+	async sendEmail(message: EmailMessage): Promise<EmailSendResult> {
 		this.last = message;
-		return true;
+		return {ok: true, replyCode: '250', relay: 'primary'};
 	}
 }
 
