@@ -36,6 +36,8 @@ import {fetchUserPersonas} from '../../commands/Personas';
 import {Persona} from '../../models/Persona';
 import PersonaPickerMobile from '../../state/PersonaPickerMobile';
 import * as styles from './PersonaPickerPopout.module.css';
+import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
+import FocusRingManager from '@app/features/ui/focus_ring/FocusRingManager';
 
 const MAIN_ACCOUNT_DESCRIPTOR = msg({
 	message: 'This is your account.',
@@ -65,6 +67,7 @@ export interface PersonaPickerPopoutProps {
 
 interface PersonaPickerItemProps {
 	persona: Persona;
+	index: number;
 	selected?: boolean;
 	highlightedResult?: boolean;
 	onSelect: () => void;
@@ -84,6 +87,7 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 	const user = useMemo(() => Users.getCurrentUser(), []);
 	const member = useMemo(() => guild && user && GuildMembers.getMember(guild.id, user.id), [guild, user]);
 	if (!user) return;
+	const filterInputRef = useRef<HTMLInputElement>(null);
 	const rootPersona = useMemo(
 		() =>
 			new Persona({
@@ -186,7 +190,7 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 	);
 
 	const Item = useCallback(
-		({persona, selected, onSelect, highlightedResult}: PersonaPickerItemProps) => {
+		({persona, index, selected, onSelect, highlightedResult}: PersonaPickerItemProps) => {
 			const onKeyDown = useCallback(
 				(e: React.KeyboardEvent) => {
 					isKeyboardActivationKey(e.key) && onSelect();
@@ -206,16 +210,17 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 			}, [highlightedResult]);
 
 			return (
-				<FocusRing focused={highlightedResult || undefined} data-flx="personas.persona-picker-popout.item.focus-ring">
+				<FocusRing data-flx="personas.persona-picker-popout.item.focus-ring">
 					<div
 						role="option"
-						tabIndex={0}
+						tabIndex={-1}
 						className={clsx(styles.item, highlightedResult && styles.highlightedResult)}
 						onClick={onSelect}
 						onKeyDown={onKeyDown}
 						data-selected={selected || undefined}
 						data-flx="personas.persona-picker-popout.item.item.select"
 						ref={itemRef}
+						onFocus={() => setKeyboardFocusedPersonaIndex(index)}
 					>
 						<Avatar
 							className={styles.avatar}
@@ -253,7 +258,7 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 				</FocusRing>
 			);
 		},
-		[globalPersonas],
+		[globalPersonas, setKeyboardFocusedPersonaIndex],
 	);
 
 	const openMoreMenu = useCallback(
@@ -340,12 +345,13 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 						</MenuGroups>
 					);
 				},
-				{align: 'bottom-right', returnFocus: true},
+				{align: 'bottom-right', returnFocus: false, onClose: () => setTimeout(() => filterInputRef.current?.focus(), 10)},
 			);
 		},
 		[
 			Personas.latchMode,
 			Personas.contextActivePersonaIds,
+			filterInputRef.current,
 			selectedPersonaId,
 			selectedContext,
 			setSelectedContext,
@@ -362,81 +368,88 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 		} else return null;
 	}, [selectedContext]);
 
+	const surfaceRef = useRef<HTMLDivElement | null>(null);
 	return (
-		<div className={clsx(styles.root, props.isMobile && styles.mobile)} data-flx="personas.persona-picker-popout.root">
-			<div className={styles.header} data-flx="personas.persona-picker-popout.header">
-				<Input
-					label={<Trans>Filter personas</Trans>}
-					placeholder={i18n._(PERSONA_FILTER_PLACEHOLDER_DESCRIPTOR)}
-					value={filter}
-					type="text"
-					onChange={(e) => setFilter(e.target.value)}
-					onKeyDown={keyboardArrowHandler}
-					data-flx="personas.persona-picker-popout.input.set-filter.text"
-				/>
-				<div className={styles.contextLabel} data-flx="personas.persona-picker-popout.context-label">
-					<PersonaContextHint data-flx="personas.persona-picker-popout.persona-context-hint" />
-				</div>
-				<output
-					aria-live="polite"
-					aria-atomic="true"
-					className={styles.srOnly}
-					data-flx="personas.persona-picker-popout.sr-only"
-				>
-					{filteredPersonas[keyboardFocusedPersonaIndex]?.display_name ||
-						filteredPersonas[keyboardFocusedPersonaIndex]?.internal_name ||
-						''}
-				</output>
-			</div>
-			<div className={styles.scrollingArea} data-flx="personas.persona-picker-popout.scrolling-area">
-				{filteredPersonas.map((v, i) => (
-					<Item
-						key={v.id}
-						persona={v}
-						selected={selectedPersonaId === v.id}
-						highlightedResult={keyboardFocusedPersonaIndex === i}
-						onSelect={() => onSelect(v.id, selectedContext)}
-						data-flx="personas.persona-picker-popout.item.select"
+		<div ref={surfaceRef} className={clsx(styles.root, props.isMobile && styles.mobile)} data-flx="personas.persona-picker-popout.root">
+			<FocusRingScope containerRef={surfaceRef}>
+				<div className={styles.header} data-flx="personas.persona-picker-popout.header">
+					<Input
+						label={<Trans>Filter personas</Trans>}
+						placeholder={i18n._(PERSONA_FILTER_PLACEHOLDER_DESCRIPTOR)}
+						value={filter}
+						type="text"
+						onChange={(e) => setFilter(e.target.value)}
+						onKeyDown={keyboardArrowHandler}
+						ref={filterInputRef}
+						onFocus={() => FocusRingManager.setRingsEnabled(false)}
+						onBlur={() => FocusRingManager.setRingsEnabled(true)}
+						data-flx="personas.persona-picker-popout.input.set-filter.text"
 					/>
-				))}
-			</div>
-			{props.isMobile ? (
-				<Button
-					fitContainer
-					variant="secondary"
-					onClick={() => {
-						handleDeepLinkUrl('fluxer://settings/user?tab=personas');
-						PersonaPickerMobile.close();
-					}}
-					leftIcon={<PencilIcon data-flx="personas.persona-picker-popout.pencil-icon" />}
-					data-flx="personas.persona-picker-popout.button.deep-link-url"
-				>
-					<Trans>Manage Personas</Trans>
-				</Button>
-			) : (
-				<div className={styles.footer} data-flx="personas.persona-picker-popout.footer">
+					<div className={styles.contextLabel} data-flx="personas.persona-picker-popout.context-label">
+						<PersonaContextHint data-flx="personas.persona-picker-popout.persona-context-hint" />
+					</div>
+					<output
+						aria-live="polite"
+						aria-atomic="true"
+						className={styles.srOnly}
+						data-flx="personas.persona-picker-popout.sr-only"
+					>
+						{filteredPersonas[keyboardFocusedPersonaIndex]?.display_name ||
+							filteredPersonas[keyboardFocusedPersonaIndex]?.internal_name ||
+							''}
+					</output>
+				</div>
+				<div tabIndex={-1} className={styles.scrollingArea} data-flx="personas.persona-picker-popout.scrolling-area">
+					{filteredPersonas.map((v, i) => (
+						<Item
+							key={v.id}
+							index={i}
+							persona={v}
+							selected={selectedPersonaId === v.id}
+							highlightedResult={keyboardFocusedPersonaIndex === i}
+							onSelect={() => onSelect(v.id, selectedContext)}
+							data-flx="personas.persona-picker-popout.item.select"
+						/>
+					))}
+				</div>
+				{props.isMobile ? (
 					<Button
-						compact
-						variant="ghost"
+						fitContainer
+						variant="secondary"
 						onClick={() => {
 							handleDeepLinkUrl('fluxer://settings/user?tab=personas');
+							PersonaPickerMobile.close();
 						}}
-						leftIcon={<PencilIcon data-flx="personas.persona-picker-popout.pencil-icon--2" />}
-						data-flx="personas.persona-picker-popout.button.deep-link-url--2"
+						leftIcon={<PencilIcon data-flx="personas.persona-picker-popout.pencil-icon" />}
+						data-flx="personas.persona-picker-popout.button.deep-link-url"
 					>
 						<Trans>Manage Personas</Trans>
 					</Button>
-					<Button
-						compact
-						square
-						variant="ghost"
-						onClick={openMoreMenu}
-						icon={<MoreIcon size={16} data-flx="personas.persona-picker-popout.more-icon" />}
-						aria-label={i18n._(MORE_ACTIONS_DESCRIPTOR)}
-						data-flx="personas.persona-picker-popout.button.open-more-menu"
-					></Button>
-				</div>
-			)}
+				) : (
+					<div className={styles.footer} data-flx="personas.persona-picker-popout.footer">
+						<Button
+							compact
+							variant="ghost"
+							onClick={() => {
+								handleDeepLinkUrl('fluxer://settings/user?tab=personas');
+							}}
+							leftIcon={<PencilIcon data-flx="personas.persona-picker-popout.pencil-icon--2" />}
+							data-flx="personas.persona-picker-popout.button.deep-link-url--2"
+						>
+							<Trans>Manage Personas</Trans>
+						</Button>
+						<Button
+							compact
+							square
+							variant="ghost"
+							onClick={openMoreMenu}
+							icon={<MoreIcon size={16} data-flx="personas.persona-picker-popout.more-icon" />}
+							aria-label={i18n._(MORE_ACTIONS_DESCRIPTOR)}
+							data-flx="personas.persona-picker-popout.button.open-more-menu"
+						></Button>
+					</div>
+				)}
+			</FocusRingScope>
 		</div>
 	);
 });
