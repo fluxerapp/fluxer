@@ -129,7 +129,7 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 		submenu: [
 			{
 				label: t('desktop.appMenu.reload'),
-				...(isMac ? {accelerator: 'Cmd+R'} : {}),
+				accelerator: 'CmdOrCtrl+R',
 				click: (_menuItem, browserWindow) => {
 					const targetWindow = browserWindow instanceof BrowserWindow ? browserWindow : getMainWindow();
 					if (targetWindow) reloadWindowAfterBootStateFlush(targetWindow, false);
@@ -137,7 +137,7 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 			},
 			{
 				label: t('desktop.appMenu.forceReload'),
-				...(isMac ? {accelerator: 'Shift+Cmd+R'} : {}),
+				accelerator: 'Shift+CmdOrCtrl+R',
 				click: (_menuItem, browserWindow) => {
 					const targetWindow = browserWindow instanceof BrowserWindow ? browserWindow : getMainWindow();
 					if (targetWindow) reloadWindowAfterBootStateFlush(targetWindow, true);
