@@ -38,6 +38,7 @@ import PersonaPickerMobile from '../../state/PersonaPickerMobile';
 import * as styles from './PersonaPickerPopout.module.css';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import FocusRingManager from '@app/features/ui/focus_ring/FocusRingManager';
+import { MenuBottomSheet } from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 
 const MAIN_ACCOUNT_DESCRIPTOR = msg({
 	message: 'This is your account.',
@@ -55,6 +56,19 @@ const PERSONA_OVERRIDE_SELECTION_DESCRIPTOR = msg({
 const TRIGGER_BEHAVIOR_DESCRIPTOR = msg({
 	message: 'Trigger behavior',
 	comment: 'Menu item for persona trigger behaviors in the persona picker.',
+});
+
+const OVERRIDE_THIS_GUILD_DESCRIPTOR = msg({
+	message: 'This community only',
+	comment: 'Menu item for which context to activate a persona for.'
+});
+const OVERRIDE_THIS_CHANNEL_DESCRIPTOR = msg({
+	message: 'This channel only',
+	comment: 'Menu item for which context to activate a persona for.'
+});
+const OVERRIDE_NONE_DESCRIPTOR = msg({
+	message: 'Everywhere',
+	comment: 'Menu item for which context to activate a persona for.'
 });
 
 export interface PersonaPickerPopoutProps {
@@ -79,6 +93,74 @@ export enum PersonaContextSelection {
 	CHANNEL,
 	THREAD,
 }
+
+interface PersonaPickerMobileMoreMenuSheetProps {
+	isOpen: boolean;
+	onClose: () => void;
+	selectedContext: PersonaContextSelection;
+	setSelectedContext: (v: PersonaContextSelection) => void;
+	channel: Channel;
+}
+
+const PersonaPickerMobileMoreMenuSheet = observer<PersonaPickerMobileMoreMenuSheetProps>(({isOpen, onClose, selectedContext, setSelectedContext, channel}) => {
+	const i18n = useLingui();
+	return <MenuBottomSheet
+		isOpen={isOpen}
+		onClose={onClose}
+		groups={[
+			{
+				"items": [
+					{
+						"id": "PERSONA_OVERRIDE_SELECTION",
+						"label": i18n._(PERSONA_OVERRIDE_SELECTION_DESCRIPTOR),
+						"items": [
+							{
+								"label": i18n._(OVERRIDE_THIS_GUILD_DESCRIPTOR),
+								"selected": selectedContext === PersonaContextSelection.GUILD,
+								"onSelect": () => setSelectedContext(PersonaContextSelection.GUILD)
+							},
+							{
+								"label": i18n._(OVERRIDE_THIS_CHANNEL_DESCRIPTOR),
+								"selected": selectedContext === PersonaContextSelection.CHANNEL,
+								"onSelect": () => setSelectedContext(PersonaContextSelection.CHANNEL)
+							},
+							{
+								"label": i18n._(OVERRIDE_NONE_DESCRIPTOR),
+								"selected": selectedContext === PersonaContextSelection.GLOBAL,
+								"onSelect": () => {
+									if (channel.guildId) Personas.clearSpecificActivePersona(channel.guildId);
+									Personas.clearSpecificActivePersona(channel.id);
+									setSelectedContext(PersonaContextSelection.GLOBAL);
+								},
+							}
+						]
+					},
+					{
+						"id": "TRIGGER_BEHAVIOR",
+						"label": i18n._(TRIGGER_BEHAVIOR_DESCRIPTOR),
+						"items": [
+							{
+								"label": i18n._(LATCH_OFF_DESCRIPTOR),
+								"selected": Personas.latchMode === PersonaSettings_LatchMode.OFF,
+								"onSelect": () => (Personas.latchMode = PersonaSettings_LatchMode.OFF)
+							},
+							{
+								"label": i18n._(LATCH_MANUAL_DESCRIPTOR),
+								"selected": Personas.latchMode === PersonaSettings_LatchMode.MANUAL,
+								"onSelect": () => (Personas.latchMode = PersonaSettings_LatchMode.MANUAL)
+							},
+							{
+								"label": i18n._(LATCH_TRIGGER_SWITCHING_DESCRIPTOR),
+								"selected": Personas.latchMode === PersonaSettings_LatchMode.TRIGGER_SWITCHING,
+								"onSelect": () => (Personas.latchMode = PersonaSettings_LatchMode.TRIGGER_SWITCHING)
+							},
+						]
+					}
+				]
+			}
+		]}
+	/>
+});
 
 export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel, onSelect, ...props}) => {
 	const i18n = useLingui();
@@ -286,7 +368,7 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 														onSelect={() => selectContext(PersonaContextSelection.GUILD)}
 														data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
 													>
-														<Trans>This community only</Trans>
+														{i18n._(OVERRIDE_THIS_GUILD_DESCRIPTOR)}
 													</MenuItemRadio>
 												)}
 												<MenuItemRadio
@@ -294,7 +376,7 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 													onSelect={() => selectContext(PersonaContextSelection.CHANNEL)}
 													data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
 												>
-													<Trans>This channel only</Trans>
+													{i18n._(OVERRIDE_THIS_CHANNEL_DESCRIPTOR)}
 												</MenuItemRadio>
 												<MenuItemRadio
 													selected={menuSelectedContext === PersonaContextSelection.GLOBAL}
@@ -305,7 +387,7 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 													}}
 													data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
 												>
-													<Trans>Everywhere</Trans>
+													{i18n._(OVERRIDE_NONE_DESCRIPTOR)}
 												</MenuItemRadio>
 											</>
 										)}
@@ -360,6 +442,8 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 		],
 	);
 
+	const [isMobileMoreMenuOpen, setMobileMoreMenuOpen] = useState(false);
+
 	const PersonaContextHint = useCallback(() => {
 		if (selectedContext === PersonaContextSelection.CHANNEL) {
 			return <Trans>Selecting for this channel only</Trans>;
@@ -413,18 +497,36 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 					))}
 				</div>
 				{props.isMobile ? (
-					<Button
-						fitContainer
-						variant="secondary"
-						onClick={() => {
-							handleDeepLinkUrl('fluxer://settings/user?tab=personas');
-							PersonaPickerMobile.close();
-						}}
-						leftIcon={<PencilIcon data-flx="personas.persona-picker-popout.pencil-icon" />}
-						data-flx="personas.persona-picker-popout.button.deep-link-url"
-					>
-						<Trans>Manage Personas</Trans>
-					</Button>
+					<>
+						<Button
+							fitContainer
+							variant="secondary"
+							onClick={() => {
+								handleDeepLinkUrl('fluxer://settings/user?tab=personas');
+								PersonaPickerMobile.close();
+							}}
+							leftIcon={<PencilIcon data-flx="personas.persona-picker-popout.pencil-icon" />}
+							data-flx="personas.persona-picker-popout.button.deep-link-url"
+						>
+							<Trans>Manage Personas</Trans>
+						</Button>
+						<Button
+							fitContainer
+							variant="secondary"
+							disabled={isMobileMoreMenuOpen}
+							onClick={() => setMobileMoreMenuOpen((v) => (!v))}
+							leftIcon={<MoreIcon data-flx="personas.persona-picker-popout.more-icon" />}
+						>
+							{i18n._(MORE_ACTIONS_DESCRIPTOR)}
+						</Button>
+						{isMobileMoreMenuOpen && <PersonaPickerMobileMoreMenuSheet
+							isOpen={isMobileMoreMenuOpen}
+							onClose={() => setMobileMoreMenuOpen(false)}
+							selectedContext={selectedContext}
+							setSelectedContext={setSelectedContext}
+							channel={channel}
+						/>}
+					</>
 				) : (
 					<div className={styles.footer} data-flx="personas.persona-picker-popout.footer">
 						<Button

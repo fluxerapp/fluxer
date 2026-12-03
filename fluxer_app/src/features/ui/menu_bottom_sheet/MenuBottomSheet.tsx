@@ -11,7 +11,7 @@ import {useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useState} from 'react';
+import {useCallback, useMemo, useState} from 'react';
 
 export type MenuActionEvent =
 	| React.MouseEvent<Element>
@@ -407,7 +407,7 @@ const MenuGroup: React.FC<{
 export const MenuBottomSheet: React.FC<MenuBottomSheetProps> = observer(
 	({isOpen, onClose, title, groups, headerContent, showCloseButton = false}) => {
 		const {i18n} = useLingui();
-		const [activeSubmenu, setActiveSubmenu] = useState<MenuSubmenuItemType | null>(null);
+		const [activeSubmenuItem, setActiveSubmenu] = useState<MenuSubmenuItemType | null>(null);
 		const hasHeader = Boolean(title || headerContent);
 		const handleExpandSubmenu = useCallback((item: MenuSubmenuItemType) => {
 			setActiveSubmenu(item);
@@ -419,6 +419,13 @@ export const MenuBottomSheet: React.FC<MenuBottomSheetProps> = observer(
 			setActiveSubmenu(null);
 			onClose();
 		}, [onClose]);
+		const activeSubmenu = useMemo(() => {
+			if (activeSubmenuItem?.id) {
+				const item = groups.flatMap((g) => g.items).find((i) => "id" in i && i.id === activeSubmenuItem.id);
+				if (item && "items" in item) return item;
+			}
+			return activeSubmenuItem;
+		}, [groups, activeSubmenuItem])
 		if (activeSubmenu) {
 			const submenuGroups: Array<MenuGroupType> = [{items: activeSubmenu.items}];
 			const backButton = (
