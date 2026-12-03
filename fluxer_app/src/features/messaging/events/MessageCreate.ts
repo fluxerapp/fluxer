@@ -23,10 +23,14 @@ export function handleMessageCreate(data: Message, _context: GatewayHandlerConte
 		// Get the message over the API, then handle that instead (that way, persona data is received)
 		// when the fallback behavior is deprecated, this if block can be deleted with it
 		http.get<Message>(Endpoints.CHANNEL_MESSAGE(data.channel_id, data.id)).then((response) => {
-			if (response.ok) handleMessageCreate({
-				...response.body,
-				tts: data.tts,
-			}, _context);
+			if (response.ok)
+				handleMessageCreate(
+					{
+						...response.body,
+						tts: data.tts,
+					},
+					_context,
+				);
 		});
 		return;
 	}
