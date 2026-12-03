@@ -863,7 +863,7 @@
   {
     "key": "stage_channels.auto_close_ms",
     "type": "integer",
-    "help": "Time without speakers after which a stage ends on its own"
+    "help": "Time without speakers or moderators after which a stage ends on its own"
   },
   {
     "key": "stage_channels.confirm_flush_ms",
