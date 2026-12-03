@@ -2,6 +2,7 @@
 
 import {randomUUID} from 'node:crypto';
 import {hostname} from 'node:os';
+import {pid} from 'node:process';
 import type {APIConfig} from '@app/api/config/APIConfig';
 import {setCassandraWriteCapture} from '@app/api/database/CassandraQueryExecution';
 import {CaptureCodec} from '@app/api/database/capture/CaptureCodec';
@@ -26,11 +27,12 @@ export async function startCassandraWriteCapture(
 	if (!driver) {
 		throw new Error('Cassandra write capture needs the Cassandra driver');
 	}
-	const producer = `${hostname()}:${randomUUID()}`;
+	const instance = `${hostname()}#${pid}`;
+	const producer = `${instance}:${randomUUID()}`;
 	const capture = new CdcWriteCapture({
 		process,
 		producer,
-		pod: hostname(),
+		pod: instance,
 		codec: new CaptureCodec(driver.types),
 		sink: new JetStreamCaptureSink({url: config.natsUrl, token: config.authToken, stream: config.stream}),
 		nextTimestamp: nextWriteTimestamp,
