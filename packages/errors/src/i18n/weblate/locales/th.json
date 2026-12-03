@@ -618,6 +618,7 @@
 	"threads.thread_locked": "เธรดนี้ถูกล็อกอยู่",
 	"tickets.ticket_already_completed": "ตั๋วนี้ดำเนินการเสร็จสิ้นแล้ว",
 	"tos_and_age.date_of_birth_format_invalid": "ป้อนวันเกิดจริงของคุณ",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "คุณต้องยอมรับข้อกำหนดในการให้บริการเพื่อสร้างบัญชี",
 	"tos_and_age.must_be_minimum_age": "คุณต้องมีอายุอย่างน้อย {minAge, plural, other {# ปี}} จึงจะสร้างบัญชีได้",
 	"unknown_entities.unknown_badge": "ไม่พบป้าย",

@@ -618,6 +618,7 @@
 	"threads.thread_locked": "",
 	"tickets.ticket_already_completed": "",
 	"tos_and_age.date_of_birth_format_invalid": "",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "",
 	"tos_and_age.must_be_minimum_age": "",
 	"unknown_entities.unknown_badge": "",

@@ -618,6 +618,7 @@
 	"threads.thread_locked": "이 스레드는 잠겨 있습니다.",
 	"tickets.ticket_already_completed": "이 티켓은 이미 처리되었습니다.",
 	"tos_and_age.date_of_birth_format_invalid": "실제 생년월일을 입력해 주세요.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "계정을 만들려면 이용약관에 동의해 주세요.",
 	"tos_and_age.must_be_minimum_age": "계정을 만들려면 만 {minAge, plural, other {#세}} 이상이어야 합니다.",
 	"unknown_entities.unknown_badge": "배지를 찾을 수 없습니다.",

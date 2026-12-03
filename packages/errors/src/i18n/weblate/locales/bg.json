@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Тази нишка е заключена.",
 	"tickets.ticket_already_completed": "Този тикет вече е приключен.",
 	"tos_and_age.date_of_birth_format_invalid": "Въведи истинската си дата на раждане.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Трябва да приемеш общите условия, за да създадеш акаунт.",
 	"tos_and_age.must_be_minimum_age": "Трябва да си поне на {minAge, plural, one {# година} other {# години}}, за да създадеш акаунт.",
 	"unknown_entities.unknown_badge": "Значката не е намерена.",

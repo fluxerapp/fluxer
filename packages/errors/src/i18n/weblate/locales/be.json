@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Гэта галіна закрытая.",
 	"tickets.ticket_already_completed": "Гэты білет ужо завершаны.",
 	"tos_and_age.date_of_birth_format_invalid": "Увядзіце сваю сапраўдную дату нараджэння.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Каб стварыць уліковы запіс, трэба прыняць умовы выкарыстання.",
 	"tos_and_age.must_be_minimum_age": "Каб стварыць уліковы запіс, вам мусіць быць не менш за {minAge, plural, one {# год} few {# гады} many {# гадоў} other {# года}}.",
 	"unknown_entities.unknown_badge": "Бэйдж не знойдзены.",

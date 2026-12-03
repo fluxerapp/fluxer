@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Este tópico está bloqueado.",
 	"tickets.ticket_already_completed": "Este pedido já foi concluído.",
 	"tos_and_age.date_of_birth_format_invalid": "Introduz a tua data de nascimento verdadeira.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Tens de aceitar os termos de serviço para criares uma conta.",
 	"tos_and_age.must_be_minimum_age": "Tens de ter pelo menos {minAge, plural, one {# ano} many {# anos} other {# anos}} para criares uma conta.",
 	"unknown_entities.unknown_badge": "O distintivo não foi encontrado.",

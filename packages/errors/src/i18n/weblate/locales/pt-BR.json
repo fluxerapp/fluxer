@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Este tópico está bloqueado.",
 	"tickets.ticket_already_completed": "Este ticket já foi concluído.",
 	"tos_and_age.date_of_birth_format_invalid": "Informe sua data de nascimento real.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Você precisa aceitar os termos de serviço para criar uma conta.",
 	"tos_and_age.must_be_minimum_age": "Você precisa ter pelo menos {minAge, plural, =1 {# ano} other {# anos}} para criar uma conta.",
 	"unknown_entities.unknown_badge": "Selo não encontrado.",

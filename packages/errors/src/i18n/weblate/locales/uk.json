@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Ця гілка заблокована.",
 	"tickets.ticket_already_completed": "Це звернення вже закрито.",
 	"tos_and_age.date_of_birth_format_invalid": "Введіть свою справжню дату народження.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Щоб створити обліковий запис, потрібно прийняти умови використання.",
 	"tos_and_age.must_be_minimum_age": "Щоб створити обліковий запис, вам має бути щонайменше {minAge, plural, one {# рік} few {# роки} many {# років} other {# року}}.",
 	"unknown_entities.unknown_badge": "Значок не знайдено.",

@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/auth/flow/DateOfBirthField.module.css';
-import {dateOfBirthYearRange, isPlausibleDateOfBirthInput} from '@app/features/auth/flow/DateOfBirthRules';
+import {
+	dateOfBirthYearRange,
+	isClearlyImpossibleDateOfBirthInput,
+	isPlausibleDateOfBirthInput,
+} from '@app/features/auth/flow/DateOfBirthRules';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import {getCurrentLocale, getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {getDateFieldOrder, getMonthNames} from '@fluxer/date_utils/src/DateIntrospection';
@@ -26,8 +30,12 @@ const YEAR_DESCRIPTOR = msg({
 
 const ENTER_YOUR_REAL_DATE_OF_BIRTH_DESCRIPTOR = msg({
 	message: 'Enter your real date of birth.',
+	comment: 'Calm error under the date of birth field when the date does not exist or is more than 120 years ago.',
+});
+const CHECK_THE_YEAR_DESCRIPTOR = msg({
+	message: "That date of birth doesn't look right. Check the year.",
 	comment:
-		'Calm error under the date of birth field when the date is today, in the future, impossible, or more than 120 years ago.',
+		'Calm error under the date of birth field when the date is less than 5 years ago, today or in the future, which usually means the wrong year was picked.',
 });
 
 type DateFieldType = 'month' | 'day' | 'year';
@@ -36,6 +44,7 @@ function useDateOfBirthError(year: string, month: string, day: string, error: st
 	const {i18n} = useLingui();
 	if (error) return error;
 	if (!year || !month || !day || isPlausibleDateOfBirthInput(year, month, day)) return undefined;
+	if (isClearlyImpossibleDateOfBirthInput(year, month, day)) return i18n._(CHECK_THE_YEAR_DESCRIPTOR);
 	return i18n._(ENTER_YOUR_REAL_DATE_OF_BIRTH_DESCRIPTOR);
 }
 

@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Aquest fil està bloquejat.",
 	"tickets.ticket_already_completed": "Aquest tiquet ja s'ha completat.",
 	"tos_and_age.date_of_birth_format_invalid": "Introdueix la teva data de naixement real.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Has d'acceptar les condicions del servei per crear un compte.",
 	"tos_and_age.must_be_minimum_age": "Has de tenir com a mínim {minAge, plural, one {# any} many {# anys} other {# anys}} per crear un compte.",
 	"unknown_entities.unknown_badge": "No s'ha trobat la insígnia.",

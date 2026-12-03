@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Dieser Thread ist gesperrt.",
 	"tickets.ticket_already_completed": "Dieses Ticket wurde bereits abgeschlossen.",
 	"tos_and_age.date_of_birth_format_invalid": "Gib dein echtes Geburtsdatum ein.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Du musst den Nutzungsbedingungen zustimmen, um einen Account zu erstellen.",
 	"tos_and_age.must_be_minimum_age": "Du musst mindestens {minAge, plural, one {# Jahr} other {# Jahre}} alt sein, um einen Account zu erstellen.",
 	"unknown_entities.unknown_badge": "Abzeichen nicht gefunden.",

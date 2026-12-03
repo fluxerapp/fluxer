@@ -206,7 +206,7 @@ Sets the date of birth of an account that has none and returns a [date of birth 
 | --- | --- | --- |
 | date_of_birth<sup>1</sup> | string | The date of birth as `YYYY-MM-DD` |
 
-<sup>1</sup> A date that doesn't exist, is today or later, or is more than 120 years ago returns the field code `INVALID_DATE_OF_BIRTH_FORMAT`
+<sup>1</sup> A date that doesn't exist or is more than 120 years ago returns the field code `INVALID_DATE_OF_BIRTH_FORMAT`. A date less than 5 years ago, including today and later, returns the field code `IMPLAUSIBLE_DATE_OF_BIRTH` and leaves the account as it was
 
 The minimum age follows the region of the client IP address, as in [register an account](/http-api/authentication/#register-an-account). A person below it gets 403 `ACCOUNT_BELOW_MINIMUM_AGE`, and the account is closed and deleted after 72 hours.
 

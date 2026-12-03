@@ -753,6 +753,7 @@ export const ERROR_I18N_MESSAGES = {
 	'threads.thread_locked': 'This thread is locked.',
 	'tickets.ticket_already_completed': 'This ticket has already been completed.',
 	'tos_and_age.date_of_birth_format_invalid': 'Enter your real date of birth.',
+	'tos_and_age.date_of_birth_implausible': "That date of birth doesn't look right. Check the year.",
 	'tos_and_age.must_agree_to_tos_and_privacy': 'You need to accept the terms of service to create an account.',
 	'tos_and_age.must_be_minimum_age':
 		'You must be at least {minAge, plural, one {# year} other {# years}} old to create an account.',

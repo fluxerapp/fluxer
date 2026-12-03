@@ -618,6 +618,7 @@
 	"threads.thread_locked": "Luồng này đã bị khóa.",
 	"tickets.ticket_already_completed": "Ticket này đã được hoàn tất.",
 	"tos_and_age.date_of_birth_format_invalid": "Nhập ngày sinh thật của bạn.",
+	"tos_and_age.date_of_birth_implausible": "",
 	"tos_and_age.must_agree_to_tos_and_privacy": "Bạn cần đồng ý với điều khoản dịch vụ để tạo tài khoản.",
 	"tos_and_age.must_be_minimum_age": "Bạn phải từ {minAge, plural, other {# tuổi}} trở lên để tạo tài khoản.",
 	"unknown_entities.unknown_badge": "Không tìm thấy huy hiệu này.",
