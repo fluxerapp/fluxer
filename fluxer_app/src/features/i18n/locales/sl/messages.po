@@ -13002,7 +13002,6 @@ msgstr "Izbira oblike datuma"
 
 #. Short label in the authentication auth minimal register form core. Keep the tone plain and specific.
 #. Short label in the authentication auth register form core. Keep the tone plain and specific.
-#. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/AuthRegisterFormCore.tsx
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Date of birth"
