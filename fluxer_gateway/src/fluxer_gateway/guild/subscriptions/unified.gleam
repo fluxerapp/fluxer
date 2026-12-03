@@ -22,6 +22,7 @@ pub type GuildSubscription {
   GuildSubscription(
     active: Option(Bool),
     sync: Bool,
+    sync_nonce: Option(Int),
     typing: Option(Bool),
     channels: List(#(Int, List(#(Int, Int)))),
     members: Option(List(Int)),
@@ -52,6 +53,9 @@ pub fn parse(data: JsonTree) -> GuildSubscription {
     active: flag(data, "active"),
     sync: json_tree.field(data, "sync") |> result.try(json_tree.bool)
       == Ok(True),
+    sync_nonce: json_tree.field(data, "sync_nonce")
+      |> result.try(json_tree.int)
+      |> option.from_result,
     typing: flag(data, "typing"),
     channels: channels(json_tree.field(data, "member_list_channels")),
     members: capped_ids(json_tree.field(data, "members"), max_member_ids),

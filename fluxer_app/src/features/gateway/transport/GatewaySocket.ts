@@ -663,8 +663,8 @@ export class GatewaySocket extends EventEmitter<GatewaySocketEvents> {
 		userIds?: Array<string>;
 		presences?: boolean;
 		nonce?: string;
-	}): void {
-		if (!this.isConnected()) return;
+	}): boolean {
+		if (!this.isConnected()) return false;
 		const guildIds = params['guildIds'] ? [...new Set(params['guildIds'].filter((guildId) => guildId.length > 0))] : [];
 		const guildPayload: {
 			guild_id?: string;
@@ -676,9 +676,9 @@ export class GatewaySocket extends EventEmitter<GatewaySocketEvents> {
 			guildPayload.guild_id = params['guildId'];
 		}
 		if (!guildPayload.guild_id && !guildPayload.guild_ids) {
-			return;
+			return false;
 		}
-		this.sendPayload({
+		return this.sendPayload({
 			op: GatewayOpcodes.REQUEST_GUILD_MEMBERS,
 			d: {
 				...guildPayload,
@@ -691,10 +691,11 @@ export class GatewaySocket extends EventEmitter<GatewaySocketEvents> {
 		});
 	}
 
-	updateGuildSubscriptions(params: {subscriptions: GatewayGuildSubscriptions}): void {
-		if (!this.isConnected()) return;
-		if (!this.sendPayload({op: GatewayOpcodes.LAZY_REQUEST, d: params})) return;
+	updateGuildSubscriptions(params: {subscriptions: GatewayGuildSubscriptions}): boolean {
+		if (!this.isConnected()) return false;
+		if (!this.sendPayload({op: GatewayOpcodes.LAZY_REQUEST, d: params})) return false;
 		this.subscriptionLedger.record(params.subscriptions);
+		return true;
 	}
 
 	requestGuildCounts(guildIds: Array<string>): void {

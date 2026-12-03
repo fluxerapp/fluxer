@@ -100,6 +100,10 @@ fn apply_activity(
     Some(False) -> #(passive.set_passive(state, ref.id), was_active)
     None -> #(state, False)
   }
+  let state = case subscription.sync_nonce {
+    Some(nonce) -> passive.renew_sync(state, ref.id, nonce)
+    None -> state
+  }
   case subscription.sync || changed {
     True -> passive.send_guild_sync(state, ref.id)
     False -> state
