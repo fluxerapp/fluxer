@@ -143,15 +143,16 @@ pub fn renew_sync(
   session: SessionId,
   nonce: Int,
 ) -> GuildState {
-  update(state, session, fn(found) {
-    case entry.sync_nonce(found) == nonce {
-      True -> found
-      False ->
-        found
-        |> entry.set_synced(False)
-        |> entry.set_sync_nonce(nonce)
-    }
-  })
+  let key = session_id_to_string(session)
+  case
+    table.get(guild_state.sessions(state), session),
+    guild_state.sync_nonce(state, key) == nonce
+  {
+    Some(_), False ->
+      update(state, session, entry.set_synced(_, False))
+      |> guild_state.set_sync_nonce(key, nonce)
+    _, _ -> state
+  }
 }
 
 pub fn send_guild_sync(state: GuildState, session: SessionId) -> GuildState {

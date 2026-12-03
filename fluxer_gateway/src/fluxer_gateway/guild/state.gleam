@@ -55,6 +55,7 @@ pub opaque type GuildState {
     thread_inbox: Subject(ThreadMsg),
     push: push_dispatch.GuildPush,
     sessions: Sessions,
+    sync_nonces: Dict(String, Int),
     version: Int,
     public_online: Option(Int),
     list_flush: Option(Timer),
@@ -107,6 +108,7 @@ pub fn new(
     thread_inbox:,
     push:,
     sessions:,
+    sync_nonces: dict.new(),
     version: 1,
     public_online: None,
     list_flush: None,
@@ -241,6 +243,22 @@ pub fn sessions(state: GuildState) -> Sessions {
 
 pub fn set_sessions(state: GuildState, sessions: Sessions) -> GuildState {
   GuildState(..state, sessions:)
+}
+
+pub fn sync_nonce(state: GuildState, key: String) -> Int {
+  dict.get(state.sync_nonces, key) |> result.unwrap(0)
+}
+
+pub fn set_sync_nonce(
+  state: GuildState,
+  key: String,
+  nonce: Int,
+) -> GuildState {
+  GuildState(..state, sync_nonces: dict.insert(state.sync_nonces, key, nonce))
+}
+
+pub fn drop_sync_nonce(state: GuildState, key: String) -> GuildState {
+  GuildState(..state, sync_nonces: dict.delete(state.sync_nonces, key))
 }
 
 pub fn self_ref(state: GuildState) -> GuildRef {
