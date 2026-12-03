@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isPrimaryModifierPressed} from '@app/features/platform/utils/PlatformHelpers';
 import {APP_HIGHLIGHT_ATTRIBUTE, excludeEditorPanel} from '@app/features/theme_settings/editor/AppHighlights';
 import {findSelectorMatches, SEMANTIC_ATTRIBUTES} from '@app/features/theme_settings/editor/AppSelectors';
 import {describeSelectorMatches} from '@app/features/theme_settings/editor/CssHover';
@@ -356,7 +357,7 @@ export function startElementPicker(view: EditorView, {hint, startAt, onDone}: El
 		if (target) setTarget(current, target);
 	};
 	const handleKeyDown = (event: KeyboardEvent): void => {
-		const mod = event.metaKey || event.ctrlKey;
+		const mod = isPrimaryModifierPressed(event);
 		if (event.key === 'Escape' || (mod && event.shiftKey && event.key.toLowerCase() === 'c')) {
 			event.preventDefault();
 			event.stopImmediatePropagation();
