@@ -78,15 +78,6 @@ pub async fn dispatch(
             "Failed to update user badges",
         ),
         "update_flags" => {
-            if has_legacy_flag_delta_fields(form) {
-                let add = form.list_values_any(&["add_flags[]", "add_flags"]);
-                let remove = form.list_values_any(&["remove_flags[]", "remove_flags"]);
-                return DispatchOutcome::from_result(
-                    client.update_user_flags(user_id, &add, &remove).await,
-                    "User flags updated successfully",
-                    "Failed to update user flags",
-                );
-            }
             let Ok(submitted) = form.parse_list_values::<u64>(&["flags[]", "flags"]) else {
                 return DispatchOutcome::error("Invalid user flag value");
             };
@@ -122,20 +113,6 @@ pub async fn dispatch(
             )
         }
         "update_premium_flags" => {
-            if has_legacy_flag_delta_fields(form) {
-                let Ok(add) = form.parse_list_values::<i32>(&["add_flags[]", "add_flags"]) else {
-                    return DispatchOutcome::error("Invalid premium flag value to add");
-                };
-                let Ok(remove) = form.parse_list_values::<i32>(&["remove_flags[]", "remove_flags"])
-                else {
-                    return DispatchOutcome::error("Invalid premium flag value to remove");
-                };
-                return DispatchOutcome::from_result(
-                    client.update_premium_flags(user_id, &add, &remove).await,
-                    "Premium flags updated successfully",
-                    "Failed to update premium flags",
-                );
-            }
             let Ok(submitted) = form.parse_list_values::<i32>(&["flags[]", "flags"]) else {
                 return DispatchOutcome::error("Invalid premium flag value");
             };
@@ -668,12 +645,6 @@ fn decision_failure(context: &str, user_id: &str, error: &ApiError) -> DispatchO
         Some(message) => DispatchOutcome::error(format!("{context}: {message}")),
         None => DispatchOutcome::error(context.to_owned()),
     }
-}
-
-fn has_legacy_flag_delta_fields(form: &MultiValueForm) -> bool {
-    ["add_flags[]", "add_flags", "remove_flags[]", "remove_flags"]
-        .iter()
-        .any(|key| form.contains_key(key))
 }
 
 fn is_relationship_category(category: &str) -> bool {
