@@ -25,6 +25,12 @@ const FLUXER_USER_AGENT: &str = "Fluxerbot/1.0 (+https://fluxer.com)";
 const KLIPY_PROVIDER_NAME: &str = "klipy";
 const KLIPY_FEATURED_CATEGORY_REFRESH_COUNTRY: &str = "US";
 const UNRESOLVABLE_CACHE_KEY: &str = "unresolvable";
+const KLIPY_FALLBACK_LOCALE: &str = "en_US";
+const KLIPY_LOCALE_LANGUAGES: [&str; 38] = [
+    "ar", "be", "bn", "ca", "cs", "da", "de", "el", "en", "es", "fa", "fi", "fil", "fr", "he",
+    "hi", "hr", "hu", "id", "it", "ja", "ko", "ms", "nl", "no", "pl", "pt", "ro", "ru", "sk", "sq",
+    "sv", "th", "tr", "uk", "ur", "vi", "zh",
+];
 
 const SIZE_KEY_PREFIXES: [(&str, &str); 4] =
     [("hd", ""), ("md", "medium"), ("sm", "tiny"), ("xs", "nano")];
@@ -647,14 +653,29 @@ impl KlipyMediaEntry {
 }
 
 pub fn normalize_locale(locale: &str) -> String {
-    // KLIPY v2 rejects numeric-region tags such as es-419 on categories and autocomplete.
-    if let Some((language, region)) = locale.split_once(['-', '_'])
-        && region.chars().all(|ch| ch.is_ascii_digit())
-    {
-        return language.to_owned();
-    }
+    let (language, region) = match locale.trim().split_once(['-', '_']) {
+        Some((language, region)) => (language, Some(region)),
+        None => (locale.trim(), None),
+    };
+    let language = language.to_ascii_lowercase();
+    let region = region
+        .filter(|region| region.len() == 2 && region.chars().all(|ch| ch.is_ascii_alphabetic()))
+        .map(str::to_ascii_uppercase);
 
-    locale.replace('-', "_")
+    if language == "zh" {
+        return match region.as_deref() {
+            Some(region @ ("CN" | "TW" | "HK")) => format!("zh_{region}"),
+            _ => "zh_CN".to_owned(),
+        };
+    }
+    if !KLIPY_LOCALE_LANGUAGES.contains(&language.as_str()) {
+        return KLIPY_FALLBACK_LOCALE.to_owned();
+    }
+    match region {
+        Some(region) => format!("{language}_{region}"),
+        None if language == "en" => KLIPY_FALLBACK_LOCALE.to_owned(),
+        None => language,
+    }
 }
 
 pub fn resolve_cache_key(url: &str) -> String {
