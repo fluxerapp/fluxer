@@ -602,6 +602,7 @@ const api: ElectronAPI = {
 	downloadFile: (url: string, defaultPath: string, sha256?: string | null): Promise<DownloadFileResult> =>
 		ipcRenderer.invoke('download-file', {url, defaultPath, sha256}),
 	passkeyIsSupported: (): Promise<boolean> => ipcRenderer.invoke('passkey-is-supported'),
+	passkeySupportsPhone: (): Promise<boolean> => ipcRenderer.invoke('passkey-supports-phone'),
 	passkeyAuthenticate: (
 		options: PublicKeyCredentialRequestOptionsJSON,
 		requestContext?: {pin?: string; instanceKey?: string},

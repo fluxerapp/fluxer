@@ -36,7 +36,11 @@ import {
 	toLoginSuccessPayload,
 } from '@app/features/auth/state/AuthFlow';
 import {loginIdentifierField} from '@app/features/auth/utils/AccountSignInIdentifier';
-import {describePasskeyError, describePasskeyPromptEnded} from '@app/features/auth/utils/PasskeyErrorMessages';
+import {
+	describePasskeyError,
+	describePasskeyPhoneOptionMissing,
+	describePasskeyPromptEnded,
+} from '@app/features/auth/utils/PasskeyErrorMessages';
 import {isPasskeyCeremonyAborted} from '@app/features/auth/utils/PasskeyFailure';
 import * as WebAuthnUtils from '@app/features/auth/utils/WebAuthnUtils';
 import {
@@ -313,6 +317,10 @@ export function useLoginFormController({
 				return;
 			}
 			if (isPasskeyCeremonyAborted(err)) {
+				return;
+			}
+			if (err instanceof Error && err.name === 'NotAllowedError' && !(await WebAuthnUtils.supportsPhonePasskeys())) {
+				ToastCommands.error(describePasskeyPhoneOptionMissing(i18n));
 				return;
 			}
 			ToastCommands.error(describePasskeyError(i18n, err, null) ?? i18n._(COULDN_T_VERIFY_WITH_PASSKEY_DESCRIPTOR));
