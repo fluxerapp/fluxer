@@ -25,7 +25,6 @@ pub opaque type Entry {
     staff: Option(Bool),
     mode: Mode,
     synced: Bool,
-    sync_nonce: Int,
     typing: Option(Bool),
     seen_messages: Dict(Int, Int),
     seen_voice: Dict(VoiceKey, VoiceState),
@@ -52,7 +51,6 @@ pub fn new(
     staff:,
     mode:,
     synced: False,
-    sync_nonce: 0,
     typing: None,
     seen_messages: dict.new(),
     seen_voice: dict.new(),
@@ -109,10 +107,6 @@ pub fn is_synced(entry: Entry) -> Bool {
   entry.synced
 }
 
-pub fn sync_nonce(entry: Entry) -> Int {
-  entry.sync_nonce
-}
-
 pub fn typing(entry: Entry) -> Option(Bool) {
   entry.typing
 }
@@ -141,7 +135,6 @@ pub fn routing(entry: Entry) -> Entry {
   Entry(
     ..entry,
     synced: False,
-    sync_nonce: 0,
     seen_messages: dict.new(),
     seen_voice: dict.new(),
     dm_eligible: [],
@@ -163,10 +156,6 @@ pub fn set_mode(entry: Entry, mode: Mode) -> Entry {
 
 pub fn set_synced(entry: Entry, synced: Bool) -> Entry {
   Entry(..entry, synced:)
-}
-
-pub fn set_sync_nonce(entry: Entry, sync_nonce: Int) -> Entry {
-  Entry(..entry, sync_nonce:)
 }
 
 pub fn set_typing(entry: Entry, typing: Option(Bool)) -> Entry {
