@@ -1071,6 +1071,11 @@ msgstr "{appName} 将重新加载以完成更新。"
 msgid "{appName} will restart to finish updating."
 msgstr "{appName} 将重启以完成更新。"
 
+#. Screen reader announcement when a message in a channel the reader is not looking at mentions them. authorName is who sent it, channelName is the channel name without a hash sign, messageText is a short preview of the message.
+#: src/features/ui/state/Notification.ts
+msgid "{authorName} mentioned you in {channelName}: {messageText}"
+msgstr ""
+
 #. TTS sentence spoken for a normal message. {authorName} is the author display name, {formatted} is the speakable message body.
 #: src/features/voice/utils/TtsTextFormatter.ts
 msgid "{authorName} said: {formatted}"
@@ -1092,6 +1097,11 @@ msgstr "{authorName} 发送了一个嵌入内容"
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "{authorName}:"
 msgstr "{authorName}："
+
+#. Screen reader announcement for one new message in the open channel. authorName is who sent it, messageText is a short preview of the message.
+#: src/features/channel/components/NewMessageAnnouncer.tsx
+msgid "{authorName}: {messageText}"
+msgstr ""
 
 #. Confirmation body when the recipient prefers no @mention on replies but the user enabled it. authorNickname is the recipient display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
@@ -1247,6 +1257,11 @@ msgstr "{count, plural, other {# 个有效订阅}}"
 msgid "{count, plural, one {# attachment} other {# attachments}}"
 msgstr "{count, plural, other {# 个附件}}"
 
+#. Screen reader fragment listing the files attached to a message. count is the number of files, fileNames is a comma separated list of their names or descriptions.
+#: src/features/messaging/utils/MessageAccessibleName.ts
+msgid "{count, plural, one {# attachment} other {# attachments}}: {fileNames}"
+msgstr ""
+
 #. Read out by screen readers while typing in the badge filter of the "Badges" profile settings, with the number of badges that match.
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx
 msgid "{count, plural, one {# badge matches} other {# badges match}}"
@@ -1312,6 +1327,11 @@ msgstr "{count, plural, other {# 份礼物}}"
 msgid "{count, plural, one {# image} other {# images}}"
 msgstr "{count, plural, other {# 张图片}}"
 
+#. Screen reader fragment for link previews (embeds) without a title on a message. count is the number.
+#: src/features/messaging/utils/MessageAccessibleName.ts
+msgid "{count, plural, one {# link preview} other {# link previews}}"
+msgstr ""
+
 #. Title of the gift send dialog after several gift links were made at once. The links are listed under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {# link ready} other {# links ready}}"
@@ -1358,6 +1378,11 @@ msgstr "{count, plural, other {# 个共同社区}}"
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "{count, plural, one {# new message} other {# new messages}}"
 msgstr "{count, plural, other {# 条新消息}}"
+
+#. Screen reader announcement when several new messages arrive in the open channel at once. count is how many, authorName and messageText describe the newest one.
+#: src/features/channel/components/NewMessageAnnouncer.tsx
+msgid "{count, plural, one {# new message} other {# new messages}}, latest from {authorName}: {messageText}"
+msgstr ""
 
 #. Short label in the footer of a forum post card, meaning "# new messages". count is the number of unread messages. Keep it as short as possible. It shares one line with the message count and the time.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -1410,6 +1435,11 @@ msgstr "{count, plural, other {# 秒}}"
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "{count, plural, one {# space} other {# spaces}}"
 msgstr "{count, plural, other {# 个空格}}"
+
+#. Screen reader fragment listing the stickers on a message. count is the number of stickers, stickerNames is a comma separated list of their names.
+#: src/features/messaging/utils/MessageAccessibleName.ts
+msgid "{count, plural, one {# sticker} other {# stickers}}: {stickerNames}"
+msgstr ""
 
 #. Screen-reader live-region announcement listing the number of message search suggestions. Preserve {count}; it is inserted by code.
 #: src/features/channel/components/message_search_bar/MessageSearchBar.tsx
@@ -1706,6 +1736,11 @@ msgstr "{eightHours} 小时"
 msgid "{emojiName} (failed to load)"
 msgstr "{emojiName}（加载失败）"
 
+#. Screen reader fragment for one reaction on a message, such as "thumbsup, 2 reactions". emojiName is the emoji name, count is how many people reacted with it.
+#: src/features/messaging/utils/MessageAccessibleName.ts
+msgid "{emojiName}, {count, plural, one {# reaction} other {# reactions}}"
+msgstr ""
+
 #. Short label in the shared app message reactions content. Preserve placeholders {emojiName}, {reactionCountText}; they are inserted by code.
 #: src/features/app/components/shared/MessageReactionsContent.tsx
 msgid "{emojiName}, {reactionCountText}"
@@ -1880,25 +1915,10 @@ msgstr "{languageName} 旗帜"
 msgid "{length, plural, one {# app} other {# apps}}"
 msgstr "{length, plural, other {# 个应用}}"
 
-#. Screen-reader fragment listing multiple attachments on a message. length is the count.
-#: src/features/channel/components/ChannelMessage.tsx
-msgid "{length, plural, one {# attachment} other {# attachments}}"
-msgstr "{length, plural, other {# 个附件}}"
-
 #. Summary chip text in the mobile channel search sheet when more than one channel is selected. length is the count.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
 msgid "{length, plural, one {# channel} other {# channels}}"
 msgstr "{length, plural, other {# 个频道}}"
-
-#. Screen-reader fragment listing multiple embeds on a message. length is the count.
-#: src/features/channel/components/ChannelMessage.tsx
-msgid "{length, plural, one {# embed} other {# embeds}}"
-msgstr "{length, plural, other {# 个嵌入内容}}"
-
-#. Screen-reader fragment listing multiple stickers on a message. length is the count.
-#: src/features/channel/components/ChannelMessage.tsx
-msgid "{length, plural, one {# sticker} other {# stickers}}"
-msgstr "{length, plural, other {# 个贴纸}}"
 
 #. Summary chip text in the mobile channel search sheet when multiple content types are selected. length is the count.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
@@ -5773,11 +5793,6 @@ msgstr "在媒体频道发帖时需要附带图片或视频。"
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Attach files"
 msgstr "附加文件"
-
-#. Screen-reader fragment listing one attachment on a message. Lowercase because it appears inside a longer sentence.
-#: src/features/channel/components/ChannelMessage.tsx
-msgid "attachment"
-msgstr "附件"
 
 #. Accessible label for a thumbnail in the media viewer. index1 is the 1-based attachment index.
 #. Accessible label for the active attachment in the media viewer. index1 is the 1-based index.
@@ -9767,6 +9782,11 @@ msgstr "列入“探索”的社区必须检查所有成员发送的图片和视
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
 msgid "Communities listed in Explore need at least email verification. You can't pick \"None\" while your community is listed in Explore."
 msgstr "列入“探索”的社区至少需要邮箱验证。社区列入“探索”期间，无法选择“无”。"
+
+#. Screen reader label for the vertical list of communities and direct messages on the left edge of the app.
+#: src/features/app/components/layout/GuildsLayout.tsx
+msgid "Communities sidebar"
+msgstr ""
 
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/DefaultNotificationsSection.tsx
 msgid "Communities with over 250 people are forced onto the \"mentions only\" setting. Your original setting is preserved and will be restored if the community drops below 250 members."
@@ -13966,6 +13986,11 @@ msgstr "直接输入"
 msgid "Direct message"
 msgstr "私信"
 
+#. Screen reader announcement when a direct message arrives in a conversation the reader is not looking at. authorName is who sent it, messageText is a short preview of the message.
+#: src/features/ui/state/Notification.ts
+msgid "Direct message from {authorName}: {messageText}"
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Direct message inbox preview"
@@ -15306,6 +15331,11 @@ msgstr "可编辑文本"
 msgid "Editable text:"
 msgstr "可编辑文本："
 
+#. Screen reader fragment for a message that has been edited. Lowercase because it appears inside a longer sentence.
+#: src/features/messaging/utils/MessageAccessibleName.ts
+msgid "edited"
+msgstr ""
+
 #. Activity log detail row under a forum channel whose post tag was renamed or changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. {name} is the new tag name in bold.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogForumPresentation.ts
 msgid "Edited the tag {name}"
@@ -15425,11 +15455,6 @@ msgstr "无法向你的邮箱地址投递邮件。请在购买 {operatorPassName
 #: src/features/user/components/modals/BouncedEmailChangeModal.tsx
 msgid "Emails to your current address are not being delivered. Enter a new email and we'll send a code there."
 msgstr "无法向你当前的邮箱地址发送邮件。请输入新邮箱，我们会将验证码发送到该邮箱。"
-
-#. Screen-reader fragment listing one embed on a message. Lowercase because it appears inside a longer sentence.
-#: src/features/channel/components/ChannelMessage.tsx
-msgid "embed"
-msgstr "嵌入内容"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/EmbedDebuggerIndex.ts
@@ -22199,6 +22224,11 @@ msgstr "链接预览或嵌入"
 msgid "Link preview or embed"
 msgstr "链接预览或嵌入"
 
+#. Screen reader fragment for a link preview (embed) on a message. title is the title of the linked page or post.
+#: src/features/messaging/utils/MessageAccessibleName.ts
+msgid "link preview: {title}"
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Link previews"
@@ -23464,12 +23494,9 @@ msgstr "菜单栏"
 msgid "Menu keybinds"
 msgstr "菜单快捷键"
 
-#. Fallback role label used in screen-reader message summaries.
-#: src/features/channel/components/ChannelMessage.tsx
-msgid "message"
-msgstr "消息"
-
+#. Screen reader role name read for each message in a channel, in place of "article".
 #. Short label in the inputs tab. Keep it concise.
+#: src/features/channel/components/ChannelMessage.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabInputsTab.tsx
 msgid "Message"
 msgstr "消息"
@@ -23507,6 +23534,11 @@ msgstr "给 #{channelName} 发消息"
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Message action bar"
 msgstr "消息操作栏"
+
+#. Screen reader label for the row of buttons (react, reply, more) shown on a focused or hovered message.
+#: src/features/channel/components/MessageActionBar.tsx
+msgid "Message actions"
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -23573,11 +23605,6 @@ msgstr "编辑消息"
 msgid "Message forwarded"
 msgstr "消息已转发"
 
-#. Short label in the channel and chat message group. Keep it concise.
-#: src/features/channel/components/MessageGroup.tsx
-msgid "Message group"
-msgstr "消息组"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Message groups"
@@ -23636,16 +23663,6 @@ msgstr "消息链接"
 #: src/features/moderation/components/report/ReportStepDetails.tsx
 msgid "Message link"
 msgstr "消息链接"
-
-#. Short label in the channel and chat messages. Keep it concise.
-#: src/features/channel/components/ChannelMessages.tsx
-msgid "Message list"
-msgstr "消息列表"
-
-#. Label in the channel and chat messages. Preserve {channelName}; it is inserted by code.
-#: src/features/channel/components/ChannelMessages.tsx
-msgid "Message list for {channelName}"
-msgstr "{channelName} 的消息列表"
 
 #. Audit log entry label. A message was pinned in a channel.
 #: src/features/app/config/AuditLogConstants.ts
@@ -23750,6 +23767,11 @@ msgstr "消息加载失败"
 msgid "Messages from people you've blocked don't show up in channels at all"
 msgstr "你屏蔽的人发送的消息完全不会显示在频道中"
 
+#. Screen reader label for the list of messages in a community channel or thread. Preserve {channelName}; it is inserted by code.
+#: src/features/channel/components/ChannelMessages.tsx
+msgid "Messages in {channelName}"
+msgstr ""
+
 #. Label in the sensitive content tab.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
 msgid "Messages in community channels"
@@ -23769,6 +23791,11 @@ msgstr "发布在这些公告频道中的消息会在此处复制。"
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "Messages published in these announcement channels are copied into your channels."
 msgstr "发布在这些公告频道中的消息将被复制到你的频道中。"
+
+#. Screen reader label for the list of messages in a direct message or group. recipientName is the person or group name.
+#: src/features/channel/components/ChannelMessages.tsx
+msgid "Messages with {recipientName}"
+msgstr ""
 
 #. Plutonium page comparison row label for the bookmark limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
@@ -24212,6 +24239,11 @@ msgstr "在页面历史中后退"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Move back through viewed channel history"
 msgstr "在浏览过的频道历史中后退"
+
+#. Keyboard shortcut action label shown in the shortcuts list and keybind editor. The sections are the community list, the channel list, your user area, the messages, the message composer and the member list. Keep short, sentence case.
+#: src/features/input/state/input_keybind/shared.ts
+msgid "Move between sections of the app"
+msgstr ""
 
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
@@ -25745,8 +25777,8 @@ msgstr "暂无贴纸"
 msgid "No system channel"
 msgstr "无系统频道"
 
-#. Screen-reader fragment indicating the message has no text body. Lowercase because it appears inside a longer sentence.
-#: src/features/channel/components/ChannelMessage.tsx
+#. Screen reader fragment indicating the message has no text body. Lowercase because it appears inside a longer sentence.
+#: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "no text content"
 msgstr "无文本内容"
 
@@ -28491,8 +28523,10 @@ msgstr "回复时通知"
 msgid "Ping: {currentLatency}ms"
 msgstr "延迟：{currentLatency}ms"
 
+#. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
 #. Screen-reader fragment announcing that the DM list row is pinned. Lowercase fragment.
 #: src/features/channel/components/direct_message/DMListItem.tsx
+#: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "pinned"
 msgstr "已置顶"
 
@@ -30970,6 +31004,11 @@ msgstr "回复下方的消息"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Reply to messages above or below"
 msgstr "回复上方或下方的消息"
+
+#. Screen reader fragment in the spoken summary of a message that replies to another message. Lowercase because it appears inside a longer sentence. authorName is who wrote the message being replied to.
+#: src/features/messaging/utils/MessageAccessibleName.ts
+msgid "replying to {authorName}"
+msgstr ""
 
 #. TTS sentence spoken for a reply message. {replyAuthorName} is the original author, {authorName} is the replier, {formatted} is the speakable message body.
 #: src/features/voice/utils/TtsTextFormatter.ts
@@ -35274,6 +35313,16 @@ msgstr "跳过此步骤"
 msgid "Skip to content"
 msgstr "跳到内容"
 
+#. Skip link for keyboard and screen reader users. Moves focus to the box where you type a message.
+#: src/app/SkipToContentLink.tsx
+msgid "Skip to message composer"
+msgstr ""
+
+#. Skip link for keyboard and screen reader users. Moves focus to the newest message in the open channel.
+#: src/app/SkipToContentLink.tsx
+msgid "Skip to messages"
+msgstr ""
+
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
 msgid "Sky blue"
@@ -35950,8 +35999,8 @@ msgstr "背景图"
 msgid "Splash images cannot be animated. Use a static image."
 msgstr "背景图不能使用动图。请使用静态图片。"
 
-#. TTS substitution token spoken in place of spoiler-tagged content. Lowercase, mid-sentence.
-#: src/features/voice/utils/TtsTextFormatter.ts
+#. Word read aloud by screen readers and text to speech in place of hidden spoiler text. Lowercase because it appears inside a longer sentence.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "spoiler"
 msgstr "剧透"
 
@@ -36408,9 +36457,7 @@ msgid "Stereo microphone"
 msgstr "立体声麦克风"
 
 #. Label for the has:sticker filter option in the mobile channel search sheet.
-#. Screen-reader fragment listing one sticker on a message. Lowercase because it appears inside a longer sentence.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
-#: src/features/channel/components/ChannelMessage.tsx
 msgid "sticker"
 msgstr "贴纸"
 
@@ -39686,6 +39733,11 @@ msgstr "此文字标志在浅色标题栏上不易看清。"
 #: src/features/channel/utils/ChannelUtils.tsx
 msgid "Thread"
 msgstr "子区"
+
+#. Screen reader fragment for a thread started from a message. threadName is the thread name, messageCount is text such as "4 messages".
+#: src/features/messaging/utils/MessageAccessibleName.ts
+msgid "thread {threadName}, {messageCount}"
+msgstr ""
 
 #. Activity log action filter option for threads that were started.
 #: src/features/app/config/AuditLogConstants.ts

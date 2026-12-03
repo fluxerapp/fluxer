@@ -364,6 +364,11 @@ export const NOTIFICATION_LEVEL_NOTHING_DESCRIPTOR = msg({
 	comment:
 		'Notification level option. Suppresses all pushes for the channel or community. Paired with "All messages" and "Only mentions".',
 });
+export const HIDDEN_SPOILER_DESCRIPTOR = msg({
+	message: 'spoiler',
+	comment:
+		'Word read aloud by screen readers and text to speech in place of hidden spoiler text. Lowercase because it appears inside a longer sentence.',
+});
 export const VIEW_PROFILE_DESCRIPTOR = msg({
 	message: 'View profile',
 	comment: 'Action label that opens the user profile modal or sheet for the selected user.',

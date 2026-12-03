@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {getStatusTypeLabel} from '@app/features/app/constants/AppConstants';
 import Authentication from '@app/features/auth/state/Authentication';
 import {UserTag} from '@app/features/channel/components/ChannelUserTag';
 import {CompactMemberCustomStatus} from '@app/features/channel/components/CompactMemberCustomStatus';
@@ -254,6 +255,11 @@ export const MemberListItem: React.FC<MemberListItemProps> = observer((props) =>
 								className={styles.memberCustomStatus}
 								data-flx="channel.member-list-item.member-custom-status"
 							/>
+							{status != null && (
+								<span className={styles.statusLabel} data-flx="channel.member-list-item.status-label">
+									{`, ${getStatusTypeLabel(i18n, status)}`}
+								</span>
+							)}
 						</div>
 					</span>
 				</div>

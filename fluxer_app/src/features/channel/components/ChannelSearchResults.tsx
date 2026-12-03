@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {registerJumpSectionFocusHandler} from '@app/features/accessibility/utils/JumpSections';
 import {useSearchResultCollapsedGroups} from '@app/features/channel/hooks/useSearchResultCollapsedGroups';
+import {getMessageSelector} from '@app/features/messaging/utils/MessageNodeSelectors';
 import '@app/features/channel/components/ChannelSearchHighlight.css';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
 import {Message as MessageComponent} from '@app/features/channel/components/ChannelMessage';
@@ -49,7 +51,10 @@ import {useMessageListKeyboardNavigation} from '@app/features/messaging/hooks/us
 import {useMessageSelectionCopyForMessages} from '@app/features/messaging/hooks/useMessageSelectionCopy';
 import {NearViewportSurfaceContext} from '@app/features/messaging/hooks/useNearViewport';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import {focusChannelTextareaAfterNavigation} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
+import {
+	focusChannelTextareaAfterNavigation,
+	focusMessageAfterJump,
+} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import {SearchResultOpenFailedModal} from '@app/features/search/components/alerts/SearchResultOpenFailedModal';
 import type {SearchSegment} from '@app/features/search/utils/SearchSegmentManager';
@@ -83,6 +88,8 @@ interface ChannelSearchResultsProps {
 	onClose: () => void;
 	refreshKey?: number;
 }
+
+const SEARCH_RESULT_MESSAGE_SELECTOR = `[role="article"]${getMessageSelector()}`;
 
 export const ChannelSearchResults = observer(
 	({channel, searchQuery, searchSegments, onClose, refreshKey}: ChannelSearchResultsProps) => {
@@ -373,6 +380,31 @@ export const ChannelSearchResults = observer(
 		const setScrollerRef = useCallback((ref: ScrollerHandle | null) => {
 			scrollerRef.current = ref;
 		}, []);
+		const [resultsListNode, setResultsListNode] = useState<HTMLDivElement | null>(null);
+		useEffect(() => {
+			if (!resultsListNode) return;
+			let lastFocusedResult: HTMLElement | null = null;
+			const handleFocusIn = (event: FocusEvent) => {
+				if (!(event.target instanceof HTMLElement)) return;
+				const result = event.target.closest<HTMLElement>(SEARCH_RESULT_MESSAGE_SELECTOR);
+				if (result) lastFocusedResult = result;
+			};
+			resultsListNode.addEventListener('focusin', handleFocusIn);
+			const unregister = registerJumpSectionFocusHandler(resultsListNode, () => {
+				const target =
+					lastFocusedResult?.isConnected && resultsListNode.contains(lastFocusedResult)
+						? lastFocusedResult
+						: resultsListNode.querySelector<HTMLElement>(SEARCH_RESULT_MESSAGE_SELECTOR);
+				if (!target) return false;
+				target.focus({preventScroll: true});
+				target.scrollIntoView({block: 'nearest', inline: 'nearest'});
+				return document.activeElement === target;
+			});
+			return () => {
+				resultsListNode.removeEventListener('focusin', handleFocusIn);
+				unregister();
+			};
+		}, [resultsListNode]);
 		useEffect(() => {
 			lastKnownScrollPosition.current = scrollPosition;
 		}, [contextId, scrollPosition]);
@@ -456,7 +488,7 @@ export const ChannelSearchResults = observer(
 						{throwOnError: true},
 					);
 					navigateToSearchMessage(ensuredChannel, message.id);
-					focusChannelTextareaAfterNavigation(ensuredChannel.id);
+					focusMessageAfterJump(ensuredChannel.id, message.id);
 				} catch {
 					if (insertedTemporarily && ensuredChannel) {
 						Channels.handleChannelDelete({channel: ensuredChannel.toJSON()});
@@ -472,6 +504,17 @@ export const ChannelSearchResults = observer(
 					event.stopPropagation();
 					return;
 				}
+				void handleSearchMessageJump(targetChannel, message);
+			},
+			[handleSearchMessageJump],
+		);
+		const handleResultRowKeyDown = useCallback(
+			(event: React.KeyboardEvent<HTMLDivElement>, targetChannel: Channel, message: Message) => {
+				if (event.key !== 'Enter' || event.defaultPrevented) return;
+				if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+				const result = event.target;
+				if (!(result instanceof HTMLElement) || !result.matches(SEARCH_RESULT_MESSAGE_SELECTOR)) return;
+				event.preventDefault();
 				void handleSearchMessageJump(targetChannel, message);
 			},
 			[handleSearchMessageJump],
@@ -528,107 +571,117 @@ export const ChannelSearchResults = observer(
 									data-message-selection-root="true"
 									data-flx="channel.channel-search-results.render-content.results-scroller"
 								>
-									{resultGroups.map((resultGroup) => {
-										const renderData = getSearchResultChannelRenderData(
-											resultGroup.channelId,
-											searchChannelsById,
-											(activeScope ?? DEFAULT_SCOPE_VALUE) as MessageSearchScope,
-										);
-										if (!renderData) return null;
-										const {messageChannel, showGuildMeta} = renderData;
-										const renderMessageActions = (message: Message) => (
-											<FocusRing
-												offset={-2}
-												ringClassName={styles.focusRingTight}
-												data-flx="channel.channel-search-results.render-message-actions.focus-ring"
-											>
-												<button
-													type="button"
-													className={styles.jumpButton}
-													onClick={() => {
-														void handleSearchMessageJump(messageChannel, message);
-													}}
-													data-flx="channel.channel-search-results.render-message-actions.jump-button"
+									<div
+										ref={setResultsListNode}
+										className={styles.resultsList}
+										data-flx="channel.channel-search-results.render-content.results-list"
+									>
+										{resultGroups.map((resultGroup) => {
+											const renderData = getSearchResultChannelRenderData(
+												resultGroup.channelId,
+												searchChannelsById,
+												(activeScope ?? DEFAULT_SCOPE_VALUE) as MessageSearchScope,
+											);
+											if (!renderData) return null;
+											const {messageChannel, showGuildMeta} = renderData;
+											const renderMessageActions = (message: Message) => (
+												<FocusRing
+													offset={-2}
+													ringClassName={styles.focusRingTight}
+													data-flx="channel.channel-search-results.render-message-actions.focus-ring"
 												>
-													{i18n._(JUMP_DESCRIPTOR)}
-												</button>
-											</FocusRing>
-										);
-										const renderMessageWrapper = ({
-											message,
-											index,
-											isGroupStart,
-											children,
-										}: MessageGroupRenderWrapperProps) => (
-											// biome-ignore lint/a11y/noStaticElementInteractions: mouse convenience; the row's Jump button is the keyboard affordance.
-											// biome-ignore lint/a11y/useKeyWithClickEvents: mouse convenience; the row's Jump button is the keyboard affordance.
-											<div
-												data-message-index={index}
-												data-message-id={message.id}
-												data-is-group-start={isGroupStart}
-												className={styles.messageItem}
-												onClick={(event) => {
-													handleResultRowClick(event, messageChannel, message);
-												}}
-												data-flx="channel.channel-search-results.render-message-wrapper.message-item"
-											>
-												{children}
-											</div>
-										);
-										return (
-											<React.Fragment key={resultGroup.key}>
-												<MessageContextPrefix
-													channel={messageChannel}
-													showGuildMeta={showGuildMeta}
-													onClick={() => {
-														void handleSearchChannelOpen(messageChannel);
+													<button
+														type="button"
+														className={styles.jumpButton}
+														onClick={() => {
+															void handleSearchMessageJump(messageChannel, message);
+														}}
+														data-flx="channel.channel-search-results.render-message-actions.jump-button"
+													>
+														{i18n._(JUMP_DESCRIPTOR)}
+													</button>
+												</FocusRing>
+											);
+											const renderMessageWrapper = ({
+												message,
+												index,
+												isGroupStart,
+												children,
+											}: MessageGroupRenderWrapperProps) => (
+												<div
+													data-message-index={index}
+													data-message-id={message.id}
+													data-is-group-start={isGroupStart}
+													className={styles.messageItem}
+													onClick={(event) => {
+														handleResultRowClick(event, messageChannel, message);
 													}}
-													data-flx="channel.channel-search-results.render-content.message-context-prefix"
-												/>
-												<SearchResultMessageList
-													channel={messageChannel}
-													messages={resultGroup.messages}
-													revealedGroupKeys={revealedGroupKeys}
-													onGroupRevealChange={handleCollapsedGroupRevealChange}
-													collapsedGroupClassName={styles.collapsedMessageGroup}
-													messagePreviewContext={MessagePreviewContext.LIST_POPOUT}
-													messageBehaviorOverrides={DETACHED_MESSAGE_BEHAVIOR}
-													messageActionsClassName={styles.actionButtons}
-													renderMessageActions={renderMessageActions}
-													renderMessageWrapper={renderMessageWrapper}
-													spammerOverrideVersion={spammerOverrideVersion}
-													renderMessage={(message) => (
-														// biome-ignore lint/a11y/noStaticElementInteractions: mouse convenience; the row's Jump button is the keyboard affordance.
-														// biome-ignore lint/a11y/useKeyWithClickEvents: mouse convenience; the row's Jump button is the keyboard affordance.
-														<div
-															className={styles.messageItem}
-															data-message-id={message.id}
-															data-is-group-start="true"
-															onClick={(event) => {
-																handleResultRowClick(event, messageChannel, message);
-															}}
-															data-flx="channel.channel-search-results.render-content.message-item"
-														>
-															<MessageComponent
-																message={message}
-																channel={messageChannel}
-																previewContext={MessagePreviewContext.LIST_POPOUT}
-																behaviorOverrides={DETACHED_MESSAGE_BEHAVIOR}
-																data-flx="channel.channel-search-results.render-content.message-component"
-															/>
+													onKeyDown={(event) => {
+														handleResultRowKeyDown(event, messageChannel, message);
+													}}
+													role="none"
+													data-flx="channel.channel-search-results.render-message-wrapper.message-item"
+												>
+													{children}
+												</div>
+											);
+											return (
+												<React.Fragment key={resultGroup.key}>
+													<MessageContextPrefix
+														channel={messageChannel}
+														showGuildMeta={showGuildMeta}
+														onClick={() => {
+															void handleSearchChannelOpen(messageChannel);
+														}}
+														data-flx="channel.channel-search-results.render-content.message-context-prefix"
+													/>
+													<SearchResultMessageList
+														channel={messageChannel}
+														messages={resultGroup.messages}
+														revealedGroupKeys={revealedGroupKeys}
+														onGroupRevealChange={handleCollapsedGroupRevealChange}
+														collapsedGroupClassName={styles.collapsedMessageGroup}
+														messagePreviewContext={MessagePreviewContext.LIST_POPOUT}
+														messageBehaviorOverrides={DETACHED_MESSAGE_BEHAVIOR}
+														messageActionsClassName={styles.actionButtons}
+														renderMessageActions={renderMessageActions}
+														renderMessageWrapper={renderMessageWrapper}
+														spammerOverrideVersion={spammerOverrideVersion}
+														renderMessage={(message) => (
 															<div
-																className={styles.actionButtons}
-																data-flx="channel.channel-search-results.render-content.action-buttons"
+																className={styles.messageItem}
+																data-message-id={message.id}
+																data-is-group-start="true"
+																onClick={(event) => {
+																	handleResultRowClick(event, messageChannel, message);
+																}}
+																onKeyDown={(event) => {
+																	handleResultRowKeyDown(event, messageChannel, message);
+																}}
+																role="none"
+																data-flx="channel.channel-search-results.render-content.message-item"
 															>
-																{renderMessageActions(message)}
+																<MessageComponent
+																	message={message}
+																	channel={messageChannel}
+																	previewContext={MessagePreviewContext.LIST_POPOUT}
+																	behaviorOverrides={DETACHED_MESSAGE_BEHAVIOR}
+																	data-flx="channel.channel-search-results.render-content.message-component"
+																/>
+																<div
+																	className={styles.actionButtons}
+																	data-flx="channel.channel-search-results.render-content.action-buttons"
+																>
+																	{renderMessageActions(message)}
+																</div>
 															</div>
-														</div>
-													)}
-													data-flx="channel.channel-search-results.render-content.search-result-message-list"
-												/>
-											</React.Fragment>
-										);
-									})}
+														)}
+														data-flx="channel.channel-search-results.render-content.search-result-message-list"
+													/>
+												</React.Fragment>
+											);
+										})}
+									</div>
 									<div
 										className={styles.resultsSpacer}
 										data-flx="channel.channel-search-results.render-content.results-spacer"

@@ -57,6 +57,8 @@ const SECTION_DISPLAY_ORDER: Partial<Record<KeybindSection, ReadonlyArray<Keybin
 	],
 	navigation: [
 		'nav_quick_switcher',
+		'nav_section_prev',
+		'nav_section_next',
 		'nav_guild_prev',
 		'nav_guild_next',
 		'nav_channel_prev',
@@ -114,6 +116,7 @@ const SECTION_DISPLAY_ORDER: Partial<Record<KeybindSection, ReadonlyArray<Keybin
 const SHORTCUT_MERGE_PAIRS: ReadonlyArray<readonly [KeybindCommand, KeybindCommand]> = [
 	['message_reply_prev', 'message_reply_next'],
 	['message_edit_prev', 'message_edit_next'],
+	['nav_section_prev', 'nav_section_next'],
 	['nav_guild_prev', 'nav_guild_next'],
 	['nav_channel_prev', 'nav_channel_next'],
 	['nav_history_back', 'nav_history_forward'],

@@ -100,6 +100,7 @@ const findInitialFocusTarget = (root: HTMLElement): HTMLElement | null => {
 	const focusable = root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
 	for (const element of focusable) {
 		if (element.getAttribute('aria-hidden') === 'true') continue;
+		if (element.hasAttribute('data-resizable-pane-edge')) continue;
 		return element;
 	}
 	return null;
@@ -185,6 +186,10 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 	}) => {
 		useContext(LinguiContext);
 		const ownerDocument = target.ownerDocument;
+		const popoutLabel = useMemo(
+			() => target.getAttribute('aria-label') || target.textContent?.replace(/\s+/g, ' ').trim() || undefined,
+			[target],
+		);
 		const ownerWindow = ownerDocument.defaultView;
 		const positionReference = useMemo(
 			() => (frozenTargetRect ? createFrozenReference(frozenTargetRect, target) : target),
@@ -429,7 +434,8 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 						<motion.div
 							id={popoutKey}
 							ref={mergedPopoutRef}
-							role="group"
+							role="dialog"
+							aria-label={popoutLabel}
 							className={clsx(styles.popout, containerClass)}
 							tabIndex={-1}
 							data-popout-key={popoutKey}

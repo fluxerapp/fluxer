@@ -87,7 +87,6 @@ import GuildFolderExpanded from '@app/features/guild/state/GuildFolderExpanded';
 import GuildListState, {type OrganizedItem} from '@app/features/guild/state/GuildList';
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import HiddenGuildListButtons from '@app/features/guild/state/HiddenGuildListButtons';
-import {PRIMARY_NAVIGATION_LANDMARK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {preloadMacPermissionsModal} from '@app/features/permissions/system/commands/MacPermissionsModalCommands';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import {Platform} from '@app/features/platform/types/Platform';
@@ -131,6 +130,10 @@ import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useDragLayer, useDrop} from 'react-dnd';
 
+const COMMUNITIES_SIDEBAR_DESCRIPTOR = msg({
+	message: 'Communities sidebar',
+	comment: 'Screen reader label for the vertical list of communities and direct messages on the left edge of the app.',
+});
 const NEW_DESCRIPTOR = msg({
 	message: 'New',
 	context: 'navigation-badge',
@@ -2157,7 +2160,8 @@ const GuildList = observer(() => {
 	return (
 		<nav
 			className={styles.guildListScrollerWrapper}
-			aria-label={i18n._(PRIMARY_NAVIGATION_LANDMARK_DESCRIPTOR)}
+			aria-label={i18n._(COMMUNITIES_SIDEBAR_DESCRIPTOR)}
+			data-jump-section="communities"
 			data-flx="app.guilds-layout.guild-list.guild-list-scroller-wrapper"
 		>
 			<Scroller

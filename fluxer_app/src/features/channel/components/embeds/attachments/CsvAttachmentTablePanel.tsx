@@ -68,7 +68,6 @@ export function CsvAttachmentTablePanel({
 			<div
 				className={clsx(styles.previewSurface, wrapperClassName)}
 				style={panelStyle}
-				aria-live="polite"
 				data-flx="channel.embeds.attachments.csv-attachment-table-panel.preview-surface"
 			>
 				<div
@@ -94,7 +93,6 @@ export function CsvAttachmentTablePanel({
 			<div
 				className={clsx(styles.previewSurface, wrapperClassName)}
 				style={panelStyle}
-				aria-live="polite"
 				data-flx="channel.embeds.attachments.csv-attachment-table-panel.preview-surface--2"
 			>
 				<div
@@ -115,7 +113,6 @@ export function CsvAttachmentTablePanel({
 		<div
 			className={clsx(styles.previewSurface, wrapperClassName)}
 			style={panelStyle}
-			aria-live="polite"
 			data-flx="channel.embeds.attachments.csv-attachment-table-panel.preview-surface--3"
 		>
 			<CopyButton

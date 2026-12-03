@@ -7,6 +7,7 @@ import styles from '@app/features/channel/components/direct_message/DirectMessag
 import {DMList} from '@app/features/channel/components/direct_message/DirectMessageList';
 import {DMFriendsView} from '@app/features/channel/components/direct_message/DMFriendsView';
 import {EmptyStateView} from '@app/features/channel/components/friends/EmptyStateView';
+import {DIRECT_MESSAGES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {RecentMentionsPage} from '@app/features/messaging/components/pages/RecentMentionsPage';
 import {SavedMessagesPage} from '@app/features/messaging/components/pages/SavedMessagesPage';
 import {useLocation, useParams} from '@app/features/platform/components/router/RouterReact';
@@ -97,28 +98,38 @@ export const DMLayout = observer(({children}: DMLayoutProps) => {
 	if (mobileLayout.enabled) {
 		if (!channelId && !children) {
 			return (
-				<div className={styles.dmListColumn} data-flx="channel.direct-message.dm-layout.dm-list-column">
+				<nav
+					className={styles.dmListColumn}
+					aria-label={i18n._(DIRECT_MESSAGES_DESCRIPTOR)}
+					data-jump-section="channels"
+					data-flx="channel.direct-message.dm-layout.dm-list-column"
+				>
 					<DMList data-flx="channel.direct-message.dm-layout.dm-list" />
-				</div>
+				</nav>
 			);
 		}
 		return (
 			<div className={styles.contentColumn} data-flx="channel.direct-message.dm-layout.content-column">
-				<div className={styles.contentInner} data-flx="channel.direct-message.dm-layout.content-inner">
+				<main className={styles.contentInner} data-flx="channel.direct-message.dm-layout.content-inner">
 					{renderContent()}
-				</div>
+				</main>
 			</div>
 		);
 	}
 	return (
 		<div className={styles.dmLayoutContainer} data-flx="channel.direct-message.dm-layout.dm-layout-container">
-			<div className={styles.dmListColumn} data-flx="channel.direct-message.dm-layout.dm-list-column--2">
+			<nav
+				className={styles.dmListColumn}
+				aria-label={i18n._(DIRECT_MESSAGES_DESCRIPTOR)}
+				data-jump-section="channels"
+				data-flx="channel.direct-message.dm-layout.dm-list-column--2"
+			>
 				<DMList data-flx="channel.direct-message.dm-layout.dm-list--2" />
-			</div>
+			</nav>
 			<div className={styles.contentColumn} data-flx="channel.direct-message.dm-layout.content-column--2">
-				<div className={styles.contentInner} data-flx="channel.direct-message.dm-layout.content-inner--2">
+				<main className={styles.contentInner} data-flx="channel.direct-message.dm-layout.content-inner--2">
 					{renderContent()}
-				</div>
+				</main>
 			</div>
 		</div>
 	);

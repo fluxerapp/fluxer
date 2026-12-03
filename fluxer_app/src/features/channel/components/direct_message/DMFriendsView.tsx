@@ -282,7 +282,11 @@ export const DMFriendsView: React.FC = observer(() => {
 	const activePanelId = `dm-friends-panel-${activeTab}`;
 	return (
 		<div className={styles.container} data-flx="channel.direct-message.dm-friends-view.container">
-			<div className={styles.mainColumn} data-flx="channel.direct-message.dm-friends-view.main-column">
+			<div
+				className={styles.mainColumn}
+				data-jump-section="messages"
+				data-flx="channel.direct-message.dm-friends-view.main-column"
+			>
 				<ChannelHeader
 					leftContent={FriendsHeaderContent}
 					showMembersToggle={false}

@@ -5,7 +5,7 @@ import MessageFocus from '@app/features/messaging/state/MessageFocus';
 import {getMessageSelector} from '@app/features/messaging/utils/MessageNodeSelectors';
 import type {ScrollerHandle} from '@app/features/ui/components/Scroller';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
-import {type RefObject, useEffect} from 'react';
+import {type RefObject, useEffect, useRef} from 'react';
 
 interface MessageListKeyboardNavigationOptions {
 	containerRef?: RefObject<ScrollerHandle | HTMLElement | null>;
@@ -13,13 +13,20 @@ interface MessageListKeyboardNavigationOptions {
 	onFocusMessage?: (messageId: string) => void;
 	onLoadMoreBefore?: () => void;
 	onLoadMoreAfter?: () => void;
+	onJumpToNewest?: () => void;
 	hasMoreBefore?: boolean;
 	hasMoreAfter?: boolean;
 	isLoadingMore?: boolean;
 	onEscape?: () => void;
 	onNavigatePastNewest?: () => void;
 	allowWhenInactive?: boolean;
+	enterMessageActions?: boolean;
 }
+
+const MESSAGE_ACTIONS_SELECTOR = '[data-message-actions="true"]';
+const MESSAGE_ACTION_TARGET_SELECTOR = `${MESSAGE_ACTIONS_SELECTOR} button:not([disabled]):not([aria-hidden="true"])`;
+const ARROW_KEY_OWNER_SELECTOR =
+	'[role="slider"], [role="listbox"], [role="menu"], [role="radiogroup"], [role="tablist"], [role="grid"], select, video, audio';
 
 const getViewportElement = (value: ScrollerHandle | HTMLElement | null | undefined): HTMLElement | null => {
 	if (!value) return null;
@@ -33,134 +40,59 @@ const getViewportElement = (value: ScrollerHandle | HTMLElement | null | undefin
 };
 const hasShortcutModifier = (event: KeyboardEvent): boolean =>
 	event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
-const MESSAGE_NODE_CACHE_TTL_MS = 120;
 
-interface MessageNodesSnapshot {
-	nodes: Array<HTMLElement>;
-	indexById: Map<string, number>;
-	root: ParentNode | null;
-	selector: string;
-	ts: number;
-}
-
-const EMPTY_MESSAGE_NODES_SNAPSHOT: MessageNodesSnapshot = {
-	nodes: [],
-	indexById: new Map(),
-	root: null,
-	selector: '',
-	ts: 0,
+const getMessageArticle = (element: Element | null, channelId: string | undefined): HTMLElement | null => {
+	const article = element?.closest<HTMLElement>(getMessageSelector(channelId));
+	return article ?? null;
 };
 
 export function useMessageListKeyboardNavigation(options: MessageListKeyboardNavigationOptions): void {
-	const {
-		containerRef,
-		channelId,
-		onFocusMessage,
-		onLoadMoreBefore,
-		onLoadMoreAfter,
-		hasMoreBefore = false,
-		hasMoreAfter = false,
-		isLoadingMore = false,
-		onEscape,
-		onNavigatePastNewest,
-		allowWhenInactive = false,
-	} = options;
-	const keyboardModeEnabled = KeyboardMode.keyboardModeEnabled;
+	const optionsRef = useRef(options);
+	optionsRef.current = options;
+	const {containerRef, channelId} = options;
 	useEffect(() => {
-		if (!keyboardModeEnabled) return;
-		let messageNodesCache: MessageNodesSnapshot = EMPTY_MESSAGE_NODES_SNAPSHOT;
-		let observedRoot: ParentNode | null = null;
-		let observer: MutationObserver | null = null;
-		const invalidateMessageNodesCache = () => {
-			messageNodesCache = {
-				...messageNodesCache,
-				nodes: [],
-				indexById: new Map(),
-				ts: 0,
-			};
-		};
-		const observeRoot = (root: ParentNode) => {
-			if (observedRoot === root || typeof MutationObserver === 'undefined') {
-				return;
-			}
-			observer?.disconnect();
-			observedRoot = root;
-			const target = root instanceof Document ? (root.body ?? root.documentElement) : root;
-			observer = new MutationObserver(invalidateMessageNodesCache);
-			observer.observe(target, {
-				childList: true,
-				subtree: true,
-				attributes: true,
-				attributeFilter: ['data-message-id', 'data-channel-id'],
-			});
-		};
-		const getMessageElementsSnapshot = (): MessageNodesSnapshot => {
-			const now = Date.now();
-			const cache = messageNodesCache;
+		const getMessageNodes = (): Array<HTMLElement> => {
 			const container = getViewportElement(containerRef?.current ?? null);
-			if (!container && containerRef) {
-				messageNodesCache = {
-					...EMPTY_MESSAGE_NODES_SNAPSHOT,
-					ts: now,
-				};
-				return messageNodesCache;
-			}
+			if (!container && containerRef) return [];
 			const root = container ?? document;
-			const selector = getMessageSelector(channelId);
-			if (cache.root === root && cache.selector === selector && now - cache.ts < MESSAGE_NODE_CACHE_TTL_MS) {
-				return cache;
-			}
-			observeRoot(root);
-			const nodes = Array.from(root.querySelectorAll<HTMLElement>(selector));
-			const indexById = new Map<string, number>();
-			for (let i = 0; i < nodes.length; i++) {
-				const messageId = nodes[i]?.dataset.messageId;
-				if (messageId) {
-					indexById.set(messageId, i);
-				}
-			}
-			messageNodesCache = {
-				nodes,
-				indexById,
-				root,
-				selector,
-				ts: now,
-			};
-			return messageNodesCache;
+			return Array.from(root.querySelectorAll<HTMLElement>(getMessageSelector(channelId)));
 		};
 		const hasFocusInside = (node: HTMLElement): boolean => {
 			const activeElement = node.ownerDocument?.activeElement ?? document.activeElement;
 			return activeElement != null && (activeElement === node || node.contains(activeElement));
 		};
-		const focusNode = (node: HTMLElement, messageId: string) => {
-			if (onFocusMessage) {
+		const focusNode = (node: HTMLElement) => {
+			const messageId = node.dataset.messageId;
+			const {onFocusMessage} = optionsRef.current;
+			if (messageId && onFocusMessage) {
 				onFocusMessage(messageId);
-				if (hasFocusInside(node)) {
-					return;
-				}
-			}
-			if (node.tabIndex < 0) {
-				node.tabIndex = -1;
+				if (hasFocusInside(node)) return;
 			}
 			node.focus({preventScroll: true});
 			node.scrollIntoView({block: 'nearest', inline: 'nearest'});
 		};
+		const resolveCurrentIndex = (nodes: Array<HTMLElement>): number => {
+			const article = getMessageArticle(document.activeElement, channelId);
+			if (article) return nodes.indexOf(article);
+			const focusedId = MessageFocus.focusedMessageId;
+			if (!focusedId) return -1;
+			return nodes.findIndex((node) => node.dataset.messageId === focusedId);
+		};
 		const focusByDelta = (delta: number) => {
-			const {nodes, indexById} = getMessageElementsSnapshot();
+			const {onLoadMoreBefore, onLoadMoreAfter, onNavigatePastNewest, hasMoreBefore, hasMoreAfter, isLoadingMore} =
+				optionsRef.current;
+			const nodes = getMessageNodes();
 			if (!nodes.length) return;
-			const activeId = MessageFocus.focusedMessageId ?? null;
-			let idx = activeId ? (indexById.get(activeId) ?? -1) : -1;
-			if (idx === -1) {
-				idx = delta > 0 ? -1 : nodes.length;
+			let index = resolveCurrentIndex(nodes);
+			if (index === -1) {
+				index = delta > 0 ? -1 : nodes.length;
 			}
-			const nextIdx = idx + delta;
-			if (nextIdx < 0) {
-				if (hasMoreBefore && onLoadMoreBefore && !isLoadingMore) {
-					onLoadMoreBefore();
-				}
+			const nextIndex = index + delta;
+			if (nextIndex < 0) {
+				if (hasMoreBefore && onLoadMoreBefore && !isLoadingMore) onLoadMoreBefore();
 				return;
 			}
-			if (nextIdx >= nodes.length) {
+			if (nextIndex >= nodes.length) {
 				if (hasMoreAfter && onLoadMoreAfter && !isLoadingMore) {
 					onLoadMoreAfter();
 				} else if (!hasMoreAfter && onNavigatePastNewest) {
@@ -168,51 +100,75 @@ export function useMessageListKeyboardNavigation(options: MessageListKeyboardNav
 				}
 				return;
 			}
-			const nextNode = nodes[nextIdx];
-			const nextId = nextNode?.dataset?.messageId;
-			if (nextId) {
-				focusNode(nextNode, nextId);
-			}
+			const nextNode = nodes[nextIndex];
+			if (nextNode) focusNode(nextNode);
 		};
-		const isFocusedMessageInContainer = (container: HTMLElement): boolean => {
-			const focusedId = MessageFocus.focusedMessageId;
-			if (!focusedId) {
-				return false;
+		const focusEdge = (edge: 'oldest' | 'newest') => {
+			const {hasMoreAfter, onJumpToNewest} = optionsRef.current;
+			if (edge === 'newest' && hasMoreAfter && onJumpToNewest) {
+				onJumpToNewest();
+				return;
 			}
-			return container.querySelector(getMessageSelector(channelId, focusedId)) != null;
+			const nodes = getMessageNodes();
+			const node = edge === 'oldest' ? nodes[0] : nodes[nodes.length - 1];
+			if (node) focusNode(node);
+		};
+		const focusMessageActions = (article: HTMLElement): boolean => {
+			const target = article.querySelector<HTMLElement>(MESSAGE_ACTION_TARGET_SELECTOR);
+			if (!target) return false;
+			target.focus();
+			return true;
 		};
 		const canHandleInsideContainer = (container: HTMLElement): boolean => {
 			const activeElement = container.ownerDocument?.activeElement ?? document.activeElement;
 			if (activeElement && container.contains(activeElement)) {
 				return true;
 			}
-			if (isFocusedMessageInContainer(container)) {
+			if (activeElement != null && activeElement !== document.body && activeElement !== document.documentElement) {
+				return false;
+			}
+			const focusedId = MessageFocus.focusedMessageId;
+			if (focusedId && container.querySelector(getMessageSelector(channelId, focusedId)) != null) {
 				return true;
 			}
 			return (
-				allowWhenInactive &&
+				optionsRef.current.allowWhenInactive === true &&
+				KeyboardMode.keyboardModeEnabled &&
 				(activeElement === document.body || activeElement === document.documentElement || !activeElement)
 			);
 		};
 		const handleKeyDown = (event: KeyboardEvent) => {
-			if (!keyboardModeEnabled) return;
-			if (isEditableElement(document.activeElement)) return;
-			let delta = 0;
-			if (event.key === 'ArrowUp') {
-				delta = -1;
-			} else if (event.key === 'ArrowDown') {
-				delta = 1;
-			}
-			const isNavigationKey = delta !== 0;
-			if (isNavigationKey && hasShortcutModifier(event)) return;
-			if (!isNavigationKey && event.key !== 'Escape') return;
+			if (event.defaultPrevented) return;
+			const activeElement = document.activeElement;
+			if (isEditableElement(activeElement)) return;
+			const isArrow = event.key === 'ArrowUp' || event.key === 'ArrowDown';
+			const isEdge = event.key === 'Home' || event.key === 'End';
+			const isActivation = event.key === 'Enter';
+			const isEscape = event.key === 'Escape';
+			if (!isArrow && !isEdge && !isActivation && !isEscape) return;
+			if ((isArrow || isEdge || isActivation) && hasShortcutModifier(event)) return;
 			const container = getViewportElement(containerRef?.current ?? null);
-			if (container && !canHandleInsideContainer(container)) {
+			if (containerRef && !container) return;
+			if (container && !canHandleInsideContainer(container)) return;
+			const article = getMessageArticle(activeElement, channelId);
+			if ((isArrow || isEdge) && activeElement?.closest(ARROW_KEY_OWNER_SELECTOR)) return;
+			if (isArrow) {
+				event.preventDefault();
+				KeyboardMode.enterKeyboardMode(false);
+				focusByDelta(event.key === 'ArrowUp' ? -1 : 1);
 				return;
 			}
-			if (isNavigationKey) {
+			if (isEdge) {
 				event.preventDefault();
-				focusByDelta(delta);
+				KeyboardMode.enterKeyboardMode(false);
+				focusEdge(event.key === 'Home' ? 'oldest' : 'newest');
+				return;
+			}
+			const {enterMessageActions, onEscape} = optionsRef.current;
+			if (isActivation) {
+				if (enterMessageActions && article && activeElement === article && focusMessageActions(article)) {
+					event.preventDefault();
+				}
 				return;
 			}
 			if (onEscape) {
@@ -223,23 +179,6 @@ export function useMessageListKeyboardNavigation(options: MessageListKeyboardNav
 		window.addEventListener('keydown', handleKeyDown, true);
 		return () => {
 			window.removeEventListener('keydown', handleKeyDown, true);
-			observer?.disconnect();
-			observer = null;
-			observedRoot = null;
-			messageNodesCache = EMPTY_MESSAGE_NODES_SNAPSHOT;
 		};
-	}, [
-		keyboardModeEnabled,
-		containerRef,
-		channelId,
-		onFocusMessage,
-		onLoadMoreBefore,
-		onLoadMoreAfter,
-		hasMoreBefore,
-		hasMoreAfter,
-		isLoadingMore,
-		onEscape,
-		onNavigatePastNewest,
-		allowWhenInactive,
-	]);
+	}, [containerRef, channelId]);
 }

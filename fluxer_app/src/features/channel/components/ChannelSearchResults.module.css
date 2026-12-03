@@ -152,6 +152,10 @@
 	color: var(--text-primary-muted);
 }
 
+.resultsList {
+	display: contents;
+}
+
 .resultsScroller {
 	flex: 1 1 0%;
 	padding-inline-start: 0.5rem;
@@ -209,7 +213,8 @@
 	inset-inline-end: 0.75rem;
 }
 
-.messageItem:hover .actionButtons {
+.messageItem:hover .actionButtons,
+.messageItem:focus-within .actionButtons {
 	display: flex;
 }
 

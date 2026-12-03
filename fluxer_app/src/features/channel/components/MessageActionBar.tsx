@@ -33,6 +33,7 @@ import {
 	UNPIN_MESSAGE_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import {createEnclosingMessageReturnFocusRef} from '@app/features/messaging/utils/MessageNodeSelectors';
 import {getEmojiNameWithColons, toReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {openCreateThread} from '@app/features/threads/commands/ThreadNavigation';
@@ -71,6 +72,10 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
+const MESSAGE_ACTIONS_DESCRIPTOR = msg({
+	message: 'Message actions',
+	comment: 'Screen reader label for the row of buttons (react, reply, more) shown on a focused or hovered message.',
+});
 const CLICK_TO_REACT_DESCRIPTOR = msg({
 	message: 'Click to react',
 	comment: 'Tooltip on the add-reaction button in the inline message hover action bar.',
@@ -267,6 +272,7 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 		const moreOptionsButtonRef = useRef<HTMLButtonElement>(null);
 		const emojiPickerButtonRef = useRef<HTMLButtonElement>(null);
 		const actionBarRef = useRef<HTMLDivElement>(null);
+		const reactionPickerReturnFocusRef = useMemo(() => createEnclosingMessageReturnFocusRef(actionBarRef), []);
 		const keepOpenOnNextMoreMenuCloseRef = useRef(false);
 		const emojiPickerOpenRef = useRef(false);
 		const moreMenuOpen = useContextMenuHoverState(moreOptionsButtonRef);
@@ -386,6 +392,7 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 							/>
 						),
 						target: emojiPickerButtonRef.current,
+						returnFocusRef: reactionPickerReturnFocusRef,
 						shouldAutoUpdate: false,
 						animationType: 'none',
 						onOpen: () => handleEmojiPickerToggle(true),
@@ -394,7 +401,13 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 				}
 			});
 			return () => unsubscribe();
-		}, [message.id, message.channelId, handlers.handleEmojiSelect, handleEmojiPickerToggle]);
+		}, [
+			message.id,
+			message.channelId,
+			handlers.handleEmojiSelect,
+			handleEmojiPickerToggle,
+			reactionPickerReturnFocusRef,
+		]);
 		const handleMoreOptionsPointerDown = useCallback(
 			(event: React.PointerEvent) => {
 				const contextMenu = ContextMenu.contextMenu;
@@ -466,7 +479,13 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 				className={styles.actionBarContainer}
 				data-flx="channel.message-action-bar.message-action-bar-core.action-bar-container"
 			>
-				<div className={styles.actionBar} data-flx="channel.message-action-bar.message-action-bar-core.action-bar">
+				<div
+					className={styles.actionBar}
+					role="group"
+					aria-label={i18n._(MESSAGE_ACTIONS_DESCRIPTOR)}
+					data-message-actions="true"
+					data-flx="channel.message-action-bar.message-action-bar-core.action-bar"
+				>
 					{message.state === MessageStates.SENT &&
 						(onlyMoreButton ? (
 							<MessageActionBarButton
@@ -580,6 +599,7 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 										)}
 										position="left-start"
 										uniqueId={`emoji_picker-actionbar-${message.id}`}
+										returnFocusRef={reactionPickerReturnFocusRef}
 										shouldAutoUpdate={false}
 										animationType="none"
 										onOpen={handleEmojiPickerOpen}

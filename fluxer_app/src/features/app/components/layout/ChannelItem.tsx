@@ -168,7 +168,7 @@ export const ChannelItemCore: React.FC<ChannelItemCoreProps> = observer(
 				data-flx="app.channel-item.channel-item-core.channel-item-core"
 			>
 				<Tooltip text={channel.name} data-flx="app.channel-item.channel-item-core.tooltip">
-					<div data-flx="app.channel-item.channel-item-core.div">
+					<div aria-hidden="true" data-flx="app.channel-item.channel-item-core.div">
 						{ChannelUtils.getIcon(channel, {
 							className: clsx(
 								styles.channelItemIcon,
@@ -699,6 +699,7 @@ export const ChannelItem = observer(
 				weight="bold"
 				className={styles.categoryIcon}
 				style={{transform: `rotate(${isCollapsed ? -90 : 0}deg)`}}
+				aria-hidden="true"
 				data-flx="app.channel-item.category-icon"
 			/>
 		) : null;

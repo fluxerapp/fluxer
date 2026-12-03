@@ -85,6 +85,7 @@ interface EmojiRendererProps {
 	shouldAnimate: boolean;
 	isHighlighted?: boolean;
 	shouldScrollIntoView?: boolean;
+	id?: string;
 }
 
 export const EmojiRenderer = React.forwardRef<HTMLButtonElement, EmojiRendererProps>(
@@ -169,7 +170,7 @@ export const EmojiRenderer = React.forwardRef<HTMLButtonElement, EmojiRendererPr
 						aria-label={emoji.name}
 						aria-disabled={isDisabled}
 						aria-selected={isHighlighted}
-						role="option"
+						role="gridcell"
 						data-flx="channel.emoji-picker.emoji-renderer.render-button.option.click.button"
 						{...props}
 					>

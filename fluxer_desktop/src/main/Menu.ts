@@ -186,16 +186,6 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 			},
 			{type: 'separator'},
 			{role: 'togglefullscreen', label: t('desktop.appMenu.toggleFullScreen')},
-			...(isMac
-				? []
-				: [
-						{
-							role: 'togglefullscreen' as const,
-							label: t('desktop.appMenu.toggleFullScreen'),
-							accelerator: 'Alt+Enter',
-							visible: false,
-						},
-					]),
 		],
 	});
 	template.push({
