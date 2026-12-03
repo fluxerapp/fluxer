@@ -270,7 +270,9 @@ func proxyOff(ctx context.Context, app *App) error {
 
 const proxyFromPrivate = "private"
 
-var privateRanges = []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"}
+var privateRanges = []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", sharedRange, "fc00::/7"}
+
+const sharedRange = "100.64.0.0/10"
 
 func proxySources(from string) []string {
 	var out []string
@@ -288,6 +290,9 @@ func trustedFor(from string) (string, bool) {
 		switch {
 		case s == proxyFromPrivate:
 			named = true
+			if !slices.Contains(trusted, sharedRange) {
+				trusted = append(trusted, sharedRange)
+			}
 		case !privateSource(s):
 			trusted = append(trusted, s)
 		}
