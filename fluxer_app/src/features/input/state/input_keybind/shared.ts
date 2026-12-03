@@ -82,6 +82,11 @@ export const SWITCH_TO_PREVIOUS_COMMUNITY_OR_DMS_DESCRIPTOR = msg({
 	message: 'Switch to previous community or DMs',
 	comment: 'Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.',
 });
+export const MOVE_BETWEEN_SECTIONS_DESCRIPTOR = msg({
+	message: 'Move between sections of the app',
+	comment:
+		'Keyboard shortcut action label shown in the shortcuts list and keybind editor. The sections are the community list, the channel list, your user area, the messages, the message composer and the member list. Keep short, sentence case.',
+});
 export const SWITCH_TO_NEXT_COMMUNITY_OR_DMS_DESCRIPTOR = msg({
 	message: 'Switch to next community or DMs',
 	comment: 'Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.',

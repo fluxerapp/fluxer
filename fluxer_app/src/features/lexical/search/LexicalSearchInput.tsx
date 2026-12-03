@@ -79,7 +79,10 @@ interface LexicalSearchInputProps {
 	onFocus: () => void;
 	onBlur: () => void;
 	onMouseDown: () => void;
-	ariaProps?: React.HTMLAttributes<HTMLElement> & {'aria-keyshortcuts'?: string; 'data-flx'?: string};
+	ariaProps?: Omit<React.HTMLAttributes<HTMLElement>, 'aria-placeholder'> & {
+		'aria-keyshortcuts'?: string;
+		'data-flx'?: string;
+	};
 }
 
 interface TouchPointerOrigin {
@@ -677,18 +680,17 @@ const SearchEditorInner = ({
 								onBlur();
 							}}
 							aria-label={placeholder}
-							aria-placeholder={placeholder}
-							placeholder={
-								<span
-									className={styles.placeholder}
-									data-flx="lexical.search.lexical-search-input.search-editor-inner.placeholder"
-								>
-									{placeholder}
-								</span>
-							}
 							data-flx="lexical.search.lexical-search-input.search-editor-inner.editable.key-down"
 							{...ARIAProps}
 						/>
+					}
+					placeholder={
+						<span
+							className={styles.placeholder}
+							data-flx="lexical.search.lexical-search-input.search-editor-inner.placeholder"
+						>
+							{placeholder}
+						</span>
 					}
 					ErrorBoundary={LexicalErrorBoundary}
 					data-flx="lexical.search.lexical-search-input.search-editor-inner.plain-text-plugin"

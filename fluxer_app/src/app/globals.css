@@ -348,6 +348,7 @@ html.platform-native.platform-macos {
 }
 
 .theme-light {
+	--focus-primary: #0077c2;
 	--guilds-layout-item-bg: color-mix(in srgb, var(--guild-list-foreground) 72%, var(--background-primary) 28%);
 	--form-surface-background: var(--background-primary);
 	--message-preview-card-background: hsl(0, 0%, 100%);

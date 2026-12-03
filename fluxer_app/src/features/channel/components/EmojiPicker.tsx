@@ -7,6 +7,7 @@ import styles from '@app/features/channel/components/EmojiPicker.module.css';
 import {EmojiPickerCategoryList} from '@app/features/channel/components/emoji_picker/EmojiPickerCategoryList';
 import {
 	EMOJI_GRID_TRACK_WIDTH,
+	EMOJI_PICKER_GRID_ID,
 	EMOJI_ROW_HEIGHT,
 	EMOJI_SECTION_GAP,
 	type EmojiRowKind,
@@ -42,7 +43,7 @@ import {
 	checkRoleIconEmojiAvailability,
 	shouldShowEmojiPremiumUpsell,
 } from '@app/features/expressions/utils/ExpressionPermissionUtils';
-
+import {EMOJIS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Permission from '@app/features/permissions/state/Permission';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {usePremiumUpsellData} from '@app/features/premium/hooks/usePremiumUpsellData';
@@ -243,6 +244,7 @@ export const EmojiPicker = observer(
 						setSearchTerm={setSearchTerm}
 						hoveredEmoji={hoveredEmoji}
 						inputRef={searchInputRef}
+						gridId={EMOJI_PICKER_GRID_ID}
 						selectedRow={selectedRow}
 						selectedColumn={selectedColumn}
 						sections={sections}
@@ -278,6 +280,9 @@ export const EmojiPicker = observer(
 								)}
 								<div
 									ref={rowListRef}
+									id={EMOJI_PICKER_GRID_ID}
+									role="grid"
+									aria-label={i18n._(EMOJIS_DESCRIPTOR)}
 									style={{position: 'relative', flexShrink: 0, height: `${contentHeight}px`}}
 									data-flx="channel.emoji-picker.row-list"
 								>

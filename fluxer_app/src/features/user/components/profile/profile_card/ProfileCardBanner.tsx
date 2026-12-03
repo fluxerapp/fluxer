@@ -2,6 +2,7 @@
 
 import {useAnimatedImageUrl} from '@app/features/app/hooks/useAnimatedImageUrl';
 import {GifIndicator} from '@app/features/channel/components/embeds/media/GifIndicator';
+import {VIEW_PROFILE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {StatusAwareAvatar} from '@app/features/ui/components/StatusAwareAvatar';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -13,6 +14,7 @@ import {
 } from '@app/features/user/constants/UserProfileSurfaceGeometry';
 import type {User} from '@app/features/user/models/User';
 import {useDirection} from '@base-ui/react/direction-provider';
+import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useId, useMemo} from 'react';
@@ -45,6 +47,7 @@ export const ProfileCardBanner: React.FC<ProfileCardBannerProps> = observer(
 		onAvatarContextMenu,
 		onBannerContextMenu,
 	}) => {
+		const {i18n} = useLingui();
 		const bannerHeight = PROFILE_POPOUT_GEOMETRY.bannerHeightPx;
 		const reactId = useId();
 		const safeId = reactId.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -136,6 +139,9 @@ export const ProfileCardBanner: React.FC<ProfileCardBannerProps> = observer(
 						onClick={onAvatarClick}
 						onContextMenu={onAvatarContextMenu}
 						className={styles.avatarButton}
+						aria-label={onAvatarClick ? i18n._(VIEW_PROFILE_DESCRIPTOR) : undefined}
+						aria-hidden={onAvatarClick ? undefined : true}
+						tabIndex={onAvatarClick ? undefined : -1}
 						data-flx="user.profile.profile-card.profile-card-banner.avatar-button.avatar-click"
 					>
 						<StatusAwareAvatar

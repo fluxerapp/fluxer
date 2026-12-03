@@ -21,6 +21,15 @@ export const shouldSuppressLocalShortcutForModalFocus = (
 	if (MODAL_ALLOWED_SECTIONS.has(entry.section)) return false;
 	return target instanceof Element && target.closest(MODAL_DIALOG_SELECTOR) !== null;
 };
+const ESCAPE_OWNING_OVERLAY_SELECTOR =
+	'[data-popout-key], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-floating-ui-portal]';
+export const shouldLeaveEscapeToOverlay = (
+	entry: Pick<KeybindConfig, 'combo' | 'section'>,
+	target: EventTarget | null,
+): boolean => {
+	if (entry.combo.key !== 'Escape' || MODAL_ALLOWED_SECTIONS.has(entry.section)) return false;
+	return target instanceof Element && target.closest(ESCAPE_OWNING_OVERLAY_SELECTOR) !== null;
+};
 export const shouldSuppressShortcutForFullscreenMedia = (event?: Pick<KeyboardEvent, 'key'> | null): boolean => {
 	if (!isDocumentFullscreenMedia()) return false;
 	return event?.key !== 'Escape';

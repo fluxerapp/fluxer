@@ -51,7 +51,6 @@ export function TextualAttachmentCodePanel({
 			<div
 				className={clsx(styles.previewSurface, wrapperClassName)}
 				style={panelStyle}
-				aria-live="polite"
 				data-flx="channel.embeds.attachments.textual-attachment-code-panel.preview-surface"
 			>
 				<div
@@ -77,7 +76,6 @@ export function TextualAttachmentCodePanel({
 			<div
 				className={clsx(styles.previewSurface, wrapperClassName)}
 				style={panelStyle}
-				aria-live="polite"
 				data-flx="channel.embeds.attachments.textual-attachment-code-panel.preview-surface--2"
 			>
 				<div
@@ -93,7 +91,6 @@ export function TextualAttachmentCodePanel({
 		<div
 			className={clsx(styles.previewSurface, wrapperClassName)}
 			style={panelStyle}
-			aria-live="polite"
 			data-flx="channel.embeds.attachments.textual-attachment-code-panel.preview-surface--3"
 		>
 			<CopyButton

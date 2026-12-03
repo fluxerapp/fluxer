@@ -61,6 +61,7 @@ import {
 	MARK_COMMUNITY_AS_READ_DESCRIPTOR,
 	MARK_TOP_INBOX_CHANNEL_AS_READ_DESCRIPTOR,
 	MOVE_BACK_THROUGH_VIEWED_CHANNEL_HISTORY_DESCRIPTOR,
+	MOVE_BETWEEN_SECTIONS_DESCRIPTOR,
 	MOVE_DESCRIPTOR,
 	MOVE_FORWARD_THROUGH_VIEWED_CHANNEL_HISTORY_DESCRIPTOR,
 	OPEN_ACCOUNT_SWITCHER_DESCRIPTOR,
@@ -427,6 +428,20 @@ const getDefaultKeybinds = (
 			combo: {key: 'Escape'},
 			requiresKeyboardMode: true,
 			section: 'messages',
+		},
+		{
+			action: 'nav_section_prev',
+			label: i18n._(MOVE_BETWEEN_SECTIONS_DESCRIPTOR),
+			combo: {key: 'F6', shift: true},
+			editableFocusBehavior: 'allow',
+			section: 'navigation',
+		},
+		{
+			action: 'nav_section_next',
+			label: i18n._(MOVE_BETWEEN_SECTIONS_DESCRIPTOR),
+			combo: {key: 'F6'},
+			editableFocusBehavior: 'allow',
+			section: 'navigation',
 		},
 		{
 			action: 'nav_guild_prev',
@@ -810,7 +825,6 @@ const getDefaultKeybinds = (
 			label: i18n._(OPEN_THE_CONTEXT_MENU_DESCRIPTOR),
 			combo: {key: 'F10', shift: true},
 			section: 'misc',
-			informationalOnly: true,
 		},
 		{
 			action: 'system_toggle_settings',

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {FOCUSABLE_SELECTOR} from '@app/features/accessibility/utils/FocusableElements';
 import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
@@ -31,6 +32,14 @@ export function isContextMenuNodeTarget(target: ContextMenuTargetElement | null 
 		return target instanceof ownerWindow.HTMLElement;
 	}
 	return target instanceof HTMLElement;
+}
+
+function resolveFocusReturnTarget(
+	target: ContextMenuTargetElement | null | undefined,
+): ContextMenuTargetElement | null | undefined {
+	if (!isContextMenuNodeTarget(target) || target.matches(FOCUSABLE_SELECTOR)) return target;
+	const active = target.ownerDocument.activeElement;
+	return active instanceof HTMLElement && target.contains(active) ? active : target;
 }
 
 interface ContextMenuTarget {
@@ -104,7 +113,9 @@ class ContextMenuState {
 	}
 
 	private createEntry(contextMenu: ContextMenu): StackEntry {
-		const requestedTarget = contextMenu.config?.returnFocusTarget ?? contextMenu.target.target;
+		const requestedTarget = resolveFocusReturnTarget(
+			contextMenu.config?.returnFocusTarget ?? contextMenu.target.target,
+		);
 		const keyboardModeEnabled = KeyboardMode.keyboardModeEnabled;
 		const restoreFocus = isContextMenuNodeTarget(requestedTarget)
 			? shouldRestoreFocusToTarget(requestedTarget, keyboardModeEnabled)

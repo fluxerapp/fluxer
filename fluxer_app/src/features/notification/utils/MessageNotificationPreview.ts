@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {STICKER_DESCRIPTOR, STICKERS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {
+	HIDDEN_SPOILER_DESCRIPTOR,
+	STICKER_DESCRIPTOR,
+	STICKERS_DESCRIPTOR,
+} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {formatList} from '@app/features/i18n/utils/IntlCache';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
@@ -45,6 +49,7 @@ interface MarkdownPreviewOptions {
 	channelId: string;
 	mentionChannels?: ReadonlyArray<ChannelMention>;
 	resolveFromStores?: boolean;
+	spoken?: boolean;
 	i18n: I18n;
 }
 
@@ -62,8 +67,9 @@ function renderMarkdownPreview(content: string | null | undefined, options: Mark
 	if (!content) return '';
 	return parseAndRenderToPlaintext(content, MESSAGE_NOTIFICATION_PARSER_FLAGS, {
 		channelId: options.channelId,
-		preserveMarkdown: true,
+		preserveMarkdown: !options.spoken,
 		hideSpoilers: true,
+		hiddenSpoilerText: options.spoken ? options.i18n._(HIDDEN_SPOILER_DESCRIPTOR) : undefined,
 		includeEmojiNames: true,
 		mentionChannels: options.mentionChannels,
 		resolveFromStores: options.resolveFromStores,
@@ -141,10 +147,11 @@ function buildSnapshotNotificationPreview(snapshot: MessageSnapshot, options: Ma
 	);
 }
 
-export function buildMessageNotificationBody(message: Message, i18n: I18n): string {
+export function buildMessageNotificationBody(message: Message, i18n: I18n, spoken = false): string {
 	const markdownOptions: MarkdownPreviewOptions = {
 		channelId: message.channelId,
 		mentionChannels: message.mentionChannels,
+		spoken,
 		i18n,
 	};
 	if (!isUserMessageType(message.type)) {

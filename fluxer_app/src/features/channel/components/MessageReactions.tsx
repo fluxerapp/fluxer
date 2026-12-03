@@ -21,6 +21,7 @@ import {ReactionTooltip} from '@app/features/messaging/components/popouts/Reacti
 import {ReactionImage} from '@app/features/messaging/components/ReactionImage';
 import {useMessageReactions as useMessageReactionsSnapshot} from '@app/features/messaging/hooks/useMessageReactionStore';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import {createEnclosingMessageReturnFocusRef} from '@app/features/messaging/utils/MessageNodeSelectors';
 import {getEmojiName, getReactionKey, useEmojiURL} from '@app/features/messaging/utils/ReactionUtils';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {EmojiContextMenuItems} from '@app/features/ui/action_menu/items/EmojiContextMenuItems';
@@ -37,7 +38,7 @@ import {SmileyIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {AnimatePresence, motion} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 const PRESS_TO_REMOVE_REACTION_DESCRIPTOR = msg({
 	message: 'press to remove reaction',
@@ -270,6 +271,7 @@ export const MessageReactions = observer(
 		const {i18n} = useLingui();
 		const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
 		const addReactionButtonRef = useRef<HTMLButtonElement>(null);
+		const reactionPickerReturnFocusRef = useMemo(() => createEnclosingMessageReturnFocusRef(addReactionButtonRef), []);
 		const permissions = useMessagePermissions(message);
 		const handlers = createMessageActionHandlers(message, {i18n, channel: permissions?.channel});
 		const reactions = useMessageReactionsSnapshot(message.id);
@@ -359,6 +361,7 @@ export const MessageReactions = observer(
 							)}
 							position="right-start"
 							uniqueId={`emoji_picker-reactions-${message.id}`}
+							returnFocusRef={reactionPickerReturnFocusRef}
 							shouldAutoUpdate={false}
 							animationType="none"
 							onOpen={handleEmojiPickerOpen}

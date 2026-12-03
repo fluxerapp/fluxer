@@ -70,7 +70,8 @@ const RootComponent = React.forwardRef<HTMLDivElement, ModalProps>(
 		});
 		const portalHost = usePortalHost();
 		const modalDocument = portalHost?.ownerDocument ?? document;
-		const {stackIndex, isVisible, needsBackdrop, isTopmost, restoreFocusOnClose} = useContext(ModalStackContext);
+		const {stackIndex, isVisible, needsBackdrop, isTopmost, restoreFocusOnClose, focusReturnHandledByStack} =
+			useContext(ModalStackContext);
 		const {
 			isMobile,
 			isFullscreenOnMobile,
@@ -261,7 +262,7 @@ const RootComponent = React.forwardRef<HTMLDivElement, ModalProps>(
 							initialFocus={initialFocusRef}
 							disabled={!isInteractive}
 							outsideElementsInert={isInteractive}
-							returnFocus={restoreFocusOnClose}
+							returnFocus={restoreFocusOnClose && !focusReturnHandledByStack}
 							visuallyHiddenDismiss={isInteractive}
 							getInsideElements={() => (isInteractive ? getModalFocusInsideElements(modalDocument) : [])}
 							data-flx="app.modal.floating-focus-manager"

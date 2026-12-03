@@ -3,6 +3,7 @@
 import Channels from '@app/features/channel/state/Channels';
 import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
 import Guilds from '@app/features/guild/state/Guilds';
+import {HIDDEN_SPOILER_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {formatTimestamp} from '@app/features/messaging/utils/markdown/DateFormatter';
 import {TimestampStyle} from '@app/features/messaging/utils/markdown/parser/Enums';
 import Users from '@app/features/user/state/Users';
@@ -28,10 +29,6 @@ const UNKNOWN_CHANNEL_DESCRIPTOR = msg({
 const CODE_BLOCK_DESCRIPTOR = msg({
 	message: 'code block',
 	comment: 'TTS substitution token spoken in place of a fenced code block. Lowercase, mid-sentence.',
-});
-const SPOILER_DESCRIPTOR = msg({
-	message: 'spoiler',
-	comment: 'TTS substitution token spoken in place of spoiler-tagged content. Lowercase, mid-sentence.',
 });
 const EMOJI_DESCRIPTOR = msg({
 	message: 'emoji {emojiName}',
@@ -127,7 +124,7 @@ function replaceUnicodeEmojiWithNames(text: string): string {
 export function formatContentForTts(content: string, guildId: string | null, i18n: I18n): string {
 	let formatted = content;
 	formatted = formatted.replace(CODE_BLOCK_PATTERN, ` ${i18n._(CODE_BLOCK_DESCRIPTOR)} `);
-	formatted = formatted.replace(SPOILER_PATTERN, i18n._(SPOILER_DESCRIPTOR));
+	formatted = formatted.replace(SPOILER_PATTERN, i18n._(HIDDEN_SPOILER_DESCRIPTOR));
 	formatted = formatted.replace(USER_MENTION_PATTERN, (_match, userId) => formatUserMention(userId, guildId, i18n));
 	formatted = formatted.replace(ROLE_MENTION_PATTERN, (_match, roleId) => formatRoleMention(roleId, guildId, i18n));
 	formatted = formatted.replace(CHANNEL_MENTION_PATTERN, (_match, channelId) => formatChannelMention(channelId, i18n));

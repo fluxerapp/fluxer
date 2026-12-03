@@ -23,7 +23,11 @@ export const ChannelItemContent: React.FC<ChannelItemContentProps> = observer(
 		if (isCategory) {
 			return (
 				<>
-					<div className={styles.categoryContent} data-flx="app.channel-item-content.category-content">
+					<div
+						className={styles.categoryContent}
+						aria-hidden="true"
+						data-flx="app.channel-item-content.category-content"
+					>
 						<Tooltip text={isNameOverflowing && name ? name : ''} data-flx="app.channel-item-content.tooltip">
 							<span
 								ref={nameRef}
@@ -46,13 +50,16 @@ export const ChannelItemContent: React.FC<ChannelItemContentProps> = observer(
 			<>
 				{icon && (
 					<Tooltip text={name} data-flx="app.channel-item-content.tooltip--2">
-						<div data-flx="app.channel-item-content.div">{icon}</div>
+						<div aria-hidden="true" data-flx="app.channel-item-content.div">
+							{icon}
+						</div>
 					</Tooltip>
 				)}
 				<Tooltip text={isNameOverflowing && name ? name : ''} data-flx="app.channel-item-content.tooltip--3">
 					<span
 						ref={nameRef}
 						className={clsx(styles.channelName, nameClassName)}
+						aria-hidden="true"
 						data-flx="app.channel-item-content.channel-name"
 					>
 						{name}

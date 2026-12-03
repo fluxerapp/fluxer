@@ -175,6 +175,7 @@ const ThreadChat = observer(({thread}: {thread: Channel}) => (
 	<ChannelChatLayout
 		messages={<Messages key={thread.id} channel={thread} data-flx="threads.thread-chat.messages" />}
 		textarea={<ThreadComposerArea thread={thread} data-flx="threads.thread-chat.thread-composer-area" />}
+		jumpSections={false}
 		data-flx="threads.thread-chat.channel-chat-layout"
 	/>
 ));
@@ -202,6 +203,7 @@ const ThreadSidePanel = observer(({parent}: {parent: Channel}) => {
 			className={styles.panel}
 			style={mobile ? {width: '100%', maxWidth: '100%'} : {width: remFromPx(ThreadPanelWidth.width)}}
 			aria-label={thread?.name ?? i18n._(D.NEW_THREAD_DESCRIPTOR)}
+			data-jump-section="side-panel"
 			data-flx="threads.thread-side-panel.panel"
 		>
 			{!mobile && (

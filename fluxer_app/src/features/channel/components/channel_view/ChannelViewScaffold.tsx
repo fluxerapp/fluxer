@@ -45,7 +45,15 @@ export const ChannelViewScaffold: React.FC<ChannelViewScaffoldProps> = ({
 				>
 					{chatArea}
 				</div>
-				{sidePanel}
+				{sidePanel != null && (
+					<div
+						className={styles.sidePanelSlot}
+						data-jump-section="side-panel"
+						data-flx="channel.channel-view.channel-view-scaffold.side-panel-slot"
+					>
+						{sidePanel}
+					</div>
+				)}
 			</div>
 		</div>
 	);

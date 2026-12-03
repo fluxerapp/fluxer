@@ -255,3 +255,7 @@
 .unreadSlot[data-visible='1'] {
 	display: block;
 }
+
+.welcomeListItem {
+	display: contents;
+}

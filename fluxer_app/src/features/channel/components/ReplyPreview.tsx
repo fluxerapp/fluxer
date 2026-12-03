@@ -15,6 +15,7 @@ import styles from '@app/features/theme/styles/Message.module.css';
 import {Avatar} from '@app/features/ui/components/Avatar';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {ArrowBendUpLeftIcon} from '@app/features/ui/icons/DirectionalIcons';
+import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -216,22 +217,26 @@ export const ReplyPreview = observer(
 					longPressWrapperElement="span"
 					data-flx="channel.reply-preview.preloadable-user-popout--2"
 				>
-					<span
-						className={styles.repliedUsername}
-						style={
-							{
-								'--replied-username-color': GuildMembers.getMember(
-									resolvedGuildId ?? '',
-									referencedMessage.author.id,
-								)?.getColorString(),
-							} as CSSProperties
-						}
-						data-user-id={referencedMessage.author.id}
-						data-guild-id={resolvedGuildId}
-						data-flx="channel.reply-preview.replied-username"
-					>
-						{`${message.mentions.some((mention) => mention.id === referencedMessage.author.id) ? '@' : ''}${NicknameUtils.getNickname(referencedMessage.author, resolvedGuildId)}`}
-					</span>
+					<FocusRing offset={-2} data-flx="channel.reply-preview.replied-username-focus-ring">
+						<span
+							className={styles.repliedUsername}
+							style={
+								{
+									'--replied-username-color': GuildMembers.getMember(
+										resolvedGuildId ?? '',
+										referencedMessage.author.id,
+									)?.getColorString(),
+								} as CSSProperties
+							}
+							data-user-id={referencedMessage.author.id}
+							data-guild-id={resolvedGuildId}
+							role="button"
+							tabIndex={KeyboardMode.keyboardModeEnabled ? 0 : undefined}
+							data-flx="channel.reply-preview.replied-username"
+						>
+							{`${message.mentions.some((mention) => mention.id === referencedMessage.author.id) ? '@' : ''}${NicknameUtils.getNickname(referencedMessage.author, resolvedGuildId)}`}
+						</span>
+					</FocusRing>
 				</PreloadableUserPopout>
 				<FocusRing offset={-2} data-flx="channel.reply-preview.focus-ring">
 					<button

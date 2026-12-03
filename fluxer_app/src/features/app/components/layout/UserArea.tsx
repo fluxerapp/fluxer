@@ -255,6 +255,7 @@ const UserAreaInner = observer(
 			<section
 				className={wrapperClassName}
 				aria-label={i18n._(USER_CONTROLS_DESCRIPTOR)}
+				data-jump-section="user-area"
 				data-flx="app.user-area.user-area-inner.section"
 			>
 				{hasVoiceConnection && (
@@ -284,6 +285,7 @@ const UserAreaInner = observer(
 								aria-haspopup="dialog"
 								aria-expanded={isOpen}
 								tabIndex={0}
+								data-jump-section-entry="true"
 								data-flx="app.user-area.user-area-inner.user-info"
 							>
 								<StatusAwareAvatar
