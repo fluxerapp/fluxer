@@ -9,7 +9,6 @@ interface DevtoolsViewportSnapshot {
 	innerWidth: number;
 	outerHeight: number;
 	innerHeight: number;
-	legacyDebuggerPresent: boolean;
 }
 
 interface DevtoolsDockState {
@@ -27,28 +26,19 @@ function heightGap(snapshot: DevtoolsViewportSnapshot): number {
 	return snapshot.outerHeight - snapshot.innerHeight;
 }
 
-function hasLegacyDebugger(): boolean {
-	try {
-		return Boolean((window as {Firebug?: {chrome?: {isInitialized?: boolean}}}).Firebug?.chrome?.isInitialized);
-	} catch {
-		return false;
-	}
-}
-
 function captureViewportSnapshot(): DevtoolsViewportSnapshot {
 	return {
 		outerWidth: window.outerWidth,
 		innerWidth: window.innerWidth,
 		outerHeight: window.outerHeight,
 		innerHeight: window.innerHeight,
-		legacyDebuggerPresent: hasLegacyDebugger(),
 	};
 }
 
 function detectDevtoolsDockState(snapshot: DevtoolsViewportSnapshot): DevtoolsDockState {
 	const wideGap = widthGap(snapshot) > DEVTOOLS_DOCK_THRESHOLD_PX;
 	const tallGap = heightGap(snapshot) > DEVTOOLS_DOCK_THRESHOLD_PX;
-	if (!(wideGap && tallGap) && (snapshot.legacyDebuggerPresent || wideGap || tallGap)) {
+	if (!(wideGap && tallGap) && (wideGap || tallGap)) {
 		return {
 			open: true,
 			orientation: wideGap ? 'vertical' : 'horizontal',

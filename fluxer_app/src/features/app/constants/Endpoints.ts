@@ -77,7 +77,6 @@ export const Endpoints = {
 	CHANNEL_MESSAGE: (channelId: string, messageId: string) => `/channels/${channelId}/messages/${messageId}`,
 	CHANNEL_MESSAGE_ATTACHMENT: (channelId: string, messageId: string, attachmentId: string) =>
 		`/channels/${channelId}/messages/${messageId}/attachments/${attachmentId}`,
-	CHANNEL_MESSAGE_ACK: (channelId: string, messageId: string) => `/channels/${channelId}/messages/${messageId}/ack`,
 	CHANNEL_MESSAGE_CROSSPOST: (channelId: string, messageId: string) =>
 		`/channels/${channelId}/messages/${messageId}/crosspost`,
 	CHANNEL_MESSAGE_CROSSPOST_SOURCE: (channelId: string, messageId: string) =>
@@ -189,7 +188,6 @@ export const Endpoints = {
 	OPERATOR_PASS_OFFER: (offerId: string) => `/operator-pass/offers/${encodeURIComponent(offerId)}`,
 	OPERATOR_PASS_OFFER_ACCEPT: (offerId: string) => `/operator-pass/offers/${encodeURIComponent(offerId)}/accept`,
 	OPERATOR_PASS_OFFER_DECLINE: (offerId: string) => `/operator-pass/offers/${encodeURIComponent(offerId)}/decline`,
-	READ_STATES_ACK_BULK: '/read-states/ack-bulk',
 	READ_STATES_ACK: '/read-states/ack',
 	DSA_REPORT_EMAIL_SEND: '/reports/dsa/email/send',
 	DSA_REPORT_EMAIL_VERIFY: '/reports/dsa/email/verify',
