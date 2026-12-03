@@ -1,4 +1,3 @@
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Guilds from '@app/features/guild/state/Guilds';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
@@ -20,7 +19,6 @@ import {
 	LATCH_OFF_DESCRIPTOR,
 	LATCH_TRIGGER_SWITCHING_DESCRIPTOR,
 } from '@app/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls';
-import {SensitiveContentChoiceRow} from '@app/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab';
 import Personas from '@app/features/user/state/Personas';
 import Users from '@app/features/user/state/Users';
 import {MORE_ACTIONS_DESCRIPTOR} from '@app/features/user/utils/UserMessageDescriptors';
@@ -367,31 +365,6 @@ export const PersonaPickerPopout = observer<PersonaPickerPopoutProps>(({channel,
 	return (
 		<div className={clsx(styles.root, props.isMobile && styles.mobile)} data-flx="personas.persona-picker-popout.root">
 			<div className={styles.header} data-flx="personas.persona-picker-popout.header">
-				{Accessibility.showLatchInPersonaPicker && (
-					<SensitiveContentChoiceRow
-						className={styles.latchModes}
-						dataFlx="persona-picker.latch-mode-choice-row"
-						label="Trigger Behavior"
-						description=""
-						value={Personas.latchMode}
-						onChange={(v) => (Personas.latchMode = v)}
-						options={[
-							{
-								value: PersonaSettings_LatchMode.OFF,
-								label: i18n._(LATCH_OFF_DESCRIPTOR),
-							},
-							{
-								value: PersonaSettings_LatchMode.MANUAL,
-								label: i18n._(LATCH_MANUAL_DESCRIPTOR),
-							},
-							{
-								value: PersonaSettings_LatchMode.TRIGGER_SWITCHING,
-								label: i18n._(LATCH_TRIGGER_SWITCHING_DESCRIPTOR),
-							},
-						]}
-						data-flx="personas.persona-picker-popout.latch-modes"
-					/>
-				)}
 				<Input
 					label={<Trans>Filter personas</Trans>}
 					placeholder={i18n._(PERSONA_FILTER_PLACEHOLDER_DESCRIPTOR)}

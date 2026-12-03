@@ -9,7 +9,6 @@ import Guilds from '@app/features/guild/state/Guilds';
 import Inbox from '@app/features/inbox/state/Inbox';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
-import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
@@ -181,10 +180,6 @@ const LATCH_TRIGGER_SWITCHING_DESCRIPTION_DESCRIPTOR = msg({
 		'A trigger sets its persona as active until the active persona is changed. This may also be called "latching".',
 	comment: 'A label for the latching modes (trigger behavior) setting.',
 });
-export const SHOW_LATCH_IN_PERSONA_PICKER_DESCRIPTOR = msg({
-	message: 'Show trigger behavior slider in persona picker',
-	comment: 'A label for the latching modes (trigger behavior) setting.',
-});
 
 export const AutoSendGifsControl = observer(() => {
 	const {i18n} = useLingui();
@@ -294,37 +289,28 @@ const MediaButtonsContent = observer(() => {
 const PersonaTriggerBehaviorComponent = observer(() => {
 	const {i18n} = useLingui();
 	return (
-		<>
-			<Checkbox
-				checked={Accessibility.showLatchInPersonaPicker}
-				onChange={(checked) => Accessibility.updateSettings({showLatchInPersonaPicker: checked})}
-				data-flx="user.advanced-settings-tab.advanced-chat-controls.persona-trigger-behavior-component.checkbox.update-settings"
-			>
-				{i18n._(SHOW_LATCH_IN_PERSONA_PICKER_DESCRIPTOR)}
-			</Checkbox>
-			<RadioGroup
-				value={Personas.latchMode}
-				onChange={(v) => (Personas.latchMode = v)}
-				options={[
-					{
-						value: PersonaSettings_LatchMode.OFF,
-						name: i18n._(LATCH_OFF_DESCRIPTOR),
-						desc: i18n._(LATCH_OFF_DESCRIPTION_DESCRIPTOR),
-					},
-					{
-						value: PersonaSettings_LatchMode.MANUAL,
-						name: i18n._(LATCH_MANUAL_DESCRIPTOR),
-						desc: i18n._(LATCH_MANUAL_DESCRIPTION_DESCRIPTOR),
-					},
-					{
-						value: PersonaSettings_LatchMode.TRIGGER_SWITCHING,
-						name: i18n._(LATCH_TRIGGER_SWITCHING_DESCRIPTOR),
-						desc: i18n._(LATCH_TRIGGER_SWITCHING_DESCRIPTION_DESCRIPTOR),
-					},
-				]}
-				data-flx="user.advanced-settings-tab.advanced-chat-controls.persona-trigger-behavior-component.radio-group"
-			/>
-		</>
+		<RadioGroup
+			value={Personas.latchMode}
+			onChange={(v) => (Personas.latchMode = v)}
+			options={[
+				{
+					value: PersonaSettings_LatchMode.OFF,
+					name: i18n._(LATCH_OFF_DESCRIPTOR),
+					desc: i18n._(LATCH_OFF_DESCRIPTION_DESCRIPTOR),
+				},
+				{
+					value: PersonaSettings_LatchMode.MANUAL,
+					name: i18n._(LATCH_MANUAL_DESCRIPTOR),
+					desc: i18n._(LATCH_MANUAL_DESCRIPTION_DESCRIPTOR),
+				},
+				{
+					value: PersonaSettings_LatchMode.TRIGGER_SWITCHING,
+					name: i18n._(LATCH_TRIGGER_SWITCHING_DESCRIPTOR),
+					desc: i18n._(LATCH_TRIGGER_SWITCHING_DESCRIPTION_DESCRIPTOR),
+				},
+			]}
+			data-flx="user.advanced-settings-tab.advanced-chat-controls.persona-trigger-behavior-component.radio-group"
+		/>
 	);
 });
 
