@@ -13,6 +13,7 @@ const INVALID_STATE_NATIVE_ERRORS = [
 	/\(WKErrorDomain 8\)/u,
 	/\(0x8009000F\)/iu,
 ];
+const BUSY_NATIVE_ERROR = /\(0x800706FF\)/iu;
 const NOT_SUPPORTED_NATIVE_ERROR = /\(com\.apple\.AuthenticationServices\.AuthorizationError 1010\)/u;
 
 export const webAuthnErrorName = (message: string): string | null => {
@@ -24,6 +25,9 @@ export const webAuthnErrorName = (message: string): string | null => {
 	}
 	if (NO_AUTHENTICATOR_NATIVE_ERROR.test(message)) {
 		return 'NoAuthenticatorError';
+	}
+	if (BUSY_NATIVE_ERROR.test(message)) {
+		return 'PasskeyBusyError';
 	}
 	if (NOT_SUPPORTED_NATIVE_ERROR.test(message)) {
 		return 'NotSupportedError';
