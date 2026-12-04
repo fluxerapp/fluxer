@@ -74,7 +74,8 @@ type StorageMigrationSkipReason =
 	| 'trailing-slash'
 	| 'expired-upload'
 	| 'invalid-segment'
-	| 'object-and-prefix';
+	| 'object-and-prefix'
+	| 'missing-at-source';
 
 interface StorageMigrationSkip {
 	bucket: string;
@@ -90,6 +91,7 @@ interface StorageMigrationBucketReport {
 	mappedNames: number;
 	sampled: number;
 	copied: number;
+	missingAtSource: number;
 	mismatches: Array<string>;
 }
 
@@ -182,7 +184,9 @@ interface BucketPlan {
 	directories: number;
 	mappedNames: number;
 	samples: Array<string>;
-	conflicts: Set<string>;
+	sampleSizes: Map<string, number>;
+	excluded: Set<string>;
+	missingAtSource: number;
 }
 
 export interface StorageMigrationSource {
@@ -218,6 +222,13 @@ function sourceErrorCode(fault: unknown): string {
 	return status === undefined ? name : `${name} (HTTP ${status})`;
 }
 
+function isMissingAtSource(fault: unknown): boolean {
+	if (!(fault instanceof Error)) return false;
+	if (fault.name === 'NoSuchKey' || fault.name === 'NotFound') return true;
+	const status = (fault as {$metadata?: {httpStatusCode?: number}}).$metadata?.httpStatusCode;
+	return status === 404 && fault.name !== 'NoSuchBucket';
+}
+
 function isTransientSourceError(fault: unknown): boolean {
 	if (!(fault instanceof Error)) return false;
 	const status = (fault as {$metadata?: {httpStatusCode?: number}}).$metadata?.httpStatusCode;
@@ -233,6 +244,32 @@ async function fromSource<T>(call: Promise<T>): Promise<T> {
 	} catch (error) {
 		throw new SourceFault(error);
 	}
+}
+
+type SourceRead = Awaited<ReturnType<StorageMigrationSource['read']>>;
+
+async function readSource(source: StorageMigrationSource, bucket: string, key: string): Promise<SourceRead | null> {
+	try {
+		return await source.read(bucket, key);
+	} catch (error) {
+		if (isMissingAtSource(error)) return null;
+		throw new SourceFault(error);
+	}
+}
+
+function excludeObject(
+	plan: BucketPlan,
+	object: SourceObject,
+	reason: StorageMigrationSkipReason,
+	skipped: Array<StorageMigrationSkip>,
+): void {
+	skipped.push({bucket: plan.bucket, key: object.key, reason});
+	plan.objects -= 1;
+	plan.bytes -= object.size;
+	plan.samples = plan.samples.filter((key) => key !== object.key);
+	if (mapKey(object.key).mapped) plan.mappedNames -= 1;
+	plan.excluded.add(object.key);
+	if (reason === 'missing-at-source') plan.missingAtSource += 1;
 }
 
 async function retrySource<T>(bucket: string, key: string | null, run: () => Promise<T>): Promise<T> {
@@ -470,7 +507,9 @@ async function importInto(
 			directories: 1,
 			mappedNames: 0,
 			samples: [],
-			conflicts: new Set(),
+			sampleSizes: new Map(),
+			excluded: new Set(),
+			missingAtSource: 0,
 		};
 		const parents: Array<string> = [];
 		let folders: Array<string> = [];
@@ -483,7 +522,7 @@ async function importInto(
 			}
 			while (parents.length > 0 && !object.key.startsWith(parents[parents.length - 1]!)) parents.pop();
 			if (parents.some((parent) => object.key.startsWith(`${parent}/`))) {
-				plan.conflicts.add(object.key);
+				plan.excluded.add(object.key);
 				skipped.push({bucket, key: object.key, reason: 'object-and-prefix'});
 				continue;
 			}
@@ -500,6 +539,7 @@ async function importInto(
 			if (mapped) plan.mappedNames += 1;
 			if (mapped || plan.samples.length < options.sampleMin || inSample(object.key, options.samplePercent)) {
 				plan.samples.push(object.key);
+				plan.sampleSizes.set(object.key, object.size);
 			}
 		}
 		if (bucket === buckets.cdn) attachments = pickAttachments(attachmentKeys, ATTACHMENT_SAMPLE);
@@ -523,6 +563,7 @@ async function importInto(
 				mappedNames: plan.mappedNames,
 				sampled: 0,
 				copied: 0,
+				missingAtSource: 0,
 				mismatches: [],
 			})),
 			skipped,
@@ -548,7 +589,7 @@ async function importInto(
 	}
 	const reports: Array<StorageMigrationBucketReport> = [];
 	for (const plan of plans) {
-		reports.push(await verifyBucket(plan, source, target, options, buckets, now));
+		reports.push(await verifyBucket(plan, source, target, options, buckets, now, skipped));
 	}
 	return {
 		root: options.root,
@@ -571,10 +612,11 @@ async function copyBucket(
 ): Promise<void> {
 	let copied = 0;
 	for await (const object of source.list(plan.bucket)) {
-		if (skipReason(plan.bucket, object, buckets, options.uploadsTtlMs, now) || plan.conflicts.has(object.key)) continue;
+		if (skipReason(plan.bucket, object, buckets, options.uploadsTtlMs, now) || plan.excluded.has(object.key)) continue;
 		if (options.addMissing && (await target.getObjectMetadata(plan.folder, object.key)) !== null) continue;
-		const placed = await retrySource(plan.bucket, object.key, async () => {
-			const read = await fromSource(source.read(plan.bucket, object.key));
+		const placed = await retrySource(plan.bucket, object.key, async (): Promise<StorageMigrationSkipReason | null> => {
+			const read = await readSource(source, plan.bucket, object.key);
+			if (read === null) return 'missing-at-source';
 			const contentType =
 				read.contentType === 'application/octet-stream' && inferContentType(object.key) === null
 					? undefined
@@ -589,22 +631,17 @@ async function copyBucket(
 						? {lastModified: read.lastModified ?? object.lastModified}
 						: {}),
 				});
-				return true;
+				return null;
 			} catch (error) {
 				const failed = read.body.errored;
 				read.body.destroy();
 				if (failed) throw new SourceFault(failed);
 				if (!PLACEMENT_ERROR_CODES.has((error as NodeJS.ErrnoException).code ?? '')) throw error;
-				return false;
+				return 'object-and-prefix';
 			}
 		});
-		if (!placed) {
-			skipped.push({bucket: plan.bucket, key: object.key, reason: 'object-and-prefix'});
-			plan.objects -= 1;
-			plan.bytes -= object.size;
-			plan.samples = plan.samples.filter((key) => key !== object.key);
-			if (mapKey(object.key).mapped) plan.mappedNames -= 1;
-			plan.conflicts.add(object.key);
+		if (placed !== null) {
+			excludeObject(plan, object, placed, skipped);
 			continue;
 		}
 		copied += 1;
@@ -622,36 +659,23 @@ async function verifyBucket(
 	options: S3FilesystemMigrationOptions,
 	buckets: StorageBuckets,
 	now: number,
+	skipped: Array<StorageMigrationSkip>,
 ): Promise<StorageMigrationBucketReport> {
 	const mismatches: Array<string> = [];
-	if (options.addMissing) {
-		let missing = 0;
-		for await (const object of source.list(plan.bucket)) {
-			if (skipReason(plan.bucket, object, buckets, options.uploadsTtlMs, now) || plan.conflicts.has(object.key))
-				continue;
-			const meta = await target.getObjectMetadata(plan.folder, object.key);
-			if (meta === null) {
-				missing += 1;
-				if (missing <= 5) mismatches.push(`${object.key}: not in the folder`);
-			} else if (meta.contentLength !== object.size) {
-				mismatches.push(`${object.key}: ${object.size} bytes in the object store, ${meta.contentLength} in the folder`);
-			}
-		}
-		if (missing > 5) mismatches.push(`${missing - 5} more objects are not in the folder`);
-	} else {
-		const stored = await countFiles(path.join(target.root, plan.folder));
-		if (stored.objects !== plan.objects) {
-			mismatches.push(`${plan.objects} objects in the object store, ${stored.objects} files in the folder`);
-		}
-		if (stored.bytes !== plan.bytes) {
-			mismatches.push(`${plan.bytes} bytes in the object store, ${stored.bytes} bytes in the folder`);
-		}
-	}
-	for (const key of plan.samples) {
+	for (const key of [...plan.samples]) {
 		const expected = await retrySource(plan.bucket, key, async () => {
-			const read = await fromSource(source.read(plan.bucket, key));
-			return await fromSource(sha256Of(read.body));
+			const read = await readSource(source, plan.bucket, key);
+			return read === null ? null : await fromSource(sha256Of(read.body));
 		});
+		if (expected === null) {
+			const meta = await target.getObjectMetadata(plan.folder, key);
+			if (meta === null) {
+				excludeObject(plan, {key, size: plan.sampleSizes.get(key) ?? 0}, 'missing-at-source', skipped);
+			} else {
+				plan.samples = plan.samples.filter((sample) => sample !== key);
+			}
+			continue;
+		}
 		let actual: string;
 		try {
 			actual = await target.computeObjectSha256(plan.folder, key);
@@ -661,6 +685,21 @@ async function verifyBucket(
 		}
 		if (actual !== expected) mismatches.push(`${key}: sha256 differs`);
 	}
+	if (options.addMissing) {
+		mismatches.push(...(await compareKeys(plan, source, target, options, buckets, now, skipped)));
+	} else {
+		const stored = await countFiles(path.join(target.root, plan.folder));
+		if (stored.objects !== plan.objects || stored.bytes !== plan.bytes) {
+			const details = await compareKeys(plan, source, target, options, buckets, now, skipped);
+			if (stored.objects !== plan.objects) {
+				mismatches.push(`${plan.objects} objects in the object store, ${stored.objects} files in the folder`);
+			}
+			if (stored.bytes !== plan.bytes) {
+				mismatches.push(`${plan.bytes} bytes in the object store, ${stored.bytes} bytes in the folder`);
+			}
+			mismatches.push(...details);
+		}
+	}
 	return {
 		bucket: plan.bucket,
 		folder: plan.folder,
@@ -669,8 +708,47 @@ async function verifyBucket(
 		mappedNames: plan.mappedNames,
 		sampled: plan.samples.length,
 		copied: plan.copied,
+		missingAtSource: plan.missingAtSource,
 		mismatches,
 	};
+}
+
+async function compareKeys(
+	plan: BucketPlan,
+	source: StorageMigrationSource,
+	target: FilesystemStorageService,
+	options: S3FilesystemMigrationOptions,
+	buckets: StorageBuckets,
+	now: number,
+	skipped: Array<StorageMigrationSkip>,
+): Promise<Array<string>> {
+	const mismatches: Array<string> = [];
+	let missing = 0;
+	for await (const object of source.list(plan.bucket)) {
+		if (skipReason(plan.bucket, object, buckets, options.uploadsTtlMs, now) || plan.excluded.has(object.key)) continue;
+		const meta = await target.getObjectMetadata(plan.folder, object.key);
+		if (meta === null) {
+			if (await goneAtSource(source, plan.bucket, object.key)) {
+				excludeObject(plan, object, 'missing-at-source', skipped);
+				continue;
+			}
+			missing += 1;
+			if (missing <= 5) mismatches.push(`${object.key}: not in the folder`);
+		} else if (meta.contentLength !== object.size) {
+			mismatches.push(`${object.key}: ${object.size} bytes in the object store, ${meta.contentLength} in the folder`);
+		}
+	}
+	if (missing > 5) mismatches.push(`${missing - 5} more objects are not in the folder`);
+	return mismatches;
+}
+
+async function goneAtSource(source: StorageMigrationSource, bucket: string, key: string): Promise<boolean> {
+	return await retrySource(bucket, key, async () => {
+		const read = await readSource(source, bucket, key);
+		if (read === null) return true;
+		read.body.destroy();
+		return false;
+	});
 }
 
 export async function runS3FilesystemMigration(
