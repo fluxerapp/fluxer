@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Κανένας διακομιστής φωνής δεν έχει αυτό το κλειδί API.",
 	"calls_and_voice.voice_server_api_key_in_use": "Ένας άλλος διακομιστής φωνής χρησιμοποιεί ήδη αυτό το κλειδί API.",
 	"calls_and_voice.voice_server_id_in_use": "Ένας άλλος διακομιστής φωνής χρησιμοποιεί ήδη αυτό το αναγνωριστικό.",
+	"captcha.client_update_required": "Αυτή η έκδοση της εφαρμογής Fluxer δεν είναι ενημερωμένη. Κατεβάστε την πιο πρόσφατη έκδοση από το fluxer.com/download",
 	"captcha.invalid": "Η επαλήθευση απέτυχε. Δοκιμάστε ξανά.",
 	"captcha.required": "Απαιτείται επαλήθευση. Δοκιμάστε ξανά.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "Το κανάλι AFK πρέπει να βρίσκεται σε αυτήν την κοινότητα.",

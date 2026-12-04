@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "ไม่มีเซิร์ฟเวอร์เสียงใดที่ใช้ API key นี้",
 	"calls_and_voice.voice_server_api_key_in_use": "มีเซิร์ฟเวอร์เสียงอื่นใช้ API key นี้อยู่แล้ว",
 	"calls_and_voice.voice_server_id_in_use": "มีเซิร์ฟเวอร์เสียงอื่นใช้ ID นี้อยู่แล้ว",
+	"captcha.client_update_required": "แอป Fluxer เวอร์ชันนี้เก่าแล้ว ดาวน์โหลดเวอร์ชันล่าสุดได้ที่ fluxer.com/download",
 	"captcha.invalid": "ยืนยันไม่สำเร็จ ลองอีกครั้ง",
 	"captcha.required": "ต้องมีการยืนยัน ลองอีกครั้ง",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "ช่อง AFK ต้องอยู่ในคอมมูนิตี้นี้",

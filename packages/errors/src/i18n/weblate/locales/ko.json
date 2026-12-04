@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "이 API 키를 사용하는 음성 서버가 없습니다.",
 	"calls_and_voice.voice_server_api_key_in_use": "다른 음성 서버가 이미 이 API 키를 사용하고 있습니다.",
 	"calls_and_voice.voice_server_id_in_use": "다른 음성 서버가 이미 이 ID를 사용하고 있습니다.",
+	"captcha.client_update_required": "이 버전의 Fluxer 앱은 오래되었습니다. fluxer.com/download에서 최신 버전을 다운로드해 주세요",
 	"captcha.invalid": "확인하지 못했습니다. 다시 시도해 주세요.",
 	"captcha.required": "확인이 필요합니다. 다시 시도해 주세요.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "자리 비움 채널은 이 커뮤니티에 있어야 합니다.",

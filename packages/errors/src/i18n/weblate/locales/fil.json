@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Walang voice server na may ganitong API key.",
 	"calls_and_voice.voice_server_api_key_in_use": "May ibang voice server na gumagamit na ng API key na ito.",
 	"calls_and_voice.voice_server_id_in_use": "May ibang voice server na gumagamit na ng ID na ito.",
+	"captcha.client_update_required": "Luma na ang bersyong ito ng Fluxer app. I-download ang pinakabagong bersyon mula sa fluxer.com/download",
 	"captcha.invalid": "Nabigo ang pag-verify. Subukan ulit.",
 	"captcha.required": "Kailangan ng pag-verify. Subukan ulit.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "Dapat nasa komunidad na ito ang AFK channel.",

@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Cap servidor de veu no té aquesta clau d'API.",
 	"calls_and_voice.voice_server_api_key_in_use": "Un altre servidor de veu ja fa servir aquesta clau d'API.",
 	"calls_and_voice.voice_server_id_in_use": "Un altre servidor de veu ja fa servir aquest ID.",
+	"captcha.client_update_required": "Aquesta versió de l'aplicació Fluxer està obsoleta. Baixa la versió més recent des de fluxer.com/download",
 	"captcha.invalid": "La verificació ha fallat. Torna-ho a provar.",
 	"captcha.required": "Cal fer la verificació. Torna-ho a provar.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "El canal d'absència ha de ser en aquesta comunitat.",

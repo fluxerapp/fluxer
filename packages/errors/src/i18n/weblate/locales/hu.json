@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Egyik hangszervernek sincs ilyen API-kulcsa.",
 	"calls_and_voice.voice_server_api_key_in_use": "Ezt az API-kulcsot már egy másik hangszerver használja.",
 	"calls_and_voice.voice_server_id_in_use": "Ezt az azonosítót már egy másik hangszerver használja.",
+	"captcha.client_update_required": "A Fluxer alkalmazás ezen verziója elavult. Töltsd le a legújabb verziót innen: fluxer.com/download",
 	"captcha.invalid": "Az ellenőrzés nem sikerült. Próbáld újra.",
 	"captcha.required": "Ellenőrzés szükséges. Próbáld újra.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "Az AFK-csatornának ebben a közösségben kell lennie.",

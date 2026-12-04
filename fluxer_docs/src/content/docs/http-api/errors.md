@@ -133,6 +133,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `CHANNEL_HAS_THREADS` | Channels with threads can't be converted to announcement channels |
 | `CHANNEL_MUST_BE_STAGE` | Channel must be a stage channel |
 | `CHANNEL_TYPE_CONVERSION_NOT_SUPPORTED` | Only text and announcement channels can be converted into each other |
+| `CLIENT_UPDATE_REQUIRED` | This version of the Fluxer app is out of date. Download the latest version from fluxer.com/download |
 | `COMMUNICATION_DISABLED` | Communication is disabled |
 | `COMMUNITY_MEMBER_DMS_DISABLED` | A community you share with this person has turned off direct messages between members who aren't friends |
 | `CONFLICT` | Conflict |

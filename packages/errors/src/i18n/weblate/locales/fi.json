@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Millään äänipalvelimella ei ole tätä API-avainta.",
 	"calls_and_voice.voice_server_api_key_in_use": "Toinen äänipalvelin käyttää jo tätä API-avainta.",
 	"calls_and_voice.voice_server_id_in_use": "Toinen äänipalvelin käyttää jo tätä tunnusta.",
+	"captcha.client_update_required": "Tämä Fluxer-sovelluksen versio on vanhentunut. Lataa uusin versio osoitteesta fluxer.com/download",
 	"captcha.invalid": "Vahvistus epäonnistui. Yritä uudelleen.",
 	"captcha.required": "Vahvistus vaaditaan. Yritä uudelleen.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK-kanavan on oltava tässä yhteisössä.",

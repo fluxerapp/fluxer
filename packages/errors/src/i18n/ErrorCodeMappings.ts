@@ -108,6 +108,7 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.COMMUNITY_MEMBER_DMS_DISABLED]: 'friends_and_dms.community_member_dms_disabled',
 	[APIErrorCodes.CANNOT_TRANSFER_OWNERSHIP_TO_BOT]: 'channels_and_guilds.cannot_transfer_ownership_to_bot',
 	[APIErrorCodes.CAPTCHA_REQUIRED]: 'captcha.required',
+	[APIErrorCodes.CLIENT_UPDATE_REQUIRED]: 'captcha.client_update_required',
 	[APIErrorCodes.COMMUNICATION_DISABLED]: 'account.communication_disabled',
 	[APIErrorCodes.CONNECTION_ALREADY_EXISTS]: 'connections.already_exists',
 	[APIErrorCodes.CONNECTION_INITIATION_TOKEN_INVALID]: 'connections.initiation_token_invalid',

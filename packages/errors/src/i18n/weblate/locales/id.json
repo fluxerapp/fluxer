@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Tidak ada server suara yang memakai kunci API ini.",
 	"calls_and_voice.voice_server_api_key_in_use": "Server suara lain sudah memakai kunci API ini.",
 	"calls_and_voice.voice_server_id_in_use": "Server suara lain sudah memakai ID ini.",
+	"captcha.client_update_required": "Versi aplikasi Fluxer ini sudah usang. Unduh versi terbaru dari fluxer.com/download",
 	"captcha.invalid": "Verifikasi gagal. Coba lagi.",
 	"captcha.required": "Verifikasi diperlukan. Coba lagi.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "Saluran AFK harus ada di komunitas ini.",
