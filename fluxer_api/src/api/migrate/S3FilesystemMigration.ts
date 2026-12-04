@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {execFile} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {Readable} from 'node:stream';
 import {setTimeout as delay} from 'node:timers/promises';
-import {parseArgs} from 'node:util';
+import {parseArgs, promisify} from 'node:util';
 import {Config} from '@app/api/Config';
 import {
 	DIRECTORY_MODE,
@@ -20,7 +21,7 @@ import {
 	type StorageBuckets,
 	writeLayoutSync,
 } from '@app/api/infrastructure/FilesystemStorageLayout';
-import {FilesystemStorageService} from '@app/api/infrastructure/FilesystemStorageService';
+import {FilesystemStorageService, Semaphore} from '@app/api/infrastructure/FilesystemStorageService';
 import {ATTACHMENT_SAMPLE, parseFolders, pickAttachments, withFolders} from '@app/api/migrate/FilesystemS3Migration';
 import {type MigrationOutput, MigrationUsageError, positiveInteger} from '@app/api/migrate/MigrationCli';
 import {GetObjectCommand, ListObjectsV2Command, S3Client} from '@aws-sdk/client-s3';
@@ -32,7 +33,7 @@ const STORAGE_MIGRATION_FREE_SPACE_FACTOR = 1.1;
 
 const WEED_MULTIPART_PREFIX = '.uploads/';
 const PROGRESS_EVERY = 1000;
-const STORAGE_MIGRATION_CONCURRENCY = 16;
+const STORAGE_MIGRATION_CONCURRENCY = 32;
 const STORAGE_MIGRATION_MAX_CONCURRENCY = 128;
 const ROOT_ENTRIES_ALLOWED_BEFORE_IMPORT = new Set([LAYOUT_FILE, STAGING_DIR, META_DIR, 'lost+found']);
 const PLACEMENT_ERROR_CODES = new Set(['EEXIST', 'ENOTDIR', 'EISDIR', 'ENOTEMPTY']);
@@ -70,6 +71,7 @@ export interface S3FilesystemMigrationOptions {
 	sampleMin: number;
 	uploadsTtlMs: number | null;
 	concurrency?: number;
+	fsyncEach?: boolean;
 }
 
 type StorageMigrationSkipReason =
@@ -106,7 +108,7 @@ export interface S3FilesystemMigrationReport {
 	attachments: Array<string>;
 }
 
-export const STORAGE_MIGRATION_USAGE = `usage: MigrateEntrypoint storage [--root <dir>] [--verify-only] [--check] [--add-missing] [--sample-percent <n>] [--sample-min <n>] [--concurrency <n>]
+export const STORAGE_MIGRATION_USAGE = `usage: MigrateEntrypoint storage [--root <dir>] [--verify-only] [--check] [--add-missing] [--sample-percent <n>] [--sample-min <n>] [--concurrency <n>] [--fsync-each]
 
   --root            the folder to write the files into, FLUXER_STORAGE_ROOT by default
   --folders         the folder of each kind of file when it differs from its bucket, such as cdn=fluxer,uploads=fluxer-uploads
@@ -116,6 +118,7 @@ export const STORAGE_MIGRATION_USAGE = `usage: MigrateEntrypoint storage [--root
   --sample-percent  share of objects whose sha256 is compared, ${STORAGE_MIGRATION_SAMPLE_PERCENT} by default
   --sample-min      least number of objects per bucket whose sha256 is compared, ${STORAGE_MIGRATION_SAMPLE_MIN} by default
   --concurrency     objects copied and checked at once, FLUXER_STORAGE_MIGRATION_CONCURRENCY or ${STORAGE_MIGRATION_CONCURRENCY} by default, at most ${STORAGE_MIGRATION_MAX_CONCURRENCY}
+  --fsync-each      flush each file to disk as it is copied, instead of flushing the whole folder once after copying
 
   Uploads older than FLUXER_STORAGE_UPLOADS_TTL (or FLUXER_SEAWEEDFS_UPLOADS_TTL, 1d by default) are not copied.`;
 
@@ -162,6 +165,7 @@ export function parseS3FilesystemArgs(
 		sampleMin: positiveInteger('sample-min', values['sample-min'], STORAGE_MIGRATION_SAMPLE_MIN),
 		uploadsTtlMs,
 		concurrency,
+		fsyncEach: values['fsync-each'] ?? false,
 	};
 }
 
@@ -179,6 +183,7 @@ function parseStorageArgs(args: ReadonlyArray<string>) {
 			'sample-percent': {type: 'string'},
 			'sample-min': {type: 'string'},
 			concurrency: {type: 'string'},
+			'fsync-each': {type: 'boolean'},
 		},
 	});
 }
@@ -413,6 +418,21 @@ async function sha256Of(stream: Readable): Promise<string> {
 async function countFiles(root: string, limit: number): Promise<{objects: number; bytes: number}> {
 	let objects = 0;
 	let bytes = 0;
+	await walkTree(root, limit, {
+		file: async (file) => {
+			const {size} = await fs.promises.lstat(file);
+			objects += 1;
+			bytes += size;
+		},
+	});
+	return {objects, bytes};
+}
+
+async function walkTree(
+	root: string,
+	limit: number,
+	visitor: {file?: (file: string) => Promise<void>; dir?: (dir: string) => Promise<void>},
+): Promise<void> {
 	const dirs: Array<string> = [root];
 	let busy = 0;
 	let wake: Array<() => void> = [];
@@ -431,11 +451,8 @@ async function countFiles(root: string, limit: number): Promise<{objects: number
 		}
 		const files: Array<string> = [];
 		const flush = async (): Promise<void> => {
-			const sizes = await Promise.all(files.splice(0).map(async (file) => (await fs.promises.lstat(file)).size));
-			for (const size of sizes) {
-				objects += 1;
-				bytes += size;
-			}
+			const batch = files.splice(0);
+			if (visitor.file) await Promise.all(batch.map(visitor.file));
 		};
 		for await (const entry of handle) {
 			const full = path.join(dir, entry.name);
@@ -448,6 +465,7 @@ async function countFiles(root: string, limit: number): Promise<{objects: number
 			}
 		}
 		await flush();
+		if (visitor.dir) await visitor.dir(dir);
 	};
 	const worker = async (): Promise<void> => {
 		for (;;) {
@@ -470,7 +488,43 @@ async function countFiles(root: string, limit: number): Promise<{objects: number
 		}
 	};
 	await Promise.all(Array.from({length: limit}, worker));
-	return {objects, bytes};
+}
+
+async function fsyncPath(target: string): Promise<void> {
+	const handle = await fs.promises.open(target, fs.constants.O_RDONLY);
+	try {
+		await handle.sync();
+	} finally {
+		await handle.close();
+	}
+}
+
+async function syncFilesystem(root: string): Promise<boolean> {
+	if (process.platform !== 'linux') return false;
+	try {
+		await promisify(execFile)('sync', ['-f', root]);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+async function flushImport(
+	root: string,
+	folders: Array<string>,
+	limit: number,
+	output: MigrationOutput,
+): Promise<void> {
+	const synced = await syncFilesystem(root);
+	const fileSyncs = new Semaphore(limit);
+	if (!synced) output.info(`sync -f ${root} did not run, flushing each file to disk instead`);
+	for (const folder of new Set([...folders, META_DIR])) {
+		await walkTree(path.join(root, folder), limit, {
+			...(synced ? {} : {file: (file: string) => fileSyncs.run(() => fsyncPath(file))}),
+			dir: fsyncPath,
+		});
+	}
+	await fsyncPath(root);
 }
 
 async function assertImportTarget(root: string): Promise<void> {
@@ -574,6 +628,7 @@ async function importInto(
 		readOnly: false,
 		requireLayout: options.verifyOnly || options.addMissing === true,
 		fsyncConcurrency: concurrencyOf(options),
+		deferSync: options.fsyncEach !== true,
 	});
 	const names = [...new Set([buckets.cdn, buckets.uploads, buckets.reports, buckets.harvests])];
 	if (await source.hasBucket(GEOIP_BUCKET)) names.push(GEOIP_BUCKET);
@@ -667,6 +722,14 @@ async function importInto(
 		);
 		for (const plan of plans) {
 			await copyBucket(plan, source, target, options, buckets, now, skipped, output);
+		}
+		if (options.fsyncEach !== true) {
+			await flushImport(
+				options.root,
+				plans.map((plan) => plan.folder),
+				concurrencyOf(options),
+				output,
+			);
 		}
 		writeLayoutSync(options.root);
 	}

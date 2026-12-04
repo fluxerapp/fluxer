@@ -65,6 +65,7 @@ export interface FilesystemStorageOptions {
 	readOnly: boolean;
 	requireLayout?: boolean;
 	fsyncConcurrency?: number;
+	deferSync?: boolean;
 	logger?: LoggerInterface;
 	statfs?: (root: string) => Promise<fs.StatsFs>;
 }
@@ -97,7 +98,7 @@ async function ignoreMissing<T>(operation: Promise<T>): Promise<T | null> {
 	}
 }
 
-class Semaphore {
+export class Semaphore {
 	private available: number;
 	private readonly waiters: Array<() => void> = [];
 
@@ -129,6 +130,7 @@ export class FilesystemStorageService implements IStorageService {
 	private readonly multipartDir: string;
 	private readonly trashDir: string;
 	private readonly fsyncs: Semaphore;
+	private readonly deferSync: boolean;
 	private readonly logger: LoggerInterface | undefined;
 	private readonly statfs: (root: string) => Promise<fs.StatsFs>;
 	private space: StorageSpace | null = null;
@@ -149,6 +151,7 @@ export class FilesystemStorageService implements IStorageService {
 		this.buckets = options.buckets;
 		this.readOnly = options.readOnly;
 		this.fsyncs = new Semaphore(options.fsyncConcurrency ?? FSYNC_CONCURRENCY);
+		this.deferSync = options.deferSync ?? false;
 		this.tmpDir = path.join(options.root, STAGING_DIR, STAGING_TMP);
 		this.multipartDir = path.join(options.root, STAGING_DIR, STAGING_MULTIPART);
 		this.trashDir = path.join(options.root, STAGING_DIR, STAGING_TRASH);
@@ -254,10 +257,12 @@ export class FilesystemStorageService implements IStorageService {
 	}
 
 	private async fsync(handle: FileHandle): Promise<void> {
+		if (this.deferSync) return;
 		await this.fsyncs.run(() => handle.sync());
 	}
 
 	private async syncDir(dir: string): Promise<void> {
+		if (this.deferSync) return;
 		const handle = await fs.promises.open(dir, fs.constants.O_RDONLY);
 		try {
 			await this.fsync(handle);
