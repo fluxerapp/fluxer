@@ -80,6 +80,8 @@ export class User {
 	readonly lastVoiceActivitySharingChangeAt: Date | null;
 	readonly attestedAgeFloor: AttestedAgeFloor | null;
 	readonly ageAttestedAt: Date | null;
+	readonly emailBouncedReason: string | null;
+	readonly emailBouncedAt: Date | null;
 	readonly version: number;
 
 	constructor(row: UserRow) {
@@ -149,6 +151,8 @@ export class User {
 		this.lastVoiceActivitySharingChangeAt = row.last_voice_activity_sharing_change_at ?? null;
 		this.attestedAgeFloor = isAttestedAgeFloor(row.attested_age_floor) ? row.attested_age_floor : null;
 		this.ageAttestedAt = row.age_attested_at ?? null;
+		this.emailBouncedReason = row.email_bounced_reason ?? null;
+		this.emailBouncedAt = row.email_bounced_at ?? null;
 		this.version = row.version;
 	}
 
@@ -236,6 +240,8 @@ export class User {
 			last_voice_activity_sharing_change_at: this.lastVoiceActivitySharingChangeAt,
 			attested_age_floor: this.attestedAgeFloor,
 			age_attested_at: this.ageAttestedAt,
+			email_bounced_reason: this.emailBouncedReason,
+			email_bounced_at: this.emailBouncedAt,
 			version: this.version,
 		};
 	}
