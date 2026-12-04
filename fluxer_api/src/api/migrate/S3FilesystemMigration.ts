@@ -32,6 +32,8 @@ const STORAGE_MIGRATION_FREE_SPACE_FACTOR = 1.1;
 
 const WEED_MULTIPART_PREFIX = '.uploads/';
 const PROGRESS_EVERY = 1000;
+const STORAGE_MIGRATION_CONCURRENCY = 16;
+const STORAGE_MIGRATION_MAX_CONCURRENCY = 128;
 const ROOT_ENTRIES_ALLOWED_BEFORE_IMPORT = new Set([LAYOUT_FILE, STAGING_DIR, META_DIR, 'lost+found']);
 const PLACEMENT_ERROR_CODES = new Set(['EEXIST', 'ENOTDIR', 'EISDIR', 'ENOTEMPTY']);
 const SOURCE_ATTEMPTS = 7;
@@ -67,6 +69,7 @@ export interface S3FilesystemMigrationOptions {
 	samplePercent: number;
 	sampleMin: number;
 	uploadsTtlMs: number | null;
+	concurrency?: number;
 }
 
 type StorageMigrationSkipReason =
@@ -103,7 +106,7 @@ export interface S3FilesystemMigrationReport {
 	attachments: Array<string>;
 }
 
-export const STORAGE_MIGRATION_USAGE = `usage: MigrateEntrypoint storage [--root <dir>] [--verify-only] [--check] [--add-missing] [--sample-percent <n>] [--sample-min <n>]
+export const STORAGE_MIGRATION_USAGE = `usage: MigrateEntrypoint storage [--root <dir>] [--verify-only] [--check] [--add-missing] [--sample-percent <n>] [--sample-min <n>] [--concurrency <n>]
 
   --root            the folder to write the files into, FLUXER_STORAGE_ROOT by default
   --folders         the folder of each kind of file when it differs from its bucket, such as cdn=fluxer,uploads=fluxer-uploads
@@ -112,6 +115,7 @@ export const STORAGE_MIGRATION_USAGE = `usage: MigrateEntrypoint storage [--root
   --add-missing     copy only the objects the folder doesn't have yet, into a folder that may hold files
   --sample-percent  share of objects whose sha256 is compared, ${STORAGE_MIGRATION_SAMPLE_PERCENT} by default
   --sample-min      least number of objects per bucket whose sha256 is compared, ${STORAGE_MIGRATION_SAMPLE_MIN} by default
+  --concurrency     objects copied and checked at once, FLUXER_STORAGE_MIGRATION_CONCURRENCY or ${STORAGE_MIGRATION_CONCURRENCY} by default, at most ${STORAGE_MIGRATION_MAX_CONCURRENCY}
 
   Uploads older than FLUXER_STORAGE_UPLOADS_TTL (or FLUXER_SEAWEEDFS_UPLOADS_TTL, 1d by default) are not copied.`;
 
@@ -134,6 +138,14 @@ export function parseS3FilesystemArgs(
 	if (samplePercent > 100) {
 		throw new MigrationUsageError('--sample-percent must be at most 100');
 	}
+	const concurrency = positiveInteger(
+		'concurrency',
+		values.concurrency ?? (env.FLUXER_STORAGE_MIGRATION_CONCURRENCY || undefined),
+		STORAGE_MIGRATION_CONCURRENCY,
+	);
+	if (concurrency > STORAGE_MIGRATION_MAX_CONCURRENCY) {
+		throw new MigrationUsageError(`--concurrency must be at most ${STORAGE_MIGRATION_MAX_CONCURRENCY}`);
+	}
 	let uploadsTtlMs: number | null;
 	try {
 		uploadsTtlMs = parseUploadsTtlMs(env.FLUXER_STORAGE_UPLOADS_TTL || env.FLUXER_SEAWEEDFS_UPLOADS_TTL || '1d');
@@ -149,6 +161,7 @@ export function parseS3FilesystemArgs(
 		samplePercent,
 		sampleMin: positiveInteger('sample-min', values['sample-min'], STORAGE_MIGRATION_SAMPLE_MIN),
 		uploadsTtlMs,
+		concurrency,
 	};
 }
 
@@ -165,6 +178,7 @@ function parseStorageArgs(args: ReadonlyArray<string>) {
 			'add-missing': {type: 'boolean'},
 			'sample-percent': {type: 'string'},
 			'sample-min': {type: 'string'},
+			concurrency: {type: 'string'},
 		},
 	});
 }
@@ -355,6 +369,35 @@ function skipReason(
 	return null;
 }
 
+async function eachLimit<T>(
+	items: AsyncIterable<T> | Iterable<T>,
+	limit: number,
+	run: (item: T) => Promise<void>,
+): Promise<void> {
+	const running = new Set<Promise<void>>();
+	const failures: Array<unknown> = [];
+	for await (const item of items) {
+		if (failures.length > 0) break;
+		const task: Promise<void> = run(item).then(
+			() => {
+				running.delete(task);
+			},
+			(error: unknown) => {
+				running.delete(task);
+				failures.push(error);
+			},
+		);
+		running.add(task);
+		if (running.size >= limit) await Promise.race(running);
+	}
+	await Promise.all(running);
+	if (failures.length > 0) throw failures[0];
+}
+
+function concurrencyOf(options: S3FilesystemMigrationOptions): number {
+	return options.concurrency ?? STORAGE_MIGRATION_CONCURRENCY;
+}
+
 function inSample(key: string, percent: number): boolean {
 	return createHash('sha256').update(key).digest().readUInt16BE(0) % 100 < percent;
 }
@@ -367,27 +410,66 @@ async function sha256Of(stream: Readable): Promise<string> {
 	return hash.digest('hex');
 }
 
-async function countFiles(dir: string): Promise<{objects: number; bytes: number}> {
+async function countFiles(root: string, limit: number): Promise<{objects: number; bytes: number}> {
 	let objects = 0;
 	let bytes = 0;
-	let handle: fs.Dir;
-	try {
-		handle = await fs.promises.opendir(dir);
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {objects, bytes};
-		throw error;
-	}
-	for await (const entry of handle) {
-		const full = path.join(dir, entry.name);
-		if (entry.isDirectory()) {
-			const inner = await countFiles(full);
-			objects += inner.objects;
-			bytes += inner.bytes;
-		} else if (entry.isFile()) {
-			objects += 1;
-			bytes += (await fs.promises.lstat(full)).size;
+	const dirs: Array<string> = [root];
+	let busy = 0;
+	let wake: Array<() => void> = [];
+	const notify = (): void => {
+		const waiting = wake;
+		wake = [];
+		for (const resolve of waiting) resolve();
+	};
+	const visit = async (dir: string): Promise<void> => {
+		let handle: fs.Dir;
+		try {
+			handle = await fs.promises.opendir(dir, {bufferSize: 256});
+		} catch (error) {
+			if (dir === root && (error as NodeJS.ErrnoException).code === 'ENOENT') return;
+			throw error;
 		}
-	}
+		const files: Array<string> = [];
+		const flush = async (): Promise<void> => {
+			const sizes = await Promise.all(files.splice(0).map(async (file) => (await fs.promises.lstat(file)).size));
+			for (const size of sizes) {
+				objects += 1;
+				bytes += size;
+			}
+		};
+		for await (const entry of handle) {
+			const full = path.join(dir, entry.name);
+			if (entry.isDirectory()) {
+				dirs.push(full);
+				notify();
+			} else if (entry.isFile()) {
+				files.push(full);
+				if (files.length >= limit) await flush();
+			}
+		}
+		await flush();
+	};
+	const worker = async (): Promise<void> => {
+		for (;;) {
+			const dir = dirs.pop();
+			if (dir === undefined) {
+				if (busy === 0) {
+					notify();
+					return;
+				}
+				await new Promise<void>((resolve) => wake.push(resolve));
+				continue;
+			}
+			busy += 1;
+			try {
+				await visit(dir);
+			} finally {
+				busy -= 1;
+				notify();
+			}
+		}
+	};
+	await Promise.all(Array.from({length: limit}, worker));
 	return {objects, bytes};
 }
 
@@ -611,9 +693,11 @@ async function copyBucket(
 	output: MigrationOutput,
 ): Promise<void> {
 	let copied = 0;
-	for await (const object of source.list(plan.bucket)) {
-		if (skipReason(plan.bucket, object, buckets, options.uploadsTtlMs, now) || plan.excluded.has(object.key)) continue;
-		if (options.addMissing && (await target.getObjectMetadata(plan.folder, object.key)) !== null) continue;
+	const wanted = filterObjects(source.list(plan.bucket), (object) => {
+		return !skipReason(plan.bucket, object, buckets, options.uploadsTtlMs, now) && !plan.excluded.has(object.key);
+	});
+	await eachLimit(wanted, concurrencyOf(options), async (object) => {
+		if (options.addMissing && (await target.getObjectMetadata(plan.folder, object.key)) !== null) return;
 		const placed = await retrySource(plan.bucket, object.key, async (): Promise<StorageMigrationSkipReason | null> => {
 			const read = await readSource(source, plan.bucket, object.key);
 			if (read === null) return 'missing-at-source';
@@ -642,13 +726,22 @@ async function copyBucket(
 		});
 		if (placed !== null) {
 			excludeObject(plan, object, placed, skipped);
-			continue;
+			return;
 		}
 		copied += 1;
 		plan.copied = copied;
 		if (copied % PROGRESS_EVERY === 0) {
 			output.info(`${plan.bucket}: copied ${copied} of ${plan.objects}`);
 		}
+	});
+}
+
+async function* filterObjects(
+	objects: AsyncIterable<SourceObject>,
+	keep: (object: SourceObject) => boolean,
+): AsyncIterable<SourceObject> {
+	for await (const object of objects) {
+		if (keep(object)) yield object;
 	}
 }
 
@@ -662,7 +755,7 @@ async function verifyBucket(
 	skipped: Array<StorageMigrationSkip>,
 ): Promise<StorageMigrationBucketReport> {
 	const mismatches: Array<string> = [];
-	for (const key of [...plan.samples]) {
+	await eachLimit([...plan.samples], concurrencyOf(options), async (key) => {
 		const expected = await retrySource(plan.bucket, key, async () => {
 			const read = await readSource(source, plan.bucket, key);
 			return read === null ? null : await fromSource(sha256Of(read.body));
@@ -674,21 +767,22 @@ async function verifyBucket(
 			} else {
 				plan.samples = plan.samples.filter((sample) => sample !== key);
 			}
-			continue;
+			return;
 		}
 		let actual: string;
 		try {
 			actual = await target.computeObjectSha256(plan.folder, key);
 		} catch (error) {
 			mismatches.push(`${key}: ${error instanceof Error ? error.message : String(error)}`);
-			continue;
+			return;
 		}
 		if (actual !== expected) mismatches.push(`${key}: sha256 differs`);
-	}
+	});
+	mismatches.sort();
 	if (options.addMissing) {
 		mismatches.push(...(await compareKeys(plan, source, target, options, buckets, now, skipped)));
 	} else {
-		const stored = await countFiles(path.join(target.root, plan.folder));
+		const stored = await countFiles(path.join(target.root, plan.folder), concurrencyOf(options));
 		if (stored.objects !== plan.objects || stored.bytes !== plan.bytes) {
 			const details = await compareKeys(plan, source, target, options, buckets, now, skipped);
 			if (stored.objects !== plan.objects) {
@@ -724,20 +818,22 @@ async function compareKeys(
 ): Promise<Array<string>> {
 	const mismatches: Array<string> = [];
 	let missing = 0;
-	for await (const object of source.list(plan.bucket)) {
-		if (skipReason(plan.bucket, object, buckets, options.uploadsTtlMs, now) || plan.excluded.has(object.key)) continue;
+	const listed = filterObjects(source.list(plan.bucket), (object) => {
+		return !skipReason(plan.bucket, object, buckets, options.uploadsTtlMs, now) && !plan.excluded.has(object.key);
+	});
+	await eachLimit(listed, concurrencyOf(options), async (object) => {
 		const meta = await target.getObjectMetadata(plan.folder, object.key);
 		if (meta === null) {
 			if (await goneAtSource(source, plan.bucket, object.key)) {
 				excludeObject(plan, object, 'missing-at-source', skipped);
-				continue;
+				return;
 			}
 			missing += 1;
 			if (missing <= 5) mismatches.push(`${object.key}: not in the folder`);
 		} else if (meta.contentLength !== object.size) {
 			mismatches.push(`${object.key}: ${object.size} bytes in the object store, ${meta.contentLength} in the folder`);
 		}
-	}
+	});
 	if (missing > 5) mismatches.push(`${missing - 5} more objects are not in the folder`);
 	return mismatches;
 }
