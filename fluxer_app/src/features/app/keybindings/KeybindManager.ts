@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {focusJumpSectionIfFocusLost} from '@app/features/accessibility/utils/JumpSections';
 import {organizeChannels} from '@app/features/app/components/layout/utils/ChannelOrganization';
 import {
 	isTextEditingShortcutEvent,
@@ -33,6 +34,7 @@ import {
 } from '@app/features/app/keybindings/utils/EditableElement';
 import {keyNameForGlobalHook, physicalKeyNameForGlobalHook} from '@app/features/app/keybindings/utils/GlobalHookKeys';
 import {
+	shouldLeaveEscapeToOverlay,
 	shouldSuppressLocalShortcutForModalFocus,
 	shouldSuppressShortcutForFullscreenMedia,
 } from '@app/features/app/keybindings/utils/ModalSuppression';
@@ -75,6 +77,7 @@ import {shouldUseKeyboardShortcutsOverlayFallbackFromEvent} from '@app/features/
 import {jsKeyToUiohookKeycode} from '@app/features/input/utils/UiohookKeycodes';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import MessageFocus from '@app/features/messaging/state/MessageFocus';
+import {focusChannelTextareaIfFocusLost} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import {getSortedDmChannels} from '@app/features/messaging/utils/DmChannelUtils';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import Navigation from '@app/features/navigation/state/Navigation';
@@ -86,6 +89,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
+import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {isWebReservedZoomShortcut} from '@app/features/ui/utils/AppZoomKeybindUtils';
 import {getElectronAPI, isNativeMacOS} from '@app/features/ui/utils/NativeUtils';
@@ -108,7 +112,7 @@ import type {
 	GlobalShortcutsSyncPayload,
 } from '@app/types/electron.d';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {shouldPreferLayoutKey} from '@fluxer/desktop_ipc/src/GlobalShortcutKeyNames';
 import type {I18n} from '@lingui/core';
 import CombokeysImport from 'combokeys';
@@ -196,6 +200,13 @@ function legacyHoldSourceId(binding: HoldBindingRuntime): string {
 	return `legacy:${hookShortcutIdForAction(binding.action, binding.combo)}`;
 }
 
+const EDITABLE_ALWAYS_ALLOWED_ACTIONS: ReadonlySet<KeybindCommand> = new Set(['nav_section_next', 'nav_section_prev']);
+
+const isFocusOnDocumentBody = (): boolean => {
+	const active = document.activeElement;
+	return active == null || active === document.body || active === document.documentElement;
+};
+
 class KeybindManager {
 	private handlers = new Map<KeybindCommand, KeybindHandler>();
 	private initialized = false;
@@ -241,15 +252,14 @@ class KeybindManager {
 		const effectiveGuildId = guildId ?? channel?.guildId ?? null;
 		if (channel?.guildId) {
 			NavigationCommands.selectChannel(channel.guildId, channelId);
-			return;
-		}
-		if (channel && !channel.guildId) {
+		} else if (channel && !channel.guildId) {
 			NavigationCommands.selectChannel(ME, channelId);
+		} else if (effectiveGuildId) {
+			NavigationCommands.selectChannel(effectiveGuildId, channelId);
+		} else {
 			return;
 		}
-		if (effectiveGuildId) {
-			NavigationCommands.selectChannel(effectiveGuildId, channelId);
-		}
+		focusChannelTextareaIfFocusLost(channelId);
 	}
 
 	private readonly resolvedKeybindsValue = computed(
@@ -311,6 +321,7 @@ class KeybindManager {
 			return;
 		}
 		NavigationCommands.deselectGuild();
+		focusJumpSectionIfFocusLost('messages');
 	}
 
 	navigateToLastCommunityChannel(): boolean {
@@ -343,6 +354,7 @@ class KeybindManager {
 		const safeIndex = currentIndex <= 0 && currentGuildId ? 0 : currentIndex;
 		const slotCount = guilds.length + 1;
 		const nextIndex = (safeIndex + direction + slotCount) % slotCount;
+		PopoutCommands.closeAllForDocument(document);
 		this.navigateToGuildLikeSlot(nextIndex);
 	}
 
@@ -393,6 +405,7 @@ class KeybindManager {
 		const nextIndex = (safeIndex + direction + slotCount) % slotCount;
 		if (nextIndex === 0) {
 			NavigationCommands.deselectGuild();
+			focusJumpSectionIfFocusLost('messages');
 			return;
 		}
 		const channel = dmChannels[nextIndex - 1];
@@ -1767,7 +1780,7 @@ class KeybindManager {
 		if (!channelId) return false;
 		const channel = Channels.getChannel(channelId);
 		if (!channel) return false;
-		if (channel.type === ChannelTypes.GUILD_VOICE) {
+		if (isGuildVoiceLikeChannelType(channel.type)) {
 			return isKeybindBlockedByCompactVoiceCallView({
 				action,
 				channelType: channel.type,
@@ -1982,7 +1995,9 @@ class KeybindManager {
 		if (shouldSuppressShortcutForFullscreenMedia(event)) return true;
 		const target = event.target ?? null;
 		if (shouldSuppressLocalShortcutForModalFocus(entry, target)) return true;
+		if (shouldLeaveEscapeToOverlay(entry, target)) return true;
 		if (!isEditableElement(target)) return false;
+		if (EDITABLE_ALWAYS_ALLOWED_ACTIONS.has(entry.action)) return false;
 		if (isTextEditingShortcutEvent(event)) return true;
 		if (this.shouldAllowLocalShortcutFromEditable(entry, target)) {
 			return false;
@@ -2022,7 +2037,7 @@ class KeybindManager {
 		if (requiresKeyboardMode && !KeyboardMode.keyboardModeEnabled) {
 			return false;
 		}
-		if (action === 'chat_focus_textarea' && KeyboardMode.keyboardModeEnabled) {
+		if (action === 'chat_focus_textarea' && (KeyboardMode.keyboardModeEnabled || !isFocusOnDocumentBody())) {
 			return false;
 		}
 		if (!this.isActionAvailableForLocalShortcut(action)) {

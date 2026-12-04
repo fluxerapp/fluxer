@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/durations
 import fluxer_gateway/core/error
 import fluxer_gateway/core/guild as core_guild
@@ -19,6 +18,7 @@ import fluxer_gateway/gateway/limits
 import fluxer_gateway/guild/handoff/signal as guild_signal
 import fluxer_gateway/presence/handoff/signal as presence_signal
 import fluxer_gateway/presence/protocol
+import fluxer_gateway/session/arrival_log
 import fluxer_gateway/session/calls
 import fluxer_gateway/session/control.{type Control}
 import fluxer_gateway/session/departure
@@ -61,6 +61,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
 import gleam/result
 import gleam/set
+import logging
 
 fn init_timeout_ms() -> Int {
   durations.session().server_init_timeout_ms
@@ -186,6 +187,25 @@ fn init(start: Start) -> actor.Initialised(State, Message, SessionRef) {
       presence_replies:,
     )
   let #(state, adopted) = arrive(state, seed.moved)
+  let state = case seed.transferred, state.ready, state.arrival {
+    True, None, Settled -> {
+      logging.log(
+        logging.Warning,
+        "session_moved_without_state: session_id="
+          <> session.session_id_to_string(seed.id),
+      )
+      process.send(inbox, Terminate(session.TerminatedByManager))
+      state
+    }
+    True, None, _ ->
+      list.fold(seed.guilds, state, fn(acc, guild) {
+        case list.contains(adopted, guild) {
+          True -> acc
+          False -> readiness.mark_unavailable(acc, guild, False)
+        }
+      })
+    _, _, _ -> state
+  }
   leases.open(process.self(), state.user_id)
   case seed.transferred {
     True -> voice.session_rehydrated(state)
@@ -207,9 +227,11 @@ fn init(start: Start) -> actor.Initialised(State, Message, SessionRef) {
   })
   case seed.transferred {
     True -> {
-      let rejoining = list.length(seed.guilds) - list.length(adopted)
-      rebinds("guild", "fallback", rejoining)
-      fallbacks("guild", "not_adopted", rejoining)
+      let expected = handed_over(seed)
+      let missing = expected - list.length(adopted)
+      rebinds("guild", "fallback", missing)
+      fallbacks("guild", "not_adopted", missing)
+      report_rejoining(seed, expected, list.length(adopted))
       case presence_link.is_linked(state) {
         True -> Nil
         False -> {
@@ -280,6 +302,46 @@ fn arrive(state: State, moved: Option(seed.Moved)) -> #(State, List(GuildId)) {
 fn source_pid(source: SessionRef) -> Option(process.Pid) {
   process.subject_owner(source.inbox) |> option.from_result
 }
+
+fn handed_over(seed: Seed) -> Int {
+  case seed.moved {
+    Some(moved) -> list.length(moved.linked)
+    None -> list.length(seed.guilds)
+  }
+}
+
+fn report_rejoining(seed: Seed, expected: Int, adopted: Int) -> Nil {
+  let guilds = list.length(seed.guilds)
+  case
+    arrival_log.classify(
+      guilds:,
+      expected:,
+      adopted:,
+      moved: option.is_some(seed.moved),
+    )
+  {
+    Error(Nil) -> Nil
+    Ok(reason) ->
+      arrival_log.warn(arrival_log.Arrival(
+        session_id: session.session_id_to_string(seed.id),
+        source_node: source_node(seed.moved),
+        guilds:,
+        expected:,
+        adopted:,
+        reason:,
+      ))
+  }
+}
+
+fn source_node(moved: Option(seed.Moved)) -> String {
+  case option.then(moved, fn(found) { source_pid(found.source) }) {
+    Some(pid) -> atom.to_string(pid_node(pid))
+    None -> "unknown"
+  }
+}
+
+@external(erlang, "erlang", "node")
+fn pid_node(pid: process.Pid) -> Atom
 
 fn announce(
   me: SessionRef,
@@ -516,6 +578,8 @@ fn on_inbox(state: State, inbox: SessionInbox) -> Step {
       ))
     GuildDown(guild, retry_after_ms) ->
       Go(guilds.guild_down(state, guild, retry_after_ms))
+    session.GuildLost(guild, retry_after_ms) ->
+      Go(guilds.guild_lost(state, guild, retry_after_ms))
     session.GuildRebound(..) | session.PresenceRebound(..) -> Go(state)
     Terminate(_) -> stop(state)
   }
@@ -777,6 +841,7 @@ fn replay_after_attach(state: State, seq: Int, timing: Timing) -> State {
       })
     False -> st.send_frames(state, frames)
   }
+  guilds.resync_member_lists(state)
   state
 }
 
@@ -793,7 +858,7 @@ fn resumed_payload(
           #(
             "_timings_gw",
             timing
-              |> timings.record("replay_missed_events", replay_started_us, None)
+              |> timings.record("replay_missed_events", replay_started_us)
               |> timings.finish,
           ),
         ]),
@@ -869,15 +934,14 @@ fn on_control(state: State, message: Control) -> Step {
     control.MoveDone(..) -> Go(state)
     control.HandOff(target, reply) -> {
       let state = dispatch.flush_reactions(state)
-      let speaks_moves = wire.speaks(target, wire.move_forms_epoch)
       let committed =
-        transfer.push(target, export(state, speaks_moves), speaks_moves)
+        transfer.push(target, export(state))
         |> result.map(transfer.commit)
       case committed {
         Ok(transfer.Adopted(target)) -> {
           registry.depart(state.me)
           process.send(reply, True)
-          departure.run(state, target, speaks_moves)
+          departure.run(state, target)
           stop(State(..state, fenced: True))
         }
         Ok(transfer.Unconfirmed) -> {
@@ -961,6 +1025,7 @@ fn reattach(state: State, socket: SocketRef, seq: Int) -> State {
           |> list.sized_chunk(max_inline_replay)
           |> list.each(st.send_frames(state, _))
           process.send(socket.outbox, session.Reattached(state.id))
+          guilds.resync_member_lists(state)
         }
       }
       state
@@ -968,7 +1033,7 @@ fn reattach(state: State, socket: SocketRef, seq: Int) -> State {
   }
 }
 
-fn export(state: State, speaks_moves: Bool) -> Seed {
+fn export(state: State) -> Seed {
   let #(buffer, dropped_up_to) = replay_buffer.transfer(state.replay)
   Seed(
     id: state.id,
@@ -1002,8 +1067,8 @@ fn export(state: State, speaks_moves: Bool) -> Seed {
     health: state.health,
     presence_view: state.presence_view,
     transferred: True,
-    moved: case state.ready, speaks_moves {
-      None, True ->
+    moved: case state.ready {
+      None ->
         Some(seed.Moved(
           source: state.me,
           linked: links.linked(state.links),
@@ -1016,7 +1081,7 @@ fn export(state: State, speaks_moves: Bool) -> Seed {
           suppress_presences: state.suppress_presences,
           pending_presences: state.pending_presences,
         ))
-      _, _ -> None
+      Some(_) -> None
     },
   )
 }
@@ -1033,7 +1098,7 @@ fn on_internal(state: State, message: Internal) -> Step {
         StillDown(state) -> Go(state)
       }
     PresenceTimeout(attempt) -> Go(presence_link.on_timeout(state, attempt))
-    ReadyDeadline -> next(readiness.send_ready(state))
+    ReadyDeadline -> next(readiness.at_deadline(state))
     EnablePresenceUpdates -> Go(dispatch.enable_presences(state))
     RepairTick -> {
       st.schedule(state, links.jitter(repair_interval_ms(), 20), RepairTick)

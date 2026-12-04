@@ -174,22 +174,37 @@ fn exists(name: Atom) -> Bool {
 }
 
 pub fn lookup_settings(user: Int, guild: Int) -> Lookup {
-  case exists(settings_name()) {
+  let table = settings_name()
+  case exists(table) {
     False -> Uncached
-    True ->
-      case ets_lookup(settings_name(), #(user, guild)) {
-        [SettingsRow(entry: Known(settings, expires_at_ms), ..)] ->
-          case monotonic_time(Millisecond) < expires_at_ms {
-            True -> Cached(settings)
-            False -> Uncached
-          }
-        [SettingsRow(entry: Failed(until_ms), ..)] ->
-          case monotonic_time(Millisecond) < until_ms {
-            True -> FailedEntry
-            False -> Uncached
-          }
-        _ -> Uncached
+    True -> lookup_in(table, user, guild, monotonic_time(Millisecond))
+  }
+}
+
+pub fn lookup_many(users: List(Int), guild: Int) -> List(#(Int, Lookup)) {
+  let table = settings_name()
+  case exists(table) {
+    False -> list.map(users, fn(user) { #(user, Uncached) })
+    True -> {
+      let now = monotonic_time(Millisecond)
+      list.map(users, fn(user) { #(user, lookup_in(table, user, guild, now)) })
+    }
+  }
+}
+
+fn lookup_in(table: Atom, user: Int, guild: Int, now: Int) -> Lookup {
+  case ets_lookup(table, #(user, guild)) {
+    [SettingsRow(entry: Known(settings, expires_at_ms), ..)] ->
+      case now < expires_at_ms {
+        True -> Cached(settings)
+        False -> Uncached
       }
+    [SettingsRow(entry: Failed(until_ms), ..)] ->
+      case now < until_ms {
+        True -> FailedEntry
+        False -> Uncached
+      }
+    _ -> Uncached
   }
 }
 

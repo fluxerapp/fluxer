@@ -203,6 +203,7 @@ export async function mapChannelToResponse(params: MapChannelToResponseParams): 
 			response = serializeGuildTextChannel(channel, ctx);
 			break;
 		case ChannelTypes.GUILD_VOICE:
+		case ChannelTypes.GUILD_STAGE_VOICE:
 			response = serializeGuildVoiceChannel(channel, ctx);
 			break;
 		case ChannelTypes.GUILD_FORUM:

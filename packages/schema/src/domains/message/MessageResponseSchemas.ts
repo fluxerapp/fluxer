@@ -66,7 +66,7 @@ const ReactionEmojiResponse = z.object({
 export const MessageReactionResponse = z.object({
 	emoji: ReactionEmojiResponse.describe('The emoji used for the reaction'),
 	count: Int32Type.describe('The total number of times this reaction has been used'),
-	me: z.boolean().nullish().describe('Whether the current user has reacted with this emoji'),
+	me: z.boolean().describe('Whether the current user has reacted with this emoji'),
 });
 
 export type MessageReactionResponse = z.infer<typeof MessageReactionResponse>;
@@ -268,7 +268,7 @@ export interface ReactionEmoji {
 export interface MessageReaction {
 	readonly emoji: ReactionEmoji;
 	readonly count: number;
-	readonly me?: true;
+	readonly me?: boolean;
 	readonly me_burst?: boolean;
 	readonly count_details?: {
 		readonly burst: number;

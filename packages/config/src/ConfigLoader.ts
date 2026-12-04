@@ -199,6 +199,17 @@ function defaultConfig(): MasterConfig {
 			connection_initiation_secret: '',
 			profile_pseudonym_secret: '',
 			sso_allow_private_addresses: false,
+			sso: {
+				enabled: null,
+				enforced: null,
+				auto_provision: null,
+				issuer: '',
+				client_id: '',
+				client_secret: '',
+				scope: '',
+				display_name: '',
+				allowed_domains: [],
+			},
 			passkeys: {
 				rp_name: 'Fluxer',
 				rp_id: '',
@@ -262,6 +273,9 @@ function defaultConfig(): MasterConfig {
 			youtube: {
 				api_key: '',
 			},
+			unfurl: {
+				enabled: true,
+			},
 			cache_purge: {
 				adapter: 'none',
 				http: {
@@ -308,9 +322,7 @@ function defaultConfig(): MasterConfig {
 			age_policy: {},
 		},
 		payment_disputes: {},
-		operator_pass: {
-			grace_minutes: 30,
-		},
+		operator_pass: {},
 		dev: {
 			relax_registration_rate_limits: false,
 			disable_rate_limits: false,
@@ -388,6 +400,7 @@ function validateSingleEmail(value: string, name: string): void {
 
 const EMAIL_DOMAIN_PATTERN =
 	/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u;
+const EMAIL_TEMPLATE_KEY_PATTERN = /^[a-z][a-z0-9_]{0,63}$/u;
 const DEFAULT_SMTP_PORT = 587;
 const SMTP_HEADER_NAME_PATTERN = /^[\x21-\x39\x3b-\x7e]+$/u;
 const SMTP_HEADER_VALUE_PATTERN = /^[\x20-\x7e\t]*$/u;
@@ -425,21 +438,48 @@ function validateSmtpHeaders(headers: unknown, envName: string): void {
 	}
 }
 
+function normalizeEmailOutboxConfig(config: MasterConfig): void {
+	const templates = config.integrations.email.outbox_templates;
+	if (templates === undefined) return;
+	const normalized = [...new Set(templates.map((template) => template.trim().toLowerCase()))];
+	if (normalized.includes('all') && normalized.length > 1) {
+		throw new Error('FLUXER_EMAIL_OUTBOX_TEMPLATES must be either all or a list of email templates');
+	}
+	for (const template of normalized) {
+		if (!EMAIL_TEMPLATE_KEY_PATTERN.test(template)) {
+			throw new Error(
+				`FLUXER_EMAIL_OUTBOX_TEMPLATES entry ${JSON.stringify(template)} must be an email template such as email_verification`,
+			);
+		}
+	}
+	config.integrations.email.outbox_templates = normalized;
+}
+
 function normalizeEmailFallbackConfig(config: MasterConfig): void {
 	const email = config.integrations.email;
 	if (!email.fallback) return;
-	const {domains, smtp}: Partial<NonNullable<typeof email.fallback>> = email.fallback;
+	const {domains, smtp, failover}: Partial<NonNullable<typeof email.fallback>> = email.fallback;
+	if (failover !== undefined) assertBoolean(failover, 'FLUXER_EMAIL_FALLBACK_FAILOVER');
+	if (!domains?.length && !smtp && failover !== true) {
+		delete email.fallback;
+		return;
+	}
 	const missing = (envName: string) => new Error(`${envName} is required when an email fallback provider is set`);
-	if (!domains?.length) throw missing('FLUXER_EMAIL_FALLBACK_DOMAINS');
+	if (!domains?.length && failover !== true) throw missing('FLUXER_EMAIL_FALLBACK_DOMAINS');
 	if (!smtp?.host?.trim()) throw missing('FLUXER_EMAIL_FALLBACK_SMTP_HOST');
 	if (!smtp.username?.trim()) throw missing('FLUXER_EMAIL_FALLBACK_SMTP_USERNAME');
 	if (!smtp.password?.trim()) throw missing('FLUXER_EMAIL_FALLBACK_SMTP_PASSWORD');
 	const port: unknown = smtp.port ?? DEFAULT_SMTP_PORT;
 	assertIntegerInRange(port, 'FLUXER_EMAIL_FALLBACK_SMTP_PORT', 1, 65_535);
 	validateSmtpHeaders(smtp.headers, 'FLUXER_EMAIL_FALLBACK_SMTP_HEADERS');
-	const normalizedDomains = domains.map((domain) => domain.trim().toLowerCase());
+	const normalizedDomains = (domains ?? []).map((domain) => domain.trim().toLowerCase());
 	if (normalizedDomains.includes('*') && new Set(normalizedDomains).size > 1) {
 		throw new Error('FLUXER_EMAIL_FALLBACK_DOMAINS must be either * or a list of domains');
+	}
+	if (failover === true && normalizedDomains.includes('*')) {
+		throw new Error(
+			'FLUXER_EMAIL_FALLBACK_FAILOVER needs a primary relay, so FLUXER_EMAIL_FALLBACK_DOMAINS cannot be *',
+		);
 	}
 	for (const domain of normalizedDomains) {
 		if (domain !== '*' && !EMAIL_DOMAIN_PATTERN.test(domain)) {
@@ -448,7 +488,11 @@ function normalizeEmailFallbackConfig(config: MasterConfig): void {
 			);
 		}
 	}
-	email.fallback = {domains: [...new Set(normalizedDomains)], smtp: {...smtp, port}};
+	email.fallback = {
+		domains: [...new Set(normalizedDomains)],
+		failover: failover === true,
+		smtp: {...smtp, port},
+	};
 }
 
 function validateUploadRelaySecret(value: string): void {
@@ -582,7 +626,11 @@ function validateApiWorkerConfig(config: MasterConfig): void {
 		assertOneOf(worker.mode, ['all_lanes', 'single_lane', 'single_task'], 'FLUXER_API_WORKER_MODE');
 	}
 	if (worker.lane !== undefined) {
-		assertOneOf(worker.lane, ['realtime', 'unfurl', 'lifecycle', 'batch', 'crosspost'], 'FLUXER_API_WORKER_LANE');
+		assertOneOf(
+			worker.lane,
+			['realtime', 'unfurl', 'lifecycle', 'batch', 'crosspost', 'email'],
+			'FLUXER_API_WORKER_LANE',
+		);
 	}
 	if (worker.mode === 'single_task') {
 		requireString(worker.task, 'FLUXER_API_WORKER_TASK');
@@ -879,6 +927,7 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	validateSingleEmail(config.integrations.email.reply_to_email, 'FLUXER_EMAIL_REPLY_TO_EMAIL');
 	validateSingleEmail(config.integrations.email.support_alert_email ?? '', 'FLUXER_EMAIL_SUPPORT_ALERT_EMAIL');
 	normalizeEmailFallbackConfig(config);
+	normalizeEmailOutboxConfig(config);
 	normalizeAppOriginAliases(config);
 	normalizeAgePolicyConfig(config);
 	validateApiMetricsPort(config);

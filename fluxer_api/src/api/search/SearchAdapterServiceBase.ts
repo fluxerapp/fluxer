@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Logger} from '@app/api/Logger';
 import {trackSearchTask} from '@app/api/search/SearchTaskTracker';
+import {ServiceUnavailableError} from '@fluxer/errors/src/domains/core/ServiceUnavailableError';
 import type {ISearchAdapter, SearchOptions, SearchResult} from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
+
+const UNAVAILABLE_ERROR_NAMES = new Set(['TimeoutError', 'ConnectionError', 'NoLivingConnectionsError']);
+
+function isSearchBackendUnavailable(error: unknown): error is Error {
+	if (!(error instanceof Error)) return false;
+	if (UNAVAILABLE_ERROR_NAMES.has(error.name)) return true;
+	const statusCode = (error as {statusCode?: unknown}).statusCode;
+	return error.name === 'ResponseError' && typeof statusCode === 'number' && (statusCode === 429 || statusCode >= 500);
+}
 
 export abstract class SearchAdapterServiceBase<
 	TFilters,
@@ -54,7 +65,15 @@ export abstract class SearchAdapterServiceBase<
 		return this.adapter.refreshIndex();
 	}
 
-	search(query: string, filters: TFilters, options?: SearchOptions): Promise<SearchResult<TDocument>> {
-		return this.adapter.search(query, filters, options);
+	async search(query: string, filters: TFilters, options?: SearchOptions): Promise<SearchResult<TDocument>> {
+		try {
+			return await this.adapter.search(query, filters, options);
+		} catch (error) {
+			if (isSearchBackendUnavailable(error)) {
+				Logger.warn({error}, 'Search backend did not respond to a query');
+				throw new ServiceUnavailableError({cause: error});
+			}
+			throw error;
+		}
 	}
 }

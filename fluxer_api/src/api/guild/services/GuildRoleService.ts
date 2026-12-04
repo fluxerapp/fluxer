@@ -222,7 +222,7 @@ export class GuildRoleService {
 			auditLogReason: auditLogReason ?? null,
 			changes: this.guildAuditLogService.computeChanges(null, this.serializeRoleForAudit(role)),
 		});
-		return this.mapRoleForViewer(guildId, role, viewer);
+		return this.mapRoleForViewer(role, viewer);
 	}
 
 	private async resolveRequestedPermissions(params: {
@@ -263,13 +263,9 @@ export class GuildRoleService {
 		return sanitizedPermissions;
 	}
 
-	private async mapRoleForViewer(
-		guildId: GuildID,
-		role: GuildRole,
-		viewer: ThreadViewer | undefined,
-	): Promise<GuildRoleResponse> {
+	private async mapRoleForViewer(role: GuildRole, viewer: ThreadViewer | undefined): Promise<GuildRoleResponse> {
 		const response = mapGuildRoleToResponse(role);
-		if (!(await shouldMaskThreadPermissionBits(guildId, viewer, [role.permissions]))) {
+		if (!(await shouldMaskThreadPermissionBits(viewer, [role.permissions]))) {
 			return response;
 		}
 		return {...response, permissions: stripThreadPermissionBits(role.permissions).toString()};
@@ -367,7 +363,7 @@ export class GuildRoleService {
 			metadata: {role_name: updatedRole.name},
 			changes,
 		});
-		return this.mapRoleForViewer(guildId, updatedRole, viewer);
+		return this.mapRoleForViewer(updatedRole, viewer);
 	}
 
 	async deleteRole(
@@ -479,7 +475,6 @@ export class GuildRoleService {
 		const roleResponses = sortedRoles.map((role) => ({role, response: mapGuildRoleToResponse(role)}));
 		if (
 			!(await shouldMaskThreadPermissionBits(
-				guildId,
 				viewer,
 				sortedRoles.map((role) => role.permissions),
 			))
@@ -1087,6 +1082,6 @@ export class GuildRoleService {
 
 	private resolveGuildLimit(guildFeatures: Iterable<string> | null, key: LimitKey, fallback: number): number {
 		const ctx = createLimitMatchContext({guildFeatures});
-		return resolveLimitSafe(this.limitConfigService.getConfigSnapshot(), ctx, key, fallback);
+		return resolveLimitSafe(this.limitConfigService.getConfigSnapshot(), ctx, key, fallback, 'guild');
 	}
 }

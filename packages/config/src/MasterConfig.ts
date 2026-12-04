@@ -11,7 +11,7 @@ type StorageBackendName = (typeof STORAGE_BACKEND_NAMES)[number];
 type PublicScheme = 'http' | 'https';
 export const CACHE_PURGE_ADAPTER_NAMES = ['none', 'http', 'controller'] as const;
 export type CachePurgeAdapterName = (typeof CACHE_PURGE_ADAPTER_NAMES)[number];
-export const STORE_PRODUCT_SLOT_NAMES = ['monthly', 'yearly', 'gift_1_month', 'gift_1_year'] as const;
+export const STORE_PRODUCT_SLOT_NAMES = ['monthly', 'yearly', 'gift_1_month', 'gift_6_month', 'gift_1_year'] as const;
 export type StoreProductSlotName = (typeof STORE_PRODUCT_SLOT_NAMES)[number];
 export const ACCOUNT_IDENTITY_MODE_NAMES = ['email', 'username'] as const;
 type AccountIdentityModeName = (typeof ACCOUNT_IDENTITY_MODE_NAMES)[number];
@@ -158,7 +158,7 @@ export interface MasterConfig {
 			discovery_transport_endpoint: string;
 			worker?: {
 				mode?: 'all_lanes' | 'single_lane' | 'single_task';
-				lane?: 'realtime' | 'unfurl' | 'lifecycle' | 'batch' | 'crosspost';
+				lane?: 'realtime' | 'unfurl' | 'lifecycle' | 'batch' | 'crosspost' | 'email';
 				task?: string;
 				enable_cron_scheduler?: boolean;
 				metrics_port?: number;
@@ -169,6 +169,7 @@ export interface MasterConfig {
 					lifecycle?: number;
 					batch?: number;
 					crosspost?: number;
+					email?: number;
 				};
 			};
 			storage_change_feed?: {
@@ -218,6 +219,17 @@ export interface MasterConfig {
 		connection_initiation_secret: string;
 		profile_pseudonym_secret: string;
 		sso_allow_private_addresses: boolean;
+		sso: {
+			enabled: boolean | null;
+			enforced: boolean | null;
+			auto_provision: boolean | null;
+			issuer: string;
+			client_id: string;
+			client_secret: string;
+			scope: string;
+			display_name: string;
+			allowed_domains: Array<string>;
+		};
 		passkeys: {
 			rp_name: string;
 			rp_id: string;
@@ -254,8 +266,10 @@ export interface MasterConfig {
 			app_base_url: string;
 			webhook_secret?: string;
 			smtp?: SmtpConfig;
+			outbox_templates?: Array<string>;
 			fallback?: {
 				domains: Array<string>;
+				failover?: boolean;
 				smtp: SmtpConfig & {headers?: Record<string, string>};
 			};
 		};
@@ -279,6 +293,8 @@ export interface MasterConfig {
 			health_interval_ms?: number;
 			participant_sweep_enabled?: boolean;
 			participant_sweep_dry_run?: boolean;
+			stage_relay_url?: string;
+			stage_relay_secret?: string;
 		};
 		search: {
 			engine: 'elasticsearch' | 'meilisearch' | 'none';
@@ -294,6 +310,7 @@ export interface MasterConfig {
 			webhook_secret: string;
 			prices?: Record<string, string | undefined>;
 			legacy_prices?: Record<string, Array<string> | undefined>;
+			gift_max_quantity?: number;
 		};
 		clamav: {
 			enabled: boolean;
@@ -306,6 +323,9 @@ export interface MasterConfig {
 		};
 		youtube: {
 			api_key: string;
+		};
+		unfurl: {
+			enabled: boolean;
 		};
 		cache_purge: {
 			adapter: CachePurgeAdapterName;
@@ -366,6 +386,8 @@ export interface MasterConfig {
 		setup: {
 			configured: boolean;
 			token?: string;
+			install_method?: string;
+			command?: string;
 		};
 		account_identity: AccountIdentityModeName | null;
 		tag_style: TagStyleName | null;
@@ -378,14 +400,11 @@ export interface MasterConfig {
 		closure_effective_at?: string;
 	};
 	operator_pass: {
-		price_rises_at?: string;
-		grace_minutes: number;
 		now_override?: string;
 		labs_guild_id?: string;
 		labs_operator_role_id?: string;
 		labs_visionary_role_id?: string;
 		labs_operators_channel_id?: string;
-		standard_prices_minor?: Partial<Record<string, number>>;
 		release_lists?: string;
 		withdrawal_countries?: string;
 		localized_prices_enabled?: Partial<Record<string, boolean>>;

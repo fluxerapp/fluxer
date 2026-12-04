@@ -90,6 +90,16 @@ export const CompleteMultipartAttachmentUploadRequest = z.object({
 
 export type CompleteMultipartAttachmentUploadRequest = z.infer<typeof CompleteMultipartAttachmentUploadRequest>;
 
+export const AbortMultipartAttachmentUploadRequest = z.object({
+	uploads: z
+		.array(CompleteMultipartAttachmentUploadItem)
+		.min(1)
+		.max(MAX_ATTACHMENTS_PER_MESSAGE)
+		.describe('Multipart uploads to abort'),
+});
+
+export type AbortMultipartAttachmentUploadRequest = z.infer<typeof AbortMultipartAttachmentUploadRequest>;
+
 export const CompleteMultipartAttachmentUploadResult = z.object({
 	upload_filename: ClientUploadedAttachmentRequest.shape.upload_filename.describe('Finalized upload key'),
 });

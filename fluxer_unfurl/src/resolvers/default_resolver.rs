@@ -156,10 +156,15 @@ async fn resolve_html(ctx: &ResolveContext<'_>) -> anyhow::Result<ResolverResult
         })
         .flatten()
         .filter(|url| is_allowlisted_player_url(url));
-    let open_graph_video_url = og
+    let open_graph_video_is_video = og
         .og_type
         .as_deref()
         .is_some_and(|og_type| og_type.starts_with("video."))
+        || og
+            .video_type
+            .as_deref()
+            .is_some_and(|video_type| video_type.to_ascii_lowercase().starts_with("video/"));
+    let open_graph_video_url = open_graph_video_is_video
         .then(|| {
             og.video_primary
                 .as_deref()

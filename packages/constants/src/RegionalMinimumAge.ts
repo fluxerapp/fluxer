@@ -4,6 +4,8 @@ const DEFAULT_MINIMUM_AGE = 13;
 
 export const MAXIMUM_PLAUSIBLE_AGE = 120;
 
+const MINIMUM_PLAUSIBLE_AGE = 5;
+
 export interface CalendarDate {
 	readonly year: number;
 	readonly month: number;
@@ -24,6 +26,10 @@ export function isPlausibleDateOfBirth(birth: CalendarDate, today: CalendarDate)
 	if (!isRealCalendarDate(birth)) return false;
 	const key = dateKey(birth);
 	return key < dateKey(today) && key >= dateKey({...today, year: today.year - MAXIMUM_PLAUSIBLE_AGE});
+}
+
+export function isClearlyImpossibleDateOfBirth(birth: CalendarDate, today: CalendarDate): boolean {
+	return isRealCalendarDate(birth) && dateKey(birth) > dateKey({...today, year: today.year - MINIMUM_PLAUSIBLE_AGE});
 }
 
 const REGIONAL_MINIMUM_AGE: Readonly<Record<string, number>> = {

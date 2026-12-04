@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createHash} from 'node:crypto';
-import * as AuthSession from '@app/api/auth/AuthSession';
 import {Config} from '@app/api/Config';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {getRequestClientIp} from '@app/api/utils/RequestClientIp';
@@ -30,7 +29,6 @@ export interface RouteRateLimitConfig {
 const TEST_ENABLE_RATE_LIMITS_HEADER = 'x-fluxer-test-enable-rate-limits';
 const INTERNAL_KEY_HEADER = 'x-fluxer-internal-key';
 const FORWARDED_CLIENT_IP_HEADER = 'x-fluxer-client-ip';
-const LEGACY_FORWARDED_CLIENT_IP_HEADER = 'x-fluxer-donor-ip';
 
 export function shouldEnforceRateLimits(ctx: Context<HonoEnv>): boolean {
 	if (!Config.dev.testModeEnabled) {
@@ -71,7 +69,7 @@ function isTrustedCallerForBucket(ctx: Context<HonoEnv>, bucket: string): boolea
 
 export function getTrustedForwardedClientIp(ctx: Context<HonoEnv>, bucket: string): string | null {
 	if (!isTrustedCallerForBucket(ctx, bucket)) return null;
-	const rawHeader = ctx.req.header(FORWARDED_CLIENT_IP_HEADER) ?? ctx.req.header(LEGACY_FORWARDED_CLIENT_IP_HEADER);
+	const rawHeader = ctx.req.header(FORWARDED_CLIENT_IP_HEADER);
 	const headerValue = rawHeader?.split(',', 1)[0].trim();
 	if (!headerValue) return null;
 	return parseIpAddress(headerValue)?.normalized ?? null;
@@ -156,18 +154,6 @@ function getRetryAfterSeconds(result: RateLimitResult): number {
 	return Math.max(1, Math.ceil((result.resetTime.getTime() - Date.now()) / 1000));
 }
 
-async function revokeAuthenticatedSessionOnGlobalRateLimit(ctx: Context<HonoEnv>): Promise<void> {
-	const authTokenType = ctx.get('authTokenType');
-	if (authTokenType !== 'session') return;
-	const user = ctx.get('user');
-	if (!user || user.isBot) return;
-	const token = ctx.get('authToken');
-	if (!token) return;
-	try {
-		await AuthSession.revokeToken(ctx.get('apiContext'), token);
-	} catch (_error) {}
-}
-
 interface RateLimitMiddlewareOptions {
 	skipRouteLimit?: (ctx: Context<HonoEnv>) => Promise<boolean>;
 }
@@ -200,7 +186,6 @@ export function RateLimitMiddleware(
 			const globalLimit = getGlobalRateLimit(ctx);
 			const globalResult = await rateLimitService.checkGlobalLimit(clientId, globalLimit);
 			if (!globalResult.allowed) {
-				await revokeAuthenticatedSessionOnGlobalRateLimit(ctx);
 				throw new RateLimitError({
 					global: true,
 					retryAfter: getRetryAfterSeconds(globalResult),

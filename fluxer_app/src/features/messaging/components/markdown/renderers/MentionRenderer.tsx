@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as LinkChannelCommands from '@app/features/channel/commands/LinkChannelCommands';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {PreloadableUserPopout} from '@app/features/channel/components/PreloadableUserPopout';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import Guilds from '@app/features/guild/state/Guilds';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {MentionLabel} from '@app/features/messaging/components/markdown/renderers/MentionLabel';
@@ -30,7 +30,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {useContextMenuTrigger} from '@app/features/ui/hooks/useContextMenuTrigger';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
@@ -122,7 +122,11 @@ function InteractiveChannelMention({channel, roleDescription}: InteractiveChanne
 				data-flx="messaging.markdown.renderers.mention-renderer.button.stop-propagation--2"
 			>
 				<MentionLabel
-					icon={ChannelUtils.getIcon(channel, {className: mentionRendererStyles.channelIcon})}
+					icon=<ChannelIcon
+						channel={channel}
+						className={mentionRendererStyles.channelIcon}
+						data-flx="messaging.markdown.renderers.mention-renderer.interactive-channel-mention.channel-icon"
+					/>
 					data-flx="messaging.markdown.renderers.mention-renderer.interactive-channel-mention.mention-label"
 				>
 					{channel.name}
@@ -247,7 +251,11 @@ export const MentionRenderer = observer(function MentionRenderer({
 					data-flx="messaging.markdown.renderers.mention-renderer.span--5"
 				>
 					<MentionLabel
-						icon={ChannelUtils.getIcon({type: ChannelTypes.GUILD_TEXT}, {className: mentionRendererStyles.channelIcon})}
+						icon=<ChannelIcon
+							channel={{type: ChannelTypes.GUILD_TEXT}}
+							className={mentionRendererStyles.channelIcon}
+							data-flx="messaging.markdown.renderers.mention-renderer.channel-icon"
+						/>
 						data-flx="messaging.markdown.renderers.mention-renderer.mention-label--6"
 					>
 						{i18n._(UNKNOWN_CHANNEL_DESCRIPTOR)}
@@ -264,7 +272,11 @@ export const MentionRenderer = observer(function MentionRenderer({
 							data-flx="messaging.markdown.renderers.mention-renderer.span--6"
 						>
 							<MentionLabel
-								icon={ChannelUtils.getIcon(fallbackMention, {className: mentionRendererStyles.channelIcon})}
+								icon=<ChannelIcon
+									channel={fallbackMention}
+									className={mentionRendererStyles.channelIcon}
+									data-flx="messaging.markdown.renderers.mention-renderer.channel-icon--2"
+								/>
 								data-flx="messaging.markdown.renderers.mention-renderer.mention-label--7"
 							>
 								{fallbackMention.name}
@@ -284,7 +296,7 @@ export const MentionRenderer = observer(function MentionRenderer({
 			if (
 				channel.type !== ChannelTypes.GUILD_TEXT &&
 				channel.type !== ChannelTypes.GUILD_ANNOUNCEMENT &&
-				channel.type !== ChannelTypes.GUILD_VOICE &&
+				!isGuildVoiceLikeChannelType(channel.type) &&
 				channel.type !== ChannelTypes.GUILD_LINK &&
 				!isMentionableThreadFeatureChannel(channel)
 			) {
@@ -298,7 +310,11 @@ export const MentionRenderer = observer(function MentionRenderer({
 						data-flx="messaging.markdown.renderers.mention-renderer.span--8"
 					>
 						<MentionLabel
-							icon={ChannelUtils.getIcon(channel, {className: mentionRendererStyles.channelIcon})}
+							icon=<ChannelIcon
+								channel={channel}
+								className={mentionRendererStyles.channelIcon}
+								data-flx="messaging.markdown.renderers.mention-renderer.channel-icon--3"
+							/>
 							data-flx="messaging.markdown.renderers.mention-renderer.mention-label--8"
 						>
 							{channel.name}

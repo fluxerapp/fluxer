@@ -23,7 +23,7 @@ import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import ThreadMemberships from '@app/features/threads/state/ThreadMemberships';
 import {canJoinThreadChannel} from '@app/features/threads/utils/ThreadActionRules';
 import Users from '@app/features/user/state/Users';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
 import type {I18n} from '@lingui/core';
 import {compareStructural, computed, type IComputedValue} from 'mobx';
@@ -141,10 +141,10 @@ function buildForwardChannelCandidates(includeThreadOnlyChannels: boolean): Read
 			!isSearchableThreadOnlyChannel &&
 			channel.type !== ChannelTypes.GUILD_TEXT &&
 			channel.type !== ChannelTypes.GUILD_ANNOUNCEMENT &&
-			channel.type !== ChannelTypes.GUILD_VOICE
+			!isGuildVoiceLikeChannelType(channel.type)
 		)
 			continue;
-		const isVoice = channel.type === ChannelTypes.GUILD_VOICE;
+		const isVoice = isGuildVoiceLikeChannelType(channel.type);
 		const requiredPermissions = isVoice ? Permissions.VIEW_CHANNEL | Permissions.CONNECT : Permissions.VIEW_CHANNEL;
 		candidates.push(
 			Object.freeze({
@@ -175,6 +175,7 @@ function resolveForwardFrequentItem(id: string): ForwardFrequentItem {
 		case ChannelTypes.GUILD_ANNOUNCEMENT:
 			return {id, kind: 'text', score};
 		case ChannelTypes.GUILD_VOICE:
+		case ChannelTypes.GUILD_STAGE_VOICE:
 			return {id, kind: 'voice', score};
 		default:
 			return {id, kind: 'other', score};

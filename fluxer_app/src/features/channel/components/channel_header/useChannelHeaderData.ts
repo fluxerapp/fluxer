@@ -5,6 +5,7 @@ import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {
 	ANNOUNCEMENT_CHANNEL_DESCRIPTOR,
 	PERSONAL_NOTES_DESCRIPTOR,
+	STAGE_CHANNEL_DESCRIPTOR,
 	TEXT_CHANNEL_DESCRIPTOR,
 	VOICE_CHANNEL_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -34,7 +35,7 @@ export const useChannelHeaderData = (channel?: Channel): ChannelHeaderData => {
 	const isGroupDM = channel?.type === ChannelTypes.GROUP_DM;
 	const isPersonalNotes = channel?.type === ChannelTypes.DM_PERSONAL_NOTES;
 	const isGuildChannel = Boolean(channel?.guildId);
-	const isVoiceChannel = Boolean(channel?.isVoice());
+	const isVoiceChannel = Boolean(channel?.isVoiceLike());
 	const recipient = useMemo<User | null>(() => {
 		if (!isDM || !channel?.recipientIds?.length) {
 			return null;
@@ -75,6 +76,9 @@ export const useChannelHeaderData = (channel?: Channel): ChannelHeaderData => {
 		}
 		if (channel.type === ChannelTypes.GUILD_VOICE) {
 			return i18n._(VOICE_CHANNEL_DESCRIPTOR);
+		}
+		if (channel.type === ChannelTypes.GUILD_STAGE_VOICE) {
+			return i18n._(STAGE_CHANNEL_DESCRIPTOR);
 		}
 		return null;
 	}, [channel, i18n.locale]);

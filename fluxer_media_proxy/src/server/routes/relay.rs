@@ -5,8 +5,8 @@ use crate::{
     http_client, http_headers,
     server::{
         relay::body::{
-            RelayBodyProgress, RelayBodyStream, RelayBodyStreamRequest, buffer_relay_body,
-            relay_body_chunks, relay_etag, validate_completed_relay_body,
+            RelayBodyProgress, RelayBodyStream, RelayBodyStreamRequest, RetainedRelayBody,
+            relay_body_chunks, relay_etag, retain_relay_body, validate_completed_relay_body,
         },
         response::error::text,
         state::AppState,
@@ -24,7 +24,7 @@ use axum::{
 use std::{
     collections::HashMap,
     sync::{Arc, OnceLock},
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tracing::warn;
 
@@ -95,6 +95,8 @@ pub(in crate::server) async fn relay_put(
         return relay_error(err);
     }
     let timeout_ms = relay_upstream_timeout_ms(&app, content_length);
+    let received_at = Instant::now();
+    let mut retained: Option<RetainedRelayBody> = None;
     let (body, body_length, streamed, _buffered_budget, _spooled_budget) = match content_length {
         Some(declared) => {
             let Some(deadline) =
@@ -112,22 +114,16 @@ pub(in crate::server) async fn relay_put(
             let progress = stream.progress();
             match buffer_reservation(&app, declared) {
                 Some(reservation) => {
-                    let Ok(buffered) = buffer_relay_body(relay_body_chunks(stream), declared).await
-                    else {
-                        return relay_error(
-                            failure
-                                .get()
-                                .copied()
-                                .unwrap_or(RelayError::ClientUploadFailed),
-                        );
-                    };
-                    if let Err(err) = validate_completed_relay_body(&failure, &progress, declared) {
-                        return relay_error(err);
-                    }
+                    let relay_metrics = app.metrics.relay();
+                    let (forwarded, body) =
+                        retain_relay_body(relay_body_chunks(stream), declared, move || {
+                            relay_metrics.observe_body_received(received_at);
+                        });
+                    retained = Some(body);
                     (
-                        RelayBody::Buffered(buffered),
+                        RelayBody::Streamed(forwarded),
                         declared,
-                        None,
+                        Some(StreamedRelayBody { failure, progress }),
                         Some(reservation),
                         None,
                     )
@@ -203,18 +199,25 @@ pub(in crate::server) async fn relay_put(
     };
     let (store, bucket) = relay_target(&app, side);
     let (body, mut replay) = with_replay(body).await;
-    let mut outcome = store
-        .relay_put_object(&bucket, &key, relay_options(body))
-        .await;
-    if matches!(&outcome, Err(err) if http_client::is_dropped_connection(err))
-        && let Some(body) = replay.take()
+    let mut outcome = timed_relay_put(&app, store, &bucket, &key, relay_options(body)).await;
+    if matches!(&outcome, Err(err) if retries_upstream_put(err, retained.is_some())) {
+        if replay.is_none()
+            && let Some(body) = retained.take()
+        {
+            replay = body.finish().await.map(RelayBody::Buffered);
+        }
+        if let Some(body) = replay.take() {
+            app.metrics.relay().relay_upstream_retries.inc();
+            let (body, next_replay) = with_replay(body).await;
+            replay = next_replay;
+            outcome = timed_relay_put(&app, store, &bucket, &key, relay_options(body)).await;
+        }
+    }
+    if matches!(outcome, Err(StorageError::NoSuchUpload))
+        && replay.is_none()
+        && let Some(body) = retained.take()
     {
-        app.metrics.relay().relay_upstream_retries.inc();
-        let (body, next_replay) = with_replay(body).await;
-        replay = next_replay;
-        outcome = store
-            .relay_put_object(&bucket, &key, relay_options(body))
-            .await;
+        replay = body.finish().await.map(RelayBody::Buffered);
     }
     if matches!(outcome, Err(StorageError::NoSuchUpload))
         && let Some(other) = other_side(&app, side)
@@ -224,6 +227,20 @@ pub(in crate::server) async fn relay_put(
         outcome = other_store
             .relay_put_object(&other_bucket, &key, relay_options(body))
             .await;
+    }
+    if outcome.is_ok()
+        && let Some(body) = retained.take()
+        && body.finish().await.is_none()
+    {
+        return relay_error(
+            streamed
+                .as_ref()
+                .and_then(|streamed| streamed.failure.get().copied())
+                .unwrap_or(RelayError::ClientUploadFailed),
+        );
+    }
+    if let Some(body) = retained.take() {
+        body.abort();
     }
     match outcome {
         Ok(etag) => match relay_success_etag(etag, streamed.as_ref(), body_length) {
@@ -247,6 +264,29 @@ pub(in crate::server) async fn relay_put(
             app.metrics.relay().relay_upstream_failures_hard.inc();
             relay_error(RelayError::UpstreamS3Error)
         }
+    }
+}
+
+async fn timed_relay_put(
+    app: &AppState,
+    store: &Store,
+    bucket: &str,
+    key: &str,
+    options: RelayPutOptions,
+) -> Result<Option<String>, StorageError> {
+    let started_at = Instant::now();
+    let outcome = store.relay_put_object(bucket, key, options).await;
+    app.metrics
+        .relay()
+        .observe_upstream_put(started_at, outcome.is_ok());
+    outcome
+}
+
+fn retries_upstream_put(err: &StorageError, retained: bool) -> bool {
+    match err {
+        StorageError::NoSuchUpload => false,
+        err if http_client::is_dropped_connection(err) => true,
+        _ => retained,
     }
 }
 

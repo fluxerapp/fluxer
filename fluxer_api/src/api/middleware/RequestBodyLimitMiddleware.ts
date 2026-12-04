@@ -3,6 +3,7 @@
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {ASSET_FORMAT_POLICY, type AssetKind} from '@fluxer/constants/src/AssetFormatPolicy';
 import {RequestBodyTooLargeError} from '@fluxer/errors/src/domains/core/RequestBodyTooLargeError';
+import {setRequestMetricsClass} from '@fluxer/hono/src/middleware/Metrics';
 import type {Context, MiddlewareHandler} from 'hono';
 import {bodyLimit} from 'hono/body-limit';
 import {createMiddleware} from 'hono/factory';
@@ -95,11 +96,16 @@ export const RequestBodyLimitMiddleware = createMiddleware<HonoEnv>(async (ctx, 
 		return;
 	}
 	if (isMultipartUploadRequest(ctx)) {
+		setRequestMetricsClass(ctx, 'upload');
 		await next();
 		return;
 	}
 	limitedRequests.add(ctx.req.raw);
-	await limiterFor(resolveRouteBodyLimit(ctx))(ctx, async () => {
+	const maxBytes = resolveRouteBodyLimit(ctx);
+	if (maxBytes > DEFAULT_REQUEST_BODY_LIMIT) {
+		setRequestMetricsClass(ctx, 'upload');
+	}
+	await limiterFor(maxBytes)(ctx, async () => {
 		limitedRequests.add(ctx.req.raw);
 		await next();
 	});

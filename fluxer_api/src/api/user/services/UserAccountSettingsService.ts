@@ -10,7 +10,7 @@ import {
 	type UserID,
 } from '@app/api/BrandedTypes';
 import type {ChannelOverride, UserGuildSettingsRow} from '@app/api/database/types/UserTypes';
-import {type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
@@ -373,7 +373,7 @@ export class UserAccountSettingsService {
 		if (data.hide_muted_channels !== undefined) updatedRowData.hide_muted_channels = data.hide_muted_channels;
 		if (data.unread_badges !== undefined) updatedRowData.unread_badges = data.unread_badges ?? null;
 		if (data.channel_overrides !== undefined) {
-			const flagsWritable = guildId !== null && params.viewer !== undefined && viewerActive(params.viewer, guildId);
+			const flagsWritable = guildId !== null && params.viewer !== undefined && userViewerActive(params.viewer);
 			const previousOverrides = currentSettings?.channelOverrides ?? new Map<ChannelID, GuildChannelOverride>();
 			const channelOverrides = new Map<ChannelID, ChannelOverride>();
 			for (const [channelIdStr, override] of Object.entries(data.channel_overrides ?? {})) {

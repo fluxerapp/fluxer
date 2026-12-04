@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/core/channel
+import fluxer_gateway/core/dispatch_facts
 import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/guild_create.{type GuildCreate} as created
-import fluxer_gateway/core/id.{type ChannelId, type UserId}
+import fluxer_gateway/core/id.{type UserId}
 import fluxer_gateway/core/member
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/role
@@ -11,13 +12,18 @@ import fluxer_gateway/core/session.{type IdentifyFlags, type SessionInbox}
 import fluxer_gateway/core/voice_state.{type VoiceState}
 import fluxer_gateway/guild/data
 import fluxer_gateway/guild/sessions as table
+import fluxer_gateway/guild/sessions/viewable
+import fluxer_gateway/guild/stage_view
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
-import fluxer_gateway/perms
 import fluxer_gateway/threads/payload as thread_payload
 import fluxer_gateway/threads/value as thread_value
 import fluxer_gateway/threads/view as thread_view
 import fluxer_gateway/threads/viewers as thread_viewers
+import fluxer_gateway/voice/entry as voice_entry
 import fluxer_gateway/voice/guild_handler
+import fluxer_gateway/voice/stage/engine as stage_engine
+import fluxer_gateway/voice/stage/model as stage_model
+import fluxer_gateway/voice/stage/settings as stage_settings
 import gleam/bit_array
 import gleam/dict
 import gleam/json.{type Json}
@@ -38,18 +44,28 @@ pub fn build(
   let viewer = thread_viewers.is_viewer_session(flags, bot)
   let #(state, head) = head(state, !viewer)
   let found = guild_state.member(state, user)
-  let viewable = case found {
-    Some(_) ->
-      perms.viewable(guild_state.perms_reader(state), user)
-      |> option.from_result
-      |> option.unwrap([])
-    None -> []
+  let #(viewable, visible) = case found {
+    Some(_) -> {
+      let view = viewable.of(state, user)
+      #(view.ints, view.set)
+    }
+    None -> #([], set.new())
   }
   let #(state, channels) = channels(state, user, viewer, viewable)
-  let visible = set.from_list(list.map(viewable, id.channel_id_to_int))
+  let capable = session.stage_capable(flags, bot)
+  let stages = stage_channels(state)
+  let watched = watched_stages(state, user, bot, stages)
   let voice_states =
     guild_handler.voice_states(guild_state.voice(state))
-    |> list.filter(fn(entry) { in_channels(entry, visible) })
+    |> list.filter(fn(entry) {
+      in_channels(entry, visible)
+      && case in_channels(entry, stages) {
+        False -> True
+        True ->
+          capable
+          && { voice_state.user(entry) == user || in_channels(entry, watched) }
+      }
+    })
   let own = case found {
     Some(owner) -> [MemberWire(member.user_id(owner), member.wire(owner))]
     None -> []
@@ -62,15 +78,19 @@ pub fn build(
       #("presences", json.preprocessed_array([])),
       #(
         "voice_states",
-        json.preprocessed_array(
+        json.preprocessed_array(list.append(
           list.map(voice_states, guild_handler.voice_state_json(
             guild_state.voice(state),
             _,
           )),
-        ),
+          listener_states(state, user, capable, visible, stages, watched),
+        )),
       ),
       #("joined_at", joined_at(found)),
-      ..thread_fields(state, user, viewer, bot)
+      ..list.append(
+        stage_fields(state, capable, visible, stages),
+        thread_fields(state, user, viewer, bot),
+      )
     ]
     |> list.map(fn(field) {
       raw_json.concat([
@@ -112,11 +132,23 @@ fn is_unavailable_mode(facts: core_guild.GuildFacts) -> Bool {
 }
 
 pub fn sync_message(state: GuildState, payload: GuildCreate) -> SessionInbox {
-  session.guild_dispatch(
-    guild_state.guild_id(state),
-    "GUILD_SYNC",
-    created.to_raw(payload),
-  )
+  let guild = guild_state.guild_id(state)
+  case payload {
+    created.Available(..) ->
+      session.GuildDispatch(
+        guild:,
+        event: "GUILD_SYNC",
+        payload: created.to_raw(payload),
+        facts: dispatch_facts.DispatchFacts(
+          guild_id: None,
+          id: Some(id.guild_id_to_int(guild)),
+          thread: dispatch_facts.Unmarked,
+          detail: dispatch_facts.Plain,
+        ),
+      )
+    created.Unavailable(..) ->
+      session.guild_dispatch(guild, "GUILD_SYNC", created.to_raw(payload))
+  }
 }
 
 fn head(state: GuildState, masked: Bool) -> #(GuildState, BitArray) {
@@ -194,20 +226,18 @@ fn channels(
   state: GuildState,
   user: UserId,
   viewer: Bool,
-  viewable: List(ChannelId),
+  viewable: List(Int),
 ) -> #(GuildState, List(RawJson)) {
-  let guild_data = guild_state.guild_data(state)
-  let by_id =
-    list.fold(guild_data.channels, dict.new(), fn(acc, row) {
-      dict.insert(acc, id.channel_id_to_int(channel.id(row)), row)
-    })
-  let rows =
-    list.filter_map(viewable, fn(channel_id) {
-      dict.get(by_id, id.channel_id_to_int(channel_id))
-    })
+  let #(state, cached) = guild_state.channel_wires(state)
   case viewer {
-    True -> #(state, list.map(rows, data.channel_wire(guild_data, _)))
-    False -> masked_channels(state, user, rows)
+    True -> #(state, list.filter_map(viewable, dict.get(cached.wires, _)))
+    False ->
+      masked_channels(
+        state,
+        user,
+        list.filter_map(viewable, dict.get(cached.rows, _)),
+        cached.wires,
+      )
   }
 }
 
@@ -215,6 +245,7 @@ fn masked_channels(
   state: GuildState,
   user: UserId,
   rows: List(channel.Channel),
+  cached: dict.Dict(Int, RawJson),
 ) -> #(GuildState, List(RawJson)) {
   let guild_data = guild_state.guild_data(state)
   let sessions = guild_state.sessions(state)
@@ -227,7 +258,10 @@ fn masked_channels(
     |> list.fold(#([], []), fn(acc, row) {
       let #(wires, fresh) = acc
       let key = id.channel_id_to_int(channel.id(row))
-      let source = data.channel_wire(guild_data, row)
+      let source = case dict.get(cached, key) {
+        Ok(found) -> found
+        Error(Nil) -> data.channel_wire(guild_data, row)
+      }
       case table.masked_channel(sessions, key, source) {
         Some(masked) -> #([masked, ..wires], fresh)
         None -> {
@@ -249,6 +283,98 @@ fn masked_channels(
       )
   }
   #(state, list.reverse(wires))
+}
+
+fn stage_channels(state: GuildState) -> set.Set(Int) {
+  case stage_settings.available(guild_state.facts(state)) {
+    False -> set.new()
+    True ->
+      guild_state.guild_data(state).channels
+      |> list.filter(channel.is_stage)
+      |> list.map(fn(found) { id.channel_id_to_int(channel.id(found)) })
+      |> set.from_list
+  }
+}
+
+fn stage_fields(
+  state: GuildState,
+  capable: Bool,
+  visible: set.Set(Int),
+  stages: set.Set(Int),
+) -> List(#(String, Json)) {
+  case capable && !set.is_empty(stages) {
+    False -> []
+    True -> {
+      let stage = guild_state.stage(state)
+      let env = stage_view.env(state, fn(_) { Nil }, fn(_, _) { Nil })
+      let shown = fn(found) {
+        set.contains(visible, id.channel_id_to_int(found))
+      }
+      [
+        #(
+          "stage_instances",
+          json.preprocessed_array(
+            stage_engine.snapshot_instances(stage, shown)
+            |> list.map(raw_json.to_json),
+          ),
+        ),
+        #(
+          "stage_counts",
+          json.preprocessed_array(stage_engine.snapshot_counts(
+            stage,
+            env,
+            shown,
+          )),
+        ),
+      ]
+    }
+  }
+}
+
+fn listener_states(
+  state: GuildState,
+  user: UserId,
+  capable: Bool,
+  visible: set.Set(Int),
+  stages: set.Set(Int),
+  watched: set.Set(Int),
+) -> List(Json) {
+  case capable && !set.is_empty(stages) {
+    False -> []
+    True ->
+      stage_engine.snapshot_states(
+        guild_state.stage(state),
+        stage_view.env(state, fn(_) { Nil }, fn(_, _) { Nil }),
+        user,
+        fn(found) { set.contains(visible, id.channel_id_to_int(found)) },
+        fn(found) { set.contains(watched, id.channel_id_to_int(found)) },
+      )
+  }
+}
+
+fn watched_stages(
+  state: GuildState,
+  user: UserId,
+  bot: Bool,
+  stages: set.Set(Int),
+) -> set.Set(Int) {
+  case set.is_empty(stages) || bot || !stage_view.is_large(state) {
+    True -> stages
+    False -> {
+      let speaking =
+        guild_handler.user_entries(guild_state.voice(state), user)
+        |> list.filter_map(fn(found) {
+          voice_entry.channel(found) |> option.to_result(Nil)
+        })
+      let listening =
+        stage_model.listener_of_user(guild_state.stage(state), user)
+        |> list.map(fn(pair) { pair.0 })
+      list.append(speaking, listening)
+      |> list.map(id.channel_id_to_int)
+      |> list.filter(set.contains(stages, _))
+      |> set.from_list
+    }
+  }
 }
 
 fn in_channels(entry: VoiceState, visible: set.Set(Int)) -> Bool {

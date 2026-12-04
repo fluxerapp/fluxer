@@ -222,15 +222,60 @@ impl RelayBodyActiveStream {
     }
 }
 
-pub(in crate::server) async fn buffer_relay_body(
+const RETAINED_RELAY_FORWARD_FRAMES: usize = 8;
+
+pub(in crate::server) struct RetainedRelayBody {
+    task: tokio::task::JoinHandle<Result<Bytes, io::Error>>,
+}
+
+impl RetainedRelayBody {
+    pub(in crate::server) async fn finish(self) -> Option<Bytes> {
+        self.task.await.ok()?.ok()
+    }
+
+    pub(in crate::server) fn abort(self) {
+        self.task.abort();
+    }
+}
+
+pub(in crate::server) fn retain_relay_body(
     mut chunks: RelayBodyChunks,
     declared_length: u64,
-) -> Result<Bytes, io::Error> {
-    let mut buffered = BytesMut::with_capacity(usize::try_from(declared_length).unwrap_or(0));
-    while let Some(chunk) = chunks.next().await {
-        buffered.extend_from_slice(&chunk?);
-    }
-    Ok(buffered.freeze())
+    on_received: impl FnOnce() + Send + 'static,
+) -> (RelayBodyChunks, RetainedRelayBody) {
+    let (sender, receiver) =
+        tokio::sync::mpsc::channel::<Result<Bytes, io::Error>>(RETAINED_RELAY_FORWARD_FRAMES);
+    let task = tokio::spawn(async move {
+        let mut retained = BytesMut::with_capacity(usize::try_from(declared_length).unwrap_or(0));
+        let mut forward = Some(sender);
+        while let Some(chunk) = chunks.next().await {
+            match chunk {
+                Ok(chunk) => {
+                    retained.extend_from_slice(&chunk);
+                    if let Some(sender) = &forward
+                        && sender.send(Ok(chunk)).await.is_err()
+                    {
+                        forward = None;
+                    }
+                }
+                Err(err) => {
+                    if let Some(sender) = &forward {
+                        let _ = sender
+                            .send(Err(io::Error::new(err.kind(), err.to_string())))
+                            .await;
+                    }
+                    return Err(err);
+                }
+            }
+        }
+        on_received();
+        Ok(retained.freeze())
+    });
+    let forwarded = Box::pin(futures_util::stream::unfold(
+        receiver,
+        |mut receiver| async move { receiver.recv().await.map(|item| (item, receiver)) },
+    ));
+    (forwarded, RetainedRelayBody { task })
 }
 
 pub(in crate::server) fn relay_body_chunks(stream: RelayBodyStream) -> RelayBodyChunks {

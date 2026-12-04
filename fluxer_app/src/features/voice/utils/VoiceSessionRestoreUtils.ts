@@ -3,7 +3,7 @@
 import type {Channel} from '@app/features/channel/models/Channel';
 import {getDMDisplayName} from '@app/features/channel/utils/ChannelUtils';
 import type {VoiceSessionRestoreSnapshot} from '@app/features/voice/state/VoiceSessionRestore';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 
 export function getVoiceSessionRestoreSnapshotKey(
 	snapshot: VoiceSessionRestoreSnapshot | null | undefined,
@@ -14,7 +14,7 @@ export function getVoiceSessionRestoreSnapshotKey(
 
 export function isRestorableVoiceChannelType(channelType: number): boolean {
 	return (
-		channelType === ChannelTypes.GUILD_VOICE || channelType === ChannelTypes.DM || channelType === ChannelTypes.GROUP_DM
+		isGuildVoiceLikeChannelType(channelType) || channelType === ChannelTypes.DM || channelType === ChannelTypes.GROUP_DM
 	);
 }
 

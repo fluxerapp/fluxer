@@ -257,7 +257,7 @@ export const LocalParticipantControls = observer(() => {
 						data-flx="voice.voice-connection-status.local-participant-controls.media-button.undefined--2"
 					>
 						<MonitorPlayIcon
-							weight="fill"
+							weight="bold"
 							className={styles.mediaIcon}
 							data-flx="voice.voice-connection-status.local-participant-controls.media-icon--3"
 						/>

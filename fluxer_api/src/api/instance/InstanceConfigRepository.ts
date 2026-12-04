@@ -62,6 +62,7 @@ import {isSetupTokenEnforced} from '@app/api/instance/SetupToken';
 import {normalizeAllowedEmailDomains} from '@app/api/instance/SsoConfigValidation';
 import {Logger} from '@app/api/Logger';
 import {isStoredLimitConfig} from '@app/api/limits/LimitConfigValidation';
+import {setCachedStageChannelsConfig} from '@app/api/stage/StageChannelsGate';
 import {
 	getEffectiveBillingConfig,
 	isBillingActive,
@@ -171,6 +172,11 @@ import {
 	PushRelayConfigSchema,
 	toLegacyPushServiceDeliveryWire,
 } from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
+import {
+	type StageChannelsConfig,
+	StageChannelsConfigSchema,
+	type StageChannelsConfigUpdateRequest,
+} from '@fluxer/schema/src/domains/admin/StageChannelsSchemas';
 import {type VoiceP2pConfig, VoiceP2pConfigSchema} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
 import {
 	type ExperimentDeliveryConfig,
@@ -202,6 +208,7 @@ const AUTH_CONFIG_KEY = 'auth_config';
 const ACCOUNTS_CONFIG_KEY = 'accounts_config';
 const GUILD_VISITS_CONFIG_KEY = 'guild_visits_config';
 const CHANNEL_THREADS_CONFIG_KEY = 'channel_threads_config';
+const STAGE_CHANNELS_CONFIG_KEY = 'stage_channels_config';
 const EXPERIMENT_DELIVERY_CONFIG_KEY = 'experiment_delivery_config';
 const REGISTRATION_CONFIG_KEY = 'registration_config';
 const REGISTRATION_URLS_KEY = 'registration_urls';
@@ -279,6 +286,7 @@ export interface InstanceBillingConfigPatch {
 	prices?: Record<string, InstanceBillingPriceSetPatch> | null;
 	country_currencies?: Record<string, string> | null;
 	legacy_prices?: Record<string, Array<string>> | null;
+	gift_max_quantity?: number | null;
 }
 
 export interface InstanceBillingAdminConfig {
@@ -300,6 +308,8 @@ export interface InstanceBillingAdminConfig {
 	prices: StoredBillingConfig['prices'];
 	country_currencies: StoredBillingConfig['country_currencies'];
 	legacy_prices: StoredBillingConfig['legacy_prices'];
+	gift_max_quantity: number | null;
+	effective_gift_max_quantity: number;
 	billing_active: boolean;
 	stripe_serviceable: boolean;
 	catalog_mode: BillingCatalogMode;
@@ -596,6 +606,7 @@ type StoredConfigSection =
 	| 'auth'
 	| 'accounts'
 	| 'guild visits'
+	| 'stage channels'
 	| 'channel threads'
 	| 'experiment delivery'
 	| 'instance policy'
@@ -959,6 +970,10 @@ function parseStoredGuildVisitsConfig(raw: string | null): GuildVisitsConfig {
 	return parseStoredConfigOrDefault(GuildVisitsConfigSchema, raw, 'guild visits');
 }
 
+function parseStoredStageChannelsConfig(raw: string | null): StageChannelsConfig {
+	return parseStoredConfigOrDefault(StageChannelsConfigSchema, raw, 'stage channels');
+}
+
 const StoredChannelThreadsVersionSchema = z.object({config_version: z.number().int().min(0)});
 
 function parseStoredChannelThreadsConfig(raw: string | null): ChannelThreadsConfig {
@@ -1293,6 +1308,7 @@ function normalizeBillingPrices(
 			monthly: set.monthly ?? null,
 			yearly: set.yearly ?? null,
 			gift_1_month: set.gift_1_month ?? null,
+			gift_6_month: set.gift_6_month ?? null,
 			gift_1_year: set.gift_1_year ?? null,
 		},
 	]);
@@ -1588,6 +1604,39 @@ function readStoredSsoBoolean(
 	return options?.invalidFallback ?? fallback;
 }
 
+type SsoEnvSeed = typeof Config.auth.sso;
+
+function ssoEnvRows(seed: SsoEnvSeed): Map<string, string> {
+	const rows = new Map<string, string>();
+	const put = (key: string, value: string | boolean | null) => {
+		if (value === null || value === '') return;
+		rows.set(key, typeof value === 'boolean' ? formatSsoBoolean(value) : value.trim());
+	};
+	put('sso_enabled', seed.enabled);
+	put('sso_enforced', seed.enforced);
+	put('sso_auto_provision', seed.autoProvision);
+	put('sso_issuer', seed.issuer);
+	put('sso_client_id', seed.clientId);
+	put('sso_client_secret', seed.clientSecret);
+	put('sso_scope', seed.scope);
+	put('sso_display_name', seed.displayName);
+	if (seed.allowedDomains.length > 0) rows.set('sso_allowed_domains', JSON.stringify(seed.allowedDomains));
+	return rows;
+}
+
+function withSsoEnvSeed(configs: ReadonlyMap<string, string>, seed: SsoEnvSeed): ReadonlyMap<string, string> {
+	const rows = ssoEnvRows(seed);
+	if (rows.size === 0) return configs;
+	const merged = new Map(configs);
+	for (const [key, value] of rows) {
+		if (!configs.has(key)) merged.set(key, value);
+	}
+	if (rows.has('sso_enabled') && !configs.has('sso_enabled') && !merged.has('sso_enforced')) {
+		merged.set('sso_enforced', 'false');
+	}
+	return merged;
+}
+
 function readStoredSsoFlags(configs: ReadonlyMap<string, string>, log = false): InstanceSsoFlags {
 	const enabled = readStoredSsoBoolean(configs, 'sso_enabled', false, {log});
 	return {
@@ -1881,6 +1930,7 @@ export class InstanceConfigRepository {
 			parseStoredAccountsConfig(snapshot.get(ACCOUNTS_CONFIG_KEY) ?? null, snapshot.get(APP_PUBLIC_CONFIG_KEY) ?? null),
 		);
 		setCachedGuildVisitsConfig(parseStoredGuildVisitsConfig(snapshot.get(GUILD_VISITS_CONFIG_KEY) ?? null));
+		setCachedStageChannelsConfig(parseStoredStageChannelsConfig(snapshot.get(STAGE_CHANNELS_CONFIG_KEY) ?? null));
 		syncChannelThreadsConfig(snapshot.get(CHANNEL_THREADS_CONFIG_KEY) ?? null, parseStoredChannelThreadsConfig);
 		parseStoredExperimentDeliveryConfig(snapshot.get(EXPERIMENT_DELIVERY_CONFIG_KEY) ?? null);
 		parseStoredInstancePolicyConfig(snapshot.get(INSTANCE_POLICY_CONFIG_KEY) ?? null);
@@ -1956,6 +2006,7 @@ export class InstanceConfigRepository {
 		setCachedAccountsConfig(null);
 		setCachedEmailDeliveryState(null);
 		setCachedGuildVisitsConfig(null);
+		setCachedStageChannelsConfig(null);
 		syncChannelThreadsConfig(null, parseStoredChannelThreadsConfig);
 		const shutdown = this.shutdown();
 		this.configCache = this.createConfigCache(shutdown);
@@ -2497,6 +2548,24 @@ export class InstanceConfigRepository {
 			),
 		);
 		setCachedGuildVisitsConfig(config);
+		return config;
+	}
+
+	async getStageChannelsConfig(): Promise<StageChannelsConfig> {
+		const config = parseStoredStageChannelsConfig(await this.getConfig(STAGE_CHANNELS_CONFIG_KEY));
+		setCachedStageChannelsConfig(config);
+		return config;
+	}
+
+	async updateStageChannelsConfig(patch: StageChannelsConfigUpdateRequest): Promise<StageChannelsConfig> {
+		const config = await this.updateStoredConfig(STAGE_CHANNELS_CONFIG_KEY, (raw) =>
+			validateStoredConfig(
+				StageChannelsConfigSchema,
+				{...parseStoredStageChannelsConfig(raw), ...omitUndefined(patch)},
+				'stage channels',
+			),
+		);
+		setCachedStageChannelsConfig(config);
 		return config;
 	}
 
@@ -3122,6 +3191,7 @@ export class InstanceConfigRepository {
 				country_currencies:
 					patch.country_currencies === undefined ? current.country_currencies : patch.country_currencies,
 				legacy_prices: patch.legacy_prices === undefined ? current.legacy_prices : patch.legacy_prices,
+				gift_max_quantity: patch.gift_max_quantity === undefined ? current.gift_max_quantity : patch.gift_max_quantity,
 			});
 		});
 		setStoredBillingConfig(next);
@@ -3150,6 +3220,8 @@ export class InstanceConfigRepository {
 			prices: stored.prices,
 			country_currencies: stored.country_currencies,
 			legacy_prices: stored.legacy_prices,
+			gift_max_quantity: stored.gift_max_quantity,
+			effective_gift_max_quantity: effective.giftMaxQuantity,
 			billing_active: isBillingActive(effective),
 			stripe_serviceable: isStripeServiceable(effective),
 			catalog_mode: effective.catalogMode,
@@ -3442,12 +3514,13 @@ export class InstanceConfigRepository {
 	}
 
 	async getSsoConfig(options?: {includeSecret?: boolean}): Promise<InstanceSsoConfig> {
-		return readStoredSsoConfig(await this.getAllConfigs(), options);
+		return readStoredSsoConfig(withSsoEnvSeed(await this.getAllConfigs(), Config.auth.sso), options);
 	}
 
 	async setSsoConfig(config: Partial<InstanceSsoConfig>): Promise<InstanceSsoConfig> {
 		const configs = await this.getAllConfigs();
-		const current = readStoredSsoConfig(configs, {includeSecret: true});
+		const fromEnv = ssoEnvRows(Config.auth.sso);
+		const current = readStoredSsoConfig(withSsoEnvSeed(configs, Config.auth.sso), {includeSecret: true});
 		const enabled = config.enabled ?? current.enabled;
 		const allowedEmailDomains =
 			config.allowedEmailDomains === undefined
@@ -3483,7 +3556,7 @@ export class InstanceConfigRepository {
 		const cache = this.configCache;
 		const results = await Promise.allSettled(
 			rows
-				.filter((row) => row.value !== undefined || !configs.has(row.key))
+				.filter((row) => row.value !== undefined || (!configs.has(row.key) && !fromEnv.has(row.key)))
 				.map((row) =>
 					this.compareAndSetStoredValue(cache, row.key, (raw) => ({value: nextSsoRowValue(row, raw), result: null})),
 				),

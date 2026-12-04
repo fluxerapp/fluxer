@@ -95,6 +95,14 @@ pub fn shape(
   )
 }
 
+pub fn reads_roles(shape: Shape) -> Bool {
+  !set.is_empty(shape.mentioned_roles)
+}
+
+pub fn reads_connected(shape: Shape) -> Bool {
+  shape.data.mention_here
+}
+
 pub fn evaluate(shape: Shape, facts: Facts, now_ms now_ms: Int) -> Verdict {
   case facts.user == shape.author {
     True -> Ineligible(IsAuthor)
@@ -120,9 +128,7 @@ fn in_channel(shape: Shape, facts: Facts, now_ms: Int) -> Verdict {
       case settings.override_muted(s, shape.channel, now_ms) {
         True -> Ineligible(ChannelMuted)
         False -> {
-          let level =
-            settings.resolve_level(s, shape.channel, shape.guild_default_level)
-            |> large_override(shape.large)
+          let level = level_in(shape, s, shape.channel)
           allow(level, shape, True, facts, LevelAll)
         }
       }
@@ -157,13 +163,7 @@ fn in_thread(
               case member_muted {
                 True -> Ineligible(ThreadMuted)
                 False -> {
-                  let inherited =
-                    settings.resolve_level(
-                      s,
-                      thread.parent_id,
-                      shape.guild_default_level,
-                    )
-                    |> large_override(shape.large)
+                  let inherited = level_in(shape, s, thread.parent_id)
                   case member {
                     Error(Nil) ->
                       allow(
@@ -220,14 +220,21 @@ fn forum(
   case suppressed {
     True -> Ineligible(ForumSuppressed)
     False -> {
-      let inherited =
-        settings.resolve_level(s, thread.parent_id, shape.guild_default_level)
-        |> large_override(shape.large)
+      let inherited = level_in(shape, s, thread.parent_id)
       case inherited {
         0 -> Eligible(ForumThreadCreated)
         _ -> Ineligible(ForumSuppressed)
       }
     }
+  }
+}
+
+fn level_in(shape: Shape, s: Settings, channel: Int) -> Int {
+  case settings.explicit_level(s, channel) {
+    Some(level) -> level
+    None ->
+      settings.resolve_level(s, channel, shape.guild_default_level)
+      |> large_override(shape.large)
   }
 }
 
@@ -323,9 +330,7 @@ fn channel_profile(shape: Shape, s: Settings) -> ProfileVerdict {
       case settings.override_muted(s, shape.channel, 0) {
         True -> Never(ChannelMuted)
         False -> {
-          let level =
-            settings.resolve_level(s, shape.channel, shape.guild_default_level)
-            |> large_override(shape.large)
+          let level = level_in(shape, s, shape.channel)
           let suppress_everyone = settings.suppress_everyone(s)
           let suppress_roles = settings.suppress_roles(s)
           case level, message.is_private_channel(shape.data) {

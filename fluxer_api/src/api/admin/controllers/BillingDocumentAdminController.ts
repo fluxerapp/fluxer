@@ -18,20 +18,11 @@ import {
 	BillingDocumentSourceError,
 	createBillingDocumentService,
 } from '@app/api/billing_documents/BillingDocumentService';
-import {
-	emptyLegacyImportCounts,
-	LEGACY_IMPORT_TASK,
-	type LegacyImportPayload,
-	type LegacyImportProgress,
-	readLegacyImportProgress,
-	writeLegacyImportProgress,
-} from '@app/api/billing_documents/LegacyStripeInvoiceImport';
 import type {BillingDocumentRow} from '@app/api/database/types/BillingDocumentTypes';
 import {requireAdminACL, requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import {HostedOnlyRoute} from '@app/api/middleware/BillingRouteAvailability';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
-import {getKVClient} from '@app/api/middleware/ServiceRegistry';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import {getStripeClient} from '@app/api/stripe/StripeClient';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
@@ -45,8 +36,6 @@ import {StripePaymentNotAvailableError} from '@fluxer/errors/src/domains/payment
 import {
 	AdminBillingDocumentExportFileResponse,
 	AdminBillingDocumentExportQuery,
-	AdminBillingDocumentLegacyImportRequest,
-	AdminBillingDocumentLegacyImportResponse,
 	AdminBillingDocumentReissueRequest,
 	BillingDocumentFileResponse,
 	BillingDocumentIdParam,
@@ -179,101 +168,6 @@ export function BillingDocumentAdminController(app: HonoApp) {
 				metadata: {source_key: body.source_key, number: row.display_number},
 			});
 			return ctx.json(mapBillingDocument(row));
-		},
-	);
-	app.post(
-		'/admin/billing-documents/legacy-import',
-		HostedOnlyRoute,
-		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
-		requireAdminACL(AdminACLs.USER_UPDATE_FLAGS),
-		Validator('json', AdminBillingDocumentLegacyImportRequest),
-		OpenAPI({
-			operationId: 'start_admin_billing_document_legacy_import',
-			summary: 'Import past Stripe invoice PDFs into billing history',
-			responseSchema: AdminBillingDocumentLegacyImportResponse,
-			statusCode: 200,
-			security: 'adminApiKey',
-			tags: 'Admin',
-			description:
-				"Queues the worker job that copies each account's paid Stripe invoices created before the cutover into the billing document store as read-only stripe_invoice documents, byte for byte as Stripe issued the PDF, so they show in the account's billing history. Run it once at the cutover, after a dry run. A dry run only counts. The import never runs on its own, skips invoices it already stored and invoices Fluxer issued its own document for, and leaves out invoices that belong to no account. Imported documents take no Fluxer number and are not part of the monthly export for the books. Running it again, or with resume, picks up what is left. Creates audit log entry. Only available on hosted instances. Requires USER_UPDATE_FLAGS permission.",
-		}),
-		async (ctx) => {
-			if (!getStripeClient()) {
-				throw new StripePaymentNotAvailableError();
-			}
-			const body = ctx.req.valid('json');
-			const before = new Date(Math.floor(Date.parse(body.before) / 1000) * 1000);
-			const kv = getKVClient();
-			const previous = await readLegacyImportProgress(kv);
-			const resumes =
-				body.resume &&
-				previous != null &&
-				!previous.done &&
-				previous.before === before.toISOString() &&
-				previous.dry_run === body.dry_run;
-			const startedAt = new Date().toISOString();
-			const progress: LegacyImportProgress =
-				resumes && previous
-					? {...previous, run: startedAt}
-					: {
-							...emptyLegacyImportCounts(),
-							run: startedAt,
-							before: before.toISOString(),
-							dry_run: body.dry_run,
-							cursor: null,
-							done: false,
-							updated_at: startedAt,
-						};
-			await writeLegacyImportProgress(kv, progress);
-			const payload: LegacyImportPayload = {
-				run: progress.run,
-				before: Math.floor(before.getTime() / 1000),
-				dry_run: body.dry_run,
-				starting_after: progress.cursor,
-			};
-			await ctx.get('workerService').addJob(LEGACY_IMPORT_TASK, payload, {
-				jobKey: `${LEGACY_IMPORT_TASK}:${progress.run}:${progress.cursor ?? 'start'}`,
-			});
-			await recordAdminWrite(ctx, {
-				targetType: 'billing_documents',
-				targetId: 0n,
-				action: 'start_billing_document_legacy_import',
-				metadata: {
-					before: progress.before,
-					dry_run: body.dry_run,
-					resumed: resumes,
-				},
-			});
-			return ctx.json(progress);
-		},
-	);
-	app.get(
-		'/admin/billing-documents/legacy-import',
-		HostedOnlyRoute,
-		RateLimitMiddleware(RateLimitConfigs.ADMIN_LOOKUP),
-		requireAdminACL(AdminACLs.USER_LOOKUP),
-		OpenAPI({
-			operationId: 'get_admin_billing_document_legacy_import',
-			summary: 'Get the progress of the Stripe invoice import',
-			responseSchema: AdminBillingDocumentLegacyImportResponse,
-			statusCode: 200,
-			security: 'adminApiKey',
-			tags: 'Admin',
-			description:
-				'Shows the counts and position of the last import of past Stripe invoice PDFs, or of its dry run. Returns 404 when no import has run. Creates audit log entry. Only available on hosted instances. Requires USER_LOOKUP permission.',
-		}),
-		async (ctx) => {
-			const progress = await readLegacyImportProgress(getKVClient());
-			if (!progress) {
-				throw new NotFoundError({code: APIErrorCodes.NOT_FOUND});
-			}
-			await recordAdminRead(ctx, {
-				targetType: 'billing_documents',
-				targetId: 0n,
-				action: AdminAuditReadActions.GET_BILLING_DOCUMENT_LEGACY_IMPORT,
-				metadata: {dry_run: progress.dry_run, done: progress.done, scanned: progress.scanned},
-			});
-			return ctx.json(progress);
 		},
 	);
 	app.get(

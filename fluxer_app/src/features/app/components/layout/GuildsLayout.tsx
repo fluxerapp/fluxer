@@ -87,7 +87,6 @@ import GuildFolderExpanded from '@app/features/guild/state/GuildFolderExpanded';
 import GuildListState, {type OrganizedItem} from '@app/features/guild/state/GuildList';
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import HiddenGuildListButtons from '@app/features/guild/state/HiddenGuildListButtons';
-import {PRIMARY_NAVIGATION_LANDMARK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {preloadMacPermissionsModal} from '@app/features/permissions/system/commands/MacPermissionsModalCommands';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import {Platform} from '@app/features/platform/types/Platform';
@@ -129,8 +128,12 @@ import {autorun, untracked} from 'mobx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {useDrop} from 'react-dnd';
+import {useDragLayer, useDrop} from 'react-dnd';
 
+const COMMUNITIES_SIDEBAR_DESCRIPTOR = msg({
+	message: 'Communities sidebar',
+	comment: 'Screen reader label for the vertical list of communities and direct messages on the left edge of the app.',
+});
 const NEW_DESCRIPTOR = msg({
 	message: 'New',
 	context: 'navigation-badge',
@@ -1299,10 +1302,11 @@ const SKELETON_NAGBAR_ROW_SHAPES: Record<NagbarType, SkeletonNagbarRowShape> = {
 	[NagbarType.LEGACY_PRICE_OPT_IN]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.GIFT_INVENTORY]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.DESKTOP_DOWNLOAD]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
-	[NagbarType.ANDROID_APP]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
+	[NagbarType.MOBILE_APP]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.GUILD_MEMBERSHIP_CTA]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.VISIONARY_MFA]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.VOICE_SESSION_RESTORE]: {tone: SkeletonNagbarTone.VOICE, hasActions: true},
+	[NagbarType.STAGE_SPEAKER_INVITE]: {tone: SkeletonNagbarTone.VOICE, hasActions: true},
 	[NagbarType.TERMS_ACCEPTANCE]: {tone: SkeletonNagbarTone.LEGAL, hasActions: true},
 	[NagbarType.SOFTWARE_ENCODER]: {tone: SkeletonNagbarTone.ENCODER, hasActions: true},
 	[NagbarType.STREAMER_MODE]: {tone: SkeletonNagbarTone.STREAMER, hasActions: true},
@@ -1523,8 +1527,12 @@ function createGuildRailSkeletonLayout({
 
 const GuildList = observer(() => {
 	const {i18n} = useLingui();
-	const [activeDragItem, setActiveDragItem] = useState<GuildDragItem | null>(null);
-	const isDragging = activeDragItem != null;
+	const isDragging = useDragLayer((monitor) => {
+		if (!monitor.isDragging()) return false;
+		const itemType = monitor.getItemType();
+		return itemType === DragItemType.GUILD_ITEM || itemType === DragItemType.GUILD_FOLDER;
+	});
+	useStaleDragRecovery(isDragging);
 	const guildNavigationVisibility = useGuildNavigationVisibility();
 	const organizedItems = GuildListState.getOrganizedGuildList();
 	const visitingGuilds = GuildListState.visitingGuilds;
@@ -1733,29 +1741,6 @@ const GuildList = observer(() => {
 		},
 		[organizedItems],
 	);
-	const dragStartFrameRef = useRef<number | null>(null);
-	const cancelDragStartFrame = useCallback(() => {
-		if (dragStartFrameRef.current == null) return;
-		window.cancelAnimationFrame(dragStartFrameRef.current);
-		dragStartFrameRef.current = null;
-	}, []);
-	const handleDragStateChange = useCallback(
-		(item: GuildDragItem | null) => {
-			cancelDragStartFrame();
-			if (item == null) {
-				setActiveDragItem(null);
-				return;
-			}
-			dragStartFrameRef.current = window.requestAnimationFrame(() => {
-				dragStartFrameRef.current = null;
-				setActiveDragItem(item);
-			});
-		},
-		[cancelDragStartFrame],
-	);
-	useEffect(() => cancelDragStartFrame, [cancelDragStartFrame]);
-	const clearActiveDragItem = useCallback(() => handleDragStateChange(null), [handleDragStateChange]);
-	useStaleDragRecovery(isDragging, clearActiveDragItem);
 	const guildNavigationRows = useMemo(
 		() =>
 			createGuildNavigationRows({
@@ -2040,7 +2025,6 @@ const GuildList = observer(() => {
 								isSelected={isFolderSelected}
 								isSortingList={isDragging}
 								onGuildDrop={handleGuildDrop}
-								onDragStateChange={handleDragStateChange}
 								guildNavigationIndexes={guildNavigationIndexes}
 								selectedGuildIndex={selectedGuildIndex}
 								registerScrollTarget={scrollTargetRegistry.register}
@@ -2066,7 +2050,6 @@ const GuildList = observer(() => {
 							guildIndex={guildIndex}
 							selectedGuildIndex={selectedGuildIndex}
 							onGuildDrop={handleGuildDrop}
-							onDragStateChange={handleDragStateChange}
 							disableDrag={false}
 							insideFolderId={null}
 							isLastInsideFolder={false}
@@ -2111,7 +2094,6 @@ const GuildList = observer(() => {
 							guildIndex={null}
 							selectedGuildIndex={selectedGuildIndex}
 							onGuildDrop={null}
-							onDragStateChange={null}
 							disableDrag={true}
 							insideFolderId={null}
 							isLastInsideFolder={false}
@@ -2179,7 +2161,8 @@ const GuildList = observer(() => {
 	return (
 		<nav
 			className={styles.guildListScrollerWrapper}
-			aria-label={i18n._(PRIMARY_NAVIGATION_LANDMARK_DESCRIPTOR)}
+			aria-label={i18n._(COMMUNITIES_SIDEBAR_DESCRIPTOR)}
+			data-jump-section="communities"
 			data-flx="app.guilds-layout.guild-list.guild-list-scroller-wrapper"
 		>
 			<Scroller

@@ -24,6 +24,7 @@ function generateWindowId(): string {
 class Window {
 	focused = getInitialFocused();
 	visible = getInitialVisible();
+	desktopShown = true;
 	windowSize: WindowSize = getWindowSize();
 	windowId: string = generateWindowId();
 	lastFocusedAt: number = Date.now();
@@ -47,6 +48,17 @@ class Window {
 			logger.debug(`Window visibility changed: ${visible}`);
 			this.visible = visible;
 		}
+	}
+
+	setDesktopShown(shown: boolean): void {
+		if (this.desktopShown !== shown) {
+			logger.debug(`Desktop window shown changed: ${shown}`);
+			this.desktopShown = shown;
+		}
+	}
+
+	get onScreen(): boolean {
+		return this.visible && this.desktopShown;
 	}
 
 	updateWindowSize(): void {

@@ -9,7 +9,7 @@ use crate::{
             BILLING_MAX_LEGACY_PRICES_PER_SLOT, BILLING_MAX_LEGACY_SLOTS, BILLING_PRICE_SLOTS,
             BillingPriceSet, DISTRIBUTION_PRODUCTS_ALL, DISTRIBUTION_RATE_BPS_MAX,
             DistributionPricingUpdateRequest, DistributionProduct, DistributionRuleUpdate,
-            InstanceBillingUpdateRequest, InstanceConfigUpdateRequest,
+            GIFT_MAX_QUANTITY_LIMIT, InstanceBillingUpdateRequest, InstanceConfigUpdateRequest,
             PREMIUM_PRODUCT_NAME_MAX_CHARS, TRI_STATE_DEFAULT, TRI_STATE_OFF, TRI_STATE_ON,
         },
     },
@@ -52,6 +52,15 @@ pub(super) fn build_billing_update(
         Some(
             form.clean("billing_default_currency")
                 .map(|value| parse_currency(&value))
+                .transpose()?,
+        )
+    } else {
+        None
+    };
+    let gift_max_quantity = if form.contains_key("billing_gift_max_quantity") {
+        Some(
+            form.clean("billing_gift_max_quantity")
+                .map(|value| parse_gift_max_quantity(&value))
                 .transpose()?,
         )
     } else {
@@ -110,6 +119,7 @@ pub(super) fn build_billing_update(
             prices,
             country_currencies,
             legacy_prices,
+            gift_max_quantity,
             automatic_tax: parse_tri_state(form, "billing_automatic_tax")?,
             tax_id_collection: parse_tri_state(form, "billing_tax_id_collection")?,
             terms_consent_required: parse_tri_state(form, "billing_terms_consent_required")?,
@@ -117,6 +127,18 @@ pub(super) fn build_billing_update(
         }),
         ..Default::default()
     })
+}
+
+fn parse_gift_max_quantity(value: &str) -> Result<i64, String> {
+    value
+        .parse::<i64>()
+        .ok()
+        .filter(|quantity| (1..=GIFT_MAX_QUANTITY_LIMIT).contains(quantity))
+        .ok_or_else(|| {
+            format!(
+                "Most gifts per checkout must be a whole number from 1 to {GIFT_MAX_QUANTITY_LIMIT}"
+            )
+        })
 }
 
 fn parse_tri_state(form: &MultiValueForm, key: &str) -> Result<Option<Option<bool>>, String> {
@@ -243,6 +265,7 @@ fn parse_price_rows(
             monthly: parse_optional_price_id(column("billing_price_monthly", index))?,
             yearly: parse_optional_price_id(column("billing_price_yearly", index))?,
             gift_1_month: parse_optional_price_id(column("billing_price_gift_1_month", index))?,
+            gift_6_month: parse_optional_price_id(column("billing_price_gift_6_month", index))?,
             gift_1_year: parse_optional_price_id(column("billing_price_gift_1_year", index))?,
         };
         if set.is_empty() {
@@ -295,7 +318,7 @@ fn parse_country_currencies(value: &str) -> Result<Option<BTreeMap<String, Strin
 fn parse_legacy_slot(value: &str) -> Result<String, String> {
     let invalid = || {
         format!(
-            "Invalid legacy price slot \"{value}\": use monthly, yearly, gift_1_month or gift_1_year followed by _ and a currency, such as monthly_GBP"
+            "Invalid legacy price slot \"{value}\": use monthly, yearly, gift_1_month, gift_6_month or gift_1_year followed by _ and a currency, such as monthly_GBP"
         )
     };
     let (slot, currency) = value.rsplit_once('_').ok_or_else(invalid)?;

@@ -28,12 +28,12 @@ import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
 import * as LinkChannelCommands from '@app/features/channel/commands/LinkChannelCommands';
 import {CategoryBottomSheet} from '@app/features/channel/components/bottomsheets/CategoryBottomSheet';
 import {ChannelBottomSheet} from '@app/features/channel/components/bottomsheets/ChannelBottomSheet';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {Typing} from '@app/features/channel/components/ChannelTyping';
 import {ChannelCreateModal} from '@app/features/channel/components/modals/ChannelCreateModal';
 import {getTypingText, usePresentableTypingUsers} from '@app/features/channel/components/TypingUsers';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {hasForumUnread} from '@app/features/forum/state/ForumReadState';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {
@@ -68,9 +68,9 @@ import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import Users from '@app/features/user/state/Users';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
-import {computeChannelE2EEStatus} from '@app/features/voice/state/ChannelE2EEStatus';
 import CompactVoiceCallHeight, {getGuildVoiceCallExpansionKey} from '@app/features/voice/state/CompactVoiceCallHeight';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import StageChannels from '@app/features/voice/state/StageChannels';
+import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {CaretDownIcon, ChatTeardropIcon, GearIcon, PlusIcon, UserPlusIcon} from '@phosphor-icons/react';
@@ -89,6 +89,15 @@ const CATEGORY_DESCRIPTOR = msg({
 const VOICE_CHANNEL_DESCRIPTOR = msg({
 	message: 'voice channel',
 	comment: 'Lowercase channel type label used inside channel-list accessible text.',
+});
+const STAGE_CHANNEL_KIND_DESCRIPTOR = msg({
+	message: 'stage channel',
+	comment:
+		'Lowercase channel type label used inside channel-list accessible text. A stage is a live event where a few speakers talk.',
+});
+const STAGE_LIVE_STATE_DESCRIPTOR = msg({
+	message: 'live',
+	comment: 'Lowercase state label used inside channel-list accessible text for a stage channel with a stage running.',
 });
 const CHANNEL_DESCRIPTOR = msg({
 	message: 'channel',
@@ -158,13 +167,15 @@ export const ChannelItemCore: React.FC<ChannelItemCoreProps> = observer(
 				data-flx="app.channel-item.channel-item-core.channel-item-core"
 			>
 				<Tooltip text={channel.name} data-flx="app.channel-item.channel-item-core.tooltip">
-					<div data-flx="app.channel-item.channel-item-core.div">
-						{ChannelUtils.getIcon(channel, {
-							className: clsx(
+					<div aria-hidden="true" data-flx="app.channel-item.channel-item-core.div">
+						<ChannelIcon
+							channel={channel}
+							className={clsx(
 								styles.channelItemIcon,
 								isSelected ? styles.channelItemIconSelected : styles.channelItemIconUnselected,
-							),
-						})}
+							)}
+							data-flx="app.channel-item.channel-item-core.channel-item-icon"
+						/>
 					</div>
 				</Tooltip>
 				<Tooltip
@@ -198,6 +209,7 @@ export interface ChannelItemProps {
 	onDragStateChange?: (item: DragItem | null) => void;
 	isSelectedByPath?: boolean;
 	isOnMembersRoute?: boolean;
+	grouped?: boolean;
 }
 
 export const ChannelItem = observer(
@@ -212,6 +224,7 @@ export const ChannelItem = observer(
 		onDragStateChange,
 		isSelectedByPath = false,
 		isOnMembersRoute = false,
+		grouped = false,
 	}: ChannelItemProps) => {
 		const {i18n} = useLingui();
 		const elementRef = useRef<HTMLDivElement | null>(null);
@@ -219,7 +232,8 @@ export const ChannelItem = observer(
 		const contextMenuOpen = useContextMenuHoverState(elementRef, !MobileLayout.enabled);
 		const channelType = channel.type;
 		const channelIsCategory = isCategory(channel);
-		const channelIsVoice = channelType === ChannelTypes.GUILD_VOICE;
+		const channelIsVoice = isGuildVoiceLikeChannelType(channelType);
+		const channelIsStage = channelType === ChannelTypes.GUILD_STAGE_VOICE;
 		const channelIsText = isTextChannel(channel);
 		const {scheduleChannelPreload, cancelChannelPreload, preloadChannelNow} = useChannelHoverPreload({
 			channel,
@@ -228,7 +242,7 @@ export const ChannelItem = observer(
 			enabled: !channelIsCategory,
 		});
 		const draggingChannel = activeDragItem?.type === DragItemType.CHANNEL ? activeDragItem : null;
-		const isVoiceDragActive = draggingChannel?.channelType === ChannelTypes.GUILD_VOICE;
+		const isVoiceDragActive = draggingChannel != null && isGuildVoiceLikeChannelType(draggingChannel.channelType);
 		const shouldDimForVoiceDrag = Boolean(isVoiceDragActive && channelIsText && channel.parentId !== null);
 		const unreadCount = ReadStates.getUnreadCount(channel.id);
 		const hasUnread = channel.isThreadOnly() ? hasForumUnread(channel) : ReadStates.hasUnread(channel.id);
@@ -242,7 +256,7 @@ export const ChannelItem = observer(
 		const isMuted = UserGuildSettings.isGuildOrChannelMuted(guild.id, channel.id);
 		const isChannelDirectlyMuted = UserGuildSettings.isChannelDirectlyMuted(guild.id, channel.id);
 		const currentUserCount =
-			channelIsVoice && channel.userLimit != null && channel.userLimit > 0
+			channelType === ChannelTypes.GUILD_VOICE && channel.userLimit != null && channel.userLimit > 0
 				? Object.keys(VoiceRuntime.getAllVoiceStatesInChannel(guild.id, channel.id)).length
 				: 0;
 		const isMobileLayout = mobileLayout.enabled;
@@ -257,7 +271,6 @@ export const ChannelItem = observer(
 		const actionButtonTabIndex = revealActionButtons ? 0 : -1;
 		const isVoiceSelected =
 			channelIsVoice && connectedVoiceGuildId === guild.id && connectedVoiceChannelId === channel.id;
-		const channelIsE2EEEncrypted = isVoiceSelected && computeChannelE2EEStatus(guild.id, channel.id) === 'encrypted';
 		const isSelected = isVoiceSelected || (isSelectedByPath && !isOnMembersRoute);
 		const mentionCount = ReadStates.getMentionCount(channel.id);
 		const unreadBadgesLevel = UserGuildSettings.resolvedUnreadBadgesLevel({
@@ -489,12 +502,15 @@ export const ChannelItem = observer(
 		let channelKindLabel: string;
 		if (channelIsCategory) {
 			channelKindLabel = i18n._(CATEGORY_DESCRIPTOR);
+		} else if (channelIsStage) {
+			channelKindLabel = i18n._(STAGE_CHANNEL_KIND_DESCRIPTOR);
 		} else if (channelIsVoice) {
 			channelKindLabel = i18n._(VOICE_CHANNEL_DESCRIPTOR);
 		} else {
 			channelKindLabel = i18n._(CHANNEL_DESCRIPTOR);
 		}
 		const ariaLabelParts = [channel.name, channelKindLabel];
+		if (channelIsStage && StageChannels.isLive(channel.id)) ariaLabelParts.push(i18n._(STAGE_LIVE_STATE_DESCRIPTOR));
 		if (shouldShowSelectedState) ariaLabelParts.push(i18n._(SELECTED_DESCRIPTOR));
 		if (channelIsCategory)
 			ariaLabelParts.push(isCollapsed ? i18n._(COLLAPSED_DESCRIPTOR) : i18n._(EXPANDED_DESCRIPTOR));
@@ -517,7 +533,8 @@ export const ChannelItem = observer(
 		const hoverAffordancesActive =
 			allowHoverAffordances &&
 			(contextMenuOpen || showKeyboardAffordances || shouldShowSelectedState || isPointerHovered);
-		const hasVoiceUserLimit = channelIsVoice && channel.userLimit != null && channel.userLimit > 0;
+		const hasVoiceUserLimit =
+			channelType === ChannelTypes.GUILD_VOICE && channel.userLimit != null && channel.userLimit > 0;
 		const showChatAffordance =
 			allowHoverAffordances && channelIsVoice && !Accessibility.voiceChannelJoinRequiresDoubleClick;
 		const hasVoiceHoverAffordances =
@@ -527,6 +544,7 @@ export const ChannelItem = observer(
 			(canInvite || canEditChannel || showChatAffordance);
 		const shouldShowVoiceUserCount = hasVoiceUserLimit && !(hasVoiceHoverAffordances && hoverAffordancesActive);
 		const showMentionBadge = !isSelected && hasMentions && !hoverAffordancesActive;
+		const stageTopic = channelIsStage ? (StageChannels.getInstance(channel.id)?.topic ?? null) : null;
 		const channelItemClassName = clsx(
 			styles.channelItem,
 			channelItemSurfaceStyles.channelItemSurface,
@@ -548,6 +566,8 @@ export const ChannelItem = observer(
 			revealActionButtons && styles.keyboardFocus,
 			channelIsVoice && styles.channelItemVoice,
 			hoverAffordancesActive && styles.channelItemHoverAffordancesActive,
+			grouped && styles.channelItemGrouped,
+			stageTopic && styles.channelItemStacked,
 		);
 		const handleKeyDown = useCallback(
 			(e: React.KeyboardEvent) => {
@@ -624,28 +644,22 @@ export const ChannelItem = observer(
 		const channelSettingsLabel = channelIsCategory
 			? i18n._(EDIT_CATEGORY_DESCRIPTOR)
 			: i18n._(CHANNEL_SETTINGS_LABEL_DESCRIPTOR);
-		const voiceLocked = channelIsVoice && !Permission.can(Permissions.CONNECT, channel);
 		let channelIconStateClass = styles.channelItemIconUnselected;
 		if (shouldShowSelectedState || (isHighlight && isSelected)) {
 			channelIconStateClass = styles.channelItemIconSelected;
-		} else if (isVoiceSelected && channel.type === ChannelTypes.GUILD_VOICE) {
+		} else if (isVoiceSelected && channelIsVoice) {
 			channelIconStateClass = styles.channelItemHighlight;
 		} else if (isHighlight && !isSelected) {
 			channelIconStateClass = styles.channelItemIconHighlight;
 		}
-		let channelIconOptions: {locked?: boolean; e2eeEncrypted?: boolean} | undefined;
-		if (voiceLocked) {
-			channelIconOptions = {locked: true};
-		} else if (channelIsE2EEEncrypted) {
-			channelIconOptions = {e2eeEncrypted: true};
-		}
-		const channelIconNode = channelIsCategory
-			? null
-			: ChannelUtils.getIcon(
-					channel,
-					{className: clsx(styles.channelItemIcon, channelIconStateClass)},
-					channelIconOptions,
-				);
+		const channelIconNode = channelIsCategory ? null : (
+			<ChannelIcon
+				channel={channel}
+				state={{live: channelIsStage && StageChannels.isLive(channel.id)}}
+				className={clsx(styles.channelItemIcon, channelIconStateClass)}
+				data-flx="app.channel-item.channel-item-icon"
+			/>
+		);
 		const typingIndicatorNode =
 			!channelIsCategory &&
 			typingUsers.length > 0 &&
@@ -684,6 +698,7 @@ export const ChannelItem = observer(
 				weight="bold"
 				className={styles.categoryIcon}
 				style={{transform: `rotate(${isCollapsed ? -90 : 0}deg)`}}
+				aria-hidden="true"
 				data-flx="app.channel-item.category-icon"
 			/>
 		) : null;
@@ -775,6 +790,7 @@ export const ChannelItem = observer(
 				containerClassName={clsx(
 					styles.container,
 					styles.channelReorderTarget,
+					grouped && styles.containerGrouped,
 					channelIsCategory && styles.channelCategoryReorderTarget,
 				)}
 				extraContent={extraContent}
@@ -804,6 +820,7 @@ export const ChannelItem = observer(
 					name={channel.name ?? ''}
 					actions={channelActionsNode}
 					isCategory={channelIsCategory}
+					subtitle={stageTopic}
 					data-flx="app.channel-item.channel-item-content"
 				/>
 			</GenericChannelItem>

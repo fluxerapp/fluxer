@@ -36,8 +36,7 @@ export function MemberListGroupHeader({
 			data-member-group-id={groupId}
 			className={className}
 			style={style}
-			role={guildRole ? 'button' : undefined}
-			tabIndex={guildRole ? 0 : undefined}
+			{...(guildRole ? {role: 'button', tabIndex: 0} : {role: 'heading', 'aria-level': 3})}
 			onContextMenu={guildRole ? (event) => openRoleContextMenu(event, guildRole.id) : undefined}
 			onKeyDown={
 				guildRole

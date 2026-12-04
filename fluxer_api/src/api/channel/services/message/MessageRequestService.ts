@@ -8,7 +8,7 @@ import type {CrosspostSourceService} from '@app/api/channel/services/message/Cro
 import type {MessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
 import {carriesThreadArtifact, maskThreadArtifactsFor} from '@app/api/channel/services/message/ThreadMessageResponses';
 import {isPersonalNotesChannelId} from '@app/api/channel/services/PersonalNotesChannelRepair';
-import {isTainted, type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {isTainted, type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {User} from '@app/api/models/User';
 import {assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
@@ -78,7 +78,7 @@ export class MessageRequestService {
 		guildId: GuildID | null,
 		responses: Array<MessageResponse>,
 	): Promise<boolean> {
-		if (guildId === null || viewerActive(viewer, guildId)) return false;
+		if (guildId === null || userViewerActive(viewer)) return false;
 		if (!responses.some(carriesThreadArtifact)) return false;
 		return isTainted(guildId);
 	}

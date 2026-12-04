@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.listening {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	min-width: 0;
+	padding: 0.1875rem 0.5rem 0.1875rem 2.125rem;
+	color: var(--voice-group-meta, var(--text-tertiary));
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.25rem;
+	transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.listeningIcon {
+	box-sizing: border-box;
+	width: 1.25rem;
+	height: 1.25rem;
+	flex-shrink: 0;
+	border-radius: 9999px;
+	padding: 0.25rem;
+	background-color: var(--background-tertiary);
+}
+
+.listeningText {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

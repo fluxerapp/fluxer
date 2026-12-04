@@ -235,6 +235,7 @@ fn add_session(
   let key = id.user_id_to_int(user)
   let state =
     visitors.remove_session(state, session.session_id_to_string(ref.id))
+    |> guild_state.drop_sync_nonce(session.session_id_to_string(ref.id))
   let created =
     entry.new(
       ref:,
@@ -336,8 +337,11 @@ pub fn leave_owned(
 }
 
 pub fn remove_user(state: GuildState, user: Int) -> GuildState {
-  table.entries(guild_state.sessions(state))
-  |> list.filter(fn(found) { entry.user_int(found) == user })
+  let sessions = guild_state.sessions(state)
+  table.keys_of(sessions, user)
+  |> list.filter_map(fn(key) {
+    table.get_key(sessions, key) |> option.to_result(Nil)
+  })
   |> list.fold(state, remove)
 }
 
@@ -360,6 +364,7 @@ fn remove(state: GuildState, found: Entry) -> GuildState {
   let sessions = table.track_connected(sessions, key, -1)
   let state =
     guild_state.set_sessions(state, sessions)
+    |> guild_state.drop_sync_nonce(entry.key(found))
     |> guild_threads.session_left(entry.key(found))
   case
     member_list.unsubscribe(guild_state.member_list(state), entry.id(found))

@@ -90,6 +90,7 @@ import {
 } from '@electron/main/VoiceDebugEventSinkPopout';
 import {
 	clearSavedWindowBounds,
+	closeWindowFromUser,
 	desktopTransparencyPendingRestart,
 	desktopUseNativeTitleBarPendingRestart,
 	focusQuickCssEditorWindow,
@@ -102,6 +103,7 @@ import {
 	setVoicePopoutAlwaysOnTop,
 	showWindow,
 } from '@electron/main/Window';
+import {isWindowShown} from '@electron/main/WindowShown';
 import {refreshWindowsBadgeOverlay, setWindowsBadgeOverlay} from '@electron/main/WindowsBadge';
 import {DESKTOP_DIRECT_MESSAGES_AVAILABLE_CHANNEL} from '@fluxer/desktop_ipc/src/DirectMessagesContract';
 import {DESKTOP_INSTANCE_PRODUCT_NAME_CHANNEL} from '@fluxer/desktop_ipc/src/InstanceProductNameContract';
@@ -393,10 +395,15 @@ export function registerIpcHandlers(): void {
 		}
 	});
 	ipcMain.on('window-close', (event) => {
-		BrowserWindow.fromWebContents(event.sender)?.close();
+		const window = BrowserWindow.fromWebContents(event.sender);
+		if (window) closeWindowFromUser(window);
 	});
 	ipcMain.handle('window-is-maximized', (event): boolean => {
 		return BrowserWindow.fromWebContents(event.sender)?.isMaximized() ?? false;
+	});
+	ipcMain.handle('window-is-shown', (event): boolean => {
+		const window = BrowserWindow.fromWebContents(event.sender);
+		return window ? isWindowShown(window) : true;
 	});
 
 	ipcMain.handle('popout:set-always-on-top', (_event, key: unknown, flag: unknown): boolean => {

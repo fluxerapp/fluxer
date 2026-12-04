@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import bouncer_proto/worker
+import fluxer_gateway/cluster/links
 import fluxer_gateway/cluster/remote
 import fluxer_gateway/cluster/router as cluster_router
 import fluxer_gateway/config/durations
@@ -78,13 +80,40 @@ fn owner(session_id: String) -> Owner {
   }
 }
 
+const start_candidates = 16
+
 pub fn start(
   identify: Identify,
   peer: Peer,
   socket: SocketRef,
   reply: Subject(Result(SessionRef, StartError)),
 ) -> Nil {
-  start_as(session.new_session_id(), identify, peer, socket, reply)
+  start_as(fresh_session_id(start_candidates), identify, peer, socket, reply)
+}
+
+fn fresh_session_id(left: Int) -> SessionId {
+  let candidate = session.new_session_id()
+  case left <= 1 || takes_starts(session.session_id_to_string(candidate)) {
+    True -> candidate
+    False -> fresh_session_id(left - 1)
+  }
+}
+
+fn takes_starts(session_id: String) -> Bool {
+  case
+    cluster_router.owner_node(
+      cluster_router.SessionKey(session_id),
+      node.Sessions,
+    )
+  {
+    Error(Nil) -> False
+    Ok(found) ->
+      found == node.self()
+      || case links.entry(found) {
+        Ok(entry) -> entry.status == worker.Ready
+        Error(Nil) -> !cluster_router.bouncer_mode()
+      }
+  }
 }
 
 pub fn start_as(

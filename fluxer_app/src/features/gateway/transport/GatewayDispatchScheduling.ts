@@ -13,6 +13,10 @@ const CRITICAL_DISPATCH_TYPES = new Set([
 	'VOICE_STATE_UPDATE',
 	'VOICE_SERVER_UPDATE',
 	'VOICE_SIGNAL',
+	'VOICE_JOIN_QUEUED',
+	'STAGE_INSTANCE_CREATE',
+	'STAGE_INSTANCE_UPDATE',
+	'STAGE_INSTANCE_DELETE',
 	'CALL_CREATE',
 	'CALL_UPDATE',
 	'CALL_DELETE',
@@ -23,7 +27,7 @@ const CRITICAL_DISPATCH_TYPES = new Set([
 	'STREAM_SERVER_UPDATE',
 ]);
 
-export type GatewayDispatchFlushMode = 'immediate' | 'deferred';
+type GatewayDispatchFlushMode = 'immediate' | 'deferred';
 
 export function selectGatewayDispatchFlushMode(dispatchType: string | null): GatewayDispatchFlushMode {
 	if (dispatchType == null) return 'immediate';

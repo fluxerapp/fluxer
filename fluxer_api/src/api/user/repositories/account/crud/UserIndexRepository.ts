@@ -141,14 +141,6 @@ export class UserIndexRepository {
 		await batch.execute();
 	}
 
-	async indexAcls(userId: UserID, acls: ReadonlySet<string>): Promise<void> {
-		const batch = new BatchBuilder();
-		for (const acl of acls) {
-			batch.addPrepared(UserByAcl.upsertAll({acl, user_id: userId}));
-		}
-		await batch.execute();
-	}
-
 	async updateLastActiveIpIndex(
 		userId: UserID,
 		lastActiveIp: string,

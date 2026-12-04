@@ -10,10 +10,12 @@ import {ExponentialBackoff} from '@app/features/platform/utils/RetryScheduler';
 
 const logger = new Logger('ChunkedAttachmentUploader');
 const MAX_CONCURRENT_PARTS = 4;
-const PART_MAX_ATTEMPTS = 4;
+const PART_MAX_ATTEMPTS = 8;
 const PART_RETRY_MIN_DELAY_MS = 500;
 const PART_RETRY_MAX_DELAY_MS = 8000;
 const PART_RETRY_HARD_CAP_MS = 30_000;
+const PART_STALL_TIMEOUT_MS = 30_000;
+const PART_RESPONSE_TIMEOUT_MS = 300_000;
 
 export interface ChunkedUploadPart {
 	partNumber: number;
@@ -32,7 +34,15 @@ export interface ChunkedUploadHooks {
 	onProgress?: (uploadedBytes: number, totalBytes: number) => void;
 }
 
+class PartStalledError extends Error {
+	constructor() {
+		super('Upload part made no progress');
+		this.name = 'PartStalledError';
+	}
+}
+
 function isTransientError(error: unknown): boolean {
+	if (error instanceof PartStalledError) return true;
 	if (error instanceof DOMException && error.name === 'TimeoutError') return true;
 	if (error instanceof HttpError) {
 		const status = error.status;
@@ -110,16 +120,30 @@ export async function uploadFileInChunks(plan: ChunkedUploadPlan, hooks: Chunked
 					let attempt = 0;
 					while (true) {
 						attempt++;
+						const attemptAbort = new AbortController();
+						const abortAttempt = () => attemptAbort.abort();
+						groupAbort.signal.addEventListener('abort', abortAttempt, {once: true});
+						let stalled = false;
+						let stallTimer = 0;
+						const armStallTimer = (timeoutMs: number) => {
+							window.clearTimeout(stallTimer);
+							stallTimer = window.setTimeout(() => {
+								stalled = true;
+								attemptAbort.abort();
+							}, timeoutMs);
+						};
 						try {
+							armStallTimer(PART_STALL_TIMEOUT_MS);
 							await http.put(wrapDesktopLocalUploadURL(part.uploadUrl), {
 								body: chunk,
 								auth: 'none',
 								headers: {
 									'Content-Type': contentType,
 								},
-								signal: groupAbort.signal,
+								signal: attemptAbort.signal,
 								onProgress: (event) => {
 									const loaded = Math.min(chunk.size, event.loaded);
+									armStallTimer(loaded < chunk.size ? PART_STALL_TIMEOUT_MS : PART_RESPONSE_TIMEOUT_MS);
 									if (loaded > loadedBytesByPart[index]) {
 										loadedBytesByPart[index] = loaded;
 										reportProgress();
@@ -129,7 +153,8 @@ export async function uploadFileInChunks(plan: ChunkedUploadPlan, hooks: Chunked
 							loadedBytesByPart[index] = chunk.size;
 							reportProgress();
 							return {partNumber: part.partNumber};
-						} catch (error) {
+						} catch (caught) {
+							const error = stalled && !groupAbort.signal.aborted ? new PartStalledError() : caught;
 							if (isAbortError(error)) {
 								throw error;
 							}
@@ -153,6 +178,10 @@ export async function uploadFileInChunks(plan: ChunkedUploadPlan, hooks: Chunked
 							loadedBytesByPart[index] = 0;
 							reportProgress();
 							await sleepOrAbort(delay, groupAbort.signal);
+							await waitUntilOnline(groupAbort.signal);
+						} finally {
+							window.clearTimeout(stallTimer);
+							groupAbort.signal.removeEventListener('abort', abortAttempt);
 						}
 					}
 				} catch (error) {
@@ -190,6 +219,24 @@ function sleepOrAbort(ms: number, signal: AbortSignal): Promise<void> {
 			window.clearTimeout(timer);
 			reject(new DOMException('Upload aborted', 'AbortError'));
 		};
+		signal.addEventListener('abort', onAbort, {once: true});
+	});
+}
+
+function waitUntilOnline(signal: AbortSignal): Promise<void> {
+	if (navigator.onLine) {
+		return Promise.resolve();
+	}
+	return new Promise((resolve, reject) => {
+		const onOnline = () => {
+			signal.removeEventListener('abort', onAbort);
+			resolve();
+		};
+		const onAbort = () => {
+			window.removeEventListener('online', onOnline);
+			reject(new DOMException('Upload aborted', 'AbortError'));
+		};
+		window.addEventListener('online', onOnline, {once: true});
 		signal.addEventListener('abort', onAbort, {once: true});
 	});
 }

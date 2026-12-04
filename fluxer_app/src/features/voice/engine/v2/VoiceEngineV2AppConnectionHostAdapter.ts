@@ -69,6 +69,9 @@ import {timer} from 'rxjs';
 
 const logger = new Logger('VoiceEngineV2AppConnectionHostAdapter');
 const VOICE_SERVER_TIMEOUT_MS = 5000;
+const QUEUED_JOIN_MAX_RETRY_MS = 30_000;
+const QUEUED_JOIN_MIN_JITTER_MS = 250;
+const QUEUED_JOIN_MAX_RETRIES = 30;
 const VIDEO_DECODER_EXCLUSION_TIMEOUT_MS = 500;
 
 export interface VoiceServerUpdateData {
@@ -79,6 +82,7 @@ export interface VoiceServerUpdateData {
 	channel_id?: string;
 	e2ee_key?: string | null;
 	ice_servers?: Array<Pick<RTCIceServer, 'urls'>>;
+	room?: string | null;
 }
 
 interface VoiceConnectionState {
@@ -214,6 +218,8 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 	private throttle = new VoiceConnectionThrottle();
 	private reconnect = new VoiceEngineV2AppReconnectPolicy();
 	private voiceServerTimeoutSub: Subscription | null = null;
+	private queuedJoinRetrySub: Subscription | null = null;
+	private queuedJoinRetries: {attemptId: number; count: number} = {attemptId: -1, count: 0};
 	private hotSwapTimeoutSub: Subscription | null = null;
 	private isLocalDisconnecting = false;
 	private hotSwapOperationQueue: Array<HotSwapQueuedOperation> = [];
@@ -334,7 +340,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 		};
 		const isTeleporting = this.hotSwapState.inProgress;
 		if (isTeleporting && !wasTeleporting) {
-			VoiceRegionTeleport.beginTeleport();
+			VoiceRegionTeleport.beginTeleport(context.channelId);
 		}
 		if (!isTeleporting && wasTeleporting) {
 			VoiceRegionTeleport.endTeleport();
@@ -508,6 +514,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 				guildId,
 				channelId: resolvedChannelId,
 				endpoint,
+				room: raw.room ?? null,
 				connectionId,
 				isChannelMove,
 			});
@@ -743,7 +750,13 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 				onRoomCreated(newRoom, attemptId, guildId, channelId);
 				previousRoom.removeAllListeners();
 				this.update(() => {
-					this.transitionConnection({type: 'hotSwap.complete', room: newRoom, endpoint, connectionId});
+					this.transitionConnection({
+						type: 'hotSwap.complete',
+						room: newRoom,
+						endpoint,
+						voiceServerRoom: raw.room ?? null,
+						connectionId,
+					});
 				});
 				this.clearHotSwapTimeout();
 				onHotSwapComplete?.(newRoom, attemptId, guildId, channelId);
@@ -1136,6 +1149,49 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 	private clearVoiceServerTimeout(): void {
 		this.voiceServerTimeoutSub?.unsubscribe();
 		this.voiceServerTimeoutSub = null;
+		this.queuedJoinRetrySub?.unsubscribe();
+		this.queuedJoinRetrySub = null;
+	}
+
+	scheduleQueuedJoinRetry(
+		guildId: string | null,
+		channelId: string,
+		retryAfterMs: number,
+		resend: () => void,
+		giveUp: () => void,
+	): void {
+		const state = this.connectionState;
+		if (state.connected || state.guildId !== guildId || state.channelId !== channelId) {
+			logger.debug('Ignoring VOICE_JOIN_QUEUED for a connection that is not pending', {guildId, channelId});
+			return;
+		}
+		const attemptId = this.connectionSnapshot.context.connectionAttemptId;
+		const retries = this.queuedJoinRetries.attemptId === attemptId ? this.queuedJoinRetries.count + 1 : 1;
+		this.queuedJoinRetries = {attemptId, count: retries};
+		if (retries > QUEUED_JOIN_MAX_RETRIES) {
+			logger.warn('Voice join stayed queued too long, giving up', {guildId, channelId, retries});
+			this.clearVoiceServerTimeout();
+			giveUp();
+			return;
+		}
+		const baseDelay = Math.max(0, Math.min(retryAfterMs, QUEUED_JOIN_MAX_RETRY_MS));
+		const jitter = Math.floor(Math.random() * Math.max(QUEUED_JOIN_MIN_JITTER_MS, baseDelay / 2));
+		this.clearVoiceServerTimeout();
+		logger.debug('Voice join queued, retrying later', {guildId, channelId, delayMs: baseDelay + jitter});
+		this.queuedJoinRetrySub = timer(baseDelay + jitter).subscribe(() => {
+			this.queuedJoinRetrySub = null;
+			const current = this.connectionState;
+			if (
+				!this.isLatestConnectionAttempt(attemptId) ||
+				current.connected ||
+				current.guildId !== guildId ||
+				current.channelId !== channelId
+			) {
+				return;
+			}
+			this.scheduleVoiceServerTimeout(guildId, channelId);
+			resend();
+		});
 	}
 
 	private clearHotSwapTimeout(): void {

@@ -4,6 +4,7 @@ import {Routes} from '@app/app/Routes';
 import styles from '@app/features/app/components/layout/MobileBottomNav.module.css';
 import {reportSkeletonVoiceConnected} from '@app/features/app/components/skeleton/SkeletonLayoutMemory';
 import {useSkeletonLayoutReport} from '@app/features/app/hooks/useSkeletonLayoutMemoryCapture';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import Channels from '@app/features/channel/state/Channels';
 import {PRIMARY_NAVIGATION_LANDMARK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
@@ -16,7 +17,7 @@ import type {User} from '@app/features/user/models/User';
 import {useConnectedVoiceSession} from '@app/features/voice/hooks/useConnectedVoiceSession';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {BellIcon, HouseIcon, SpeakerHighIcon} from '@phosphor-icons/react';
+import {BellIcon, HouseIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useEffect, useRef, useState} from 'react';
@@ -114,9 +115,21 @@ export const MobileBottomNav = observer(({currentUser}: MobileBottomNavProps) =>
 						aria-pressed={voiceLobbyOpen}
 						data-flx="app.mobile-bottom-nav.nav-button.voice-indicator-press"
 					>
-						<SpeakerHighIcon weight="fill" className={styles.icon} data-flx="app.mobile-bottom-nav.icon--2" />
+						{voiceChannel?.isStage() ? (
+							<ChannelIcon
+								channel={{type: ChannelTypes.GUILD_STAGE_VOICE}}
+								className={styles.icon}
+								data-flx="app.mobile-bottom-nav.stage-icon"
+							/>
+						) : (
+							<ChannelIcon
+								channel={{type: ChannelTypes.GUILD_VOICE}}
+								className={styles.icon}
+								data-flx="app.mobile-bottom-nav.icon--2"
+							/>
+						)}
 						<span className={styles.label} data-flx="app.mobile-bottom-nav.label--2">
-							<Trans>Voice</Trans>
+							{voiceChannel?.isStage() ? <Trans>Stage</Trans> : <Trans>Voice</Trans>}
 						</span>
 					</button>
 				)}

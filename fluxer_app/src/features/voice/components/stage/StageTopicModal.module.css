@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.content {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.counter {
+	color: var(--text-tertiary);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	font-weight: 400;
+	line-height: 1rem;
+}
+
+.confirm.confirm.confirm.confirm {
+	min-height: 0;
+}

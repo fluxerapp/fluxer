@@ -364,3 +364,83 @@
 		height: 0.9375rem;
 	}
 }
+
+.stageBar {
+	--vc-button-size: 3rem;
+	--vc-button-radius: 1.5rem;
+	--vc-icon-size: 1.5rem;
+	--vc-icon-small-size: 0.875rem;
+	--vc-neutral-bg: var(--stage-control);
+	--vc-neutral-bg-hover: var(--stage-control-hover);
+	--vc-neutral-color: var(--text-primary);
+	--vc-danger: var(--text-primary);
+	--vc-danger-bg: var(--stage-control);
+	--vc-danger-bg-hover: var(--stage-control-hover);
+	--vc-danger-solid: var(--status-danger);
+	--vc-danger-solid-hover: var(--status-danger);
+	--vc-success: var(--stage-canvas);
+	--vc-success-bg: var(--text-primary);
+	--vc-success-bg-hover: var(--text-secondary);
+
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	max-width: 100%;
+	color: var(--text-primary);
+}
+
+.stageBar .buttonContainer {
+	width: auto;
+	gap: 0.125rem;
+}
+
+.stageBar .button {
+	box-shadow: none;
+}
+
+.stageBar .buttonContainer .button {
+	border-start-end-radius: 0.375rem;
+	border-end-end-radius: 0.375rem;
+}
+
+.stageBar .buttonDisconnect {
+	color: #fff;
+}
+
+.stageBar .settingsButton {
+	position: static;
+	width: 1.75rem;
+	height: var(--vc-button-size);
+	border: none;
+	border-radius: var(--vc-button-radius);
+	border-start-start-radius: 0.375rem;
+	border-end-start-radius: 0.375rem;
+	background-color: var(--stage-control);
+	box-shadow: none;
+	color: var(--text-secondary);
+	transition-property: color, background-color;
+}
+
+.stageBar .settingsButton:hover,
+.stageBar .settingsButton[data-context-menu-open='true'] {
+	background-color: var(--stage-control-hover);
+	color: var(--text-primary);
+	filter: none;
+}
+
+.stageBar .settingsButton:active {
+	transform: none;
+}
+
+.stageBarMobile {
+	gap: 0.625rem;
+}
+
+.stageBarMobile .settingsButton {
+	display: none;
+}
+
+.stageBarMobile .buttonContainer .button {
+	border-radius: var(--vc-button-radius);
+}

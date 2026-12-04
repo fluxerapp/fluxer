@@ -327,14 +327,6 @@ class Messages {
 		return {messages, older: deferred.older, hasMoreBefore: deferred.hasMoreBefore, tops: deferred.tops};
 	}
 
-	hasBootReconciliation(): boolean {
-		return this.bootRequests.size > 0;
-	}
-
-	async whenBootChannelsReconciled(): Promise<void> {
-		await Promise.all(this.bootRequests.values());
-	}
-
 	refreshBootChannel(channelId: string): Promise<unknown> {
 		const pending = this.bootRequests.get(channelId);
 		if (pending !== undefined) return pending;
@@ -1115,6 +1107,15 @@ class Messages {
 		this.commitMessages(updated);
 		this.notifyChange();
 		return false;
+	}
+
+	handleLocalMessage(action: {channelId: string; message: WireMessage}): boolean {
+		const existing = ChannelMessages.get(action.channelId);
+		if (!existing?.ready || this.seededAnchors.has(action.channelId)) return false;
+		const updated = existing.applyIncomingMessage(action.message, Dimension.channelPinnedToEnd(action.channelId));
+		this.commitMessages(updated);
+		this.notifyChange();
+		return true;
 	}
 
 	handleSendFailed(action: {channelId: string; nonce: string}): boolean {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import backfillStageRequestToSpeak from '@app/api/stage/StagePermissionBackfill';
 import applicationProcessDeletion from '@app/api/worker/tasks/ApplicationProcessDeletion';
 import bulkAddGuildMembers from '@app/api/worker/tasks/admin_bulk/BulkAddGuildMembers';
 import bulkBanFileShas from '@app/api/worker/tasks/admin_bulk/BulkBanFileShas';
@@ -7,20 +8,15 @@ import bulkDeleteMessagesForUsers from '@app/api/worker/tasks/admin_bulk/BulkDel
 import bulkScheduleUserDeletion from '@app/api/worker/tasks/admin_bulk/BulkScheduleUserDeletion';
 import bulkUpdateGuildFeatures from '@app/api/worker/tasks/admin_bulk/BulkUpdateGuildFeatures';
 import bulkUpdateUserFlags from '@app/api/worker/tasks/admin_bulk/BulkUpdateUserFlags';
-import backfillDeletedUsers from '@app/api/worker/tasks/BackfillDeletedUsers';
-import backfillFavoriteMemeNsfw from '@app/api/worker/tasks/BackfillFavoriteMemeNsfw';
-import backfillHiddenProfileBadges from '@app/api/worker/tasks/BackfillHiddenProfileBadges';
-import backfillPasskeyTrait from '@app/api/worker/tasks/BackfillPasskeyTrait';
-import backfillUserAclIndex from '@app/api/worker/tasks/BackfillUserAclIndex';
 import batchGuildAuditLogMessageDeletes from '@app/api/worker/tasks/BatchGuildAuditLogMessageDeletes';
 import bulkDeleteSelfMessagesImmediate from '@app/api/worker/tasks/BulkDeleteSelfMessagesImmediate';
 import bulkDeleteUserMessages from '@app/api/worker/tasks/BulkDeleteUserMessages';
-import clearAuthenticatedReporterEmails from '@app/api/worker/tasks/ClearAuthenticatedReporterEmails';
 import closePaymentDisputeAccounts from '@app/api/worker/tasks/ClosePaymentDisputeAccounts';
 import countBulkMessageDeletionTargets from '@app/api/worker/tasks/CountBulkMessageDeletionTargets';
 import crosspostMessage from '@app/api/worker/tasks/CrosspostMessage';
 import crosspostMessageChunk from '@app/api/worker/tasks/CrosspostMessageChunk';
 import deleteUserMessagesInGuildByTime from '@app/api/worker/tasks/DeleteUserMessagesInGuildByTime';
+import deleteUserMessagesInScope from '@app/api/worker/tasks/DeleteUserMessagesInScope';
 import drainActivitySpool from '@app/api/worker/tasks/DrainActivitySpool';
 import endExpiredPlannedJoinWaves from '@app/api/worker/tasks/EndExpiredPlannedJoinWaves';
 import expireAttachments from '@app/api/worker/tasks/ExpireAttachments';
@@ -38,7 +34,6 @@ import handleMentionChunk from '@app/api/worker/tasks/HandleMentionChunk';
 import handleMentions from '@app/api/worker/tasks/HandleMentions';
 import harvestGuildData from '@app/api/worker/tasks/HarvestGuildData';
 import harvestUserData from '@app/api/worker/tasks/HarvestUserData';
-import importLegacyBillingDocuments from '@app/api/worker/tasks/ImportLegacyBillingDocuments';
 import indexChannelMessages from '@app/api/worker/tasks/IndexChannelMessages';
 import indexGuildMembers from '@app/api/worker/tasks/IndexGuildMembers';
 import joinSingleCommunityMembers from '@app/api/worker/tasks/JoinSingleCommunityMembers';
@@ -67,6 +62,7 @@ import processPremiumStateReconciliationQueue from '@app/api/worker/tasks/Proces
 import processStorePurchaseRefreshQueue from '@app/api/worker/tasks/ProcessStorePurchaseRefreshQueue';
 import processStripeWebhook from '@app/api/worker/tasks/ProcessStripeWebhook';
 import prunePostgresKvTtl from '@app/api/worker/tasks/PrunePostgresKvTtl';
+import purgeChannelMessages from '@app/api/worker/tasks/PurgeChannelMessages';
 import reconcileAttachmentDecay from '@app/api/worker/tasks/ReconcileAttachmentDecay';
 import reconcileUserPayments from '@app/api/worker/tasks/ReconcileUserPayments';
 import recordOperatorPassDelivery from '@app/api/worker/tasks/RecordOperatorPassDelivery';
@@ -77,6 +73,7 @@ import restatePlannedJoinWaves from '@app/api/worker/tasks/RestatePlannedJoinWav
 import scanBillingNotices from '@app/api/worker/tasks/ScanBillingNotices';
 import seedThreadPermissions from '@app/api/worker/tasks/SeedThreadPermissions';
 import sendBillingEmail from '@app/api/worker/tasks/SendBillingEmail';
+import sendEmail from '@app/api/worker/tasks/SendEmail';
 import sendOperatorPassWithdrawalReceipt from '@app/api/worker/tasks/SendOperatorPassWithdrawalReceipt';
 import {sendSystemDm} from '@app/api/worker/tasks/SendSystemDm';
 import sweepFilesystemStorage from '@app/api/worker/tasks/SweepFilesystemStorage';
@@ -85,6 +82,7 @@ import syncCrosspostCopies from '@app/api/worker/tasks/SyncCrosspostCopies';
 import syncCrosspostedMessage from '@app/api/worker/tasks/SyncCrosspostedMessage';
 import syncDiscoveryIndex from '@app/api/worker/tasks/SyncDiscoveryIndex';
 import syncFileShaBlocklists from '@app/api/worker/tasks/SyncFileShaBlocklists';
+import syncStageRelays from '@app/api/worker/tasks/SyncStageRelays';
 import syncStripeCustomerEmail from '@app/api/worker/tasks/SyncStripeCustomerEmail';
 import syncUrlBlocklists from '@app/api/worker/tasks/SyncUrlBlocklists';
 import {
@@ -103,15 +101,12 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	applicationProcessDeletion,
 	archiveInactiveThreads,
 	deleteChannelThreads,
+	purgeChannelMessages,
 	removeThreadMembershipsForGuildMember,
 	repairThreadIndexes,
 	syncThreadSearchDocument,
 	backfillThreadSearch,
-	backfillDeletedUsers,
-	backfillFavoriteMemeNsfw,
-	backfillHiddenProfileBadges,
-	backfillPasskeyTrait,
-	backfillUserAclIndex,
+	backfillStageRequestToSpeak,
 	batchGuildAuditLogMessageDeletes,
 	bulkAddGuildMembers: bulkAddGuildMembers,
 	bulkBanFileShas: bulkBanFileShas,
@@ -121,12 +116,12 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	bulkScheduleUserDeletion: bulkScheduleUserDeletion,
 	bulkUpdateGuildFeatures: bulkUpdateGuildFeatures,
 	bulkUpdateUserFlags: bulkUpdateUserFlags,
-	clearAuthenticatedReporterEmails,
 	closePaymentDisputeAccounts,
 	countBulkMessageDeletionTargets,
 	crosspostMessage,
 	crosspostMessageChunk,
 	deleteUserMessagesInGuildByTime,
+	deleteUserMessagesInScope,
 	drainActivitySpool,
 	endGuildVisitsForCode: endGuildVisitsForCodeTask,
 	endUnassignedGuildVisits: endUnassignedGuildVisitsTask,
@@ -174,12 +169,13 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	prunePostgresKvTtl,
 	sweepFilesystemStorage,
 	sweepVoiceParticipants,
+	syncStageRelays,
 	pruneGuildVisits: pruneGuildVisitsTask,
 	refreshSearchIndex,
 	seedThreadPermissions,
 	scanBillingNotices,
-	importLegacyBillingDocuments,
 	sendBillingEmail,
+	sendEmail,
 	removeChannelFollowers,
 	sendSystemDm,
 	sendOperatorPassWithdrawalReceipt,

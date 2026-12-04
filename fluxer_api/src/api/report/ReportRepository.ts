@@ -278,16 +278,6 @@ export class ReportRepository {
 		);
 	}
 
-	async clearReporterEmail(reportId: ReportID, reporterId: UserID): Promise<boolean> {
-		return executeConditional(
-			IARSubmissions.conditionalPatchByPk(
-				{report_id: reportId},
-				{reporter_email: Db.set(null)},
-				{reporter_id: reporterId},
-			),
-		);
-	}
-
 	async deleteReport(report: IARSubmission): Promise<IARSubmissionRow | null> {
 		const row = await fetchOne<IARSubmissionRow>(GET_REPORT_QUERY.bind({report_id: report.reportId}));
 		if (!row) {

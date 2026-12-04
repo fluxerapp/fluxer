@@ -22,6 +22,7 @@ import {
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import {selectVoiceEngineV2AppEffectiveSelfMuteForVoiceStatePayload} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import {isStageChannelId, isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
 import {isParticipantVoicePermissionMuted} from '@app/features/voice/utils/VoicePermissionUtils';
 import {
 	UNKNOWN_USER_DESCRIPTOR,
@@ -216,6 +217,7 @@ export function useVoiceParticipantAvatarEntries({
 			VoiceRuntime.getAllVoiceStatesInChannel(guildId ?? ME, channelId),
 		)) {
 			if (!voiceState.user_id) continue;
+			if (isStageChannelId(channelId) && !isStageSpeakerState(voiceState)) continue;
 			const user = Users.getUser(voiceState.user_id);
 			if (!user) continue;
 			const snapshot = VoiceRuntime.getParticipantByUserIdAndConnectionId(voiceState.user_id, connectionId) ?? null;

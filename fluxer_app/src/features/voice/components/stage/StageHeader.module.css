@@ -1,0 +1,109 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.header,
+.headerMobile {
+	--channel-header-text-primary: var(--text-primary);
+	--channel-header-text-muted: var(--text-primary-muted);
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	box-sizing: border-box;
+	background-color: var(--background-primary);
+	color: var(--text-primary);
+}
+
+.header {
+	container-type: inline-size;
+	gap: var(--spacing-3);
+	height: var(--layout-header-height);
+	border-bottom: 0.0625rem solid var(--user-area-divider-color);
+	padding: 0 var(--channel-header-padding-inline);
+}
+
+.headerMobile {
+	gap: var(--channel-header-gap);
+	height: calc(var(--layout-header-height-mobile) + env(safe-area-inset-top));
+	padding: env(safe-area-inset-top) var(--channel-header-padding-inline) 0;
+}
+
+.headerMobile .backButton {
+	margin-inline-end: calc(var(--channel-header-back-button-gap) - var(--channel-header-gap));
+}
+
+.lead {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: var(--spacing-2);
+	min-width: 0;
+}
+
+.channelIcon {
+	flex: 0 0 auto;
+	width: var(--channel-header-icon-size);
+	height: var(--channel-header-icon-size);
+	color: var(--channel-header-text-muted);
+}
+
+.title {
+	flex: 0 1 auto;
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: 1.25rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.counts {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: var(--spacing-3);
+	color: var(--text-tertiary);
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.25rem;
+	white-space: nowrap;
+}
+
+.divider {
+	width: 0.0625rem;
+	height: 1.5rem;
+	margin-inline: var(--spacing-1);
+	background-color: var(--stage-hairline, var(--background-modifier-accent));
+}
+
+.count {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+@container (max-width: 36rem) {
+	.counts {
+		display: none;
+	}
+}
+
+.actions {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: var(--channel-header-actions-gap);
+}
+
+.actionButton {
+	position: relative;
+}
+
+.actionButton[aria-pressed='true'] {
+	color: var(--channel-header-text-primary);
+}
+
+.reservedSlot {
+	visibility: hidden;
+	pointer-events: none;
+}

@@ -7,7 +7,7 @@ import type {Guild} from '@app/features/guild/models/Guild';
 import GuildCount from '@app/features/guild/state/GuildCount';
 import {filterViewableChannels} from '@app/features/messaging/utils/ChannelShared';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {useEffect, useMemo} from 'react';
 
 interface UseGuildListItemPreloadOptions {
@@ -33,7 +33,7 @@ function resolveDefaultHiddenForChannel(channel: Channel | null): boolean {
 	if (channel == null) {
 		return false;
 	}
-	return channel.type === ChannelTypes.GUILD_VOICE;
+	return isGuildVoiceLikeChannelType(channel.type);
 }
 
 export function useGuildListItemPreload({

@@ -14,8 +14,8 @@ import type {ThreadServiceContext} from '@app/api/channel/services/thread/Thread
 import {loadThreadViews} from '@app/api/channel/services/thread/ThreadViews';
 import type {Channel} from '@app/api/models/Channel';
 import type {ThreadState} from '@app/api/models/ThreadState';
-import {deleteChannelMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
-import {deleteThreadSearchDocuments} from '@app/api/search/thread/ThreadSearchService';
+import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
+import {queueThreadSearchDocumentDeletion} from '@app/api/search/thread/ThreadSearchService';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {
 	MAX_THREAD_MEMBERS,
@@ -74,11 +74,11 @@ export class ThreadDeletionService {
 		const members = state
 			? await this.ctx.channelRepository.threads.listMembers(thread.id, {limit: MAX_THREAD_MEMBERS})
 			: [];
-		await deleteChannelMessageSearchDocuments(thread.id, {context: {source: 'thread_delete'}});
+		queueChannelMessageSearchDocumentDeletion(thread.id, {context: {source: 'thread_delete'}});
 		await this.ctx.purgeChannelAttachments(thread);
 		await this.ctx.channelRepository.threads.purgeThread(thread.id);
 		await this.ctx.archiveQueue.remove(guildId, thread.id);
-		await deleteThreadSearchDocuments([thread.id]);
+		queueThreadSearchDocumentDeletion([thread.id]);
 		if (state) {
 			await dispatchThreadEvents(this.ctx.gatewayService, guildId, [
 				threadDeleteEvent(

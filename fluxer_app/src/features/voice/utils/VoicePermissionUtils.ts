@@ -2,8 +2,14 @@
 
 import Channels from '@app/features/channel/state/Channels';
 import type {VoiceState} from '@app/features/gateway/types/GatewayVoiceTypes';
+import Guilds from '@app/features/guild/state/Guilds';
 import Permission from '@app/features/permissions/state/Permission';
-import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import Users from '@app/features/user/state/Users';
+import voiceEngineV2AppVoiceStateAdapter from '@app/features/voice/engine/v2/VoiceEngineV2AppVoiceStateAdapter';
+import StageChannels from '@app/features/voice/state/StageChannels';
+import {isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
+import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 
 export interface VoiceChannelPermissions {
 	canSpeak: boolean;
@@ -21,10 +27,52 @@ interface VoicePermissionMuteState {
 	reason: VoicePermissionMuteReason;
 }
 
+function getLocalStageVoiceState(guildId: string, channelId: string): VoiceState | null {
+	const userId = Users.getCurrentUser()?.id;
+	if (!userId) return null;
+	const states = voiceEngineV2AppVoiceStateAdapter.getAllVoiceStatesInChannel(guildId, channelId);
+	return Object.values(states).find((state) => state.user_id === userId) ?? null;
+}
+
+function isLocalStageSpeaker(guildId: string | null | undefined, channelId: string | null | undefined): boolean {
+	if (!guildId || !channelId) return false;
+	return isStageSpeakerState(getLocalStageVoiceState(guildId, channelId));
+}
+
+export function isStageVideoAllowed(guildId: string, channelId: string): boolean {
+	const guild = Guilds.getGuild(guildId);
+	const maxVideoUsers = guild?.maxStageVideoChannelUsers ?? STAGE_LIMITS.DEFAULT_MAX_VIDEO_USERS;
+	const videoEnabled = StageChannels.getCounts(channelId).videoEnabled;
+	if (videoEnabled !== null) return videoEnabled;
+	const counts = StageChannels.getStageCounts(guildId, channelId);
+	return counts.listeners + counts.speakers <= maxVideoUsers;
+}
+
+function getStageChannelPermissions(guildId: string, channelId: string, permissions: bigint): VoiceChannelPermissions {
+	const speaker = isLocalStageSpeaker(guildId, channelId);
+	const canStream =
+		speaker &&
+		((permissions & Permissions.ADMINISTRATOR) === Permissions.ADMINISTRATOR ||
+			(permissions & Permissions.STREAM) === Permissions.STREAM) &&
+		isStageVideoAllowed(guildId, channelId);
+	return {
+		canSpeak: speaker,
+		canStream,
+		canUseVideo: canStream,
+		canConnect: (permissions & Permissions.CONNECT) === Permissions.CONNECT,
+		canPrioritySpeaker: false,
+		canUseVad: true,
+	};
+}
+
 export function getVoiceChannelPermissions(channelId: string | null | undefined): VoiceChannelPermissions | null {
 	if (!channelId) return null;
 	const permissions = Permission.getChannelPermissions(channelId);
 	if (permissions === undefined) return null;
+	const channel = Channels.getChannel(channelId);
+	if (channel?.type === ChannelTypes.GUILD_STAGE_VOICE && channel.guildId) {
+		return getStageChannelPermissions(channel.guildId, channelId, permissions);
+	}
 	return {
 		canSpeak: (permissions & Permissions.SPEAK) === Permissions.SPEAK,
 		canStream: (permissions & Permissions.STREAM) === Permissions.STREAM,
@@ -63,17 +111,20 @@ export function isVoiceActivityPermissionDenied(
 }
 
 function getVoicePermissionMuteState(
-	voiceState: Pick<VoiceState, 'suppress'> | null | undefined,
+	voiceState: Pick<VoiceState, 'suppress' | 'request_to_speak_timestamp'> | null | undefined,
 	guildId: string | null | undefined,
 	channelId: string | null | undefined,
 ): VoicePermissionMuteState {
+	if (isStageChannel(channelId)) {
+		return isStageSpeakerState(voiceState) ? {muted: false, reason: null} : {muted: true, reason: 'server_suppress'};
+	}
 	if (voiceState?.suppress ?? false) return {muted: true, reason: 'server_suppress'};
 	if (isVoiceSpeakPermissionDenied(guildId, channelId)) return {muted: true, reason: 'missing_speak_permission'};
 	return {muted: false, reason: null};
 }
 
 export function isVoicePermissionMuteActive(
-	voiceState: Pick<VoiceState, 'suppress'> | null | undefined,
+	voiceState: Pick<VoiceState, 'suppress' | 'request_to_speak_timestamp'> | null | undefined,
 	guildId: string | null | undefined,
 	channelId: string | null | undefined,
 ): boolean {
@@ -81,7 +132,7 @@ export function isVoicePermissionMuteActive(
 }
 
 export function isVoiceServerMuteActive(
-	voiceState: Pick<VoiceState, 'mute' | 'suppress'> | null | undefined,
+	voiceState: Pick<VoiceState, 'mute' | 'suppress' | 'request_to_speak_timestamp'> | null | undefined,
 	guildId: string | null | undefined,
 	channelId: string | null | undefined,
 ): boolean {
@@ -99,7 +150,12 @@ export function isParticipantVoicePermissionMuted({
 	channelId: string | null | undefined;
 	isCurrentUser: boolean;
 }): boolean {
+	if (isStageChannel(channelId)) return false;
 	return (voiceState?.suppress ?? false) || (isCurrentUser && isVoiceSpeakPermissionDenied(guildId, channelId));
+}
+
+function isStageChannel(channelId: string | null | undefined): boolean {
+	return Boolean(channelId) && Channels.getChannel(channelId as string)?.type === ChannelTypes.GUILD_STAGE_VOICE;
 }
 
 export function applyVoiceSpeakPermissionToSelfMute(

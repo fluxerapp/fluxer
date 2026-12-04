@@ -27,7 +27,7 @@ import {
 	THREAD_ONLY_CHANNEL_TYPES,
 	THREAD_PARENT_CHANNEL_TYPES,
 	type ThreadViewer,
-	viewerActive,
+	userViewerActive,
 } from '@app/api/experiment/ChannelThreadsGate';
 import {isGuildMemberTimedOut, mapGuildToGuildResponse} from '@app/api/guild/GuildModel';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -130,10 +130,7 @@ export abstract class BaseChannelAuthService {
 		}
 		const channel = await this.channelRepository.channelData.findUnique(channelId);
 		if (!channel) throw new UnknownChannelError();
-		if (
-			THREAD_FEATURE_CHANNEL_TYPES.has(channel.type) &&
-			(channel.guildId === null || !viewerActive(viewer, channel.guildId))
-		) {
+		if (THREAD_FEATURE_CHANNEL_TYPES.has(channel.type) && (channel.guildId === null || !userViewerActive(viewer))) {
 			throw new UnknownChannelError();
 		}
 		if (!channel.guildId) {
@@ -384,6 +381,7 @@ export abstract class BaseChannelAuthService {
 			(channel.type === ChannelTypes.GUILD_TEXT ||
 				channel.type === ChannelTypes.GUILD_ANNOUNCEMENT ||
 				channel.type === ChannelTypes.GUILD_VOICE ||
+				channel.type === ChannelTypes.GUILD_STAGE_VOICE ||
 				channel.type === ChannelTypes.GUILD_LINK ||
 				THREAD_ONLY_CHANNEL_TYPES.has(channel.type)) &&
 			isAgeRestricted

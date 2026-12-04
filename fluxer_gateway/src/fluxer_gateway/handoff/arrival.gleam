@@ -113,13 +113,6 @@ pub fn applied_seq(arrival: Arrival) -> Int {
   arrival.next_seq - 1
 }
 
-pub fn is_finished(arrival: Arrival) -> Bool {
-  case arrival.phase {
-    Finished(_) -> True
-    _ -> False
-  }
-}
-
 pub fn step(arrival: Arrival, event: Event) -> #(Arrival, List(Effect)) {
   case arrival.phase, event {
     Finished(Arrived(last_seq)), HomeChanged -> #(arrival, [

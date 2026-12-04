@@ -28,11 +28,10 @@ import type {Message as MessageModel} from '@app/features/messaging/models/Messa
 import MessageEdit from '@app/features/messaging/state/MessageEdit';
 import MessageFocus from '@app/features/messaging/state/MessageFocus';
 import MessageReply from '@app/features/messaging/state/MessageReply';
+import {buildMessageAccessibleName} from '@app/features/messaging/utils/MessageAccessibleName';
 import {getMessageComponent} from '@app/features/messaging/utils/MessageComponentUtils';
-import {renderAstToPlaintext} from '@app/features/messaging/utils/markdown/Plaintext';
 import {NodeType} from '@app/features/messaging/utils/markdown/parser/Enums';
 import {isMarkdownParserReady} from '@app/features/messaging/utils/markdown/parser/MarkdownParserWasm';
-import {SystemMessageUtils} from '@app/features/messaging/utils/SystemMessageUtils';
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
 import styles from '@app/features/theme/styles/Message.module.css';
 import {ThreadStarterDivider, ThreadStarterMessage} from '@app/features/threads/components/ThreadSystemMessages';
@@ -43,7 +42,6 @@ import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import UserSettings from '@app/features/user/state/UserSettings';
 import Users from '@app/features/user/state/Users';
-import * as DateUtils from '@app/features/user/utils/DateFormatting';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {FLUXERBOT_ID} from '@fluxer/constants/src/AppConstants';
 import {MessagePreviewContext, MessageStates, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
@@ -54,41 +52,9 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
-const ATTACHMENT_DESCRIPTOR = msg({
-	message: 'attachment',
-	comment:
-		'Screen-reader fragment listing one attachment on a message. Lowercase because it appears inside a longer sentence.',
-});
-const ATTACHMENTS_DESCRIPTOR = msg({
-	message: '{length, plural, one {# attachment} other {# attachments}}',
-	comment: 'Screen-reader fragment listing multiple attachments on a message. length is the count.',
-});
-const STICKER_DESCRIPTOR = msg({
-	message: 'sticker',
-	comment:
-		'Screen-reader fragment listing one sticker on a message. Lowercase because it appears inside a longer sentence.',
-});
-const STICKERS_DESCRIPTOR = msg({
-	message: '{length, plural, one {# sticker} other {# stickers}}',
-	comment: 'Screen-reader fragment listing multiple stickers on a message. length is the count.',
-});
-const EMBED_DESCRIPTOR = msg({
-	message: 'embed',
-	comment:
-		'Screen-reader fragment listing one embed on a message. Lowercase because it appears inside a longer sentence.',
-});
-const EMBEDS_DESCRIPTOR = msg({
-	message: '{length, plural, one {# embed} other {# embeds}}',
-	comment: 'Screen-reader fragment listing multiple embeds on a message. length is the count.',
-});
-const NO_TEXT_CONTENT_DESCRIPTOR = msg({
-	message: 'no text content',
-	comment:
-		'Screen-reader fragment indicating the message has no text body. Lowercase because it appears inside a longer sentence.',
-});
-const MESSAGE_DESCRIPTOR = msg({
-	message: 'message',
-	comment: 'Fallback role label used in screen-reader message summaries.',
+const MESSAGE_ROLE_DESCRIPTION_DESCRIPTOR = msg({
+	message: 'Message',
+	comment: 'Screen reader role name read for each message in a channel, in place of "article".',
 });
 const MESSAGE_TYPE_NAMES: Record<number, string> = Object.fromEntries(
 	Object.entries(MessageTypes).map(([name, value]) => [value, name]),
@@ -102,7 +68,6 @@ const shouldApplyGroupedLayout = (message: MessageModel, _prevMessage?: MessageM
 const isDisplaySystemMessage = (message: MessageModel): boolean =>
 	message.type !== MessageTypes.DEFAULT && message.type !== MessageTypes.REPLY;
 const isActivationKey = (key: string) => key === 'Enter' || key === ' ' || key === 'Spacebar' || key === 'Space';
-const MAX_ARIA_MESSAGE_TEXT_LENGTH = 220;
 const LONG_PRESS_DELAY = 500;
 const MOVEMENT_THRESHOLD = 10;
 const HIGHLIGHT_DELAY = 100;
@@ -173,14 +138,6 @@ const isNestedLongPressOwnerTarget = (target: EventTarget | null): boolean =>
 	getElementFromEventTarget(target)?.closest(NESTED_LONG_PRESS_OWNER_SELECTOR) != null;
 const isDoubleClickInteractiveTarget = (target: EventTarget | null): boolean =>
 	getElementFromEventTarget(target)?.closest(DOUBLE_CLICK_INTERACTIVE_TARGET_SELECTOR) != null;
-const normalizeAriaLabelText = (text: string): string => text.replace(/\s+/g, ' ').trim();
-const truncateAriaLabelText = (text: string): string => {
-	const normalized = normalizeAriaLabelText(text);
-	if (normalized.length <= MAX_ARIA_MESSAGE_TEXT_LENGTH) {
-		return normalized;
-	}
-	return `${normalized.slice(0, MAX_ARIA_MESSAGE_TEXT_LENGTH - 1).trimEnd()}...`;
-};
 export type MessageBehaviorOverrides = Partial<{
 	mobileLayoutEnabled: boolean;
 	messageGroupSpacing: number;
@@ -269,51 +226,7 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 			}),
 		[message.content, markdownParserReady],
 	);
-	const messageAriaLabel = useMemo(() => {
-		const timeLabel = DateUtils.getFormattedDateTime(message.timestamp);
-		const systemText = message.isSystemMessage() ? SystemMessageUtils.stringify(message, i18n) : null;
-		let text =
-			systemText ||
-			renderAstToPlaintext(astNodes, {
-				channelId: channel.id,
-				preserveMarkdown: false,
-				includeEmojiNames: true,
-				i18n,
-			});
-		if (!text && message.attachments.length > 0) {
-			text =
-				message.attachments.length === 1
-					? i18n._(ATTACHMENT_DESCRIPTOR)
-					: i18n._(ATTACHMENTS_DESCRIPTOR, {length: message.attachments.length});
-		}
-		if (!text && message.stickerItems.length > 0) {
-			text =
-				message.stickerItems.length === 1
-					? i18n._(STICKER_DESCRIPTOR)
-					: i18n._(STICKERS_DESCRIPTOR, {length: message.stickerItems.length});
-		}
-		if (!text && message.embeds.length > 0) {
-			text =
-				message.embeds.length === 1
-					? i18n._(EMBED_DESCRIPTOR)
-					: i18n._(EMBEDS_DESCRIPTOR, {length: message.embeds.length});
-		}
-		if (!text) {
-			text = i18n._(NO_TEXT_CONTENT_DESCRIPTOR);
-		}
-		return `${authorName}, ${truncateAriaLabelText(text)}, ${timeLabel}, ${i18n._(MESSAGE_DESCRIPTOR)}`;
-	}, [
-		astNodes,
-		authorName,
-		channel.id,
-		i18n.locale,
-		message,
-		message.attachments.length,
-		message.content,
-		message.embeds.length,
-		message.stickerItems.length,
-		message.timestamp,
-	]);
+	const messageAriaLabel = buildMessageAccessibleName({message, channel, authorName, astNodes, i18n});
 	const handleAltClick = useCallback(
 		(event: React.MouseEvent) => {
 			handleAltClickEvent(event, message);
@@ -716,6 +629,7 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 				<div
 					role="article"
 					aria-label={messageAriaLabel}
+					aria-roledescription={i18n._(MESSAGE_ROLE_DESCRIPTION_DESCRIPTOR)}
 					id={`${idPrefix}-${channel.id}-${message.id}`}
 					data-message-id={message.id}
 					data-channel-id={channel.id}
@@ -745,7 +659,7 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 					data-flx-action-bar={shouldShowActionBar ? 'true' : undefined}
 					data-flx-action-bar-active={shouldShowActionBar && isActionBarActive ? 'true' : undefined}
 					data-flx-action-bar-forced={shouldShowActionBar && isActionBarForcedVisible ? 'true' : undefined}
-					tabIndex={keyboardModeEnabled ? -1 : undefined}
+					tabIndex={-1}
 					className={messageClasses}
 					ref={messageRef}
 					onClickCapture={handleClickCapture}

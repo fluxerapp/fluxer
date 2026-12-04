@@ -86,9 +86,11 @@ const GuildBansTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 		fetchBans();
 	}, [fetchBans]);
 	const filteredBans = useMemo(() => {
-		if (!searchQuery) return bans;
-		return matchSorter(bans, searchQuery, {
+		const query = searchQuery.trim();
+		if (!query) return bans;
+		return matchSorter(bans, query, {
 			keys: [
+				(ban) => (ban.user.id === query ? ban.user.id : ''),
 				(ban) => NicknameUtils.getDisplayName(ban.user),
 				(ban) => ban.user.username,
 				(ban) => getRawTag(ban),

@@ -4,7 +4,7 @@ title: Gateway events
 description: Every Gateway Dispatch event with its payload and who receives it.
 ---
 
-A Dispatch tells a [Gateway](/gateway/overview/) session that something changed or replies to one of its commands. It has [opcode](/gateway/opcodes-and-close-codes/#opcodes) 0, an event name in `t` and the payload in `d`.
+A Dispatch tells a [Gateway](/gateway/overview/) session that something changed or replies to one of its commands. It has [opcode](/gateway/opcodes-and-close-codes/#opcodes) 0, an event name in `t` and the event payload in `d`.
 
 ## Dispatch envelope
 
@@ -30,19 +30,21 @@ A Dispatch tells a [Gateway](/gateway/overview/) session that something changed 
 
 [Event filtering](/gateway/event-filtering/) decides which sessions receive each Dispatch. A user session without the [`CHANNEL_THREADS`](/gateway/threads/#session-flag) flag also gets reduced payloads and no thread events.
 
-Most guild events have a `guild_id`. [Guild Create](#guild-create), [Guild Sync](#guild-sync) and [Guild Delete](#guild-delete) use `id`, and [Guild Counts Update](#guild-counts-update) and [Channel Member Counts Update](#channel-member-counts-update) put `guild_id` on each entry.
+Most guild events have a `guild_id`. [Guild Create](#guild-create), [Guild Sync](#guild-sync) and [Guild Delete](#guild-delete) use `id`, and [Guild Counts Update](#guild-counts-update) and [Channel Member Counts Update](#channel-member-counts-update) have `guild_id` on each entry.
 
 The session that made a change receives the Dispatch like any other session. The one exception is a guild-channel reaction, where the request's `session_id` excludes that session from [Message Reaction Add](#message-reaction-add) and [Message Reaction Remove](#message-reaction-remove).
 
-[Resume](/gateway/commands/#resume) replays every Dispatch except [Ready](#ready) and the [Guild Create](#guild-create) and [Guild Delete](#guild-delete) burst a bot gets after Ready. These events are live only and are never replayed.
+[Resume](/gateway/commands/#resume) replays every Dispatch except [Ready](#ready) and the following live-only events.
 
 - [Guild Sync](#guild-sync)
 - [Guild Member List Update](#guild-member-list-update)
 - [Guild Members Chunk](#guild-members-chunk)
 - [Thread List Sync](/gateway/threads/#thread-list-sync)
 - [Thread Member List Update](/gateway/threads/#thread-member-list-update)
+- [Stage Audience List Update](#stage-audience-list-update)
+- [Voice Join Queued](#voice-join-queued)
 
-[Limits and rate limits](/gateway/limits-and-rate-limits/#replay-and-backpressure) explains when an oversized Dispatch is not kept.
+A single Dispatch over about 2 MiB is sent but [never kept for replay](/gateway/limits-and-rate-limits/#replay-and-backpressure).
 
 ## Dispatch events
 
@@ -69,10 +71,12 @@ The session that made a change receives the Dispatch like any other session. The
 | [Favorite Meme Create](#favorite-meme-create) | The current user saves a meme |
 | [Favorite Meme Update](#favorite-meme-update) | One of the current user's memes changes |
 | [Favorite Meme Delete](#favorite-meme-delete) | The current user deletes a meme |
+| [Operator Pass Update](#operator-pass-update) | The current user's Operator Passes change, on fluxer.com only |
 | [Guild Create](#guild-create) | A guild becomes available to the session |
 | [Guild Sync](#guild-sync) | A subscribed session receives the guild's full current state again |
 | [Guild Update](#guild-update) | A guild's configuration changes |
 | [Guild Delete](#guild-delete) | A guild leaves the session's visibility or becomes unavailable |
+| [Guild Health Update](#guild-health-update) | A connected guild slows down or recovers |
 | [Guild Role Create](#guild-role-create) | A role is created in a guild |
 | [Guild Role Update](#guild-role-update) | One role changed |
 | [Guild Role Update Bulk](#guild-role-update-bulk) | Several roles changed at once |
@@ -88,7 +92,7 @@ The session that made a change receives the Dispatch like any other session. The
 | [Webhooks Update](#webhooks-update) | The webhook set of a viewable guild channel changes |
 | [Invite Create](#invite-create) | An invite is created |
 | [Invite Delete](#invite-delete) | An invite is deleted |
-| [Thread Create](/gateway/threads/#thread-create) | A thread is created or the session joins one |
+| [Thread Create](/gateway/threads/#thread-create) | A thread is created or the session is added to one |
 | [Thread Update](/gateway/threads/#thread-update) | A visible thread changes |
 | [Thread Delete](/gateway/threads/#thread-delete) | A thread is deleted |
 | [Thread List Sync](/gateway/threads/#thread-list-sync) | The session's active thread set is replaced |
@@ -105,7 +109,6 @@ The session that made a change receives the Dispatch like any other session. The
 | [Guild Ban Add](#guild-ban-add) | A guild ban is created |
 | [Guild Ban Remove](#guild-ban-remove) | A guild ban is removed |
 | [Presence Update](#presence-update) | One visible presence changes |
-| [Presence Update Bulk](#presence-update-bulk) | Online presences of a guild that was unavailable |
 | [Passive Updates](#passive-updates) | Channel `last_message_id` values or voice states changed for one passive session |
 | [Message Create](#message-create) | A visible message is created |
 | [Message Update](#message-update) | A message changed |
@@ -122,8 +125,14 @@ The session that made a change receives the Dispatch like any other session. The
 | [Channel Pins ACK](#channel-pins-ack) | The current user acknowledges a channel's pins |
 | [Voice State Update](#voice-state-update) | A guild or call participant's voice state changes |
 | [Voice Server Update](#voice-server-update) | The session receives or replaces its own voice grant |
-| [Voice Signal](#voice-signal) | A signaling message from another peer-to-peer connection |
+| [Voice Signal](#voice-signal) | A signalling message from another peer-to-peer connection |
 | [Entrance Sound Play](#entrance-sound-play) | A participant's entrance sound plays in a voice channel |
+| [Voice Join Queued](#voice-join-queued) | A stage join must be sent again later |
+| [Stage Instance Create](#stage-instance-create) | A stage goes live |
+| [Stage Instance Update](#stage-instance-update) | A live stage changes |
+| [Stage Instance Delete](#stage-instance-delete) | A stage ends |
+| [Stage Counts Update](#stage-counts-update) | The speaker, audience or raised hand count of a stage changes |
+| [Stage Audience List Update](#stage-audience-list-update) | A subscribed stage audience list changed |
 | [Call Create](#call-create) | A private channel call begins or becomes visible |
 | [Call Update](#call-update) | The ringing set, participant roster, or region of a call changes |
 | [Call Delete](#call-delete) | A call ends or becomes unavailable |
@@ -154,12 +163,14 @@ The session's initial state, sent once after a successful [Identify](/gateway/co
 | pinned_dms | array[snowflake] | Pinned private channel IDs |
 | favorite_memes | array[[meme](/http-api/memes/#meme-object) object] | Saved memes |
 | webauthn_credentials | array[[WebAuthn credential object](#webauthn-credential-object)] | Registered WebAuthn credentials |
-| rtc_regions | array[[RTC region object](#rtc-region-object)] | Voice regions you can pick, nearest first, without [hidden regions](/admin-api/voice/#hidden-regions) |
+| rtc_regions | array[[RTC region object](#rtc-region-object)] | Voice regions you can pick, starting with `automatic`, without [hidden regions](/admin-api/voice/#hidden-regions) |
 | country_code | string | Country of the connecting address, `US` when unknown |
+| geoip_country_code | ?string | Country of the connecting address, null when unknown |
 | latitude? | string | Latitude of the connecting address as a decimal string |
 | longitude? | string | Longitude of the connecting address as a decimal string |
 | auth_session_id_hash? | string | Base64url hash identifying the authentication session |
 | shard? | array[integer] | The accepted `[shard_id, shard_count]` pair, when Identify sent one |
+| stage_channels? | boolean | `true` when the Gateway supports [stage channels](/voice/#stage-channels) |
 | _timings? | object | HTTP-side timing breakdown, only for a staff account |
 | _timings_gw? | object | Gateway-side timing breakdown, only for a staff account |
 
@@ -169,7 +180,7 @@ The session's initial state, sent once after a successful [Identify](/gateway/co
 
 <sup>3</sup> Always empty for a bot session
 
-Shortly after Ready, the session gets a [Call Create](#call-create) for each private channel with an active call.
+Shortly after Ready, the session gets a [Call Create](#call-create) for each private channel with a call.
 
 #### Guild ready object
 
@@ -187,18 +198,24 @@ The guild state in Ready, [Guild Create](#guild-create) and [Guild Sync](#guild-
 | member_count | integer | Total member count |
 | online_count | integer | Members with a live session and a status other than `offline` or `invisible` |
 | presences<sup>2</sup> | array[[presence object](#presence-object)] | Always an empty array |
-| voice_states | array[[voice state object](#voice-state-object)] | Voice states in channels the session can view |
+| voice_states<sup>4</sup> | array[[voice state object](#voice-state-object)] | Voice states in channels the session can view |
 | joined_at | ?ISO8601 timestamp | When the account joined the guild, null when it is not a member |
 | unavailable? | boolean | Whether the guild is unavailable |
 | visiting? | boolean | Whether the account is [visiting](/http-api/guilds/#visiting-guilds) the guild without being a member |
 | unavailable_hidden? | boolean | Whether an unavailable guild is hidden from the client |
-| threads?<sup>3</sup> | array[[thread](/http-api/threads/#thread-object) object] | Active threads, as [Guild threads](/gateway/threads/#guild-threads) describes |
+| threads?<sup>3</sup> | array[[thread](/http-api/threads/#thread-object) object] | [Active threads](/gateway/threads/#guild-threads) the user joined and can view, or every one a bot can view |
+| stage_instances?<sup>5</sup> | array[[stage instance](/http-api/stage-instances/#stage-instance-object) object] | The live stages in channels the session can view |
+| stage_counts?<sup>5</sup> | array[[stage count object](#stage-count-object)] | The counts of stage channels the session can view that have a live stage or people in the audience |
 
 <sup>1</sup> Only the session's own member and the members in `voice_states`. Use [Request Guild Members](/gateway/commands/#request-guild-members) or a member list from [Lazy Request](/gateway/commands/#lazy-request) for the rest
 
-<sup>2</sup> Presences arrive as [Presence Update](#presence-update) and [Presence Update Bulk](#presence-update-bulk)
+<sup>2</sup> Presences arrive as [Presence Update](#presence-update)
 
 <sup>3</sup> Only for a session with [thread access](/gateway/threads/#session-flag)
+
+<sup>4</sup> For a stage channel, only speakers and the session's own voice states. A [stage moderator](/http-api/stage-instances/#stage-moderators) also gets the audience members with a raised hand or an open invite
+
+<sup>5</sup> Only for a session with the `STAGE_CHANNELS` [session flag](/gateway/commands/#session-flags) or a bot, and empty when the guild has no live stage
 
 An unavailable guild has only `id`, `unavailable: true` and, when hidden, `unavailable_hidden: true`.
 
@@ -367,6 +384,10 @@ The current user deleted a meme.
 | --- | --- | --- |
 | meme_id | snowflake | The deleted meme |
 
+### <span id="operator-pass-update"></span>OPERATOR_PASS_UPDATE
+
+The current user's Operator Passes or Pass it on offers changed. Only fluxer.com sends this event. The payload is the same object that `GET /v1/operator-pass/passes` returns, with the passes the account has and its open offers.
+
 ## Guilds and channels
 
 ### <span id="guild-create"></span>GUILD_CREATE
@@ -383,7 +404,7 @@ The guild's full state again, sent after a [Lazy Request](/gateway/commands/#laz
 
 ### <span id="guild-update"></span>GUILD_UPDATE
 
-A guild's settings changed. The payload is the [guild object](/http-api/guilds/#guild-object) with `guild_id` added. An unavailable guild sends no other event.
+A guild's settings changed. The payload is the [guild object](/http-api/guilds/#guild-object) with `guild_id` added. A guild with the `UNAVAILABLE_FOR_EVERYONE` or `UNAVAILABLE_FOR_EVERYONE_BUT_STAFF` feature sends no other event.
 
 ### <span id="guild-delete"></span>GUILD_DELETE
 
@@ -399,6 +420,15 @@ The session lost a guild, or the guild became unavailable.
 <sup>1</sup> Only when the guild itself was deleted
 
 Without `unavailable`, delete everything you store for the guild. With `unavailable: true`, keep it as unavailable until a [Guild Create](#guild-create) arrives.
+
+### <span id="guild-health-update"></span>GUILD_HEALTH_UPDATE
+
+A connected guild started or stopped responding slowly. While a guild is degraded, its events can arrive late. Fluxer sends this after Ready for every guild that is already degraded.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id | snowflake | Guild the update is about |
+| degraded | boolean | Whether the guild is degraded. Fluxer sends `false` once it recovers |
 
 ### <span id="guild-role-create"></span>GUILD_ROLE_CREATE
 
@@ -473,11 +503,11 @@ Several channels changed at once, usually in a reorder. Each session gets only t
 
 ### <span id="channel-delete"></span>CHANNEL_DELETE
 
-A channel was deleted or the session can no longer see it. The payload is the [channel object](/http-api/channels/#channel-object) as it was before. Remove every thread whose `parent_id` is the channel yourself, because Fluxer sends no [Thread Delete](/gateway/threads/#thread-delete) for them.
+A channel was deleted or the session can no longer see it. The payload is the [channel object](/http-api/channels/#channel-object) as it was before. Fluxer sends no [Thread Delete](/gateway/threads/#thread-delete) for the channel's threads. Remove every thread whose `parent_id` is the channel yourself.
 
 ### <span id="channel-recipient-add"></span>CHANNEL_RECIPIENT_ADD
 
-A user joined a group direct message the session is in.
+A user joined a group direct message that the session is in.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -486,7 +516,7 @@ A user joined a group direct message the session is in.
 
 ### <span id="channel-recipient-remove"></span>CHANNEL_RECIPIENT_REMOVE
 
-A user left a group direct message the session is in.
+A user left a group direct message that the session is in.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -556,7 +586,7 @@ A member list the session subscribed to with [Lazy Request](/gateway/commands/#l
 | --- | --- | --- |
 | guild_id | snowflake | Guild the list belongs to |
 | id | string | List identifier, which is the channel ID |
-| channel_id? | snowflake | Channel the list is scoped to |
+| channel_id | snowflake | Channel the list belongs to, the same value as `id` |
 | member_count | integer | Total members in the list |
 | online_count | integer | Online members in the list |
 | groups | array[[member list group object](#member-list-group-object)] | Group headers in list order |
@@ -614,7 +644,7 @@ A ban was removed.
 
 ### <span id="presence-update"></span>PRESENCE_UPDATE
 
-A visible presence changed. The payload is a [presence object](#presence-object). You get presences for friends, group direct message recipients and the guild members you name in a [Lazy Request](/gateway/commands/#lazy-request), as [Presence subscriptions](/gateway/event-filtering/#presence-subscriptions) describes.
+A visible presence changed. The payload is a [presence object](#presence-object). You get [presences](/gateway/event-filtering/#presence-subscriptions) for friends, group direct message recipients and the guild members you list in `members` of a [Lazy Request](/gateway/commands/#lazy-request).
 
 #### Presence object
 
@@ -622,7 +652,7 @@ A visible presence changed. The payload is a [presence object](#presence-object)
 | --- | --- | --- |
 | user | [partial user](/http-api/users/#partial-user-object) object | The user the presence belongs to |
 | status | string | `online`, `idle`, `dnd` or `offline` |
-| mobile | boolean | Whether the user's active status comes from a mobile session |
+| mobile | boolean | Whether `status` is `online` and one of the user's online sessions is mobile |
 | afk | boolean | Whether every one of the user's sessions is away, always false when `mobile` is true |
 | custom_status | ?[custom status object](#custom-status-object) | The user's custom status, null when `offline` |
 | guild_id? | snowflake | Guild the presence came through |
@@ -639,15 +669,6 @@ A visible presence changed. The payload is a [presence object](#presence-object)
 | emoji_name | ?string | Unicode emoji, or the custom emoji's name |
 | emoji_animated | boolean | Whether the custom emoji is animated |
 
-### <span id="presence-update-bulk"></span>PRESENCE_UPDATE_BULK
-
-The online presences of a guild that was unavailable, sent right after the [Guild Create](#guild-create) that restores it.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| guild_id | snowflake | Guild the presences belong to |
-| presences | array[[presence object](#presence-object)] | Up to 500 presences, split across several events when there are more |
-
 ### <span id="passive-updates"></span>PASSIVE_UPDATES
 
 Fluxer sends this every 30 seconds, when something changed, for a guild with more than 250 members where the session is [passive](/gateway/event-filtering/#active-and-passive-guilds).
@@ -657,6 +678,7 @@ Fluxer sends this every 30 seconds, when something changed, for a guild with mor
 | guild_id | snowflake | Guild the update is about |
 | channels | map[snowflake, snowflake] | New `last_message_id` for each changed channel the session can view |
 | voice_states? | array[[voice state object](#voice-state-object)] | Changed voice states, with a null `channel_id` for someone who left |
+| stage_counts? | array[[stage count object](#stage-count-object)] | Changed counts of stage channels the session can view |
 
 ## Messages and reactions
 
@@ -687,11 +709,13 @@ A message was deleted.
 | id | snowflake | The deleted message |
 | channel_id | snowflake | Channel the message was in |
 | content?<sup>1</sup> | ?string | The message's content before it was deleted |
-| author_id?<sup>1</sup> | snowflake | Account that wrote the message |
+| author_id?<sup>2</sup> | snowflake | Account that wrote the message |
 | guild_id? | snowflake | Guild the channel belongs to |
 | member? | [guild member](/http-api/guild-members/#guild-member-object) object | The author's member object without `user`, when the author is still a member |
 
 <sup>1</sup> Absent when an instance admin or Fluxer itself deleted the message
+
+<sup>2</sup> Absent when an instance admin or Fluxer itself deleted the message, except when Fluxer removes an account's messages
 
 ### <span id="message-delete-bulk"></span>MESSAGE_DELETE_BULK
 
@@ -738,11 +762,11 @@ A user reacted to a message.
 | id? | snowflake | Custom emoji ID, absent for a Unicode emoji |
 | animated?<sup>1</sup> | boolean | Whether the custom emoji is animated |
 
-<sup>1</sup> Only on the first reaction with that emoji on the message. An absent `animated` does not mean `false`.
+<sup>1</sup> Only on the first reaction with that emoji on the message, and an absent `animated` does not mean `false`.
 
 ### <span id="message-reaction-add-many"></span>MESSAGE_REACTION_ADD_MANY
 
-Reactions in private channels, grouped over 650 ms, for a session with the `DEBOUNCE_MESSAGE_REACTIONS` [session flag](/gateway/commands/#session-flags). Each window keeps only the latest 512 reactions and drops older ones. Each event covers one message. A window with a single reaction sends [Message Reaction Add](#message-reaction-add).
+Reactions the session receives, grouped over 650 ms, for a session with the `DEBOUNCE_MESSAGE_REACTIONS` [session flag](/gateway/commands/#session-flags). Each window keeps only the latest 512 reactions and drops older ones. Each event covers one message. A message with only one reaction in the window gets a [Message Reaction Add](#message-reaction-add).
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -796,7 +820,7 @@ Every reaction with one emoji was removed from a message.
 
 ### <span id="typing-start"></span>TYPING_START
 
-A user started typing. [Typing is decided separately](/gateway/event-filtering/#typing-is-decided-separately) explains which sessions get it.
+A user started typing. The [Lazy Request](/gateway/commands/#lazy-request) `typing` value for the guild decides which sessions get it, and without one it follows the [active state](/gateway/event-filtering/#active-and-passive-guilds).
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -841,14 +865,15 @@ A participant's voice state changed. The payload is a [voice state object](#voic
 | connection_id | ?string | Voice connection ID |
 | session_id | ?string | Gateway session that owns the connection |
 | member | ?[guild member](/http-api/guild-members/#guild-member-object) object | The participant's member object, null in a call |
-| mute | boolean | Server mute |
-| deaf | boolean | Server deafen |
+| mute | boolean | Whether a moderator muted the participant |
+| deaf | boolean | Whether a moderator deafened the participant |
 | self_mute | boolean | Local microphone mute |
 | self_deaf | boolean | Local output deafen |
 | self_video | boolean | Whether the participant sends camera video |
 | self_stream<sup>1</sup> | boolean | Whether the connection is sharing its screen |
 | is_mobile | boolean | Whether the participant is on a mobile app |
-| suppress | boolean | Whether the participant is suppressed |
+| suppress | boolean | Whether the participant is suppressed, which in a stage channel means [in the audience](/http-api/guild-voice-states/#stage-roles) |
+| request_to_speak_timestamp | ?ISO8601 timestamp | When the participant raised a hand or was invited to speak in a stage channel, null otherwise |
 | viewer_stream_keys | array[string] | Streams this connection is watching |
 | e2ee_capable | boolean | Whether the participant's app supports encrypted call media |
 | p2p | boolean | Whether this connection sends media [peer-to-peer](#peer-to-peer-voice) |
@@ -858,7 +883,7 @@ A participant's voice state changed. The payload is a [voice state object](#voic
 
 ### <span id="voice-server-update"></span>VOICE_SERVER_UPDATE
 
-The session got a voice grant, sent only to the session that asked. A LiveKit grant has `token` and `endpoint`. A peer-to-peer grant has `p2p: true` and `ice_servers`, and you follow [Peer-to-peer voice](#peer-to-peer-voice). [Voice](/voice/) has the rest.
+The session got a voice grant, sent only to the session that asked. A LiveKit grant has `token` and `endpoint`. A peer-to-peer grant has `p2p: true` and `ice_servers`, and you [connect to each peer over WebRTC](#peer-to-peer-voice). [Connect to LiveKit](/voice/) with a LiveKit grant.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -870,14 +895,18 @@ The session got a voice grant, sent only to the session that asked. A LiveKit gr
 | channel_id | snowflake | The channel the grant is for |
 | guild_id? | snowflake | The guild the channel belongs to, absent for a call |
 | e2ee_key?<sup>3</sup> | string | Room key for the channel's call media, issued by the server |
+| room?<sup>4</sup> | string | The LiveKit room the grant is for |
+| shard?<sup>4</sup> | ?integer | The audience room number in a stage, null for the main room |
 
 <sup>1</sup> On a LiveKit grant
 
 <sup>2</sup> On a peer-to-peer grant
 
-<sup>3</sup> On a LiveKit grant for a channel with encrypted call media. The server creates the key, so this isn't end-to-end encryption
+<sup>3</sup> On a LiveKit grant for a channel with encrypted call media. The server creates this key
 
-A new grant comes when the connection opens, moves to another channel or changes region. A LiveKit grant for a connection that had a peer-to-peer grant means the call switched to LiveKit. Close your peer connections and connect with the new grant.
+<sup>4</sup> On a LiveKit grant for a guild voice or stage channel
+
+A new grant comes when the connection opens, moves to another channel or changes region, and in a stage channel when the member becomes a speaker or moves to the audience. A LiveKit grant for a connection that had a peer-to-peer grant means the call switched to LiveKit. Close your peer connections and connect with the new grant.
 
 #### ICE server object
 
@@ -885,7 +914,7 @@ A new grant comes when the connection opens, moves to another channel or changes
 | --- | --- | --- |
 | urls | array[string] | The `stun:` URLs of one server |
 
-Fluxer never gives out a TURN server, and peers that can't connect to each other directly can't call.
+Fluxer never gives out a TURN server. Peers that can't connect to each other directly can't call each other.
 
 #### Peer-to-peer voice
 
@@ -902,13 +931,13 @@ Fluxer decides each join from the channel's state and the `p2p` value in the [Vo
 
 <sup>1</sup> Refused with `VOICE_P2P_UNAVAILABLE` when Fluxer declines peer-to-peer for this join
 
-A refusal arrives as a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) and changes nothing. On `VOICE_P2P_CONSENT_REQUIRED`, ask the user and send the join again with `p2p: true` if they agree. The participant cap is `max_participants` from the [peer-to-peer voice configuration](/admin-api/instance/#peer-to-peer-voice-configuration-object), between 2 and 4.
+A refusal arrives as a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) and changes nothing. On `VOICE_P2P_CONSENT_REQUIRED`, ask the user and send the join again with `p2p: true` if they agree. The participant cap is `max_participants` from the [peer-to-peer voice configuration](/admin-api/instance/#peer-to-peer-voice-configuration-object), a number from 2 to 4.
 
-Fluxer never switches a call to LiveKit on its own. Only a participant sending `p2p: false` for its own connection, or a region change through [Modify call region](/http-api/calls/#modify-call-region) or [Modify channel](/http-api/channels/#modify-channel), switches it. The call stays on LiveKit until it empties. A guild voice channel with `rtc_p2p` set never switches.
+A peer-to-peer voice channel or call switches to LiveKit only when a participant sends `p2p: false` for its own connection or the region changes through [Modify call region](/http-api/calls/#modify-call-region) or [Modify channel](/http-api/channels/#modify-channel). It stays on LiveKit until it empties. A guild voice channel with `rtc_p2p` set never switches.
 
 ### <span id="voice-signal"></span>VOICE_SIGNAL
 
-Another connection in a [peer-to-peer](#peer-to-peer-voice) call sent this session a signaling message with the [Voice Signal](/gateway/commands/#voice-signal) command. Only the session that owns the target connection receives it. Ignore a signal whose `from` is no longer in your roster.
+Another connection in a [peer-to-peer](#peer-to-peer-voice) call sent this session a signalling message with the [Voice Signal](/gateway/commands/#voice-signal) command. Only the session that owns the target connection receives it. Ignore a signal whose `from` is no longer in your roster.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -916,7 +945,7 @@ Another connection in a [peer-to-peer](#peer-to-peer-voice) call sent this sessi
 | channel_id | snowflake | The voice channel or call channel |
 | from | string | The `connection_id` of the sender |
 | user_id | snowflake | The user who owns the sending connection |
-| data | object | The signaling message exactly as the sender sent it |
+| data | object | The signalling message exactly as the sender sent it |
 
 ```json
 {
@@ -945,6 +974,88 @@ A participant played their entrance sound in the voice channel they are in. Ever
 | url | string | URL to fetch the sound from |
 | duration_ms | integer | Sound duration in milliseconds |
 | content_type | string | MIME type of the sound file |
+
+### <span id="voice-join-queued"></span>VOICE_JOIN_QUEUED
+
+The Gateway didn't admit a [Voice State Update](/gateway/commands/#voice-state-update) to a stage channel yet because many people are joining, and holding it would have taken more than 3 seconds. Only the session that sent it receives this. The user now has a place in line for that stage, and `retry_after_ms` grows with the place. Send the same join again after `retry_after_ms`, with a random delay of up to 250 milliseconds. A join sent on time is admitted once its turn comes, or gets this event again with a shorter wait. The place is kept for 30 seconds past `retry_after_ms`, so a user who gives up loses it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id | snowflake | The guild the stage belongs to |
+| channel_id | snowflake | The stage channel |
+| retry_after_ms | integer | The milliseconds to wait before sending the join again |
+
+### <span id="stage-instance-create"></span>STAGE_INSTANCE_CREATE
+
+A stage went live. The payload is the [stage instance object](/http-api/stage-instances/#stage-instance-object). Sessions that can view the channel and have the `STAGE_CHANNELS` [session flag](/gateway/commands/#session-flags), and bots, receive it, and the same goes for Stage Instance Update and Stage Instance Delete.
+
+### <span id="stage-instance-update"></span>STAGE_INSTANCE_UPDATE
+
+A live stage changed. The payload is the [stage instance object](/http-api/stage-instances/#stage-instance-object).
+
+### <span id="stage-instance-delete"></span>STAGE_INSTANCE_DELETE
+
+A stage ended. The payload is the [stage instance object](/http-api/stage-instances/#stage-instance-object) as it was before. When the stage channel is deleted, this comes before [Channel Delete](#channel-delete).
+
+### <span id="stage-counts-update"></span>STAGE_COUNTS_UPDATE
+
+The counts of a stage channel changed. A stage channel has counts while it has a live stage or people in the audience, so counts also come for a stage that hasn't started yet. Active sessions that can view the channel and have the `STAGE_CHANNELS` flag receive it at most every 2 seconds, or every 10 seconds in a [large guild](/gateway/event-filtering/#active-and-passive-guilds), and only when a value changed. A passive session gets the counts in [Passive Updates](#passive-updates). The payload is a [stage count object](#stage-count-object) with `guild_id` added.
+
+#### Stage count object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| channel_id | snowflake | The stage channel |
+| listener_count | integer | Members in the audience |
+| speaker_count | integer | Speakers |
+| request_count | integer | Audience members with a raised hand |
+| video_enabled | boolean | Whether speakers can share video, which is false while the stage has more participants than the guild's `max_stage_video_channel_users` |
+
+Every count is exact, and `video_enabled` uses the exact participant count.
+
+### <span id="stage-voice-states-sync"></span>STAGE_VOICE_STATES_SYNC
+
+The voice states of a stage that a session should have, in a [large guild](/gateway/event-filtering/#stages). A session receives it when it starts watching a stage with `stage_watch` in [Lazy Request](/gateway/commands/#guild-subscription-object) or joins the audience of a stage it doesn't watch, and receives it with an empty `voice_states` when it stops watching or leaves. Replace every voice state you have for the channel, except your own, with the ones in `voice_states`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id | snowflake | The guild the stage belongs to |
+| channel_id | snowflake | The stage channel |
+| voice_states | array[[voice state](#voice-state-object) object] | The speakers, and for a stage moderator the members with a raised hand or an open invite |
+
+### <span id="stage-audience-list-update"></span>STAGE_AUDIENCE_LIST_UPDATE
+
+The audience list of a stage that the session subscribed to with `stage_audience` in [Lazy Request](/gateway/commands/#guild-subscription-object) changed. Fluxer sends the first one as soon as the session subscribes to a window, and later ones at most once a second for each session.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id | snowflake | The guild the stage belongs to |
+| channel_id | snowflake | The stage channel |
+| count | integer | Members in the audience |
+| ops | array[[stage audience list operation object](#stage-audience-list-operation-object)] | Operations to apply in order |
+
+The list has stage moderators in the audience first, then raised hands and invites from the oldest, and then everyone else in the order they joined. An invite to a member with a raised hand keeps the time of the raised hand.
+
+#### Stage audience list operation object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| op | string | Always `SYNC` |
+| range | array[integer] | The inclusive `[start, end]` range the items replace |
+| items | array[[stage audience list item object](#stage-audience-list-item-object)] | The items of the range, fewer than the range when the list is shorter |
+
+#### Stage audience list item object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| user_id | snowflake | The audience member |
+| connection_id | string | The member's voice connection |
+| suppress | boolean | `false` while the member has an open invite to speak, as in the [stage roles](/http-api/guild-voice-states/#stage-roles) |
+| request_to_speak_timestamp? | ISO8601 timestamp | When the member raised a hand or was invited, left out otherwise |
+| moderator? | boolean | `true` for a [stage moderator](/http-api/stage-instances/#stage-moderators), left out otherwise |
+| user | object | The `username`, `discriminator`, `global_name`, `avatar`, `avatar_color`, `bot` and `flags` fields of the [partial user](/http-api/users/#partial-user-object), each left out when it is null, 0 or false. It is empty when the member isn't cached |
+| nick? | string | The member's nickname in the guild |
+| avatar? | string | The member's guild avatar hash |
 
 ### <span id="call-create"></span>CALL_CREATE
 
@@ -979,7 +1090,7 @@ A call ended or became unavailable. Keep an unavailable call until a new [Call C
 
 ### <span id="guild-counts-update"></span>GUILD_COUNTS_UPDATE
 
-The answer to [Request Guild Counts](/gateway/commands/#request-guild-counts). A guild that isn't connected or didn't respond in time has no entry.
+The answer to [Request Guild Counts](/gateway/commands/#request-guild-counts). A guild that isn't connected or didn't respond in time has no entry in it.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -996,7 +1107,7 @@ The answer to [Request Guild Counts](/gateway/commands/#request-guild-counts). A
 
 ### <span id="channel-member-counts-update"></span>CHANNEL_MEMBER_COUNTS_UPDATE
 
-The answer to [Request Channel Member Counts](/gateway/commands/#request-channel-member-counts). You only get an entry for a channel where you have `VIEW_CHANNEL_MEMBERS`.
+The answer to [Request Channel Member Counts](/gateway/commands/#request-channel-member-counts). You only get an entry for a channel that isn't a thread and where you have `VIEW_CHANNEL` and `VIEW_CHANNEL_MEMBERS`.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -1011,3 +1122,4 @@ The answer to [Request Channel Member Counts](/gateway/commands/#request-channel
 | channel_id | snowflake | Channel the counts are for |
 | member_count | integer | Members who can view the channel |
 | online_count | integer | Online members who can view the channel |
+| listener_count? | integer | The audience size of a stage channel, as in [Stage Counts Update](#stage-counts-update) |

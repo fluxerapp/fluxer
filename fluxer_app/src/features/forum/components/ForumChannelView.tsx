@@ -2,6 +2,7 @@
 
 import {SkeletonLine} from '@app/features/app/components/skeleton/SkeletonLine';
 import {ChannelHeader} from '@app/features/channel/components/ChannelHeader';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import styles from '@app/features/forum/components/Forum.module.css';
 import {ForumPostCard} from '@app/features/forum/components/ForumPostCard';
@@ -23,7 +24,7 @@ import {Spinner} from '@app/features/ui/components/Spinner';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {ForumLayoutTypes, THREAD_NAME_MAX_LENGTH, THREAD_SEARCH_MAX_LIMIT} from '@fluxer/constants/src/ThreadConstants';
 import {useLingui} from '@lingui/react/macro';
-import {CaretDownIcon, CaretUpIcon, ChatsTeardropIcon, InfoIcon} from '@phosphor-icons/react';
+import {CaretDownIcon, CaretUpIcon, InfoIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useEffect, useState} from 'react';
@@ -76,12 +77,12 @@ const ForumGuidelines = observer(({forum}: {forum: Channel}) => {
 	);
 });
 
-const ForumEmptyState = ({searching}: {searching: boolean}) => {
+const ForumEmptyState = ({forum, searching}: {forum: Channel; searching: boolean}) => {
 	const {i18n} = useLingui();
 	return (
 		<div className={styles.empty} data-flx="forum.forum-channel-view.forum-empty-state.empty">
-			<ChatsTeardropIcon
-				size={48}
+			<ChannelIcon
+				channel={forum}
 				className={styles.emptyIcon}
 				data-flx="forum.forum-channel-view.forum-empty-state.chats-teardrop-icon"
 			/>
@@ -175,6 +176,7 @@ const ForumPostList = observer(({forum}: {forum: Channel}) => {
 			)}
 			{empty && settled && list.loaded && (
 				<ForumEmptyState
+					forum={forum}
 					searching={view.searching}
 					data-flx="forum.forum-channel-view.forum-post-list.forum-empty-state"
 				/>

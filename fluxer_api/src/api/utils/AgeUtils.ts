@@ -4,7 +4,7 @@ import {Config} from '@app/api/Config';
 import {LocalDate} from '@app/api/database/LocalDate';
 import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
 import {type AttestedAgeFloor, AttestedAgeFloors} from '@fluxer/constants/src/AgeRangeConstants';
-import {isPlausibleDateOfBirth} from '@fluxer/constants/src/RegionalMinimumAge';
+import {isClearlyImpossibleDateOfBirth, isPlausibleDateOfBirth} from '@fluxer/constants/src/RegionalMinimumAge';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
@@ -13,6 +13,9 @@ export function parseDateOfBirth(value: string, now: Date = new Date()): LocalDa
 	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
 	const birth = match ? {year: Number(match[1]), month: Number(match[2]), day: Number(match[3])} : null;
 	const today = {year: now.getUTCFullYear(), month: now.getUTCMonth() + 1, day: now.getUTCDate()};
+	if (birth !== null && isClearlyImpossibleDateOfBirth(birth, today)) {
+		throw InputValidationError.fromCode('date_of_birth', ValidationErrorCodes.IMPLAUSIBLE_DATE_OF_BIRTH);
+	}
 	if (birth === null || !isPlausibleDateOfBirth(birth, today)) {
 		throw InputValidationError.fromCode('date_of_birth', ValidationErrorCodes.INVALID_DATE_OF_BIRTH_FORMAT);
 	}

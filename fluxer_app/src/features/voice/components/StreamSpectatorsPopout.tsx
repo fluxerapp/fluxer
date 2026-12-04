@@ -308,13 +308,13 @@ const SpectatorRow = observer(function SpectatorRow({
 						{isMobile ? (
 							<DeviceMobileIcon
 								size={14}
-								weight="regular"
+								weight="bold"
 								data-flx="voice.stream-spectators-popout.spectator-row.device-mobile-icon"
 							/>
 						) : (
 							<DesktopIcon
 								size={14}
-								weight="regular"
+								weight="bold"
 								data-flx="voice.stream-spectators-popout.spectator-row.desktop-icon"
 							/>
 						)}

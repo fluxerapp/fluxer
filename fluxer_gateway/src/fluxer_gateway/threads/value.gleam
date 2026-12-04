@@ -101,10 +101,6 @@ pub fn items(object: Object, key: String) -> List(JsonTree) {
   }
 }
 
-pub fn snowflake(tree: JsonTree) -> Option(Int) {
-  json_tree.snowflake(tree) |> option.from_result
-}
-
 pub fn snowflake_field(object: Object, key: String) -> Option(Int) {
   list.key_find(object, key)
   |> result.try(json_tree.snowflake)

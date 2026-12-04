@@ -57,6 +57,14 @@
 	box-shadow: 0 -1rem 2.5rem rgb(0 0 0 / 0.24);
 }
 
+.containerFitContent {
+	height: auto;
+	max-height: min(
+		calc(var(--sheet-viewport-height, 100dvh) - env(safe-area-inset-top, 0px) - var(--sheet-top-gap)),
+		calc(100dvh - var(--sheet-viewport-offset-bottom))
+	);
+}
+
 .overlayRoot[data-dragging='true'] .container,
 .overlayRoot[data-state='closing'] .container {
 	will-change: transform;

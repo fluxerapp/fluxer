@@ -1,0 +1,134 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Guild voice states
+description: Reading voice states, and raising hands, inviting, promoting and moving members to the audience in stage channels.
+---
+
+import RouteHeader from '@/components/RouteHeader.astro';
+
+These routes read the [voice state](/gateway/events/#voice-state-object) of a member in a voice or stage channel, and change who speaks in a [stage channel](/voice/#stage-channels). To join, move or leave voice, send [Voice State Update](/gateway/commands/#voice-state-update) over the Gateway.
+
+## Stage roles
+
+In a stage channel, `suppress` and `request_to_speak_timestamp` together say what a member can do.
+
+| suppress | request_to_speak_timestamp | Role |
+| --- | --- | --- |
+| `true` | null | In the audience |
+| `true` | set | In the audience with a raised hand |
+| `false` | set | In the audience and invited to speak |
+| `false` | null | Speaker |
+
+Only speakers can publish audio or video. A member with an active [communication timeout](/http-api/permissions/#communication-timeout) stays in the audience and can't raise a hand or become a speaker. Outside a stage channel, `request_to_speak_timestamp` is always null.
+
+## Get current user voice state
+
+<RouteHeader method="GET" path="/v1/guilds/{guild_id}/voice-states/@me" bot />
+
+Returns your [voice state](/gateway/events/#voice-state-object) in the guild. When you have more than one connection in the guild, it returns the one that joined last.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [voice state](/gateway/events/#voice-state-object) object | You are in a voice or stage channel in the guild |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_GUILD` when you aren't a member of the guild |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_VOICE_STATE` when you aren't in voice in the guild |
+
+The rate limit is 30 requests per 10 seconds, on the `guild:voice_state:get::guild_id` bucket.
+
+## Get user voice state
+
+<RouteHeader method="GET" path="/v1/guilds/{guild_id}/voice-states/{user_id}" bot />
+
+Returns the [voice state](/gateway/events/#voice-state-object) of a member in the guild, chosen the same way as [Get current user voice state](#get-current-user-voice-state). You need `VIEW_CHANNEL` and `CONNECT` in the member's channel. Without them the response is the same as for a member who isn't in voice, so the lookup doesn't show who is in a channel you can't see.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [voice state](/gateway/events/#voice-state-object) object | The member is in a voice or stage channel |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_GUILD` when you aren't a member of the guild |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_VOICE_STATE` when the member isn't in voice in the guild, or is in a channel where you lack `VIEW_CHANNEL` or `CONNECT` |
+| 429 | [error response](/http-api/#error-response) | `RATE_LIMITED` when you looked up more than 10 other members in the last minute |
+
+The rate limit is 30 requests per 10 seconds, on the `guild:voice_state:get::guild_id` bucket. On top of that, you can look up 10 other members a minute in each guild unless you have `MUTE_MEMBERS` or `MOVE_MEMBERS` in the guild. This keeps the route from listing a large stage audience one member at a time.
+
+## Modify current user voice state
+
+<RouteHeader method="PATCH" path="/v1/guilds/{guild_id}/voice-states/@me" bot />
+
+Raises or lowers your hand, accepts or declines an invite to speak, or changes whether you speak in a stage channel you are connected to, and returns 204.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| channel_id | snowflake | The ID of the stage channel you are in |
+| suppress? | boolean | `true` to move to the audience, `false` to become a speaker |
+| request_to_speak_timestamp? | ?ISO8601 timestamp | A time to raise your hand, or null to lower it or accept an invite |
+
+Raising a hand needs a live stage. Invites also work before the stage starts and never run out, and ending the stage clears every hand and invite, also for members who left and come back. With `MUTE_MEMBERS` in the channel, `suppress: false` makes you a speaker. Without it, `suppress: false` accepts an open invite and changes nothing otherwise. A timestamp needs `REQUEST_TO_SPEAK` and must be no more than 7 days in the future. Fluxer stores the later of it and the current time, so a timestamp in the past counts as now and a client with a slow clock can still raise a hand. You can always send `suppress: true` or a null timestamp.
+
+| Your role | You send | Result |
+| --- | --- | --- |
+| Audience | A timestamp | Raises your hand |
+| Audience with a raised hand | A null timestamp | Lowers your hand |
+| Invited to speak | A null timestamp or `suppress: false` | Accepts, and you become a speaker |
+| Invited to speak | `suppress: true`, or a timestamp on a live stage | Declines, and you stay in the audience |
+| Audience, with `MUTE_MEMBERS` | `suppress: false` | You become a speaker |
+| Speaker | `suppress: true` | You move to the audience |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | The change was applied, or there was nothing to change |
+| 400 | [error response](/http-api/#error-response) | `CHANNEL_MUST_BE_STAGE` when the channel isn't a stage channel |
+| 400 | [error response](/http-api/#error-response) | `USER_NOT_IN_STAGE` when you aren't connected to the channel |
+| 400 | [error response](/http-api/#error-response) | `REQUEST_TO_SPEAK_TIMESTAMP_INVALID` when the timestamp is outside the allowed window |
+| 400 | [error response](/http-api/#error-response) | `STAGE_SPEAKERS_FULL` when the stage has 50 speakers and open invites |
+| 400 | [error response](/http-api/#error-response) | `STAGE_REQUEST_QUEUE_FULL` when 1,000 hands are already raised |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when you lack `REQUEST_TO_SPEAK` to raise your hand, or have an active timeout and try to speak or raise your hand |
+| 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when stage channels are off for the guild |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_CHANNEL` when the channel doesn't exist in the guild |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_STAGE_INSTANCE` when you raise your hand and no stage is live |
+| 429 | [error response](/http-api/#error-response) | `RATE_LIMITED` when you raised your hand less than 2 seconds ago |
+| 503 | [error response](/http-api/#error-response) | `STAGE_UNAVAILABLE` when the Gateway didn't respond |
+
+When you become a speaker, Fluxer posts a `STAGE_SPEAKER` [system message](/http-api/messages/#message-types), at most once a minute for each member. A raised hand posts no message.
+
+The rate limit is 5 requests per 10 seconds, on the `guild:voice_state:update_self::guild_id` bucket. You can raise your hand at most once every 2 seconds, and a faster raise returns 429. Lowering your hand and accepting an invite are never held back by this, so you can accept an invite right after raising your hand.
+
+## Modify user voice state
+
+<RouteHeader method="PATCH" path="/v1/guilds/{guild_id}/voice-states/{user_id}" bot />
+
+Invites a member to speak, makes a bot a speaker, or moves a member to the audience in a stage channel, and returns 204. You need `MUTE_MEMBERS` in the channel.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| channel_id | snowflake | The ID of the stage channel the member is in |
+| suppress? | boolean | `false` to invite a member or make a bot a speaker, `true` to move the member to the audience |
+
+`suppress: false` invites a member who isn't a bot, with or without a raised hand, and the member decides with [Modify current user voice state](#modify-current-user-voice-state). The invite keeps the time of a raised hand as `request_to_speak_timestamp`, and otherwise uses the current time. A bot becomes a speaker at once. `suppress: true` moves a speaker to the audience and clears a raised hand or an open invite.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | The change was applied, or there was nothing to change |
+| 400 | [error response](/http-api/#error-response) | `CHANNEL_MUST_BE_STAGE` when the channel isn't a stage channel |
+| 400 | [error response](/http-api/#error-response) | `USER_NOT_IN_STAGE` when the member isn't connected to the channel |
+| 400 | [error response](/http-api/#error-response) | `STAGE_SPEAKERS_FULL` when the stage has 50 speakers and open invites |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when you lack `MUTE_MEMBERS` in the channel, or the member has an active timeout and you send `suppress: false` |
+| 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when stage channels are off for the guild |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_CHANNEL` when the channel doesn't exist in the guild |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_USER` when the member doesn't exist |
+| 503 | [error response](/http-api/#error-response) | `STAGE_UNAVAILABLE` when the Gateway didn't respond |
+
+A bot that becomes a speaker gets a `STAGE_SPEAKER` [system message](/http-api/messages/#message-types) with the same limit as above.
+
+The rate limit is 30 requests per 10 seconds, on the `guild:voice_state:update::guild_id` bucket.

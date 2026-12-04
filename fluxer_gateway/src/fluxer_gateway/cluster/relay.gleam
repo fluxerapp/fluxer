@@ -8,7 +8,7 @@ import fluxer_gateway/config/settings.{type Settings}
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/node.{type Node}
 import fluxer_gateway/core/session.{type SessionInbox, type SessionRef}
-import gleam/dict
+import gleam/dict.{type Dict}
 import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{type Name, type Pid, type Subject}
 import gleam/int
@@ -24,6 +24,8 @@ fn init_timeout_ms() -> Int {
 }
 
 const kill_threshold = 50_000
+
+const peer_lanes = 4
 
 fn claim_deadline_ms() -> Int {
   durations.cluster().relay_claim_deadline_ms
@@ -101,6 +103,32 @@ fn get_shards(key: Key, default: Option(Shards)) -> Option(Shards)
 @external(erlang, "persistent_term", "put")
 fn put_shards(key: Key, value: Option(Shards)) -> Stored
 
+type Bucket {
+  Bucket(slot: Int)
+}
+
+const bulk_inboxes = 64
+
+@external(erlang, "erlang", "put")
+fn bucket_put(key: Bucket, inboxes: List(Inbox)) -> Stored
+
+@external(erlang, "erlang", "get")
+fn bucket_get(key: Bucket) -> List(Inbox)
+
+@external(erlang, "erlang", "erase")
+fn bucket_erase(key: Bucket) -> List(Inbox)
+
+type InboxKind {
+  Subject
+  NamedSubject
+}
+
+@external(erlang, "erlang", "element")
+fn inbox_kind(index: Int, inbox: Inbox) -> InboxKind
+
+@external(erlang, "erlang", "element")
+fn inbox_pid(index: Int, inbox: Inbox) -> Pid
+
 @external(erlang, "erlang", "phash2")
 fn phash2(term: a, range: Int) -> Int
 
@@ -167,7 +195,7 @@ fn start_remote(
   |> actor.named(remote_name())
   |> actor.on_message(fn(state, message) {
     let RemoteDeliver(inboxes, messages) = message
-    deliver(inboxes, messages)
+    relay(shards, [inboxes], messages)
     actor.continue(state)
   })
   |> actor.start
@@ -226,38 +254,42 @@ pub fn send_all(
   sessions: List(SessionRef),
   messages: List(SessionInbox),
 ) -> Nil {
-  let inboxes = list.map(sessions, fn(session) { session.inbox })
-  case inboxes, messages, get_shards(FluxerGatewayRelayShards, None) {
+  send_inboxes(list.map(sessions, fn(session) { session.inbox }), messages)
+}
+
+pub fn send_inboxes(inboxes: List(Inbox), messages: List(SessionInbox)) -> Nil {
+  case inboxes {
+    [] -> Nil
+    _ -> send_groups([inboxes], messages)
+  }
+}
+
+pub fn send_groups(
+  groups: List(List(Inbox)),
+  messages: List(SessionInbox),
+) -> Nil {
+  case groups, messages, get_shards(FluxerGatewayRelayShards, None) {
     [], _, _ | _, [], _ -> Nil
-    _, _, None -> deliver(inboxes, messages)
-    _, _, Some(shards) -> relay(shards, inboxes, messages)
+    _, _, None -> list.each(groups, deliver(_, messages))
+    _, _, Some(shards) -> relay(shards, groups, messages)
   }
 }
 
 fn relay(
   shards: Shards,
-  inboxes: List(Inbox),
+  groups: List(List(Inbox)),
   messages: List(SessionInbox),
 ) -> Nil {
-  let buckets =
-    list.fold(inboxes, dict.new(), fn(buckets, inbox) {
-      let slot = case process.subject_owner(inbox) {
-        Ok(pid) -> phash2(pid, shards.count) + 1
-        Error(Nil) -> 1
-      }
-      dict.upsert(buckets, slot, fn(existing) {
-        [inbox, ..option.unwrap(existing, [])]
-      })
-    })
   let max_queue = max_queue()
   let deferred =
-    dict.fold(buckets, [], fn(deferred, slot, bucket) {
+    list.fold(buckets(shards, groups), [], fn(deferred, found) {
+      let #(slot, bucket) = found
       case claim(shards, slot, max_queue) {
         True -> {
-          enqueue(shards, slot, Deliver(list.reverse(bucket), messages))
+          enqueue(shards, slot, Deliver(bucket, messages))
           deferred
         }
-        False -> [#(slot, list.reverse(bucket)), ..deferred]
+        False -> [#(slot, bucket), ..deferred]
       }
     })
   let deadline = clock.monotonic_ms() + claim_deadline_ms()
@@ -271,6 +303,71 @@ fn relay(
       deadline,
     )
   })
+}
+
+fn buckets(
+  shards: Shards,
+  groups: List(List(Inbox)),
+) -> List(#(Int, List(Inbox))) {
+  let local = self_node()
+  case below(groups, bulk_inboxes) {
+    True ->
+      list.fold(groups, dict.new(), fn(buckets, inboxes) {
+        list.fold(inboxes, buckets, fn(buckets, inbox) {
+          let slot = slot_for(shards, local, inbox)
+          dict.upsert(buckets, slot, fn(existing) {
+            [inbox, ..option.unwrap(existing, [])]
+          })
+        })
+      })
+      |> dict.fold([], fn(acc, slot, bucket) {
+        [#(slot, list.reverse(bucket)), ..acc]
+      })
+    False -> {
+      let slots = indices(1, shards.count, [])
+      list.each(slots, fn(slot) { bucket_put(Bucket(slot), []) })
+      list.each(groups, fn(inboxes) {
+        list.each(inboxes, fn(inbox) {
+          let key = Bucket(slot_for(shards, local, inbox))
+          bucket_put(key, [inbox, ..bucket_get(key)])
+        })
+      })
+      list.fold(slots, [], fn(acc, slot) {
+        case bucket_erase(Bucket(slot)) {
+          [] -> acc
+          bucket -> [#(slot, list.reverse(bucket)), ..acc]
+        }
+      })
+    }
+  }
+}
+
+fn below(groups: List(List(Inbox)), limit: Int) -> Bool {
+  case groups {
+    [] -> True
+    [group, ..rest] -> {
+      let size = list.length(group)
+      size < limit && below(rest, limit - size)
+    }
+  }
+}
+
+fn slot_for(shards: Shards, local: Atom, inbox: Inbox) -> Int {
+  case inbox_kind(1, inbox) {
+    Subject -> slot_of(shards, local, inbox_pid(2, inbox))
+    NamedSubject ->
+      case process.subject_owner(inbox) {
+        Ok(pid) -> slot_of(shards, local, pid)
+        Error(Nil) -> 1
+      }
+  }
+}
+
+fn slot_of(shards: Shards, local: Atom, pid: Pid) -> Int {
+  case pid_node(pid) {
+    owner if owner == local -> phash2(pid, shards.count) + 1
+    owner -> phash2(#(owner, phash2(pid, peer_lanes)), shards.count) + 1
+  }
 }
 
 fn enqueue_blocking(
@@ -325,27 +422,61 @@ fn max_queue() -> Int {
 }
 
 fn deliver(inboxes: List(Inbox), messages: List(SessionInbox)) -> Nil {
-  let local = self_node()
-  let remote_groups =
-    list.fold(inboxes, dict.new(), fn(groups, inbox) {
-      case process.subject_owner(inbox) {
-        Ok(pid) ->
-          case pid_node(pid) == local {
-            True -> {
-              list.each(messages, process.send(inbox, _))
-              groups
-            }
-            False ->
-              dict.upsert(groups, pid_node(pid), fn(existing) {
-                [inbox, ..option.unwrap(existing, [])]
-              })
-          }
-        Error(Nil) -> groups
-      }
-    })
+  let remote_groups = deliver_local(inboxes, messages, self_node(), dict.new())
   dict.each(remote_groups, fn(peer, group) {
     send_remote(node.from_atom(peer), list.reverse(group), messages)
   })
+}
+
+fn deliver_local(
+  inboxes: List(Inbox),
+  messages: List(SessionInbox),
+  local: Atom,
+  groups: Dict(Atom, List(Inbox)),
+) -> Dict(Atom, List(Inbox)) {
+  case inboxes {
+    [] -> groups
+    [inbox, ..rest] -> {
+      let groups = case inbox_kind(1, inbox) {
+        Subject -> route(inbox, inbox_pid(2, inbox), messages, local, groups)
+        NamedSubject ->
+          case process.subject_owner(inbox) {
+            Ok(pid) -> route(inbox, pid, messages, local, groups)
+            Error(Nil) -> groups
+          }
+      }
+      deliver_local(rest, messages, local, groups)
+    }
+  }
+}
+
+fn route(
+  inbox: Inbox,
+  pid: Pid,
+  messages: List(SessionInbox),
+  local: Atom,
+  groups: Dict(Atom, List(Inbox)),
+) -> Dict(Atom, List(Inbox)) {
+  case pid_node(pid) {
+    owner if owner == local -> {
+      send_each(inbox, messages)
+      groups
+    }
+    owner ->
+      dict.upsert(groups, owner, fn(existing) {
+        [inbox, ..option.unwrap(existing, [])]
+      })
+  }
+}
+
+fn send_each(inbox: Inbox, messages: List(SessionInbox)) -> Nil {
+  case messages {
+    [] -> Nil
+    [message, ..rest] -> {
+      process.send(inbox, message)
+      send_each(inbox, rest)
+    }
+  }
 }
 
 fn send_remote(

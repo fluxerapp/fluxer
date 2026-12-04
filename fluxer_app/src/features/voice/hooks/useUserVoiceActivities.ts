@@ -10,6 +10,7 @@ import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import type {NormalizedVoiceState} from '@app/features/voice/engine/VoiceGatewayStateMachine';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
+import {isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {useMemo} from 'react';
 
@@ -43,7 +44,10 @@ function buildAggregateKey(guildId: string | null, channelId: string): string {
 	return `${guildId ?? 'dm'}:${channelId}`;
 }
 
-function collectParticipantUsers(channelStates: Readonly<Record<string, NormalizedVoiceState>>): {
+function collectParticipantUsers(
+	channelStates: Readonly<Record<string, NormalizedVoiceState>>,
+	speakersOnly: boolean,
+): {
 	participantUserIds: Array<string>;
 	participantUsers: Array<User>;
 } {
@@ -53,6 +57,7 @@ function collectParticipantUsers(channelStates: Readonly<Record<string, Normaliz
 	for (const connectionId in channelStates) {
 		const participantState = channelStates[connectionId];
 		if (!participantState?.user_id || seenUserIds.has(participantState.user_id)) continue;
+		if (speakersOnly && !isStageSpeakerState(participantState)) continue;
 		seenUserIds.add(participantState.user_id);
 		participantUserIds.push(participantState.user_id);
 		const participantUser = Users.getUser(participantState.user_id);
@@ -84,7 +89,10 @@ function useUserVoiceActivities(userId: string): ReadonlyArray<UserVoiceActivity
 					const isStreaming = vs.self_stream === true;
 					const streamScope = effectiveGuildId ? effectiveGuildId : 'dm';
 					const streamKey = isStreaming ? `${streamScope}:${channelId}:${connectionId}` : null;
-					const {participantUserIds, participantUsers} = collectParticipantUsers(channelStates);
+					const {participantUserIds, participantUsers} = collectParticipantUsers(
+						channelStates,
+						channel?.isStage() === true,
+					);
 					activities.push({
 						voiceState: vs,
 						connectionId,

@@ -9,7 +9,6 @@ import Guilds from '@app/features/guild/state/Guilds';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import AutoAck from '@app/features/notification/state/NotificationAutoAck';
 import {http} from '@app/features/platform/transport/RestTransport';
-import {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {
 	journaledAckNewerThan,
@@ -31,6 +30,7 @@ import {
 	parseTimestamp,
 	type ReadStateAckRequestEntry,
 } from '@app/features/read_state/state/read_states/shared';
+import {isQuietStageMessage} from '@app/features/read_state/utils/QuietStageMessage';
 import Relationships from '@app/features/relationship/state/Relationships';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import Dimension from '@app/features/ui/state/Dimension';
@@ -397,10 +397,6 @@ class ReadStates {
 				manual: true,
 			},
 		]);
-		if (response == null) {
-			this.handleMessageAck({channelId, messageId, mentionCount, manual: true});
-			return;
-		}
 		this.applyAckResponse(response, true);
 	}
 
@@ -615,6 +611,16 @@ class ReadStates {
 		const hadUnreadOrMentions = state.isUnreadOrMentioned();
 		if (isNewerMessageId(action.message.id, state.lastMessageId)) {
 			state.lastMessageId = action.message.id;
+		}
+		if (isQuietStageMessage(action.message.type, action.message.mention_everyone)) {
+			if (!hadUnreadOrMentions && state.ackMessageId != null) {
+				const result = this.applyAck(state, {messageId: action.message.id, local: true});
+				if (result.acked && result.messageId != null) {
+					this.queueAppliedAck(action.channelId, result, {immediate: false});
+				}
+			}
+			this.notifyChange(action.channelId);
+			return;
 		}
 		const decision = resolveReadStateIncomingMessageDecision({
 			isCurrentUserAuthor: currentUser != null && action.message.author.id === currentUser.id,
@@ -1048,50 +1054,14 @@ class ReadStates {
 		this.handleChannelAck({channelId: forum.id, messageId: postId, immediate});
 	}
 
-	private async postAckEntries(entries: Array<ReadStateAckRequestEntry>): Promise<ReadStateAckResponse | null> {
-		try {
-			const response = await http.post<ReadStateAckResponse>(Endpoints.READ_STATES_ACK, {
-				body: {read_states: entries},
-			});
-			return response.body;
-		} catch (error) {
-			if (!isMissingReadStateAckEndpoint(error)) {
-				throw error;
-			}
-			await this.postLegacyAckEntries(entries);
-			return null;
-		}
+	private async postAckEntries(entries: Array<ReadStateAckRequestEntry>): Promise<ReadStateAckResponse> {
+		const response = await http.post<ReadStateAckResponse>(Endpoints.READ_STATES_ACK, {
+			body: {read_states: entries},
+		});
+		return response.body;
 	}
 
-	private async postLegacyAckEntries(entries: Array<ReadStateAckRequestEntry>): Promise<void> {
-		const automaticEntries = entries.filter((entry) => !entry.manual);
-		const manualEntries = entries.filter((entry) => entry.manual);
-		if (automaticEntries.length > 0) {
-			await http.post(Endpoints.READ_STATES_ACK_BULK, {
-				body: {
-					read_states: automaticEntries.map((entry) => ({
-						channel_id: entry.channel_id,
-						message_id: entry.message_id,
-					})),
-				},
-			});
-		}
-		await Promise.all(
-			manualEntries.map((entry) =>
-				http.post(Endpoints.CHANNEL_MESSAGE_ACK(entry.channel_id, entry.message_id), {
-					body: {
-						manual: true,
-						mention_count: entry.mention_count ?? 0,
-					},
-				}),
-			),
-		);
-	}
-
-	private applyAckResponse(response: ReadStateAckResponse | null, manual: boolean): void {
-		if (response == null) {
-			return;
-		}
+	private applyAckResponse(response: ReadStateAckResponse, manual: boolean): void {
 		for (const readState of response.read_states) {
 			if (readState.last_message_id == null) {
 				continue;
@@ -1108,7 +1078,3 @@ class ReadStates {
 }
 
 export default new ReadStates();
-
-function isMissingReadStateAckEndpoint(error: unknown): boolean {
-	return error instanceof HttpError && (error.status === 404 || error.status === 405);
-}

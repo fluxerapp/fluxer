@@ -7,7 +7,7 @@ import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
 import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import type {Channel} from '@app/api/models/Channel';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {MAX_CHANNELS_PER_CATEGORY} from '@fluxer/constants/src/LimitConstants';
 import {THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
@@ -88,8 +88,8 @@ export class ChannelHelpers {
 		}
 		const channelsInCategory = existingChannels.filter((c) => c.parentId === parentId);
 		const textChannels = channelsInCategory.filter((c) => isTextLikeChannelType(c.type));
-		const voiceChannels = channelsInCategory.filter((c) => c.type === ChannelTypes.GUILD_VOICE);
-		if (channelType === ChannelTypes.GUILD_VOICE) {
+		const voiceChannels = channelsInCategory.filter((c) => isGuildVoiceLikeChannelType(c.type));
+		if (isGuildVoiceLikeChannelType(channelType)) {
 			if (voiceChannels.length > 0) {
 				return voiceChannels.reduce((max, c) => Math.max(max, c.position || 0), 0) + 1;
 			} else if (textChannels.length > 0) {
@@ -134,7 +134,7 @@ export class ChannelHelpers {
 				const movedIndex = siblings.findIndex((s) => s.id === movedChannelId);
 				if (movedIndex < 0) continue;
 				const movedChannel = siblings[movedIndex];
-				const isMovedVoice = movedChannel.type === ChannelTypes.GUILD_VOICE;
+				const isMovedVoice = isGuildVoiceLikeChannelType(movedChannel.type);
 				const isMovedText = isTextLikeChannelType(movedChannel.type);
 				if (isMovedVoice) {
 					const next = siblings[movedIndex + 1];
@@ -146,7 +146,7 @@ export class ChannelHelpers {
 					}
 				} else if (isMovedText) {
 					const prev = siblings[movedIndex - 1];
-					if (prev && prev.type === ChannelTypes.GUILD_VOICE) {
+					if (prev && isGuildVoiceLikeChannelType(prev.type)) {
 						throw InputValidationError.fromCode(
 							'preceding_sibling_id',
 							ValidationErrorCodes.VOICE_CHANNELS_CANNOT_BE_ABOVE_TEXT_CHANNELS,
@@ -156,7 +156,7 @@ export class ChannelHelpers {
 			} else {
 				let encounteredVoice = false;
 				for (const sibling of siblings) {
-					if (sibling.type === ChannelTypes.GUILD_VOICE) {
+					if (isGuildVoiceLikeChannelType(sibling.type)) {
 						encounteredVoice = true;
 						continue;
 					}

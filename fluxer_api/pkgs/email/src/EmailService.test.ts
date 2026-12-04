@@ -28,7 +28,7 @@ function createCapturingServiceFor(config: EmailConfig): {service: EmailService;
 	const provider: IEmailProvider = {
 		sendEmail: async (message) => {
 			sent.push(message);
-			return true;
+			return {ok: true, replyCode: '250', relay: 'primary'};
 		},
 	};
 	return {service: new EmailService(config, provider), sent};

@@ -5,6 +5,7 @@ import fluxer_gateway/cluster/dist_metrics
 import fluxer_gateway/cluster/metrics as cluster_metrics
 import fluxer_gateway/gateway/socket_metrics
 import fluxer_gateway/guild/metrics as guild_metrics
+import fluxer_gateway/member_list/metrics as member_list_metrics
 import fluxer_gateway/nats/metrics as nats_metrics
 import fluxer_gateway/presence/counters as presence_counters
 import fluxer_gateway/rpc/metrics as rpc_metrics
@@ -605,6 +606,18 @@ fn guild_specs() -> List(Spec) {
       Fixed("reason", guild_metrics.stop_reasons),
     ),
     Spec(
+      guild_metrics.unowned,
+      Gauge,
+      "Running guild processes whose bucket another live worker now holds",
+      Open,
+    ),
+    Spec(
+      guild_metrics.disowned,
+      Counter,
+      "Guild processes stopped because another live worker holds their bucket or their lease lapsed",
+      Fixed("reason", ["unowned", "lapsed"]),
+    ),
+    Spec(
       guild_metrics.loading_joins_expired,
       Counter,
       "Joins that expired while their guild was still loading",
@@ -633,6 +646,18 @@ fn guild_specs() -> List(Spec) {
       Counter,
       "Member list ranges requested in subscriptions",
       Plain,
+    ),
+    Spec(
+      member_list_metrics.frames,
+      Counter,
+      "Member list update frames delivered to sessions by kind",
+      Fixed("kind", member_list_metrics.kinds),
+    ),
+    Spec(
+      member_list_metrics.frame_bytes,
+      Counter,
+      "Member list update payload bytes delivered to sessions by kind",
+      Fixed("kind", member_list_metrics.kinds),
     ),
     Spec(
       guild_metrics.joins_admitted,

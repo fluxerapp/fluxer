@@ -14,6 +14,7 @@ import {
 } from '@app/features/voice/components/VoiceParticipantSortUtils';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import {isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
 import {isParticipantVoicePermissionMuted} from '@app/features/voice/utils/VoicePermissionUtils';
 import {observer} from 'mobx-react-lite';
 import {useMemo, useRef} from 'react';
@@ -26,6 +27,7 @@ export const VoiceParticipantsList = observer(({guild, channel}: {guild: Guild; 
 	const localSelfStream = LocalVoiceState.getSelfStream();
 	const localConnectionId = VoiceRuntime.connectionId;
 	const groupedSortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
+	const isStage = channel.isStage();
 	const grouped = useMemo(() => {
 		const byUser = new Map<
 			string,
@@ -40,6 +42,7 @@ export const VoiceParticipantsList = observer(({guild, channel}: {guild: Guild; 
 		for (const connectionKey in voiceStates) {
 			const vs = voiceStates[connectionKey];
 			if (!vs) continue;
+			if (isStage && !isStageSpeakerState(vs)) continue;
 			const userId = vs.user_id;
 			let entry = byUser.get(userId);
 			if (!entry) {
@@ -79,6 +82,7 @@ export const VoiceParticipantsList = observer(({guild, channel}: {guild: Guild; 
 		});
 	}, [
 		channel.id,
+		isStage,
 		currentUser,
 		guild.id,
 		localConnectionId,

@@ -81,31 +81,6 @@ pub type Moved {
   )
 }
 
-const epoch_four_size = 32
-
-@external(erlang, "erlang", "tuple_size")
-fn size(seed: Seed) -> Int
-
-@external(erlang, "erlang", "append_element")
-fn append_moved(seed: Seed, moved: Option(Moved)) -> Seed
-
-@external(erlang, "erlang", "delete_element")
-fn delete_field(index: Int, seed: Seed) -> Seed
-
-pub fn from_wire(seed: Seed) -> Seed {
-  case size(seed) == epoch_four_size {
-    True -> append_moved(seed, None)
-    False -> seed
-  }
-}
-
-pub fn for_peer(seed: Seed, speaks_moves: Bool) -> Seed {
-  case speaks_moves {
-    True -> seed
-    False -> delete_field(epoch_four_size + 1, Seed(..seed, moved: None))
-  }
-}
-
 pub type SeedError {
   MissingUser
   ShardingRequired

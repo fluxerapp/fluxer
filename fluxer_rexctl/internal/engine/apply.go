@@ -4,6 +4,7 @@ package engine
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"os"
 	"path/filepath"
@@ -14,6 +15,8 @@ import (
 	"github.com/compose-spec/compose-go/v2/types"
 	cerrdefs "github.com/containerd/errdefs"
 	"github.com/docker/compose/v5/pkg/api"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
 )
 
@@ -52,6 +55,16 @@ func (p *Project) Up(ctx context.Context, o UpOptions) error {
 	stop := c.bus.listen(p.Name, o.OnEvent)
 	defer stop()
 	model := copyModel(p.Model)
+	for key, name := range plan.Kept {
+		model.Volumes[key] = types.VolumeConfig{Name: name, External: true}
+	}
+	stale := slices.DeleteFunc(slices.Clone(plan.Stale), func(svc string) bool { return len(o.Services) > 0 && !slices.Contains(o.Services, svc) })
+	if len(stale) > 0 {
+		detailf("engine: %v run from containers another folder created, recreating them", stale)
+		if err := p.removeServices(keep, c, stale); err != nil {
+			return err
+		}
+	}
 	if len(o.Services) == 0 {
 		if len(plan.Remove) > 0 {
 			if err := p.removeServices(keep, c, plan.Remove); err != nil {
@@ -81,11 +94,15 @@ func (p *Project) Up(ctx context.Context, o UpOptions) error {
 			return &Error{Op: "up", Class: ClassInvalidConfig, Err: err}
 		}
 	}
+	if o.RemoveOrphans {
+		if err := p.removeOwnedOrphans(keep); err != nil {
+			return err
+		}
+	}
 	policy := recreatePolicy(o.Recreate)
 	create := api.CreateOptions{
 		Recreate:             policy,
 		RecreateDependencies: policy,
-		RemoveOrphans:        o.RemoveOrphans,
 		Inherit:              true,
 		QuietPull:            true,
 	}
@@ -124,7 +141,7 @@ func (p *Project) hashlessNetworks(ctx context.Context, keys []string) ([]string
 }
 
 func (p *Project) removeServices(ctx context.Context, c *conn, services []string) error {
-	err := c.svc.Remove(ctx, p.Name, api.RemoveOptions{Services: services, Stop: true, Force: true})
+	err := c.svc.Remove(ctx, p.Name, api.RemoveOptions{Services: services, Stop: true, Force: true, Volumes: true})
 	if err != nil && !errors.Is(err, api.ErrNoResources) {
 		return p.wrap("remove", err)
 	}
@@ -145,10 +162,12 @@ func (p *Project) Create(ctx context.Context) error {
 	if err := p.pullMissing(ctx, nil); err != nil {
 		return err
 	}
+	if err := p.removeOwnedOrphans(ctx); err != nil {
+		return err
+	}
 	opts := api.CreateOptions{
 		Recreate:             api.RecreateDiverged,
 		RecreateDependencies: api.RecreateDiverged,
-		RemoveOrphans:        true,
 		Inherit:              true,
 		QuietPull:            true,
 	}
@@ -252,7 +271,7 @@ func (p *Project) present(ctx context.Context, op string, services []string) err
 			return nil
 		}
 	}
-	return &Error{Op: op, Class: ClassOther, Err: ErrNoContainers}
+	return &Error{Op: op, Class: ClassOther, Err: errNoContainers}
 }
 
 func (p *Project) Stop(ctx context.Context, services ...string) error {
@@ -268,7 +287,7 @@ func (p *Project) stop(ctx context.Context, timeout *time.Duration, services []s
 	if err != nil {
 		return err
 	}
-	if err := p.present(ctx, "stop", services); errors.Is(err, ErrNoContainers) {
+	if err := p.present(ctx, "stop", services); errors.Is(err, errNoContainers) {
 		return nil
 	} else if err != nil {
 		return err
@@ -328,7 +347,7 @@ func (p *Project) finishStop(ctx context.Context, c *conn) error {
 		}
 		services := strings.Fields(string(data))
 		detailf("engine: an earlier stop of %v was interrupted, finishing it", services)
-		if err := p.present(ctx, "stop", services); errors.Is(err, ErrNoContainers) {
+		if err := p.present(ctx, "stop", services); errors.Is(err, errNoContainers) {
 			_ = os.Remove(marker)
 			return nil
 		} else if err != nil {
@@ -371,26 +390,312 @@ func (p *Project) Remove(ctx context.Context, services ...string) error {
 }
 
 func (p *Project) Down(ctx context.Context, volumes bool) error {
+	_, err := p.down(ctx, volumes, nil)
+	return err
+}
+
+func (p *Project) DownReport(ctx context.Context, volumes bool) (DownResult, error) {
 	return p.down(ctx, volumes, nil)
 }
 
 func (p *Project) DownWithin(ctx context.Context, volumes bool, timeout time.Duration) error {
-	return p.down(ctx, volumes, &timeout)
+	_, err := p.down(ctx, volumes, &timeout)
+	return err
 }
 
-func (p *Project) down(ctx context.Context, volumes bool, timeout *time.Duration) error {
+func (p *Project) down(ctx context.Context, volumes bool, timeout *time.Duration) (DownResult, error) {
+	var res DownResult
 	c, err := p.Engine.conn()
 	if err != nil {
-		return err
+		return res, err
 	}
+	a, err := p.Engine.api()
+	if err != nil {
+		return res, err
+	}
+	if err := p.removeHelpers(ctx, a); err != nil {
+		return res, err
+	}
+	list, err := a.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: projectFilter(p.Name)})
+	if err != nil {
+		return res, p.wrap("down", err)
+	}
+	owned, foreign := p.split(list.Items)
+	var anonymous []string
+	if volumes {
+		anonymous = anonymousVolumes(owned)
+	}
+	shared := foreignNetworks(foreign)
+	if p.Model != nil {
+		model := withoutNetworks(withoutServices(copyModel(p.Model), summaryServices(foreign)), shared)
+		if err := p.wrap("down", c.svc.Down(ctx, p.Name, api.DownOptions{Project: model, Volumes: volumes, Timeout: timeout})); err != nil {
+			return res, err
+		}
+	}
+	if list, err = a.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: projectFilter(p.Name)}); err != nil {
+		return res, p.wrap("down", err)
+	}
+	owned, foreign = p.split(list.Items)
+	for _, n := range foreignNetworks(foreign) {
+		if !slices.Contains(shared, n) {
+			shared = append(shared, n)
+		}
+	}
+	if err := removeContainers(ctx, a, owned, timeout); err != nil {
+		return res, p.wrap("down", err)
+	}
+	res.Foreign = containerNames(foreign)
+	res.dirs = workingDirs(foreign)
+	if p.Model == nil && volumes {
+		named, err := p.prefixedVolumes(ctx, a)
+		if err != nil {
+			return res, p.wrap("down", err)
+		}
+		anonymous = append(anonymous, named...)
+	}
+	if p.Model == nil || volumes {
+		return res, p.wrap("down", p.removeLeftovers(ctx, a, anonymous, shared))
+	}
+	return res, nil
+}
+
+func (p *Project) removeOwnedOrphans(ctx context.Context) error {
 	a, err := p.Engine.api()
 	if err != nil {
 		return err
 	}
-	if err := p.removeHelpers(ctx, a); err != nil {
+	list, err := a.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: projectFilter(p.Name)})
+	if err != nil {
+		return p.wrap("up", err)
+	}
+	owned, _ := p.split(list.Items)
+	orphans := slices.DeleteFunc(owned, func(ct container.Summary) bool {
+		svc, ok := p.Model.Services[ct.Labels[api.ServiceLabel]]
+		_, disabled := p.Model.DisabledServices[ct.Labels[api.ServiceLabel]]
+		return ct.Labels[api.OneoffLabel] == "True" || disabled || ok && svc.GetScale() > 0
+	})
+	return p.wrap("up", removeContainers(ctx, a, orphans, nil))
+}
+
+func (p *Project) split(items []container.Summary) (owned, foreign []container.Summary) {
+	for _, ct := range items {
+		if p.owns(ct.Labels) {
+			owned = append(owned, ct)
+		} else {
+			foreign = append(foreign, ct)
+		}
+	}
+	return owned, foreign
+}
+
+func (p *Project) owns(labels map[string]string) bool {
+	wd := labels[api.WorkingDirLabel]
+	if p.Dir == "" {
+		return wd == "" || labels[ManagedByLabel] != "" || insideManaged(wd)
+	}
+	if wd != "" {
+		return within(p.Dir, wd)
+	}
+	if files := labels[api.ConfigFilesLabel]; files != "" {
+		for _, f := range strings.Split(files, ",") {
+			if !within(p.Dir, f) {
+				return false
+			}
+		}
+		return true
+	}
+	return labels[ManagedByLabel] != ""
+}
+
+func (p *Project) elsewhere(labels map[string]string) bool {
+	wd := labels[api.WorkingDirLabel]
+	return p.Dir != "" && wd != "" && !within(p.Dir, wd)
+}
+
+func within(dir, path string) bool {
+	if inside(dir, path) {
+		return true
+	}
+	rd, err1 := filepath.EvalSymlinks(dir)
+	rp, err2 := filepath.EvalSymlinks(path)
+	return err1 == nil && err2 == nil && inside(rd, rp)
+}
+
+func inside(dir, path string) bool {
+	rel, err := filepath.Rel(filepath.Clean(dir), filepath.Clean(path))
+	return err == nil && !filepath.IsAbs(rel) && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+func insideManaged(dir string) bool {
+	for d := filepath.Clean(dir); filepath.IsAbs(d); d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, managedStateFile)); err == nil {
+			return true
+		}
+		if d == filepath.Dir(d) {
+			return false
+		}
+	}
+	return false
+}
+
+func summaryServices(cs []container.Summary) []string {
+	var out []string
+	for _, ct := range cs {
+		if s := ct.Labels[api.ServiceLabel]; s != "" && !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func withoutServices(model *types.Project, names []string) *types.Project {
+	for _, name := range names {
+		delete(model.Services, name)
+	}
+	for key, svc := range model.Services {
+		for _, name := range names {
+			delete(svc.DependsOn, name)
+		}
+		model.Services[key] = svc
+	}
+	return model
+}
+
+func foreignNetworks(cs []container.Summary) []string {
+	var out []string
+	for _, ct := range cs {
+		if ct.NetworkSettings == nil {
+			continue
+		}
+		for name := range ct.NetworkSettings.Networks {
+			if !slices.Contains(out, name) {
+				out = append(out, name)
+			}
+		}
+	}
+	return out
+}
+
+func withoutNetworks(model *types.Project, names []string) *types.Project {
+	for key, n := range model.Networks {
+		if slices.Contains(names, n.Name) {
+			n.External = true
+			model.Networks[key] = n
+		}
+	}
+	return model
+}
+
+func (r DownResult) ForeignOutside(dir string) []string {
+	return slices.DeleteFunc(slices.Clone(r.Foreign), func(name string) bool {
+		wd := r.dirs[name]
+		return wd != "" && within(dir, wd)
+	})
+}
+
+func workingDirs(cs []container.Summary) map[string]string {
+	out := map[string]string{}
+	for _, ct := range cs {
+		name := ct.ID
+		if len(ct.Names) > 0 {
+			name = strings.TrimPrefix(ct.Names[0], "/")
+		}
+		out[name] = ct.Labels[api.WorkingDirLabel]
+	}
+	return out
+}
+
+func containerNames(cs []container.Summary) []string {
+	var out []string
+	for _, ct := range cs {
+		name := ct.ID
+		if len(ct.Names) > 0 {
+			name = strings.TrimPrefix(ct.Names[0], "/")
+		}
+		out = append(out, name)
+	}
+	slices.Sort(out)
+	return out
+}
+
+func removeContainers(ctx context.Context, a client.APIClient, cs []container.Summary, timeout *time.Duration) error {
+	var secs *int
+	if timeout != nil {
+		n := int(timeout.Seconds())
+		secs = &n
+	}
+	for _, ct := range cs {
+		if ct.State == container.StateRunning || ct.State == container.StatePaused || ct.State == container.StateRestarting {
+			if _, err := a.ContainerStop(ctx, ct.ID, client.ContainerStopOptions{Timeout: secs}); err != nil && !cerrdefs.IsNotFound(err) {
+				return err
+			}
+		}
+		if _, err := a.ContainerRemove(ctx, ct.ID, client.ContainerRemoveOptions{Force: true}); err != nil && !cerrdefs.IsNotFound(err) {
+			return err
+		}
+	}
+	return nil
+}
+
+func (p *Project) prefixedVolumes(ctx context.Context, a client.APIClient) ([]string, error) {
+	res, err := a.VolumeList(ctx, client.VolumeListOptions{Filters: projectFilter(p.Name)})
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, v := range res.Items {
+		if strings.HasPrefix(v.Name, p.Name+"_") {
+			out = append(out, v.Name)
+		}
+	}
+	return out, nil
+}
+
+func anonymousVolumes(containers []container.Summary) []string {
+	var out []string
+	for _, c := range containers {
+		for _, m := range c.Mounts {
+			if m.Type != mount.TypeVolume || len(m.Name) != 64 || slices.Contains(out, m.Name) {
+				continue
+			}
+			if _, err := hex.DecodeString(m.Name); err == nil {
+				out = append(out, m.Name)
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+func (p *Project) removeLeftovers(ctx context.Context, a client.APIClient, anonymous, shared []string) error {
+	for _, name := range anonymous {
+		if _, err := a.VolumeRemove(ctx, name, client.VolumeRemoveOptions{}); err != nil && !cerrdefs.IsNotFound(err) && !cerrdefs.IsConflict(err) {
+			return err
+		}
+	}
+	res, err := a.NetworkList(ctx, client.NetworkListOptions{Filters: projectFilter(p.Name)})
+	if err != nil {
 		return err
 	}
-	return p.wrap("down", c.svc.Down(ctx, p.Name, api.DownOptions{Project: p.modelOrNil(), RemoveOrphans: true, Volumes: volumes, Timeout: timeout}))
+	for _, n := range res.Items {
+		if slices.Contains(shared, n.Name) {
+			continue
+		}
+		in, err := a.NetworkInspect(ctx, n.ID, client.NetworkInspectOptions{})
+		if cerrdefs.IsNotFound(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if len(in.Network.Containers) > 0 {
+			continue
+		}
+		if _, err := a.NetworkRemove(ctx, n.ID, client.NetworkRemoveOptions{}); err != nil && !cerrdefs.IsNotFound(err) && !cerrdefs.IsConflict(err) {
+			return err
+		}
+	}
+	return nil
 }
 
 func (p *Project) DownKeeping(ctx context.Context, keep ...string) error {
@@ -439,7 +744,7 @@ func volumesToDrop(model *types.Project, vols []Volume, project string, keep []s
 		}
 	}
 	for _, v := range vols {
-		if v.Project != project || slices.Contains(kept, v.Name) {
+		if v.Project != project || slices.Contains(kept, v.Name) || !strings.HasPrefix(v.Name, project+"_") {
 			continue
 		}
 		short := v.Labels[api.VolumeLabel]

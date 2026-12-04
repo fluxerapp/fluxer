@@ -1,9 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {DomainRoutedEmailProvider} from '@pkgs/email/src/DomainRoutedEmailProvider';
-import type {EmailMessage} from '@pkgs/email/src/EmailProviderTypes';
+import type {EmailMessage, EmailSendResult} from '@pkgs/email/src/EmailProviderTypes';
 import {EmailService} from '@pkgs/email/src/EmailService';
 import {describe, expect, it} from 'vitest';
+
+function result(sent: boolean): EmailSendResult {
+	return sent
+		? {ok: true, replyCode: '250', relay: 'primary'}
+		: {ok: false, replyCode: '552', errorCode: 'EENVELOPE', scope: 'relay', relay: 'primary'};
+}
 
 function message(to: string): EmailMessage {
 	return {to, from: {email: 'noreply@example.com', name: 'Example'}, subject: 'Hello', text: 'Body'};
@@ -14,13 +20,13 @@ function recordingProviders(results: {primary: boolean; fallback: boolean}) {
 	const primary = {
 		sendEmail: async (sent: EmailMessage) => {
 			routes.push({route: 'primary', message: sent});
-			return results.primary;
+			return result(results.primary);
 		},
 	};
 	const fallback = {
 		sendEmail: async (sent: EmailMessage) => {
 			routes.push({route: 'fallback', message: sent});
-			return results.fallback;
+			return result(results.fallback);
 		},
 	};
 	return {routes, primary, fallback};
@@ -39,9 +45,9 @@ describe('DomainRoutedEmailProvider', () => {
 		const {routes, primary, fallback} = recordingProviders({primary: true, fallback: false});
 		const provider = new DomainRoutedEmailProvider(primary, fallback, ['gmail.com', 'googlemail.com']);
 		const sent = message(to);
-		const result = await provider.sendEmail(sent);
+		const sendResult = await provider.sendEmail(sent);
 		expect(routes).toEqual([{route, message: sent}]);
-		expect(result).toBe(route === 'primary');
+		expect(sendResult.ok).toBe(route === 'primary');
 	});
 
 	it('sends every address through the fallback provider when the domains are *', async () => {

@@ -8,10 +8,12 @@ import {
 	meiliTermFilter,
 } from '@app/api/search/meilisearch/MeilisearchFilterUtils';
 import type {MeilisearchIndexDefinition} from '@app/api/search/meilisearch/MeilisearchIndexDefinitions';
+import {SEARCH_QUERY_TIMEOUT_MS} from '@fluxer/constants/src/Timeouts';
 import type {SearchOptions, SearchResult} from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
 
 const MAX_SEARCH_LIMIT = 1000;
 const MAX_TOTAL_HITS = 10000;
+const INDEX_LIST_LIMIT = 1000;
 
 const MEILISEARCH_MAX_TRACKED_BULK_TASKS = 4096;
 
@@ -206,6 +208,7 @@ export class MeilisearchIndexAdapter<
 				...(this.matchingStrategy ? {matchingStrategy: this.matchingStrategy} : {}),
 				...(facets && facets.length > 0 ? {facets} : {}),
 			},
+			SEARCH_QUERY_TIMEOUT_MS,
 		);
 		return {
 			hits: result.hits,
@@ -221,18 +224,11 @@ export class MeilisearchIndexAdapter<
 	}
 
 	private async indexExists(uid: string): Promise<boolean> {
-		try {
-			await this.client.request<unknown>('GET', `/indexes/${encodeURIComponent(uid)}`);
-			return true;
-		} catch (error) {
-			if (error instanceof Error && error.message.includes('index_not_found')) {
-				return false;
-			}
-			if (error instanceof Error && error.message.includes('404')) {
-				return false;
-			}
-			throw error;
-		}
+		const {results} = await this.client.request<{results: Array<{uid: string}>}>(
+			'GET',
+			`/indexes?limit=${INDEX_LIST_LIMIT}`,
+		);
+		return results.some((index) => index.uid === uid);
 	}
 
 	private async applySetting(

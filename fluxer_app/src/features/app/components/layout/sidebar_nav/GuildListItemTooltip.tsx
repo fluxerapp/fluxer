@@ -3,6 +3,7 @@
 import styles from '@app/features/app/components/layout/GuildsLayout.module.css';
 import {SkeletonLine} from '@app/features/app/components/skeleton/SkeletonLine';
 import type {SidebarVoiceRow} from '@app/features/app/hooks/useSidebarVoiceSummary';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {GuildBadge} from '@app/features/guild/components/GuildBadge';
 import type {Guild} from '@app/features/guild/models/Guild';
 import type {GuildCounts} from '@app/features/guild/state/GuildCount';
@@ -11,10 +12,11 @@ import type {KeyCombo} from '@app/features/input/state/InputKeybind';
 import {AvatarStack} from '@app/features/ui/avatars/AvatarStack';
 import {KeybindHint} from '@app/features/ui/keybind_hint/KeybindHint';
 import {flxElementClassName} from '@app/lib/react';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {BellSlashIcon, MonitorPlayIcon, SpeakerHighIcon} from '@phosphor-icons/react';
+import {BellSlashIcon, MonitorPlayIcon} from '@phosphor-icons/react';
 import type React from 'react';
 
 const INVITES_PAUSED_RAID_TOOLTIP_DESCRIPTOR = msg({
@@ -60,15 +62,25 @@ interface GuildListItemTooltipProps {
 
 function VoiceRow({guildId, row}: {readonly guildId: string; readonly row: SidebarVoiceRow}) {
 	let icon: React.ReactNode = (
-		<SpeakerHighIcon
+		<ChannelIcon
+			channel={{type: ChannelTypes.GUILD_VOICE}}
 			className={styles.guildVoiceIcon}
 			data-flx="app.sidebar-nav.guild-list-item-tooltip.voice-row.guild-voice-icon"
 		/>
 	);
+	if (row.key === 'stage') {
+		icon = (
+			<ChannelIcon
+				channel={{type: ChannelTypes.GUILD_STAGE_VOICE}}
+				className={styles.guildVoiceIcon}
+				data-flx="app.sidebar-nav.guild-list-item-tooltip.voice-row.guild-stage-icon"
+			/>
+		);
+	}
 	if (row.key === 'screenshare') {
 		icon = (
 			<MonitorPlayIcon
-				weight="fill"
+				weight="bold"
 				className={styles.guildVoiceIcon}
 				data-flx="app.sidebar-nav.guild-list-item-tooltip.voice-row.guild-voice-icon--2"
 			/>

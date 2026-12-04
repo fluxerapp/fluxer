@@ -2,7 +2,7 @@
 
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
-import {MessageTypes} from '@fluxer/constants/src/ChannelConstants';
+import {MessageFlags, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -150,6 +150,7 @@ interface StringifyableMessage {
 	id: string;
 	type: number;
 	content: string;
+	flags?: number;
 	author: {id: string};
 	mentions?: ReadonlyArray<{id: string}>;
 }
@@ -173,6 +174,42 @@ const getGuildJoinMessagesPlaintext = (i18n: I18n): Array<(username: string) => 
 	(username) => i18n._(YOU_RE_HERE_GOOD_TO_HAVE_YOU_WITH_DESCRIPTOR, {username}),
 	(username) => i18n._(YOU_VE_ARRIVED_LET_S_GET_STARTED_DESCRIPTOR, {username}),
 ];
+const STAGE_STARTED_WITH_TOPIC_DESCRIPTOR = msg({
+	message: '{username} started the stage {topic}.',
+	comment: 'Plain text of the system message posted when a stage starts. {topic} is the stage topic.',
+});
+const STAGE_STARTED_DESCRIPTOR = msg({
+	message: '{username} started the stage.',
+	comment: 'Plain text of the system message posted when a stage starts without a topic.',
+});
+const STAGE_ENDED_MESSAGE_DESCRIPTOR = msg({
+	message: '{username} ended the stage.',
+	comment: 'Plain text of the system message posted when a stage ends.',
+});
+const STAGE_ENDED_WITH_TOPIC_DESCRIPTOR = msg({
+	message: '{username} ended the stage {topic}.',
+	comment: 'Plain text of the system message posted when someone ends a stage. {topic} is the stage topic.',
+});
+const STAGE_ENDED_AUTOMATICALLY_DESCRIPTOR = msg({
+	message: 'The stage ended.',
+	comment: 'Plain text of the system message posted when a stage ends on its own.',
+});
+const STAGE_ENDED_AUTOMATICALLY_WITH_TOPIC_DESCRIPTOR = msg({
+	message: 'The stage {topic} ended.',
+	comment: 'Plain text of the system message posted when a stage ends on its own. {topic} is the stage topic.',
+});
+const STAGE_SPEAKER_MESSAGE_DESCRIPTOR = msg({
+	message: '{username} is now a speaker.',
+	comment: 'Plain text of the system message posted when someone becomes a speaker in a stage.',
+});
+const STAGE_RAISE_HAND_MESSAGE_DESCRIPTOR = msg({
+	message: '{username} requested to speak.',
+	comment: 'Plain text of the system message posted when someone first asks to speak in a stage.',
+});
+const STAGE_TOPIC_MESSAGE_DESCRIPTOR = msg({
+	message: '{username} changed the stage topic to {topic}.',
+	comment: 'Plain text of the system message posted when a stage topic changes. {topic} is the new topic.',
+});
 export const SystemMessageUtils = {
 	getGuildJoinMessage(messageId: string, username: React.ReactNode, i18n: I18n): React.ReactElement {
 		const messageList = getGuildJoinMessagesPlaintext(i18n);
@@ -245,6 +282,25 @@ export const SystemMessageUtils = {
 				return i18n._(ADDED_FOLLOWED_CHANNEL_DESCRIPTOR, {username, name: message.content});
 			case MessageTypes.THREAD_CREATED:
 				return i18n._(STARTED_A_THREAD_NAMED_DESCRIPTOR, {username, threadName: message.content});
+			case MessageTypes.STAGE_START:
+				return message.content
+					? i18n._(STAGE_STARTED_WITH_TOPIC_DESCRIPTOR, {username, topic: message.content})
+					: i18n._(STAGE_STARTED_DESCRIPTOR, {username});
+			case MessageTypes.STAGE_END:
+				if (((message.flags ?? 0) & MessageFlags.STAGE_ENDED_AUTOMATICALLY) !== 0) {
+					return message.content
+						? i18n._(STAGE_ENDED_AUTOMATICALLY_WITH_TOPIC_DESCRIPTOR, {topic: message.content})
+						: i18n._(STAGE_ENDED_AUTOMATICALLY_DESCRIPTOR);
+				}
+				return message.content
+					? i18n._(STAGE_ENDED_WITH_TOPIC_DESCRIPTOR, {username, topic: message.content})
+					: i18n._(STAGE_ENDED_MESSAGE_DESCRIPTOR, {username});
+			case MessageTypes.STAGE_SPEAKER:
+				return i18n._(STAGE_SPEAKER_MESSAGE_DESCRIPTOR, {username});
+			case MessageTypes.STAGE_RAISE_HAND:
+				return i18n._(STAGE_RAISE_HAND_MESSAGE_DESCRIPTOR, {username});
+			case MessageTypes.STAGE_TOPIC:
+				return i18n._(STAGE_TOPIC_MESSAGE_DESCRIPTOR, {username, topic: message.content});
 			default:
 				return null;
 		}

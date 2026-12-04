@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-export type PlutoniumPlan = 'monthly' | 'yearly' | 'gift_1_month' | 'gift_1_year' | 'gift_bundle';
+export type PlutoniumPlan = 'monthly' | 'yearly' | 'gift_1_month' | 'gift_6_month' | 'gift_1_year' | 'gift_bundle';
 
 export type BillingPaymentProblem = 'declined' | 'action_required';
 
@@ -73,7 +73,8 @@ export type EnforcementNoticeKindLabel =
 	| 'content_removal'
 	| 'profile_reset'
 	| 'community_removal'
-	| 'bot';
+	| 'bot'
+	| 'updated';
 
 export interface EmailTemplateVariables {
 	account_deletion_cancelled: Record<string, never>;
@@ -329,6 +330,7 @@ export interface EmailTemplateVariables {
 		invoiceNumber: string;
 		sellerAddress: string;
 		sellerEmail: string;
+		giftCount: number;
 	};
 	plutonium_refund_receipt: {
 		premiumName: string;

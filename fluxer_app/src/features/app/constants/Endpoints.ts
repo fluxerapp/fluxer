@@ -68,6 +68,7 @@ export const Endpoints = {
 	OAUTH_AUTHORIZATIONS_REVOKE: '/oauth2/@me/authorizations/revoke',
 	CHANNEL: (channelId: string) => `/channels/${channelId}`,
 	CHANNEL_ATTACHMENTS: (channelId: string) => `/channels/${channelId}/attachments`,
+	CHANNEL_ATTACHMENTS_ABORT: (channelId: string) => `/channels/${channelId}/attachments/abort`,
 	CHANNEL_ATTACHMENTS_COMPLETE: (channelId: string) => `/channels/${channelId}/attachments/complete`,
 	CHANNEL_INVITES: (channelId: string) => `/channels/${channelId}/invites`,
 	CHANNEL_RECIPIENT: (channelId: string, userId: string) => `/channels/${channelId}/recipients/${userId}`,
@@ -76,7 +77,6 @@ export const Endpoints = {
 	CHANNEL_MESSAGE: (channelId: string, messageId: string) => `/channels/${channelId}/messages/${messageId}`,
 	CHANNEL_MESSAGE_ATTACHMENT: (channelId: string, messageId: string, attachmentId: string) =>
 		`/channels/${channelId}/messages/${messageId}/attachments/${attachmentId}`,
-	CHANNEL_MESSAGE_ACK: (channelId: string, messageId: string) => `/channels/${channelId}/messages/${messageId}/ack`,
 	CHANNEL_MESSAGE_CROSSPOST: (channelId: string, messageId: string) =>
 		`/channels/${channelId}/messages/${messageId}/crosspost`,
 	CHANNEL_MESSAGE_CROSSPOST_SOURCE: (channelId: string, messageId: string) =>
@@ -128,6 +128,9 @@ export const Endpoints = {
 	GUILD_ROLES: (guildId: string) => `/guilds/${guildId}/roles`,
 	GUILD_ROLE_HOIST_POSITIONS: (guildId: string) => `/guilds/${guildId}/roles/hoist-positions`,
 	GUILD_DELETE: (guildId: string) => `/guilds/${guildId}/delete`,
+	GUILD_VOICE_STATE: (guildId: string, userId = ME) => `/guilds/${guildId}/voice-states/${userId}`,
+	STAGE_INSTANCES: '/stage-instances',
+	STAGE_INSTANCE: (channelId: string) => `/stage-instances/${channelId}`,
 	GUILD_TRANSFER_OWNERSHIP: (guildId: string) => `/guilds/${guildId}/transfer-ownership`,
 	GUILD_EMOJI: (guildId: string, emojiId: string) => `/guilds/${guildId}/emojis/${emojiId}`,
 	GUILD_EMOJIS: (guildId: string) => `/guilds/${guildId}/emojis`,
@@ -148,6 +151,9 @@ export const Endpoints = {
 	GIFT: (code: string) => `/gifts/${code}`,
 	GIFT_REDEEM: (code: string) => `/gifts/${code}/redeem`,
 	USER_GIFTS: '/users/@me/gifts',
+	USER_GIFT: (code: string) => `/users/@me/gifts/${code}`,
+	USER_GIFT_LINK: (code: string) => `/users/@me/gifts/${code}/link`,
+	USER_GIFT_LINKS: '/users/@me/gifts/links',
 	PREMIUM_VISIONARY_REJOIN: '/premium/visionary/rejoin',
 	PREMIUM_STATE: '/premium/state',
 	PREMIUM_PERKS_DISABLED: '/premium/perks-disabled',
@@ -182,7 +188,6 @@ export const Endpoints = {
 	OPERATOR_PASS_OFFER: (offerId: string) => `/operator-pass/offers/${encodeURIComponent(offerId)}`,
 	OPERATOR_PASS_OFFER_ACCEPT: (offerId: string) => `/operator-pass/offers/${encodeURIComponent(offerId)}/accept`,
 	OPERATOR_PASS_OFFER_DECLINE: (offerId: string) => `/operator-pass/offers/${encodeURIComponent(offerId)}/decline`,
-	READ_STATES_ACK_BULK: '/read-states/ack-bulk',
 	READ_STATES_ACK: '/read-states/ack',
 	DSA_REPORT_EMAIL_SEND: '/reports/dsa/email/send',
 	DSA_REPORT_EMAIL_VERIFY: '/reports/dsa/email/verify',

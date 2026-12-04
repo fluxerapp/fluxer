@@ -41,6 +41,25 @@ impl Store {
             limit,
             budget,
             content_digest: ContentDigestRequest::Omit,
+            split: false,
+        })
+        .await
+    }
+
+    pub async fn read_object_split(
+        &self,
+        bucket: &str,
+        key: &str,
+        limit: usize,
+        budget: &ByteBudget,
+    ) -> Result<BufferedStorageObject, StorageError> {
+        self.read_object_inner(BufferedObjectReadRequest {
+            bucket,
+            key,
+            limit,
+            budget,
+            content_digest: ContentDigestRequest::Omit,
+            split: true,
         })
         .await
     }
@@ -58,6 +77,7 @@ impl Store {
             limit,
             budget,
             content_digest: ContentDigestRequest::Include,
+            split: false,
         })
         .await
     }
@@ -90,6 +110,7 @@ impl Store {
     ) -> Result<BufferedStorageObject, StorageError> {
         match self.cfg.storage.backend {
             StorageBackend::Local => self.read_local(request).await,
+            StorageBackend::S3 if request.split => self.read_s3_split(request).await,
             StorageBackend::S3 => self.read_s3(request).await,
         }
     }

@@ -8,6 +8,7 @@ pub opaque type Deadline {
 
 type TimeUnit {
   Millisecond
+  Microsecond
 }
 
 @external(erlang, "erlang", "monotonic_time")
@@ -20,6 +21,10 @@ pub fn monotonic_ms() -> Int {
   monotonic_time(Millisecond)
 }
 
+pub fn system_us() -> Int {
+  system_time(Microsecond)
+}
+
 pub fn system_ms() -> Int {
   system_time(Millisecond)
 }
@@ -30,10 +35,6 @@ pub fn deadline_in(remaining_ms: Int) -> Deadline {
 
 pub fn remaining_ms(deadline: Deadline) -> Int {
   int.max(deadline.at_monotonic_ms - monotonic_ms(), 0)
-}
-
-pub fn is_expired(deadline: Deadline) -> Bool {
-  remaining_ms(deadline) == 0
 }
 
 pub fn earliest(a: Deadline, b: Deadline) -> Deadline {

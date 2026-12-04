@@ -165,6 +165,8 @@ export const CONTENT_I18N_MESSAGES = {
 	'enforcement.summary.feature_limit':
 		'{ends, select, yes {We limited a feature on your account until {ends_at}.} other {We limited a feature on your account.}}',
 	'enforcement.summary.profile_reset': 'We reset parts of your profile: {fields}.',
+	'enforcement.summary.superseding':
+		'{summary} We changed the reason for this decision. It replaces decision {decision_id} and the reason we gave you then.',
 	'enforcement.summary.suspension':
 		'{target, select, bot {We suspended your bot {bot_name} until {ends_at}.} other {We suspended your account until {ends_at}.}}',
 	'enforcement.summary.suspension_permanent':
@@ -206,7 +208,7 @@ export const CONTENT_I18N_MESSAGES = {
 	'report_flow.label.account_trading': 'Selling accounts, or stolen logins or card details',
 	'report_flow.label.account_trading_communities': 'Buying or selling accounts or communities',
 	'report_flow.label.address': 'Home address or workplace',
-	'report_flow.label.adult_content_no_gate': 'Adult content without an 18+ age restriction',
+	'report_flow.label.adult_content_no_gate': "Adult content in a community that isn't marked 18+",
 	'report_flow.label.adult_content_profile': 'Explicit adult content in their profile',
 	'report_flow.label.adult_content_unmarked': "Adult content in a community channel that isn't marked 18+",
 	'report_flow.label.age_no_message': "No, it doesn't mention it",
@@ -259,7 +261,7 @@ export const CONTENT_I18N_MESSAGES = {
 	'report_flow.label.impersonation_guild': 'Pretending to be {product_name} or another organization',
 	'report_flow.label.impersonation_organization': 'A company, brand or group',
 	'report_flow.label.impersonation_person': 'Me or someone close to me',
-	'report_flow.label.impersonation_public_figure': 'A well-known person, like a creator or politician',
+	'report_flow.label.impersonation_public_figure': 'A well-known person, like a streamer or politician',
 	'report_flow.label.impersonation_staff': '{product_name} staff or support',
 	'report_flow.label.intimate_image_abuse':
 		'Intimate images shared without consent, including deepfakes, or a threat to share them',

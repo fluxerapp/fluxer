@@ -90,14 +90,10 @@ export interface UserSsoIdentityRow {
 	claimed_at: Date;
 }
 
-export interface AuthorizedIpRow {
+export interface AuthorizedNetworkRow {
 	user_id: UserID;
-	ip: string;
-}
-
-export interface AuthorizedIpTrustKeyRow {
-	user_id: UserID;
-	trust_key: string;
+	network_hash: string;
+	last_used_at: Date;
 }
 
 export interface WebAuthnCredentialRow {
@@ -200,9 +196,8 @@ export const USER_SSO_IDENTITY_COLUMNS = [
 	'user_id',
 	'claimed_at',
 ] as const satisfies ReadonlyArray<keyof UserSsoIdentityRow>;
-export const AUTHORIZED_IP_COLUMNS = ['user_id', 'ip'] as const satisfies ReadonlyArray<keyof AuthorizedIpRow>;
-export const AUTHORIZED_IP_TRUST_KEY_COLUMNS = ['user_id', 'trust_key'] as const satisfies ReadonlyArray<
-	keyof AuthorizedIpTrustKeyRow
+export const AUTHORIZED_NETWORK_COLUMNS = ['user_id', 'network_hash', 'last_used_at'] as const satisfies ReadonlyArray<
+	keyof AuthorizedNetworkRow
 >;
 export const WEBAUTHN_CREDENTIAL_COLUMNS = [
 	'user_id',

@@ -3,7 +3,7 @@
 import {createChannelID, createMessageID, createUserID} from '@app/api/BrandedTypes';
 import {isPersonalNotesChannelId} from '@app/api/channel/services/PersonalNotesChannelRepair';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
-import {THREAD_FEATURE_CHANNEL_TYPES, viewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
+import {THREAD_FEATURE_CHANNEL_TYPES, userViewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
@@ -105,7 +105,7 @@ export function MessageInteractionController(app: HonoApp) {
 			const channel = await channelService.channelData.operations.getChannelSystem(channelId);
 			if (channel && THREAD_FEATURE_CHANNEL_TYPES.has(channel.type)) {
 				const viewer = viewerFromCtx(ctx);
-				if (channel.guildId === null || !viewerActive(viewer, channel.guildId)) {
+				if (channel.guildId === null || !userViewerActive(viewer)) {
 					return ctx.body(null, 204);
 				}
 				if (channel.isThreadOnly()) {

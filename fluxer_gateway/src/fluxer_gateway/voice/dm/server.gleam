@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/durations
 import fluxer_gateway/core/error.{type GatewayError}
 import fluxer_gateway/core/id.{type ChannelId, type UserId}
@@ -54,10 +53,6 @@ fn handshake_timeout_ms() -> Int {
 
 fn retry_sleep_ms() -> Int {
   durations.voice().server_retry_sleep_ms
-}
-
-fn legacy_check_interval_ms() -> Int {
-  durations.voice().dm_legacy_call_check_interval_ms
 }
 
 const connection_limit = 5
@@ -943,7 +938,7 @@ fn admit(
       decision:,
       country_code: update.country_code,
     )
-  use outcome <- result.try(token.fetch(request))
+  use outcome <- result.try(token.fetch(request, False))
   let #(admission, granted) = case outcome {
     token.Granted(granted) -> #(
       p2p.admit(decision, p2p.SfuGrant),
@@ -995,15 +990,20 @@ fn shared_room_key(
   channel: ChannelId,
   retries: Int,
 ) -> Result(String, GatewayError) {
-  case manager.lookup(channel), retries > 1 {
-    Ok(call), _ ->
-      call_server.room_key(call, call_timeout_ms())
-      |> result.replace_error(error.VoiceTokenFailed)
-    Error(_), True -> {
+  let found = case manager.lookup(channel) {
+    Ok(call) -> call_server.room_key(call, call_timeout_ms())
+    Error(manager.NotFound) ->
+      manager.reserve_room_key(channel)
+      |> result.try(option.to_result(_, Nil))
+    Error(manager.Unavailable) -> Error(Nil)
+  }
+  case found, retries > 1 {
+    Ok(key), _ -> Ok(key)
+    Error(Nil), True -> {
       process.sleep(retry_sleep_ms())
       shared_room_key(channel, retries - 1)
     }
-    Error(_), False -> Error(error.VoiceTokenFailed)
+    Error(Nil), False -> Error(error.VoiceTokenFailed)
   }
 }
 
@@ -1235,13 +1235,6 @@ type CallOp {
     connections: List(Entry),
   )
   CallExited(channel: ChannelId, call: Pid, exit: Exit)
-  CheckLegacyCalls
-  LegacyView(
-    key: Int,
-    call: manager.CallRef,
-    snapshot: Dict(ConnectionId, Bool),
-    result: Result(call_state.View, call_server.AskError),
-  )
   OwnerGone
 }
 
@@ -1257,23 +1250,12 @@ type Worker {
     dm: Subject(Message),
     ops: Subject(CallOp),
     selector: process.Selector(CallOp),
-    legacy: Dict(Int, LegacyCall),
-    checking: Bool,
     joined: Dict(Pid, Joined),
   )
 }
 
 type Joined {
   Joined(channel: ChannelId, connections: Set(ConnectionId))
-}
-
-type LegacyCall {
-  LegacyCall(
-    channel: ChannelId,
-    call: manager.CallRef,
-    held: Dict(ConnectionId, Bool),
-    fetching: Bool,
-  )
 }
 
 fn start_call_worker(
@@ -1290,15 +1272,7 @@ fn start_call_worker(
       process.new_selector()
       |> process.select(ops)
       |> process.select_specific_monitor(monitor, fn(_down) { OwnerGone })
-    call_worker(Worker(
-      session:,
-      dm:,
-      ops:,
-      selector:,
-      legacy: dict.new(),
-      checking: False,
-      joined: dict.new(),
-    ))
+    call_worker(Worker(session:, dm:, ops:, selector:, joined: dict.new()))
   })
   process.receive(handshake, handshake_timeout_ms())
 }
@@ -1316,11 +1290,11 @@ fn run_op(worker: Worker, op: CallOp) -> Worker {
     OwnerGone -> worker
     JoinCall(attempt) ->
       case join_loop(attempt, join_retries) {
-        Ok(#(call, pid)) -> {
+        Ok(#(_, pid)) -> {
           process.send(worker.dm, CallJoined(attempt.channel, pid))
-          worker
-          |> record(attempt.channel, pid, [entry.connection_id(attempt.value)])
-          |> track_legacy(attempt.channel, call, [attempt.value])
+          record(worker, attempt.channel, pid, [
+            entry.connection_id(attempt.value),
+          ])
         }
         Error(Nil) -> worker
       }
@@ -1333,7 +1307,6 @@ fn run_op(worker: Worker, op: CallOp) -> Worker {
       }
       Worker(
         ..worker,
-        legacy: dict.delete(worker.legacy, id.channel_id_to_int(channel)),
         joined: dict.filter(worker.joined, fn(_call, found) {
           found.channel != channel
         }),
@@ -1348,7 +1321,7 @@ fn run_op(worker: Worker, op: CallOp) -> Worker {
         dict.map_values(worker.joined, fn(_call, found) {
           Joined(..found, connections: set.delete(found.connections, conn))
         })
-      release_legacy(Worker(..worker, joined:), channel, conn)
+      Worker(..worker, joined:)
     }
     SyncCall(user, channel, value) -> {
       case lookup_call(channel, join_retries) {
@@ -1359,7 +1332,7 @@ fn run_op(worker: Worker, op: CallOp) -> Worker {
         }
         Error(Nil) -> Nil
       }
-      sync_legacy(worker, channel, value)
+      worker
     }
     RebindCall(channel, session_id, member, connections) ->
       case lookup_call(channel, join_retries) {
@@ -1369,22 +1342,18 @@ fn run_op(worker: Worker, op: CallOp) -> Worker {
             Ok(pid) -> {
               control.call_monitor(session, channel, pid)
               process.send(worker.dm, CallJoined(channel, pid))
-              worker
-              |> record(
+              record(
+                worker,
                 channel,
                 pid,
                 list.map(connections, entry.connection_id),
               )
-              |> track_legacy(channel, call, connections)
             }
             Error(Nil) -> worker
           }
         }
         Error(Nil) -> worker
       }
-    CheckLegacyCalls -> check_legacy(Worker(..worker, checking: False))
-    LegacyView(key, call, snapshot, result) ->
-      legacy_viewed(worker, key, call, snapshot, result)
   }
 }
 
@@ -1416,7 +1385,7 @@ fn settle(worker: Worker, channel: ChannelId, call: Pid, exit: Exit) -> Worker {
     }
     HandedOff ->
       case successor(channel, call) {
-        Ok(#(next, pid)) -> rehome(worker, channel, next, pid, recorded)
+        Ok(#(_, pid)) -> rehome(worker, channel, pid, recorded)
         Error(Nil) -> worker
       }
     Vanished ->
@@ -1424,7 +1393,7 @@ fn settle(worker: Worker, channel: ChannelId, call: Pid, exit: Exit) -> Worker {
         Ok(#(next, pid)) -> {
           let kept = still_held(next, recorded)
           evict(worker, channel, set.difference(recorded, kept))
-          rehome(worker, channel, next, pid, kept)
+          rehome(worker, channel, pid, kept)
         }
         Error(Nil) -> {
           evict(worker, channel, recorded)
@@ -1461,14 +1430,11 @@ fn successor(
 fn rehome(
   worker: Worker,
   channel: ChannelId,
-  call: manager.CallRef,
   pid: Pid,
   connections: Set(ConnectionId),
 ) -> Worker {
   process.send(worker.dm, CallJoined(channel, pid))
-  worker
-  |> record(channel, pid, set.to_list(connections))
-  |> retarget_legacy(channel, call)
+  record(worker, channel, pid, set.to_list(connections))
 }
 
 fn evict(
@@ -1478,207 +1444,6 @@ fn evict(
 ) -> Nil {
   set.each(connections, fn(conn) {
     process.send(worker.dm, ForceDisconnect(channel, Some(conn)))
-  })
-}
-
-fn is_legacy(call: manager.CallRef) -> Bool {
-  case process.subject_owner(call) {
-    Ok(pid) -> !wire.pid_speaks(pid, wire.move_forms_epoch)
-    Error(Nil) -> False
-  }
-}
-
-fn track_legacy(
-  worker: Worker,
-  channel: ChannelId,
-  call: manager.CallRef,
-  values: List(Entry),
-) -> Worker {
-  let key = id.channel_id_to_int(channel)
-  case is_legacy(call) {
-    False -> Worker(..worker, legacy: dict.delete(worker.legacy, key))
-    True -> {
-      let held = case dict.get(worker.legacy, key) {
-        Ok(found) if found.call == call -> found.held
-        _ -> dict.new()
-      }
-      let held =
-        list.fold(values, held, fn(acc, value) {
-          dict.insert(acc, entry.connection_id(value), entry.is_p2p(value))
-        })
-      let fetching = case dict.get(worker.legacy, key) {
-        Ok(found) -> found.fetching
-        Error(Nil) -> False
-      }
-      let legacy =
-        dict.insert(
-          worker.legacy,
-          key,
-          LegacyCall(channel:, call:, held:, fetching:),
-        )
-      schedule_legacy_check(Worker(..worker, legacy:))
-    }
-  }
-}
-
-fn retarget_legacy(
-  worker: Worker,
-  channel: ChannelId,
-  call: manager.CallRef,
-) -> Worker {
-  let key = id.channel_id_to_int(channel)
-  case dict.get(worker.legacy, key), is_legacy(call) {
-    Ok(found), True ->
-      Worker(
-        ..worker,
-        legacy: dict.insert(worker.legacy, key, LegacyCall(..found, call:)),
-      )
-    Ok(_), False -> Worker(..worker, legacy: dict.delete(worker.legacy, key))
-    Error(Nil), _ -> worker
-  }
-}
-
-fn release_legacy(
-  worker: Worker,
-  channel: ChannelId,
-  conn: ConnectionId,
-) -> Worker {
-  let key = id.channel_id_to_int(channel)
-  case dict.get(worker.legacy, key) {
-    Ok(found) ->
-      Worker(
-        ..worker,
-        legacy: dict.insert(
-          worker.legacy,
-          key,
-          LegacyCall(..found, held: dict.delete(found.held, conn)),
-        ),
-      )
-    Error(Nil) -> worker
-  }
-}
-
-fn schedule_legacy_check(worker: Worker) -> Worker {
-  case worker.checking || dict.is_empty(worker.legacy) {
-    True -> worker
-    False -> {
-      process.send_after(
-        worker.ops,
-        legacy_check_interval_ms(),
-        CheckLegacyCalls,
-      )
-      Worker(..worker, checking: True)
-    }
-  }
-}
-
-fn sync_legacy(worker: Worker, channel: ChannelId, value: Entry) -> Worker {
-  let key = id.channel_id_to_int(channel)
-  let conn = entry.connection_id(value)
-  case dict.get(worker.legacy, key) {
-    Ok(found) ->
-      case dict.has_key(found.held, conn) {
-        True ->
-          Worker(
-            ..worker,
-            legacy: dict.insert(
-              worker.legacy,
-              key,
-              LegacyCall(
-                ..found,
-                held: dict.insert(found.held, conn, entry.is_p2p(value)),
-              ),
-            ),
-          )
-        False -> worker
-      }
-    Error(Nil) -> worker
-  }
-}
-
-fn check_legacy(worker: Worker) -> Worker {
-  let legacy =
-    dict.map_values(worker.legacy, fn(key, found) {
-      case found.fetching {
-        True -> found
-        False -> {
-          let ops = worker.ops
-          let call = found.call
-          let snapshot = found.held
-          process.spawn_unlinked(fn() {
-            let result = call_server.fetch_state(call, call_timeout_ms())
-            process.send(ops, LegacyView(key:, call:, snapshot:, result:))
-          })
-          LegacyCall(..found, fetching: True)
-        }
-      }
-    })
-  schedule_legacy_check(Worker(..worker, legacy:))
-}
-
-fn legacy_viewed(
-  worker: Worker,
-  key: Int,
-  call: manager.CallRef,
-  snapshot: Dict(ConnectionId, Bool),
-  result: Result(call_state.View, call_server.AskError),
-) -> Worker {
-  case dict.get(worker.legacy, key) {
-    Ok(found) if found.call == call -> {
-      let found = LegacyCall(..found, fetching: False)
-      case result {
-        Ok(view) -> {
-          let #(notes, held) =
-            legacy_notes(worker.session, found, snapshot, view)
-          list.each(notes, fn(note) { process.send(worker.dm, noted(note)) })
-          Worker(
-            ..worker,
-            legacy: dict.insert(worker.legacy, key, LegacyCall(..found, held:)),
-          )
-        }
-        Error(call_server.CallGone) ->
-          Worker(..worker, legacy: dict.delete(worker.legacy, key))
-        Error(call_server.CallFailed) ->
-          Worker(..worker, legacy: dict.insert(worker.legacy, key, found))
-      }
-    }
-    Ok(found) ->
-      Worker(
-        ..worker,
-        legacy: dict.insert(
-          worker.legacy,
-          key,
-          LegacyCall(..found, fetching: False),
-        ),
-      )
-    Error(Nil) -> worker
-  }
-}
-
-fn legacy_notes(
-  session: SessionRef,
-  found: LegacyCall,
-  snapshot: Dict(ConnectionId, Bool),
-  view: call_state.View,
-) -> #(List(call_state.MemberNote), Dict(ConnectionId, Bool)) {
-  let seen =
-    owned(session, view.connections)
-    |> list.map(fn(value) { #(entry.connection_id(value), entry.is_p2p(value)) })
-    |> dict.from_list
-  dict.fold(found.held, #([], dict.new()), fn(acc, conn, was_p2p) {
-    let #(notes, held) = acc
-    case dict.get(snapshot, conn) == Ok(was_p2p), dict.get(seen, conn) {
-      False, _ -> #(notes, dict.insert(held, conn, was_p2p))
-      True, Error(Nil) -> #(
-        [call_state.ForceDisconnect(found.channel, Some(conn)), ..notes],
-        held,
-      )
-      True, Ok(False) if was_p2p -> #(
-        [call_state.Converted(conn), ..notes],
-        dict.insert(held, conn, False),
-      )
-      True, Ok(now_p2p) -> #(notes, dict.insert(held, conn, now_p2p))
-    }
   })
 }
 
@@ -1838,7 +1603,6 @@ fn rollback(attempt: JoinAttempt) -> Nil {
   }
   call_state.force_disconnect(
     attempt.member,
-    attempt.session_id,
     attempt.channel,
     Some(entry.connection_id(attempt.value)),
   )

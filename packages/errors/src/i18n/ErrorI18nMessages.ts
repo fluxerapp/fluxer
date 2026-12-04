@@ -1,32 +1,33 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 export const ERROR_I18N_MESSAGES = {
-	'account.age_range_not_adult': "An age range only counts here when it shows that you're 18 or older.",
-	'account.age_range_not_needed': "You don't need an age range where you are.",
+	'account.age_range_not_adult':
+		"Mature content stays locked because your Apple or Google account doesn't show that you're an adult.",
+	'account.age_range_not_needed': "You don't need to unlock mature content where you are.",
 	'account.age_range_source_not_verified':
-		"An age you only entered yourself in your Google account doesn't count here. It counts once Google has checked it, for example with a card or an ID.",
+		"A birthday you only typed into your Google account can't unlock mature content. It can once Google has confirmed it, for example with a card or an ID.",
 	'account.already_claimed': 'This account is already set up to sign in from other devices.',
-	'account.app_attest_assertion_invalid': "We couldn't confirm the age range your device sent.",
+	'account.app_attest_assertion_invalid': "We couldn't confirm the unlock request your device sent.",
 	'account.app_attest_attestation_invalid': "We couldn't confirm this device key.",
-	'account.app_attest_challenge_invalid': 'This check has expired or was already used. Try again.',
+	'account.app_attest_challenge_invalid': 'This request has expired or was already used. Try again.',
 	'account.app_attest_key_in_use': 'This device key is already registered to another account.',
 	'account.app_attest_key_not_registered': "This device key isn't registered with your account.",
-	'account.app_attest_not_available': "This instance doesn't accept age ranges from the app.",
-	'account.app_attest_request_invalid': "This age range request isn't valid.",
+	'account.app_attest_not_available': "This instance can't unlock mature content from the app.",
+	'account.app_attest_request_invalid': "This unlock request isn't valid.",
 	'account.below_minimum_age': "You aren't old enough to have an account here.",
 	'account.date_of_birth_already_set': 'Your date of birth is already set.',
 	'account.date_of_birth_required': 'Enter your date of birth to continue.',
 	'account.password_required_to_claim':
 		"{reason, select, email_delivery_off {Set a password to keep this account. This instance can't send email codes.} local_credential_basis {Set a password to keep this account. This instance asks every account for a password or passkey.} other {Set a password to keep this account.}}",
 	'account.play_integrity_app_not_recognized':
-		'Install the app from Google Play and sign in to Google Play so the app can send your age range.',
-	'account.play_integrity_challenge_invalid': 'This check has expired or was already used. Try again.',
+		'Install the app from Google Play and sign in to Google Play to unlock mature content.',
+	'account.play_integrity_challenge_invalid': 'This request has expired or was already used. Try again.',
 	'account.play_integrity_device_not_trusted':
-		"This device didn't pass the Google Play device check, so the app can't send your age range from it.",
-	'account.play_integrity_not_available': "This instance doesn't accept age ranges from the Android app.",
-	'account.play_integrity_request_invalid': "This age range request isn't valid.",
-	'account.play_integrity_token_invalid': "We couldn't confirm the age range your device sent. Try again.",
-	'account.play_integrity_unavailable': "We couldn't connect to Google Play to get your age range. Try again later.",
+		"This device didn't pass the Google Play device check, so you can't unlock mature content from it.",
+	'account.play_integrity_not_available': "This instance can't unlock mature content from the Android app.",
+	'account.play_integrity_request_invalid': "This unlock request isn't valid.",
+	'account.play_integrity_token_invalid': "We couldn't confirm the unlock request your device sent. Try again.",
+	'account.play_integrity_unavailable': "We couldn't connect to Google Play to unlock mature content. Try again later.",
 	'account.unclaimed_cannot_accept_friend_requests': 'Claim your account to accept friend requests.',
 	'account.unclaimed_cannot_add_reactions': 'Claim your account to add reactions.',
 	'account.unclaimed_cannot_create_applications': 'Claim your account to create applications.',
@@ -179,6 +180,8 @@ export const ERROR_I18N_MESSAGES = {
 	'attachments_and_uploads.unresolved_attachment_url':
 		'Unresolved `attachment://` URL detected. This should have been resolved before embed processing.',
 	'attachments_and_uploads.uploaded_attachment_not_found': "Uploaded attachment {filename} wasn't found.",
+	'attachments_and_uploads.uploaded_parts_missing':
+		'Some parts of this upload are missing. Upload them again, then finish the upload.',
 	'auth_and_oauth.bot_already_in_guild': 'This bot is already in the community.',
 	'auth_and_oauth.bot_users_cannot_create_auth_sessions': "Bot users can't create auth sessions.",
 	'auth_and_oauth.bot_users_cannot_use_auth_endpoints': "Bot users can't use auth endpoints.",
@@ -213,7 +216,7 @@ export const ERROR_I18N_MESSAGES = {
 		'This instance reviews new accounts. Sign up from the sign-up page with a password so you can sign in once approved.',
 	'auth_and_oauth.registration_pending_approval': 'This registration is waiting for admin approval.',
 	'auth_and_oauth.registration_rejected': 'This registration request was rejected.',
-	'auth_and_oauth.registration_url_invalid': 'This registration link is invalid or has expired.',
+	'auth_and_oauth.registration_url_invalid': 'This invite link is invalid or has expired.',
 	'auth_and_oauth.sso_account_linked_to_another_identity':
 		'This account is already linked to a different SSO identity.',
 	'auth_and_oauth.sso_account_link_requires_sign_in':
@@ -225,7 +228,7 @@ export const ERROR_I18N_MESSAGES = {
 		'This SSO identity is already linked to a different account.',
 	'auth_and_oauth.sso_identity_mismatch': 'SSO identity mismatch between id_token and userinfo.',
 	'auth_and_oauth.sso_issuer_change_has_identities':
-		'{count, plural, =1 {# account is} other {# accounts are}} linked to the old issuer. Choose whether to move those links to the new issuer or leave them behind.',
+		'{count, plural, one {# account is} other {# accounts are}} linked to the old issuer. Choose whether to move those links to the new issuer or leave them behind.',
 	'auth_and_oauth.sso_issuer_required':
 		'Enter the issuer URL of your sign-in provider. SSO needs it to check who signed in.',
 	'auth_and_oauth.sso_misconfigured': 'SSO is misconfigured. Please contact your administrator.',
@@ -316,9 +319,9 @@ export const ERROR_I18N_MESSAGES = {
 	'channels_and_guilds.channel_type_conversion_not_supported':
 		'Only text and announcement channels can be converted into each other.',
 	'channels_and_guilds.follow_target_content_warning_required':
-		'Updates from a channel with a content warning can only go to a channel with a content warning or an age restriction.',
+		'Updates from a channel with a content warning can only go to a mature channel or a channel with a content warning.',
 	'channels_and_guilds.follow_target_not_age_restricted':
-		'Updates from an age-restricted channel can only go to an age-restricted channel.',
+		'Updates from a mature channel can only go to a mature channel.',
 	'channels_and_guilds.invalid_follow_target_channel': 'Followed channels can only post into text channels.',
 	'channels_and_guilds.search_filter_needs_membership': 'Join this community to search by person or mention.',
 	'channels_and_guilds.single_community_cannot_create_guilds':
@@ -404,7 +407,7 @@ export const ERROR_I18N_MESSAGES = {
 		'Connection verification failed. Make sure the verification token is correctly placed.',
 	'content_and_safety.content_blocked': 'This content was blocked by safety systems.',
 	'content_and_safety.explicit_content_cannot_be_sent': "Explicit content can't be sent.",
-	'content_and_safety.nsfw_age_restricted': 'NSFW content is age restricted.',
+	'content_and_safety.nsfw_age_restricted': "This mature content isn't available to your account.",
 	'discovery.already_applied': 'This community has already applied to be listed in Explore.',
 	'discovery.application_already_reviewed': 'This application to Explore has already been reviewed.',
 	'discovery.application_not_found': "The application to Explore wasn't found.",
@@ -524,6 +527,14 @@ export const ERROR_I18N_MESSAGES = {
 	'http.service_unavailable': 'Service unavailable.',
 	'http.validation_error': 'Validation failed.',
 	'invites_and_gifts.gift_code_already_redeemed': 'Gift code is already redeemed.',
+	'invites_and_gifts.gift_code_community_members_only': 'Only members of the community this gift is for can claim it.',
+	'invites_and_gifts.gift_code_non_premium_only': "This gift is for people who don't have {premium_tier_name} yet.",
+	'invites_and_gifts.gift_code_recipient_only': 'This gift is for someone else.',
+	'invites_and_gifts.gift_link_expired': 'This gift link has expired.',
+	'invites_and_gifts.gift_quantity_not_allowed': "You can't buy that many gifts in one checkout.",
+	'invites_and_gifts.gift_recipient_and_community_exclusive':
+		'A gift can be for one person or for members of one community, not both.',
+	'invites_and_gifts.gift_recipient_is_self': "You can't make a gift only for yourself, but you can redeem it.",
 	'invites_and_gifts.stripe_gift_redemption_in_progress': 'Gift code redemption is in progress. Try again in a moment.',
 	'invites_and_gifts.unknown_gift_code': 'Unknown gift code.',
 	'invites_and_packs.max_emojis_reached': "You can't have more than {count, plural, one {# emoji} other {# emojis}}.",
@@ -633,15 +644,15 @@ export const ERROR_I18N_MESSAGES = {
 	'permissions.user_not_in_channel': "This user isn't in the channel.",
 	'permissions.user_not_in_voice': "This user isn't in voice.",
 	'permissions.user_owns_guilds': 'This user owns communities.',
-	'premium_and_plans.animated_avatars_require_premium': 'Animated avatars require Premium.',
-	'premium_and_plans.banners_require_premium': 'Banners require Premium.',
+	'premium_and_plans.animated_avatars_require_premium': 'Animated avatars require Plutonium.',
+	'premium_and_plans.banners_require_premium': 'Banners require Plutonium.',
 	'premium_and_plans.cannot_redeem_plutonium_with_visionary': 'You already have lifetime {premium_tier_name}.',
 	'premium_and_plans.custom_emojis_outside_source_require_premium':
-		"You can't use custom emojis outside their source communities without Premium.",
-	'premium_and_plans.custom_stickers_in_dms_require_premium': "You can't use custom stickers in DMs without Premium.",
+		"You can't use custom emojis outside their source communities without Plutonium.",
+	'premium_and_plans.custom_stickers_in_dms_require_premium': "You can't use custom stickers in DMs without Plutonium.",
 	'premium_and_plans.custom_stickers_outside_source_require_premium':
-		"You can't use custom stickers outside their source communities without Premium.",
-	'premium_and_plans.discriminator_change_requires_premium': 'Changing your discriminator requires Premium.',
+		"You can't use custom stickers outside their source communities without Plutonium.",
+	'premium_and_plans.discriminator_change_requires_premium': 'Changing your discriminator requires Plutonium.',
 	'premium_and_plans.no_active_subscription': 'No active subscription.',
 	'premium_and_plans.visionary_required_for_discriminator':
 		'You must be on the Visionary lifetime plan to use that discriminator.',
@@ -675,6 +686,19 @@ export const ERROR_I18N_MESSAGES = {
 	'roles.invalid_role_id': 'Invalid role ID: {roleId}.',
 	'roles.parse_and_users_or_roles_cannot_be_used_together':
 		"You can't use `parse` together with `allowed_mentions.users` or `allowed_mentions.roles`.",
+	'stages.cannot_be_peer_to_peer': 'Stages always connect through a voice server.',
+	'stages.cannot_change_channel_type': "Voice channels and stages can't be converted into each other.",
+	'stages.channel_must_be_stage': "This channel isn't a stage.",
+	'stages.client_unsupported': 'Update the app to join stages.',
+	'stages.privacy_level_unsupported': 'Stages can only be open to members of the community.',
+	'stages.request_queue_full': 'Too many people are waiting to speak. Try again later.',
+	'stages.request_to_speak_timestamp_invalid': "The request to speak time can't be more than 7 days ahead.",
+	'stages.speakers_full': 'This stage already has as many speakers as it can have.',
+	'stages.stage_already_open': 'This stage has already started.',
+	'stages.stage_channels_unavailable': "Stages aren't available in this community.",
+	'stages.stage_full': 'This stage is full.',
+	'stages.stage_unavailable': "Stages aren't available right now. Try again in a moment.",
+	'stages.user_not_in_stage': "This user isn't in the stage.",
 	'stickers_and_emojis.custom_emoji_not_found': "Custom emoji wasn't found.",
 	'stickers_and_emojis.custom_sticker_not_found': "Custom sticker wasn't found.",
 	'stickers_and_emojis.max_reactions_reached':
@@ -729,6 +753,7 @@ export const ERROR_I18N_MESSAGES = {
 	'threads.thread_locked': 'This thread is locked.',
 	'tickets.ticket_already_completed': 'This ticket has already been completed.',
 	'tos_and_age.date_of_birth_format_invalid': 'Enter your real date of birth.',
+	'tos_and_age.date_of_birth_implausible': "That date of birth doesn't look right. Check the year.",
 	'tos_and_age.must_agree_to_tos_and_privacy': 'You need to accept the terms of service to create an account.',
 	'tos_and_age.must_be_minimum_age':
 		'You must be at least {minAge, plural, one {# year} other {# years}} old to create an account.',
@@ -737,13 +762,16 @@ export const ERROR_I18N_MESSAGES = {
 	'unknown_entities.unknown_channel': "Channel wasn't found.",
 	'unknown_entities.unknown_forum_tag': "Tag wasn't found.",
 	'unknown_entities.unknown_guild': "Community wasn't found.",
+	'unknown_entities.unknown_guild_scheduled_event': "This event doesn't exist.",
 	'unknown_entities.unknown_invite': "Invite wasn't found or is no longer valid.",
 	'unknown_entities.unknown_member': "Member wasn't found in this community.",
 	'unknown_entities.unknown_message': "Message wasn't found.",
 	'unknown_entities.unknown_role': "Role wasn't found.",
+	'unknown_entities.unknown_stage_instance': "This stage isn't live.",
 	'unknown_entities.unknown_user': "User wasn't found.",
 	'unknown_entities.unknown_thread_member': "Thread member wasn't found.",
 	'unknown_entities.unknown_user_flag': "The specified user flag isn't recognized.",
+	'unknown_entities.unknown_voice_state': "This user isn't in voice.",
 	'urls.invalid_url_format': 'Invalid URL format.',
 	'urls.invalid_url_or_attachment_reference': 'Invalid URL format or attachment reference.',
 	'urls.url_hostname_not_resolvable':

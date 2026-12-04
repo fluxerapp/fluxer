@@ -15,7 +15,17 @@ export const VoiceStateResponse = z.object({
 	deaf: z.boolean().describe('Whether the user is server deafened'),
 	self_mute: z.boolean().describe('Whether the user has muted themselves'),
 	self_deaf: z.boolean().describe('Whether the user has deafened themselves'),
-	suppress: z.boolean().optional().describe('Whether the user is prevented from speaking by channel permissions'),
+	suppress: z
+		.boolean()
+		.optional()
+		.describe(
+			'Whether the user is prevented from speaking by channel permissions. In a stage channel it marks a member of the audience',
+		),
+	request_to_speak_timestamp: z.iso
+		.datetime({offset: true})
+		.nullable()
+		.optional()
+		.describe('When the user asked to speak in a stage channel, or null'),
 	self_video: z.boolean().optional().describe('Whether the user has their camera enabled'),
 	self_stream: z.boolean().optional().describe('Whether the user is streaming'),
 	is_mobile: z.boolean().optional().describe('Whether the user is connected from a mobile device'),

@@ -11,7 +11,7 @@ import {useMessageListKeyboardNavigation} from '@app/features/messaging/hooks/us
 import {useMessageSelectionCopyForMessages} from '@app/features/messaging/hooks/useMessageSelectionCopy';
 import {NearViewportSurfaceContext} from '@app/features/messaging/hooks/useNearViewport';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import {focusChannelTextareaAfterNavigation} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
+import {focusMessageAfterJump} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
@@ -129,7 +129,7 @@ export const MessageListPage = observer(
 															: Routes.dmChannel(channel.id);
 														RouterUtils.transitionTo(path);
 														goToMessage(message.channelId, message.id);
-														focusChannelTextareaAfterNavigation(message.channelId);
+														focusMessageAfterJump(message.channelId, message.id);
 													}}
 													data-flx="messaging.message-list-page.button.transition-to"
 												>

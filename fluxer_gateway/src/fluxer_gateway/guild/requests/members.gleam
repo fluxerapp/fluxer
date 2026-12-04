@@ -5,10 +5,11 @@ import fluxer_gateway/core/id
 import fluxer_gateway/core/json_tree.{type JsonTree}
 import fluxer_gateway/core/member.{type Member}
 import fluxer_gateway/core/packed_ids
-import fluxer_gateway/core/presence.{type Presence}
-import fluxer_gateway/core/raw_json
+import fluxer_gateway/core/presence
+import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/session.{type SessionRef}
 import fluxer_gateway/guild/dispatch/send
+import fluxer_gateway/guild/presence/row as presence_row
 import fluxer_gateway/guild/requests/members_filter
 import fluxer_gateway/guild/requests/members_search
 import fluxer_gateway/guild/sessions as table
@@ -182,7 +183,7 @@ fn respond(state: GuildState, ref: SessionRef, request: Request) -> Nil {
   let found =
     members_search.fetch(state, request.query, request.limit, request.user_ids)
   let presences = case request.presences {
-    True -> online_presences(found)
+    True -> online_presences(state, found)
     False -> dict.new()
   }
   let parts = chunks(found)
@@ -198,20 +199,52 @@ fn respond(state: GuildState, ref: SessionRef, request: Request) -> Nil {
   Nil
 }
 
-fn online_presences(found: List(Member)) -> dict.Dict(Int, Presence) {
-  case found {
-    [] -> dict.new()
-    _ ->
-      found
-      |> list.map(fn(item) { id.user_id_to_int(member.user_id(item)) })
-      |> list.unique
-      |> list.sort(int.compare)
-      |> packed_ids.from_list
-      |> client.lookup_many
-      |> list.filter(fn(item) { presence.is_online(presence.status(item)) })
-      |> list.map(fn(item) { #(id.user_id_to_int(presence.user(item)), item) })
-      |> dict.from_list
+fn online_presences(
+  state: GuildState,
+  found: List(Member),
+) -> dict.Dict(Int, RawJson) {
+  case found, guild_state.is_small_guild(state) {
+    [], _ -> dict.new()
+    _, False -> cached_presences(state, found)
+    _, True -> fetched_presences(found)
   }
+}
+
+fn cached_presences(
+  state: GuildState,
+  found: List(Member),
+) -> dict.Dict(Int, RawJson) {
+  let sessions = guild_state.sessions(state)
+  found
+  |> list.filter_map(fn(item) {
+    let user = id.user_id_to_int(member.user_id(item))
+    case
+      table.is_connected(sessions, user),
+      table.presence_row(sessions, user)
+    {
+      True, Some(stored) ->
+        case presence_row.is_online(stored) {
+          True -> Ok(#(user, presence_row.to_raw(stored)))
+          False -> Error(Nil)
+        }
+      _, _ -> Error(Nil)
+    }
+  })
+  |> dict.from_list
+}
+
+fn fetched_presences(found: List(Member)) -> dict.Dict(Int, RawJson) {
+  found
+  |> list.map(fn(item) { id.user_id_to_int(member.user_id(item)) })
+  |> list.unique
+  |> list.sort(int.compare)
+  |> packed_ids.from_list
+  |> client.lookup_many
+  |> list.filter(fn(item) { presence.is_online(presence.status(item)) })
+  |> list.map(fn(item) {
+    #(id.user_id_to_int(presence.user(item)), presence.wire(item))
+  })
+  |> dict.from_list
 }
 
 fn chunks(found: List(Member)) -> List(List(Member)) {
@@ -224,7 +257,7 @@ fn chunks(found: List(Member)) -> List(List(Member)) {
 fn chunk_payload(
   state: GuildState,
   part: List(Member),
-  presences: dict.Dict(Int, Presence),
+  presences: dict.Dict(Int, RawJson),
   index: Int,
   total: Int,
   request_nonce: Option(String),
@@ -250,11 +283,7 @@ fn chunk_payload(
       list.append(base, [
         #(
           "presences",
-          json.preprocessed_array(
-            list.map(found_presences, fn(item) {
-              raw_json.to_json(presence.wire(item))
-            }),
-          ),
+          json.preprocessed_array(list.map(found_presences, raw_json.to_json)),
         ),
       ])
   }

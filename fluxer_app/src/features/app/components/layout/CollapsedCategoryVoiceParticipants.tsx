@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/app/components/layout/CollapsedCategoryVoiceParticipants.module.css';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {AvatarStack} from '@app/features/ui/avatars/AvatarStack';
@@ -13,7 +14,9 @@ import {
 } from '@app/features/voice/components/VoiceParticipantSortUtils';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useVoiceGatewayStateVersion} from '@app/features/voice/engine/v2/VoiceEngineV2AppVoiceStateAdapter';
-import {SpeakerHighIcon} from '@phosphor-icons/react';
+import {isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+
 import {observer} from 'mobx-react-lite';
 import {useMemo, useRef} from 'react';
 
@@ -32,6 +35,7 @@ export const CollapsedCategoryVoiceParticipants = observer(
 				for (const connectionId in states) {
 					const voiceState = states[connectionId];
 					if (!voiceState) continue;
+					if (channel.isStage() && !isStageSpeakerState(voiceState)) continue;
 					if (!firstChannelByUserId.has(voiceState.user_id)) {
 						firstChannelByUserId.set(voiceState.user_id, channel);
 					}
@@ -59,9 +63,22 @@ export const CollapsedCategoryVoiceParticipants = observer(
 			return nextUsers;
 		}, [voiceUserSummary.userIds, Users.usersList]);
 		if (voiceUserSummary.userIds.length === 0) return null;
+		const onlyStages = Array.from(voiceUserSummary.firstChannelByUserId.values()).every((ch) => ch.isStage());
 		return (
 			<div className={styles.container} data-flx="app.collapsed-category-voice-participants.container">
-				<SpeakerHighIcon className={styles.icon} data-flx="app.collapsed-category-voice-participants.icon" />
+				{onlyStages ? (
+					<ChannelIcon
+						channel={{type: ChannelTypes.GUILD_STAGE_VOICE}}
+						className={styles.icon}
+						data-flx="app.collapsed-category-voice-participants.stage-icon"
+					/>
+				) : (
+					<ChannelIcon
+						channel={{type: ChannelTypes.GUILD_VOICE}}
+						className={styles.icon}
+						data-flx="app.collapsed-category-voice-participants.icon"
+					/>
+				)}
 				<AvatarStack
 					size={28}
 					maxVisible={5}
@@ -95,6 +112,7 @@ export const CollapsedChannelAvatarStack = observer(({guild, channel}: {guild: G
 		for (const connectionId in channelStates) {
 			const voiceState = channelStates[connectionId];
 			if (!voiceState) continue;
+			if (channel.isStage() && !isStageSpeakerState(voiceState)) continue;
 			if (seenUserIds.has(voiceState.user_id)) continue;
 			seenUserIds.add(voiceState.user_id);
 			userIds.push(voiceState.user_id);

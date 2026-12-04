@@ -9,7 +9,7 @@ import type {
 	MessageResponseDataService,
 } from '@app/api/channel/services/message/MessageResponseDataService';
 import {mapThreadToResponse} from '@app/api/channel/services/thread/ThreadMappers';
-import {type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Channel} from '@app/api/models/Channel';
@@ -95,7 +95,7 @@ export function maskThreadArtifactsFor(
 	responses: Array<MessageResponse>,
 ): Array<MessageResponse> {
 	if (!responses.some(carriesThreadArtifact)) return responses;
-	if (guildId !== null && viewerActive(viewer, guildId)) return responses;
+	if (guildId !== null && userViewerActive(viewer)) return responses;
 	return maskThreadArtifacts(responses);
 }
 
@@ -146,7 +146,7 @@ export class ThreadMessageResponses {
 		const {authChannel, viewer} = params;
 		const guildId = authChannel.channel.guildId;
 		let responses = params.responses;
-		if (guildId === null || !viewerActive(viewer, guildId)) {
+		if (guildId === null || !userViewerActive(viewer)) {
 			return maskThreadArtifacts(responses);
 		}
 		if (authChannel.thread && params.query && (await this.starterBelongsToPage(authChannel, responses, params.query))) {

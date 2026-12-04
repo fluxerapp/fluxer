@@ -2,7 +2,7 @@
 
 import {createChannelID, createGuildID} from '@app/api/BrandedTypes';
 import {GatedJsonValidator} from '@app/api/channel/threads/GatedJsonValidator';
-import {viewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
+import {userViewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
@@ -64,7 +64,7 @@ export function GuildChannelController(app: HonoApp) {
 		Validator('param', GuildIdParam),
 		GatedJsonValidator(ChannelCreateControlRequest, ChannelCreateRequest, {
 			touchesGate: touchesThreadChannelCreate,
-			active: (ctx) => viewerActive(viewerFromCtx(ctx), ctx.req.param('guild_id') ?? '0'),
+			active: (ctx) => userViewerActive(viewerFromCtx(ctx)),
 		}),
 		OpenAPI({
 			operationId: 'create_guild_channel',

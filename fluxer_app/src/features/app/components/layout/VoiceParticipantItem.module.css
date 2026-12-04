@@ -5,17 +5,16 @@
 	align-items: center;
 	gap: 0.375rem;
 	border-radius: 0.375rem;
-	padding: 0.25rem 0.5rem;
+	padding: 0.1875rem 0.5rem;
 	width: 100%;
 	transition-property: color, background-color;
 	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 	transition-duration: 150ms;
-	color: var(--text-primary-muted);
+	color: var(--voice-group-member, var(--text-primary-muted));
 	cursor: pointer;
 }
 
 .participantRowSpeaking {
-	background-color: var(--background-modifier-hover);
 	color: var(--text-primary);
 }
 
@@ -30,7 +29,6 @@
 }
 
 .participantRowCurrentConnection {
-	background-color: var(--background-modifier-hover);
 	color: var(--text-primary);
 }
 
@@ -73,7 +71,7 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: 0.875rem;
+	font-size: 0.8125rem;
 	font-weight: 500;
 	line-height: 1.25rem;
 	max-height: 1.25rem;

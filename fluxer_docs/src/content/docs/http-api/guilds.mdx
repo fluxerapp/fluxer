@@ -6,7 +6,7 @@ description: Guild objects, creation templates, visits and the endpoints that cr
 
 import RouteHeader from '@/components/RouteHeader.astro';
 
-A guild is a community with its own channels, roles, members and settings. Members and ownership are on [Guild members](/http-api/guild-members/), and channels are on [Guild channels](/http-api/guild-channels/). An OAuth2 bearer token with the [`guilds` scope](/http-api/oauth2/#oauth2-scopes) can call only [List current user guilds](#list-current-user-guilds) and [Get guild](#get-guild). A guild that doesn't exist returns 404 `UNKNOWN_GUILD`, and a route that needs membership returns 403 `MISSING_PERMISSIONS` to a non-member.
+A guild is a community with its own channels, roles, members and settings. [Manage members and ownership](/http-api/guild-members/) and [channels](/http-api/guild-channels/) with their own routes. An OAuth2 bearer token with the [`guilds` scope](/http-api/oauth2/#oauth2-scopes) can call only [List current user guilds](#list-current-user-guilds) and [Get guild](#get-guild). A guild that doesn't exist returns 404 `UNKNOWN_GUILD`, and a route that needs membership returns 403 `MISSING_PERMISSIONS` to a non-member.
 
 ## Guild object
 
@@ -34,6 +34,7 @@ A guild is a community with its own channels, roles, members and settings. Membe
 | rules_channel_id | ?snowflake | The ID of the rules channel |
 | afk_channel_id | ?snowflake | Voice channel that inactive members are moved to |
 | afk_timeout | integer | AFK timeout in seconds (60-3600) |
+| max_stage_video_channel_users | integer | The most participants a [stage](/voice/#stage-channels) can have while speakers share video (300 by default, set by instance staff) |
 | features | array[string] | [Guild features](#guild-features), in no fixed order |
 | badge_ids | array[string] | [Badge](/http-api/instance/#guild-badge-object) IDs, in no fixed order. Look them up with [List guild badges](/http-api/instance/#list-guild-badges) (at most 200) |
 | verification_level | integer | [Verification level](#verification-levels) |
@@ -159,7 +160,7 @@ A template lists the roles and channels that [Create guild](#create-guild) creat
 | name?<sup>1</sup> | ?string | Role name (default empty) |
 | permissions? | decimal string \| integer | Legacy role permission bitfield |
 | permissions_new? | decimal string \| integer | Role permission bitfield, which wins over `permissions` when you send both |
-| color? | integer | Role color (default 0) |
+| color? | integer | Role colour (default 0) |
 | hoist? | boolean | Whether the role is shown separately in the member list (default false) |
 | mentionable? | boolean | Whether anyone can mention the role (default false) |
 | unicode_emoji? | ?string | Role Unicode emoji, stored as null when it isn't a single Unicode emoji. Templates can't set an image icon |
@@ -181,7 +182,7 @@ A template lists the roles and channels that [Create guild](#create-guild) creat
 | bitrate? | ?integer | Voice bitrate (default 64000, max 96000) |
 | user_limit? | ?integer | Voice occupancy limit (default 0) |
 | voice_connection_limit? | ?integer | Per-user voice connection limit (default 5) |
-| nsfw? | ?boolean | Whether the channel is age restricted (default false) |
+| nsfw? | ?boolean | Whether the channel is marked 18+ (default false) |
 | rate_limit_per_user? | ?integer | Slowmode interval in seconds (default 0) |
 | permission_overwrites?<sup>2</sup> | ?array[[guild template role permission overwrite](#guild-template-role-permission-overwrite-object) object] | Role permission overwrites |
 | available_tags? | ?array[[guild template forum tag](#guild-template-forum-tag-object) object] | Tags for a forum or media channel (max 20) |
@@ -193,7 +194,7 @@ A template lists the roles and channels that [Create guild](#create-guild) creat
 | default_auto_archive_duration? | ?integer | Default [auto archive duration](/http-api/threads/#auto-archive-durations) in minutes for new threads |
 | flags? | ?integer | [Channel flags](/http-api/forums/#channel-flags) of a forum or media channel |
 
-<sup>1</sup> 0 creates a text channel, 2 or 13 a voice channel, 4 a category, 5 an announcement channel, 15 a forum channel and 16 a media channel. Fluxer skips any other type
+<sup>1</sup> 0 creates a text channel, 2 a voice channel, 13 a stage channel when the guild can use [stage channels](/voice/#stage-channels) and a voice channel otherwise, 4 a category, 5 an announcement channel, 15 a forum channel and 16 a media channel. Fluxer skips any other type
 
 <sup>2</sup> Fluxer applies only role overwrites whose `id` is a role in the template, and ID `0` is the everyone role
 
@@ -241,7 +242,7 @@ The verification level decides who can send messages in the guild. The owner, bo
 
 <sup>1</sup> A guild with `DISCOVERABLE` is always at least LOW, and [Modify guild](#modify-guild) rejects a lower value with the field code `DISCOVERABLE_GUILD_VERIFICATION_LEVEL_TOO_LOW`
 
-A member who fails the check gets 403 `GUILD_VERIFICATION_REQUIRED`, `GUILD_EMAIL_VERIFICATION_REQUIRED` or `ACCOUNT_TOO_NEW_FOR_GUILD`.
+A member who fails the check gets 403 with `ACCOUNT_TOO_NEW_FOR_GUILD`, `GUILD_VERIFICATION_REQUIRED` or `GUILD_EMAIL_VERIFICATION_REQUIRED`.
 
 ## MFA levels
 
@@ -256,7 +257,7 @@ At ELEVATED, a member other than the owner can use the [elevated permissions](/h
 
 | Value | Name | Description |
 | --- | --- | --- |
-| 0 | CENTER | Center the splash card |
+| 0 | CENTER | Centre the splash card |
 | 1 | LEFT | Align the splash card to the left |
 | 2 | RIGHT | Align the splash card to the right |
 
@@ -283,12 +284,12 @@ Fluxer sets the level from the guild's `nsfw` field.
 
 | Value | Name | Description |
 | --- | --- | --- |
-| 0 | SAFE | Guild is not age restricted |
-| 3 | AGE_RESTRICTED | Guild is age restricted |
+| 0 | SAFE | Guild is not marked 18+ |
+| 3 | AGE_RESTRICTED | Guild is marked 18+ |
 
 ## Guild content warning levels
 
-A channel set to inherit uses the guild level, as described in [channel content warning levels](/http-api/channels/#content-warning-levels).
+A channel set to [inherit](/http-api/channels/#content-warning-levels) uses the guild level.
 
 | Value | Name | Description |
 | --- | --- | --- |
@@ -337,16 +338,18 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 | INVITE_SPLASH | Guild can use invite splash assets |
 | INVITES_DISABLED<sup>3</sup> | Guild invites can't be used |
 | LARGE_GUILD_OVERRIDE<sup>4</sup> | Guild is marked as a large guild |
-| MEMBER_DMS_DISABLED<sup>3</sup> | Members who aren't friends can't message each other through this guild. See [Direct messages](/http-api/users/private-channels/#direct-messages) |
+| MEMBER_DMS_DISABLED<sup>3</sup> | Members who aren't friends can't [message each other](/http-api/users/private-channels/#direct-messages) through this guild |
 | MORE_EMOJI<sup>4</sup> | Raises the emoji limit |
 | MORE_STICKERS<sup>4</sup> | Raises the sticker limit |
 | PARTNERED | Guild has partnered status |
 | PLANNED_JOIN_WAVES | Guild expects large planned waves of new members. Invites aren't paused after a raid |
+| STAGE_CHANNELS<sup>6</sup> | Guild can create and use [stage channels](/voice/#stage-channels) |
+| STAGE_CHANNELS_DISABLED<sup>6</sup> | Stage channels are off for the guild, even where the instance turns them on for every guild |
 | RAID_DETECTED | Set together with `INVITES_DISABLED` while invites are paused after a raid |
 | TEXT_CHANNEL_FLEXIBLE_NAMES<sup>3</sup> | Text, announcement, forum and media channel names keep uppercase letters, spaces and punctuation |
 | UNAVAILABLE_FOR_EVERYONE<sup>5</sup> | Guild is unavailable to every account, including the owner |
 | UNAVAILABLE_FOR_EVERYONE_BUT_STAFF<sup>5</sup> | Guild is unavailable to every account without the instance staff flag |
-| UNAVAILABLE_HIDDEN | The Gateway sends the unavailable guild with `unavailable_hidden: true` |
+| UNAVAILABLE_HIDDEN | The Gateway sends the unavailable guild, with `unavailable_hidden` set to `true` |
 | UNLIMITED_EMOJI | Guild has 999999 emoji slots |
 | UNLIMITED_STICKERS | Guild has 999999 sticker slots |
 | VANITY_URL | Guild can have a custom invite code |
@@ -356,7 +359,7 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 | VISITS_ENABLED<sup>3</sup> | People can [visit](#visiting-guilds) the guild before joining |
 | VOICE_E2EE | Guild voice channels encrypt call media with a room key that the server issues. This isn't end-to-end encryption |
 
-<sup>1</sup> [Crosspost message](/http-api/messages/#crosspost-message) and [Follow announcement channel](/http-api/channels/#follow-announcement-channel) return 403 `FEATURE_TEMPORARILY_DISABLED`
+<sup>1</sup> [Crosspost message](/http-api/messages/#crosspost-message) and [Follow announcement channel](/http-api/channels/#follow-announcement-channel) return 403 with `FEATURE_TEMPORARILY_DISABLED` in this guild
 
 <sup>2</sup> Without one of these, the limit is 96000. A higher `bitrate` is stored at the limit
 
@@ -366,9 +369,11 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 
 <sup>5</sup> Guild and channel routes return 403 `MISSING_ACCESS`
 
+<sup>6</sup> Set by instance staff. Without stage channels, stage routes and joins return `STAGE_CHANNELS_UNAVAILABLE`
+
 ## Visiting guilds
 
-A visit lets someone read a guild before joining. A visitor sees the channels the @everyone role can read, with only the @everyone overwrite applied, and can't post, react, type, join voice or see the member list. Visits need the `guild_visits` [experiment assignment](/http-api/experiments/#guild-visits-assignment-object), and a session gets its visited guilds only when it identifies with the `GUILD_VISITS` [session flag](/gateway/commands/#session-flags).
+A visit lets someone read a guild before joining. A visitor sees the channels the @everyone role can read, with only the @everyone overwrite applied, and can't post, react, type, join voice or see the member list. Visits need the `guild_visits` [experiment assignment](/http-api/experiments/#guild-visits-assignment-object), and a session gets its visited guilds only when it identifies with the [session flag](/gateway/commands/#session-flags) `GUILD_VISITS` set.
 
 A guild takes visitors while it has `VISITS_ENABLED`. A visit starts from [Visit invite guild](/http-api/invites/#visit-invite-guild), [Visit discovery guild](/http-api/discovery/#visit-discovery-guild) or the instance's single community after sign up. Visitors can't see private threads, and adult channels stay hidden from people who may not see adult content. Without a verified email, a visitor sees only the last `guild_visit_history_days_unverified` days of messages (30 by default). Search by author or mention returns 400 `SEARCH_FILTER_NEEDS_MEMBERSHIP`.
 
@@ -529,7 +534,7 @@ The rate limit is 100 requests per 10 seconds, on the `guild:read::guild_id` buc
 
 <RouteHeader method="PATCH" path="/v1/guilds/{guild_id}" bot auditReason mfa />
 
-Changes guild settings and returns the updated [guild object](#guild-object). You need `MANAGE_GUILD`, which is an [elevated permission](/http-api/permissions/#elevated-permissions). Only the owner can change `mfa_level`, and it needs [sudo mode](#sudo-verification-fields).
+Changes guild settings and returns the updated [guild object](#guild-object). You need `MANAGE_GUILD`, which is an [elevated permission](/http-api/permissions/#elevated-permissions). Only the owner can change `mfa_level`, and that change needs [sudo mode](#sudo-verification-fields).
 
 ### JSON body
 
@@ -539,7 +544,7 @@ Changes guild settings and returns the updated [guild object](#guild-object). Yo
 | icon? | ?base64 string | Guild icon, or null to clear it |
 | system_channel_id? | ?snowflake | Text or announcement channel for system messages, or null to clear it |
 | system_channel_flags? | integer | [System channel flags](#system-channel-flags) |
-| afk_channel_id? | ?snowflake | AFK voice channel ID, or null to clear it |
+| afk_channel_id? | ?snowflake | AFK voice channel ID, which can't be a stage channel, or null to clear it |
 | afk_timeout? | integer | AFK timeout in seconds (60-3600) |
 | default_message_notifications? | integer | [Default message notification level](#default-message-notification-levels) |
 | verification_level? | integer | [Verification level](#verification-levels) |
@@ -739,7 +744,7 @@ The rate limit is 30 requests per 10 seconds, on the `user:guild_visits` bucket.
 
 <RouteHeader method="POST" path="/v1/users/@me/guild-visits/{guild_id}/join" />
 
-Turns your visit into membership and returns the [guild object](#guild-object). The join runs the same checks as the invite or discovery listing that started the visit. Your sessions get [Guild Create](/gateway/events/#guild-create).
+Turns your visit into membership and returns the [guild object](#guild-object). The join runs the same checks as the invite or discovery listing that started the visit. Fluxer sends [Guild Create](/gateway/events/#guild-create) to your sessions.
 
 ### Response
 

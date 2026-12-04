@@ -25,6 +25,11 @@ export const EMOJI_SECTION_GAP = 12;
 const EMOJI_GRID_MIN_CELL_WIDTH = EMOJI_ROW_HEIGHT;
 export const EMOJI_GRID_TRACK_WIDTH = EMOJI_GRID_MIN_CELL_WIDTH;
 export const EMOJI_GRID_SCROLLER_PADDING_WIDTH = 8;
+export const EMOJI_PICKER_GRID_ID = 'emoji-picker-grid';
+
+export function getEmojiPickerCellId(row: number, column: number): string {
+	return `${EMOJI_PICKER_GRID_ID}-${row}-${column}`;
+}
 
 export function getEmojiGridColumns(containerWidth: number): number {
 	if (containerWidth <= 0) return EMOJIS_PER_ROW;

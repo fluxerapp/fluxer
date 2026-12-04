@@ -19,6 +19,12 @@
 	grid-template-rows: auto minmax(0, 1fr);
 }
 
+.guildNagbarStack {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
 .guildLayoutContent {
 	display: grid;
 	grid-template-columns: var(--layout-sidebar-width) minmax(0, 1fr);

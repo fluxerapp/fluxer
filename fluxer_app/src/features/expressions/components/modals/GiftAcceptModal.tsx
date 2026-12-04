@@ -5,9 +5,11 @@ import styles from '@app/features/expressions/components/modals/GiftAcceptModal.
 import type {Gift} from '@app/features/gift/commands/GiftCommands';
 import * as GiftCommands from '@app/features/gift/commands/GiftCommands';
 import Gifts from '@app/features/gift/state/Gifts';
-import {getGiftDurationText} from '@app/features/gift/utils/GiftUtils';
+import {MANAGE_GIFT_DESCRIPTOR} from '@app/features/gift/utils/GiftMessageDescriptors';
+import {getGiftClaimStatus, getGiftDurationText, getGiftRuleLines} from '@app/features/gift/utils/GiftUtils';
 import type {InstanceHTTPTarget} from '@app/features/platform/transport/InstanceHTTP';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import * as PlutoniumPageCommands from '@app/features/premium/commands/PlutoniumPageCommands';
 import {getPremiumProductName} from '@app/features/premium/utils/PremiumUtils';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -77,6 +79,18 @@ export const GiftAcceptModal = observer(function GiftAcceptModal({code, target}:
 		});
 	}, [gift?.created_by]);
 	const creatorTag = creator ? NicknameUtils.getDisplayName(creator) : null;
+	const claimStatus = gift && !gift.redeemed ? getGiftClaimStatus(i18n, gift, Users.currentUser) : null;
+	const renderRules = (gift: Gift) =>
+		getGiftRuleLines(i18n, gift.rules, {includeAnyone: false}).map((line) => (
+			<span key={line} className={styles.subtitle} data-flx="expressions.gift-accept-modal.rule">
+				{line}
+			</span>
+		));
+	const handleManage = () => {
+		Gifts.focusInventoryGift(code);
+		handleDismiss();
+		PlutoniumPageCommands.openGiftInventorySettings();
+	};
 	const handleDismiss = () => {
 		ModalCommands.pop();
 	};
@@ -157,7 +171,7 @@ export const GiftAcceptModal = observer(function GiftAcceptModal({code, target}:
 	};
 	const renderGift = (gift: Gift) => {
 		const durationText = getGiftDurationText(i18n, gift);
-		if (!giftRedeemGate.allowed) {
+		if (!giftRedeemGate.allowed && claimStatus?.kind === 'claimable') {
 			const gatePresentation = getAccountGatePresentation(i18n, giftRedeemGate);
 			return (
 				<>
@@ -185,6 +199,7 @@ export const GiftAcceptModal = observer(function GiftAcceptModal({code, target}:
 										{i18n._(FROM_DESCRIPTOR, {creatorTag})}
 									</span>
 								)}
+								{renderRules(gift)}
 								<span className={styles.helpText} data-flx="expressions.gift-accept-modal.render-gift.help-text">
 									{gatePresentation.description}
 								</span>
@@ -239,38 +254,54 @@ export const GiftAcceptModal = observer(function GiftAcceptModal({code, target}:
 									{i18n._(FROM_DESCRIPTOR, {creatorTag})}
 								</span>
 							)}
+							{renderRules(gift)}
 							<span className={styles.helpText} data-flx="expressions.gift-accept-modal.render-gift.help-text--2">
-								{i18n._(CLAIM_YOUR_GIFT_TO_ACTIVATE_YOUR_PREMIUM_SUBSCRIPTION_DESCRIPTOR, {
-									premiumProductName: getPremiumProductName(),
-								})}
+								{claimStatus?.kind === 'blocked'
+									? claimStatus.reason
+									: i18n._(CLAIM_YOUR_GIFT_TO_ACTIVATE_YOUR_PREMIUM_SUBSCRIPTION_DESCRIPTOR, {
+											premiumProductName: getPremiumProductName(),
+										})}
 							</span>
 						</div>
 					</div>
 				</div>
-				<div className={styles.footer} data-flx="expressions.gift-accept-modal.render-gift.footer--2">
-					<Button
-						variant="secondary"
-						onClick={handleDismiss}
-						disabled={isRedeeming}
-						data-flx="expressions.gift-accept-modal.render-gift.button.dismiss--2"
-					>
-						<Trans>Maybe later</Trans>
-					</Button>
-					<Button
-						variant="primary"
-						onClick={handleRedeem}
-						disabled={isRedeeming}
-						submitting={isRedeeming}
-						data-flx="expressions.gift-accept-modal.render-gift.button.redeem"
-					>
-						<Trans>Claim gift</Trans>
-					</Button>
-				</div>
+				{claimStatus?.kind === 'sender' && (
+					<div className={styles.footer} data-flx="expressions.gift-accept-modal.render-gift.footer--sender">
+						<Button
+							variant="primary"
+							onClick={handleManage}
+							data-flx="expressions.gift-accept-modal.render-gift.button.manage"
+						>
+							{i18n._(MANAGE_GIFT_DESCRIPTOR)}
+						</Button>
+					</div>
+				)}
+				{claimStatus?.kind === 'claimable' && (
+					<div className={styles.footer} data-flx="expressions.gift-accept-modal.render-gift.footer--2">
+						<Button
+							variant="secondary"
+							onClick={handleDismiss}
+							disabled={isRedeeming}
+							data-flx="expressions.gift-accept-modal.render-gift.button.dismiss--2"
+						>
+							<Trans>Maybe later</Trans>
+						</Button>
+						<Button
+							variant="primary"
+							onClick={handleRedeem}
+							disabled={isRedeeming}
+							submitting={isRedeeming}
+							data-flx="expressions.gift-accept-modal.render-gift.button.redeem"
+						>
+							<Trans>Claim gift</Trans>
+						</Button>
+					</div>
+				)}
 			</>
 		);
 	};
 	const isLoading = !giftState || giftState.loading || Users.currentUser == null;
-	const isUnavailable = !isLoading && (giftState.error || !gift || gift.redeemed);
+	const isUnavailable = !isLoading && (giftState.error || !gift || gift.redeemed || claimStatus?.kind === 'blocked');
 	const header = <Modal.Header title={<Trans>Gift</Trans>} data-flx="expressions.gift-accept-modal.modal-header" />;
 	const contentClassName = styles.content;
 	let content: ReactNode;

@@ -159,7 +159,6 @@ export class DonationCheckoutService {
 			}
 			Logger.debug(
 				{
-					email: params.email,
 					amountCents: params.amountCents,
 					interval: params.interval,
 					mode,
@@ -172,7 +171,7 @@ export class DonationCheckoutService {
 			if (error instanceof StripeError || error instanceof DonationAmountInvalidError) {
 				throw error;
 			}
-			Logger.error({error, email: params.email}, 'Failed to create donation checkout session');
+			Logger.error({error}, 'Failed to create donation checkout session');
 			throw new StripeError('Failed to create checkout session');
 		}
 	}

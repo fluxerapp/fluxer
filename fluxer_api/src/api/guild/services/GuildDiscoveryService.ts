@@ -4,7 +4,7 @@ import {type ChannelID, type GuildID, guildIdToRoleId, type UserID} from '@app/a
 import {Config} from '@app/api/Config';
 import type {ChannelDataRepository} from '@app/api/channel/repositories/ChannelDataRepository';
 import type {GuildDiscoveryRow} from '@app/api/database/types/GuildDiscoveryTypes';
-import {type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import {mapGuildToGuildResponse} from '@app/api/guild/GuildModel';
 import type {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -13,7 +13,9 @@ import {bumpGuildVisitorViewGeneration} from '@app/api/guild/visits/GuildVisitor
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
+import type {Guild} from '@app/api/models/Guild';
 import type {IGuildSearchService} from '@app/api/search/IGuildSearchService';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 import {
 	DISCOVERY_DEFAULT_LANGUAGE,
 	DISCOVERY_MAX_TAGS,
@@ -177,12 +179,7 @@ export class GuildDiscoveryService {
 			if (this.guildSearchService) {
 				const updatedGuild = await this.guildRepository.findUnique(guildId);
 				if (updatedGuild) {
-					await this.guildSearchService.updateGuild(updatedGuild, {
-						description: row.description,
-						categoryId: row.category_type,
-						primaryLanguage: row.primary_language,
-						tags: row.custom_tags,
-					});
+					this.indexDiscoverableGuild(updatedGuild, row);
 				}
 			}
 		}
@@ -227,12 +224,7 @@ export class GuildDiscoveryService {
 		if (existing.status === DiscoveryApplicationStatus.APPROVED && this.guildSearchService) {
 			const guild = await this.guildRepository.findUnique(guildId);
 			if (guild) {
-				await this.guildSearchService.updateGuild(guild, {
-					description: updatedRow.description,
-					categoryId: updatedRow.category_type,
-					primaryLanguage: updatedRow.primary_language,
-					tags: updatedRow.custom_tags,
-				});
+				this.indexDiscoverableGuild(guild, updatedRow);
 			}
 		}
 		return updatedRow;
@@ -248,7 +240,7 @@ export class GuildDiscoveryService {
 		if (existing.status === DiscoveryApplicationStatus.APPROVED) {
 			await this.setDiscoverableFeature(guildId, false);
 			if (this.guildSearchService) {
-				await this.guildSearchService.deleteGuild(guildId);
+				this.removeGuildFromSearch(guildId);
 			}
 		}
 	}
@@ -289,12 +281,7 @@ export class GuildDiscoveryService {
 		if (this.guildSearchService) {
 			const guild = await this.guildRepository.findUnique(guildId);
 			if (guild) {
-				await this.guildSearchService.updateGuild(guild, {
-					description: updatedRow.description,
-					categoryId: updatedRow.category_type,
-					primaryLanguage: updatedRow.primary_language,
-					tags: updatedRow.custom_tags,
-				});
+				this.indexDiscoverableGuild(guild, updatedRow);
 			}
 		}
 		return updatedRow;
@@ -341,7 +328,7 @@ export class GuildDiscoveryService {
 		await this.discoveryRepository.updateStatus(guildId, existing.status, existing.applied_at, updatedRow);
 		await this.setDiscoverableFeature(guildId, false);
 		if (this.guildSearchService) {
-			await this.guildSearchService.deleteGuild(guildId);
+			this.removeGuildFromSearch(guildId);
 		}
 		return updatedRow;
 	}
@@ -370,7 +357,7 @@ export class GuildDiscoveryService {
 			channel.guildId !== guildId ||
 			!everyoneRole ||
 			THREAD_CHANNEL_TYPES.has(channel.type) ||
-			(THREAD_ONLY_CHANNEL_TYPES.has(channel.type) && !viewerActive(viewer, guildId))
+			(THREAD_ONLY_CHANNEL_TYPES.has(channel.type) && !userViewerActive(viewer))
 		) {
 			throw new DiscoveryNotDiscoverableError();
 		}
@@ -469,6 +456,31 @@ export class GuildDiscoveryService {
 			}
 		}
 		return {guilds, total, category_counts: categoryCounts};
+	}
+
+	private indexDiscoverableGuild(guild: Guild, row: GuildDiscoveryRow): void {
+		const guildSearchService = this.guildSearchService;
+		if (!guildSearchService) return;
+		runSearchWrite(
+			'Failed to update discoverable guild in search',
+			() =>
+				guildSearchService.updateGuild(guild, {
+					description: row.description,
+					categoryId: row.category_type,
+					primaryLanguage: row.primary_language,
+					tags: row.custom_tags,
+				}),
+			{key: `guild:${guild.id}`, context: {guildId: guild.id}},
+		);
+	}
+
+	private removeGuildFromSearch(guildId: GuildID): void {
+		const guildSearchService = this.guildSearchService;
+		if (!guildSearchService) return;
+		runSearchWrite('Failed to remove guild from search', () => guildSearchService.deleteGuild(guildId), {
+			key: `guild:${guildId}`,
+			context: {guildId},
+		});
 	}
 
 	private async setDiscoverableFeature(guildId: GuildID, enabled: boolean): Promise<void> {

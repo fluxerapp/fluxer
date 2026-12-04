@@ -26,6 +26,7 @@ import {
 } from '@app/api/stripe/StripeSubscriptionPeriod';
 import {extractId, isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
 import {enqueueBillingEmail} from '@app/api/stripe/services/BillingEmailService';
+import {readGiftLinks, readGiftQuantity} from '@app/api/stripe/services/GiftCodeMinting';
 import {EU_WITHDRAWAL_WAIVER_TEXT_VERSION} from '@app/api/stripe/services/StripeCheckoutService';
 import {StripeDonationCheckoutFulfilment} from '@app/api/stripe/services/StripeDonationCheckoutFulfilment';
 import type {StripeGiftService} from '@app/api/stripe/services/StripeGiftService';
@@ -166,7 +167,6 @@ export class StripeCheckoutWebhookHandler {
 			Logger.warn(
 				{
 					sessionId: session.id,
-					email: session.metadata?.donation_email,
 					paymentStatus: session.payment_status,
 				},
 				'Async payment failed for donation checkout session; no confirmation sent',
@@ -248,9 +248,17 @@ export class StripeCheckoutWebhookHandler {
 		const subscriptionId = extractId(session.subscription);
 		const isRecurring = this.productRegistry.isRecurringSubscription(productInfo);
 		let giftCode: string | null = payment.giftCode;
-		if (payment.isGift && !giftCode) {
+		const giftQuantity = readGiftQuantity(session.metadata);
+		if (payment.isGift && (!giftCode || giftQuantity > 1)) {
 			const paymentIntentId = extractId(session.payment_intent);
-			giftCode = await this.giftService.prepareGiftCode(session.id, user, productInfo, paymentIntentId);
+			giftCode = await this.giftService.prepareGiftCode(
+				session.id,
+				user,
+				productInfo,
+				paymentIntentId,
+				giftQuantity,
+				readGiftLinks(session.metadata),
+			);
 		}
 		const sideEffectResult = await this.applyCheckoutSideEffects({
 			session,

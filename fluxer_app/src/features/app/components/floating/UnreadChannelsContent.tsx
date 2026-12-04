@@ -440,14 +440,14 @@ const UnreadChannelCard = observer(function UnreadChannelCard({
 	const handleJumpToMessage = useCallback(
 		(messageId: string) => {
 			goToMessage(channel.id, messageId);
-			InboxCommands.closeInboxAndFocusChannelTextarea(channel.id);
+			InboxCommands.closeInboxAndFocusMessage(channel.id, messageId);
 		},
 		[channel.id],
 	);
 	const handleHeaderClick = useCallback(() => {
 		if (oldestUnreadMessageId) {
 			goToMessage(channel.id, oldestUnreadMessageId);
-			InboxCommands.closeInboxAndFocusChannelTextarea(channel.id);
+			InboxCommands.closeInboxAndFocusMessage(channel.id, oldestUnreadMessageId);
 		}
 	}, [channel.id, oldestUnreadMessageId]);
 	const handleToggleCollapse = useCallback(() => {

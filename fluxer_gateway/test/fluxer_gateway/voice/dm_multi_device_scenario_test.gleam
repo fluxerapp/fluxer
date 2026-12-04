@@ -130,7 +130,7 @@ fn disconnect(channel: Int, user: Int, conn: option.Option(String)) -> String {
   }
   let assert Ok(reply) =
     rpc.handle(
-      "call.disconnect_user_if_in_channel",
+      "voice.disconnect_user_if_in_channel",
       raw_json.from_json(json.object(fields)),
     )
   json.to_string(reply)

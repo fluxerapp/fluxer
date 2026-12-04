@@ -1125,6 +1125,11 @@ export function createOptimistic(channelId: string, message: WireMessage): void 
 	Messages.handleIncomingMessage({channelId, message});
 }
 
+export function createLocal(channelId: string, message: WireMessage): boolean {
+	logger.debug(`Creating local message in channel ${channelId}`);
+	return Messages.handleLocalMessage({channelId, message});
+}
+
 export function deleteOptimistic(channelId: string, messageId: string): void {
 	logger.debug(`Deleting optimistic message ${messageId} in channel ${channelId}`);
 	Messages.handleMessageDelete({channelId, id: messageId});

@@ -2,6 +2,7 @@
 
 import {ChannelChatLayout} from '@app/features/channel/components/ChannelChatLayout';
 import headerStyles from '@app/features/channel/components/ChannelHeader.module.css';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {Messages} from '@app/features/channel/components/ChannelMessages';
 import {ChannelHeaderIcon} from '@app/features/channel/components/channel_header_components/ChannelHeaderIcon';
 import {ChannelPinsButton} from '@app/features/channel/components/channel_header_components/ChannelPinsButton';
@@ -32,7 +33,7 @@ import {ArrowLeftIcon} from '@app/features/ui/icons/DirectionalIcons';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {useLingui} from '@lingui/react/macro';
-import {ArrowsOutSimpleIcon, ChatsIcon, DotsThreeIcon, UsersIcon, XIcon} from '@phosphor-icons/react';
+import {ArrowsOutSimpleIcon, DotsThreeIcon, UsersIcon, XIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useRef} from 'react';
@@ -125,7 +126,13 @@ const PanelHeader = observer(({thread, title}: {thread?: Channel; title: string}
 					</button>
 				</FocusRing>
 			)}
-			{!post && <ChatsIcon className={styles.headerIcon} data-flx="threads.thread-side-panel.panel-header.icon" />}
+			{thread && (
+				<ChannelIcon
+					channel={thread}
+					className={styles.headerIcon}
+					data-flx="threads.thread-side-panel.panel-header.icon"
+				/>
+			)}
 			<span className={styles.headerTitle} data-flx="threads.thread-side-panel.panel-header.title">
 				{title}
 			</span>
@@ -175,6 +182,7 @@ const ThreadChat = observer(({thread}: {thread: Channel}) => (
 	<ChannelChatLayout
 		messages={<Messages key={thread.id} channel={thread} data-flx="threads.thread-chat.messages" />}
 		textarea={<ThreadComposerArea thread={thread} data-flx="threads.thread-chat.thread-composer-area" />}
+		jumpSections={false}
 		data-flx="threads.thread-chat.channel-chat-layout"
 	/>
 ));
@@ -202,6 +210,7 @@ const ThreadSidePanel = observer(({parent}: {parent: Channel}) => {
 			className={styles.panel}
 			style={mobile ? {width: '100%', maxWidth: '100%'} : {width: remFromPx(ThreadPanelWidth.width)}}
 			aria-label={thread?.name ?? i18n._(D.NEW_THREAD_DESCRIPTOR)}
+			data-jump-section="side-panel"
 			data-flx="threads.thread-side-panel.panel"
 		>
 			{!mobile && (

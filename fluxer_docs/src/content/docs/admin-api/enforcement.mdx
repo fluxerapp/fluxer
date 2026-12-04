@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: AGPL-3.0-or-later
 title: Enforcement decisions
-description: The record behind every restriction staff apply, the notice it sends, and the routes that read, annotate and end it.
+description: The record behind every restriction staff apply, the notice it sends, and the routes that read, annotate, change and end it.
 ---
 
 import RouteHeader from '@/components/RouteHeader.astro';
@@ -39,10 +39,12 @@ A decision is `active` until staff end it as `lifted` or `reversed`. Fluxer ends
 
 The API computes two more states each time it returns a decision, and never stores them.
 
-- `expired`: an active suspension or feature limit whose `ends_at` has passed, before Fluxer ends it
-- `replaced`: an active suspension or closure that a later decision replaced
+- `expired` is an active suspension or feature limit whose `ends_at` has passed, before Fluxer ends it.
+- `replaced` is an active suspension or closure that a later decision replaced.
 
-A closure replaces an active suspension and lifts it. A replaced decision gets no ended email.
+A closure replaces an active suspension and lifts it. No ended email goes out for a replaced decision.
+
+When staff [change the reason](#change-the-reason-for-an-enforcement-decision), a new decision takes over and the old one ends as `superseded`. The two link to each other through `supersedes` and `superseded_by`.
 
 ### Basis
 
@@ -108,7 +110,7 @@ The notice says the networks were blocked and until when, and never shows an add
 
 ### Review queue
 
-A decision with `automation` set to `automated` waits in the review queue until a person ends it or records a warning, suspension or closure on the same account. Its `decided_by` is the system user (ID 0).
+A decision with `automation` set to `automated` waits in the review queue until a person ends it or records a warning, suspension or closure on the same account. Its `decided_by` is the system user, whose ID is 0.
 
 ## Enforcement decision input
 
@@ -141,9 +143,9 @@ The `X-Audit-Log-Reason` header is required on every route that takes a decision
 
 Fluxer checks ACLs before it looks anything up. Evidence needs `message:lookup`, `remove_evidence` needs `message:shred`, reports need `report:view` and `report:resolve`, and `block_networks` needs `ban:ip:add` and `user:view:ip`. Every other failure is a 400 `INVALID_FORM_BODY` with one of these codes.
 
-- `ENFORCEMENT_INTERNAL_NOTE_REQUIRED` when the `X-Audit-Log-Reason` header is missing
+- `ENFORCEMENT_INTERNAL_NOTE_REQUIRED` when the request has no `X-Audit-Log-Reason` header
 - `ENFORCEMENT_KIND_NOT_ALLOWED` when the reason code does not allow this kind or action, or a bot is given anything other than a suspension or closure
-- `ENFORCEMENT_LIMIT_NOT_ALLOWED` when the reason code does not allow this feature limit
+- `ENFORCEMENT_LIMIT_NOT_ALLOWED` when the reason code does not allow a feature limit like this one
 - `ENFORCEMENT_LIMIT_END_INVALID` when a reports limit ends in the past or after 365 days, or another limit has an end
 - `ENFORCEMENT_REPORT_REQUIRED` when `source` is `report` and no report is linked
 - `ENFORCEMENT_REPORT_MISMATCH` when a linked report does not exist or is about someone else
@@ -157,14 +159,14 @@ Fluxer checks ACLs before it looks anything up. Evidence needs `message:lookup`,
 - `ENFORCEMENT_PERMANENT_REQUIRED` when a restricted reason has a temporary suspension
 - `ENFORCEMENT_CONFIRMATIONS_REQUIRED` when a restricted reason is missing a confirmation
 - `ENFORCEMENT_RIGHTS_HOLDER_REQUIRED` when code 31 has no `rights_holder`
-- `ENFORCEMENT_RIGHTS_HOLDER_NOT_ALLOWED` when another code has a `rights_holder`
+- `ENFORCEMENT_RIGHTS_HOLDER_NOT_ALLOWED` when a `rights_holder` comes with another reason code
 - `ENFORCEMENT_NETWORK_BLOCK_NOT_ALLOWED` when `block_networks` is given with a temporary suspension or a closure not for a broken rule
 - `ENFORCEMENT_NETWORK_UNKNOWN` when the account did not use an address in `block_networks` in the last 30 days
 - `ENFORCEMENT_NETWORK_SHARED` when another unrestricted account was last active on an address in `block_networks`
 
 ### Notice delivery
 
-A person's suspension or closure notice is sent by email only. Every other notice, including any notice about a bot, is also sent as a system DM to the holder. `notice_status` is `undelivered` when no channel can deliver the notice. A suspension or closure notice that was not sent is delivered at the holder's next sign-in. The notice uses the instance's own name.
+A person's suspension or closure notice is sent by email only. Every other notice, including any notice about a bot, is also sent as a system DM to the holder. `notice_status` is `undelivered` when no channel can deliver the notice. A suspension or closure notice that was not sent is delivered at the holder's next sign-in. The notice uses the instance's own name, not Fluxer's.
 
 ## Enforcement decision object
 
@@ -192,19 +194,21 @@ A person's suspension or closure notice is sent by email only. Every other notic
 | payment_at | ?ISO8601 timestamp | The charge a payment decision is about |
 | report_ids<sup>1</sup> | array[snowflake] | Linked reports |
 | decided_by | snowflake | The staff member who decided, or 0 for an automated decision |
+| supersedes | ?snowflake | The decision this one took over from when its reason changed |
 | created_at | ISO8601 timestamp | When the decision was made |
 | status | string | `active` or `ended` |
-| end_outcome | ?string | `lifted`, `reversed` or `expired` |
+| end_outcome | ?string | `lifted`, `reversed`, `expired` or `superseded` |
 | ended_at | ?ISO8601 timestamp | When the decision ended |
 | ended_by | ?snowflake | Who ended it |
 | end_statement | ?string | Note to the user sent with the ended email |
+| superseded_by | ?snowflake | The decision that took over when the reason changed |
 | notice_status | string | `pending`, `sent` or `undelivered` |
 | notice_channels | array[string] | `email`, `system_dm` and `sign_in` |
 | notice_locale | ?string | The locale the notice was written in |
 | notice_text | ?string | The plain text that was sent |
 | notice_sent_at | ?ISO8601 timestamp | When the holder got the notice |
-| expired | boolean | See [Lifecycle](#lifecycle) |
-| replaced | boolean | See [Lifecycle](#lifecycle) |
+| expired | boolean | Whether this active suspension or feature limit has [passed its `ends_at`](#lifecycle) before Fluxer ends it |
+| replaced | boolean | Whether a later decision [replaced](#lifecycle) this active suspension or closure |
 
 <sup>1</sup> Empty without `report:view`
 
@@ -317,7 +321,7 @@ A `content_removal` needs `message:shred`, or `message:delete_all` when every me
 
 | Kind | What ending it does |
 | --- | --- |
-| `suspension` | Clears `temp_banned_until`, `enforcement_decision_id` and `DISABLED` |
+| `suspension` | Clears `DISABLED`, `temp_banned_until` and `enforcement_decision_id` |
 | `closure` | Cancels the deletion and clears `DELETED`, `deletion_reason_code` and `enforcement_decision_id` |
 | `feature_limit` | Removes its flag unless another active decision has the same limit |
 
@@ -344,5 +348,36 @@ Ending any other kind changes nothing on the account. Ending a closure also unbl
 | 409 | [error response](/admin-api/#error-response) | `ENFORCEMENT_DELETION_STARTED` when the deletion of a closed account has started |
 
 The holder is emailed that the restriction ended or was reversed, with the statement when one is given. Every kind except a person's suspension or closure also gets a system DM.
+
+The rate limit is 100 requests per minute, on the `admin:user:modify` bucket.
+
+## Change the reason for an enforcement decision
+
+<RouteHeader method="POST" path="/v1/admin/enforcement-decisions/{decision_id}/supersede" auditReason />
+
+Records a new decision with a new reason in place of an active decision about a user, and ends the old one as `superseded`. You need `enforcement:view` and the same ACL as [ending the decision](#end-an-enforcement-decision). The new reason is checked like a new decision of the same kind, with the same [validation](#validation), and the `X-Audit-Log-Reason` header becomes its first note.
+
+The restriction never lapses. The new decision keeps the kind, `ends_at`, `deletion_at`, `limit`, `profile_fields` and removal counts of the old one, and takes over its network blocks. For a suspension or closure, `enforcement_decision_id` on the account moves to the new decision. A closure also updates `deletion_reason_code`, and blocks or unblocks the email address when the new rule bars new accounts and the old one did not, or the other way round.
+
+The new decision has its own evidence and reports. Evidence from the old decision is not copied, except the profile values of a profile reset. The old decision keeps its reason, statement, evidence, notes and the notice that was sent.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| decision | [decision input](#enforcement-decision-input) object | The new reason |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [enforcement decision](#enforcement-decision-object) object | The new decision |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` when the new reason fails [validation](#validation), or with `ENFORCEMENT_KIND_NOT_ALLOWED` on `decision_id` for a decision about a community or from a payment dispute |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_ENFORCEMENT_DECISION` when no decision has this ID |
+| 409 | [error response](/admin-api/#error-response) | `ENFORCEMENT_DECISION_ENDED` when the decision already ended, or is a suspension or limit past its end |
+| 409 | [error response](/admin-api/#error-response) | `ENFORCEMENT_DECISION_REPLACED` when a later decision replaced the suspension or closure |
+| 409 | [error response](/admin-api/#error-response) | `ENFORCEMENT_DELETION_STARTED` when the deletion of a closed account has started |
+
+The holder gets one notice for the new decision, sent the same way as any [notice](#notice-delivery). It starts with what the decision does, says that the reason changed and which decision it replaces, and gives the new rule, statement and an appeal deadline counted from this notice. No ended email is sent for the old decision.
 
 The rate limit is 100 requests per minute, on the `admin:user:modify` bucket.

@@ -10,12 +10,14 @@ use crate::transport::{Transport, TransportMessage, reply_bytes, reply_json_erro
 use bytes::Bytes;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 use tracing::warn;
 
 #[derive(Debug)]
 enum CallError {
     Timeout,
+    Overloaded,
     Handler(anyhow::Error),
     Encode(serde_json::Error),
 }
@@ -24,6 +26,7 @@ impl CallError {
     fn code(&self) -> &'static str {
         match self {
             Self::Timeout => "shard_unavailable",
+            Self::Overloaded => "overloaded",
             Self::Handler(_) => "shard_handler_error",
             Self::Encode(_) => "encode_error",
         }
@@ -33,6 +36,7 @@ impl CallError {
 struct Combined<R, S> {
     router: R,
     shard: Arc<S>,
+    shard_permits: Arc<Semaphore>,
     inflight: Inflight<Bytes, CallError>,
 }
 
@@ -60,6 +64,7 @@ where
     let service = Arc::new(Combined {
         router,
         shard,
+        shard_permits: Arc::new(Semaphore::new(config.max_concurrent_requests)),
         inflight: Inflight::default(),
     });
     let handler_transport = transport.clone();
@@ -167,9 +172,18 @@ where
     S: ShardService<Request = R::Request, Response = R::Response>,
 {
     let cache_request = (R::CACHES_RESPONSES && !broadcast).then(|| request.clone());
-    let response = tokio::time::timeout(SHARD_REQUEST_TIMEOUT, service.shard.handle(request))
+    let permit = Arc::clone(&service.shard_permits)
+        .try_acquire_owned()
+        .map_err(|_| CallError::Overloaded)?;
+    let shard = Arc::clone(&service.shard);
+    let work = tokio::spawn(async move {
+        let _permit = permit;
+        shard.handle(request).await
+    });
+    let response = tokio::time::timeout(SHARD_REQUEST_TIMEOUT, work)
         .await
         .map_err(|_| CallError::Timeout)?
+        .map_err(|error| CallError::Handler(error.into()))?
         .map_err(CallError::Handler)?;
     if let Some(cache_request) = cache_request {
         service.router.l1_insert(&cache_request, &response);
@@ -194,6 +208,7 @@ async fn reply(
         Err(err) => {
             match err.as_ref() {
                 CallError::Timeout => warn!(subject = msg.subject(), "request timed out"),
+                CallError::Overloaded => warn!(subject = msg.subject(), "shard work at capacity"),
                 CallError::Handler(error) => warn!(error = %error, "handler returned error"),
                 CallError::Encode(error) => warn!(error = %error, "failed to encode response"),
             }

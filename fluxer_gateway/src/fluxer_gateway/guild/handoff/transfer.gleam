@@ -5,6 +5,7 @@ import fluxer_gateway/core/session.{type SessionRef}
 import fluxer_gateway/guild/data.{type Loaded}
 import fluxer_gateway/threads/store.{type Handoff}
 import fluxer_gateway/voice/guild_handler.{type GuildVoice}
+import fluxer_gateway/voice/stage/model.{type StageState}
 
 pub fn moved_timeout_ms() -> Int {
   durations.guild().transfer_moved_timeout_ms
@@ -24,5 +25,6 @@ pub type Transfer {
     sessions: List(SessionRef),
     threads: Handoff,
     voice: GuildVoice,
+    stage: StageState,
   )
 }

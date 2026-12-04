@@ -4,7 +4,9 @@ import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
 import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{type Pid}
+import gleam/int
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/result
 
 pub type Table(key, value)
@@ -34,6 +36,9 @@ fn ets_insert_many(table: Table(key, value), rows: List(#(key, value))) -> Bool
 @external(erlang, "ets", "lookup")
 fn ets_lookup(table: Table(key, value), key: key) -> List(#(key, value))
 
+@external(erlang, "ets", "member")
+fn ets_member(table: Table(key, value), key: key) -> Bool
+
 @external(erlang, "ets", "delete")
 fn ets_delete_key(table: Table(key, value), key: key) -> Bool
 
@@ -57,6 +62,12 @@ fn ets_select_replace(
   table: Table(key, value),
   spec: List(#(#(key, value), List(Nil), List(#(Atom, #(key, value))))),
 ) -> Int
+
+@external(erlang, "ets", "select")
+fn ets_select_keys(
+  table: Table(Int, value),
+  spec: List(#(#(Atom, Atom), List(#(Atom, Atom, Int)), List(Atom))),
+) -> List(Int)
 
 @external(erlang, "ets", "info")
 fn ets_info(table: Table(key, value), item: Atom) -> Dynamic
@@ -144,6 +155,10 @@ pub fn lookup(table: Table(key, value), key: key) -> Result(value, Nil) {
         [] -> Error(Nil)
       }
   }
+}
+
+pub fn has(table: Table(key, value), key: key) -> Bool {
+  exists(table) && ets_member(table, key)
 }
 
 pub fn delete(table: Table(key, value), key: key) -> Nil {
@@ -239,5 +254,23 @@ pub fn to_list(table: Table(key, value)) -> List(#(key, value)) {
   case exists(table) {
     False -> []
     True -> ets_to_list(table)
+  }
+}
+
+pub fn sorted_keys_after(
+  table: Table(Int, value),
+  after: Option(Int),
+) -> List(Int) {
+  case exists(table) {
+    False -> []
+    True -> {
+      let key = atom.create("$1")
+      let guards = case after {
+        Some(cursor) -> [#(atom.create(">"), key, cursor)]
+        None -> []
+      }
+      ets_select_keys(table, [#(#(key, atom.create("_")), guards, [key])])
+      |> list.sort(int.compare)
+    }
   }
 }

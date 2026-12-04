@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
+import {registerJumpSectionFocusHandler} from '@app/features/accessibility/utils/JumpSections';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {reportSkeletonComposerLayout} from '@app/features/app/components/skeleton/SkeletonLayoutMemory';
 import {useContextMenuHoverState} from '@app/features/app/hooks/useContextMenuHoverState';
@@ -53,6 +54,8 @@ import * as ChannelDisplayUtils from '@app/features/channel/utils/ChannelUtils';
 import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {ExpressionPickerSheet} from '@app/features/expressions/components/modals/ExpressionPickerSheet';
+import {ChatGiftSendBar} from '@app/features/gift/components/ChatGiftSendBar';
+import {getChatGiftSendOffer} from '@app/features/gift/state/ChatGiftSend';
 import GuildGuilds from '@app/features/guild/state/Guilds';
 import {CANCEL_DESCRIPTOR, CONTINUE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {ComposerHandle} from '@app/features/lexical/composer/ComposerHandle';
@@ -205,7 +208,6 @@ export const LexicalChannelTextareaContent = observer(
 			initialDraftDisplay = draft;
 		}
 		const [isFocused, setIsFocused] = useState(false);
-		const [isInputAreaFocused, setIsInputAreaFocused] = useState(false);
 		const initialDraftRef = useRef({
 			display: initialDraftDisplay,
 			segments: initialDraftDisplay.length === 0 ? [] : draftSegments.map((segment) => ({...segment})),
@@ -222,6 +224,7 @@ export const LexicalChannelTextareaContent = observer(
 		const mentionModalKey = useMemo(() => `mention-everyone-modal-${channel.id}`, [channel.id]);
 		const [mobilePlusSheetOpen, setMobilePlusSheetOpen] = useState(false);
 		const autocompleteListId = useId();
+		const replyBarDescriptionId = useId();
 		const handleRef = useRef<ComposerHandle | null>(null);
 		const editorDisplayRef = useRef(initialDraftRef.current.display);
 		const editableRef = useRef<HTMLDivElement | null>(null);
@@ -243,6 +246,16 @@ export const LexicalChannelTextareaContent = observer(
 				? containerRef.current.querySelector<HTMLDivElement>('[data-channel-textarea]')
 				: null;
 		}, []);
+		useEffect(() => {
+			const container = containerRef.current;
+			if (!container || textareaInputDisabled) return;
+			return registerJumpSectionFocusHandler(container, () => {
+				const handle = handleRef.current;
+				if (handle === null) return false;
+				handle.focus();
+				return true;
+			});
+		}, [textareaInputDisabled]);
 		const bootFrameDraftRef = useRef(false);
 		useLayoutEffect(() => {
 			let active = true;
@@ -303,7 +316,6 @@ export const LexicalChannelTextareaContent = observer(
 				editableRef.current.blur();
 			}
 			setIsFocused(false);
-			setIsInputAreaFocused(false);
 		}, [inputSuppressed]);
 		const showGifButton = Accessibility.showGifButton && RuntimeConfig.gifEnabled;
 		const showMemesButton = Accessibility.showMemesButton;
@@ -898,16 +910,11 @@ export const LexicalChannelTextareaContent = observer(
 					event.stopPropagation();
 					return;
 				}
-				if (isInputAreaFocused && KeyboardMode.keyboardModeEnabled) {
-					event.preventDefault();
-					KeyboardMode.exitKeyboardMode();
-					return;
-				}
 				if (Accessibility.escapeExitsKeyboardMode) {
 					KeyboardMode.exitKeyboardMode();
 				}
 			},
-			[channel.id, isInputAreaFocused, KeyboardMode.keyboardModeEnabled, Accessibility.escapeExitsKeyboardMode],
+			[channel.id, Accessibility.escapeExitsKeyboardMode],
 		);
 		const slotResolvers = useMemo<SlashSlotResolvers>(() => {
 			const guildId = channel.guildId;
@@ -1034,8 +1041,6 @@ export const LexicalChannelTextareaContent = observer(
 				if (editingMessageId && !mobileLayout.enabled) return false;
 				if (enterKeyboardMode) {
 					KeyboardMode.enterKeyboardMode(true);
-				} else {
-					KeyboardMode.exitKeyboardMode();
 				}
 				const handle = handleRef.current;
 				if (handle !== null) {
@@ -1248,7 +1253,9 @@ export const LexicalChannelTextareaContent = observer(
 		const presentableTypingUsers = usePresentableTypingUsers(channel);
 		const isTypingStatusVisible = draftChannelId == null && !isAutocompleteVisible && presentableTypingUsers.length > 0;
 		const isSlowmodeIndicatorVisible = isSlowmodeEnabled;
-		const hasLeadingStatusContent = isMobileEditBarVisible || isReplyBarVisible || isSlashParamBarVisible;
+		const chatGiftSendOffer = getChatGiftSendOffer(channel.id);
+		const hasLeadingStatusContent =
+			isMobileEditBarVisible || isReplyBarVisible || isSlashParamBarVisible || chatGiftSendOffer !== null;
 		let shouldReplyMention = false;
 		if (replyingMessage !== null && replyingMessage !== undefined) {
 			shouldReplyMention = replyingMessage.mentioning;
@@ -1269,6 +1276,7 @@ export const LexicalChannelTextareaContent = observer(
 					shouldReplyMention={shouldReplyMention}
 					setShouldReplyMention={(mentioning) => MessageCommands.setReplyMentioning(channel.id, mentioning)}
 					channel={channel}
+					descriptionId={replyBarDescriptionId}
 					data-flx="channel.lexical-channel-textarea-content.reply-bar"
 				/>
 			);
@@ -1346,6 +1354,15 @@ export const LexicalChannelTextareaContent = observer(
 					)}
 					{hasLeadingStatusContent && (
 						<div className={wrapperStyles.composerActionStack} data-flx="channel.textarea.composer-action-stack">
+							{chatGiftSendOffer !== null && (
+								<div className={wrapperStyles.composerActionRow} data-flx="channel.textarea.chat-gift-send-action-row">
+									<ChatGiftSendBar
+										channel={channel}
+										offer={chatGiftSendOffer}
+										data-flx="channel.lexical-channel-textarea-content.chat-gift-send-bar"
+									/>
+								</div>
+							)}
 							{topBarContent !== null && (
 								<div className={wrapperStyles.composerActionRow} data-flx="channel.textarea.composer-action-row">
 									{topBarContent}
@@ -1442,6 +1459,9 @@ export const LexicalChannelTextareaContent = observer(
 										slotMenuActive={isSlotMenu}
 										autocompleteReferenceElement={containerRef.current}
 										autocompleteListboxId={autocompleteListId}
+										ariaDescribedBy={
+											referencedMessage !== null && !isMobileEditBarVisible ? replyBarDescriptionId : undefined
+										}
 										onAutocompleteSelect={handleSelect}
 										onChange={handleEditorChange}
 										onCursorMove={onCursorMove}
@@ -1451,13 +1471,11 @@ export const LexicalChannelTextareaContent = observer(
 										onFocus={() => {
 											ActiveComposer.focus(draftChannelId ?? channel.id);
 											setIsFocused(true);
-											setIsInputAreaFocused(true);
 											ChannelSearch.setInputFocused(channel.id, false);
 											onFocus?.();
 										}}
 										onBlur={() => {
 											setIsFocused(false);
-											setIsInputAreaFocused(false);
 										}}
 										onSlashCommandStateChange={setSlashCommandState}
 										data-flx="channel.lexical-channel-textarea-content.lexical-composer-input.editor-change"

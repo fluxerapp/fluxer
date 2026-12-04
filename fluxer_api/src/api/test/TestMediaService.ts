@@ -5,13 +5,19 @@ import fs from 'node:fs';
 import {Config} from '@app/api/Config';
 import {
 	IMediaService,
+	type MediaProxyIngestedObject,
 	type MediaProxyMetadataRequest,
 	type MediaProxyMetadataResponse,
+	type MediaProxyMetadataUploadRequest,
 	type MediaProxySniffResponse,
 	type MediaProxyStorageObject,
 	type MediaProxyStrippedObject,
 } from '@app/api/infrastructure/IMediaService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
+import {ExplicitContentCannotBeSentError} from '@fluxer/errors/src/domains/moderation/ExplicitContentCannotBeSentError';
+
+export const TEST_EXPLICIT_MEDIA_MARKER = 'explicit-media-fixture';
+const TEST_EXPLICIT_MEDIA_PROBABILITY = 0.97;
 
 export class TestMediaService extends IMediaService {
 	constructor(private readonly storageService: IStorageService) {
@@ -19,6 +25,21 @@ export class TestMediaService extends IMediaService {
 	}
 
 	async getMetadata(request: MediaProxyMetadataRequest): Promise<MediaProxyMetadataResponse | null> {
+		const metadata = await this.describe(request);
+		if (!metadata || request.nsfw === 'allow') {
+			return metadata;
+		}
+		const name = mediaRequestName(request);
+		if (!name.includes(TEST_EXPLICIT_MEDIA_MARKER)) {
+			return metadata;
+		}
+		if (request.nsfw === 'block') {
+			throw new ExplicitContentCannotBeSentError(TEST_EXPLICIT_MEDIA_PROBABILITY);
+		}
+		return {...metadata, nsfw: true, nsfw_probability: TEST_EXPLICIT_MEDIA_PROBABILITY};
+	}
+
+	private async describe(request: MediaProxyMetadataRequest): Promise<MediaProxyMetadataResponse | null> {
 		if (request.type === 'base64') {
 			return this.analyzeBase64Image(request.base64);
 		}
@@ -96,6 +117,20 @@ export class TestMediaService extends IMediaService {
 	): Promise<MediaProxyStrippedObject | null> {
 		await fs.promises.writeFile(outputPath, await this.storageService.readObject(source.bucket, source.key));
 		return {contentType, width: 100, height: 100};
+	}
+
+	async ingestUpload(
+		request: MediaProxyMetadataUploadRequest,
+		outputPath: string,
+	): Promise<MediaProxyIngestedObject | null> {
+		const metadata = await this.getMetadata(request);
+		if (!metadata) return null;
+		const source = {bucket: Config.s3.buckets.uploads, key: request.upload_filename};
+		const stripped = await this.stripObjectMetadata(source, metadata.content_type, outputPath);
+		if (!stripped) {
+			await fs.promises.writeFile(outputPath, await this.storageService.readObject(source.bucket, source.key));
+		}
+		return {metadata, stripped};
 	}
 
 	async stripImageMetadata(image: Uint8Array): Promise<Uint8Array | null> {
@@ -235,5 +270,18 @@ export class TestMediaService extends IMediaService {
 		if (format === 'svg') return 'image/svg+xml';
 		if (format === 'wav') return 'audio/wav';
 		return `image/${format}`;
+	}
+}
+
+function mediaRequestName(request: MediaProxyMetadataRequest): string {
+	switch (request.type) {
+		case 'external':
+			return request.url;
+		case 'upload':
+			return `${request.upload_filename} ${request.filename ?? ''}`;
+		case 's3':
+			return request.key;
+		default:
+			return '';
 	}
 }

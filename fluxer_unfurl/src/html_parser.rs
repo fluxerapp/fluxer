@@ -212,6 +212,7 @@ pub struct OgMetadata {
     pub images: Vec<String>,
     pub image_alt: Option<String>,
     pub video_primary: Option<String>,
+    pub video_type: Option<String>,
     pub audio: Option<String>,
     pub site_name: Option<String>,
     pub og_type: Option<String>,
@@ -324,6 +325,7 @@ fn opengraph(doc: &Html, meta: &MetaTags) -> OgMetadata {
             .or_else(|| meta.first("twitter:image:alt"))
             .or_else(|| meta.first("og:image:description")),
         video_primary,
+        video_type: meta.first("og:video:type"),
         audio: meta
             .first("og:audio")
             .or_else(|| meta.first("og:audio:url")),

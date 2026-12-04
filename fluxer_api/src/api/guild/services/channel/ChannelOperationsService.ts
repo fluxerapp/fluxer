@@ -20,7 +20,7 @@ import {
 	withThreadParentFieldsMany,
 } from '@app/api/channel/services/thread/ThreadParentSettings';
 import type {PermissionOverwrite} from '@app/api/database/types/ChannelTypes';
-import {ensureActiveGuildTainted, type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {ensureActiveGuildTainted, type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {ChannelHelpers, type ChannelReorderOperation} from '@app/api/guild/services/channel/ChannelHelpers';
@@ -34,13 +34,20 @@ import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder'
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Channel} from '@app/api/models/Channel';
 import {ChannelPermissionOverwrite} from '@app/api/models/ChannelPermissionOverwrite';
+import {voiceLikeChannelBitrate, voiceLikeChannelConnectionLimit} from '@app/api/stage/StageChannelFields';
+import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {serializeChannelForAudit} from '@app/api/utils/AuditSerializationUtils';
 import {applyProtectedOverwriteBits, permissionWriteMask, protectedThreadBits} from '@app/api/utils/featureUtils';
 import {overwriteAppliesToTarget, overwriteGrantedBits} from '@app/api/utils/PermissionUtils';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
-import {ALL_PERMISSIONS, ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
-import {ContentWarningLevel, GuildFeatures, resolveVoiceChannelBitrate} from '@fluxer/constants/src/GuildConstants';
-import {MAX_GUILD_CHANNELS, VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT} from '@fluxer/constants/src/LimitConstants';
+import {
+	ALL_PERMISSIONS,
+	ChannelTypes,
+	isGuildVoiceLikeChannelType,
+	Permissions,
+} from '@fluxer/constants/src/ChannelConstants';
+import {ContentWarningLevel, GuildFeatures} from '@fluxer/constants/src/GuildConstants';
+import {MAX_GUILD_CHANNELS} from '@fluxer/constants/src/LimitConstants';
 import {THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {withImplicitThreadBits} from '@fluxer/constants/src/ThreadPermissionUtils';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
@@ -189,13 +196,15 @@ export class ChannelOperationsService {
 			params.data.type === ChannelTypes.GUILD_TEXT ||
 			params.data.type === ChannelTypes.GUILD_ANNOUNCEMENT ||
 			THREAD_ONLY_CHANNEL_TYPES.has(params.data.type);
-		if (textNamed || params.data.type === ChannelTypes.GUILD_VOICE) {
+		const stage = params.data.type === ChannelTypes.GUILD_STAGE_VOICE;
+		if (textNamed || params.data.type === ChannelTypes.GUILD_VOICE || stage) {
 			const guildData = await this.gatewayService.getGuildData({
 				guildId: params.guildId,
 				userId: params.userId,
 			});
 			guildFeatures = guildData.features;
 		}
+		if (stage) assertGuildHasStageChannels(guildFeatures);
 		const parentSettings = pickThreadParentSettings(params.data.type, params.data);
 		const parentPatch = parentSettings
 			? await buildThreadParentPatch({
@@ -245,15 +254,9 @@ export class ChannelOperationsService {
 			content_warning_level: requestedContentWarningLevel,
 			content_warning_text: requestedContentWarningText,
 			rate_limit_per_user: params.data.rate_limit_per_user ?? 0,
-			bitrate:
-				params.data.type === ChannelTypes.GUILD_VOICE
-					? resolveVoiceChannelBitrate(params.data.bitrate, guildFeatures)
-					: null,
-			user_limit: params.data.type === ChannelTypes.GUILD_VOICE ? (params.data.user_limit ?? 0) : null,
-			voice_connection_limit:
-				params.data.type === ChannelTypes.GUILD_VOICE
-					? (params.data.voice_connection_limit ?? VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT)
-					: null,
+			bitrate: voiceLikeChannelBitrate(params.data.type, params.data.bitrate, guildFeatures),
+			user_limit: isGuildVoiceLikeChannelType(params.data.type) ? (params.data.user_limit ?? 0) : null,
+			voice_connection_limit: voiceLikeChannelConnectionLimit(params.data.type, params.data.voice_connection_limit),
 			rtc_region: null,
 			rtc_p2p: null,
 			last_message_id: null,
@@ -356,7 +359,7 @@ export class ChannelOperationsService {
 			throw new ResourceLockedError();
 		}
 		try {
-			const hideThreadOnly = hidesThreadOnlyChannels(params.viewer, guildId);
+			const hideThreadOnly = hidesThreadOnlyChannels(params.viewer);
 			const allChannels = await this.listPositionableChannels(guildId, hideThreadOnly);
 			const channelMap = new Map(allChannels.map((ch) => [ch.id, ch]));
 			for (const update of updates) {
@@ -439,11 +442,11 @@ export class ChannelOperationsService {
 				const adjustedPosition = Math.max(update.position, 0);
 				insertIndex = Math.min(adjustedPosition, siblingsWithoutBlock.length);
 			} else {
-				const isVoice = target.type === ChannelTypes.GUILD_VOICE;
+				const isVoice = isGuildVoiceLikeChannelType(target.type);
 				if (isVoice) {
 					insertIndex = siblingsWithoutBlock.length;
 				} else {
-					const firstVoice = siblingsWithoutBlock.findIndex((ch) => ch.type === ChannelTypes.GUILD_VOICE);
+					const firstVoice = siblingsWithoutBlock.findIndex((ch) => isGuildVoiceLikeChannelType(ch.type));
 					insertIndex = firstVoice === -1 ? siblingsWithoutBlock.length : firstVoice;
 				}
 			}
@@ -703,6 +706,6 @@ export class ChannelOperationsService {
 	}
 }
 
-function hidesThreadOnlyChannels(viewer: ThreadViewer | undefined, guildId: GuildID): boolean {
-	return viewer != null && !viewerActive(viewer, guildId);
+function hidesThreadOnlyChannels(viewer: ThreadViewer | undefined): boolean {
+	return viewer != null && !userViewerActive(viewer);
 }

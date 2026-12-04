@@ -8,7 +8,7 @@ import {
 	THREAD_FEATURE_CHANNEL_TYPES,
 	THREAD_PARENT_CHANNEL_TYPES,
 	type ThreadViewer,
-	viewerActive,
+	userViewerActive,
 } from '@app/api/experiment/ChannelThreadsGate';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
@@ -68,7 +68,7 @@ export class GuildSearchService {
 		if (!searchService) {
 			throw new FeatureTemporarilyDisabledError();
 		}
-		const threadsVisible = viewerActive(viewer, guildId);
+		const threadsVisible = userViewerActive(viewer);
 		const explicitChannelIds = channelIds.length > 0;
 		if (!explicitChannelIds) {
 			const channels = await this.channelRepository.channelData.listGuildChannels(guildId, 'enrolled');
@@ -367,9 +367,7 @@ export class GuildSearchService {
 				this.channelRepository.channelData
 					.listGuildChannels(guildId, 'enrolled')
 					.then((channels) =>
-						channels.filter(
-							(channel) => !channel.isThreadOnly() || (viewer !== undefined && viewerActive(viewer, guildId)),
-						),
+						channels.filter((channel) => !channel.isThreadOnly() || (viewer !== undefined && userViewerActive(viewer))),
 					),
 				this.gatewayService.getViewableChannels({guildId, userId}),
 			]);
@@ -404,7 +402,7 @@ export class GuildSearchService {
 				continue;
 			}
 			const {channel, guildId} = permissionChecks[i]!;
-			if (viewer !== undefined && THREAD_PARENT_CHANNEL_TYPES.has(channel.type) && viewerActive(viewer, guildId)) {
+			if (viewer !== undefined && THREAD_PARENT_CHANNEL_TYPES.has(channel.type) && userViewerActive(viewer)) {
 				const parentIds = threadParentsByGuild.get(guildId);
 				if (parentIds) parentIds.push(channel.id);
 				else threadParentsByGuild.set(guildId, [channel.id]);

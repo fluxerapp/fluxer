@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/channel/components/EmojiPicker.module.css';
-import {EMOJI_ROW_HEIGHT} from '@app/features/channel/components/emoji_picker/EmojiPickerConstants';
+import {
+	EMOJI_ROW_HEIGHT,
+	getEmojiPickerCellId,
+} from '@app/features/channel/components/emoji_picker/EmojiPickerConstants';
 import {EmojiRenderer} from '@app/features/channel/components/emoji_picker/EmojiRenderer';
 import {PickerCategoryHeaderRow} from '@app/features/channel/components/pickers/shared/PickerCategoryHeaderRow';
 
@@ -34,6 +37,10 @@ interface VirtualRowRendererProps {
 	emojiRefs: React.RefObject<Map<string, HTMLButtonElement>>;
 }
 
+const HEADER_ROW_PROPS = {role: 'row', style: {display: 'contents'}} as const;
+const HEADER_CELL_PROPS = {role: 'gridcell', style: {display: 'contents'}} as const;
+const EMOJI_ROW_PROPS = {role: 'row'} as const;
+
 const VirtualRowRenderer: React.FC<VirtualRowRendererProps> = React.memo(
 	({
 		row,
@@ -52,16 +59,21 @@ const VirtualRowRenderer: React.FC<VirtualRowRendererProps> = React.memo(
 	}) => {
 		if (row.type === 'header')
 			return (
-				<PickerCategoryHeaderRow
-					row={row}
-					isCollapsed={EmojiPicker.isCategoryCollapsed(row.category)}
-					onToggle={() => EmojiPicker.toggleCategory(row.category)}
-					data-flx="channel.emoji-picker.virtual-row.picker-category-header-row"
-				/>
+				<div {...HEADER_ROW_PROPS} data-flx="channel.emoji-picker.virtual-row.header-row">
+					<div {...HEADER_CELL_PROPS} data-flx="channel.emoji-picker.virtual-row.header-cell">
+						<PickerCategoryHeaderRow
+							row={row}
+							isCollapsed={EmojiPicker.isCategoryCollapsed(row.category)}
+							onToggle={() => EmojiPicker.toggleCategory(row.category)}
+							data-flx="channel.emoji-picker.virtual-row.picker-category-header-row"
+						/>
+					</div>
+				</div>
 			);
 		const hasFixedTrack = cellTrackWidth != null && cellTrackWidth > 0;
 		return (
 			<div
+				{...EMOJI_ROW_PROPS}
 				style={{
 					height: remFromPx(EMOJI_ROW_HEIGHT),
 					position: 'relative',
@@ -86,6 +98,7 @@ const VirtualRowRenderer: React.FC<VirtualRowRendererProps> = React.memo(
 							<EmojiRenderer
 								key={emoji.id ?? emoji.uniqueName}
 								emoji={emoji}
+								id={getEmojiPickerCellId(emojiRowIndex, colIndex)}
 								handleHover={(e) => handleHover(e, emojiRowIndex, colIndex)}
 								handleSelect={handleSelect}
 								skinTone={skinTone}

@@ -6,7 +6,15 @@ import {BatchReader} from '@app/api/capture/cdc/CdcApply';
 import {delay, pause, Stopped, withBackoff} from '@app/api/capture/cdc/CdcBackoff';
 import {Comparer, compareColumns, countsAgree, type TableComparison} from '@app/api/capture/cdc/CdcCompare';
 import type {CdcConfig, CdcNatsConfig} from '@app/api/capture/cdc/CdcConfig';
-import {type Loss, LossTracker, type ProducerProgress} from '@app/api/capture/cdc/CdcLoss';
+import {
+	AppliedFloor,
+	initialAppliedFloor,
+	type Loss,
+	LossTracker,
+	type ProducerProgress,
+	streamWasReset,
+	trimmedBeforeAck,
+} from '@app/api/capture/cdc/CdcLoss';
 import {
 	cassandraErrorsTotal,
 	clickhouseErrorsTotal,
@@ -20,6 +28,8 @@ import {
 	recordsTotal,
 	renderMetrics,
 	repairFinished,
+	repairRowsRead,
+	repairScanStarted,
 	repairTombstones,
 	rowsWrittenTotal,
 	schemaMismatch,
@@ -29,9 +39,11 @@ import {
 import {PendingKeys} from '@app/api/capture/cdc/CdcPending';
 import {
 	nextRepair,
+	PROGRESS_PREFIX,
+	type RepairProgress,
 	type RepairRecord,
-	ROUTINE_ROWS_PER_SECOND,
 	repairTable,
+	resumableProgress,
 	TableLocks,
 } from '@app/api/capture/cdc/CdcRepair';
 import {RowEncoder, UnmappableValue} from '@app/api/capture/cdc/CdcRows';
@@ -51,6 +63,7 @@ import {ClickHouseHttp, quoteIdentifier} from '@app/api/capture/cdc/ClickHouseHt
 import {CaptureCodec, type CaptureValue} from '@app/api/database/capture/CaptureCodec';
 import type {CaptureScope} from '@app/api/database/capture/CaptureRecords';
 import {CDC_SKIPPED, CDC_TABLES, type CdcRecord} from '@app/api/database/capture/CdcRecords';
+import {settleWithin} from '@app/api/utils/ConcurrencyUtils';
 import {createServer, setupGracefulShutdown} from '@fluxer/hono/src/Server';
 import {createLogger} from '@fluxer/logger/src/Logger';
 import type {Consumer, JsMsg} from '@nats-io/jetstream';
@@ -69,6 +82,9 @@ const RECHECK_LIMIT = 2000;
 const REREAD_LIMIT = 20_000;
 const HOUSEKEEPING_MS = 5 * 60_000;
 const STATUS_MS = 30_000;
+const CDC_DRAIN_MS = 30_000;
+const APPLIED_STATE_KEY = 'stream:applied';
+const CDC_SHUTDOWN_MS = 50_000;
 const WORKING_MS = 60_000;
 const IDLE_REPAIR_MS = 15_000;
 const SUMMARY_MS = 86_400_000;
@@ -233,7 +249,7 @@ function serialisedProgress(progress: ProducerProgress | null): unknown {
 	return progress === null ? null : {...progress, above: [...progress.above]};
 }
 
-class CdcConsumer {
+export class CdcConsumer {
 	readonly status: CdcStatus = {
 		broken: null,
 		bootstrapped: false,
@@ -255,6 +271,8 @@ class CdcConsumer {
 	private loss = new LossTracker();
 	private held: Array<JsMsg> = [];
 	private nextStreamSeq = 1;
+	private trimReportedThrough = 0;
+	private applied = new AppliedFloor(0);
 	private latestStreamMs = 0;
 	private batches = 0;
 	private stopping = false;
@@ -279,7 +297,7 @@ class CdcConsumer {
 		this.stopping = true;
 	}
 
-	async restore(consumer: Consumer): Promise<void> {
+	async restore(consumer: Consumer, connection: JetStreamConnectionManager): Promise<void> {
 		const {state} = this.runtime;
 		const producers = await state.read<ProducerProgress & {above: Array<number>}>('producer:');
 		this.loss = new LossTracker(
@@ -297,10 +315,35 @@ class CdcConsumer {
 			const record = repairs.get(`repair:${name}`);
 			repairFinished.set(name, record === undefined ? 0 : record.finishedMs / 1000);
 			repairTombstones.set(name, record?.tombstones ?? 0);
+			repairScanStarted.set(name, 0);
+			repairRowsRead.set(name, 0);
 		}
 		this.status.bootstrapped = (await state.read('bootstrap')).has('bootstrap');
 		gauges.bootstrapped = this.status.bootstrapped ? 1 : 0;
-		this.nextStreamSeq = (await consumer.info()).delivered.stream_seq + 1;
+		const stored = (await state.read<{through: number}>(APPLIED_STATE_KEY)).get(APPLIED_STATE_KEY);
+		const info = await consumer.info();
+		const jsm = await connection.getJetStreamManager();
+		const stream = await jsm.streams.info(this.runtime.config.nats.stream);
+		this.nextStreamSeq = info.delivered.stream_seq + 1;
+		const through = typeof stored?.through === 'number' ? stored.through : undefined;
+		if (streamWasReset(through, stream.state.last_seq)) {
+			this.markAll([
+				{
+					kind: 'gap',
+					producer: 'stream',
+					detail: `stream restarted at seq ${stream.state.last_seq} below the saved floor ${through}`,
+				},
+			]);
+		}
+		const floor = initialAppliedFloor(
+			through,
+			info.ack_floor.stream_seq,
+			info.delivered.stream_seq,
+			stream.state.first_seq,
+			stream.state.last_seq,
+		);
+		this.applied = new AppliedFloor(floor);
+		this.trimReportedThrough = floor;
 	}
 
 	async bootstrap(): Promise<void> {
@@ -344,6 +387,14 @@ class CdcConsumer {
 				this.setBroken(`batch failed: ${String(error)}`);
 			}
 		}
+		if (this.stopping && this.status.broken === null) this.handBack();
+	}
+
+	private handBack(): void {
+		if (this.held.length === 0) return;
+		for (const msg of this.held) msg.nak();
+		Logger.info({messages: this.held.length}, 'ClickHouse CDC handed back unapplied messages');
+		this.held = [];
 	}
 
 	async repairs(): Promise<void> {
@@ -363,6 +414,19 @@ class CdcConsumer {
 		const info = await consumer.info();
 		const jsm = await connection.getJetStreamManager();
 		const stream = await jsm.streams.info(this.runtime.config.nats.stream);
+		const trimmed = trimmedBeforeAck(
+			stream.state.first_seq,
+			this.applied.preview(this.held.map((msg) => msg.seq)),
+			this.trimReportedThrough,
+		);
+		if (trimmed !== null) {
+			this.trimReportedThrough = trimmed.to;
+			this.applied.skipTo(trimmed.to);
+			streamLossTotal.inc('', trimmed.to - trimmed.from + 1);
+			this.markAll([
+				{kind: 'gap', producer: 'stream', detail: `stream seq ${trimmed.from} to ${trimmed.to} trimmed before ack`},
+			]);
+		}
 		gauges.ack_pending = info.num_ack_pending;
 		gauges.max_ack_pending = info.config.max_ack_pending ?? 0;
 		gauges.pending_records = info.num_pending + info.num_ack_pending;
@@ -406,8 +470,10 @@ class CdcConsumer {
 		this.latestStreamMs = Math.max(this.latestStreamMs, atMs);
 		if (!msg.redelivered) {
 			if (msg.seq > this.nextStreamSeq) {
-				streamLossTotal.inc('', msg.seq - this.nextStreamSeq);
-				this.markAll([{kind: 'gap', producer: 'stream', detail: `stream seq ${this.nextStreamSeq} to ${msg.seq - 1}`}]);
+				Logger.info(
+					{from: this.nextStreamSeq, to: msg.seq - 1},
+					'ClickHouse CDC delivery skipped stream records, waiting for their redelivery',
+				);
 			}
 			this.nextStreamSeq = Math.max(this.nextStreamSeq, msg.seq + 1);
 		}
@@ -518,6 +584,8 @@ class CdcConsumer {
 		const marks = new Map(this.markedAt);
 		if (keys.length === 0 && this.held.length === 0 && producers.size === 0 && marks.size === 0) return;
 		const batchId = `${this.processId}:${++this.batches}`;
+		const heldSeqs = this.held.map((msg) => msg.seq);
+		const appliedThrough = this.applied.preview(heldSeqs);
 		const {body, newTtl} = await this.locks.hold(
 			keys.map((key) => key.table),
 			async () => {
@@ -535,6 +603,7 @@ class CdcConsumer {
 					...[...marks].map(([name, atMs]): [string, unknown] => [`due:${name}`, atMs]),
 					...[...read.oversized].map((name): [string, unknown] => [`due:${name}`, Date.now()]),
 					...ttl.map((name): [string, unknown] => [`ttl:${name}`, true]),
+					[APPLIED_STATE_KEY, {through: appliedThrough}],
 				]);
 				await this.retry(async () => {
 					for (const [table, lines] of read.lines) {
@@ -548,6 +617,7 @@ class CdcConsumer {
 		);
 		for (const msg of this.held) msg.ack();
 		this.held = [];
+		this.applied.commit(heldSeqs);
 		for (const name of newTtl) this.ttlTables.add(name);
 		for (const [name, atMs] of marks) if (this.markedAt.get(name) === atMs) this.markedAt.delete(name);
 		for (const [table, count] of body.keysRead) keysReadTotal.inc(`table="${table}"`, count);
@@ -571,7 +641,11 @@ class CdcConsumer {
 			const schema = await this.retry(() => syncSchema(this.runtime), 'clickhouse');
 			this.tables = schema.tables;
 			this.status.unlisted = schema.unlisted;
-			for (const name of this.tables.keys()) if (!repairFinished.has(name)) repairFinished.set(name, 0);
+			for (const name of this.tables.keys()) {
+				if (!repairFinished.has(name)) repairFinished.set(name, 0);
+				if (!repairScanStarted.has(name)) repairScanStarted.set(name, 0);
+				if (!repairRowsRead.has(name)) repairRowsRead.set(name, 0);
+			}
 			await this.sweep();
 		}
 		if (nowMs - this.lastSummaryMs >= SUMMARY_MS) {
@@ -633,7 +707,15 @@ class CdcConsumer {
 			new Map([...entries].map(([name, value]) => [name.slice(prefix.length), value]));
 		const repairs = strip(await state.read<RepairRecord>('repair:'), 'repair:');
 		const due = strip(await state.read<number>('due:'), 'due:');
-		const choice = nextRepair(this.tables.keys(), repairs, due, Date.now());
+		const progress = strip(await state.read<RepairProgress>(PROGRESS_PREFIX), PROGRESS_PREFIX);
+		const resumed = [...progress].find(([name, saved]) => {
+			const known = this.tables.get(name);
+			return known !== undefined && resumableProgress(saved, known) !== undefined;
+		});
+		const choice =
+			resumed === undefined
+				? nextRepair(this.tables.keys(), repairs, due, Date.now())
+				: {table: resumed[0], marked: resumed[1].marked};
 		gauges.repair_due = choice?.marked === true ? 1 : 0;
 		const table = choice === null ? undefined : this.tables.get(choice.table);
 		if (choice === null || table === undefined || (bootstrap && !choice.marked)) return false;
@@ -650,10 +732,17 @@ class CdcConsumer {
 					stopping: () => this.stopping,
 					onError: (error) => this.countError(error, 'cassandra'),
 					onRows: (name, rows) => rowsWrittenTotal.inc(`table="${name}"`, rows),
+					onProgress: (name, scanStartMs, read) => {
+						repairScanStarted.set(name, scanStartMs / 1000);
+						repairRowsRead.set(name, read);
+					},
 				},
 				table,
-				choice.marked ? this.runtime.config.markedRowsPerSecond : ROUTINE_ROWS_PER_SECOND,
+				choice.marked ? this.runtime.config.markedRowsPerSecond : this.runtime.config.routineRowsPerSecond,
+				{marked: choice.marked, ...(resumed === undefined ? {} : {resume: resumed[1]})},
 			);
+			repairScanStarted.set(choice.table, 0);
+			repairRowsRead.set(choice.table, 0);
 			repairFinished.set(choice.table, record.finishedMs / 1000);
 			repairTombstones.set(choice.table, record.tombstones);
 			tombstonesTotal.inc(`table="${choice.table}",source="repair"`, record.tombstones);
@@ -724,7 +813,7 @@ export async function runCdc(config: CdcConfig): Promise<number> {
 	const connection = await connectNats(config.nats);
 	const consumer = await connection.getJetStreamClient().consumers.get(config.nats.stream, config.nats.consumer);
 	const cdc = new CdcConsumer(runtime, await syncSchema(runtime));
-	await cdc.restore(consumer);
+	await cdc.restore(consumer, connection);
 	const app = new Hono();
 	app.get('/status', (c) => c.json(cdc.status, cdc.status.broken === null ? 200 : 503));
 	app.get('/_metrics', (c) =>
@@ -746,13 +835,16 @@ export async function runCdc(config: CdcConfig): Promise<number> {
 	setupGracefulShutdown(
 		async () => {
 			cdc.stop();
-			await finished.catch(() => undefined);
+			await settleWithin(
+				finished.catch(() => undefined),
+				CDC_DRAIN_MS,
+			);
 			clearInterval(statusTimer);
 			server.close();
 			await connection.drain();
 			await shutdownCassandra();
 		},
-		{logger: Logger, timeoutMs: 60_000},
+		{logger: Logger, timeoutMs: CDC_SHUTDOWN_MS},
 	);
 	await finished;
 	Logger.info({status: cdc.status}, 'ClickHouse CDC loop ended');
@@ -841,6 +933,7 @@ export async function runCdcCompare(config: CdcConfig, options: CompareOptions):
 		const cdcColumns = await comparer.columns(config.viewDatabase);
 		let failed = 0;
 		for (const [name, table] of tables) {
+			if (table.derived !== undefined) continue;
 			const sync = syncColumns.get(name);
 			const cdc = cdcColumns.get(name);
 			if (sync === undefined || cdc === undefined) {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {GIFT_CHECKOUT_MAX_QUANTITY} from '@fluxer/schema/src/domains/premium/GiftCodeSchemas';
 import {PremiumCurrency} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
 import {schemaMetadata} from '@fluxer/schema/src/SchemaMetadata';
 import {z} from 'zod';
@@ -14,7 +15,10 @@ export const StripePriceIdSchema = z
 	.string()
 	.max(255)
 	.regex(/^price_[A-Za-z0-9]+$/);
-const BillingLegacyPriceSlotSchema = z.string().regex(/^(monthly|yearly|gift_1_month|gift_1_year)_[A-Z]{3}$/);
+const BillingLegacyPriceSlotSchema = z
+	.string()
+	.regex(/^(monthly|yearly|gift_1_month|gift_6_month|gift_1_year)_[A-Z]{3}$/);
+const GiftMaxQuantitySchema = z.number().int().min(1).max(GIFT_CHECKOUT_MAX_QUANTITY);
 export const BillingCatalogModeSchema = z.enum(['env', 'operator']);
 export type BillingCatalogMode = z.infer<typeof BillingCatalogModeSchema>;
 
@@ -26,6 +30,7 @@ export const BillingPriceSetResponse = z.object({
 	monthly: StripePriceIdSchema.nullable(),
 	yearly: StripePriceIdSchema.nullable(),
 	gift_1_month: StripePriceIdSchema.nullable(),
+	gift_6_month: StripePriceIdSchema.nullable(),
 	gift_1_year: StripePriceIdSchema.nullable(),
 });
 export type BillingPriceSetResponse = z.infer<typeof BillingPriceSetResponse>;
@@ -34,6 +39,7 @@ export const BillingPriceSetUpdateRequest = z.object({
 	monthly: StripePriceIdSchema.nullish(),
 	yearly: StripePriceIdSchema.nullish(),
 	gift_1_month: StripePriceIdSchema.nullish(),
+	gift_6_month: StripePriceIdSchema.nullish(),
 	gift_1_year: StripePriceIdSchema.nullish(),
 });
 export type BillingPriceSetUpdateRequest = z.infer<typeof BillingPriceSetUpdateRequest>;
@@ -72,6 +78,8 @@ export const InstanceBillingResponse = z.object({
 	prices: z.record(z.string(), BillingPriceSetResponse).nullable(),
 	country_currencies: z.record(z.string(), z.string()).nullable(),
 	legacy_prices: z.record(z.string(), z.array(z.string())).nullable(),
+	gift_max_quantity: z.number().int().nullable(),
+	effective_gift_max_quantity: z.number().int(),
 	billing_active: z.boolean(),
 	stripe_serviceable: z.boolean(),
 	catalog_mode: BillingCatalogModeSchema,
@@ -81,17 +89,49 @@ export type InstanceBillingResponse = z.infer<typeof InstanceBillingResponse>;
 
 export const InstanceBillingUpdateRequest = z
 	.object({
-		enabled: z.boolean().nullish(),
-		stripe_secret_key: z.string().trim().min(1).max(4096).nullish(),
-		stripe_webhook_secret: z.string().trim().min(1).max(4096).nullish(),
-		automatic_tax: z.boolean().nullish(),
-		tax_id_collection: z.boolean().nullish(),
-		terms_consent_required: z.boolean().nullish(),
-		billing_emails: z.boolean().nullish(),
-		default_currency: PremiumCurrency.nullish(),
-		prices: BillingPricesSchema(BillingPriceSetUpdateRequest).nullish(),
-		country_currencies: BillingCountryCurrenciesSchema.nullish(),
-		legacy_prices: BillingLegacyPricesSchema.nullish(),
+		enabled: z
+			.boolean()
+			.nullish()
+			.describe(
+				'Whether people can buy the paid tier through Stripe, which also needs a secret key, prices and the mirror premium mode',
+			),
+		stripe_secret_key: z.string().trim().min(1).max(4096).nullish().describe('Secret key of your Stripe account'),
+		stripe_webhook_secret: z
+			.string()
+			.trim()
+			.min(1)
+			.max(4096)
+			.nullish()
+			.describe('Signing secret of the Stripe webhook that sends payment events to your instance'),
+		automatic_tax: z.boolean().nullish().describe('Whether Stripe works out and adds tax at checkout'),
+		tax_id_collection: z
+			.boolean()
+			.nullish()
+			.describe('Whether checkout asks buyers for a tax ID, such as a VAT number'),
+		terms_consent_required: z.boolean().nullish().describe('Whether buyers have to agree to your terms at checkout'),
+		billing_emails: z
+			.boolean()
+			.nullish()
+			.describe(
+				'Whether your instance sends its own billing emails, such as receipts, renewal reminders and refund notices',
+			),
+		default_currency: PremiumCurrency.nullish().describe(
+			'Currency for buyers whose country has no currency in country_currencies',
+		),
+		prices: BillingPricesSchema(BillingPriceSetUpdateRequest)
+			.nullish()
+			.describe(
+				'Stripe price IDs by currency for the monthly and yearly plans and the one-month, six-month and one-year gifts',
+			),
+		country_currencies: BillingCountryCurrenciesSchema.nullish().describe(
+			'Currency that buyers in each country pay in, by two-letter country code',
+		),
+		legacy_prices: BillingLegacyPricesSchema.nullish().describe(
+			'Older Stripe price IDs whose subscriptions keep renewing, by slot such as monthly_GBP',
+		),
+		gift_max_quantity: GiftMaxQuantitySchema.nullish().describe(
+			'Most gifts of one length a buyer can get in one checkout, from 1 to 99. 1 hides the quantity choice.',
+		),
 	})
 	.register(schemaMetadata, {preserveNullFields: true});
 export type InstanceBillingUpdateRequest = z.infer<typeof InstanceBillingUpdateRequest>;
@@ -120,6 +160,7 @@ export const StoredBillingConfigSchema = z.object({
 			monthly: StripePriceIdSchema.nullable().default(null),
 			yearly: StripePriceIdSchema.nullable().default(null),
 			gift_1_month: StripePriceIdSchema.nullable().default(null),
+			gift_6_month: StripePriceIdSchema.nullable().default(null),
 			gift_1_year: StripePriceIdSchema.nullable().default(null),
 		}),
 	)
@@ -127,5 +168,6 @@ export const StoredBillingConfigSchema = z.object({
 		.default(null),
 	country_currencies: BillingCountryCurrenciesSchema.nullable().default(null),
 	legacy_prices: BillingLegacyPricesSchema.nullable().default(null),
+	gift_max_quantity: GiftMaxQuantitySchema.nullable().default(null),
 });
 export type StoredBillingConfig = z.output<typeof StoredBillingConfigSchema>;

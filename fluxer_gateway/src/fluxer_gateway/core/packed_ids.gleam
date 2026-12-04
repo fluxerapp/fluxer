@@ -28,7 +28,7 @@ pub fn to_bits(ids: PackedIds) -> BitArray {
   ids.bytes
 }
 
-fn size(ids: PackedIds) -> Int {
+pub fn count(ids: PackedIds) -> Int {
   bit_array.byte_size(ids.bytes) / 8
 }
 
@@ -54,14 +54,31 @@ pub fn to_list(ids: PackedIds) -> List(Int) {
 }
 
 fn at(ids: PackedIds, index: Int) -> Result(Int, Nil) {
-  case bit_array.slice(ids.bytes, index * 8, 8) {
-    Ok(<<id:64>>) -> Ok(id)
+  let skip = index * 8
+  case ids.bytes {
+    <<_:bytes-size(skip), id:64, _:bits>> -> Ok(id)
     _ -> Error(Nil)
   }
 }
 
+pub fn intersect_sorted(ids: PackedIds, users: List(Int)) -> List(Int) {
+  intersect(ids.bytes, users, [])
+}
+
+fn intersect(bytes: BitArray, users: List(Int), acc: List(Int)) -> List(Int) {
+  case bytes, users {
+    <<id:64, rest:bits>>, [user, ..others] ->
+      case id == user, id < user {
+        True, _ -> intersect(rest, others, [user, ..acc])
+        False, True -> intersect(rest, users, acc)
+        False, False -> intersect(bytes, others, acc)
+      }
+    _, _ -> list.reverse(acc)
+  }
+}
+
 pub fn contains_sorted(ids: PackedIds, id: Int) -> Bool {
-  search(ids, id, 0, size(ids) - 1)
+  search(ids, id, 0, count(ids) - 1)
 }
 
 fn search(ids: PackedIds, id: Int, low: Int, high: Int) -> Bool {

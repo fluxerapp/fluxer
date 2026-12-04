@@ -6,10 +6,12 @@ import fluxer_gateway/core/json_tree.{type JsonTree}
 import fluxer_gateway/core/raw_json
 import fluxer_gateway/core/session.{type SessionRef}
 import fluxer_gateway/guild/sessions as table
+import fluxer_gateway/guild/stage_view
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/member_list
 import fluxer_gateway/perms
 import fluxer_gateway/threads/store as thread_store
+import fluxer_gateway/voice/stage/engine as stage_engine
 import gleam/dynamic.{type Dynamic}
 import gleam/int
 import gleam/json.{type Json}
@@ -71,11 +73,24 @@ fn entries(
       |> result.map(
         list.map(_, fn(found) {
           let #(channel_id, member_count, online_count) = found
+          let listeners = case stage_view.is_stage_channel(state, channel_id) {
+            True -> [
+              #(
+                "listener_count",
+                json.int(stage_engine.listener_count(
+                  guild_state.stage(state),
+                  channel_id,
+                )),
+              ),
+            ]
+            False -> []
+          }
           json.object([
             #("guild_id", guild_id),
             #("channel_id", id.channel_json(channel_id)),
             #("member_count", json.int(member_count)),
             #("online_count", json.int(online_count)),
+            ..listeners
           ])
         }),
       )

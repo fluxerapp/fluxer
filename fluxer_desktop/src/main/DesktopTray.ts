@@ -349,7 +349,7 @@ function resolveTrayIcon(): {key: string; image: Electron.NativeImage} | null {
 
 function getTrayToolTip(): string {
 	const description = describeUnreadBadge(trayUnreadBadge);
-	return description ? `${APP_NAME} - ${description}` : APP_NAME;
+	return description ? t('desktop.tray.toolTipWithUnread', {appName: APP_NAME, description}) : APP_NAME;
 }
 
 function syncTrayIcon(force: boolean): void {
@@ -403,7 +403,7 @@ function armTrayForcedExit(reason: 'quit' | 'restart'): void {
 	trayForcedExitTimer.unref?.();
 }
 
-function quitFromTray(): void {
+export function quitFromTray(): void {
 	if (!controller) {
 		destroyDesktopTray();
 		app.quit();

@@ -19,6 +19,7 @@ import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
+import type React from 'react';
 import {useForm} from 'react-hook-form';
 
 const THIS_CHANNEL_DESCRIPTOR = msg({
@@ -53,18 +54,29 @@ export const ChannelDuplicateModal = observer(({guildId, channel}: ChannelDuplic
 		defaultErrorField: 'name',
 	});
 	const channelLabel = channel.name ? `#${channel.name}` : i18n._(THIS_CHANNEL_DESCRIPTOR);
-	const helperText =
-		channel.type === ChannelTypes.GUILD_VOICE ? (
+	let helperText: React.ReactNode;
+	if (channel.isStage()) {
+		helperText = (
+			<Trans>
+				The new stage channel will reuse the permissions, participant limit, and bitrate from{' '}
+				<strong data-flx="channel.channel-duplicate-modal.strong--3">{channelLabel}</strong>.
+			</Trans>
+		);
+	} else if (channel.type === ChannelTypes.GUILD_VOICE) {
+		helperText = (
 			<Trans>
 				The new voice channel will reuse the permissions, user limit, and bitrate from{' '}
 				<strong data-flx="channel.channel-duplicate-modal.strong">{channelLabel}</strong>.
 			</Trans>
-		) : (
+		);
+	} else {
+		helperText = (
 			<Trans>
 				The new channel will reuse the permissions from{' '}
 				<strong data-flx="channel.channel-duplicate-modal.strong--2">{channelLabel}</strong>.
 			</Trans>
 		);
+	}
 	return (
 		<Modal.Root size="small" centered data-flx="channel.channel-duplicate-modal.modal-root">
 			<Form form={form} onSubmit={handleSubmit} data-flx="channel.channel-duplicate-modal.form.submit">

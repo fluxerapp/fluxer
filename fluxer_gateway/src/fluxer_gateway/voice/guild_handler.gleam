@@ -87,6 +87,7 @@ pub type VoiceContext {
     sessions_of: fn(UserId) -> List(String),
     self_voice: Subject(VoiceRequest),
     now_ms: Int,
+    stage: guild_state.StageView,
   )
 }
 
@@ -109,13 +110,25 @@ pub fn is_read_only(request: VoiceRequest) -> Bool {
 }
 
 pub type VoiceEffect {
-  Broadcast(event: String, payload: RawJson, channel: Option(ChannelId))
+  Broadcast(
+    event: String,
+    payload: RawJson,
+    channel: Option(ChannelId),
+    source: Entry,
+  )
   BroadcastMove(
     event: String,
     payload: RawJson,
     left: RawJson,
     from: ChannelId,
     to: ChannelId,
+    source: Entry,
+  )
+  ParticipantsBroadcast(
+    event: String,
+    payload: RawJson,
+    channel: ChannelId,
+    source: Entry,
   )
   SendToSession(session: SessionId, event: String, payload: RawJson)
   SendError(session: SessionId, error: GatewayError)
@@ -234,7 +247,7 @@ pub fn resume(voice: GuildVoice, ctx: VoiceContext) -> GuildVoice {
   }
   let fetches =
     dict.map_values(voice.state.fetches, fn(_nonce, fetch) {
-      guild_state.spawn_fetch(ictx.notify, fetch.job, fetch.request)
+      guild_state.spawn_fetch(ictx, fetch.job, fetch.request)
       guild_state.Fetch(..fetch, started_at: ctx.now_ms)
     })
   GuildVoice(
@@ -280,6 +293,23 @@ pub fn issued_count(voice: GuildVoice) -> Int {
   store.size(voice.state.pending) + store.size(voice.state.states)
 }
 
+pub fn channel_users(voice: GuildVoice, channel: ChannelId) -> List(UserId) {
+  let joining =
+    store.in_channel(voice.state.pending, channel)
+    |> list.map(fn(pair) { voice_key.user(pair.0) })
+  store.in_channel(voice.state.states, channel)
+  |> list.map(fn(pair) { voice_key.user(pair.0) })
+  |> list.append(joining)
+  |> list.unique
+}
+
+pub fn channel_occupied(voice: GuildVoice, channel: ChannelId) -> Bool {
+  channel_users(voice, channel) != []
+  || list.any(dict.values(voice.state.fetches), fn(fetch) {
+    fetch.job.channel == channel
+  })
+}
+
 pub fn connected_channels(voice: GuildVoice, user: UserId) -> List(ChannelId) {
   store.keys_of_user(voice.state.states, user)
   |> list.map(voice_key.channel)
@@ -317,9 +347,20 @@ pub fn virtual_grants(voice: GuildVoice) -> List(#(UserId, List(ChannelId))) {
 }
 
 pub fn voice_state_json(voice: GuildVoice, state: VoiceState) -> Json {
-  let found = case
-    guild_state.connected(voice.state, voice_state.connection_id(state))
-  {
+  entry.to_json(live_entry(voice, state), entry.Broadcast)
+}
+
+pub fn voice_state_json_without_member(
+  voice: GuildVoice,
+  state: VoiceState,
+) -> Json {
+  live_entry(voice, state)
+  |> entry.set_member(None)
+  |> entry.to_json(entry.Broadcast)
+}
+
+fn live_entry(voice: GuildVoice, state: VoiceState) -> Entry {
+  case guild_state.connected(voice.state, voice_state.connection_id(state)) {
     Ok(live) ->
       case entry.state(live) == state {
         True -> live
@@ -327,7 +368,85 @@ pub fn voice_state_json(voice: GuildVoice, state: VoiceState) -> Json {
       }
     Error(Nil) -> entry.from_state(state)
   }
-  entry.to_json(found, entry.Broadcast)
+}
+
+pub type Peek {
+  PeekUpdate(update: guild_state.Update)
+  PeekStage(call: guild_state.StageCall, reply: guild_state.Replier)
+  PeekVoiceState(user: UserId, reply: guild_state.Replier)
+  PeekChannelStates(channel: ChannelId, reply: guild_state.Replier)
+  PeekSwitchRegion(channel: ChannelId)
+  PeekMove(
+    user: UserId,
+    moderator: UserId,
+    channel: Option(ChannelId),
+    connection: Option(voice_key.ConnectionId),
+    reply: guild_state.Replier,
+  )
+  PeekMemberVoice(user: UserId, mute: Bool, deaf: Bool)
+  PeekOther
+}
+
+pub fn peek(request: VoiceRequest) -> Peek {
+  let VoiceRequest(inner) = request
+  case inner {
+    guild_state.ClientUpdate(update) -> PeekUpdate(update)
+    guild_state.Rpc(guild_state.Stage(call), reply) -> PeekStage(call, reply)
+    guild_state.Rpc(guild_state.GetVoiceState(user), reply) ->
+      PeekVoiceState(user, reply)
+    guild_state.Rpc(guild_state.ChannelStates(channel), reply) ->
+      PeekChannelStates(channel, reply)
+    guild_state.Rpc(guild_state.SwitchRegion(channel), _) ->
+      PeekSwitchRegion(channel)
+    guild_state.Rpc(guild_state.MemberVoice(user, mute, deaf), _) ->
+      PeekMemberVoice(user, mute, deaf)
+    guild_state.Rpc(
+      guild_state.MoveMember(user, moderator, channel, conn),
+      reply,
+    ) -> PeekMove(user, moderator, channel, conn, reply)
+    _ -> PeekOther
+  }
+}
+
+pub fn reply(to: guild_state.Replier, result: Result(Json, RpcError)) -> Nil {
+  respond(to, result)
+}
+
+pub fn apply(
+  voice: GuildVoice,
+  ctx: VoiceContext,
+  body: fn(Step, Ctx) -> Step,
+) -> #(GuildVoice, List(VoiceEffect)) {
+  run(voice, ctx, body)
+}
+
+pub fn speaker_entries(voice: GuildVoice, channel: ChannelId) -> List(Entry) {
+  guild_state.channel_entries(voice.state, channel)
+}
+
+pub fn user_entries(voice: GuildVoice, user: UserId) -> List(Entry) {
+  guild_state.user_entries(voice.state, user) |> list.map(fn(pair) { pair.1 })
+}
+
+pub fn awaiting_confirm(
+  voice: GuildVoice,
+  connection: voice_key.ConnectionId,
+) -> Bool {
+  result.is_ok(guild_state.pending_of(voice.state, connection))
+  || list.any(dict.values(voice.state.fetches), fn(fetch) {
+    case fetch.job {
+      guild_state.ReissueJob(base:, ..) ->
+        entry.connection_id(base) == connection
+      _ -> False
+    }
+  })
+}
+
+pub fn entry_of(
+  voice: GuildVoice,
+  connection: voice_key.ConnectionId,
+) -> Option(Entry) {
+  guild_state.connected(voice.state, connection) |> option.from_result
 }
 
 pub fn decode_op(
@@ -481,6 +600,7 @@ fn internal(ctx: VoiceContext) -> Ctx {
       process.send_after(target, delay, VoiceRequest(request))
       Nil
     },
+    stage: ctx.stage,
   )
 }
 
@@ -520,10 +640,12 @@ fn ensure_ticking(state: guild_state.State, ctx: Ctx) -> guild_state.State {
 
 fn convert(effect: guild_state.Effect) -> Result(VoiceEffect, Nil) {
   case effect {
-    guild_state.Broadcast(event, payload, channel) ->
-      Ok(Broadcast(event, payload, channel))
-    guild_state.BroadcastMove(event, payload, left, from, to) ->
-      Ok(BroadcastMove(event, payload, left, from, to))
+    guild_state.Broadcast(event, payload, channel, source) ->
+      Ok(Broadcast(event, payload, channel, source))
+    guild_state.BroadcastMove(event, payload, left, from, to, source) ->
+      Ok(BroadcastMove(event, payload, left, from, to, source))
+    guild_state.ParticipantsBroadcast(event, payload, channel, source) ->
+      Ok(ParticipantsBroadcast(event, payload, channel, source))
     guild_state.ToSession(target, event, payload) ->
       session.session_id_from_string(target)
       |> result.map(SendToSession(_, event, payload))
@@ -544,7 +666,8 @@ fn count_effects(effects: List(guild_state.Effect)) -> Nil {
         guild_state.ErrorTo(..) -> #(acc.0, acc.1 + 1)
         guild_state.ToSession(..)
         | guild_state.Broadcast(..)
-        | guild_state.BroadcastMove(..) -> acc
+        | guild_state.BroadcastMove(..)
+        | guild_state.ParticipantsBroadcast(..) -> acc
       }
     })
   voice_metrics.server_updates(voice_metrics.GuildScope, updates)

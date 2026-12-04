@@ -445,7 +445,7 @@ export class InviteService {
 	private resolveInviteLimit(guildFeatures?: Iterable<string> | null): number {
 		const limit = MAX_GUILD_INVITES;
 		const ctx = createLimitMatchContext({guildFeatures});
-		return resolveLimitSafe(this.limitConfigService.getConfigSnapshot(), ctx, 'max_guild_invites', limit);
+		return resolveLimitSafe(this.limitConfigService.getConfigSnapshot(), ctx, 'max_guild_invites', limit, 'guild');
 	}
 
 	async deleteInvite({userId, viewer, inviteCode}: DeleteInviteParams, auditLogReason?: string | null): Promise<void> {

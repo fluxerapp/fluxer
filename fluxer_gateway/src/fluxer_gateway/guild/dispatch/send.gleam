@@ -16,7 +16,7 @@ import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/member_list/effects
 import fluxer_gateway/perms
 import gleam/dict.{type Dict}
-import gleam/erlang/process
+import gleam/erlang/process.{type Subject}
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
@@ -43,7 +43,7 @@ pub fn deliver(
       guild_metrics.delivered(event_name, list.length(to))
       deliver_message(
         state,
-        to,
+        inboxes(to),
         session.guild_dispatch(guild_state.guild_id(state), event_name, payload),
       )
     }
@@ -60,9 +60,13 @@ pub fn deliver_tree(
     [] -> Nil
     _ -> {
       guild_metrics.delivered(event_name, list.length(to))
-      deliver_message(state, to, message(state, event_name, data))
+      deliver_message(state, inboxes(to), message(state, event_name, data))
     }
   }
+}
+
+fn inboxes(to: List(SessionRef)) -> List(Subject(SessionInbox)) {
+  list.map(to, fn(ref) { ref.inbox })
 }
 
 pub fn message(
@@ -78,15 +82,45 @@ pub fn message(
   )
 }
 
+pub fn dispatch(
+  state: GuildState,
+  to: List(Subject(SessionInbox)),
+  message: SessionInbox,
+) -> Nil {
+  case to, message {
+    [], _ -> Nil
+    _, session.GuildDispatch(event:, ..) -> {
+      guild_metrics.delivered(event, list.length(to))
+      deliver_message(state, to, message)
+    }
+    _, _ -> deliver_message(state, to, message)
+  }
+}
+
 pub fn with_broadcaster(state: GuildState) -> GuildState {
   let sessions = guild_state.sessions(state)
   case table.broadcaster(sessions) {
-    Some(found) ->
-      case broadcast.is_alive(found) {
-        True -> state
-        False -> start_broadcaster(state)
-      }
+    Some(_) -> state
     None -> start_broadcaster(state)
+  }
+}
+
+pub fn broadcaster_down(
+  state: GuildState,
+  monitor: process.Monitor,
+) -> Result(GuildState, Nil) {
+  let sessions = guild_state.sessions(state)
+  case table.broadcaster(sessions) {
+    Some(found) ->
+      case broadcast.is_down(found, monitor) {
+        True ->
+          Ok(guild_state.set_sessions(
+            state,
+            table.set_broadcaster(sessions, None),
+          ))
+        False -> Error(Nil)
+      }
+    None -> Error(Nil)
   }
 }
 
@@ -103,7 +137,7 @@ fn start_broadcaster(state: GuildState) -> GuildState {
 
 fn deliver_message(
   state: GuildState,
-  to: List(SessionRef),
+  to: List(Subject(SessionInbox)),
   message: SessionInbox,
 ) -> Nil {
   case to {
@@ -111,17 +145,13 @@ fn deliver_message(
     _ -> {
       case table.broadcaster(guild_state.sessions(state)) {
         Some(found) ->
-          case broadcast.is_alive(found) {
-            True ->
-              claim(
-                found,
-                to,
-                message,
-                clock.monotonic_ms() + claim_deadline_ms(),
-              )
-            False -> relay.send(to, message)
-          }
-        None -> relay.send(to, message)
+          claim(
+            found,
+            [to],
+            message,
+            clock.monotonic_ms() + claim_deadline_ms(),
+          )
+        None -> relay.send_inboxes(to, [message])
       }
     }
   }
@@ -129,19 +159,27 @@ fn deliver_message(
 
 fn claim(
   found: broadcast.Broadcaster,
-  to: List(SessionRef),
+  to: List(List(Subject(SessionInbox))),
   message: session.SessionInbox,
   deadline: Int,
 ) -> Nil {
-  case broadcast.cast(found, to, message) {
+  claim_with(
+    fn() { broadcast.cast(found, to, message) },
+    fn() { broadcast.force(found, to, message) },
+    deadline,
+  )
+}
+
+fn claim_with(offer: fn() -> Bool, force: fn() -> Nil, deadline: Int) -> Nil {
+  case offer() {
     True -> Nil
     False ->
       case clock.monotonic_ms() < deadline {
         True -> {
           process.sleep(claim_backoff_ms())
-          claim(found, to, message, deadline)
+          claim_with(offer, force, deadline)
         }
-        False -> broadcast.force(found, to, message)
+        False -> force()
       }
   }
 }
@@ -150,17 +188,46 @@ pub fn list_dispatches(
   state: GuildState,
   dispatches: List(effects.Dispatch),
 ) -> Nil {
-  list.each(dispatches, fn(item) {
-    guild_metrics.delivered(item.event, list.length(item.to))
-    relay.send(
-      item.to,
-      session.guild_dispatch(
-        guild_state.guild_id(state),
-        item.event,
-        item.payload,
-      ),
-    )
-  })
+  let guild = guild_state.guild_id(state)
+  case dispatches, table.broadcaster(guild_state.sessions(state)) {
+    [], _ -> Nil
+    _, Some(found) ->
+      claim_with(
+        fn() { broadcast.cast_lists(found, guild, dispatches) },
+        fn() { broadcast.force_lists(found, guild, dispatches) },
+        clock.monotonic_ms() + claim_deadline_ms(),
+      )
+    _, None -> {
+      let _ = broadcast.deliver_lists(guild, dispatches)
+      Nil
+    }
+  }
+}
+
+pub fn targets(
+  state: GuildState,
+  groups: List(List(Subject(SessionInbox))),
+  count: Int,
+  event_name: String,
+  data: JsonTree,
+) -> Nil {
+  case groups {
+    [] -> Nil
+    _ -> {
+      guild_metrics.delivered(event_name, count)
+      let message = message(state, event_name, data)
+      case table.broadcaster(guild_state.sessions(state)) {
+        Some(found) ->
+          claim(
+            found,
+            groups,
+            message,
+            clock.monotonic_ms() + claim_deadline_ms(),
+          )
+        None -> relay.send_groups(groups, [message])
+      }
+    }
+  }
 }
 
 pub fn standard(
@@ -172,7 +239,7 @@ pub fn standard(
   case recipients {
     [] -> Nil
     _ -> {
-      let to = list.map(recipients, entry.ref)
+      let to = list.map(recipients, fn(found) { entry.ref(found).inbox })
       guild_metrics.delivered(event_name, list.length(to))
       deliver_message(state, to, message(state, event_name, data))
     }

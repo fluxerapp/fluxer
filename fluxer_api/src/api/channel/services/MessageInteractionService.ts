@@ -201,7 +201,7 @@ export class MessageInteractionService {
 		next_after: string | null;
 	}> {
 		const authChannel = await this.authService.getChannelAuthenticated({userId, channelId, viewer});
-		return this.reactionService.getUsersForReaction({authChannel, messageId, emoji, limit, after, userId});
+		return this.reactionService.getUsersForReaction({authChannel, messageId, emoji, limit, after});
 	}
 
 	async addReaction({

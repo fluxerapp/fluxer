@@ -229,7 +229,7 @@ export class MessageEditService {
 			Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction after edit');
 		});
 		if (channel.indexedAt != null) {
-			void this.deps.searchService.updateMessageIndex(updatedMessage);
+			this.deps.searchService.updateMessageIndex(updatedMessage);
 		}
 		return {message: updatedMessage, authChannel};
 	}

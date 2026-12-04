@@ -244,8 +244,23 @@ describe('App Store purchases', () => {
 		return renewalId;
 	}
 
+	async function listedGiftCodes(account: TestAccount): Promise<Array<string>> {
+		const gifts = await createBuilder<Array<{code: string}>>(harness, account.token).get('/users/@me/gifts').execute();
+		return gifts.map((gift) => gift.code);
+	}
+
 	async function redeem(account: TestAccount, code: string): Promise<void> {
-		await createBuilder(harness, account.token).post(`/gifts/${code}/redeem`).expect(204).execute();
+		const gift = await getUserRepository().findGiftCode(code);
+		let claimCode = code;
+		if (gift?.linkOnly && gift.createdByUserId.toString() !== account.userId) {
+			claimCode = `L${code.slice(1)}`;
+			await getUserRepository().replaceGiftLink(code, gift.linkCode, {
+				linkCode: claimCode,
+				createdAt: new Date(),
+				expiresAt: null,
+			});
+		}
+		await createBuilder(harness, account.token).post(`/gifts/${claimCode}/redeem`).expect(204).execute();
 	}
 
 	function giftSyncParams(transactionId: string) {
@@ -463,15 +478,12 @@ describe('App Store purchases', () => {
 		expect(result.purchase).toMatchObject({kind: 'gift', slot: 'gift_1_month', state: 'fulfilled'});
 		const giftCode = result.gift_code;
 		expect(giftCode).toBeTruthy();
-		await createBuilder(harness, account.token).get(`/gifts/${giftCode}`).execute();
+		expect(await listedGiftCodes(account)).toContain(giftCode);
 		fake.updateTransaction('production', transactionId, {revocationDate: Date.now() - 1000, revocationReason: 0});
 		await notify(await signNotification('REFUND', 'production', transactionId));
 		const gift = await getUserRepository().findGiftCode(giftCode!);
 		expect(gift?.revokedAt).not.toBeNull();
-		await createBuilder(harness, account.token)
-			.get(`/gifts/${giftCode}`)
-			.expect(404, APIErrorCodes.UNKNOWN_GIFT_CODE)
-			.execute();
+		expect(await listedGiftCodes(account)).not.toContain(giftCode);
 	});
 
 	it('mints exactly one gift code when a claim and a notification race', async () => {
@@ -731,7 +743,7 @@ describe('App Store purchases', () => {
 		expect((await getUserRepository().findGiftCode(giftCode))?.revokedAt).toBeNull();
 		const row = await getStoreBillingRepository().findPurchase(`app_store:production:${transactionId}`);
 		expect(row).toMatchObject({state: 'fulfilled', entitled: true, revoked_at: null, revocation_reason: null});
-		await createBuilder(harness, account.token).get(`/gifts/${giftCode}`).execute();
+		expect(await listedGiftCodes(account)).toContain(giftCode);
 	});
 
 	it('restores the gift time of a redeemed gift when its refund is reversed', async () => {

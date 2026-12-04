@@ -16,7 +16,6 @@ import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 
 const STORAGE_KEY = 'SkeletonLayoutMemory';
 const STORAGE_VERSION = 9;
-const MIN_READABLE_STORAGE_VERSION = 4;
 const SNAPSHOT_TTL_MS = 24 * 60 * 60 * 1000;
 const FUTURE_TIMESTAMP_TOLERANCE_MS = 5 * 60 * 1000;
 const WRITE_COALESCE_MS = 1000;
@@ -111,6 +110,7 @@ export function resolveSkeletonChannelProjectionKind(channelType: number): Skele
 		case ChannelTypes.DM_PERSONAL_NOTES:
 			return SkeletonChannelProjectionKind.PERSONAL_NOTES;
 		case ChannelTypes.GUILD_VOICE:
+		case ChannelTypes.GUILD_STAGE_VOICE:
 			return SkeletonChannelProjectionKind.GUILD_VOICE;
 		default:
 			return SkeletonChannelProjectionKind.GUILD;
@@ -1756,203 +1756,6 @@ function removeStoredRecord(): void {
 	} catch {}
 }
 
-function upgradeLegacyGuildRailItems(items: unknown): unknown {
-	if (!Array.isArray(items)) {
-		return items;
-	}
-	return items.map((item) => {
-		if (!isRecord(item) || item.indicator !== undefined) {
-			return item;
-		}
-		return {...item, indicator: SkeletonGuildRailItemIndicator.NONE};
-	});
-}
-
-function upgradeLegacyGuildRailUnreadFlags(guildRail: Record<string, unknown>): unknown {
-	if (guildRail.inlineDmUnreadFlags !== undefined) {
-		return guildRail.inlineDmUnreadFlags;
-	}
-	let rowCount = 0;
-	if (typeof guildRail.inlineDmRowCount === 'number') {
-		rowCount = guildRail.inlineDmRowCount;
-	}
-	const flagCount = Math.min(MAX_GUILD_RAIL_INLINE_DM_ROWS, Math.max(0, rowCount));
-	return Array.from({length: flagCount}, () => false);
-}
-
-function upgradeLegacyGuildRail(guildRail: Record<string, unknown>): Record<string, unknown> {
-	return {
-		capturedAt: guildRail.capturedAt,
-		inlineDmRowCount: guildRail.inlineDmRowCount,
-		inlineDmUnreadFlags: upgradeLegacyGuildRailUnreadFlags(guildRail),
-		selectedInlineDmRowIndex: guildRail.selectedInlineDmRowIndex ?? SKELETON_NO_SELECTED_RAIL_ITEM_INDEX,
-		outageVisible: guildRail.outageVisible,
-		fluxerVisible: guildRail.fluxerVisible,
-		favoritesVisible: guildRail.favoritesVisible,
-		discoveryVisible: guildRail.discoveryVisible,
-		addGuildVisible: guildRail.addGuildVisible,
-		downloadVisible: guildRail.downloadVisible,
-		helpVisible: guildRail.helpVisible,
-		selectedItemIndex: guildRail.selectedItemIndex ?? SKELETON_NO_SELECTED_RAIL_ITEM_INDEX,
-		organizedItems: upgradeLegacyGuildRailItems(guildRail.organizedItems),
-		scrollTopPx: guildRail.scrollTopPx ?? 0,
-	};
-}
-
-function upgradeLegacyDMSidebar(dmSidebar: Record<string, unknown>): Record<string, unknown> {
-	let channelSubtextFlags = dmSidebar.channelSubtextFlags;
-	if (channelSubtextFlags === undefined) {
-		const rowCount = typeof dmSidebar.channelRowCount === 'number' ? dmSidebar.channelRowCount : 0;
-		const flagCount = Math.min(MAX_DM_SIDEBAR_ROWS, Math.max(0, rowCount));
-		channelSubtextFlags = Array.from({length: flagCount}, () => false);
-	}
-	return {
-		capturedAt: dmSidebar.capturedAt,
-		isMobile: dmSidebar.isMobile,
-		friendsVisible: dmSidebar.friendsVisible,
-		personalNotesVisible: dmSidebar.personalNotesVisible,
-		premiumVisible: dmSidebar.premiumVisible,
-		sectionVisible: dmSidebar.sectionVisible,
-		channelRowCount: dmSidebar.channelRowCount,
-		channelSubtextFlags,
-	};
-}
-
-function upgradeLegacyChrome(chrome: unknown): unknown {
-	if (!isRecord(chrome)) {
-		return chrome;
-	}
-	const upgraded: Record<string, unknown> = {};
-	if (isRecord(chrome.guildRail)) {
-		upgraded.guildRail = upgradeLegacyGuildRail(chrome.guildRail);
-	}
-	if (isRecord(chrome.dmSidebar)) {
-		upgraded.dmSidebar = upgradeLegacyDMSidebar(chrome.dmSidebar);
-	}
-	return upgraded;
-}
-
-function upgradeLegacyFriends(friends: unknown): unknown {
-	if (!isRecord(friends) || friends.rowCount === undefined) {
-		return friends;
-	}
-	const rowCount = typeof friends.rowCount === 'number' ? friends.rowCount : 0;
-	const reportedCardCount = typeof friends.activeNowCardCount === 'number' ? friends.activeNowCardCount : 0;
-	const activeNowCardCount = Math.min(MAX_ACTIVE_NOW_CARDS, Math.max(0, reportedCardCount));
-	const activeNowVisible = friends.activeNowVisible === true;
-	return {
-		capturedAt: friends.capturedAt,
-		activeTab: SkeletonFriendsTab.ONLINE,
-		onlineRowCount: rowCount,
-		allRowCount: rowCount,
-		pendingRowCount: 0,
-		pendingIncomingRowCount: 0,
-		tabWidthsPx: Array.from({length: SKELETON_FRIENDS_TAB_COUNT}, () => SKELETON_UNMEASURED_WIDTH_PX),
-		pendingBadgeVisible: false,
-		activeNowVisible,
-		activeNowCards: activeNowVisible
-			? Array.from({length: activeNowCardCount}, () => ({participantCount: 0, streaming: false}))
-			: [],
-	};
-}
-
-function upgradeLegacyChannelHeader(channelHeader: Record<string, unknown>): Record<string, unknown> {
-	return {
-		capturedAt: channelHeader.capturedAt,
-		staffToolsVisible: channelHeader.staffToolsVisible,
-		updaterVisible: channelHeader.updaterVisible,
-		favoritesVisible: channelHeader.favoritesVisible ?? SKELETON_DEFAULT_FAVORITES_VISIBLE,
-	};
-}
-
-function upgradeLegacyNagbar(nagbar: unknown): unknown {
-	if (!isRecord(nagbar) || Array.isArray(nagbar.rows)) {
-		return nagbar;
-	}
-	const storedRowCount = nagbar.visibleRowCount ?? nagbar.rowCount;
-	const reportedRowCount = typeof storedRowCount === 'number' ? storedRowCount : 0;
-	const rowCount = Math.min(MAX_NAGBAR_ROWS, Math.max(0, reportedRowCount));
-	return {
-		capturedAt: nagbar.capturedAt,
-		rows: Array.from({length: rowCount}, () => ({
-			tone: SkeletonNagbarTone.NEUTRAL,
-			hasActions: false,
-			dismissible: false,
-		})),
-	};
-}
-
-function upgradeLegacyChannelMemberLayouts(layouts: unknown): unknown {
-	if (!Array.isArray(layouts)) {
-		return layouts;
-	}
-	return layouts.map((layout) => {
-		if (!isRecord(layout)) {
-			return layout;
-		}
-		let memberGroups = layout.memberGroups;
-		if (Array.isArray(layout.memberGroupCounts)) {
-			memberGroups = layout.memberGroupCounts.map((rowCount) => ({
-				rowCount,
-				headingWidthPx: SKELETON_UNMEASURED_WIDTH_PX,
-			}));
-		}
-		return {
-			capturedAt: layout.capturedAt,
-			fingerprint: layout.fingerprint,
-			kind: layout.kind,
-			memberGroups,
-		};
-	});
-}
-
-function upgradeLegacyChannelProjectionMemberListVisible(projection: Record<string, unknown>): boolean {
-	if (projection.memberListVisible !== undefined) {
-		return projection.memberListVisible === true;
-	}
-	return isChannelProjectionKind(projection.channelKind) && canChannelProjectionShowMemberList(projection.channelKind);
-}
-
-function upgradeLegacyChannelProjections(projections: unknown): unknown {
-	if (!Array.isArray(projections)) {
-		return projections;
-	}
-	return projections.map((projection) => {
-		if (!isRecord(projection)) {
-			return projection;
-		}
-		return {
-			capturedAt: projection.capturedAt,
-			fingerprint: projection.fingerprint,
-			channelKind: projection.channelKind,
-			showTopic: projection.showTopic,
-			nameWidthPx: projection.nameWidthPx ?? SKELETON_UNMEASURED_WIDTH_PX,
-			topicWidthPx: projection.topicWidthPx ?? SKELETON_UNMEASURED_WIDTH_PX,
-			desktopLeadingActionCount: projection.desktopLeadingActionCount ?? 0,
-			mobileActionCount: projection.mobileActionCount ?? 0,
-			memberListVisible: upgradeLegacyChannelProjectionMemberListVisible(projection),
-			searchPanelOpen: projection.searchPanelOpen === true,
-		};
-	});
-}
-
-function upgradeStoredRecord(raw: Record<string, unknown>, storedVersion: number): Record<string, unknown> {
-	if (storedVersion === STORAGE_VERSION) {
-		return raw;
-	}
-	const upgraded: Record<string, unknown> = {...raw};
-	upgraded.chrome = upgradeLegacyChrome(raw.chrome);
-	upgraded.friends = upgradeLegacyFriends(raw.friends);
-	if (isRecord(raw.channelHeader)) {
-		upgraded.channelHeader = upgradeLegacyChannelHeader(raw.channelHeader);
-	}
-	upgraded.nagbar = upgradeLegacyNagbar(raw.nagbar);
-	upgraded.channelMemberLayouts = upgradeLegacyChannelMemberLayouts(raw.channelMemberLayouts);
-	upgraded.channelProjections = upgradeLegacyChannelProjections(raw.channelProjections);
-	upgraded.version = STORAGE_VERSION;
-	return upgraded;
-}
-
 function readInitialState(activeAccountFingerprint: string | null): SkeletonLayoutState {
 	if (activeAccountFingerprint == null) {
 		return EMPTY_STATE;
@@ -1966,9 +1769,8 @@ function readInitialState(activeAccountFingerprint: string | null): SkeletonLayo
 		return EMPTY_STATE;
 	}
 	const now = Date.now();
-	const storedVersion = parseBoundedInteger(raw.version, MIN_READABLE_STORAGE_VERSION, STORAGE_VERSION);
 	if (
-		storedVersion == null ||
+		raw.version !== STORAGE_VERSION ||
 		typeof raw.accountFingerprint !== 'string' ||
 		!FINGERPRINT_PATTERN.test(raw.accountFingerprint) ||
 		!isFreshTimestamp(raw.updatedAt, now)
@@ -1982,20 +1784,19 @@ function readInitialState(activeAccountFingerprint: string | null): SkeletonLayo
 	if (!hasOnlyKeys(raw, ROOT_KEYS)) {
 		staleRecordNeedsRewrite = true;
 	}
-	const record = upgradeStoredRecord(raw, storedVersion);
-	const chrome = parseChromeLayout(record.chrome, now);
-	const friends = parseFriendsLayout(record.friends, now);
-	const channelHeader = parseChannelHeaderLayout(record.channelHeader, now);
-	const nagbar = parseNagbarLayout(record.nagbar, now);
-	const composer = parseComposerLayout(record.composer, now);
-	const messagePresentation = parseMessagePresentation(record.messagePresentation, now);
-	const voice = parseVoicePresence(record.voice, now);
-	const discovery = parseDiscoveryLayout(record.discovery, now);
-	const simplePages = parseSimplePageLayouts(record.simplePages, now);
-	const channelMemberLayouts = parseChannelMemberLayouts(record.channelMemberLayouts, now);
-	const channelProjections = parseChannelProjections(record.channelProjections, now);
-	const guildPresentations = parseGuildPresentations(record.guildPresentations, now);
-	const guildChannelLists = parseGuildChannelLists(record.guildChannelLists, now);
+	const chrome = parseChromeLayout(raw.chrome, now);
+	const friends = parseFriendsLayout(raw.friends, now);
+	const channelHeader = parseChannelHeaderLayout(raw.channelHeader, now);
+	const nagbar = parseNagbarLayout(raw.nagbar, now);
+	const composer = parseComposerLayout(raw.composer, now);
+	const messagePresentation = parseMessagePresentation(raw.messagePresentation, now);
+	const voice = parseVoicePresence(raw.voice, now);
+	const discovery = parseDiscoveryLayout(raw.discovery, now);
+	const simplePages = parseSimplePageLayouts(raw.simplePages, now);
+	const channelMemberLayouts = parseChannelMemberLayouts(raw.channelMemberLayouts, now);
+	const channelProjections = parseChannelProjections(raw.channelProjections, now);
+	const guildPresentations = parseGuildPresentations(raw.guildPresentations, now);
+	const guildChannelLists = parseGuildChannelLists(raw.guildChannelLists, now);
 	const results = [
 		chrome,
 		friends,
@@ -2015,7 +1816,7 @@ function readInitialState(activeAccountFingerprint: string | null): SkeletonLayo
 		removeStoredRecord();
 		return EMPTY_STATE;
 	}
-	if (storedVersion !== STORAGE_VERSION || results.some((result) => result.status === 'invalid')) {
+	if (results.some((result) => result.status === 'invalid')) {
 		staleRecordNeedsRewrite = true;
 	}
 	return Object.freeze({

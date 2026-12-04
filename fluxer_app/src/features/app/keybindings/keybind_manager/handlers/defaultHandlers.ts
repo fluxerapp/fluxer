@@ -2,6 +2,8 @@
 
 import {Routes} from '@app/app/Routes';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
+import {moveToAdjacentJumpSection} from '@app/features/accessibility/utils/JumpSections';
+import {openContextMenuForFocusedElement} from '@app/features/accessibility/utils/KeyboardContextMenu';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {registerAccountKeybindHandlers} from '@app/features/app/keybindings/keybind_manager/handlers/accountHandlers';
 import type {HandlerHost} from '@app/features/app/keybindings/keybind_manager/handlers/types';
@@ -32,6 +34,7 @@ import {focusChannelTextareaFromKeybind} from '@app/features/messaging/utils/Cha
 import {openExternalUrlWithWarning} from '@app/features/messaging/utils/ExternalLinkUtils';
 import {buildChannelLink} from '@app/features/messaging/utils/MessageLinkUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
+import {focusEnclosingMessage} from '@app/features/messaging/utils/MessageNodeSelectors';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
@@ -59,7 +62,7 @@ import {
 	VOICE_MUTED_BY_MODERATORS_DESCRIPTOR,
 	VOICE_UNDEAFEN_SELF_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {JumpTypes} from '@fluxer/constants/src/JumpConstants';
 import type {I18n} from '@lingui/core';
 import React from 'react';
@@ -264,7 +267,7 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 		if (!channelId) return;
 		const channel = Channels.getChannel(channelId);
 		if (!channel) return;
-		if (channel.type !== ChannelTypes.GUILD_VOICE) {
+		if (!isGuildVoiceLikeChannelType(channel.type)) {
 			return;
 		}
 		void VoiceRuntime.withEngine('join', (engine) =>
@@ -298,6 +301,7 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 	});
 	host.register('message_focus_textarea', ({type}) => {
 		if (type !== 'press') return;
+		if (focusEnclosingMessage()) return;
 		const channelId = host.currentChannelId;
 		if (!channelId) return;
 		ComponentBus.dispatch('FOCUS_TEXTAREA', {channelId});
@@ -427,6 +431,18 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 	host.register('nav_channel_prev', ({type}) => {
 		if (type !== 'press') return;
 		host.cycleChannelInCurrentContext(-1);
+	});
+	host.register('nav_section_next', ({type}) => {
+		if (type !== 'press') return;
+		moveToAdjacentJumpSection(1);
+	});
+	host.register('nav_section_prev', ({type}) => {
+		if (type !== 'press') return;
+		moveToAdjacentJumpSection(-1);
+	});
+	host.register('misc_open_context_menu', ({type}) => {
+		if (type !== 'press') return;
+		openContextMenuForFocusedElement();
 	});
 	host.register('nav_guild_next', ({type}) => {
 		if (type !== 'press') return;

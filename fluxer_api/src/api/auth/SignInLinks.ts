@@ -84,7 +84,7 @@ export async function redeemSignInLink(
 	AuthUtility.assertNonBotUser(ctx, found);
 	const user = await AuthUtility.assertSignInAllowed(ctx, found);
 	const clientIp = requireConfiguredClientIp(args.request, ctx.services.config.proxy);
-	await ctx.services.users.createAuthorizedIp(user.id, clientIp);
+	await ctx.services.users.createAuthorizedIp(user, clientIp);
 	const [token] = await AuthSession.createAuthSession(ctx, {
 		user,
 		origin: AuthSession.resolveSessionOrigin(ctx, args.request),

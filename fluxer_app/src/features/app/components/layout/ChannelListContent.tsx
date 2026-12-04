@@ -16,6 +16,8 @@ import {GenericChannelItem} from '@app/features/app/components/layout/GenericCha
 import {GuildDetachedBanner} from '@app/features/app/components/layout/GuildDetachedBanner';
 import {NullSpaceDropIndicator} from '@app/features/app/components/layout/NullSpaceDropIndicator';
 import {ScrollIndicatorOverlay} from '@app/features/app/components/layout/ScrollIndicatorOverlay';
+import {StageLiveCard} from '@app/features/app/components/layout/StageLiveCard';
+import {StageSidebarListening} from '@app/features/app/components/layout/StageSidebarSummary';
 import {type DragItem, DragItemType, type DropResult} from '@app/features/app/components/layout/types/DndTypes';
 import {
 	shouldShowCategoryWhenHidingMutedChannels,
@@ -191,8 +193,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		);
 	});
 	const [activeDragItem, setActiveDragItem] = useState<DragItem | null>(null);
-	const clearActiveDragItem = useCallback(() => setActiveDragItem(null), []);
-	useStaleDragRecovery(isDraggingAnything || activeDragItem != null, clearActiveDragItem);
+	useStaleDragRecovery(isDraggingAnything);
 	const scrollerRef = useRef<ScrollerHandle>(null);
 	const showIntegratedBanner = banner.collapsible;
 	const channelGroupsContainerRef = useRef<HTMLDivElement | null>(null);
@@ -555,6 +556,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 						/>
 					)}
 					<GuildDetachedBanner guild={guild} data-flx="app.channel-list-content.guild-detached-banner" />
+					<StageLiveCard guild={guild} data-flx="app.channel-list-content.stage-live-card" />
 					<div className={styles.topDropZone} data-flx="app.channel-list-content.top-drop-zone">
 						<NullSpaceDropIndicator
 							isDraggingAnything={isDraggingAnything}
@@ -683,6 +685,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 												onDragStateChange={setActiveDragItem}
 												isSelectedByPath={selectedChannelInGuildId === ch.id}
 												isOnMembersRoute={isMembersSelected}
+												grouped={!group.isCollapsed}
 												data-flx="app.channel-list-content.channel-item--3"
 											/>
 										);
@@ -698,17 +701,38 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 												</React.Fragment>
 											);
 										}
+										if (group.isCollapsed) {
+											return channelRow;
+										}
 										return (
-											<React.Fragment key={ch.id}>
-												{channelRow}
-												{!group.isCollapsed && (
+											<div
+												key={ch.id}
+												className={channelItemStyles.voiceGroup}
+												data-flx="app.channel-list-content.voice-group"
+											>
+												<div
+													className={channelItemStyles.voiceGroupHead}
+													data-flx="app.channel-list-content.voice-group-head"
+												>
+													{channelRow}
+												</div>
+												<div
+													className={channelItemStyles.voiceGroupBody}
+													data-flx="app.channel-list-content.voice-group-body"
+												>
 													<VoiceParticipantsList
 														guild={guild}
 														channel={ch}
 														data-flx="app.channel-list-content.voice-participants-list"
 													/>
-												)}
-											</React.Fragment>
+													{ch.isStage() && (
+														<StageSidebarListening
+															channel={ch}
+															data-flx="app.channel-list-content.stage-sidebar-listening"
+														/>
+													)}
+												</div>
+											</div>
 										);
 									})}
 							</div>

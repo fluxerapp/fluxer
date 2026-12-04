@@ -160,6 +160,18 @@ export interface AuditLogActionDefinition {
 	targetType: AuditLogTargetType;
 }
 
+const STAGE_STARTED_DESCRIPTOR = msg({
+	message: 'Stage started',
+	comment: 'Activity log action filter option for stages that were started in a stage channel.',
+});
+const STAGE_UPDATED_DESCRIPTOR = msg({
+	message: 'Stage updated',
+	comment: 'Activity log action filter option for live stages whose topic was changed.',
+});
+const STAGE_ENDED_DESCRIPTOR = msg({
+	message: 'Stage ended',
+	comment: 'Activity log action filter option for stages that were ended.',
+});
 export const AUDIT_LOG_ACTIONS: ReadonlyArray<AuditLogActionDefinition> = [
 	{
 		value: AuditLogActionType.GUILD_UPDATE,
@@ -325,6 +337,21 @@ export const AUDIT_LOG_ACTIONS: ReadonlyArray<AuditLogActionDefinition> = [
 		value: AuditLogActionType.MESSAGE_UNPIN,
 		label: MESSAGE_UNPINNED_DESCRIPTOR,
 		targetType: AUDIT_LOG_TARGET_TYPES.MESSAGE,
+	},
+	{
+		value: AuditLogActionType.STAGE_INSTANCE_CREATE,
+		label: STAGE_STARTED_DESCRIPTOR,
+		targetType: AUDIT_LOG_TARGET_TYPES.CHANNEL,
+	},
+	{
+		value: AuditLogActionType.STAGE_INSTANCE_UPDATE,
+		label: STAGE_UPDATED_DESCRIPTOR,
+		targetType: AUDIT_LOG_TARGET_TYPES.CHANNEL,
+	},
+	{
+		value: AuditLogActionType.STAGE_INSTANCE_DELETE,
+		label: STAGE_ENDED_DESCRIPTOR,
+		targetType: AUDIT_LOG_TARGET_TYPES.CHANNEL,
 	},
 ];
 

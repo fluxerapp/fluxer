@@ -18,6 +18,16 @@ export const GatewayRpcMethodErrorCodes = {
 	TARGET_MISSING_CONNECT: 'target_missing_connect',
 	INVALID_PARAMS: 'invalid_params',
 	BATCH_TOO_LARGE: 'batch_too_large',
+	UNKNOWN_METHOD: 'unknown_method',
+	NOT_STAGE: 'not_stage',
+	NOT_IN_CHANNEL: 'not_in_channel',
+	SPEAKERS_FULL: 'speakers_full',
+	QUEUE_FULL: 'queue_full',
+	TIMED_OUT: 'timed_out',
+	NOT_LIVE: 'not_live',
+	STAGE_FULL: 'stage_full',
+	STAGE_UNAVAILABLE: 'stage_unavailable',
+	STAGE_CHANNELS_UNAVAILABLE: 'stage_channels_unavailable',
 } as const;
 
 export class GatewayRpcMethodError extends Error {

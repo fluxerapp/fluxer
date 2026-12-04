@@ -8,7 +8,6 @@ export const AdminAuditReadActions = {
 	GET_ADMIN_API_KEY: 'get_admin_api_key',
 	GET_BILLING_DOCUMENT: 'get_billing_document',
 	GET_BILLING_DOCUMENT_EXPORT: 'get_billing_document_export',
-	GET_BILLING_DOCUMENT_LEGACY_IMPORT: 'get_billing_document_legacy_import',
 	GET_APPLICATION: 'get_application',
 	GET_ARCHIVE: 'get_archive',
 	GET_ARCHIVE_DOWNLOAD_URL: 'get_archive_download_url',
@@ -78,6 +77,7 @@ export const AdminAuditReadActions = {
 	SEARCH_REPORTS: 'search_reports',
 	SEARCH_USERS: 'search_users',
 	VIEW_ENFORCEMENT_DECISION: 'view_enforcement_decision',
+	VIEW_GIFT_CODE: 'view_gift_code',
 } as const;
 
 export type AdminAuditReadAction = ValueOf<typeof AdminAuditReadActions>;

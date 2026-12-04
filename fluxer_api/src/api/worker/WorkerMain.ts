@@ -8,6 +8,7 @@ import {
 	stopCassandraWriteCapture,
 } from '@app/api/database/capture/CassandraWriteCaptureLifecycle';
 import {ensurePostgresKvSchema, PostgresKvQueryExecutor} from '@app/api/database/PostgresKvQueryExecutor';
+import {startEmailOutboxSampler} from '@app/api/email/EmailOutboxSampler';
 import {
 	activityEventsPublishing,
 	jetStreamActivityPublisher,
@@ -49,11 +50,6 @@ import {startAccountActionConsumer, stopAccountActionConsumer} from '@app/api/wo
 import {queueBlocklistFeedStartupJobs} from '@app/api/worker/BlocklistFeedStartup';
 import {CronScheduler} from '@app/api/worker/CronScheduler';
 import {JetStreamWorkerQueue, JOBS_STREAM_MAX_AGE_MS} from '@app/api/worker/JetStreamWorkerQueue';
-import {queueDeletedUsersBackfill} from '@app/api/worker/tasks/BackfillDeletedUsers';
-import {queueFavoriteMemeNsfwBackfill} from '@app/api/worker/tasks/BackfillFavoriteMemeNsfw';
-import {queueHiddenProfileBadgesBackfill} from '@app/api/worker/tasks/BackfillHiddenProfileBadges';
-import {queuePasskeyTraitBackfill} from '@app/api/worker/tasks/BackfillPasskeyTrait';
-import {queueUserAclIndexBackfill} from '@app/api/worker/tasks/BackfillUserAclIndex';
 import {singleCommunityJoinPending} from '@app/api/worker/tasks/JoinSingleCommunityMembers';
 import {clearWorkerDependencies, setWorkerDependencies} from '@app/api/worker/WorkerContext';
 import {
@@ -158,6 +154,11 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 		ledger: false,
 		enabled: () => Config.voice.enabled && Config.voice.participantSweepEnabled,
 	});
+	cron.upsert('syncStageRelays', 'syncStageRelays', {}, '*/5 * * * * *', {
+		ledger: false,
+		enabled: () =>
+			Config.voice.enabled && Boolean(Config.voice.stageRelayUrl) && Boolean(Config.voice.stageRelaySecret),
+	});
 	cron.upsert('syncDiscoveryIndex', 'syncDiscoveryIndex', {}, '0 */15 * * * *', {ledger: false});
 	if (Config.blocklistFeeds.enabled) {
 		cron.upsert('syncUrlBlocklists', 'syncUrlBlocklists', {}, '0 0 */6 * * *', {ledger: true});
@@ -215,6 +216,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 	const heartbeat = new WorkerHeartbeat({logger: Logger});
 	const runners: Array<WorkerRunner> = [];
 	let cron: CronScheduler | null = null;
+	let stopEmailOutboxSampler: (() => void) | null = null;
 	let stopPromise: Promise<void> | null = null;
 
 	const cleanupStep = async (label: string, fn: () => Promise<void> | void): Promise<void> => {
@@ -227,6 +229,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 
 	const performStop = async (): Promise<void> => {
 		await cleanupStep('heartbeat', () => heartbeat.stop());
+		await cleanupStep('email outbox sampler', () => stopEmailOutboxSampler?.());
 		await cleanupStep('cron', () => cron?.stop());
 		await cleanupStep('account actions', stopAccountActionConsumer);
 		await cleanupStep('runners', async () => {
@@ -269,11 +272,6 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 		await queue.ensureInfrastructure(activeWorkerLanes);
 		Logger.info('JetStream stream and lane consumers verified');
 		await queueBlocklistFeedStartupJobs(dependencies.kvClient, workerService, Config.blocklistFeeds.enabled);
-		await queuePasskeyTraitBackfill(dependencies.kvClient, workerService);
-		await queueUserAclIndexBackfill(dependencies.kvClient, workerService);
-		await queueDeletedUsersBackfill(dependencies.kvClient, workerService);
-		await queueHiddenProfileBadgesBackfill(dependencies.kvClient, workerService);
-		await queueFavoriteMemeNsfwBackfill(dependencies.kvClient, workerService);
 		try {
 			const normalized = await getInstanceConfigRepository().normalizeStoredBrandingAssets(dependencies.storageService);
 			if (normalized > 0) {
@@ -305,6 +303,10 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 			});
 			Logger.info('Account action consumer started');
 		}
+		const emailLane = activeWorkerLanes.find((lane) => lane.name === 'email');
+		if (emailLane) {
+			stopEmailOutboxSampler = startEmailOutboxSampler(queue, emailLane.consumerName, dependencies.cacheService);
+		}
 		cron = new CronScheduler(workerService, Logger, dependencies.kvClient, heartbeat);
 		registerCronJobs(cron, queue.getJobsStreamMaxAgeMs(), dependencies.kvClient);
 		for (const lane of activeWorkerLanes) {
@@ -325,6 +327,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 				concurrency: lane.concurrency,
 				maxDeliver: lane.maxDeliver,
 				ackWaitMs: lane.ackWaitMs,
+				eraseHandledMessages: lane.eraseHandledMessages,
 				heartbeat,
 			});
 			runners.push(runner);

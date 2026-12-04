@@ -59,6 +59,8 @@ pub struct InstanceConfigResponse {
     #[serde(default)]
     pub guild_visits: GuildVisitsConfigResponse,
     #[serde(default)]
+    pub stage_channels: StageChannelsConfigResponse,
+    #[serde(default)]
     pub notice: Option<InstanceNoticeResponse>,
     #[serde(default)]
     pub warnings: Vec<String>,
@@ -1064,6 +1066,8 @@ pub struct InstanceConfigUpdateRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub guild_visits: Option<GuildVisitsConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub stage_channels: Option<StageChannelsConfigUpdateRequest>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub notice: Option<InstanceNoticeUpdateRequest>,
 }
 
@@ -1452,6 +1456,206 @@ pub struct GuildVisitsConfigUpdateRequest {
     pub included_user_ids: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub excluded_user_ids: Option<Vec<String>>,
+}
+
+pub struct StageChannelsLimit {
+    pub key: &'static str,
+    pub label: &'static str,
+    pub min: u32,
+    pub max: u32,
+    pub default: u32,
+    pub helper: &'static str,
+}
+
+pub const STAGE_CHANNELS_LIMITS: &[StageChannelsLimit] = &[
+    StageChannelsLimit {
+        key: "max_participants",
+        label: "Participants per stage",
+        min: 1,
+        max: 100_000,
+        default: 50_000,
+        helper: "Used when the channel has no user limit.",
+    },
+    StageChannelsLimit {
+        key: "guild_audience_max",
+        label: "Audience per community",
+        min: 1,
+        max: 1_000_000,
+        default: 100_000,
+        helper: "Listeners across all stages of one community.",
+    },
+    StageChannelsLimit {
+        key: "max_speakers",
+        label: "Speakers per stage",
+        min: 1,
+        max: 50,
+        default: 50,
+        helper: "Open invites to speak count as speakers.",
+    },
+    StageChannelsLimit {
+        key: "request_queue_max",
+        label: "Raised hands per stage",
+        min: 1,
+        max: 100_000,
+        default: 1000,
+        helper: "Further hands are refused until one is lowered.",
+    },
+    StageChannelsLimit {
+        key: "origin_audience",
+        label: "Listeners in the main room",
+        min: 0,
+        max: 10_000,
+        default: 500,
+        helper: "Listeners above this go to audience rooms when audience rooms are on.",
+    },
+    StageChannelsLimit {
+        key: "shard_size",
+        label: "Listeners per audience room",
+        min: 50,
+        max: 10_000,
+        default: 1000,
+        helper: "A new audience room opens when the others in the region are full.",
+    },
+    StageChannelsLimit {
+        key: "join_rate",
+        label: "Joins per second per stage",
+        min: 1,
+        max: 100_000,
+        default: 1000,
+        helper: "Joins above this wait on the server, and the app tries again once the wait would pass the hold time.",
+    },
+    StageChannelsLimit {
+        key: "join_hold_ms",
+        label: "Join hold time (ms)",
+        min: 0,
+        max: 4000,
+        default: 3000,
+        helper: "Longest time a listener join waits on the server before the app is asked to try again.",
+    },
+    StageChannelsLimit {
+        key: "shard_join_rate",
+        label: "Joins per second per audience room",
+        min: 1,
+        max: 100_000,
+        default: 250,
+        helper: "Keeps one voice server from taking a burst of joins.",
+    },
+    StageChannelsLimit {
+        key: "token_batch_ms",
+        label: "Token batch wait (ms)",
+        min: 1,
+        max: 1000,
+        default: 25,
+        helper: "Longest wait before a batch of listener tokens is requested.",
+    },
+    StageChannelsLimit {
+        key: "token_batch_size",
+        label: "Token batch size",
+        min: 1,
+        max: 1000,
+        default: 200,
+        helper: "Most listener joins in one token batch.",
+    },
+    StageChannelsLimit {
+        key: "persist_flush_ms",
+        label: "Voice state save interval (ms)",
+        min: 100,
+        max: 60_000,
+        default: 1000,
+        helper: "How often listener voice states are saved.",
+    },
+    StageChannelsLimit {
+        key: "confirm_flush_ms",
+        label: "Join confirmation interval (ms)",
+        min: 10,
+        max: 10_000,
+        default: 250,
+        helper: "How often listener joins and leaves from the voice servers are sent on.",
+    },
+    StageChannelsLimit {
+        key: "counts_ms",
+        label: "Count update interval (ms)",
+        min: 250,
+        max: 60_000,
+        default: 2000,
+        helper: "How often stage counts are sent in smaller communities.",
+    },
+    StageChannelsLimit {
+        key: "counts_large_ms",
+        label: "Count update interval, large communities (ms)",
+        min: 250,
+        max: 120_000,
+        default: 10_000,
+        helper: "How often stage counts are sent in large communities.",
+    },
+    StageChannelsLimit {
+        key: "audience_list_ms",
+        label: "Audience list interval (ms)",
+        min: 100,
+        max: 60_000,
+        default: 1000,
+        helper: "How often one subscriber gets audience list changes.",
+    },
+    StageChannelsLimit {
+        key: "moderator_coalesce_ms",
+        label: "Moderator update window (ms)",
+        min: 0,
+        max: 10_000,
+        default: 500,
+        helper: "Raised hands and invites inside this window are sent to moderators together.",
+    },
+    StageChannelsLimit {
+        key: "auto_close_ms",
+        label: "End after no speakers (ms)",
+        min: 10_000,
+        max: 86_400_000,
+        default: 300_000,
+        helper: "A live stage with no speakers and no moderator for this long ends on its own.",
+    },
+    StageChannelsLimit {
+        key: "moderator_grace_ms",
+        label: "End after the last moderator leaves (ms)",
+        min: 5000,
+        max: 3_600_000,
+        default: 60_000,
+        helper: "A live stage ends on its own this long after its last moderator leaves.",
+    },
+    StageChannelsLimit {
+        key: "watch_coalesce_ms",
+        label: "Speaker update window, large communities (ms)",
+        min: 50,
+        max: 10_000,
+        default: 1000,
+        helper: "Speaker changes inside this window go out together to people watching the stage.",
+    },
+];
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct StageChannelsConfigResponse {
+    pub enabled: bool,
+    pub everyone: bool,
+    pub shards_enabled: bool,
+    #[serde(flatten)]
+    pub limits: std::collections::BTreeMap<String, u32>,
+}
+
+impl StageChannelsConfigResponse {
+    pub fn limit(&self, limit: &StageChannelsLimit) -> u32 {
+        self.limits.get(limit.key).copied().unwrap_or(limit.default)
+    }
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct StageChannelsConfigUpdateRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub everyone: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shards_enabled: Option<bool>,
+    #[serde(flatten)]
+    pub limits: std::collections::BTreeMap<&'static str, u32>,
 }
 
 impl InstanceConfigResponse {

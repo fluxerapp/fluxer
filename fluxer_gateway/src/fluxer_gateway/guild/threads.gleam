@@ -7,6 +7,8 @@ import fluxer_gateway/core/permissions as core_permissions
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/session.{type IdentifyFlags, type SessionRef}
 import fluxer_gateway/guild/data
+import fluxer_gateway/guild/push/engaged
+import fluxer_gateway/guild/push/state.{type GuildPush} as _
 import fluxer_gateway/guild/push/thread_scope.{type ThreadScope, ThreadScope}
 import fluxer_gateway/guild/sessions as guild_sessions
 import fluxer_gateway/guild/sessions/entry.{type Entry}
@@ -105,11 +107,33 @@ pub fn session_joined(
     state,
     viewers.session_joined(guild_state.threads(state), ref, flags, bot),
   )
+  |> push_sessions(fn(push, revision, sessions) {
+    engaged.session_joined(push, ref, revision:, sessions:)
+  })
+}
+
+fn push_sessions(
+  state: GuildState,
+  record: fn(GuildPush, Int, Int) -> GuildPush,
+) -> GuildState {
+  let sessions = guild_state.sessions(state)
+  guild_state.set_push(
+    state,
+    record(
+      guild_state.push(state),
+      guild_sessions.refs_revision(sessions),
+      guild_sessions.count(sessions),
+    ),
+  )
 }
 
 pub fn session_rebound(state: GuildState, ref: SessionRef) -> GuildState {
   let threads = guild_state.threads(state)
   let key = viewers.key(ref)
+  let state =
+    push_sessions(state, fn(push, revision, sessions) {
+      engaged.session_rebound(push, ref, revision:, sessions:)
+    })
   case viewers.get(threads, key) {
     Some(viewer) ->
       guild_state.set_threads(
@@ -132,6 +156,9 @@ pub fn session_left(state: GuildState, key: String) -> GuildState {
     state,
     viewers.session_left(guild_state.threads(state), key),
   )
+  |> push_sessions(fn(push, revision, sessions) {
+    engaged.session_left(push, key, revision:, sessions:)
+  })
 }
 
 pub fn update_subscriptions(
@@ -273,6 +300,19 @@ pub fn variants(
   }
 }
 
+pub fn uniform(event: String, data: JsonTree) -> Result(JsonTree, Nil) {
+  let data = strip_internal(data)
+  case is_starter(event, data) || thread_payload.mask(event, data) != data {
+    True -> Error(Nil)
+    False -> Ok(data)
+  }
+}
+
+fn is_starter(event: String, data: JsonTree) -> Bool {
+  event == "MESSAGE_CREATE"
+  && json_tree.field(data, "type") == Ok(json_tree.Int(thread_starter_message))
+}
+
 pub fn strip_internal(data: JsonTree) -> JsonTree {
   case data {
     json_tree.Object(fields) ->
@@ -293,11 +333,7 @@ fn starter_groups(
   data: JsonTree,
   recipients: List(Entry),
 ) -> List(#(List(Entry), JsonTree)) {
-  case
-    event == "MESSAGE_CREATE"
-    && json_tree.field(data, "type")
-    == Ok(json_tree.Int(thread_starter_message))
-  {
+  case is_starter(event, data) {
     False -> [#(recipients, data)]
     True -> {
       let by_key =

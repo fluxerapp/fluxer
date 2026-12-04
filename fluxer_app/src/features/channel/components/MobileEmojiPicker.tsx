@@ -34,7 +34,7 @@ import {
 	checkEmojiAvailability,
 	shouldShowEmojiPremiumUpsell,
 } from '@app/features/expressions/utils/ExpressionPermissionUtils';
-
+import {EMOJIS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Permission from '@app/features/permissions/state/Permission';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {usePremiumUpsellData} from '@app/features/premium/hooks/usePremiumUpsellData';
@@ -265,6 +265,8 @@ export const MobileEmojiPicker = observer(
 								)}
 								<div
 									ref={rowListRef}
+									role="grid"
+									aria-label={i18n._(EMOJIS_DESCRIPTOR)}
 									style={{position: 'relative', flexShrink: 0, height: `${contentHeight}px`}}
 									data-flx="channel.mobile-emoji-picker.row-list"
 								>

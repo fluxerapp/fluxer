@@ -48,6 +48,7 @@ export interface PlaintextRenderOptions {
 	channelId?: string;
 	preserveMarkdown?: boolean;
 	hideSpoilers?: boolean;
+	hiddenSpoilerText?: string;
 	includeEmojiNames?: boolean;
 	includeLinkUrls?: boolean;
 	mentionChannels?: ReadonlyArray<ChannelMention>;
@@ -102,6 +103,7 @@ const COPYABLE_CHANNEL_MENTION_TYPES = new Set<number>([
 	ChannelTypes.GUILD_TEXT,
 	ChannelTypes.GUILD_ANNOUNCEMENT,
 	ChannelTypes.GUILD_VOICE,
+	ChannelTypes.GUILD_STAGE_VOICE,
 	ChannelTypes.GUILD_LINK,
 	ChannelTypes.GUILD_CATEGORY,
 	ChannelTypes.ANNOUNCEMENT_THREAD,
@@ -154,7 +156,7 @@ function renderNodeToPlaintext(node: Node, options: PlaintextRenderOptions): str
 		}
 		case NodeType.Spoiler: {
 			if (options.hideSpoilers) {
-				return HIDDEN_SPOILER_PLACEHOLDER;
+				return options.hiddenSpoilerText ?? HIDDEN_SPOILER_PLACEHOLDER;
 			}
 			const spoilerNode = node as SpoilerNode;
 			const spoilerContent = renderNodesToPlaintext(spoilerNode.children, options);

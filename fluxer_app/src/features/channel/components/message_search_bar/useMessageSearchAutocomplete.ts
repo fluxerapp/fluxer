@@ -36,6 +36,7 @@ import {isIMEComposing} from '@app/features/messaging/utils/IMECompositionUtils'
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import Permission from '@app/features/permissions/state/Permission';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
+import {isPrimaryModifierPressed} from '@app/features/platform/utils/PlatformHelpers';
 import SearchHistory, {
 	SEARCH_HISTORY_DISPLAY_LIMIT,
 	type SearchHistoryEntry,
@@ -251,15 +252,8 @@ export function useMessageSearchAutocomplete({
 		});
 	}, [openSearchInput]);
 	useEffect(() => {
-		if (contextId == null || channelGuildId == null || contextId !== channelGuildId) return;
-		SearchHistory.adoptLegacyEntries(
-			contextId,
-			Channels.getGuildChannels(channelGuildId).map((guildChannel) => guildChannel.id),
-		);
-	}, [contextId, channelGuildId]);
-	useEffect(() => {
 		const handleGlobalKeydown = (event: KeyboardEvent) => {
-			const isFind = (event.key === 'f' || event.key === 'F') && (event.metaKey || event.ctrlKey);
+			const isFind = (event.key === 'f' || event.key === 'F') && isPrimaryModifierPressed(event);
 			if (!isFind) return;
 			event.preventDefault();
 			event.stopPropagation();

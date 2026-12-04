@@ -5,7 +5,7 @@ import {Config} from '@app/api/Config';
 import {mapChannelToResponse} from '@app/api/channel/ChannelMappers';
 import {withThreadParentFieldsMany} from '@app/api/channel/services/thread/ThreadParentSettings';
 import type {GuildVisitRow} from '@app/api/database/types/GuildVisitTypes';
-import {type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import {userGuildVisitsActive} from '@app/api/experiment/GuildVisitsGate';
 import {
 	mapGuildEmojiToResponse,
@@ -398,7 +398,7 @@ export class GuildVisitService {
 		const channels = await channelRepository.channelData.listGuildChannels(params.guildId, 'enrolled');
 		const byId = new Map(channels.map((channel) => [channel.id, channel]));
 		const visible = channels.filter((channel) => {
-			if (channel.isThreadOnly() && !viewerActive(params.viewer, params.guildId)) return false;
+			if (channel.isThreadOnly() && !userViewerActive(params.viewer)) return false;
 			const parent =
 				channel.parentId && channel.type !== ChannelTypes.GUILD_CATEGORY ? (byId.get(channel.parentId) ?? null) : null;
 			const permissions = computeVisitorChannelPermissionsFor({access, channel, parent});

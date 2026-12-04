@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {createHash} from 'node:crypto';
 import type {ApiContext} from '@app/api/ApiContext';
 import * as AuthMfa from '@app/api/auth/AuthMfa';
 import {applyPendingRecovery} from '@app/api/auth/AuthRecoveryKit';
@@ -125,10 +126,53 @@ export interface IpAuthorizationTicketCache {
 	inviteCode?: string | null;
 	resendUsed?: boolean;
 	createdAt: number;
+	pendingKey?: string;
 }
+
+const IP_AUTHORIZATION_RESEND_DELAY_SECONDS = 30;
+const IP_AUTHORIZATION_TICKET_TTL_SECONDS = seconds('15 minutes');
+const PENDING_TICKET_LOCK_SECONDS = 10;
+const PENDING_TICKET_WAIT_STEPS = 8;
+const PENDING_TICKET_WAIT_MS = 250;
 
 export function getTicketCacheKey(ticket: string): string {
 	return `ip-auth-ticket-v2:${ticket}`;
+}
+
+function getPendingTicketKey(userId: string, ip: string): string {
+	return `ip-auth-pending:${userId}:${createHash('sha256').update(ip).digest('hex')}`;
+}
+
+async function findPendingTicket(
+	cache: ApiContext['services']['cache'],
+	user: User,
+	pendingKey: string,
+): Promise<{ticket: string; payload: IpAuthorizationTicketCache} | null> {
+	const ticket = await cache.get<string>(pendingKey);
+	if (!ticket) return null;
+	const payload = await cache.get<IpAuthorizationTicketCache>(getTicketCacheKey(ticket));
+	if (!payload || payload.userId !== user.id.toString() || payload.email !== user.email) return null;
+	if (user.passwordLastChangedAt !== null && payload.createdAt < user.passwordLastChangedAt.getTime()) return null;
+	return {ticket, payload};
+}
+
+function pendingTicketResendIn(payload: IpAuthorizationTicketCache, now: number): number {
+	const elapsed = Math.floor((now - payload.createdAt) / 1000);
+	if (payload.resendUsed) return Math.max(0, IP_AUTHORIZATION_TICKET_TTL_SECONDS - elapsed);
+	return Math.max(0, IP_AUTHORIZATION_RESEND_DELAY_SECONDS - elapsed);
+}
+
+async function waitForPendingTicket(
+	cache: ApiContext['services']['cache'],
+	user: User,
+	pendingKey: string,
+): Promise<{ticket: string; payload: IpAuthorizationTicketCache} | null> {
+	for (let step = 0; step < PENDING_TICKET_WAIT_STEPS; step++) {
+		await new Promise((resolve) => setTimeout(resolve, PENDING_TICKET_WAIT_MS));
+		const pending = await findPendingTicket(cache, user, pendingKey);
+		if (pending) return pending;
+	}
+	return null;
 }
 
 function getTokenCacheKey(token: string): string {
@@ -167,7 +211,7 @@ export async function resendIpAuthorization(
 	if (payload.resendUsed) {
 		throw new IpAuthorizationResendLimitExceededError();
 	}
-	const minDelay = 30;
+	const minDelay = IP_AUTHORIZATION_RESEND_DELAY_SECONDS;
 	if (secondsSinceCreation < minDelay) {
 		throw new IpAuthorizationResendCooldownError(minDelay - secondsSinceCreation);
 	}
@@ -220,11 +264,12 @@ export async function completeIpAuthorization(
 		throw InputValidationError.fromCode('token', ValidationErrorCodes.INVALID_OR_EXPIRED_AUTHORIZATION_TOKEN);
 	}
 	AuthUtility.assertNonBotUser(ctx, user);
-	await users.createAuthorizedIp(user.id, payload.origin.ip);
+	await users.createAuthorizedIp(user, payload.origin.ip);
 	const [sessionToken] = await AuthSession.createAuthSession(ctx, {user, origin: payload.origin});
 	emitLogin(user, true, {newIp: true});
 	await cache.delete(cacheKey);
 	await cache.delete(getTokenCacheKey(token));
+	if (payload.pendingKey) await cache.delete(payload.pendingKey);
 	return {token: sessionToken, user_id: user.id.toString(), ticket: tokenMapping.ticket};
 }
 
@@ -335,8 +380,23 @@ export async function login(
 				instanceConfigRepository.getEffectiveEmailConfig(),
 			]);
 			if (integrationsConfig.email.disable_new_ip_authorization || !effectiveEmailConfig.enabled) {
-				await users.createAuthorizedIp(currentUser.id, clientIp);
+				await users.createAuthorizedIp(currentUser, clientIp);
 			} else {
+				const pendingKey = getPendingTicketKey(currentUser.id.toString(), clientIp);
+				const lockKey = `${pendingKey}:lock`;
+				let pending = await findPendingTicket(cache, currentUser, pendingKey);
+				const lockToken = pending ? null : await cache.acquireLock(lockKey, PENDING_TICKET_LOCK_SECONDS);
+				if (!pending && !lockToken) {
+					pending = await waitForPendingTicket(cache, currentUser, pendingKey);
+				}
+				if (pending) {
+					emitLogin(currentUser, false, {failure: 'ip_authorization_required', newIp: true});
+					throw new IpAuthorizationRequiredError({
+						ticket: pending.ticket,
+						email: currentUser.email!,
+						resendAvailableIn: pendingTicketResendIn(pending.payload, Date.now()),
+					});
+				}
 				const ticket = createIpAuthorizationTicket(await RandomUtils.randomString(64));
 				const authToken = createIpAuthorizationToken(await RandomUtils.randomString(64));
 				const geoipResult = await lookupGeoip(clientIp);
@@ -353,24 +413,28 @@ export async function login(
 					inviteCode: data.invite_code ?? null,
 					resendUsed: false,
 					createdAt: Date.now(),
+					pendingKey,
 				};
-				const ttlSeconds = seconds('15 minutes');
+				const ttlSeconds = IP_AUTHORIZATION_TICKET_TTL_SECONDS;
 				await cache.set<IpAuthorizationTicketCache>(getTicketCacheKey(ticket), cachePayload, ttlSeconds);
+				await cache.set<string>(pendingKey, ticket, ttlSeconds);
+				if (lockToken) await cache.releaseLock(lockKey, lockToken);
 				await cache.set<{
 					ticket: string;
 				}>(`ip-auth-token:${authToken}`, {ticket}, ttlSeconds);
 				await users.createIpAuthorizationToken(currentUser.id, authToken, currentUser.email!);
-				await email.send(
+				const sent = await email.send(
 					'ip_authorization',
 					currentUser.email!,
 					{authorizationToken: authToken, ipAddress: clientIp, location: clientLocation},
 					currentUser.locale,
 				);
+				if (!sent) await cache.delete(pendingKey);
 				emitLogin(currentUser, false, {failure: 'ip_authorization_required', newIp: true});
 				throw new IpAuthorizationRequiredError({
 					ticket,
 					email: currentUser.email!,
-					resendAvailableIn: 30,
+					resendAvailableIn: IP_AUTHORIZATION_RESEND_DELAY_SECONDS,
 				});
 			}
 		}
@@ -535,13 +599,6 @@ export async function completeMfaLogin(
 		await applyPendingRecovery(ctx, user, ticket),
 		ticket,
 	);
-	if (await cache.get<boolean>(mfaTicketNetworkKey(ticket))) {
-		await cache.delete(mfaTicketNetworkKey(ticket));
-		await ctx.services.users.createAuthorizedIp(
-			sessionUser.id,
-			requireConfiguredClientIp(request, ctx.services.config.proxy),
-		);
-	}
 	await cache.delete(`mfa-ticket:${ticket}`);
 	await rateLimit.resetLimit(`mfa:ticket:${ticket}`);
 	await rateLimit.resetLimit(`mfa:user:${user.id}`);
@@ -564,22 +621,14 @@ export async function loginMfaWebAuthn(
 	return {user_id: user.id.toString(), token};
 }
 
-function mfaTicketNetworkKey(ticket: string): string {
-	return `mfa-ticket-network:${ticket}`;
-}
-
 export async function createMfaTicketResponse(
 	ctx: ApiContext,
 	user: User,
 	webauthnIsSecondFactor: boolean,
-	options: {authorizeNetwork?: boolean} = {},
 ): Promise<LoginMfaResult> {
 	const {cache} = ctx.services;
 	const ticket = createMfaTicket(await RandomUtils.randomString(64));
 	await cache.set(`mfa-ticket:${ticket}`, user.id.toString(), seconds('5 minutes'));
-	if (options.authorizeNetwork) {
-		await cache.set(mfaTicketNetworkKey(ticket), true, seconds('5 minutes'));
-	}
 	const hasTotp = user.authenticatorTypes.has(UserAuthenticatorTypes.TOTP);
 	const hasBackupCodes = await AuthMfa.hasUnconsumedBackupCodes(ctx, user.id);
 	const allowedMethods: Array<string> = [];

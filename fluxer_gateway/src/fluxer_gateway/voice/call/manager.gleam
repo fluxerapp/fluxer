@@ -2,6 +2,7 @@
 
 import fluxer_gateway/cluster/remote
 import fluxer_gateway/cluster/router
+import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/durations
 import fluxer_gateway/config/env
 import fluxer_gateway/config/settings.{type Settings}
@@ -12,10 +13,12 @@ import fluxer_gateway/telemetry/process_registry
 import fluxer_gateway/voice/call/handoff/codec as call_codec
 import fluxer_gateway/voice/call/server.{type Message as CallMessage}
 import fluxer_gateway/voice/call/state.{type Call, type Init}
+import fluxer_gateway/voice/e2ee
 import fluxer_gateway/voice/metrics as voice_metrics
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Monitor, type Name, type Pid, type Subject}
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
 import gleam/otp/supervision.{type ChildSpecification}
 import gleam/result
@@ -47,6 +50,8 @@ fn adopt_timeout_ms() -> Int {
 
 const adopt_confirm_attempts = 5
 
+const reserved_key_ttl_ms = 60_000
+
 pub type CallRef =
   Subject(CallMessage)
 
@@ -68,6 +73,7 @@ pub opaque type Message {
     reply: Subject(Result(CallRef, CreateError)),
   )
   Lookup(channel: ChannelId, reply: Subject(Result(CallRef, Nil)))
+  ReserveRoomKey(channel: ChannelId, reply: Subject(Option(String)))
   LookupAdopted(channel: ChannelId, reply: Subject(Result(CallRef, Nil)))
   Expect(channel: ChannelId, call: CallRef)
   Adopt(channel: ChannelId, call: Call, reply: Subject(Result(CallRef, Nil)))
@@ -87,11 +93,16 @@ type Tracked {
   Tracked(channel: ChannelId, call: CallRef, monitor: Monitor)
 }
 
+type Reserved {
+  Reserved(key: String, at: Int)
+}
+
 type Manager {
   Manager(
     calls: Dict(Int, Tracked),
     incoming: Dict(Int, Tracked),
     arriving: Dict(Int, Tracked),
+    reserved: Dict(Int, Reserved),
     parent: Pid,
   )
 }
@@ -115,6 +126,7 @@ pub fn supervised(_settings: Settings) -> ChildSpecification(Nil) {
         calls: dict.new(),
         incoming: dict.new(),
         arriving: dict.new(),
+        reserved: dict.new(),
         parent:,
       ))
       |> actor.selecting(selector)
@@ -136,8 +148,8 @@ fn handle(manager: Manager, message: Message) -> actor.Next(Manager, Message) {
           actor.continue(manager)
         }
         Error(Nil) -> {
-          let #(manager, result) =
-            start_call(manager, channel, server.Fresh(init))
+          let #(manager, start) = fresh_start(manager, channel, init)
+          let #(manager, result) = start_call(manager, channel, start)
           process.send(reply, result |> result.replace_error(CreateFailed))
           actor.continue(manager)
         }
@@ -146,6 +158,18 @@ fn handle(manager: Manager, message: Message) -> actor.Next(Manager, Message) {
       process.send(reply, resolve(manager, channel))
       actor.continue(manager)
     }
+    ReserveRoomKey(channel, reply) ->
+      case resolve(manager, channel) {
+        Ok(_) -> {
+          process.send(reply, None)
+          actor.continue(manager)
+        }
+        Error(Nil) -> {
+          let #(manager, key) = reserve(manager, channel)
+          process.send(reply, Some(key))
+          actor.continue(manager)
+        }
+      }
     LookupAdopted(channel, reply) -> {
       process.send(reply, find(manager, channel))
       actor.continue(manager)
@@ -305,6 +329,38 @@ fn drop_tracked(
   Manager(..manager, calls: dict.delete(manager.calls, key))
 }
 
+fn reserve(manager: Manager, channel: ChannelId) -> #(Manager, String) {
+  let now = clock.monotonic_ms()
+  let key = id.channel_id_to_int(channel)
+  let reserved =
+    dict.filter(manager.reserved, fn(_key, found) {
+      now - found.at < reserved_key_ttl_ms
+    })
+  case dict.get(reserved, key) {
+    Ok(found) -> #(Manager(..manager, reserved:), found.key)
+    Error(Nil) -> {
+      let room_key = e2ee.new_key()
+      let reserved = dict.insert(reserved, key, Reserved(room_key, now))
+      #(Manager(..manager, reserved:), room_key)
+    }
+  }
+}
+
+fn fresh_start(
+  manager: Manager,
+  channel: ChannelId,
+  init: Init,
+) -> #(Manager, server.Start) {
+  let key = id.channel_id_to_int(channel)
+  case dict.get(manager.reserved, key) {
+    Ok(found) -> #(
+      Manager(..manager, reserved: dict.delete(manager.reserved, key)),
+      server.Keyed(init, found.key),
+    )
+    Error(Nil) -> #(manager, server.Fresh(init))
+  }
+}
+
 fn resolve(manager: Manager, channel: ChannelId) -> Result(CallRef, Nil) {
   let key = id.channel_id_to_int(channel)
   case dict.get(manager.incoming, key) {
@@ -459,6 +515,14 @@ fn lookup_local(
         Ok(Ok(subject)) -> Ok(subject)
         _ -> Error(NotFound)
       }
+  }
+}
+
+pub fn reserve_room_key(channel: ChannelId) -> Result(Option(String), Nil) {
+  use target <- result.try(owner_node(channel))
+  case wire.speaks(target, wire.room_key_epoch) {
+    True -> request(target, lookup_timeout_ms(), ReserveRoomKey(channel, _))
+    False -> Ok(None)
   }
 }
 

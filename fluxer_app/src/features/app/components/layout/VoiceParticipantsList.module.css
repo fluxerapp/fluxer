@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
 .container {
-	margin-top: 0.25rem;
-	margin-inline-start: 1.5rem;
 	display: flex;
 	flex-direction: column;
-	gap: 0.125rem;
+	gap: 0.0625rem;
+	padding-inline: 1.625rem 0;
 }

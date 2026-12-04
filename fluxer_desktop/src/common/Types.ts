@@ -308,6 +308,8 @@ export interface ElectronAPI {
 	windowMaximize: () => void;
 	windowClose: () => void;
 	windowIsMaximized: () => Promise<boolean>;
+	windowIsShown: () => Promise<boolean>;
+	onWindowShownChange: (callback: (shown: boolean) => void) => () => void;
 	onDownloadsChanged: (handler: (entries: Array<DownloadEntryEvent>) => void) => () => void;
 	downloadsList: () => Promise<Array<DownloadEntryEvent>>;
 	downloadCancel: (id: string) => void;
@@ -404,6 +406,7 @@ export interface ElectronAPI {
 	spellcheckReplaceMisspelling: (replacement: string) => Promise<void>;
 	spellcheckAddWordToDictionary: (word: string) => Promise<void>;
 	passkeyIsSupported: () => Promise<boolean>;
+	passkeySupportsPhone: () => Promise<boolean>;
 	passkeyAuthenticate: (
 		options: PublicKeyCredentialRequestOptionsJSON,
 		requestContext?: {pin?: string; instanceKey?: string},

@@ -57,7 +57,7 @@ function channelLayoutRank(channel: {type: number}): number {
 	) {
 		return 0;
 	}
-	if (channel.type === ChannelTypes.GUILD_VOICE) return 1;
+	if (channel.type === ChannelTypes.GUILD_VOICE || channel.type === ChannelTypes.GUILD_STAGE_VOICE) return 1;
 	return 2;
 }
 

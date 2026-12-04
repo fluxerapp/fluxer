@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {Config} from '@app/api/Config';
 import {getCachedInstancePremiumMode} from '@app/api/limits/InstancePremiumModeCache';
 import type {BillingCatalogMode, StoredBillingConfig} from '@fluxer/schema/src/domains/admin/InstanceBillingSchemas';
+import {GIFT_CHECKOUT_MAX_QUANTITY} from '@fluxer/schema/src/domains/premium/GiftCodeSchemas';
 
 export type {StoredBillingConfig} from '@fluxer/schema/src/domains/admin/InstanceBillingSchemas';
 
@@ -11,8 +12,11 @@ export interface BillingPriceSet {
 	monthly: string | null;
 	yearly: string | null;
 	gift_1_month: string | null;
+	gift_6_month: string | null;
 	gift_1_year: string | null;
 }
+
+const DEFAULT_GIFT_MAX_QUANTITY = 1;
 
 export interface EffectiveBillingConfig {
 	enabled: boolean;
@@ -27,6 +31,7 @@ export interface EffectiveBillingConfig {
 	prices: Record<string, BillingPriceSet>;
 	countryCurrencies: Record<string, string>;
 	legacyPrices: Record<string, Array<string>>;
+	giftMaxQuantity: number;
 	version: string;
 }
 
@@ -38,6 +43,7 @@ const ENV_CATALOG: ReadonlyArray<{
 	monthly: EnvPriceKey;
 	yearly: EnvPriceKey;
 	gift_1_month: EnvPriceKey;
+	gift_6_month?: EnvPriceKey;
 	gift_1_year: EnvPriceKey;
 }> = [
 	{
@@ -45,6 +51,7 @@ const ENV_CATALOG: ReadonlyArray<{
 		monthly: 'monthlyUsd',
 		yearly: 'yearlyUsd',
 		gift_1_month: 'gift1MonthUsd',
+		gift_6_month: 'gift6MonthUsd',
 		gift_1_year: 'gift1YearUsd',
 	},
 	{
@@ -52,6 +59,7 @@ const ENV_CATALOG: ReadonlyArray<{
 		monthly: 'monthlyEur',
 		yearly: 'yearlyEur',
 		gift_1_month: 'gift1MonthEur',
+		gift_6_month: 'gift6MonthEur',
 		gift_1_year: 'gift1YearEur',
 	},
 	{
@@ -66,6 +74,7 @@ const ENV_CATALOG: ReadonlyArray<{
 		monthly: 'monthlyDkk',
 		yearly: 'yearlyDkk',
 		gift_1_month: 'gift1MonthDkk',
+		gift_6_month: 'gift6MonthDkk',
 		gift_1_year: 'gift1YearDkk',
 	},
 	{
@@ -87,6 +96,7 @@ const ENV_CATALOG: ReadonlyArray<{
 		monthly: 'monthlyNok',
 		yearly: 'yearlyNok',
 		gift_1_month: 'gift1MonthNok',
+		gift_6_month: 'gift6MonthNok',
 		gift_1_year: 'gift1YearNok',
 	},
 	{
@@ -101,6 +111,7 @@ const ENV_CATALOG: ReadonlyArray<{
 		monthly: 'monthlySek',
 		yearly: 'yearlySek',
 		gift_1_month: 'gift1MonthSek',
+		gift_6_month: 'gift6MonthSek',
 		gift_1_year: 'gift1YearSek',
 	},
 	{
@@ -173,9 +184,10 @@ function buildEnvPrices(): Record<string, BillingPriceSet> {
 			monthly: normalizeId(env[entry.monthly]),
 			yearly: normalizeId(env[entry.yearly]),
 			gift_1_month: normalizeId(env[entry.gift_1_month]),
+			gift_6_month: entry.gift_6_month ? normalizeId(env[entry.gift_6_month]) : null,
 			gift_1_year: normalizeId(env[entry.gift_1_year]),
 		};
-		if (set.monthly || set.yearly || set.gift_1_month || set.gift_1_year) {
+		if (set.monthly || set.yearly || set.gift_1_month || set.gift_6_month || set.gift_1_year) {
 			prices[entry.currency] = set;
 		}
 	}
@@ -199,10 +211,18 @@ function buildOperatorPrices(stored: NonNullable<StoredBillingConfig['prices']>)
 			monthly: normalizeId(set.monthly),
 			yearly: normalizeId(set.yearly),
 			gift_1_month: normalizeId(set.gift_1_month),
+			gift_6_month: normalizeId(set.gift_6_month),
 			gift_1_year: normalizeId(set.gift_1_year),
 		};
 	}
 	return prices;
+}
+
+function clampGiftMaxQuantity(value: number | null | undefined): number {
+	if (value == null || !Number.isInteger(value)) {
+		return DEFAULT_GIFT_MAX_QUANTITY;
+	}
+	return Math.min(GIFT_CHECKOUT_MAX_QUANTITY, Math.max(DEFAULT_GIFT_MAX_QUANTITY, value));
 }
 
 function computeEffectiveBillingConfig(): Omit<EffectiveBillingConfig, 'version'> {
@@ -226,6 +246,7 @@ function computeEffectiveBillingConfig(): Omit<EffectiveBillingConfig, 'version'
 			stored?.legacy_prices != null
 				? Object.fromEntries(Object.entries(stored.legacy_prices).map(([slot, ids]) => [slot, [...ids]]))
 				: buildEnvLegacyPrices(),
+		giftMaxQuantity: clampGiftMaxQuantity(stored?.gift_max_quantity ?? Config.stripe.giftMaxQuantity),
 	};
 }
 
@@ -289,6 +310,10 @@ export function isCurrentCatalogPriceId(
 ): boolean {
 	return Object.values(config.prices).some(
 		(set) =>
-			set.monthly === priceId || set.yearly === priceId || set.gift_1_month === priceId || set.gift_1_year === priceId,
+			set.monthly === priceId ||
+			set.yearly === priceId ||
+			set.gift_1_month === priceId ||
+			set.gift_6_month === priceId ||
+			set.gift_1_year === priceId,
 	);
 }

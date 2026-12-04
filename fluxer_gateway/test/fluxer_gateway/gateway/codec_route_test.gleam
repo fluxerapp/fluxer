@@ -57,8 +57,6 @@ pub fn routes_test() {
   let assert codec.Forward(session.LazyRequest(_)) =
     codec.route(opcode.LazyRequest, data("null"))
   let assert codec.Reject(error.UnknownOpcode, _) =
-    codec.route(opcode.VoiceServerPing, data("{}"))
-  let assert codec.Reject(error.UnknownOpcode, _) =
     codec.route(opcode.RequestForumUnreads, data("1"))
   let assert codec.Forward(session.RequestForumUnreads(_)) =
     codec.route(opcode.RequestForumUnreads, data("{}"))

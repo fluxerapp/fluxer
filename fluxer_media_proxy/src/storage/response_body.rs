@@ -6,7 +6,7 @@ use crate::{
     storage::StorageError,
 };
 use bytes::Bytes;
-use futures_util::{Stream, StreamExt as _};
+use futures_util::{Stream, StreamExt as _, TryStreamExt as _};
 use parking_lot::Mutex;
 use std::{
     io,
@@ -97,6 +97,73 @@ pub(super) async fn read_response_bytes(
         Bytes::from(body),
         buffer_budget.into_reservation(),
     ))
+}
+
+pub(super) async fn read_response_bytes_split<F>(
+    first: reqwest::Response,
+    rest: Vec<F>,
+    parallel_parts: usize,
+    part_bytes: usize,
+    expected_length: usize,
+    budget: &ByteBudget,
+) -> Result<BudgetedBytes, StorageError>
+where
+    F: Future<Output = Result<reqwest::Response, StorageError>>,
+{
+    let _transport_chunk_reservation = budget
+        .try_reserve(response_body_limit::RESPONSE_BODY_TRANSPORT_CHUNK_BYTES_MAX)
+        .ok_or(StorageError::BufferBudgetExhausted)?;
+    let mut buffer_budget = ReadBufferBudget::reserve(budget, expected_length)?;
+    let mut body = Vec::new();
+    body.try_reserve_exact(expected_length)
+        .map_err(|_| StorageError::BufferAllocationFailed)?;
+    buffer_budget.grow_to(body.capacity())?;
+    body.resize(expected_length, 0);
+    let mut parts = body.chunks_mut(part_bytes);
+    let first_part = parts.next().ok_or(StorageError::ObjectChanged)?;
+    let reads = rest
+        .into_iter()
+        .zip(parts)
+        .map(|(response, part)| async move { read_response_into(response.await?, part).await })
+        .collect::<Vec<_>>();
+    let rest = futures_util::stream::iter(reads)
+        .buffer_unordered(parallel_parts.saturating_sub(1).max(1))
+        .try_collect::<()>();
+    futures_util::try_join!(read_response_into(first, first_part), rest)?;
+    buffer_budget.shrink_to(body.capacity());
+    Ok(BudgetedBytes::budgeted(
+        Bytes::from(body),
+        buffer_budget.into_reservation(),
+    ))
+}
+
+async fn read_response_into(
+    mut response: reqwest::Response,
+    part: &mut [u8],
+) -> Result<(), StorageError> {
+    let mut filled: usize = 0;
+    let mut empty_chunks_remaining =
+        response_body_limit::response_body_chunk_limit(part.len() as u64);
+    while let Some(chunk) = response.chunk().await? {
+        if chunk.is_empty() {
+            empty_chunks_remaining = empty_chunks_remaining.checked_sub(1).ok_or_else(|| {
+                StorageError::ObjectStorage(anyhow::anyhow!(
+                    "object storage response exceeded its empty chunk limit"
+                ))
+            })?;
+            continue;
+        }
+        let end = filled
+            .checked_add(chunk.len())
+            .filter(|end| *end <= part.len())
+            .ok_or(StorageError::ObjectChanged)?;
+        part[filled..end].copy_from_slice(&chunk);
+        filled = end;
+    }
+    if filled != part.len() {
+        return Err(StorageError::ObjectChanged);
+    }
+    Ok(())
 }
 
 pub(super) async fn read_response_bytes_up_to(

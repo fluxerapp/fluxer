@@ -4,13 +4,16 @@ import fluxer_gateway/core/id
 import fluxer_gateway/core/json_scan.{Absent, Found}
 import gleam/bit_array
 import gleam/bytes_tree.{type BytesTree}
+import gleam/dict.{type Dict}
 import gleam/dynamic/decode.{type Decoder}
+import gleam/erlang/atom.{type Atom}
 import gleam/json.{type Json}
 import gleam/list
 import gleam/result
 
 pub opaque type RawJson {
   RawJson(data: BytesTree)
+  Packed(packed: BitArray, size: Int)
 }
 
 pub fn wrap(bytes: BitArray) -> RawJson {
@@ -33,10 +36,41 @@ pub fn concat(parts: List(RawJson)) -> RawJson {
   RawJson(bytes_tree.concat(list.map(parts, to_iodata)))
 }
 
+pub fn pack(raw: RawJson, min_bytes: Int) -> RawJson {
+  case raw {
+    RawJson(data) -> {
+      let size = bytes_tree.byte_size(data)
+      case min_bytes > 0 && size >= min_bytes {
+        True ->
+          Packed(
+            iolist_to_binary(zstd_compress(
+              data,
+              dict.from_list([#(atom.create("compressionLevel"), 1)]),
+            )),
+            size,
+          )
+        False -> raw
+      }
+    }
+    Packed(..) -> raw
+  }
+}
+
+fn tree(raw: RawJson) -> BytesTree {
+  case raw {
+    RawJson(data) -> data
+    Packed(packed, _) -> zstd_decompress(packed)
+  }
+}
+
 pub fn detach(raw: RawJson) -> RawJson {
-  case is_binary(raw.data) {
-    True -> RawJson(copy(raw.data))
-    False -> flatten(raw)
+  case raw {
+    Packed(packed, size) -> Packed(copy_bits(packed), size)
+    RawJson(data) ->
+      case is_binary(data) {
+        True -> RawJson(copy(data))
+        False -> flatten(raw)
+      }
   }
 }
 
@@ -53,19 +87,22 @@ pub fn null() -> RawJson {
 }
 
 pub fn to_json(raw: RawJson) -> Json {
-  tree_json(raw.data)
+  tree_json(tree(raw))
 }
 
 pub fn to_iodata(raw: RawJson) -> BytesTree {
-  raw.data
+  tree(raw)
 }
 
 pub fn to_bits(raw: RawJson) -> BitArray {
-  iolist_to_binary(raw.data)
+  iolist_to_binary(tree(raw))
 }
 
 pub fn byte_size(raw: RawJson) -> Int {
-  bytes_tree.byte_size(raw.data)
+  case raw {
+    RawJson(data) -> bytes_tree.byte_size(data)
+    Packed(_, size) -> size
+  }
 }
 
 pub fn read(raw: RawJson, decoder: Decoder(a)) -> Result(a, Nil) {
@@ -219,6 +256,15 @@ fn is_binary(tree: BytesTree) -> Bool
 
 @external(erlang, "binary", "copy")
 fn copy(tree: BytesTree) -> BytesTree
+
+@external(erlang, "binary", "copy")
+fn copy_bits(bytes: BitArray) -> BitArray
+
+@external(erlang, "zstd", "compress")
+fn zstd_compress(data: BytesTree, options: Dict(Atom, Int)) -> BytesTree
+
+@external(erlang, "zstd", "decompress")
+fn zstd_decompress(data: BitArray) -> BytesTree
 
 @external(erlang, "binary", "copy")
 fn copy_string(text: String) -> String

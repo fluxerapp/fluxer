@@ -116,7 +116,7 @@ fn envelope(message: precopy.Envelope) -> Nil {
 
 fn stage_bulk(entity: Key, move: MoveId) -> Subject(precopy.Ack) {
   let reply = process.new_subject()
-  let assert Ok(bulk) = guild_adapter.snapshot(entity, move, 3)
+  let assert Ok(bulk) = guild_adapter.snapshot(entity, move, 4)
   envelope(precopy.Bulk(move:, entity:, blob: bulk, reply:))
   assert process.receive(reply, 30_000) == Ok(precopy.Staged(move, 0))
   reply
@@ -129,7 +129,7 @@ fn ship_round(
   reply: Subject(precopy.Ack),
 ) -> Int {
   let assert Ok(#(blob, changes)) =
-    guild_adapter.changes(entity, move, 3, round)
+    guild_adapter.changes(entity, move, 4, round)
   envelope(precopy.Round(move:, round:, blob:, reply:))
   assert process.receive(reply, 10_000) == Ok(precopy.Staged(move, round))
   changes
@@ -284,7 +284,7 @@ pub fn precopied_move_carries_changes_made_during_the_copy_test() {
   assert seen_ids(fake.drain(member, 100)) == ["1"]
   let users = [1, 2, 3, 4, 5, 9, 10]
   let expected = member_answers(handle, users)
-  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 3, at(5))
+  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(5))
   let tail = decoded(frozen)
   assert tail.staged == Some(guild_codec.Staged(move:, round: 1, removed: []))
   assert list.length(tail.loaded.members) == 2
@@ -325,8 +325,8 @@ pub fn staging_behind_its_tail_refuses_the_install_and_the_source_thaws_test() {
   let _ = stage_bulk(entity, move)
   fixture.dispatch(handle, "GUILD_MEMBER_ADD", fixture.member(9, []))
   fixture.sync(handle)
-  let assert Ok(#(_, 1)) = guild_adapter.changes(entity, move, 3, 1)
-  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 3, at(5))
+  let assert Ok(#(_, 1)) = guild_adapter.changes(entity, move, 4, 1)
+  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(5))
   send_message(handle, 4)
   let assert Error(_) = guild_adapter.install(entity, me(), at(6), frozen.tail)
   assert precopy.take(move) == Error(Nil)
@@ -359,7 +359,7 @@ pub fn dropped_or_cancelled_precopy_falls_back_to_a_full_tail_test() {
   hooks.cancel(entity, move)
   fixture.sync(handle)
   assert precopy.take(move) == Error(Nil)
-  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 3, at(5))
+  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(5))
   let tail = decoded(frozen)
   assert tail.staged == None
   assert list.length(tail.loaded.members) == 2
@@ -385,14 +385,14 @@ pub fn precopy_driver_settles_and_the_move_commits_test() {
       hooks(),
       entity,
       move,
-      3,
+      4,
       me(),
       precopy.default_plan(),
       clock.monotonic_ms,
     )
   assert copied.rounds == 1
   assert copied.last_changes == 0
-  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 3, at(5))
+  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(5))
   let assert Some(_) = decoded(frozen).staged
   let assert Ok(arrival) =
     guild_adapter.install(entity, me(), at(6), frozen.tail)
@@ -449,7 +449,7 @@ pub fn measure(size: Int, sessions: Int, late_changes: Int) -> Measured {
       hooks(),
       entity,
       move,
-      3,
+      4,
       me(),
       precopy.default_plan(),
       clock.monotonic_ms,
@@ -466,7 +466,7 @@ pub fn measure(size: Int, sessions: Int, late_changes: Int) -> Measured {
   let probe = [1, 2, size / 2, size]
   let expected = member_answers(handle, probe)
   let frozen_at = clock.monotonic_ms()
-  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 3, at(5))
+  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(5))
   let assert Ok(arrival) =
     guild_adapter.install(entity, me(), at(6), frozen.tail)
   let assert Ok(Nil) =
@@ -539,7 +539,7 @@ fn timed_move(
       hooks(),
       entity,
       move,
-      3,
+      4,
       me(),
       precopy.default_plan(),
       clock.monotonic_ms,
@@ -554,7 +554,7 @@ fn timed_move(
   })
   fixture.sync(handle)
   let frozen_at = clock.monotonic_ms()
-  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 3, at(from_epoch))
+  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(from_epoch))
   let assert Ok(arrival) =
     guild_adapter.install(entity, me(), at(from_epoch + 1), frozen.tail)
   let assert Ok(Nil) =
@@ -718,7 +718,7 @@ pub fn precopied_move_gates_private_channels_by_the_target_role_sets_test() {
   fixture.dispatch(handle, "MESSAGE_CREATE", private_message(1))
   assert seen_ids(fake.drain(reader, 100)) == ["1"]
   assert seen_ids(fake.drain(outsider, 100)) == []
-  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 3, at(5))
+  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(5))
   assert decoded(frozen).staged
     == Some(guild_codec.Staged(move:, round: 0, removed: []))
   let assert Ok(arrival) =

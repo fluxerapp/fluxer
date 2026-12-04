@@ -17,6 +17,13 @@ import {
 } from '@app/api/guild/GuildModel';
 import {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {
+	GatewayVoiceStateWire,
+	StageInstanceWire,
+	StageVoiceIdentity,
+	VoiceStageUpdateParams,
+	VoiceStageUpdateResult,
+} from '@app/api/infrastructure/GatewayService';
+import type {
 	CallCaller,
 	CallData,
 	GatewayChannelMention,
@@ -31,6 +38,7 @@ import type {
 import {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {mapUserToPartialResponse} from '@app/api/user/UserMappers';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import type {StageInstanceRemoveReason} from '@fluxer/constants/src/StageConstants';
 import {THREAD_AWARE_ALL_PERMISSIONS} from '@fluxer/constants/src/ThreadPermissionUtils';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
@@ -773,6 +781,7 @@ export class NoopGatewayService implements IGatewayService {
 	async getVoiceStatesForChannel(_params: {
 		guildId?: GuildID;
 		channelId: ChannelID;
+		speakersOnly?: boolean;
 	}): Promise<{voiceStates: Array<GatewayVoiceStateEntry>}> {
 		return {voiceStates: []};
 	}
@@ -782,6 +791,40 @@ export class NoopGatewayService implements IGatewayService {
 	} | null> {
 		return null;
 	}
+
+	async stageInstancePut(_params: {
+		guildId: GuildID;
+		instance: StageInstanceWire;
+		actorId: UserID | null;
+		promoteActor: boolean;
+	}): Promise<{actorPromoted: boolean}> {
+		return {actorPromoted: false};
+	}
+
+	async stageInstanceRemove(_params: {
+		guildId: GuildID;
+		channelId: ChannelID;
+		instanceId: bigint;
+		reason: StageInstanceRemoveReason;
+		disconnectAll: boolean;
+	}): Promise<void> {}
+
+	async voiceStageUpdate(_params: VoiceStageUpdateParams): Promise<VoiceStageUpdateResult> {
+		return {transition: 'none'};
+	}
+
+	async voiceStateGet(_params: {guildId: GuildID; userId: UserID}): Promise<GatewayVoiceStateWire | null> {
+		return null;
+	}
+
+	async voiceConfirmJoins(_params: {
+		guildId: GuildID;
+		confirms: ReadonlyArray<StageVoiceIdentity>;
+	}): Promise<Array<string>> {
+		return [];
+	}
+
+	async voiceLeftBatch(_params: {guildId: GuildID; leaves: ReadonlyArray<StageVoiceIdentity>}): Promise<void> {}
 
 	async moveMember(_params: {
 		guildId: GuildID;

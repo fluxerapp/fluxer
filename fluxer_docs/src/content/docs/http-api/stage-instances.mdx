@@ -1,0 +1,151 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Stage instances
+description: Stage instance objects and the routes that start, change, read and end a live stage.
+---
+
+import RouteHeader from '@/components/RouteHeader.astro';
+
+A stage instance is a live event in a [stage channel](/voice/#stage-channels). A stage channel has at most one instance, and the stage is live while it has one. Every route here returns 403 `STAGE_CHANNELS_UNAVAILABLE` when stage channels are off on the instance or [for the guild](/http-api/guilds/#guild-features), 404 `UNKNOWN_CHANNEL` when the channel doesn't exist, and 400 `CHANNEL_MUST_BE_STAGE` when the channel isn't a stage channel.
+
+## Stage instance object
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | snowflake | The ID of the stage instance |
+| guild_id | snowflake | The ID of the guild |
+| channel_id | snowflake | The ID of the stage channel |
+| topic | string | The topic of the stage (1-120 characters) |
+| privacy_level | integer | The [privacy level](#privacy-levels), always `2` |
+| discoverable_disabled | boolean | Always `true` |
+| guild_scheduled_event_id | ?snowflake | Always null |
+
+### Example
+
+```json
+{
+  "id": "1502001882200000000",
+  "guild_id": "1189375284394692608",
+  "channel_id": "1189375284394692611",
+  "topic": "Monthly community Q&A",
+  "privacy_level": 2,
+  "discoverable_disabled": true,
+  "guild_scheduled_event_id": null
+}
+```
+
+## Privacy levels
+
+| Value | Name | Description |
+| --- | --- | --- |
+| 1 | PUBLIC | Not supported, and a request with it returns 400 `STAGE_PRIVACY_LEVEL_UNSUPPORTED` |
+| 2 | GUILD_ONLY | Only members who can view the channel can see and join the stage |
+
+## Stage moderators
+
+A stage moderator has `MANAGE_CHANNELS`, `MUTE_MEMBERS` and `MOVE_MEMBERS` in the stage channel after overwrites, or `ADMINISTRATOR`. The routes that start, change or end a stage need a stage moderator, and a caller who isn't one gets 403 `MISSING_PERMISSIONS`.
+
+## Create stage instance
+
+<RouteHeader method="POST" path="/v1/stage-instances" bot auditReason />
+
+Starts a stage and returns its [stage instance object](#stage-instance-object). You need to be a [stage moderator](#stage-moderators), and `send_start_notification` also needs `MENTION_EVERYONE`.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| channel_id | snowflake | The ID of the stage channel |
+| topic | string | The topic of the stage (1-120 characters after trimming) |
+| privacy_level? | integer | The [privacy level](#privacy-levels), which must be `2` (default `2`) |
+| send_start_notification? | boolean | Whether the start message mentions everyone who can view the channel (default false) |
+| guild_scheduled_event_id? | ?snowflake | Must be null or left out |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [stage instance](#stage-instance-object) object | The stage started |
+| 400 | [error response](/http-api/#error-response) | `CHANNEL_MUST_BE_STAGE` when the channel isn't a stage channel |
+| 400 | [error response](/http-api/#error-response) | `STAGE_ALREADY_OPEN` when the channel already has a stage instance |
+| 400 | [error response](/http-api/#error-response) | `STAGE_PRIVACY_LEVEL_UNSUPPORTED` when `privacy_level` is `1` |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when the caller isn't a stage moderator, or sends `send_start_notification` without `MENTION_EVERYONE` |
+| 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when stage channels are off for the guild |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_GUILD_SCHEDULED_EVENT` when `guild_scheduled_event_id` is set |
+| 503 | [error response](/http-api/#error-response) | `STAGE_UNAVAILABLE` when the Gateway couldn't start the stage. Try again later |
+
+Fluxer sends [Stage Instance Create](/gateway/events/#stage-instance-create), writes a `STAGE_INSTANCE_CREATE` [audit log entry](/http-api/guild-audit-logs/#audit-actions) and posts a `STAGE_START` [system message](/http-api/messages/#message-types) in the stage channel. With `send_start_notification`, that message mentions everyone. When the caller is connected to the stage, they become a speaker.
+
+The rate limit is 10 requests per 60 seconds, on the `stage_instance:create` bucket.
+
+## Get stage instance
+
+<RouteHeader method="GET" path="/v1/stage-instances/{channel_id}" bot />
+
+Returns the [stage instance object](#stage-instance-object) of a live stage. You need `VIEW_CHANNEL`.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [stage instance](#stage-instance-object) object | The stage is live |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_CHANNEL` when the caller can't view the channel |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_STAGE_INSTANCE` when the stage isn't live |
+
+The rate limit is 50 requests per 10 seconds, on the `stage_instance:read::channel_id` bucket.
+
+## Modify stage instance
+
+<RouteHeader method="PATCH" path="/v1/stage-instances/{channel_id}" bot auditReason />
+
+Changes a live stage and returns its [stage instance object](#stage-instance-object). You need to be a [stage moderator](#stage-moderators).
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| topic? | string | The topic of the stage (1-120 characters after trimming) |
+| privacy_level? | integer | The [privacy level](#privacy-levels), which must be `2` |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [stage instance](#stage-instance-object) object | The stage was changed |
+| 400 | [error response](/http-api/#error-response) | `STAGE_PRIVACY_LEVEL_UNSUPPORTED` when `privacy_level` is `1` |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when the caller isn't a stage moderator |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_STAGE_INSTANCE` when the stage isn't live |
+
+Fluxer sends [Stage Instance Update](/gateway/events/#stage-instance-update) and writes a `STAGE_INSTANCE_UPDATE` [audit log entry](/http-api/guild-audit-logs/#audit-actions). A new topic also posts a `STAGE_TOPIC` [system message](/http-api/messages/#message-types).
+
+The rate limit is 10 requests per 60 seconds, on the `stage_instance::channel_id` bucket.
+
+## Delete stage instance
+
+<RouteHeader method="DELETE" path="/v1/stage-instances/{channel_id}" bot auditReason />
+
+Ends a live stage and returns 204. You need to be a [stage moderator](#stage-moderators). Every speaker and invited member moves to the audience, every raised hand is lowered, and everyone stays connected.
+
+### Query parameters
+
+| Field | Type | Description |
+| --- | --- | --- |
+| disconnect_all? | boolean | Whether to also disconnect everyone from the stage, which needs `MOVE_MEMBERS` (default false) |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | The stage ended |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when the caller isn't a stage moderator |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_STAGE_INSTANCE` when the stage isn't live |
+
+Fluxer sends [Stage Instance Delete](/gateway/events/#stage-instance-delete), a [Voice State Update](/gateway/events/#voice-state-update) with `suppress: true` for each speaker, writes a `STAGE_INSTANCE_DELETE` [audit log entry](/http-api/guild-audit-logs/#audit-actions) and posts a `STAGE_END` [system message](/http-api/messages/#message-types). With `disconnect_all`, Fluxer disconnects the audience in batches of up to 500 a second after it returns 204. If the call to the Gateway fails, the stage still ends and the route still returns 204. The Gateway then ends it within about 30 seconds, without disconnecting anyone.
+
+The rate limit is 10 requests per 60 seconds, on the `stage_instance::channel_id` bucket.
+
+## Automatic end
+
+A live stage with no speakers and no [stage moderator](#stage-moderators) in it for 5 minutes ends on its own. A live stage also ends on its own about a minute after the last [stage moderator](#stage-moderators) in it leaves, as long as a moderator joined it while it was live. In both cases Fluxer sends [Stage Instance Delete](/gateway/events/#stage-instance-delete) and posts a `STAGE_END` message with the `STAGE_ENDED_AUTOMATICALLY` [flag](/http-api/messages/#message-flags), writes no audit log entry and disconnects nobody. Deleting a stage channel also ends its stage, and the Stage Instance Delete comes before the [Channel Delete](/gateway/events/#channel-delete).

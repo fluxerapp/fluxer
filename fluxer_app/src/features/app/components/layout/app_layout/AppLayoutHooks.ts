@@ -6,11 +6,11 @@ import {
 	type NagbarState,
 	NagbarType,
 } from '@app/features/app/components/layout/app_layout/AppLayoutTypes';
-import {useAndroidAppNagbarStarted} from '@app/features/app/components/layout/app_layout/nagbars/AndroidAppNagbarSchedule';
 import {
 	useInstanceNoticeRefresh,
 	useVisibleInstanceNotice,
 } from '@app/features/app/components/layout/app_layout/nagbars/InstanceNoticeState';
+import {useStageSpeakerInvite} from '@app/features/app/components/layout/app_layout/nagbars/StageSpeakerInviteNagbar';
 import {isScheduledMaintenanceNagbarDismissed} from '@app/features/app/components/layout/app_layout/ScheduledMaintenanceDismissal';
 import Config from '@app/features/app/config/Config';
 import DomainMovedNotice from '@app/features/app/domain_migration/DomainMovedNotice';
@@ -23,7 +23,6 @@ import Channels from '@app/features/channel/state/Channels';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import * as NotificationUtils from '@app/features/notification/utils/NotificationUtils';
-import {isIOSMobileOrTabletUserAgent} from '@app/features/platform/notifications/NotificationAlertOptions';
 import {resolvePriceAnnouncementCampaign} from '@app/features/premium/config/PriceAnnouncementCampaign';
 import {resolvePurchaseAccountState} from '@app/features/premium/hooks/usePurchaseAccountGate';
 import PremiumState from '@app/features/premium/state/PremiumState';
@@ -205,13 +204,11 @@ export const useNagbarConditions = (): NagbarConditions => {
 		if (nagbarState.forceDesktopDownload) return true;
 		return isDesktopBrowser && syncedDismissalsLoaded && !nagbarState.desktopDownloadDismissed;
 	})();
-	const androidAppNagbarStarted = useAndroidAppNagbarStarted();
-	const canShowAndroidApp = (() => {
-		if (nagbarState.forceHideAndroidApp) return false;
-		if (nagbarState.forceAndroidApp) return true;
+	const canShowMobileApp = (() => {
+		if (nagbarState.forceHideMobileApp) return false;
+		if (nagbarState.forceMobileApp) return true;
 		if (hasBrokenElectronNativeContext) return false;
-		if (isIOSMobileOrTabletUserAgent(navigator.userAgent, navigator.maxTouchPoints)) return false;
-		return androidAppNagbarStarted && syncedDismissalsLoaded && !nagbarState.androidAppDismissed;
+		return syncedDismissalsLoaded && !nagbarState.mobileAppDismissed;
 	})();
 	const canShowVisionaryMfa = (() => {
 		if (isSelfHosted) return false;
@@ -284,6 +281,7 @@ export const useNagbarConditions = (): NagbarConditions => {
 			startupVoiceSessionRestoreSnapshotKey && startupVoiceSessionRestoreSnapshotKey === voiceSessionRestoreSnapshotKey,
 		);
 	})();
+	const canShowStageSpeakerInvite = useStageSpeakerInvite() !== null;
 	const canShowSoftwareEncoder = SoftwareEncoderWarning.showWarning;
 	const canShowStreamerMode = StreamerMode.shouldShowNagbar;
 	const canShowWindowsFont =
@@ -389,10 +387,11 @@ export const useNagbarConditions = (): NagbarConditions => {
 		canShowLegacyPriceOptIn,
 		canShowGiftInventory,
 		canShowDesktopDownload,
-		canShowAndroidApp,
+		canShowMobileApp,
 		canShowGuildMembershipCta,
 		canShowVisionaryMfa,
 		canShowVoiceSessionRestore,
+		canShowStageSpeakerInvite,
 		needsTermsAcceptance,
 		canShowSoftwareEncoder,
 		canShowStreamerMode,
@@ -471,6 +470,12 @@ export const useActiveNagbars = (conditions: NagbarConditions): Array<NagbarStat
 				dismissible: true,
 			},
 			{
+				type: NagbarType.STAGE_SPEAKER_INVITE,
+				priority: -4.5,
+				visible: conditions.canShowStageSpeakerInvite,
+				dismissible: true,
+			},
+			{
 				type: NagbarType.VOICE_SESSION_RESTORE,
 				priority: -3.5,
 				visible: conditions.canShowVoiceSessionRestore,
@@ -513,9 +518,9 @@ export const useActiveNagbars = (conditions: NagbarConditions): Array<NagbarStat
 				dismissible: true,
 			},
 			{
-				type: NagbarType.ANDROID_APP,
+				type: NagbarType.MOBILE_APP,
 				priority: 7.5,
-				visible: conditions.canShowAndroidApp,
+				visible: conditions.canShowMobileApp,
 				dismissible: true,
 			},
 			{

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/core/channel.{type Channel}
 import fluxer_gateway/core/guild.{type GuildFacts, type GuildRef} as core_guild
-import fluxer_gateway/core/id.{type UserId}
+import fluxer_gateway/core/id.{type ChannelId, type UserId}
 import fluxer_gateway/core/member.{type Member} as core_member
-import fluxer_gateway/core/raw_json
-import fluxer_gateway/core/session
+import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/user as core_user
 import fluxer_gateway/guild/data.{type GuildData}
 import fluxer_gateway/guild/inbox.{type Control}
+import fluxer_gateway/guild/list_pacer
 import fluxer_gateway/guild/members.{type MembersTable}
 import fluxer_gateway/guild/presence/row as presence_row
 import fluxer_gateway/guild/push/dispatch as push_dispatch
@@ -20,9 +21,15 @@ import fluxer_gateway/threads/context.{type Context, Context}
 import fluxer_gateway/threads/message.{type ThreadMsg}
 import fluxer_gateway/threads/store.{type ThreadStore}
 import fluxer_gateway/voice/guild_handler.{type GuildVoice, type VoiceRequest}
+import fluxer_gateway/voice/guild_state
+import fluxer_gateway/voice/stage/model.{type StageState} as stage_model
+import fluxer_gateway/voice/stage/settings as stage_settings
+import gleam/dict.{type Dict}
+import gleam/dynamic/decode
 import gleam/erlang/process.{type Subject, type Timer}
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 
 const small_guild_members = 250
 
@@ -48,11 +55,24 @@ pub opaque type GuildState {
     thread_inbox: Subject(ThreadMsg),
     push: push_dispatch.GuildPush,
     sessions: Sessions,
+    sync_nonces: Dict(String, Int),
     version: Int,
     public_online: Option(Int),
     list_flush: Option(Timer),
     guild_id_json: raw_json.RawJson,
     repair: PermsRepair,
+    pacer: list_pacer.Pacer,
+    channel_wires: Option(ChannelWires),
+    stage: StageState,
+  )
+}
+
+pub type ChannelWires {
+  ChannelWires(
+    channels: List(Channel),
+    patches: Dict(Int, Dict(String, RawJson)),
+    rows: Dict(Int, Channel),
+    wires: Dict(Int, RawJson),
   )
 }
 
@@ -71,6 +91,7 @@ pub fn new(
   thread_inbox thread_inbox: Subject(ThreadMsg),
   push push: push_dispatch.GuildPush,
   sessions sessions: Sessions,
+  pacer pacer: list_pacer.Pacer,
 ) -> GuildState {
   GuildState(
     self_ref:,
@@ -87,6 +108,7 @@ pub fn new(
     thread_inbox:,
     push:,
     sessions:,
+    sync_nonces: dict.new(),
     version: 1,
     public_online: None,
     list_flush: None,
@@ -94,7 +116,98 @@ pub fn new(
       id.json(id.guild_id_to_int(core_guild.id(data.facts))),
     ),
     repair: Intact,
+    pacer:,
+    channel_wires: None,
+    stage: stage_model.new(),
   )
+}
+
+pub fn stage(state: GuildState) -> StageState {
+  state.stage
+}
+
+pub fn set_stage(state: GuildState, stage: StageState) -> GuildState {
+  GuildState(..state, stage:)
+}
+
+pub fn max_stage_video_users(state: GuildState) -> Int {
+  dict.get(state.data.properties, "max_stage_video_channel_users")
+  |> result.try(raw_json.read(_, decode.int))
+  |> result.unwrap(stage_settings.default_max_video_users())
+}
+
+pub fn stage_participants(state: GuildState, channel: ChannelId) -> Int {
+  let listeners = case dict.get(state.stage.audiences, channel) {
+    Ok(found) -> dict.size(found.listeners)
+    Error(Nil) -> 0
+  }
+  listeners + list.length(guild_handler.channel_users(state.voice, channel))
+}
+
+pub fn channel_wires(state: GuildState) -> #(GuildState, ChannelWires) {
+  let current = state.data
+  let found = case state.channel_wires {
+    Some(found)
+      if found.channels == current.channels
+      && found.patches == current.channel_patches
+    ->
+      ChannelWires(
+        ..found,
+        channels: current.channels,
+        patches: current.channel_patches,
+      )
+    previous -> {
+      let #(rows, wires) =
+        list.fold(current.channels, #(dict.new(), dict.new()), fn(acc, row) {
+          let key = id.channel_id_to_int(channel.id(row))
+          let wire = case previous {
+            Some(old) -> reused_wire(old, current, key, row)
+            None -> Error(Nil)
+          }
+          #(
+            dict.insert(acc.0, key, row),
+            dict.insert(
+              acc.1,
+              key,
+              result.lazy_unwrap(wire, fn() { data.channel_wire(current, row) }),
+            ),
+          )
+        })
+      ChannelWires(
+        channels: current.channels,
+        patches: current.channel_patches,
+        rows:,
+        wires:,
+      )
+    }
+  }
+  #(GuildState(..state, channel_wires: Some(found)), found)
+}
+
+fn reused_wire(
+  old: ChannelWires,
+  current: GuildData,
+  key: Int,
+  row: Channel,
+) -> Result(RawJson, Nil) {
+  case dict.get(old.rows, key) {
+    Ok(kept) if kept == row ->
+      case
+        dict.get(old.patches, key) == dict.get(current.channel_patches, key)
+      {
+        True -> dict.get(old.wires, key)
+        False -> Error(Nil)
+      }
+    _ -> Error(Nil)
+  }
+}
+
+pub fn pacer(state: GuildState) -> list_pacer.Pacer {
+  state.pacer
+}
+
+pub fn set_pacer(state: GuildState, pacer: list_pacer.Pacer) -> GuildState {
+  GuildState(..state, pacer:)
 }
 
 pub fn facts(state: GuildState) -> GuildFacts {
@@ -130,6 +243,22 @@ pub fn sessions(state: GuildState) -> Sessions {
 
 pub fn set_sessions(state: GuildState, sessions: Sessions) -> GuildState {
   GuildState(..state, sessions:)
+}
+
+pub fn sync_nonce(state: GuildState, key: String) -> Int {
+  dict.get(state.sync_nonces, key) |> result.unwrap(0)
+}
+
+pub fn set_sync_nonce(
+  state: GuildState,
+  key: String,
+  nonce: Int,
+) -> GuildState {
+  GuildState(..state, sync_nonces: dict.insert(state.sync_nonces, key, nonce))
+}
+
+pub fn drop_sync_nonce(state: GuildState, key: String) -> GuildState {
+  GuildState(..state, sync_nonces: dict.delete(state.sync_nonces, key))
 }
 
 pub fn self_ref(state: GuildState) -> GuildRef {
@@ -261,12 +390,14 @@ pub fn voice_context(
     member: fn(user) { members.get(table, user) },
     channel: fn(id) { data.find_channel(guild_data, id) },
     sessions_of: fn(user) {
-      guild_sessions.entries(sessions)
-      |> list.filter(fn(found) { entry.user(found) == user })
-      |> list.map(fn(found) { session.session_id_to_string(entry.id(found)) })
+      guild_sessions.keys_of(sessions, id.user_id_to_int(user))
     },
     self_voice: state.voice_inbox,
     now_ms:,
+    stage: guild_state.StageView(
+      participants: fn(channel) { stage_participants(state, channel) },
+      max_video: max_stage_video_users(state),
+    ),
   )
 }
 
@@ -379,6 +510,7 @@ pub fn set_push(
 }
 
 pub fn push_inputs(state: GuildState) -> push_dispatch.PushInputs {
+  let sessions = state.sessions
   push_dispatch.PushInputs(
     facts: state.data.facts,
     reader: state.reader,
@@ -386,7 +518,8 @@ pub fn push_inputs(state: GuildState) -> push_dispatch.PushInputs {
     list: state.list,
     members: state.members,
     roles: state.data.roles,
-    sessions: guild_sessions.session_refs(state.sessions),
+    sessions: fn() { guild_sessions.session_refs(sessions) },
+    session_refs: guild_sessions.refs_revision(sessions),
     self_ref: state.self_ref,
   )
 }

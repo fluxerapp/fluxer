@@ -998,6 +998,9 @@
 .voiceHeader {
 	grid-area: header;
 	z-index: 25;
+	--channel-header-mobile-button-background: var(--voice-overlay-light, rgb(255 255 255 / 0.12));
+	--channel-header-mobile-button-background-pressed: var(--voice-overlay-light-strong, rgb(255 255 255 / 0.2));
+	--channel-header-mobile-button-color: #fff;
 	--channel-header-text-primary: #fff;
 	--channel-header-text-muted: #fff;
 	--channel-header-text-tertiary: #fff;
@@ -1467,4 +1470,63 @@
 :global([data-voice-popout-window='true']) .lkParticipantTile .tileControlPill {
 	opacity: 1;
 	pointer-events: auto;
+}
+
+.stageHeaderArea {
+	grid-area: header;
+	z-index: 25;
+	position: relative;
+}
+
+.rootStage {
+	background-color: var(--stage-canvas);
+}
+
+.stageControlBar {
+	align-items: center;
+	height: calc(5rem + env(safe-area-inset-bottom, 0px));
+	padding: 0 1rem env(safe-area-inset-bottom, 0px);
+	box-sizing: border-box;
+	border-top: 0.0625rem solid var(--stage-hairline);
+	background-color: var(--stage-strip);
+	pointer-events: auto;
+}
+
+.fullscreenButtonWrap.stageCornerWrap {
+	inset-inline-end: 1rem;
+	bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+	margin-bottom: 0;
+	gap: var(--spacing-1);
+}
+
+.fullscreenButtonWrap.stageCornerWrap button {
+	width: 2rem;
+	height: 2rem;
+	border: none;
+	border-radius: var(--radius-lg);
+	background: none;
+	box-shadow: none;
+	color: var(--text-secondary);
+}
+
+.fullscreenButtonWrap.stageCornerWrap button > svg {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+.fullscreenButtonWrap.stageCornerWrap button:hover {
+	background-color: var(--stage-surface-hover);
+	color: var(--text-primary);
+}
+
+.stageInviteCorner {
+	position: absolute;
+	inset-inline-start: 1rem;
+	bottom: calc(2.5rem - 1.0625rem + env(safe-area-inset-bottom, 0px));
+	z-index: 35;
+}
+
+.mainContentStage {
+	align-items: stretch;
+	padding: 0;
 }

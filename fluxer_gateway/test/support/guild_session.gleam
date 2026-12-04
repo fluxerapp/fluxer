@@ -68,6 +68,7 @@ pub fn request(
       debounce_message_reactions: False,
       channel_threads: True,
       guild_visits: True,
+      stage_channels: False,
     ),
     class:,
     mode:,

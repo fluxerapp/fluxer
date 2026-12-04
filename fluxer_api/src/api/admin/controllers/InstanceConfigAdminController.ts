@@ -6,7 +6,7 @@ import {recordAdminRead, recordAdminWrite} from '@app/api/admin/AdminAuditRecord
 import {migrateSsoIdentities} from '@app/api/admin/controllers/SsoIdentityAdminController';
 import {startAttachmentDecayReconcile} from '@app/api/attachment/AttachmentDecayReconcileRun';
 import {maybeAutoJoinInvite} from '@app/api/auth/AuthRegistration';
-import {legacySsoDiscoveryCacheKey, ssoDiscoveryCacheKey} from '@app/api/auth/services/OidcClient';
+import {ssoDiscoveryCacheKey} from '@app/api/auth/services/OidcClient';
 import {ssoProviderIdOf} from '@app/api/auth/services/SsoIdentityLinks';
 import {SsoIdentityRepository} from '@app/api/auth/services/SsoIdentityRepository';
 import {tryDiscoverOidcProviderMetadata} from '@app/api/auth/services/SsoUtils';
@@ -52,6 +52,7 @@ import {
 } from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
+import {queueStageRequestToSpeakBackfill} from '@app/api/stage/StagePermissionBackfill';
 import {mergeDistributionRules} from '@app/api/stripe/DistributionPricing';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
@@ -241,6 +242,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		authConfig,
 		accountsConfig,
 		guildVisitsConfig,
+		stageChannelsConfig,
 	] = await Promise.all([
 		instanceConfigRepository.getSsoConfig(),
 		instanceConfigRepository.getGatewayRolloutConfig(),
@@ -254,6 +256,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		instanceConfigRepository.getAuthConfig(),
 		instanceConfigRepository.getAccountsConfig(),
 		instanceConfigRepository.getGuildVisitsConfig(),
+		instanceConfigRepository.getStageChannelsConfig(),
 	]);
 	const [
 		appPublic,
@@ -311,6 +314,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		auth: {...authConfig, instant_account_availability: instantAccountAvailability},
 		accounts: accountsConfig,
 		guild_visits: guildVisitsConfig,
+		stage_channels: stageChannelsConfig,
 		experiment_delivery: experimentDelivery,
 		registration: {
 			...registrationConfig,
@@ -744,6 +748,16 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 			await enqueueEndUnassignedGuildVisits();
 		},
 	),
+	stage_channels: createInstanceConfigSectionApplier(
+		({data}) => nonEmptyPatch(data.stage_channels),
+		async (patch, {instanceConfigRepository}) => {
+			const landed = await instanceConfigRepository.updateStageChannelsConfig(patch);
+			await getNatsConfigPublisher().publish('config.stage.channels', 'stage_channels_config', landed);
+			if (landed.enabled && landed.everyone) {
+				await queueStageRequestToSpeakBackfill(getKVClient(), getWorkerService());
+			}
+		},
+	),
 	experiment_delivery: createInstanceConfigSectionApplier(
 		({data}) => data.experiment_delivery,
 		async (patch, {instanceConfigRepository}) => {
@@ -807,7 +821,6 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 			for (const issuer of new Set([current.issuer, validated.issuer])) {
 				if (!issuer) continue;
 				await ctx.get('cacheService').delete(ssoDiscoveryCacheKey(issuer));
-				await ctx.get('cacheService').delete(legacySsoDiscoveryCacheKey(issuer));
 			}
 			if (validated.providerUnreachable) {
 				warnings.push(
@@ -940,6 +953,7 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 					tax_id_collection: readOptionalField(billing, 'tax_id_collection'),
 					terms_consent_required: readOptionalField(billing, 'terms_consent_required'),
 					billing_emails: readOptionalField(billing, 'billing_emails'),
+					gift_max_quantity: readOptionalField(billing, 'gift_max_quantity'),
 				}),
 			);
 		},

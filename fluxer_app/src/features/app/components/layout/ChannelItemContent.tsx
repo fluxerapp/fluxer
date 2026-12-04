@@ -14,16 +14,21 @@ interface ChannelItemContentProps {
 	actions?: React.ReactNode;
 	isCategory?: boolean;
 	nameClassName?: string;
+	subtitle?: string | null;
 }
 
 export const ChannelItemContent: React.FC<ChannelItemContentProps> = observer(
-	({icon, name, actions, isCategory = false, nameClassName}) => {
+	({icon, name, actions, isCategory = false, nameClassName, subtitle}) => {
 		const nameRef = useRef<HTMLSpanElement>(null);
 		const isNameOverflowing = useTextOverflow(nameRef, {content: name});
 		if (isCategory) {
 			return (
 				<>
-					<div className={styles.categoryContent} data-flx="app.channel-item-content.category-content">
+					<div
+						className={styles.categoryContent}
+						aria-hidden="true"
+						data-flx="app.channel-item-content.category-content"
+					>
 						<Tooltip text={isNameOverflowing && name ? name : ''} data-flx="app.channel-item-content.tooltip">
 							<span
 								ref={nameRef}
@@ -42,22 +47,37 @@ export const ChannelItemContent: React.FC<ChannelItemContentProps> = observer(
 				</>
 			);
 		}
+		const nameNode = (
+			<Tooltip text={isNameOverflowing && name ? name : ''} data-flx="app.channel-item-content.tooltip--3">
+				<span
+					ref={nameRef}
+					className={clsx(styles.channelName, nameClassName)}
+					aria-hidden="true"
+					data-flx="app.channel-item-content.channel-name"
+				>
+					{name}
+				</span>
+			</Tooltip>
+		);
 		return (
 			<>
 				{icon && (
 					<Tooltip text={name} data-flx="app.channel-item-content.tooltip--2">
-						<div data-flx="app.channel-item-content.div">{icon}</div>
+						<div aria-hidden="true" data-flx="app.channel-item-content.div">
+							{icon}
+						</div>
 					</Tooltip>
 				)}
-				<Tooltip text={isNameOverflowing && name ? name : ''} data-flx="app.channel-item-content.tooltip--3">
-					<span
-						ref={nameRef}
-						className={clsx(styles.channelName, nameClassName)}
-						data-flx="app.channel-item-content.channel-name"
-					>
-						{name}
+				{subtitle ? (
+					<span className={styles.channelNameStack} data-flx="app.channel-item-content.channel-name-stack">
+						{nameNode}
+						<span className={styles.channelSubtitle} title={subtitle} data-flx="app.channel-item-content.subtitle">
+							{subtitle}
+						</span>
 					</span>
-				</Tooltip>
+				) : (
+					nameNode
+				)}
 				{actions && (
 					<div className={styles.channelItemActions} data-flx="app.channel-item-content.channel-item-actions--2">
 						{actions}

@@ -8,7 +8,9 @@ export const AdminStorePurchaseResponse = z.object({
 	user_id: SnowflakeStringType.nullable().describe('ID of the user the purchase is bound to, null when unbound'),
 	provider: z.enum(['app_store', 'google_play']).describe('Store the purchase was made in'),
 	kind: z.enum(['subscription', 'gift']).describe('Whether the purchase is a subscription or a gift'),
-	slot: z.enum(['monthly', 'yearly', 'gift_1_month', 'gift_1_year']).describe('Fluxer product the purchase is for'),
+	slot: z
+		.enum(['monthly', 'yearly', 'gift_1_month', 'gift_6_month', 'gift_1_year'])
+		.describe('Fluxer product the purchase is for'),
 	environment: z.enum(['production', 'sandbox']).describe('Whether the purchase was real or a test purchase'),
 	app_id: z.string().describe('Bundle identifier or package name of the app that made the purchase'),
 	product_id: z.string().describe('Store product identifier'),

@@ -17,6 +17,10 @@ const CALL_POPPED_OUT_DESCRIPTOR = msg({
 	message: 'Call is popped out',
 	comment: 'Overlay text shown in the in-app call area while the call view is in a separate popped-out window.',
 });
+const STAGE_POPPED_OUT_DESCRIPTOR = msg({
+	message: 'Stage is popped out',
+	comment: 'Overlay text shown in the in-app stage area while the stage view is in a separate popped-out window.',
+});
 const TILE_POPPED_OUT_DESCRIPTOR = msg({
 	message: 'Popped out',
 	comment: 'Overlay text shown on a voice participant tile while it is in a separate popped-out window.',
@@ -38,6 +42,7 @@ interface PoppedOutOverlayProps {
 	transition: PoppedOutOverlayTransition;
 	onTransitionEnd: () => void;
 	compact?: boolean;
+	stage?: boolean;
 	className?: string;
 }
 
@@ -47,6 +52,7 @@ export const PoppedOutOverlay: React.FC<PoppedOutOverlayProps> = observer(functi
 	transition,
 	onTransitionEnd,
 	compact = false,
+	stage = false,
 	className,
 }) {
 	const {i18n} = useLingui();
@@ -72,12 +78,16 @@ export const PoppedOutOverlay: React.FC<PoppedOutOverlayProps> = observer(functi
 		[onTransitionEnd],
 	);
 	const isCompact = compact || variant === 'tile';
-	const message = i18n._(variant === 'call' ? CALL_POPPED_OUT_DESCRIPTOR : TILE_POPPED_OUT_DESCRIPTOR);
+	const isStageCall = variant === 'call' && stage;
+	let messageDescriptor = TILE_POPPED_OUT_DESCRIPTOR;
+	if (variant === 'call') messageDescriptor = stage ? STAGE_POPPED_OUT_DESCRIPTOR : CALL_POPPED_OUT_DESCRIPTOR;
+	const message = i18n._(messageDescriptor);
 	return (
 		<div
 			className={clsx(
 				styles.overlay,
 				variant === 'call' && styles.overlayCall,
+				variant === 'call' && stage && styles.overlayStage,
 				isCompact && styles.overlayCompact,
 				className,
 			)}
@@ -88,18 +98,20 @@ export const PoppedOutOverlay: React.FC<PoppedOutOverlayProps> = observer(functi
 			data-flx="voice.popped-out-overlay.overlay"
 		>
 			<div className={styles.content} data-flx="voice.popped-out-overlay.content">
-				<ArrowSquareOutIcon
-					size={isCompact ? OVERLAY_ICON_SIZE_COMPACT : OVERLAY_ICON_SIZE}
-					weight="bold"
-					className={styles.icon}
-					data-flx="voice.popped-out-overlay.arrow-square-out-icon"
-				/>
+				<span className={styles.iconWrap} data-flx="voice.popped-out-overlay.icon-wrap">
+					<ArrowSquareOutIcon
+						size={isCompact ? OVERLAY_ICON_SIZE_COMPACT : OVERLAY_ICON_SIZE}
+						weight="bold"
+						className={styles.icon}
+						data-flx="voice.popped-out-overlay.arrow-square-out-icon"
+					/>
+				</span>
 				<span className={styles.message} data-flx="voice.popped-out-overlay.message">
 					{message}
 				</span>
 				<div className={styles.actions} data-flx="voice.popped-out-overlay.actions">
 					<Button
-						variant="inverted"
+						variant={isStageCall ? 'primary' : 'inverted'}
 						small={isCompact}
 						fitContent
 						onClick={handlePopBackIn}
@@ -108,7 +120,7 @@ export const PoppedOutOverlay: React.FC<PoppedOutOverlayProps> = observer(functi
 						{i18n._(POP_BACK_IN_DESCRIPTOR)}
 					</Button>
 					<Button
-						variant="inverted-outline"
+						variant={isStageCall ? 'secondary' : 'inverted-outline'}
 						small={isCompact}
 						fitContent
 						onClick={handleFocusWindow}

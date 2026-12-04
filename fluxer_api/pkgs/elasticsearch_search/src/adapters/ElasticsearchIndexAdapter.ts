@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {Client} from '@elastic/elasticsearch';
+import type {Client, TransportRequestOptions} from '@elastic/elasticsearch';
 import type {
 	BulkOperationType,
 	BulkResponse,
@@ -10,6 +10,7 @@ import type {
 	SortCombinations,
 	SortResults,
 } from '@elastic/elasticsearch/lib/api/types';
+import {SEARCH_QUERY_TIMEOUT_MS, SEARCH_WRITE_TIMEOUT_MS} from '@fluxer/constants/src/Timeouts';
 import type {ISearchAdapter, SearchOptions, SearchResult} from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
 import type {ElasticsearchFilter} from '@pkgs/elasticsearch_search/src/ElasticsearchFilterUtils';
 import {compactFilters} from '@pkgs/elasticsearch_search/src/ElasticsearchFilterUtils';
@@ -20,6 +21,13 @@ const DEEP_PAGINATION_BATCH_SIZE = 1000;
 const MAX_SEARCH_LIMIT = 1000;
 const FACET_TERM_LIMIT = 200;
 const ERROR_TYPE_MAX_LENGTH = 128;
+
+export const SEARCH_QUERY_REQUEST: TransportRequestOptions = {requestTimeout: SEARCH_QUERY_TIMEOUT_MS};
+const SINGLE_WRITE_REQUEST: TransportRequestOptions = {requestTimeout: SEARCH_WRITE_TIMEOUT_MS};
+
+function bulkRequestOptions(operationCount: number): TransportRequestOptions | undefined {
+	return operationCount === 1 ? SINGLE_WRITE_REQUEST : undefined;
+}
 
 interface ElasticsearchSearchHit<TResult> {
 	_source?: TResult;
@@ -206,18 +214,21 @@ export class ElasticsearchIndexAdapter<
 		}
 		this.assertInitialised();
 		const operations = docs.flatMap((doc) => [{index: {_index: this.indexDefinition.indexName, _id: doc.id}}, doc]);
-		const response = await this.client.bulk({operations, refresh: false});
+		const response = await this.client.bulk({operations, refresh: false}, bulkRequestOptions(docs.length));
 		this.assertBulkSucceeded(response, 'index');
 	}
 
 	async updateDocument(doc: TResult): Promise<void> {
 		this.assertInitialised();
-		await this.client.index({
-			index: this.indexDefinition.indexName,
-			id: doc.id,
-			document: doc,
-			refresh: false,
-		});
+		await this.client.index(
+			{
+				index: this.indexDefinition.indexName,
+				id: doc.id,
+				document: doc,
+				refresh: false,
+			},
+			SINGLE_WRITE_REQUEST,
+		);
 	}
 
 	async bulkIndexDocuments(docs: Array<TResult>): Promise<void> {
@@ -239,7 +250,7 @@ export class ElasticsearchIndexAdapter<
 		}
 		this.assertInitialised();
 		const operations = ids.map((id) => ({delete: {_index: this.indexDefinition.indexName, _id: id}}));
-		const response = await this.client.bulk({operations, refresh: false});
+		const response = await this.client.bulk({operations, refresh: false}, bulkRequestOptions(ids.length));
 		this.assertBulkSucceeded(response, 'delete');
 	}
 
@@ -414,7 +425,7 @@ export class ElasticsearchIndexAdapter<
 			...(options.from != null ? {from: options.from} : {}),
 			...(options.searchAfter != null ? {search_after: options.searchAfter} : {}),
 		};
-		return (await this.client.search<TResult>(request)) as ElasticsearchSearchResponse<TResult>;
+		return (await this.client.search<TResult>(request, SEARCH_QUERY_REQUEST)) as ElasticsearchSearchResponse<TResult>;
 	}
 
 	private toSearchResult(result: ElasticsearchSearchResponse<TResult>): SearchResult<TResult> {

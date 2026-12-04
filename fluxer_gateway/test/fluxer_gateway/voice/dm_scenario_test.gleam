@@ -174,7 +174,7 @@ pub fn dm_call_join_confirm_and_end_test() {
   assert c1 != c2
   let assert Ok(reply) =
     rpc.handle(
-      "call.confirm_connection",
+      "voice.confirm_connection",
       raw_json.from_json(
         json.object([
           #("channel_id", json.string("5001")),
@@ -252,7 +252,7 @@ pub fn dm_api_force_disconnect_frees_the_connection_test() {
   let c2 = joined(two, g.join(5004), 1)
   let assert Ok(_) =
     rpc.handle(
-      "call.disconnect_user_if_in_channel",
+      "voice.disconnect_user_if_in_channel",
       raw_json.from_json(
         json.object([
           #("channel_id", json.string("5004")),

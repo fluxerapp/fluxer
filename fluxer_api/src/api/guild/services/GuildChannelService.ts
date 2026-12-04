@@ -4,7 +4,7 @@ import {type ChannelID, createChannelID, type GuildID, type UserID} from '@app/a
 import {mapChannelToResponse} from '@app/api/channel/ChannelMappers';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {withThreadParentFieldsMany} from '@app/api/channel/services/thread/ThreadParentSettings';
-import {SYSTEM_THREAD_VIEWER, type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {SYSTEM_THREAD_VIEWER, type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {ChannelOperationsService} from '@app/api/guild/services/channel/ChannelOperationsService';
@@ -70,8 +70,7 @@ export class GuildChannelService {
 		const viewer = params.viewer;
 		const viewableChannels = channels.filter(
 			(channel) =>
-				viewableChannelIds.includes(channel.id) &&
-				(!channel.isThreadOnly() || !viewer || viewerActive(viewer, params.guildId)),
+				viewableChannelIds.includes(channel.id) && (!channel.isThreadOnly() || !viewer || userViewerActive(viewer)),
 		);
 		const responses = await Promise.all(
 			viewableChannels.map((channel) => {

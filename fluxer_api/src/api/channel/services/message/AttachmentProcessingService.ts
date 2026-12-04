@@ -6,13 +6,17 @@ import {type ChannelID, createAttachmentID, type UserID} from '@app/api/BrandedT
 import {Config} from '@app/api/Config';
 import type {AttachmentToProcess} from '@app/api/channel/AttachmentDTOs';
 import type {AttachmentUploadTraceRepository} from '@app/api/channel/repositories/message/AttachmentUploadTraceRepository';
+import {observeAttachmentStep} from '@app/api/channel/services/message/AttachmentMetrics';
 import {makeAttachmentCdnKey, validateAttachmentIds} from '@app/api/channel/services/message/MessageHelpers';
+import type {AttachmentUploadTraceByKeyRow} from '@app/api/database/types/AttachmentUploadTypes';
 import type {MessageAttachment} from '@app/api/database/types/MessageTypes';
 import {contentModerationService, type ModerationContext} from '@app/api/infrastructure/ContentModerationService';
 import type {
 	IMediaService,
+	MediaProxyIngestedObject,
 	MediaProxyMetadataResponse,
 	MediaProxyNsfwMode,
+	MediaProxyStrippedObject,
 } from '@app/api/infrastructure/IMediaService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
@@ -33,8 +37,20 @@ import {getContentTypeFromFilename, isSupportedMediaContentType} from '@pkgs/mim
 import type {IVirusScanService} from '@pkgs/virus_scan/src/IVirusScanService';
 import {temporaryFile} from 'tempy';
 
-const ATTACHMENT_PROCESSING_CONCURRENCY = 2;
+const ATTACHMENT_PROCESSING_CONCURRENCY = 5;
+const SLOW_ATTACHMENT_THRESHOLD_MS = 5000;
 const METADATA_PROBE_DEGRADED_CONTEXT = 'message_attachment';
+
+type AttachmentStepTimings = Record<string, number>;
+
+async function timeStep<T>(timings: AttachmentStepTimings, step: string, run: () => Promise<T>): Promise<T> {
+	const startedAt = performance.now();
+	try {
+		return await run();
+	} finally {
+		timings[step] = Math.round(performance.now() - startedAt);
+	}
+}
 
 interface ComputeAttachmentsParams {
 	message: Message;
@@ -63,6 +79,12 @@ interface ProcessAttachmentParams {
 	member?: GuildMemberResponse | null;
 	nsfwMode: MediaProxyNsfwMode;
 	snapshotKeys: Array<string>;
+	localPaths: Array<string>;
+}
+
+interface AttachmentLocalSource {
+	path: string;
+	stripped: MediaProxyStrippedObject | null;
 }
 
 interface AttachmentCopyOperation {
@@ -77,9 +99,12 @@ interface ProcessedAttachment {
 	attachment: MessageAttachment;
 	uploadKey: string;
 	copyOperation: AttachmentCopyOperation;
+	localSource: AttachmentLocalSource | null;
+	uploadMode: string;
 	hasVirusDetected: boolean;
 	applyFinalObjectMetadata: boolean;
 	sniffedContentType: string | null;
+	timings: AttachmentStepTimings;
 }
 
 interface StoredAttachmentObject {
@@ -88,6 +113,10 @@ interface StoredAttachmentObject {
 	contentHash: string;
 	width?: number;
 	height?: number;
+}
+
+async function removeLocalFile(localPath: string): Promise<void> {
+	await fs.promises.unlink(localPath).catch(() => undefined);
 }
 
 export class AttachmentProcessingService {
@@ -102,17 +131,19 @@ export class AttachmentProcessingService {
 	async computeAttachments(params: ComputeAttachmentsParams): Promise<ComputedAttachments> {
 		validateAttachmentIds(params.attachments.map((a) => ({id: BigInt(a.id)})));
 		const snapshotKeys: Array<string> = [];
+		const localPaths: Array<string> = [];
 		try {
-			return await this.processAndStoreAttachments({...params, snapshotKeys});
+			return await this.processAndStoreAttachments({...params, snapshotKeys, localPaths});
 		} finally {
 			for (const key of snapshotKeys) {
 				this.deleteUploadObject(Config.s3.buckets.uploads, key);
 			}
+			await Promise.all(localPaths.map(removeLocalFile));
 		}
 	}
 
 	private async processAndStoreAttachments(
-		params: ComputeAttachmentsParams & {snapshotKeys: Array<string>},
+		params: ComputeAttachmentsParams & {snapshotKeys: Array<string>; localPaths: Array<string>},
 	): Promise<ComputedAttachments> {
 		const results = await mapWithConcurrency(
 			params.attachments,
@@ -129,6 +160,7 @@ export class AttachmentProcessingService {
 					member: params.member,
 					nsfwMode: params.nsfwMode,
 					snapshotKeys: params.snapshotKeys,
+					localPaths: params.localPaths,
 				}),
 		);
 		const hasVirusDetected = results.some((result) => result.hasVirusDetected);
@@ -141,7 +173,9 @@ export class AttachmentProcessingService {
 		let copyResults: Array<StoredAttachmentObject | null>;
 		try {
 			copyResults = await mapWithConcurrency(results, ATTACHMENT_PROCESSING_CONCURRENCY, (result) =>
-				this.storeAttachmentObject(result.copyOperation, params.message),
+				timeStep(result.timings, 'store', () =>
+					this.storeAttachmentObject(result.copyOperation, result.localSource, params.message),
+				),
 			);
 		} catch (error) {
 			if (error instanceof ContentBlockedError) {
@@ -152,6 +186,7 @@ export class AttachmentProcessingService {
 			}
 			throw error;
 		}
+		this.logStepTimings(params.message, results);
 		const bindingResults = await Promise.all(
 			results.map(async (result, index) => ({
 				index,
@@ -194,12 +229,15 @@ export class AttachmentProcessingService {
 	}
 
 	private async processAttachment(params: ProcessAttachmentParams): Promise<ProcessedAttachment> {
-		const {message, attachment, index, nsfwMode} = params;
-		const pendingUpload = await this.attachmentUploadTraceRepository.getPendingUpload({
-			uploadKey: attachment.upload_filename,
-			userId: params.uploadUserId,
-			channelId: params.uploadChannelId ?? message.channelId,
-		});
+		const {message, attachment, index} = params;
+		const timings: AttachmentStepTimings = {};
+		const pendingUpload = await timeStep(timings, 'lookup', () =>
+			this.attachmentUploadTraceRepository.getPendingUpload({
+				uploadKey: attachment.upload_filename,
+				userId: params.uploadUserId,
+				channelId: params.uploadChannelId ?? message.channelId,
+			}),
+		);
 		if (!pendingUpload) {
 			throw InputValidationError.fromCode(
 				`attachments.${index}.upload_filename`,
@@ -207,13 +245,204 @@ export class AttachmentProcessingService {
 				{filename: attachment.filename},
 			);
 		}
+		if (!this.virusScanService.enabled) {
+			const direct = await this.processWithoutSnapshot(params, pendingUpload, timings);
+			if (direct) {
+				return direct;
+			}
+		}
+		return this.processFromSnapshot(params, pendingUpload, timings);
+	}
+
+	private async processWithoutSnapshot(
+		params: ProcessAttachmentParams,
+		pendingUpload: AttachmentUploadTraceByKeyRow,
+		timings: AttachmentStepTimings,
+	): Promise<ProcessedAttachment | null> {
+		const {message, attachment, index, nsfwMode} = params;
+		const uploadKey = attachment.upload_filename;
+		const filenameContentType = pendingUpload.content_type ?? getContentTypeFromFilename(attachment.filename);
+		let sniffedContentType: string | null = null;
+		if (!isSupportedMediaContentType(filenameContentType)) {
+			const uploadedFile = await timeStep(timings, 'head', () =>
+				this.storageService.getObjectMetadata(Config.s3.buckets.uploads, uploadKey),
+			);
+			if (!uploadedFile) {
+				throw InputValidationError.fromCode(
+					`attachments.${index}.upload_filename`,
+					ValidationErrorCodes.FILE_NOT_FOUND,
+				);
+			}
+			sniffedContentType = await timeStep(timings, 'sniff', () =>
+				this.sniffAttachmentMediaType({index, uploadFilename: uploadKey, filename: attachment.filename}),
+			);
+			if (sniffedContentType === null) {
+				return this.processPlainFileWithoutSnapshot(params, pendingUpload, filenameContentType, timings);
+			}
+			this.logAttachmentTypeMismatch(params, uploadKey, filenameContentType, sniffedContentType);
+		}
+		const ingestPath = temporaryFile();
+		params.localPaths.push(ingestPath);
+		const ingested = await timeStep(timings, 'ingest', () =>
+			this.ingestAttachmentMedia({
+				index,
+				uploadFilename: uploadKey,
+				filename: attachment.filename,
+				nsfwMode,
+				sizeBytes: attachment.file_size,
+				outputPath: ingestPath,
+			}),
+		);
+		if (!ingested || !isSupportedMediaContentType(ingested.metadata.content_type)) {
+			await removeLocalFile(ingestPath);
+			return null;
+		}
+		const {metadata, stripped} = ingested;
+		let flags =
+			(attachment.flags ?? 0) & (MessageAttachmentFlags.IS_SPOILER | MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA);
+		if (metadata.animated) {
+			flags |= MessageAttachmentFlags.IS_ANIMATED;
+		}
+		if (metadata.nsfw) {
+			flags |= MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA;
+		}
+		const duration =
+			metadata.duration && metadata.duration > 0 ? Math.min(metadata.duration, MAX_MEDIA_DURATION_SECONDS) : null;
+		await timeStep(timings, 'moderation', () =>
+			this.scanContentModerationHash({
+				contentHash: metadata.content_hash,
+				bucket: Config.s3.buckets.uploads,
+				key: uploadKey,
+				message,
+			}),
+		);
+		const attachmentId = createAttachmentID(await this.snowflakeService.generate());
+		const waveform: string | null = attachment.waveform ?? null;
+		if (waveform && !metadata.content_type.startsWith('audio/')) {
+			throw InputValidationError.fromCode(
+				`attachments.${index}.upload_filename`,
+				ValidationErrorCodes.VOICE_MESSAGES_ATTACHMENT_MUST_BE_AUDIO,
+			);
+		}
+		return {
+			attachment: {
+				attachment_id: attachmentId,
+				filename: attachment.filename,
+				size: BigInt(metadata.size),
+				title: attachment.title ?? null,
+				description: attachment.description ?? null,
+				height: metadata.height ?? null,
+				width: metadata.width ?? null,
+				content_type: metadata.content_type,
+				content_hash: metadata.content_hash,
+				placeholder: metadata.placeholder ?? null,
+				flags,
+				duration: duration ?? attachment.duration ?? null,
+				nsfw: metadata.nsfw,
+				waveform,
+			},
+			uploadKey,
+			copyOperation: {
+				sourceBucket: Config.s3.buckets.uploads,
+				sourceKey: uploadKey,
+				destinationBucket: Config.s3.buckets.cdn,
+				destinationKey: makeAttachmentCdnKey(message.channelId, attachmentId, attachment.filename),
+				newContentType: metadata.content_type,
+			},
+			localSource: {path: ingestPath, stripped},
+			uploadMode: pendingUpload.upload_mode,
+			hasVirusDetected: false,
+			applyFinalObjectMetadata: true,
+			sniffedContentType,
+			timings,
+		};
+	}
+
+	private async processPlainFileWithoutSnapshot(
+		params: ProcessAttachmentParams,
+		pendingUpload: AttachmentUploadTraceByKeyRow,
+		contentType: string,
+		timings: AttachmentStepTimings,
+	): Promise<ProcessedAttachment> {
+		const {message, attachment, index} = params;
+		const uploadKey = attachment.upload_filename;
+		const localPath = temporaryFile();
+		params.localPaths.push(localPath);
+		await timeStep(timings, 'download', () =>
+			this.storageService.writeObjectToDisk(Config.s3.buckets.uploads, uploadKey, localPath),
+		);
+		const {size} = await fs.promises.stat(localPath);
+		await timeStep(timings, 'moderation', () =>
+			this.scanContentModerationWithLocalFile({
+				localPath,
+				bucket: Config.s3.buckets.uploads,
+				key: uploadKey,
+				message,
+			}),
+		);
+		const storeFromLocalFile = pendingUpload.upload_mode === 'presigned_singlepart';
+		if (!storeFromLocalFile) {
+			await removeLocalFile(localPath);
+		}
+		const attachmentId = createAttachmentID(await this.snowflakeService.generate());
+		const waveform: string | null = attachment.waveform ?? null;
+		if (waveform && !contentType.startsWith('audio/')) {
+			throw InputValidationError.fromCode(
+				`attachments.${index}.upload_filename`,
+				ValidationErrorCodes.VOICE_MESSAGES_ATTACHMENT_MUST_BE_AUDIO,
+			);
+		}
+		return {
+			attachment: {
+				attachment_id: attachmentId,
+				filename: attachment.filename,
+				size: BigInt(size),
+				title: attachment.title ?? null,
+				description: attachment.description ?? null,
+				height: null,
+				width: null,
+				content_type: contentType,
+				content_hash: null,
+				placeholder: null,
+				flags:
+					(attachment.flags ?? 0) &
+					(MessageAttachmentFlags.IS_SPOILER | MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA),
+				duration: attachment.duration ?? null,
+				nsfw: null,
+				waveform,
+			},
+			uploadKey,
+			copyOperation: {
+				sourceBucket: Config.s3.buckets.uploads,
+				sourceKey: uploadKey,
+				destinationBucket: Config.s3.buckets.cdn,
+				destinationKey: makeAttachmentCdnKey(message.channelId, attachmentId, attachment.filename),
+				newContentType: contentType,
+			},
+			localSource: storeFromLocalFile ? {path: localPath, stripped: null} : null,
+			uploadMode: pendingUpload.upload_mode,
+			hasVirusDetected: false,
+			applyFinalObjectMetadata: false,
+			sniffedContentType: null,
+			timings,
+		};
+	}
+
+	private async processFromSnapshot(
+		params: ProcessAttachmentParams,
+		pendingUpload: AttachmentUploadTraceByKeyRow,
+		timings: AttachmentStepTimings,
+	): Promise<ProcessedAttachment> {
+		const {message, attachment, index, nsfwMode} = params;
 		const uploadKey = attachment.upload_filename;
 		const sourceKey =
 			pendingUpload.upload_mode === 'presigned_singlepart'
-				? await this.snapshotUploadObject(uploadKey, params.snapshotKeys)
+				? await timeStep(timings, 'snapshot', () => this.snapshotUploadObject(uploadKey, params.snapshotKeys))
 				: uploadKey;
 		const uploadedFile = sourceKey
-			? await this.storageService.getObjectMetadata(Config.s3.buckets.uploads, sourceKey)
+			? await timeStep(timings, 'head', () =>
+					this.storageService.getObjectMetadata(Config.s3.buckets.uploads, sourceKey),
+				)
 			: null;
 		if (!sourceKey || !uploadedFile) {
 			throw InputValidationError.fromCode(`attachments.${index}.upload_filename`, ValidationErrorCodes.FILE_NOT_FOUND);
@@ -237,38 +466,28 @@ export class AttachmentProcessingService {
 		const waveform: string | null = attachment.waveform ?? null;
 		const sniffedContentType = isSupportedMediaContentType(contentType)
 			? null
-			: await this.sniffAttachmentMediaType({
-					index,
-					uploadFilename: sourceKey,
-					filename: attachment.filename,
-				});
+			: await timeStep(timings, 'sniff', () =>
+					this.sniffAttachmentMediaType({
+						index,
+						uploadFilename: sourceKey,
+						filename: attachment.filename,
+					}),
+				);
 		if (sniffedContentType !== null) {
-			Logger.warn(
-				{
-					surface: 'message_attachment',
-					userId: params.uploadUserId.toString(),
-					guildId: params.guild?.id ?? null,
-					channelId: message.channelId.toString(),
-					messageId: message.id.toString(),
-					attachmentId: attachmentId.toString(),
-					uploadKey: attachment.upload_filename,
-					filename: attachment.filename,
-					filenameContentType: contentType,
-					sniffedContentType,
-				},
-				'content_moderation.attachment_type_mismatch',
-			);
+			this.logAttachmentTypeMismatch(params, attachment.upload_filename, contentType, sniffedContentType, attachmentId);
 		}
 		const isMedia = isSupportedMediaContentType(contentType) || sniffedContentType !== null;
 		let metadata: MediaProxyMetadataResponse | null = null;
 		if (isMedia) {
-			metadata = await this.getAttachmentMediaMetadata({
-				index,
-				uploadFilename: sourceKey,
-				filename: attachment.filename,
-				nsfwMode,
-				sizeBytes: uploadedFile.contentLength,
-			});
+			metadata = await timeStep(timings, 'metadata', () =>
+				this.getAttachmentMediaMetadata({
+					index,
+					uploadFilename: sourceKey,
+					filename: attachment.filename,
+					nsfwMode,
+					sizeBytes: uploadedFile.contentLength,
+				}),
+			);
 			if (metadata) {
 				applyFinalObjectMetadata = true;
 				contentType = metadata.content_type;
@@ -292,25 +511,30 @@ export class AttachmentProcessingService {
 		let sourceLocalPath: string | null = null;
 		try {
 			if (needsLocalDownload) {
-				sourceLocalPath = temporaryFile();
-				await this.storageService.writeObjectToDisk(Config.s3.buckets.uploads, sourceKey, sourceLocalPath);
+				const localPath = temporaryFile();
+				sourceLocalPath = localPath;
+				await timeStep(timings, 'download', () =>
+					this.storageService.writeObjectToDisk(Config.s3.buckets.uploads, sourceKey, localPath),
+				);
 			}
-			if (metadata) {
-				await this.scanContentModerationHash({
-					contentHash: metadata.content_hash,
-					bucket: Config.s3.buckets.uploads,
-					key: uploadKey,
-					message,
-				});
-			} else {
-				await this.scanContentModerationWithLocalFile({
-					localPath: sourceLocalPath,
-					bucket: Config.s3.buckets.uploads,
-					key: uploadKey,
-					message,
-				});
-			}
-			const scanResult = await this.scanMalware(sourceLocalPath);
+			const moderationMetadata = metadata;
+			const moderationLocalPath = sourceLocalPath;
+			await timeStep(timings, 'moderation', () =>
+				moderationMetadata
+					? this.scanContentModerationHash({
+							contentHash: moderationMetadata.content_hash,
+							bucket: Config.s3.buckets.uploads,
+							key: uploadKey,
+							message,
+						})
+					: this.scanContentModerationWithLocalFile({
+							localPath: moderationLocalPath,
+							bucket: Config.s3.buckets.uploads,
+							key: uploadKey,
+							message,
+						}),
+			);
+			const scanResult = await timeStep(timings, 'malware', () => this.scanMalware(moderationLocalPath));
 			const processedAttachment = {
 				attachment_id: attachmentId,
 				filename: attachment.filename,
@@ -341,9 +565,12 @@ export class AttachmentProcessingService {
 					attachment: processedAttachment,
 					uploadKey,
 					copyOperation,
+					localSource: null,
+					uploadMode: pendingUpload.upload_mode,
 					hasVirusDetected,
 					applyFinalObjectMetadata,
 					sniffedContentType,
+					timings,
 				};
 			}
 			const isAudio = contentType.startsWith('audio/');
@@ -357,13 +584,63 @@ export class AttachmentProcessingService {
 				attachment: processedAttachment,
 				uploadKey,
 				copyOperation,
+				localSource: null,
+				uploadMode: pendingUpload.upload_mode,
 				hasVirusDetected,
 				applyFinalObjectMetadata,
 				sniffedContentType,
+				timings,
 			};
 		} finally {
 			if (sourceLocalPath) {
 				await fs.promises.unlink(sourceLocalPath).catch(() => undefined);
+			}
+		}
+	}
+
+	private logAttachmentTypeMismatch(
+		params: ProcessAttachmentParams,
+		uploadKey: string,
+		filenameContentType: string,
+		sniffedContentType: string,
+		attachmentId?: bigint,
+	): void {
+		Logger.warn(
+			{
+				surface: 'message_attachment',
+				userId: params.uploadUserId.toString(),
+				guildId: params.guild?.id ?? null,
+				channelId: params.message.channelId.toString(),
+				messageId: params.message.id.toString(),
+				...(attachmentId === undefined ? {} : {attachmentId: attachmentId.toString()}),
+				uploadKey,
+				filename: params.attachment.filename,
+				filenameContentType,
+				sniffedContentType,
+			},
+			'content_moderation.attachment_type_mismatch',
+		);
+	}
+
+	private logStepTimings(message: Message, results: ReadonlyArray<ProcessedAttachment>): void {
+		for (const result of results) {
+			for (const [step, ms] of Object.entries(result.timings)) {
+				observeAttachmentStep(step, result.uploadMode, ms);
+			}
+			const totalMs = Object.values(result.timings).reduce((sum, ms) => sum + ms, 0);
+			const fields = {
+				channelId: message.channelId.toString(),
+				messageId: message.id.toString(),
+				attachmentId: result.attachment.attachment_id.toString(),
+				contentType: result.attachment.content_type,
+				size: result.attachment.size.toString(),
+				totalMs,
+				steps: result.timings,
+			};
+			if (totalMs >= SLOW_ATTACHMENT_THRESHOLD_MS) {
+				Logger.info(fields, 'Slow attachment processing');
+			} else {
+				Logger.debug(fields, 'Attachment processing timings');
 			}
 		}
 	}
@@ -386,8 +663,16 @@ export class AttachmentProcessingService {
 
 	private async storeAttachmentObject(
 		operation: AttachmentCopyOperation,
+		localSource: AttachmentLocalSource | null,
 		message: Message,
 	): Promise<StoredAttachmentObject | null> {
+		if (localSource) {
+			try {
+				return await this.storeLocalAttachmentObject(operation, localSource, message);
+			} finally {
+				await removeLocalFile(localSource.path);
+			}
+		}
 		const {sourceBucket, sourceKey, destinationBucket, destinationKey, newContentType} = operation;
 		const copyOriginal = () =>
 			this.storageService.copyObject({sourceBucket, sourceKey, destinationBucket, destinationKey, newContentType});
@@ -425,6 +710,80 @@ export class AttachmentProcessingService {
 			return {...stripped, contentLength, contentHash};
 		} finally {
 			await fs.promises.unlink(strippedPath).catch(() => undefined);
+		}
+	}
+
+	private async storeLocalAttachmentObject(
+		operation: AttachmentCopyOperation,
+		localSource: AttachmentLocalSource,
+		message: Message,
+	): Promise<StoredAttachmentObject | null> {
+		const {destinationBucket, destinationKey, newContentType} = operation;
+		const {path: filePath, stripped} = localSource;
+		if (!stripped) {
+			if (isSupportedMediaContentType(newContentType)) {
+				Logger.error(
+					{contentType: newContentType, sourceBucket: operation.sourceBucket, sourceKey: operation.sourceKey},
+					'Failed to strip attachment media metadata',
+				);
+			}
+			await this.storageService.uploadObjectFromFile({
+				bucket: destinationBucket,
+				key: destinationKey,
+				filePath,
+				contentType: newContentType,
+			});
+			return null;
+		}
+		const [contentHash, {size: contentLength}] = await Promise.all([
+			hashFileSha256(filePath),
+			fs.promises.stat(filePath),
+		]);
+		contentModerationService.scanSha256(contentHash, this.moderationContext(message));
+		await this.storageService.uploadObjectFromFile({
+			bucket: destinationBucket,
+			key: destinationKey,
+			filePath,
+			contentType: stripped.contentType,
+			contentLength,
+		});
+		return {...stripped, contentLength, contentHash};
+	}
+
+	private async ingestAttachmentMedia(params: {
+		index: number;
+		uploadFilename: string;
+		filename: string;
+		nsfwMode: MediaProxyNsfwMode;
+		sizeBytes: number;
+		outputPath: string;
+	}): Promise<MediaProxyIngestedObject | null> {
+		try {
+			return await this.mediaService.ingestUpload(
+				{
+					type: 'upload',
+					upload_filename: params.uploadFilename,
+					filename: params.filename,
+					nsfw: params.nsfwMode,
+				},
+				params.outputPath,
+				{sizeBytes: params.sizeBytes},
+			);
+		} catch (error) {
+			if (error instanceof ExplicitContentCannotBeSentError) {
+				throw error;
+			}
+			Logger.warn(
+				{
+					error,
+					context: METADATA_PROBE_DEGRADED_CONTEXT,
+					attachmentIndex: params.index,
+					uploadFilename: params.uploadFilename,
+					filename: params.filename,
+				},
+				'Attachment media ingest failed, processing it from a snapshot instead',
+			);
+			return null;
 		}
 	}
 

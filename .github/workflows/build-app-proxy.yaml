@@ -129,8 +129,8 @@ jobs:
 
       - name: upload assets to S3 static bucket
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.STATIC_AWS_ACCESS_KEY_ID || secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.STATIC_AWS_SECRET_ACCESS_KEY || secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.STATIC_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.STATIC_AWS_SECRET_ACCESS_KEY }}
           S3_ENDPOINT: ${{ vars.STATIC_S3_ENDPOINT }}
           STATIC_BUCKET: ${{ vars.STATIC_S3_BUCKET }}
         run: >-
@@ -301,14 +301,3 @@ jobs:
           --build-version "${VERSION}"
           --source-sha "${SOURCE_SHA}"
           --previous-sha "${RELEASE_BASELINE_SHA}"
-
-      - name: Advance moving image tags
-        env:
-          VERSION: ${{ needs.meta.outputs.build_version }}
-        run: >-
-          tools/ci/run.sh image-set
-          promote
-          --component fluxer-app-proxy
-          --build-version "${VERSION}"
-          --registry "ghcr.io/${{ env.GHCR_OWNER }}"
-          --moving-tags v1,latest

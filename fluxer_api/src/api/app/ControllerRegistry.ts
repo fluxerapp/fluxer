@@ -36,6 +36,7 @@ import {ReadStateController} from '@app/api/read_state/ReadStateController';
 import {ReportController} from '@app/api/report/ReportController';
 import {InternalRpcController} from '@app/api/rpc/InternalRpcController';
 import {SearchController} from '@app/api/search/controllers/SearchController';
+import {StageController} from '@app/api/stage/StageController';
 import {StoreBillingController} from '@app/api/store_billing/StoreBillingController';
 import {StripeController} from '@app/api/stripe/StripeController';
 import {TestHarnessController} from '@app/api/test/TestHarnessController';
@@ -74,6 +75,7 @@ export function registerControllers(routes: HonoApp, config: APIConfig): void {
 	ReadStateController(routes);
 	ReportController(routes);
 	GuildController(routes);
+	StageController(routes);
 	SearchController(routes);
 	GifController(routes);
 	ThemeController(routes);

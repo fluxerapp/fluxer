@@ -1911,120 +1911,6 @@
 				]
 			}
 		},
-		"/admin/billing-documents/legacy-import": {
-			"post": {
-				"operationId": "start_admin_billing_document_legacy_import",
-				"summary": "Import past Stripe invoice PDFs into billing history",
-				"tags": ["Admin"],
-				"responses": {
-					"200": {
-						"description": "Success",
-						"content": {
-							"application/json": {"schema": {"$ref": "#/components/schemas/AdminBillingDocumentLegacyImportResponse"}}
-						}
-					},
-					"400": {
-						"description": "Bad Request - The request was malformed or contained invalid data",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					},
-					"401": {
-						"description": "Unauthorized - Authentication is required or the token is invalid",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					},
-					"403": {
-						"description": "Forbidden - You do not have permission to perform this action",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					},
-					"429": {
-						"description": "Too Many Requests - You are being rate limited",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
-						"headers": {
-							"Retry-After": {
-								"description": "Number of seconds to wait before retrying (only on 429)",
-								"schema": {"type": "integer"}
-							},
-							"X-RateLimit-Limit": {
-								"description": "The number of requests that can be made in the current window",
-								"schema": {"type": "integer"}
-							},
-							"X-RateLimit-Remaining": {
-								"description": "The number of remaining requests that can be made",
-								"schema": {"type": "integer"}
-							},
-							"X-RateLimit-Reset": {
-								"description": "Unix timestamp when the rate limit resets",
-								"schema": {"type": "integer"}
-							}
-						}
-					},
-					"500": {
-						"description": "Internal Server Error - An unexpected error occurred",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					}
-				},
-				"description": "Queues the worker job that copies each account's paid Stripe invoices created before the cutover into the billing document store as read-only stripe_invoice documents, byte for byte as Stripe issued the PDF, so they show in the account's billing history. Run it once at the cutover, after a dry run. A dry run only counts. The import never runs on its own, skips invoices it already stored and invoices Fluxer issued its own document for, and leaves out invoices that belong to no account. Imported documents take no Fluxer number and are not part of the monthly export for the books. Running it again, or with resume, picks up what is left. Creates audit log entry. Only available on hosted instances. Requires USER_UPDATE_FLAGS permission.",
-				"security": [{"adminApiKey": []}],
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {"schema": {"$ref": "#/components/schemas/AdminBillingDocumentLegacyImportRequest"}}
-					}
-				}
-			},
-			"get": {
-				"operationId": "get_admin_billing_document_legacy_import",
-				"summary": "Get the progress of the Stripe invoice import",
-				"tags": ["Admin"],
-				"responses": {
-					"200": {
-						"description": "Success",
-						"content": {
-							"application/json": {"schema": {"$ref": "#/components/schemas/AdminBillingDocumentLegacyImportResponse"}}
-						}
-					},
-					"400": {
-						"description": "Bad Request - The request was malformed or contained invalid data",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					},
-					"401": {
-						"description": "Unauthorized - Authentication is required or the token is invalid",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					},
-					"403": {
-						"description": "Forbidden - You do not have permission to perform this action",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					},
-					"429": {
-						"description": "Too Many Requests - You are being rate limited",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
-						"headers": {
-							"Retry-After": {
-								"description": "Number of seconds to wait before retrying (only on 429)",
-								"schema": {"type": "integer"}
-							},
-							"X-RateLimit-Limit": {
-								"description": "The number of requests that can be made in the current window",
-								"schema": {"type": "integer"}
-							},
-							"X-RateLimit-Remaining": {
-								"description": "The number of remaining requests that can be made",
-								"schema": {"type": "integer"}
-							},
-							"X-RateLimit-Reset": {
-								"description": "Unix timestamp when the rate limit resets",
-								"schema": {"type": "integer"}
-							}
-						}
-					},
-					"500": {
-						"description": "Internal Server Error - An unexpected error occurred",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					}
-				},
-				"description": "Shows the counts and position of the last import of past Stripe invoice PDFs, or of its dry run. Returns 404 when no import has run. Creates audit log entry. Only available on hosted instances. Requires USER_LOOKUP permission.",
-				"security": [{"adminApiKey": []}]
-			}
-		},
 		"/admin/billing-documents/reissue": {
 			"post": {
 				"operationId": "reissue_admin_billing_document",
@@ -3928,6 +3814,77 @@
 				}
 			}
 		},
+		"/admin/enforcement-decisions/{decision_id}/supersede": {
+			"post": {
+				"operationId": "supersede_admin_enforcement_decision",
+				"summary": "Change the reason for an enforcement decision",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/EnforcementDecisionResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Replaces an active decision about a user with a new decision that has a new reason, and returns the new decision. The new reason is checked like a new decision of the same kind. The restriction never lapses. The new decision keeps the suspension end, deletion date, limit and network blocks of the old one, and the old decision ends as superseded. The holder gets one notice with the new reason and a new appeal deadline, and no notice that the old decision ended. Decisions from a payment dispute, about a community, or replaced by a later decision cannot be changed. Creates audit log entry. Requires ENFORCEMENT_VIEW permission plus the permission of the route that made the decision, such as USER_TEMP_BAN for a suspension or USER_DELETE for a closure.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "decision_id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"description": "The ID of the enforcement decision",
+							"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+						},
+						"description": "The ID of the enforcement decision"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {"schema": {"$ref": "#/components/schemas/EnforcementDecisionSupersedeRequest"}}
+					}
+				}
+			}
+		},
 		"/admin/gateway/memory-stats": {
 			"get": {
 				"operationId": "get_admin_gateway_memory_stats",
@@ -4263,6 +4220,128 @@
 					}
 				},
 				"description": "Revoke a gift code that nobody has redeemed, so it can no longer be redeemed. Pass the code, which is the last part of the redemption link. Returns 404 when the code is unknown or already revoked, and 400 when it was redeemed, in which case Remove user premium ends the premium it gave, or when a customer bought it. Creates audit log entry. Requires GIFT_CODES_GENERATE permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "code",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The gift code", "type": "string"},
+						"description": "The gift code"
+					}
+				]
+			},
+			"get": {
+				"operationId": "get_admin_gift_code",
+				"summary": "Look up gift code",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminGiftCodeResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Returns one gift code with its state, claim rules, link state, payment intent, redeemer and the countries stored at redemption. Pass the gift code or the code from its link. Creates audit log entry. Requires GIFT_CODES_GENERATE permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "code",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The gift code", "type": "string"},
+						"description": "The gift code"
+					}
+				]
+			}
+		},
+		"/admin/gift-codes/{code}/link": {
+			"delete": {
+				"operationId": "stop_admin_gift_code_link",
+				"summary": "Stop gift link",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminGiftCodeResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Stops the link of a gift nobody has redeemed. The gift goes back to its owner as ready to send, and the owner can make a new link. Pass the gift code or the code from its link. Returns 404 when the code is unknown or revoked and 400 when it was redeemed. Creates audit log entry. Requires GIFT_CODES_GENERATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
 					{
@@ -9725,7 +9804,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"description": "Update user date of birth. May affect age-restricted content access. Creates audit log entry. Requires USER_UPDATE_DOB permission.",
+				"description": "Update user date of birth. May change which mature content the user can see. Creates audit log entry. Requires USER_UPDATE_DOB permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
 					{
@@ -15642,7 +15721,6 @@
 										"channel_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
 										"channel_type": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/Int32Type"}]},
 										"channel_nsfw": {"nullable": true, "type": "boolean"},
-										"guild_nsfw_level": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/NSFWLevel"}]},
 										"recipient_ids": {
 											"maxItems": 100,
 											"type": "array",
@@ -15677,7 +15755,6 @@
 										"channel_id",
 										"channel_type",
 										"channel_nsfw",
-										"guild_nsfw_level",
 										"recipient_ids",
 										"recipients",
 										"last_message_id",
@@ -15705,7 +15782,6 @@
 										"channel_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
 										"channel_type": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/Int32Type"}]},
 										"channel_nsfw": {"nullable": true, "type": "boolean"},
-										"guild_nsfw_level": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/NSFWLevel"}]},
 										"recipient_ids": {
 											"maxItems": 100,
 											"type": "array",
@@ -15740,7 +15816,6 @@
 										"channel_id",
 										"channel_type",
 										"channel_nsfw",
-										"guild_nsfw_level",
 										"recipient_ids",
 										"recipients",
 										"last_message_id",
@@ -17826,14 +17901,14 @@
 							"auto_provision": {"type": "boolean"},
 							"username_from_provider": {
 								"type": "boolean",
-								"description": "Each SSO sign-in sets the username from the provider, and people can't change it in Fluxer. Only on username instances"
+								"description": "On username instances, each SSO sign-in sets the username from the provider and people can't change it in Fluxer"
 							},
 							"redirect_uri": {"nullable": true, "type": "string"},
 							"groups_claim": {
 								"nullable": true,
 								"type": "string",
 								"maxLength": 128,
-								"description": "The claim that lists the groups of a member. Empty or null uses `groups`"
+								"description": "The claim that lists a member's groups, with groups used when it is empty"
 							},
 							"group_role_mappings": {
 								"maxItems": 100,
@@ -17855,7 +17930,7 @@
 									"required": ["group", "role_id"],
 									"additionalProperties": false
 								},
-								"description": "Groups whose members get a role in the single community. Every listed role is managed by single sign-on, and is added or removed to match the groups at each sign-in"
+								"description": "Groups whose members get a role in the single community, where single sign-on adds or removes each listed role to match the groups at every sign-in"
 							}
 						},
 						"required": [
@@ -17894,13 +17969,13 @@
 								"properties": {
 									"enabled": {
 										"type": "boolean",
-										"description": "Whether accounts can be created from just a display name. Needs the captcha to be on"
+										"description": "Whether accounts can be created from just a display name, which needs the captcha to be on"
 									},
 									"pow_escalation_per_hour": {
 										"type": "integer",
 										"minimum": 10,
 										"maximum": 1000000,
-										"description": "Every this many accounts created from a display name in the current hour doubles the captcha cost"
+										"description": "The captcha gets twice as hard for each batch of this many accounts created from a display name in the past hour"
 									}
 								},
 								"required": ["enabled", "pow_escalation_per_hour"],
@@ -17916,6 +17991,7 @@
 					},
 					"accounts": {"$ref": "#/components/schemas/AccountsConfigSchema"},
 					"guild_visits": {"$ref": "#/components/schemas/GuildVisitsConfigResponse"},
+					"stage_channels": {"$ref": "#/components/schemas/StageChannelsConfigResponse"},
 					"experiment_delivery": {"$ref": "#/components/schemas/ExperimentDeliveryConfigResponse"},
 					"registration": {
 						"type": "object",
@@ -17926,7 +18002,7 @@
 								"maxItems": 100,
 								"type": "array",
 								"items": {"type": "string"},
-								"description": "Email domains that public sign-ups and email changes must use. Empty allows any domain"
+								"description": "Email domains that public sign-ups and email changes must use, where an empty list allows any domain"
 							},
 							"urls": {
 								"type": "array",
@@ -18417,6 +18493,7 @@
 					"auth",
 					"accounts",
 					"guild_visits",
+					"stage_channels",
 					"experiment_delivery",
 					"registration",
 					"self_hosted",
@@ -18642,6 +18719,10 @@
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/GuildVisitsConfigUpdateRequest"}]
 					},
+					"stage_channels": {
+						"nullable": true,
+						"allOf": [{"$ref": "#/components/schemas/StageChannelsConfigUpdateRequest"}]
+					},
 					"experiment_delivery": {
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/ExperimentDeliveryConfigUpdateRequest"}]
@@ -18650,8 +18731,14 @@
 						"nullable": true,
 						"type": "object",
 						"properties": {
-							"mode": {"allOf": [{"$ref": "#/components/schemas/InstanceRegistrationModeSchema"}]},
-							"admin_registration_urls_enabled": {"type": "boolean"},
+							"mode": {
+								"description": "How people sign up, open for anyone, approval where an admin approves each new account, or closed where only registration links create accounts",
+								"allOf": [{"$ref": "#/components/schemas/InstanceRegistrationModeSchema"}]
+							},
+							"admin_registration_urls_enabled": {
+								"description": "Whether registration links that admins made still create accounts",
+								"type": "boolean"
+							},
 							"allowed_email_domains": {"maxItems": 100, "type": "array", "items": {"type": "string"}}
 						}
 					},
@@ -18659,34 +18746,84 @@
 						"nullable": true,
 						"type": "object",
 						"properties": {
-							"enabled": {"type": "boolean"},
-							"enforced": {"type": "boolean"},
-							"display_name": {"nullable": true, "type": "string"},
+							"enabled": {
+								"description": "Whether people can sign in with your single sign-on provider",
+								"type": "boolean"
+							},
+							"enforced": {
+								"description": "Whether single sign-on is the only way to sign in, with password sign-in turned off",
+								"type": "boolean"
+							},
+							"display_name": {
+								"description": "Provider name for the sign-in button, which then says \"Continue with\" and this name",
+								"nullable": true,
+								"type": "string"
+							},
 							"button_label": {
-								"description": "Text for the sign-in button. Trimmed, then up to 64 UTF-16 code units with at least one visible character and no control characters, line breaks or bidirectional formatting characters. Empty or null uses the default label",
+								"description": "Text on the sign-in button, up to 64 characters on one line, or empty for the default label",
 								"nullable": true,
 								"type": "string",
 								"maxLength": 64
 							},
-							"issuer": {"nullable": true, "type": "string"},
-							"authorization_url": {"nullable": true, "type": "string"},
-							"token_url": {"nullable": true, "type": "string"},
-							"userinfo_url": {"nullable": true, "type": "string"},
-							"jwks_url": {"nullable": true, "type": "string"},
-							"client_id": {"nullable": true, "type": "string"},
-							"client_secret": {"nullable": true, "type": "string"},
-							"scope": {"nullable": true, "type": "string"},
-							"allowed_domains": {"maxItems": 100, "type": "array", "items": {"type": "string"}},
-							"auto_provision": {"type": "boolean"},
+							"issuer": {
+								"description": "OpenID Connect issuer URL of your provider, used to look up any endpoint left empty",
+								"nullable": true,
+								"type": "string"
+							},
+							"authorization_url": {
+								"description": "Provider page where people sign in, or empty to look it up from the issuer",
+								"nullable": true,
+								"type": "string"
+							},
+							"token_url": {
+								"description": "Provider endpoint that Fluxer gets tokens from, or empty to look it up from the issuer",
+								"nullable": true,
+								"type": "string"
+							},
+							"userinfo_url": {
+								"description": "Provider endpoint that Fluxer gets account details from, or empty to look it up from the issuer",
+								"nullable": true,
+								"type": "string"
+							},
+							"jwks_url": {
+								"description": "Provider endpoint with the keys that sign its tokens, or empty to look it up from the issuer",
+								"nullable": true,
+								"type": "string"
+							},
+							"client_id": {
+								"description": "Client ID that your provider gave Fluxer",
+								"nullable": true,
+								"type": "string"
+							},
+							"client_secret": {
+								"description": "Client secret that your provider gave Fluxer",
+								"nullable": true,
+								"type": "string"
+							},
+							"scope": {
+								"description": "Space-separated scopes that Fluxer asks the provider for, or empty for openid email profile",
+								"nullable": true,
+								"type": "string"
+							},
+							"allowed_domains": {
+								"description": "Email domains whose accounts can sign in with single sign-on, or empty for any domain",
+								"maxItems": 100,
+								"type": "array",
+								"items": {"type": "string"}
+							},
+							"auto_provision": {
+								"description": "Whether the first single sign-on sign-in makes an account for someone who has none",
+								"type": "boolean"
+							},
 							"username_from_provider": {
-								"description": "Each SSO sign-in sets the username from the provider, and people can't change it in Fluxer. Only on username instances",
+								"description": "On username instances, each SSO sign-in sets the username from the provider and people can't change it in Fluxer",
 								"type": "boolean"
 							},
 							"groups_claim": {
 								"nullable": true,
 								"type": "string",
 								"maxLength": 128,
-								"description": "The claim that lists the groups of a member. Empty or null uses `groups`"
+								"description": "The claim that lists a member's groups, with groups used when it is empty"
 							},
 							"group_role_mappings": {
 								"maxItems": 100,
@@ -18707,7 +18844,7 @@
 									},
 									"required": ["group", "role_id"]
 								},
-								"description": "Groups whose members get a role in the single community. Every listed role is managed by single sign-on, and is added or removed to match the groups at each sign-in"
+								"description": "Groups whose members get a role in the single community, where single sign-on adds or removes each listed role to match the groups at every sign-in"
 							},
 							"migrate_identities": {
 								"description": "Only for a save that changes the issuer while accounts are linked to the old one. True moves those links to the new issuer, false leaves them on the old one. Applies to this save only and is never stored",
@@ -18723,31 +18860,105 @@
 								"nullable": true,
 								"type": "object",
 								"properties": {
-									"product_name": {"type": "string", "minLength": 1, "maxLength": 80},
-									"icon_url": {"nullable": true, "type": "string", "maxLength": 2048},
-									"symbol_url": {"nullable": true, "type": "string", "maxLength": 2048},
-									"logo_url": {"nullable": true, "type": "string", "maxLength": 2048},
-									"wordmark_url": {"nullable": true, "type": "string", "maxLength": 2048},
-									"favicon_url": {"nullable": true, "type": "string", "maxLength": 2048},
-									"favicon_dark_url": {"nullable": true, "type": "string", "maxLength": 2048},
+									"product_name": {
+										"description": "Name of your instance in the apps, on the sign-in page and in the browser tab",
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 80
+									},
+									"icon_url": {
+										"description": "Square app icon for the home screen when someone adds the web app, which also fills in for an empty logo, symbol or favicon",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"symbol_url": {
+										"description": "Small square mark next to the instance name in the account switcher and the instance list",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"logo_url": {
+										"description": "Large image in light colours next to the sign-in form, or empty to use the app icon or symbol",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"wordmark_url": {
+										"description": "Your name in your own lettering, which shows under the logo on the sign-in page and in the desktop app title bar",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"favicon_url": {
+										"description": "Small image in the browser tab, or empty to use the app icon",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"favicon_dark_url": {
+										"description": "Favicon for browsers with a dark theme, or empty to show the same favicon in both themes",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
 									"theme_color": {
+										"description": "Hex colour for buttons and highlights in the apps and for the toolbar of phone browsers, or empty for Fluxer's indigo",
 										"nullable": true,
 										"type": "string",
 										"pattern": "^(?:#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}))?$"
 									},
-									"status_page_url": {"nullable": true, "type": "string", "maxLength": 2048},
-									"status_page_incident_history_url": {"nullable": true, "type": "string", "maxLength": 2048},
-									"premium_product_name": {"nullable": true, "type": "string", "minLength": 1, "maxLength": 40},
-									"premium_info_url": {"nullable": true, "type": "string", "maxLength": 2048},
-									"sign_in_backdrop_url": {"nullable": true, "type": "string", "maxLength": 2048},
+									"status_page_url": {
+										"description": "Link to your status page, which the apps show when they cannot connect",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"status_page_incident_history_url": {
+										"description": "Link to the list of past incidents on your status page",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"premium_product_name": {
+										"description": "Name of the paid tier in the apps, which is Plutonium while unset",
+										"nullable": true,
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 40
+									},
+									"premium_info_url": {
+										"description": "Link to a page about the paid tier, which shows on the premium page",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"sign_in_backdrop_url": {
+										"description": "Landscape image that fills the sign-in page behind the form, or empty for the starry background",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
 									"premium_page_color": {
+										"description": "Hex colour for the premium page, or empty for its usual colours",
 										"nullable": true,
 										"type": "string",
 										"pattern": "^(?:#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}))?$"
 									},
-									"custom_css": {"nullable": true, "type": "string", "maxLength": 32768},
-									"upload_limit_message": {"nullable": true, "type": "string", "maxLength": 500},
+									"custom_css": {
+										"description": "CSS that the web and desktop apps add to every page, including the sign-in pages",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 32768
+									},
+									"upload_limit_message": {
+										"description": "Your own text in the message people see when a file is over the upload limit",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 500
+									},
 									"trusted_domains": {
+										"description": "Domains whose links open without the warning about leaving the app",
 										"nullable": true,
 										"maxItems": 50,
 										"type": "array",
@@ -18760,9 +18971,24 @@
 								"nullable": true,
 								"type": "object",
 								"properties": {
-									"terms_url": {"nullable": true, "type": "string", "maxLength": 2048},
-									"privacy_url": {"nullable": true, "type": "string", "maxLength": 2048},
-									"guidelines_url": {"nullable": true, "type": "string", "maxLength": 2048}
+									"terms_url": {
+										"description": "Link to your terms of service, which people agree to when they sign up",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"privacy_url": {
+										"description": "Link to your privacy policy, which people agree to when they sign up",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"guidelines_url": {
+										"description": "Link to your community guidelines from the app, the report form and enforcement emails",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									}
 								}
 							},
 							"registration": {
@@ -18784,12 +19010,26 @@
 							"gif": {
 								"nullable": true,
 								"type": "object",
-								"properties": {"klipy_api_key": {"nullable": true, "type": "string", "maxLength": 4096}}
+								"properties": {
+									"klipy_api_key": {
+										"description": "KLIPY API key for the GIF picker and GIF link previews",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 4096
+									}
+								}
 							},
 							"youtube": {
 								"nullable": true,
 								"type": "object",
-								"properties": {"api_key": {"nullable": true, "type": "string", "maxLength": 4096}}
+								"properties": {
+									"api_key": {
+										"description": "YouTube Data API key that link previews use for details of YouTube videos",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 4096
+									}
+								}
 							},
 							"email": {
 								"nullable": true,
@@ -18807,16 +19047,47 @@
 										"enum": ["smtp", "none"],
 										"description": "Deprecated, use delivery"
 									},
-									"from_email": {"nullable": true, "type": "string", "maxLength": 320},
-									"from_name": {"nullable": true, "type": "string", "maxLength": 120},
+									"from_email": {
+										"description": "Address that email from your instance is sent from",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 320
+									},
+									"from_name": {
+										"description": "Sender name on email from your instance, or empty for the product name",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 120
+									},
 									"smtp": {
 										"nullable": true,
 										"type": "object",
 										"properties": {
-											"host": {"nullable": true, "type": "string", "maxLength": 255},
-											"port": {"nullable": true, "type": "integer", "minimum": 1, "maximum": 65535},
-											"username": {"nullable": true, "type": "string", "maxLength": 320},
-											"password": {"nullable": true, "type": "string", "maxLength": 4096},
+											"host": {
+												"description": "Host of the SMTP server that sends your instance's email",
+												"nullable": true,
+												"type": "string",
+												"maxLength": 255
+											},
+											"port": {
+												"description": "Port of the SMTP server, usually 587 or 465",
+												"nullable": true,
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 65535
+											},
+											"username": {
+												"description": "User name for signing in to the SMTP server",
+												"nullable": true,
+												"type": "string",
+												"maxLength": 320
+											},
+											"password": {
+												"description": "Password for signing in to the SMTP server",
+												"nullable": true,
+												"type": "string",
+												"maxLength": 4096
+											},
 											"tls_mode": {
 												"nullable": true,
 												"description": "How the SMTP connection is encrypted",
@@ -18833,20 +19104,54 @@
 											"secure": {"description": "Deprecated, use tls_mode", "nullable": true, "type": "boolean"}
 										}
 									},
-									"disable_new_ip_authorization": {"nullable": true, "type": "boolean"}
+									"disable_new_ip_authorization": {
+										"description": "Whether people can sign in from a new IP address without confirming it from an email first",
+										"nullable": true,
+										"type": "boolean"
+									}
 								}
 							},
 							"bluesky": {
 								"nullable": true,
 								"type": "object",
 								"properties": {
-									"enabled": {"nullable": true, "type": "boolean"},
-									"client_name": {"nullable": true, "type": "string", "maxLength": 120},
-									"client_uri": {"nullable": true, "type": "string", "maxLength": 2048},
-									"logo_uri": {"nullable": true, "type": "string", "maxLength": 2048},
-									"tos_uri": {"nullable": true, "type": "string", "maxLength": 2048},
-									"policy_uri": {"nullable": true, "type": "string", "maxLength": 2048},
+									"enabled": {
+										"description": "Whether people can connect a Bluesky account to their profile, which also needs a signing key",
+										"nullable": true,
+										"type": "boolean"
+									},
+									"client_name": {
+										"description": "Name that Bluesky shows people when they connect their account",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 120
+									},
+									"client_uri": {
+										"description": "Home page link that Bluesky shows people when they connect their account",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"logo_uri": {
+										"description": "Logo that Bluesky shows people when they connect their account",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"tos_uri": {
+										"description": "Link to your terms that Bluesky shows people when they connect their account",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
+									"policy_uri": {
+										"description": "Link to your privacy policy that Bluesky shows people when they connect their account",
+										"nullable": true,
+										"type": "string",
+										"maxLength": 2048
+									},
 									"keys": {
+										"description": "Private keys, each with a key ID, that Fluxer signs its Bluesky sign-in requests with",
 										"maxItems": 8,
 										"type": "array",
 										"items": {
@@ -18861,7 +19166,7 @@
 								}
 							},
 							"connection_providers": {
-								"description": "Replaces the whole provider list. Only self-hosted instances can have providers",
+								"description": "Services people can connect to their profile on a self-hosted instance, where a save replaces the whole list",
 								"maxItems": 20,
 								"type": "array",
 								"items": {"$ref": "#/components/schemas/ConnectionProviderUpdate"}
@@ -18876,11 +19181,34 @@
 								"nullable": true,
 								"type": "object",
 								"properties": {
-									"enabled": {"nullable": true, "type": "boolean"},
-									"min_size_mb": {"nullable": true, "type": "number", "minimum": 0, "exclusiveMinimum": true},
-									"max_size_mb": {"nullable": true, "type": "number", "minimum": 0, "exclusiveMinimum": true},
-									"max_eligible_size_mb": {"nullable": true, "type": "number", "minimum": 0, "exclusiveMinimum": true},
+									"enabled": {
+										"description": "Whether files in messages are deleted after a while, with smaller files kept longer",
+										"nullable": true,
+										"type": "boolean"
+									},
+									"min_size_mb": {
+										"description": "Size in MB up to which a file is kept for max_lifetime_days",
+										"nullable": true,
+										"type": "number",
+										"minimum": 0,
+										"exclusiveMinimum": true
+									},
+									"max_size_mb": {
+										"description": "Size in MB from which a file is kept for only min_lifetime_days",
+										"nullable": true,
+										"type": "number",
+										"minimum": 0,
+										"exclusiveMinimum": true
+									},
+									"max_eligible_size_mb": {
+										"description": "Size in MB above which a file is never deleted",
+										"nullable": true,
+										"type": "number",
+										"minimum": 0,
+										"exclusiveMinimum": true
+									},
 									"min_lifetime_days": {
+										"description": "Days that the largest files are kept",
 										"nullable": true,
 										"type": "integer",
 										"minimum": 0,
@@ -18888,14 +19216,22 @@
 										"maximum": 9007199254740991
 									},
 									"max_lifetime_days": {
+										"description": "Days that the smallest files are kept",
 										"nullable": true,
 										"type": "integer",
 										"minimum": 0,
 										"exclusiveMinimum": true,
 										"maximum": 9007199254740991
 									},
-									"curve": {"nullable": true, "type": "number", "minimum": 0, "maximum": 1},
+									"curve": {
+										"description": "How the time a file is kept falls between the two sizes, from 0 for an even fall to 1 for a steep fall just above min_size_mb",
+										"nullable": true,
+										"type": "number",
+										"minimum": 0,
+										"maximum": 1
+									},
 									"renew_threshold_days": {
+										"description": "Days before a file's deletion within which loading its message keeps the file for renew_window_days from then",
 										"nullable": true,
 										"type": "integer",
 										"minimum": 0,
@@ -18903,6 +19239,7 @@
 										"maximum": 9007199254740991
 									},
 									"renew_window_days": {
+										"description": "Days a file is kept from the moment its message is loaded, when that is within renew_threshold_days of its deletion",
 										"nullable": true,
 										"type": "integer",
 										"minimum": 0,
@@ -18921,41 +19258,76 @@
 						"nullable": true,
 						"type": "object",
 						"properties": {
-							"single_community_enabled": {"type": "boolean"},
-							"single_community_name": {"type": "string", "minLength": 1, "maxLength": 100},
+							"single_community_enabled": {
+								"description": "Whether everyone who signs up joins one community that you own, with nobody able to create others",
+								"type": "boolean"
+							},
+							"single_community_name": {
+								"description": "Name of the community created when this change turns on single_community_enabled, or the product name when left out",
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 100
+							},
 							"single_community_guild_id": {
-								"description": "ID of an existing community to use as the single community. Turns the mode on with that community, or moves it there while the mode is on",
+								"description": "ID of an existing community to use as the single community, which turns the mode on or moves it there",
 								"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
 							},
 							"single_community_add_members": {
 								"description": "Also add every existing account to the single community in the background",
 								"type": "boolean"
 							},
-							"direct_messages_disabled": {"type": "boolean"},
-							"direct_messages_locked": {"type": "boolean", "enum": [false]},
+							"direct_messages_disabled": {
+								"description": "Whether direct messages are off and people can only talk in communities",
+								"type": "boolean"
+							},
+							"direct_messages_locked": {
+								"description": "Set to false to let direct messages be turned off again after they were locked on",
+								"type": "boolean",
+								"enum": [false]
+							},
 							"friends_disabled": {
-								"description": "Whether friend requests are disabled instance-wide. Left out while direct_messages_disabled changes, it takes the same value",
+								"description": "Whether friend requests are off instance-wide, which follows direct_messages_disabled when that changes and this is left out",
 								"type": "boolean"
 							},
 							"personal_notes_enabled": {
-								"description": "Whether people can use personal notes. Off by default on self-hosted instances",
+								"description": "Whether people can use personal notes, which are off by default on self-hosted instances",
 								"type": "boolean"
 							},
-							"premium_mode": {"type": "string", "enum": ["mirror", "everyone"]},
-							"guild_create_access": {"type": "boolean"},
+							"premium_mode": {
+								"description": "Whether every account has the paid tier (everyone) or only accounts with a subscription have it (mirror)",
+								"type": "string",
+								"enum": ["mirror", "everyone"]
+							},
+							"guild_create_access": {
+								"description": "Whether everyone can create communities, or only admins and accounts with the feature_guild_create limit",
+								"type": "boolean"
+							},
 							"services": {
 								"nullable": true,
 								"type": "object",
 								"properties": {
-									"gif_enabled": {"nullable": true, "type": "boolean"},
-									"youtube_enabled": {"nullable": true, "type": "boolean"},
-									"bluesky_enabled": {"nullable": true, "type": "boolean"}
+									"gif_enabled": {
+										"description": "Whether the GIF picker is on, where leaving it unset turns it on while a KLIPY API key is set",
+										"nullable": true,
+										"type": "boolean"
+									},
+									"youtube_enabled": {
+										"description": "Whether YouTube features are on, where leaving it unset turns them on while a YouTube API key is set",
+										"nullable": true,
+										"type": "boolean"
+									},
+									"bluesky_enabled": {
+										"description": "Whether people can connect a Bluesky account, where leaving it unset follows integrations.bluesky.enabled",
+										"nullable": true,
+										"type": "boolean"
+									}
 								}
 							}
 						}
 					},
 					"billing": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/InstanceBillingUpdateRequest"}]},
 					"distribution_pricing": {
+						"description": "Higher Stripe prices for app builds from a store such as an iOS app marketplace, to pay the store's share",
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/DistributionPricingUpdateRequest"}]
 					},
@@ -19139,7 +19511,10 @@
 					"MESSAGE_DELETE",
 					"MESSAGE_BULK_DELETE",
 					"MESSAGE_PIN",
-					"MESSAGE_UNPIN"
+					"MESSAGE_UNPIN",
+					"STAGE_INSTANCE_CREATE",
+					"STAGE_INSTANCE_UPDATE",
+					"STAGE_INSTANCE_DELETE"
 				],
 				"x-enumDescriptions": [
 					"Guild settings were updated",
@@ -19176,11 +19551,14 @@
 					"Message was deleted",
 					"Messages were bulk deleted",
 					"Message was pinned",
-					"Message was unpinned"
+					"Message was unpinned",
+					"Stage was started",
+					"Stage was updated",
+					"Stage was ended"
 				],
 				"enum": [
 					1, 10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 40, 41, 42, 50, 51, 52, 60, 61, 62,
-					90, 91, 92, 72, 73, 74, 75
+					90, 91, 92, 72, 73, 74, 75, 83, 84, 85
 				]
 			},
 			"Int32Type": {"type": "integer", "minimum": 0, "maximum": 2147483647, "format": "int32"},
@@ -19271,6 +19649,13 @@
 						"allOf": [{"$ref": "#/components/schemas/DefaultMessageNotificationsInput"}]
 					},
 					"disabled_operations": {"allOf": [{"$ref": "#/components/schemas/GuildOperations"}]},
+					"max_stage_video_channel_users": {
+						"description": "Most participants a stage channel can have while speakers use video. Null goes back to the default of 300",
+						"nullable": true,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
 					"name": {"description": "New name for the guild", "type": "string"},
 					"vanity_url_code": {
 						"nullable": true,
@@ -19379,6 +19764,24 @@
 							},
 							"afk_channel_id": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]},
 							"afk_timeout": {"$ref": "#/components/schemas/Int32Type"},
+							"max_stage_video_channel_users": {
+								"description": "Most participants a stage channel can have while speakers use video",
+								"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
+							},
+							"stage_instances": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+										"channel_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+										"topic": {"type": "string"}
+									},
+									"required": ["id", "channel_id", "topic"],
+									"additionalProperties": false
+								},
+								"description": "Live stages in the guild"
+							},
 							"system_channel_id": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]},
 							"system_channel_flags": {"allOf": [{"$ref": "#/components/schemas/SystemChannelFlags"}]},
 							"rules_channel_id": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]},
@@ -19473,6 +19876,8 @@
 							"default_message_notifications",
 							"afk_channel_id",
 							"afk_timeout",
+							"max_stage_video_channel_users",
+							"stage_instances",
 							"system_channel_id",
 							"system_channel_flags",
 							"rules_channel_id",
@@ -19495,6 +19900,102 @@
 					"total": {"type": "number"}
 				},
 				"required": ["guilds", "total"],
+				"additionalProperties": false
+			},
+			"AdminGiftCodeResponse": {
+				"type": "object",
+				"properties": {
+					"code": {"type": "string", "description": "The gift code"},
+					"state": {"allOf": [{"$ref": "#/components/schemas/GiftShareStateSchema"}]},
+					"revoked": {"type": "boolean", "description": "Whether the gift code was revoked"},
+					"duration_type": {
+						"description": "Duration unit for the gift entitlement",
+						"allOf": [{"$ref": "#/components/schemas/GiftCodeDurationTypeSchema"}]
+					},
+					"duration_quantity": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "Duration quantity for the selected duration unit"
+					},
+					"created_by_user_id": {
+						"description": "The ID of the user who bought or created the gift",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"created_at": {"type": "string", "description": "ISO 8601 timestamp of when the gift was created"},
+					"stripe_payment_intent_id": {
+						"nullable": true,
+						"description": "The Stripe payment intent that paid for the gift",
+						"type": "string"
+					},
+					"link_only": {
+						"type": "boolean",
+						"description": "Whether the gift code works only for its owner and others claim it through a link"
+					},
+					"has_link": {"type": "boolean", "description": "Whether the gift has a link right now"},
+					"link_created_at": {
+						"nullable": true,
+						"description": "ISO 8601 timestamp of when the current link was made",
+						"type": "string"
+					},
+					"link_expires_at": {
+						"nullable": true,
+						"description": "ISO 8601 timestamp of when the current link stops working",
+						"type": "string"
+					},
+					"recipient_user_id": {
+						"nullable": true,
+						"description": "The only user who can claim the gift",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"recipient_guild_id": {
+						"nullable": true,
+						"description": "The community whose members can claim the gift",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"non_premium_only": {"type": "boolean", "description": "Whether people who already have premium are refused"},
+					"redeemed_by_user_id": {
+						"nullable": true,
+						"description": "The ID of the user who redeemed the gift",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"redeemed_at": {
+						"nullable": true,
+						"description": "ISO 8601 timestamp of when the gift was redeemed",
+						"type": "string"
+					},
+					"redeemed_geoip_country_code": {
+						"nullable": true,
+						"description": "Country of the IP address the gift was redeemed from",
+						"type": "string"
+					},
+					"redeemed_billing_country_code": {
+						"nullable": true,
+						"description": "Billing country of the newest payment of the user who redeemed the gift",
+						"type": "string"
+					}
+				},
+				"required": [
+					"code",
+					"state",
+					"revoked",
+					"duration_type",
+					"duration_quantity",
+					"created_by_user_id",
+					"created_at",
+					"stripe_payment_intent_id",
+					"link_only",
+					"has_link",
+					"link_created_at",
+					"link_expires_at",
+					"recipient_user_id",
+					"recipient_guild_id",
+					"non_premium_only",
+					"redeemed_by_user_id",
+					"redeemed_at",
+					"redeemed_geoip_country_code",
+					"redeemed_billing_country_code"
+				],
 				"additionalProperties": false
 			},
 			"GenerateGiftCodesRequest": {
@@ -19756,33 +20257,10 @@
 				"required": ["guilds"],
 				"additionalProperties": false
 			},
-			"EnforcementDecisionNoteRequest": {
+			"EnforcementDecisionSupersedeRequest": {
 				"type": "object",
-				"properties": {"body": {"description": "The internal note. Staff only", "type": "string"}},
-				"required": ["body"]
-			},
-			"EnforcementDecisionNoteResponse": {
-				"type": "object",
-				"properties": {
-					"note_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
-					"author_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
-					"body": {"type": "string"},
-					"created_at": {"type": "string"}
-				},
-				"required": ["note_id", "author_id", "body", "created_at"],
-				"additionalProperties": false
-			},
-			"EnforcementDecisionEndRequest": {
-				"type": "object",
-				"properties": {
-					"outcome": {
-						"type": "string",
-						"enum": ["lifted", "reversed"],
-						"description": "Lifted ends a restriction that was correct. Reversed says the decision was wrong"
-					},
-					"statement": {"description": "Note to the user, shown in the email", "type": "string"}
-				},
-				"required": ["outcome"]
+				"properties": {"decision": {"allOf": [{"$ref": "#/components/schemas/EnforcementDecisionInput"}]}},
+				"required": ["decision"]
 			},
 			"EnforcementDecisionResponse": {
 				"type": "object",
@@ -19819,17 +20297,27 @@
 						"description": "Empty without the report view permission"
 					},
 					"decided_by": {"$ref": "#/components/schemas/SnowflakeStringType"},
+					"supersedes": {
+						"nullable": true,
+						"description": "The decision this one replaced when its reason changed",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
 					"created_at": {"type": "string"},
 					"status": {"type": "string", "enum": ["active", "ended"]},
 					"end_outcome": {
 						"nullable": true,
-						"description": "Expired is recorded by Fluxer when a temporary suspension runs out",
+						"description": "Expired is recorded by Fluxer when a temporary suspension runs out. Superseded means a new decision with a changed reason took over",
 						"type": "string",
-						"enum": ["lifted", "reversed", "expired"]
+						"enum": ["lifted", "reversed", "expired", "superseded"]
 					},
 					"ended_at": {"nullable": true, "type": "string"},
 					"ended_by": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]},
 					"end_statement": {"nullable": true, "type": "string"},
+					"superseded_by": {
+						"nullable": true,
+						"description": "The decision that replaced this one when its reason changed",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
 					"notice_status": {"type": "string", "enum": ["pending", "sent", "undelivered"]},
 					"notice_channels": {"type": "array", "items": {"type": "string", "enum": ["email", "system_dm", "sign_in"]}},
 					"notice_locale": {"nullable": true, "type": "string"},
@@ -20001,12 +20489,14 @@
 					"payment_at",
 					"report_ids",
 					"decided_by",
+					"supersedes",
 					"created_at",
 					"status",
 					"end_outcome",
 					"ended_at",
 					"ended_by",
 					"end_statement",
+					"superseded_by",
 					"notice_status",
 					"notice_channels",
 					"notice_locale",
@@ -20021,6 +20511,34 @@
 					"notice"
 				],
 				"additionalProperties": false
+			},
+			"EnforcementDecisionNoteRequest": {
+				"type": "object",
+				"properties": {"body": {"description": "The internal note. Staff only", "type": "string"}},
+				"required": ["body"]
+			},
+			"EnforcementDecisionNoteResponse": {
+				"type": "object",
+				"properties": {
+					"note_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+					"author_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+					"body": {"type": "string"},
+					"created_at": {"type": "string"}
+				},
+				"required": ["note_id", "author_id", "body", "created_at"],
+				"additionalProperties": false
+			},
+			"EnforcementDecisionEndRequest": {
+				"type": "object",
+				"properties": {
+					"outcome": {
+						"type": "string",
+						"enum": ["lifted", "reversed"],
+						"description": "Lifted ends a restriction that was correct. Reversed says the decision was wrong"
+					},
+					"statement": {"description": "Note to the user, shown in the email", "type": "string"}
+				},
+				"required": ["outcome"]
 			},
 			"EnforcementDecisionListResponse": {
 				"type": "object",
@@ -20062,17 +20580,27 @@
 									"description": "Empty without the report view permission"
 								},
 								"decided_by": {"$ref": "#/components/schemas/SnowflakeStringType"},
+								"supersedes": {
+									"nullable": true,
+									"description": "The decision this one replaced when its reason changed",
+									"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+								},
 								"created_at": {"type": "string"},
 								"status": {"type": "string", "enum": ["active", "ended"]},
 								"end_outcome": {
 									"nullable": true,
-									"description": "Expired is recorded by Fluxer when a temporary suspension runs out",
+									"description": "Expired is recorded by Fluxer when a temporary suspension runs out. Superseded means a new decision with a changed reason took over",
 									"type": "string",
-									"enum": ["lifted", "reversed", "expired"]
+									"enum": ["lifted", "reversed", "expired", "superseded"]
 								},
 								"ended_at": {"nullable": true, "type": "string"},
 								"ended_by": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]},
 								"end_statement": {"nullable": true, "type": "string"},
+								"superseded_by": {
+									"nullable": true,
+									"description": "The decision that replaced this one when its reason changed",
+									"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+								},
 								"notice_status": {"type": "string", "enum": ["pending", "sent", "undelivered"]},
 								"notice_channels": {
 									"type": "array",
@@ -20111,12 +20639,14 @@
 								"payment_at",
 								"report_ids",
 								"decided_by",
+								"supersedes",
 								"created_at",
 								"status",
 								"end_outcome",
 								"ended_at",
 								"ended_by",
 								"end_statement",
+								"superseded_by",
 								"notice_status",
 								"notice_channels",
 								"notice_locale",
@@ -20701,100 +21231,6 @@
 				},
 				"required": ["id", "number", "kind", "flow", "issued_at", "total", "currency", "original_number"],
 				"additionalProperties": false
-			},
-			"AdminBillingDocumentLegacyImportResponse": {
-				"type": "object",
-				"properties": {
-					"run": {"type": "string", "description": "When the run was started or last resumed, in ISO 8601"},
-					"before": {"type": "string", "description": "The cutover time of the run, in ISO 8601"},
-					"dry_run": {"type": "boolean", "description": "Whether the run only counts"},
-					"cursor": {
-						"nullable": true,
-						"description": "The last Stripe invoice the run has gone through",
-						"type": "string"
-					},
-					"done": {"type": "boolean", "description": "Whether the run has gone through every invoice"},
-					"updated_at": {"type": "string", "description": "When the run last finished a page, in ISO 8601"},
-					"scanned": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Paid Stripe invoices with a PDF the run has looked at"
-					},
-					"imported": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Invoices stored as legacy documents by this run"
-					},
-					"already_imported": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Invoices an earlier run already stored"
-					},
-					"would_import": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Invoices a dry run would store"
-					},
-					"no_account": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Invoices that belong to no Fluxer account, such as donations, left out"
-					},
-					"fluxer_document": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Invoices Fluxer already issued its own document for, left out"
-					},
-					"failed": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Invoices that could not be imported; running the import again retries them"
-					}
-				},
-				"required": [
-					"run",
-					"before",
-					"dry_run",
-					"cursor",
-					"done",
-					"updated_at",
-					"scanned",
-					"imported",
-					"already_imported",
-					"would_import",
-					"no_account",
-					"fluxer_document",
-					"failed"
-				],
-				"additionalProperties": false
-			},
-			"AdminBillingDocumentLegacyImportRequest": {
-				"type": "object",
-				"properties": {
-					"before": {
-						"type": "string",
-						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "The cutover time. Only Stripe invoices created before it are imported, so later Stripe invoices that Fluxer documents itself are left out"
-					},
-					"dry_run": {
-						"type": "boolean",
-						"description": "Count what would be imported without downloading or storing anything"
-					},
-					"resume": {
-						"default": false,
-						"description": "Continue the last run with the same before and dry_run from where it stopped instead of starting from the newest invoice",
-						"type": "boolean"
-					}
-				},
-				"required": ["before", "dry_run"]
 			},
 			"AdminBillingDocumentExportFileResponse": {
 				"type": "string",
@@ -21463,7 +21899,7 @@
 			"ChannelType": {
 				"description": "The type of the channel",
 				"type": "integer",
-				"enum": [0, 1, 2, 3, 4, 5, 10, 11, 12, 15, 16, 998, 999],
+				"enum": [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 15, 16, 998, 999],
 				"format": "int32",
 				"x-enumNames": [
 					"GUILD_TEXT",
@@ -21475,6 +21911,7 @@
 					"ANNOUNCEMENT_THREAD",
 					"PUBLIC_THREAD",
 					"PRIVATE_THREAD",
+					"GUILD_STAGE_VOICE",
 					"GUILD_FORUM",
 					"GUILD_MEDIA",
 					"GUILD_LINK",
@@ -21490,6 +21927,7 @@
 					"A public thread within an announcement channel",
 					"A public thread within a text, forum or media channel",
 					"A private thread within a text channel",
+					"A voice channel for hosting events with an audience",
 					"A channel that can only contain threads",
 					"A channel that can only contain threads in a gallery view",
 					"A link channel for external resources",
@@ -21765,7 +22203,7 @@
 				"description": "Why the action is taken"
 			},
 			"GuildFeatureSchema": {
-				"description": "A guild feature flag Known values: ANIMATED_ICON, ANIMATED_BANNER, AUDIO_BITRATE_128_KBPS, AUDIO_BITRATE_256_KBPS, AUDIO_BITRATE_384_KBPS, BANNER, CLONE_EMOJI_DISABLED, CLONE_EMOJI_ENABLED, CLONE_STICKER_DISABLED, CLONE_STICKER_ENABLED, DETACHED_BANNER, INVITE_SPLASH, INVITES_DISABLED, RAID_DETECTED, TEXT_CHANNEL_FLEXIBLE_NAMES, HIDE_OWNER_CROWN, MORE_EMOJI, MORE_STICKERS, UNLIMITED_EMOJI, UNLIMITED_STICKERS, EXPRESSION_PURGE_ALLOWED, VANITY_URL, DISCOVERABLE, PARTNERED, VERIFIED, VIP_VOICE, VOICE_E2EE, UNAVAILABLE_FOR_EVERYONE, UNAVAILABLE_FOR_EVERYONE_BUT_STAFF, UNAVAILABLE_HIDDEN, VISIONARY, LARGE_GUILD_OVERRIDE, VERY_LARGE_GUILD, ANNOUNCEMENT_CHANNELS_DISABLED, VISITS_ENABLED, MEMBER_DMS_DISABLED, PLANNED_JOIN_WAVES (other values allowed)",
+				"description": "A guild feature flag Known values: ANIMATED_ICON, ANIMATED_BANNER, AUDIO_BITRATE_128_KBPS, AUDIO_BITRATE_256_KBPS, AUDIO_BITRATE_384_KBPS, BANNER, CLONE_EMOJI_DISABLED, CLONE_EMOJI_ENABLED, CLONE_STICKER_DISABLED, CLONE_STICKER_ENABLED, DETACHED_BANNER, INVITE_SPLASH, INVITES_DISABLED, RAID_DETECTED, TEXT_CHANNEL_FLEXIBLE_NAMES, HIDE_OWNER_CROWN, MORE_EMOJI, MORE_STICKERS, UNLIMITED_EMOJI, UNLIMITED_STICKERS, EXPRESSION_PURGE_ALLOWED, VANITY_URL, DISCOVERABLE, PARTNERED, VERIFIED, VIP_VOICE, VOICE_E2EE, UNAVAILABLE_FOR_EVERYONE, UNAVAILABLE_FOR_EVERYONE_BUT_STAFF, UNAVAILABLE_HIDDEN, VISIONARY, LARGE_GUILD_OVERRIDE, VERY_LARGE_GUILD, ANNOUNCEMENT_CHANNELS_DISABLED, VISITS_ENABLED, MEMBER_DMS_DISABLED, PLANNED_JOIN_WAVES, STAGE_CHANNELS, STAGE_CHANNELS_DISABLED (other values allowed)",
 				"x-enumNames": [
 					"ANIMATED_ICON",
 					"ANIMATED_BANNER",
@@ -21803,7 +22241,9 @@
 					"ANNOUNCEMENT_CHANNELS_DISABLED",
 					"VISITS_ENABLED",
 					"MEMBER_DMS_DISABLED",
-					"PLANNED_JOIN_WAVES"
+					"PLANNED_JOIN_WAVES",
+					"STAGE_CHANNELS",
+					"STAGE_CHANNELS_DISABLED"
 				],
 				"x-enumDescriptions": [
 					"Guild can have an animated icon",
@@ -21842,7 +22282,9 @@
 					"Guild cannot publish announcement messages or gain new followers",
 					"People with an invite or a discovery listing can read channels that @everyone can see without joining",
 					"Members who aren't friends can't use the guild as a shared guild for direct messages",
-					"Guild expects large planned waves of new members. Invites are not paused after a raid"
+					"Guild expects large planned waves of new members. Invites are not paused after a raid",
+					"Guild can create and run stage channels",
+					"Guild cannot create or run stage channels, even when they are on for everyone"
 				],
 				"type": "string"
 			},
@@ -22472,7 +22914,7 @@
 				"enum": [0, 3],
 				"format": "int32",
 				"x-enumNames": ["SAFE", "AGE_RESTRICTED"],
-				"x-enumDescriptions": ["Guild is safe for all ages", "Guild is age-restricted"]
+				"x-enumDescriptions": ["Guild is safe for all ages", "Guild is marked 18+"]
 			},
 			"MessageEmbedChildResponse": {
 				"type": "object",
@@ -22694,7 +23136,7 @@
 					"type": {
 						"description": "The type of the channel",
 						"type": "integer",
-						"enum": [0, 1, 2, 3, 4, 5, 10, 11, 12, 15, 16, 998, 999],
+						"enum": [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 15, 16, 998, 999],
 						"format": "int32",
 						"x-enumNames": [
 							"GUILD_TEXT",
@@ -22706,6 +23148,7 @@
 							"ANNOUNCEMENT_THREAD",
 							"PUBLIC_THREAD",
 							"PRIVATE_THREAD",
+							"GUILD_STAGE_VOICE",
 							"GUILD_FORUM",
 							"GUILD_MEDIA",
 							"GUILD_LINK",
@@ -22721,6 +23164,7 @@
 							"A public thread within an announcement channel",
 							"A public thread within a text, forum or media channel",
 							"A private thread within a text channel",
+							"A voice channel for hosting events with an audience",
 							"A channel that can only contain threads",
 							"A channel that can only contain threads in a gallery view",
 							"A link channel for external resources",
@@ -22974,13 +23418,9 @@
 						"description": "The total number of times this reaction has been used",
 						"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
 					},
-					"me": {
-						"description": "Whether the current user has reacted with this emoji",
-						"nullable": true,
-						"type": "boolean"
-					}
+					"me": {"type": "boolean", "description": "Whether the current user has reacted with this emoji"}
 				},
-				"required": ["emoji", "count"],
+				"required": ["emoji", "count", "me"],
 				"additionalProperties": false
 			},
 			"MessageStickerResponse": {
@@ -23122,13 +23562,18 @@
 						"value": "4096",
 						"description": "This message will not trigger push or desktop notifications"
 					},
-					{"name": "VOICE_MESSAGE", "value": "8192", "description": "This message is a voice message"}
+					{"name": "VOICE_MESSAGE", "value": "8192", "description": "This message is a voice message"},
+					{
+						"name": "STAGE_ENDED_AUTOMATICALLY",
+						"value": "16777216",
+						"description": "This stage end message is for a stage that ended on its own"
+					}
 				]
 			},
 			"MessageType": {
 				"description": "The type of message",
 				"type": "integer",
-				"enum": [0, 1, 2, 3, 4, 5, 6, 7, 12, 18, 19, 21],
+				"enum": [0, 1, 2, 3, 4, 5, 6, 7, 12, 18, 19, 21, 27, 28, 29, 30, 31],
 				"format": "int32",
 				"x-enumNames": [
 					"DEFAULT",
@@ -23142,7 +23587,12 @@
 					"CHANNEL_FOLLOW_ADD",
 					"THREAD_CREATED",
 					"REPLY",
-					"THREAD_STARTER_MESSAGE"
+					"THREAD_STARTER_MESSAGE",
+					"STAGE_START",
+					"STAGE_END",
+					"STAGE_SPEAKER",
+					"STAGE_RAISE_HAND",
+					"STAGE_TOPIC"
 				],
 				"x-enumDescriptions": [
 					"A regular message",
@@ -23156,7 +23606,12 @@
 					"System message posted when a channel starts following an announcement channel",
 					"A system message indicating a thread was created",
 					"A reply message",
-					"The first message of a thread, pointing at its source"
+					"The first message of a thread, pointing at its source",
+					"A stage started, with the topic as content",
+					"A stage ended, with the topic as content",
+					"The author became a speaker in a stage",
+					"The author raised a hand in a stage for the first time",
+					"The topic of a stage changed, with the new topic as content"
 				]
 			},
 			"MentionReplyPreferences": {
@@ -23380,6 +23835,11 @@
 						"name": "MANAGE_EXPRESSIONS",
 						"value": "1073741824",
 						"description": "Allows management of guild expressions"
+					},
+					{
+						"name": "REQUEST_TO_SPEAK",
+						"value": "4294967296",
+						"description": "Allows requesting to speak in stage channels"
 					},
 					{
 						"name": "USE_EXTERNAL_STICKERS",
@@ -23704,7 +24164,75 @@
 				],
 				"additionalProperties": false
 			},
+			"EnforcementDecisionInput": {
+				"type": "object",
+				"properties": {
+					"reason_code": {"allOf": [{"$ref": "#/components/schemas/EnforcementReasonCodeType"}]},
+					"source": {
+						"type": "string",
+						"enum": ["report", "own_review"],
+						"description": "Whether the team reviewed this after a report or found it in its own review"
+					},
+					"automation": {
+						"type": "string",
+						"enum": ["none", "flagged"],
+						"description": "Whether automated tools flagged this before a person on the team decided"
+					},
+					"report_ids": {
+						"description": "Reports about the subject that this decision resolves. Required when the source is a report",
+						"maxItems": 100,
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/SnowflakeType"}
+					},
+					"evidence": {
+						"description": "Messages from the subject that the decision relies on. They are snapshotted when the decision is made",
+						"maxItems": 50,
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"channel_id": {"$ref": "#/components/schemas/SnowflakeType"},
+								"message_id": {"$ref": "#/components/schemas/SnowflakeType"}
+							},
+							"required": ["channel_id", "message_id"]
+						}
+					},
+					"statement": {
+						"description": "Note to the user, shown in the notice. Never name or describe other people",
+						"type": "string"
+					},
+					"rights_holder": {
+						"description": "The rights holder or the right concerned. Required for copyright decisions and refused otherwise",
+						"type": "string"
+					},
+					"confirmations": {
+						"description": "Required for child safety and violent extremism decisions",
+						"maxItems": 2,
+						"type": "array",
+						"items": {"type": "string", "enum": ["evidence_preserved", "reports_filed_or_not_required"]}
+					}
+				},
+				"required": ["reason_code", "source", "automation"],
+				"description": "Why the restriction is applied. The X-Audit-Log-Reason header is required and becomes the first note"
+			},
 			"Int64StringType": {"type": "string", "pattern": "^-?\\d+$", "format": "int64"},
+			"GiftCodeDurationTypeSchema": {
+				"description": "Gift code duration unit",
+				"x-enumNames": ["days", "weeks", "months", "years"],
+				"x-enumDescriptions": [
+					"Gift duration in days",
+					"Gift duration in weeks",
+					"Gift duration in months",
+					"Gift duration in years"
+				],
+				"enum": ["days", "weeks", "months", "years"],
+				"type": "string"
+			},
+			"GiftShareStateSchema": {
+				"type": "string",
+				"enum": ["held", "shared", "expired", "redeemed"],
+				"description": "held has no working link, shared has a link that works, expired has a link past its expiry, and redeemed has been claimed"
+			},
 			"GuildAdminResponse": {
 				"type": "object",
 				"properties": {
@@ -23902,7 +24430,7 @@
 				"maximum": 2147483647,
 				"format": "int32",
 				"x-enumNames": ["SAFE", "AGE_RESTRICTED"],
-				"x-enumDescriptions": ["Guild is safe for all ages", "Guild is age-restricted"],
+				"x-enumDescriptions": ["Guild is safe for all ages", "Guild is marked 18+"],
 				"enum": [0, 3]
 			},
 			"GuildMFALevelInput": {
@@ -23949,57 +24477,6 @@
 					}
 				],
 				"description": "Why the community is removed"
-			},
-			"EnforcementDecisionInput": {
-				"type": "object",
-				"properties": {
-					"reason_code": {"allOf": [{"$ref": "#/components/schemas/EnforcementReasonCodeType"}]},
-					"source": {
-						"type": "string",
-						"enum": ["report", "own_review"],
-						"description": "Whether the team reviewed this after a report or found it in its own review"
-					},
-					"automation": {
-						"type": "string",
-						"enum": ["none", "flagged"],
-						"description": "Whether automated tools flagged this before a person on the team decided"
-					},
-					"report_ids": {
-						"description": "Reports about the subject that this decision resolves. Required when the source is a report",
-						"maxItems": 20,
-						"type": "array",
-						"items": {"$ref": "#/components/schemas/SnowflakeType"}
-					},
-					"evidence": {
-						"description": "Messages from the subject that the decision relies on. They are snapshotted when the decision is made",
-						"maxItems": 50,
-						"type": "array",
-						"items": {
-							"type": "object",
-							"properties": {
-								"channel_id": {"$ref": "#/components/schemas/SnowflakeType"},
-								"message_id": {"$ref": "#/components/schemas/SnowflakeType"}
-							},
-							"required": ["channel_id", "message_id"]
-						}
-					},
-					"statement": {
-						"description": "Note to the user, shown in the notice. Never name or describe other people",
-						"type": "string"
-					},
-					"rights_holder": {
-						"description": "The rights holder or the right concerned. Required for copyright decisions and refused otherwise",
-						"type": "string"
-					},
-					"confirmations": {
-						"description": "Required for child safety and violent extremism decisions",
-						"maxItems": 2,
-						"type": "array",
-						"items": {"type": "string", "enum": ["evidence_preserved", "reports_filed_or_not_required"]}
-					}
-				},
-				"required": ["reason_code", "source", "automation"],
-				"description": "Why the restriction is applied. The X-Audit-Log-Reason header is required and becomes the first note"
 			},
 			"PurgeGuildAssetErrorSchema": {
 				"type": "object",
@@ -24178,7 +24655,7 @@
 				"type": "integer",
 				"enum": [
 					1, 10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 40, 41, 42, 50, 51, 52, 60, 61, 62,
-					90, 91, 92, 72, 73, 74, 75, 110, 111, 112
+					90, 91, 92, 72, 73, 74, 75, 83, 84, 85, 110, 111, 112
 				],
 				"format": "int32",
 				"x-enumNames": [
@@ -24217,6 +24694,9 @@
 					"MESSAGE_BULK_DELETE",
 					"MESSAGE_PIN",
 					"MESSAGE_UNPIN",
+					"STAGE_INSTANCE_CREATE",
+					"STAGE_INSTANCE_UPDATE",
+					"STAGE_INSTANCE_DELETE",
 					"THREAD_CREATE",
 					"THREAD_UPDATE",
 					"THREAD_DELETE"
@@ -24257,6 +24737,9 @@
 					"Messages were bulk deleted",
 					"Message was pinned",
 					"Message was unpinned",
+					"Stage was started",
+					"Stage was updated",
+					"Stage was ended",
 					"Thread was created",
 					"Thread was updated",
 					"Thread was deleted"
@@ -24312,24 +24795,73 @@
 			"InstanceBillingUpdateRequest": {
 				"type": "object",
 				"properties": {
-					"enabled": {"nullable": true, "type": "boolean"},
-					"stripe_secret_key": {"nullable": true, "type": "string", "minLength": 1, "maxLength": 4096},
-					"stripe_webhook_secret": {"nullable": true, "type": "string", "minLength": 1, "maxLength": 4096},
-					"automatic_tax": {"nullable": true, "type": "boolean"},
-					"tax_id_collection": {"nullable": true, "type": "boolean"},
-					"terms_consent_required": {"nullable": true, "type": "boolean"},
-					"billing_emails": {"nullable": true, "type": "boolean"},
-					"default_currency": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/PremiumCurrency"}]},
+					"enabled": {
+						"description": "Whether people can buy the paid tier through Stripe, which also needs a secret key, prices and the mirror premium mode",
+						"nullable": true,
+						"type": "boolean"
+					},
+					"stripe_secret_key": {
+						"description": "Secret key of your Stripe account",
+						"nullable": true,
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 4096
+					},
+					"stripe_webhook_secret": {
+						"description": "Signing secret of the Stripe webhook that sends payment events to your instance",
+						"nullable": true,
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 4096
+					},
+					"automatic_tax": {
+						"description": "Whether Stripe works out and adds tax at checkout",
+						"nullable": true,
+						"type": "boolean"
+					},
+					"tax_id_collection": {
+						"description": "Whether checkout asks buyers for a tax ID, such as a VAT number",
+						"nullable": true,
+						"type": "boolean"
+					},
+					"terms_consent_required": {
+						"description": "Whether buyers have to agree to your terms at checkout",
+						"nullable": true,
+						"type": "boolean"
+					},
+					"billing_emails": {
+						"description": "Whether your instance sends its own billing emails, such as receipts, renewal reminders and refund notices",
+						"nullable": true,
+						"type": "boolean"
+					},
+					"default_currency": {
+						"description": "Currency for buyers whose country has no currency in country_currencies",
+						"nullable": true,
+						"allOf": [{"$ref": "#/components/schemas/PremiumCurrency"}]
+					},
 					"prices": {
+						"description": "Stripe price IDs by currency for the monthly and yearly plans and the one-month, six-month and one-year gifts",
 						"nullable": true,
 						"type": "object",
 						"additionalProperties": {"$ref": "#/components/schemas/BillingPriceSetUpdateRequest"}
 					},
 					"country_currencies": {
+						"description": "Currency that buyers in each country pay in, by two-letter country code",
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/BillingCountryCurrenciesSchema"}]
 					},
-					"legacy_prices": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/BillingLegacyPricesSchema"}]}
+					"legacy_prices": {
+						"description": "Older Stripe price IDs whose subscriptions keep renewing, by slot such as monthly_GBP",
+						"nullable": true,
+						"allOf": [{"$ref": "#/components/schemas/BillingLegacyPricesSchema"}]
+					},
+					"gift_max_quantity": {
+						"description": "Most gifts of one length a buyer can get in one checkout, from 1 to 99. 1 hides the quantity choice.",
+						"nullable": true,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 99
+					}
 				}
 			},
 			"ConnectionProviderUpdate": {
@@ -24409,38 +24941,183 @@
 			"ExperimentDeliveryConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
-					"poll_interval_seconds": {"type": "integer", "minimum": 60, "maximum": 86400},
-					"poll_jitter_percent": {"type": "integer", "minimum": 0, "maximum": 50}
+					"poll_interval_seconds": {
+						"type": "integer",
+						"minimum": 60,
+						"maximum": 86400,
+						"description": "Seconds between the checks where the apps ask which feature rollouts they are part of"
+					},
+					"poll_jitter_percent": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 50,
+						"description": "Most that each app shifts a check earlier or later, as a percentage of the poll interval"
+					}
+				}
+			},
+			"StageChannelsConfigUpdateRequest": {
+				"type": "object",
+				"properties": {
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether stage channels can be created, started and joined on this instance"
+					},
+					"everyone": {
+						"type": "boolean",
+						"description": "Whether every guild without STAGE_CHANNELS_DISABLED has stage channels, used once stages are on for everyone"
+					},
+					"shards_enabled": {
+						"type": "boolean",
+						"description": "Whether stage listeners above the origin room capacity are placed in shard rooms behind the relay"
+					},
+					"max_participants": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000,
+						"description": "Most participants one stage can have, used when the channel user limit is 0"
+					},
+					"guild_audience_max": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000000,
+						"description": "Most listeners across all stages of one guild"
+					},
+					"max_speakers": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 50,
+						"description": "Most speakers one stage can have, open invites included"
+					},
+					"request_queue_max": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000,
+						"description": "Most raised hands one stage can have"
+					},
+					"origin_audience": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Listeners placed in the origin room before shard rooms are used"
+					},
+					"shard_size": {"type": "integer", "minimum": 50, "maximum": 10000, "description": "Listeners per shard room"},
+					"join_rate": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000,
+						"description": "Listener joins admitted per second per stage"
+					},
+					"join_hold_ms": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 4000,
+						"description": "Longest time a listener join waits on the server before the client is told to try again"
+					},
+					"shard_join_rate": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000,
+						"description": "Listener joins admitted per second per shard room"
+					},
+					"token_batch_ms": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000,
+						"description": "Longest wait before a listener token batch is sent"
+					},
+					"token_batch_size": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000,
+						"description": "Most listener joins in one token batch"
+					},
+					"persist_flush_ms": {
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 60000,
+						"description": "Interval between listener voice state persistence flushes"
+					},
+					"confirm_flush_ms": {
+						"type": "integer",
+						"minimum": 10,
+						"maximum": 10000,
+						"description": "Interval between listener join and leave confirmation flushes"
+					},
+					"counts_ms": {
+						"type": "integer",
+						"minimum": 250,
+						"maximum": 60000,
+						"description": "Interval between stage count updates in small guilds"
+					},
+					"counts_large_ms": {
+						"type": "integer",
+						"minimum": 250,
+						"maximum": 120000,
+						"description": "Interval between stage count updates in large guilds"
+					},
+					"audience_list_ms": {
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 60000,
+						"description": "Interval between audience list updates to one subscriber"
+					},
+					"moderator_coalesce_ms": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Window that coalesces raised hand and invite updates sent to moderators"
+					},
+					"auto_close_ms": {
+						"type": "integer",
+						"minimum": 10000,
+						"maximum": 86400000,
+						"description": "Time without speakers or moderators after which a stage ends on its own"
+					},
+					"moderator_grace_ms": {
+						"type": "integer",
+						"minimum": 5000,
+						"maximum": 3600000,
+						"description": "Time after the last moderator leaves a live stage before it ends on its own"
+					},
+					"watch_coalesce_ms": {
+						"type": "integer",
+						"minimum": 50,
+						"maximum": 10000,
+						"description": "Window that coalesces speaker voice state updates to stage watchers in large guilds"
+					}
 				}
 			},
 			"GuildVisitsConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
-					"enabled": {"type": "boolean", "description": "Kill switch for visiting communities without joining"},
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether people picked by the rollout can preview a community before they join it"
+					},
 					"user_basis_points": {
 						"type": "integer",
 						"minimum": 0,
 						"maximum": 10000,
-						"description": "Share of people assigned, in basis points"
+						"description": "Share of people who can preview communities, in basis points where 10000 is everyone"
 					},
 					"user_salt": {
 						"type": "string",
 						"minLength": 1,
 						"maxLength": 64,
 						"pattern": "^[\\x20-\\x7e]+$",
-						"description": "Salt for the assignment bucket"
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
 					},
 					"included_user_ids": {
 						"maxItems": 1000,
 						"type": "array",
 						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People always assigned"
+						"description": "People who can always preview communities"
 					},
 					"excluded_user_ids": {
 						"maxItems": 1000,
 						"type": "array",
 						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People never assigned, checked before the included list"
+						"description": "People who can never preview communities, checked before the included list"
 					}
 				}
 			},
@@ -24486,7 +25163,7 @@
 						"type": "object",
 						"properties": {
 							"mode": {
-								"description": "Whether accounts unused for a long time are deleted. An account is only deleted after a warning email reached it",
+								"description": "Whether accounts unused for a long time are deleted, always after a warning email reached them",
 								"allOf": [{"$ref": "#/components/schemas/CleanupModeSchema"}]
 							},
 							"inactive_days": {
@@ -24528,13 +25205,13 @@
 						"properties": {
 							"enabled": {
 								"type": "boolean",
-								"description": "Whether accounts can be created from just a display name. Needs the captcha to be on"
+								"description": "Whether accounts can be created from just a display name, which needs the captcha to be on"
 							},
 							"pow_escalation_per_hour": {
 								"type": "integer",
 								"minimum": 10,
 								"maximum": 1000000,
-								"description": "Every this many accounts created from a display name in the current hour doubles the captcha cost"
+								"description": "The captcha gets twice as hard for each batch of this many accounts created from a display name in the past hour"
 							}
 						}
 					}
@@ -24543,9 +25220,22 @@
 			"CaptchaConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
-					"provider": {"allOf": [{"$ref": "#/components/schemas/CaptchaProviderSchema"}]},
-					"cost": {"type": "integer", "minimum": 1000, "maximum": 20000},
-					"max_counter": {"type": "integer", "minimum": 100, "maximum": 20000},
+					"provider": {
+						"description": "Which check people solve before they sign up, sign in or do other things spammers abuse, altcha for a proof-of-work check or none for no check",
+						"allOf": [{"$ref": "#/components/schemas/CaptchaProviderSchema"}]
+					},
+					"cost": {
+						"type": "integer",
+						"minimum": 1000,
+						"maximum": 20000,
+						"description": "How much work each attempt at the proof-of-work check takes, where a higher value is slower for everyone"
+					},
+					"max_counter": {
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 20000,
+						"description": "Most attempts the proof-of-work check can need, where a higher value makes it take longer on average"
+					},
 					"enabled": {
 						"type": "boolean",
 						"description": "Deprecated, use provider. false means none and true means altcha"
@@ -24555,69 +25245,179 @@
 			"VoiceP2pConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
-					"enabled": {"type": "boolean"},
-					"rollout_basis_points": {"type": "integer", "minimum": 0, "maximum": 10000},
-					"rollout_country_codes": {"allOf": [{"$ref": "#/components/schemas/ExperimentRolloutCountryCodesSchema"}]},
-					"rollout_salt": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[\\x20-\\x7e]+$"},
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether people picked by the rollout can start calls that connect them directly to each other"
+					},
+					"rollout_basis_points": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of accounts that can start peer-to-peer calls, in basis points where 10000 is everyone"
+					},
+					"rollout_country_codes": {
+						"description": "Two-letter country codes that limit the rollout share to people in those countries, or empty for every country",
+						"allOf": [{"$ref": "#/components/schemas/ExperimentRolloutCountryCodesSchema"}]
+					},
+					"rollout_salt": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"pattern": "^[\\x20-\\x7e]+$",
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of accounts"
+					},
 					"included_user_ids": {
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Accounts that can always start peer-to-peer calls"
 					},
 					"included_guild_ids": {
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Communities whose members can always start peer-to-peer calls"
 					},
-					"include_premium_users": {"type": "boolean"},
+					"include_premium_users": {
+						"type": "boolean",
+						"description": "Whether accounts with the paid tier can always start peer-to-peer calls"
+					},
 					"excluded_user_ids": {
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Accounts that can never start peer-to-peer calls, checked before every other rule"
 					},
-					"max_participants": {"type": "integer", "minimum": 2, "maximum": 4}
+					"max_participants": {
+						"type": "integer",
+						"minimum": 2,
+						"maximum": 4,
+						"description": "Most people in one peer-to-peer call"
+					}
 				}
 			},
 			"DomainMigrationConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
-					"enabled": {"type": "boolean"},
-					"rollout_basis_points": {"type": "integer", "minimum": 0, "maximum": 10000},
-					"rollout_country_codes": {"allOf": [{"$ref": "#/components/schemas/ExperimentRolloutCountryCodesSchema"}]},
-					"rollout_salt": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[\\x20-\\x7e]+$"},
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether fluxer.com moves people from its old web app domain to the new one, which does nothing on a self-hosted instance"
+					},
+					"rollout_basis_points": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of signed-in accounts that move to the new domain, in basis points where 10000 is everyone"
+					},
+					"rollout_country_codes": {
+						"description": "Two-letter country codes that limit the rollout share to people in those countries, or empty for every country",
+						"allOf": [{"$ref": "#/components/schemas/ExperimentRolloutCountryCodesSchema"}]
+					},
+					"rollout_salt": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"pattern": "^[\\x20-\\x7e]+$",
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of accounts"
+					},
 					"included_user_ids": {
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Accounts that always move to the new domain"
 					},
 					"included_guild_ids": {
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Communities whose members always move to the new domain"
 					},
-					"include_premium_users": {"type": "boolean"},
+					"include_premium_users": {
+						"type": "boolean",
+						"description": "Whether accounts with the paid tier always move to the new domain"
+					},
 					"excluded_user_ids": {
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Accounts that never move to the new domain, checked before every other rule"
 					},
-					"anonymous_rollout_basis_points": {"type": "integer", "minimum": 0, "maximum": 10000},
-					"standalone_forwarding": {"type": "boolean"}
+					"anonymous_rollout_basis_points": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of signed-out devices that move to the new domain, in basis points where 10000 is everyone"
+					},
+					"standalone_forwarding": {
+						"type": "boolean",
+						"description": "Whether installed web apps forward to the new domain after moving their session"
+					}
 				}
 			},
-			"PushRelayConfigUpdateRequest": {"type": "object", "properties": {"relay_consent_accepted": {"type": "boolean"}}},
+			"PushRelayConfigUpdateRequest": {
+				"type": "object",
+				"properties": {
+					"relay_consent_accepted": {
+						"description": "Whether you accept the push relay privacy notice, which the Fluxer mobile apps need to get notifications from your instance",
+						"type": "boolean"
+					}
+				}
+			},
 			"GatewayRolloutConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
-					"session_rollout_percentage": {"type": "number", "minimum": 0, "maximum": 100},
-					"session_rollout_mode": {"type": "string", "enum": ["modulo", "random"]},
-					"guild_rollout_percentage": {"type": "number", "minimum": 0, "maximum": 100},
-					"rpc_request_timeout_ms": {"type": "integer", "minimum": 1000, "maximum": 60000},
-					"max_concurrent_session_starts": {"type": "integer", "minimum": 1, "maximum": 10000},
-					"max_concurrent_guild_starts": {"type": "integer", "minimum": 1, "maximum": 10000},
-					"gateway_dispatch_relay_shards": {"type": "integer", "minimum": 1, "maximum": 10000},
-					"gateway_dispatch_relay_max_queue": {"type": "integer", "minimum": 0, "maximum": 1000000},
-					"voice_e2ee_scope": {"type": "string", "enum": ["guild_feature_only", "platform_wide"]}
+					"session_rollout_percentage": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 100,
+						"description": "Percentage of accounts that can connect to the gateway, where 0 pauses every new connection"
+					},
+					"session_rollout_mode": {
+						"type": "string",
+						"enum": ["modulo", "random"],
+						"description": "How the gateway picks accounts below 100 percent, modulo for the same accounts each time or random for a new pick at each connection"
+					},
+					"guild_rollout_percentage": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 100,
+						"description": "Percentage of communities the gateway starts, from 0 for none to 100 for all of them"
+					},
+					"rpc_request_timeout_ms": {
+						"type": "integer",
+						"minimum": 1000,
+						"maximum": 60000,
+						"description": "Milliseconds the gateway waits for the API to respond to one request"
+					},
+					"max_concurrent_session_starts": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000,
+						"description": "Most connections each gateway node sets up at once, with the rest waiting in a queue"
+					},
+					"max_concurrent_guild_starts": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000,
+						"description": "Most communities each gateway node starts at once, with the rest waiting their turn"
+					},
+					"gateway_dispatch_relay_shards": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000,
+						"description": "Number of dispatch relay workers on each gateway node that send events to connected sessions, which changes only when the gateway restarts"
+					},
+					"gateway_dispatch_relay_max_queue": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000000,
+						"description": "Most events one dispatch relay worker queues before senders wait, where 0 uses the gateway's own limit"
+					},
+					"voice_e2ee_scope": {
+						"type": "string",
+						"enum": ["guild_feature_only", "platform_wide"],
+						"description": "Which calls encrypt their media with a key that your instance hands out, guild_feature_only for communities with the VOICE_E2EE feature or platform_wide for every call"
+					}
 				}
 			},
 			"ExperimentRolloutCountryCodesSchema": {
@@ -24664,7 +25464,7 @@
 				"type": "string"
 			},
 			"GuildJoinGateSchema": {
-				"description": "When joining a community needs a finished account. Applies only while the interaction tier is enforced and the person can preview communities",
+				"description": "When joining a community needs a finished account, which only applies while the interaction tier is enforced and the person can preview communities",
 				"x-enumNames": ["OFF", "VISITS_CAPABLE", "ALWAYS"],
 				"x-enumDescriptions": [
 					"Joining a community never needs a finished account",
@@ -24730,6 +25530,7 @@
 					"monthly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"yearly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
+					"gift_6_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_year": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]}
 				}
 			},
@@ -24837,6 +25638,13 @@
 						"type": "object",
 						"additionalProperties": {"type": "array", "items": {"type": "string"}}
 					},
+					"gift_max_quantity": {
+						"nullable": true,
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"effective_gift_max_quantity": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
 					"billing_active": {"type": "boolean"},
 					"stripe_serviceable": {"type": "boolean"},
 					"catalog_mode": {"$ref": "#/components/schemas/BillingCatalogModeSchema"},
@@ -24861,6 +25669,8 @@
 					"prices",
 					"country_currencies",
 					"legacy_prices",
+					"gift_max_quantity",
+					"effective_gift_max_quantity",
 					"billing_active",
 					"stripe_serviceable",
 					"catalog_mode",
@@ -24984,10 +25794,208 @@
 			"ExperimentDeliveryConfigResponse": {
 				"type": "object",
 				"properties": {
-					"poll_interval_seconds": {"default": 300, "type": "integer", "minimum": 60, "maximum": 86400},
-					"poll_jitter_percent": {"default": 15, "type": "integer", "minimum": 0, "maximum": 50}
+					"poll_interval_seconds": {
+						"default": 300,
+						"type": "integer",
+						"minimum": 60,
+						"maximum": 86400,
+						"description": "Seconds between the checks where the apps ask which feature rollouts they are part of"
+					},
+					"poll_jitter_percent": {
+						"default": 15,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 50,
+						"description": "Most that each app shifts a check earlier or later, as a percentage of the poll interval"
+					}
 				},
 				"required": ["poll_interval_seconds", "poll_jitter_percent"],
+				"additionalProperties": false
+			},
+			"StageChannelsConfigResponse": {
+				"type": "object",
+				"properties": {
+					"enabled": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether stage channels can be created, started and joined on this instance"
+					},
+					"everyone": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether every guild without STAGE_CHANNELS_DISABLED has stage channels, used once stages are on for everyone"
+					},
+					"shards_enabled": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether stage listeners above the origin room capacity are placed in shard rooms behind the relay"
+					},
+					"max_participants": {
+						"default": 50000,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000,
+						"description": "Most participants one stage can have, used when the channel user limit is 0"
+					},
+					"guild_audience_max": {
+						"default": 100000,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000000,
+						"description": "Most listeners across all stages of one guild"
+					},
+					"max_speakers": {
+						"default": 50,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 50,
+						"description": "Most speakers one stage can have, open invites included"
+					},
+					"request_queue_max": {
+						"default": 1000,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000,
+						"description": "Most raised hands one stage can have"
+					},
+					"origin_audience": {
+						"default": 500,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Listeners placed in the origin room before shard rooms are used"
+					},
+					"shard_size": {
+						"default": 1000,
+						"type": "integer",
+						"minimum": 50,
+						"maximum": 10000,
+						"description": "Listeners per shard room"
+					},
+					"join_rate": {
+						"default": 1000,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000,
+						"description": "Listener joins admitted per second per stage"
+					},
+					"join_hold_ms": {
+						"default": 3000,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 4000,
+						"description": "Longest time a listener join waits on the server before the client is told to try again"
+					},
+					"shard_join_rate": {
+						"default": 250,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000,
+						"description": "Listener joins admitted per second per shard room"
+					},
+					"token_batch_ms": {
+						"default": 25,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000,
+						"description": "Longest wait before a listener token batch is sent"
+					},
+					"token_batch_size": {
+						"default": 200,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000,
+						"description": "Most listener joins in one token batch"
+					},
+					"persist_flush_ms": {
+						"default": 1000,
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 60000,
+						"description": "Interval between listener voice state persistence flushes"
+					},
+					"confirm_flush_ms": {
+						"default": 250,
+						"type": "integer",
+						"minimum": 10,
+						"maximum": 10000,
+						"description": "Interval between listener join and leave confirmation flushes"
+					},
+					"counts_ms": {
+						"default": 2000,
+						"type": "integer",
+						"minimum": 250,
+						"maximum": 60000,
+						"description": "Interval between stage count updates in small guilds"
+					},
+					"counts_large_ms": {
+						"default": 10000,
+						"type": "integer",
+						"minimum": 250,
+						"maximum": 120000,
+						"description": "Interval between stage count updates in large guilds"
+					},
+					"audience_list_ms": {
+						"default": 1000,
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 60000,
+						"description": "Interval between audience list updates to one subscriber"
+					},
+					"moderator_coalesce_ms": {
+						"default": 500,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Window that coalesces raised hand and invite updates sent to moderators"
+					},
+					"auto_close_ms": {
+						"default": 300000,
+						"type": "integer",
+						"minimum": 10000,
+						"maximum": 86400000,
+						"description": "Time without speakers or moderators after which a stage ends on its own"
+					},
+					"moderator_grace_ms": {
+						"default": 60000,
+						"type": "integer",
+						"minimum": 5000,
+						"maximum": 3600000,
+						"description": "Time after the last moderator leaves a live stage before it ends on its own"
+					},
+					"watch_coalesce_ms": {
+						"default": 1000,
+						"type": "integer",
+						"minimum": 50,
+						"maximum": 10000,
+						"description": "Window that coalesces speaker voice state updates to stage watchers in large guilds"
+					}
+				},
+				"required": [
+					"enabled",
+					"everyone",
+					"shards_enabled",
+					"max_participants",
+					"guild_audience_max",
+					"max_speakers",
+					"request_queue_max",
+					"origin_audience",
+					"shard_size",
+					"join_rate",
+					"join_hold_ms",
+					"shard_join_rate",
+					"token_batch_ms",
+					"token_batch_size",
+					"persist_flush_ms",
+					"confirm_flush_ms",
+					"counts_ms",
+					"counts_large_ms",
+					"audience_list_ms",
+					"moderator_coalesce_ms",
+					"auto_close_ms",
+					"moderator_grace_ms",
+					"watch_coalesce_ms"
+				],
 				"additionalProperties": false
 			},
 			"GuildVisitsConfigResponse": {
@@ -24996,14 +26004,14 @@
 					"enabled": {
 						"default": false,
 						"type": "boolean",
-						"description": "Kill switch for visiting communities without joining"
+						"description": "Whether people picked by the rollout can preview a community before they join it"
 					},
 					"user_basis_points": {
 						"default": 0,
 						"type": "integer",
 						"minimum": 0,
 						"maximum": 10000,
-						"description": "Share of people assigned, in basis points"
+						"description": "Share of people who can preview communities, in basis points where 10000 is everyone"
 					},
 					"user_salt": {
 						"default": "guild-visits-user-v1",
@@ -25011,21 +26019,21 @@
 						"minLength": 1,
 						"maxLength": 64,
 						"pattern": "^[\\x20-\\x7e]+$",
-						"description": "Salt for the assignment bucket"
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
 					},
 					"included_user_ids": {
 						"default": [],
 						"maxItems": 1000,
 						"type": "array",
 						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People always assigned"
+						"description": "People who can always preview communities"
 					},
 					"excluded_user_ids": {
 						"default": [],
 						"maxItems": 1000,
 						"type": "array",
 						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People never assigned, checked before the included list"
+						"description": "People who can never preview communities, checked before the included list"
 					}
 				},
 				"required": ["enabled", "user_basis_points", "user_salt", "included_user_ids", "excluded_user_ids"],
@@ -25077,7 +26085,7 @@
 						"type": "object",
 						"properties": {
 							"mode": {
-								"description": "Whether accounts unused for a long time are deleted. An account is only deleted after a warning email reached it",
+								"description": "Whether accounts unused for a long time are deleted, always after a warning email reached them",
 								"allOf": [{"$ref": "#/components/schemas/CleanupModeSchema"}]
 							},
 							"inactive_days": {
@@ -25139,9 +26147,25 @@
 			"CaptchaConfigResponse": {
 				"type": "object",
 				"properties": {
-					"provider": {"default": "altcha", "allOf": [{"$ref": "#/components/schemas/CaptchaProviderSchema"}]},
-					"cost": {"default": 5000, "type": "integer", "minimum": 1000, "maximum": 20000},
-					"max_counter": {"default": 1000, "type": "integer", "minimum": 100, "maximum": 20000},
+					"provider": {
+						"default": "altcha",
+						"description": "Which check people solve before they sign up, sign in or do other things spammers abuse, altcha for a proof-of-work check or none for no check",
+						"allOf": [{"$ref": "#/components/schemas/CaptchaProviderSchema"}]
+					},
+					"cost": {
+						"default": 5000,
+						"type": "integer",
+						"minimum": 1000,
+						"maximum": 20000,
+						"description": "How much work each attempt at the proof-of-work check takes, where a higher value is slower for everyone"
+					},
+					"max_counter": {
+						"default": 1000,
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 20000,
+						"description": "Most attempts the proof-of-work check can need, where a higher value makes it take longer on average"
+					},
 					"enabled": {"type": "boolean", "description": "Deprecated, use provider. Whether any captcha is asked for"}
 				},
 				"required": ["provider", "cost", "max_counter", "enabled"],
@@ -25150,11 +26174,22 @@
 			"VoiceP2pConfigResponse": {
 				"type": "object",
 				"properties": {
-					"enabled": {"default": false, "type": "boolean"},
+					"enabled": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether people picked by the rollout can start calls that connect them directly to each other"
+					},
 					"config_version": {"default": 0, "type": "integer", "minimum": 0, "maximum": 9007199254740991},
-					"rollout_basis_points": {"default": 0, "type": "integer", "minimum": 0, "maximum": 10000},
+					"rollout_basis_points": {
+						"default": 0,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of accounts that can start peer-to-peer calls, in basis points where 10000 is everyone"
+					},
 					"rollout_country_codes": {
 						"default": [],
+						"description": "Two-letter country codes that limit the rollout share to people in those countries, or empty for every country",
 						"allOf": [{"$ref": "#/components/schemas/ExperimentRolloutCountryCodesSchema"}]
 					},
 					"rollout_salt": {
@@ -25162,28 +26197,42 @@
 						"type": "string",
 						"minLength": 1,
 						"maxLength": 64,
-						"pattern": "^[\\x20-\\x7e]+$"
+						"pattern": "^[\\x20-\\x7e]+$",
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of accounts"
 					},
 					"included_user_ids": {
 						"default": [],
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Accounts that can always start peer-to-peer calls"
 					},
 					"included_guild_ids": {
 						"default": [],
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Communities whose members can always start peer-to-peer calls"
 					},
-					"include_premium_users": {"default": false, "type": "boolean"},
+					"include_premium_users": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether accounts with the paid tier can always start peer-to-peer calls"
+					},
 					"excluded_user_ids": {
 						"default": [],
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Accounts that can never start peer-to-peer calls, checked before every other rule"
 					},
-					"max_participants": {"default": 2, "type": "integer", "minimum": 2, "maximum": 4}
+					"max_participants": {
+						"default": 2,
+						"type": "integer",
+						"minimum": 2,
+						"maximum": 4,
+						"description": "Most people in one peer-to-peer call"
+					}
 				},
 				"required": [
 					"enabled",
@@ -25202,11 +26251,22 @@
 			"DomainMigrationConfigResponse": {
 				"type": "object",
 				"properties": {
-					"enabled": {"default": false, "type": "boolean"},
+					"enabled": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether fluxer.com moves people from its old web app domain to the new one, which does nothing on a self-hosted instance"
+					},
 					"config_version": {"default": 0, "type": "integer", "minimum": 0, "maximum": 9007199254740991},
-					"rollout_basis_points": {"default": 0, "type": "integer", "minimum": 0, "maximum": 10000},
+					"rollout_basis_points": {
+						"default": 0,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of signed-in accounts that move to the new domain, in basis points where 10000 is everyone"
+					},
 					"rollout_country_codes": {
 						"default": [],
+						"description": "Two-letter country codes that limit the rollout share to people in those countries, or empty for every country",
 						"allOf": [{"$ref": "#/components/schemas/ExperimentRolloutCountryCodesSchema"}]
 					},
 					"rollout_salt": {
@@ -25214,29 +26274,47 @@
 						"type": "string",
 						"minLength": 1,
 						"maxLength": 64,
-						"pattern": "^[\\x20-\\x7e]+$"
+						"pattern": "^[\\x20-\\x7e]+$",
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of accounts"
 					},
 					"included_user_ids": {
 						"default": [],
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Accounts that always move to the new domain"
 					},
 					"included_guild_ids": {
 						"default": [],
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Communities whose members always move to the new domain"
 					},
-					"include_premium_users": {"default": false, "type": "boolean"},
+					"include_premium_users": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether accounts with the paid tier always move to the new domain"
+					},
 					"excluded_user_ids": {
 						"default": [],
 						"maxItems": 1000,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"}
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Accounts that never move to the new domain, checked before every other rule"
 					},
-					"anonymous_rollout_basis_points": {"default": 0, "type": "integer", "minimum": 0, "maximum": 10000},
-					"standalone_forwarding": {"default": false, "type": "boolean"}
+					"anonymous_rollout_basis_points": {
+						"default": 0,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of signed-out devices that move to the new domain, in basis points where 10000 is everyone"
+					},
+					"standalone_forwarding": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether installed web apps forward to the new domain after moving their session"
+					}
 				},
 				"required": [
 					"enabled",
@@ -25272,18 +26350,66 @@
 			"GatewayRolloutConfigResponse": {
 				"type": "object",
 				"properties": {
-					"session_rollout_percentage": {"default": 100, "type": "number", "minimum": 0, "maximum": 100},
-					"session_rollout_mode": {"default": "modulo", "type": "string", "enum": ["modulo", "random"]},
-					"guild_rollout_percentage": {"default": 100, "type": "number", "minimum": 0, "maximum": 100},
-					"rpc_request_timeout_ms": {"default": 10000, "type": "integer", "minimum": 1000, "maximum": 60000},
-					"max_concurrent_session_starts": {"default": 512, "type": "integer", "minimum": 1, "maximum": 10000},
-					"max_concurrent_guild_starts": {"default": 256, "type": "integer", "minimum": 1, "maximum": 10000},
-					"gateway_dispatch_relay_shards": {"default": 32, "type": "integer", "minimum": 1, "maximum": 10000},
-					"gateway_dispatch_relay_max_queue": {"default": 50000, "type": "integer", "minimum": 0, "maximum": 1000000},
+					"session_rollout_percentage": {
+						"default": 100,
+						"type": "number",
+						"minimum": 0,
+						"maximum": 100,
+						"description": "Percentage of accounts that can connect to the gateway, where 0 pauses every new connection"
+					},
+					"session_rollout_mode": {
+						"default": "modulo",
+						"type": "string",
+						"enum": ["modulo", "random"],
+						"description": "How the gateway picks accounts below 100 percent, modulo for the same accounts each time or random for a new pick at each connection"
+					},
+					"guild_rollout_percentage": {
+						"default": 100,
+						"type": "number",
+						"minimum": 0,
+						"maximum": 100,
+						"description": "Percentage of communities the gateway starts, from 0 for none to 100 for all of them"
+					},
+					"rpc_request_timeout_ms": {
+						"default": 10000,
+						"type": "integer",
+						"minimum": 1000,
+						"maximum": 60000,
+						"description": "Milliseconds the gateway waits for the API to respond to one request"
+					},
+					"max_concurrent_session_starts": {
+						"default": 512,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000,
+						"description": "Most connections each gateway node sets up at once, with the rest waiting in a queue"
+					},
+					"max_concurrent_guild_starts": {
+						"default": 256,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000,
+						"description": "Most communities each gateway node starts at once, with the rest waiting their turn"
+					},
+					"gateway_dispatch_relay_shards": {
+						"default": 32,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000,
+						"description": "Number of dispatch relay workers on each gateway node that send events to connected sessions, which changes only when the gateway restarts"
+					},
+					"gateway_dispatch_relay_max_queue": {
+						"default": 50000,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000000,
+						"description": "Most events one dispatch relay worker queues before senders wait, where 0 uses the gateway's own limit"
+					},
 					"voice_e2ee_scope": {
 						"default": "guild_feature_only",
 						"type": "string",
-						"enum": ["guild_feature_only", "platform_wide"]
+						"enum": ["guild_feature_only", "platform_wide"],
+						"description": "Which calls encrypt their media with a key that your instance hands out, guild_feature_only for communities with the VOICE_E2EE feature or platform_wide for every call"
 					}
 				},
 				"required": [
@@ -25306,9 +26432,10 @@
 					"monthly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"yearly": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
+					"gift_6_month": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]},
 					"gift_1_year": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/StripePriceIdSchema"}]}
 				},
-				"required": ["monthly", "yearly", "gift_1_month", "gift_1_year"],
+				"required": ["monthly", "yearly", "gift_1_month", "gift_6_month", "gift_1_year"],
 				"additionalProperties": false
 			},
 			"DistributionRuleSchema": {
@@ -26733,7 +27860,7 @@
 					},
 					"slot": {
 						"type": "string",
-						"enum": ["monthly", "yearly", "gift_1_month", "gift_1_year"],
+						"enum": ["monthly", "yearly", "gift_1_month", "gift_6_month", "gift_1_year"],
 						"description": "Fluxer product the purchase is for"
 					},
 					"environment": {
@@ -27275,6 +28402,10 @@
 					"GENERAL_ERROR",
 					"GONE",
 					"GIFT_CODE_ALREADY_REDEEMED",
+					"GIFT_CODE_COMMUNITY_MEMBERS_ONLY",
+					"GIFT_CODE_NON_PREMIUM_ONLY",
+					"GIFT_CODE_RECIPIENT_ONLY",
+					"GIFT_LINK_EXPIRED",
 					"GUILD_TEMPLATE_INVALID",
 					"GUILD_VERIFICATION_REQUIRED",
 					"HANDOFF_ATTEMPTS_EXCEEDED",
@@ -27546,7 +28677,22 @@
 					"PASSWORD_REQUIRED_TO_CLAIM",
 					"GUILD_VISITS_DISABLED",
 					"GUILD_VISIT_AGE_RESTRICTED",
-					"GUILD_VISIT_NOT_FOUND"
+					"GUILD_VISIT_NOT_FOUND",
+					"CHANNEL_MUST_BE_STAGE",
+					"STAGE_ALREADY_OPEN",
+					"UNKNOWN_STAGE_INSTANCE",
+					"UNKNOWN_VOICE_STATE",
+					"USER_NOT_IN_STAGE",
+					"STAGE_SPEAKERS_FULL",
+					"STAGE_REQUEST_QUEUE_FULL",
+					"STAGE_FULL",
+					"STAGE_PRIVACY_LEVEL_UNSUPPORTED",
+					"UNKNOWN_GUILD_SCHEDULED_EVENT",
+					"REQUEST_TO_SPEAK_TIMESTAMP_INVALID",
+					"CANNOT_CHANGE_CHANNEL_TYPE",
+					"STAGE_CHANNELS_UNAVAILABLE",
+					"STAGE_CLIENT_UNSUPPORTED",
+					"STAGE_UNAVAILABLE"
 				],
 				"description": "Known error codes returned by API operations",
 				"x-enumDescriptions": [
@@ -27564,23 +28710,23 @@
 					"ACLs must be non-empty.",
 					"Admin API key wasn't found.",
 					"You're already friends with this user.",
-					"An age range only counts here when it shows that you're 18 or older.",
-					"You don't need an age range where you are.",
-					"An age you only entered yourself in your Google account doesn't count here. It counts once Google has checked it, for example with a card or an ID.",
-					"This instance doesn't accept age ranges from the app.",
+					"Mature content stays locked because your Apple or Google account doesn't show that you're an adult.",
+					"You don't need to unlock mature content where you are.",
+					"A birthday you only typed into your Google account can't unlock mature content. It can once Google has confirmed it, for example with a card or an ID.",
+					"This instance can't unlock mature content from the app.",
 					"This device key isn't registered with your account.",
 					"This device key is already registered to another account.",
-					"This check has expired or was already used. Try again.",
+					"This request has expired or was already used. Try again.",
 					"We couldn't confirm this device key.",
-					"We couldn't confirm the age range your device sent.",
-					"This age range request isn't valid.",
-					"This instance doesn't accept age ranges from the Android app.",
-					"This age range request isn't valid.",
-					"This check has expired or was already used. Try again.",
-					"We couldn't confirm the age range your device sent. Try again.",
-					"Install the app from Google Play and sign in to Google Play so the app can send your age range.",
-					"This device didn't pass the Google Play device check, so the app can't send your age range from it.",
-					"We couldn't connect to Google Play to get your age range. Try again later.",
+					"We couldn't confirm the unlock request your device sent.",
+					"This unlock request isn't valid.",
+					"This instance can't unlock mature content from the Android app.",
+					"This unlock request isn't valid.",
+					"This request has expired or was already used. Try again.",
+					"We couldn't confirm the unlock request your device sent. Try again.",
+					"Install the app from Google Play and sign in to Google Play to unlock mature content.",
+					"This device didn't pass the Google Play device check, so you can't unlock mature content from it.",
+					"We couldn't connect to Google Play to unlock mature content. Try again later.",
 					"Bots can't create communities.",
 					"Bots can't send friend requests.",
 					"This bot is already in the community.",
@@ -27638,8 +28784,8 @@
 					"An enforcement decision owns this restriction. End the decision instead.",
 					"A later decision replaced this one, so it can no longer be ended.",
 					"The deletion of this account has already started, so the decision can no longer be ended.",
-					"Updates from a channel with a content warning can only go to a channel with a content warning or an age restriction.",
-					"Updates from an age-restricted channel can only go to an age-restricted channel.",
+					"Updates from a channel with a content warning can only go to a mature channel or a channel with a content warning.",
+					"Updates from a mature channel can only go to a mature channel.",
 					"Email verification is required for this action.",
 					"Email verification is required for this action.",
 					"You don't have permission to create communities on this instance. Contact your instance administrator to request access.",
@@ -27659,7 +28805,7 @@
 					"This instance reviews new accounts. Sign up from the sign-up page with a password so you can sign in once approved.",
 					"This registration is waiting for admin approval.",
 					"This registration request was rejected.",
-					"This registration link is invalid or has expired.",
+					"This invite link is invalid or has expired.",
 					"Explicit content can't be sent.",
 					"This feature isn't available on self-hosted instances.",
 					"This feature is temporarily disabled.",
@@ -27672,6 +28818,10 @@
 					"Something went wrong. Please try again later.",
 					"Gone.",
 					"Gift code is already redeemed.",
+					"Only members of the community this gift is for can claim it.",
+					"This gift is for people who don't have {premium_tier_name} yet.",
+					"This gift is for someone else.",
+					"This gift link has expired.",
 					"The community template data is invalid or malformed.",
 					"{reason, select, membership_age {You can talk here once you've been a member for 10 minutes.} other {Claim your account to talk in this community.}}",
 					"Too many sign-in attempts from your network. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
@@ -27760,7 +28910,7 @@
 					"There are too many users with this username.",
 					"This application isn't a bot.",
 					"You're not friends with this user.",
-					"NSFW content is age restricted.",
+					"This mature content isn't available to your account.",
 					"Passkey authentication failed.",
 					"No active subscription.",
 					"Preview must be JPEG.",
@@ -27943,7 +29093,22 @@
 					"{reason, select, email_delivery_off {Set a password to keep this account. This instance can't send email codes.} local_credential_basis {Set a password to keep this account. This instance asks every account for a password or passkey.} other {Set a password to keep this account.}}",
 					"This community asks people to join before previewing it.",
 					"This community is for adults only.",
-					"You're not previewing this community anymore."
+					"You're not previewing this community anymore.",
+					"This channel isn't a stage.",
+					"This stage has already started.",
+					"This stage isn't live.",
+					"This user isn't in voice.",
+					"This user isn't in the stage.",
+					"This stage already has as many speakers as it can have.",
+					"Too many people are waiting to speak. Try again later.",
+					"This stage is full.",
+					"Stages can only be open to members of the community.",
+					"This event doesn't exist.",
+					"The request to speak time can't be more than 7 days ahead.",
+					"Voice channels and stages can't be converted into each other.",
+					"Stages aren't available in this community.",
+					"Update the app to join stages.",
+					"Stages aren't available right now. Try again in a moment."
 				]
 			}
 		},

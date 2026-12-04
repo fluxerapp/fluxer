@@ -55,7 +55,8 @@ function hasGuildSettingsUpdate(body: UpdateGuildRequest): boolean {
 		body.content_warning_text !== undefined ||
 		body.explicit_content_filter !== undefined ||
 		body.default_message_notifications !== undefined ||
-		body.disabled_operations !== undefined
+		body.disabled_operations !== undefined ||
+		body.max_stage_video_channel_users !== undefined
 	);
 }
 
@@ -198,6 +199,7 @@ export function GuildAdminController(app: HonoApp) {
 						explicit_content_filter: body.explicit_content_filter,
 						default_message_notifications: body.default_message_notifications,
 						disabled_operations: body.disabled_operations,
+						max_stage_video_channel_users: body.max_stage_video_channel_users,
 					},
 					adminUserId,
 					auditLogReason,

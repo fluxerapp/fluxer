@@ -96,9 +96,9 @@ fn changed(
     True -> list_event.Changed
     False -> list_event.Unchanged
   }
-  let list_timing = case timing {
-    Immediate -> list_event.Immediate
-    Deferred -> list_event.Deferred
+  let list_timing = case timing, is_large(state) {
+    Immediate, False -> list_event.Immediate
+    _, _ -> list_event.Deferred
   }
   let state =
     apply_list(state, [
@@ -153,6 +153,13 @@ pub fn flush_list(state: GuildState) -> GuildState {
   apply_list(guild_state.set_list_flush(state, None), [list_event.flush()])
 }
 
+pub fn arm_list_flush(state: GuildState) -> GuildState {
+  case member_list.take_flush(guild_state.member_list(state)) {
+    True -> list_timer(state, effects.ArmTimer)
+    False -> state
+  }
+}
+
 pub fn list_timer(state: GuildState, timer: effects.Timer) -> GuildState {
   case timer, guild_state.list_flush(state) {
     effects.ArmTimer, None ->
@@ -173,10 +180,14 @@ pub fn list_timer(state: GuildState, timer: effects.Timer) -> GuildState {
 }
 
 fn flush_delay_ms(state: GuildState) -> Int {
-  case guild_state.member_count(state) >= large_guild_members {
+  case is_large(state) {
     True -> large_flush_delay_ms()
     False -> small_flush_delay_ms()
   }
+}
+
+fn is_large(state: GuildState) -> Bool {
+  guild_state.member_count(state) >= large_guild_members
 }
 
 pub fn lookup(state: GuildState) -> member_list.Lookup {
@@ -269,7 +280,13 @@ fn deliver_update(
         )
       case found {
         Some(broadcaster) ->
-          case broadcast.cast(broadcaster, recipients, message) {
+          case
+            broadcast.cast(
+              broadcaster,
+              [list.map(recipients, fn(ref) { ref.inbox })],
+              message,
+            )
+          {
             True -> Nil
             False ->
               rollout_metrics.count(

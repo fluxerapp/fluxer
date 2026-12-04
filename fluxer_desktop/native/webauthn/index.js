@@ -128,6 +128,10 @@ async function get(options) {
 	return rawIdCredential(result.rawId, response, result.authenticatorAttachment);
 }
 
+function cancel() {
+	if (binding && typeof binding.cancel === 'function') binding.cancel();
+}
+
 function getBackendInfo() {
 	if (!binding || typeof binding.getBackendInfo !== 'function') {
 		return {
@@ -146,6 +150,7 @@ function getBackendInfo() {
 }
 
 module.exports = {
+	cancel,
 	create,
 	get,
 	getBackendInfo,

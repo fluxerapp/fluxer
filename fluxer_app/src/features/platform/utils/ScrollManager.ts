@@ -18,6 +18,7 @@ import {
 	DEFAULT_SCROLLER_STATE,
 	type DebouncedFunction,
 	InitialScrollIntent,
+	isChannelStartJumpTarget,
 	JumpPreSnap,
 	MESSAGE_REVEAL_PADDING,
 	resolveContainerResizeShift,
@@ -1184,17 +1185,19 @@ export class ScrollManager {
 	scrollAlignToMessage(messageId: string, animate = true, preSnap: JumpPreSnap = JumpPreSnap.NONE): void {
 		const scrollerHandle = this.ref.current;
 		if (!scrollerHandle) return;
-		const {jumpHighlight, jumpTicket, jumpDestinationId} = this.props.messages;
-		const highlightTargetId = jumpHighlight && jumpDestinationId !== this.props.channel.id ? jumpDestinationId : null;
+		const {messages} = this.props;
+		const {jumpHighlight, jumpTicket, jumpDestinationId} = messages;
+		const highlightTargetId =
+			jumpHighlight && !isChannelStartJumpTarget(messages, jumpDestinationId) ? jumpDestinationId : null;
 		this.props.handleJumpHighlight(highlightTargetId, jumpTicket);
-		if (messageId === this.props.channel.id) {
-			this.scrollTo(0);
+		this.pinIsAtBottom = false;
+		const jumpToken = this.jumpBegin(jumpTicket);
+		if (isChannelStartJumpTarget(messages, messageId)) {
+			this.scrollTo(0, false, () => this.jumpComplete(null, jumpToken));
 			return;
 		}
 		const element = this.layoutGetElementFromMessageId(messageId);
 		const scrollerNode = scrollerHandle.getViewportElement();
-		this.pinIsAtBottom = false;
-		const jumpToken = this.jumpBegin(this.props.messages.jumpTicket);
 		const shouldContinue = () => this.jumpIsCurrent(jumpToken);
 		const onComplete = () => this.jumpComplete(element, jumpToken);
 		if (!element || !scrollerNode) {

@@ -5,6 +5,7 @@ import {formatMinorUnitPrice, formatMinorUnitPriceWithFraction} from '@fluxer/nu
 import type {
 	EmailAttachment,
 	EmailConfig,
+	EmailSendResult,
 	IEmailProvider,
 	UserBouncedEmailChecker,
 } from '@pkgs/email/src/EmailProviderTypes';
@@ -25,11 +26,13 @@ import type {
 	BillingEndedInvoiceStatus,
 	BillingPaymentMethod,
 	BillingTotals,
+	EmailDeliveryOutcome,
 	EmailSendParams,
 	IEmailService,
 	PaymentDisputeWarningEmail,
 	PlutoniumPurchaseTerms,
 } from '@pkgs/email/src/IEmailService';
+import {isEmailDelivered} from '@pkgs/email/src/IEmailService';
 import {
 	getOperatorPassSellerAddress,
 	getOperatorPassTermsUrl,
@@ -366,7 +369,7 @@ function plutoniumUrl(appBaseUrl: string): string {
 }
 
 function isGiftPlan(plan: string): boolean {
-	return plan === 'gift_1_month' || plan === 'gift_1_year' || plan === 'gift_bundle';
+	return plan === 'gift_1_month' || plan === 'gift_6_month' || plan === 'gift_1_year' || plan === 'gift_bundle';
 }
 
 function getPaymentDisputeTermsUrl(product: 'operator_pass' | 'plutonium', marketingBaseUrl: string): string {
@@ -478,6 +481,18 @@ function welcomeLabsState(member: boolean, visionary: boolean): 'visionary' | 'm
 	return visionary ? 'visionary' : 'member';
 }
 
+function deliveryOutcome(result: EmailSendResult): EmailDeliveryOutcome {
+	return result.ok
+		? {status: 'sent', replyCode: result.replyCode, relay: result.relay}
+		: {
+				status: 'failed',
+				replyCode: result.replyCode,
+				errorCode: result.errorCode,
+				scope: result.scope,
+				relay: result.relay,
+			};
+}
+
 export class EmailService implements IEmailService {
 	private readonly config: EmailConfig;
 	private readonly provider: IEmailProvider | null;
@@ -502,12 +517,21 @@ export class EmailService implements IEmailService {
 		]);
 	}
 
-	send<K extends keyof EmailSendParams>(
+	async send<K extends keyof EmailSendParams>(
 		templateKey: K,
 		email: string,
 		params: EmailSendParams[K],
 		locale: string | null = null,
 	): Promise<boolean> {
+		return isEmailDelivered(await this.sendWithResult(templateKey, email, params, locale));
+	}
+
+	sendWithResult<K extends keyof EmailSendParams>(
+		templateKey: K,
+		email: string,
+		params: EmailSendParams[K],
+		locale: string | null = null,
+	): Promise<EmailDeliveryOutcome> {
 		return this.handlers[templateKey](email, params, locale);
 	}
 
@@ -516,7 +540,7 @@ export class EmailService implements IEmailService {
 			email: string,
 			params: EmailSendParams[K],
 			locale: string | null,
-		) => Promise<boolean>;
+		) => Promise<EmailDeliveryOutcome>;
 	} = {
 		password_change_verification: async (email, {code}, locale) => {
 			return this.sendCode(email, 'password_change_verification', locale, code, {minutes: CODE_MINUTES});
@@ -859,7 +883,7 @@ export class EmailService implements IEmailService {
 				params.termsVersion,
 			);
 			if (!attachment) {
-				return false;
+				return {status: 'unrenderable'};
 			}
 			const totals = formatTotals(params.totals, locale ?? null);
 			const currency = params.totals.currency;
@@ -1175,18 +1199,26 @@ export class EmailService implements IEmailService {
 				'',
 				`Review it: ${params.reviewUrl}`,
 			];
-			return this.sendPlainEmail(email, `${product} payment dispute ${params.disputeId}`, lines.join('\n'));
+			return this.sendPlainEmail(
+				email,
+				'payment_dispute_review_alert',
+				`${product} payment dispute ${params.disputeId}`,
+				lines.join('\n'),
+			);
 		},
 		billing_support_alert: async (email, {subject, text}) => {
-			return this.sendPlainEmail(email, subject, text);
+			return this.sendPlainEmail(email, 'billing_support_alert', subject, text);
 		},
 		plutonium_payment_receipt: async (email, params, locale) => {
 			const gift = isGiftPlan(params.plan);
+			const sixMonthGift = params.plan === 'gift_6_month';
 			const totals = formatTotals(params.totals, locale);
 			const document = params.document;
 			const purchase = params.purchase;
 			const renewal = purchase?.renewal ?? null;
 			const withdrawal = purchase?.seller && purchase.withdrawalEndsOn ? purchase.withdrawalEndsOn : null;
+			const giftLinks = gift ? (params.giftLinks ?? null) : null;
+			const giftNoteKey = giftLinks?.held ? 'held_gift_note' : 'gift_note';
 			return this.sendTemplatedEmail(
 				email,
 				'plutonium_payment_receipt',
@@ -1211,6 +1243,7 @@ export class EmailService implements IEmailService {
 					invoiceNumber: params.invoiceNumber ?? '',
 					sellerAddress: getOperatorPassSellerAddress(locale),
 					sellerEmail: OPERATOR_PASS_TRADER_EMAIL,
+					giftCount: giftLinks?.count ?? 1,
 				},
 				{
 					slots: (template) => ({
@@ -1218,7 +1251,8 @@ export class EmailService implements IEmailService {
 							[
 								[template.invoice_label, gift ? null : params.invoiceNumber],
 								[template.date_label, template.date_value],
-								[template.product_label, template.product_value],
+								[template.product_label, sixMonthGift ? template.six_month_gift_product_value : template.product_value],
+								[template.quantity_label, giftLinks && giftLinks.count > 1 ? template.quantity_value : null],
 								[template.period_label, params.period && !gift ? template.period_value : null],
 							],
 							[template.total_label, totals.totalWithCode],
@@ -1230,7 +1264,7 @@ export class EmailService implements IEmailService {
 						),
 						cta: null,
 						lead:
-							[gift ? template.gift_note : null, document ? template.document_attached : null]
+							[gift ? template[giftNoteKey] : null, document ? template.document_attached : null]
 								.filter(Boolean)
 								.join('\n\n') || null,
 						...(purchase
@@ -1266,6 +1300,7 @@ export class EmailService implements IEmailService {
 			);
 		},
 		plutonium_refund_receipt: async (email, params, locale) => {
+			const sixMonthGift = params.plan === 'gift_6_month';
 			const amountFormatted = formatMinorUnitPrice(params.amountMinor, params.currency, locale);
 			return this.sendTemplatedEmail(
 				email,
@@ -1289,7 +1324,7 @@ export class EmailService implements IEmailService {
 						...summary(
 							[
 								[template.invoice_label, params.invoiceNumber],
-								[template.product_label, template.product_value],
+								[template.product_label, sixMonthGift ? template.six_month_gift_product_value : template.product_value],
 								[template.original_label, template.original_value],
 								[template.date_label, template.date_value],
 								[template.credit_note_label, params.creditNote?.number],
@@ -1602,17 +1637,25 @@ export class EmailService implements IEmailService {
 		return (await this.bouncedEmailChecker?.isEmailBounced(email)) ?? false;
 	}
 
-	private async sendPlainEmail(email: string, subject: string, text: string): Promise<boolean> {
+	private async sendPlainEmail(
+		email: string,
+		templateKey: keyof EmailSendParams,
+		subject: string,
+		text: string,
+	): Promise<EmailDeliveryOutcome> {
 		if (!this.config.enabled || !this.provider) {
-			logger.info(`Email service disabled. Would have sent:\nTo: ${email}\nSubject: ${subject}\n\n${text}`);
-			return true;
+			logger.info(`Email service disabled. Would have sent:\nSubject: ${subject}\n\n${text}`);
+			return {status: 'disabled'};
 		}
-		return this.provider.sendEmail({
-			to: email,
-			from: {email: this.config.fromEmail, name: this.config.fromName},
-			subject,
-			text,
-		});
+		return deliveryOutcome(
+			await this.provider.sendEmail({
+				to: email,
+				templateKey,
+				from: {email: this.config.fromEmail, name: this.config.fromName},
+				subject,
+				text,
+			}),
+		);
 	}
 
 	private upcomingChargeVariables(
@@ -1669,7 +1712,7 @@ export class EmailService implements IEmailService {
 		code: string,
 		variables: EmailTemplateVariables[T],
 		slots: (template: EmailTemplate) => EmailSlots = () => ({}),
-	): Promise<boolean> {
+	): Promise<EmailDeliveryOutcome> {
 		return this.sendTemplatedEmail(email, templateKey, locale, variables, {
 			slots: (template) => ({code, ...slots(template)}),
 		});
@@ -1681,7 +1724,7 @@ export class EmailService implements IEmailService {
 		locale: string | null,
 		variables: EmailTemplateVariables[T],
 		options: TemplatedEmailOptions = {},
-	): Promise<boolean> {
+	): Promise<EmailDeliveryOutcome> {
 		const replyTo = resolveEmailReplyTo(this.config, templateKey);
 		const result = getEmailTemplate(
 			templateKey,
@@ -1692,7 +1735,7 @@ export class EmailService implements IEmailService {
 		);
 		if (!result.ok) {
 			logger.error({key: templateKey, locale: result.locale, error: result.error}, 'Failed to resolve email template');
-			return false;
+			return {status: 'unrenderable'};
 		}
 		const slots = this.composeSlots(result.locale, result.value, options);
 		const subject = restoreEmailLiterals(slots.subject ?? result.value.subject);
@@ -1706,19 +1749,20 @@ export class EmailService implements IEmailService {
 					htmlBytes: html ? Buffer.byteLength(html, 'utf8') : 0,
 					attachments: attachments?.map((attachment) => attachment.filename) ?? [],
 				},
-				`Email service disabled. Would have sent:\nTo: ${email}\nSubject: ${subject}\n\n${text}`,
+				`Email service disabled. Would have sent:\nSubject: ${subject}\n\n${text}`,
 			);
-			return true;
+			return {status: 'disabled'};
 		}
 		if (this.bouncedEmailChecker) {
 			const bounced = await this.bouncedEmailChecker.isEmailBounced(email);
 			if (bounced) {
-				logger.warn({email}, 'Refusing to send email to bounced address - email marked as hard bounced');
-				return false;
+				logger.warn({templateKey}, 'Refusing to send email to bounced address - email marked as hard bounced');
+				return {status: 'bounced'};
 			}
 		}
-		return this.provider.sendEmail({
+		const sent = await this.provider.sendEmail({
 			to: email,
+			templateKey,
 			from: {email: this.config.fromEmail, name: this.config.fromName},
 			...(replyTo ? {replyTo} : {}),
 			subject,
@@ -1726,6 +1770,7 @@ export class EmailService implements IEmailService {
 			...(html ? {html} : {}),
 			...(attachments?.length ? {attachments} : {}),
 		});
+		return deliveryOutcome(sent);
 	}
 
 	private composeSlots(locale: string, template: EmailTemplate, options: TemplatedEmailOptions): EmailSlots {

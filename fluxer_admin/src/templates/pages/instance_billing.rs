@@ -18,10 +18,11 @@ use crate::{
 };
 use maud::{Markup, html};
 
-const PRICE_COLUMNS: [(&str, &str); 4] = [
+const PRICE_COLUMNS: [(&str, &str); 5] = [
     ("billing_price_monthly", "Monthly"),
     ("billing_price_yearly", "Yearly"),
     ("billing_price_gift_1_month", "Gift 1 month"),
+    ("billing_price_gift_6_month", "Gift 6 months"),
     ("billing_price_gift_1_year", "Gift 1 year"),
 ];
 
@@ -272,6 +273,7 @@ fn price_row(currency: &str, set: &BillingPriceSet) -> Markup {
         set.monthly.as_deref(),
         set.yearly.as_deref(),
         set.gift_1_month.as_deref(),
+        set.gift_6_month.as_deref(),
         set.gift_1_year.as_deref(),
     ];
     html! {
@@ -451,6 +453,19 @@ pub(crate) fn premium_billing_section(
                         p class="text-xs text-neutral-500" {
                             "Used when a buyer's country has no mapping below. Leave blank to use the first currency in the table."
                         }
+                        div class="grid grid-cols-1 gap-4 sm:grid-cols-2" {
+                            (text_input(
+                                "billing_gift_max_quantity",
+                                "Most gifts per checkout",
+                                &billing.gift_max_quantity.map(|value| value.to_string()).unwrap_or_default(),
+                                "1",
+                            ))
+                        }
+                        p class="text-xs text-neutral-500" {
+                            "How many gifts of one length a buyer can get in one checkout, from 1 to 99. \
+                             1 hides the quantity choice. Leave blank to use the environment setting, now "
+                            (billing.effective_gift_max_quantity) "."
+                        }
                         (price_table(billing))
                         div class="grid grid-cols-1 gap-4 lg:grid-cols-2" {
                             div class="space-y-2" {
@@ -477,7 +492,7 @@ pub(crate) fn premium_billing_section(
                                 ))
                                 p class="text-xs text-neutral-500" {
                                     "Older price IDs that existing subscribers may still be on, one SLOT_CURRENCY=price ID per line. \
-                                     Repeat a slot for several IDs. Slots are monthly, yearly, gift_1_month and gift_1_year."
+                                     Repeat a slot for several IDs. Slots are monthly, yearly, gift_1_month, gift_6_month and gift_1_year."
                                 }
                             }
                         }

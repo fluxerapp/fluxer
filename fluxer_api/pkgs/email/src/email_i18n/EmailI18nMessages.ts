@@ -391,7 +391,7 @@ export const EMAIL_I18N_MESSAGES = {
 		withdrawal_country_v4:
 			'{quantity, plural, =1 {At checkout you asked us to deliver your certificate right away. Section 12 of the terms applies to your purchase, so you can withdraw until {withdrawalEndsOn, date, long} and get a full refund, even after delivery. Use "Withdraw from contract here" next to the purchase in your <settings>settings</settings>.} other {At checkout you asked us to deliver your certificates right away. Section 12 of the terms applies to your purchase, so you can withdraw until {withdrawalEndsOn, date, long} and get a full refund, even after delivery. Use "Withdraw from contract here" next to the purchase in your <settings>settings</settings>.}}',
 		seller:
-			'Seller: Fluxer Platform AB, 559537-3993, registered office (säte) Haninge, Sweden, {sellerAddress}, {sellerPhone}, <mail>{sellerEmail}</mail>',
+			'The seller is Fluxer Platform AB (reg. no. 559537-3993), a Swedish company with its registered seat in Haninge. Write to us at {sellerAddress}, call {sellerPhone} or email <mail>{sellerEmail}</mail>.',
 		terms_link: 'Operator Pass terms',
 		wall_status_v2:
 			"{wallOptOut, select, yes {You chose not to be listed on the Operators' wall. You can add your name in your <settings>settings</settings>.} other {You're listed on the Operators' wall as {wallName}. You can change it or leave the wall in your <settings>settings</settings>.}}",
@@ -709,6 +709,7 @@ export const EMAIL_I18N_MESSAGES = {
 		product_label: 'Product',
 		product_value:
 			'{plan, select, monthly {{premiumName}, monthly} yearly {{premiumName}, yearly} gift_1_month {{premiumName} gift, 1 month} gift_1_year {{premiumName} gift, 1 year} other {{premiumName}}}',
+		six_month_gift_product_value: '{premiumName} gift, 6 months',
 		period_label: 'Period',
 		period_value: '{periodStart, date, long} to\n{periodEnd, date, long}',
 		total_label: 'Total',
@@ -719,6 +720,10 @@ export const EMAIL_I18N_MESSAGES = {
 		paid_label: 'Amount paid',
 		gift_note:
 			'Your gift link is in your settings under "Gifts". Copy it there and send it to the person you want to give {premiumName} to. Anyone with the link can redeem it.',
+		held_gift_note:
+			'{giftCount, plural, =1 {Your gift is waiting in your settings under "Gifts". Send it to someone from there when you\'re ready.} other {Your # gifts are waiting in your settings under "Gifts". Send them to people from there when you\'re ready.}}',
+		quantity_label: 'Quantity',
+		quantity_value: '{giftCount, number}',
 		plan_title: '{gift, select, yes {Your gift} other {Your subscription}}',
 		plan_body:
 			'{renewal, select, month {{premiumName} renews every month at {renewalFormatted}{renewalTax, select, included { including tax} added { plus tax} other {}} until you cancel. You can cancel at any time under "Manage subscription" on the {premiumName} page, and you keep {premiumName} until the end of the period you paid for.} year {{premiumName} renews every year at {renewalFormatted}{renewalTax, select, included { including tax} added { plus tax} other {}} until you cancel. You can cancel at any time under "Manage subscription" on the {premiumName} page, and you keep {premiumName} until the end of the period you paid for.} other {This gift is a one-time purchase. It doesn\'t renew, and nothing more is charged.}}',
@@ -740,7 +745,7 @@ export const EMAIL_I18N_MESSAGES = {
 		form_body:
 			'To Fluxer Platform AB, {sellerAddress}, <mail>{sellerEmail}</mail>:\nI withdraw from my contract for {premiumName}, bought on {paidAt, date, long}.\nInvoice number: {invoiceNumber}\nName:\nAddress:\nDate:\nSignature (only on paper):',
 		seller:
-			'Seller: Fluxer Platform AB, 559537-3993, registered office (säte) Haninge, Sweden, {sellerAddress}, <mail>{sellerEmail}</mail>',
+			'The seller is Fluxer Platform AB (reg. no. 559537-3993), a Swedish company with its registered seat in Haninge. Write to us at {sellerAddress} or email <mail>{sellerEmail}</mail>.',
 		manage_link: 'Manage your subscription',
 		signoff: 'The {product_name} team',
 		footer_reason: 'You received this email because you paid for {premiumName} on {product_name}.',
@@ -757,6 +762,7 @@ export const EMAIL_I18N_MESSAGES = {
 		product_label: 'Product',
 		product_value:
 			'{plan, select, monthly {{premiumName}, monthly} yearly {{premiumName}, yearly} gift_1_month {{premiumName} gift, 1 month} gift_1_year {{premiumName} gift, 1 year} other {{premiumName}}}',
+		six_month_gift_product_value: '{premiumName} gift, 6 months',
 		original_label: 'Original payment',
 		original_value: '{paidFormatted} on {paidAt, date, long}',
 		refund_label: 'Refunded',

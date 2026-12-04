@@ -11,7 +11,7 @@ import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import Users from '@app/features/user/state/Users';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -50,7 +50,7 @@ export const MoveToChannelSubmenu: React.FC<MoveToChannelSubmenuProps> = observe
 		const isSelf = currentUser?.id === userId;
 		const voiceChannels = useMemo(() => {
 			return channels.filter((channel) => {
-				if (channel.type !== ChannelTypes.GUILD_VOICE) {
+				if (!isGuildVoiceLikeChannelType(channel.type)) {
 					return false;
 				}
 				if (userVoiceState?.channel_id === channel.id) {

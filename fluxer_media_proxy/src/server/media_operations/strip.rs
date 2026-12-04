@@ -30,7 +30,7 @@ impl AsRef<[u8]> for StrippedFile {
     }
 }
 
-fn normalize_content_type(content_type: &str) -> String {
+pub(in crate::server) fn normalize_content_type(content_type: &str) -> String {
     content_type
         .split(';')
         .next()
@@ -55,14 +55,22 @@ pub(in crate::server) async fn strip_media(
     content_type: Option<String>,
 ) -> Result<StrippedMedia, MediaFailure> {
     let input = load_media_input(app, input, MediaInputLimit::INTERNAL_REQUEST).await?;
+    strip_loaded_media(app, input.data, content_type).await
+}
+
+pub(in crate::server) async fn strip_loaded_media(
+    app: &AppState,
+    data: Bytes,
+    content_type: Option<String>,
+) -> Result<StrippedMedia, MediaFailure> {
     let content_type = match content_type {
         Some(content_type) => normalize_content_type(&content_type),
-        None => mime::sniff(&input.data).mime.to_owned(),
+        None => mime::sniff(&data).mime.to_owned(),
     };
     match mime::category(&content_type) {
-        Some(mime::Category::Image) => strip_image(app, input.data).await,
+        Some(mime::Category::Image) => strip_image(app, data).await,
         Some(mime::Category::Video | mime::Category::Audio) => {
-            strip_av(app, input.data, content_type).await
+            strip_av(app, data, content_type).await
         }
         None => Err(MediaFailure::StripUnsupportedType),
     }

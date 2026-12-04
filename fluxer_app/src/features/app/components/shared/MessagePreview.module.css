@@ -35,7 +35,8 @@
 	gap: 0.25rem;
 }
 
-.previewCard:hover .actionButtons {
+.previewCard:hover .actionButtons,
+.previewCard:focus-within .actionButtons {
 	display: flex;
 }
 
