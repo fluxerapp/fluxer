@@ -426,6 +426,11 @@ func importData(ctx context.Context, t backup.Target, cc children.Config, old ol
 		Buckets []struct {
 			Objects int `json:"objects"`
 		} `json:"buckets"`
+		Skipped []struct {
+			Bucket string `json:"bucket"`
+			Key    string `json:"key"`
+			Reason string `json:"reason"`
+		} `json:"skipped"`
 	}
 	if err := runMigration(ctx, api, from, &files, "storage", "--root", t.Layout.ObjectsDir()); err != nil {
 		return fmt.Errorf("copying uploads: %w", err)
@@ -438,6 +443,19 @@ func importData(ctx context.Context, t backup.Target, cc children.Config, old ol
 		n += b.Objects
 	}
 	fmt.Fprintf(os.Stderr, "import: copied %d files\n", n)
+	var missing []string
+	for _, f := range files.Skipped {
+		if f.Reason == "missing-at-source" {
+			missing = append(missing, f.Bucket+"/"+f.Key)
+		}
+	}
+	if len(missing) > 0 {
+		list := filepath.Join(t.Layout.Data, "import-missing-uploads.txt")
+		if err := os.WriteFile(list, []byte(strings.Join(missing, "\n")+"\n"), 0o600); err != nil {
+			return err
+		}
+		fmt.Fprintf(os.Stderr, "import: the old object store listed %d files that it couldn't return, so they were left out. The list is in %s\n", len(missing), list)
+	}
 	return nil
 }
 
