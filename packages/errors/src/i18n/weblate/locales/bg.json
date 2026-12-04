@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Няма гласов сървър с този API ключ.",
 	"calls_and_voice.voice_server_api_key_in_use": "Друг гласов сървър вече използва този API ключ.",
 	"calls_and_voice.voice_server_id_in_use": "Друг гласов сървър вече използва това ID.",
+	"captcha.client_update_required": "Тази версия на приложението Fluxer е остаряла. Изтегли най-новата версия от fluxer.com/download",
 	"captcha.invalid": "Проверката не успя. Опитай отново.",
 	"captcha.required": "Изисква се проверка. Опитай отново.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK каналът трябва да е в рамките на тази общност.",

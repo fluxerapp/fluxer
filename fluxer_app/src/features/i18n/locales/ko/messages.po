@@ -9064,6 +9064,11 @@ msgstr "{PRODUCT_NAME}에서 역방향 이미지 검색을 위해 이미지를 �
 msgid "Choose where its published messages should go. You can unfollow any time in Community settings → Webhooks."
 msgstr "게시된 메시지를 받을 위치를 선택하세요. 커뮤니티 설정 → 웹훅에서 언제든지 팔로우를 취소할 수 있습니다."
 
+#. Settings section description. One-line summary of what the settings section controls.
+#: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
+msgid "Choose whether joining a peer-to-peer call asks for confirmation first."
+msgstr "P2P 통화에 참여하기 전에 확인할지 선택하세요."
+
 #. Body of the inline alert in Privacy > Friends & direct messages, shown until the user reviews their direct message setting.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
 msgid "Choose whether people who share a community with you can send you direct messages without being friends first."
@@ -20480,6 +20485,17 @@ msgstr "음성 채팅 중"
 msgid "In-app dictionaries"
 msgstr "앱 내 사전"
 
+#. Settings section title for options that control how voice and video calls behave.
+#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+msgid "In-call behavior"
+msgstr "통화 중 동작"
+
+#. Audio/video settings section for in-call behavior.
+#: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
+msgctxt "voice-video-settings-section"
+msgid "In-call behavior"
+msgstr "통화 중 동작"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/NotificationsIndex.ts
 msgid "Inactive"
@@ -21399,7 +21415,7 @@ msgstr "참여 방법"
 msgid "Join on this device"
 msgstr "이 기기에서 참여"
 
-#. Switch label in the keyboard accessibility settings. When on, joining a peer-to-peer call skips the confirmation dialog.
+#. Switch label and settings search entry. When on, joining a peer-to-peer call skips the confirmation dialog.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Join P2P calls without asking"
 msgstr "P2P 통화 시 확인 없이 바로 참여"
@@ -28246,6 +28262,11 @@ msgstr "결제가 일시적으로 불가능합니다. 잠시 후에 다시 시�
 #: src/features/app/components/dialogs/components/plutonium/utils/PremiumActionErrorModal.tsx
 msgid "Payments are unavailable"
 msgstr "결제를 이용할 수 없습니다"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
+msgid "Peer-to-peer"
+msgstr "피어 투 피어"
 
 #. Status badge for the application to Explore, shown in the "Explore" tab in community settings. The application is awaiting staff review.
 #. Tab label in the DM friends view showing pending friend requests.

@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Nenhum servidor de voz tem esta chave da API.",
 	"calls_and_voice.voice_server_api_key_in_use": "Outro servidor de voz já usa esta chave da API.",
 	"calls_and_voice.voice_server_id_in_use": "Outro servidor de voz já usa este ID.",
+	"captcha.client_update_required": "Esta versão da aplicação Fluxer está desatualizada. Transfere a versão mais recente em fluxer.com/download",
 	"captcha.invalid": "A verificação falhou. Tenta novamente.",
 	"captcha.required": "É necessária uma verificação. Tenta novamente.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "O canal de ausência tem de estar nesta comunidade.",

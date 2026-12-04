@@ -9061,6 +9061,11 @@ msgstr "Выберыце, куды {PRODUCT_NAME} мае адпраўляць в
 msgid "Choose where its published messages should go. You can unfollow any time in Community settings → Webhooks."
 msgstr "Выберыце, куды будуць трапляць яго апублікаваныя паведамленні. Адпісацца можна ў любы час: Налады суполкі → Вэб-хукі."
 
+#. Settings section description. One-line summary of what the settings section controls.
+#: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
+msgid "Choose whether joining a peer-to-peer call asks for confirmation first."
+msgstr "Выберыце, ці пытацца пацвярджэння перад далучэннем да P2P-званка."
+
 #. Body of the inline alert in Privacy > Friends & direct messages, shown until the user reviews their direct message setting.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
 msgid "Choose whether people who share a community with you can send you direct messages without being friends first."
@@ -20477,6 +20482,17 @@ msgstr "У галасавым чаце"
 msgid "In-app dictionaries"
 msgstr "Убудаваныя слоўнікі"
 
+#. Settings section title for options that control how voice and video calls behave.
+#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+msgid "In-call behavior"
+msgstr "Паводзіны падчас званка"
+
+#. Audio/video settings section for in-call behavior.
+#: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
+msgctxt "voice-video-settings-section"
+msgid "In-call behavior"
+msgstr "Паводзіны падчас званка"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/NotificationsIndex.ts
 msgid "Inactive"
@@ -21396,7 +21412,7 @@ msgstr "Спосаб далучэння"
 msgid "Join on this device"
 msgstr "Далучыцца з гэтай прылады"
 
-#. Switch label in the keyboard accessibility settings. When on, joining a peer-to-peer call skips the confirmation dialog.
+#. Switch label and settings search entry. When on, joining a peer-to-peer call skips the confirmation dialog.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Join P2P calls without asking"
 msgstr "Далучацца да P2P-званкоў без пацвярджэння"
@@ -28243,6 +28259,11 @@ msgstr "Плацяжы часова недаступныя. Паспрабуйц
 #: src/features/app/components/dialogs/components/plutonium/utils/PremiumActionErrorModal.tsx
 msgid "Payments are unavailable"
 msgstr "Плацяжы недаступныя"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
+msgid "Peer-to-peer"
+msgstr "Аднарангавае злучэнне"
 
 #. Status badge for the application to Explore, shown in the "Explore" tab in community settings. The application is awaiting staff review.
 #. Tab label in the DM friends view showing pending friend requests.

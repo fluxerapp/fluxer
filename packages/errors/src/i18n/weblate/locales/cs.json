@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Žádný hlasový server nemá tento klíč API.",
 	"calls_and_voice.voice_server_api_key_in_use": "Tento klíč API už používá jiný hlasový server.",
 	"calls_and_voice.voice_server_id_in_use": "Toto ID už používá jiný hlasový server.",
+	"captcha.client_update_required": "Tato verze aplikace Fluxer je zastaralá. Stáhněte si nejnovější verzi z adresy fluxer.com/download",
 	"captcha.invalid": "Ověření se nezdařilo. Zkuste to znovu.",
 	"captcha.required": "Ověření je nutné. Zkuste to znovu.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK kanál musí být v této komunitě.",

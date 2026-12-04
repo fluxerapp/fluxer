@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Nevienam balss serverim nav šīs API atslēgas.",
 	"calls_and_voice.voice_server_api_key_in_use": "Šo API atslēgu jau izmanto cits balss serveris.",
 	"calls_and_voice.voice_server_id_in_use": "Šo ID jau izmanto cits balss serveris.",
+	"captcha.client_update_required": "Šī Fluxer lietotnes versija ir novecojusi. Lejupielādē jaunāko versiju no fluxer.com/download",
 	"captcha.invalid": "Pārbaude neizdevās. Mēģini vēlreiz.",
 	"captcha.required": "Nepieciešama pārbaude. Mēģini vēlreiz.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK kanālam jābūt šajā kopienā.",

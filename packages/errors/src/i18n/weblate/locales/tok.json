@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "",
 	"calls_and_voice.voice_server_api_key_in_use": "",
 	"calls_and_voice.voice_server_id_in_use": "",
+	"captcha.client_update_required": "",
 	"captcha.invalid": "",
 	"captcha.required": "",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "",
