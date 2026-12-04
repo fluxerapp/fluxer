@@ -99,6 +99,10 @@ export const SHOW_MY_SCREEN_SHARE_DESCRIPTOR = msg({
 	message: 'Show my screen share',
 	comment: 'Voice display preference checkbox that controls whether the current user sees their own screen share tile.',
 });
+export const SHOW_SCREEN_SHARE_PREVIEWS_DESCRIPTOR = msg({
+	message: 'Show screen share previews',
+	comment: 'Voice display preference checkbox that controls whether screen share previews are shown in the grid.',
+});
 export const SHOW_NON_VIDEO_PARTICIPANTS_DESCRIPTOR = msg({
 	message: 'Show non-video participants',
 	comment: 'Voice display preference checkbox that controls whether participants without video are shown in the grid.',
