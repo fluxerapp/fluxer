@@ -7,10 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
@@ -20,6 +24,8 @@ const (
 	StorageReadOnlyVar = "FLUXER_STORAGE_READ_ONLY"
 	geoIPBucket        = "fluxer-geoip"
 	attachmentChecks   = 50
+	missingAtSource    = "missing-at-source"
+	missingListFile    = "storage-missing-in-seaweedfs.txt"
 )
 
 var (
@@ -99,6 +105,31 @@ func (r storageReport) problems() string {
 	return strings.Join(out, ", ")
 }
 
+func (r storageReport) missing() []string {
+	var out []string
+	for _, s := range r.Skipped {
+		if s.Reason == missingAtSource {
+			out = append(out, s.Bucket+"/"+s.Key)
+		}
+	}
+	return out
+}
+
+func writeMissingList(dir string, rep storageReport) (string, error) {
+	path := filepath.Join(dir, instance.StateDirName, missingListFile)
+	keys := rep.missing()
+	if len(keys) == 0 {
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+		return "", nil
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return "", err
+	}
+	return path, os.WriteFile(path, []byte(strings.Join(keys, "\n")+"\n"), 0o600)
+}
+
 func (r storageReport) totals() (objects int, bytes int64) {
 	for _, b := range r.Buckets {
 		objects += b.Objects
@@ -167,16 +198,29 @@ func (s *StorageStep) Migrate(ctx context.Context, r *Run) error {
 		return err
 	}
 	rep, err := copyStorage(ctx, r.Host.Importer(), []string{importStorage, "--root", r.Host.ObjectsRoot()}, r.Log)
+	list, lerr := writeMissingList(r.Host.Dir(), rep)
 	if err != nil {
-		return err
+		return errors.Join(err, lerr)
 	}
-	r.note("%s", rep.note())
+	if lerr != nil {
+		return fmt.Errorf("writing the list of files missing in SeaweedFS: %w", lerr)
+	}
+	r.note("%s", rep.note(list))
 	return nil
 }
 
-func (r storageReport) note() string {
+func (r storageReport) note(list string) string {
 	objects, bytes := r.totals()
-	return fmt.Sprintf("Moved %d files (%s) out of SeaweedFS, and left out %d that Fluxer no longer needs.", objects, ui.Bytes(bytes), len(r.Skipped))
+	missing := len(r.missing())
+	out := fmt.Sprintf("Moved %d files (%s) out of SeaweedFS, and left out %d that Fluxer no longer needs.", objects, ui.Bytes(bytes), len(r.Skipped)-missing)
+	if missing == 0 {
+		return out
+	}
+	what := fmt.Sprintf("%d files", missing)
+	if missing == 1 {
+		what = "1 file"
+	}
+	return out + fmt.Sprintf(" SeaweedFS listed %s that it couldn't return, so rexctl left them out. You can find the list in %s.", what, list)
 }
 
 func (s *StorageStep) Verify(context.Context, *Run) error { return nil }

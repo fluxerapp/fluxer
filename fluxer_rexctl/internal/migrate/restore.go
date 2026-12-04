@@ -4,6 +4,8 @@ package migrate
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"slices"
 	"strings"
@@ -30,16 +32,20 @@ func CopyKV(ctx context.Context, imp Importer, from string, log io.Writer) (stri
 	return rep.note(), nil
 }
 
-func CopyStorage(ctx context.Context, imp Importer, root string, from, to map[string]string, log io.Writer) (string, error) {
+func CopyStorage(ctx context.Context, imp Importer, dir, root string, from, to map[string]string, log io.Writer) (string, error) {
 	args := []string{importStorage, "--root", root}
 	if folderArg(from) != folderArg(to) {
 		args = append(args, "--folders", folderArg(to))
 	}
 	rep, err := copyStorage(ctx, imp, args, log)
+	list, lerr := writeMissingList(dir, rep)
 	if err != nil {
-		return "", err
+		return "", errors.Join(err, lerr)
 	}
-	return rep.note(), nil
+	if lerr != nil {
+		return "", fmt.Errorf("writing the list of files missing in SeaweedFS: %w", lerr)
+	}
+	return rep.note(list), nil
 }
 
 func BucketEnv(values map[string]string) map[string]string {
