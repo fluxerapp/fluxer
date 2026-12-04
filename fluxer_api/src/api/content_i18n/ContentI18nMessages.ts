@@ -89,6 +89,8 @@ export const CONTENT_I18N_MESSAGES = {
 		'We found content or activity on your account that breaks our rules on protecting children.',
 	'enforcement.lead.community': 'We found content in this community that breaks this rule.',
 	'enforcement.lead.copyright': "We found content from your account that uses someone else's work without permission.",
+	'enforcement.lead.fictional_minor_sexual_content':
+		'We found fictional sexual content from your account, such as drawings, showing characters who are minors or clearly look like children.',
 	'enforcement.lead.fraud':
 		'We found content from your account that tried to trick people out of money, accounts or personal information.',
 	'enforcement.lead.harassment': 'We found messages from your account that harassed or bullied someone.',
@@ -137,6 +139,7 @@ export const CONTENT_I18N_MESSAGES = {
 	'enforcement.rule.ban_evasion': 'Evading restrictions',
 	'enforcement.rule.child_safety': 'Child safety',
 	'enforcement.rule.copyright': 'Copyright',
+	'enforcement.rule.fictional_minor_sexual_content': 'Sexual content involving minors in fiction',
 	'enforcement.rule.fraud': 'Scams and fraud',
 	'enforcement.rule.harassment': 'Harassment',
 	'enforcement.rule.harmful_deception': 'Harmful deception',

@@ -28,7 +28,8 @@
 		[29, "report_abuse", "standard", ["warning", "feature_limit", "suspension"]],
 		[30, "age_requirement", "standard", ["closure"]],
 		[31, "copyright", "standard", ["warning", "content_removal", "profile_reset", "community_removal"]],
-		[34, "operator_pass_payments", "standard", ["warning", "suspension", "closure", "feature_limit"]]
+		[34, "operator_pass_payments", "standard", ["warning", "suspension", "closure", "feature_limit"]],
+		[35, "fictional_minor_sexual_content", "standard", "any"]
 	],
 	"limits": [["direct_messages", [3, 6, 8, 18, 21]], ["reports", [29]], ["purchases", [12, 14, 34]]]
 }
