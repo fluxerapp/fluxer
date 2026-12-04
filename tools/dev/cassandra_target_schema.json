@@ -9272,6 +9272,14 @@
 				{
 					"name": "age_attested_at",
 					"type": "timestamp"
+				},
+				{
+					"name": "email_bounced_reason",
+					"type": "text"
+				},
+				{
+					"name": "email_bounced_at",
+					"type": "timestamp"
 				}
 			],
 			"primary_key": "((user_id))",
