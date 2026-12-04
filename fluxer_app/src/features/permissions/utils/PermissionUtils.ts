@@ -12,7 +12,6 @@ import {
 } from '@app/features/permissions/utils/PermissionLabelDescriptors';
 import Users from '@app/features/user/state/Users';
 import {
-	ALL_PERMISSIONS,
 	ChannelTypes,
 	DEFAULT_PERMISSIONS,
 	ElevatedPermissions,
@@ -21,7 +20,7 @@ import {
 import {GuildMFALevel} from '@fluxer/constants/src/GuildConstants';
 import {GUILD_VISITOR_PERMISSIONS_MASK} from '@fluxer/constants/src/GuildVisitConstants';
 import {THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
-import {ThreadPermissionFlags} from '@fluxer/constants/src/ThreadPermissionUtils';
+import {THREAD_AWARE_ALL_PERMISSIONS, ThreadPermissionFlags} from '@fluxer/constants/src/ThreadPermissionUtils';
 import type {RoleId, UserId} from '@fluxer/schema/src/branded/WireIds';
 import type {Channel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {Guild} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
@@ -29,6 +28,8 @@ import type {I18n, MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
 export const NONE = 0n;
+
+const THREAD_AWARE_ELEVATED_PERMISSIONS = ElevatedPermissions | ThreadPermissionFlags.MANAGE_THREADS;
 
 interface PermissionOverwrite {
 	id: string;
@@ -96,7 +97,7 @@ function calculateElevatedPermissions(permissions: bigint, guild: Guild, userId:
 	) {
 		const currentUser = Users.getCurrentUser();
 		if (currentUser && !currentUser.mfaEnabled) {
-			permissions &= ~ElevatedPermissions;
+			permissions &= ~THREAD_AWARE_ELEVATED_PERMISSIONS;
 		}
 	}
 	return permissions;
@@ -157,7 +158,7 @@ export function computePermissions(
 		return visitorPermissions & GUILD_VISITOR_PERMISSIONS_MASK;
 	}
 	if (guild.owner_id === userId) {
-		return calculateElevatedPermissions(ALL_PERMISSIONS, guild, userId, checkElevated);
+		return calculateElevatedPermissions(THREAD_AWARE_ALL_PERMISSIONS, guild, userId, checkElevated);
 	}
 	const member = GuildMembers.getMember(guild.id, userId);
 	const roleEveryone = roles?.[guild.id as keyof typeof roles];
@@ -171,7 +172,7 @@ export function computePermissions(
 		}
 	}
 	if ((permissions & Permissions.ADMINISTRATOR) === Permissions.ADMINISTRATOR) {
-		permissions = ALL_PERMISSIONS;
+		permissions = THREAD_AWARE_ALL_PERMISSIONS;
 	} else if (overwrites) {
 		const overwriteEveryone = overwrites[guild.id];
 		if (overwriteEveryone != null) {
