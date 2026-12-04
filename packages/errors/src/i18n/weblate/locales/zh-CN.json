@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "没有语音服务器使用此 API 密钥。",
 	"calls_and_voice.voice_server_api_key_in_use": "另一台语音服务器已在使用此 API 密钥。",
 	"calls_and_voice.voice_server_id_in_use": "另一台语音服务器已在使用此 ID。",
+	"captcha.client_update_required": "此版本的 Fluxer 应用已过时。请从 fluxer.com/download 下载最新版本",
 	"captcha.invalid": "验证失败。请重试。",
 	"captcha.required": "需要验证。请重试。",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK 频道必须属于此社区。",

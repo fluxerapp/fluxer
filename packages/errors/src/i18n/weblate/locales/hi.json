@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "किसी भी वॉइस सर्वर के पास यह API कुंजी नहीं है।",
 	"calls_and_voice.voice_server_api_key_in_use": "कोई दूसरा वॉइस सर्वर पहले से यह API कुंजी इस्तेमाल करता है।",
 	"calls_and_voice.voice_server_id_in_use": "कोई दूसरा वॉइस सर्वर पहले से यह ID इस्तेमाल करता है।",
+	"captcha.client_update_required": "Fluxer ऐप का यह वर्शन पुराना हो गया है। fluxer.com/download से सबसे नया वर्शन डाउनलोड करें",
 	"captcha.invalid": "वेरिफ़िकेशन नहीं हो सका। फिर से कोशिश करें।",
 	"captcha.required": "वेरिफ़िकेशन ज़रूरी है। फिर से कोशिश करें।",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK चैनल इस कम्युनिटी में होना चाहिए।",

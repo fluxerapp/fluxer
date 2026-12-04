@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Niciun server vocal nu are această cheie API.",
 	"calls_and_voice.voice_server_api_key_in_use": "Alt server vocal folosește deja această cheie API.",
 	"calls_and_voice.voice_server_id_in_use": "Alt server vocal folosește deja acest ID.",
+	"captcha.client_update_required": "Această versiune a aplicației Fluxer este învechită. Descarcă cea mai nouă versiune de pe fluxer.com/download",
 	"captcha.invalid": "Verificare eșuată. Încearcă din nou.",
 	"captcha.required": "Verificare necesară. Încearcă din nou.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "Canalul AFK trebuie să fie în această comunitate.",

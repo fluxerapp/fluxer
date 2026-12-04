@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Żaden serwer głosowy nie ma tego klucza API.",
 	"calls_and_voice.voice_server_api_key_in_use": "Inny serwer głosowy używa już tego klucza API.",
 	"calls_and_voice.voice_server_id_in_use": "Inny serwer głosowy używa już tego identyfikatora.",
+	"captcha.client_update_required": "Ta wersja aplikacji Fluxer jest nieaktualna. Pobierz najnowszą wersję ze strony fluxer.com/download",
 	"captcha.invalid": "Weryfikacja nie powiodła się. Spróbuj ponownie.",
 	"captcha.required": "Weryfikacja wymagana. Spróbuj ponownie.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "Kanał AFK musi znajdować się w tej społeczności.",

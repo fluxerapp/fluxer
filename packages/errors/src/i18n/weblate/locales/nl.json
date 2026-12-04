@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Er is geen spraakserver met deze API-sleutel.",
 	"calls_and_voice.voice_server_api_key_in_use": "Een andere spraakserver gebruikt deze API-sleutel al.",
 	"calls_and_voice.voice_server_id_in_use": "Een andere spraakserver gebruikt deze ID al.",
+	"captcha.client_update_required": "Deze versie van de Fluxer-app is verouderd. Download de nieuwste versie via fluxer.com/download",
 	"captcha.invalid": "Verificatie mislukt. Probeer het opnieuw.",
 	"captcha.required": "Verificatie vereist. Probeer het opnieuw.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "Het AFK-kanaal moet deel uitmaken van deze community.",

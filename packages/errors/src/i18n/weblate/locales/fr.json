@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Aucun serveur vocal n’utilise cette clé API.",
 	"calls_and_voice.voice_server_api_key_in_use": "Un autre serveur vocal utilise déjà cette clé API.",
 	"calls_and_voice.voice_server_id_in_use": "Un autre serveur vocal utilise déjà cet ID.",
+	"captcha.client_update_required": "Cette version de l’application Fluxer est obsolète. Téléchargez la dernière version sur fluxer.com/download",
 	"captcha.invalid": "Échec de la vérification. Réessayez.",
 	"captcha.required": "Vérification requise. Réessayez.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "Le salon AFK doit être dans cette communauté.",

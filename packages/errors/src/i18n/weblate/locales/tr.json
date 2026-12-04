@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Bu API anahtarına sahip bir ses sunucusu yok.",
 	"calls_and_voice.voice_server_api_key_in_use": "Bu API anahtarını zaten başka bir ses sunucusu kullanıyor.",
 	"calls_and_voice.voice_server_id_in_use": "Bu kimliği zaten başka bir ses sunucusu kullanıyor.",
+	"captcha.client_update_required": "Fluxer uygulamasının bu sürümü güncel değil. En son sürümü fluxer.com/download adresinden indirin",
 	"captcha.invalid": "Doğrulama başarısız oldu. Tekrar deneyin.",
 	"captcha.required": "Doğrulama gerekli. Tekrar deneyin.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK kanalı bu toplulukta olmalı.",

@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Nė vienas balso serveris neturi šio API rakto.",
 	"calls_and_voice.voice_server_api_key_in_use": "Šį API raktą jau naudoja kitas balso serveris.",
 	"calls_and_voice.voice_server_id_in_use": "Šį ID jau naudoja kitas balso serveris.",
+	"captcha.client_update_required": "Ši Fluxer programėlės versija pasenusi. Atsisiųskite naujausią versiją iš fluxer.com/download",
 	"captcha.invalid": "Patikrinimas nepavyko. Bandykite dar kartą.",
 	"captcha.required": "Reikia patikrinimo. Bandykite dar kartą.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK kanalas turi būti šioje bendruomenėje.",
