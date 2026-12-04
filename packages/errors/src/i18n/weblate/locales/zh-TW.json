@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "沒有任何語音伺服器使用此 API 金鑰。",
 	"calls_and_voice.voice_server_api_key_in_use": "已有另一台語音伺服器使用此 API 金鑰。",
 	"calls_and_voice.voice_server_id_in_use": "已有另一台語音伺服器使用此 ID。",
+	"captcha.client_update_required": "此版本的 Fluxer 應用程式已過時。請從 fluxer.com/download 下載最新版本",
 	"captcha.invalid": "驗證失敗。請再試一次。",
 	"captcha.required": "需要驗證。請再試一次。",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK 頻道必須屬於此社群。",

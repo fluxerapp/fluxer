@@ -9,10 +9,11 @@ import {getKVClient} from '@app/api/middleware/ServiceRegistry';
 import type {User} from '@app/api/models/User';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
+import {isFluxerNativeUserAgent, parseReportedClientApp} from '@app/api/utils/SessionClientIdentity';
 import {CaptchaProviders} from '@fluxer/constants/src/CaptchaConstants';
 import {Headers} from '@fluxer/constants/src/Headers';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
-import {CaptchaRequiredError, InvalidCaptchaError} from '@fluxer/errors/src/CaptchaErrors';
+import {CaptchaRequiredError, ClientUpdateRequiredError, InvalidCaptchaError} from '@fluxer/errors/src/CaptchaErrors';
 import {type CaptchaConfig, isCaptchaActive} from '@fluxer/schema/src/domains/admin/CaptchaSchemas';
 import {AltchaProvider} from '@pkgs/captcha/src/providers/AltchaProvider';
 import type {Context} from 'hono';
@@ -20,6 +21,7 @@ import {createMiddleware} from 'hono/factory';
 
 const ALTCHA_SPENT_CHALLENGE_KEY_PREFIX = 'captcha:altcha:spent:';
 const TEST_ENABLE_CAPTCHA_HEADER = 'x-fluxer-test-enable-captcha';
+const FIRST_ALTCHA_APP_VERSION = [2026, 10] as const;
 
 function deriveAltchaSecret(label: string): string {
 	return createHmac('sha256', Config.auth.sudoModeSecret).update(label).digest('hex');
@@ -45,6 +47,17 @@ async function altchaChallengeData(altcha: AltchaProvider, cost?: number): Promi
 
 function isCaptchaBypassedForTest(ctx: Context<HonoEnv>): boolean {
 	return Config.dev.testModeEnabled && ctx.req.header(TEST_ENABLE_CAPTCHA_HEADER) !== 'true';
+}
+
+function isPreAltchaApp(ctx: Context<HonoEnv>): boolean {
+	if (!isFluxerNativeUserAgent(ctx.req.header('user-agent') ?? null)) return false;
+	const app = parseReportedClientApp(ctx.req.header('x-fluxer-client-properties') ?? null);
+	if (!app?.version) return false;
+	const [major = 0, minor = 0] = app.version.split('.').map(Number);
+	const [firstMajor, firstMinor] = FIRST_ALTCHA_APP_VERSION;
+	if (major > firstMajor || (major === firstMajor && minor >= firstMinor)) return false;
+	Logger.info({platform: app.platform, version: app.version}, 'Pre-ALTCHA app asked to update');
+	return true;
 }
 
 function escalatedCaptchaCost(baseCost: number, steps: number): number {
@@ -86,6 +99,7 @@ export async function verifyCaptchaToken(ctx: Context<HonoEnv>, escalationSteps 
 	const cost = escalatedCaptchaCost(config.cost, escalationSteps);
 	const token = ctx.req.header(Headers.X_CAPTCHA_TOKEN);
 	if (!token) {
+		if (isPreAltchaApp(ctx)) throw new ClientUpdateRequiredError();
 		throw new CaptchaRequiredError(await altchaChallengeData(altcha, cost));
 	}
 	if (!(await altcha.verify({token, minCost: cost}))) {
