@@ -9067,7 +9067,7 @@ msgstr "Valitse, mihin kanavan julkaisemat viestit lähetetään. Voit lopettaa 
 #. Settings section description. One-line summary of what the settings section controls.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgid "Choose whether joining a peer-to-peer call asks for confirmation first."
-msgstr ""
+msgstr "Valitse, kysytäänkö vahvistusta ennen P2P-puheluun liittymistä."
 
 #. Body of the inline alert in Privacy > Friends & direct messages, shown until the user reviews their direct message setting.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
@@ -20488,13 +20488,13 @@ msgstr "Sovelluksen sisäiset sanakirjat"
 #. Settings section title for options that control how voice and video calls behave.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "In-call behavior"
-msgstr ""
+msgstr "Toiminta puhelun aikana"
 
 #. Audio/video settings section for in-call behavior.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgctxt "voice-video-settings-section"
 msgid "In-call behavior"
-msgstr ""
+msgstr "Toiminta puhelun aikana"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/NotificationsIndex.ts
@@ -28266,7 +28266,7 @@ msgstr "Maksut eivät ole käytettävissä"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Peer-to-peer"
-msgstr ""
+msgstr "Vertaisyhteys"
 
 #. Status badge for the application to Explore, shown in the "Explore" tab in community settings. The application is awaiting staff review.
 #. Tab label in the DM friends view showing pending friend requests.
