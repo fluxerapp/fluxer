@@ -650,6 +650,7 @@ const (
 	DeletionReasonCodeCHILDSEXUALCONTENT           DeletionReasonCode = 9
 	DeletionReasonCodeCOORDINATEDRAIDING           DeletionReasonCode = 5
 	DeletionReasonCodeCOPYRIGHT                    DeletionReasonCode = 31
+	DeletionReasonCodeFICTIONALMINORSEXUALCONTENT  DeletionReasonCode = 35
 	DeletionReasonCodeGRAPHICVIOLENCE              DeletionReasonCode = 16
 	DeletionReasonCodeHARASSMENTORBULLYING         DeletionReasonCode = 11
 	DeletionReasonCodeHARMFULDECEPTION             DeletionReasonCode = 28
@@ -697,6 +698,8 @@ func (e DeletionReasonCode) Valid() bool {
 	case DeletionReasonCodeCOORDINATEDRAIDING:
 		return true
 	case DeletionReasonCodeCOPYRIGHT:
+		return true
+	case DeletionReasonCodeFICTIONALMINORSEXUALCONTENT:
 		return true
 	case DeletionReasonCodeGRAPHICVIOLENCE:
 		return true
@@ -877,6 +880,7 @@ const (
 	EnforcementReasonCodeTypeCHILDSEXUALCONTENT           EnforcementReasonCodeType = 9
 	EnforcementReasonCodeTypeCOORDINATEDRAIDING           EnforcementReasonCodeType = 5
 	EnforcementReasonCodeTypeCOPYRIGHT                    EnforcementReasonCodeType = 31
+	EnforcementReasonCodeTypeFICTIONALMINORSEXUALCONTENT  EnforcementReasonCodeType = 35
 	EnforcementReasonCodeTypeGRAPHICVIOLENCE              EnforcementReasonCodeType = 16
 	EnforcementReasonCodeTypeHARASSMENTORBULLYING         EnforcementReasonCodeType = 11
 	EnforcementReasonCodeTypeHARMFULDECEPTION             EnforcementReasonCodeType = 28
@@ -918,6 +922,8 @@ func (e EnforcementReasonCodeType) Valid() bool {
 	case EnforcementReasonCodeTypeCOORDINATEDRAIDING:
 		return true
 	case EnforcementReasonCodeTypeCOPYRIGHT:
+		return true
+	case EnforcementReasonCodeTypeFICTIONALMINORSEXUALCONTENT:
 		return true
 	case EnforcementReasonCodeTypeGRAPHICVIOLENCE:
 		return true
