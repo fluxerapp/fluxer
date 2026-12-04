@@ -55,6 +55,7 @@ import Permission from '@app/features/permissions/state/Permission';
 import {isDesktopLocalAppDocument} from '@app/features/platform/DesktopLocalAppRuntime';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {useScrollManager} from '@app/features/platform/utils/ScrollManager';
+import {isChannelStartJumpTarget} from '@app/features/platform/utils/scroll_manager/shared';
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import {shouldAutoAck} from '@app/features/read_state/utils/AutoAckPredicate';
@@ -751,7 +752,7 @@ const CachedMessages = observer(function CachedMessages({channel, allowAutoAck =
 		if (!messages?.ready || !messages.hasJumped || !messages.jumpHighlight || !messages.jumpDestinationId) {
 			return null;
 		}
-		return messages.jumpDestinationId !== channel.id ? messages.jumpDestinationId : null;
+		return isChannelStartJumpTarget(messages, messages.jumpDestinationId) ? null : messages.jumpDestinationId;
 	})();
 	const highlightedMessageId = immediateHighlightedMessageId ?? state.highlightedMessageId;
 	const collapsedMessageVisibility = useMemo(

@@ -136,6 +136,10 @@ export function resolveJumpPreSnapOrigin(previous: ChannelMessages, next: Channe
 	return extractTimestamp(previousOldest.id);
 }
 
+export function isChannelStartJumpTarget(messages: ChannelMessages, messageId: string | null): boolean {
+	return messageId === messages.channelId && !messages.has(messageId);
+}
+
 export function resolveJumpTargetId(messages: ChannelMessages): string | null {
 	const {jumpDestinationId, jumpDestinationOffset} = messages;
 	if (!jumpDestinationId || !messages.ready) return null;
