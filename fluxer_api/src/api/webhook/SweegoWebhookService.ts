@@ -10,9 +10,30 @@ import type {User} from '@app/api/models/User';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
 import {extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
 import {isJsonRecord, parseJsonWithGuard} from '@app/api/utils/JsonBoundaryUtils';
+import {
+	classifyBounce,
+	type EmailBounceBucket,
+	isPermanentAddressError,
+} from '@app/api/webhook/EmailBounceClassification';
+import {registerCounter} from '@fluxer/hono/src/middleware/Metrics';
 import {redactEmailAddresses} from '@pkgs/email/src/SmtpEmailProvider';
 
 const SWEEGO_WEBHOOK_TOLERANCE_SECONDS = 300;
+
+const sweegoEventsTotal = registerCounter(
+	'fluxer_api_sweego_events_total',
+	'Sweego webhook events by event type, bounce bucket and the action taken on the account',
+);
+
+function bucketOf(event: SweegoEvent): EmailBounceBucket {
+	const responseCode = typeof event.response_code === 'number' ? event.response_code : null;
+	return classifyBounce(event.details ?? '', responseCode);
+}
+
+function eventTime(event: SweegoEvent): Date {
+	const parsed = new Date(event.timestamp);
+	return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+}
 
 interface ISweegoUserRepository {
 	findByEmail(email: string): Promise<User | null>;
@@ -26,7 +47,7 @@ interface ISweegoGatewayService {
 type SweegoEventType =
 	| 'email_sent'
 	| 'delivered'
-	| 'soft-bounce'
+	| 'soft_bounce'
 	| 'hard_bounce'
 	| 'list_unsub'
 	| 'complaint'
@@ -46,6 +67,7 @@ interface SweegoEvent {
 	domain_from?: string;
 	campaign_type?: string;
 	campaign_id?: string;
+	response_code?: unknown;
 }
 
 function isOptionalString(value: unknown): boolean {
@@ -135,46 +157,79 @@ export class SweegoWebhookService {
 	}
 
 	async processEvent(event: SweegoEvent): Promise<void> {
-		if (event.event_type !== 'soft-bounce' && event.event_type !== 'hard_bounce' && event.event_type !== 'complaint') {
-			Logger.debug({eventType: event.event_type}, 'Sweego event received (ignored)');
-			return;
+		switch (event.event_type) {
+			case 'hard_bounce':
+				await this.handleHardBounce(event);
+				return;
+			case 'complaint':
+				await this.handleComplaint(event);
+				return;
+			case 'soft_bounce':
+				this.handleSoftBounce(event);
+				return;
+			case 'delivered':
+				await this.handleDelivered(event);
+				return;
+			default:
+				Logger.debug({eventType: event.event_type}, 'Sweego event received (ignored)');
 		}
-		if (event.event_type === 'hard_bounce' || event.event_type === 'complaint') {
-			await this.handleHardBounceOrComplaint(event);
-			return;
-		}
+	}
+
+	private handleSoftBounce(event: SweegoEvent): void {
+		const bucket = bucketOf(event);
+		sweegoEventsTotal.inc(`event="soft_bounce",bucket="${bucket}",action="none"`);
 		Logger.info(
 			{
 				domain: extractEmailDomain(event.recipient),
 				details: redactEmailAddresses(event.details ?? ''),
-				eventType: event.event_type,
+				bucket,
+				eventId: event.event_id,
 			},
 			'Sweego soft bounce received',
 		);
 	}
 
-	private async handleHardBounceOrComplaint(event: SweegoEvent): Promise<void> {
+	private async handleComplaint(event: SweegoEvent): Promise<void> {
+		sweegoEventsTotal.inc('event="complaint",bucket="complaint",action="none"');
 		Logger.warn(
-			{
-				domain: extractEmailDomain(event.recipient),
-				eventType: event.event_type,
-				details: redactEmailAddresses(event.details ?? ''),
-				eventId: event.event_id,
-			},
-			'Processing hard bounce or complaint - marking email as invalid',
+			{domain: extractEmailDomain(event.recipient), eventId: event.event_id},
+			'Sweego spam complaint received',
 		);
 		const user = await this.userRepository.findByEmail(event.recipient);
+		if (!user) return;
+		await emitActivity('email_bounced', user.id.toString(), {
+			user_id: user.id.toString(),
+			kind: 'complaint',
+			provider_event_id: event.event_id ?? `${event.event_type}:${event.recipient}`,
+			email_domain: extractEmailDomain(event.recipient) ?? '',
+		});
+	}
+
+	private async handleHardBounce(event: SweegoEvent): Promise<void> {
+		const details = redactEmailAddresses(event.details ?? '');
+		const bucket = bucketOf(event);
+		const flag = isPermanentAddressError(bucket);
+		const logFields = {domain: extractEmailDomain(event.recipient), details, bucket, eventId: event.event_id};
+		if (!flag) {
+			sweegoEventsTotal.inc(`event="hard_bounce",bucket="${bucket}",action="none"`);
+			Logger.info(logFields, 'Sweego hard bounce is not an address error; leaving the address as is');
+			return;
+		}
+		Logger.warn(logFields, 'Processing hard bounce - marking email as invalid');
+		const user = await this.userRepository.findByEmail(event.recipient);
 		if (!user) {
-			Logger.warn({eventType: event.event_type}, 'User not found for bounced email');
+			sweegoEventsTotal.inc(`event="hard_bounce",bucket="${bucket}",action="no_user"`);
+			Logger.warn({bucket}, 'User not found for bounced email');
 			return;
 		}
 		await emitActivity('email_bounced', user.id.toString(), {
 			user_id: user.id.toString(),
-			kind: event.event_type === 'complaint' ? 'complaint' : 'hard',
+			kind: 'hard',
 			provider_event_id: event.event_id ?? `${event.event_type}:${event.recipient}`,
 			email_domain: extractEmailDomain(event.recipient) ?? '',
 		});
 		if (user.emailBounced) {
+			sweegoEventsTotal.inc(`event="hard_bounce",bucket="${bucket}",action="already_flagged"`);
 			Logger.debug({userId: user.id}, 'Email already marked as bounced');
 			return;
 		}
@@ -183,10 +238,32 @@ export class SweegoWebhookService {
 			{
 				email_bounced: true,
 				email_verified: false,
+				email_bounced_reason: bucket,
+				email_bounced_at: eventTime(event),
 			},
 			user.toRow(),
 		);
-		Logger.info({userId: user.id, details: redactEmailAddresses(event.details ?? '')}, 'User email marked as bounced');
+		sweegoEventsTotal.inc(`event="hard_bounce",bucket="${bucket}",action="flagged"`);
+		Logger.info({userId: user.id, bucket, details}, 'User email marked as bounced');
+		if (updatedUser) {
+			await dispatchUserUpdate(this.gatewayService, updatedUser);
+		}
+	}
+
+	private async handleDelivered(event: SweegoEvent): Promise<void> {
+		const user = await this.userRepository.findByEmail(event.recipient);
+		if (!user?.emailBounced) return;
+		const deliveredAt = eventTime(event);
+		if (user.emailBouncedAt && deliveredAt <= user.emailBouncedAt) {
+			sweegoEventsTotal.inc('event="delivered",bucket="none",action="older_than_bounce"');
+			return;
+		}
+		const updatedUser = await this.userRepository.patchUpsert(user.id, {email_bounced: false}, user.toRow());
+		sweegoEventsTotal.inc('event="delivered",bucket="none",action="cleared"');
+		Logger.info(
+			{userId: user.id, previousBucket: user.emailBouncedReason, eventId: event.event_id},
+			'Mail delivered to an address marked as bounced; clearing the flag',
+		);
 		if (updatedUser) {
 			await dispatchUserUpdate(this.gatewayService, updatedUser);
 		}

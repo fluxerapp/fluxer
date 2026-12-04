@@ -52,6 +52,7 @@ import {createRequestCache, type RequestCache} from '@app/api/middleware/Request
 import type {User} from '@app/api/models/User';
 import {UserSettings} from '@app/api/models/UserSettings';
 import {enqueueStripeCustomerEmailSync} from '@app/api/stripe/StripeCustomer';
+import {dateOfBirthDigest} from '@app/api/user/DateOfBirthDigest';
 import type {PartialUserChangePropagationDeps} from '@app/api/user/services/PartialUserChangePropagation';
 import {
 	deriveAvailableUsername,
@@ -1047,6 +1048,7 @@ export class SsoService {
 					invite_code: null,
 					flags: user.flags.toString(),
 					date_of_birth: user.dateOfBirth,
+					date_of_birth_digest: dateOfBirthDigest(user.dateOfBirth),
 				},
 				null,
 				user.id.toString(),

@@ -89,6 +89,8 @@ export interface UserRow {
 	last_voice_activity_sharing_change_at: Date | null;
 	attested_age_floor?: string | null;
 	age_attested_at?: Date | null;
+	email_bounced_reason?: string | null;
+	email_bounced_at?: Date | null;
 	version: number;
 }
 
@@ -159,6 +161,8 @@ export const USER_COLUMNS = [
 	'last_voice_activity_sharing_change_at',
 	'attested_age_floor',
 	'age_attested_at',
+	'email_bounced_reason',
+	'email_bounced_at',
 	'version',
 ] as const satisfies ReadonlyArray<keyof UserRow>;
 export const EMPTY_USER_ROW: UserRow = {
@@ -228,6 +232,8 @@ export const EMPTY_USER_ROW: UserRow = {
 	last_voice_activity_sharing_change_at: null,
 	attested_age_floor: null,
 	age_attested_at: null,
+	email_bounced_reason: null,
+	email_bounced_at: null,
 	version: 1,
 };
 

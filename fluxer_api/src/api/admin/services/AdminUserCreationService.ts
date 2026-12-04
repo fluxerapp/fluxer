@@ -16,6 +16,7 @@ import {clearUsedSetupToken} from '@app/api/instance/SetupToken';
 import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import {UserSettings} from '@app/api/models/UserSettings';
+import {dateOfBirthDigest} from '@app/api/user/DateOfBirthDigest';
 import {reserveUsername, type UsernameReservation} from '@app/api/user/UniqueUsernames';
 import {DOB_DEFERRED_TRAIT} from '@app/api/user/UserTraits';
 import {EmailDeliveryStates} from '@fluxer/constants/src/AccountConfigConstants';
@@ -154,6 +155,7 @@ export class AdminUserCreationService {
 				invite_code: null,
 				flags: user.flags.toString(),
 				date_of_birth: user.dateOfBirth,
+				date_of_birth_digest: dateOfBirthDigest(user.dateOfBirth),
 			},
 			null,
 			user.id.toString(),
