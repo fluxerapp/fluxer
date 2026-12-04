@@ -396,7 +396,7 @@ export const VOICE_P2P_ALWAYS_AGREE_DESCRIPTOR = msg({
 export const VOICE_P2P_ALWAYS_AGREE_SETTING_DESCRIPTOR = msg({
 	message: 'Join P2P calls without asking',
 	comment:
-		'Switch label in the keyboard accessibility settings. When on, joining a peer-to-peer call skips the confirmation dialog.',
+		'Switch label and settings search entry. When on, joining a peer-to-peer call skips the confirmation dialog.',
 });
 export const VOICE_P2P_ALWAYS_AGREE_SETTING_DESCRIPTION_DESCRIPTOR = msg({
 	message: 'Other participants in a P2P call can see your IP address.',
