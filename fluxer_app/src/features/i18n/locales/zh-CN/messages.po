@@ -9064,6 +9064,11 @@ msgstr "选择 {PRODUCT_NAME} 反向图片搜索的发送目标。我们会记�
 msgid "Choose where its published messages should go. You can unfollow any time in Community settings → Webhooks."
 msgstr "选择其发布的消息要发送到哪里。你可以随时在“社区设置” > “Webhook”中取消关注。"
 
+#. Settings section description. One-line summary of what the settings section controls.
+#: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
+msgid "Choose whether joining a peer-to-peer call asks for confirmation first."
+msgstr "选择加入 P2P 通话前是否需要确认。"
+
 #. Body of the inline alert in Privacy > Friends & direct messages, shown until the user reviews their direct message setting.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
 msgid "Choose whether people who share a community with you can send you direct messages without being friends first."
@@ -20480,6 +20485,17 @@ msgstr "在语音聊天中"
 msgid "In-app dictionaries"
 msgstr "应用内词典"
 
+#. Settings section title for options that control how voice and video calls behave.
+#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+msgid "In-call behavior"
+msgstr "通话中的行为"
+
+#. Audio/video settings section for in-call behavior.
+#: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
+msgctxt "voice-video-settings-section"
+msgid "In-call behavior"
+msgstr "通话中的行为"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/NotificationsIndex.ts
 msgid "Inactive"
@@ -21399,7 +21415,7 @@ msgstr "加入方式"
 msgid "Join on this device"
 msgstr "在此设备上加入"
 
-#. Switch label in the keyboard accessibility settings. When on, joining a peer-to-peer call skips the confirmation dialog.
+#. Switch label and settings search entry. When on, joining a peer-to-peer call skips the confirmation dialog.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Join P2P calls without asking"
 msgstr "加入 P2P 通话，无需询问"
@@ -28246,6 +28262,11 @@ msgstr "支付暂时不可用。请稍后重试。"
 #: src/features/app/components/dialogs/components/plutonium/utils/PremiumActionErrorModal.tsx
 msgid "Payments are unavailable"
 msgstr "支付不可用"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
+msgid "Peer-to-peer"
+msgstr "点对点"
 
 #. Status badge for the application to Explore, shown in the "Explore" tab in community settings. The application is awaiting staff review.
 #. Tab label in the DM friends view showing pending friend requests.
