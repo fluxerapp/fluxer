@@ -64,6 +64,7 @@ export interface FilesystemStorageOptions {
 	buckets: StorageBuckets;
 	readOnly: boolean;
 	requireLayout?: boolean;
+	fsyncConcurrency?: number;
 	logger?: LoggerInterface;
 	statfs?: (root: string) => Promise<fs.StatsFs>;
 }
@@ -127,7 +128,7 @@ export class FilesystemStorageService implements IStorageService {
 	private readonly tmpDir: string;
 	private readonly multipartDir: string;
 	private readonly trashDir: string;
-	private readonly fsyncs = new Semaphore(FSYNC_CONCURRENCY);
+	private readonly fsyncs: Semaphore;
 	private readonly logger: LoggerInterface | undefined;
 	private readonly statfs: (root: string) => Promise<fs.StatsFs>;
 	private space: StorageSpace | null = null;
@@ -147,6 +148,7 @@ export class FilesystemStorageService implements IStorageService {
 		this.root = options.root;
 		this.buckets = options.buckets;
 		this.readOnly = options.readOnly;
+		this.fsyncs = new Semaphore(options.fsyncConcurrency ?? FSYNC_CONCURRENCY);
 		this.tmpDir = path.join(options.root, STAGING_DIR, STAGING_TMP);
 		this.multipartDir = path.join(options.root, STAGING_DIR, STAGING_MULTIPART);
 		this.trashDir = path.join(options.root, STAGING_DIR, STAGING_TRASH);

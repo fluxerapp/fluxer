@@ -573,6 +573,7 @@ async function importInto(
 		buckets: folders,
 		readOnly: false,
 		requireLayout: options.verifyOnly || options.addMissing === true,
+		fsyncConcurrency: concurrencyOf(options),
 	});
 	const names = [...new Set([buckets.cdn, buckets.uploads, buckets.reports, buckets.harvests])];
 	if (await source.hasBucket(GEOIP_BUCKET)) names.push(GEOIP_BUCKET);
