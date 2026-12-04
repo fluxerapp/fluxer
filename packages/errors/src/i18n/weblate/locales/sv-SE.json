@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Ingen röstserver har den här API-nyckeln.",
 	"calls_and_voice.voice_server_api_key_in_use": "En annan röstserver använder redan den här API-nyckeln.",
 	"calls_and_voice.voice_server_id_in_use": "En annan röstserver använder redan det här ID:t.",
+	"captcha.client_update_required": "Den här versionen av Fluxer-appen är föråldrad. Ladda ner den senaste versionen från fluxer.com/download",
 	"captcha.invalid": "Verifieringen misslyckades. Försök igen.",
 	"captcha.required": "Verifiering krävs. Försök igen.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK-kanalen måste finnas i den här communityn.",

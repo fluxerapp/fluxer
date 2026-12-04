@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "このAPIキーを持つ音声サーバーはありません。",
 	"calls_and_voice.voice_server_api_key_in_use": "別の音声サーバーがすでにこのAPIキーを使用しています。",
 	"calls_and_voice.voice_server_id_in_use": "別の音声サーバーがすでにこのIDを使用しています。",
+	"captcha.client_update_required": "このバージョンのFluxerアプリは古くなっています。fluxer.com/download から最新バージョンをダウンロードしてください",
 	"captcha.invalid": "確認に失敗しました。もう一度お試しください。",
 	"captcha.required": "確認が必要です。もう一度お試しください。",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFKチャンネルはこのコミュニティ内に設定する必要があります。",

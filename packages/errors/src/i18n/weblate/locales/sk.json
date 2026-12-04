@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Tento kľúč API nemá žiadny hlasový server.",
 	"calls_and_voice.voice_server_api_key_in_use": "Tento kľúč API už používa iný hlasový server.",
 	"calls_and_voice.voice_server_id_in_use": "Toto ID už používa iný hlasový server.",
+	"captcha.client_update_required": "Táto verzia aplikácie Fluxer je zastaraná. Stiahni si najnovšiu verziu z adresy fluxer.com/download",
 	"captcha.invalid": "Overenie zlyhalo. Skús to znova.",
 	"captcha.required": "Vyžaduje sa overenie. Skús to znova.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "Kanál pre neaktívnych musí byť v tejto komunite.",
