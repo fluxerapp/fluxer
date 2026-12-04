@@ -21415,7 +21415,7 @@ msgstr "Join method"
 msgid "Join on this device"
 msgstr "Join on this device"
 
-#. Switch label in the keyboard accessibility settings. When on, joining a peer-to-peer call skips the confirmation dialog.
+#. Switch label and settings search entry. When on, joining a peer-to-peer call skips the confirmation dialog.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Join P2P calls without asking"
 msgstr "Join P2P calls without asking"
@@ -28262,6 +28262,11 @@ msgstr "Payments are temporarily unavailable. Please try again in a moment."
 #: src/features/app/components/dialogs/components/plutonium/utils/PremiumActionErrorModal.tsx
 msgid "Payments are unavailable"
 msgstr "Payments are unavailable"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
+msgid "Peer-to-peer"
+msgstr "Peer-to-peer"
 
 #. Status badge for the application to Explore, shown in the "Explore" tab in community settings. The application is awaiting staff review.
 #. Tab label in the DM friends view showing pending friend requests.

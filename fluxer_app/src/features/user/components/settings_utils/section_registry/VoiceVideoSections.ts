@@ -31,7 +31,6 @@ import {
 	VOICE_NOISE_SUPPRESSION_DESCRIPTOR,
 	VOICE_OUTPUT_DEVICE_DESCRIPTOR,
 	VOICE_OUTPUT_VOLUME_DESCRIPTOR,
-	VOICE_P2P_ALWAYS_AGREE_SETTING_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 
@@ -346,7 +345,7 @@ export const voiceVideoSections = [
 		tabType: 'voice_video',
 		label: IN_CALL_BEHAVIOR_DESCRIPTOR,
 		description: CHOOSE_WHETHER_JOINING_A_PEER_TO_PEER_CALL_DESCRIPTOR,
-		keywords: [VOICE_P2P_ALWAYS_AGREE_SETTING_DESCRIPTOR],
+		keywords: [],
 		isAdvanced: false,
 	},
 ] as const satisfies ReadonlyArray<SectionDefinition>;
