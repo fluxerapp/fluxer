@@ -12,6 +12,7 @@ import type {User} from '@app/api/models/User';
 import {UserSettings} from '@app/api/models/UserSettings';
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
 import type {TierContext} from '@app/api/user/AccountTier';
+import {dateOfBirthDigest} from '@app/api/user/DateOfBirthDigest';
 import {executeEntries, type GuildEntryDeps, takePendingEntries} from '@app/api/user/GuildEntry';
 import {reserveDerivedUsername, type UsernameReservation} from '@app/api/user/UniqueUsernames';
 import {mapUserSettingsToResponse, mapUserToPrivateResponse} from '@app/api/user/UserMappers';
@@ -119,8 +120,12 @@ async function releaseUsername(
 		: {username: user.username, discriminator: user.discriminator};
 }
 
-function emitDateOfBirthSet(userId: User['id'], result: AgeBand): void {
-	void emitActivity('date_of_birth_set', userId.toString(), {user_id: userId.toString(), result});
+function emitDateOfBirthSet(userId: User['id'], result: AgeBand, dateOfBirth: string | null): void {
+	void emitActivity('date_of_birth_set', userId.toString(), {
+		user_id: userId.toString(),
+		result,
+		date_of_birth_digest: dateOfBirthDigest(dateOfBirth),
+	});
 }
 
 async function handleUnderage(ctx: ApiContext, user: User): Promise<never> {
@@ -148,7 +153,7 @@ async function handleUnderage(ctx: ApiContext, user: User): Promise<never> {
 			endSessions: true,
 		},
 	);
-	emitDateOfBirthSet(user.id, 'underage');
+	emitDateOfBirthSet(user.id, 'underage', null);
 	throw new AccountBelowMinimumAgeError();
 }
 
@@ -200,7 +205,7 @@ export async function setDateOfBirth(
 	for (const guildId of await ctx.services.users.getUserGuildIds(user.id)) {
 		await ctx.services.gateway.joinGuild({userId: user.id, guildId});
 	}
-	emitDateOfBirthSet(user.id, adult ? 'adult' : 'teen');
+	emitDateOfBirthSet(user.id, adult ? 'adult' : 'teen', updated.dateOfBirth);
 	const entry = await executeEntries(deps, {
 		user: updated,
 		entries: await takePendingEntries(ctx.services.kv, user.id),
