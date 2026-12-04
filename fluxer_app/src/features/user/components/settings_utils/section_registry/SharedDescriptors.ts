@@ -773,7 +773,7 @@ export const VIDEO_DESCRIPTOR = msg({
 
 export const IN_CALL_BEHAVIOR_DESCRIPTOR = msg({
 	message: 'In-call behavior',
-	comment: 'Control confirmation prompts during voice and video calls.',
+	comment: 'Settings section title for options that control how voice and video calls behave.',
 });
 
 export const MOTION_DESCRIPTOR = msg({

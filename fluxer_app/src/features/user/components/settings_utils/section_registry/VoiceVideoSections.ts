@@ -160,9 +160,9 @@ const CONFIGURE_YOUR_CAMERA_SCREEN_SHARING_QUALITY_PREVIEWS_AND_DESCRIPTOR = msg
 	message: 'Configure your camera, screen sharing quality, previews, and frame rate.',
 	comment: 'Settings section description. One-line summary of what the settings section controls.',
 });
-const CONFIGURE_IN_CALL_BEHAVIOR_DESCRIPTOR = msg({
-	message: 'Confiture options for in-call behavior',
-	comment: 'Control confirmation prompts during voice and video calls.',
+const CHOOSE_WHETHER_JOINING_A_PEER_TO_PEER_CALL_DESCRIPTOR = msg({
+	message: 'Choose whether joining a peer-to-peer call asks for confirmation first.',
+	comment: 'Settings section description. One-line summary of what the settings section controls.',
 });
 
 const WEBCAM_DESCRIPTOR = msg({
@@ -345,7 +345,7 @@ export const voiceVideoSections = [
 		id: 'in-call-behavior',
 		tabType: 'voice_video',
 		label: IN_CALL_BEHAVIOR_DESCRIPTOR,
-		description: CONFIGURE_IN_CALL_BEHAVIOR_DESCRIPTOR,
+		description: CHOOSE_WHETHER_JOINING_A_PEER_TO_PEER_CALL_DESCRIPTOR,
 		keywords: [VOICE_P2P_ALWAYS_AGREE_SETTING_DESCRIPTOR],
 		isAdvanced: false,
 	},
