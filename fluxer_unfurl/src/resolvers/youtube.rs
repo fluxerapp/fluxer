@@ -388,20 +388,14 @@ fn extract_video_id(url: &Url) -> Option<String> {
             Some(id.to_owned())
         };
     }
-
-    if path.starts_with("/shorts/") {
-        return path
-            .strip_prefix("/shorts/")?
-            .split('/')
-            .next()
-            .map(|s| s.to_owned());
-    }
-    if path.starts_with("/v/") {
-        return path
-            .strip_prefix("/v/")?
-            .split('/')
-            .next()
-            .map(|s| s.to_owned());
+    for prefix in ["/shorts/", "/v/", "/live/"] {
+        if path.starts_with(prefix) {
+            return path
+                .strip_prefix(prefix)?
+                .split('/')
+                .next()
+                .map(|s| s.to_owned());
+        }
     }
     if path.starts_with("/embed/") {
         let id = path.strip_prefix("/embed/")?.split('/').next()?;
