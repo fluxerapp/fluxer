@@ -3,7 +3,7 @@
 import type {Channel} from '@app/features/channel/models/Channel';
 import Users from '@app/features/user/state/Users';
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
-import {parseStreamKey} from '@app/features/voice/components/StreamKeys';
+import {getStreamKey, parseStreamKey} from '@app/features/voice/components/StreamKeys';
 import {usePinnedTrackRef} from '@app/features/voice/components/usePinnedTrackRef';
 import {
 	dedupeScreenShareTracks,
@@ -360,13 +360,30 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds}: UseVoice
 		() => [...filteredCameraTracks].sort(compareTracks),
 		[filteredCameraTracks, compareTracks],
 	);
+	const showScreenSharePreviews = VoiceSettings.showScreenSharePreviews;
 	const showMyOwnScreenShare = VoiceSettings.showMyOwnScreenShare;
 	const visibleScreenShareTracks = useMemo(() => {
-		if (showMyOwnScreenShare || !localConnectionId) return screenShareTracksWithVirtual;
-		return screenShareTracksWithVirtual.filter(
+		let tracks = screenShareTracksWithVirtual;
+		if (!showScreenSharePreviews)
+			tracks = tracks.filter((trackRef) => {
+				const {connectionId} = parseVoiceParticipantIdentity(trackRef.participant.identity);
+				if (!connectionId) return true;
+				if (connectionId === localConnectionId) return true;
+				return viewerStreamKeys.includes(getStreamKey(channel.guildId ?? null, channel.id, connectionId));
+			});
+		if (showMyOwnScreenShare || !localConnectionId) return tracks;
+		return tracks.filter(
 			(trackRef) => parseVoiceParticipantIdentity(trackRef.participant.identity).connectionId !== localConnectionId,
 		);
-	}, [screenShareTracksWithVirtual, showMyOwnScreenShare, localConnectionId]);
+	}, [
+		screenShareTracksWithVirtual,
+		showScreenSharePreviews,
+		showMyOwnScreenShare,
+		localConnectionId,
+		viewerStreamKeys,
+		channel.guildId,
+		channel.id,
+	]);
 	const sortedScreenShareTracksWithVirtual = useMemo(
 		() => [...visibleScreenShareTracks].sort(compareTracks),
 		[visibleScreenShareTracks, compareTracks],
