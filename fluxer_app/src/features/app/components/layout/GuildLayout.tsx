@@ -457,8 +457,8 @@ export const GuildLayout = observer(({children}: {children: React.ReactNode}) =>
 			}
 		}
 	}, [viewLive, guild, guildId, channelId, firstAccessibleTextChannel, guildUnavailable]);
-	const guildNagbars = (
-		<>
+	const guildNagbars = hasGuildNagbars ? (
+		<div className={styles.guildNagbarStack} data-flx="app.guild-layout.guild-nagbar-stack">
 			{showGuildPreviewNagbar && guild && (
 				<GuildPreviewNagbar
 					guild={guild}
@@ -487,8 +487,8 @@ export const GuildLayout = observer(({children}: {children: React.ReactNode}) =>
 					data-flx="app.guild-layout.invites-disabled-nagbar"
 				/>
 			)}
-		</>
-	);
+		</div>
+	) : null;
 	if (VoiceCallFullscreen.isActive) {
 		return (
 			<TopNagbarContext.Provider value={nagbarContextValue}>
