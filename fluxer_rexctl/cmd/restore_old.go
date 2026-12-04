@@ -558,7 +558,7 @@ func (c *conversion) run(ctx context.Context, inst *instance.Instance, r rt.Runt
 			if err != nil {
 				return err
 			}
-			note, err := migrate.CopyStorage(ctx, t.importer(c.old.s3Env()), t.root, migrate.BucketEnv(c.old.settings), migrate.BucketEnv(to), log)
+			note, err := migrate.CopyStorage(ctx, t.importer(c.old.s3Env()), inst.Dir, t.root, migrate.BucketEnv(c.old.settings), migrate.BucketEnv(to), log)
 			if err != nil {
 				return err
 			}

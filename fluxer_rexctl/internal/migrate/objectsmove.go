@@ -104,6 +104,19 @@ func (r objectsReport) totals() ObjectsTotals {
 	return t
 }
 
+func (r objectsReport) missing() int {
+	n := 0
+	for _, raw := range r.Skipped {
+		var s struct {
+			Reason string `json:"reason"`
+		}
+		if json.Unmarshal(raw, &s) == nil && s.Reason == missingAtSource {
+			n++
+		}
+	}
+	return n
+}
+
 func (r objectsReport) copied() int {
 	n := 0
 	for _, b := range r.Buckets {
@@ -370,8 +383,12 @@ func (o *ObjectsRun) Execute(ctx context.Context) error {
 	}
 	t := rep.totals()
 	o.note("Copied %d files (%s) with their keys and content types.", t.Objects, ui.Bytes(t.Bytes))
-	if n := len(rep.Skipped); n > 0 {
+	missing := rep.missing()
+	if n := len(rep.Skipped) - missing; n > 0 {
 		o.note("Left out %d expired uploads that Fluxer no longer needs.", n)
+	}
+	if missing > 0 {
+		o.note("Left out %d files that the object store listed but couldn't return.", missing)
 	}
 	o.attachmentNote(att)
 	return nil
