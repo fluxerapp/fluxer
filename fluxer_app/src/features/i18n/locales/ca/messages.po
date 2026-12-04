@@ -35020,8 +35020,6 @@ msgid "Show saved media in expression autocomplete"
 msgstr "Mostra el contingut desat a la compleció automàtica d'expressions"
 
 #. Toggle label in the mobile video settings bottom sheet. Controls whether screen share previews are shown in the grid.
-#. Voice display preference checkbox that controls whether screen share previews are shown in the grid.
-#: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
 #: src/features/voice/components/VoiceSettingsMenus.tsx
 msgid "Show screen share previews"

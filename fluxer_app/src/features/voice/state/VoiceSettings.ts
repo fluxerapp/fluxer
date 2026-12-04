@@ -1016,7 +1016,8 @@ class VoiceSettings {
 
 		if (validated.showMyOwnCamera !== undefined) this.showMyOwnCamera = validated.showMyOwnCamera;
 		if (validated.showMyOwnScreenShare !== undefined) this.showMyOwnScreenShare = validated.showMyOwnScreenShare;
-		if (validated.showScreenSharePreviews !== undefined) this.showScreenSharePreviews = validated.showScreenSharePreviews;
+		if (validated.showScreenSharePreviews !== undefined)
+			this.showScreenSharePreviews = validated.showScreenSharePreviews;
 		if (validated.showNonVideoParticipants !== undefined)
 			this.showNonVideoParticipants = validated.showNonVideoParticipants;
 

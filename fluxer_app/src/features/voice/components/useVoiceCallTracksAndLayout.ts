@@ -364,14 +364,13 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds}: UseVoice
 	const showMyOwnScreenShare = VoiceSettings.showMyOwnScreenShare;
 	const visibleScreenShareTracks = useMemo(() => {
 		let tracks = screenShareTracksWithVirtual;
-		if (!showScreenSharePreviews) tracks = tracks.filter(
-			(trackRef) => {
+		if (!showScreenSharePreviews)
+			tracks = tracks.filter((trackRef) => {
 				const {connectionId} = parseVoiceParticipantIdentity(trackRef.participant.identity);
 				if (!connectionId) return true;
 				if (connectionId === localConnectionId) return true;
 				return viewerStreamKeys.includes(getStreamKey(channel.guildId ?? null, channel.id, connectionId));
-			}
-		);
+			});
 		if (showMyOwnScreenShare || !localConnectionId) return tracks;
 		return tracks.filter(
 			(trackRef) => parseVoiceParticipantIdentity(trackRef.participant.identity).connectionId !== localConnectionId,
