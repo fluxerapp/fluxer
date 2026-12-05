@@ -23,6 +23,7 @@ import {
 	ModulePackageInstallerReportType,
 	ModulePackageInstallPhase,
 } from '@electron/main/ModulePackageInstaller';
+import {ModuleRolloutGate} from '@electron/main/ModuleRollout';
 import {
 	MODULE_BOOT_ATTEMPT_ROLLBACK_THRESHOLD,
 	type ModuleLaunchAttempt,
@@ -324,6 +325,7 @@ export class ModuleUpdater {
 	private readonly manifestRepository: ModuleManifestRepository;
 	private readonly planner: ModuleUpdatePlanner;
 	private readonly packageInstaller: ModulePackageInstaller;
+	private readonly rolloutGate: ModuleRolloutGate;
 	private readonly onState: (state: ModuleUpdaterSplashState) => void;
 	private readonly reporter: (report: ModuleUpdaterReport) => void;
 	private readonly sleep: (ms: number) => Promise<void>;
@@ -404,6 +406,7 @@ export class ModuleUpdater {
 			},
 			report: (report) => this.handlePackageInstallerReport(report),
 		});
+		this.rolloutGate = new ModuleRolloutGate(this.store.root, () => this.now());
 		this.floorEnforced = this.platform !== 'linux';
 		this.lastState = {
 			status: ModuleUpdaterStatus.CHECKING,
@@ -751,7 +754,7 @@ export class ModuleUpdater {
 		return result;
 	}
 
-	public async checkForUpdate(): Promise<DesktopUpdateProbe> {
+	public async checkForUpdate({manual = false}: {readonly manual?: boolean} = {}): Promise<DesktopUpdateProbe> {
 		this.store.beginValidationPass();
 		const [manifest, feedLatest] = await Promise.all([
 			this.fetchFreshManifest(ModuleManifestObservationMode.READ_ONLY),
@@ -770,6 +773,9 @@ export class ModuleUpdater {
 				? feedLatest
 				: manifest.shell.latestVersion;
 		const shellLatestVersion = shellLatest.source;
+		if (!manual && !(await this.rolloutGate.admits(manifest))) {
+			return {shellLatestVersion, shellNewer: false, modulesChanged: false};
+		}
 		const shellNewer = compareModuleVersions(shellLatest, this.shellVersion) > 0;
 		return {
 			shellLatestVersion,
