@@ -35,6 +35,9 @@ use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 #[cfg(feature = "scylla")]
 use std::sync::Arc;
+use std::sync::atomic::AtomicUsize;
+#[cfg(feature = "scylla")]
+use std::sync::atomic::Ordering;
 use url::Url;
 
 const BUCKET_DURATION_MS: i64 = 864_000_000;
@@ -99,6 +102,17 @@ const BUCKET_SCAN_CONCURRENCY: usize = 16;
 const BUCKET_SCAN_WAVE: usize = 4;
 const ENRICHMENT_QUERY_CONCURRENCY: usize = 16;
 const REACTION_MESSAGE_BATCH_SIZE: usize = 64;
+const REACTION_PAGE_ROW_CAP: usize = 25_000;
+#[cfg(feature = "scylla")]
+const REACTION_BATCH_ROW_CAP: usize = 1_000;
+#[cfg(feature = "scylla")]
+const REACTION_MESSAGE_ROW_CAP: usize = 30_000;
+#[cfg(feature = "scylla")]
+const REACTION_EMOJI_ROW_CAP: usize = 1_000;
+#[cfg(feature = "scylla")]
+const REACTION_SCAN_EMOJI_CAP: usize = 100;
+#[cfg(feature = "scylla")]
+const REACTION_SCAN_CONCURRENCY: usize = 4;
 const ATTACHMENT_DECAY_BATCH_SIZE: usize = 128;
 const BUCKET_INDEX_PAGE_SIZE: u32 = 200;
 const EXCLUDED_TYPE_REFILL_PAGE_SIZE: u32 = 100;
@@ -154,8 +168,11 @@ struct ScyllaMessagesStorage {
     stmt_get_after: PreparedStatement,
     stmt_list_buckets_desc: PreparedStatement,
     stmt_list_buckets_asc: PreparedStatement,
-    stmt_get_reactions: PreparedStatement,
     stmt_get_reactions_for_messages: PreparedStatement,
+    stmt_get_reactions_first: PreparedStatement,
+    stmt_get_reactions_by_emoji: PreparedStatement,
+    stmt_get_reactions_after_emoji: PreparedStatement,
+    stmt_get_reaction_by_user: PreparedStatement,
     stmt_get_attachment_decay: PreparedStatement,
     stmt_get_attachment_decay_many: PreparedStatement,
     stmt_delete_message: PreparedStatement,
@@ -215,6 +232,15 @@ struct BatchedMessageReactionDbRow {
     emoji_name: String,
     emoji_animated: Option<bool>,
     created_at: Option<DateTime<Utc>>,
+}
+
+#[cfg(feature = "scylla")]
+fn take_reaction_budget(budget: &AtomicUsize, wanted: usize) -> usize {
+    budget
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |left| {
+            Some(left.saturating_sub(wanted))
+        })
+        .map_or(0, |left| left.min(wanted))
 }
 
 #[cfg(feature = "scylla")]
@@ -448,14 +474,29 @@ impl<T: Transport> MessagesShard<T> {
                 "SELECT bucket FROM channel_message_buckets WHERE channel_id = ? AND bucket >= ? AND bucket <= ? ORDER BY bucket ASC LIMIT ?"
             )
             .await?;
-        let stmt_get_reactions = db
-            .prepare(
-                "SELECT user_id, emoji_id, emoji_name, emoji_animated, created_at FROM message_reactions WHERE channel_id = ? AND bucket = ? AND message_id = ?"
-            )
-            .await?;
         let stmt_get_reactions_for_messages = db
             .prepare(
-                "SELECT message_id, user_id, emoji_id, emoji_name, emoji_animated, created_at FROM message_reactions WHERE channel_id = ? AND bucket = ? AND message_id IN ?"
+                "SELECT message_id, user_id, emoji_id, emoji_name, emoji_animated, created_at FROM message_reactions WHERE channel_id = ? AND bucket = ? AND message_id IN ? LIMIT ?"
+            )
+            .await?;
+        let stmt_get_reactions_first = db
+            .prepare(
+                "SELECT user_id, emoji_id, emoji_name, emoji_animated, created_at FROM message_reactions WHERE channel_id = ? AND bucket = ? AND message_id = ? LIMIT ?"
+            )
+            .await?;
+        let stmt_get_reactions_by_emoji = db
+            .prepare(
+                "SELECT user_id, emoji_id, emoji_name, emoji_animated, created_at FROM message_reactions WHERE channel_id = ? AND bucket = ? AND message_id = ? AND emoji_id = ? AND emoji_name = ? LIMIT ?"
+            )
+            .await?;
+        let stmt_get_reactions_after_emoji = db
+            .prepare(
+                "SELECT user_id, emoji_id, emoji_name, emoji_animated, created_at FROM message_reactions WHERE channel_id = ? AND bucket = ? AND message_id = ? AND (emoji_id, emoji_name) > (?, ?) LIMIT ?"
+            )
+            .await?;
+        let stmt_get_reaction_by_user = db
+            .prepare(
+                "SELECT user_id, emoji_id, emoji_name, emoji_animated, created_at FROM message_reactions WHERE channel_id = ? AND bucket = ? AND message_id = ? AND emoji_id = ? AND emoji_name = ? AND user_id = ?"
             )
             .await?;
         let stmt_get_attachment_decay = db
@@ -481,8 +522,11 @@ impl<T: Transport> MessagesShard<T> {
                 stmt_get_after,
                 stmt_list_buckets_desc,
                 stmt_list_buckets_asc,
-                stmt_get_reactions,
                 stmt_get_reactions_for_messages,
+                stmt_get_reactions_first,
+                stmt_get_reactions_by_emoji,
+                stmt_get_reactions_after_emoji,
+                stmt_get_reaction_by_user,
                 stmt_get_attachment_decay,
                 stmt_get_attachment_decay_many,
                 stmt_delete_message,
@@ -1144,6 +1188,8 @@ impl<T: Transport> MessagesShard<T> {
                 .or_default()
                 .push(message.message_id);
         }
+        let budget = AtomicUsize::new(REACTION_PAGE_ROW_CAP);
+        let budget = &budget;
         let mut batches = Vec::new();
         for ((channel_id, bucket), mut message_ids) in groups {
             message_ids.sort_unstable();
@@ -1159,6 +1205,7 @@ impl<T: Transport> MessagesShard<T> {
                     bucket,
                     message_ids,
                     options.viewer_user_id,
+                    budget,
                 )
                 .await
             })
@@ -1176,12 +1223,19 @@ impl<T: Transport> MessagesShard<T> {
         bucket: i32,
         message_ids: Vec<i64>,
         viewer_user_id: i64,
+        budget: &AtomicUsize,
     ) -> HashMap<i64, Vec<ApiMessageReactionResponse>> {
         if message_ids.is_empty() {
             return HashMap::new();
         }
         self.storage
-            .fetch_reactions_for_message_batch(channel_id, bucket, message_ids, viewer_user_id)
+            .fetch_reactions_for_message_batch(
+                channel_id,
+                bucket,
+                message_ids,
+                viewer_user_id,
+                budget,
+            )
             .await
     }
 
@@ -1883,6 +1937,7 @@ impl MessagesStorage {
         bucket: i32,
         message_ids: Vec<i64>,
         viewer_user_id: i64,
+        #[cfg_attr(not(feature = "scylla"), expect(unused_variables))] budget: &AtomicUsize,
     ) -> HashMap<i64, Vec<ApiMessageReactionResponse>> {
         match self {
             MessagesStorage::Postgres(storage) => {
@@ -1903,6 +1958,7 @@ impl MessagesStorage {
                         bucket,
                         message_ids,
                         viewer_user_id,
+                        budget,
                     )
                     .await
             }
@@ -2178,49 +2234,71 @@ impl ScyllaMessagesStorage {
         bucket: i32,
         message_ids: Vec<i64>,
         viewer_user_id: i64,
+        budget: &AtomicUsize,
     ) -> HashMap<i64, Vec<ApiMessageReactionResponse>> {
-        let result = self
-            .db
-            .execute_unpaged(
-                &self.stmt_get_reactions_for_messages,
-                (channel_id, bucket, message_ids.clone()),
-            )
-            .await;
-        let Ok(result) = result else {
-            return self
-                .fetch_reactions_for_messages_individually(
-                    channel_id,
-                    bucket,
-                    message_ids,
-                    viewer_user_id,
-                )
-                .await;
-        };
-        let Ok(rows) = result.into_rows_result() else {
-            return self
-                .fetch_reactions_for_messages_individually(
-                    channel_id,
-                    bucket,
-                    message_ids,
-                    viewer_user_id,
-                )
-                .await;
-        };
-        let Ok(rows) = rows.rows::<BatchedMessageReactionDbRow>() else {
-            return HashMap::new();
-        };
         let mut by_message: HashMap<i64, Vec<MessageReactionDbRow>> = HashMap::new();
-        for row in rows.filter_map(Result::ok) {
-            by_message
-                .entry(row.message_id)
-                .or_default()
-                .push(MessageReactionDbRow {
-                    user_id: row.user_id,
-                    emoji_id: row.emoji_id,
-                    emoji_name: row.emoji_name,
-                    emoji_animated: row.emoji_animated,
-                    created_at: row.created_at,
-                });
+        let mut pending = message_ids.clone();
+        let limit = take_reaction_budget(budget, REACTION_BATCH_ROW_CAP);
+        if limit > 0 {
+            let rows = self
+                .fetch_reaction_rows_for_messages(channel_id, bucket, message_ids, limit)
+                .await;
+            let read = rows.as_ref().map_or(0, Vec::len);
+            budget.fetch_add(limit.saturating_sub(read), Ordering::Relaxed);
+            if let Some(rows) = rows {
+                let ordered = rows
+                    .windows(2)
+                    .all(|pair| pair[0].message_id <= pair[1].message_id);
+                let complete_below = if read < limit {
+                    Some(i64::MAX)
+                } else if ordered {
+                    rows.last().map(|row| row.message_id)
+                } else {
+                    None
+                };
+                if let Some(complete_below) = complete_below {
+                    pending.retain(|message_id| *message_id >= complete_below);
+                    for row in rows {
+                        if row.message_id >= complete_below {
+                            continue;
+                        }
+                        by_message
+                            .entry(row.message_id)
+                            .or_default()
+                            .push(MessageReactionDbRow {
+                                user_id: row.user_id,
+                                emoji_id: row.emoji_id,
+                                emoji_name: row.emoji_name,
+                                emoji_animated: row.emoji_animated,
+                                created_at: row.created_at,
+                            });
+                    }
+                }
+            }
+        }
+        if !pending.is_empty() {
+            let wanted = REACTION_MESSAGE_ROW_CAP.saturating_mul(pending.len());
+            let granted = take_reaction_budget(budget, wanted);
+            let row_cap = granted / pending.len();
+            let scanned = stream::iter(pending)
+                .map(|message_id| async move {
+                    let rows = self
+                        .scan_message_reactions(
+                            channel_id,
+                            bucket,
+                            message_id,
+                            viewer_user_id,
+                            row_cap,
+                        )
+                        .await;
+                    (message_id, rows)
+                })
+                .buffer_unordered(ENRICHMENT_QUERY_CONCURRENCY)
+                .collect::<Vec<_>>()
+                .await;
+            let read = scanned.iter().map(|(_, rows)| rows.len()).sum::<usize>();
+            budget.fetch_add(granted.saturating_sub(read), Ordering::Relaxed);
+            by_message.extend(scanned);
         }
         by_message
             .into_iter()
@@ -2231,35 +2309,135 @@ impl ScyllaMessagesStorage {
             .collect()
     }
 
-    async fn fetch_reactions_for_messages_individually(
+    async fn fetch_reaction_rows_for_messages(
         &self,
         channel_id: i64,
         bucket: i32,
         message_ids: Vec<i64>,
-        viewer_user_id: i64,
-    ) -> HashMap<i64, Vec<ApiMessageReactionResponse>> {
-        stream::iter(message_ids)
-            .map(|message_id| async move {
-                let result = self
-                    .db
-                    .execute_unpaged(&self.stmt_get_reactions, (channel_id, bucket, message_id))
-                    .await
-                    .ok()?;
-                let rows = result.into_rows_result().ok()?;
-                let reactions: Vec<MessageReactionDbRow> = rows
-                    .rows::<MessageReactionDbRow>()
-                    .ok()?
-                    .filter_map(Result::ok)
-                    .collect();
-                let reactions = map_reactions(reactions, viewer_user_id);
-                (!reactions.is_empty()).then_some((message_id, reactions))
-            })
-            .buffer_unordered(ENRICHMENT_QUERY_CONCURRENCY)
-            .collect::<Vec<_>>()
+        limit: usize,
+    ) -> Option<Vec<BatchedMessageReactionDbRow>> {
+        let limit = i32::try_from(limit).unwrap_or(i32::MAX);
+        let result = self
+            .db
+            .execute_unpaged(
+                &self.stmt_get_reactions_for_messages,
+                (channel_id, bucket, message_ids, limit),
+            )
             .await
-            .into_iter()
-            .flatten()
-            .collect()
+            .ok()?;
+        let rows = result.into_rows_result().ok()?;
+        let rows = rows
+            .rows::<BatchedMessageReactionDbRow>()
+            .ok()?
+            .filter_map(Result::ok)
+            .collect();
+        Some(rows)
+    }
+
+    async fn scan_message_reactions(
+        &self,
+        channel_id: i64,
+        bucket: i32,
+        message_id: i64,
+        viewer_user_id: i64,
+        row_cap: usize,
+    ) -> Vec<MessageReactionDbRow> {
+        let mut emojis: Vec<(i64, String)> = Vec::new();
+        while emojis.len() < REACTION_SCAN_EMOJI_CAP {
+            let next = match emojis.last() {
+                None => {
+                    self.fetch_reaction_rows(
+                        &self.stmt_get_reactions_first,
+                        (channel_id, bucket, message_id, 1),
+                    )
+                    .await
+                }
+                Some((emoji_id, emoji_name)) => {
+                    self.fetch_reaction_rows(
+                        &self.stmt_get_reactions_after_emoji,
+                        (
+                            channel_id,
+                            bucket,
+                            message_id,
+                            *emoji_id,
+                            emoji_name.as_str(),
+                            1,
+                        ),
+                    )
+                    .await
+                }
+            };
+            let Some(row) = next.and_then(|rows| rows.into_iter().next()) else {
+                break;
+            };
+            emojis.push((row.emoji_id, row.emoji_name));
+        }
+        if emojis.is_empty() {
+            return Vec::new();
+        }
+        let per_emoji = (row_cap / emojis.len()).clamp(1, REACTION_EMOJI_ROW_CAP);
+        let limit = i32::try_from(per_emoji + 1).unwrap_or(i32::MAX);
+        let per_emoji_rows = stream::iter(emojis)
+            .map(|(emoji_id, emoji_name)| async move {
+                let rows = self
+                    .fetch_reaction_rows(
+                        &self.stmt_get_reactions_by_emoji,
+                        (
+                            channel_id,
+                            bucket,
+                            message_id,
+                            emoji_id,
+                            emoji_name.as_str(),
+                            limit,
+                        ),
+                    )
+                    .await
+                    .unwrap_or_default();
+                let capped = rows.len() > per_emoji;
+                let mut rows = rows;
+                rows.truncate(per_emoji);
+                let viewer_seen = rows.iter().any(|row| row.user_id == viewer_user_id);
+                if capped && !viewer_seen && viewer_user_id > 0 {
+                    let viewer_rows = self
+                        .fetch_reaction_rows(
+                            &self.stmt_get_reaction_by_user,
+                            (
+                                channel_id,
+                                bucket,
+                                message_id,
+                                emoji_id,
+                                emoji_name.as_str(),
+                                viewer_user_id,
+                            ),
+                        )
+                        .await
+                        .unwrap_or_default();
+                    if !viewer_rows.is_empty() {
+                        rows.truncate(per_emoji - 1);
+                        rows.extend(viewer_rows);
+                    }
+                }
+                rows
+            })
+            .buffer_unordered(REACTION_SCAN_CONCURRENCY)
+            .collect::<Vec<_>>()
+            .await;
+        per_emoji_rows.into_iter().flatten().collect()
+    }
+
+    async fn fetch_reaction_rows(
+        &self,
+        statement: &PreparedStatement,
+        values: impl scylla::serialize::row::SerializeRow,
+    ) -> Option<Vec<MessageReactionDbRow>> {
+        let result = self.db.execute_unpaged(statement, values).await.ok()?;
+        let rows = result.into_rows_result().ok()?;
+        let rows = rows
+            .rows::<MessageReactionDbRow>()
+            .ok()?
+            .filter_map(Result::ok)
+            .collect();
+        Some(rows)
     }
 
     async fn fetch_attachment_decay_batch(
