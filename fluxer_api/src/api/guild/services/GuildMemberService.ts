@@ -28,6 +28,7 @@ import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import type {JoinSourceType} from '@fluxer/constants/src/GuildConstants';
 import {UnknownGuildMemberError} from '@fluxer/errors/src/domains/guild/UnknownGuildMemberError';
+import type {GuildMemberProfileField} from '@fluxer/schema/src/domains/admin/AdminGuildSchemas';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import type {GuildMemberUpdateRequest} from '@fluxer/schema/src/domains/guild/GuildRequestSchemas';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
@@ -324,6 +325,32 @@ export class GuildMemberService {
 		await this.operationsService.removeMemberAsSystem(params);
 		await recordOperatorPassLabsDeparture(params.guildId, params.targetId, 'kicked');
 		await this.finishMemberKick({...params, actorId: SYSTEM_USER_ID}, null);
+	}
+
+	async clearMemberProfileAsSystem(params: {
+		guildId: GuildID;
+		targetId: UserID;
+		fields: ReadonlyArray<GuildMemberProfileField>;
+		requestCache: RequestCache;
+	}): Promise<void> {
+		const {guildId, targetId, fields, requestCache} = params;
+		const targetMember = await this.guildRepository.getMember(guildId, targetId);
+		if (!targetMember) throw new UnknownGuildMemberError();
+		const previousSnapshot = this.auditService.serializeMemberForAudit(targetMember);
+		const updatedMember = await this.operationsService.clearMemberProfileAsSystem(targetMember, fields);
+		await this.eventService.dispatchGuildMemberUpdate({guildId, member: updatedMember, requestCache});
+		await this.refreshMemberSearchIndex(updatedMember);
+		await this.guildAuditLogService.record({
+			guildId,
+			userId: SYSTEM_USER_ID,
+			action: AuditLogActionType.MEMBER_UPDATE,
+			targetId,
+			auditLogReason: null,
+			changes: this.guildAuditLogService.computeChanges(
+				previousSnapshot,
+				this.auditService.serializeMemberForAudit(updatedMember),
+			),
+		});
 	}
 
 	private async finishMemberKick(

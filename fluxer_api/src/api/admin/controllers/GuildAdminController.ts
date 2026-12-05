@@ -2,7 +2,7 @@
 
 import {AdminAuditReadActions} from '@app/api/admin/AdminAuditActions';
 import {recordAdminRead, recordAdminWrite} from '@app/api/admin/AdminAuditRecorder';
-import {createGuildID} from '@app/api/BrandedTypes';
+import {createGuildID, createUserID} from '@app/api/BrandedTypes';
 import {enforcementActor} from '@app/api/enforcement/EnforcementActor';
 import {requireAdminACL, requireAnyAdminACL, requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
@@ -14,6 +14,7 @@ import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import {
 	AdminGuildDeleteRequest,
+	AdminGuildMemberClearFieldsRequest,
 	BanGuildMemberBody,
 	ListGuildAuditLogsResponse,
 	ListGuildMembersQuery,
@@ -395,6 +396,36 @@ export function GuildAdminController(app: HonoApp) {
 				adminUserId,
 				auditLogReason,
 			);
+			return ctx.body(null, 204);
+		},
+	);
+	app.delete(
+		'/admin/guilds/:guild_id/members/:user_id/profile-fields',
+		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY),
+		requireAdminACL(AdminACLs.USER_UPDATE_PROFILE),
+		Validator('param', GuildIdUserIdParam),
+		Validator('json', AdminGuildMemberClearFieldsRequest),
+		OpenAPI({
+			operationId: 'clear_admin_guild_member_profile_fields',
+			summary: 'Clear guild member profile fields',
+			responseSchema: null,
+			statusCode: 204,
+			security: 'adminApiKey',
+			tags: 'Admin',
+			description:
+				'Clears the per-guild profile of a member, such as the nickname, avatar or bio. Applies the change as a normal member update, so the guild receives the member update. An enforcement basis saves the old values as evidence, records a profile reset decision and sends its notice by system DM and email, leaving out the system DM when the instance has direct messages turned off. Creates audit log entry. Requires USER_UPDATE_PROFILE permission.',
+		}),
+		async (ctx) => {
+			const {guild_id: guildId, user_id: userId} = ctx.req.valid('param');
+			await ctx
+				.get('adminService')
+				.guildServiceAggregate.membershipService.clearMemberFields(
+					createGuildID(guildId),
+					createUserID(userId),
+					ctx.req.valid('json'),
+					enforcementActor(ctx),
+					ctx.get('requestCache'),
+				);
 			return ctx.body(null, 204);
 		},
 	);

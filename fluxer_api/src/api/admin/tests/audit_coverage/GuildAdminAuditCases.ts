@@ -240,6 +240,78 @@ export const GuildAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 		},
 	},
 	{
+		method: 'DELETE',
+		route: '/admin/guilds/:guild_id/members/:user_id/profile-fields',
+		async prepare({harness, admin}) {
+			const owner = await createTestAccount(harness);
+			const guild = await createGuild(harness, owner.token, 'Audit Clear Member Fields Guild');
+			const target = await createTestAccount(harness);
+			await addMember(harness, admin, guild.id, target);
+			return {
+				request: {
+					path: `/admin/guilds/${guild.id}/members/${target.userId}/profile-fields`,
+					body: {fields: ['nick', 'bio'], basis: {type: 'holder_request'}},
+					expectStatus: 204,
+				},
+				expected: {
+					action: 'clear_member_fields',
+					targetType: 'guild_member',
+					targetId: target.userId,
+					metadata: {guild_id: guild.id, user_id: target.userId, fields: 'nick,bio', basis: 'holder_request'},
+				},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: '/admin/guilds/:guild_id/members/:user_id/profile-fields',
+		name: 'enforcement',
+		async prepare({harness, admin}) {
+			const owner = await createTestAccount(harness);
+			const guild = await createGuild(harness, owner.token, 'Audit Clear Member Nick Guild');
+			const target = await createTestAccount(harness);
+			await addMember(harness, admin, guild.id, target);
+			await createBuilder(harness, target.token)
+				.patch(`/guilds/${guild.id}/members/@me`)
+				.body({nick: 'Coverage nick'})
+				.expect(200)
+				.execute();
+			return {
+				request: {
+					path: `/admin/guilds/${guild.id}/members/${target.userId}/profile-fields`,
+					body: {
+						fields: ['nick'],
+						basis: {
+							type: 'enforcement',
+							decision: {
+								reason_code: DeletionReasons.SPAM,
+								source: 'own_review',
+								automation: 'none',
+								statement: 'Coverage decision',
+							},
+						},
+					},
+					expectStatus: 204,
+				},
+				expected: {
+					action: 'clear_member_fields',
+					targetType: 'guild_member',
+					targetId: target.userId,
+					metadata: {
+						guild_id: guild.id,
+						user_id: target.userId,
+						fields: 'nick',
+						basis: 'enforcement',
+						decision_id: expect.any(String),
+						reason_code: DeletionReasons.SPAM.toString(),
+						kind: 'profile_reset',
+						notice_status: 'sent',
+					},
+				},
+			};
+		},
+	},
+	{
 		method: 'PUT',
 		route: '/admin/guilds/:guild_id/bans/:user_id',
 		async prepare({harness}) {

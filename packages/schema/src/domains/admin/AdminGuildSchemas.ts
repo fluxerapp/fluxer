@@ -7,7 +7,7 @@ import {
 } from '@fluxer/constants/src/GuildConstants';
 import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import {CustomBadgeIdsType} from '@fluxer/schema/src/domains/admin/AdminBadgeSchemas';
-import {CommunityRemovalBasis} from '@fluxer/schema/src/domains/admin/EnforcementSchemas';
+import {CommunityRemovalBasis, ModerationBasis} from '@fluxer/schema/src/domains/admin/EnforcementSchemas';
 import {GuildAuditLogListResponse} from '@fluxer/schema/src/domains/guild/GuildAuditLogSchemas';
 import {GuildBanCreateRequest} from '@fluxer/schema/src/domains/guild/GuildRequestSchemas';
 import {GuildFeatureSchema} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
@@ -105,6 +105,25 @@ export const KickGuildMemberRequest = z.object({
 });
 
 export type KickGuildMemberRequest = z.infer<typeof KickGuildMemberRequest>;
+
+const GuildMemberProfileFieldEnum = createNamedStringLiteralUnion(
+	[
+		['nick', 'nick', 'Guild nickname'],
+		['avatar', 'avatar', 'Guild avatar image'],
+		['banner', 'banner', 'Guild banner image'],
+		['bio', 'bio', 'Guild biography text'],
+		['pronouns', 'pronouns', 'Guild pronouns'],
+	],
+	'Guild member profile field that can be cleared',
+);
+export type GuildMemberProfileField = z.infer<typeof GuildMemberProfileFieldEnum>;
+
+export const AdminGuildMemberClearFieldsRequest = z.object({
+	fields: z.array(GuildMemberProfileFieldEnum).min(1).max(10).describe('List of guild member profile fields to clear'),
+	basis: ModerationBasis,
+});
+
+export type AdminGuildMemberClearFieldsRequest = z.infer<typeof AdminGuildMemberClearFieldsRequest>;
 
 export const UnbanGuildMemberRequest = z.object({
 	guild_id: SnowflakeType,

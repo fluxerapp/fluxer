@@ -128,6 +128,11 @@ export const CONTENT_I18N_MESSAGES = {
 	'enforcement.profile_field.banner': 'banner',
 	'enforcement.profile_field.bio': 'bio',
 	'enforcement.profile_field.global_name': 'display name',
+	'enforcement.profile_field.guild_avatar': 'community avatar',
+	'enforcement.profile_field.guild_banner': 'community banner',
+	'enforcement.profile_field.guild_bio': 'community bio',
+	'enforcement.profile_field.guild_nick': 'community nickname',
+	'enforcement.profile_field.guild_pronouns': 'community pronouns',
 	'enforcement.profile_field.pronouns': 'pronouns',
 	'enforcement.redress.out_of_court':
 		"If you're in the EU, you can also refer this decision to a certified out-of-court dispute settlement body. The European Commission keeps a [list of these bodies]({url}).",

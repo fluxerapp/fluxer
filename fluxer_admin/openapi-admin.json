@@ -5289,6 +5289,78 @@
 				]
 			}
 		},
+		"/admin/guilds/{guild_id}/members/{user_id}/profile-fields": {
+			"delete": {
+				"operationId": "clear_admin_guild_member_profile_fields",
+				"summary": "Clear guild member profile fields",
+				"tags": ["Admin"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Clears the per-guild profile of a member, such as the nickname, avatar or bio. Applies the change as a normal member update, so the guild receives the member update. An enforcement basis saves the old values as evidence, records a profile reset decision and sends its notice by system DM and email, leaving out the system DM when the instance has direct messages turned off. Creates audit log entry. Requires USER_UPDATE_PROFILE permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]},
+						"description": "The ID of the guild"
+					},
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]},
+						"description": "The ID of the user"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {"schema": {"$ref": "#/components/schemas/AdminGuildMemberClearFieldsRequest"}}
+					}
+				}
+			}
+		},
 		"/admin/guilds/{guild_id}/reloads": {
 			"post": {
 				"operationId": "create_admin_guild_reload",
@@ -19411,6 +19483,32 @@
 				"required": ["success"],
 				"additionalProperties": false
 			},
+			"AdminGuildMemberClearFieldsRequest": {
+				"type": "object",
+				"properties": {
+					"fields": {
+						"minItems": 1,
+						"maxItems": 10,
+						"type": "array",
+						"items": {
+							"description": "Guild member profile field that can be cleared",
+							"x-enumNames": ["nick", "avatar", "banner", "bio", "pronouns"],
+							"x-enumDescriptions": [
+								"Guild nickname",
+								"Guild avatar image",
+								"Guild banner image",
+								"Guild biography text",
+								"Guild pronouns"
+							],
+							"enum": ["nick", "avatar", "banner", "bio", "pronouns"],
+							"type": "string"
+						},
+						"description": "List of guild member profile fields to clear"
+					},
+					"basis": {"allOf": [{"$ref": "#/components/schemas/ModerationBasis"}]}
+				},
+				"required": ["fields", "basis"]
+			},
 			"ListGuildMembersResponse": {
 				"type": "object",
 				"properties": {
@@ -24755,6 +24853,32 @@
 				"x-enumNames": ["INCOMING", "CHANNEL_FOLLOWER"],
 				"x-enumDescriptions": ["Incoming webhook", "Channel follower webhook"]
 			},
+			"ModerationBasis": {
+				"oneOf": [
+					{
+						"type": "object",
+						"properties": {
+							"type": {"type": "string", "enum": ["enforcement"]},
+							"decision": {"allOf": [{"$ref": "#/components/schemas/EnforcementDecisionInput"}]}
+						},
+						"required": ["type", "decision"],
+						"description": "A rule was broken. Records an enforcement decision and sends its notice"
+					},
+					{
+						"type": "object",
+						"properties": {"type": {"type": "string", "enum": ["holder_request"]}},
+						"required": ["type"],
+						"description": "The account holder or community owner asked"
+					},
+					{
+						"type": "object",
+						"properties": {"type": {"type": "string", "enum": ["housekeeping"]}},
+						"required": ["type"],
+						"description": "Nobody's conduct is involved, such as inactivity or cleanup"
+					}
+				],
+				"description": "Why the action is taken"
+			},
 			"DistributionPricingUpdateRequest": {
 				"type": "object",
 				"properties": {
@@ -27133,32 +27257,6 @@
 				},
 				"required": ["ip", "reason"],
 				"additionalProperties": false
-			},
-			"ModerationBasis": {
-				"oneOf": [
-					{
-						"type": "object",
-						"properties": {
-							"type": {"type": "string", "enum": ["enforcement"]},
-							"decision": {"allOf": [{"$ref": "#/components/schemas/EnforcementDecisionInput"}]}
-						},
-						"required": ["type", "decision"],
-						"description": "A rule was broken. Records an enforcement decision and sends its notice"
-					},
-					{
-						"type": "object",
-						"properties": {"type": {"type": "string", "enum": ["holder_request"]}},
-						"required": ["type"],
-						"description": "The account holder or community owner asked"
-					},
-					{
-						"type": "object",
-						"properties": {"type": {"type": "string", "enum": ["housekeeping"]}},
-						"required": ["type"],
-						"description": "Nobody's conduct is involved, such as inactivity or cleanup"
-					}
-				],
-				"description": "Why the action is taken"
 			},
 			"AdminOperatorPassVisionaryActivationResponse": {
 				"type": "object",

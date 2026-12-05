@@ -7,7 +7,7 @@ use crate::templates::components::report_category::{
 use crate::{
     acl,
     api::{
-        generated::types::UpdateReportRequestResolution,
+        generated::types::{EnforcementKindType, UpdateReportRequestResolution},
         types::{
             AdminUser, GuildDetailInfo, ReportEntry, ReportFlowAnswerStepEntry,
             ReportFlowAnswersEntry, ReportProfileSnapshot, ReportProfileSnapshotAsset,
@@ -22,10 +22,13 @@ use crate::{
                 data_field, data_field_link_mono, data_field_mono, data_field_muted,
                 data_field_text,
             },
-            enforcement_fields::{TakeAction, can_take_action, take_action_href},
+            enforcement_fields::{
+                BasisFields, DecisionFields, FIELD_HELP_CLASS, TakeAction, basis_fields,
+                can_take_action, take_action_href,
+            },
             form::{
                 Checkbox, FORM_CONTROL_CLASS, FORM_LABEL_CLASS, csrf_input, danger_button,
-                opt_out_checkbox, select_chevron,
+                form_actions, opt_out_checkbox, select_chevron, submit_button,
             },
             media::user_avatar_url,
             message_data::ordered_messages,
@@ -554,6 +557,92 @@ fn actions_card(
                 }
             }
         }))
+    }
+}
+
+const MEMBER_PROFILE_FIELDS: [(&str, &str); 5] = [
+    ("nick", "Nickname"),
+    ("avatar", "Avatar"),
+    ("banner", "Banner"),
+    ("bio", "Bio"),
+    ("pronouns", "Pronouns"),
+];
+
+fn clear_member_fields_card(
+    config: &AdminConfig,
+    auth: &AuthContext,
+    report: &ReportEntry,
+    csrf_token: &str,
+) -> Markup {
+    let (Some(user_id), Some(guild_id)) = (
+        take_action_subject(report),
+        report.reported_guild_id.as_deref(),
+    ) else {
+        return html! {};
+    };
+    if !has_acl(auth, acl::USER_UPDATE_PROFILE) {
+        return html! {};
+    }
+    let action_url = format!(
+        "{}/users/{user_id}?action=clear_member_fields",
+        config.base_path
+    );
+    let report_ids = [report.report_id.clone()];
+    html! {
+        (section_card(
+            Some("Clear community profile"),
+            Some("Clears what this user set for the reported community only."),
+            None,
+            html! {
+                form method="post"
+                    action=(&action_url)
+                    hx-post=(&action_url)
+                    hx-target="#flash-container"
+                    hx-swap="none"
+                    hx-push-url="false"
+                    data-admin-refresh-on-success="#report-detail" {
+                    (csrf_input(csrf_token))
+                    input type="hidden" name="guild_id" value=(guild_id);
+                    div class="space-y-4" {
+                        div class="grid grid-cols-2 gap-3" {
+                            @for (value, label) in MEMBER_PROFILE_FIELDS {
+                                (Checkbox {
+                                    name: "fields[]",
+                                    value,
+                                    label,
+                                    checked: false,
+                                    enabled: true,
+                                }.render())
+                            }
+                        }
+                        (basis_fields(&BasisFields {
+                            decision: DecisionFields {
+                                id_prefix: "clear-member-fields",
+                                kind: EnforcementKindType::ProfileReset,
+                                report_ids: &report_ids,
+                                messages: Some(&[]),
+                                user_flags: None,
+                                allow_restricted: true,
+                            },
+                            choices: &[
+                                ("enforcement", "A rule was broken"),
+                                ("holder_request", "The account holder asked"),
+                                ("housekeeping", "Housekeeping"),
+                            ],
+                            plain_note_help: "Staff only. Saved in the audit log.",
+                            enforcement_extra: html! {
+                                p class=(FIELD_HELP_CLASS) {
+                                    "The current values are saved as evidence before they are cleared. The cleared fields are the facts, so evidence and a note to the user are optional."
+                                }
+                            },
+                        }))
+                        (form_actions(html! {
+                            (submit_button("Clear selected fields"))
+                        }))
+                    }
+                }
+            },
+        ))
     }
 }
 
@@ -1194,6 +1283,7 @@ pub fn report_detail_page(
             div class="space-y-6" {
                 (status_card(config, report))
                 (actions_card(config, auth, report, csrf_token))
+                (clear_member_fields_card(config, auth, report, csrf_token))
                 (legal_hold_card(config, auth, report, csrf_token))
                 (delete_report_card(config, auth, report, csrf_token))
             }
