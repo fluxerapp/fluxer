@@ -1406,6 +1406,11 @@ msgstr "{count, plural, zero {Zvanā # dalībnieki} one {Zvanā # dalībnieks} o
 msgid "{count, plural, one {# person is on stage.} other {# people are on stage.}}"
 msgstr "{count, plural, zero {Uz skatuves ir # cilvēki.} one {Uz skatuves ir # cilvēks.} other {Uz skatuves ir # cilvēki.}}"
 
+#. Short label in the composer typing row when the names of the people typing do not fit. count is how many people are typing. Keep it as short as possible.
+#: src/features/typing/rolling/RollingTypingText.tsx
+msgid "{count, plural, one {# person is typing...} other {# people are typing...}}"
+msgstr "{count, plural, zero {# cilvēki raksta…} one {# cilvēks raksta…} other {# cilvēki raksta…}}"
+
 #. Label on the collapsed block in the message list that hides suspected spam. count is how many messages are hidden; clicking the label reveals them.
 #: src/features/channel/components/BlockedMessageGroups.tsx
 msgid "{count, plural, one {# potential spammer message} other {# potential spammer messages}}"
@@ -24610,11 +24615,6 @@ msgstr "Daudzfaktoru"
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Multi-line"
 msgstr "Vairākrindu"
-
-#. Label in the composer typing row when the names of the people typing do not fit.
-#: src/features/typing/rolling/RollingTypingText.tsx
-msgid "Multiple people are typing..."
-msgstr "Raksta vairāki cilvēki…"
 
 #. Category dropdown option in the "Explore" tab in community settings.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx

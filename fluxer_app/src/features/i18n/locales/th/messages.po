@@ -74,7 +74,7 @@ msgstr "{a} กำลังพิมพ์..."
 #. Screen reader announcement in the composer when three people are typing. {a}, {b} and {c} are their display names.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{a}, {b} and {c} are typing..."
-msgstr "{a} {b} และ {c} กำลังพิมพ์..."
+msgstr "{a}, {b} และ {c} กำลังพิมพ์..."
 
 #. Names the receiving account in a desktop notification when the signed-in accounts are on more than one instance. host is the instance address, such as fluxer.example.com.
 #. Quick switcher section header and row label for another signed-in account when accounts span several instances. accountName is the account display name and host is the instance host name.
@@ -1412,6 +1412,11 @@ msgstr "{count, plural, one {# คนในสาย} other {# คนในส�
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{count, plural, one {# person is on stage.} other {# people are on stage.}}"
 msgstr "{count, plural, one {มี # คนอยู่บนสเตจ} other {มี # คนอยู่บนสเตจ}}"
+
+#. Short label in the composer typing row when the names of the people typing do not fit. count is how many people are typing. Keep it as short as possible.
+#: src/features/typing/rolling/RollingTypingText.tsx
+msgid "{count, plural, one {# person is typing...} other {# people are typing...}}"
+msgstr "{count, plural, other {# คนกำลังพิมพ์...}}"
 
 #. Label on the collapsed block in the message list that hides suspected spam. count is how many messages are hidden; clicking the label reveals them.
 #: src/features/channel/components/BlockedMessageGroups.tsx
@@ -2924,7 +2929,7 @@ msgstr "<0>ส่งต่อจาก</0>{sourceInfo}"
 
 #: src/features/user/components/modals/tabs/appearance_tab/InterfaceTab.tsx
 msgid "<0>Kenji</0>, <1>Amara</1> and <2>Mateo</2> are typing..."
-msgstr "<0>เคนจิ</0> <1>อมรา</1> และ <2>มาเตโอ</2> กำลังพิมพ์..."
+msgstr "<0>เคนจิ</0>, <1>อมรา</1> และ <2>มาเตโอ</2> กำลังพิมพ์..."
 
 #. Summary chip text in the mobile channel search sheet when exactly one channel is selected as a filter.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
@@ -24617,11 +24622,6 @@ msgstr "การยืนยันตัวตนหลายชั้น"
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Multi-line"
 msgstr "หลายบรรทัด"
-
-#. Label in the composer typing row when the names of the people typing do not fit.
-#: src/features/typing/rolling/RollingTypingText.tsx
-msgid "Multiple people are typing..."
-msgstr "หลายคนกำลังพิมพ์..."
 
 #. Category dropdown option in the "Explore" tab in community settings.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx

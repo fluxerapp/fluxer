@@ -15,6 +15,7 @@ import {useLingui} from '@lingui/react/macro';
 import {ClockIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
+import {useLayoutEffect, useRef, useState} from 'react';
 
 const SLOWMODE_IS_SET_BUT_YOU_ARE_IMMUNE_DESCRIPTOR = msg({
 	message: 'Slowmode is set to {durationLabel}, but you are immune.',
@@ -48,6 +49,27 @@ interface SlowmodeIndicatorProps {
 }
 
 type DurationUnit = 'second' | 'minute' | 'hour' | 'day';
+
+type SlowmodeLabelMode = 'full' | 'compact' | 'icon';
+
+function measureLabelMode(
+	container: HTMLElement,
+	icon: Element,
+	fullMeasure: HTMLElement,
+	compactMeasure: HTMLElement,
+	fullWidthProbe: HTMLElement,
+	maxWidthProbe: HTMLElement,
+): SlowmodeLabelMode {
+	const iconWidth =
+		icon.getBoundingClientRect().width + (Number.parseFloat(getComputedStyle(container).columnGap) || 0);
+	if (iconWidth + fullMeasure.getBoundingClientRect().width <= fullWidthProbe.getBoundingClientRect().width) {
+		return 'full';
+	}
+	if (iconWidth + compactMeasure.getBoundingClientRect().width <= maxWidthProbe.getBoundingClientRect().width) {
+		return 'compact';
+	}
+	return 'icon';
+}
 
 function formatDurationPart(value: number, unit: DurationUnit, locale: string): string {
 	return getCachedNumberFormat(locale, {style: 'unit', unit, unitDisplay: 'short'}).format(value);
@@ -109,9 +131,44 @@ export const SlowmodeIndicator = observer(({slowmodeRemaining, slowmodeDuration,
 	} else {
 		statusLabel = i18n._(SLOWMODE_IS_ENABLED_DESCRIPTOR);
 	}
+	const compactLabel = onCooldown ? formatSlowmodeTime(slowmodeRemaining, locale) : durationLabel;
+	const containerRef = useRef<HTMLDivElement>(null);
+	const fullMeasureRef = useRef<HTMLSpanElement>(null);
+	const compactMeasureRef = useRef<HTMLSpanElement>(null);
+	const fullWidthProbeRef = useRef<HTMLSpanElement>(null);
+	const maxWidthProbeRef = useRef<HTMLSpanElement>(null);
+	const [labelMode, setLabelMode] = useState<SlowmodeLabelMode>('full');
+	useLayoutEffect(() => {
+		const container = containerRef.current;
+		const icon = container?.querySelector(`.${CSS.escape(styles.icon)}`) ?? null;
+		const fullMeasure = fullMeasureRef.current;
+		const compactMeasure = compactMeasureRef.current;
+		const fullWidthProbe = fullWidthProbeRef.current;
+		const maxWidthProbe = maxWidthProbeRef.current;
+		if (
+			container === null ||
+			icon === null ||
+			fullMeasure === null ||
+			compactMeasure === null ||
+			fullWidthProbe === null ||
+			maxWidthProbe === null
+		) {
+			return;
+		}
+		const evaluate = () =>
+			setLabelMode(measureLabelMode(container, icon, fullMeasure, compactMeasure, fullWidthProbe, maxWidthProbe));
+		evaluate();
+		const resizeObserver = new ResizeObserver(evaluate);
+		resizeObserver.observe(fullMeasure);
+		resizeObserver.observe(compactMeasure);
+		resizeObserver.observe(fullWidthProbe);
+		resizeObserver.observe(maxWidthProbe);
+		return () => resizeObserver.disconnect();
+	}, [statusLabel, compactLabel]);
 	return (
 		<Tooltip text={tooltipText} data-flx="channel.slowmode-indicator.tooltip">
 			<div
+				ref={containerRef}
 				className={clsx(styles.container, onCooldown && styles.cooldown)}
 				data-flx="channel.slowmode-indicator.container"
 			>
@@ -121,8 +178,47 @@ export const SlowmodeIndicator = observer(({slowmodeRemaining, slowmodeDuration,
 					className={styles.icon}
 					data-flx="channel.slowmode-indicator.clock-icon"
 				/>
-				<span className={styles.label} data-flx="channel.slowmode-indicator.label">
-					{statusLabel}
+				{labelMode === 'full' ? (
+					<span className={styles.label} data-flx="channel.slowmode-indicator.label">
+						{statusLabel}
+					</span>
+				) : (
+					<>
+						<span className={styles.srOnly} data-flx="channel.slowmode-indicator.accessible-label">
+							{statusLabel}
+						</span>
+						{labelMode === 'compact' && (
+							<span aria-hidden={true} className={styles.label} data-flx="channel.slowmode-indicator.compact-label">
+								{compactLabel}
+							</span>
+						)}
+					</>
+				)}
+				<span aria-hidden={true} className={styles.measureClip} data-flx="channel.slowmode-indicator.measure-clip">
+					<span
+						ref={fullMeasureRef}
+						className={clsx(styles.label, styles.measure)}
+						data-flx="channel.slowmode-indicator.full-measure"
+					>
+						{statusLabel}
+					</span>
+					<span
+						ref={compactMeasureRef}
+						className={clsx(styles.label, styles.measure)}
+						data-flx="channel.slowmode-indicator.compact-measure"
+					>
+						{compactLabel}
+					</span>
+					<span
+						ref={fullWidthProbeRef}
+						className={styles.fullWidthProbe}
+						data-flx="channel.slowmode-indicator.full-width-probe"
+					/>
+					<span
+						ref={maxWidthProbeRef}
+						className={styles.maxWidthProbe}
+						data-flx="channel.slowmode-indicator.max-width-probe"
+					/>
 				</span>
 			</div>
 		</Tooltip>

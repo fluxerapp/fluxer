@@ -61,17 +61,17 @@ msgstr "{0, plural, one {# membro} many {# membros} other {# membros}}"
 #. Screen reader announcement in the composer when two people are typing. {a} and {b} are their display names.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{a} and {b} are typing..."
-msgstr "{a} e {b} estão a escrever..."
+msgstr "{a} e {b} escrevem…"
 
 #. Screen reader announcement in the composer when one person is typing. {a} is their display name.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{a} is typing..."
-msgstr "{a} está a escrever..."
+msgstr "{a} escreve…"
 
 #. Screen reader announcement in the composer when three people are typing. {a}, {b} and {c} are their display names.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{a}, {b} and {c} are typing..."
-msgstr "{a}, {b} e {c} estão a escrever..."
+msgstr "{a}, {b} e {c} escrevem…"
 
 #. Names the receiving account in a desktop notification when the signed-in accounts are on more than one instance. host is the instance address, such as fluxer.example.com.
 #. Quick switcher section header and row label for another signed-in account when accounts span several instances. accountName is the account display name and host is the instance host name.
@@ -1409,6 +1409,11 @@ msgstr "{count, plural, one {# participante na chamada} many {# participantes na
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{count, plural, one {# person is on stage.} other {# people are on stage.}}"
 msgstr "{count, plural, one {# pessoa está no palco.} many {# pessoas estão no palco.} other {# pessoas estão no palco.}}"
+
+#. Short label in the composer typing row when the names of the people typing do not fit. count is how many people are typing. Keep it as short as possible.
+#: src/features/typing/rolling/RollingTypingText.tsx
+msgid "{count, plural, one {# person is typing...} other {# people are typing...}}"
+msgstr "{count, plural, one {# pessoa escreve…} many {# pessoas escrevem…} other {# pessoas escrevem…}}"
 
 #. Label on the collapsed block in the message list that hides suspected spam. count is how many messages are hidden; clicking the label reveals them.
 #: src/features/channel/components/BlockedMessageGroups.tsx
@@ -24615,11 +24620,6 @@ msgstr "Multifator"
 msgid "Multi-line"
 msgstr "Várias linhas"
 
-#. Label in the composer typing row when the names of the people typing do not fit.
-#: src/features/typing/rolling/RollingTypingText.tsx
-msgid "Multiple people are typing..."
-msgstr "Várias pessoas estão a escrever..."
-
 #. Category dropdown option in the "Explore" tab in community settings.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Music"
@@ -34454,7 +34454,7 @@ msgstr "A configuração desta instância indica que a configuração inicial te
 #. Label in the channel and chat typing users.
 #: src/features/typing/utils/TypingTierText.ts
 msgid "Several people are typing..."
-msgstr "Várias pessoas estão a escrever…"
+msgstr "Várias pessoas escrevem…"
 
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -35774,7 +35774,7 @@ msgstr "Modo lento ativo ({remaining})"
 #. Short label in the composer slowmode indicator when the reader is free to send. Keep it concise.
 #: src/features/channel/components/SlowmodeIndicator.tsx
 msgid "Slowmode is enabled"
-msgstr "O modo lento está ativado"
+msgstr "Modo lento ativado"
 
 #. Modal body shown when slowmode blocks sending a message. {minutes} and {seconds} are the two parts of the remaining wait.
 #: src/features/slowmode/components/alerts/SlowmodeRateLimitedModal.tsx

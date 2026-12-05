@@ -31,7 +31,6 @@
 	cursor: pointer;
 	border-radius: 50%;
 	border: none;
-	background-color: transparent;
 	padding: 0;
 	outline: none;
 	width: 100%;
@@ -40,6 +39,8 @@
 	align-items: center;
 	justify-content: center;
 	box-shadow: 0 0 0 var(--avatar-outline) var(--avatar-stack-outline-color, var(--background-tertiary));
+	background-color: var(--avatar-stack-outline-color, var(--background-tertiary));
+	background-image: linear-gradient(var(--background-modifier-accent), var(--background-modifier-accent));
 	overflow: visible;
 }
 
@@ -51,6 +52,8 @@
 	justify-content: center;
 	border-radius: 50%;
 	box-shadow: 0 0 0 var(--avatar-outline) var(--avatar-stack-outline-color, var(--background-tertiary));
+	background-color: var(--avatar-stack-outline-color, var(--background-tertiary));
+	background-image: linear-gradient(var(--background-modifier-accent), var(--background-modifier-accent));
 	overflow: visible;
 }
 
