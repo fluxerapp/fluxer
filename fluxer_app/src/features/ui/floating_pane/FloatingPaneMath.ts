@@ -191,10 +191,8 @@ export function computeResize(
 	let rawWidthDelta: number;
 	if (edge === 'top' || edge === 'bottom') {
 		rawWidthDelta = fromVertical;
-	} else if (edge === 'left' || edge === 'right') {
-		rawWidthDelta = fromHorizontal;
 	} else {
-		rawWidthDelta = fromHorizontal + fromVertical;
+		rawWidthDelta = fromHorizontal;
 	}
 	const nextWidth = clampWidth(startWidth + rawWidthDelta, geometry);
 	const appliedWidthDelta = nextWidth - startWidth;
