@@ -37,7 +37,7 @@ A guild with the `UNAVAILABLE_FOR_EVERYONE` or `UNAVAILABLE_FOR_EVERYONE_BUT_STA
 
 In a guild with more than 250 members, a user session is passive until a [Lazy Request](/gateway/commands/#lazy-request) sets `active: true` for that guild. The guild in [Identify](/gateway/commands/#identify) `initial_guild_id` starts active, and bot sessions are never passive.
 
-A passive session in a larger guild gets only these events.
+A passive session in a larger guild gets only these events:
 
 - [Guild Update](/gateway/events/#guild-update) and [Guild Delete](/gateway/events/#guild-delete)
 - [Guild Role Update](/gateway/events/#guild-role-update) and [Guild Role Update Bulk](/gateway/events/#guild-role-update-bulk)
@@ -83,7 +83,7 @@ In a large guild, which has 5,000 members or more, stage voice states go only to
 
 ## Visited guilds
 
-A session [visiting](/http-api/guilds/#visiting-guilds) a guild gets only these events for that guild.
+A session [visiting](/http-api/guilds/#visiting-guilds) a guild gets only these events for that guild:
 
 - [Guild Update](/gateway/events/#guild-update) and the role, emoji and sticker events
 - Channel create, update and delete events for channels a visitor can read, with only the @everyone overwrite

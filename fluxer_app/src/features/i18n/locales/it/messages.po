@@ -35026,6 +35026,12 @@ msgstr ""
 msgid "Show saved media in expression autocomplete"
 msgstr "Mostra i media salvati nel completamento automatico delle espressioni"
 
+#. Toggle label in the mobile video settings bottom sheet. Controls whether screen share previews are shown in the grid.
+#: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
+#: src/features/voice/components/VoiceSettingsMenus.tsx
+msgid "Show screen share previews"
+msgstr ""
+
 #. Short label for an advanced message input preference.
 #. Short label in the channel and chat textarea plus menu. Keep it concise.
 #. Short label in the channel and chat textarea plus menu. Keep it concise.

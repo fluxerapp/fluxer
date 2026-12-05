@@ -12,7 +12,7 @@ These routes create accounts, sign people in and manage their [sessions](/authen
 
 Most routes here need no `Authorization` header, because the request has its own ticket, code or credential. The routes that need a user session token, except [log out](#log-out), reject a bot token and an OAuth2 bearer token with 403 `ACCESS_DENIED`.
 
-An instance reports how people sign in as `account_identity` in its [instance features](/http-api/instance/#instance-features-object). On a `username` instance, these routes send no email and return 400 `EMAIL_UNAVAILABLE_ON_INSTANCE`.
+An instance reports how people sign in as `account_identity` in its [instance features](/http-api/instance/#instance-features-object). On a `username` instance, these routes send no email and return 400 `EMAIL_UNAVAILABLE_ON_INSTANCE`:
 
 - [Verify an email address](#verify-an-email-address)
 - [Resend email verification](#resend-email-verification)

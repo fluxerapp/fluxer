@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Noben glasovni strežnik nima tega ključa API.",
 	"calls_and_voice.voice_server_api_key_in_use": "Ta ključ API že uporablja drug glasovni strežnik.",
 	"calls_and_voice.voice_server_id_in_use": "Ta ID že uporablja drug glasovni strežnik.",
+	"captcha.client_update_required": "Ta različica aplikacije Fluxer je zastarela. Najnovejšo različico prenesi z naslova fluxer.com/download",
 	"captcha.invalid": "Preverjanje ni uspelo. Poskusi znova.",
 	"captcha.required": "Potrebno je preverjanje. Poskusi znova.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "Kanal za neaktivne mora biti v tej skupnosti.",

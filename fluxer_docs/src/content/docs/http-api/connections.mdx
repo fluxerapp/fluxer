@@ -65,7 +65,7 @@ The flags decide which viewers see the connection on the owner's profile, using 
 
 ## Domain ownership proof
 
-Fluxer checks the proof once, when the connection is created. Use either method.
+Fluxer checks the proof once, when the connection is created. Use either method:
 
 - Publish a TXT record at `_fluxer.<domain>` with the value `fluxer-verification=<token>` in it.
 - Serve the token alone, without the prefix, at `https://<domain>/.well-known/fluxer-verification` with a 2xx status. Fluxer follows up to three HTTPS redirects to the same path on the domain, with or without `www.` in front.

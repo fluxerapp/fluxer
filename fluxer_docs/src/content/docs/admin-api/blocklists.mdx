@@ -47,7 +47,7 @@ A permanent suspension or an account deletion for a rule violation can block the
 
 ## Domain patterns
 
-A `url-domain` value whose leftmost label has `*` is a pattern.
+A `url-domain` value whose leftmost label has `*` is a pattern:
 
 - Each `*` matches any run of characters in that one label.
 - `*shop*.example.com` matches `shop.example.com` and `my-shop-2.example.com`, but not `example.com`.
@@ -55,7 +55,7 @@ A `url-domain` value whose leftmost label has `*` is a pattern.
 
 ### Refused patterns
 
-Fluxer refuses a pattern with 400 `INVALID_FORM_BODY` in these cases.
+Fluxer refuses a pattern with 400 `INVALID_FORM_BODY` in these cases:
 
 - `*` is outside the leftmost label.
 - The leftmost label has characters other than `a-z`, `0-9`, `-` and `*`.

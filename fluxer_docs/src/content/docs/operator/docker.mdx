@@ -131,7 +131,7 @@ services:
     user: "1026:100"
 ```
 
-Any user and group ID works, with nothing else to change in the image.
+Any user and group ID works, with nothing else to change in the image:
 
 - With the `fluxer-data` volume, a new volume works for any user. Fluxer's files in it belong to the user you set.
 - With a folder on the machine in place of the volume, make that user the folder's owner before the first start, such as with `sudo chown 1026:100 /volume1/docker/fluxer/data`.
@@ -147,7 +147,7 @@ Files you mount into the container, such as `fluxer.env` in a folder, [secrets i
 
 ## Moved here with rexctl
 
-A folder that `rexctl migrate --to compose` or `rexctl detach` wrote works the same as the one above, with a few differences.
+A folder that `rexctl migrate --to compose` or `rexctl detach` wrote works the same as the one above, with a few differences:
 
 - `compose.yaml` starts with a `name:` line, which keeps the compose project and the volume the same when you rename the folder. It can also have other ports, extra hosts or Podman lines than the release file.
 - To upgrade, keep this file and change only its `image:` line. Don't download the release's `compose.yaml` over it.

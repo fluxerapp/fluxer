@@ -234,6 +234,7 @@ const DELETION_REASONS: &[(i32, &str)] = &[
     (32, "Below minimum age"),
     (33, "Unclaimed account abandoned"),
     (34, "Operator Pass payment dispute"),
+    (35, "Sexual content involving minors in fiction"),
 ];
 
 pub fn deletion_reason_label(code: i32) -> String {
@@ -367,6 +368,7 @@ pub const ENFORCEMENT_REASONS: &[EnforcementReason] = {
             Some(&[Warning, ContentRemoval, ProfileReset, CommunityRemoval]),
         ),
         reason(34, Standard, Some(PAYMENT_KINDS)),
+        reason(35, Standard, None),
     ]
 };
 

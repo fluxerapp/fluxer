@@ -143,7 +143,7 @@ func renderSettings(t mdx.Terms) ([]byte, error) {
 		b.WriteString("</dl>\n")
 	}
 	b.WriteString("\n## Values from files\n\n")
-	b.WriteString(mdx.Prose(mdx.Code("Every setting also takes its value from a file, such as a Docker or Kubernetes secret.\n\n1. Set NAME_FILE to the path of the file.\n2. Leave `NAME` unset. Fluxer refuses to start when both have a value.\n3. Let the account Fluxer runs as read the file.", t)) + "\n")
+	b.WriteString(mdx.Prose(mdx.Code("Every setting also takes its value from a file, such as a Docker or Kubernetes secret:\n\n1. Set NAME_FILE to the path of the file.\n2. Leave `NAME` unset. Fluxer refuses to start when both have a value.\n3. Let the account Fluxer runs as read the file.", t)) + "\n")
 	return b.Bytes(), nil
 }
 

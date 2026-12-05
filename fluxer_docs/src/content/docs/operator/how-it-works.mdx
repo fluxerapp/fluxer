@@ -75,7 +75,7 @@ A self-hosted instance is one supervisor, `fluxerd`, and its processes. The cont
 
 ## What runs
 
-These are the parts in the current release. `fluxerd ps` lists them on your instance, and `fluxerd logs <part>` shows one part's output.
+`fluxerd ps` lists the parts on your instance, and `fluxerd logs <part>` shows one part's output. These are the parts in the current release:
 
 - `fluxerd` starts, watches and restarts every other part, and runs the edge (Caddy) and the message queue (NATS) inside itself.
 - `postgres` is PostgreSQL with all of Fluxer's data, version 17 in the container image, and on the systemd route the newest PostgreSQL 14 or later on the machine at install. Set `FLUXER_POSTGRES_URL` to use your own PostgreSQL 14 or later instead.
@@ -114,7 +114,7 @@ A service already on one of them stops that part of Fluxer from starting.
 
 ## Where data is kept
 
-The database, uploads, search index, certificates, passwords and keys are all in `/var/lib/fluxer`, and so are the backups.
+The database, uploads, search index, certificates, passwords and keys are all in `/var/lib/fluxer`, and so are the backups. Where things are depends on how you run Fluxer:
 
 - With Docker, that is the volume `fluxer-data`.
 - On Kubernetes, it is the PersistentVolumeClaim `data-fluxer-0`, or `data-<release>-fluxer-0` for a release name without `fluxer`.
@@ -127,7 +127,7 @@ Backups include all of them.
 
 ## Bundled or proxy mode
 
-`FLUXER_EDGE_MODE` decides how traffic gets in.
+`FLUXER_EDGE_MODE` decides how traffic gets in:
 
 - `bundled`, the default, listens on ports 80 and 443 and gets its own certificate. Pick it when nothing else on the machine uses those ports.
 - `proxy` serves plain HTTP on 8080 and trusts `X-Forwarded-For` from private addresses. Pick it when you already run nginx, Caddy, Traefik or a load balancer, and [point that proxy at Fluxer](/operator/reverse-proxy/) with one of the configs there.
@@ -137,7 +137,7 @@ Backups include all of them.
 
 By default every file is on the one volume.
 
-Three parts can move out, and Fluxer's backups then leave them out.
+Three parts can move out, and Fluxer's backups then leave them out:
 
 - The database can go to your own PostgreSQL 14 or later, such as a CloudNativePG cluster, with [`FLUXER_POSTGRES_URL`](/operator/settings/#fluxer_postgres_url). Back it up with your database's own tools.
 - Uploads can go to an S3-compatible store with the [file storage settings](/operator/settings/#file-storage). Back them up with your store's versioning or replication.
@@ -161,7 +161,7 @@ With rexctl, set them in one command:
 rexctl config set FLUXER_MEILISEARCH_BUNDLED=false FLUXER_SEARCH_URL=https://search.example.com FLUXER_SEARCH_API_KEY=your-meilisearch-key
 ```
 
-On Kubernetes, set `FLUXER_MEILISEARCH_BUNDLED` and `FLUXER_SEARCH_URL` under `config`, and put `FLUXER_SEARCH_API_KEY` in the Secret that `existingSecret` points to.
+On Kubernetes, set `FLUXER_MEILISEARCH_BUNDLED` and `FLUXER_SEARCH_URL` under `config`, and put `FLUXER_SEARCH_API_KEY` in the Secret that `existingSecret` points to. On every platform, the same rules apply:
 
 - `FLUXER_SEARCH_URL` is the address the API uses to connect to your Meilisearch. Inside the container, `127.0.0.1` and `localhost` are the container itself, so use an address the container can connect to.
 - `FLUXER_SEARCH_API_KEY` is your Meilisearch master key, or an API key with access to every action and index. Fluxer creates and updates its own indexes, so a search-only key isn't enough.
@@ -171,7 +171,7 @@ After the switch, your Meilisearch starts with no index. Run `rexctl search rein
 
 ## Availability
 
-An instance is one process tree in one container, pod or service, and it can't run as two copies. Fluxer locks its data folder so that a second copy can't start on it, and the gateway keeps live connections in memory. The Helm chart runs one replica and has no PodDisruptionBudget, because one on a single pod would only block node drains.
+An instance is one process tree in one container, pod or service, and it can't run as two copies. Fluxer locks its data folder so that a second copy can't start on it, and the gateway keeps live connections in memory. The Helm chart runs one replica and has no PodDisruptionBudget, because one on a single pod would only block node drains. Because of that, Fluxer goes offline in these cases:
 
 - An upgrade takes Fluxer offline while it backs up the database, stops and starts the new release, usually for a few minutes. The apps reconnect by themselves.
 - A restart or node drain takes Fluxer offline while it stops, for up to 130 seconds, and then it starts again on the same or another node.
@@ -194,7 +194,7 @@ Every part looks up host addresses through the machine's DNS resolver on port 53
 
 ### Only when you set them up
 
-These use TCP 443 unless it says otherwise.
+These use TCP 443 unless it says otherwise:
 
 - `fluxerd` asks `fluxer.dev` for `/releases.json` once a day to see whether a newer release is out, but only when you [turn the check on](/operator/upgrades/#turning-the-check-on) with `FLUXER_UPDATE_CHECK=true`. The request has nothing about your instance.
 - The push service connects to the push relay, `push.fluxer.com`, after an admin accepts its notice in the setup wizard or the admin panel.

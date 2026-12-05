@@ -29,7 +29,7 @@ Builds are on `https://pkgs.fluxer.com`. Each path is made of these parts.
 GET /desktop/{channel}/{platform}/{arch}/latest
 ```
 
-Returns JSON with these fields.
+Returns JSON with these fields:
 
 - `version` is the current version.
 - `pub_date` is when it was published.

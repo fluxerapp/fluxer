@@ -25,6 +25,7 @@ export type EnforcementRuleKey =
 	| 'violent_extremism'
 	| 'self_harm'
 	| 'adult_content'
+	| 'fictional_minor_sexual_content'
 	| 'illegal_activity'
 	| 'harmful_deception'
 	| 'report_abuse'
@@ -112,6 +113,7 @@ export const ENFORCEMENT_RULES: Readonly<Record<EnforcementRuleKey, EnforcementR
 	violent_extremism: guidelinesRule(VIOLENCE_ANCHOR, false),
 	self_harm: guidelinesRule(VIOLENCE_ANCHOR, false),
 	adult_content: guidelinesRule(SEXUAL_CONTENT_ANCHOR, true),
+	fictional_minor_sexual_content: guidelinesRule(SEXUAL_CONTENT_ANCHOR, false),
 	illegal_activity: guidelinesRule(ILLEGAL_ACTIVITY_ANCHOR, false),
 	harmful_deception: guidelinesRule('7-harmful-deception-and-manipulated-media', false),
 	report_abuse: guidelinesRule('8-reporting', true),
@@ -180,6 +182,11 @@ export const ENFORCEMENT_REASONS: Readonly<Record<EnforcementReasonCode, Enforce
 		rule: 'operator_pass_payments',
 		handling: 'standard',
 		kinds: PAYMENT_KINDS,
+	},
+	[DeletionReasons.FICTIONAL_MINOR_SEXUAL_CONTENT]: {
+		rule: 'fictional_minor_sexual_content',
+		handling: 'standard',
+		kinds: 'any',
 	},
 };
 

@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "لا يوجد خادم صوت بمفتاح API هذا.",
 	"calls_and_voice.voice_server_api_key_in_use": "يستخدم خادم صوت آخر مفتاح API هذا بالفعل.",
 	"calls_and_voice.voice_server_id_in_use": "يستخدم خادم صوت آخر هذا المعرف بالفعل.",
+	"captcha.client_update_required": "هذا الإصدار من تطبيق Fluxer قديم. نزّل أحدث إصدار من fluxer.com/download",
 	"captcha.invalid": "فشل التحقق. حاول مرة أخرى.",
 	"captcha.required": "التحقق مطلوب. حاول مرة أخرى.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "يجب أن تكون قناة AFK ضمن هذا المجتمع.",

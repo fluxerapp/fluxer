@@ -50,6 +50,7 @@ const RULE_TABLE = [
 	['violent_extremism', 'guidelines', '3-violence-extremism-and-self-harm', true, false],
 	['self_harm', 'guidelines', '3-violence-extremism-and-self-harm', true, false],
 	['adult_content', 'guidelines', '4-sexual-content-and-protection-of-minors', true, true],
+	['fictional_minor_sexual_content', 'guidelines', '4-sexual-content-and-protection-of-minors', true, false],
 	['illegal_activity', 'guidelines', '5-illegal-and-dangerous-activity', true, false],
 	['harmful_deception', 'guidelines', '7-harmful-deception-and-manipulated-media', true, false],
 	['report_abuse', 'guidelines', '8-reporting', true, true],

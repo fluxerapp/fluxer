@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Nijedan glasovni poslužitelj nema ovaj API ključ.",
 	"calls_and_voice.voice_server_api_key_in_use": "Drugi glasovni poslužitelj već koristi ovaj API ključ.",
 	"calls_and_voice.voice_server_id_in_use": "Drugi glasovni poslužitelj već koristi ovaj ID.",
+	"captcha.client_update_required": "Ova verzija aplikacije Fluxer je zastarjela. Preuzmite najnoviju verziju s adrese fluxer.com/download",
 	"captcha.invalid": "Provjera nije uspjela. Pokušajte ponovno.",
 	"captcha.required": "Potrebna je provjera. Pokušajte ponovno.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK kanal mora biti u ovoj zajednici.",

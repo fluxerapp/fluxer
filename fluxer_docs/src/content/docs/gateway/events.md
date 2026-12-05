@@ -34,7 +34,7 @@ Most guild events have a `guild_id`. [Guild Create](#guild-create), [Guild Sync]
 
 The session that made a change receives the Dispatch like any other session. The one exception is a guild-channel reaction, where the request's `session_id` excludes that session from [Message Reaction Add](#message-reaction-add) and [Message Reaction Remove](#message-reaction-remove).
 
-[Resume](/gateway/commands/#resume) replays every Dispatch except [Ready](#ready) and the following live-only events.
+[Resume](/gateway/commands/#resume) replays every Dispatch except [Ready](#ready) and the following live-only events:
 
 - [Guild Sync](#guild-sync)
 - [Guild Member List Update](#guild-member-list-update)

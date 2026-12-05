@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "אין שרת קול עם מפתח ה-API הזה.",
 	"calls_and_voice.voice_server_api_key_in_use": "שרת קול אחר כבר משתמש במפתח ה-API הזה.",
 	"calls_and_voice.voice_server_id_in_use": "שרת קול אחר כבר משתמש במזהה הזה.",
+	"captcha.client_update_required": "הגרסה הזו של אפליקציית Fluxer לא עדכנית. אפשר להוריד את הגרסה האחרונה מהכתובת fluxer.com/download",
 	"captcha.invalid": "האימות נכשל. יש לנסות שוב.",
 	"captcha.required": "נדרש אימות. יש לנסות שוב.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "ערוץ AFK חייב להיות בקהילה זו.",

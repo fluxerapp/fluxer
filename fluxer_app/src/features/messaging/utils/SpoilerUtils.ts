@@ -12,6 +12,7 @@ import {createContext, createElement, useCallback, useContext, useMemo, useState
 const SPOILER_REGEX = /\|\|([\s\S]*?)\|\|/g;
 const URL_REGEX = /https?:\/\/[^\s<>"']+/gi;
 const YOUTUBE_HOSTS = new Set(['www.youtube.com', 'youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be']);
+const YOUTUBE_ID_PATH_PREFIXES = ['/shorts/', '/v/', '/embed/', '/live/'];
 
 function extractYouTubeVideoId(parsed: URL): string | null {
 	if (!YOUTUBE_HOSTS.has(parsed.hostname)) return null;
@@ -19,14 +20,10 @@ function extractYouTubeVideoId(parsed: URL): string | null {
 		const id = parsed.pathname.slice(1).split('/')[0];
 		return id || null;
 	}
-	if (parsed.pathname.startsWith('/shorts/')) {
-		return parsed.pathname.split('/shorts/')[1]?.split('/')[0] || null;
-	}
-	if (parsed.pathname.startsWith('/v/')) {
-		return parsed.pathname.split('/v/')[1]?.split('/')[0] || null;
-	}
-	if (parsed.pathname.startsWith('/embed/')) {
-		return parsed.pathname.split('/embed/')[1]?.split('/')[0] || null;
+	for (const prefix of YOUTUBE_ID_PATH_PREFIXES) {
+		if (parsed.pathname.startsWith(prefix)) {
+			return parsed.pathname.split(prefix)[1]?.split('/')[0] || null;
+		}
 	}
 	if (parsed.pathname === '/watch') {
 		return parsed.searchParams.get('v');

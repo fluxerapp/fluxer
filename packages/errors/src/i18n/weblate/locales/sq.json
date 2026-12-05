@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Asnjë server zëri nuk e ka këtë çelës API.",
 	"calls_and_voice.voice_server_api_key_in_use": "Një server tjetër zëri e përdor tashmë këtë çelës API.",
 	"calls_and_voice.voice_server_id_in_use": "Një server tjetër zëri e përdor tashmë këtë ID.",
+	"captcha.client_update_required": "Ky version i aplikacionit Fluxer është i vjetëruar. Shkarko versionin më të ri nga fluxer.com/download",
 	"captcha.invalid": "Verifikimi dështoi. Provo përsëri.",
 	"captcha.required": "Kërkohet verifikim. Provo përsëri.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "Kanali AFK duhet të jetë në këtë komunitet.",

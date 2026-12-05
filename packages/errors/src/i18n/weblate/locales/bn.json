@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "কোনো ভয়েস সার্ভারে এই API কী নেই।",
 	"calls_and_voice.voice_server_api_key_in_use": "অন্য একটি ভয়েস সার্ভার আগেই এই API কী ব্যবহার করছে।",
 	"calls_and_voice.voice_server_id_in_use": "অন্য একটি ভয়েস সার্ভার আগেই এই ID ব্যবহার করছে।",
+	"captcha.client_update_required": "Fluxer অ্যাপের এই সংস্করণটি পুরোনো হয়ে গেছে। fluxer.com/download থেকে সর্বশেষ সংস্করণটি ডাউনলোড করুন",
 	"captcha.invalid": "যাচাই ব্যর্থ হয়েছে। আবার চেষ্টা করুন।",
 	"captcha.required": "যাচাই করা দরকার। আবার চেষ্টা করুন।",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK চ্যানেল এই কমিউনিটিতেই থাকতে হবে।",

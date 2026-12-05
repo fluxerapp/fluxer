@@ -239,6 +239,7 @@
 	"calls_and_voice.voice_node_unknown": "Ingen taleserver har denne API-nøkkelen.",
 	"calls_and_voice.voice_server_api_key_in_use": "En annen taleserver bruker allerede denne API-nøkkelen.",
 	"calls_and_voice.voice_server_id_in_use": "En annen taleserver bruker allerede denne ID-en.",
+	"captcha.client_update_required": "Denne versjonen av Fluxer-appen er utdatert. Last ned den nyeste versjonen fra fluxer.com/download",
 	"captcha.invalid": "Verifisering mislyktes. Prøv igjen.",
 	"captcha.required": "Verifisering kreves. Prøv igjen.",
 	"channels_and_guilds.afk_channel_must_be_in_guild": "AFK-kanalen må være i dette fellesskapet.",
