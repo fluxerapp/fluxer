@@ -163,10 +163,7 @@ export class MessageDeleteService {
 			throw new CannotExecuteOnDmError();
 		}
 		const message = await this.deps.channelRepository.messages.getMessage(channelId, messageId);
-		if (!message) throw new UnknownMessageError();
-		if (message.webhookId !== webhook.id) {
-			throw new MissingPermissionsError();
-		}
+		if (message?.webhookId !== webhook.id) throw new UnknownMessageError();
 		await this.finishDelete(channel, message);
 		this.deps.searchService.deleteMessageIndex(messageId);
 	}

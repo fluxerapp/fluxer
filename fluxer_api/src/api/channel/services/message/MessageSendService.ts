@@ -1102,7 +1102,7 @@ export class MessageSendService {
 							referenceChannelId,
 							createMessageID(data.message_reference.message_id),
 						);
-						if (!referencedMessage) {
+						if (!referencedMessage || (isForwardMessage && referencedMessage.webhookId !== webhook.id)) {
 							throw new UnknownMessageError();
 						}
 						this.assertForwardableReference(isForwardMessage, referencedMessage);
@@ -1254,10 +1254,7 @@ export class MessageSendService {
 			throw new CannotExecuteOnDmError();
 		}
 		const existingMessage = await this.deps.channelRepository.messages.getMessage(channelId, messageId);
-		if (!existingMessage) throw new UnknownMessageError();
-		if (existingMessage.webhookId !== webhook.id) {
-			throw new MissingPermissionsError();
-		}
+		if (existingMessage?.webhookId !== webhook.id) throw new UnknownMessageError();
 		if (thread) {
 			await this.deps.threadActivity.assertWebhookCanEdit(thread);
 		}
@@ -1284,10 +1281,7 @@ export class MessageSendService {
 			channelId,
 			messageId,
 			async (fresh) => {
-				if (!fresh) throw new UnknownMessageError();
-				if (fresh.webhookId !== webhook.id) {
-					throw new MissingPermissionsError();
-				}
+				if (fresh?.webhookId !== webhook.id) throw new UnknownMessageError();
 				return this.deps.crosspostPropagation.withPublishedEditBudget({fresh, actor: 'webhook'}, () =>
 					this.deps.persistenceService.updateMessage({
 						message: fresh,
