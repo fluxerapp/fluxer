@@ -151,10 +151,6 @@ class EmojiPicker {
 		this.rankingDirty = true;
 	}
 
-	trackEmoji(emoji: FlatEmoji): void {
-		this.trackEmojiUsage(getEmojiUsageKey(emoji));
-	}
-
 	toggleFavorite(emojiKey: string): void {
 		if (this._favoriteSet.has(emojiKey)) {
 			this._favoriteSet.delete(emojiKey);

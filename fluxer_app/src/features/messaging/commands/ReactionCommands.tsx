@@ -7,6 +7,7 @@ import {showGenericErrorModal} from '@app/features/app/components/alerts/Generic
 import {Endpoints} from '@app/features/app/constants/Endpoints';
 import Authentication from '@app/features/auth/state/Authentication';
 import {promptForAccountTier} from '@app/features/auth/utils/AccountTierPrompt';
+import Emoji from '@app/features/emoji/state/Emoji';
 import ForumPosts from '@app/features/forum/state/ForumPosts';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
@@ -327,6 +328,7 @@ export async function loadMoreReactions(
 
 export function addReaction(i18n: I18n, channelId: string, messageId: string, emoji: ReactionEmoji): void {
 	if (blockIfAccountLimited()) return;
+	Emoji.trackReactionEmoji(emoji);
 	logger.debug(`Adding reaction ${emoji.name} to message ${messageId}`);
 	const apiFunc = () => addReactionRequest(channelId, messageId, emoji);
 	performReactionAction(i18n, 'MESSAGE_REACTION_ADD', apiFunc, channelId, messageId, emoji);

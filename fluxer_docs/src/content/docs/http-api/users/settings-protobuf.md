@@ -205,6 +205,7 @@ How often and how recently one emoji, sticker or meme was used.
 | --- | --- | --- |
 | count | uint32 | Number of uses |
 | last_used_ms | int64 | Unix time in milliseconds of the last use |
+| score | double | Recent use weight at `last_used_ms`. Each use adds 1 and the weight halves after 7 days without use. Fluxer clients rank by it and fill it from `count` when it's 0 |
 
 ## Emoji picker state object
 

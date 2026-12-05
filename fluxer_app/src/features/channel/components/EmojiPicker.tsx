@@ -32,7 +32,6 @@ import {
 } from '@app/features/channel/components/pickers/shared/useVirtualPickerGrid';
 import Channels from '@app/features/channel/state/Channels';
 import Emoji, {normalizeEmojiSearchQuery} from '@app/features/emoji/state/Emoji';
-import EmojiPickerState from '@app/features/emoji/state/EmojiPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {
 	ExpressionPickerHeaderContext,
@@ -221,12 +220,9 @@ export const EmojiPicker = observer(
 				if (!getEmojiAvailability(emoji).canUse) {
 					return;
 				}
-				if (!roleIconGuildId) {
-					EmojiPickerState.trackEmoji(emoji);
-				}
 				handleSelect(emoji, shiftKey);
 			},
-			[getEmojiAvailability, handleSelect, roleIconGuildId],
+			[getEmojiAvailability, handleSelect],
 		);
 
 		const handleSelectEmoji = useCallback(

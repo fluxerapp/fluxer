@@ -10,7 +10,6 @@ import {
 	useReactionMenuImagePreload,
 } from '@app/features/channel/components/QuickReactionsRow';
 import type {Channel} from '@app/features/channel/models/Channel';
-import EmojiPicker from '@app/features/emoji/state/EmojiPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {
 	COPY_LINK_DESCRIPTOR,
@@ -441,7 +440,6 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 		useReactionMenuImagePreload(quickReactionEmojis, submenuReactionEmojis);
 		const handleQuickReact = useCallback(
 			(emoji: FlatEmoji) => {
-				EmojiPicker.trackEmoji(emoji);
 				handlers.handleEmojiSelect(emoji);
 				closeMenu();
 			},
