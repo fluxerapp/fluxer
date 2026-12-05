@@ -1413,6 +1413,11 @@ msgstr "{count, plural, one {# participant în apel} few {# participanți în ap
 msgid "{count, plural, one {# person is on stage.} other {# people are on stage.}}"
 msgstr "{count, plural, one {# persoană este pe scenă.} few {# persoane sunt pe scenă.} other {# de persoane sunt pe scenă.}}"
 
+#. Short label in the composer typing row when the names of the people typing do not fit. count is how many people are typing. Keep it as short as possible.
+#: src/features/typing/rolling/RollingTypingText.tsx
+msgid "{count, plural, one {# person is typing...} other {# people are typing...}}"
+msgstr "{count, plural, one {# persoană scrie…} few {# persoane scriu…} other {# de persoane scriu…}}"
+
 #. Label on the collapsed block in the message list that hides suspected spam. count is how many messages are hidden; clicking the label reveals them.
 #: src/features/channel/components/BlockedMessageGroups.tsx
 msgid "{count, plural, one {# potential spammer message} other {# potential spammer messages}}"
@@ -24618,11 +24623,6 @@ msgstr "Autentificare multifactor"
 msgid "Multi-line"
 msgstr "Mai multe linii"
 
-#. Label in the composer typing row when the names of the people typing do not fit.
-#: src/features/typing/rolling/RollingTypingText.tsx
-msgid "Multiple people are typing..."
-msgstr "Mai multe persoane scriu…"
-
 #. Category dropdown option in the "Explore" tab in community settings.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Music"
@@ -35777,7 +35777,7 @@ msgstr "Modul lent este activ ({remaining})"
 #. Short label in the composer slowmode indicator when the reader is free to send. Keep it concise.
 #: src/features/channel/components/SlowmodeIndicator.tsx
 msgid "Slowmode is enabled"
-msgstr "Modul lent este activat"
+msgstr "Mod lent activat"
 
 #. Modal body shown when slowmode blocks sending a message. {minutes} and {seconds} are the two parts of the remaining wait.
 #: src/features/slowmode/components/alerts/SlowmodeRateLimitedModal.tsx

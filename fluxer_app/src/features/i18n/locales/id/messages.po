@@ -64,17 +64,17 @@ msgstr "{0, plural, one {# anggota} other {# anggota}}"
 #. Screen reader announcement in the composer when two people are typing. {a} and {b} are their display names.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{a} and {b} are typing..."
-msgstr "{a} dan {b} sedang mengetik..."
+msgstr "{a} dan {b} mengetik..."
 
 #. Screen reader announcement in the composer when one person is typing. {a} is their display name.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{a} is typing..."
-msgstr "{a} sedang mengetik..."
+msgstr "{a} mengetik..."
 
 #. Screen reader announcement in the composer when three people are typing. {a}, {b} and {c} are their display names.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{a}, {b} and {c} are typing..."
-msgstr "{a}, {b}, dan {c} sedang mengetik..."
+msgstr "{a}, {b}, dan {c} mengetik..."
 
 #. Names the receiving account in a desktop notification when the signed-in accounts are on more than one instance. host is the instance address, such as fluxer.example.com.
 #. Quick switcher section header and row label for another signed-in account when accounts span several instances. accountName is the account display name and host is the instance host name.
@@ -1412,6 +1412,11 @@ msgstr "{count, plural, one {# peserta dalam panggilan} other {# peserta dalam p
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{count, plural, one {# person is on stage.} other {# people are on stage.}}"
 msgstr "{count, plural, other {# orang di panggung.}}"
+
+#. Short label in the composer typing row when the names of the people typing do not fit. count is how many people are typing. Keep it as short as possible.
+#: src/features/typing/rolling/RollingTypingText.tsx
+msgid "{count, plural, one {# person is typing...} other {# people are typing...}}"
+msgstr "{count, plural, other {# orang mengetik...}}"
 
 #. Label on the collapsed block in the message list that hides suspected spam. count is how many messages are hidden; clicking the label reveals them.
 #: src/features/channel/components/BlockedMessageGroups.tsx
@@ -24618,11 +24623,6 @@ msgstr "Autentikasi multi-faktor"
 msgid "Multi-line"
 msgstr "Banyak baris"
 
-#. Label in the composer typing row when the names of the people typing do not fit.
-#: src/features/typing/rolling/RollingTypingText.tsx
-msgid "Multiple people are typing..."
-msgstr "Beberapa orang sedang mengetik..."
-
 #. Category dropdown option in the "Explore" tab in community settings.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Music"
@@ -34457,7 +34457,7 @@ msgstr "Konfigurasi instance ini menandai penyiapan sudah selesai, jadi cara mas
 #. Label in the channel and chat typing users.
 #: src/features/typing/utils/TypingTierText.ts
 msgid "Several people are typing..."
-msgstr "Beberapa orang sedang mengetik..."
+msgstr "Beberapa orang mengetik..."
 
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
