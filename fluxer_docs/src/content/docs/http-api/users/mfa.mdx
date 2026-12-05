@@ -16,7 +16,7 @@ Fluxer accepts six-digit HMAC-SHA-1 codes with a 30-second time step and one ste
 
 An account gets 10 backup codes when it enables TOTP, and when it turns on passkeys as a second factor while it has no unused codes. Each code works once, and Fluxer ignores case, spaces and hyphens when it compares them. You can send a backup code wherever a TOTP code is accepted, except in [Enable TOTP MFA](#enable-totp-mfa). Fluxer deletes every code when the account is left with no second factor.
 
-A user who lost both their codes and their authenticator can get the codes back by email without sudo mode.
+A user who lost both their codes and their authenticator can get the codes back by email without sudo mode:
 
 1. [Start MFA backup codes challenge](#start-mfa-backup-codes-challenge) emails a code to the account and returns a ticket that stays valid for 30 minutes.
 2. [Verify MFA backup codes challenge code](#verify-mfa-backup-codes-challenge-code) trades the code, which lasts 10 minutes, for the current codes and a proof.

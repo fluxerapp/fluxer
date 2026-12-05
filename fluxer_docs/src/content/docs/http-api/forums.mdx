@@ -171,7 +171,7 @@ The reaction clients show on each post.
 
 <sup>2</sup> A media channel ignores it
 
-Null clears a field unless its description says otherwise. A request that sets these fields can fail with these errors.
+Null clears a field unless its description says otherwise. A request that sets these fields can fail with these errors:
 
 - 400 `MAX_FORUM_TAGS` when `available_tags` has more than 20 tags.
 - 400 `FORUM_TAG_NAMES_MUST_BE_UNIQUE` when two tags have the same name.

@@ -32,7 +32,7 @@ The older layout gets no more releases, and that includes security fixes.
 
 ## One container or systemd?
 
-Both run the same Fluxer with the same settings, and rexctl manages either.
+Both run the same Fluxer with the same settings, and rexctl manages either. They differ in how they run:
 
 - One container works on any Linux machine with Docker or Podman. It keeps everything in one container with its own PostgreSQL 17, and it is the closest to the old layout. It is also the one you can run yourself from `compose.yaml`.
 - systemd runs Fluxer as one service on the machine, on Debian 12 or later or Ubuntu 22.04 or later. It needs root and a folder that only root can change, such as `/opt/fluxer`, and it uses the machine's PostgreSQL 16 or newer.
@@ -49,7 +49,7 @@ TrueNAS keeps `/usr` read-only, and each TrueNAS update replaces `/etc` and `/va
 
 ## What the move does
 
-`rexctl migrate` moves an instance in one go and checks that it works.
+`rexctl migrate` moves an instance in one go and checks that it works:
 
 1. Backs up your instance.
 2. Stops Fluxer's containers and leaves them in place with their volumes.
@@ -66,7 +66,7 @@ Your address, ports, settings, admins, users, messages and uploads stay the same
 
 ## When the old machine is gone
 
-You don't need the old install to move. A backup of it from `rexctl backup` restores into a new install, and rexctl converts the data on the way in.
+You don't need the old install to move. A backup of it from `rexctl backup` restores into a new install, and rexctl converts the data on the way in. To move from a backup:
 
 <Steps>
 
@@ -295,7 +295,7 @@ services:
       service: api
 ```
 
-rexctl doesn't compare the text of these files with the release. It loads them the way `docker compose config` does, with every `extends`, `include` and `env_file` filled in, and compares the containers they run with the ones the release runs with the settings in `.env`. When something differs, rexctl lists each service, mount or setting and changes nothing.
+rexctl doesn't compare the text of these files with the release. It loads them the way `docker compose config` does, with every `extends`, `include` and `env_file` filled in, and compares the containers they run with the ones the release runs with the settings in `.env`. When something differs, rexctl lists each service, mount or setting and changes nothing. The files must meet these conditions:
 
 - Every file they use must be in the folder or in a folder inside it, but not in `.rexctl`. This includes a `.env` next to a file that `include` adds, which docker compose loads for that file. rexctl keeps a copy of each one in `.rexctl/handrun` and refuses to act on the old containers when one of them changed.
 - The services, images, settings, volumes and networks must be the ones of the release, apart from what `custom.compose.yml` changes. List `custom.compose.yml` last in `COMPOSE_FILE`, and don't use it from another file with `include` or `extends`. A compose project that also runs other apps works as in [Fluxer next to other apps](#fluxer-next-to-other-apps).
@@ -316,7 +316,7 @@ The old instance must keep its uploads in the bundled SeaweedFS or in your own S
 
 With your own PostgreSQL or your own S3 store, back those up with their own tools in step 1. Leave `postgres` or `seaweedfs` out of the `docker compose up` line there, and with your own PostgreSQL skip the `pg_dump` line. The import copies from them over the network, and the new instance keeps the database and the uploads in its own volume.
 
-These steps are for a folder that you run with docker compose yourself. When docker compose in the old folder says that rexctl manages the instance, move with `rexctl migrate`.
+When docker compose in the old folder says that rexctl manages the instance, move with `rexctl migrate`. These steps are for a folder that you run with docker compose yourself:
 
 <Steps>
 
@@ -440,7 +440,7 @@ docker compose then warns that it didn't create these volumes, and starts the ol
 
 ### When you changed the compose files
 
-The commands above expect the release's compose files with your changes in `.env`. With your own files, such as files that use `extends` or `include` or files in other folders, use the values your setup gives the containers. When all of your files are in the instance folder and run the same containers as the release, [rexctl can move them](#compose-files-of-your-own) as well.
+The commands above expect the release's compose files with your changes in `.env`. When all of your files are in the instance folder and run the same containers as the release, [rexctl can move them](#compose-files-of-your-own) as well. With your own files, such as files that use `extends` or `include` or files in other folders, use the values your setup gives the containers:
 
 - `docker compose config` in the old folder shows the files as docker compose resolves them, with the project name, the network, the volumes and the environment of each service. Use the project name in step 1, and the network and the edge volume in steps 4 and 6.
 - When settings come from more than `.env`, such as an `env_file` or values in your own files, give the import the environment of the old api and unfurl containers in place of `.env`. `docker inspect` shows it, also while the containers are stopped, and the import takes its output as it is.
@@ -454,7 +454,7 @@ The commands above expect the release's compose files with your changes in `.env
 
 ### Settings that don't move by themselves
 
-The import keeps the data, passwords and keys. Some changes of the old instance are in its compose files and folders, and you set them up again in the new folder before step 7.
+The import keeps the data, passwords and keys. Some changes of the old instance are in its compose files and folders, and you set them up again in the new folder before step 7:
 
 - In the new container, Fluxer listens on ports 80 and 443. Change the ports on the machine in the `ports` list of `compose.yaml`, such as `"8443:443"` in place of `"443:443"`. Leave `FLUXER_HTTP_PORT` and `FLUXER_HTTPS_PORT` out of `fluxer.env`. When people open Fluxer on another port than 443, set `FLUXER_PUBLIC_PORT` to it. An old `FLUXER_EDGE_LISTEN_ADDRESS` goes in front of each port, such as `"127.0.0.1:8443:443"`. Behind your own proxy, follow [Behind your own proxy or tunnel](/operator/docker/#behind-your-own-proxy-or-tunnel).
 - Step 6 copies the certificates Caddy got or made. A certificate of your own in the old `certs` folder goes in a folder that you mount at `/etc/fluxer/certs`, such as `./certs:/etc/fluxer/certs:ro` under `volumes` in `compose.yaml`. Change `/certs` to `/etc/fluxer/certs` in `FLUXER_EDGE_TLS`.

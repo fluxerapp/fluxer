@@ -13,7 +13,7 @@ This page needs only Docker and the files from the [Docker guide](/operator/dock
 
 ## From the older layout
 
-`rexctl migrate --to compose` moves an instance on the older layout to one container with a `compose.yaml` and `fluxer.env` that you run yourself. Your settings, users, messages and uploads stay.
+`rexctl migrate --to compose` moves an instance on the older layout to one container with a `compose.yaml` and `fluxer.env` that you run yourself. Your settings, users, messages and uploads stay. These are the steps:
 
 <Steps>
 
@@ -69,7 +69,7 @@ volumes:
     name: fluxer-data
 ```
 
-Run `docker compose up -d` after each change.
+Run `docker compose up -d` after each change. Settings from different places follow these rules:
 
 - With both `env_file` and `environment:`, a setting under `environment:` wins over the same setting in `fluxer.env`.
 - Inside the container, Fluxer also loads `/etc/fluxer/fluxer.env` when it is there. The release `compose.yaml` mounts nothing there, and Fluxer starts fine without it. When you [mount one](#reload-without-a-restart), a setting from `compose.yaml` wins over the same setting in that file.
@@ -94,7 +94,7 @@ The `unfurl` service also checks the domains and the [Bluesky accounts](/operato
 
 With your own Meilisearch, `FLUXER_SEARCH_URL` needs an address the container can connect to, such as `http://meilisearch:7700` for a service in the same `compose.yaml`. `127.0.0.1` and `localhost` are the container itself. The key is the Meilisearch master key, or an API key with access to every action and index. Search starts empty, so open "Search Index" in the admin panel and choose "Reindex everything".
 
-These parts always run.
+These parts always run:
 
 - `fluxerd`, with the edge (Caddy) and the message queue (NATS) inside it
 - `api`, the HTTP API and the background worker
@@ -167,7 +167,7 @@ Changing these settings on an instance that already has data copies nothing. On 
 
 To move uploads that an instance already has to your own store, use [`rexctl migrate --migrate s3`](/operator/configuration/#move-uploads-to-s3-and-back). It works on one container that rexctl runs, so run [`rexctl adopt`](/operator/docker/#let-rexctl-run-it) first, and `rexctl detach` afterwards to run it yourself again.
 
-To move the database, load it from a backup into your own PostgreSQL 17 or later, because the backup comes from PostgreSQL 17 in the image. `fluxerd restore` refuses while `FLUXER_POSTGRES_URL` is set, so load the dump with `pg_restore`.
+To move the database, load it from a backup into your own PostgreSQL 17 or later, because the backup comes from PostgreSQL 17 in the image. `fluxerd restore` refuses while `FLUXER_POSTGRES_URL` is set, so load the dump with `pg_restore` in these steps:
 
 <Steps>
 
@@ -264,7 +264,7 @@ docker compose exec fluxer fluxerd check-config
 docker compose kill -s HUP fluxer
 ```
 
-Fluxer loads the file again and restarts only the parts whose settings changed. `docker compose logs fluxer` shows which ones, on a line that starts with `reload restarted`.
+Fluxer loads the file again and restarts only the parts whose settings changed. `docker compose logs fluxer` shows which ones, on a line that starts with `reload restarted`. There are two exceptions:
 
 - Settings under `environment:` in `compose.yaml` keep the value they had when the container started, and still win over the file. Change those with `docker compose up -d`.
 - A few changes need every part to start again, such as one that turns a part like search on or off, or a change to the message queue. Fluxer then logs that the change needs a full restart and keeps running as before. Run `docker compose restart`.

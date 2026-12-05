@@ -149,7 +149,7 @@
 }
 
 .sl-markdown-content p:not(:where(.not-content *)):has(+ :is(ul, ol):not(.sl-steps, :where(.not-content *))) {
-	margin-bottom: 0.5em;
+	margin-bottom: 0.75em;
 }
 
 .sl-markdown-content p:not(:where(.not-content *)):has(+ :is(pre, table, .expressive-code, .flx-table-scroll)) {

@@ -4,7 +4,7 @@ title: Attachment uploads
 description: Upload message attachments and stream previews before you use them.
 ---
 
-You can send attachments as `files[n]` parts in a [multipart message](/http-api/#request-body-formats), or upload them first and attach them by their upload key (`upload_filename`).
+You can send attachments as `files[n]` parts in a [multipart message](/http-api/#request-body-formats), or upload them first and attach them by their upload key (`upload_filename`). To upload them first, follow these steps:
 
 1. Request an upload plan.
 2. Send the bytes to its upload URLs.
@@ -64,7 +64,7 @@ A key whose bytes never uploaded returns the same error with `FILE_NOT_FOUND`.
 
 ## Stream previews
 
-A stream preview is a JPEG of at most 1000000 bytes that shows for a voice stream. Upload it with either of these [Streams API](/http-api/streams/) endpoints.
+A stream preview is a JPEG of at most 1000000 bytes that shows for a voice stream. Upload it with either of these [Streams API](/http-api/streams/) endpoints:
 
 - [Upload stream preview](/http-api/streams/#upload-stream-preview) takes the image as canonical base64 in JSON, using the standard alphabet with padding. Any other encoding returns 400 `INVALID_STREAM_THUMBNAIL_PAYLOAD`.
 - [Create stream preview upload URL](/http-api/streams/#create-stream-preview-upload-url) returns a URL. Send the JPEG to it with `PUT` and the returned `content_type` before `expires_at`, and keep it at or under `max_bytes`.

@@ -12,7 +12,7 @@ Fluxer runs on 64-bit Linux on amd64 (x86-64) or arm64. The container image has 
 
 A small instance, for friends or a club, needs at least 2 CPU cores, 20 GB of free disk and 2 GB of memory, and a busy instance needs 4 GB of memory. rexctl warns below 3.5 GiB and refuses below 1.5 GiB. Idle, with voice and search on, Fluxer uses about 550 MiB.
 
-For a larger instance, start with more than the minimum and watch these.
+For a larger instance, start with more than the minimum and watch these:
 
 - Memory. rexctl sizes the database and caches from the machine's memory, and without rexctl they keep their [default sizes](/operator/settings/#memory-and-performance). The Helm chart asks for 1 GiB and allows up to 3 GiB, and you raise `resources.limits.memory` when the pod gets near it.
 - CPU. Calls and image uploads use the most CPU, and video calls and screen sharing the most bandwidth. If calls slow the machine, move them to [voice servers](/operator/voice-servers/) elsewhere.
@@ -24,7 +24,7 @@ We don't publish sizes for larger instances yet. An instance is one process tree
 
 ## Disk
 
-Keep Fluxer's data folder on a local disk with a Linux file system like ext4, XFS or Btrfs. An SSD works much better than a hard disk or an SD card.
+Keep Fluxer's data folder on a local disk with a Linux file system like ext4, XFS or Btrfs. An SSD works much better than a hard disk or an SD card. These rules also apply:
 
 - Never put the database on NFS or SMB. PostgreSQL can lose data there.
 - No NTFS or FAT, and on Windows no folder under `/mnt/c` in WSL.
@@ -76,7 +76,7 @@ On Kubernetes, run this command with your own pod name in place of `fluxer-0`.
 kubectl exec fluxer-0 -- cat /var/lib/fluxer/edge/caddy/pki/authorities/local/root.crt > fluxer-root.crt
 ```
 
-Then install it on each device that opens Fluxer, and restart the browser.
+Then install it on each device that opens Fluxer, and restart the browser. To install it:
 
 - Windows. Open the file, click "Install Certificate", pick "Local Machine" and put it in "Trusted Root Certification Authorities".
 - macOS. Open the file to add it to the login keychain, then open it in Keychain Access, expand "Trust" and set "When using this certificate" to "Always Trust".
@@ -87,7 +87,7 @@ Then install it on each device that opens Fluxer, and restart the browser.
 
 A backup includes the authority and its private key, so keep backups as private as the machine. Devices that trust the authority keep trusting Fluxer after you restore the backup on the same machine or on a new one. The authority also stays the same when you upgrade Fluxer and when you move it from the older layout with `rexctl migrate`. After a move made with an older rexctl, [bring back the old authority](/operator/moving/#fluxers-own-authority) before you clean up.
 
-<a id="ip-differences"></a>A few things work differently on an IP address.
+<a id="ip-differences"></a>A few things work differently on an IP address:
 
 - Passkeys don't work, because browsers only tie a passkey to a domain.
 - On a private address, web push notifications in the browser need the device to trust Fluxer's authority. Clicking through the browser's warning isn't enough.

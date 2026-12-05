@@ -203,7 +203,7 @@ With your own PostgreSQL in `FLUXER_POSTGRES_URL`, a backup has no database, and
 
 ## Test a restore
 
-Every few months, and after big changes, test the latest off-site copy on a spare machine.
+Every few months, and after big changes, test the latest off-site copy on a spare machine:
 
 1. On a spare machine or VM with Docker, download `fluxer.env` [as for a Docker install](/operator/docker/). Set `FLUXER_DOMAIN` to your real domain, `FLUXER_EDGE_MODE=proxy` and `FLUXER_LIVEKIT_ENABLED=false`. Don't point any DNS record at it.
 2. Copy the newest backup from where you keep copies, not from the instance itself.

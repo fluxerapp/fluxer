@@ -29,7 +29,7 @@ Check the [requirements](/operator/requirements/). CapRover's nginx uses ports 8
 
 1. Create an app called `fluxer`, with "Has Persistent Data" ticked.
 
-2. Under App Configs, add the variables and the persistent directory.
+2. Under App Configs, add the variables and the persistent directory:
 
    - The environment variables `FLUXER_DOMAIN` set to `chat.example.com`, `FLUXER_EDGE_MODE` set to `proxy` and `FLUXER_UPGRADE_COMMAND` set to `In CapRover, deploy the image ghcr.io/fluxerapp/fluxer:{version}`. The last one is the upgrade step the admin panel shows for a newer release. The panel only learns about new releases after you have turned on the daily [release check](/operator/upgrades/#turning-the-check-on).
    - A persistent directory with the path in app `/var/lib/fluxer` and the label `fluxer-data`. Fluxer keeps all of its data in that directory.

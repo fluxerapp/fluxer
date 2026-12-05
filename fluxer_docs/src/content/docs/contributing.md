@@ -8,7 +8,7 @@ Fluxer's code is on [GitHub](https://github.com/fluxerapp/fluxer). These rules a
 
 ## Before you start
 
-Only contributors a maintainer has approved can open pull requests, and each pull request needs a maintainer's go-ahead on its feedback post first. To get it, follow these steps.
+Only contributors a maintainer has approved can open pull requests, and each pull request needs a maintainer's go-ahead on its feedback post first. To get it, follow these steps:
 
 1. Find the post on [feedback.fluxer.com](https://feedback.fluxer.com) that your change resolves. If there is none, post a bug report or, for anything bigger than a bug fix, a feature request there first.
 2. Comment on the post and ask to work on it.

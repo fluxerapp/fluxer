@@ -37,7 +37,7 @@ A restricted reason allows only a permanent suspension or a content removal, and
 
 A decision is `active` until staff end it as `lifted` or `reversed`. Fluxer ends a temporary suspension that ran out as `expired` when the holder next signs in, or in a task that runs every six hours. The system user (ID 0) is `ended_by`, no notice is sent, and staff can still end the decision as `reversed`.
 
-The API computes two more states each time it returns a decision, and never stores them.
+The API computes two more states each time it returns a decision, and never stores them:
 
 - `expired` is an active suspension or feature limit whose `ends_at` has passed, before Fluxer ends it.
 - `replaced` is an active suspension or closure that a later decision replaced.
@@ -141,7 +141,7 @@ The `X-Audit-Log-Reason` header is required on every route that takes a decision
 
 ### Validation
 
-Fluxer checks ACLs before it looks anything up. Evidence needs `message:lookup`, `remove_evidence` needs `message:shred`, reports need `report:view` and `report:resolve`, and `block_networks` needs `ban:ip:add` and `user:view:ip`. Every other failure is a 400 `INVALID_FORM_BODY` with one of these codes.
+Fluxer checks ACLs before it looks anything up. Evidence needs `message:lookup`, `remove_evidence` needs `message:shred`, reports need `report:view` and `report:resolve`, and `block_networks` needs `ban:ip:add` and `user:view:ip`. Every other failure is a 400 `INVALID_FORM_BODY` with one of these codes:
 
 - `ENFORCEMENT_INTERNAL_NOTE_REQUIRED` when the request has no `X-Audit-Log-Reason` header
 - `ENFORCEMENT_KIND_NOT_ALLOWED` when the reason code does not allow this kind or action, or a bot is given anything other than a suspension or closure

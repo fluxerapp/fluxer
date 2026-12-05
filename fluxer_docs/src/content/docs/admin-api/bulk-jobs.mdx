@@ -18,7 +18,7 @@ A bulk job applies one operation to a list of user or guild IDs. Queueing one re
 
 ## Bulk task types
 
-The `task` field selects the body and the [Admin ACL](/admin-api/#acl-registry) you need.
+The `task` field selects the body and the [Admin ACL](/admin-api/#acl-registry) you need:
 
 - `update_user_flags` adds and removes account flags on each user, and needs `bulk:update:user_flags`.
 - `update_guild_features` adds and removes features on each guild, and needs `bulk:update:guild_features`.
@@ -104,7 +104,7 @@ Fluxer works through the IDs in order. A failed ID doesn't stop the job, and the
 
 Queueing writes a `queue_bulk_job` audit entry, and each job writes one summary entry to the audit log when it ends.
 
-Each task works like its single-target route and sends the same Gateway events.
+Each task works like its single-target route and sends the same Gateway events:
 
 - `update_user_flags` works like [Update user flags](/admin-api/users/#update-user-flags).
 - `update_guild_features` works like [Update guild](/admin-api/guilds/#update-guild) and sends [Guild Update](/gateway/events/#guild-update).

@@ -19,7 +19,7 @@ The Media Proxy serves attachments, image assets, themes, entrance sounds and si
 | Upload relay | `/v1/relay/{key}` | [Upload relay](/media-proxy/upload-relay/) |
 | Operator and internal | `/_health`, `/_metrics`, `/_metadata`, `/_sniff`, `/_thumbnail`, `/_frames`, `/_strip`, `/_audio_duration` | [Operator and internal endpoints](/media-proxy/routes/#operator-and-internal-endpoints) |
 
-<sup>1</sup> Guild member avatars and banners are image assets too, at these paths.
+<sup>1</sup> Guild member avatars and banners are image assets too, at these paths:
 
 - `/guilds/{guild_id}/users/{user_id}/avatars`
 - `/guilds/{guild_id}/users/{user_id}/banners`
@@ -36,7 +36,7 @@ Get the read base URLs `endpoints.media` and `endpoints.static_cdn` from [instan
 
 ## Authorisation
 
-Read routes need no `Authorization` header.
+Read routes need no `Authorization` header:
 
 - Anyone with a media URL can open the file without an account.
 - Leaving a channel doesn't revoke a URL that was already issued.
@@ -110,7 +110,7 @@ Keep `ex`, `is`, `hm` and `uc` as issued, and you can add or change any other pa
 
 ### Refused requests
 
-A request is refused in these cases.
+A request is refused in these cases:
 
 - A signature parameter is missing or malformed.
 - The signature doesn't match a configured secret.

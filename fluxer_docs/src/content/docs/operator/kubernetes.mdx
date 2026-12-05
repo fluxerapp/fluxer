@@ -373,7 +373,7 @@ kubectl -n fluxer exec fluxer-0 -- fluxerd backup --out - > fluxer-backup.tar.zs
 
 A VolumeSnapshot of `data-fluxer-0` also works. `backup.schedule` turns on backups inside Fluxer, kept in `/var/lib/fluxer/backups`, and `backup.persistence.enabled` keeps them on a second volume that stays after an uninstall.
 
-To restore, start the pod in maintenance, where it runs without Fluxer, restore, and start Fluxer again. This works with an archive from this chart, from Docker or from systemd. On a new cluster, install with `--set maintenance=true` and the same `domain` first. The restore replaces everything, and anything posted since that backup is gone. To keep what is there now, take a fresh backup first.
+To restore, start the pod in maintenance, where it runs without Fluxer, restore, and start Fluxer again. This works with an archive from this chart, from Docker or from systemd. On a new cluster, install with `--set maintenance=true` and the same `domain` first. The restore replaces everything, and anything posted since that backup is gone. To keep what is there now, take a fresh backup first. Then follow these steps:
 
 <Steps>
 

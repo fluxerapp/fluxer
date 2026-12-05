@@ -60,7 +60,7 @@ A custom badge that instance admins give to guilds. A guild lists the badges it 
 
 ### Loading badges
 
-A client can show guild badges without holding the whole catalogue.
+To show guild badges without holding the whole catalogue, a client can follow these steps:
 
 1. Keep the badges from `guild_badges` and the `custom_badges_version` of the discovery document.
 2. For each guild, look up the IDs in `badge_ids` that you don't know, in batches of up to 100, with `ids` and `version` set.
@@ -283,7 +283,7 @@ The rules you evaluate to work out the limits for an account or a guild.
 | rules | array[[limit rule](#limit-rule-object) object] | The rules to evaluate |
 | defaultsHash | string | A hash of the release's default limit values, which changes when a release changes them |
 
-Each rule lists the keys that differ from the release defaults, plus `max_guild_emojis`, `max_guild_stickers` and their aliases whenever the rule sets them. The document doesn't include the defaults, and your client needs its own copy of them. To resolve limits, follow these steps.
+Each rule lists the keys that differ from the release defaults, plus `max_guild_emojis`, `max_guild_stickers` and their aliases whenever the rule sets them. The document doesn't include the defaults, and your client needs its own copy of them. To resolve limits, follow these steps:
 
 1. Start with the default value of every [limit key](#limit-keys).
 2. Sort the rules by the number of traits and guild features in their filters, fewest first, keeping the published order for ties.
