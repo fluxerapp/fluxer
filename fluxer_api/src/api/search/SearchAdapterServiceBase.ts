@@ -65,9 +65,13 @@ export abstract class SearchAdapterServiceBase<
 		return this.adapter.refreshIndex();
 	}
 
-	async search(query: string, filters: TFilters, options?: SearchOptions): Promise<SearchResult<TDocument>> {
+	search(query: string, filters: TFilters, options?: SearchOptions): Promise<SearchResult<TDocument>> {
+		return this.runQuery(() => this.adapter.search(query, filters, options));
+	}
+
+	protected async runQuery<TResult>(run: () => Promise<TResult>): Promise<TResult> {
 		try {
-			return await this.adapter.search(query, filters, options);
+			return await run();
 		} catch (error) {
 			if (isSearchBackendUnavailable(error)) {
 				Logger.warn({error}, 'Search backend did not respond to a query');

@@ -201,6 +201,13 @@ export const ListAdminAuditLogsQuery = z.object({
 
 export type ListAdminAuditLogsQuery = z.infer<typeof ListAdminAuditLogsQuery>;
 
+const ReportTargetKeyType = z
+	.string()
+	.regex(/^(user|webhook|guild|message|report):[0-9]{1,20}$/)
+	.describe(
+		'Only return reports about this target: user:<id> for an account and the messages it sent, webhook:<id> for messages sent by a webhook, guild:<id> for a community, message:<id> for a message whose author is unknown, report:<id> for a report with no other target',
+	);
+
 export const SearchReportsRequest = z.object({
 	query: createStringType(1, 1024).optional().describe('Search query string'),
 	limit: z.number().int().min(1).max(200).default(50).describe('Maximum number of entries to return'),
@@ -216,6 +223,7 @@ export const SearchReportsRequest = z.object({
 	reported_channel_id: SnowflakeType.optional().describe('Filter by reported channel ID'),
 	guild_context_id: SnowflakeType.optional().describe('Filter by guild context where report was made'),
 	resolved_by_admin_id: SnowflakeType.optional().describe('Filter by admin who resolved the report'),
+	target_key: ReportTargetKeyType.optional(),
 	sort_by: ReportSortByEnum.default('reportedAt'),
 	sort_order: SortOrderEnum.default('desc'),
 });
@@ -261,6 +269,7 @@ export const ListReportsQuery = z.object({
 	reported_channel_id: SnowflakeType.optional().describe('Only return reports about content in this channel'),
 	guild_context_id: SnowflakeType.optional().describe('Only return reports filed from within this community'),
 	resolved_by_admin_id: SnowflakeType.optional().describe('Only return reports resolved by this admin'),
+	target_key: ReportTargetKeyType.optional(),
 	sort_by: ReportSortByQueryEnum.default('reported_at').describe('The field to sort the reports by'),
 	sort_order: SortOrderEnum.default('desc').describe('The direction to sort the reports in'),
 	limit: createQueryIntegerType({defaultValue: 50, minValue: 1, maxValue: 200}).describe(
@@ -270,6 +279,22 @@ export const ListReportsQuery = z.object({
 });
 
 export type ListReportsQuery = z.infer<typeof ListReportsQuery>;
+
+const MAX_REPORT_GROUP_WINDOW = 1000;
+
+export const ListReportGroupsQuery = ListReportsQuery.omit({sort_by: true, limit: true, offset: true}).extend({
+	sort_order: SortOrderEnum.default('asc').describe(
+		'asc puts the group with the oldest report first, desc puts the group with the newest report first',
+	),
+	limit: createQueryIntegerType({defaultValue: 25, minValue: 1, maxValue: 100}).describe(
+		'Maximum number of groups to return (1-100, default 25)',
+	),
+	offset: createQueryIntegerType({defaultValue: 0, minValue: 0, maxValue: MAX_REPORT_GROUP_WINDOW}).describe(
+		'Number of groups to skip',
+	),
+});
+
+export type ListReportGroupsQuery = z.infer<typeof ListReportGroupsQuery>;
 
 const ReportResolutionEnum = createNamedStringLiteralUnion(
 	[
@@ -312,6 +337,16 @@ export const UpdateReportRequest = z.object({
 });
 
 export type UpdateReportRequest = z.infer<typeof UpdateReportRequest>;
+
+const MAX_REPORTS_PER_RESOLVE = 100;
+
+export const ResolveReportsRequest = UpdateReportRequest.omit({status: true}).extend({
+	report_ids: z
+		.array(SnowflakeType)
+		.min(1)
+		.max(MAX_REPORTS_PER_RESOLVE)
+		.describe('The reports to resolve, at most 100. Each one is resolved on its own with the same resolution'),
+});
 
 export const SearchIndexNameParam = z.object({
 	index_name: SearchIndexTypeEnum.describe('The name of the search index'),
@@ -2317,6 +2352,71 @@ const SearchReportsResponse = z.object({
 	limit: z.number().describe('The limit this page was read with'),
 });
 export const AdminReportListResponse = SearchReportsResponse;
+const ReportTargetTypeEnum = createNamedStringLiteralUnion(
+	[
+		['user', 'user', 'An account, with the reports about it and about the messages it sent'],
+		['webhook', 'webhook', 'A webhook, with the reports about the messages it sent'],
+		['guild', 'guild', 'A community'],
+		['message', 'message', 'A message whose author is unknown'],
+		['report', 'report', 'A single report with no other target'],
+	],
+	'What the reports in a group are about',
+);
+const ReportGroupCountSchema = z.object({
+	value: z.string().describe('The category key, reason key or message ID'),
+	count: z.number().describe('Number of reports in the group with this value'),
+});
+const ReportGroupReasonSchema = ReportGroupCountSchema.extend({
+	label: z.string(),
+	highest_priority: z.boolean(),
+});
+const ReportGroupSchema = z.object({
+	target_key: z.string().describe('The key that the reports in this group share. Pass it as target_key to list them'),
+	target_type: ReportTargetTypeEnum,
+	target_id: SnowflakeStringType,
+	report_count: z.number().describe('Number of reports in the group that match the filters'),
+	reporter_count: z.number().describe('Number of different reporters among them'),
+	oldest_reported_at: z.string(),
+	newest_reported_at: z.string(),
+	categories: z.array(ReportGroupCountSchema).describe('Report categories, most reports first'),
+	reasons: z.array(ReportGroupReasonSchema).describe('Report reasons, most reports first'),
+	messages: z
+		.array(ReportGroupCountSchema)
+		.describe('The reported messages with the most reports first, up to 20. value is the message ID'),
+	message_count: z.number().describe('Number of different reported messages in the group'),
+	sample_report: ReportAdminResponseSchema.nullable().describe(
+		'The first report of the group in the requested order, to show who or what the group is about. Null when it is no longer stored',
+	),
+});
+export const AdminReportGroupListResponse = z.object({
+	groups: z.array(ReportGroupSchema),
+	total: z.number().describe('Number of groups that match the filters'),
+	ungrouped_count: z
+		.number()
+		.describe(
+			'Number of reports that match the filters but are in no group yet, because the report search index has not been refreshed since grouping was added',
+		),
+	offset: z.number(),
+	limit: z.number(),
+});
+const ResolveReportsResultEnum = createNamedStringLiteralUnion(
+	[
+		['resolved', 'resolved', 'The report was resolved'],
+		['already_resolved', 'already_resolved', 'The report was already resolved and was left as it was'],
+		['not_found', 'not_found', 'No report has this ID'],
+		['failed', 'failed', 'Resolving the report failed. It is still open'],
+	],
+	'What happened to the report',
+);
+export const ResolveReportsResponse = z.object({
+	results: z.array(
+		z.object({
+			report_id: SnowflakeStringType,
+			result: ResolveReportsResultEnum,
+		}),
+	),
+});
+export type ResolveReportsResponse = z.infer<typeof ResolveReportsResponse>;
 const ReportReasonSchema = z.object({
 	key: z.string(),
 	label: z.string(),

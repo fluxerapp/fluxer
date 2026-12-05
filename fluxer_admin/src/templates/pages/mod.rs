@@ -34,6 +34,8 @@ pub mod payment_disputes;
 pub mod pending_registrations;
 pub mod profile_substring_bans;
 pub mod report_detail;
+pub mod report_group;
+pub mod report_groups;
 pub mod reports_list;
 pub mod search_index;
 pub mod system_dm;

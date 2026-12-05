@@ -284,34 +284,11 @@ export class ElasticsearchIndexAdapter<
 		const limit = Math.min(Math.max(requestedLimit, 0), MAX_SEARCH_LIMIT);
 		const usesCursor = options?.cursor != null && options.cursor.length > 0;
 		const offset = options?.offset ?? (options?.page ? (options.page - 1) * (options.hitsPerPage ?? 25) : 0);
-		const filterClauses = compactFilters(this.buildFilters(filters));
 		const sort = this.buildSort?.(filters);
-		let must: Array<Record<string, unknown>>;
-		if (query) {
-			must = [
-				{
-					multi_match: {
-						query,
-						fields: this.buildSearchableFields?.(filters) ?? this.searchableFields,
-						type: this.searchType,
-						operator: this.operator,
-						...(this.fuzziness != null ? {fuzziness: this.fuzziness} : {}),
-						...(this.minimumShouldMatch != null ? {minimum_should_match: this.minimumShouldMatch} : {}),
-					},
-				},
-			];
-		} else {
-			must = [{match_all: {}}];
-		}
 		const facets = options?.facets;
 		const searchParams: ElasticsearchBaseSearchRequest = {
 			index: this.indexDefinition.indexName,
-			query: {
-				bool: {
-					must,
-					filter: filterClauses.length > 0 ? filterClauses : undefined,
-				},
-			},
+			query: this.buildSearchQuery(query, filters),
 			...(facets && facets.length > 0
 				? {
 						aggs: Object.fromEntries(facets.map((facet) => [facet, {terms: {field: facet, size: FACET_TERM_LIMIT}}])),
@@ -333,7 +310,31 @@ export class ElasticsearchIndexAdapter<
 		return this.toSearchResult(result);
 	}
 
-	private assertInitialised(): void {
+	protected buildSearchQuery(query: string, filters: TFilters): NonNullable<SearchRequest['query']> {
+		const filterClauses = compactFilters(this.buildFilters(filters));
+		const must = query
+			? [
+					{
+						multi_match: {
+							query,
+							fields: this.buildSearchableFields?.(filters) ?? this.searchableFields,
+							type: this.searchType,
+							operator: this.operator,
+							...(this.fuzziness != null ? {fuzziness: this.fuzziness} : {}),
+							...(this.minimumShouldMatch != null ? {minimum_should_match: this.minimumShouldMatch} : {}),
+						},
+					},
+				]
+			: [{match_all: {}}];
+		return {
+			bool: {
+				must,
+				filter: filterClauses.length > 0 ? filterClauses : undefined,
+			},
+		};
+	}
+
+	protected assertInitialised(): void {
 		if (!this.initialized) {
 			throw new Error('Elasticsearch adapter not initialised');
 		}

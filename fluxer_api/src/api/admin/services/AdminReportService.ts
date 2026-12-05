@@ -45,6 +45,7 @@ import {DELETED_USER_DISCRIMINATOR, DELETED_USER_USERNAME} from '@fluxer/constan
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
+import {ReportAlreadyResolvedError} from '@fluxer/errors/src/domains/moderation/ReportAlreadyResolvedError';
 import {UnknownReportError} from '@fluxer/errors/src/domains/moderation/UnknownReportError';
 import type {ReportSearchFilters} from '@fluxer/schema/src/contracts/search/SearchDocumentTypes';
 import type {ReportNoteListResponse, ReportNoteResponse} from '@fluxer/schema/src/domains/admin/AdminReportNoteSchemas';
@@ -52,6 +53,7 @@ import type {
 	AdminReportReasonsResponse,
 	ReportAdminResponseSchema,
 	ReportItemOutcome,
+	ResolveReportsResponse,
 	SearchReportsRequest,
 	UpdateReportRequest,
 } from '@fluxer/schema/src/domains/admin/AdminSchemas';
@@ -293,46 +295,11 @@ export class AdminReportService {
 		if (!reportSearchService) {
 			throw new FeatureTemporarilyDisabledError();
 		}
-		const filters: ReportSearchFilters = {};
-		if (data.reporter_id !== undefined) {
-			filters.reporterId = data.reporter_id.toString();
-		}
-		if (data.status !== undefined) {
-			filters.status = data.status;
-		}
-		if (data.report_type !== undefined) {
-			filters.reportType = data.report_type;
-		}
-		if (data.category !== undefined) {
-			filters.category = data.category;
-		}
-		if (data.reason !== undefined) {
-			filters.reason = data.reason;
-		}
-		if (data.reported_user_id !== undefined) {
-			filters.reportedUserId = data.reported_user_id.toString();
-		}
-		if (data.reported_webhook_id !== undefined) {
-			filters.reportedWebhookId = data.reported_webhook_id.toString();
-		}
-		if (data.reported_guild_id !== undefined) {
-			filters.reportedGuildId = data.reported_guild_id.toString();
-		}
-		if (data.reported_channel_id !== undefined) {
-			filters.reportedChannelId = data.reported_channel_id.toString();
-		}
-		if (data.guild_context_id !== undefined) {
-			filters.guildContextId = data.guild_context_id.toString();
-		}
-		if (data.resolved_by_admin_id !== undefined) {
-			filters.resolvedByAdminId = data.resolved_by_admin_id.toString();
-		}
-		if (data.sort_by) {
-			filters.sortBy = data.sort_by;
-		}
-		if (data.sort_order) {
-			filters.sortOrder = data.sort_order;
-		}
+		const filters: ReportSearchFilters = {
+			...toReportSearchFilters(data),
+			sortBy: data.sort_by,
+			sortOrder: data.sort_order,
+		};
 		const {hits, total} = await reportSearchService.searchReports(data.query || '', filters, {
 			limit: data.limit,
 			offset: data.offset,
@@ -358,6 +325,85 @@ export class AdminReportService {
 			offset: data.offset,
 			limit: data.limit,
 		};
+	}
+
+	async listReportGroups(
+		data: ReportGroupFilterRequest,
+		page: {limit: number; offset: number; sortOrder: 'asc' | 'desc'},
+		acls: ReadonlySet<string>,
+	) {
+		const reportSearchService = getReportSearchService();
+		if (!reportSearchService) {
+			throw new FeatureTemporarilyDisabledError();
+		}
+		const filters = toReportSearchFilters(data);
+		const [{groups, total}, ungrouped] = await Promise.all([
+			reportSearchService.searchReportGroups(data.query || '', filters, page),
+			reportSearchService.searchReports(data.query || '', {...filters, missingTargetKey: true}, {limit: 1}),
+		]);
+		const requestCache = createRequestCache();
+		const reportLookupCache = createReportLookupCache();
+		const samples = await this.loadReportsInSearchOrder(
+			groups.map((group) => createReportID(BigInt(group.sampleReportId))),
+		);
+		const responses = await Promise.all(
+			groups.map(async (group, index) => {
+				const sample = samples[index];
+				const [targetType, targetId] = splitTargetKey(group.targetKey);
+				return {
+					target_key: group.targetKey,
+					target_type: targetType,
+					target_id: targetId,
+					report_count: group.reportCount,
+					reporter_count: group.reporterCount,
+					oldest_reported_at: new Date(group.oldestReportedAt * 1000).toISOString(),
+					newest_reported_at: new Date(group.newestReportedAt * 1000).toISOString(),
+					categories: sortedCounts(group.categories),
+					reasons: sortedCounts(group.reasons).map((entry) => {
+						const reason = findReportReason(entry.value);
+						return {
+							...entry,
+							label: reason?.label ?? entry.value,
+							highest_priority: reason?.highestPriority ?? false,
+						};
+					}),
+					messages: sortedCounts(group.messages),
+					message_count: group.messageCount,
+					sample_report: sample
+						? await this.mapReportToResponse(sample, false, requestCache, acls, reportLookupCache)
+						: null,
+				};
+			}),
+		);
+		return {groups: responses, total, ungrouped_count: ungrouped.total, offset: page.offset, limit: page.limit};
+	}
+
+	async resolveReports(reportIds: Array<ReportID>, resolution: StaffReportResolution): Promise<ResolveReportsResponse> {
+		staffOutcome(resolution.resolution, resolution.outcome, resolution.duplicateOf);
+		if (resolution.duplicateOf !== undefined) {
+			if (reportIds.includes(resolution.duplicateOf)) refuse('duplicate_of');
+			await this.deps.reportService.getReport(resolution.duplicateOf);
+		}
+		const results: ResolveReportsResponse['results'] = [];
+		for (const reportId of new Set(reportIds)) {
+			results.push({report_id: reportId.toString(), result: await this.resolveOneOf(reportId, resolution)});
+		}
+		return {results};
+	}
+
+	private async resolveOneOf(
+		reportId: ReportID,
+		resolution: StaffReportResolution,
+	): Promise<ResolveReportsResponse['results'][number]['result']> {
+		try {
+			await this.resolveReport(reportId, resolution);
+			return 'resolved';
+		} catch (error) {
+			if (error instanceof ReportAlreadyResolvedError) return 'already_resolved';
+			if (error instanceof UnknownReportError) return 'not_found';
+			Logger.warn({reportId: reportId.toString(), error}, 'Failed to resolve a report in a batch');
+			return 'failed';
+		}
 	}
 
 	private loadReportsInSearchOrder(reportIds: Array<ReportID>): Promise<Array<IARSubmission | null>> {
@@ -820,6 +866,40 @@ export class AdminReportService {
 			return null;
 		}
 	}
+}
+
+type ReportGroupFilterRequest = Omit<SearchReportsRequest, 'limit' | 'offset' | 'sort_by' | 'sort_order'>;
+
+function toReportSearchFilters(data: ReportGroupFilterRequest): ReportSearchFilters {
+	return {
+		reporterId: data.reporter_id?.toString(),
+		status: data.status,
+		reportType: data.report_type,
+		category: data.category,
+		reason: data.reason,
+		reportedUserId: data.reported_user_id?.toString(),
+		reportedWebhookId: data.reported_webhook_id?.toString(),
+		reportedGuildId: data.reported_guild_id?.toString(),
+		reportedChannelId: data.reported_channel_id?.toString(),
+		guildContextId: data.guild_context_id?.toString(),
+		resolvedByAdminId: data.resolved_by_admin_id?.toString(),
+		targetKey: data.target_key,
+	};
+}
+
+const REPORT_TARGET_TYPES = ['user', 'webhook', 'guild', 'message', 'report'] as const;
+
+function splitTargetKey(targetKey: string): [(typeof REPORT_TARGET_TYPES)[number], string] {
+	const [type, id] = targetKey.split(':');
+	const targetType = REPORT_TARGET_TYPES.find((candidate) => candidate === type);
+	if (!targetType || !id) throw new Error(`Report search index holds an unknown target key: ${targetKey}`);
+	return [targetType, id];
+}
+
+function sortedCounts(counts: Record<string, number>): Array<{value: string; count: number}> {
+	return Object.entries(counts)
+		.map(([value, count]) => ({value, count}))
+		.sort((left, right) => right.count - left.count || left.value.localeCompare(right.value));
 }
 
 function mapWebhookCreatorFields(report: IARSubmission) {

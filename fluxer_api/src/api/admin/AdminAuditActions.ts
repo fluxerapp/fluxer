@@ -55,6 +55,7 @@ export const AdminAuditReadActions = {
 	LIST_NETWORK_BLOCK_CANDIDATES: 'list_network_block_candidates',
 	LIST_PAYMENT_DISPUTE_REVIEWS: 'list_payment_dispute_reviews',
 	LIST_PENDING_REGISTRATIONS: 'list_pending_registrations',
+	LIST_REPORT_GROUPS: 'list_report_groups',
 	LIST_REPORT_NOTES: 'list_report_notes',
 	LIST_REPORT_REASONS: 'list_report_reasons',
 	LIST_USER_APPLICATIONS: 'list_user_applications',

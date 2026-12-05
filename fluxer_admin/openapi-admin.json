@@ -7781,6 +7781,228 @@
 				}
 			}
 		},
+		"/admin/report-groups": {
+			"get": {
+				"operationId": "list_admin_report_groups",
+				"summary": "List reports grouped by target",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminReportGroupListResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Lists reports from the report search index in groups, one group per reported target: an account together with the messages it sent, a webhook, a community, or a message whose author is unknown. Takes the same filters as GET /admin/reports, and each group counts only the reports that match them. asc puts the group with the oldest report first. Each group has its report and reporter counts, its categories and reasons, its most reported messages and a sample report. Pass target_key to GET /admin/reports to list the reports of a group. Requires REPORT_VIEW permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "q",
+						"in": "query",
+						"required": false,
+						"schema": {"description": "Free-text query matched against the searchable report fields", "type": "string"},
+						"description": "Free-text query matched against the searchable report fields"
+					},
+					{
+						"name": "status",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Only return reports with this status",
+							"x-enumNames": ["pending", "resolved"],
+							"x-enumDescriptions": [
+								"Only reports that are waiting to be reviewed",
+								"Only reports that have been resolved"
+							],
+							"enum": ["pending", "resolved"],
+							"type": "string"
+						},
+						"description": "Only return reports with this status"
+					},
+					{
+						"name": "report_type",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Only return reports about this kind of entity",
+							"x-enumNames": ["message", "user", "guild"],
+							"x-enumDescriptions": [
+								"Only reports about a message",
+								"Only reports about a user",
+								"Only reports about a community"
+							],
+							"enum": ["message", "user", "guild"],
+							"type": "string"
+						},
+						"description": "Only return reports about this kind of entity"
+					},
+					{
+						"name": "category",
+						"in": "query",
+						"required": false,
+						"schema": {"description": "Only return reports filed under this category", "type": "string"},
+						"description": "Only return reports filed under this category"
+					},
+					{
+						"name": "reason",
+						"in": "query",
+						"required": false,
+						"schema": {"description": "Only return reports filed with this report reason key", "type": "string"},
+						"description": "Only return reports filed with this report reason key"
+					},
+					{
+						"name": "reporter_id",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Only return reports submitted by this user",
+							"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+						},
+						"description": "Only return reports submitted by this user"
+					},
+					{
+						"name": "reported_user_id",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Only return reports about this user",
+							"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+						},
+						"description": "Only return reports about this user"
+					},
+					{
+						"name": "reported_webhook_id",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Only return reports about messages sent by this webhook",
+							"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+						},
+						"description": "Only return reports about messages sent by this webhook"
+					},
+					{
+						"name": "reported_guild_id",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Only return reports about this community",
+							"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+						},
+						"description": "Only return reports about this community"
+					},
+					{
+						"name": "reported_channel_id",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Only return reports about content in this channel",
+							"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+						},
+						"description": "Only return reports about content in this channel"
+					},
+					{
+						"name": "guild_context_id",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Only return reports filed from within this community",
+							"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+						},
+						"description": "Only return reports filed from within this community"
+					},
+					{
+						"name": "resolved_by_admin_id",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Only return reports resolved by this admin",
+							"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+						},
+						"description": "Only return reports resolved by this admin"
+					},
+					{
+						"name": "target_key",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"pattern": "^(user|webhook|guild|message|report):[0-9]{1,20}$",
+							"description": "Only return reports about this target: user:<id> for an account and the messages it sent, webhook:<id> for messages sent by a webhook, guild:<id> for a community, message:<id> for a message whose author is unknown, report:<id> for a report with no other target"
+						},
+						"description": "Only return reports about this target: user:<id> for an account and the messages it sent, webhook:<id> for messages sent by a webhook, guild:<id> for a community, message:<id> for a message whose author is unknown, report:<id> for a report with no other target"
+					},
+					{
+						"name": "sort_order",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"default": "asc",
+							"description": "asc puts the group with the oldest report first, desc puts the group with the newest report first",
+							"x-enumNames": ["asc", "desc"],
+							"x-enumDescriptions": ["Ascending order (oldest first)", "Descending order (newest first)"],
+							"enum": ["asc", "desc"],
+							"type": "string"
+						},
+						"description": "asc puts the group with the oldest report first, desc puts the group with the newest report first"
+					},
+					{
+						"name": "limit",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Maximum number of groups to return (1-100, default 25)",
+							"default": "25",
+							"type": "string"
+						},
+						"description": "Maximum number of groups to return (1-100, default 25)"
+					},
+					{
+						"name": "offset",
+						"in": "query",
+						"required": false,
+						"schema": {"description": "Number of groups to skip", "default": "0", "type": "string"},
+						"description": "Number of groups to skip"
+					}
+				]
+			}
+		},
 		"/admin/report-reasons": {
 			"get": {
 				"operationId": "list_admin_report_reasons",
@@ -8011,6 +8233,17 @@
 						"description": "Only return reports resolved by this admin"
 					},
 					{
+						"name": "target_key",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"pattern": "^(user|webhook|guild|message|report):[0-9]{1,20}$",
+							"description": "Only return reports about this target: user:<id> for an account and the messages it sent, webhook:<id> for messages sent by a webhook, guild:<id> for a community, message:<id> for a message whose author is unknown, report:<id> for a report with no other target"
+						},
+						"description": "Only return reports about this target: user:<id> for an account and the messages it sent, webhook:<id> for messages sent by a webhook, guild:<id> for a community, message:<id> for a message whose author is unknown, report:<id> for a report with no other target"
+					},
+					{
 						"name": "sort_by",
 						"in": "query",
 						"required": false,
@@ -8061,6 +8294,63 @@
 						"description": "Number of reports to skip"
 					}
 				]
+			}
+		},
+		"/admin/reports/resolve": {
+			"post": {
+				"operationId": "resolve_admin_reports",
+				"summary": "Resolve several reports",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ResolveReportsResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Resolves up to 100 reports with the same resolution, outcome and public comment, one after another, exactly as PATCH /admin/reports/{report_id} resolves one: each report gets its own audit log entry and each reporter their own notice. A report that is already resolved is left as it was. The result lists what happened to each report. Requires REPORT_RESOLVE permission.",
+				"security": [{"adminApiKey": []}],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ResolveReportsRequest"}}}
+				}
 			}
 		},
 		"/admin/reports/{report_id}": {
@@ -17007,6 +17297,83 @@
 				],
 				"additionalProperties": false
 			},
+			"ResolveReportsRequest": {
+				"type": "object",
+				"properties": {
+					"public_comment": {"description": "Public comment to include with the resolution", "type": "string"},
+					"notify_reporter": {
+						"default": true,
+						"description": "Whether to include the public comment in the notice sent to the reporter. The reporter is notified either way",
+						"type": "boolean"
+					},
+					"resolution": {
+						"description": "How the report was resolved",
+						"x-enumNames": ["actioned", "no_violation", "duplicate"],
+						"x-enumDescriptions": [
+							"The report was valid and action was taken",
+							"The report was reviewed and no violation was found",
+							"The report repeats one that was already handled"
+						],
+						"enum": ["actioned", "no_violation", "duplicate"],
+						"type": "string"
+					},
+					"outcome": {
+						"description": "What happened to the reported content or account. Required for actioned, where no_violation is refused. Optional for no_violation, where it can only be no_violation. Refused for duplicate. The reporter is told it",
+						"x-enumNames": ["removed", "warned", "restricted", "action_taken", "no_violation"],
+						"x-enumDescriptions": [
+							"The reported content, profile field or community was removed",
+							"The account responsible for the reported item was warned",
+							"The reported account was restricted and the content was left up",
+							"Action was taken under the rules, and the reporter is not told which",
+							"The reported content or account does not break the rules and was left as it is"
+						],
+						"enum": ["removed", "warned", "restricted", "action_taken", "no_violation"],
+						"type": "string"
+					},
+					"duplicate_of": {
+						"description": "The report this one repeats. Required for duplicate and refused otherwise. The reporter is told the outcome of that report, or nothing while it has none",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+					},
+					"report_ids": {
+						"minItems": 1,
+						"maxItems": 100,
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The reports to resolve, at most 100. Each one is resolved on its own with the same resolution"
+					}
+				},
+				"required": ["resolution", "report_ids"]
+			},
+			"ResolveReportsResponse": {
+				"type": "object",
+				"properties": {
+					"results": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"report_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+								"result": {
+									"description": "What happened to the report",
+									"x-enumNames": ["resolved", "already_resolved", "not_found", "failed"],
+									"x-enumDescriptions": [
+										"The report was resolved",
+										"The report was already resolved and was left as it was",
+										"No report has this ID",
+										"Resolving the report failed. It is still open"
+									],
+									"enum": ["resolved", "already_resolved", "not_found", "failed"],
+									"type": "string"
+								}
+							},
+							"required": ["report_id", "result"],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": ["results"],
+				"additionalProperties": false
+			},
 			"AdminReportListResponse": {
 				"type": "object",
 				"properties": {
@@ -17046,6 +17413,118 @@
 					}
 				},
 				"required": ["reasons"],
+				"additionalProperties": false
+			},
+			"AdminReportGroupListResponse": {
+				"type": "object",
+				"properties": {
+					"groups": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"target_key": {
+									"type": "string",
+									"description": "The key that the reports in this group share. Pass it as target_key to list them"
+								},
+								"target_type": {
+									"description": "What the reports in a group are about",
+									"x-enumNames": ["user", "webhook", "guild", "message", "report"],
+									"x-enumDescriptions": [
+										"An account, with the reports about it and about the messages it sent",
+										"A webhook, with the reports about the messages it sent",
+										"A community",
+										"A message whose author is unknown",
+										"A single report with no other target"
+									],
+									"enum": ["user", "webhook", "guild", "message", "report"],
+									"type": "string"
+								},
+								"target_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+								"report_count": {
+									"type": "number",
+									"description": "Number of reports in the group that match the filters"
+								},
+								"reporter_count": {"type": "number", "description": "Number of different reporters among them"},
+								"oldest_reported_at": {"type": "string"},
+								"newest_reported_at": {"type": "string"},
+								"categories": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"value": {"type": "string", "description": "The category key, reason key or message ID"},
+											"count": {"type": "number", "description": "Number of reports in the group with this value"}
+										},
+										"required": ["value", "count"],
+										"additionalProperties": false
+									},
+									"description": "Report categories, most reports first"
+								},
+								"reasons": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"value": {"type": "string", "description": "The category key, reason key or message ID"},
+											"count": {"type": "number", "description": "Number of reports in the group with this value"},
+											"label": {"type": "string"},
+											"highest_priority": {"type": "boolean"}
+										},
+										"required": ["value", "count", "label", "highest_priority"],
+										"additionalProperties": false
+									},
+									"description": "Report reasons, most reports first"
+								},
+								"messages": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"value": {"type": "string", "description": "The category key, reason key or message ID"},
+											"count": {"type": "number", "description": "Number of reports in the group with this value"}
+										},
+										"required": ["value", "count"],
+										"additionalProperties": false
+									},
+									"description": "The reported messages with the most reports first, up to 20. value is the message ID"
+								},
+								"message_count": {
+									"type": "number",
+									"description": "Number of different reported messages in the group"
+								},
+								"sample_report": {
+									"nullable": true,
+									"description": "The first report of the group in the requested order, to show who or what the group is about. Null when it is no longer stored",
+									"allOf": [{"$ref": "#/components/schemas/ReportAdminResponseSchema"}]
+								}
+							},
+							"required": [
+								"target_key",
+								"target_type",
+								"target_id",
+								"report_count",
+								"reporter_count",
+								"oldest_reported_at",
+								"newest_reported_at",
+								"categories",
+								"reasons",
+								"messages",
+								"message_count",
+								"sample_report"
+							],
+							"additionalProperties": false
+						}
+					},
+					"total": {"type": "number", "description": "Number of groups that match the filters"},
+					"ungrouped_count": {
+						"type": "number",
+						"description": "Number of reports that match the filters but are in no group yet, because the report search index has not been refreshed since grouping was added"
+					},
+					"offset": {"type": "number"},
+					"limit": {"type": "number"}
+				},
+				"required": ["groups", "total", "ungrouped_count", "offset", "limit"],
 				"additionalProperties": false
 			},
 			"AdminPaymentDisputeReversalRequest": {

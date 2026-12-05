@@ -180,6 +180,7 @@ export const ELASTICSEARCH_INDEX_DEFINITIONS: Record<FluxerSearchIndexName, Elas
 				resolvedByAdminId: keyword(),
 				publicComment: keyword(),
 				createdAt: long(),
+				targetKey: keyword(),
 			},
 		},
 	},
