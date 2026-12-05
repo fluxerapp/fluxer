@@ -202,7 +202,7 @@ Fluxer stops every part and PostgreSQL last, which can take up to 130 seconds. G
 
 ## Invite people
 
-A new instance lets only people with an invite link create an account. There are two kinds of invite link, and new people usually need both.
+A new instance lets only people with an invite link create an account. There are two kinds of invite link, and new people usually need both:
 
 - An account invite lets someone create an account. Only admins can make one.
 - A community invite lets someone who already has an account join one community. Anyone allowed to invite in that community can make one, as on fluxer.com.
@@ -337,7 +337,7 @@ On an instance where people sign in with an email address, add `--email alex@exa
 
 ## Move to a new machine
 
-Fluxer asks Let's Encrypt for a certificate when it starts, and that only works once your domain points at the machine. Move in this order.
+Fluxer asks Let's Encrypt for a certificate when it starts, and that only works once your domain points at the machine. Move in this order:
 
 1. A day before, lower the TTL of your domain's DNS records, such as to 5 minutes.
 2. Take a backup and stop Fluxer on the old machine right away. Anything people post after the backup stays on the old machine.

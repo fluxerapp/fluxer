@@ -63,7 +63,7 @@ When you're signed in and your account has a saved locale, the API uses it.
 
 Otherwise the API picks a locale from the `Accept-Language` header and uses `en-US` when the header is missing or nothing in it matches.
 
-The API sorts the `Accept-Language` tags by `q` weight and makes two passes over them. Matching ignores case and takes `_` for `-`.
+The API sorts the `Accept-Language` tags by `q` weight. Matching ignores case and takes `_` for `-`, and the API makes two passes over the tags:
 
 1. The first tag that is a supported locale wins. A few other tags count as one in this pass.
 2. If no tag matched, the first tag whose language subtag has a locale wins, so `fr-CA` picks `fr`. Some language subtags pick a set locale.
@@ -80,7 +80,7 @@ The API sorts the `Accept-Language` tags by `q` weight and makes two passes over
 
 ### Language subtags with a set locale
 
-Two rules come first.
+Two rules come first:
 
 - A `zh` tag with `Hant`, `TW`, `HK` or `MO` picks `zh-TW`, the traditional script.
 - A Portuguese tag with a region other than `BR`, such as `pt-AO`, picks `pt-PT`.

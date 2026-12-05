@@ -81,7 +81,7 @@ The everyone role of a new guild has `REQUEST_TO_SPEAK`. An existing guild gets 
 
 The guild owner has every permission, and a user who isn't a member has none. For anyone else, Fluxer starts with the everyone role, whose ID is the guild ID, and adds every role the member has. If the result has `ADMINISTRATOR`, the member has every permission and no overwrite applies.
 
-In a channel, Fluxer then applies the channel's overwrites in this order, removing denied bits before adding allowed bits at each step.
+In a channel, Fluxer then applies the channel's overwrites, removing denied bits before adding allowed bits at each step, in this order:
 
 1. The everyone role overwrite.
 2. The overwrites for the member's roles, combined, where an allow on one role beats a deny on another.
@@ -93,7 +93,7 @@ A category is visible when you can view at least one channel in it. A thread has
 
 ## Communication timeout
 
-In a guild channel, a member whose [`communication_disabled_until`](/http-api/guild-members/#guild-member-object) is in the future keeps their permissions, but gets 403 `COMMUNICATION_DISABLED` when they try any of the actions below.
+In a guild channel, a member whose [`communication_disabled_until`](/http-api/guild-members/#guild-member-object) is in the future keeps their permissions, but gets 403 `COMMUNICATION_DISABLED` when they try any of these actions:
 
 - Send, edit or publish their own message
 - Add a reaction or request an attachment upload

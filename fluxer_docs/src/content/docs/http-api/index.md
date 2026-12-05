@@ -106,7 +106,7 @@ To upload files before sending, use [attachment uploads](/topics/uploads/). The 
 
 ## Input normalisation
 
-Before validation, Fluxer changes these values.
+Before validation, Fluxer changes these values:
 
 - Empty strings and empty nested objects become `null`.
 - An empty body counts as `{}`.
@@ -160,7 +160,7 @@ Only the instance's web app and marketing origins are allowed. A request from on
 
 ### Headers
 
-Browser scripts can see only the `X-Fluxer-Version` and `ETag` response headers. Cross-origin requests can send these headers.
+Browser scripts can see only the `X-Fluxer-Version` and `ETag` response headers. Cross-origin requests can send these headers:
 
 - The headers in [Standard request headers](#standard-request-headers)
 - `X-Requested-With`

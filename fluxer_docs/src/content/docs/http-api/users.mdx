@@ -175,7 +175,7 @@ These are the values in `authenticator_types`. `WEBAUTHN` appears only after [Se
 
 ## Account limitation
 
-An account is limited while `account_limited` is true. It can still read, join voice, change its own settings and manage its sessions, but these routes return 403 `ACCOUNT_LIMITED`.
+An account is limited while `account_limited` is true. It can still read, join voice, change its own settings and manage its sessions, but these routes return 403 `ACCOUNT_LIMITED`:
 
 - [Create message](/http-api/messages/#create-message) and [Modify message](/http-api/messages/#modify-message), except in personal notes
 - [Start thread from message](/http-api/threads/#start-thread-from-message) and [Start thread](/http-api/threads/#start-thread)

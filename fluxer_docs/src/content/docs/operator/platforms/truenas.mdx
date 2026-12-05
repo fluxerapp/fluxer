@@ -100,7 +100,7 @@ Open `https://192.168.1.20:8443` with your own address. Browsers show a certific
 
 ## Moving from the older install
 
-If you set up the older layout of Fluxer on TrueNAS, with each part of Fluxer in its own container, move it to compose files and let TrueNAS run them as a custom app.
+If you set up the older layout of Fluxer on TrueNAS, with each part of Fluxer in its own container, move it to compose files and let TrueNAS run them as a custom app. These are the steps:
 
 <Steps>
 
@@ -149,7 +149,7 @@ If you set up the older layout of Fluxer on TrueNAS, with each part of Fluxer in
 
 ### What a TrueNAS update removes
 
-Each TrueNAS update installs a new copy of the system and replaces `/usr`, `/opt`, `/etc` and `/var/lib`. Your pools, `/root` and `/home` stay. After an update, these are gone.
+Each TrueNAS update installs a new copy of the system and replaces `/usr`, `/opt`, `/etc` and `/var/lib`. Your pools, `/root` and `/home` stay. After an update, these are gone:
 
 - rexctl's list of instances in `/etc/rexctl/instances.json`.
 - The systemd units in `/etc/systemd/system` that rexctl adds for [automatic upgrades](/operator/upgrades/), [scheduled backups](/operator/backups/) and starting Fluxer with the machine.

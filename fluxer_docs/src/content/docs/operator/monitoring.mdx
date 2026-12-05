@@ -46,7 +46,7 @@ Each line starts with the part's name in brackets, such as `[api]`. After the na
 
 ## Metrics
 
-Fluxer has no Prometheus or OpenTelemetry endpoint you can scrape yet. Watch it from the outside with the health checks above, and alert when one of these happens.
+Fluxer has no Prometheus or OpenTelemetry endpoint you can scrape yet. Watch it from the outside with the health checks above, and alert when one of these happens:
 
 - `GET /_health` and `GET /api/v1/_health` called from outside fail for a few minutes.
 - `fluxerd health` exits with 1, or the container shows `unhealthy`.
@@ -56,7 +56,7 @@ Fluxer has no Prometheus or OpenTelemetry endpoint you can scrape yet. Watch it 
 
 ## Backups
 
-A scheduled backup writes these log lines.
+A scheduled backup writes these log lines:
 
 - `scheduled backup: starting` at the start.
 - `scheduled backup written to` with the path when it finishes.

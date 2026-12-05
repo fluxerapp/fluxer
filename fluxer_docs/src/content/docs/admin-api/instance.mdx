@@ -508,7 +508,7 @@ Stripe billing for premium. Each `effective_` field gives the value in use.
 
 ### Billing emails
 
-When `billing_emails` is on, turn off the matching Stripe customer emails below, or buyers get two of each.
+When `billing_emails` is on, turn off the matching Stripe customer emails below, or buyers get two of each:
 
 - **Successful payments** and **Refunds**, under Settings > Business > Customer emails > Payments in Stripe
 - **Send emails when card payments fail** and **Send a Stripe-hosted link for customers to confirm their payments when required**, with **Send reminders if payment confirmation isn't completed**, under Revenue recovery > Emails in Stripe
@@ -519,14 +519,14 @@ Gifts redeemed on a paying subscription are Stripe trials, and the instance send
 
 ### Webhook events
 
-The webhook endpoint at `webhook_url` must receive these events for the emails.
+The webhook endpoint at `webhook_url` must receive these events for the emails:
 
 - `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed` and `invoice.payment_action_required`
 - `refund.created`, `refund.updated` and `charge.refunded`
 - `credit_note.created`
 - `customer.subscription.updated` and `customer.subscription.deleted`
 
-Billing itself also needs these events.
+Billing itself also needs these events:
 
 - `checkout.session.*`
 - `customer.subscription.*`
@@ -782,7 +782,7 @@ Merges the body into the saved configuration and returns the [instance configura
 
 #### Changing the issuer
 
-A save that changes the provider ID while accounts are linked to the old one moves those links itself in two cases.
+A save that changes the provider ID while accounts are linked to the old one moves those links itself in two cases:
 
 - Only a trailing `/` changed.
 - It adds an `issuer` whose authorisation endpoint is the one already in use.

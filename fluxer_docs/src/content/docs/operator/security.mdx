@@ -26,7 +26,7 @@ Fluxer is free software under the [GNU AGPL 3.0 or later licence](https://github
 
 PostgreSQL, the message queue, search, the voice server and, on older installs, Valkey each need a password Fluxer made on its first start.
 
-The API, the gateway, the media proxy and the admin panel take plain HTTP from any connection to `127.0.0.1`. The API trusts the visitor address such a connection sends.
+The API, the gateway, the media proxy and the admin panel take plain HTTP from any connection to `127.0.0.1`. The API trusts the visitor address such a connection sends. Who can connect to them depends on where Fluxer runs:
 
 - Only Fluxer can connect to them in a container.
 - In a Kubernetes pod, every container in the pod can connect, sidecars included. Keep sidecars you don't trust out of the pod, for example with `podAnnotations` set to `sidecar.istio.io/inject: "false"`.
@@ -56,7 +56,7 @@ Deleted accounts can be recovered for 14 days before Fluxer removes them, set by
 
 ## Releases
 
-Fluxer releases have a date and time as their version, such as `2026.1114.195738`. Each release on [GitHub](https://github.com/fluxerapp/fluxer/releases) has the container image, the compose file and settings file, the Helm chart, and the release tarballs for systemd and rexctl.
+Fluxer releases have a date and time as their version, such as `2026.1114.195738`. Each release on [GitHub](https://github.com/fluxerapp/fluxer/releases) has the container image, the compose file and settings file, the Helm chart, and the release tarballs for systemd and rexctl. This is how they are built, signed and tagged:
 
 - The image `ghcr.io/fluxerapp/fluxer` has amd64 and arm64 under one tag, with a software bill of materials (SBOM) and SLSA build provenance attached.
 - The image and the Helm chart are signed with Sigstore cosign, without a long-lived key. `checksums.txt` lists the release tarballs for systemd and the rexctl downloads and is signed the same way. The tarballs and the rexctl downloads also have GitHub build provenance that `gh attestation verify` can check on your machine.
@@ -107,7 +107,7 @@ To hear about every new release, follow the [releases on GitHub](https://github.
 
 ## What differs from fluxer.com
 
-A self-hosted instance runs the same code as fluxer.com, with a few differences.
+A self-hosted instance runs the same code as fluxer.com, with a few differences:
 
 - Every feature is on. Every account has what premium gives on fluxer.com, unless you set the [premium mode](/admin-api/instance/#premium-modes) to `mirror` and sell premium with Stripe.
 - You decide who can create an account. A new instance lets in only people you invite.

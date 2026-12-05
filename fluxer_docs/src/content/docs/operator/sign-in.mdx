@@ -28,7 +28,7 @@ Register Fluxer there as a single-tenant app.
 
 All URLs must use https. To use a provider on your own network, run `rexctl config set sso.allow_private_addresses true` or set `FLUXER_SSO_ALLOW_PRIVATE_ADDRESSES=true`.
 
-When your provider runs on the same machine and the router doesn't loop connections back, the API can't connect to its public hostname, and sign-in fails after 10 to 15 seconds. Send Fluxer's connections for that hostname to this machine. Then set `FLUXER_SSO_ALLOW_PRIVATE_ADDRESSES=true`, so that the API is allowed to connect to that private address on your network.
+When your provider runs on the same machine and the router doesn't loop connections back, the API can't connect to its public hostname, and sign-in fails after 10 to 15 seconds. Send Fluxer's connections for that hostname to this machine. Then set `FLUXER_SSO_ALLOW_PRIVATE_ADDRESSES=true`, so that the API is allowed to connect to that private address on your network. How you send the connections depends on your setup:
 
 - With Docker without rexctl, add `--add-host auth.example.com:host-gateway` to your `docker run` line, or `extra_hosts: ["auth.example.com:host-gateway"]` under the `fluxer` service in `compose.yaml`.
 - With Podman, add `AddHost=auth.example.com:host-gateway` to the `[Container]` section of the Quadlet file, then reload systemd and restart Fluxer.
@@ -61,7 +61,7 @@ You can also set single sign-on in `fluxer.env`, or under `config` in the Helm c
 
 ### Require SSO
 
-"Require SSO" turns off passwords, passkeys and local registration for everyone, the admin panel included. People who are already signed in stay signed in. To end their password sessions, use "Terminate All Sessions" on each [account in the admin panel](#removing-someone), or wait until the sessions expire. Turn it on only after an admin has signed in through your provider. While your provider is down, nobody can sign in, so set up a way back in first and test it.
+"Require SSO" turns off passwords, passkeys and local registration for everyone, the admin panel included. People who are already signed in stay signed in. To end their password sessions, use "Terminate All Sessions" on each [account in the admin panel](#removing-someone), or wait until the sessions expire. Turn it on only after an admin has signed in through your provider. While your provider is down, nobody can sign in, so set up one of these ways back in first and test it:
 
 - With rexctl, run `rexctl admins sign-in-link <admin>` for a one-time link, or `rexctl config set sso.enforced false`.
 - Without rexctl, such as on Docker, Kubernetes or an install by hand, keep an Admin API key. Before you turn on "Require SSO", create one under "Admin API Keys" in the admin panel with `instance:config:update`, and store it where you keep other emergency passwords. A key keeps working while SSO is required, and can turn "Require SSO" off with [Update instance configuration](/admin-api/instance/#update-instance-configuration).

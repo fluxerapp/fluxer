@@ -46,7 +46,7 @@ Without a domain of your own, a free name such as [`203-0-113-10.sslip.io`](/ope
 
 ## Install
 
-The install takes a few minutes.
+The install takes a few minutes and has these steps:
 
 <Steps>
 
@@ -59,7 +59,7 @@ The install takes a few minutes.
 
    rexctl checks the machine, then asks for your domain or IP address.
 
-2. rexctl asks these questions first.
+2. rexctl asks these questions first:
 
    - Your domain or IP address.
    - Whether a proxy is in front of Fluxer.
@@ -68,7 +68,7 @@ The install takes a few minutes.
    - How often to back up.
    - Where to create your admin account.
 
-   When you create the admin account in the terminal, rexctl also asks these. The setup wizard in the browser asks them otherwise.
+   The setup wizard in the browser asks the next questions. When you create the admin account in the terminal, rexctl asks these instead:
 
    - How people sign in.
    - Whether Fluxer can send email, when people sign in with an email address.
@@ -173,7 +173,7 @@ sudo rexctl uninstall
 
 rexctl lists what goes and what stays before it changes anything. The service, the releases, the data, the settings in `/etc/fluxer`, the `fluxer` account, the firewall rules it added, the timers for backups and upgrades, the service's copy of rexctl if no other instance uses it, and `/opt/fluxer` with the admin's recovery kit file that rexctl saved there go. rexctl asks whether to keep the backups. If you keep them, `/opt/fluxer` stays, and the backups are the only files that are left in it.
 
-These stay on the machine.
+These stay on the machine:
 
 - The packages Fluxer needs, such as `libjemalloc2` and the PostgreSQL of your release, which is `postgresql-16` on Ubuntu 24.04 and `postgresql-17` on Debian 13.
 - When rexctl installed PostgreSQL, `create_main_cluster = false` in `/etc/postgresql-common/createcluster.conf` to stop apt making a default cluster.
