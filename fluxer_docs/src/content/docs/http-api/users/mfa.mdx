@@ -271,7 +271,7 @@ The options to pass to `navigator.credentials.get()`, returned for sudo mode her
 | timeout | integer | Authenticator timeout in milliseconds, always `60000` |
 | rpId | string | Relying party ID, the instance's `FLUXER_PASSKEY_RP_ID` |
 | allowCredentials? | array[[WebAuthn credential descriptor](#webauthn-credential-descriptor-object) object] | The account's passkeys, left out for discoverable login |
-| userVerification | string | One of `discouraged`, `preferred` or `required` |
+| userVerification | string | `required` for sudo mode and passwordless login, where the authenticator must check a PIN or biometric, and `discouraged` for the second factor at password login |
 
 ## WebAuthn registration options object
 
