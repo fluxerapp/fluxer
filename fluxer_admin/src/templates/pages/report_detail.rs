@@ -591,7 +591,7 @@ fn clear_member_fields_card(
     html! {
         (section_card(
             Some("Clear community profile"),
-            Some("Clears what this user set for the reported community only."),
+            Some("Clears this user's nickname and profile in the reported community only."),
             None,
             html! {
                 form method="post"
