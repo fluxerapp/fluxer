@@ -19,6 +19,26 @@ fn parse_admin_timestamp(iso: &str) -> Option<time::OffsetDateTime> {
         .ok()
 }
 
+pub fn admin_timestamp_unix(iso: &str) -> Option<i64> {
+    parse_admin_timestamp(iso).map(time::OffsetDateTime::unix_timestamp)
+}
+
+pub fn format_age(seconds: i64) -> String {
+    let unit = |count: i64, singular: &str, plural: &str| {
+        if count == 1 {
+            format!("1 {singular} ago")
+        } else {
+            format!("{count} {plural} ago")
+        }
+    };
+    match seconds.max(0) {
+        0..60 => "less than a minute ago".to_owned(),
+        seconds @ 60..3_600 => unit(seconds / 60, "minute", "minutes"),
+        seconds @ 3_600..86_400 => unit(seconds / 3_600, "hour", "hours"),
+        seconds => unit(seconds / 86_400, "day", "days"),
+    }
+}
+
 pub fn format_admin_timestamp(iso: &str) -> String {
     parse_admin_timestamp(iso).map_or_else(|| iso.to_owned(), format_admin_datetime)
 }

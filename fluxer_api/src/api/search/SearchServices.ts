@@ -16,7 +16,7 @@ import type {IAuditLogSearchService} from '@app/api/search/IAuditLogSearchServic
 import type {IGuildMemberSearchService} from '@app/api/search/IGuildMemberSearchService';
 import type {IGuildSearchService} from '@app/api/search/IGuildSearchService';
 import type {IMessageSearchService} from '@app/api/search/IMessageSearchService';
-import type {IReportSearchService} from '@app/api/search/IReportSearchService';
+import type {IReportSearchAdapter, IReportSearchService} from '@app/api/search/IReportSearchService';
 import type {IUserSearchService} from '@app/api/search/IUserSearchService';
 import {
 	convertMessagesToSearchableMessages,
@@ -36,6 +36,8 @@ import type {
 	GuildMemberSearchFilters,
 	GuildSearchFilters,
 	MessageSearchFilters,
+	ReportGroupSearchOptions,
+	ReportGroupSearchResult,
 	ReportSearchFilters,
 	SearchableAuditLog,
 	SearchableGuild,
@@ -213,11 +215,7 @@ export class UserSearchService
 }
 
 export class ReportSearchService
-	extends SearchAdapterServiceBase<
-		ReportSearchFilters,
-		SearchableReport,
-		ISearchAdapter<ReportSearchFilters, SearchableReport>
-	>
+	extends SearchAdapterServiceBase<ReportSearchFilters, SearchableReport, IReportSearchAdapter>
 	implements IReportSearchService
 {
 	async indexReport(report: IARSubmission): Promise<void> {
@@ -246,6 +244,14 @@ export class ReportSearchService
 		},
 	): Promise<SchemaSearchResult<SearchableReport>> {
 		return this.search(query, filters, options);
+	}
+
+	searchReportGroups(
+		query: string,
+		filters: ReportSearchFilters,
+		options: ReportGroupSearchOptions,
+	): Promise<ReportGroupSearchResult> {
+		return this.runQuery(() => this.adapter.searchGroups(query, filters, options));
 	}
 }
 

@@ -482,7 +482,7 @@ async fn logout_get(State(state): State<AppState>, headers: axum::http::HeaderMa
     Redirect::to(&format!("{}/login", config.base_path)).into_response()
 }
 
-fn extract_cookie(headers: &axum::http::HeaderMap, name: &str) -> Option<String> {
+pub(crate) fn extract_cookie(headers: &axum::http::HeaderMap, name: &str) -> Option<String> {
     let cookie_header = headers.get(header::COOKIE)?.to_str().ok()?;
     let prefix = format!("{name}=");
     for pair in cookie_header.split(';') {

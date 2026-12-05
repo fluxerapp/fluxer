@@ -321,6 +321,55 @@ pub struct SearchReportsResponse {
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ReportGroupCount {
+    pub value: String,
+    pub count: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ReportGroupReason {
+    pub value: String,
+    pub count: u64,
+    pub label: String,
+    pub highest_priority: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ReportGroupEntry {
+    pub target_key: String,
+    pub target_type: String,
+    pub target_id: String,
+    pub report_count: u64,
+    pub reporter_count: u64,
+    pub oldest_reported_at: String,
+    pub newest_reported_at: String,
+    pub categories: Vec<ReportGroupCount>,
+    pub reasons: Vec<ReportGroupReason>,
+    pub messages: Vec<ReportGroupCount>,
+    pub message_count: u64,
+    pub sample_report: Option<ReportEntry>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ReportGroupsResponse {
+    pub groups: Vec<ReportGroupEntry>,
+    pub total: u64,
+    #[serde(default)]
+    pub ungrouped_count: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ResolveReportsResult {
+    pub report_id: String,
+    pub result: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ResolveReportsResponse {
+    pub results: Vec<ResolveReportsResult>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct ResolveReportResponse {
     pub report_id: String,
     pub status: i32,

@@ -160,6 +160,7 @@ export interface SearchableReport {
 	resolvedByAdminId: string | null;
 	publicComment: string | null;
 	createdAt: number;
+	targetKey: string;
 }
 
 export interface ReportSearchFilters {
@@ -176,8 +177,34 @@ export interface ReportSearchFilters {
 	guildContextId?: string;
 	resolvedByAdminId?: string;
 	isResolved?: boolean;
+	targetKey?: string;
+	missingTargetKey?: boolean;
 	sortBy?: 'createdAt' | 'reportedAt' | 'resolvedAt' | 'relevance';
 	sortOrder?: 'asc' | 'desc';
+}
+
+export interface ReportGroupSearchOptions {
+	limit: number;
+	offset: number;
+	sortOrder: 'asc' | 'desc';
+}
+
+export interface ReportSearchGroup {
+	targetKey: string;
+	reportCount: number;
+	reporterCount: number;
+	messageCount: number;
+	oldestReportedAt: number;
+	newestReportedAt: number;
+	sampleReportId: string;
+	categories: Record<string, number>;
+	reasons: Record<string, number>;
+	messages: Record<string, number>;
+}
+
+export interface ReportGroupSearchResult {
+	groups: Array<ReportSearchGroup>;
+	total: number;
 }
 
 export interface SearchableAuditLog {

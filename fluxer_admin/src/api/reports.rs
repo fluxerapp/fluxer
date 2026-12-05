@@ -12,8 +12,8 @@ use crate::api::generated::{
 
 use super::client::{AdminApiClient, ApiError, ApiResult};
 use super::types::{
-    ReportEntry, ReportLegalHoldResponse, ReportReasonListResponse, ResolveReportResponse,
-    SearchReportsResponse,
+    ReportEntry, ReportGroupsResponse, ReportLegalHoldResponse, ReportReasonListResponse,
+    ResolveReportResponse, ResolveReportsResponse, SearchReportsResponse,
 };
 
 #[derive(Default)]
@@ -30,6 +30,7 @@ pub struct SearchReportsParams<'a> {
     pub reported_channel_id: Option<&'a str>,
     pub guild_context_id: Option<&'a str>,
     pub resolved_by_admin_id: Option<&'a str>,
+    pub target_key: Option<&'a str>,
     pub sort_by: Option<&'a str>,
     pub sort_order: Option<&'a str>,
     pub limit: u32,
@@ -126,60 +127,59 @@ impl AdminApiClient {
         &self,
         params: &SearchReportsParams<'_>,
     ) -> ApiResult<SearchReportsResponse> {
-        let status = params
-            .status
-            .map(report_status)
-            .transpose()?
-            .unwrap_or_default();
-        let report_type = params
-            .report_type
-            .map(report_type_name)
-            .transpose()?
-            .unwrap_or_default();
         let sort_by = params
             .sort_by
             .map(report_sort_by)
             .transpose()?
             .unwrap_or_default();
+        let mut query_params = report_filter_params(params)?;
+        query_params.push(("sort_by", sort_by));
+        query_params.push(("sort_order", params.sort_order.unwrap_or_default()));
         let limit = params.limit.to_string();
         let offset = params.offset.to_string();
-        let query_params = [
-            ("q", params.query.unwrap_or_default()),
-            ("status", status),
-            ("report_type", report_type),
-            ("category", params.category.unwrap_or_default()),
-            ("reason", params.reason.unwrap_or_default()),
-            ("reporter_id", params.reporter_id.unwrap_or_default()),
-            (
-                "reported_user_id",
-                params.reported_user_id.unwrap_or_default(),
-            ),
-            (
-                "reported_webhook_id",
-                params.reported_webhook_id.unwrap_or_default(),
-            ),
-            (
-                "reported_guild_id",
-                params.reported_guild_id.unwrap_or_default(),
-            ),
-            (
-                "reported_channel_id",
-                params.reported_channel_id.unwrap_or_default(),
-            ),
-            (
-                "guild_context_id",
-                params.guild_context_id.unwrap_or_default(),
-            ),
-            (
-                "resolved_by_admin_id",
-                params.resolved_by_admin_id.unwrap_or_default(),
-            ),
-            ("sort_by", sort_by),
-            ("sort_order", params.sort_order.unwrap_or_default()),
-            ("limit", limit.as_str()),
-            ("offset", offset.as_str()),
-        ];
+        query_params.push(("limit", limit.as_str()));
+        query_params.push(("offset", offset.as_str()));
         self.get("/admin/reports", Some(&query_params)).await
+    }
+
+    pub async fn list_report_groups(
+        &self,
+        params: &SearchReportsParams<'_>,
+    ) -> ApiResult<ReportGroupsResponse> {
+        let mut query_params = report_filter_params(params)?;
+        query_params.push(("sort_order", params.sort_order.unwrap_or_default()));
+        let limit = params.limit.to_string();
+        let offset = params.offset.to_string();
+        query_params.push(("limit", limit.as_str()));
+        query_params.push(("offset", offset.as_str()));
+        self.get("/admin/report-groups", Some(&query_params)).await
+    }
+
+    pub async fn resolve_reports(
+        &self,
+        report_ids: &[&str],
+        resolution: UpdateReportRequestResolution,
+        outcome: Option<UpdateReportRequestOutcome>,
+        duplicate_of: Option<&str>,
+        public_comment: Option<&str>,
+        notify_reporter: bool,
+    ) -> ApiResult<ResolveReportsResponse> {
+        let mut body = serde_json::json!({
+            "report_ids": report_ids,
+            "resolution": resolution,
+            "notify_reporter": notify_reporter,
+        });
+        if let Some(outcome) = outcome {
+            body["outcome"] = serde_json::json!(outcome);
+        }
+        if let Some(duplicate_of) = duplicate_of {
+            body["duplicate_of"] = serde_json::json!(duplicate_of);
+        }
+        if let Some(public_comment) = public_comment {
+            body["public_comment"] = serde_json::json!(public_comment);
+        }
+        self.send(Method::POST, "/admin/reports/resolve", Some(&body), None)
+            .await
     }
 
     pub async fn list_report_reasons(&self) -> ApiResult<ReportReasonListResponse> {
@@ -215,6 +215,54 @@ impl AdminApiClient {
         })
         .await
     }
+}
+
+fn report_filter_params<'a>(
+    params: &SearchReportsParams<'a>,
+) -> ApiResult<Vec<(&'static str, &'a str)>> {
+    let status = params
+        .status
+        .map(report_status)
+        .transpose()?
+        .unwrap_or_default();
+    let report_type = params
+        .report_type
+        .map(report_type_name)
+        .transpose()?
+        .unwrap_or_default();
+    Ok(vec![
+        ("q", params.query.unwrap_or_default()),
+        ("status", status),
+        ("report_type", report_type),
+        ("category", params.category.unwrap_or_default()),
+        ("reason", params.reason.unwrap_or_default()),
+        ("reporter_id", params.reporter_id.unwrap_or_default()),
+        (
+            "reported_user_id",
+            params.reported_user_id.unwrap_or_default(),
+        ),
+        (
+            "reported_webhook_id",
+            params.reported_webhook_id.unwrap_or_default(),
+        ),
+        (
+            "reported_guild_id",
+            params.reported_guild_id.unwrap_or_default(),
+        ),
+        (
+            "reported_channel_id",
+            params.reported_channel_id.unwrap_or_default(),
+        ),
+        (
+            "guild_context_id",
+            params.guild_context_id.unwrap_or_default(),
+        ),
+        (
+            "resolved_by_admin_id",
+            params.resolved_by_admin_id.unwrap_or_default(),
+        ),
+        ("target_key", params.target_key.unwrap_or_default()),
+    ])
 }
 
 fn report_status(value: i32) -> ApiResult<&'static str> {

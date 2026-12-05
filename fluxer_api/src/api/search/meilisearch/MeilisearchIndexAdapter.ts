@@ -42,13 +42,14 @@ function sameAttributeSet(current: Array<unknown> | undefined, wanted: Array<str
 	return sameAttributes(current?.slice().sort(), wanted.slice().sort());
 }
 
-interface MeilisearchSearchResponse<TResult> {
+export interface MeilisearchSearchResponse<TResult> {
 	hits: Array<TResult>;
 	estimatedTotalHits?: number;
 	totalHits?: number;
 	limit?: number;
 	offset?: number;
 	facetDistribution?: Record<string, Record<string, number>>;
+	facetStats?: Record<string, {min: number; max: number}>;
 }
 
 export class MeilisearchIndexAdapter<

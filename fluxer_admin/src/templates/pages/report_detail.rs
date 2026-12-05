@@ -591,7 +591,7 @@ fn clear_member_fields_card(
     html! {
         (section_card(
             Some("Clear community profile"),
-            Some("Clears what this user set for the reported community only."),
+            Some("Clears this user's nickname and profile in the reported community only."),
             None,
             html! {
                 form method="post"
@@ -666,58 +666,65 @@ fn resolve_report_form(base: &str, report_id: &str, csrf_token: &str) -> Markup 
         form method="post" action={(base) "/reports/" (report_id) "/resolve"} class="flex flex-col gap-3"
             data-admin-refresh-on-success="#report-detail" {
             (csrf_input(csrf_token))
-            label for="resolution" class=(FORM_LABEL_CLASS) { "Resolution" }
-            div class="relative" {
-                select id="resolution" name="resolution" required
-                    class={(FORM_CONTROL_CLASS) " h-8 appearance-none px-3 py-1.5 pr-10"} {
-                    option value="" selected disabled { "Choose one" }
-                    @for (resolution, label) in RESOLUTION_CHOICES {
-                        option value=(resolution) { (label) }
-                    }
-                }
-                (select_chevron())
-            }
-            fieldset class="flex flex-col gap-3" data-show-for-resolution="actioned" hidden disabled {
-                label for="outcome" class=(FORM_LABEL_CLASS) { "Outcome" }
-                div class="relative" {
-                    select id="outcome" name="outcome" required
-                        class={(FORM_CONTROL_CLASS) " h-8 appearance-none px-3 py-1.5 pr-10"} {
-                        option value="" selected disabled { "Choose one" }
-                        option value="removed" { "Content removed" }
-                        option value="warned" { "Warning given" }
-                        option value="restricted" { "Account restricted" }
-                        option value="action_taken" { "Other action taken" }
-                    }
-                    (select_chevron())
-                }
-                p class="text-neutral-500 text-xs" {
-                    "What happened to the reported content or account. The reporter is told it. Warning given and other action taken tell them we acted but not how."
-                }
-            }
-            fieldset class="flex flex-col gap-3" data-show-for-resolution="duplicate" hidden disabled {
-                label for="duplicate_of" class=(FORM_LABEL_CLASS) { "Duplicate of" }
-                input type="text" id="duplicate_of" name="duplicate_of" required
-                    placeholder="Report ID or link" class={(FORM_CONTROL_CLASS) " h-8 px-3 py-1.5"};
-                p class="text-neutral-500 text-xs" {
-                    "The report this one repeats, open or resolved. Paste its Report ID or its link. The reporter is told its outcome, or nothing while it is still open."
-                }
-            }
-            label for="public_comment" class=(FORM_LABEL_CLASS) {
-                "Public comment to the reporter (optional)"
-            }
-            textarea id="public_comment" name="public_comment" rows="3" maxlength="512"
-                class={(FORM_CONTROL_CLASS) " px-3 py-2"} {}
-            (opt_out_checkbox("notify_reporter", "Include the public comment in the reporter notice"))
-            p class="text-neutral-500 text-xs" data-resolve-notice-help="" {
-                "The reporter is told the outcome, unless their account is gone or was barred from reporting when they filed it. \
-                 When unticked, the comment is not sent or shown on the report. It is only kept in the audit log."
-            }
+            (resolve_fields(""))
             button type="submit"
                 class="inline-flex w-full items-center justify-center gap-2 \
                        font-medium rounded-lg bg-neutral-900 text-white \
                        px-4 py-2 text-sm" {
                 "Resolve report"
             }
+        }
+    }
+}
+
+pub(crate) fn resolve_fields(id_prefix: &str) -> Markup {
+    let id = |name: &str| format!("{id_prefix}{name}");
+    html! {
+        label for=(id("resolution")) class=(FORM_LABEL_CLASS) { "Resolution" }
+        div class="relative" {
+            select id=(id("resolution")) name="resolution" required
+                class={(FORM_CONTROL_CLASS) " h-8 appearance-none px-3 py-1.5 pr-10"} {
+                option value="" selected disabled { "Choose one" }
+                @for (resolution, label) in RESOLUTION_CHOICES {
+                    option value=(resolution) { (label) }
+                }
+            }
+            (select_chevron())
+        }
+        fieldset class="flex flex-col gap-3" data-show-for-resolution="actioned" hidden disabled {
+            label for=(id("outcome")) class=(FORM_LABEL_CLASS) { "Outcome" }
+            div class="relative" {
+                select id=(id("outcome")) name="outcome" required
+                    class={(FORM_CONTROL_CLASS) " h-8 appearance-none px-3 py-1.5 pr-10"} {
+                    option value="" selected disabled { "Choose one" }
+                    option value="removed" { "Content removed" }
+                    option value="warned" { "Warning given" }
+                    option value="restricted" { "Account restricted" }
+                    option value="action_taken" { "Other action taken" }
+                }
+                (select_chevron())
+            }
+            p class="text-neutral-500 text-xs" {
+                "What happened to the reported content or account. The reporter is told it. Warning given and other action taken tell them we acted but not how."
+            }
+        }
+        fieldset class="flex flex-col gap-3" data-show-for-resolution="duplicate" hidden disabled {
+            label for=(id("duplicate_of")) class=(FORM_LABEL_CLASS) { "Duplicate of" }
+            input type="text" id=(id("duplicate_of")) name="duplicate_of" required
+                placeholder="Report ID or link" class={(FORM_CONTROL_CLASS) " h-8 px-3 py-1.5"};
+            p class="text-neutral-500 text-xs" {
+                "The report this one repeats, open or resolved. Paste its Report ID or its link. The reporter is told its outcome, or nothing while it is still open."
+            }
+        }
+        label for=(id("public_comment")) class=(FORM_LABEL_CLASS) {
+            "Public comment to the reporter (optional)"
+        }
+        textarea id=(id("public_comment")) name="public_comment" rows="3" maxlength="512"
+            class={(FORM_CONTROL_CLASS) " px-3 py-2"} {}
+        (opt_out_checkbox("notify_reporter", "Include the public comment in the reporter notice"))
+        p class="text-neutral-500 text-xs" data-resolve-notice-help="" {
+            "The reporter is told the outcome, unless their account is gone or was barred from reporting when they filed it. \
+             When unticked, the comment is not sent or shown on the report. It is only kept in the audit log."
         }
     }
 }
@@ -1208,21 +1215,53 @@ fn nav_link(href: &str, label: &str) -> Markup {
     }
 }
 
+pub(crate) fn report_message_context(
+    config: &AdminConfig,
+    report: &ReportEntry,
+    take_action: bool,
+    around: Option<usize>,
+) -> Option<Markup> {
+    let values = report.message_context.as_ref()?;
+    if report.report_type != 0 || values.is_empty() {
+        return None;
+    }
+    let mut messages = ordered_messages(values);
+    if let Some(around) = around
+        && let Some(index) = messages
+            .iter()
+            .position(|message| Some(message.id.as_str()) == report.reported_message_id.as_deref())
+    {
+        let end = (index + around + 1).min(messages.len());
+        messages = messages.drain(index.saturating_sub(around)..end).collect();
+    }
+    if messages.is_empty() {
+        return None;
+    }
+    Some(message_list(
+        config,
+        &config.base_path,
+        &messages,
+        false,
+        report.reported_message_id.as_deref(),
+        take_action
+            .then_some(report.reported_user_id.as_deref())
+            .flatten()
+            .map(|user_id| TakeAction {
+                author_id: Some(user_id),
+                report_id: Some(&report.report_id),
+            })
+            .as_ref(),
+    ))
+}
+
 fn message_context_section(
     config: &AdminConfig,
     report: &ReportEntry,
     take_action: bool,
 ) -> Markup {
-    let Some(values) = &report.message_context else {
+    let Some(messages) = report_message_context(config, report, take_action, None) else {
         return html! {};
     };
-    if report.report_type != 0 || values.is_empty() {
-        return html! {};
-    }
-    let messages = ordered_messages(values);
-    if messages.is_empty() {
-        return html! {};
-    }
     html! {
         div class="overflow-hidden rounded-lg border border-neutral-200 bg-white" {
             div class="px-4 pt-4 pb-2 sm:px-6 sm:pt-6" {
@@ -1232,21 +1271,7 @@ fn message_context_section(
                 }
             }
             div class="py-2" {
-                (message_list(
-                    config,
-                    &config.base_path,
-                    &messages,
-                    false,
-                    report.reported_message_id.as_deref(),
-                    take_action
-                        .then_some(report.reported_user_id.as_deref())
-                        .flatten()
-                        .map(|user_id| TakeAction {
-                            author_id: Some(user_id),
-                            report_id: Some(&report.report_id),
-                        })
-                        .as_ref(),
-                ))
+                (messages)
             }
         }
     }

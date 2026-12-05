@@ -24,11 +24,15 @@ import {
 	ReportNoteResponse,
 } from '@fluxer/schema/src/domains/admin/AdminReportNoteSchemas';
 import {
+	AdminReportGroupListResponse,
 	AdminReportListResponse,
 	AdminReportReasonsResponse,
+	ListReportGroupsQuery,
 	ListReportsQuery,
 	ReportAdminResponseSchema,
 	ResolveReportResponse,
+	ResolveReportsRequest,
+	ResolveReportsResponse,
 	type SearchReportsRequest,
 	UpdateReportRequest,
 } from '@fluxer/schema/src/domains/admin/AdminSchemas';
@@ -51,11 +55,9 @@ const REPORT_SORT_FIELD_BY_QUERY = {
 	resolved_at: 'resolvedAt',
 } as const;
 
-function toSearchReportsRequest(query: ListReportsQuery): SearchReportsRequest {
+function toReportFilterRequest(query: ListReportGroupsQuery) {
 	return {
 		query: query.q,
-		limit: query.limit,
-		offset: query.offset,
 		reporter_id: query.reporter_id,
 		status: query.status === undefined ? undefined : REPORT_STATUS_BY_FILTER[query.status],
 		report_type: query.report_type === undefined ? undefined : REPORT_TYPE_BY_FILTER[query.report_type],
@@ -67,8 +69,38 @@ function toSearchReportsRequest(query: ListReportsQuery): SearchReportsRequest {
 		reported_channel_id: query.reported_channel_id,
 		guild_context_id: query.guild_context_id,
 		resolved_by_admin_id: query.resolved_by_admin_id,
+		target_key: query.target_key,
+	};
+}
+
+function toSearchReportsRequest(query: ListReportsQuery): SearchReportsRequest {
+	return {
+		...toReportFilterRequest(query),
+		limit: query.limit,
+		offset: query.offset,
 		sort_by: REPORT_SORT_FIELD_BY_QUERY[query.sort_by],
 		sort_order: query.sort_order,
+	};
+}
+
+function reportFilterMetadata(query: ListReportGroupsQuery) {
+	return {
+		has_query: query.q === undefined ? undefined : true,
+		status: query.status,
+		report_type: query.report_type,
+		category: query.category,
+		reason: query.reason,
+		reporter_user_id: query.reporter_id,
+		reported_user_id: query.reported_user_id,
+		reported_webhook_id: query.reported_webhook_id,
+		reported_guild_id: query.reported_guild_id,
+		reported_channel_id: query.reported_channel_id,
+		context_guild_id: query.guild_context_id,
+		resolved_by_admin_user_id: query.resolved_by_admin_id,
+		target_key: query.target_key,
+		sort_order: query.sort_order,
+		limit: query.limit,
+		offset: query.offset,
 	};
 }
 
@@ -92,7 +124,6 @@ export function ReportAdminController(app: HonoApp) {
 			const adminService = ctx.get('adminService');
 			const adminUserAcls = ctx.get('adminUserAcls');
 			const query = ctx.req.valid('query');
-			const status = query.status;
 			const response = await adminService.reportServiceAggregate.searchReports(
 				toSearchReportsRequest(query),
 				adminUserAcls,
@@ -102,27 +133,80 @@ export function ReportAdminController(app: HonoApp) {
 				targetId: 0n,
 				action: AdminAuditReadActions.SEARCH_REPORTS,
 				metadata: {
-					has_query: query.q === undefined ? undefined : true,
-					status,
-					report_type: query.report_type,
-					category: query.category,
-					reason: query.reason,
-					reporter_user_id: query.reporter_id,
-					reported_user_id: query.reported_user_id,
-					reported_webhook_id: query.reported_webhook_id,
-					reported_guild_id: query.reported_guild_id,
-					reported_channel_id: query.reported_channel_id,
-					context_guild_id: query.guild_context_id,
-					resolved_by_admin_user_id: query.resolved_by_admin_id,
+					...reportFilterMetadata(query),
 					sort_by: query.sort_by,
-					sort_order: query.sort_order,
-					limit: query.limit,
-					offset: query.offset,
 					result_count: response.reports.length,
 					total: response.total,
 				},
 			});
 			return ctx.json(response);
+		},
+	);
+	app.get(
+		'/admin/report-groups',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_LOOKUP),
+		requireAdminACL(AdminACLs.REPORT_VIEW),
+		Validator('query', ListReportGroupsQuery),
+		OpenAPI({
+			operationId: 'list_admin_report_groups',
+			summary: 'List reports grouped by target',
+			description:
+				'Lists reports from the report search index in groups, one group per reported target: an account together with the messages it sent, a webhook, a community, or a message whose author is unknown. Takes the same filters as GET /admin/reports, and each group counts only the reports that match them. asc puts the group with the oldest report first. Each group has its report and reporter counts, its categories and reasons, its most reported messages and a sample report. Pass target_key to GET /admin/reports to list the reports of a group. Requires REPORT_VIEW permission.',
+			responseSchema: AdminReportGroupListResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+		}),
+		async (ctx) => {
+			const query = ctx.req.valid('query');
+			const response = await ctx
+				.get('adminService')
+				.reportServiceAggregate.listReportGroups(
+					toReportFilterRequest(query),
+					{limit: query.limit, offset: query.offset, sortOrder: query.sort_order},
+					ctx.get('adminUserAcls'),
+				);
+			await recordAdminRead(ctx, {
+				targetType: 'report',
+				targetId: 0n,
+				action: AdminAuditReadActions.LIST_REPORT_GROUPS,
+				metadata: {
+					...reportFilterMetadata(query),
+					result_count: response.groups.length,
+					total: response.total,
+				},
+			});
+			return ctx.json(response);
+		},
+	);
+	app.post(
+		'/admin/reports/resolve',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_LOOKUP),
+		requireAdminACL(AdminACLs.REPORT_RESOLVE),
+		Validator('json', ResolveReportsRequest),
+		OpenAPI({
+			operationId: 'resolve_admin_reports',
+			summary: 'Resolve several reports',
+			description:
+				'Resolves up to 100 reports with the same resolution, outcome and public comment, one after another, exactly as PATCH /admin/reports/{report_id} resolves one: each report gets its own audit log entry and each reporter their own notice. A report that is already resolved is left as it was. The result lists what happened to each report. Requires REPORT_RESOLVE permission.',
+			responseSchema: ResolveReportsResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+		}),
+		async (ctx) => {
+			const {report_ids, public_comment, notify_reporter, resolution, outcome, duplicate_of} = ctx.req.valid('json');
+			return ctx.json(
+				await ctx.get('adminService').reportServiceAggregate.resolveReports(report_ids.map(createReportID), {
+					adminUserId: ctx.get('adminUserId'),
+					publicComment: public_comment || null,
+					auditLogReason: ctx.get('auditLogReason'),
+					notifyReporter: notify_reporter,
+					resolution,
+					outcome,
+					duplicateOf: duplicate_of === undefined ? undefined : createReportID(duplicate_of),
+				}),
+			);
 		},
 	);
 	app.get(
