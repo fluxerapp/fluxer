@@ -1,40 +1,50 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
-.group {
+.line {
 	display: flex;
-	flex-direction: column;
-	gap: 0.0625rem;
+	align-items: center;
+	gap: 0.375rem;
 	box-sizing: border-box;
 	width: 100%;
 	min-width: 0;
 	margin: 0;
-	padding: 0;
+	padding: 0.1875rem 0.5rem 0.1875rem 2.125rem;
 	border: none;
 	border-radius: 0.375rem;
 	background: none;
+	color: var(--voice-group-meta, var(--text-tertiary));
 	font: inherit;
 	text-align: start;
 	cursor: pointer;
 }
 
+.lineCurrent {
+	color: var(--voice-group-member, var(--text-primary-muted));
+}
+
 @media (hover: hover) and (pointer: fine) {
 	:global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
-		.group:hover {
-		--voice-group-meta: var(--text-secondary);
+		.line:hover {
 		background-color: var(--background-modifier-hover);
+		color: var(--text-primary);
 	}
 }
 
-.listening {
-	display: flex;
-	align-items: center;
-	gap: 0.375rem;
+.lineIcon {
+	width: 1rem;
+	height: 1rem;
+}
+
+.lineText {
+	flex: 1 1 auto;
 	min-width: 0;
-	padding: 0.1875rem 0.5rem;
-	color: var(--voice-group-meta, var(--text-tertiary));
+	overflow: hidden;
 	font-size: 0.8125rem;
+	font-weight: 500;
 	font-variant-numeric: tabular-nums;
 	line-height: 1.25rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .iconSlot {
@@ -46,19 +56,8 @@
 	height: 1.25rem;
 }
 
-.listeningIcon {
-	width: 1rem;
-	height: 1rem;
-}
-
 .avatar {
 	border-radius: 50%;
-}
-
-.avatarSpeaking {
-	box-shadow:
-		0 0 0 0.0625rem var(--background-secondary),
-		0 0 0 0.125rem var(--status-online);
 }
 
 .pair {
@@ -82,31 +81,4 @@
 	bottom: -0.0625rem;
 	padding: 0.0625rem;
 	background-color: var(--background-secondary);
-}
-
-.pairFrontSpeaking {
-	background-color: var(--status-online);
-}
-
-.listeningOnCard > :not(.audience) {
-	visibility: hidden;
-}
-
-.listeningText {
-	flex: 1 1 auto;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.audience {
-	display: flex;
-	flex: 0 0 auto;
-	align-items: center;
-	gap: 0.25rem;
-}
-
-.audienceEnded {
-	visibility: hidden;
 }

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {useChannelListLineSlide} from '@app/features/app/components/layout/ChannelListSlide';
+import {GroupedVoiceParticipant} from '@app/features/app/components/layout/GroupedVoiceParticipant';
 import styles from '@app/features/app/components/layout/StageSidebarSummary.module.css';
+import {VoiceParticipantItem} from '@app/features/app/components/layout/VoiceParticipantItem';
+import voiceListStyles from '@app/features/app/components/layout/VoiceParticipantsList.module.css';
 import type {Channel} from '@app/features/channel/models/Channel';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import {Avatar} from '@app/features/ui/components/Avatar';
-import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {
 	useVoiceParticipantAvatarEntries,
@@ -25,7 +28,7 @@ import {
 import {canModerateStage} from '@app/features/voice/utils/StageUtils';
 import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
-import {HeadphonesIcon, MicrophoneIcon} from '@phosphor-icons/react';
+import {HeadphonesIcon, type Icon, MicrophoneIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useRef} from 'react';
@@ -60,12 +63,10 @@ export function StageSpeakerSlot({
 	speakers,
 	guildId,
 	iconClassName,
-	ringSpeaking = false,
 }: {
 	speakers: ReadonlyArray<VoiceParticipantAvatarEntry>;
 	guildId: string | null;
 	iconClassName: string;
-	ringSpeaking?: boolean;
 }) {
 	const [first, second] = speakers;
 	if (!first) {
@@ -82,7 +83,7 @@ export function StageSpeakerSlot({
 	if (!second) {
 		return (
 			<span
-				className={clsx(styles.iconSlot, styles.avatar, ringSpeaking && first.speaking && styles.avatarSpeaking)}
+				className={clsx(styles.iconSlot, styles.avatar)}
 				aria-hidden={true}
 				data-flx="app.stage-sidebar-summary.speaker-slot.avatar-item"
 			>
@@ -109,10 +110,7 @@ export function StageSpeakerSlot({
 					data-flx="app.stage-sidebar-summary.speaker-slot.pair-back-avatar"
 				/>
 			</span>
-			<span
-				className={clsx(styles.pairFront, ringSpeaking && first.speaking && styles.pairFrontSpeaking)}
-				data-flx="app.stage-sidebar-summary.speaker-slot.pair-front"
-			>
+			<span className={styles.pairFront} data-flx="app.stage-sidebar-summary.speaker-slot.pair-front">
 				<Avatar
 					user={first.user}
 					size={13}
@@ -124,123 +122,134 @@ export function StageSpeakerSlot({
 	);
 }
 
-function StageSidebarAudience({listening, ended}: {listening: number; ended: boolean}) {
-	const {i18n} = useLingui();
-	if (listening === 0) return null;
-	const label = i18n._(STAGE_AUDIENCE_COUNT_DESCRIPTOR, {count: listening});
-	return (
-		<Tooltip text={ended ? '' : label} data-flx="app.stage-sidebar-summary.audience-tooltip">
-			<span
-				className={clsx(styles.audience, ended && styles.audienceEnded)}
-				role="img"
-				aria-label={label}
-				aria-hidden={ended ? true : undefined}
-				data-flx="app.stage-sidebar-summary.audience"
-			>
-				<HeadphonesIcon
-					className={styles.listeningIcon}
-					weight="fill"
-					aria-hidden={true}
-					data-flx="app.stage-sidebar-summary.audience-icon"
+const StageSidebarSpeakers = observer(function StageSidebarSpeakers({
+	guildId,
+	channelId,
+	speakers,
+}: {
+	guildId: string;
+	channelId: string;
+	speakers: ReadonlyArray<VoiceParticipantAvatarEntry>;
+}) {
+	const voiceStates = VoiceRuntime.getAllVoiceStatesInChannel(guildId, channelId);
+	const currentUserId = Users.currentUser?.id ?? null;
+	const byUser = new Map<string, Array<VoiceParticipantAvatarEntry>>();
+	for (const entry of speakers) {
+		const group = byUser.get(entry.userId);
+		if (group) group.push(entry);
+		else byUser.set(entry.userId, [entry]);
+	}
+	return Array.from(byUser.values(), (group) => {
+		const [first] = group;
+		const states = group.flatMap((entry) => {
+			const state = voiceStates[entry.connectionId];
+			return state ? [state] : [];
+		});
+		if (states.length > 1) {
+			return (
+				<GroupedVoiceParticipant
+					key={first.userId}
+					user={first.user}
+					voiceStates={states}
+					guildId={guildId}
+					anySpeaking={group.some((entry) => entry.speaking)}
+					data-flx="app.stage-sidebar-summary.grouped-voice-participant"
 				/>
-				<span aria-hidden={true} data-flx="app.stage-sidebar-summary.audience-count">
-					{i18n.number(listening)}
-				</span>
+			);
+		}
+		return (
+			<VoiceParticipantItem
+				key={first.userId}
+				user={first.user}
+				voiceState={states[0] ?? null}
+				guildId={guildId}
+				isCurrentUser={first.userId === currentUserId}
+				isCurrentUserConnection={first.isLocal}
+				data-flx="app.stage-sidebar-summary.voice-participant-item"
+			/>
+		);
+	});
+});
+
+function StageSidebarLine({
+	icon: LineIcon,
+	text,
+	current,
+	onClick,
+}: {
+	icon: Icon;
+	text: string;
+	current: boolean;
+	onClick: () => void;
+}) {
+	return (
+		<button
+			type="button"
+			tabIndex={-1}
+			className={clsx(styles.line, current && styles.lineCurrent)}
+			onClick={onClick}
+			data-flx="app.stage-sidebar-summary.line.click"
+		>
+			<span className={styles.iconSlot} aria-hidden={true} data-flx="app.stage-sidebar-summary.line.icon-slot">
+				<LineIcon className={styles.lineIcon} weight="fill" data-flx="app.stage-sidebar-summary.line.icon" />
 			</span>
-		</Tooltip>
+			<span className={styles.lineText} data-flx="app.stage-sidebar-summary.line.text">
+				{text}
+			</span>
+		</button>
 	);
 }
 
-const StageSidebarSpeakers = observer(function StageSidebarSpeakers({
-	speakers,
-	guildId,
-	channelId,
-	listening,
-	ended,
-	onCard,
-}: {
-	speakers: ReadonlyArray<VoiceParticipantAvatarEntry>;
-	guildId: string | null;
-	channelId: string;
-	listening: number;
-	ended: boolean;
-	onCard: boolean;
-}) {
-	const {i18n} = useLingui();
-	const line = stageSpeakerLine(i18n, speakers, guildId, channelId);
-	const speakingFirst = [...speakers].sort((a, b) => Number(b.speaking) - Number(a.speaking));
-	return (
-		<div
-			className={clsx(styles.listening, onCard && styles.listeningOnCard)}
-			data-flx="app.stage-sidebar-summary.speakers"
-		>
-			<StageSpeakerSlot
-				speakers={speakingFirst}
-				guildId={guildId}
-				iconClassName={styles.listeningIcon}
-				ringSpeaking={true}
-				data-flx="app.stage-sidebar-summary.speaker-slot"
-			/>
-			<span className={styles.listeningText} data-flx="app.stage-sidebar-summary.speakers-text">
-				{line}
-			</span>
-			<StageSidebarAudience
-				listening={listening}
-				ended={ended}
-				data-flx="app.stage-sidebar-summary.stage-sidebar-audience"
-			/>
-		</div>
-	);
-});
-
 export const StageSidebarGroup = observer(function StageSidebarGroup({channel}: {channel: Channel}) {
 	useVoiceRuntimeVersion();
+	const {i18n} = useLingui();
 	const guildId = channel.guildId ?? null;
 	const entries = useVoiceParticipantAvatarEntries({guildId, channelId: channel.id});
 	const counts = useStageCounts(channel.guildId, channel.id);
 	const hidden = StageStartDraft.hidesConnection(channel.id) ? VoiceRuntime.connectionId : null;
-	let occupied = false;
-	if (guildId) {
-		for (const connectionId of Object.keys(VoiceRuntime.getAllVoiceStatesInChannel(guildId, channel.id))) {
-			if (connectionId !== hidden) {
-				occupied = true;
-				break;
-			}
-		}
-	}
-	const inThisStage = VoiceRuntime.guildId === guildId && VoiceRuntime.channelId === channel.id;
-	const ended = !inThisStage && !StageChannels.isLive(channel.id) && StageChannels.hasEnded(channel.id);
-	const speakers = ended ? [] : entries;
-	const listening = stageListenerCount(channel, counts.listeners);
-	const onCard = speakers.length === 0 && StageLiveCardDismissals.isOnCard(channel.id);
-	const hasContent = !onCard || (listening > 0 && !ended);
-	const visible = hasContent && (occupied || StageChannels.isLive(channel.id) || StageChannels.hasEnded(channel.id));
+	const live = StageChannels.isLive(channel.id);
+	const inThisStage = guildId !== null && VoiceRuntime.guildId === guildId && VoiceRuntime.channelId === channel.id;
+	const ended = !inThisStage && !live && StageChannels.hasEnded(channel.id);
+	const speakers = ended ? [] : entries.filter((entry) => entry.connectionId !== hidden);
+	const listening = ended ? 0 : stageListenerCount(channel, counts.listeners);
+	const nobodyOnStage = live && speakers.length === 0 && !StageLiveCardDismissals.isOnCard(channel.id);
+	const listeningHere = inThisStage && !speakers.some((entry) => entry.isLocal);
+	const visible = guildId !== null && (speakers.length > 0 || listening > 0 || nobodyOnStage);
 	const bodyRef = useRef<HTMLElement | null>(null);
-	const lineRef = useRef<HTMLButtonElement | null>(null);
-	const attachLine = useCallback((node: HTMLButtonElement | null) => {
+	const lineRef = useRef<HTMLDivElement | null>(null);
+	const attachLine = useCallback((node: HTMLDivElement | null) => {
 		lineRef.current = node;
 		if (node?.parentElement) bodyRef.current = node.parentElement;
 	}, []);
 	useChannelListLineSlide({shown: visible, boxRef: bodyRef, lineRef});
-	if (!visible) return null;
+	if (!visible || guildId === null) return null;
+	const openStage = () => NavigationCommands.selectChannel(guildId, channel.id);
 	return (
-		<button
-			ref={attachLine}
-			type="button"
-			tabIndex={-1}
-			className={styles.group}
-			onClick={() => NavigationCommands.selectChannel(guildId ?? undefined, channel.id)}
-			data-flx="app.stage-sidebar-summary.group.click"
-		>
+		<div ref={attachLine} className={voiceListStyles.container} data-flx="app.stage-sidebar-summary.group">
 			<StageSidebarSpeakers
-				speakers={speakers}
 				guildId={guildId}
 				channelId={channel.id}
-				listening={listening}
-				ended={ended}
-				onCard={onCard}
+				speakers={speakers}
 				data-flx="app.stage-sidebar-summary.stage-sidebar-speakers"
 			/>
-		</button>
+			{nobodyOnStage && (
+				<StageSidebarLine
+					icon={MicrophoneIcon}
+					text={i18n._(STAGE_NOBODY_SPEAKING_LINE_DESCRIPTOR)}
+					current={false}
+					onClick={openStage}
+					data-flx="app.stage-sidebar-summary.nobody-line"
+				/>
+			)}
+			{listening > 0 && (
+				<StageSidebarLine
+					icon={HeadphonesIcon}
+					text={i18n._(STAGE_AUDIENCE_COUNT_DESCRIPTOR, {count: listening})}
+					current={listeningHere}
+					onClick={openStage}
+					data-flx="app.stage-sidebar-summary.audience-line"
+				/>
+			)}
+		</div>
 	);
 });
