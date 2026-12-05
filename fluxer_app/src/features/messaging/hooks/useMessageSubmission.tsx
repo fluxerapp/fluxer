@@ -2,6 +2,7 @@
 
 import {accountOwnsActiveView} from '@app/features/auth/state/AccountViewOwnership';
 import type {Channel} from '@app/features/channel/models/Channel';
+import Emoji from '@app/features/emoji/state/Emoji';
 import * as DraftCommands from '@app/features/messaging/commands/DraftCommands';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
@@ -163,6 +164,7 @@ export const useMessageSubmission = ({
 			});
 			SlowmodeCommands.prepareMessageSend(channel.id);
 			const pendingSend = SlowmodeCommands.recordPendingMessageSend(channel.id);
+			Emoji.trackMessageEmojis(message.content);
 			settlePendingSend(
 				channel.id,
 				pendingSend,

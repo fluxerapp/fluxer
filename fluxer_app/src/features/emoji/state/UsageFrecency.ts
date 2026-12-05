@@ -6,11 +6,13 @@ import {MS_PER_DAY} from '@fluxer/date_utils/src/DateConstants';
 export type UsageEntry = Readonly<{
 	count: number;
 	lastUsed: number;
+	score: number;
 }>;
 
 type WireUsageStat = Readonly<{
 	count: number;
 	lastUsedMs: bigint;
+	score: number;
 }>;
 
 export type UsageRanking = Readonly<{
@@ -21,6 +23,7 @@ export type UsageRanking = Readonly<{
 }>;
 
 const USAGE_FRECENCY_HALF_LIFE_MS = 7 * MS_PER_DAY;
+const MAX_SEEDED_USAGE_SCORE = 10;
 export const MAX_TRACKED_USAGE_KEYS = 200;
 const MAX_USAGE_COUNT = 100_000;
 const MAX_USAGE_KEY_LENGTH = 256;
@@ -36,12 +39,15 @@ export function isValidUsageKey(key: string): boolean {
 	return key.length > 0 && key.length <= MAX_USAGE_KEY_LENGTH;
 }
 
-export function usageFrecencyScore(entry: UsageEntry, now: number): number {
-	const ageMs = Math.max(0, now - entry.lastUsed);
-	return Math.log2(entry.count + 1) * 0.5 ** (ageMs / USAGE_FRECENCY_HALF_LIFE_MS);
+function decayUsageScore(score: number, fromMs: number, toMs: number): number {
+	return score * 0.5 ** (Math.max(0, toMs - fromMs) / USAGE_FRECENCY_HALF_LIFE_MS);
 }
 
-function sanitizeUsageEntry(entry: {count: number; lastUsed: number}, now: number): UsageEntry | null {
+export function usageFrecencyScore(entry: UsageEntry, now: number): number {
+	return decayUsageScore(entry.score, entry.lastUsed, now);
+}
+
+function sanitizeUsageEntry(entry: {count: number; lastUsed: number; score: number}, now: number): UsageEntry | null {
 	if (!Number.isFinite(entry.count) || !Number.isFinite(entry.lastUsed)) {
 		return null;
 	}
@@ -50,13 +56,18 @@ function sanitizeUsageEntry(entry: {count: number; lastUsed: number}, now: numbe
 		return null;
 	}
 	const lastUsed = Math.min(Math.max(Math.floor(entry.lastUsed), 0), now);
-	return {count, lastUsed};
+	const score =
+		Number.isFinite(entry.score) && entry.score > 0
+			? Math.min(entry.score, MAX_USAGE_COUNT)
+			: Math.min(count, MAX_SEEDED_USAGE_SCORE);
+	return {count, lastUsed, score};
 }
 
 export function bumpUsageEntry(existing: UsageEntry | undefined, now: number): UsageEntry {
 	return {
 		count: Math.min((existing?.count ?? 0) + 1, MAX_USAGE_COUNT),
 		lastUsed: now,
+		score: Math.min((existing ? usageFrecencyScore(existing, now) : 0) + 1, MAX_USAGE_COUNT),
 	};
 }
 
@@ -90,7 +101,7 @@ function rankEntries(usage: Readonly<Record<string, UsageEntry>>, now: number): 
 }
 
 export function sanitizeUsageMap(
-	input: Readonly<Record<string, {count: number; lastUsed: number}>>,
+	input: Readonly<Record<string, {count: number; lastUsed: number; score: number}>>,
 	now: number,
 	maxKeys: number = MAX_TRACKED_USAGE_KEYS,
 ): Record<string, UsageEntry> {
@@ -128,12 +139,26 @@ export function rankUsageMap(usage: Readonly<Record<string, UsageEntry>>, now: n
 	});
 }
 
-export function usageEntryToWire(entry: UsageEntry): {count: number; lastUsedMs: bigint} {
-	return {count: entry.count, lastUsedMs: BigInt(entry.lastUsed)};
+export function usageEntryToWire(entry: UsageEntry): {count: number; lastUsedMs: bigint; score: number} {
+	return {count: entry.count, lastUsedMs: BigInt(entry.lastUsed), score: entry.score};
 }
 
-export function usageEntryFromWire(stat: {count: number; lastUsedMs: bigint}): {count: number; lastUsed: number} {
-	return {count: stat.count, lastUsed: Number(stat.lastUsedMs)};
+export function usageEntryFromWire(stat: WireUsageStat): {count: number; lastUsed: number; score: number} {
+	return {count: stat.count, lastUsed: Number(stat.lastUsedMs), score: stat.score};
+}
+
+type MergedUsage = Readonly<{entry: UsageEntry; scored: boolean}>;
+
+function mergeUsage(a: MergedUsage, b: MergedUsage): MergedUsage {
+	const lastUsed = Math.max(a.entry.lastUsed, b.entry.lastUsed);
+	const count = Math.max(a.entry.count, b.entry.count);
+	if (a.scored === b.scored) {
+		const score = Math.max(usageFrecencyScore(a.entry, lastUsed), usageFrecencyScore(b.entry, lastUsed));
+		return {entry: {count, lastUsed, score}, scored: a.scored};
+	}
+	const [scored, unscored] = a.scored ? [a.entry, b.entry] : [b.entry, a.entry];
+	const score = usageFrecencyScore(scored, lastUsed) + Math.max(0, unscored.count - scored.count);
+	return {entry: {count, lastUsed, score}, scored: true};
 }
 
 export function mergeWireUsageMaps(
@@ -141,21 +166,24 @@ export function mergeWireUsageMaps(
 	incoming: Readonly<Record<string, WireUsageStat>>,
 	now: number,
 	maxKeys: number = MAX_TRACKED_USAGE_KEYS,
-): Record<string, {count: number; lastUsedMs: bigint}> {
-	const merged: Record<string, {count: number; lastUsed: number}> = {};
+): Record<string, {count: number; lastUsedMs: bigint; score: number}> {
+	const merged: Record<string, MergedUsage> = {};
 	for (const source of [local, incoming]) {
 		for (const [key, stat] of Object.entries(source)) {
 			if (!stat) continue;
-			const entry = usageEntryFromWire(stat);
+			const entry = sanitizeUsageEntry(usageEntryFromWire(stat), now);
+			if (!entry) continue;
+			const next = {entry, scored: Number.isFinite(stat.score) && stat.score > 0};
 			const existing = merged[key];
-			merged[key] = existing
-				? {count: Math.max(existing.count, entry.count), lastUsed: Math.max(existing.lastUsed, entry.lastUsed)}
-				: entry;
+			merged[key] = existing ? mergeUsage(existing, next) : next;
 		}
 	}
-	const sanitized = sanitizeUsageMap(merged, now, maxKeys);
-	const wire: Record<string, {count: number; lastUsedMs: bigint}> = {};
-	for (const [key, entry] of Object.entries(sanitized)) {
+	const entries: Record<string, UsageEntry> = {};
+	for (const [key, {entry}] of Object.entries(merged)) {
+		entries[key] = entry;
+	}
+	const wire: Record<string, {count: number; lastUsedMs: bigint; score: number}> = {};
+	for (const [key, entry] of Object.entries(sanitizeUsageMap(entries, now, maxKeys))) {
 		wire[key] = usageEntryToWire(entry);
 	}
 	return wire;

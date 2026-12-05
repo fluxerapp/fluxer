@@ -4,6 +4,7 @@ import Initialization from '@app/features/app/state/Initialization';
 import type {Channel} from '@app/features/channel/models/Channel';
 import EmojiPicker, {
 	CUSTOM_EMOJI_USAGE_KEY_PREFIX,
+	getEmojiUsageKey,
 	UNICODE_EMOJI_USAGE_KEY_PREFIX,
 } from '@app/features/emoji/state/EmojiPicker';
 import {createEmojiSearchIndex, type EmojiSearchIndex} from '@app/features/emoji/state/EmojiSearchIndex';
@@ -48,6 +49,9 @@ export function normalizeEmojiSearchQuery(query: string): string {
 }
 
 const MAX_ALL_EMOJI_CONTEXT_CACHE_SIZE = 4;
+const MESSAGE_CODE_PATTERN = /```[\s\S]*?```|`[^`\n]*`/g;
+const MESSAGE_CUSTOM_EMOJI_PATTERN = /<a?:[\w~+-]+:(\d+)>/g;
+const MESSAGE_EMOJI_SHORTCODE_PATTERN = /:([^\s:]+):(?::skin-tone-[1-5]:)?/g;
 
 function toFlatUnicodeEmoji(unicodeEmoji: UnicodeEmoji): FlatEmoji {
 	return {
@@ -368,6 +372,47 @@ class Emoji {
 
 	getEmojiById(emojiId: string): FlatEmoji | undefined {
 		return emojiGuildRegistry.getCustomEmojiById(emojiId);
+	}
+
+	private getUnicodeUsageKey(emojiName: string | null): string | null {
+		const emoji = emojiName ? UnicodeEmojis.findEmojiByShortcodeName(emojiName) : null;
+		return emoji ? `${UNICODE_EMOJI_USAGE_KEY_PREFIX}${emoji.uniqueName}` : null;
+	}
+
+	private getCustomUsageKey(emojiId: string): string | null {
+		const emoji = emojiGuildRegistry.getCustomEmojiById(emojiId);
+		return emoji ? getEmojiUsageKey(emoji) : null;
+	}
+
+	trackMessageEmojis(content: string): void {
+		const usageKeys = new Set<string>();
+		const addKey = (key: string | null): void => {
+			if (key) usageKeys.add(key);
+		};
+		const text = content
+			.replace(MESSAGE_CODE_PATTERN, ' ')
+			.replace(MESSAGE_CUSTOM_EMOJI_PATTERN, (_match, emojiId: string) => {
+				addKey(this.getCustomUsageKey(emojiId));
+				return ' ';
+			});
+		for (const match of text.matchAll(MESSAGE_EMOJI_SHORTCODE_PATTERN)) {
+			addKey(this.getUnicodeUsageKey(match[1]));
+		}
+		for (const match of UnicodeEmojis.matchEmojiSurrogates(text)) {
+			addKey(this.getUnicodeUsageKey(match.name));
+		}
+		for (const key of usageKeys) {
+			EmojiPicker.trackEmojiUsage(key);
+		}
+	}
+
+	trackReactionEmoji(emoji: Readonly<{id?: string | null; name: string}>): void {
+		const key = emoji.id
+			? this.getCustomUsageKey(emoji.id)
+			: this.getUnicodeUsageKey(UnicodeEmojis.getSurrogateName(emoji.name));
+		if (key) {
+			EmojiPicker.trackEmojiUsage(key);
+		}
 	}
 
 	getEmojiByUsageKey(emojiKey: string): FlatEmoji | undefined {

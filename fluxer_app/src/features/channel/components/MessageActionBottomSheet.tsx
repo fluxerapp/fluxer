@@ -10,7 +10,6 @@ import {
 } from '@app/features/channel/components/QuickReactionsRow';
 import quickReactionStyles from '@app/features/channel/components/QuickReactionsRow.module.css';
 import type {Channel} from '@app/features/channel/models/Channel';
-import EmojiPicker from '@app/features/emoji/state/EmojiPicker';
 import {ExpressionPickerSheet} from '@app/features/expressions/components/modals/ExpressionPickerSheet';
 import {COPY_LINK_DESCRIPTOR, OPEN_LINK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {useMessageReactions as useMessageReactionsSnapshot} from '@app/features/messaging/hooks/useMessageReactionStore';
@@ -127,7 +126,6 @@ export const MessageActionBottomSheet: React.FC<MessageActionBottomSheetProps> =
 								key={emoji.name}
 								type="button"
 								onClick={() => {
-									EmojiPicker.trackEmoji(emoji);
 									handlers.handleEmojiSelect(emoji);
 									onClose();
 								}}

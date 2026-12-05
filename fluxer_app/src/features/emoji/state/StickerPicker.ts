@@ -50,7 +50,7 @@ class StickerPicker {
 				collapsedCategoryIds: [...s.collapsedCategories],
 			}),
 			applyMessage: (s, m) => {
-				const usage: Record<string, {count: number; lastUsed: number}> = {};
+				const usage: Record<string, {count: number; lastUsed: number; score: number}> = {};
 				for (const [key, stat] of Object.entries(m.usage)) {
 					usage[key] = usageEntryFromWire(stat);
 				}

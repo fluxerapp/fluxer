@@ -7,6 +7,7 @@ package fluxer.user.preferences.v1;
 message UsageStat {
   uint32 count = 1;
   int64 last_used_ms = 2;
+  double score = 3;
 }
 
 message EmojiPickerState {
