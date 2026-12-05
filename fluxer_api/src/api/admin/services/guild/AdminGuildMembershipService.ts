@@ -1,15 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
-import {createGuildID, createUserID, type UserID} from '@app/api/BrandedTypes';
+import {createGuildID, createUserID, type GuildID, type UserID} from '@app/api/BrandedTypes';
+import type {EnforcementDecisionRow} from '@app/api/database/types/EnforcementTypes';
+import type {EnforcementActor} from '@app/api/enforcement/EnforcementActor';
+import {
+	decisionAuditMetadata,
+	type EnforcementDecisionService,
+	type EnforcementProfileField,
+} from '@app/api/enforcement/EnforcementDecisionService';
+import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {GuildService} from '@app/api/guild/services/GuildService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
+import type {GuildMember} from '@app/api/models/GuildMember';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {JoinSourceTypes} from '@fluxer/constants/src/GuildConstants';
+import {UnknownGuildMemberError} from '@fluxer/errors/src/domains/guild/UnknownGuildMemberError';
 import type {
+	AdminGuildMemberClearFieldsRequest,
 	BanGuildMemberRequest,
 	ForceAddUserToGuildRequest,
+	GuildMemberProfileField,
 	KickGuildMemberRequest,
 	UnbanGuildMemberRequest,
 } from '@fluxer/schema/src/domains/admin/AdminGuildSchemas';
@@ -17,8 +29,24 @@ import type {SuccessResponse} from '@fluxer/schema/src/domains/common/CommonPara
 
 interface AdminGuildMembershipServiceDeps {
 	userRepository: UserRepository;
+	guildRepository: GuildRepository;
 	guildService: GuildService;
 	auditService: AdminAuditService;
+	enforcement: EnforcementDecisionService;
+}
+
+function memberProfileValues(
+	member: GuildMember,
+	fields: ReadonlyArray<GuildMemberProfileField>,
+): Map<EnforcementProfileField, string> {
+	const current: Record<GuildMemberProfileField, string | null> = {
+		nick: member.nickname,
+		avatar: member.avatarHash,
+		banner: member.bannerHash,
+		bio: member.bio,
+		pronouns: member.pronouns,
+	};
+	return new Map(fields.flatMap((field) => (current[field] ? [[`guild_${field}`, current[field]] as const] : [])));
 }
 
 export class AdminGuildMembershipService {
@@ -60,6 +88,54 @@ export class AdminGuildMembershipService {
 			metadata: new Map([['guild_id', String(guildId)]]),
 		});
 		return {success: true};
+	}
+
+	async clearMemberFields(
+		guildId: GuildID,
+		userId: UserID,
+		{fields, basis}: AdminGuildMemberClearFieldsRequest,
+		actor: EnforcementActor,
+		requestCache: RequestCache,
+	): Promise<void> {
+		const {userRepository, guildRepository, guildService, auditService, enforcement} = this.deps;
+		const member = await guildRepository.getMember(guildId, userId);
+		if (!member) throw new UnknownGuildMemberError();
+		const user = await userRepository.findUniqueAssert(userId);
+		const resetFields = [...new Set(fields)];
+		const clear = () =>
+			guildService.members.clearMemberProfileAsSystem({guildId, targetId: userId, fields: resetFields, requestCache});
+		let decision: EnforcementDecisionRow | null = null;
+		if (basis.type === 'enforcement') {
+			({decision} = await enforcement.record(
+				{
+					subject: {type: 'user', user},
+					kind: 'profile_reset',
+					input: basis.decision,
+					profileReset: {
+						fields: resetFields.map((field) => `guild_${field}` as const),
+						values: memberProfileValues(member, resetFields),
+					},
+					actor,
+				},
+				clear,
+			));
+		} else {
+			await clear();
+		}
+		await auditService.createAuditLog({
+			adminUserId: actor.adminUserId,
+			targetType: 'guild_member',
+			targetId: userId,
+			action: 'clear_member_fields',
+			auditLogReason: actor.internalNote,
+			metadata: new Map([
+				['guild_id', guildId.toString()],
+				['user_id', userId.toString()],
+				['fields', resetFields.join(',')],
+				['basis', basis.type],
+				...(decision ? decisionAuditMetadata(decision) : []),
+			]),
+		});
 	}
 
 	async banMember(data: BanGuildMemberRequest, adminUserId: UserID, auditLogReason: string | null) {

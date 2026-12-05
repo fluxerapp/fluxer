@@ -85,6 +85,7 @@ import {StageClientUnsupportedError} from '@fluxer/errors/src/domains/stage/Stag
 import {StageFullError} from '@fluxer/errors/src/domains/stage/StageFullError';
 import {UserNotInVoiceError} from '@fluxer/errors/src/domains/user/UserNotInVoiceError';
 import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
+import type {GuildMemberProfileField} from '@fluxer/schema/src/domains/admin/AdminGuildSchemas';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import type {GuildMemberUpdateRequest} from '@fluxer/schema/src/domains/guild/GuildRequestSchemas';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
@@ -422,6 +423,42 @@ export class GuildMemberOperationsService {
 		if (!targetMember) throw new UnknownGuildMemberError();
 		if (guild.ownerId === targetId) throw new MissingPermissionsError();
 		await this.deleteKickedMember(targetMember, SYSTEM_USER_ID);
+	}
+
+	async clearMemberProfileAsSystem(
+		targetMember: GuildMember,
+		fields: ReadonlyArray<GuildMemberProfileField>,
+	): Promise<GuildMember> {
+		const {guildId, userId: targetId} = targetMember;
+		const updateData: MemberUpdateData = {};
+		const preparedAssets: Array<PreparedAssetUpload> = [];
+		for (const field of fields) {
+			if (field === 'avatar' || field === 'banner') {
+				const prepared = await this.entityAssetService.prepareAssetUpload({
+					assetType: field,
+					entityType: 'guild_member',
+					entityId: targetId,
+					guildId,
+					previousHash: field === 'avatar' ? targetMember.avatarHash : targetMember.bannerHash,
+					base64Image: null,
+					errorPath: field,
+				});
+				preparedAssets.push(prepared);
+				updateData[`${field}_hash`] = prepared.newHash;
+			} else {
+				updateData[field] = null;
+			}
+		}
+		const updatedMember = await withGuildMemberRoleWriteLock(this.cacheService, guildId, targetId, async () => {
+			const currentMember = await this.guildRepository.getMember(guildId, targetId);
+			if (!currentMember) throw new UnknownGuildMemberError();
+			return this.guildRepository.upsertMember(
+				this.buildMemberUpdateRow({targetMember: currentMember, updateData, shouldRemoveTemporaryStatus: false}),
+				currentMember.toRow(),
+			);
+		});
+		await this.entityAssetService.commitAssetChanges(preparedAssets);
+		return updatedMember;
 	}
 
 	private async deleteKickedMember(targetMember: GuildMember, actorId: UserID): Promise<void> {

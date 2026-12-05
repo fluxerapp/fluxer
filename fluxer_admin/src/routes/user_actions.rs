@@ -19,7 +19,7 @@ use crate::{
         BasisSubmission, basis_from_form, decision_from_form, network_blocks_from_form,
         skipped_networks_summary,
     },
-    utils::forms::MultiValueForm,
+    utils::{forms::MultiValueForm, snowflake::is_snowflake},
 };
 use std::collections::HashSet;
 
@@ -206,6 +206,30 @@ pub async fn dispatch(
                 Err(error) => {
                     decision_failure("Failed to clear the profile fields", user_id, &error)
                 }
+            }
+        }
+        "clear_member_fields" => {
+            let Some(guild_id) = get("guild_id").filter(|id| is_snowflake(id)) else {
+                return DispatchOutcome::error("Community ID is missing");
+            };
+            let fields = form.list_values_any(&["fields[]", "fields"]);
+            if fields.is_empty() {
+                return DispatchOutcome::error("Choose at least one field");
+            }
+            let basis = match basis_from_form(form) {
+                Ok(basis) => basis,
+                Err(message) => return DispatchOutcome::error(message),
+            };
+            match client
+                .clear_guild_member_fields(&guild_id, user_id, &fields, &basis)
+                .await
+            {
+                Ok(()) => DispatchOutcome::success("Community profile fields cleared"),
+                Err(error) => decision_failure(
+                    "Failed to clear the community profile fields",
+                    user_id,
+                    &error,
+                ),
             }
         }
         "set_bot_status" => {

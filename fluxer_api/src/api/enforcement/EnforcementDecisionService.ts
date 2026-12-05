@@ -77,6 +77,7 @@ import {EnforcementDeletionStartedError} from '@fluxer/errors/src/domains/modera
 import {UnknownEnforcementDecisionError} from '@fluxer/errors/src/domains/moderation/UnknownEnforcementDecisionError';
 import {UnknownReportError} from '@fluxer/errors/src/domains/moderation/UnknownReportError';
 import {UnknownUserError} from '@fluxer/errors/src/domains/user/UnknownUserError';
+import type {GuildMemberProfileField} from '@fluxer/schema/src/domains/admin/AdminGuildSchemas';
 import type {ReportItemOutcome} from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import type {UserProfileField} from '@fluxer/schema/src/domains/admin/AdminUserSchemas';
 import type {
@@ -94,9 +95,11 @@ type EnforcementSubject = {type: 'user'; user: User} | {type: 'guild'; guild: Gu
 
 type ContentRemoval = {type: 'messages'; entries: ReadonlyArray<MessageReference>} | {type: 'all_messages'};
 
+export type EnforcementProfileField = UserProfileField | `guild_${GuildMemberProfileField}`;
+
 interface ProfileReset {
-	fields: ReadonlyArray<UserProfileField>;
-	values: ReadonlyMap<UserProfileField, string>;
+	fields: ReadonlyArray<EnforcementProfileField>;
+	values: ReadonlyMap<EnforcementProfileField, string>;
 }
 
 interface RecordDecisionParams {
