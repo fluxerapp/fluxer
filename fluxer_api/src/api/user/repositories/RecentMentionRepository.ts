@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createMessageID, type GuildID, type MessageID, type UserID} from '@app/api/BrandedTypes';
-import {BatchBuilder, fetchMany, fetchOne} from '@app/api/database/CassandraQueryExecution';
+import {
+	BatchBuilder,
+	deleteOneOrMany,
+	executeEach,
+	fetchMany,
+	fetchOne,
+} from '@app/api/database/CassandraQueryExecution';
 import type {RecentMentionRow} from '@app/api/database/types/UserTypes';
 import {RecentMention} from '@app/api/models/RecentMention';
-import {RecentMentions, RecentMentionsByGuild} from '@app/api/Tables';
+import {RecentMentions} from '@app/api/Tables';
 import {generateSnowflake} from '@fluxer/snowflake/src/Snowflake';
 
 const FETCH_RECENT_MENTION_CQL = RecentMentions.selectCql({
@@ -19,6 +25,7 @@ const createFetchRecentMentionsQuery = (limit: number) =>
 	});
 const BULK_RECENT_MENTION_BATCH_QUERY_LIMIT = 50;
 const MAX_RECENT_MENTION_SCAN_PAGES = 20;
+const RECENT_MENTION_WRITE_CONCURRENCY = 16;
 
 export class RecentMentionRepository {
 	async getRecentMention(userId: UserID, messageId: MessageID): Promise<RecentMention | null> {
@@ -74,81 +81,25 @@ export class RecentMentionRepository {
 	}
 
 	async createRecentMentions(mentions: Array<RecentMentionRow>): Promise<void> {
-		if (mentions.length === 0) {
-			return;
-		}
-		const batch = new BatchBuilder();
-		for (const mention of mentions) {
-			batch.addPrepared(RecentMentions.upsertAll(mention));
-			batch.addPrepared(
-				RecentMentionsByGuild.insert({
-					user_id: mention.user_id,
-					guild_id: mention.guild_id,
-					message_id: mention.message_id,
-					channel_id: mention.channel_id,
-					is_everyone: mention.is_everyone,
-					is_role: mention.is_role,
-				}),
-			);
-		}
-		await batch.executeChunked(BULK_RECENT_MENTION_BATCH_QUERY_LIMIT, false);
+		await executeEach(
+			mentions.map((mention) => RecentMentions.upsertAll(mention)),
+			RECENT_MENTION_WRITE_CONCURRENCY,
+		);
 	}
 
 	async deleteRecentMention(mention: RecentMention): Promise<void> {
-		const batch = new BatchBuilder();
-		batch.addPrepared(RecentMentions.deleteByPk({user_id: mention.userId, message_id: mention.messageId}));
-		batch.addPrepared(
-			RecentMentionsByGuild.deleteByPk({
-				user_id: mention.userId,
-				guild_id: mention.guildId,
-				message_id: mention.messageId,
-			}),
-		);
-		await batch.execute();
+		await deleteOneOrMany(RecentMentions.deleteByPk({user_id: mention.userId, message_id: mention.messageId}));
 	}
 
 	async deleteRecentMentions(mentions: Array<RecentMention>): Promise<void> {
-		if (mentions.length === 0) {
-			return;
-		}
 		const batch = new BatchBuilder();
 		for (const mention of mentions) {
 			batch.addPrepared(RecentMentions.deleteByPk({user_id: mention.userId, message_id: mention.messageId}));
-			batch.addPrepared(
-				RecentMentionsByGuild.deleteByPk({
-					user_id: mention.userId,
-					guild_id: mention.guildId,
-					message_id: mention.messageId,
-				}),
-			);
 		}
 		await batch.executeChunked(BULK_RECENT_MENTION_BATCH_QUERY_LIMIT, false);
 	}
 
 	async deleteAllRecentMentions(userId: UserID): Promise<void> {
-		const mentions = await fetchMany<{
-			guild_id: bigint;
-			message_id: bigint;
-		}>(
-			RecentMentions.selectCql({
-				columns: ['guild_id', 'message_id'],
-				where: RecentMentions.where.eq('user_id'),
-			}),
-			{
-				user_id: userId,
-			},
-		);
-		const batch = new BatchBuilder();
-		batch.addPrepared(RecentMentions.delete({where: RecentMentions.where.eq('user_id')}).bind({user_id: userId}));
-		for (const mention of mentions) {
-			batch.addPrepared(
-				RecentMentionsByGuild.deleteByPk({
-					guild_id: mention.guild_id,
-					user_id: userId,
-					message_id: mention.message_id,
-				}),
-			);
-		}
-		await batch.executeChunked(BULK_RECENT_MENTION_BATCH_QUERY_LIMIT, false);
+		await deleteOneOrMany(RecentMentions.delete({where: RecentMentions.where.eq('user_id')}).bind({user_id: userId}));
 	}
 }

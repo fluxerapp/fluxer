@@ -11,6 +11,7 @@ import {
 import {Logger} from '@app/api/Logger';
 import type {ReadStateMarker} from '@app/api/read_state/ReadStateRepository';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
+import {paceMentionFanout} from '@app/api/worker/tasks/MentionFanoutPace';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import {ReadStateFlags} from '@fluxer/constants/src/ThreadConstants';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
@@ -82,6 +83,7 @@ const handleMentionChunk: WorkerTaskHandler = async (payload, helpers) => {
 		Logger.debug({channelId, messageId}, 'Mention chunk empty, skipping');
 		return;
 	}
+	await paceMentionFanout(mentions.length);
 	const settingsByUserId = new Map<
 		string,
 		{

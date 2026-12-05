@@ -6,15 +6,17 @@ import {
 	advanceRow,
 	advanceRows,
 	BatchBuilder,
+	executeEach,
 	fetchMany,
 	fetchManyInChunks,
 	fetchOne,
 	upsertOne,
 } from '@app/api/database/CassandraQueryExecution';
-import {Db, type DbOp} from '@app/api/database/CassandraTypes';
+import {Db, type DbOp, type PreparedQuery} from '@app/api/database/CassandraTypes';
 import type {ReadStateRow} from '@app/api/database/types/ChannelTypes';
 import {ReadState} from '@app/api/models/ReadState';
 import {ReadStates} from '@app/api/Tables';
+import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {ReadStateFlags} from '@fluxer/constants/src/ThreadConstants';
 
 export interface ReadStateUpsert {
@@ -45,6 +47,7 @@ const FETCH_READ_STATES_BY_CHANNEL_IDS_CQL = ReadStates.selectCql({
 	where: [ReadStates.where.eq('user_id'), ReadStates.where.in('channel_id', 'channel_ids')],
 });
 const BULK_READ_STATE_BATCH_QUERY_LIMIT = 50;
+const MENTION_COUNT_CONCURRENCY = 16;
 
 function markerNeeded(marker: ReadStateMarker | null | undefined, row: ReadStateRow | null): marker is ReadStateMarker {
 	return marker != null && (row?.guild_id == null || row.flags !== marker.flags);
@@ -203,15 +206,21 @@ export class ReadStateRepository {
 	}
 
 	private async incrementMentionCountsByRead(updates: Array<ReadStateMentionUpdate>): Promise<Array<boolean>> {
-		const existingStates = await Promise.all(
-			updates.map(({userId, channelId, messageId, marker}) =>
-				fetchOne<ReadStateRow>(FETCH_READ_STATE_BY_USER_AND_CHANNEL_CQL, {
+		const existingStates = await mapWithConcurrency(
+			updates,
+			MENTION_COUNT_CONCURRENCY,
+			async ({userId, channelId, messageId, marker}) => ({
+				userId,
+				channelId,
+				messageId,
+				marker,
+				state: await fetchOne<ReadStateRow>(FETCH_READ_STATE_BY_USER_AND_CHANNEL_CQL, {
 					user_id: userId,
 					channel_id: channelId,
-				}).then((state) => ({userId, channelId, messageId, marker, state})),
-			),
+				}),
+			}),
 		);
-		const batch = new BatchBuilder();
+		const writes: Array<PreparedQuery> = [];
 		const applied: Array<boolean> = [];
 		for (const {userId, channelId, messageId, marker, state} of existingStates) {
 			if (state) {
@@ -219,7 +228,7 @@ export class ReadStateRepository {
 					applied.push(false);
 					continue;
 				}
-				batch.addPrepared(
+				writes.push(
 					ReadStates.patchByPk(
 						{user_id: userId, channel_id: channelId},
 						{
@@ -235,7 +244,7 @@ export class ReadStateRepository {
 					applied.push(false);
 					continue;
 				}
-				batch.addPrepared(
+				writes.push(
 					ReadStates.upsertAll({
 						user_id: userId,
 						channel_id: channelId,
@@ -248,9 +257,7 @@ export class ReadStateRepository {
 				applied.push(true);
 			}
 		}
-		if (applied.includes(true)) {
-			await batch.executeChunked(BULK_READ_STATE_BATCH_QUERY_LIMIT, false);
-		}
+		await executeEach(writes, MENTION_COUNT_CONCURRENCY);
 		return applied;
 	}
 
