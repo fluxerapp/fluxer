@@ -576,8 +576,7 @@ export class WebhookService {
 		if (!webhook.channelId) throw new UnknownChannelError();
 		const thread = await this.resolveWebhookThread(webhook, threadId);
 		const message = await this.channelRepository.messages.getMessage(thread?.id ?? webhook.channelId, messageId);
-		if (!message) throw new UnknownMessageError();
-		if (message.webhookId !== webhook.id) throw new MissingPermissionsError();
+		if (message?.webhookId !== webhook.id) throw new UnknownMessageError();
 		return message;
 	}
 
