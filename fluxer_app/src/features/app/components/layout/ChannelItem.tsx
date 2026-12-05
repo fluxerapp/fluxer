@@ -6,6 +6,7 @@ import styles from '@app/features/app/components/layout/ChannelItem.module.css';
 import {ChannelItemContent} from '@app/features/app/components/layout/ChannelItemContent';
 import {ChannelItemIcon} from '@app/features/app/components/layout/ChannelItemIcon';
 import channelItemSurfaceStyles from '@app/features/app/components/layout/ChannelItemSurface.module.css';
+import {useChannelListLineSlide} from '@app/features/app/components/layout/ChannelListSlide';
 import {
 	DirectSelectionSurface,
 	markDirectSelection,
@@ -70,6 +71,12 @@ import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
 import CompactVoiceCallHeight, {getGuildVoiceCallExpansionKey} from '@app/features/voice/state/CompactVoiceCallHeight';
 import StageChannels from '@app/features/voice/state/StageChannels';
+import StagePanel from '@app/features/voice/state/StagePanel';
+import StageStartDraft from '@app/features/voice/state/StageStartDraft';
+import {
+	STAGE_ENDED_DESCRIPTOR,
+	STAGE_WAITING_TITLE_DESCRIPTOR,
+} from '@app/features/voice/utils/StageMessageDescriptors';
 import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -77,7 +84,7 @@ import {CaretDownIcon, ChatTeardropIcon, GearIcon, PlusIcon, UserPlusIcon} from 
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {type RefObject, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {ConnectableElement} from 'react-dnd';
 import {useDrag, useDrop} from 'react-dnd';
 import {getEmptyImage} from 'react-dnd-html5-backend';
@@ -140,6 +147,7 @@ const OPEN_CHAT_DESCRIPTOR = msg({
 	comment: 'Tooltip and accessible label for the chat icon shown beside a voice channel in the channel list.',
 });
 const EMPTY_TYPING_USERS: ReadonlyArray<User> = Object.freeze([]);
+const NO_ELEMENT: RefObject<HTMLElement | null> = {current: null};
 
 interface ChannelItemCoreProps {
 	channel: {
@@ -270,7 +278,10 @@ export const ChannelItem = observer(
 		const revealActionButtons = showKeyboardAffordances || actionModalOpen;
 		const actionButtonTabIndex = revealActionButtons ? 0 : -1;
 		const isVoiceSelected =
-			channelIsVoice && connectedVoiceGuildId === guild.id && connectedVoiceChannelId === channel.id;
+			channelIsVoice &&
+			connectedVoiceGuildId === guild.id &&
+			connectedVoiceChannelId === channel.id &&
+			!StageStartDraft.hidesConnection(channel.id);
 		const isSelected = isVoiceSelected || (isSelectedByPath && !isOnMembersRoute);
 		const mentionCount = ReadStates.getMentionCount(channel.id);
 		const unreadBadgesLevel = UserGuildSettings.resolvedUnreadBadgesLevel({
@@ -537,14 +548,29 @@ export const ChannelItem = observer(
 			channelType === ChannelTypes.GUILD_VOICE && channel.userLimit != null && channel.userLimit > 0;
 		const showChatAffordance =
 			allowHoverAffordances && channelIsVoice && !Accessibility.voiceChannelJoinRequiresDoubleClick;
+		const showInviteAffordance = allowHoverAffordances && canInvite && !channelIsCategory;
 		const hasVoiceHoverAffordances =
 			allowHoverAffordances &&
 			!isDraggingAnything &&
 			!channelIsCategory &&
-			(canInvite || canEditChannel || showChatAffordance);
+			(showInviteAffordance || canEditChannel || showChatAffordance);
 		const shouldShowVoiceUserCount = hasVoiceUserLimit && !(hasVoiceHoverAffordances && hoverAffordancesActive);
 		const showMentionBadge = !isSelected && hasMentions && !hoverAffordancesActive;
-		const stageTopic = channelIsStage ? (StageChannels.getInstance(channel.id)?.topic ?? null) : null;
+		const liveStageTopic = channelIsStage ? (StageChannels.getInstance(channel.id)?.topic ?? null) : null;
+		const inThisStage =
+			channelIsStage && VoiceRuntime.guildId === channel.guildId && VoiceRuntime.channelId === channel.id;
+		let stageLine = liveStageTopic;
+		if (stageLine == null && inThisStage) stageLine = i18n._(STAGE_WAITING_TITLE_DESCRIPTOR);
+		if (stageLine == null && channelIsStage && StageChannels.hasEnded(channel.id)) {
+			stageLine = i18n._(STAGE_ENDED_DESCRIPTOR);
+		}
+		const subtitleRef = useRef<HTMLSpanElement | null>(null);
+		useChannelListLineSlide({
+			shown: Boolean(stageLine),
+			boxRef: channelIsStage ? dropTargetRef : NO_ELEMENT,
+			lineRef: subtitleRef,
+			rowRef: channelIsStage ? elementRef : NO_ELEMENT,
+		});
 		const channelItemClassName = clsx(
 			styles.channelItem,
 			channelItemSurfaceStyles.channelItemSurface,
@@ -567,7 +593,7 @@ export const ChannelItem = observer(
 			channelIsVoice && styles.channelItemVoice,
 			hoverAffordancesActive && styles.channelItemHoverAffordancesActive,
 			grouped && styles.channelItemGrouped,
-			stageTopic && styles.channelItemStacked,
+			stageLine && styles.channelItemStacked,
 		);
 		const handleKeyDown = useCallback(
 			(e: React.KeyboardEvent) => {
@@ -608,9 +634,10 @@ export const ChannelItem = observer(
 			);
 		}, [channel.id, armActionModalReturn]);
 		const handleOpenChatClick = useCallback(() => {
-			collapseVoiceCallView();
+			if (channelIsStage) StagePanel.open(channel.id, 'chat');
+			else collapseVoiceCallView();
 			navigateToChannel();
-		}, [collapseVoiceCallView, navigateToChannel]);
+		}, [channelIsStage, channel.id, collapseVoiceCallView, navigateToChannel]);
 		const handleCreateChannelClick = useCallback(
 			(e: React.MouseEvent) => {
 				e.stopPropagation();
@@ -731,7 +758,7 @@ export const ChannelItem = observer(
 								/>
 							</div>
 						)}
-						{allowHoverAffordances && canInvite && !channelIsCategory && (
+						{showInviteAffordance && (
 							<div className={styles.hoverAffordance} data-flx="app.channel-item.hover-affordance">
 								<ChannelItemIcon
 									icon={UserPlusIcon}
@@ -820,7 +847,8 @@ export const ChannelItem = observer(
 					name={channel.name ?? ''}
 					actions={channelActionsNode}
 					isCategory={channelIsCategory}
-					subtitle={stageTopic}
+					subtitle={stageLine}
+					subtitleRef={subtitleRef}
 					data-flx="app.channel-item.channel-item-content"
 				/>
 			</GenericChannelItem>

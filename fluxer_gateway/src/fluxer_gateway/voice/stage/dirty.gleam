@@ -40,7 +40,12 @@ pub fn send_own(
 }
 
 pub fn touch_counts(run: Run, env: Env) -> Run {
-  stage_env.arm(run, env, CountsFlush, settings.counts_ms(stage_env.large(env)))
+  stage_env.arm_leading(
+    run,
+    env,
+    CountsFlush,
+    settings.counts_ms(stage_env.large(env)),
+  )
 }
 
 pub fn touch_list(run: Run, env: Env, channel: ChannelId) -> Run {
@@ -50,7 +55,40 @@ pub fn touch_list(run: Run, env: Env, channel: ChannelId) -> Run {
     False ->
       run
       |> stage_env.put_audience(channel, Audience(..found, list_dirty: True))
-      |> stage_env.arm(env, ListFlush, settings.audience_list_ms())
+      |> stage_env.arm_leading(env, ListFlush, settings.audience_list_ms())
+  }
+}
+
+pub fn flush_list_soon(run: Run, env: Env, channel: ChannelId) -> Run {
+  let found = stage_env.audience(run, env, channel)
+  case found.list_dirty && !dict.is_empty(found.subscribers) {
+    False -> run
+    True ->
+      run
+      |> stage_env.disarm(ListFlush)
+      |> stage_env.arm(env, ListFlush, 0)
+  }
+}
+
+pub fn flush_moderators_soon(run: Run, env: Env, channel: ChannelId) -> Run {
+  let found = stage_env.audience(run, env, channel)
+  case dict.is_empty(found.moderator_dirty) {
+    True -> run
+    False ->
+      run
+      |> stage_env.disarm(ModeratorFlush)
+      |> stage_env.arm(env, ModeratorFlush, 0)
+  }
+}
+
+pub fn flush_counts_soon(run: Run, env: Env, channel: ChannelId) -> Run {
+  let found = stage_env.audience(run, env, channel)
+  case found.confirmed == found.sent.listeners {
+    True -> run
+    False ->
+      run
+      |> stage_env.disarm(CountsFlush)
+      |> stage_env.arm(env, CountsFlush, 0)
   }
 }
 

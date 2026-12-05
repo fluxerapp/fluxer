@@ -22,7 +22,8 @@ import {
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import {selectVoiceEngineV2AppEffectiveSelfMuteForVoiceStatePayload} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
-import {isStageChannelId, isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
+import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
+import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {isParticipantVoicePermissionMuted} from '@app/features/voice/utils/VoicePermissionUtils';
 import {
 	UNKNOWN_USER_DESCRIPTOR,
@@ -209,6 +210,7 @@ export function useVoiceParticipantAvatarEntries({
 	const localEffectiveSelfMute =
 		voiceEngineV2Model !== null && selectVoiceEngineV2AppEffectiveSelfMuteForVoiceStatePayload(voiceEngineV2Model);
 	const localSelfDeaf = LocalVoiceState.getSelfDeaf();
+	const stageRevision = StageOptimisticRoles.revision;
 	const sortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
 	return useMemo(() => {
 		if (!channelId) return [];
@@ -217,7 +219,7 @@ export function useVoiceParticipantAvatarEntries({
 			VoiceRuntime.getAllVoiceStatesInChannel(guildId ?? ME, channelId),
 		)) {
 			if (!voiceState.user_id) continue;
-			if (isStageChannelId(channelId) && !isStageSpeakerState(voiceState)) continue;
+			if (isStageChannelId(channelId) && !StageOptimisticRoles.isSpeaker(voiceState)) continue;
 			const user = Users.getUser(voiceState.user_id);
 			if (!user) continue;
 			const snapshot = VoiceRuntime.getParticipantByUserIdAndConnectionId(voiceState.user_id, connectionId) ?? null;
@@ -255,7 +257,15 @@ export function useVoiceParticipantAvatarEntries({
 			channelId,
 			getTieBreaker: (entry) => entry.connectionId,
 		});
-	}, [channelId, connectionVoiceStates, guildId, localEffectiveSelfMute, localSelfDeaf, participantSnapshots]);
+	}, [
+		channelId,
+		connectionVoiceStates,
+		guildId,
+		localEffectiveSelfMute,
+		localSelfDeaf,
+		participantSnapshots,
+		stageRevision,
+	]);
 }
 
 interface VoiceParticipantPopoutRowProps {

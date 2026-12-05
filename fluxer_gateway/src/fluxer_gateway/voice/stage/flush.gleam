@@ -37,7 +37,9 @@ fn stage_channels(run: Run) -> List(ChannelId) {
 }
 
 pub fn counts(run: Run, env: Env) -> Run {
-  let run = stage_env.disarm(run, model.CountsFlush)
+  let run =
+    stage_env.disarm(run, model.CountsFlush)
+    |> stage_env.flushed(env, model.CountsFlush)
   list.fold(stage_channels(run), run, fn(acc, channel) {
     let acc = video_gate(acc, env, channel)
     let aud = stage_env.audience(acc, env, channel)

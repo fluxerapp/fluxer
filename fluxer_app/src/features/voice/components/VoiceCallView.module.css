@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
 :global(:root) {
+	--voice-call-canvas: #000;
+	--voice-call-edge: #25242a;
 	--voice-surface-0: #0d0d0f;
 	--voice-surface-1: #151517;
 	--voice-surface-2: #1c1c1e;
@@ -25,9 +27,9 @@
 	--voice-hud-button-bg: #000;
 	--voice-hud-button-bg-hover: #111;
 	--voice-edge-gradient-extension: 2.5rem;
-	--voice-edge-gradient-base: rgba(0, 0, 0, 0.84);
-	--voice-edge-gradient-mid: rgba(0, 0, 0, 0.58);
-	--voice-edge-gradient-feather: rgba(0, 0, 0, 0.24);
+	--voice-edge-gradient-base: color-mix(in srgb, var(--voice-call-canvas) 84%, transparent);
+	--voice-edge-gradient-mid: color-mix(in srgb, var(--voice-call-canvas) 58%, transparent);
+	--voice-edge-gradient-feather: color-mix(in srgb, var(--voice-call-canvas) 24%, transparent);
 	--voice-header-gradient: linear-gradient(
 		to bottom,
 		var(--voice-edge-gradient-base) 0%,
@@ -885,16 +887,16 @@
 	border: 0;
 	outline: 0;
 	z-index: 39999;
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 .voiceCallFullscreen::backdrop {
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 :global(:root[data-voice-call-fullscreen='true']),
 :global(:root[data-voice-call-fullscreen='true'] body) {
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 .voiceRoot {
@@ -1163,7 +1165,7 @@
 	grid-template-areas: 'header' 'main' 'footer';
 	height: 100%;
 	width: 100%;
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 .rootFocused .mainContent {
@@ -1478,55 +1480,46 @@
 	position: relative;
 }
 
-.rootStage {
-	background-color: var(--stage-canvas);
-}
-
 .stageControlBar {
 	align-items: center;
-	height: calc(5rem + env(safe-area-inset-bottom, 0px));
-	padding: 0 1rem env(safe-area-inset-bottom, 0px);
+	min-height: calc(5rem + env(safe-area-inset-bottom, 0px));
+	padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
 	box-sizing: border-box;
-	border-top: 0.0625rem solid var(--stage-hairline);
-	background-color: var(--stage-strip);
+	background: transparent;
 	pointer-events: auto;
 }
 
-.fullscreenButtonWrap.stageCornerWrap {
-	inset-inline-end: 1rem;
-	bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
-	margin-bottom: 0;
-	gap: var(--spacing-1);
-}
-
-.fullscreenButtonWrap.stageCornerWrap button {
-	width: 2rem;
-	height: 2rem;
-	border: none;
-	border-radius: var(--radius-lg);
-	background: none;
-	box-shadow: none;
-	color: var(--text-secondary);
-}
-
-.fullscreenButtonWrap.stageCornerWrap button > svg {
-	width: 1.25rem;
-	height: 1.25rem;
-}
-
-.fullscreenButtonWrap.stageCornerWrap button:hover {
-	background-color: var(--stage-surface-hover);
-	color: var(--text-primary);
-}
-
-.stageInviteCorner {
-	position: absolute;
-	inset-inline-start: 1rem;
-	bottom: calc(2.5rem - 1.0625rem + env(safe-area-inset-bottom, 0px));
-	z-index: 35;
+.root:has([data-stage-waiting]) .stageControlBar {
+	background-color: color-mix(in srgb, var(--brand-primary) 7%, var(--stage-canvas));
 }
 
 .mainContentStage {
 	align-items: stretch;
 	padding: 0;
+}
+
+.stageHud {
+	--stage-hud-opacity: 1;
+}
+
+.stageHud .stageHudItem {
+	opacity: var(--stage-hud-opacity);
+	transition: opacity 160ms ease-out;
+}
+
+@media (hover: hover) {
+	.stageHud:not(.pointerActive, .contextMenuActive, .keyboardModeActive, .stageHudPinned, :has(.stageHudItem:hover)) {
+		--stage-hud-opacity: 0;
+	}
+
+	.stageHud:not(.pointerActive, .contextMenuActive, .keyboardModeActive, .stageHudPinned, :has(.stageHudItem:hover))
+		:is(.stageHudItem, .stageHudItem *) {
+		pointer-events: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.stageHud .stageHudItem {
+		transition: none;
+	}
 }

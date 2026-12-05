@@ -8,18 +8,14 @@ import * as StageCommands from '@app/features/voice/commands/StageCommands';
 import styles from '@app/features/voice/components/stage/StageRoleControls.module.css';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import {
+	ACCEPT_INVITE_DESCRIPTOR,
 	CANCEL_REQUEST_DESCRIPTOR,
-	INVITED_STATUS_DESCRIPTOR,
 	LEAVE_THE_STAGE_DESCRIPTOR,
 	RAISE_HAND_DISABLED_DESCRIPTOR,
 	REQUEST_TO_SPEAK_DESCRIPTOR,
-	ROLE_HAND_RAISED_DESCRIPTOR,
-	ROLE_LISTENING_DESCRIPTOR,
-	ROLE_SPEAKER_DESCRIPTOR,
 	SPEAK_ON_STAGE_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
 import {canManageStageSpeakers, canRequestToSpeak, type StageRole} from '@app/features/voice/utils/StageUtils';
-import type {MessageDescriptor} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {ArrowDownIcon, ArrowUpIcon, HandPalmIcon, UserIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
@@ -27,23 +23,11 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useState} from 'react';
 
-export function stageRoleLabel(role: StageRole): MessageDescriptor {
-	switch (role) {
-		case 'speaker':
-			return ROLE_SPEAKER_DESCRIPTOR;
-		case 'requesting':
-			return ROLE_HAND_RAISED_DESCRIPTOR;
-		case 'invited':
-			return INVITED_STATUS_DESCRIPTOR;
-		default:
-			return ROLE_LISTENING_DESCRIPTOR;
-	}
-}
-
 function RoleButton({
 	icon,
 	label,
-	text,
+	className,
+	activeClassName,
 	active = false,
 	disabled = false,
 	pending,
@@ -51,52 +35,43 @@ function RoleButton({
 }: {
 	icon: React.ReactNode;
 	label: string;
-	text?: string;
+	className: string;
+	activeClassName: string;
 	active?: boolean;
 	disabled?: boolean;
 	pending: boolean;
 	onClick: () => void;
 }) {
-	const button = (
-		<FocusRing offset={-2} data-flx="voice.stage.stage-role-controls.role-button.focus-ring">
-			<button
-				type="button"
-				className={clsx(
-					styles.roleButton,
-					text && styles.roleButtonLabeled,
-					active && styles.roleButtonActive,
-					disabled && styles.roleButtonDisabled,
-				)}
-				disabled={pending}
-				aria-disabled={disabled || undefined}
-				aria-busy={pending || undefined}
-				aria-label={label}
-				aria-pressed={text ? undefined : active}
-				onClick={disabled ? undefined : onClick}
-				data-flx="voice.stage.stage-role-controls.role-button.click"
-			>
-				{icon}
-				{text && (
-					<span className={styles.roleButtonText} data-flx="voice.stage.stage-role-controls.role-button.text">
-						{text}
-					</span>
-				)}
-			</button>
-		</FocusRing>
-	);
-	if (text) return button;
 	return (
 		<Tooltip text={label} data-flx="voice.stage.stage-role-controls.role-button.tooltip">
-			{button}
+			<FocusRing offset={-2} data-flx="voice.stage.stage-role-controls.role-button.focus-ring">
+				<button
+					type="button"
+					className={clsx(className, active && activeClassName, disabled && 'disabled')}
+					disabled={pending}
+					aria-disabled={disabled || undefined}
+					aria-busy={pending || undefined}
+					aria-label={label}
+					aria-pressed={active}
+					onClick={disabled ? undefined : onClick}
+					data-flx="voice.stage.stage-role-controls.role-button.click"
+				>
+					{icon}
+				</button>
+			</FocusRing>
 		</Tooltip>
 	);
 }
 
-function MoveIcon({direction}: {direction: 'up' | 'down'}) {
+function MoveIcon({direction, className}: {direction: 'up' | 'down'; className?: string}) {
 	const Arrow = direction === 'up' ? ArrowUpIcon : ArrowDownIcon;
 	return (
-		<span className={styles.composedIcon} aria-hidden={true} data-flx="voice.stage.stage-role-controls.move-icon">
-			<UserIcon size={remFromPx(20)} weight="fill" data-flx="voice.stage.stage-role-controls.user-icon" />
+		<span
+			className={clsx(styles.composedIcon, className)}
+			aria-hidden={true}
+			data-flx="voice.stage.stage-role-controls.move-icon"
+		>
+			<UserIcon size="100%" weight="fill" data-flx="voice.stage.stage-role-controls.user-icon" />
 			<Arrow
 				size={remFromPx(11)}
 				weight="bold"
@@ -107,88 +82,129 @@ function MoveIcon({direction}: {direction: 'up' | 'down'}) {
 	);
 }
 
+export function StageAcceptInviteButton({channel, className}: {channel: Channel; className: string}) {
+	const {i18n} = useLingui();
+	const [pending, setPending] = useState(false);
+	const label = i18n._(ACCEPT_INVITE_DESCRIPTOR);
+	return (
+		<Tooltip text={label} data-flx="voice.stage.stage-accept-invite-button.tooltip">
+			<FocusRing offset={-2} data-flx="voice.stage.stage-accept-invite-button.focus-ring">
+				<button
+					type="button"
+					className={className}
+					disabled={pending}
+					aria-busy={pending || undefined}
+					aria-label={label}
+					onClick={() => {
+						setPending(true);
+						void StageCommands.acceptSpeakerInvite(channel.guildId ?? '', channel.id).finally(() => setPending(false));
+					}}
+					data-flx="voice.stage.stage-accept-invite-button.click"
+				>
+					<MoveIcon
+						direction="up"
+						className={styles.acceptIcon}
+						data-flx="voice.stage.stage-accept-invite-button.icon"
+					/>
+				</button>
+			</FocusRing>
+		</Tooltip>
+	);
+}
+
 export const StageRoleControls = observer(function StageRoleControls({
 	channel,
 	role,
-	iconOnly,
+	className,
+	activeClassName,
+	iconClassName,
 }: {
 	channel: Channel;
 	role: StageRole;
-	iconOnly: boolean;
+	className: string;
+	activeClassName: string;
+	iconClassName: string;
 }) {
 	const {i18n} = useLingui();
 	const [pending, setPending] = useState(false);
 	const guildId = channel.guildId ?? '';
-	const live = StageChannels.isLive(channel.id);
-	const canManage = canManageStageSpeakers(channel);
+	const live = StageChannels.getShownInstance(channel.id) !== null;
 	const run = (action: () => Promise<unknown>) => {
 		setPending(true);
 		void action().finally(() => setPending(false));
 	};
-	const handIcon = (
-		<HandPalmIcon size={remFromPx(20)} weight="fill" data-flx="voice.stage.stage-role-controls.hand-icon" />
-	);
+	const shared = {className, activeClassName, pending};
 	if (role === 'speaker') {
-		const label = i18n._(LEAVE_THE_STAGE_DESCRIPTOR);
 		return (
 			<RoleButton
-				icon={<MoveIcon direction="down" data-flx="voice.stage.stage-role-controls.leave-icon" />}
-				label={label}
-				text={iconOnly ? undefined : label}
-				pending={pending}
+				{...shared}
+				icon={
+					<MoveIcon direction="down" className={iconClassName} data-flx="voice.stage.stage-role-controls.leave-icon" />
+				}
+				label={i18n._(LEAVE_THE_STAGE_DESCRIPTOR)}
 				onClick={() => run(() => StageCommands.moveSelfToAudience(guildId, channel.id))}
 				data-flx="voice.stage.stage-role-controls.leave-the-stage"
 			/>
 		);
 	}
-	let hand: React.ReactNode = null;
 	if (role === 'invited') {
-		hand = (
+		return (
 			<RoleButton
-				icon={handIcon}
-				label={i18n._(CANCEL_REQUEST_DESCRIPTOR)}
+				{...shared}
+				icon={
+					<MoveIcon direction="up" className={iconClassName} data-flx="voice.stage.stage-role-controls.accept-icon" />
+				}
+				label={i18n._(ACCEPT_INVITE_DESCRIPTOR)}
 				active={true}
-				pending={pending}
-				onClick={() => run(() => StageCommands.declineSpeakerInvite(guildId, channel.id))}
-				data-flx="voice.stage.stage-role-controls.cancel-invite"
+				onClick={() => run(() => StageCommands.acceptSpeakerInvite(guildId, channel.id))}
+				data-flx="voice.stage.stage-role-controls.accept-invite"
 			/>
 		);
-	} else if (role === 'requesting') {
-		hand = (
+	}
+	if (role === 'requesting') {
+		return (
 			<RoleButton
-				icon={handIcon}
+				{...shared}
+				icon={
+					<HandPalmIcon weight="fill" className={iconClassName} data-flx="voice.stage.stage-role-controls.hand-icon" />
+				}
 				label={i18n._(CANCEL_REQUEST_DESCRIPTOR)}
 				active={true}
-				pending={pending}
 				onClick={() => run(() => StageCommands.lowerHand(guildId, channel.id))}
 				data-flx="voice.stage.stage-role-controls.lower-hand"
 			/>
 		);
-	} else if (live) {
-		const allowed = canRequestToSpeak(channel);
-		hand = (
+	}
+	if (canManageStageSpeakers(channel)) {
+		return (
 			<RoleButton
-				icon={handIcon}
-				label={i18n._(allowed ? REQUEST_TO_SPEAK_DESCRIPTOR : RAISE_HAND_DISABLED_DESCRIPTOR)}
-				disabled={!allowed}
-				pending={pending}
-				onClick={() => run(() => StageCommands.raiseHand(guildId, channel.id))}
-				data-flx="voice.stage.stage-role-controls.raise-hand"
+				{...shared}
+				icon={
+					<MoveIcon direction="up" className={iconClassName} data-flx="voice.stage.stage-role-controls.speak-icon" />
+				}
+				label={i18n._(SPEAK_ON_STAGE_DESCRIPTOR)}
+				onClick={() => run(() => StageCommands.speakOnStage(guildId, channel.id))}
+				data-flx="voice.stage.stage-role-controls.speak-on-stage"
 			/>
 		);
 	}
+	const allowed = live && canRequestToSpeak(channel);
 	return (
-		<>
-			{hand}
-			{canManage && (
-				<RoleButton
-					icon={<MoveIcon direction="up" data-flx="voice.stage.stage-role-controls.speak-icon" />}
-					label={i18n._(SPEAK_ON_STAGE_DESCRIPTOR)}
-					pending={pending}
-					onClick={() => run(() => StageCommands.speakOnStage(guildId, channel.id))}
-					data-flx="voice.stage.stage-role-controls.speak-on-stage"
-				/>
-			)}
-		</>
+		<RoleButton
+			{...shared}
+			icon={
+				<HandPalmIcon weight="fill" className={iconClassName} data-flx="voice.stage.stage-role-controls.hand-icon--2" />
+			}
+			label={
+				live && !canRequestToSpeak(channel)
+					? i18n._(RAISE_HAND_DISABLED_DESCRIPTOR)
+					: i18n._(REQUEST_TO_SPEAK_DESCRIPTOR)
+			}
+			disabled={!allowed}
+			onClick={() => {
+				if (StageChannels.isLive(channel.id)) run(() => StageCommands.raiseHand(guildId, channel.id));
+			}}
+			data-flx="voice.stage.stage-role-controls.raise-hand"
+		/>
 	);
 });

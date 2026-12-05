@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import headerStyles from '@app/features/channel/components/ChannelHeader.module.css';
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
@@ -11,6 +12,7 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {InviteModal} from '@app/features/invite/components/modals/InviteModal';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import {CheckboxItem} from '@app/features/ui/action_menu/ContextMenu';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
@@ -20,39 +22,48 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {MenuBottomSheet} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
+import {HideOwnCameraConfirmModal} from '@app/features/voice/components/modals/HideOwnCameraConfirmModal';
 import styles from '@app/features/voice/components/stage/StageHeader.module.css';
 import {StageRequestsButton} from '@app/features/voice/components/stage/StageRequests';
 import {openEndStageConfirm, openStageTopicModal} from '@app/features/voice/components/stage/StageTopicModal';
+import voiceCallStyles from '@app/features/voice/components/VoiceCallView.module.css';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import StageChannels, {useStageCounts} from '@app/features/voice/state/StageChannels';
+import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import StagePanel from '@app/features/voice/state/StagePanel';
-import StageWindowActions from '@app/features/voice/state/StageWindowActions';
+import StageWaitingMusic from '@app/features/voice/state/StageWaitingMusic';
+import VoicePrompts from '@app/features/voice/state/VoicePrompts';
+import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {
 	EDIT_TOPIC_DESCRIPTOR,
-	END_STAGE_DESCRIPTOR,
+	END_STAGE_FOR_EVERYONE_DESCRIPTOR,
+	SHOW_MY_OWN_CAMERA_DESCRIPTOR,
 	STAGE_AUDIENCE_COUNT_DESCRIPTOR,
 	STAGE_CHAT_DESCRIPTOR,
-	STAGE_FULL_SCREEN_DESCRIPTOR,
 	STAGE_MORE_OPTIONS_DESCRIPTOR,
-	STAGE_POP_OUT_DESCRIPTOR,
+	STAGE_MUSIC_MENU_DESCRIPTOR,
 	STAGE_SPEAKING_COUNT_DESCRIPTOR,
 	START_STAGE_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
 import {canManageStageSpeakers, canModerateStage} from '@app/features/voice/utils/StageUtils';
+import {getVoiceVideoSettingsLabel} from '@app/features/voice/utils/VoiceMessageDescriptors';
+import {isStageVideoAllowed} from '@app/features/voice/utils/VoicePermissionUtils';
 import {useLingui} from '@lingui/react/macro';
 import {
 	ArrowLeftIcon,
-	ArrowSquareOutIcon,
 	BellIcon,
 	BroadcastIcon,
 	ChatCircleIcon,
-	CornersOutIcon,
 	DotsThreeIcon,
+	GearSixIcon,
+	HeadphonesIcon,
 	MicrophoneIcon,
+	MusicNoteIcon,
 	PencilSimpleIcon,
-	StopCircleIcon,
 	UserPlusIcon,
-	UsersIcon,
+	VideoCameraIcon,
+	XCircleIcon,
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
@@ -65,7 +76,9 @@ interface StageMenuAction {
 	readonly icon: React.ReactNode;
 	readonly danger: boolean;
 	readonly run: () => void;
-	readonly group: 'moderation' | 'general' | 'window';
+	readonly checked?: boolean;
+	readonly disabled?: boolean;
+	readonly group: 'chat' | 'moderation' | 'general' | 'settings' | 'end';
 }
 
 export function openStageInvite(channel: Channel): void {
@@ -85,6 +98,42 @@ function openNotificationSettings(channel: Channel): void {
 			/>
 		)),
 	);
+}
+
+function openVoiceVideoSettings(): void {
+	ModalCommands.push(
+		modal(
+			() => (
+				<UserSettingsModal
+					initialTab="voice_video"
+					data-flx="voice.stage.stage-header.open-voice-video-settings.user-settings-modal"
+				/>
+			),
+			'user-settings',
+		),
+	);
+}
+
+function toggleOwnCamera(): void {
+	if (!VoiceSettings.showMyOwnCamera) {
+		VoiceSettingsCommands.update({showMyOwnCamera: true});
+		return;
+	}
+	if (VoicePrompts.getSkipHideOwnCameraConfirm()) {
+		VoiceSettingsCommands.update({showMyOwnCamera: false});
+		return;
+	}
+	ModalCommands.push(
+		modal(() => (
+			<HideOwnCameraConfirmModal data-flx="voice.stage.stage-header.toggle-own-camera.hide-own-camera-confirm-modal" />
+		)),
+	);
+}
+
+function isLocalStageSpeaker(channel: Channel): boolean {
+	const voiceState = VoiceRuntime.getCurrentUserVoiceState(channel.guildId);
+	if (voiceState?.channel_id !== channel.id) return false;
+	return StageOptimisticRoles.roleOf(voiceState) === 'speaker';
 }
 
 function stageMenuActions(
@@ -107,43 +156,11 @@ function stageMenuActions(
 			),
 			danger: false,
 			run: onOpenChat,
-			group: 'general',
+			group: 'chat',
 		});
 	}
-	const windowActions = StageWindowActions.get(channel.id);
-	if (windowActions?.popOut) {
-		actions.push({
-			key: 'pop-out',
-			label: i18n._(STAGE_POP_OUT_DESCRIPTOR),
-			icon: (
-				<ArrowSquareOutIcon
-					size={remFromPx(20)}
-					weight="bold"
-					data-flx="voice.stage.stage-header.stage-menu-actions.arrow-square-out-icon"
-				/>
-			),
-			danger: false,
-			run: windowActions.popOut,
-			group: 'window',
-		});
-	}
-	if (windowActions?.fullscreen) {
-		actions.push({
-			key: 'full-screen',
-			label: i18n._(STAGE_FULL_SCREEN_DESCRIPTOR),
-			icon: (
-				<CornersOutIcon
-					size={remFromPx(20)}
-					weight="bold"
-					data-flx="voice.stage.stage-header.stage-menu-actions.corners-out-icon"
-				/>
-			),
-			danger: false,
-			run: windowActions.fullscreen,
-			group: 'window',
-		});
-	}
-	if (canModerateStage(channel)) {
+	const moderator = canModerateStage(channel);
+	if (moderator) {
 		actions.push({
 			key: 'topic',
 			label: i18n._(live ? EDIT_TOPIC_DESCRIPTOR : START_STAGE_DESCRIPTOR),
@@ -164,22 +181,6 @@ function stageMenuActions(
 			run: () => openStageTopicModal(channel, live ? 'edit' : 'start'),
 			group: 'moderation',
 		});
-		if (live) {
-			actions.push({
-				key: 'end',
-				label: i18n._(END_STAGE_DESCRIPTOR),
-				icon: (
-					<StopCircleIcon
-						size={remFromPx(20)}
-						weight="bold"
-						data-flx="voice.stage.stage-header.stage-menu-actions.stop-circle-icon"
-					/>
-				),
-				danger: true,
-				run: () => openEndStageConfirm(channel),
-				group: 'moderation',
-			});
-		}
 	}
 	actions.push(
 		{
@@ -207,26 +208,95 @@ function stageMenuActions(
 			group: 'general',
 		},
 	);
+	if (isLocalStageSpeaker(channel) && isStageVideoAllowed(channel.guildId ?? '', channel.id)) {
+		actions.push({
+			key: 'own-camera',
+			label: i18n._(SHOW_MY_OWN_CAMERA_DESCRIPTOR),
+			icon: (
+				<VideoCameraIcon
+					size={remFromPx(20)}
+					weight="fill"
+					data-flx="voice.stage.stage-header.stage-menu-actions.video-camera-icon"
+				/>
+			),
+			danger: false,
+			checked: VoiceSettings.showMyOwnCamera,
+			run: toggleOwnCamera,
+			group: 'settings',
+		});
+	}
+	if (VoiceRuntime.channelId === channel.id) {
+		actions.push({
+			key: 'stage-music',
+			label: i18n._(STAGE_MUSIC_MENU_DESCRIPTOR),
+			icon: (
+				<MusicNoteIcon
+					size={remFromPx(20)}
+					weight="fill"
+					data-flx="voice.stage.stage-header.stage-menu-actions.music-note-icon"
+				/>
+			),
+			danger: false,
+			checked: StageWaitingMusic.blocked === null && StageWaitingMusic.on,
+			disabled: StageWaitingMusic.blocked !== null,
+			run: StageWaitingMusic.toggle,
+			group: 'settings',
+		});
+	}
+	actions.push({
+		key: 'voice-video-settings',
+		label: getVoiceVideoSettingsLabel(i18n),
+		icon: (
+			<GearSixIcon
+				size={remFromPx(20)}
+				weight="fill"
+				data-flx="voice.stage.stage-header.stage-menu-actions.gear-six-icon"
+			/>
+		),
+		danger: false,
+		run: openVoiceVideoSettings,
+		group: 'settings',
+	});
+	if (moderator && live) {
+		actions.push({
+			key: 'end',
+			label: i18n._(END_STAGE_FOR_EVERYONE_DESCRIPTOR),
+			icon: (
+				<XCircleIcon
+					size={remFromPx(20)}
+					weight="fill"
+					data-flx="voice.stage.stage-header.stage-menu-actions.x-circle-icon"
+				/>
+			),
+			danger: true,
+			run: () => openEndStageConfirm(channel),
+			group: 'end',
+		});
+	}
 	return actions;
 }
 
+const MENU_GROUP_ORDER: ReadonlyArray<StageMenuAction['group']> = ['chat', 'moderation', 'general', 'settings', 'end'];
+
 function groupActions(actions: ReadonlyArray<StageMenuAction>): Array<Array<StageMenuAction>> {
-	const chat = actions.filter((action) => action.key === 'chat');
-	const moderation = actions.filter((action) => action.group === 'moderation');
-	const general = actions.filter((action) => action.group === 'general' && action.key !== 'chat');
-	const windowGroup = actions.filter((action) => action.group === 'window');
-	return [chat, moderation, general, windowGroup].filter((group) => group.length > 0);
+	return MENU_GROUP_ORDER.map((group) => actions.filter((action) => action.group === group)).filter(
+		(group) => group.length > 0,
+	);
 }
 
-const StageMenuButton = observer(function StageMenuButton({
+export const StageMenuButton = observer(function StageMenuButton({
 	channel,
 	className,
 	iconSize,
+	iconClassName,
+	placement = 'header',
 	onOpenChat,
 }: {
 	channel: Channel;
 	className: string;
 	iconSize: number;
+	iconClassName?: string;
+	placement?: 'header' | 'bar';
 	onOpenChat?: () => void;
 }) {
 	const {i18n} = useLingui();
@@ -234,16 +304,12 @@ const StageMenuButton = observer(function StageMenuButton({
 	const mobile = MobileLayout.isMobileLayout();
 	const label = i18n._(STAGE_MORE_OPTIONS_DESCRIPTOR);
 	const groups = groupActions(stageMenuActions(channel, i18n, onOpenChat));
-	const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-		if (mobile) {
-			setSheetOpen(true);
-			return;
-		}
-		ContextMenuCommands.openFromElementBottomRight(event, ({onClose}) => (
-			<>
-				{groups.map((group) => (
-					<MenuGroup key={group[0]?.key} data-flx="voice.stage.stage-header.handle-click.menu-group">
-						{group.map((action) => (
+	const renderMenu = ({onClose}: {onClose: () => void}) => (
+		<>
+			{groups.map((group) => (
+				<MenuGroup key={group[0]?.key} data-flx="voice.stage.stage-header.handle-click.menu-group">
+					{group.map((action) =>
+						action.checked === undefined ? (
 							<MenuItem
 								key={action.key}
 								icon={action.icon}
@@ -256,15 +322,38 @@ const StageMenuButton = observer(function StageMenuButton({
 							>
 								{action.label}
 							</MenuItem>
-						))}
-					</MenuGroup>
-				))}
-			</>
-		));
+						) : (
+							<CheckboxItem
+								key={action.key}
+								icon={action.icon}
+								checked={action.checked}
+								disabled={action.disabled}
+								onCheckedChange={action.run}
+								data-flx="voice.stage.stage-header.handle-click.checkbox-item"
+							>
+								{action.label}
+							</CheckboxItem>
+						),
+					)}
+				</MenuGroup>
+			))}
+		</>
+	);
+	const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+		if (mobile) {
+			setSheetOpen(true);
+			return;
+		}
+		if (placement === 'bar') ContextMenuCommands.openAboveElementBottomLeft(event, renderMenu);
+		else ContextMenuCommands.openFromElementBottomRight(event, renderMenu);
 	};
 	return (
 		<>
-			<Tooltip text={label} data-flx="voice.stage.stage-header.stage-menu-button.tooltip">
+			<Tooltip
+				text={label}
+				position={placement === 'bar' ? 'top' : 'bottom'}
+				data-flx="voice.stage.stage-header.stage-menu-button.tooltip"
+			>
 				<FocusRing offset={-2} data-flx="voice.stage.stage-header.stage-menu-button.focus-ring">
 					<button
 						type="button"
@@ -275,8 +364,9 @@ const StageMenuButton = observer(function StageMenuButton({
 						data-flx="voice.stage.stage-header.stage-menu-button.button.click"
 					>
 						<DotsThreeIcon
-							size={remFromPx(iconSize)}
+							size={iconClassName ? undefined : remFromPx(iconSize)}
 							weight="bold"
+							className={iconClassName}
 							data-flx="voice.stage.stage-header.stage-menu-button.dots-three-icon"
 						/>
 					</button>
@@ -287,12 +377,22 @@ const StageMenuButton = observer(function StageMenuButton({
 					isOpen={sheetOpen}
 					onClose={() => setSheetOpen(false)}
 					groups={groups.map((group) => ({
-						items: group.map((action) => ({
-							icon: action.icon,
-							label: action.label,
-							danger: action.danger,
-							onClick: () => ModalCommands.runAfterBottomSheetClose(() => setSheetOpen(false), action.run),
-						})),
+						items: group.map((action) =>
+							action.checked === undefined
+								? {
+										icon: action.icon,
+										label: action.label,
+										danger: action.danger,
+										onClick: () => ModalCommands.runAfterBottomSheetClose(() => setSheetOpen(false), action.run),
+									}
+								: {
+										icon: action.icon,
+										label: action.label,
+										checked: action.checked,
+										disabled: action.disabled,
+										onChange: () => ModalCommands.runAfterBottomSheetClose(() => setSheetOpen(false), action.run),
+									},
+						),
 					}))}
 					data-flx="voice.stage.stage-header.stage-menu-button.menu-bottom-sheet"
 				/>
@@ -306,7 +406,6 @@ const StageHeaderCounts = observer(function StageHeaderCounts({channel}: {channe
 	const counts = useStageCounts(channel.guildId, channel.id);
 	return (
 		<div className={styles.counts} data-flx="voice.stage.stage-header.counts">
-			<span className={styles.divider} aria-hidden={true} data-flx="voice.stage.stage-header.divider" />
 			<span className={styles.count} data-flx="voice.stage.stage-header.speaking">
 				<MicrophoneIcon
 					size={remFromPx(16)}
@@ -316,14 +415,18 @@ const StageHeaderCounts = observer(function StageHeaderCounts({channel}: {channe
 				/>
 				{i18n._(STAGE_SPEAKING_COUNT_DESCRIPTOR, {count: counts.speakers})}
 			</span>
-			<span className={styles.count} data-flx="voice.stage.stage-header.audience">
-				<UsersIcon
+			<span
+				className={clsx(styles.count, counts.listeners === 0 && styles.countHidden)}
+				aria-hidden={counts.listeners === 0 || undefined}
+				data-flx="voice.stage.stage-header.audience"
+			>
+				<HeadphonesIcon
 					size={remFromPx(16)}
 					weight="fill"
 					aria-hidden={true}
-					data-flx="voice.stage.stage-header.users-icon"
+					data-flx="voice.stage.stage-header.headphones-icon"
 				/>
-				{i18n._(STAGE_AUDIENCE_COUNT_DESCRIPTOR, {count: counts.listeners})}
+				{i18n._(STAGE_AUDIENCE_COUNT_DESCRIPTOR, {count: Math.max(1, counts.listeners)})}
 			</span>
 		</div>
 	);
@@ -343,10 +446,9 @@ export const StageHeader = observer(function StageHeader({
 	useVoiceRuntimeVersion();
 	const instance = StageChannels.getInstance(channel.id);
 	const live = instance !== null;
-	const joined = VoiceRuntime.channelId === channel.id && VoiceRuntime.guildId === (channel.guildId ?? null);
-	const showTopic = live && !joined;
 	const canManage = canManageStageSpeakers(channel);
-	const title = showTopic ? instance.topic : (channel.name ?? '');
+	const title = channel.name ?? '';
+	const topic = !mobile && instance ? instance.topic : '';
 	const chatOpen = StagePanel.get(channel.id) === 'chat';
 	const chatLabel = i18n._(STAGE_CHAT_DESCRIPTOR);
 	const iconSize = mobile ? 20 : 24;
@@ -356,7 +458,7 @@ export const StageHeader = observer(function StageHeader({
 	);
 	return (
 		<header
-			className={mobile ? styles.headerMobile : styles.header}
+			className={clsx('theme-dark', mobile ? styles.headerMobile : styles.header)}
 			data-stage-header
 			data-flx="voice.stage.stage-header.header"
 		>
@@ -384,16 +486,22 @@ export const StageHeader = observer(function StageHeader({
 					className={styles.channelIcon}
 					data-flx="voice.stage.stage-header.channel-icon"
 				/>
-				<Tooltip text={title} data-flx="voice.stage.stage-header.title-tooltip">
-					<h1 className={styles.title} data-flx="voice.stage.stage-header.title">
-						{title}
-					</h1>
-				</Tooltip>
-				{showTopic && !mobile && (
-					<StageHeaderCounts channel={channel} data-flx="voice.stage.stage-header.stage-header-counts" />
+				<h1 className={styles.title} data-flx="voice.stage.stage-header.title">
+					{title}
+				</h1>
+				{topic && (
+					<>
+						<span className={styles.divider} aria-hidden={true} data-flx="voice.stage.stage-header.divider" />
+						<Tooltip text={topic} position="bottom" data-flx="voice.stage.stage-header.topic-tooltip">
+							<span className={styles.topic} data-flx="voice.stage.stage-header.topic">
+								{topic}
+							</span>
+						</Tooltip>
+						<StageHeaderCounts channel={channel} data-flx="voice.stage.stage-header.stage-header-counts" />
+					</>
 				)}
 			</div>
-			<div className={styles.actions} data-flx="voice.stage.stage-header.actions">
+			<div className={clsx(styles.actions, voiceCallStyles.stageHudItem)} data-flx="voice.stage.stage-header.actions">
 				{canManage && live && (
 					<StageRequestsButton
 						channel={channel}
@@ -410,7 +518,7 @@ export const StageHeader = observer(function StageHeader({
 					/>
 				)}
 				{!mobile && (
-					<Tooltip text={chatLabel} data-flx="voice.stage.stage-header.chat-tooltip">
+					<Tooltip text={chatLabel} position="bottom" data-flx="voice.stage.stage-header.chat-tooltip">
 						<FocusRing offset={-2} data-flx="voice.stage.stage-header.chat-focus-ring">
 							<button
 								type="button"

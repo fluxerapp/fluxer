@@ -570,6 +570,18 @@
 	-webkit-box-decoration-break: clone;
 }
 
+.markup .mention:not(.inlineFormat .mention) {
+	display: inline-block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	vertical-align: bottom;
+}
+
+.markup .mention:not(.inlineFormat .mention) * {
+	white-space: nowrap;
+}
+
 .markup .mention svg,
 .markup .mention img,
 .inlineFormat .mention svg,

@@ -42,7 +42,14 @@ import {CallButtons} from '@app/features/channel/components/channel_header_compo
 import {ChannelFollowButton} from '@app/features/channel/components/channel_header_components/ChannelFollowButton';
 import {ChannelHeaderIcon} from '@app/features/channel/components/channel_header_components/ChannelHeaderIcon';
 import {ChannelNotificationSettingsButton} from '@app/features/channel/components/channel_header_components/ChannelNotificationSettingsButton';
-import {ChannelPinsButton} from '@app/features/channel/components/channel_header_components/ChannelPinsButton';
+import {
+	ChannelPinsButton,
+	PINNED_MESSAGES_DESCRIPTOR,
+} from '@app/features/channel/components/channel_header_components/ChannelPinsButton';
+import {
+	clickOverflowSlot,
+	isOverflowSlotHidden,
+} from '@app/features/channel/components/channel_header_components/HeaderOverflow';
 import {
 	isUpdaterIconVisible,
 	UpdaterIcon,
@@ -66,6 +73,8 @@ import {
 	CHANNEL_ADDED_TO_FAVORITES_DESCRIPTOR,
 	CHANNEL_REMOVED_FROM_FAVORITES_DESCRIPTOR,
 	HIDE_FAVORITES_DESCRIPTOR,
+	MORE_OPTIONS_DESCRIPTOR,
+	NOTIFICATION_SETTINGS_DESCRIPTOR,
 	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
@@ -84,6 +93,7 @@ import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {AddFriendsToGroupModal} from '@app/features/relationship/components/modals/AddFriendsToGroupModal';
 import Relationships from '@app/features/relationship/state/Relationships';
 import type {SearchSegment} from '@app/features/search/utils/SearchSegmentManager';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {ThreadContextMenu} from '@app/features/threads/components/ThreadContextMenu';
 import {
@@ -93,7 +103,15 @@ import {
 } from '@app/features/threads/components/ThreadHeaderButtons';
 import {ThreadParentCrumb} from '@app/features/threads/components/ThreadParentCrumb';
 import {useThreadPanelState} from '@app/features/threads/components/ThreadSidePanel';
+import ThreadMemberships from '@app/features/threads/state/ThreadMemberships';
+import {THREADS_DESCRIPTOR} from '@app/features/threads/utils/ThreadMessageDescriptors';
 import {ChannelContextMenu} from '@app/features/ui/action_menu/ChannelContextMenu';
+import {
+	CreateThreadIcon,
+	FavoriteIcon,
+	NotificationSettingsIcon,
+	PinIcon,
+} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {DMContextMenu} from '@app/features/ui/action_menu/DMContextMenu';
 import {GroupDMContextMenu} from '@app/features/ui/action_menu/GroupDMContextMenu';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
@@ -105,6 +123,7 @@ import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {StatusAwareAvatar} from '@app/features/ui/components/StatusAwareAvatar';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useContextMenuTrigger} from '@app/features/ui/hooks/useContextMenuTrigger';
 import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {ArrowLeftIcon, CaretRightIcon} from '@app/features/ui/icons/DirectionalIcons';
 import ContextMenuState, {isContextMenuNodeTarget} from '@app/features/ui/state/ContextMenu';
@@ -122,6 +141,7 @@ import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
 import {useLingui} from '@lingui/react/macro';
 import {
+	DotsThreeIcon,
 	EyeSlashIcon,
 	ListIcon,
 	MagnifyingGlassIcon,
@@ -138,6 +158,59 @@ import type React from 'react';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
 const {VoiceCallButton, VideoCallButton} = CallButtons;
+
+type HeaderOverflowSlot = 'threads' | 'pins' | 'notifications' | 'members' | 'favorites';
+
+const KEEP_CLASSES = [
+	styles.keep1,
+	styles.keep2,
+	styles.keep3,
+	styles.keep4,
+	styles.keep5,
+	styles.keep6,
+	styles.keep7,
+	styles.keep8,
+	styles.keep9,
+	styles.keep10,
+];
+const MORE_CLASSES = [
+	styles.more1,
+	styles.more2,
+	styles.more3,
+	styles.more4,
+	styles.more5,
+	styles.more6,
+	styles.more7,
+	styles.more8,
+	styles.more9,
+	styles.more10,
+];
+const SEARCH_MEDIUM_CLASSES: Record<number, string> = {
+	2: styles.searchMedium2,
+	3: styles.searchMedium3,
+	4: styles.searchMedium4,
+	5: styles.searchMedium5,
+	6: styles.searchMedium6,
+	7: styles.searchMedium7,
+	8: styles.searchMedium8,
+	9: styles.searchMedium9,
+	10: styles.searchMedium10,
+	11: styles.searchMedium11,
+	12: styles.searchMedium12,
+};
+const SEARCH_FULL_CLASSES: Record<number, string> = {
+	5: styles.searchFull5,
+	6: styles.searchFull6,
+	7: styles.searchFull7,
+	8: styles.searchFull8,
+	9: styles.searchFull9,
+	10: styles.searchFull10,
+	11: styles.searchFull11,
+	12: styles.searchFull12,
+	13: styles.searchFull13,
+	14: styles.searchFull14,
+	15: styles.searchFull15,
+};
 
 interface ChannelHeaderProps {
 	channel?: Channel;
@@ -193,6 +266,8 @@ export const ChannelHeader = observer(
 		const [channelDetailsOpen, setChannelDetailsOpen] = useState(false);
 		const [searchSheetOpen, setSearchSheetOpen] = useState(false);
 		const [initialTab, setInitialTab] = useState<'members' | 'pins'>('members');
+		const overflowMenu = useContextMenuTrigger();
+		const overflowSlotRefs = useRef<Partial<Record<HeaderOverflowSlot, HTMLSpanElement | null>>>({});
 		const {
 			searchQuery,
 			searchSegments,
@@ -939,6 +1014,99 @@ export const ChannelHeader = observer(
 		} else if (isMembersToggleOpen) {
 			memberListDescriptor = HIDE_MEMBERS_DESCRIPTOR;
 		}
+		const showCallButtons = (isDM || isGroupDM) && Boolean(channel) && !isMobile && !(isDM && isBotDMRecipient);
+		const showSearch = !isMobile && Boolean(channel) && !channel?.isThreadOnly() && !isVisitingGuild;
+		const showFavoriteButton =
+			Boolean(channel) &&
+			!isMobile &&
+			!isPersonalNotes &&
+			!channel?.isThread() &&
+			!channel?.isThreadOnly() &&
+			Accessibility.showFavorites;
+		const showNotificationButton =
+			channel != null &&
+			!isMobile &&
+			!isVisitingGuild &&
+			(channel.isThread() ? ThreadMemberships.isMember(channel.id) : isGuildChannel && !isPersonalNotes);
+		const overflowSlots: Array<HeaderOverflowSlot> = [];
+		if (!isMobile && channel && hasThreadsButton(channel)) overflowSlots.push('threads');
+		if (!isMobile && showPins && channel) overflowSlots.push('pins');
+		if (showNotificationButton) overflowSlots.push('notifications');
+		if (!isMobile && showMembersToggle) overflowSlots.push('members');
+		if (showFavoriteButton) overflowSlots.push('favorites');
+		const fixedActionCount =
+			(showCallButtons ? 2 : 0) +
+			(shouldShowCreateGroupButton ? 1 : 0) +
+			(shouldShowAddFriendsButton ? 1 : 0) +
+			(!isMobile && updaterVisible ? 1 : 0) +
+			(!isMobile && staffToolsVisible ? 1 : 0);
+		const overflowRank = fixedActionCount + overflowSlots.length;
+		const overflowSlotClass = (slot: HeaderOverflowSlot) =>
+			clsx(styles.overflowSlot, KEEP_CLASSES[fixedActionCount + overflowSlots.indexOf(slot)]);
+		const overflowSlotRef = (slot: HeaderOverflowSlot) => (element: HTMLSpanElement | null) => {
+			overflowSlotRefs.current[slot] = element;
+		};
+		const searchExpanded = searchQuery.length > 0 || Boolean(isSearchResultsVisible);
+		const overflowItemLabel = (slot: HeaderOverflowSlot): string => {
+			switch (slot) {
+				case 'threads':
+					return i18n._(THREADS_DESCRIPTOR);
+				case 'pins':
+					return i18n._(PINNED_MESSAGES_DESCRIPTOR);
+				case 'notifications':
+					return i18n._(NOTIFICATION_SETTINGS_DESCRIPTOR);
+				case 'members':
+					return i18n._(memberListDescriptor);
+				case 'favorites':
+					return isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR);
+			}
+		};
+		const overflowItemIcon = (slot: HeaderOverflowSlot): React.ReactNode => {
+			switch (slot) {
+				case 'threads':
+					return <CreateThreadIcon data-flx="channel.channel-header.overflow-item-icon.threads" />;
+				case 'pins':
+					return <PinIcon data-flx="channel.channel-header.overflow-item-icon.pins" />;
+				case 'notifications':
+					return <NotificationSettingsIcon data-flx="channel.channel-header.overflow-item-icon.notifications" />;
+				case 'members':
+					return (
+						<UsersIcon
+							size={remFromPx(16)}
+							weight="fill"
+							data-flx="channel.channel-header.overflow-item-icon.members"
+						/>
+					);
+				case 'favorites':
+					return <FavoriteIcon filled data-flx="channel.channel-header.overflow-item-icon.favorites" />;
+			}
+		};
+		const handleOverflowMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
+			const hiddenSlots = overflowSlots.filter((slot) => isOverflowSlotHidden(overflowSlotRefs.current[slot]));
+			if (hiddenSlots.length === 0) return;
+			ContextMenuCommands.openFromElementBottomRight(
+				event,
+				({onClose}) => (
+					<MenuGroup data-flx="channel.channel-header.overflow-menu.menu-group">
+						{hiddenSlots.map((slot) => (
+							<MenuItem
+								key={slot}
+								icon={overflowItemIcon(slot)}
+								disabled={slot === 'members' && !canFitMemberList}
+								onClick={() => {
+									onClose();
+									clickOverflowSlot(overflowSlotRefs.current[slot]);
+								}}
+								data-flx="channel.channel-header.overflow-menu.menu-item"
+							>
+								{overflowItemLabel(slot)}
+							</MenuItem>
+						))}
+					</MenuGroup>
+				),
+				overflowMenu.withTracking(),
+			);
+		};
 		return (
 			<>
 				<header
@@ -950,6 +1118,7 @@ export const ChannelHeader = observer(
 					<NativeDragRegion
 						className={clsx(
 							styles.headerContainer,
+							!isMobile && styles.headerContainerDesktop,
 							isVoiceHeaderActive && styles.headerContainerCallActive,
 							isThreadPanelOpen && styles.headerContainerThreadPanelOpen,
 						)}
@@ -1053,34 +1222,48 @@ export const ChannelHeader = observer(
 									</button>
 								</FocusRing>
 							)}
-							{channel &&
-								isGuildChannel &&
-								!isMobile &&
-								!isPersonalNotes &&
-								!channel.isThread() &&
-								!isVisitingGuild && (
-									<ChannelNotificationSettingsButton
-										channel={channel}
-										data-flx="channel.channel-header.channel-notification-settings-button"
-									/>
-								)}
-							{channel && !isMobile && channel.isThread() && !isVisitingGuild && (
-								<ThreadNotificationSettingsButton
-									thread={channel}
-									data-flx="channel.channel-header.thread-notification-settings-button"
-								/>
+							{channel && showNotificationButton && (
+								<span
+									ref={overflowSlotRef('notifications')}
+									className={overflowSlotClass('notifications')}
+									data-flx="channel.channel-header.overflow-slot.notifications"
+								>
+									{channel.isThread() ? (
+										<ThreadNotificationSettingsButton
+											thread={channel}
+											data-flx="channel.channel-header.thread-notification-settings-button"
+										/>
+									) : (
+										<ChannelNotificationSettingsButton
+											channel={channel}
+											data-flx="channel.channel-header.channel-notification-settings-button"
+										/>
+									)}
+								</span>
 							)}
-							{channel && !isMobile && (
-								<ThreadsButton channel={channel} data-flx="channel.channel-header.threads-button" />
+							{channel && overflowSlots.includes('threads') && (
+								<span
+									ref={overflowSlotRef('threads')}
+									className={overflowSlotClass('threads')}
+									data-flx="channel.channel-header.overflow-slot.threads"
+								>
+									<ThreadsButton channel={channel} data-flx="channel.channel-header.threads-button" />
+								</span>
 							)}
-							{(isDM || isGroupDM) && channel && !isMobile && !(isDM && isBotDMRecipient) && (
+							{channel && showCallButtons && (
 								<>
 									<VoiceCallButton channel={channel} data-flx="channel.channel-header.voice-call-button" />
 									<VideoCallButton channel={channel} data-flx="channel.channel-header.video-call-button" />
 								</>
 							)}
 							{showPins && channel && !isMobile && (
-								<ChannelPinsButton channel={channel} data-flx="channel.channel-header.channel-pins-button" />
+								<span
+									ref={overflowSlotRef('pins')}
+									className={overflowSlotClass('pins')}
+									data-flx="channel.channel-header.overflow-slot.pins"
+								>
+									<ChannelPinsButton channel={channel} data-flx="channel.channel-header.channel-pins-button" />
+								</span>
 							)}
 							{shouldShowCreateGroupButton && (
 								<ChannelHeaderIcon
@@ -1098,12 +1281,12 @@ export const ChannelHeader = observer(
 									data-flx="channel.channel-header.channel-header-icon.open-add-friends-to-group"
 								/>
 							)}
-							{channel &&
-								!isMobile &&
-								!isPersonalNotes &&
-								!channel.isThread() &&
-								!channel.isThreadOnly() &&
-								Accessibility.showFavorites && (
+							{showFavoriteButton && (
+								<span
+									ref={overflowSlotRef('favorites')}
+									className={overflowSlotClass('favorites')}
+									data-flx="channel.channel-header.overflow-slot.favorites"
+								>
 									<Tooltip
 										text={isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR)}
 										position="bottom"
@@ -1129,23 +1312,40 @@ export const ChannelHeader = observer(
 											</button>
 										</FocusRing>
 									</Tooltip>
-								)}
-							{showMembersToggle && !isMobile && (
-								<ChannelHeaderIcon
-									icon={UsersIcon}
-									isSelected={isMembersToggleOpen}
-									label={i18n._(memberListDescriptor)}
-									onClick={handleToggleMembers}
-									disabled={!canFitMemberList}
-									aria-pressed={isMembersToggleOpen}
-									keybindAction="chat_toggle_member_list"
-									data-flx="channel.channel-header.channel-header-icon.toggle-members"
-								/>
+								</span>
 							)}
-							{!isMobile && channel && !channel.isThreadOnly() && !isVisitingGuild && (
-								<FocusRing offset={-2} within data-flx="channel.channel-header.focus-ring--12">
+							{showMembersToggle && !isMobile && (
+								<span
+									ref={overflowSlotRef('members')}
+									className={overflowSlotClass('members')}
+									data-flx="channel.channel-header.overflow-slot.members"
+								>
+									<ChannelHeaderIcon
+										icon={UsersIcon}
+										isSelected={isMembersToggleOpen}
+										label={i18n._(memberListDescriptor)}
+										onClick={handleToggleMembers}
+										disabled={!canFitMemberList}
+										aria-pressed={isMembersToggleOpen}
+										keybindAction="chat_toggle_member_list"
+										data-flx="channel.channel-header.channel-header-icon.toggle-members"
+									/>
+								</span>
+							)}
+							{showSearch && channel && (
+								<FocusRing
+									offset={-2}
+									within
+									focusWithinClassName={styles.messageSearchFocused}
+									data-flx="channel.channel-header.focus-ring--12"
+								>
 									<div
-										className={styles.messageSearchFocusWrapper}
+										className={clsx(
+											styles.messageSearchFocusWrapper,
+											SEARCH_MEDIUM_CLASSES[overflowRank + 2],
+											SEARCH_FULL_CLASSES[overflowRank + 5],
+											searchExpanded && styles.messageSearchExpanded,
+										)}
 										data-flx="channel.channel-header.message-search-focus-wrapper"
 									>
 										<MessageSearchBar
@@ -1160,12 +1360,47 @@ export const ChannelHeader = observer(
 											highContrast={isVoiceHeaderActive}
 											data-flx="channel.channel-header.message-search-bar.search-input-change"
 										/>
+										<span
+											className={styles.searchCompactButton}
+											data-flx="channel.channel-header.search-compact-button"
+										>
+											<ChannelHeaderIcon
+												icon={MagnifyingGlassIcon}
+												iconWeight="bold"
+												label={i18n._(SEARCH_DESCRIPTOR)}
+												tabIndex={-1}
+												aria-hidden={true}
+												onMouseDown={(event) => {
+													event.preventDefault();
+													searchInputRef.current?.focus();
+												}}
+												onClick={() => searchInputRef.current?.focus()}
+												data-flx="channel.channel-header.channel-header-icon.search-compact"
+											/>
+										</span>
 									</div>
 								</FocusRing>
 							)}
 							{!isMobile && <UpdaterIcon data-flx="channel.channel-header.updater-icon" />}
 							{!isMobile && <StaffToolsButton data-flx="channel.channel-header.staff-tools-button" />}
 							{!isMobile && <InboxButton data-flx="channel.channel-header.inbox-button" />}
+							{overflowSlots.length > 0 && (
+								<span
+									className={clsx(styles.overflowMore, MORE_CLASSES[overflowRank - 1])}
+									data-flx="channel.channel-header.overflow-more"
+								>
+									<ChannelHeaderIcon
+										icon={DotsThreeIcon}
+										iconWeight="bold"
+										label={i18n._(MORE_OPTIONS_DESCRIPTOR)}
+										isSelected={overflowMenu.isOpen}
+										aria-haspopup="menu"
+										aria-expanded={overflowMenu.isOpen}
+										onClick={handleOverflowMenu}
+										data-flx="channel.channel-header.channel-header-icon.overflow-more"
+									/>
+								</span>
+							)}
 						</div>
 					</NativeDragRegion>
 				</header>

@@ -1191,6 +1191,11 @@ msgstr "{count, plural, =0 {∞ Bez omezení} one {# účastník} few {# účast
 msgid "{count, plural, =0 {Matches nothing in the app right now} one {Matches # element in the app right now} other {Matches # elements in the app right now}}"
 msgstr "{count, plural, =0 {Teď v aplikaci neodpovídá ničemu} one {Teď v aplikaci odpovídá # prvek} few {Teď v aplikaci odpovídají # prvky} many {Teď v aplikaci odpovídá # prvku} other {Teď v aplikaci odpovídá # prvků}}"
 
+#. Number of people listening in a stage channel. Shown under the stage topic, on the stage card at the top of the channel list and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count, plural, =0 {Nobody is listening yet} one {# listening} other {# listening}}"
+msgstr "{count, plural, =0 {Zatím nikdo neposlouchá} one {# posluchač} few {# posluchači} many {# posluchače} other {# posluchačů}}"
+
 #. Row in the list of Operator Passes for passes the account bought in one purchase. {count} is how many passes of that purchase are in the row, {date} the purchase date without a time, such as Nov 20, 2026.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
@@ -1327,11 +1332,6 @@ msgstr "{count, plural, one {# dárek} few {# dárky} many {# dárku} other {# d
 msgid "{count, plural, one {# image} other {# images}}"
 msgstr "{count, plural, one {# obrázek} few {# obrázky} many {# obrázku} other {# obrázků}}"
 
-#. Number of people in the audience of a stage channel. Shown under the stage topic and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{count, plural, one {# in audience} other {# in audience}}"
-msgstr ""
-
 #. Screen reader fragment for link previews (embeds) without a title on a message. count is the number.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# link preview} other {# link previews}}"
@@ -1390,6 +1390,11 @@ msgctxt "forum-card-footer"
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, one {# nová} few {# nové} many {# nové} other {# nových}}"
 
+#. Number of people on stage in a live stage channel, muted or not. Shown under the stage topic and in the community tooltip.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count, plural, one {# on stage} other {# on stage}}"
+msgstr "{count, plural, one {# na pódiu} few {# na pódiu} many {# na pódiu} other {# na pódiu}}"
+
 #. Heading of the list of Operator Passes in the Operator Pass settings, and the count of passes an account has. Operator Pass is a product name, keep it as is.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "{count, plural, one {# Operator Pass} other {# Operator Passes}}"
@@ -1405,8 +1410,8 @@ msgstr "{count, plural, one {# účastník hovoru} few {# účastníci hovoru} m
 
 #. Shown under the channel name before joining a live stage when two or more people are on stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{count, plural, one {# person is speaking.} other {# people are speaking.}}"
-msgstr ""
+msgid "{count, plural, one {# person is on stage.} other {# people are on stage.}}"
+msgstr "{count, plural, one {Na pódiu je # osoba.} few {Na pódiu jsou # osoby.} many {Na pódiu je # osoby.} other {Na pódiu je # osob.}}"
 
 #. Label on the collapsed block in the message list that hides suspected spam. count is how many messages are hidden; clicking the label reveals them.
 #: src/features/channel/components/BlockedMessageGroups.tsx
@@ -1435,11 +1440,6 @@ msgstr "{count, plural, one {# sekunda} few {# sekundy} many {# sekundy} other {
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "{count, plural, one {# space} other {# spaces}}"
 msgstr "{count, plural, one {# mezera} few {# mezery} many {# mezery} other {# mezer}}"
-
-#. Number of people on stage in a live stage channel. Shown under the stage topic.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{count, plural, one {# speaking} other {# speaking}}"
-msgstr ""
 
 #. Screen reader fragment listing the stickers on a message. count is the number of stickers, stickerNames is a comma separated list of their names.
 #: src/features/messaging/utils/MessageAccessibleName.ts
@@ -1794,15 +1794,15 @@ msgstr "Soubor {extension}"
 msgid "{fifteenMinutes} minutes"
 msgstr "{fifteenMinutes} minut"
 
-#. Shown before joining a live stage when two people are on stage. The placeholders are their display names.
+#. Says who is speaking on a live stage when exactly two people are speaking, on the live stage card and under the stage in the channel list. Both placeholders are display names.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{first} and {second} are speaking"
-msgstr ""
+msgid "{first} and {second}"
+msgstr "{first} a {second}"
 
-#. Shown before joining a live stage when three or more people are on stage. The placeholders are the first two display names and how many more speakers there are.
+#. Line at the bottom of the stage waiting screen when two people are in the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{first}, {second} and {count, plural, one {# other} other {# others}} are speaking"
-msgstr ""
+msgid "{first} and {second} are waiting"
+msgstr "{first} a {second} čekají"
 
 #. Short label in the sidebar navigation guild folder item. Preserve {folderName}; it is inserted by code.
 #: src/features/app/components/layout/sidebar_nav/GuildFolderItem.tsx
@@ -2063,10 +2063,15 @@ msgstr "{months, plural, one {# měsíc} few {# měsíce} many {# měsíce} othe
 msgid "{name} ({host})"
 msgstr "{name} ({host})"
 
-#. Says who is speaking on the live stage card above the channel list. The placeholder is the first speaker, the count is how many more people are speaking.
+#. Says who is speaking on a live stage, on the live stage card and under the stage in the channel list. The placeholder is the first speaker, the count is how many more people are speaking.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} and {count, plural, one {# other} other {# others}}"
 msgstr ""
+
+#. Line at the bottom of the stage waiting screen when three or more people are in the stage. {name} is one display name, {count} is how many others are there.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name} and {count, plural, one {# other} other {# others}} are waiting"
+msgstr "{name} a {count, plural, one {# další} few {# další} many {# dalšího} other {# dalších}} čekají"
 
 #. Default name for a role created by duplicating another role in the community roles settings tab. {name} is the source role name; translate the whole label so "copy" can move or inflect as the language needs.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
@@ -2075,38 +2080,38 @@ msgstr "Kopie {name}"
 
 #. Shown under the channel name before joining a live stage when one person is on stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name} is currently speaking."
-msgstr ""
+msgid "{name} is on stage."
+msgstr "{name} je na pódiu."
 
 #. Title of the last setup wizard screen. name is the instance name.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "{name} is ready"
 msgstr "Instance {name} je připravena"
 
-#. Shown before joining a live stage when one person is on stage. The placeholder is their display name.
+#. Line at the bottom of the stage waiting screen when one person is in the stage. {name} is their display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name} is speaking"
-msgstr ""
+msgid "{name} is waiting"
+msgstr "{name} čeká"
 
-#. Accessible label of a person in the stage audience who asked to speak. The placeholder is the display name.
+#. Accessible label of a listener in a stage whom a moderator asked to come on stage and who has not answered. The placeholder is the display name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name}, asked to go on stage"
+msgstr "{name}, pozvánka na pódium"
+
+#. Accessible label of a listener in a stage who raised a hand. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, hand raised"
 msgstr ""
 
-#. Accessible label of a person in the stage audience who was invited to speak and has not answered. The placeholder is the display name.
+#. Accessible label of the tile of someone on stage. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name}, invited to speak"
-msgstr ""
+msgid "{name}, on stage"
+msgstr "{name}, na pódiu"
 
-#. Accessible label of a speaker tile in a stage. The placeholder is the display name.
+#. Accessible label of the tile of someone on stage whose mic is off. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name}, speaker"
-msgstr ""
-
-#. Accessible label of a muted speaker tile in a stage. The placeholder is the display name.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name}, speaker, muted"
-msgstr ""
+msgid "{name}, on stage, muted"
+msgstr "{name}, na pódiu, mikrofon ztlumený"
 
 #. Time window preset label for a single-hour interval. The number is interpolated.
 #: src/features/app/config/TimeWindowPresets.ts
@@ -2714,11 +2719,11 @@ msgstr "{username} začal(a) v tomto kanálu sledovat {name}. Zprávy, které se
 msgid "{username} has left the group."
 msgstr "{username} opustil(a) skupinu."
 
-#. Plain text of the system message posted when someone becomes a speaker in a stage.
+#. Plain text of the system message posted when someone goes on stage in a stage channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
-msgid "{username} is now a speaker."
-msgstr ""
+msgid "{username} is now on stage."
+msgstr "{username} je teď na pódiu."
 
 #. Option under "Theme to edit" for the current account's own theme. {username} is the account's username and {instanceName} is the instance it is on, like fluxer.app.
 #: src/features/theme_settings/components/ThisAccountSection.tsx
@@ -2740,6 +2745,12 @@ msgstr "{username} na {instanceName} teď používá motiv desktopové aplikace.
 msgid "{username} pinned a message to this channel."
 msgstr "{username} připnul(a) zprávu do tohoto kanálu."
 
+#. Plain text of the system message posted when someone raises a hand in a stage.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} raised a hand."
+msgstr "{username} zvedl(a) ruku."
+
 #. System message in a group DM when one member removes another. username is the actor, userName is the removed user.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username} removed {userName} from the group."
@@ -2749,12 +2760,6 @@ msgstr "{username} odebral(a) uživatele {userName} ze skupiny."
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username} removed someone from the group."
 msgstr "{username} odebral(a) někoho ze skupiny."
-
-#. Plain text of the system message posted when someone first asks to speak in a stage.
-#: src/features/messaging/utils/SystemMessageUtils.tsx
-#: src/features/voice/components/stage/StageSystemMessage.tsx
-msgid "{username} requested to speak."
-msgstr ""
 
 #. System message shown inline when a user starts a voice or video call in a DM or group DM.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3264,8 +3269,28 @@ msgstr "minutu"
 
 #. Toast shown when a stage moderator moves you off the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "A moderator moved you to the audience."
-msgstr ""
+msgid "A moderator moved you back to listening."
+msgstr "Moderátor vás vrátil mezi posluchače."
+
+#. Title of the invite dialog and message of the strip at the top of the stage when a stage moderator asks you to come on stage. Shown at the same time as the invite dialog. Both have the Go on stage and Keep listening buttons.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator wants you on stage"
+msgstr "Moderátor vás zve na pódium"
+
+#. Desktop notification when a stage moderator asks you to come on stage. {channel} is the stage channel name and {topic} the stage topic.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator wants you on stage in {channel} to talk about {topic}."
+msgstr "Moderátor vás zve na pódium v kanálu {channel}. Téma: {topic}."
+
+#. Desktop notification when a stage moderator asks you to come on stage in a stage that has not started yet. {channel} is the stage channel name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator wants you on stage in {channel}."
+msgstr "Moderátor vás zve na pódium v kanálu {channel}."
+
+#. Shown to listeners in a stage that has not started: under the title of the waiting screen and on the stage card at the top of the channel list.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator will start it soon."
+msgstr "Moderátor brzy zahájí vysílání."
 
 #. Desktop updater modal body when the exact target version is unknown. productName is the app name.
 #: src/features/updater/commands/UpdaterModalCommands.tsx
@@ -3405,12 +3430,6 @@ msgstr "Přijmout"
 msgctxt "incoming-call-action"
 msgid "Accept"
 msgstr "Přijmout"
-
-#. Button on the bar at the top of the app for a stage listener who was invited to speak by a moderator. Puts them on stage with their microphone still off. Next to it is a button that declines the invite.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgctxt "stage-speaker-invite"
-msgid "Accept"
-msgstr ""
 
 #. Relationship action label for accepting an incoming friend request.
 #: src/features/relationship/utils/RelationshipMessageDescriptors.ts
@@ -3797,11 +3816,6 @@ msgstr "Přidat štítek"
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Add a tag and press Enter"
 msgstr "Přidejte štítek a stiskněte Enter"
-
-#. Error under the stage topic field when the topic is empty or only spaces.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Add a topic for the stage."
-msgstr ""
 
 #. Placeholder inside the empty channel topic input in channel settings.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/ChannelOverviewTopicEditor.tsx
@@ -4856,11 +4870,6 @@ msgstr "Povolit lidem náhled této komunity před připojením"
 msgid "Allow pressing Escape to exit keyboard navigation mode"
 msgstr "Povolit stisknutí klávesy Escape pro ukončení režimu navigace klávesnicí"
 
-#. Switch at the top of the requests to speak panel for stage moderators. When on, everyone in the community can raise their hand in this stage. @everyone is the name of the role that every member has.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Allow requests from @everyone"
-msgstr ""
-
 #. Toggle label that allows role mentions in notifications.
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Allow role mentions"
@@ -5827,6 +5836,16 @@ msgstr "Požádat o přístupový klíč po zadání hesla při přihlašování
 msgid "Ask for a second step after your password when you sign in."
 msgstr "Při přihlašování po zadání hesla vyžadovat druhý krok."
 
+#. Placeholder of the topic field in the start stage dialog. An example of a stage topic, written the way a moderator would name the talk.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ask me anything about the next update"
+msgstr "Zeptejte se na cokoli o příští aktualizaci"
+
+#. Action for stage moderators that asks a listener to come on stage. The listener has to say yes before they are on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ask to go on stage"
+msgstr "Pozvat na pódium"
+
 #. Permission description in the role/permission editor for the Request to Speak permission at community scope. Stage moderators are members who can manage the channel, mute members and move members.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Ask to speak in stage channels. Stage moderators decide who becomes a speaker."
@@ -5946,11 +5965,6 @@ msgstr "Přílohy"
 #: src/features/app/components/setup/SetupAttachmentsStep.tsx
 msgid "Attachments stay until someone deletes them."
 msgstr "Přílohy zůstanou, dokud je někdo nesmaže."
-
-#. Heading above the list of people listening in a stage channel.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Audience"
-msgstr ""
 
 #. Generic tab / section / category label for audio content or settings.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -6564,6 +6578,11 @@ msgstr "Obrázek pozadí byl úspěšně nahrazen."
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Background image uploaded successfully."
 msgstr "Obrázek na pozadí byl úspěšně nahrán."
+
+#. Checkbox in the stage options menu that turns the quiet background music of a stage channel on or off for you.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Background music"
+msgstr "Hudba v pozadí"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
@@ -7723,7 +7742,7 @@ msgstr "Pokud si chcete vybrat jiné uživatelské jméno, akci zrušte."
 msgid "Cancel import"
 msgstr "Zrušit import"
 
-#. Action for stage moderators that takes back an open invite to speak, so the member stays in the audience.
+#. Action for stage moderators that takes back an open ask to go on stage, so the person keeps listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Cancel invite"
 msgstr ""
@@ -7739,9 +7758,7 @@ msgid "Cancel reply"
 msgstr "Zrušit odpověď"
 
 #. Button or menu action label in the channel and chat mobile friend request item. Keep it concise.
-#. Tooltip of the hand button for a stage listener whose hand is raised. Takes back their request to speak.
 #: src/features/channel/components/friends/MobileFriendRequestItem.tsx
-#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Cancel request"
 msgstr "Zrušit žádost"
 
@@ -8105,6 +8122,11 @@ msgstr "Změnit číslo pod kurzorem o 1"
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "Change the number under the cursor by 10"
 msgstr "Změnit číslo pod kurzorem o 10"
+
+#. Button for stage moderators that changes the topic of the live stage. Also the title of the dialog it opens.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Change the topic"
+msgstr "Změnit téma"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/MyProfileTabUsernameSection.tsx
 msgid "Change username"
@@ -9684,7 +9706,7 @@ msgstr "Sbalit"
 msgid "Collapse {folderName}"
 msgstr "Sbalit složku {folderName}"
 
-#. Accessible label of the stage section heading button while the section is open. The placeholder is the section name, Speakers or Audience.
+#. Accessible label of the stage section heading button while the section is open. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Collapse {section}"
 msgstr ""
@@ -10843,11 +10865,6 @@ msgstr "Pokračovat přes SSO"
 #: src/features/auth/flow/identifier_first/AuthIdentifierEmailStep.tsx
 msgid "Continue without email"
 msgstr "Pokračovat bez e-mailu"
-
-#. Secondary button for stage moderators on a stage that has not started. Joins the stage without making it live, for example for a sound check.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Continue without starting"
-msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -13163,10 +13180,8 @@ msgstr "Určete, zda vás odpovědi ve výchozím nastavení @zmiňují"
 msgid "Decision ID: {decisionId}"
 msgstr "ID rozhodnutí: {decisionId}"
 
-#. Button for a stage listener who was invited to speak. Keeps them in the audience.
 #. Button that declines an incoming Operator Pass offer.
 #: src/features/premium/components/operator_pass/OperatorPassOfferModal.tsx
-#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Decline"
 msgstr "Odmítnout"
 
@@ -14430,7 +14445,7 @@ msgstr "Přesto zavřít"
 msgid "Dismiss mention"
 msgstr "Odebrat zmínku"
 
-#. Button that hides the "requested to speak" message in the stage chat for a stage moderator.
+#. Button that hides the "raised a hand" message in the stage chat for a stage moderator.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Dismiss message"
 msgstr ""
@@ -15380,11 +15395,6 @@ msgstr "Upravit barvu pod kurzorem"
 msgid "Edit thread"
 msgstr "Upravit vlákno"
 
-#. Button for stage moderators that changes the topic of the live stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Edit topic"
-msgstr ""
-
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Edit translation provider"
@@ -16018,7 +16028,7 @@ msgstr "Ukončit sdílení obrazovky"
 msgid "End stage"
 msgstr ""
 
-#. Menu item on the disconnect button for stage moderators. Ends the live stage for everyone in it.
+#. Menu item for stage moderators, in the menu on the disconnect button and in the stage options menu. Ends the live stage for everyone in it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End stage for everyone"
 msgstr ""
@@ -16037,6 +16047,11 @@ msgstr "End-to-end šifrování není k dispozici, protože ho některý z úča
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "End-to-end encryption is unavailable because an unsupported participant is in this voice channel."
 msgstr "End-to-end šifrování není k dispozici, protože ho některý z účastníků tohoto hlasového kanálu nepodporuje."
+
+#. On the stage card at the top of the channel list after the stage ended, in place of the audience count. {time} is the time of day the stage ended, for example 14:05.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ended at {time}"
+msgstr "Skončilo v {time}"
 
 #. Voice stats field label (mobile voice lobby). Shows the voice server endpoint hostname.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
@@ -16519,6 +16534,16 @@ msgstr "Všechny passy z této objednávky, které ještě máte na účtu, nyn�
 msgid "Everyone"
 msgstr "Všichni"
 
+#. Line under the Go live option that stage moderators see on a stage that has not started.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Everyone can listen once it is live."
+msgstr "Jakmile začne vysílání, poslouchat může každý."
+
+#. Text under the title of the invite dialog when a stage moderator asks you to come on stage. {channel} is the stage channel name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Everyone in {channel} will be able to hear you."
+msgstr "Uslyší vás všichni v kanálu {channel}."
+
 #. Bullet point in the P2P call dialog. Plutonium is the name of the paid subscription and must not be translated. 4K and fps are video terms.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Everyone in the call gets Plutonium stream quality for free, with up to 4K source resolution and 60 fps."
@@ -16528,6 +16553,11 @@ msgstr "Všichni v hovoru získají kvalitu streamu Plutonium zdarma: až 4K zdr
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Everyone in the stage is disconnected."
 msgstr ""
+
+#. Body of the confirmation dialog before a moderator ends a live stage, when the moderator cannot disconnect people.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Everyone on stage goes back to listening and nobody is disconnected."
+msgstr "Všichni z pódia se vrátí mezi posluchače a nikdo nebude odpojen."
 
 #. Description of the single community option in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -16586,11 +16616,6 @@ msgstr "vyloučit část názvu souboru přílohy"
 msgid "Exit"
 msgstr "Odejít"
 
-#. Button next to the stage controls that leaves full screen.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Exit full screen"
-msgstr ""
-
 #. Tooltip / aria label on the fullscreen toggle in the compact voice call tile (currently in fullscreen).
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Exit fullscreen"
@@ -16615,7 +16640,7 @@ msgstr "Ukončit náhled"
 msgid "Expand"
 msgstr "Rozbalit"
 
-#. Accessible label of the stage section heading button while the section is collapsed. The placeholder is the section name, Speakers or Audience.
+#. Accessible label of the stage section heading button while the section is collapsed. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Expand {section}"
 msgstr ""
@@ -17899,11 +17924,6 @@ msgstr "Jen pro britské oči…"
 msgid "For members of {communityName}"
 msgstr ""
 
-#. Line under the Join without starting option that stage moderators see on a stage that has not started.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "For mic checks. Start when you're ready."
-msgstr ""
-
 #. Warning on GNOME when the push-to-mute shortcut uses a key combination. Letting go of a modifier key such as Ctrl before the main key can leave the microphone muted.
 #: src/features/user/components/modals/tabs/components/SystemShortcutsSection.tsx
 msgid "For push-to-mute, use a single key without Ctrl, Alt or Shift. With a combination, let go of the main key first or the microphone can stay muted."
@@ -18381,11 +18401,6 @@ msgstr "Celé jméno"
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Full refund"
 msgstr "Vrácení celé částky"
-
-#. Button next to the stage controls, or stage menu item at narrow widths, that shows the stage in full screen.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Full screen"
-msgstr ""
 
 #. Screen-reader-only identity detail appended to a user mention in the message composer. Preserve {tag}; it contains the full user tag.
 #: src/features/lexical/composer/nodes/ComposerMentionPill.tsx
@@ -18958,6 +18973,28 @@ msgstr "Vraťte se do aplikace {PRODUCT_NAME}. Přihlášení se dokončí samo.
 msgid "Go back to the {PRODUCT_NAME} app. You can close this tab."
 msgstr "Vraťte se do aplikace {PRODUCT_NAME}. Tuto kartu můžete zavřít."
 
+#. Button for stage moderators that starts a live stage in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Go live"
+msgstr "Zahájit vysílání"
+
+#. Shown to stage moderators in a stage that has not started: under the title of the waiting screen, above the Go live and Mic check first options, and on the stage card at the top of the channel list.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Go live when you are ready."
+msgstr "Až budete připraveni, zahajte vysílání."
+
+#. Button for a stage moderator in the audience that puts them on stage right away. Same words as the button a listener gets when a moderator asks them on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-moderator-self"
+msgid "Go on stage"
+msgstr "Jít na pódium"
+
+#. Button for a stage listener whom a moderator asked to come on stage. Shown in the invite dialog, in the strip at the top of the stage, in the stage call controls and as the tooltip of the voice panel button. Puts them on stage with their microphone still off. Keep listening says no.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-speaker-invite"
+msgid "Go on stage"
+msgstr "Jít na pódium"
+
 #. Accessible label for the community row of an expression info card, which opens a community the viewer is already a member of. {communityName} is the community name.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
 msgid "Go to {communityName}"
@@ -19260,11 +19297,6 @@ msgstr "Seskupování"
 msgid "H.265 (requires opt-in)"
 msgstr "H.265 (vyžaduje výslovné zapnutí)"
 
-#. Status in the voice panel while you are asking to speak in a stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Hand raised"
-msgstr ""
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
@@ -19481,6 +19513,11 @@ msgstr "Skryté"
 msgid "Hidden by our team for now."
 msgstr "Prozatím skryto naším týmem."
 
+#. Status of the stage card at the top of the channel list right after you hid it, read by screen readers. The card shows a Show again button and closes on your next click elsewhere.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Hidden from the list"
+msgstr "Skryto ze seznamu"
+
 #. Account settings: button that hides the user email address (currently revealed). Verb, sentence case.
 #. Confirm button on the hide-own-camera dialog that hides the local camera tile.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -19649,7 +19686,7 @@ msgstr ""
 msgid "Hide the window when minimized and reopen from the tray"
 msgstr "Po minimalizaci skrýt okno a znovu ho otevřít z oznamovací oblasti"
 
-#. Accessible label for the X button on the live stage card above the channel list. The card comes back for the next stage.
+#. Label of the X button on the stage card at the top of the channel list, and of the full width button on that card after the stage ended. Hides the card. It comes back for the next stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Hide this stage"
 msgstr ""
@@ -20464,6 +20501,11 @@ msgstr "V kanálu"
 msgid "In channels I moderate"
 msgstr "V kanálech, které moderuji"
 
+#. Green status in the voice panel at the bottom of the channel list while you are connected to a stage channel. Same idea as In voice chat.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "In stage"
+msgstr "V kanálu pódia"
+
 #. Last setup wizard screen, listing what else the admin panel has. Bluesky is a product name.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "In the admin panel you can also set up a captcha, Bluesky sign-in, links to your terms and privacy policy, and more."
@@ -20976,12 +21018,6 @@ msgctxt "invite-noun"
 msgid "Invite"
 msgstr "Pozvánka"
 
-#. Button in the bottom left corner of a stage. Opens the invite modal for this stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgctxt "stage-prejoin-invite"
-msgid "Invite"
-msgstr ""
-
 #. Join source label on the community members page. Shows the invite code the member joined through, in parentheses.
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
 msgid "Invite ({sourceInviteCode})"
@@ -21106,7 +21142,7 @@ msgstr "Pozvat lidi"
 msgid "Invite revoked"
 msgstr "Pozvánka zrušena"
 
-#. Disabled button in the requests to speak panel after a moderator invited someone to speak, until that person accepts or declines.
+#. Disabled button in the raised hands panel after a moderator asked someone to come on stage, until that person says yes or no.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Invite sent"
 msgstr ""
@@ -21126,11 +21162,6 @@ msgstr "Náhled pozadí pozvánky"
 msgid "Invite to community"
 msgstr "Pozvat do komunity"
 
-#. Action for stage moderators that invites an audience member to become a speaker. The member has to accept before they are on stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Invite to speak"
-msgstr ""
-
 #. Title shown on an invite embed when the invite cannot be resolved due to a non-permanent failure.
 #: src/features/channel/components/InviteEmbed.tsx
 msgid "Invite unavailable"
@@ -21145,11 +21176,6 @@ msgstr "Komunita pouze na pozvání"
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
 msgid "Invited by {inviterDisplay}"
 msgstr "Pozval(a) {inviterDisplay}"
-
-#. Status in the voice panel and on the stage controls for someone who was invited to speak and has not responded yet.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Invited to speak"
-msgstr ""
 
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Inviter"
@@ -21337,10 +21363,12 @@ msgstr "Kolísání"
 msgid "Jitter:"
 msgstr "Kolísání:"
 
+#. Button that joins a stage channel as a listener. Its accessible name also names the channel.
 #. Button that joins the community the person is previewing.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/guild/components/visits/GuildPreviewNagbar.tsx
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Join"
 msgstr "Připojit se"
 
@@ -21349,6 +21377,11 @@ msgstr "Připojit se"
 msgctxt "voice-p2p-consent"
 msgid "Join"
 msgstr "Připojit se"
+
+#. Accessible name of the Join button of a stage channel, read by screen readers. {channel} is the stage channel name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Join {channel}"
+msgstr "Připojit se k {channel}"
 
 #. Accessible label of a button that joins a community. {communityName} is the community name.
 #. Nagbar button label that opens the official product community invite. communityName is the community name.
@@ -21420,11 +21453,6 @@ msgstr "Připojit se na tomto zařízení"
 msgid "Join P2P calls without asking"
 msgstr "Připojit se k P2P hovorům bez potvrzení"
 
-#. Button that joins a stage channel as a listener.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Join stage"
-msgstr ""
-
 #. Call-to-action button label on an in-progress call system message.
 #: src/features/channel/components/CallMessage.tsx
 msgid "Join the call"
@@ -21482,6 +21510,11 @@ msgstr "Připojit se k hlasovému kanálu"
 msgid "Join voice channels and hear others."
 msgstr "Připojovat se k hlasovým kanálům a slyšet ostatní."
 
+#. Line under the Join without starting option that stage moderators see on a stage that has not started.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Join without going live."
+msgstr "Připojit se bez zahájení vysílání."
+
 #. Section header in the thread browser for threads the user joined.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Joined"
@@ -21491,6 +21524,11 @@ msgstr "Připojeno"
 #: src/features/channel/components/guild_members_page/MembersTableHeaderRow.tsx
 msgid "Joined {productName}"
 msgstr "Registrace ve službě {productName}"
+
+#. Button on the stage card at the top of the channel list while you are being connected to the stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Joining…"
+msgstr "Připojování…"
 
 #. Generic short action label that scrolls/navigates to a specific message.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -21661,6 +21699,11 @@ msgstr "Ponechat vše"
 #: src/features/user/components/modals/tabs/SubscriptionsTab.tsx
 msgid "Keep grace period"
 msgstr "Ponechat dodatečnou lhůtu"
+
+#. Button for a stage listener whom a moderator asked to come on stage, next to Go on stage. Says no and keeps them listening.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Keep listening"
+msgstr "Dál poslouchat"
 
 #. Primary button in the privacy setup modal when nothing is changed. Confirms the current settings.
 #: src/features/user/components/modals/PrivacySetupModal.tsx
@@ -22112,6 +22155,11 @@ msgstr ""
 msgid "Let /tts read your message aloud. Disabling the setting keeps those commands as regular text."
 msgstr "Příkaz /tts přečte vaši zprávu nahlas. Když nastavení vypnete, zůstanou tyto příkazy běžným textem."
 
+#. Switch at the top of the speaker requests panel for stage moderators. When on, everyone in the community can raise their hand in this stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Let anyone raise a hand"
+msgstr "Povolit všem zvedat ruku"
+
 #. Toggle label in the community privacy modal: allow DMs from bots that are in this community.
 #: src/features/guild/components/modals/GuildPrivacySettingsModal.tsx
 msgid "Let bots in this community DM you"
@@ -22504,12 +22552,7 @@ msgstr "Zařaďte svou komunitu do sekce „Prozkoumat“, aby ji ostatní mohli
 msgid "Listed in Explore"
 msgstr "Uvedeno v sekci „Prozkoumat“"
 
-#. Button on the live stage card above the channel list. Joins the stage as a listener.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Listen in"
-msgstr ""
-
-#. Status in the voice panel while you are in the audience of a stage.
+#. Heading above the people listening in a stage channel. The number of listeners follows it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Listening"
 msgstr ""
@@ -22549,11 +22592,6 @@ msgstr "Živě"
 msgctxt "operators-wall-status"
 msgid "Live"
 msgstr "Zveřejněno"
-
-#. Label with a green dot at the top of the card that appears above the channel list while a stage in this community is live.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Live now"
-msgstr ""
 
 #. Setting in "Editor settings" of the quick CSS editor. When on, the app changes as you type.
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
@@ -22765,6 +22803,11 @@ msgstr "Louisiana"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogSharedMessages.ts
 msgid "Low"
 msgstr "Nízká"
+
+#. Tooltip of the hand button for a stage listener whose hand is raised. Takes back their request to speak.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Lower hand"
+msgstr "Dát ruku dolů"
 
 #. Bullet point in the P2P call dialog. A benefit of peer-to-peer mode.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -23589,6 +23632,11 @@ msgstr "Odznaky zmínek"
 msgid "Mention controls"
 msgstr "Ovládání zmínek"
 
+#. Checkbox in the go live dialog. When on, everyone in the community gets a mention when the stage goes live.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Mention everyone in this community"
+msgstr "Zmínit všechny v této komunitě"
+
 #. Permission description in the role/permission editor for the Mention Everyone permission. Notes that this overrides the per-role "mentionable" flag.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Mention everyone or any role (even if the role isn't set to be mentionable)."
@@ -23632,11 +23680,6 @@ msgstr "Zmínky"
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Mentions and timestamps"
 msgstr "Zmínky a časové značky"
-
-#. Helper text under the Notify everyone switch in the start stage dialog.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Mentions everyone in this community."
-msgstr ""
 
 #. Description text in the recent mentions page. Preserve {recentMentionsRetentionDays}; it is inserted by code.
 #: src/features/messaging/components/pages/RecentMentionsPage.tsx
@@ -24006,6 +24049,11 @@ msgstr "MFA"
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgid "Mic"
 msgstr "Mikrofon"
+
+#. Secondary button for stage moderators on a stage that has not started. Joins the stage without making it live, for example for a sound check.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Mic check first"
+msgstr "Nejdřív zkouška mikrofonu"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -24493,10 +24541,10 @@ msgstr "Přesunout řádek nahoru nebo dolů, když kurzor není na čísle"
 msgid "Move to"
 msgstr "Přesunout do"
 
-#. Menu item that moves a stage speaker back to the audience and turns off their camera and screen share. Moderators can use it on other speakers.
+#. Menu item that takes someone off the stage so they listen again, and turns off their camera and screen share. Moderators can use it on anyone on stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Move to audience"
-msgstr ""
+msgid "Move to listeners"
+msgstr "Přesunout mezi posluchače"
 
 #. Submenu label that moves the selected participant or content into another channel.
 #. Submenu label that moves the selected participant or content into another channel.
@@ -24579,6 +24627,21 @@ msgstr "Píše více lidí…"
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Music"
 msgstr "Hudba"
+
+#. Tooltip of the stage music button while streamer mode turns off sounds.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off in streamer mode"
+msgstr "V režimu streamera je hudba vypnutá"
+
+#. Tooltip of the stage music button while you are deafened. The button does nothing then, and the music comes back as before when you undeafen.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off while you are deafened"
+msgstr "Hudba je vypnutá, dokud máte vypnutý zvuk"
+
+#. Tooltip of the stage music button while you are on stage with your microphone on, so the other people do not hear the music through your microphone.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off while your mic is on"
+msgstr "Hudba je vypnutá, dokud máte zapnutý mikrofon"
 
 #. Folder icon option in the community-folder settings modal: a music note shape.
 #: src/features/guild/components/modals/GuildFolderSettingsModal.tsx
@@ -24740,11 +24803,6 @@ msgstr "Ztlumit mikrofony ostatním členům v hlasových kanálech pro všechny
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Mute sounds"
 msgstr "Ztlumit zvuky"
-
-#. Button for a stage listener that silences the stage for them only.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Mute stage"
-msgstr ""
 
 #. Action that mutes notifications and unread badges for a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -25850,10 +25908,10 @@ msgstr "Nemáte záchrannou sadu? Požádejte správce této instance o odkaz na
 msgid "No remaining recipients to create a group DM with."
 msgstr "Nezůstali žádní příjemci, se kterými by bylo možné vytvořit skupinovou konverzaci."
 
-#. Title of the empty requests to speak panel that stage moderators see when nobody is asking to speak.
+#. Title of the empty speaker requests panel that stage moderators see when no hand is raised.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "No requests"
-msgstr ""
+msgid "No requests yet"
+msgstr "Zatím žádné žádosti"
 
 #. Error thrown when a message search returns an empty HTTP body. Reaches the user as a toast or inline error.
 #: src/features/search/utils/SearchUtils.ts
@@ -25993,6 +26051,11 @@ msgstr "Žádná vlákna neodpovídají"
 msgid "No timer"
 msgstr "Bez časovače"
 
+#. Title line of the stage card at the top of the channel list while you wait in a stage that has not started, in place of the stage topic.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "No topic yet"
+msgstr "Zatím bez tématu"
+
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/ToolsMenu.tsx
 msgid "No trusted domains"
@@ -26079,15 +26142,20 @@ msgstr "Nikdo se nemůže zaregistrovat sám. Registrační odkazy vytváříte 
 msgid "Nobody has reacted with this yet."
 msgstr "Tímto emoji zatím nikdo nezareagoval."
 
-#. Shown in the audience section of a stage when nobody is listening.
+#. Shown under the Listening heading of a stage when nobody is listening. Same words as the zero count on the stage card.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Nobody is listening yet."
-msgstr ""
+msgid "Nobody is listening yet"
+msgstr "Zatím nikdo neposlouchá"
 
-#. Shown in the speakers section of a live stage when nobody is on stage.
+#. Short line under a stage channel in the channel list and on the stage card at the top of the channel list, when nobody is on stage. Also shown once the stage has ended.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Nobody is speaking right now."
-msgstr ""
+msgid "Nobody is on stage"
+msgstr "Na pódiu nikdo není"
+
+#. Shown under the On stage heading and on the stage screen before joining, when a live stage has nobody on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Nobody is on stage."
+msgstr "Na pódiu nikdo není."
 
 #: src/features/channel/components/guild_members_page/MembersTableEmptyState.tsx
 msgid "Nobody matches that search."
@@ -26416,11 +26484,6 @@ msgstr "Oznámení nejsou podporována"
 msgid "Notify"
 msgstr "Upozornit"
 
-#. Switch in the start stage dialog that mentions everyone in the community when the stage starts.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Notify @everyone"
-msgstr ""
-
 #. Description text in the channel and chat autocomplete mention. Keep the tone plain and specific.
 #: src/features/channel/components/AutocompleteMention.tsx
 msgid "Notify everyone online who has permission to view this channel."
@@ -26616,6 +26679,11 @@ msgstr "na řádku"
 msgid "On screen now"
 msgstr "Nyní na obrazovce"
 
+#. Heading above the people who can talk in a stage channel. The number of people on stage follows it.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "On stage"
+msgstr "Na pódiu"
+
 #. Hint under the checkbox "I'm buying for a business" in the checkout dialogs. The payment page is the card payment page that opens after this dialog. VAT ID is the company's value-added tax number, use the usual local term.
 #: src/features/premium/components/BusinessPurchaseField.tsx
 msgid "On the payment page, add your company name, address and VAT ID."
@@ -26794,6 +26862,16 @@ msgstr "Tento štítek mohou použít pouze moderátoři."
 msgid "Only moderators can use this tag"
 msgstr "Tento štítek mohou používat pouze moderátoři"
 
+#. Tooltip on the disabled screen share button in a stage for someone in the audience.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Only people on stage can share their screen"
+msgstr "Sdílet obrazovku mohou jen lidé na pódiu"
+
+#. Tooltip on the disabled camera button in a stage for someone in the audience.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Only people on stage can turn on the camera"
+msgstr "Zapnout kameru mohou jen lidé na pódiu"
+
 #. Gift claim rule label. When on, people who already have the paid plan cannot claim the gift. premiumProductName is the paid plan name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only people without {premiumProductName}"
@@ -26843,7 +26921,7 @@ msgstr "Zobrazovat náhledy zpráv pouze u soukromých konverzací s nepřečten
 msgid "Only speakers"
 msgstr "Pouze reproduktory"
 
-#. Line under the "requested to speak" message in the stage chat. That message is shown only to stage moderators and only on their device.
+#. Line under the "raised a hand" message in the stage chat. That message is shown only to stage moderators and only on their device.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Only stage moderators can see this."
 msgstr ""
@@ -27355,7 +27433,9 @@ msgid "Open software center"
 msgstr "Otevřít centrum softwaru"
 
 #. Button on the profile card that shows someone is in a stage channel. Shown when you are already in the same stage.
+#. Button on the stage card at the top of the channel list. Shown instead of Join while you are in that stage or cannot connect to it, and you are looking at another channel.
 #: src/features/user/components/profile/VoiceActivityCard.tsx
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Open stage"
 msgstr ""
 
@@ -28355,6 +28435,11 @@ msgstr "Lidé ve vašich komunitách s vámi musí být přátelé, než vám bu
 msgid "People need to be your friend before they can message you. They can still send you a friend request."
 msgstr "Lidé musí být vaši přátelé, než vám budou moci poslat zprávu. Stále vám mohou poslat žádost o přátelství."
 
+#. Text under the title of the start stage dialog. Explains where the stage topic shows up.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "People see the topic in the channel list and on the stage."
+msgstr "Téma se zobrazí v seznamu kanálů a na pódiu."
+
 #. Setup wizard body for choosing the instance name.
 #: src/features/app/components/setup/SetupNameStep.tsx
 msgid "People see this name on the sign-in page and in the app."
@@ -28580,11 +28665,6 @@ msgstr "Vyberte si tarif a vaše výhody se aktivují hned po dokončení platby
 #: src/features/search/components/modals/SearchProviderPickerModal.tsx
 msgid "Pick a reverse image search provider"
 msgstr "Vyberte poskytovatele vyhledávání podle obrázku"
-
-#. Line under the Start stage option that stage moderators see on a stage that has not started.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Pick a topic and go live."
-msgstr ""
 
 #. Title of the picker modal when choosing a translation provider.
 #: src/features/search/components/modals/SearchProviderPickerModal.tsx
@@ -28939,11 +29019,6 @@ msgstr "Polština"
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"
 msgstr "Vrátit zpět do okna"
-
-#. Button next to the stage controls, or stage menu item at narrow widths, that opens the stage in a separate window.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Pop out"
-msgstr ""
 
 #. Tooltip / aria label on the voice call footer button that opens the call in a separate window.
 #: src/features/voice/components/VoiceCallCornerControls.tsx
@@ -29974,6 +30049,16 @@ msgstr "Přepínače umožňují vybrat jednu možnost ze skupiny."
 msgid "Radio group"
 msgstr "Skupina přepínačů"
 
+#. Tooltip of the hand button for a stage listener. Asks the moderators to let them speak.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Raise hand"
+msgstr "Zvednout ruku"
+
+#. Heading of the panel that lists stage listeners who raised their hand, followed by how many there are. Also the label of the button that opens it. Shown to stage moderators.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Raised hands"
+msgstr "Zvednuté ruce"
+
 #. Tooltip of the disabled hand button for a stage listener when the moderators do not allow requests to speak.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Raising your hand is turned off"
@@ -30082,6 +30167,11 @@ msgstr "Přečíst oznámení o ochraně soukromí pro push relay"
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Reading speed"
 msgstr "Rychlost čtení"
+
+#. Title of the dialog a stage moderator fills in to go live, shown under the illustration, above the topic field.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ready to go live?"
+msgstr "Zahájit vysílání?"
 
 #. Heading of the gift inventory section with bought gifts that have not been sent yet.
 #. Status of a gift in the downloaded spreadsheet of gift links. The gift has no working link.
@@ -31335,9 +31425,7 @@ msgid "Request export"
 msgstr "Vyžádat export"
 
 #. Permission name: allows members in the audience of a stage channel to ask to become a speaker. A stage channel is a voice channel where a few speakers talk and everyone else listens.
-#. Tooltip of the hand button for a stage listener. Asks the moderators to let them speak.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Request to speak"
 msgstr ""
 
@@ -31349,16 +31437,6 @@ msgstr "Požadovaná oprávnění"
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Requests"
 msgstr "Žádosti"
-
-#. Heading of the list of stage listeners who asked to speak. Also the label of the button that opens it. Shown to stage moderators.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Requests to speak"
-msgstr ""
-
-#. Line under No requests in the empty requests to speak panel for stage moderators.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Requests to speak will show up here."
-msgstr ""
 
 #. Switch label in the community moderation settings tab. Requires moderators to have two-factor auth enabled before they can ban, kick, time out, or delete messages. Security-sensitive; keep tone plain.
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
@@ -32537,6 +32615,12 @@ msgstr "Rozsah"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Scopes"
 msgstr "Oprávnění"
+
+#. Short label on the screen share button in the voice panel at the bottom of the channel list, in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-voice-panel"
+msgid "Screen"
+msgstr "Obrazovka"
 
 #. Section heading for screen-reader related accessibility settings.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -34641,6 +34725,11 @@ msgstr "Zobrazit sekci „Právě aktivní“ na domovské obrazovce, abyste vid
 msgid "Show activity on other accounts"
 msgstr "Zobrazit aktivitu na jiných účtech"
 
+#. Button on the stage card at the top of the channel list right after you hid it. Brings the card back. The card closes on your next click elsewhere.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Show again"
+msgstr "Znovu zobrazit"
+
 #. macOS app menu item that shows the windows of every hidden app again. Use the standard macOS term.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgctxt "macos-app-menu"
@@ -34928,9 +35017,11 @@ msgstr "Nejdřív zobrazit nejrelevantnější zprávy"
 msgid "Show muted channels"
 msgstr "Zobrazit ztlumené kanály"
 
+#. Checkbox in the stage more options menu for speakers. When on, your own camera tile shows on the stage.
 #. Toggle label in the mobile video settings bottom sheet. Controls whether the local camera tile is visible.
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
 #: src/features/voice/components/VoiceSettingsMenus.tsx
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Show my own camera"
 msgstr "Zobrazit moji kameru"
 
@@ -36151,29 +36242,12 @@ msgstr "Předčítat zprávy"
 msgid "Speak now. Press Stop when you are done, and you can trim the recording afterwards."
 msgstr "Mluvte. Až budete hotovi, stiskněte Zastavit. Nahrávku pak můžete oříznout."
 
-#. Button for a stage moderator in the audience that puts them on stage right away.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Speak on stage"
-msgstr ""
-
 #. Fallback speaker label in the voice settings menu when the OS does not report a device name.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Status in the voice panel while you are on stage and can talk.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
-#: src/features/voice/utils/StageMessageDescriptors.ts
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Speaker"
 msgstr "Reproduktor"
-
-#. Heading above the people who can talk in a stage channel.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Speakers"
-msgstr ""
-
-#. Body of the confirmation dialog before a moderator ends a live stage, when the moderator cannot disconnect people.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Speakers move to the audience and nobody is disconnected."
-msgstr ""
 
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
@@ -36390,11 +36464,6 @@ msgstr ""
 msgid "Stage started"
 msgstr ""
 
-#. Label of the topic field in the start stage and edit topic dialogs.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Stage topic"
-msgstr ""
-
 #. Activity log action filter option for live stages whose topic was changed.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage updated"
@@ -36515,6 +36584,11 @@ msgstr "Začít v režimu P2P?"
 msgid "Start in the tray instead of opening the window when launched at login"
 msgstr "Spustit v oznamovací oblasti místo otevření okna při spuštění po přihlášení"
 
+#. Button that closes the dialog shown the first time someone joins a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Start listening"
+msgstr "Začít poslouchat"
+
 #: src/features/user/components/modals/tabs/components/MicTestSection.tsx
 msgid "Start mic test"
 msgstr "Spustit test mikrofonu"
@@ -36559,11 +36633,6 @@ msgstr "Začít sdílet"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Start speaking"
 msgstr "Spustit předčítání"
-
-#. Button for stage moderators that starts a live stage in a stage channel.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Start stage"
-msgstr ""
 
 #. Button in the dialog offering to start a call in peer-to-peer mode. Starts an ordinary call that goes through a server instead.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -38513,6 +38582,11 @@ msgstr "Systém udělil roli {role} uživateli {target}"
 msgid "The system removed the role {role} from {target}"
 msgstr "Systém odebral roli {role} uživateli {target}"
 
+#. Error under the stage topic field when the topic is empty or only spaces.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "The topic cannot be empty."
+msgstr "Téma nesmí být prázdné."
+
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor. DEFAULT and REPLY are attribute values and stay in English.
 #: src/features/theme_settings/editor/AppSelectors.ts
 msgid "The type of a message, such as DEFAULT or REPLY."
@@ -38745,6 +38819,11 @@ msgstr "Tyto atributy se mezi aktualizacemi Fluxeru nemění."
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "They"
 msgstr "Oni"
+
+#. Helper text under the Mention everyone in this community checkbox in the go live dialog.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "They get a notification when you go live."
+msgstr "Až zahájíte vysílání, všichni dostanou oznámení."
 
 #. Title of the error modal shown when a voice moderation action targets someone no longer in voice.
 #: src/features/app/components/alerts/VoiceMemberModerationFailedModal.tsx
@@ -39785,7 +39864,7 @@ msgstr "Tato žádost o přihlášení vypršela nebo byla zrušena v aplikaci {
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
 msgstr ""
 
-#. Shown in a stage channel for a few minutes after the live stage ended.
+#. Shown for a few minutes after a live stage ended: on the stage screen, as the status line of the card at the top of the channel list, and under the stage channel in the channel list.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage has ended"
 msgstr ""
@@ -39804,6 +39883,11 @@ msgstr ""
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage is full right now. Try again in a little while."
 msgstr ""
+
+#. Status of the card at the top of the channel list while a stage in this community is live. Read by screen readers. On screen a green dot next to the topic shows it.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "This stage is live"
+msgstr "Pódium právě vysílá"
 
 #. Toast shown when a stage action needs a live stage, for example when the stage ended or has not started yet.
 #: src/features/voice/commands/StageCommands.ts
@@ -40448,6 +40532,11 @@ msgstr "Nahoře"
 msgid "Top tooltip"
 msgstr "Bublinová nápověda nahoře"
 
+#. Label of the topic field in the start stage and edit topic dialogs.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Topic"
+msgstr "Téma"
+
 #. Label of the input in channel settings where a moderator writes the channel description shown in the channel header. Not an agenda item or a subject line.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/ChannelOverviewTopicEditor.tsx
 msgctxt "channel-topic-field"
@@ -40864,6 +40953,11 @@ msgstr "Vypnout stream zařízení"
 msgid "Turn off DMs between members who aren't friends"
 msgstr "Vypnout přímé zprávy mezi členy, kteří nejsou přátelé"
 
+#. Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music can play any time you are in a stage. Only affects the person who clicks it, until they leave the stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Turn off music"
+msgstr "Vypnout hudbu"
+
 #. Voice menu action that ends the current user screen share.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
 msgid "Turn off stream"
@@ -40921,6 +41015,11 @@ msgstr "Zapnout kameru"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Turn on custom CSS"
 msgstr "Zapnout vlastní CSS"
+
+#. Button and tooltip in the stage call controls and the voice panel that turns the background music of a stage back on. Only affects the person who clicks it, until they leave the stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Turn on music"
+msgstr "Zapnout hudbu"
 
 #. Label for the main streaming privacy settings toggle.
 #: src/features/user/components/modals/tabs/appearance_tab/StreamerModeTab.tsx
@@ -41672,11 +41771,6 @@ msgstr "Zrušit ztlumení oblíbených"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Unmute microphone"
 msgstr "Zapnout mikrofon"
-
-#. Button for a stage listener that turns the stage sound back on for them.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Unmute stage"
-msgstr ""
 
 #. Action that unmutes a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -43109,6 +43203,12 @@ msgstr "Průsvitný efekt Vibrancy"
 msgid "Video"
 msgstr "Video"
 
+#. Short label on the camera button in the voice panel at the bottom of the channel list, in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-voice-panel"
+msgid "Video"
+msgstr "Video"
+
 #. Audio/video settings section for camera controls.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgctxt "voice-video-settings-section"
@@ -43451,6 +43551,11 @@ msgstr "Divák začne sledovat stream"
 #: src/features/notification/utils/SoundLabels.ts
 msgid "Viewer leaves stream"
 msgstr "Divák přestane sledovat stream"
+
+#. Button on the stage card at the top of the channel list, shown as unavailable while the stage screen is open, you are not connected to it and there is nothing to do.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Viewing this stage"
+msgstr "Toto pódium už je otevřené"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
@@ -43806,6 +43911,11 @@ msgstr "Čekání na vypršení pomalého režimu v kanálu {forwardChannelDispl
 #: src/features/messaging/components/modals/ForwardModal.tsx
 msgid "Waiting for slowmode in one or more selected channels to expire."
 msgstr "Čekání na vypršení pomalého režimu v jednom nebo více vybraných kanálech."
+
+#. Title of the screen shown in a stage channel before a moderator starts the stage. Also the status of the card at the top of the channel list for screen readers, and the line under the stage channel in the channel list, while you are in a stage that has not started.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Waiting for the stage to start"
+msgstr "Čeká se na zahájení vysílání"
 
 #. Shown in the speakers section to listeners who joined a stage that has not started yet.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -44463,11 +44573,6 @@ msgstr "Co zahrnout"
 msgid "What to search for."
 msgstr "Co hledat."
 
-#. Placeholder of the topic field in the start stage dialog.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "What will you be talking about?"
-msgstr ""
-
 #. Informational overlay on your own screen-share tile while the shared screen or window sends no new frames, for example when it is static or minimised. Not an error.
 #: src/features/voice/components/VoiceParticipantTile.tsx
 msgid "What you're sharing isn't updating"
@@ -44491,6 +44596,11 @@ msgstr "Jaký je důvod vašeho hlášení?"
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/MessageHistoryThresholdContent.tsx
 msgid "When a custom threshold date is not set, members without the <0>{readMessageHistoryPermissionLabel}</0> permission cannot view any historical messages. They'll only see messages in real time as they arrive, and they'll disappear when they restart their clients."
 msgstr "Pokud není nastavené vlastní datum zpřístupnění historie, členové bez oprávnění <0>{readMessageHistoryPermissionLabel}</0> nemohou zobrazit žádné historické zprávy. Uvidí pouze zprávy přicházející v reálném čase. Po restartování aplikace jim tyto zprávy zmizí."
+
+#. Line under No requests yet in the empty speaker requests panel for stage moderators.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "When a listener raises a hand, they show up here."
+msgstr "Když posluchač zvedne ruku, zobrazí se tady."
 
 #. Description text in the channel and chat active now sidebar.
 #: src/features/channel/components/active_now/ActiveNowSidebar.tsx
@@ -45043,10 +45153,25 @@ msgstr "Máte vypnutý zvuk"
 msgid "You are editing your per-community profile. This profile will only be visible in this community and will override your global profile."
 msgstr "Upravujete svůj profil pro tuto komunitu. Bude viditelný pouze zde a bude mít přednost před vaším globálním profilem."
 
+#. Text in the dialog shown the first time someone joins a stage channel, under the title. Raise hand is the name of the button that raises your hand.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You are here to listen for now. Raise your hand if you want to say something, and a moderator can bring you up."
+msgstr "Zatím jste tu jako posluchač. Pokud chcete něco říct, zvedněte ruku a moderátor vás může pozvat na pódium."
+
+#. Button on the stage card at the top of the channel list, shown as unavailable while you are connected to the stage as a listener, its screen is open and there is nothing to do.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You are listening"
+msgstr "Posloucháte"
+
 #. Modal body for the mobile checkout confirmation. Explains that the user is leaving the app to pay.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
 msgid "You are now navigating to {paymentProviderName} to complete the payment. Return to {productName} once you've completed it."
 msgstr "Nyní přecházíte na {paymentProviderName} k dokončení platby. Po dokončení se vraťte do aplikace {productName}."
+
+#. Button on the stage card at the top of the channel list, shown as unavailable while you are on stage, its screen is open and there is nothing to do.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You are on stage"
+msgstr "Jste na pódiu"
 
 #. Session-dismissible nagbar identifying a non-stable official desktop app build. {releaseChannel} is development, staging, or canary. {productName} is the fixed official desktop product name, not the active instance name.
 #: src/features/app/components/layout/app_layout/nagbars/BuildEnvironmentNagbar.tsx
@@ -45139,7 +45264,7 @@ msgstr "Plnou částku {amount} můžete získat zpět do {date}."
 msgid "You can get the full {amount} back until {date}. This also ends your subscription right away."
 msgstr "Plnou částku {amount} můžete získat zpět do {date}. Tím také ihned končí vaše předplatné."
 
-#. Shown to listeners on a stage that has not started yet, above the Join stage button.
+#. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "You can join now and wait."
 msgstr ""
@@ -45554,21 +45679,6 @@ msgstr "Dosáhli jste limitu {count, plural, one {# uložené položky médií} 
 msgid "You have been banned from this community."
 msgstr "V této komunitě jste dostali ban."
 
-#. Desktop notification when a stage moderator invites you to speak. {channel} is the stage channel name and {topic} the stage topic.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You have been invited to speak in {channel} about {topic}."
-msgstr ""
-
-#. Desktop notification when a stage moderator invites you to speak in a stage that has not started yet. {channel} is the stage channel name.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You have been invited to speak in {channel}."
-msgstr ""
-
-#. Bar at the top of the app when a stage moderator invited you to speak. Next to it are Accept and Decline buttons.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You have been invited to speak."
-msgstr ""
-
 #: src/features/channel/components/barriers/BarrierComponents.tsx
 msgid "You have blocked {username}. Unblock them to send messages."
 msgstr "Blokovali jste uživatele {username}. Odblokujte ho, abyste mu mohli posílat zprávy."
@@ -45618,6 +45728,11 @@ msgstr "Ještě jste nikoho nezablokovali."
 #: src/features/theme_settings/components/QuickCssSection.tsx
 msgid "You haven't written any quick CSS yet."
 msgstr "Zatím jste nenapsali žádné rychlé CSS."
+
+#. Title of the dialog shown the first time someone joins a stage channel. They are listening with the mic off.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You joined as a listener"
+msgstr "Připojili jste se jako posluchač"
 
 #. Intro copy in the keyboard navigation modal. {productName} is the app name.
 #: src/features/input/components/modals/KeyboardModeIntroModal.tsx

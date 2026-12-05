@@ -18,6 +18,7 @@ import fluxer_gateway/voice/stage/settings
 import fluxer_gateway/voice/token
 import gleam/dict
 import gleam/erlang/process
+import gleam/int
 import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -116,6 +117,24 @@ pub fn arm(run: Run, env: Env, wake: Wake, delay: Int) -> Run {
       )
     }
   }
+}
+
+pub fn arm_leading(run: Run, env: Env, wake: Wake, interval: Int) -> Run {
+  let delay = case dict.get(run.state.flushed, wake) {
+    Ok(at) -> int.max(0, at + interval - env.now_ms)
+    Error(Nil) -> 0
+  }
+  arm(run, env, wake, delay)
+}
+
+pub fn flushed(run: Run, env: Env, wake: Wake) -> Run {
+  Run(
+    ..run,
+    state: StageState(
+      ..run.state,
+      flushed: dict.insert(run.state.flushed, wake, env.now_ms),
+    ),
+  )
 }
 
 pub fn disarm(run: Run, wake: Wake) -> Run {

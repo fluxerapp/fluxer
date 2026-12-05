@@ -9,7 +9,6 @@ import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import NativePermission from '@app/features/permissions/system/state/NativePermission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
-import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
@@ -37,9 +36,9 @@ import {
 } from '@app/features/voice/components/modals/ScreenSharePickerModal';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import {StreamSettingsMenuContent} from '@app/features/voice/components/StreamSettingsMenuContent';
+import {StageMenuButton} from '@app/features/voice/components/stage/StageHeader';
 import {StageRoleControls} from '@app/features/voice/components/stage/StageRoleControls';
-import stageTokens from '@app/features/voice/components/stage/StageTokens.module.css';
-import {leaveStageOrConfirm, openEndStageConfirm} from '@app/features/voice/components/stage/StageTopicModal';
+import {leaveStageOrConfirm} from '@app/features/voice/components/stage/StageTopicModal';
 import styles from '@app/features/voice/components/VoiceControlBar.module.css';
 import {
 	transitionVoiceControlBarState,
@@ -48,6 +47,7 @@ import {
 	type VoiceControlBarMuteLabel,
 	type VoiceControlBarScreenShareLabel,
 } from '@app/features/voice/components/VoiceControlBarStateMachine';
+import {useMaybeVoiceRoom} from '@app/features/voice/components/VoiceRoomContext';
 import {
 	openVoiceVideoSettings,
 	VoiceCameraSettingsMenu,
@@ -68,16 +68,12 @@ import {useCameraUserCapBlocked} from '@app/features/voice/hooks/useCameraUserCa
 import {useMediaDevices} from '@app/features/voice/hooks/useMediaDevices';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
-import StageChannels from '@app/features/voice/state/StageChannels';
+import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
+import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {resolveDisplayShareEnvironment} from '@app/features/voice/utils/ScreenShareEnvironment';
-import {
-	END_STAGE_FOR_EVERYONE_DESCRIPTOR,
-	MUTE_STAGE_DESCRIPTOR,
-	UNMUTE_STAGE_DESCRIPTOR,
-} from '@app/features/voice/utils/StageMessageDescriptors';
-import {canModerateStage, isStageChannelId, resolveStageRole} from '@app/features/voice/utils/StageUtils';
+import {isStageChannelId, isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
 import {
 	getVoiceDeafenedByModeratorsStatusLabel,
 	VOICE_CAMERA_SETTINGS_DESCRIPTOR,
@@ -104,7 +100,6 @@ import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {VOICE_CHANNEL_CAMERA_USER_LIMIT} from '@fluxer/constants/src/LimitConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {useMaybeRoomContext} from '@livekit/components-react';
 import {
 	CaretDownIcon,
 	DotsThreeIcon,
@@ -116,7 +111,6 @@ import {
 	PhoneXIcon,
 	SpeakerHighIcon,
 	SpeakerSlashIcon,
-	StopCircleIcon,
 	VideoCameraIcon,
 	VideoCameraSlashIcon,
 } from '@phosphor-icons/react';
@@ -124,7 +118,7 @@ import {clsx} from 'clsx';
 import {type LocalParticipant, type Room, RoomEvent} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {Fragment, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 const END_SCREEN_SHARE_DESCRIPTOR = msg({
 	message: 'End screen share',
@@ -182,7 +176,7 @@ function getLiveKitLocalMediaState(room: Room): VoiceControlLocalMediaState {
 
 function useVoiceControlLocalMediaState(): VoiceControlLocalMediaState {
 	useMediaEngineVersion();
-	const room = useMaybeRoomContext();
+	const room = useMaybeVoiceRoom();
 	const [liveKitState, setLiveKitState] = useState<VoiceControlLocalMediaState | null>(() =>
 		room ? getLiveKitLocalMediaState(room) : null,
 	);
@@ -244,14 +238,20 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 	const isDeafened = localSelfDeaf;
 	const isGuildMuted = voiceState?.mute ?? false;
 	const isGuildDeafened = voiceState?.deaf ?? false;
+	const stageRole = StageOptimisticRoles.roleOf(voiceState?.channel_id === channelId ? voiceState : null);
+	const stageSpeakerPending =
+		isStageChannelId(channelId) && stageRole === 'speaker' && !isStageSpeakerState(voiceState);
+	const stageCanStream = stageSpeakerPending
+		? Permission.can(Permissions.STREAM, {channelId: channelId ?? undefined}) &&
+			isStageVideoAllowed(guildId ?? '', channelId ?? '')
+		: (getVoiceChannelPermissions(channelId)?.canStream ?? false);
 	const canStream =
 		!guildId ||
 		!channelId ||
-		(isStageChannelId(channelId)
-			? (getVoiceChannelPermissions(channelId)?.canStream ?? false)
-			: Permission.can(Permissions.STREAM, {channelId}));
+		(isStageChannelId(channelId) ? stageCanStream : Permission.can(Permissions.STREAM, {channelId}));
 	const screenShareDisabled = !canStream && !isScreenShareEnabled;
-	const muteReason = VoiceRuntime.getMuteReason(voiceState);
+	const serverMuteReason = VoiceRuntime.getMuteReason(voiceState);
+	const muteReason = stageSpeakerPending && serverMuteReason === 'permission' ? 'self' : serverMuteReason;
 	const isPermissionMuted = muteReason === 'permission';
 	const isPushToTalkEffective = Keybind.isPushToTalkEffective();
 	const effectiveAudioState = getEffectiveAudioState({
@@ -661,37 +661,9 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 	const cameraSettingsLabel = i18n._(VOICE_CAMERA_SETTINGS_DESCRIPTOR);
 	const screenShareSettingsLabel = i18n._(VOICE_SCREEN_SHARE_SETTINGS_DESCRIPTOR);
 	const stageChannel = channelId && isStageChannelId(channelId) ? (Channels.getChannel(channelId) ?? null) : null;
-	const stageRole = resolveStageRole(voiceState?.channel_id === channelId ? voiceState : null);
-	const stageMuteLabel = i18n._(isDeafenPressed ? UNMUTE_STAGE_DESCRIPTOR : MUTE_STAGE_DESCRIPTOR);
-	const outputControlLabel = stageChannel ? stageMuteLabel : deafenControlLabel;
 	const handleLeaveClick = () => {
 		if (stageChannel) leaveStageOrConfirm(stageChannel, handleDisconnect);
 		else void handleDisconnect();
-	};
-	const handleLeaveContextMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
-		if (!stageChannel || !StageChannels.isLive(stageChannel.id) || !canModerateStage(stageChannel)) return;
-		event.preventDefault();
-		ContextMenuCommands.openFromEvent(event, ({onClose}) => (
-			<MenuGroup data-flx="voice.voice-control-bar.voice-control-bar-inner.leave-menu-group">
-				<MenuItem
-					danger
-					icon={
-						<StopCircleIcon
-							size={remFromPx(20)}
-							weight="bold"
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.end-stage-icon"
-						/>
-					}
-					onClick={() => {
-						onClose();
-						openEndStageConfirm(stageChannel);
-					}}
-					data-flx="voice.voice-control-bar.voice-control-bar-inner.end-stage-for-everyone"
-				>
-					{i18n._(END_STAGE_FOR_EVERYONE_DESCRIPTOR)}
-				</MenuItem>
-			</MenuGroup>
-		));
 	};
 	const micControl = (
 		<div className={styles.buttonContainer} data-flx="voice.voice-control-bar.voice-control-bar-inner.button-container">
@@ -766,7 +738,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 			<Tooltip
 				text={() => (
 					<TooltipWithKeybind
-						label={outputControlLabel}
+						label={deafenControlLabel}
 						action={isDeafenLocked ? undefined : 'voice_toggle_deafen'}
 						data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip-with-keybind--2"
 					/>
@@ -785,7 +757,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 							onClick={isDeafenLocked ? undefined : handleToggleDeafen}
 							onContextMenu={handleDeafenContextMenu}
 							disabled={isDeafenLocked}
-							aria-label={outputControlLabel}
+							aria-label={deafenControlLabel}
 							aria-pressed={isDeafenPressed}
 							data-flx="voice.voice-control-bar.voice-control-bar-inner.button.undefined--2"
 						>
@@ -954,8 +926,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 				<button
 					type="button"
 					className={clsx(styles.button, styles.buttonDisconnect)}
-					onClick={stageChannel ? handleLeaveClick : handleDisconnect}
-					onContextMenu={stageChannel ? handleLeaveContextMenu : undefined}
+					onClick={handleLeaveClick}
 					aria-label={disconnectLabel}
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.button.disconnect"
 				>
@@ -987,72 +958,87 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 			/>
 		</>
 	) : null;
-	if (stageChannel) {
-		const isSpeaker = stageRole === 'speaker';
-		const videoAllowed = isSpeaker && isStageVideoAllowed(guildId ?? '', stageChannel.id);
-		const roleControls = (
-			<StageRoleControls
-				channel={stageChannel}
-				role={stageRole}
-				iconOnly={isMobile && videoAllowed}
-				data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-role-controls"
-			/>
-		);
-		return (
-			<div
-				className={clsx(stageTokens.tokens, styles.stageBar, isMobile && styles.stageBarMobile)}
-				data-voice-call-control-bar
-				data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-bar"
-			>
-				{isSpeaker ? (
-					<Fragment key="speaker">
-						{videoAllowed && cameraControl}
-						{videoAllowed && screenShareControl}
-						{micControl}
-						{roleControls}
-					</Fragment>
-				) : (
-					<Fragment key="audience">
-						{roleControls}
-						{outputControl}
-					</Fragment>
-				)}
-				{disconnectControl}
-				{mobileSheets}
-			</div>
-		);
-	}
+	const stageSpeaker = stageRole === 'speaker';
+	const moreControl = stageChannel ? (
+		<StageMenuButton
+			channel={stageChannel}
+			className={clsx(styles.button, styles.buttonMoreOptions)}
+			iconClassName={styles.icon}
+			iconSize={24}
+			placement="bar"
+			data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-menu-button"
+		/>
+	) : (
+		<Tooltip
+			text={i18n._(MORE_OPTIONS_DESCRIPTOR)}
+			data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--7"
+		>
+			<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--7">
+				<button
+					type="button"
+					className={clsx(styles.button, styles.buttonMoreOptions)}
+					onClick={handleMoreOptionsClick}
+					aria-label={i18n._(MORE_OPTIONS_DESCRIPTOR)}
+					aria-haspopup={isMobile ? 'dialog' : 'menu'}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.button.more-options-click"
+				>
+					<DotsThreeIcon
+						weight="bold"
+						className={styles.icon}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--8"
+					/>
+				</button>
+			</FocusRing>
+		</Tooltip>
+	);
 	return (
 		<div
 			className={styles.container}
 			data-voice-call-control-bar
 			data-flx="voice.voice-control-bar.voice-control-bar-inner.container"
 		>
-			{micControl}
+			{stageChannel ? (
+				<StageControlSlot
+					shown={stageSpeaker}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-control-slot.mic"
+				>
+					{micControl}
+				</StageControlSlot>
+			) : (
+				micControl
+			)}
 			{outputControl}
-			{cameraControl}
-			{screenShareControl}
-			<Tooltip
-				text={i18n._(MORE_OPTIONS_DESCRIPTOR)}
-				data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--7"
-			>
-				<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--7">
-					<button
-						type="button"
-						className={clsx(styles.button, styles.buttonMoreOptions)}
-						onClick={handleMoreOptionsClick}
-						aria-label={i18n._(MORE_OPTIONS_DESCRIPTOR)}
-						aria-haspopup={isMobile ? 'dialog' : 'menu'}
-						data-flx="voice.voice-control-bar.voice-control-bar-inner.button.more-options-click"
-					>
-						<DotsThreeIcon
-							weight="bold"
-							className={styles.icon}
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--8"
-						/>
-					</button>
-				</FocusRing>
-			</Tooltip>
+			{stageChannel ? (
+				<StageControlSlot
+					shown={stageSpeaker}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-control-slot.camera"
+				>
+					{cameraControl}
+				</StageControlSlot>
+			) : (
+				cameraControl
+			)}
+			{stageChannel ? (
+				<StageControlSlot
+					shown={stageSpeaker}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-control-slot.screen-share"
+				>
+					{screenShareControl}
+				</StageControlSlot>
+			) : (
+				screenShareControl
+			)}
+			{stageChannel && (
+				<StageRoleControls
+					channel={stageChannel}
+					role={stageRole}
+					className={clsx(styles.button, styles.buttonMoreOptions)}
+					activeClassName={styles.buttonCameraOn}
+					iconClassName={styles.icon}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-role-controls"
+				/>
+			)}
+			{moreControl}
 			{separator}
 			{disconnectControl}
 			{canStopWatchingFocusedStream && (
@@ -1081,9 +1067,26 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 		</div>
 	);
 });
+function StageControlSlot({shown, children}: {shown: boolean; children: React.ReactNode}) {
+	return (
+		<div
+			className={clsx(styles.stageSlot, !shown && styles.stageSlotHidden)}
+			aria-hidden={shown ? undefined : true}
+			inert={!shown}
+			data-flx="voice.voice-control-bar.stage-control-slot.slot"
+		>
+			<div className={styles.stageSlotInner} data-flx="voice.voice-control-bar.stage-control-slot.inner">
+				{children}
+			</div>
+		</div>
+	);
+}
+
 export const VoiceControlBar = observer(() => {
 	const room = MediaEngine.room;
 	const hasNativeVoiceSession = !room && MediaEngine.connected;
-	if (!room && !hasNativeVoiceSession) return null;
+	const channelId = MediaEngine.channelId;
+	const joiningStage = MediaEngine.connecting && isStageChannelId(channelId) && !StageStartDraft.hidesStage(channelId);
+	if (!room && !hasNativeVoiceSession && !joiningStage) return null;
 	return <VoiceControlBarInner data-flx="voice.voice-control-bar.voice-control-bar-inner" />;
 });

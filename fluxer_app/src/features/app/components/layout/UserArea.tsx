@@ -21,6 +21,7 @@ import {FocusRingWrapper} from '@app/features/ui/components/FocusRingWrapper';
 import {NotificationDot} from '@app/features/ui/components/NotificationDot';
 import {StatusAwareAvatar} from '@app/features/ui/components/StatusAwareAvatar';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useClearedOnInput} from '@app/features/ui/hooks/useLayoutHeldUntilInput';
 import {usePopout} from '@app/features/ui/hooks/usePopout';
 import {TooltipWithKeybind} from '@app/features/ui/keybind_hint/KeybindHint';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
@@ -40,6 +41,10 @@ import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveA
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useMediaDevices} from '@app/features/voice/hooks/useMediaDevices';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import StageChannels from '@app/features/voice/state/StageChannels';
+import StageStartDraft from '@app/features/voice/state/StageStartDraft';
+import {STAGE_ENDED_DESCRIPTOR} from '@app/features/voice/utils/StageMessageDescriptors';
+import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {
 	getVoiceDeafenedByModeratorsStatusLabel,
 	VOICE_DEAFEN_SELF_DESCRIPTOR,
@@ -53,7 +58,7 @@ import {useLingui} from '@lingui/react/macro';
 import {GearIcon, MicrophoneIcon, MicrophoneSlashIcon, SpeakerHighIcon, SpeakerSlashIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useEffect, useRef} from 'react';
+import {useEffect, useRef, useState} from 'react';
 
 const UserAreaPopout = createNamedLoadableComponent<Record<string, never>>({
 	displayName: 'UserAreaPopout',
@@ -117,6 +122,7 @@ const UserAreaInner = observer(
 		const voiceConnectionRef = useRef<HTMLDivElement | null>(null);
 		const voiceConnectionHeightFrameRef = useRef<number | null>(null);
 		const voiceConnectionHeightRef = useRef<number | null>(null);
+		const lastStageRef = useRef<string | null>(null);
 		const micButtonRef = useRef<HTMLButtonElement | null>(null);
 		const micRingRef = useRef<HTMLDivElement | null>(null);
 		const speakerButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -154,14 +160,27 @@ const UserAreaInner = observer(
 			? i18n._(USER_SETTINGS_PRIVACY_REVIEW_NEEDED_DESCRIPTOR)
 			: i18n._(USER_SETTINGS_LABEL_DESCRIPTOR);
 		const storeConnectedChannelId = VoiceRuntime.channelId;
-		const hasVoiceConnection = !MobileLayout.enabled && !!storeConnectedChannelId;
+		const hasVoiceConnection =
+			!MobileLayout.enabled && !!storeConnectedChannelId && !StageStartDraft.hidesConnection(storeConnectedChannelId);
+		const [endedStageSlot, setEndedStageSlot] = useState(false);
+		if (hasVoiceConnection) {
+			lastStageRef.current =
+				storeConnectedChannelId && isStageChannelId(storeConnectedChannelId) ? storeConnectedChannelId : null;
+			if (endedStageSlot) setEndedStageSlot(false);
+		} else if (lastStageRef.current) {
+			const endedChannelId = lastStageRef.current;
+			lastStageRef.current = null;
+			if (StageChannels.hasEnded(endedChannelId) && voiceConnectionHeightRef.current) setEndedStageSlot(true);
+		}
+		useClearedOnInput(endedStageSlot, () => setEndedStageSlot(false));
+		const panelShown = hasVoiceConnection || endedStageSlot;
 		useEffect(() => {
 			const root = document.documentElement;
 			const clearHeight = () => {
 				voiceConnectionHeightRef.current = null;
 				root.style.removeProperty(VOICE_CONNECTION_HEIGHT_VARIABLE);
 			};
-			if (!hasVoiceConnection) {
+			if (!panelShown) {
 				clearHeight();
 				reportSkeletonVoicePresence(false, 0);
 				return;
@@ -210,7 +229,7 @@ const UserAreaInner = observer(
 				}
 				clearHeight();
 			};
-		}, [hasVoiceConnection]);
+		}, [panelShown]);
 		const wrapperClassName = styles.userAreaInnerWrapper;
 		const isPushToTalkEffective = Keybind.isPushToTalkEffective();
 		const isSelfMuted = isMuted || muteReason === 'self';
@@ -258,14 +277,26 @@ const UserAreaInner = observer(
 				data-jump-section="user-area"
 				data-flx="app.user-area.user-area-inner.section"
 			>
-				{hasVoiceConnection && (
+				{panelShown && (
 					<div ref={voiceConnectionRef} data-flx="app.user-area.user-area-inner.div">
-						<div
-							className={styles.voiceConnectionWrapper}
-							data-flx="app.user-area.user-area-inner.voice-connection-wrapper"
-						>
-							<VoiceConnectionStatus data-flx="app.user-area.user-area-inner.voice-connection-status" />
-						</div>
+						{hasVoiceConnection ? (
+							<div
+								className={styles.voiceConnectionWrapper}
+								data-flx="app.user-area.user-area-inner.voice-connection-wrapper"
+							>
+								<VoiceConnectionStatus data-flx="app.user-area.user-area-inner.voice-connection-status" />
+							</div>
+						) : (
+							<div
+								className={clsx(styles.voiceConnectionWrapper, styles.stageEndedSlot)}
+								style={{height: `${voiceConnectionHeightRef.current ?? 0}px`}}
+								data-flx="app.user-area.user-area-inner.stage-ended-slot"
+							>
+								<p className={styles.stageEndedText} data-flx="app.user-area.user-area-inner.stage-ended-text">
+									{i18n._(STAGE_ENDED_DESCRIPTOR)}
+								</p>
+							</div>
+						)}
 					</div>
 				)}
 				<div className={styles.userAreaContainer} data-flx="app.user-area.user-area-inner.user-area-container">
@@ -480,8 +511,9 @@ const UserAreaInner = observer(
 );
 export const UserArea = observer(function UserArea({user}: {user: User}) {
 	const connectedGuildId = VoiceRuntime.guildId;
-	const voiceState = VoiceRuntime.getVoiceState(connectedGuildId);
-	const localSelfMute = LocalVoiceState.getSelfMute();
+	const draftHidden = StageStartDraft.hidesConnection(VoiceRuntime.channelId);
+	const voiceState = draftHidden ? null : VoiceRuntime.getVoiceState(connectedGuildId);
+	const localSelfMute = draftHidden ? StageStartDraft.heldSelfMute : LocalVoiceState.getSelfMute();
 	const localSelfDeaf = LocalVoiceState.getSelfDeaf();
 	const isMobile = MobileLayout.isMobileLayout();
 	if (isMobile) {
@@ -489,7 +521,7 @@ export const UserArea = observer(function UserArea({user}: {user: User}) {
 	}
 	const isGuildMuted = voiceState?.mute ?? false;
 	const isGuildDeafened = voiceState?.deaf ?? false;
-	const muteReason = VoiceRuntime.getMuteReason(voiceState);
+	const muteReason = draftHidden ? null : VoiceRuntime.getMuteReason(voiceState);
 	const isPermissionMuted = muteReason === 'permission';
 	const effectiveAudioState = getEffectiveAudioState({
 		selfMute: localSelfMute,
@@ -500,8 +532,8 @@ export const UserArea = observer(function UserArea({user}: {user: User}) {
 	return (
 		<UserAreaInner
 			user={user}
-			isMuted={effectiveAudioState.effectiveMute}
-			isDeafened={effectiveAudioState.effectiveDeaf}
+			isMuted={draftHidden ? localSelfMute || localSelfDeaf : effectiveAudioState.effectiveMute}
+			isDeafened={draftHidden ? localSelfDeaf : effectiveAudioState.effectiveDeaf}
 			isGuildMuted={isGuildMuted}
 			isGuildDeafened={isGuildDeafened}
 			isPermissionMuted={isPermissionMuted}

@@ -69,15 +69,22 @@ pub fn handle_call(
 ) -> #(Outcome, Result(Json, RpcError)) {
   let run = stage_env.start(state)
   let #(run, reply) = case call {
-    guild_state.InstancePut(instance, actor, promote_actor, update_only) ->
-      transition.instance_put(
-        run,
-        env,
-        instance,
-        actor,
-        promote_actor,
-        update_only,
-      )
+    guild_state.InstancePut(instance, actor, promote_actor, update_only) -> {
+      let #(run, reply) =
+        transition.instance_put(
+          run,
+          env,
+          instance,
+          actor,
+          promote_actor,
+          update_only,
+        )
+      let run =
+        dict.fold(run.state.audiences, run, fn(acc, channel, _) {
+          dirty.flush_counts_soon(acc, env, channel)
+        })
+      #(run, reply)
+    }
     guild_state.InstanceRemove(channel, instance_id, reason, disconnect_all) ->
       transition.instance_remove(
         run,
@@ -97,21 +104,30 @@ pub fn handle_call(
       actor_can_request:,
       actor_is_moderator: _,
       target_is_bot:,
-    ) ->
-      transition.update(
-        run,
-        env,
-        transition.Ask(
-          channel:,
-          target:,
-          actor:,
-          suppress:,
-          request:,
-          actor_can_mute:,
-          actor_can_request:,
-          target_is_bot:,
-        ),
+    ) -> {
+      let #(run, reply) =
+        transition.update(
+          run,
+          env,
+          transition.Ask(
+            channel:,
+            target:,
+            actor:,
+            suppress:,
+            request:,
+            actor_can_mute:,
+            actor_can_request:,
+            target_is_bot:,
+          ),
+        )
+      #(
+        run
+          |> dirty.flush_list_soon(env, channel)
+          |> dirty.flush_moderators_soon(env, channel)
+          |> dirty.flush_counts_soon(env, channel),
+        reply,
       )
+    }
     guild_state.ConfirmJoins(seen) -> sync.confirm(run, env, seen)
     guild_state.LeftBatch(seen) -> sync.left(run, env, seen)
     guild_state.SpeakerStates(channel) -> #(

@@ -42,6 +42,8 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import * as AvatarSourceUtils from '@app/features/user/utils/AvatarUtils';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import StageChannels from '@app/features/voice/state/StageChannels';
+import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {flxElementClassName} from '@app/lib/react';
 import {
 	GuildFolderFlags,
@@ -330,7 +332,7 @@ export const GuildFolderItem = observer((props: GuildFolderItemProps) => {
 			if (guildVoiceStates == null) continue;
 			for (const channelId in guildVoiceStates) {
 				const channelStates = guildVoiceStates[channelId];
-				if (channelStates == null) continue;
+				if (channelStates == null || isStageChannelId(channelId)) continue;
 				for (const connectionId in channelStates) {
 					const voiceState = channelStates[connectionId];
 					if (voiceState == null) continue;
@@ -350,12 +352,14 @@ export const GuildFolderItem = observer((props: GuildFolderItemProps) => {
 		return {hasVoice, hasScreenshare, hasVideo};
 	}
 	const folderVoiceActivity = resolveFolderVoiceActivity();
+	const folderLiveStage = guilds.some((guild) => StageChannels.hasVisibleLiveStage(guild.id));
 	const folderActivityType = useMemo<VoiceBadgeActivity | null>(() => {
+		if (folderLiveStage) return 'stage';
 		if (!folderVoiceActivity.hasVoice) return null;
 		if (folderVoiceActivity.hasScreenshare) return 'screenshare';
 		if (folderVoiceActivity.hasVideo) return 'video';
 		return 'voice';
-	}, [folderVoiceActivity.hasScreenshare, folderVoiceActivity.hasVideo, folderVoiceActivity.hasVoice]);
+	}, [folderLiveStage, folderVoiceActivity.hasScreenshare, folderVoiceActivity.hasVideo, folderVoiceActivity.hasVoice]);
 	const folderARIALabel = useMemo(() => {
 		let expansionLabel = i18n._(COLLAPSED_DESCRIPTOR);
 		if (isExpanded) {

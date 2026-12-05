@@ -1,33 +1,85 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
-.card {
+.scope {
+	--stage-live-card-size: 8.125rem;
+	--stage-live-slot-size: calc(var(--stage-live-card-size) + var(--footer-box-inset) * 2);
+}
+
+.scope:has(.slot) {
+	--floating-unread-indicator-top-inset: calc(var(--stage-live-slot-size) + 0.5rem);
+}
+
+.slot {
+	position: sticky;
+	top: 0;
+	z-index: var(--z-index-elevated-1);
 	display: flex;
 	flex-direction: column;
-	gap: 0.25rem;
 	box-sizing: border-box;
+	height: var(--stage-live-slot-size);
+	margin-block-end: calc(-1 * var(--stage-live-slot-size));
+	margin-inline-end: calc(-1 * var(--spacing-2));
+	padding: var(--footer-box-inset) var(--footer-box-inset-inline);
+	background-color: var(--background-secondary);
+	overflow-anchor: none;
+	animation: slotScrolled linear both;
+	animation-timeline: --channel-list-scroll;
+	animation-range: 0 1rem;
+}
+
+.pad {
+	flex: 0 0 auto;
+	height: var(--stage-live-slot-size);
+	overflow-anchor: none;
+}
+
+@keyframes slotScrolled {
+	from {
+		box-shadow: none;
+	}
+
+	to {
+		box-shadow: var(--shadow-md);
+	}
+}
+
+.card {
+	position: relative;
+	display: flex;
+	flex: 0 0 auto;
+	flex-direction: column;
+	box-sizing: border-box;
+	block-size: var(--stage-live-card-size);
 	min-width: 0;
-	margin-inline-start: 0.5rem;
-	padding: 0.75rem 0.5rem;
-	border-bottom: 0.0625rem solid var(--background-modifier-hover);
+	padding: 0.75rem;
+	border-radius: var(--footer-box-radius);
+	background-color: var(--panel-control-bg);
+	box-shadow: inset 0 0 0 0.0625rem var(--floating-surface-ring-color);
 	color: var(--text-primary);
+}
+
+.cardContent {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-width: 0;
 }
 
 .liveRow {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: var(--spacing-2);
+	gap: 0.375rem;
 	height: 1.25rem;
 }
 
 .live {
 	display: inline-flex;
+	flex: 0 0 auto;
 	align-items: center;
-	gap: 0.375rem;
+	justify-content: center;
+	width: 1.25rem;
+	height: 1.25rem;
 	color: var(--status-online);
-	font-size: 0.8125rem;
-	font-weight: 600;
-	line-height: 1.25rem;
 }
 
 :global(.theme-light) .live {
@@ -57,6 +109,10 @@
 	cursor: pointer;
 }
 
+.dismissHidden {
+	visibility: hidden;
+}
+
 @media (hover: hover) and (pointer: fine) {
 	.dismiss:hover {
 		background-color: var(--background-modifier-hover);
@@ -66,6 +122,7 @@
 
 .topic {
 	display: block;
+	flex: 1 1 auto;
 	min-width: 0;
 	height: 1.25rem;
 	margin: 0;
@@ -81,6 +138,13 @@
 	text-align: start;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.topicEmpty {
+	color: var(--text-secondary);
+}
+
+.topicLink {
 	cursor: pointer;
 }
 
@@ -98,7 +162,7 @@
 }
 
 .meta {
-	gap: 0.25rem;
+	gap: 0.375rem;
 	height: 1.25rem;
 }
 
@@ -120,7 +184,7 @@
 	flex: 0 0 auto;
 	width: 0.1875rem;
 	height: 0.1875rem;
-	margin-inline: 0.25rem;
+	margin-inline: 0.125rem;
 	border-radius: 50%;
 	background-color: var(--text-tertiary);
 }
@@ -134,17 +198,13 @@
 	height: 1.25rem;
 }
 
-.avatars {
+.iconSlot {
 	display: flex;
 	flex: 0 0 auto;
-	padding-inline-start: 0.25rem;
-}
-
-.avatar {
-	display: flex;
-	margin-inline-start: -0.25rem;
-	border-radius: 50%;
-	box-shadow: 0 0 0 0.125rem var(--background-secondary);
+	align-items: center;
+	justify-content: center;
+	width: 1.25rem;
+	height: 1.25rem;
 }
 
 .speakerText {
@@ -153,8 +213,51 @@
 	text-overflow: ellipsis;
 }
 
-.listenIn {
+.actionSlot {
+	display: flex;
+	min-width: 0;
+	margin-top: 0.5rem;
+}
+
+.actionSlot .action {
 	width: 100%;
 	height: 2rem;
-	margin-top: 0.5rem;
+	padding: 0 var(--spacing-3);
+	border-radius: var(--radius-md);
+}
+
+.actionSlot .action[aria-disabled='true'] {
+	cursor: default;
+}
+
+.actionLabels {
+	display: grid;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.actionLabel {
+	grid-area: 1 / 1;
+	min-width: 0;
+	overflow: hidden;
+	text-align: center;
+	text-overflow: ellipsis;
+}
+
+.actionLabelIdle {
+	visibility: hidden;
+}
+
+.liveLabel {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.liveEnded,
+:global(.theme-light) .liveEnded {
+	color: var(--text-tertiary);
 }

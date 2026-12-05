@@ -17,6 +17,10 @@
 	gap: 0;
 }
 
+.voiceConnectionContainerStage .mediaSection {
+	margin-top: var(--spacing-3);
+}
+
 .statusRow {
 	display: flex;
 	align-items: center;
@@ -244,14 +248,15 @@
 }
 
 :global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
-	.mediaButton:hover:not(:disabled),
+	.mediaButton:hover:not(:disabled, [aria-disabled='true']),
 .mediaButton[data-context-menu-open='true']:not(:disabled) {
 	background-color: color-mix(in srgb, var(--control-button-normal-text) 10%, transparent);
 	color: var(--control-button-hover-text);
 	border-color: var(--background-modifier-selected);
 }
 
-.mediaButton:disabled {
+.mediaButton:disabled,
+.mediaButton[aria-disabled='true'] {
 	opacity: 0.5;
 	cursor: not-allowed;
 }
@@ -276,6 +281,28 @@
 .mediaIcon {
 	height: 1.25rem;
 	width: 1.25rem;
+}
+
+.mediaButtonLabeled {
+	gap: var(--spacing-2);
+	padding: 0 var(--spacing-2);
+	min-width: 0;
+}
+
+.mediaButtonLabeled .mediaIcon {
+	flex: 0 0 auto;
+	height: 1.125rem;
+	width: 1.125rem;
+}
+
+.mediaButtonText {
+	min-width: 0;
+	overflow: hidden;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .popoutContainer {

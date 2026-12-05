@@ -1057,7 +1057,7 @@
 }
 
 .systemMessageTimestamp {
-	margin-inline-start: 0.25rem;
+	margin-inline-start: 0;
 	position: relative;
 	top: -0.125rem;
 	color: color-mix(in srgb, var(--message-timestamp-color) 60%, transparent);

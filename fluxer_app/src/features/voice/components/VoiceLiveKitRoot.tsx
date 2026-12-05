@@ -13,14 +13,12 @@ interface VoiceLiveKitRootProps {
 export const VoiceLiveKitRoot = observer(function VoiceLiveKitRoot({children}: VoiceLiveKitRootProps) {
 	const runtime = VoiceRuntime.module;
 	const room = VoiceRuntime.room;
-	if (runtime === null || room === null) {
-		return <VoiceRoomContext.Provider value={undefined}>{children}</VoiceRoomContext.Provider>;
-	}
 	return (
-		<VoiceRoomContext.Provider value={room}>
-			<runtime.VoiceRoomProviders room={room} data-flx="voice.voice-live-kit-root.runtime-voice-room-providers">
-				{children}
-			</runtime.VoiceRoomProviders>
+		<VoiceRoomContext.Provider value={room ?? undefined}>
+			{children}
+			{runtime !== null && room !== null && (
+				<runtime.VoiceRoomAudio room={room} data-flx="voice.voice-live-kit-root.runtime-voice-room-audio" />
+			)}
 		</VoiceRoomContext.Provider>
 	);
 });

@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.art {
+	--stage-badge-mix: 35%;
+	--stage-badge-base: var(--background-secondary);
+	--stage-badge-light: var(--status-online);
+	--stage-badge-fill: color-mix(in srgb, var(--status-online) 76%, #000);
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	height: 9rem;
+	background: linear-gradient(
+		160deg,
+		color-mix(in srgb, var(--stage-badge-light) var(--stage-badge-mix), var(--stage-badge-base)) 0%,
+		color-mix(in srgb, var(--stage-badge-fill) var(--stage-badge-mix), var(--stage-badge-base)) 100%
+	);
+}
+
+:global(.theme-light) .art {
+	--stage-badge-mix: 22%;
+	--stage-badge-base: var(--background-primary);
+}
+
+.badge {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 5rem;
+	height: 5rem;
+	border-radius: 50%;
+	background: var(--stage-badge-fill);
+	box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--stage-badge-fill) 24%, transparent);
+	color: #fff;
+}
+
+.badgeIcon {
+	width: 2.5rem;
+	height: 2.5rem;
+}
+
+.glyph {
+	position: relative;
+	display: flex;
+}
+
+.arrowIcon {
+	position: absolute;
+	bottom: -0.25rem;
+	inset-inline-end: -0.625rem;
+	width: 1.375rem;
+	height: 1.375rem;
+}

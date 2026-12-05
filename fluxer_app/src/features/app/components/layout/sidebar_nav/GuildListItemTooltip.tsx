@@ -2,7 +2,7 @@
 
 import styles from '@app/features/app/components/layout/GuildsLayout.module.css';
 import {SkeletonLine} from '@app/features/app/components/skeleton/SkeletonLine';
-import type {SidebarVoiceRow} from '@app/features/app/hooks/useSidebarVoiceSummary';
+import type {SidebarStageLine, SidebarVoiceRow} from '@app/features/app/hooks/useSidebarVoiceSummary';
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {GuildBadge} from '@app/features/guild/components/GuildBadge';
 import type {Guild} from '@app/features/guild/models/Guild';
@@ -11,12 +11,21 @@ import {formatNumber} from '@app/features/i18n/utils/IntlCache';
 import type {KeyCombo} from '@app/features/input/state/InputKeybind';
 import {AvatarStack} from '@app/features/ui/avatars/AvatarStack';
 import {KeybindHint} from '@app/features/ui/keybind_hint/KeybindHint';
+import type {User} from '@app/features/user/models/User';
+import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {
+	STAGE_AUDIENCE_COUNT_DESCRIPTOR,
+	STAGE_SPEAKER_AND_OTHERS_DESCRIPTOR,
+	STAGE_SPEAKING_COUNT_DESCRIPTOR,
+	STAGE_TWO_SPEAKERS_DESCRIPTOR,
+} from '@app/features/voice/utils/StageMessageDescriptors';
 import {flxElementClassName} from '@app/lib/react';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
+import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {BellSlashIcon, MonitorPlayIcon} from '@phosphor-icons/react';
+import {BellSlashIcon, HeadphonesIcon, MicrophoneIcon, MonitorPlayIcon} from '@phosphor-icons/react';
 import type React from 'react';
 
 const INVITES_PAUSED_RAID_TOOLTIP_DESCRIPTOR = msg({
@@ -57,6 +66,7 @@ interface GuildListItemTooltipProps {
 	readonly guildCounts: GuildCounts | null;
 	readonly formattingLocale: string;
 	readonly voiceRows: ReadonlyArray<SidebarVoiceRow>;
+	readonly stageLines: ReadonlyArray<SidebarStageLine>;
 	readonly navigationKeybind: KeyCombo | null;
 }
 
@@ -108,6 +118,94 @@ function VoiceRow({guildId, row}: {readonly guildId: string; readonly row: Sideb
 	);
 }
 
+function stageLineSpeakerNames(i18n: I18n, speakers: ReadonlyArray<User>, guildId: string, channelId: string): string {
+	const name = (user: User) => NicknameUtils.getNickname(user, guildId, channelId);
+	const [first, second] = speakers;
+	if (!first) return '';
+	if (!second) return name(first);
+	if (speakers.length === 2) return i18n._(STAGE_TWO_SPEAKERS_DESCRIPTOR, {first: name(first), second: name(second)});
+	return i18n._(STAGE_SPEAKER_AND_OTHERS_DESCRIPTOR, {name: name(first), count: speakers.length - 1});
+}
+
+function StageLine({guildId, line}: {readonly guildId: string; readonly line: SidebarStageLine}) {
+	const {i18n} = useLingui();
+	const speakerCount = line.speakers.length;
+	return (
+		<flx-app-guild-list-item-stage-info
+			className={flxElementClassName(styles.guildStageInfo)}
+			data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.guild-stage-info"
+		>
+			<span className={styles.guildStageRow} data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.title-row">
+				<ChannelIcon
+					channel={{type: ChannelTypes.GUILD_STAGE_VOICE}}
+					className={styles.guildStageIcon}
+					data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.guild-stage-icon"
+				/>
+				<span className={styles.guildStageTitle} data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.title">
+					{line.title}
+				</span>
+			</span>
+			{speakerCount > 0 && (
+				<span
+					className={styles.guildStageRow}
+					data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.speaker-row"
+				>
+					<AvatarStack
+						users={line.speakers}
+						size={16}
+						maxVisible={3}
+						className={styles.guildVoiceAvatarStack}
+						guildId={guildId}
+						channelId={line.channelId}
+						enableProfileModal={true}
+						showTooltips={true}
+						remainingContent={null}
+						data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.speaker-avatar-stack"
+					/>
+					<span
+						className={styles.guildStageSpeakers}
+						data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.speaker-names"
+					>
+						{stageLineSpeakerNames(i18n, line.speakers, guildId, line.channelId)}
+					</span>
+				</span>
+			)}
+			{(speakerCount > 0 || line.listenerCount > 0) && (
+				<span className={styles.guildStageCounts} data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.counts">
+					{speakerCount > 0 && (
+						<span
+							className={styles.guildStageCount}
+							data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.speaker-count"
+						>
+							<MicrophoneIcon
+								weight="fill"
+								aria-hidden={true}
+								className={styles.guildStageCountIcon}
+								data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.speaker-count-icon"
+							/>
+							{i18n._(STAGE_SPEAKING_COUNT_DESCRIPTOR, {count: speakerCount})}
+						</span>
+					)}
+					{line.listenerCount > 0 && (
+						<span
+							className={styles.guildStageCount}
+							data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.listener-count"
+						>
+							<HeadphonesIcon
+								weight="fill"
+								aria-hidden={true}
+								className={styles.guildStageCountIcon}
+								data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line.listener-count-icon"
+							/>
+							{i18n._(STAGE_AUDIENCE_COUNT_DESCRIPTOR, {count: line.listenerCount})}
+						</span>
+					)}
+				</span>
+			)}
+		</flx-app-guild-list-item-stage-info>
+	);
+}
+
 export function GuildListItemTooltip({
 	guild,
 	canManageGuild,
@@ -116,6 +214,7 @@ export function GuildListItemTooltip({
 	guildCounts,
 	formattingLocale,
 	voiceRows,
+	stageLines,
 	navigationKeybind,
 }: GuildListItemTooltipProps) {
 	const {i18n} = useLingui();
@@ -190,7 +289,7 @@ export function GuildListItemTooltip({
 	}
 	return (
 		<flx-app-guild-list-item-tooltip
-			className={flxElementClassName(styles.guildTooltipContainer)}
+			className={flxElementClassName(styles.guildTooltipContainer, styles.guildTooltipFixedWidth)}
 			data-flx="app.sidebar-nav.guild-list-item-tooltip.guild-tooltip-container"
 		>
 			<flx-app-guild-list-item-tooltip-header
@@ -266,6 +365,14 @@ export function GuildListItemTooltip({
 					{renderMemberCount()}
 				</flx-app-guild-list-item-tooltip-stat>
 			</flx-app-guild-list-item-tooltip-stats>
+			{stageLines.map((line) => (
+				<StageLine
+					key={line.channelId}
+					guildId={guild.id}
+					line={line}
+					data-flx="app.sidebar-nav.guild-list-item-tooltip.stage-line"
+				/>
+			))}
 			{voiceRows.map((row) => (
 				<VoiceRow
 					key={row.key}

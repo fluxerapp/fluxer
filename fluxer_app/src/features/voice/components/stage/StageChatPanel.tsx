@@ -8,7 +8,7 @@ import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import requestStyles from '@app/features/voice/components/stage/StageRequests.module.css';
 import StagePanel from '@app/features/voice/state/StagePanel';
 import {useLingui} from '@lingui/react/macro';
-import {XIcon} from '@phosphor-icons/react';
+import {ChatCircleIcon, XIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
@@ -31,9 +31,18 @@ export const StageChatPanel = observer(function StageChatPanel({
 		>
 			<header className={requestStyles.panelHeader} data-flx="voice.stage.stage-chat-panel.panel-header">
 				<h2 className={requestStyles.title} data-flx="voice.stage.stage-chat-panel.title">
-					{channel.name}
+					<ChatCircleIcon
+						size={remFromPx(20)}
+						weight="fill"
+						className={requestStyles.titleIcon}
+						aria-hidden={true}
+						data-flx="voice.stage.stage-chat-panel.title-icon"
+					/>
+					<span className={requestStyles.titleText} data-flx="voice.stage.stage-chat-panel.title-text">
+						{channel.name}
+					</span>
 				</h2>
-				<Tooltip text={closeLabel} data-flx="voice.stage.stage-chat-panel.tooltip">
+				<Tooltip text={closeLabel} position="bottom" data-flx="voice.stage.stage-chat-panel.tooltip">
 					<button
 						type="button"
 						className={requestStyles.close}

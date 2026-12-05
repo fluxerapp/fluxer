@@ -24,6 +24,10 @@ class StagePanel {
 			this.close();
 			return;
 		}
+		this.open(channelId, kind);
+	}
+
+	open(channelId: string, kind: StagePanelKind): void {
 		this.channelId = channelId;
 		this.kind = kind;
 	}

@@ -81,6 +81,7 @@ import UserSettings from '@app/features/user/state/UserSettings';
 import {VoiceP2pConsentModal} from '@app/features/voice/components/alerts/VoiceP2pConsentModal';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CompactVoiceCallHeight, {getGuildVoiceCallExpansionKey} from '@app/features/voice/state/CompactVoiceCallHeight';
+import StagePanel from '@app/features/voice/state/StagePanel';
 import VoiceP2pConsent from '@app/features/voice/state/VoiceP2pConsent';
 import VoiceP2pRollout from '@app/features/voice/state/VoiceP2pRollout';
 import {VOICE_P2P_START_CALL_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
@@ -283,7 +284,8 @@ export function useChannelMenuData(
 			},
 			handleOpenChat: () => {
 				if (channel.guildId) {
-					CompactVoiceCallHeight.setExpandedForKey(getGuildVoiceCallExpansionKey(channel.id), false);
+					if (channel.isStage()) StagePanel.open(channel.id, 'chat');
+					else CompactVoiceCallHeight.setExpandedForKey(getGuildVoiceCallExpansionKey(channel.id), false);
 					NavigationCommands.selectChannel(channel.guildId, channel.id);
 				}
 				onClose();

@@ -10,15 +10,20 @@ import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
+import Users from '@app/features/user/state/Users';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {playSelfJoinChimeOnce} from '@app/features/voice/engine/VoiceSelfJoinChime';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import StageChannels from '@app/features/voice/state/StageChannels';
+import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
+import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import type {StageInstanceWire} from '@app/features/voice/state/StageWireTypes';
-import type {StageRole} from '@app/features/voice/utils/StageUtils';
+import {isStageSpeakerState, type StageRole} from '@app/features/voice/utils/StageUtils';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {StageInstancePrivacyLevel} from '@fluxer/constants/src/StageConstants';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
+import {when} from 'mobx';
 
 const logger = new Logger('StageCommands');
 
@@ -50,6 +55,10 @@ const STAGE_REQUEST_CLOCK_DESCRIPTOR = msg({
 });
 
 const SELF_ACTION_WINDOW_MS = 10_000;
+const STAGE_START_CONNECT_TIMEOUT_MS = 15_000;
+const STAGE_START_PROMOTE_TIMEOUT_MS = 2_000;
+const STAGE_START_LISTED_TIMEOUT_MS = 2_000;
+const STAGE_START_COUNT_SETTLE_MS = 4_000;
 let expectedSelfRole: {role: StageRole; at: number} | null = null;
 
 function resolveStageErrorMessage(code: string | undefined): MessageDescriptor {
@@ -86,15 +95,51 @@ export function consumeSelfStageTransition(role: StageRole): boolean {
 	return true;
 }
 
-async function runStageAction(action: string, request: () => Promise<unknown>): Promise<boolean> {
+interface StageMoveTarget {
+	readonly guildId: string;
+	readonly channelId: string;
+	readonly connectionId: string;
+	readonly userId: string;
+	readonly role: StageRole;
+}
+
+function targetVoiceState(target: StageMoveTarget) {
+	return VoiceRuntime.getAllVoiceStatesInChannel(target.guildId, target.channelId)[target.connectionId] ?? null;
+}
+
+async function runStageAction(
+	action: string,
+	request: () => Promise<unknown>,
+	move: StageMoveTarget | null = null,
+): Promise<boolean> {
+	const token = move ? StageOptimisticRoles.begin(move.channelId, move.connectionId, move.userId, move.role) : null;
 	try {
 		await request();
+		if (move && token !== null) StageOptimisticRoles.settleIfMatched(token, targetVoiceState(move));
 		return true;
 	} catch (error) {
+		if (token !== null) StageOptimisticRoles.release(token);
 		logger.warn('Stage action failed', {action, error});
 		showStageActionError(error);
 		return false;
 	}
+}
+
+function ownMove(guildId: string, channelId: string, role: StageRole): StageMoveTarget | null {
+	const connectionId = VoiceRuntime.connectionId;
+	const userId = Users.getCurrentUser()?.id;
+	if (!connectionId || !userId || VoiceRuntime.channelId !== channelId) return null;
+	return {guildId, channelId, connectionId, userId, role};
+}
+
+function memberMove(guildId: string, channelId: string, userId: string, role: StageRole): StageMoveTarget | null {
+	for (const [connectionId, voiceState] of Object.entries(
+		VoiceRuntime.getAllVoiceStatesInChannel(guildId, channelId),
+	)) {
+		if (voiceState.user_id === userId) return {guildId, channelId, connectionId, userId, role};
+	}
+	const row = StageChannels.getAudienceView(channelId)?.items.find((item) => item?.userId === userId);
+	return row ? {guildId, channelId, connectionId: row.connectionId, userId, role} : null;
 }
 
 export async function startStage(
@@ -113,6 +158,102 @@ export async function startStage(
 	return response.body;
 }
 
+export async function refreshStageInstance(channelId: string): Promise<void> {
+	if (StageChannels.getInstance(channelId)) return;
+	try {
+		const response = await http.get<StageInstanceWire>(Endpoints.STAGE_INSTANCE(channelId));
+		if (response.body && !StageChannels.getInstance(channelId)) StageChannels.upsertInstance(response.body);
+	} catch (error) {
+		if (failureCode(error) !== APIErrorCodes.UNKNOWN_STAGE_INSTANCE) logger.warn('Stage refresh failed', {error});
+	}
+}
+
+function waitForVoice(predicate: () => boolean, timeout: number): Promise<boolean> {
+	return when(
+		() => {
+			VoiceRuntime.getMobxSnapshot();
+			return predicate();
+		},
+		{timeout},
+	).then(
+		() => true,
+		() => false,
+	);
+}
+
+function connectToStage(guildId: string, channelId: string): void {
+	void VoiceRuntime.withEngine('join', (engine) => engine.connectToVoiceChannel(guildId, channelId));
+}
+
+function isInStageVoice(guildId: string, channelId: string): boolean {
+	return (
+		VoiceRuntime.connected &&
+		VoiceRuntime.channelId === channelId &&
+		VoiceRuntime.getCurrentUserVoiceState(guildId)?.channel_id === channelId
+	);
+}
+
+export function beginStartDraft(guildId: string, channelId: string): void {
+	const idle = VoiceRuntime.channelId === null && !VoiceRuntime.connecting;
+	StageStartDraft.begin(channelId, idle, StageChannels.getListenerCount(channelId), LocalVoiceState.getSelfMute());
+	if (idle) connectToStage(guildId, channelId);
+}
+
+export async function cancelStartDraft(channelId: string): Promise<void> {
+	if (!StageStartDraft.isDrafting(channelId)) return;
+	if (StageStartDraft.ownsConnection && VoiceRuntime.channelId === channelId) {
+		await VoiceRuntime.withEngine('action', (engine) => engine.disconnectFromVoiceChannel('user'));
+	}
+	if (!StageStartDraft.isDrafting(channelId)) return;
+	StageStartDraft.end();
+	const held = StageStartDraft.listeners(channelId, 0);
+	await waitForVoice(() => StageChannels.getListenerCount(channelId) <= held, STAGE_START_COUNT_SETTLE_MS);
+	StageStartDraft.releaseListeners(channelId);
+}
+
+export async function startStageFromDraft(
+	guildId: string,
+	channelId: string,
+	options: {topic: string; sendStartNotification: boolean},
+): Promise<void> {
+	const ownsConnection = StageStartDraft.hidesConnection(channelId);
+	if (
+		VoiceRuntime.channelId !== channelId ||
+		(!VoiceRuntime.connected && !VoiceRuntime.connecting && !VoiceRuntime.reconnecting)
+	) {
+		connectToStage(guildId, channelId);
+	}
+	if (!(await waitForVoice(() => isInStageVoice(guildId, channelId), STAGE_START_CONNECT_TIMEOUT_MS))) {
+		throw new Error('Stage connection timed out');
+	}
+	const connectionId = VoiceRuntime.connectionId;
+	if (connectionId && !isStageSpeakerState(VoiceRuntime.getCurrentUserVoiceState(guildId))) {
+		await waitForVoice(() => StageChannels.isAudienceListed(channelId, connectionId), STAGE_START_LISTED_TIMEOUT_MS);
+	}
+	const move = ownMove(guildId, channelId, 'speaker');
+	const token = move ? StageOptimisticRoles.begin(move.channelId, move.connectionId, move.userId, move.role) : null;
+	StageStartDraft.setConfirming(channelId, true);
+	try {
+		await startStage(channelId, options);
+	} catch (error) {
+		StageStartDraft.setConfirming(channelId, false);
+		if (token !== null) StageOptimisticRoles.release(token);
+		throw error;
+	}
+	const onStage = () => isStageSpeakerState(VoiceRuntime.getCurrentUserVoiceState(guildId));
+	if (!(await waitForVoice(onStage, STAGE_START_PROMOTE_TIMEOUT_MS))) {
+		await changeOwnRole(guildId, 'speaker', {channel_id: channelId, suppress: false}).catch((error) =>
+			logger.warn('Stage start self promote failed', {error}),
+		);
+		await waitForVoice(onStage, STAGE_START_PROMOTE_TIMEOUT_MS);
+	}
+	if (token !== null) StageOptimisticRoles.settleIfMatched(token, VoiceRuntime.getCurrentUserVoiceState(guildId));
+	if (!StageStartDraft.isDrafting(channelId)) return;
+	StageStartDraft.end();
+	StageStartDraft.releaseListeners(channelId);
+	if (ownsConnection) void playSelfJoinChimeOnce(VoiceRuntime.connectionId, 'gateway');
+}
+
 export async function updateStageTopic(channelId: string, topic: string): Promise<StageInstanceWire> {
 	const response = await http.patch<StageInstanceWire>(Endpoints.STAGE_INSTANCE(channelId), {
 		body: {topic: topic.trim()},
@@ -122,9 +263,14 @@ export async function updateStageTopic(channelId: string, topic: string): Promis
 }
 
 export async function endStage(channelId: string, options: {disconnectAll: boolean}): Promise<void> {
-	await http.delete(Endpoints.STAGE_INSTANCE(channelId), {
-		query: options.disconnectAll ? {disconnect_all: 'true'} : undefined,
-	});
+	if (!options.disconnectAll) StageChannels.setEndingInPlace(channelId, true);
+	try {
+		await http.delete(Endpoints.STAGE_INSTANCE(channelId), {
+			query: options.disconnectAll ? {disconnect_all: 'true'} : undefined,
+		});
+	} finally {
+		StageChannels.setEndingInPlace(channelId, false);
+	}
 }
 
 function patchOwnVoiceState(guildId: string, body: Record<string, unknown>): Promise<unknown> {
@@ -141,26 +287,34 @@ function patchMemberVoiceState(guildId: string, userId: string, body: Record<str
 }
 
 export function raiseHand(guildId: string, channelId: string): Promise<boolean> {
-	return runStageAction('raise', () =>
-		patchOwnVoiceState(guildId, {channel_id: channelId, request_to_speak_timestamp: new Date().toISOString()}),
+	return runStageAction(
+		'raise',
+		() => patchOwnVoiceState(guildId, {channel_id: channelId, request_to_speak_timestamp: new Date().toISOString()}),
+		ownMove(guildId, channelId, 'requesting'),
 	);
 }
 
 export function lowerHand(guildId: string, channelId: string): Promise<boolean> {
-	return runStageAction('lower', () =>
-		changeOwnRole(guildId, 'audience', {channel_id: channelId, request_to_speak_timestamp: null}),
+	return runStageAction(
+		'lower',
+		() => changeOwnRole(guildId, 'audience', {channel_id: channelId, request_to_speak_timestamp: null}),
+		ownMove(guildId, channelId, 'audience'),
 	);
 }
 
 export function acceptSpeakerInvite(guildId: string, channelId: string): Promise<boolean> {
-	return runStageAction('accept', () =>
-		changeOwnRole(guildId, 'speaker', {channel_id: channelId, suppress: false, request_to_speak_timestamp: null}),
+	return runStageAction(
+		'accept',
+		() => changeOwnRole(guildId, 'speaker', {channel_id: channelId, suppress: false, request_to_speak_timestamp: null}),
+		ownMove(guildId, channelId, 'speaker'),
 	);
 }
 
 export function declineSpeakerInvite(guildId: string, channelId: string): Promise<boolean> {
-	return runStageAction('decline', () =>
-		changeOwnRole(guildId, 'audience', {channel_id: channelId, suppress: true, request_to_speak_timestamp: null}),
+	return runStageAction(
+		'decline',
+		() => changeOwnRole(guildId, 'audience', {channel_id: channelId, suppress: true, request_to_speak_timestamp: null}),
+		ownMove(guildId, channelId, 'audience'),
 	);
 }
 
@@ -172,26 +326,37 @@ async function stopLocalStageMedia(): Promise<void> {
 }
 
 export function moveSelfToAudience(guildId: string, channelId: string): Promise<boolean> {
-	return runStageAction('demote-self', async () => {
-		await stopLocalStageMedia();
-		return changeOwnRole(guildId, 'audience', {channel_id: channelId, suppress: true});
-	});
+	return runStageAction(
+		'demote-self',
+		async () => {
+			await stopLocalStageMedia();
+			return changeOwnRole(guildId, 'audience', {channel_id: channelId, suppress: true});
+		},
+		ownMove(guildId, channelId, 'audience'),
+	);
 }
 
 export function speakOnStage(guildId: string, channelId: string): Promise<boolean> {
-	return runStageAction('promote-self', () =>
-		changeOwnRole(guildId, 'speaker', {channel_id: channelId, suppress: false}),
+	return runStageAction(
+		'promote-self',
+		() => changeOwnRole(guildId, 'speaker', {channel_id: channelId, suppress: false}),
+		ownMove(guildId, channelId, 'speaker'),
 	);
 }
 
 export function bringToStage(guildId: string, channelId: string, userId: string): Promise<boolean> {
-	return runStageAction('bring-up', () =>
-		patchMemberVoiceState(guildId, userId, {channel_id: channelId, suppress: false}),
+	const bot = Users.getUser(userId)?.bot ?? false;
+	return runStageAction(
+		'bring-up',
+		() => patchMemberVoiceState(guildId, userId, {channel_id: channelId, suppress: false}),
+		memberMove(guildId, channelId, userId, bot ? 'speaker' : 'invited'),
 	);
 }
 
 export function moveToAudience(guildId: string, channelId: string, userId: string): Promise<boolean> {
-	return runStageAction('demote', () =>
-		patchMemberVoiceState(guildId, userId, {channel_id: channelId, suppress: true}),
+	return runStageAction(
+		'demote',
+		() => patchMemberVoiceState(guildId, userId, {channel_id: channelId, suppress: true}),
+		memberMove(guildId, channelId, userId, 'audience'),
 	);
 }

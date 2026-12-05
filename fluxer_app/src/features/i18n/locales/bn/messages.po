@@ -1184,6 +1184,11 @@ msgstr "{count, plural, =0 {∞ কোনো সীমা নেই} one {#জ�
 msgid "{count, plural, =0 {Matches nothing in the app right now} one {Matches # element in the app right now} other {Matches # elements in the app right now}}"
 msgstr "{count, plural, =0 {এই মুহূর্তে অ্যাপের কোনো কিছুর সঙ্গে মেলে না} one {এই মুহূর্তে অ্যাপের #টি এলিমেন্টের সঙ্গে মেলে} other {এই মুহূর্তে অ্যাপের #টি এলিমেন্টের সঙ্গে মেলে}}"
 
+#. Number of people listening in a stage channel. Shown under the stage topic, on the stage card at the top of the channel list and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count, plural, =0 {Nobody is listening yet} one {# listening} other {# listening}}"
+msgstr "{count, plural, =0 {এখনো কেউ শুনছেন না} one {#জন শুনছেন} other {#জন শুনছেন}}"
+
 #. Row in the list of Operator Passes for passes the account bought in one purchase. {count} is how many passes of that purchase are in the row, {date} the purchase date without a time, such as Nov 20, 2026.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
@@ -1320,11 +1325,6 @@ msgstr "{count, plural, one {#টি উপহার} other {#টি উপহ�
 msgid "{count, plural, one {# image} other {# images}}"
 msgstr "{count, plural, one {#টি ছবি} other {#টি ছবি}}"
 
-#. Number of people in the audience of a stage channel. Shown under the stage topic and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{count, plural, one {# in audience} other {# in audience}}"
-msgstr ""
-
 #. Screen reader fragment for link previews (embeds) without a title on a message. count is the number.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# link preview} other {# link previews}}"
@@ -1383,6 +1383,11 @@ msgctxt "forum-card-footer"
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, one {#টি নতুন} other {#টি নতুন}}"
 
+#. Number of people on stage in a live stage channel, muted or not. Shown under the stage topic and in the community tooltip.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count, plural, one {# on stage} other {# on stage}}"
+msgstr "{count, plural, one {স্টেজে #জন} other {স্টেজে #জন}}"
+
 #. Heading of the list of Operator Passes in the Operator Pass settings, and the count of passes an account has. Operator Pass is a product name, keep it as is.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "{count, plural, one {# Operator Pass} other {# Operator Passes}}"
@@ -1398,8 +1403,8 @@ msgstr "{count, plural, one {কলে #জন অংশগ্রহণকার
 
 #. Shown under the channel name before joining a live stage when two or more people are on stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{count, plural, one {# person is speaking.} other {# people are speaking.}}"
-msgstr ""
+msgid "{count, plural, one {# person is on stage.} other {# people are on stage.}}"
+msgstr "{count, plural, one {স্টেজে #জন আছেন।} other {স্টেজে #জন আছেন।}}"
 
 #. Label on the collapsed block in the message list that hides suspected spam. count is how many messages are hidden; clicking the label reveals them.
 #: src/features/channel/components/BlockedMessageGroups.tsx
@@ -1428,11 +1433,6 @@ msgstr "{count, plural, one {# সেকেন্ড} other {# সেকেন�
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "{count, plural, one {# space} other {# spaces}}"
 msgstr "{count, plural, one {# স্পেস} other {# স্পেস}}"
-
-#. Number of people on stage in a live stage channel. Shown under the stage topic.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{count, plural, one {# speaking} other {# speaking}}"
-msgstr ""
 
 #. Screen reader fragment listing the stickers on a message. count is the number of stickers, stickerNames is a comma separated list of their names.
 #: src/features/messaging/utils/MessageAccessibleName.ts
@@ -1787,15 +1787,15 @@ msgstr "{extension} ফাইল"
 msgid "{fifteenMinutes} minutes"
 msgstr "{fifteenMinutes} মিনিট"
 
-#. Shown before joining a live stage when two people are on stage. The placeholders are their display names.
+#. Says who is speaking on a live stage when exactly two people are speaking, on the live stage card and under the stage in the channel list. Both placeholders are display names.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{first} and {second} are speaking"
-msgstr ""
+msgid "{first} and {second}"
+msgstr "{first} ও {second}"
 
-#. Shown before joining a live stage when three or more people are on stage. The placeholders are the first two display names and how many more speakers there are.
+#. Line at the bottom of the stage waiting screen when two people are in the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{first}, {second} and {count, plural, one {# other} other {# others}} are speaking"
-msgstr ""
+msgid "{first} and {second} are waiting"
+msgstr "{first} ও {second} অপেক্ষা করছেন"
 
 #. Short label in the sidebar navigation guild folder item. Preserve {folderName}; it is inserted by code.
 #: src/features/app/components/layout/sidebar_nav/GuildFolderItem.tsx
@@ -2056,10 +2056,15 @@ msgstr "{months, plural, one {# মাস} other {# মাস}}"
 msgid "{name} ({host})"
 msgstr "{name} ({host})"
 
-#. Says who is speaking on the live stage card above the channel list. The placeholder is the first speaker, the count is how many more people are speaking.
+#. Says who is speaking on a live stage, on the live stage card and under the stage in the channel list. The placeholder is the first speaker, the count is how many more people are speaking.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} and {count, plural, one {# other} other {# others}}"
 msgstr ""
+
+#. Line at the bottom of the stage waiting screen when three or more people are in the stage. {name} is one display name, {count} is how many others are there.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name} and {count, plural, one {# other} other {# others}} are waiting"
+msgstr "{name} ও আরও {count, plural, one {#জন} other {#জন}} অপেক্ষা করছেন"
 
 #. Default name for a role created by duplicating another role in the community roles settings tab. {name} is the source role name; translate the whole label so "copy" can move or inflect as the language needs.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
@@ -2068,38 +2073,38 @@ msgstr "{name} কপি"
 
 #. Shown under the channel name before joining a live stage when one person is on stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name} is currently speaking."
-msgstr ""
+msgid "{name} is on stage."
+msgstr "{name} স্টেজে আছেন।"
 
 #. Title of the last setup wizard screen. name is the instance name.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "{name} is ready"
 msgstr "{name} প্রস্তুত"
 
-#. Shown before joining a live stage when one person is on stage. The placeholder is their display name.
+#. Line at the bottom of the stage waiting screen when one person is in the stage. {name} is their display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name} is speaking"
-msgstr ""
+msgid "{name} is waiting"
+msgstr "{name} অপেক্ষা করছেন"
 
-#. Accessible label of a person in the stage audience who asked to speak. The placeholder is the display name.
+#. Accessible label of a listener in a stage whom a moderator asked to come on stage and who has not answered. The placeholder is the display name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name}, asked to go on stage"
+msgstr "{name}, স্টেজে ডাকা হয়েছে"
+
+#. Accessible label of a listener in a stage who raised a hand. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, hand raised"
 msgstr ""
 
-#. Accessible label of a person in the stage audience who was invited to speak and has not answered. The placeholder is the display name.
+#. Accessible label of the tile of someone on stage. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name}, invited to speak"
-msgstr ""
+msgid "{name}, on stage"
+msgstr "{name}, স্টেজে"
 
-#. Accessible label of a speaker tile in a stage. The placeholder is the display name.
+#. Accessible label of the tile of someone on stage whose mic is off. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name}, speaker"
-msgstr ""
-
-#. Accessible label of a muted speaker tile in a stage. The placeholder is the display name.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name}, speaker, muted"
-msgstr ""
+msgid "{name}, on stage, muted"
+msgstr "{name}, স্টেজে, মিউট করা"
 
 #. Time window preset label for a single-hour interval. The number is interpolated.
 #: src/features/app/config/TimeWindowPresets.ts
@@ -2707,11 +2712,11 @@ msgstr "{username} এই চ্যানেলে {name} ফলো করেছ
 msgid "{username} has left the group."
 msgstr "{username} গ্রুপ ছেড়ে চলে গেছেন।"
 
-#. Plain text of the system message posted when someone becomes a speaker in a stage.
+#. Plain text of the system message posted when someone goes on stage in a stage channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
-msgid "{username} is now a speaker."
-msgstr ""
+msgid "{username} is now on stage."
+msgstr "{username} এখন স্টেজে।"
 
 #. Option under "Theme to edit" for the current account's own theme. {username} is the account's username and {instanceName} is the instance it is on, like fluxer.app.
 #: src/features/theme_settings/components/ThisAccountSection.tsx
@@ -2733,6 +2738,12 @@ msgstr "{instanceName}-এ {username} এখন ডেস্কটপ অ্য�
 msgid "{username} pinned a message to this channel."
 msgstr "{username} এই চ্যানেলে একটি মেসেজ পিন করেছেন।"
 
+#. Plain text of the system message posted when someone raises a hand in a stage.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} raised a hand."
+msgstr "{username} হাত তুলেছেন।"
+
 #. System message in a group DM when one member removes another. username is the actor, userName is the removed user.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username} removed {userName} from the group."
@@ -2742,12 +2753,6 @@ msgstr "{username} গ্রুপ থেকে {userName}-কে সরিয�
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username} removed someone from the group."
 msgstr "{username} গ্রুপ থেকে একজনকে সরিয়ে দিয়েছেন।"
-
-#. Plain text of the system message posted when someone first asks to speak in a stage.
-#: src/features/messaging/utils/SystemMessageUtils.tsx
-#: src/features/voice/components/stage/StageSystemMessage.tsx
-msgid "{username} requested to speak."
-msgstr ""
 
 #. System message shown inline when a user starts a voice or video call in a DM or group DM.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3257,8 +3262,28 @@ msgstr "এক মিনিট"
 
 #. Toast shown when a stage moderator moves you off the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "A moderator moved you to the audience."
-msgstr ""
+msgid "A moderator moved you back to listening."
+msgstr "একজন মডারেটর আপনাকে আবার শ্রোতাদের মধ্যে পাঠিয়েছেন।"
+
+#. Title of the invite dialog and message of the strip at the top of the stage when a stage moderator asks you to come on stage. Shown at the same time as the invite dialog. Both have the Go on stage and Keep listening buttons.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator wants you on stage"
+msgstr "একজন মডারেটর আপনাকে স্টেজে ডাকছেন"
+
+#. Desktop notification when a stage moderator asks you to come on stage. {channel} is the stage channel name and {topic} the stage topic.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator wants you on stage in {channel} to talk about {topic}."
+msgstr "একজন মডারেটর আপনাকে {channel}-এ {topic} নিয়ে কথা বলতে স্টেজে ডাকছেন।"
+
+#. Desktop notification when a stage moderator asks you to come on stage in a stage that has not started yet. {channel} is the stage channel name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator wants you on stage in {channel}."
+msgstr "একজন মডারেটর আপনাকে {channel}-এ স্টেজে ডাকছেন।"
+
+#. Shown to listeners in a stage that has not started: under the title of the waiting screen and on the stage card at the top of the channel list.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator will start it soon."
+msgstr "একজন মডারেটর শিগগিরই এটি শুরু করবেন।"
 
 #. Desktop updater modal body when the exact target version is unknown. productName is the app name.
 #: src/features/updater/commands/UpdaterModalCommands.tsx
@@ -3398,12 +3423,6 @@ msgstr "গ্রহণ করুন"
 msgctxt "incoming-call-action"
 msgid "Accept"
 msgstr "রিসিভ করুন"
-
-#. Button on the bar at the top of the app for a stage listener who was invited to speak by a moderator. Puts them on stage with their microphone still off. Next to it is a button that declines the invite.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgctxt "stage-speaker-invite"
-msgid "Accept"
-msgstr ""
 
 #. Relationship action label for accepting an incoming friend request.
 #: src/features/relationship/utils/RelationshipMessageDescriptors.ts
@@ -3790,11 +3809,6 @@ msgstr "একটি ট্যাগ যোগ করুন"
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Add a tag and press Enter"
 msgstr "একটি ট্যাগ লিখে Enter চাপুন"
-
-#. Error under the stage topic field when the topic is empty or only spaces.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Add a topic for the stage."
-msgstr ""
 
 #. Placeholder inside the empty channel topic input in channel settings.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/ChannelOverviewTopicEditor.tsx
@@ -4849,11 +4863,6 @@ msgstr "যোগ দেওয়ার আগে মানুষকে এই �
 msgid "Allow pressing Escape to exit keyboard navigation mode"
 msgstr "কিবোর্ড নেভিগেশন মোড থেকে বের হতে Escape চাপার অনুমতি দিন"
 
-#. Switch at the top of the requests to speak panel for stage moderators. When on, everyone in the community can raise their hand in this stage. @everyone is the name of the role that every member has.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Allow requests from @everyone"
-msgstr ""
-
 #. Toggle label that allows role mentions in notifications.
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Allow role mentions"
@@ -5820,6 +5829,16 @@ msgstr "সাইন ইনের সময় পাসওয়ার্ডে
 msgid "Ask for a second step after your password when you sign in."
 msgstr "সাইন ইনের সময় পাসওয়ার্ডের পরে আরেকটি ধাপ চাওয়া।"
 
+#. Placeholder of the topic field in the start stage dialog. An example of a stage topic, written the way a moderator would name the talk.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ask me anything about the next update"
+msgstr "পরের আপডেট নিয়ে আমাকে যা খুশি জিজ্ঞেস করুন"
+
+#. Action for stage moderators that asks a listener to come on stage. The listener has to say yes before they are on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ask to go on stage"
+msgstr "স্টেজে ডাকুন"
+
 #. Permission description in the role/permission editor for the Request to Speak permission at community scope. Stage moderators are members who can manage the channel, mute members and move members.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Ask to speak in stage channels. Stage moderators decide who becomes a speaker."
@@ -5939,11 +5958,6 @@ msgstr "অ্যাটাচমেন্ট"
 #: src/features/app/components/setup/SetupAttachmentsStep.tsx
 msgid "Attachments stay until someone deletes them."
 msgstr "কেউ মুছে না ফেলা পর্যন্ত অ্যাটাচমেন্ট থেকে যায়।"
-
-#. Heading above the list of people listening in a stage channel.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Audience"
-msgstr ""
 
 #. Generic tab / section / category label for audio content or settings.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -6557,6 +6571,11 @@ msgstr "ব্যাকগ্রাউন্ড ছবি সফলভাবে 
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Background image uploaded successfully."
 msgstr "ব্যাকগ্রাউন্ড ছবি সফলভাবে আপলোড হয়েছে।"
+
+#. Checkbox in the stage options menu that turns the quiet background music of a stage channel on or off for you.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Background music"
+msgstr "ব্যাকগ্রাউন্ড মিউজিক"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
@@ -7716,7 +7735,7 @@ msgstr "এর বদলে অন্য ইউজারনেম বেছে �
 msgid "Cancel import"
 msgstr "ইমপোর্ট বাতিল করুন"
 
-#. Action for stage moderators that takes back an open invite to speak, so the member stays in the audience.
+#. Action for stage moderators that takes back an open ask to go on stage, so the person keeps listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Cancel invite"
 msgstr ""
@@ -7732,9 +7751,7 @@ msgid "Cancel reply"
 msgstr "রিপ্লাই বাতিল করুন"
 
 #. Button or menu action label in the channel and chat mobile friend request item. Keep it concise.
-#. Tooltip of the hand button for a stage listener whose hand is raised. Takes back their request to speak.
 #: src/features/channel/components/friends/MobileFriendRequestItem.tsx
-#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Cancel request"
 msgstr "অনুরোধ বাতিল করুন"
 
@@ -8098,6 +8115,11 @@ msgstr "কার্সারের নিচের সংখ্যা ১ ক�
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "Change the number under the cursor by 10"
 msgstr "কার্সারের নিচের সংখ্যা ১০ করে বদলান"
+
+#. Button for stage moderators that changes the topic of the live stage. Also the title of the dialog it opens.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Change the topic"
+msgstr "টপিক বদলান"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/MyProfileTabUsernameSection.tsx
 msgid "Change username"
@@ -9677,7 +9699,7 @@ msgstr "গুটিয়ে নিন"
 msgid "Collapse {folderName}"
 msgstr "{folderName} গুটিয়ে নিন"
 
-#. Accessible label of the stage section heading button while the section is open. The placeholder is the section name, Speakers or Audience.
+#. Accessible label of the stage section heading button while the section is open. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Collapse {section}"
 msgstr ""
@@ -10836,11 +10858,6 @@ msgstr "SSO দিয়ে চালিয়ে যান"
 #: src/features/auth/flow/identifier_first/AuthIdentifierEmailStep.tsx
 msgid "Continue without email"
 msgstr "ইমেইল ছাড়া চালিয়ে যান"
-
-#. Secondary button for stage moderators on a stage that has not started. Joins the stage without making it live, for example for a sound check.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Continue without starting"
-msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -13156,10 +13173,8 @@ msgstr "রিপ্লাই ডিফল্টভাবে আপনাকে 
 msgid "Decision ID: {decisionId}"
 msgstr "সিদ্ধান্তের ID: {decisionId}"
 
-#. Button for a stage listener who was invited to speak. Keeps them in the audience.
 #. Button that declines an incoming Operator Pass offer.
 #: src/features/premium/components/operator_pass/OperatorPassOfferModal.tsx
-#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Decline"
 msgstr "প্রত্যাখ্যান করুন"
 
@@ -14423,7 +14438,7 @@ msgstr "তবুও খারিজ করুন"
 msgid "Dismiss mention"
 msgstr "মেনশন সরান"
 
-#. Button that hides the "requested to speak" message in the stage chat for a stage moderator.
+#. Button that hides the "raised a hand" message in the stage chat for a stage moderator.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Dismiss message"
 msgstr ""
@@ -15373,11 +15388,6 @@ msgstr "কার্সারের জায়গার রং এডিট �
 msgid "Edit thread"
 msgstr "থ্রেড এডিট করুন"
 
-#. Button for stage moderators that changes the topic of the live stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Edit topic"
-msgstr ""
-
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Edit translation provider"
@@ -16011,7 +16021,7 @@ msgstr "স্ক্রিন শেয়ার বন্ধ করুন"
 msgid "End stage"
 msgstr ""
 
-#. Menu item on the disconnect button for stage moderators. Ends the live stage for everyone in it.
+#. Menu item for stage moderators, in the menu on the disconnect button and in the stage options menu. Ends the live stage for everyone in it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End stage for everyone"
 msgstr ""
@@ -16030,6 +16040,11 @@ msgstr "এই কলে এমন একজন অংশগ্রহণকা�
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "End-to-end encryption is unavailable because an unsupported participant is in this voice channel."
 msgstr "এই ভয়েস চ্যানেলে এমন একজন অংশগ্রহণকারী আছেন যাকে সমর্থন করা হয় না, তাই এন্ড-টু-এন্ড এনক্রিপশন পাওয়া যাচ্ছে না।"
+
+#. On the stage card at the top of the channel list after the stage ended, in place of the audience count. {time} is the time of day the stage ended, for example 14:05.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ended at {time}"
+msgstr "{time}-এ শেষ হয়েছে"
 
 #. Voice stats field label (mobile voice lobby). Shows the voice server endpoint hostname.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
@@ -16512,6 +16527,16 @@ msgstr "এই অর্ডারের যত পাস এখনো আপন�
 msgid "Everyone"
 msgstr "সবাই"
 
+#. Line under the Go live option that stage moderators see on a stage that has not started.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Everyone can listen once it is live."
+msgstr "লাইভ হলেই সবাই শুনতে পারবেন।"
+
+#. Text under the title of the invite dialog when a stage moderator asks you to come on stage. {channel} is the stage channel name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Everyone in {channel} will be able to hear you."
+msgstr "{channel}-এর সবাই আপনার কথা শুনতে পাবেন।"
+
 #. Bullet point in the P2P call dialog. Plutonium is the name of the paid subscription and must not be translated. 4K and fps are video terms.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Everyone in the call gets Plutonium stream quality for free, with up to 4K source resolution and 60 fps."
@@ -16521,6 +16546,11 @@ msgstr "কলের সবাই বিনামূল্যে Plutonium-এ�
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Everyone in the stage is disconnected."
 msgstr ""
+
+#. Body of the confirmation dialog before a moderator ends a live stage, when the moderator cannot disconnect people.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Everyone on stage goes back to listening and nobody is disconnected."
+msgstr "স্টেজের সবাই আবার শ্রোতা হয়ে যাবেন, কারও সংযোগ বিচ্ছিন্ন হবে না।"
 
 #. Description of the single community option in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -16579,11 +16609,6 @@ msgstr "অ্যাটাচমেন্টের ফাইলনেমের �
 msgid "Exit"
 msgstr "বের হন"
 
-#. Button next to the stage controls that leaves full screen.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Exit full screen"
-msgstr ""
-
 #. Tooltip / aria label on the fullscreen toggle in the compact voice call tile (currently in fullscreen).
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Exit fullscreen"
@@ -16608,7 +16633,7 @@ msgstr "প্রিভিউ থেকে বের হন"
 msgid "Expand"
 msgstr "বড় করুন"
 
-#. Accessible label of the stage section heading button while the section is collapsed. The placeholder is the section name, Speakers or Audience.
+#. Accessible label of the stage section heading button while the section is collapsed. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Expand {section}"
 msgstr ""
@@ -17892,11 +17917,6 @@ msgstr "শুধু ব্রিটিশদের জন্য…"
 msgid "For members of {communityName}"
 msgstr ""
 
-#. Line under the Join without starting option that stage moderators see on a stage that has not started.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "For mic checks. Start when you're ready."
-msgstr ""
-
 #. Warning on GNOME when the push-to-mute shortcut uses a key combination. Letting go of a modifier key such as Ctrl before the main key can leave the microphone muted.
 #: src/features/user/components/modals/tabs/components/SystemShortcutsSection.tsx
 msgid "For push-to-mute, use a single key without Ctrl, Alt or Shift. With a combination, let go of the main key first or the microphone can stay muted."
@@ -18374,11 +18394,6 @@ msgstr "পুরো নাম"
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Full refund"
 msgstr "পুরো রিফান্ড"
-
-#. Button next to the stage controls, or stage menu item at narrow widths, that shows the stage in full screen.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Full screen"
-msgstr ""
 
 #. Screen-reader-only identity detail appended to a user mention in the message composer. Preserve {tag}; it contains the full user tag.
 #: src/features/lexical/composer/nodes/ComposerMentionPill.tsx
@@ -18951,6 +18966,28 @@ msgstr "{PRODUCT_NAME} অ্যাপে ফিরে যান। সেটি
 msgid "Go back to the {PRODUCT_NAME} app. You can close this tab."
 msgstr "{PRODUCT_NAME} অ্যাপে ফিরে যান। এই ট্যাবটি বন্ধ করে দিতে পারেন।"
 
+#. Button for stage moderators that starts a live stage in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Go live"
+msgstr "লাইভ শুরু করুন"
+
+#. Shown to stage moderators in a stage that has not started: under the title of the waiting screen, above the Go live and Mic check first options, and on the stage card at the top of the channel list.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Go live when you are ready."
+msgstr "প্রস্তুত হলে লাইভ শুরু করুন।"
+
+#. Button for a stage moderator in the audience that puts them on stage right away. Same words as the button a listener gets when a moderator asks them on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-moderator-self"
+msgid "Go on stage"
+msgstr "স্টেজে যান"
+
+#. Button for a stage listener whom a moderator asked to come on stage. Shown in the invite dialog, in the strip at the top of the stage, in the stage call controls and as the tooltip of the voice panel button. Puts them on stage with their microphone still off. Keep listening says no.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-speaker-invite"
+msgid "Go on stage"
+msgstr "স্টেজে যান"
+
 #. Accessible label for the community row of an expression info card, which opens a community the viewer is already a member of. {communityName} is the community name.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
 msgid "Go to {communityName}"
@@ -19253,11 +19290,6 @@ msgstr "গ্রুপিং"
 msgid "H.265 (requires opt-in)"
 msgstr "H.265 (চালু করে নিতে হবে)"
 
-#. Status in the voice panel while you are asking to speak in a stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Hand raised"
-msgstr ""
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
@@ -19474,6 +19506,11 @@ msgstr "লুকানো"
 msgid "Hidden by our team for now."
 msgstr "আপাতত আমাদের টিম লুকিয়ে রেখেছে।"
 
+#. Status of the stage card at the top of the channel list right after you hid it, read by screen readers. The card shows a Show again button and closes on your next click elsewhere.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Hidden from the list"
+msgstr "তালিকা থেকে লুকানো হয়েছে"
+
 #. Account settings: button that hides the user email address (currently revealed). Verb, sentence case.
 #. Confirm button on the hide-own-camera dialog that hides the local camera tile.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -19642,7 +19679,7 @@ msgstr ""
 msgid "Hide the window when minimized and reopen from the tray"
 msgstr "মিনিমাইজ করলে উইন্ডো লুকান এবং ট্রে থেকে আবার খুলুন"
 
-#. Accessible label for the X button on the live stage card above the channel list. The card comes back for the next stage.
+#. Label of the X button on the stage card at the top of the channel list, and of the full width button on that card after the stage ended. Hides the card. It comes back for the next stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Hide this stage"
 msgstr ""
@@ -20457,6 +20494,11 @@ msgstr "চ্যানেলে"
 msgid "In channels I moderate"
 msgstr "যে চ্যানেলগুলো আমি মডারেট করি সেগুলোতে"
 
+#. Green status in the voice panel at the bottom of the channel list while you are connected to a stage channel. Same idea as In voice chat.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "In stage"
+msgstr "স্টেজ চ্যানেলে আছেন"
+
 #. Last setup wizard screen, listing what else the admin panel has. Bluesky is a product name.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "In the admin panel you can also set up a captcha, Bluesky sign-in, links to your terms and privacy policy, and more."
@@ -20969,12 +21011,6 @@ msgctxt "invite-noun"
 msgid "Invite"
 msgstr "আমন্ত্রণ"
 
-#. Button in the bottom left corner of a stage. Opens the invite modal for this stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgctxt "stage-prejoin-invite"
-msgid "Invite"
-msgstr ""
-
 #. Join source label on the community members page. Shows the invite code the member joined through, in parentheses.
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
 msgid "Invite ({sourceInviteCode})"
@@ -21099,7 +21135,7 @@ msgstr "মানুষকে আমন্ত্রণ জানান"
 msgid "Invite revoked"
 msgstr "আমন্ত্রণ প্রত্যাহার করা হয়েছে"
 
-#. Disabled button in the requests to speak panel after a moderator invited someone to speak, until that person accepts or declines.
+#. Disabled button in the raised hands panel after a moderator asked someone to come on stage, until that person says yes or no.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Invite sent"
 msgstr ""
@@ -21119,11 +21155,6 @@ msgstr "আমন্ত্রণের স্প্ল্যাশের প্�
 msgid "Invite to community"
 msgstr "কমিউনিটিতে আমন্ত্রণ জানান"
 
-#. Action for stage moderators that invites an audience member to become a speaker. The member has to accept before they are on stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Invite to speak"
-msgstr ""
-
 #. Title shown on an invite embed when the invite cannot be resolved due to a non-permanent failure.
 #: src/features/channel/components/InviteEmbed.tsx
 msgid "Invite unavailable"
@@ -21138,11 +21169,6 @@ msgstr "শুধু আমন্ত্রণে যোগ দেওয়া �
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
 msgid "Invited by {inviterDisplay}"
 msgstr "{inviterDisplay} আমন্ত্রণ জানিয়েছেন"
-
-#. Status in the voice panel and on the stage controls for someone who was invited to speak and has not responded yet.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Invited to speak"
-msgstr ""
 
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Inviter"
@@ -21330,10 +21356,12 @@ msgstr "জিটার"
 msgid "Jitter:"
 msgstr "জিটার:"
 
+#. Button that joins a stage channel as a listener. Its accessible name also names the channel.
 #. Button that joins the community the person is previewing.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/guild/components/visits/GuildPreviewNagbar.tsx
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Join"
 msgstr "যোগ দিন"
 
@@ -21342,6 +21370,11 @@ msgstr "যোগ দিন"
 msgctxt "voice-p2p-consent"
 msgid "Join"
 msgstr "যোগ দিন"
+
+#. Accessible name of the Join button of a stage channel, read by screen readers. {channel} is the stage channel name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Join {channel}"
+msgstr "{channel}-এ যোগ দিন"
 
 #. Accessible label of a button that joins a community. {communityName} is the community name.
 #. Nagbar button label that opens the official product community invite. communityName is the community name.
@@ -21413,11 +21446,6 @@ msgstr "এই ডিভাইসে যোগ দিন"
 msgid "Join P2P calls without asking"
 msgstr "জিজ্ঞেস না করেই P2P কলে যোগ দিন"
 
-#. Button that joins a stage channel as a listener.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Join stage"
-msgstr ""
-
 #. Call-to-action button label on an in-progress call system message.
 #: src/features/channel/components/CallMessage.tsx
 msgid "Join the call"
@@ -21475,6 +21503,11 @@ msgstr "ভয়েস চ্যানেলে যোগ দিন"
 msgid "Join voice channels and hear others."
 msgstr "ভয়েস চ্যানেলে যোগ দিয়ে অন্যদের কথা শুনুন।"
 
+#. Line under the Join without starting option that stage moderators see on a stage that has not started.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Join without going live."
+msgstr "লাইভ শুরু না করে যোগ দিন।"
+
 #. Section header in the thread browser for threads the user joined.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Joined"
@@ -21484,6 +21517,11 @@ msgstr "যোগ দিয়েছেন"
 #: src/features/channel/components/guild_members_page/MembersTableHeaderRow.tsx
 msgid "Joined {productName}"
 msgstr "{productName}-এ যোগ দিয়েছেন"
+
+#. Button on the stage card at the top of the channel list while you are being connected to the stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Joining…"
+msgstr "যোগ দেওয়া হচ্ছে…"
 
 #. Generic short action label that scrolls/navigates to a specific message.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -21654,6 +21692,11 @@ msgstr "সবকিছু রাখুন"
 #: src/features/user/components/modals/tabs/SubscriptionsTab.tsx
 msgid "Keep grace period"
 msgstr "গ্রেস পিরিয়ড রাখুন"
+
+#. Button for a stage listener whom a moderator asked to come on stage, next to Go on stage. Says no and keeps them listening.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Keep listening"
+msgstr "শুনতে থাকুন"
 
 #. Primary button in the privacy setup modal when nothing is changed. Confirms the current settings.
 #: src/features/user/components/modals/PrivacySetupModal.tsx
@@ -22105,6 +22148,11 @@ msgstr ""
 msgid "Let /tts read your message aloud. Disabling the setting keeps those commands as regular text."
 msgstr "/tts দিয়ে আপনার মেসেজ জোরে পড়ে শোনাতে দিন। সেটিং বন্ধ করলে ওই কমান্ডগুলো সাধারণ টেক্সট হিসেবেই থাকবে।"
 
+#. Switch at the top of the speaker requests panel for stage moderators. When on, everyone in the community can raise their hand in this stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Let anyone raise a hand"
+msgstr "যে কেউ হাত তুলতে পারবেন"
+
 #. Toggle label in the community privacy modal: allow DMs from bots that are in this community.
 #: src/features/guild/components/modals/GuildPrivacySettingsModal.tsx
 msgid "Let bots in this community DM you"
@@ -22497,12 +22545,7 @@ msgstr "আপনার কমিউনিটি এক্সপ্লোরে 
 msgid "Listed in Explore"
 msgstr "এক্সপ্লোরে তালিকাভুক্ত"
 
-#. Button on the live stage card above the channel list. Joins the stage as a listener.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Listen in"
-msgstr ""
-
-#. Status in the voice panel while you are in the audience of a stage.
+#. Heading above the people listening in a stage channel. The number of listeners follows it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Listening"
 msgstr ""
@@ -22542,11 +22585,6 @@ msgstr "লাইভ"
 msgctxt "operators-wall-status"
 msgid "Live"
 msgstr "দেখানো হচ্ছে"
-
-#. Label with a green dot at the top of the card that appears above the channel list while a stage in this community is live.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Live now"
-msgstr ""
 
 #. Setting in "Editor settings" of the quick CSS editor. When on, the app changes as you type.
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
@@ -22758,6 +22796,11 @@ msgstr "লুইজিয়ানা"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogSharedMessages.ts
 msgid "Low"
 msgstr "কম"
+
+#. Tooltip of the hand button for a stage listener whose hand is raised. Takes back their request to speak.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Lower hand"
+msgstr "হাত নামান"
 
 #. Bullet point in the P2P call dialog. A benefit of peer-to-peer mode.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -23582,6 +23625,11 @@ msgstr "মেনশন ব্যাজ"
 msgid "Mention controls"
 msgstr "মেনশন কন্ট্রোল"
 
+#. Checkbox in the go live dialog. When on, everyone in the community gets a mention when the stage goes live.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Mention everyone in this community"
+msgstr "এই কমিউনিটির সবাইকে মেনশন করুন"
+
 #. Permission description in the role/permission editor for the Mention Everyone permission. Notes that this overrides the per-role "mentionable" flag.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Mention everyone or any role (even if the role isn't set to be mentionable)."
@@ -23625,11 +23673,6 @@ msgstr "মেনশন"
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Mentions and timestamps"
 msgstr "মেনশন ও টাইমস্ট্যাম্প"
-
-#. Helper text under the Notify everyone switch in the start stage dialog.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Mentions everyone in this community."
-msgstr ""
 
 #. Description text in the recent mentions page. Preserve {recentMentionsRetentionDays}; it is inserted by code.
 #: src/features/messaging/components/pages/RecentMentionsPage.tsx
@@ -23999,6 +24042,11 @@ msgstr "MFA"
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgid "Mic"
 msgstr "মাইক"
+
+#. Secondary button for stage moderators on a stage that has not started. Joins the stage without making it live, for example for a sound check.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Mic check first"
+msgstr "আগে মাইক পরীক্ষা"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -24486,10 +24534,10 @@ msgstr "কার্সর কোনো সংখ্যার ওপর না �
 msgid "Move to"
 msgstr "যেখানে সরাবেন"
 
-#. Menu item that moves a stage speaker back to the audience and turns off their camera and screen share. Moderators can use it on other speakers.
+#. Menu item that takes someone off the stage so they listen again, and turns off their camera and screen share. Moderators can use it on anyone on stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Move to audience"
-msgstr ""
+msgid "Move to listeners"
+msgstr "শ্রোতাদের মধ্যে সরান"
 
 #. Submenu label that moves the selected participant or content into another channel.
 #. Submenu label that moves the selected participant or content into another channel.
@@ -24572,6 +24620,21 @@ msgstr "একাধিক জন টাইপ করছেন…"
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Music"
 msgstr "মিউজিক"
+
+#. Tooltip of the stage music button while streamer mode turns off sounds.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off in streamer mode"
+msgstr "স্ট্রিমিং মোডে মিউজিক বন্ধ থাকে"
+
+#. Tooltip of the stage music button while you are deafened. The button does nothing then, and the music comes back as before when you undeafen.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off while you are deafened"
+msgstr "শোনা বন্ধ থাকলে মিউজিকও বন্ধ থাকে"
+
+#. Tooltip of the stage music button while you are on stage with your microphone on, so the other people do not hear the music through your microphone.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off while your mic is on"
+msgstr "মাইক চালু থাকলে মিউজিক বন্ধ থাকে"
 
 #. Folder icon option in the community-folder settings modal: a music note shape.
 #: src/features/guild/components/modals/GuildFolderSettingsModal.tsx
@@ -24733,11 +24796,6 @@ msgstr "ভয়েস চ্যানেলে অন্য সদস্যদ
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Mute sounds"
 msgstr "সাউন্ড মিউট করুন"
-
-#. Button for a stage listener that silences the stage for them only.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Mute stage"
-msgstr ""
 
 #. Action that mutes notifications and unread badges for a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -25843,10 +25901,10 @@ msgstr "রিকভারি কিট নেই? পাসওয়ার্�
 msgid "No remaining recipients to create a group DM with."
 msgstr "গ্রুপ DM তৈরি করার মতো আর কোনো প্রাপক বাকি নেই।"
 
-#. Title of the empty requests to speak panel that stage moderators see when nobody is asking to speak.
+#. Title of the empty speaker requests panel that stage moderators see when no hand is raised.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "No requests"
-msgstr ""
+msgid "No requests yet"
+msgstr "এখনো কোনো অনুরোধ নেই"
 
 #. Error thrown when a message search returns an empty HTTP body. Reaches the user as a toast or inline error.
 #: src/features/search/utils/SearchUtils.ts
@@ -25986,6 +26044,11 @@ msgstr "কোনো থ্রেড মেলেনি"
 msgid "No timer"
 msgstr "টাইমার নেই"
 
+#. Title line of the stage card at the top of the channel list while you wait in a stage that has not started, in place of the stage topic.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "No topic yet"
+msgstr "এখনো কোনো টপিক নেই"
+
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/ToolsMenu.tsx
 msgid "No trusted domains"
@@ -26072,15 +26135,20 @@ msgstr "কেউ নিজে থেকে সাইন আপ করতে প
 msgid "Nobody has reacted with this yet."
 msgstr "এখনো কেউ এটি দিয়ে রিঅ্যাকশন দেননি।"
 
-#. Shown in the audience section of a stage when nobody is listening.
+#. Shown under the Listening heading of a stage when nobody is listening. Same words as the zero count on the stage card.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Nobody is listening yet."
-msgstr ""
+msgid "Nobody is listening yet"
+msgstr "এখনো কেউ শুনছেন না"
 
-#. Shown in the speakers section of a live stage when nobody is on stage.
+#. Short line under a stage channel in the channel list and on the stage card at the top of the channel list, when nobody is on stage. Also shown once the stage has ended.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Nobody is speaking right now."
-msgstr ""
+msgid "Nobody is on stage"
+msgstr "স্টেজে কেউ নেই"
+
+#. Shown under the On stage heading and on the stage screen before joining, when a live stage has nobody on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Nobody is on stage."
+msgstr "স্টেজে কেউ নেই।"
 
 #: src/features/channel/components/guild_members_page/MembersTableEmptyState.tsx
 msgid "Nobody matches that search."
@@ -26409,11 +26477,6 @@ msgstr "নোটিফিকেশন সাপোর্ট করে না"
 msgid "Notify"
 msgstr "জানান"
 
-#. Switch in the start stage dialog that mentions everyone in the community when the stage starts.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Notify @everyone"
-msgstr ""
-
 #. Description text in the channel and chat autocomplete mention. Keep the tone plain and specific.
 #: src/features/channel/components/AutocompleteMention.tsx
 msgid "Notify everyone online who has permission to view this channel."
@@ -26609,6 +26672,11 @@ msgstr "লাইনে"
 msgid "On screen now"
 msgstr "এখন স্ক্রিনে"
 
+#. Heading above the people who can talk in a stage channel. The number of people on stage follows it.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "On stage"
+msgstr "স্টেজে"
+
 #. Hint under the checkbox "I'm buying for a business" in the checkout dialogs. The payment page is the card payment page that opens after this dialog. VAT ID is the company's value-added tax number, use the usual local term.
 #: src/features/premium/components/BusinessPurchaseField.tsx
 msgid "On the payment page, add your company name, address and VAT ID."
@@ -26787,6 +26855,16 @@ msgstr "শুধু মডারেটররা এই ট্যাগ দি�
 msgid "Only moderators can use this tag"
 msgstr "শুধু মডারেটররা এই ট্যাগ ব্যবহার করতে পারবেন"
 
+#. Tooltip on the disabled screen share button in a stage for someone in the audience.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Only people on stage can share their screen"
+msgstr "শুধু স্টেজে থাকা ব্যক্তিরাই স্ক্রিন শেয়ার করতে পারবেন"
+
+#. Tooltip on the disabled camera button in a stage for someone in the audience.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Only people on stage can turn on the camera"
+msgstr "শুধু স্টেজে থাকা ব্যক্তিরাই ক্যামেরা চালু করতে পারবেন"
+
 #. Gift claim rule label. When on, people who already have the paid plan cannot claim the gift. premiumProductName is the paid plan name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only people without {premiumProductName}"
@@ -26836,7 +26914,7 @@ msgstr "শুধু অপঠিত মেসেজ থাকা DM-এর ম�
 msgid "Only speakers"
 msgstr "শুধু স্পিকার"
 
-#. Line under the "requested to speak" message in the stage chat. That message is shown only to stage moderators and only on their device.
+#. Line under the "raised a hand" message in the stage chat. That message is shown only to stage moderators and only on their device.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Only stage moderators can see this."
 msgstr ""
@@ -27348,7 +27426,9 @@ msgid "Open software center"
 msgstr "সফটওয়্যার সেন্টার খুলুন"
 
 #. Button on the profile card that shows someone is in a stage channel. Shown when you are already in the same stage.
+#. Button on the stage card at the top of the channel list. Shown instead of Join while you are in that stage or cannot connect to it, and you are looking at another channel.
 #: src/features/user/components/profile/VoiceActivityCard.tsx
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Open stage"
 msgstr ""
 
@@ -28348,6 +28428,11 @@ msgstr "আপনাকে মেসেজ পাঠানোর আগে আ�
 msgid "People need to be your friend before they can message you. They can still send you a friend request."
 msgstr "আপনাকে মেসেজ পাঠানোর আগে মানুষকে আপনার বন্ধু হতে হবে। তাঁরা তবুও আপনাকে বন্ধুত্বের অনুরোধ পাঠাতে পারবেন।"
 
+#. Text under the title of the start stage dialog. Explains where the stage topic shows up.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "People see the topic in the channel list and on the stage."
+msgstr "টপিকটি চ্যানেল তালিকায় ও স্টেজে দেখা যায়।"
+
 #. Setup wizard body for choosing the instance name.
 #: src/features/app/components/setup/SetupNameStep.tsx
 msgid "People see this name on the sign-in page and in the app."
@@ -28573,11 +28658,6 @@ msgstr "একটি প্ল্যান বেছে নিন, চেকআ�
 #: src/features/search/components/modals/SearchProviderPickerModal.tsx
 msgid "Pick a reverse image search provider"
 msgstr "রিভার্স ইমেজ সার্চের একটি প্রোভাইডার বেছে নিন"
-
-#. Line under the Start stage option that stage moderators see on a stage that has not started.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Pick a topic and go live."
-msgstr ""
 
 #. Title of the picker modal when choosing a translation provider.
 #: src/features/search/components/modals/SearchProviderPickerModal.tsx
@@ -28932,11 +29012,6 @@ msgstr "পোলিশ"
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"
 msgstr "আবার ভেতরে নিন"
-
-#. Button next to the stage controls, or stage menu item at narrow widths, that opens the stage in a separate window.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Pop out"
-msgstr ""
 
 #. Tooltip / aria label on the voice call footer button that opens the call in a separate window.
 #: src/features/voice/components/VoiceCallCornerControls.tsx
@@ -29967,6 +30042,16 @@ msgstr "রেডিও বাটন দিয়ে একটি গ্রু�
 msgid "Radio group"
 msgstr "রেডিও গ্রুপ"
 
+#. Tooltip of the hand button for a stage listener. Asks the moderators to let them speak.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Raise hand"
+msgstr "হাত তুলুন"
+
+#. Heading of the panel that lists stage listeners who raised their hand, followed by how many there are. Also the label of the button that opens it. Shown to stage moderators.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Raised hands"
+msgstr "তোলা হাত"
+
 #. Tooltip of the disabled hand button for a stage listener when the moderators do not allow requests to speak.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Raising your hand is turned off"
@@ -30075,6 +30160,11 @@ msgstr "পুশ রিলের গোপনীয়তা বিজ্ঞপ
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Reading speed"
 msgstr "পড়ার গতি"
+
+#. Title of the dialog a stage moderator fills in to go live, shown under the illustration, above the topic field.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ready to go live?"
+msgstr "লাইভ শুরু করতে প্রস্তুত?"
 
 #. Heading of the gift inventory section with bought gifts that have not been sent yet.
 #. Status of a gift in the downloaded spreadsheet of gift links. The gift has no working link.
@@ -31328,9 +31418,7 @@ msgid "Request export"
 msgstr "এক্সপোর্টের অনুরোধ করুন"
 
 #. Permission name: allows members in the audience of a stage channel to ask to become a speaker. A stage channel is a voice channel where a few speakers talk and everyone else listens.
-#. Tooltip of the hand button for a stage listener. Asks the moderators to let them speak.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Request to speak"
 msgstr ""
 
@@ -31342,16 +31430,6 @@ msgstr "চাওয়া স্কোপ"
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Requests"
 msgstr "অনুরোধ"
-
-#. Heading of the list of stage listeners who asked to speak. Also the label of the button that opens it. Shown to stage moderators.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Requests to speak"
-msgstr ""
-
-#. Line under No requests in the empty requests to speak panel for stage moderators.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Requests to speak will show up here."
-msgstr ""
 
 #. Switch label in the community moderation settings tab. Requires moderators to have two-factor auth enabled before they can ban, kick, time out, or delete messages. Security-sensitive; keep tone plain.
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
@@ -32530,6 +32608,12 @@ msgstr "পরিসর"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Scopes"
 msgstr "স্কোপ"
+
+#. Short label on the screen share button in the voice panel at the bottom of the channel list, in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-voice-panel"
+msgid "Screen"
+msgstr "স্ক্রিন"
 
 #. Section heading for screen-reader related accessibility settings.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -34634,6 +34718,11 @@ msgstr "ভয়েসে সক্রিয় বন্ধুদের সা
 msgid "Show activity on other accounts"
 msgstr "অন্য অ্যাকাউন্টের অ্যাক্টিভিটি দেখান"
 
+#. Button on the stage card at the top of the channel list right after you hid it. Brings the card back. The card closes on your next click elsewhere.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Show again"
+msgstr "আবার দেখান"
+
 #. macOS app menu item that shows the windows of every hidden app again. Use the standard macOS term.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgctxt "macos-app-menu"
@@ -34921,9 +35010,11 @@ msgstr "সবচেয়ে প্রাসঙ্গিক মেসেজ আ
 msgid "Show muted channels"
 msgstr "মিউট করা চ্যানেল দেখান"
 
+#. Checkbox in the stage more options menu for speakers. When on, your own camera tile shows on the stage.
 #. Toggle label in the mobile video settings bottom sheet. Controls whether the local camera tile is visible.
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
 #: src/features/voice/components/VoiceSettingsMenus.tsx
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Show my own camera"
 msgstr "আমার নিজের ক্যামেরা দেখান"
 
@@ -36144,29 +36235,12 @@ msgstr "মেসেজ পড়ে শোনানো"
 msgid "Speak now. Press Stop when you are done, and you can trim the recording afterwards."
 msgstr "এখন কথা বলুন। শেষ হলে “থামান” চাপুন, পরে রেকর্ডিং ছেঁটে নিতে পারবেন।"
 
-#. Button for a stage moderator in the audience that puts them on stage right away.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Speak on stage"
-msgstr ""
-
 #. Fallback speaker label in the voice settings menu when the OS does not report a device name.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Status in the voice panel while you are on stage and can talk.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
-#: src/features/voice/utils/StageMessageDescriptors.ts
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Speaker"
 msgstr "স্পিকার"
-
-#. Heading above the people who can talk in a stage channel.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Speakers"
-msgstr ""
-
-#. Body of the confirmation dialog before a moderator ends a live stage, when the moderator cannot disconnect people.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Speakers move to the audience and nobody is disconnected."
-msgstr ""
 
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
@@ -36383,11 +36457,6 @@ msgstr ""
 msgid "Stage started"
 msgstr ""
 
-#. Label of the topic field in the start stage and edit topic dialogs.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Stage topic"
-msgstr ""
-
 #. Activity log action filter option for live stages whose topic was changed.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage updated"
@@ -36508,6 +36577,11 @@ msgstr "P2P মোডে শুরু করবেন?"
 msgid "Start in the tray instead of opening the window when launched at login"
 msgstr "লগইনের সময় চালু হলে উইন্ডো না খুলে ট্রেতে শুরু করুন"
 
+#. Button that closes the dialog shown the first time someone joins a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Start listening"
+msgstr "শোনা শুরু করুন"
+
 #: src/features/user/components/modals/tabs/components/MicTestSection.tsx
 msgid "Start mic test"
 msgstr "মাইক টেস্ট শুরু করুন"
@@ -36552,11 +36626,6 @@ msgstr "শেয়ার করা শুরু করুন"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Start speaking"
 msgstr "পড়া শুরু করুন"
-
-#. Button for stage moderators that starts a live stage in a stage channel.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Start stage"
-msgstr ""
 
 #. Button in the dialog offering to start a call in peer-to-peer mode. Starts an ordinary call that goes through a server instead.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -38506,6 +38575,11 @@ msgstr "সিস্টেম {target}-কে {role} রোল দিয়ে�
 msgid "The system removed the role {role} from {target}"
 msgstr "সিস্টেম {target}-এর কাছ থেকে {role} রোল সরিয়ে দিয়েছে"
 
+#. Error under the stage topic field when the topic is empty or only spaces.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "The topic cannot be empty."
+msgstr "টপিক খালি রাখা যাবে না।"
+
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor. DEFAULT and REPLY are attribute values and stay in English.
 #: src/features/theme_settings/editor/AppSelectors.ts
 msgid "The type of a message, such as DEFAULT or REPLY."
@@ -38738,6 +38812,11 @@ msgstr "Fluxer আপডেটের সঙ্গে এই অ্যাট্�
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "They"
 msgstr "তাঁরা"
+
+#. Helper text under the Mention everyone in this community checkbox in the go live dialog.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "They get a notification when you go live."
+msgstr "আপনি লাইভ শুরু করলে সবাই নোটিফিকেশন পাবেন।"
 
 #. Title of the error modal shown when a voice moderation action targets someone no longer in voice.
 #: src/features/app/components/alerts/VoiceMemberModerationFailedModal.tsx
@@ -39778,7 +39857,7 @@ msgstr "এই সাইন-ইন অনুরোধের মেয়াদ �
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
 msgstr ""
 
-#. Shown in a stage channel for a few minutes after the live stage ended.
+#. Shown for a few minutes after a live stage ended: on the stage screen, as the status line of the card at the top of the channel list, and under the stage channel in the channel list.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage has ended"
 msgstr ""
@@ -39797,6 +39876,11 @@ msgstr ""
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage is full right now. Try again in a little while."
 msgstr ""
+
+#. Status of the card at the top of the channel list while a stage in this community is live. Read by screen readers. On screen a green dot next to the topic shows it.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "This stage is live"
+msgstr "এই স্টেজ এখন লাইভ"
 
 #. Toast shown when a stage action needs a live stage, for example when the stage ended or has not started yet.
 #: src/features/voice/commands/StageCommands.ts
@@ -40441,6 +40525,11 @@ msgstr "ওপরে"
 msgid "Top tooltip"
 msgstr "ওপরের টুলটিপ"
 
+#. Label of the topic field in the start stage and edit topic dialogs.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Topic"
+msgstr "টপিক"
+
 #. Label of the input in channel settings where a moderator writes the channel description shown in the channel header. Not an agenda item or a subject line.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/ChannelOverviewTopicEditor.tsx
 msgctxt "channel-topic-field"
@@ -40857,6 +40946,11 @@ msgstr "ডিভাইসের স্ট্রিম বন্ধ করুন
 msgid "Turn off DMs between members who aren't friends"
 msgstr "বন্ধু নন এমন সদস্যদের মধ্যে DM বন্ধ করুন"
 
+#. Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music can play any time you are in a stage. Only affects the person who clicks it, until they leave the stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Turn off music"
+msgstr "মিউজিক বন্ধ করুন"
+
 #. Voice menu action that ends the current user screen share.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
 msgid "Turn off stream"
@@ -40914,6 +41008,11 @@ msgstr "ক্যামেরা চালু করুন"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Turn on custom CSS"
 msgstr "কাস্টম CSS চালু করুন"
+
+#. Button and tooltip in the stage call controls and the voice panel that turns the background music of a stage back on. Only affects the person who clicks it, until they leave the stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Turn on music"
+msgstr "মিউজিক চালু করুন"
 
 #. Label for the main streaming privacy settings toggle.
 #: src/features/user/components/modals/tabs/appearance_tab/StreamerModeTab.tsx
@@ -41665,11 +41764,6 @@ msgstr "পছন্দের তালিকা আনমিউট করুন
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Unmute microphone"
 msgstr "মাইক্রোফোন আনমিউট করুন"
-
-#. Button for a stage listener that turns the stage sound back on for them.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Unmute stage"
-msgstr ""
 
 #. Action that unmutes a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -43102,6 +43196,12 @@ msgstr "উজ্জ্বলতা"
 msgid "Video"
 msgstr "ভিডিও"
 
+#. Short label on the camera button in the voice panel at the bottom of the channel list, in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-voice-panel"
+msgid "Video"
+msgstr "ভিডিও"
+
 #. Audio/video settings section for camera controls.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgctxt "voice-video-settings-section"
@@ -43444,6 +43544,11 @@ msgstr "দর্শক স্ট্রিমে যোগ দিলে"
 #: src/features/notification/utils/SoundLabels.ts
 msgid "Viewer leaves stream"
 msgstr "দর্শক স্ট্রিম ছাড়লে"
+
+#. Button on the stage card at the top of the channel list, shown as unavailable while the stage screen is open, you are not connected to it and there is nothing to do.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Viewing this stage"
+msgstr "এই স্টেজ দেখছেন"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
@@ -43799,6 +43904,11 @@ msgstr "{forwardChannelDisplayName}-এ স্লোমোড শেষ হও�
 #: src/features/messaging/components/modals/ForwardModal.tsx
 msgid "Waiting for slowmode in one or more selected channels to expire."
 msgstr "বেছে নেওয়া এক বা একাধিক চ্যানেলে স্লোমোড শেষ হওয়ার অপেক্ষায়।"
+
+#. Title of the screen shown in a stage channel before a moderator starts the stage. Also the status of the card at the top of the channel list for screen readers, and the line under the stage channel in the channel list, while you are in a stage that has not started.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Waiting for the stage to start"
+msgstr "স্টেজ শুরু হওয়ার অপেক্ষায়"
 
 #. Shown in the speakers section to listeners who joined a stage that has not started yet.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -44456,11 +44566,6 @@ msgstr "কী কী রাখবেন"
 msgid "What to search for."
 msgstr "কী খুঁজবেন।"
 
-#. Placeholder of the topic field in the start stage dialog.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "What will you be talking about?"
-msgstr ""
-
 #. Informational overlay on your own screen-share tile while the shared screen or window sends no new frames, for example when it is static or minimised. Not an error.
 #: src/features/voice/components/VoiceParticipantTile.tsx
 msgid "What you're sharing isn't updating"
@@ -44484,6 +44589,11 @@ msgstr "আপনার রিপোর্টের কারণ কী?"
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/MessageHistoryThresholdContent.tsx
 msgid "When a custom threshold date is not set, members without the <0>{readMessageHistoryPermissionLabel}</0> permission cannot view any historical messages. They'll only see messages in real time as they arrive, and they'll disappear when they restart their clients."
 msgstr "কাস্টম সীমার তারিখ সেট করা না থাকলে <0>{readMessageHistoryPermissionLabel}</0> অনুমতি নেই এমন সদস্যরা আগের কোনো মেসেজ দেখতে পারবেন না। তাঁরা শুধু আসার সঙ্গে সঙ্গে মেসেজ দেখবেন, আর ক্লায়েন্ট রিস্টার্ট করলে সেগুলো মুছে যাবে।"
+
+#. Line under No requests yet in the empty speaker requests panel for stage moderators.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "When a listener raises a hand, they show up here."
+msgstr "কোনো শ্রোতা হাত তুললে তাঁকে এখানে দেখা যাবে।"
 
 #. Description text in the channel and chat active now sidebar.
 #: src/features/channel/components/active_now/ActiveNowSidebar.tsx
@@ -45036,10 +45146,25 @@ msgstr "আপনি শুনছেন না"
 msgid "You are editing your per-community profile. This profile will only be visible in this community and will override your global profile."
 msgstr "আপনি আপনার কমিউনিটি প্রোফাইল এডিট করছেন। এই প্রোফাইল শুধু এই কমিউনিটিতে দেখা যাবে এবং আপনার গ্লোবাল প্রোফাইলের জায়গায় দেখানো হবে।"
 
+#. Text in the dialog shown the first time someone joins a stage channel, under the title. Raise hand is the name of the button that raises your hand.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You are here to listen for now. Raise your hand if you want to say something, and a moderator can bring you up."
+msgstr "আপাতত আপনি এখানে শুনতে এসেছেন। কিছু বলতে চাইলে হাত তুলুন, একজন মডারেটর আপনাকে স্টেজে আনতে পারবেন।"
+
+#. Button on the stage card at the top of the channel list, shown as unavailable while you are connected to the stage as a listener, its screen is open and there is nothing to do.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You are listening"
+msgstr "আপনি শুনছেন"
+
 #. Modal body for the mobile checkout confirmation. Explains that the user is leaving the app to pay.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
 msgid "You are now navigating to {paymentProviderName} to complete the payment. Return to {productName} once you've completed it."
 msgstr "পেমেন্ট সম্পন্ন করতে আপনাকে এখন {paymentProviderName}-এ নিয়ে যাওয়া হচ্ছে। পেমেন্ট শেষ হলে {productName}-এ ফিরে আসুন।"
+
+#. Button on the stage card at the top of the channel list, shown as unavailable while you are on stage, its screen is open and there is nothing to do.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You are on stage"
+msgstr "আপনি স্টেজে আছেন"
 
 #. Session-dismissible nagbar identifying a non-stable official desktop app build. {releaseChannel} is development, staging, or canary. {productName} is the fixed official desktop product name, not the active instance name.
 #: src/features/app/components/layout/app_layout/nagbars/BuildEnvironmentNagbar.tsx
@@ -45132,7 +45257,7 @@ msgstr "{date} পর্যন্ত পুরো {amount} ফেরত পে�
 msgid "You can get the full {amount} back until {date}. This also ends your subscription right away."
 msgstr "{date} পর্যন্ত পুরো {amount} ফেরত পেতে পারেন। এতে আপনার সাবস্ক্রিপশনও সঙ্গে সঙ্গে শেষ হয়ে যাবে।"
 
-#. Shown to listeners on a stage that has not started yet, above the Join stage button.
+#. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "You can join now and wait."
 msgstr ""
@@ -45547,21 +45672,6 @@ msgstr "আপনার {count, plural, one {#টি সেভ করা মি�
 msgid "You have been banned from this community."
 msgstr "আপনাকে এই কমিউনিটি থেকে ব্যান করা হয়েছে।"
 
-#. Desktop notification when a stage moderator invites you to speak. {channel} is the stage channel name and {topic} the stage topic.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You have been invited to speak in {channel} about {topic}."
-msgstr ""
-
-#. Desktop notification when a stage moderator invites you to speak in a stage that has not started yet. {channel} is the stage channel name.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You have been invited to speak in {channel}."
-msgstr ""
-
-#. Bar at the top of the app when a stage moderator invited you to speak. Next to it are Accept and Decline buttons.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You have been invited to speak."
-msgstr ""
-
 #: src/features/channel/components/barriers/BarrierComponents.tsx
 msgid "You have blocked {username}. Unblock them to send messages."
 msgstr "আপনি {username}-কে ব্লক করেছেন। মেসেজ পাঠাতে আনব্লক করুন।"
@@ -45611,6 +45721,11 @@ msgstr "আপনি এখনো কাউকে ব্লক করেনন�
 #: src/features/theme_settings/components/QuickCssSection.tsx
 msgid "You haven't written any quick CSS yet."
 msgstr "আপনি এখনো কোনো কুইক CSS লেখেননি।"
+
+#. Title of the dialog shown the first time someone joins a stage channel. They are listening with the mic off.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You joined as a listener"
+msgstr "আপনি শ্রোতা হিসেবে যোগ দিয়েছেন"
 
 #. Intro copy in the keyboard navigation modal. {productName} is the app name.
 #: src/features/input/components/modals/KeyboardModeIntroModal.tsx
