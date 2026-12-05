@@ -759,7 +759,7 @@ async function runModuleBootstrap(
 		const desktopUpdate = moduleUpdatesForcedOff
 			? null
 			: new DesktopUpdateRun({
-					probe: () => updater.checkForUpdate(),
+					probe: (manual) => updater.checkForUpdate({manual}),
 					stageModules: () => updater.stageModules(),
 					activateStagedModules: () => updater.activateStagedForReload(),
 					shellUpdatePlan,
