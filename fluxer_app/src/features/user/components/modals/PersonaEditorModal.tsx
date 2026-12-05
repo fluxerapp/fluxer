@@ -6,7 +6,7 @@ import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import type {LexicalRichInputHandle} from '@app/features/lexical/composer/LexicalRichInput';
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
 import * as PersonaCommands from '@app/features/personas/commands/Personas';
-import {Persona} from '@app/features/personas/models/Persona';
+import {emptyOwnPersona, Persona} from '@app/features/personas/models/Persona';
 import {Accordion} from '@app/features/ui/accordion/Accordion';
 import {DeleteIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {Button} from '@app/features/ui/button/Button';
@@ -110,7 +110,7 @@ export const PersonaEditorModal: React.FC<PersonaEditorModalProps> = observer(({
 	const {i18n} = useLingui();
 	const user = useMemo(() => Users.currentUser!, []);
 	const form = useForm<FormInputs>({
-		defaultValues: {...initialPersona, avatar: undefined, banner: undefined},
+		defaultValues: {...(initialPersona || emptyOwnPersona), avatar: undefined, banner: undefined},
 		resetOptions: {
 			keepErrors: false,
 		},
