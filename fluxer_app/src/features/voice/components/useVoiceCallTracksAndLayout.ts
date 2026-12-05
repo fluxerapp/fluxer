@@ -23,6 +23,7 @@ import {
 	createVoiceParticipantSortSnapshot,
 	syncVoiceParticipantSortSnapshot,
 } from '@app/features/voice/components/VoiceParticipantSortUtils';
+import {useMaybeVoiceRoom} from '@app/features/voice/components/VoiceRoomContext';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import ScreenSharePublicationMigration from '@app/features/voice/engine/ScreenSharePublicationMigration';
 import {selectVoiceMediaGraphViewerStreamKeys} from '@app/features/voice/engine/VoiceMediaGraph';
@@ -39,7 +40,7 @@ import {
 	buildVoiceParticipantIdentity,
 	parseVoiceParticipantIdentity,
 } from '@app/features/voice/utils/VoiceParticipantIdentity';
-import {isTrackReference, type TrackReferenceOrPlaceholder, useMaybeRoomContext} from '@livekit/components-react';
+import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import {type Participant, type Room, RoomEvent, type Track} from 'livekit-client';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
@@ -170,7 +171,7 @@ function useOptionalLiveKitVoiceCallTrackRefs(
 	sources: ReadonlyArray<VoiceCallTrackSourceOption>,
 	options: {onlySubscribed: boolean},
 ): VoiceCallTrackRefsState {
-	const room = useMaybeRoomContext();
+	const room = useMaybeVoiceRoom();
 	const [state, setState] = useState<VoiceCallTrackRefsState>({tracks: [], participants: []});
 	const sourceValues = useMemo(() => sources.map((source) => source.source), [sources]);
 	useEffect(() => {

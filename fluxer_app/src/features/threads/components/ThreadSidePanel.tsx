@@ -5,7 +5,14 @@ import headerStyles from '@app/features/channel/components/ChannelHeader.module.
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {Messages} from '@app/features/channel/components/ChannelMessages';
 import {ChannelHeaderIcon} from '@app/features/channel/components/channel_header_components/ChannelHeaderIcon';
-import {ChannelPinsButton} from '@app/features/channel/components/channel_header_components/ChannelPinsButton';
+import {
+	ChannelPinsButton,
+	PINNED_MESSAGES_DESCRIPTOR,
+} from '@app/features/channel/components/channel_header_components/ChannelPinsButton';
+import {
+	clickOverflowSlot,
+	isOverflowSlotHidden,
+} from '@app/features/channel/components/channel_header_components/HeaderOverflow';
 import {MemberListContainer} from '@app/features/channel/components/MemberListContainer';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {getPostForum} from '@app/features/forum/utils/ForumChannelUtils';
@@ -26,37 +33,21 @@ import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import ThreadPanel from '@app/features/threads/state/ThreadPanel';
 import ThreadPanelWidth from '@app/features/threads/state/ThreadPanelWidth';
 import * as D from '@app/features/threads/utils/ThreadMessageDescriptors';
+import {PinIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {usePopout} from '@app/features/ui/hooks/usePopout';
 import {ArrowLeftIcon} from '@app/features/ui/icons/DirectionalIcons';
+import type {MenuSheetItem} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
+import {SidePanelResizeHandle} from '@app/features/ui/resizable_pane/SidePanelResizeHandle';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {useLingui} from '@lingui/react/macro';
 import {ArrowsOutSimpleIcon, DotsThreeIcon, UsersIcon, XIcon} from '@phosphor-icons/react';
+import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useRef} from 'react';
-
-function usePanelResize(): (event: React.PointerEvent<HTMLDivElement>) => void {
-	const startRef = useRef<{x: number; width: number} | null>(null);
-	return useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-		event.preventDefault();
-		startRef.current = {x: event.clientX, width: ThreadPanelWidth.width};
-		const handleMove = (moveEvent: PointerEvent) => {
-			const start = startRef.current;
-			if (!start) return;
-			ThreadPanelWidth.setWidth(start.width + (start.x - moveEvent.clientX));
-		};
-		const handleUp = () => {
-			startRef.current = null;
-			window.removeEventListener('pointermove', handleMove);
-			window.removeEventListener('pointerup', handleUp);
-		};
-		window.addEventListener('pointermove', handleMove);
-		window.addEventListener('pointerup', handleUp);
-	}, []);
-}
 
 const ThreadMembersButton = observer(({thread}: {thread: Channel}) => {
 	const {i18n} = useLingui();
@@ -92,18 +83,52 @@ const ThreadMembersButton = observer(({thread}: {thread: Channel}) => {
 
 const PanelHeader = observer(({thread, title}: {thread?: Channel; title: string}) => {
 	const {i18n} = useLingui();
+	const membersSlotRef = useRef<HTMLSpanElement>(null);
+	const pinsSlotRef = useRef<HTMLSpanElement>(null);
 	const handleMore = useCallback(
 		(event: React.MouseEvent) => {
 			if (!thread) return;
-			ContextMenuCommands.openFromEvent(event, ({onClose}) => (
-				<ThreadContextMenu
-					thread={thread}
-					onClose={onClose}
-					data-flx="threads.thread-side-panel.panel-header.thread-context-menu"
-				/>
-			));
+			const membersSlot = membersSlotRef.current;
+			const pinsSlot = pinsSlotRef.current;
+			ContextMenuCommands.openFromEvent(event, ({onClose}) => {
+				const leadingItems: Array<MenuSheetItem> = [];
+				if (isOverflowSlotHidden(membersSlot)) {
+					leadingItems.push({
+						icon: (
+							<UsersIcon
+								size={remFromPx(16)}
+								weight="fill"
+								data-flx="threads.thread-side-panel.panel-header.members-item-icon"
+							/>
+						),
+						label: i18n._(D.THREAD_MEMBERS_DESCRIPTOR),
+						onClick: () => {
+							onClose();
+							clickOverflowSlot(membersSlot);
+						},
+					});
+				}
+				if (isOverflowSlotHidden(pinsSlot)) {
+					leadingItems.push({
+						icon: <PinIcon data-flx="threads.thread-side-panel.panel-header.pins-item-icon" />,
+						label: i18n._(PINNED_MESSAGES_DESCRIPTOR),
+						onClick: () => {
+							onClose();
+							clickOverflowSlot(pinsSlot);
+						},
+					});
+				}
+				return (
+					<ThreadContextMenu
+						thread={thread}
+						onClose={onClose}
+						leadingItems={leadingItems}
+						data-flx="threads.thread-side-panel.panel-header.thread-context-menu"
+					/>
+				);
+			});
 		},
-		[thread],
+		[thread, i18n],
 	);
 	const mobile = MobileLayout.enabled;
 	const post = thread ? getPostForum(thread) !== undefined : false;
@@ -136,23 +161,43 @@ const PanelHeader = observer(({thread, title}: {thread?: Channel; title: string}
 			<span className={styles.headerTitle} data-flx="threads.thread-side-panel.panel-header.title">
 				{title}
 			</span>
-			<div className={styles.headerActions} data-flx="threads.thread-side-panel.panel-header.actions">
+			<div
+				className={clsx(styles.headerActions, !mobile && styles.headerActionsWithClose)}
+				data-flx="threads.thread-side-panel.panel-header.actions"
+			>
 				{thread && !post && (
 					<>
-						<ThreadMembersButton
-							thread={thread}
-							data-flx="threads.thread-side-panel.panel-header.thread-members-button"
-						/>
-						<ChannelHeaderIcon
-							icon={ArrowsOutSimpleIcon}
-							label={i18n._(D.OPEN_FULL_VIEW_DESCRIPTOR)}
-							onClick={() => openThreadFullView(thread)}
-							data-flx="threads.thread-side-panel.panel-header.channel-header-icon.full-view"
-						/>
+						<span
+							ref={membersSlotRef}
+							className={clsx(styles.overflowSlot, styles.keepMembers)}
+							data-flx="threads.thread-side-panel.panel-header.overflow-slot.members"
+						>
+							<ThreadMembersButton
+								thread={thread}
+								data-flx="threads.thread-side-panel.panel-header.thread-members-button"
+							/>
+						</span>
+						<span
+							className={clsx(styles.overflowSlot, styles.keepFullView)}
+							data-flx="threads.thread-side-panel.panel-header.overflow-slot.full-view"
+						>
+							<ChannelHeaderIcon
+								icon={ArrowsOutSimpleIcon}
+								label={i18n._(D.OPEN_FULL_VIEW_DESCRIPTOR)}
+								onClick={() => openThreadFullView(thread)}
+								data-flx="threads.thread-side-panel.panel-header.channel-header-icon.full-view"
+							/>
+						</span>
 					</>
 				)}
 				{thread && !mobile && (
-					<ChannelPinsButton channel={thread} data-flx="threads.thread-side-panel.panel-header.channel-pins-button" />
+					<span
+						ref={pinsSlotRef}
+						className={clsx(styles.overflowSlot, styles.keepPins)}
+						data-flx="threads.thread-side-panel.panel-header.overflow-slot.pins"
+					>
+						<ChannelPinsButton channel={thread} data-flx="threads.thread-side-panel.panel-header.channel-pins-button" />
+					</span>
 				)}
 				{thread && (
 					<ChannelHeaderIcon
@@ -202,7 +247,6 @@ export function useThreadPanelState(parent: Channel | undefined): {
 const ThreadSidePanel = observer(({parent}: {parent: Channel}) => {
 	const {i18n} = useLingui();
 	const {thread, createMessageId} = useThreadPanelState(parent);
-	const handleResizeStart = usePanelResize();
 	if (!thread && createMessageId === undefined) return null;
 	const mobile = MobileLayout.enabled;
 	return (
@@ -214,11 +258,9 @@ const ThreadSidePanel = observer(({parent}: {parent: Channel}) => {
 			data-flx="threads.thread-side-panel.panel"
 		>
 			{!mobile && (
-				<div
-					className={styles.resizeHandle}
-					role="separator"
-					aria-orientation="vertical"
-					onPointerDown={handleResizeStart}
+				<SidePanelResizeHandle
+					width={ThreadPanelWidth.width}
+					onResize={ThreadPanelWidth.setWidth}
 					data-flx="threads.thread-side-panel.resize-handle"
 				/>
 			)}

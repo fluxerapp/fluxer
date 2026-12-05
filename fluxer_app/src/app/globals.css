@@ -328,7 +328,10 @@ var {
 
 	--guild-members-table-row-min-height: 3rem;
 	--guild-members-table-row-border-width: 0.0625rem;
+}
 
+:root,
+.theme-dark {
 	--form-surface-background: var(--background-tertiary);
 	--message-preview-card-background: hsla(0, 0%, 100%, 0.022);
 	--message-preview-card-border: hsla(0, 0%, 100%, 0.07);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import {makeAutoObservable} from 'mobx';
 
 const VOICE_REGION_TELEPORT_SOUND_GRACE_MS = 2500;
@@ -29,7 +30,7 @@ class VoiceRegionTeleport {
 	}
 
 	shouldSuppressRejoinSounds(): boolean {
-		if (this.isTeleporting) {
+		if (this.isTeleporting || StageStartDraft.silencesVoice) {
 			return true;
 		}
 		return Date.now() < this.soundSuppressedUntilMs;

@@ -30,6 +30,12 @@ import {useMediaDevices} from '@app/features/voice/hooks/useMediaDevices';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
 import {resolveDisplayShareEnvironment} from '@app/features/voice/utils/ScreenShareEnvironment';
 import {
+	STAGE_CAMERA_SPEAKERS_ONLY_DESCRIPTOR,
+	STAGE_PANEL_SCREEN_DESCRIPTOR,
+	STAGE_PANEL_VIDEO_DESCRIPTOR,
+	STAGE_SCREEN_SPEAKERS_ONLY_DESCRIPTOR,
+} from '@app/features/voice/utils/StageMessageDescriptors';
+import {
 	VOICE_SHARE_SCREEN_DESCRIPTOR,
 	VOICE_TURN_ON_CAMERA_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
@@ -56,7 +62,16 @@ const CONFIGURE_OR_END_SCREEN_SHARE_DESCRIPTOR = msg({
 	message: 'Configure or end screen share',
 	comment: 'Tooltip / aria label on the screen-share control while a share is active. Opens the configure / end menu.',
 });
-export const LocalParticipantControls = observer(() => {
+interface StageMediaAccess {
+	speaker: boolean;
+	canStream: boolean;
+}
+
+export const LocalParticipantControls = observer(function LocalParticipantControls({
+	stage,
+}: {
+	stage?: StageMediaAccess;
+}) {
 	const {i18n} = useLingui();
 	useMediaEngineVersion();
 	const {videoDevices} = useMediaDevices();
@@ -77,8 +92,11 @@ export const LocalParticipantControls = observer(() => {
 	const displayShareEnvironment = resolveDisplayShareEnvironment(isDesktop(), NativePermission.isLinuxWaylandDesktop);
 	const channelId = MediaEngine.channelId;
 	const guildId = MediaEngine.guildId;
-	const canStream = !guildId || !channelId || Permission.can(Permissions.STREAM, {channelId});
-	const isCameraUserCapReached = useCameraUserCapBlocked(isCameraEnabled);
+	const canStream = stage
+		? stage.speaker && stage.canStream
+		: !guildId || !channelId || Permission.can(Permissions.STREAM, {channelId});
+	const audienceLocked = stage != null && !stage.speaker;
+	const isCameraUserCapReached = useCameraUserCapBlocked(isCameraEnabled) && stage == null;
 	const controlState = selectLocalParticipantControlsViewState({
 		isConnected,
 		canStream,
@@ -165,6 +183,9 @@ export const LocalParticipantControls = observer(() => {
 		void preloadScreenSharePickerSources();
 	}, [screenShareControlState.canPreloadPicker, isConnected]);
 	const cameraLabel = (() => {
+		if (audienceLocked && cameraControlState.value === 'permissionBlocked') {
+			return i18n._(STAGE_CAMERA_SPEAKERS_ONLY_DESCRIPTOR);
+		}
 		switch (cameraControlState.labelKey) {
 			case 'waitingForConnection':
 				return i18n._(WAITING_FOR_CONNECTION_DESCRIPTOR);
@@ -181,6 +202,9 @@ export const LocalParticipantControls = observer(() => {
 		}
 	})();
 	const screenShareLabel = (() => {
+		if (audienceLocked && screenShareControlState.value === 'permissionBlocked') {
+			return i18n._(STAGE_SCREEN_SPEAKERS_ONLY_DESCRIPTOR);
+		}
 		switch (screenShareControlState.labelKey) {
 			case 'waitingForConnection':
 				return i18n._(WAITING_FOR_CONNECTION_DESCRIPTOR);
@@ -202,10 +226,15 @@ export const LocalParticipantControls = observer(() => {
 				>
 					<button
 						type="button"
-						className={clsx(styles.mediaButton, isCameraEnabled && styles.cameraActive)}
+						className={clsx(
+							styles.mediaButton,
+							stage && styles.mediaButtonLabeled,
+							isCameraEnabled && styles.cameraActive,
+						)}
 						onClick={cameraControlState.disabled ? undefined : handleToggleCamera}
 						onContextMenu={cameraControlState.canOpenSettings ? openCameraSettingsMenu : undefined}
-						disabled={cameraControlState.disabled}
+						disabled={cameraControlState.disabled && !audienceLocked}
+						aria-disabled={cameraControlState.disabled || undefined}
 						aria-label={cameraLabel}
 						aria-pressed={isCameraEnabled}
 						data-flx="voice.voice-connection-status.local-participant-controls.media-button.undefined"
@@ -223,6 +252,14 @@ export const LocalParticipantControls = observer(() => {
 								data-flx="voice.voice-connection-status.local-participant-controls.media-icon--2"
 							/>
 						)}
+						{stage && (
+							<span
+								className={styles.mediaButtonText}
+								data-flx="voice.voice-connection-status.local-participant-controls.camera-text"
+							>
+								{i18n._(STAGE_PANEL_VIDEO_DESCRIPTOR)}
+							</span>
+						)}
 					</button>
 				</FocusRing>
 			</Tooltip>
@@ -234,7 +271,11 @@ export const LocalParticipantControls = observer(() => {
 				>
 					<button
 						type="button"
-						className={clsx(styles.mediaButton, isScreenShareEnabled && styles.screenShareActive)}
+						className={clsx(
+							styles.mediaButton,
+							stage && styles.mediaButtonLabeled,
+							isScreenShareEnabled && styles.screenShareActive,
+						)}
 						onClick={
 							screenShareControlState.disabled
 								? undefined
@@ -251,16 +292,25 @@ export const LocalParticipantControls = observer(() => {
 						onContextMenu={screenShareControlState.canOpenMenu ? openScreenShareMenu : undefined}
 						onFocus={screenShareControlState.canPreloadPicker ? handleScreenSharePreload : undefined}
 						onPointerEnter={screenShareControlState.canPreloadPicker ? handleScreenSharePreload : undefined}
-						disabled={screenShareControlState.disabled}
+						disabled={screenShareControlState.disabled && !audienceLocked}
+						aria-disabled={screenShareControlState.disabled || undefined}
 						aria-label={screenShareLabel}
 						aria-pressed={isScreenShareEnabled}
 						data-flx="voice.voice-connection-status.local-participant-controls.media-button.undefined--2"
 					>
 						<MonitorPlayIcon
-							weight="bold"
+							weight={stage ? 'fill' : 'bold'}
 							className={styles.mediaIcon}
 							data-flx="voice.voice-connection-status.local-participant-controls.media-icon--3"
 						/>
+						{stage && (
+							<span
+								className={styles.mediaButtonText}
+								data-flx="voice.voice-connection-status.local-participant-controls.screen-text"
+							>
+								{i18n._(STAGE_PANEL_SCREEN_DESCRIPTOR)}
+							</span>
+						)}
 					</button>
 				</FocusRing>
 			</Tooltip>

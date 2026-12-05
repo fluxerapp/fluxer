@@ -19,6 +19,7 @@ import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import * as StageCommands from '@app/features/voice/commands/StageCommands';
 import styles from '@app/features/voice/components/stage/StageRequests.module.css';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
+import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import StagePanel from '@app/features/voice/state/StagePanel';
 import {
 	ALLOW_REQUESTS_DESCRIPTOR,
@@ -31,10 +32,9 @@ import {
 	REQUESTS_TO_SPEAK_DESCRIPTOR,
 	SHOW_REQUESTS_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
-import {resolveStageRole} from '@app/features/voice/utils/StageUtils';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {useLingui} from '@lingui/react/macro';
-import {ArrowUpRightIcon, HandPalmIcon, MicrophoneIcon, XIcon} from '@phosphor-icons/react';
+import {HandPalmIcon, MicrophoneIcon, XIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useEffect, useState} from 'react';
@@ -53,7 +53,7 @@ export function useStageRequests(channel: Channel): Array<StageRequest> {
 	const seen = new Set<string>();
 	for (const voiceState of Object.values(VoiceRuntime.getAllVoiceStatesInChannel(channel.guildId ?? '', channel.id))) {
 		if (!voiceState.user_id || seen.has(voiceState.user_id)) continue;
-		const role = resolveStageRole(voiceState);
+		const role = StageOptimisticRoles.roleOf(voiceState);
 		if (role !== 'requesting' && role !== 'invited') continue;
 		const user = Users.getUser(voiceState.user_id);
 		if (!user) continue;
@@ -115,20 +115,6 @@ async function setEveryoneCanRequest(channel: Channel, allowed: boolean): Promis
 	}
 }
 
-function InviteToSpeakIcon() {
-	return (
-		<span className={styles.inviteIcon} aria-hidden={true} data-flx="voice.stage.stage-requests.invite-to-speak-icon">
-			<MicrophoneIcon size={remFromPx(18)} weight="fill" data-flx="voice.stage.stage-requests.invite-microphone-icon" />
-			<ArrowUpRightIcon
-				size={remFromPx(10)}
-				weight="bold"
-				className={styles.inviteArrow}
-				data-flx="voice.stage.stage-requests.invite-arrow-icon"
-			/>
-		</span>
-	);
-}
-
 const RequestRow = observer(function RequestRow({channel, request}: {channel: Channel; request: StageRequest}) {
 	const {i18n} = useLingui();
 	const guildId = channel.guildId ?? '';
@@ -151,7 +137,7 @@ const RequestRow = observer(function RequestRow({channel, request}: {channel: Ch
 		<li className={styles.row} data-flx="voice.stage.stage-requests.request-row.row">
 			<Avatar
 				user={request.user}
-				size={40}
+				size={32}
 				guildId={guildId || undefined}
 				data-flx="voice.stage.stage-requests.request-row.avatar"
 			/>
@@ -163,10 +149,16 @@ const RequestRow = observer(function RequestRow({channel, request}: {channel: Ch
 				>
 					{NicknameUtils.getNickname(request.user, guildId || undefined, channel.id)}
 				</span>
-				{topRole && (
-					<span className={styles.role} data-flx="voice.stage.stage-requests.request-row.role">
-						{topRole.name}
+				{request.invited ? (
+					<span className={styles.role} data-flx="voice.stage.stage-requests.request-row.invite-sent">
+						{inviteLabel}
 					</span>
+				) : (
+					topRole && (
+						<span className={styles.role} data-flx="voice.stage.stage-requests.request-row.role">
+							{topRole.name}
+						</span>
+					)
 				)}
 			</span>
 			<Tooltip text={inviteLabel} data-flx="voice.stage.stage-requests.request-row.tooltip">
@@ -178,19 +170,23 @@ const RequestRow = observer(function RequestRow({channel, request}: {channel: Ch
 					onClick={() => run(() => StageCommands.bringToStage(guildId, channel.id, request.user.id))}
 					data-flx="voice.stage.stage-requests.request-row.invite.run"
 				>
-					<InviteToSpeakIcon data-flx="voice.stage.stage-requests.request-row.invite-to-speak-icon" />
+					<MicrophoneIcon
+						size={remFromPx(16)}
+						weight="fill"
+						data-flx="voice.stage.stage-requests.request-row.invite-microphone-icon"
+					/>
 				</button>
 			</Tooltip>
 			<Tooltip text={dismissLabel} data-flx="voice.stage.stage-requests.request-row.tooltip--2">
 				<button
 					type="button"
-					className={styles.action}
+					className={clsx(styles.action, styles.dismiss)}
 					disabled={locked}
 					aria-label={dismissLabel}
 					onClick={() => run(() => StageCommands.moveToAudience(guildId, channel.id, request.user.id))}
 					data-flx="voice.stage.stage-requests.request-row.dismiss.run"
 				>
-					<XIcon size={remFromPx(18)} weight="bold" data-flx="voice.stage.stage-requests.request-row.x-icon" />
+					<XIcon size={remFromPx(16)} weight="bold" data-flx="voice.stage.stage-requests.request-row.x-icon" />
 				</button>
 			</Tooltip>
 		</li>
@@ -216,21 +212,20 @@ const StageRequestsBody = observer(function StageRequestsBody({channel}: {channe
 					<hr className={styles.rule} data-flx="voice.stage.stage-requests.stage-requests-body.rule" />
 				</>
 			)}
-			<h3 className={styles.sectionTitle} data-flx="voice.stage.stage-requests.stage-requests-body.section-title">
-				{i18n._(REQUESTS_TO_SPEAK_DESCRIPTOR)}
-				<span className={styles.count} data-flx="voice.stage.stage-requests.stage-requests-body.count">
-					{requests.length}
-				</span>
-			</h3>
 			{requests.length === 0 ? (
 				<div className={styles.empty} data-flx="voice.stage.stage-requests.stage-requests-body.empty">
-					<HandPalmIcon
-						size={remFromPx(32)}
-						weight="fill"
-						className={styles.emptyIcon}
+					<span
+						className={styles.emptyDisc}
 						aria-hidden={true}
-						data-flx="voice.stage.stage-requests.stage-requests-body.empty-icon"
-					/>
+						data-flx="voice.stage.stage-requests.stage-requests-body.empty-disc"
+					>
+						<HandPalmIcon
+							size={remFromPx(32)}
+							weight="fill"
+							className={styles.emptyIcon}
+							data-flx="voice.stage.stage-requests.stage-requests-body.empty-icon"
+						/>
+					</span>
 					<p className={styles.emptyTitle} data-flx="voice.stage.stage-requests.stage-requests-body.empty-title">
 						{i18n._(NO_REQUESTS_DESCRIPTOR)}
 					</p>
@@ -256,6 +251,7 @@ const StageRequestsBody = observer(function StageRequestsBody({channel}: {channe
 
 export const StageRequestsPanel = observer(function StageRequestsPanel({channel}: {channel: Channel}) {
 	const {i18n} = useLingui();
+	const count = useStageRequests(channel).length;
 	const closeLabel = i18n._(CLOSE_DESCRIPTOR);
 	return (
 		<section
@@ -265,9 +261,21 @@ export const StageRequestsPanel = observer(function StageRequestsPanel({channel}
 		>
 			<header className={styles.panelHeader} data-flx="voice.stage.stage-requests.stage-requests-panel.panel-header">
 				<h2 className={styles.title} data-flx="voice.stage.stage-requests.stage-requests-panel.title">
-					{i18n._(REQUESTS_TO_SPEAK_DESCRIPTOR)}
+					<HandPalmIcon
+						size={remFromPx(20)}
+						weight="fill"
+						className={styles.titleIcon}
+						aria-hidden={true}
+						data-flx="voice.stage.stage-requests.stage-requests-panel.title-icon"
+					/>
+					<span className={styles.titleText} data-flx="voice.stage.stage-requests.stage-requests-panel.title-text">
+						{i18n._(REQUESTS_TO_SPEAK_DESCRIPTOR)}
+					</span>
+					<span className={styles.count} data-flx="voice.stage.stage-requests.stage-requests-panel.count">
+						{count}
+					</span>
 				</h2>
-				<Tooltip text={closeLabel} data-flx="voice.stage.stage-requests.stage-requests-panel.tooltip">
+				<Tooltip text={closeLabel} position="bottom" data-flx="voice.stage.stage-requests.stage-requests-panel.tooltip">
 					<button
 						type="button"
 						className={styles.close}
@@ -306,7 +314,7 @@ export const StageRequestsButton = observer(function StageRequestsButton({
 	const tooltip = mobile ? label : i18n._(open ? HIDE_REQUESTS_DESCRIPTOR : SHOW_REQUESTS_DESCRIPTOR);
 	return (
 		<>
-			<Tooltip text={tooltip} data-flx="voice.stage.stage-requests.stage-requests-button.tooltip">
+			<Tooltip text={tooltip} position="bottom" data-flx="voice.stage.stage-requests.stage-requests-button.tooltip">
 				<button
 					type="button"
 					className={className}

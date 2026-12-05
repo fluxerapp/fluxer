@@ -6,13 +6,13 @@
 	min-width: 0;
 	min-height: 0;
 	overflow: hidden;
-	background: #000;
+	background: var(--voice-call-canvas);
 }
 
 .voiceChannelFullscreenShell {
 	display: block;
 	min-height: 0;
-	background: #000;
+	background: var(--voice-call-canvas);
 }
 
 .channelGrid {
@@ -35,7 +35,7 @@
 
 .channelGridVoiceCallActive {
 	grid-template-rows: auto minmax(0, 1fr);
-	background: #000;
+	background: var(--voice-call-canvas);
 }
 
 .channelGridVoiceCallExpanded {
@@ -59,7 +59,7 @@
 
 .voiceActiveHeaderWrapper {
 	position: relative;
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 .voiceActiveHeaderWrapperOverlay {
@@ -136,7 +136,7 @@
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 	border-bottom: 0.0625rem solid var(--voice-overlay-light);
 }
 
@@ -157,7 +157,7 @@
 	flex: 1 1 auto;
 	overflow: hidden;
 	border-radius: 0;
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 .compactVoiceCallViewExpanded {
@@ -167,7 +167,7 @@
 }
 
 .channelGridVoiceCallActive .contentGrid {
-	background: #000;
+	background: var(--voice-call-canvas);
 }
 
 .channelGridVoiceCallExpanded .contentGrid {
@@ -269,7 +269,7 @@
 	align-items: center;
 	justify-content: center;
 	overflow: hidden;
-	background: #000;
+	background: var(--voice-call-canvas);
 	container-type: size;
 	isolation: isolate;
 }
@@ -348,10 +348,13 @@
 
 .stageGrid,
 .stageGrid .contentGrid,
-.stageGrid .voiceActiveHeaderWrapper,
+.stageGrid .voiceActiveHeaderWrapper {
+	background: var(--background-primary);
+}
+
 .stageGrid .compactCallWrapper,
 .stageGrid .compactVoiceCallView {
-	background: var(--background-primary);
+	background: var(--voice-call-canvas);
 }
 
 .stageGrid .compactCallWrapper {
@@ -384,13 +387,18 @@
 }
 
 .stagePanel {
+	position: relative;
 	display: flex;
-	flex: 0 0 21.25rem;
+	flex: 0 0 auto;
 	flex-direction: column;
-	width: 21.25rem;
+	max-width: min(60vw, max(17.5rem, calc(100% - 20rem)));
 	min-height: 0;
 	border-inline-start: 0.0625rem solid var(--background-modifier-accent);
 	background: var(--background-secondary);
+}
+
+.stagePanelFixed {
+	width: 21.25rem;
 }
 
 :global(.theme-light) .stagePanel {

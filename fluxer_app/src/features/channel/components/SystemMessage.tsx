@@ -21,22 +21,24 @@ export const SystemMessage = observer(
 		iconClassname,
 		message,
 		messageContent,
+		timeOnly = false,
 	}: {
 		icon: Icon;
 		iconWeight: 'bold' | 'fill';
 		iconClassname?: string;
 		message: Message;
 		messageContent: React.ReactNode;
+		timeOnly?: boolean;
 	}) => {
 		const {i18n} = useLingui();
 		const messageDisplayCompact = UserSettings.getMessageDisplayCompact();
 		const reactions = useMessageReactionsSnapshot(message.id);
 		const formattedDate = useMemo(
 			() =>
-				messageDisplayCompact
+				messageDisplayCompact || timeOnly
 					? DateUtils.getFormattedTime(message.timestamp)
 					: DateUtils.getRelativeDateString(message.timestamp, i18n),
-			[messageDisplayCompact, message.timestamp, i18n.locale],
+			[messageDisplayCompact, timeOnly, message.timestamp, i18n.locale],
 		);
 		const showReactions = UserSettings.renderReactions && reactions.length > 0;
 		if (messageDisplayCompact) {

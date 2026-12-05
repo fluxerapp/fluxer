@@ -4,18 +4,23 @@
 	--stage-canvas: var(--background-primary);
 	--stage-surface: var(--background-tertiary);
 	--stage-surface-hover: var(--control-button-hover-bg);
-	--stage-strip: var(--background-secondary);
 	--stage-control: var(--background-tertiary);
 	--stage-control-hover: color-mix(in srgb, var(--background-tertiary), var(--text-primary) 8%);
 	--stage-hairline: var(--background-modifier-accent);
 	--stage-speaking: var(--status-online);
 	--stage-avatar-mix: 24%;
 	--stage-disc: color-mix(in srgb, var(--stage-canvas) 72%, transparent);
+	--stage-badge-cutout: 0.1875rem;
 }
 
-:global(.theme-light) .tokens {
+:global(.theme-light) .tokens:not(.surface) {
 	--stage-surface: var(--background-secondary);
 	--stage-avatar-mix: 18%;
+}
+
+.surface {
+	--stage-canvas: var(--voice-call-canvas);
+	color-scheme: dark;
 }
 
 .liveButton {
@@ -40,16 +45,30 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-	.liveButton:hover:not(:disabled) {
+	.liveButton:hover:not(:disabled, [aria-disabled='true']) {
 		background-color: color-mix(in srgb, var(--status-online) 66%, #000);
 	}
 }
 
-.liveButton:active:not(:disabled) {
+.liveButton:active:not(:disabled, [aria-disabled='true']) {
 	background-color: color-mix(in srgb, var(--status-online) 60%, #000);
 }
 
 .liveButton:disabled {
+	background-color: color-mix(in srgb, var(--status-online) 52%, #000);
+	color: color-mix(in srgb, #fff 78%, transparent);
 	cursor: not-allowed;
-	opacity: 0.5;
+}
+
+.musicBlocked,
+.musicBlocked:hover {
+	color: var(--text-tertiary);
+	cursor: not-allowed;
+}
+
+.liveAction {
+	--brand-primary: color-mix(in srgb, var(--status-online) 76%, #000);
+	--brand-secondary: color-mix(in srgb, var(--status-online) 66%, #000);
+	--brand-primary-pressed: color-mix(in srgb, var(--status-online) 60%, #000);
+	--brand-primary-fill: #fff;
 }

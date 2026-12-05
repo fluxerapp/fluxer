@@ -1704,6 +1704,15 @@ class MemberSidebar {
 		return areNormalizedMemberListRangesCovered(normalizeMemberListRanges(ranges), listState.subscribedRanges);
 	}
 
+	getLiveOnlineCount(guildId: string): number | null {
+		let best: number | null = null;
+		for (const listState of Object.values(this.lists[guildId] ?? {})) {
+			if (!listState.hasReceivedInitialPayload) continue;
+			if (best == null || listState.onlineCount > best) best = listState.onlineCount;
+		}
+		return best;
+	}
+
 	getPresence(guildId: string, listId: string, userId: string): StatusType | null {
 		const listState = this.getList(guildId, listId);
 		if (!listState) {

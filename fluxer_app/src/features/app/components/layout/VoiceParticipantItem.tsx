@@ -220,6 +220,7 @@ export const VoiceParticipantItem = observer(function VoiceParticipantItem({
 				ref={dragConnectorRef}
 				className={clsx(
 					styles.participantRow,
+					isGroupedItem && styles.participantRowDevice,
 					isActuallySpeaking && styles.participantRowSpeaking,
 					isDragging && styles.participantRowDragging,
 					isCurrentUserConnection && !isActuallySpeaking && styles.participantRowCurrentConnection,

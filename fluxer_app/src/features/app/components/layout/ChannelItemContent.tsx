@@ -15,10 +15,11 @@ interface ChannelItemContentProps {
 	isCategory?: boolean;
 	nameClassName?: string;
 	subtitle?: string | null;
+	subtitleRef?: React.Ref<HTMLSpanElement>;
 }
 
 export const ChannelItemContent: React.FC<ChannelItemContentProps> = observer(
-	({icon, name, actions, isCategory = false, nameClassName, subtitle}) => {
+	({icon, name, actions, isCategory = false, nameClassName, subtitle, subtitleRef}) => {
 		const nameRef = useRef<HTMLSpanElement>(null);
 		const isNameOverflowing = useTextOverflow(nameRef, {content: name});
 		if (isCategory) {
@@ -71,7 +72,12 @@ export const ChannelItemContent: React.FC<ChannelItemContentProps> = observer(
 				{subtitle ? (
 					<span className={styles.channelNameStack} data-flx="app.channel-item-content.channel-name-stack">
 						{nameNode}
-						<span className={styles.channelSubtitle} title={subtitle} data-flx="app.channel-item-content.subtitle">
+						<span
+							ref={subtitleRef}
+							className={styles.channelSubtitle}
+							title={subtitle}
+							data-flx="app.channel-item-content.subtitle"
+						>
 							{subtitle}
 						</span>
 					</span>

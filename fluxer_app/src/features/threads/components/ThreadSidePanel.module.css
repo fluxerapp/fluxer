@@ -22,22 +22,13 @@
 	height: 100%;
 	min-width: 0;
 	min-height: 0;
-	max-width: 60vw;
+	max-width: min(60vw, max(17.5rem, calc(100% - 20rem)));
 	border-inline-start: 0.0625rem solid var(--user-area-divider-color);
 	background: var(--background-secondary-lighter);
 }
 
-.resizeHandle {
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	inset-inline-start: -0.25rem;
-	width: 0.5rem;
-	cursor: col-resize;
-	z-index: 10;
-}
-
 .header {
+	container: thread-panel-header / inline-size;
 	display: flex;
 	align-items: center;
 	gap: var(--channel-header-name-gap);
@@ -67,9 +58,46 @@
 }
 
 .headerActions {
+	--thread-panel-overflow-end: 0rem;
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: var(--channel-header-actions-gap);
+}
+
+.headerActionsWithClose {
+	--thread-panel-overflow-end: calc(var(--channel-header-action-size) + var(--channel-header-actions-gap));
+}
+
+.overflowSlot {
+	display: flex;
+}
+
+@container thread-panel-header (width < 24rem) {
+	.keepFullView {
+		position: absolute;
+		inset-inline-end: var(--thread-panel-overflow-end);
+		visibility: hidden;
+		pointer-events: none;
+	}
+}
+
+@container thread-panel-header (width < 21.5rem) {
+	.keepPins {
+		position: absolute;
+		inset-inline-end: var(--thread-panel-overflow-end);
+		visibility: hidden;
+		pointer-events: none;
+	}
+}
+
+@container thread-panel-header (width < 19rem) {
+	.keepMembers {
+		position: absolute;
+		inset-inline-end: var(--thread-panel-overflow-end);
+		visibility: hidden;
+		pointer-events: none;
+	}
 }
 
 .content {

@@ -10,6 +10,7 @@ import fluxer_gateway/core/id
 import fluxer_gateway/core/member
 import fluxer_gateway/core/raw_json
 import fluxer_gateway/core/session.{type SessionRef, SessionRef}
+import fluxer_gateway/core/voice_key
 import fluxer_gateway/core/voice_state
 import fluxer_gateway/guild/data.{type Loaded, Loaded}
 import fluxer_gateway/guild/data/decode as data_decode
@@ -62,6 +63,74 @@ pub type Staged {
 
 pub type Precopy {
   Precopy(loaded: Loaded, stage: StageState)
+}
+
+type StageWire {
+  StageState(
+    instances: dict.Dict(id.ChannelId, stage_model.Instance),
+    audiences: dict.Dict(id.ChannelId, stage_model.Audience),
+    upserts: dict.Dict(voice_key.ConnectionId, id.ChannelId),
+    removes: dict.Dict(voice_key.ConnectionId, id.UserId),
+    armed: set.Set(stage_model.Wake),
+    loaded: Bool,
+    wave: List(stage_model.Leaving),
+    closing: set.Set(id.ChannelId),
+  )
+}
+
+type ChangesWire {
+  Changes(
+    rest: StageWire,
+    upserted: dict.Dict(id.ChannelId, List(stage_model.Listener)),
+    removed: dict.Dict(id.ChannelId, List(voice_key.ConnectionId)),
+  )
+}
+
+fn stage_wire(state: StageState) -> BitArray {
+  codec.term_body(stage_to_wire(state))
+}
+
+fn changes_wire(found: stage_model.Changes) -> BitArray {
+  codec.term_body(Changes(
+    rest: stage_to_wire(found.rest),
+    upserted: found.upserted,
+    removed: found.removed,
+  ))
+}
+
+fn stage_to_wire(state: StageState) -> StageWire {
+  StageState(
+    instances: state.instances,
+    audiences: state.audiences,
+    upserts: state.upserts,
+    removes: state.removes,
+    armed: state.armed,
+    loaded: state.loaded,
+    wave: state.wave,
+    closing: state.closing,
+  )
+}
+
+fn stage_of_wire(wire: StageWire) -> StageState {
+  stage_model.StageState(
+    instances: wire.instances,
+    audiences: wire.audiences,
+    upserts: wire.upserts,
+    removes: wire.removes,
+    armed: wire.armed,
+    flushed: dict.new(),
+    loaded: wire.loaded,
+    wave: wire.wave,
+    closing: wire.closing,
+  )
+}
+
+fn changes_of_wire(wire: ChangesWire) -> stage_model.Changes {
+  stage_model.Changes(
+    rest: stage_of_wire(wire.rest),
+    upserted: wire.upserted,
+    removed: wire.removed,
+  )
 }
 
 pub fn whole_stage(part: StagePart) -> StageState {
@@ -126,7 +195,7 @@ pub fn bulk() -> Codec(Precopy) {
           Ok(
             codec.term_body(GuildPrecopyV4(
               bulk: bulk_record(value.loaded, 0),
-              stage: codec.term_body(value.stage),
+              stage: stage_wire(value.stage),
             )),
           )
         other -> Error(codec.UnwritableVersion(other))
@@ -139,7 +208,9 @@ pub fn bulk() -> Codec(Precopy) {
         2,
       ))
       use loaded <- result.try(loaded_of(bulk))
-      use stage <- result.map(codec.term_record(stage, "stage_state", 8))
+      use stage <- result.map(
+        codec.term_record(stage, "stage_state", 8) |> result.map(stage_of_wire),
+      )
       Precopy(loaded:, stage:)
     },
   )
@@ -156,7 +227,7 @@ pub fn delta() -> Codec(Delta) {
           Ok(
             codec.term_body(
               GuildDeltaV4(delta: delta_record(value), stage: case stage {
-                Some(found) -> codec.term_body(found)
+                Some(found) -> changes_wire(found)
                 None -> <<>>
               }),
             ),
@@ -172,7 +243,9 @@ pub fn delta() -> Codec(Delta) {
       ))
       use stage <- result.try(case stage {
         <<>> -> Ok(None)
-        found -> codec.term_record(found, "changes", 3) |> result.map(Some)
+        found ->
+          codec.term_record(found, "changes", 3)
+          |> result.map(fn(wire) { Some(changes_of_wire(wire)) })
       })
       delta_of(record, stage)
     },
@@ -268,10 +341,10 @@ fn stage_body(value: Tail) -> BitArray {
 fn stage_bytes(value: Tail) -> BitArray {
   case value.stage, value.staged {
     StageSince(base:, current:), Some(_) ->
-      codec.term_body(stage_model.changes(base, current))
+      changes_wire(stage_model.changes(base, current))
     StageSince(current: found, ..), None | StageWhole(found), _ ->
-      codec.term_body(found)
-    StageChanged(found), _ -> codec.term_body(found)
+      stage_wire(found)
+    StageChanged(found), _ -> changes_wire(found)
   }
 }
 
@@ -330,9 +403,10 @@ fn decode_tail(version: Int, body: BitArray) -> Result(Tail, CodecError) {
     <<>> -> Ok(StageWhole(stage_model.new()))
     body ->
       case codec.term_record(body, "changes", 3) {
-        Ok(found) -> Ok(StageChanged(found))
+        Ok(found) -> Ok(StageChanged(changes_of_wire(found)))
         Error(_) ->
-          codec.term_record(body, "stage_state", 8) |> result.map(StageWhole)
+          codec.term_record(body, "stage_state", 8)
+          |> result.map(fn(wire) { StageWhole(stage_of_wire(wire)) })
       }
   })
   Tail(loaded:, sessions:, threads:, voice:, table:, staged:, stage:)

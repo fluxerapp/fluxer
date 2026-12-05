@@ -13,6 +13,7 @@ import {
 	playSelfJoinChimeOnce,
 	startVoiceJoinChimeSequence,
 } from '@app/features/voice/engine/VoiceSelfJoinChime';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import VoiceRegionTeleport from '@app/features/voice/state/VoiceRegionTeleport';
 import {isStageChannelId, toStoredStageVoiceState} from '@app/features/voice/utils/StageUtils';
 import type {GuildMemberData} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
@@ -127,6 +128,7 @@ function shouldPlayLeaveChime(data: VoiceStateUpdatePayload): boolean {
 }
 
 export function handleVoiceStateUpdate(rawData: VoiceStateUpdatePayload, _context: GatewayHandlerContext): void {
+	StageChannels.noteVoiceState(rawData as VoiceState);
 	const data = toStoredStageVoiceState(rawData as VoiceState, Users.getCurrentUser()?.id) as VoiceStateUpdatePayload;
 	const guildId = data.guild_id ?? null;
 	const voiceState = data as VoiceState;

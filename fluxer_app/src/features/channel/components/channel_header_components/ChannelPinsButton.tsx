@@ -20,7 +20,7 @@ const PINNED_MESSAGES_UNREAD_PINNED_MESSAGES_DESCRIPTOR = msg({
 	message: 'Pinned messages, unread pinned messages',
 	comment: 'Button or menu action label in the channel pins button. Keep it concise.',
 });
-const PINNED_MESSAGES_DESCRIPTOR = msg({
+export const PINNED_MESSAGES_DESCRIPTOR = msg({
 	message: 'Pinned messages',
 	comment: 'Button or menu action label in the channel pins button. Keep it concise.',
 });

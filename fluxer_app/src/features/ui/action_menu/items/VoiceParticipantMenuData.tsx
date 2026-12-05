@@ -148,6 +148,7 @@ import PopoutWindowManager, {
 	isVoicePopoutSupported,
 	type VoiceTilePopoutSource,
 } from '@app/features/voice/state/PopoutWindowManager';
+import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import StreamAudioPrefs from '@app/features/voice/state/StreamAudioPrefs';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
@@ -159,7 +160,7 @@ import {
 	MOVE_TO_AUDIENCE_DESCRIPTOR,
 	SPEAK_ON_STAGE_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
-import {canManageStageSpeakers, resolveStageRole, type StageRole} from '@app/features/voice/utils/StageUtils';
+import {canManageStageSpeakers, type StageRole} from '@app/features/voice/utils/StageUtils';
 import {
 	getVoiceVideoSettingsLabel,
 	VOICE_COMMUNITY_DEAFEN_DESCRIPTOR,
@@ -369,7 +370,9 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 	const canManageTargetStage = isStageTarget && canManageStageSpeakers(stageTargetChannel);
 	let stageTargetRole: StageRole | null = null;
 	if (isStageTarget) {
-		stageTargetRole = stageTargetState?.channel_id ? resolveStageRole(stageTargetState) : (stageTarget?.role ?? null);
+		stageTargetRole = stageTargetState?.channel_id
+			? StageOptimisticRoles.roleOf(stageTargetState)
+			: (stageTarget?.role ?? null);
 	}
 	const voiceChannels = useMemo(() => {
 		if (!guildId) return [];

@@ -199,12 +199,12 @@ const STAGE_ENDED_AUTOMATICALLY_WITH_TOPIC_DESCRIPTOR = msg({
 	comment: 'Plain text of the system message posted when a stage ends on its own. {topic} is the stage topic.',
 });
 const STAGE_SPEAKER_MESSAGE_DESCRIPTOR = msg({
-	message: '{username} is now a speaker.',
-	comment: 'Plain text of the system message posted when someone becomes a speaker in a stage.',
+	message: '{username} is now on stage.',
+	comment: 'Plain text of the system message posted when someone goes on stage in a stage channel.',
 });
 const STAGE_RAISE_HAND_MESSAGE_DESCRIPTOR = msg({
-	message: '{username} requested to speak.',
-	comment: 'Plain text of the system message posted when someone first asks to speak in a stage.',
+	message: '{username} raised a hand.',
+	comment: 'Plain text of the system message posted when someone raises a hand in a stage.',
 });
 const STAGE_TOPIC_MESSAGE_DESCRIPTOR = msg({
 	message: '{username} changed the stage topic to {topic}.',

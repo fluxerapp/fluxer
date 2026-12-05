@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.handle {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	inset-inline-start: -0.25rem;
+	width: 0.5rem;
+	cursor: col-resize;
+	z-index: 10;
+	touch-action: none;
+}

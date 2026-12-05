@@ -1191,6 +1191,11 @@ msgstr "{count, plural, =0 {∞ 無上限} one {# 位參與者} other {# 位參�
 msgid "{count, plural, =0 {Matches nothing in the app right now} one {Matches # element in the app right now} other {Matches # elements in the app right now}}"
 msgstr "{count, plural, =0 {目前在應用程式中沒有符合項目} one {目前在應用程式中符合 # 個元素} other {目前在應用程式中符合 # 個元素}}"
 
+#. Number of people listening in a stage channel. Shown under the stage topic, on the stage card at the top of the channel list and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count, plural, =0 {Nobody is listening yet} one {# listening} other {# listening}}"
+msgstr "{count, plural, =0 {還沒有人在收聽} one {# 人正在收聽} other {# 人正在收聽}}"
+
 #. Row in the list of Operator Passes for passes the account bought in one purchase. {count} is how many passes of that purchase are in the row, {date} the purchase date without a time, such as Nov 20, 2026.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
@@ -1327,11 +1332,6 @@ msgstr "{count, plural, one {# 份禮物} other {# 份禮物}}"
 msgid "{count, plural, one {# image} other {# images}}"
 msgstr "{count, plural, one {# 張圖片} other {# 張圖片}}"
 
-#. Number of people in the audience of a stage channel. Shown under the stage topic and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{count, plural, one {# in audience} other {# in audience}}"
-msgstr ""
-
 #. Screen reader fragment for link previews (embeds) without a title on a message. count is the number.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# link preview} other {# link previews}}"
@@ -1390,6 +1390,11 @@ msgctxt "forum-card-footer"
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, other {# 則新訊息}}"
 
+#. Number of people on stage in a live stage channel, muted or not. Shown under the stage topic and in the community tooltip.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{count, plural, one {# on stage} other {# on stage}}"
+msgstr "{count, plural, one {# 人在台上} other {# 人在台上}}"
+
 #. Heading of the list of Operator Passes in the Operator Pass settings, and the count of passes an account has. Operator Pass is a product name, keep it as is.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "{count, plural, one {# Operator Pass} other {# Operator Passes}}"
@@ -1405,8 +1410,8 @@ msgstr "{count, plural, other {通話中有 # 位參與者}}"
 
 #. Shown under the channel name before joining a live stage when two or more people are on stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{count, plural, one {# person is speaking.} other {# people are speaking.}}"
-msgstr ""
+msgid "{count, plural, one {# person is on stage.} other {# people are on stage.}}"
+msgstr "{count, plural, one {有 # 人在台上。} other {有 # 人在台上。}}"
 
 #. Label on the collapsed block in the message list that hides suspected spam. count is how many messages are hidden; clicking the label reveals them.
 #: src/features/channel/components/BlockedMessageGroups.tsx
@@ -1435,11 +1440,6 @@ msgstr "{count, plural, one {# 秒} other {# 秒}}"
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "{count, plural, one {# space} other {# spaces}}"
 msgstr "{count, plural, one {# 個空格} other {# 個空格}}"
-
-#. Number of people on stage in a live stage channel. Shown under the stage topic.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{count, plural, one {# speaking} other {# speaking}}"
-msgstr ""
 
 #. Screen reader fragment listing the stickers on a message. count is the number of stickers, stickerNames is a comma separated list of their names.
 #: src/features/messaging/utils/MessageAccessibleName.ts
@@ -1794,15 +1794,15 @@ msgstr "{extension} 檔案"
 msgid "{fifteenMinutes} minutes"
 msgstr "{fifteenMinutes} 分鐘"
 
-#. Shown before joining a live stage when two people are on stage. The placeholders are their display names.
+#. Says who is speaking on a live stage when exactly two people are speaking, on the live stage card and under the stage in the channel list. Both placeholders are display names.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{first} and {second} are speaking"
-msgstr ""
+msgid "{first} and {second}"
+msgstr "{first} 和 {second}"
 
-#. Shown before joining a live stage when three or more people are on stage. The placeholders are the first two display names and how many more speakers there are.
+#. Line at the bottom of the stage waiting screen when two people are in the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{first}, {second} and {count, plural, one {# other} other {# others}} are speaking"
-msgstr ""
+msgid "{first} and {second} are waiting"
+msgstr "{first} 和 {second} 正在等待"
 
 #. Short label in the sidebar navigation guild folder item. Preserve {folderName}; it is inserted by code.
 #: src/features/app/components/layout/sidebar_nav/GuildFolderItem.tsx
@@ -2063,10 +2063,15 @@ msgstr "{months, plural, one {# 個月} other {# 個月}}"
 msgid "{name} ({host})"
 msgstr "{name} ({host})"
 
-#. Says who is speaking on the live stage card above the channel list. The placeholder is the first speaker, the count is how many more people are speaking.
+#. Says who is speaking on a live stage, on the live stage card and under the stage in the channel list. The placeholder is the first speaker, the count is how many more people are speaking.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} and {count, plural, one {# other} other {# others}}"
 msgstr ""
+
+#. Line at the bottom of the stage waiting screen when three or more people are in the stage. {name} is one display name, {count} is how many others are there.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name} and {count, plural, one {# other} other {# others}} are waiting"
+msgstr "{name} 和其他 {count, plural, one {# 人} other {# 人}}正在等待"
 
 #. Default name for a role created by duplicating another role in the community roles settings tab. {name} is the source role name; translate the whole label so "copy" can move or inflect as the language needs.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
@@ -2075,38 +2080,38 @@ msgstr "{name} 副本"
 
 #. Shown under the channel name before joining a live stage when one person is on stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name} is currently speaking."
-msgstr ""
+msgid "{name} is on stage."
+msgstr "{name} 在台上。"
 
 #. Title of the last setup wizard screen. name is the instance name.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "{name} is ready"
 msgstr "{name} 已準備就緒"
 
-#. Shown before joining a live stage when one person is on stage. The placeholder is their display name.
+#. Line at the bottom of the stage waiting screen when one person is in the stage. {name} is their display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name} is speaking"
-msgstr ""
+msgid "{name} is waiting"
+msgstr "{name} 正在等待"
 
-#. Accessible label of a person in the stage audience who asked to speak. The placeholder is the display name.
+#. Accessible label of a listener in a stage whom a moderator asked to come on stage and who has not answered. The placeholder is the display name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "{name}, asked to go on stage"
+msgstr "{name}，已邀請上台"
+
+#. Accessible label of a listener in a stage who raised a hand. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, hand raised"
 msgstr ""
 
-#. Accessible label of a person in the stage audience who was invited to speak and has not answered. The placeholder is the display name.
+#. Accessible label of the tile of someone on stage. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name}, invited to speak"
-msgstr ""
+msgid "{name}, on stage"
+msgstr "{name}，在台上"
 
-#. Accessible label of a speaker tile in a stage. The placeholder is the display name.
+#. Accessible label of the tile of someone on stage whose mic is off. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name}, speaker"
-msgstr ""
-
-#. Accessible label of a muted speaker tile in a stage. The placeholder is the display name.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "{name}, speaker, muted"
-msgstr ""
+msgid "{name}, on stage, muted"
+msgstr "{name}，在台上，麥克風已靜音"
 
 #. Time window preset label for a single-hour interval. The number is interpolated.
 #: src/features/app/config/TimeWindowPresets.ts
@@ -2714,11 +2719,11 @@ msgstr "{username} 已讓此頻道追蹤 {name}。在那裡發布的訊息將會
 msgid "{username} has left the group."
 msgstr "{username} 已離開群組。"
 
-#. Plain text of the system message posted when someone becomes a speaker in a stage.
+#. Plain text of the system message posted when someone goes on stage in a stage channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
-msgid "{username} is now a speaker."
-msgstr ""
+msgid "{username} is now on stage."
+msgstr "{username} 已上台。"
 
 #. Option under "Theme to edit" for the current account's own theme. {username} is the account's username and {instanceName} is the instance it is on, like fluxer.app.
 #: src/features/theme_settings/components/ThisAccountSection.tsx
@@ -2740,6 +2745,12 @@ msgstr "{instanceName} 上的 {username} 目前使用桌面應用程式的主題
 msgid "{username} pinned a message to this channel."
 msgstr "{username} 在這個頻道釘選了一則訊息。"
 
+#. Plain text of the system message posted when someone raises a hand in a stage.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} raised a hand."
+msgstr "{username} 舉手了。"
+
 #. System message in a group DM when one member removes another. username is the actor, userName is the removed user.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username} removed {userName} from the group."
@@ -2749,12 +2760,6 @@ msgstr "{username} 將 {userName} 從群組中移除。"
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username} removed someone from the group."
 msgstr "{username} 將某人從群組中移除。"
-
-#. Plain text of the system message posted when someone first asks to speak in a stage.
-#: src/features/messaging/utils/SystemMessageUtils.tsx
-#: src/features/voice/components/stage/StageSystemMessage.tsx
-msgid "{username} requested to speak."
-msgstr ""
 
 #. System message shown inline when a user starts a voice or video call in a DM or group DM.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3264,8 +3269,28 @@ msgstr "1 分鐘"
 
 #. Toast shown when a stage moderator moves you off the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "A moderator moved you to the audience."
-msgstr ""
+msgid "A moderator moved you back to listening."
+msgstr "版主已將您移回聽眾席。"
+
+#. Title of the invite dialog and message of the strip at the top of the stage when a stage moderator asks you to come on stage. Shown at the same time as the invite dialog. Both have the Go on stage and Keep listening buttons.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator wants you on stage"
+msgstr "版主邀請您上台"
+
+#. Desktop notification when a stage moderator asks you to come on stage. {channel} is the stage channel name and {topic} the stage topic.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator wants you on stage in {channel} to talk about {topic}."
+msgstr "版主邀請您在 {channel} 上台，主題是 {topic}。"
+
+#. Desktop notification when a stage moderator asks you to come on stage in a stage that has not started yet. {channel} is the stage channel name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator wants you on stage in {channel}."
+msgstr "版主邀請您在 {channel} 上台。"
+
+#. Shown to listeners in a stage that has not started: under the title of the waiting screen and on the stage card at the top of the channel list.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "A moderator will start it soon."
+msgstr "版主很快就會開始。"
 
 #. Desktop updater modal body when the exact target version is unknown. productName is the app name.
 #: src/features/updater/commands/UpdaterModalCommands.tsx
@@ -3405,12 +3430,6 @@ msgstr "接受"
 msgctxt "incoming-call-action"
 msgid "Accept"
 msgstr "接聽"
-
-#. Button on the bar at the top of the app for a stage listener who was invited to speak by a moderator. Puts them on stage with their microphone still off. Next to it is a button that declines the invite.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgctxt "stage-speaker-invite"
-msgid "Accept"
-msgstr ""
 
 #. Relationship action label for accepting an incoming friend request.
 #: src/features/relationship/utils/RelationshipMessageDescriptors.ts
@@ -3797,11 +3816,6 @@ msgstr "新增標籤"
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Add a tag and press Enter"
 msgstr "新增標籤後按下 Enter 鍵"
-
-#. Error under the stage topic field when the topic is empty or only spaces.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Add a topic for the stage."
-msgstr ""
 
 #. Placeholder inside the empty channel topic input in channel settings.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/ChannelOverviewTopicEditor.tsx
@@ -4856,11 +4870,6 @@ msgstr "允許使用者在加入前預覽這個社群"
 msgid "Allow pressing Escape to exit keyboard navigation mode"
 msgstr "允許按下 Esc 鍵以結束鍵盤導覽模式"
 
-#. Switch at the top of the requests to speak panel for stage moderators. When on, everyone in the community can raise their hand in this stage. @everyone is the name of the role that every member has.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Allow requests from @everyone"
-msgstr ""
-
 #. Toggle label that allows role mentions in notifications.
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Allow role mentions"
@@ -5827,6 +5836,16 @@ msgstr "登入時，在輸入密碼後要求使用通行金鑰"
 msgid "Ask for a second step after your password when you sign in."
 msgstr "登入時，在輸入密碼後要求第二個驗證步驟。"
 
+#. Placeholder of the topic field in the start stage dialog. An example of a stage topic, written the way a moderator would name the talk.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ask me anything about the next update"
+msgstr "關於下次更新，儘管問我"
+
+#. Action for stage moderators that asks a listener to come on stage. The listener has to say yes before they are on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ask to go on stage"
+msgstr "邀請上台"
+
 #. Permission description in the role/permission editor for the Request to Speak permission at community scope. Stage moderators are members who can manage the channel, mute members and move members.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Ask to speak in stage channels. Stage moderators decide who becomes a speaker."
@@ -5946,11 +5965,6 @@ msgstr "附件"
 #: src/features/app/components/setup/SetupAttachmentsStep.tsx
 msgid "Attachments stay until someone deletes them."
 msgstr "附件會一直保留，直到有人刪除。"
-
-#. Heading above the list of people listening in a stage channel.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Audience"
-msgstr ""
 
 #. Generic tab / section / category label for audio content or settings.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -6564,6 +6578,11 @@ msgstr "背景圖片已更換。"
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Background image uploaded successfully."
 msgstr "背景圖片上傳成功。"
+
+#. Checkbox in the stage options menu that turns the quiet background music of a stage channel on or off for you.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Background music"
+msgstr "背景音樂"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
@@ -7723,7 +7742,7 @@ msgstr "如果您想選擇其他使用者名稱，請取消。"
 msgid "Cancel import"
 msgstr "取消匯入"
 
-#. Action for stage moderators that takes back an open invite to speak, so the member stays in the audience.
+#. Action for stage moderators that takes back an open ask to go on stage, so the person keeps listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Cancel invite"
 msgstr ""
@@ -7739,9 +7758,7 @@ msgid "Cancel reply"
 msgstr "取消回覆"
 
 #. Button or menu action label in the channel and chat mobile friend request item. Keep it concise.
-#. Tooltip of the hand button for a stage listener whose hand is raised. Takes back their request to speak.
 #: src/features/channel/components/friends/MobileFriendRequestItem.tsx
-#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Cancel request"
 msgstr "取消邀請"
 
@@ -8105,6 +8122,11 @@ msgstr "將游標下的數字增加或減少 1"
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "Change the number under the cursor by 10"
 msgstr "將游標下的數字增加或減少 10"
+
+#. Button for stage moderators that changes the topic of the live stage. Also the title of the dialog it opens.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Change the topic"
+msgstr "變更主題"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/MyProfileTabUsernameSection.tsx
 msgid "Change username"
@@ -9684,7 +9706,7 @@ msgstr "收合"
 msgid "Collapse {folderName}"
 msgstr "收合「{folderName}」"
 
-#. Accessible label of the stage section heading button while the section is open. The placeholder is the section name, Speakers or Audience.
+#. Accessible label of the stage section heading button while the section is open. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Collapse {section}"
 msgstr ""
@@ -10843,11 +10865,6 @@ msgstr "使用 SSO 繼續"
 #: src/features/auth/flow/identifier_first/AuthIdentifierEmailStep.tsx
 msgid "Continue without email"
 msgstr "不使用電子郵件繼續"
-
-#. Secondary button for stage moderators on a stage that has not started. Joins the stage without making it live, for example for a sound check.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Continue without starting"
-msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -13163,10 +13180,8 @@ msgstr "決定回覆是否預設 @提及您"
 msgid "Decision ID: {decisionId}"
 msgstr "決定 ID：{decisionId}"
 
-#. Button for a stage listener who was invited to speak. Keeps them in the audience.
 #. Button that declines an incoming Operator Pass offer.
 #: src/features/premium/components/operator_pass/OperatorPassOfferModal.tsx
-#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Decline"
 msgstr "拒絕"
 
@@ -14430,7 +14445,7 @@ msgstr "仍要關閉"
 msgid "Dismiss mention"
 msgstr "清除提及"
 
-#. Button that hides the "requested to speak" message in the stage chat for a stage moderator.
+#. Button that hides the "raised a hand" message in the stage chat for a stage moderator.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Dismiss message"
 msgstr ""
@@ -15380,11 +15395,6 @@ msgstr "編輯游標處的顏色"
 msgid "Edit thread"
 msgstr "編輯討論串"
 
-#. Button for stage moderators that changes the topic of the live stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Edit topic"
-msgstr ""
-
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Edit translation provider"
@@ -16018,7 +16028,7 @@ msgstr "結束螢幕分享"
 msgid "End stage"
 msgstr ""
 
-#. Menu item on the disconnect button for stage moderators. Ends the live stage for everyone in it.
+#. Menu item for stage moderators, in the menu on the disconnect button and in the stage options menu. Ends the live stage for everyone in it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End stage for everyone"
 msgstr ""
@@ -16037,6 +16047,11 @@ msgstr "由於通話中有不支援的參與者，因此無法使用端對端加
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "End-to-end encryption is unavailable because an unsupported participant is in this voice channel."
 msgstr "由於語音頻道中有不支援的參與者，因此無法使用端對端加密。"
+
+#. On the stage card at the top of the channel list after the stage ended, in place of the audience count. {time} is the time of day the stage ended, for example 14:05.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ended at {time}"
+msgstr "已於 {time} 結束"
 
 #. Voice stats field label (mobile voice lobby). Shows the voice server endpoint hostname.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
@@ -16519,6 +16534,16 @@ msgstr "此訂單中仍在您帳號裡的通行證都會立即終止，我們的
 msgid "Everyone"
 msgstr "所有人"
 
+#. Line under the Go live option that stage moderators see on a stage that has not started.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Everyone can listen once it is live."
+msgstr "開始直播後，所有人都能收聽。"
+
+#. Text under the title of the invite dialog when a stage moderator asks you to come on stage. {channel} is the stage channel name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Everyone in {channel} will be able to hear you."
+msgstr "{channel} 中的所有人都能聽到您的聲音。"
+
 #. Bullet point in the P2P call dialog. Plutonium is the name of the paid subscription and must not be translated. 4K and fps are video terms.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Everyone in the call gets Plutonium stream quality for free, with up to 4K source resolution and 60 fps."
@@ -16528,6 +16553,11 @@ msgstr "通話中的每個人都能免費享有 Plutonium 串流品質：最高�
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Everyone in the stage is disconnected."
 msgstr ""
+
+#. Body of the confirmation dialog before a moderator ends a live stage, when the moderator cannot disconnect people.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Everyone on stage goes back to listening and nobody is disconnected."
+msgstr "台上的所有人都會回到聽眾席，不會有人被中斷連線。"
 
 #. Description of the single community option in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -16586,11 +16616,6 @@ msgstr "排除附件檔名的一部分"
 msgid "Exit"
 msgstr "離開"
 
-#. Button next to the stage controls that leaves full screen.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Exit full screen"
-msgstr ""
-
 #. Tooltip / aria label on the fullscreen toggle in the compact voice call tile (currently in fullscreen).
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Exit fullscreen"
@@ -16615,7 +16640,7 @@ msgstr "離開預覽"
 msgid "Expand"
 msgstr "展開"
 
-#. Accessible label of the stage section heading button while the section is collapsed. The placeholder is the section name, Speakers or Audience.
+#. Accessible label of the stage section heading button while the section is collapsed. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Expand {section}"
 msgstr ""
@@ -17899,11 +17924,6 @@ msgstr "限英國地區觀看…"
 msgid "For members of {communityName}"
 msgstr ""
 
-#. Line under the Join without starting option that stage moderators see on a stage that has not started.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "For mic checks. Start when you're ready."
-msgstr ""
-
 #. Warning on GNOME when the push-to-mute shortcut uses a key combination. Letting go of a modifier key such as Ctrl before the main key can leave the microphone muted.
 #: src/features/user/components/modals/tabs/components/SystemShortcutsSection.tsx
 msgid "For push-to-mute, use a single key without Ctrl, Alt or Shift. With a combination, let go of the main key first or the microphone can stay muted."
@@ -18381,11 +18401,6 @@ msgstr "全名"
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Full refund"
 msgstr "全額退款"
-
-#. Button next to the stage controls, or stage menu item at narrow widths, that shows the stage in full screen.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Full screen"
-msgstr ""
 
 #. Screen-reader-only identity detail appended to a user mention in the message composer. Preserve {tag}; it contains the full user tag.
 #: src/features/lexical/composer/nodes/ComposerMentionPill.tsx
@@ -18958,6 +18973,28 @@ msgstr "返回 {PRODUCT_NAME} 應用程式。應用程式會自動完成登入�
 msgid "Go back to the {PRODUCT_NAME} app. You can close this tab."
 msgstr "返回 {PRODUCT_NAME} 應用程式。您可以關閉這個分頁。"
 
+#. Button for stage moderators that starts a live stage in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Go live"
+msgstr "開始直播"
+
+#. Shown to stage moderators in a stage that has not started: under the title of the waiting screen, above the Go live and Mic check first options, and on the stage card at the top of the channel list.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Go live when you are ready."
+msgstr "準備好後即可開始直播。"
+
+#. Button for a stage moderator in the audience that puts them on stage right away. Same words as the button a listener gets when a moderator asks them on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-moderator-self"
+msgid "Go on stage"
+msgstr "上台"
+
+#. Button for a stage listener whom a moderator asked to come on stage. Shown in the invite dialog, in the strip at the top of the stage, in the stage call controls and as the tooltip of the voice panel button. Puts them on stage with their microphone still off. Keep listening says no.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-speaker-invite"
+msgid "Go on stage"
+msgstr "上台"
+
 #. Accessible label for the community row of an expression info card, which opens a community the viewer is already a member of. {communityName} is the community name.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
 msgid "Go to {communityName}"
@@ -19260,11 +19297,6 @@ msgstr "分組"
 msgid "H.265 (requires opt-in)"
 msgstr "H.265（需手動啟用）"
 
-#. Status in the voice panel while you are asking to speak in a stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Hand raised"
-msgstr ""
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
@@ -19481,6 +19513,11 @@ msgstr "隱藏"
 msgid "Hidden by our team for now."
 msgstr "已由我們的團隊暫時隱藏。"
 
+#. Status of the stage card at the top of the channel list right after you hid it, read by screen readers. The card shows a Show again button and closes on your next click elsewhere.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Hidden from the list"
+msgstr "已從清單中隱藏"
+
 #. Account settings: button that hides the user email address (currently revealed). Verb, sentence case.
 #. Confirm button on the hide-own-camera dialog that hides the local camera tile.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -19649,7 +19686,7 @@ msgstr ""
 msgid "Hide the window when minimized and reopen from the tray"
 msgstr "視窗最小化時隱藏，並可從系統匣重新開啟"
 
-#. Accessible label for the X button on the live stage card above the channel list. The card comes back for the next stage.
+#. Label of the X button on the stage card at the top of the channel list, and of the full width button on that card after the stage ended. Hides the card. It comes back for the next stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Hide this stage"
 msgstr ""
@@ -20464,6 +20501,11 @@ msgstr "在頻道中"
 msgid "In channels I moderate"
 msgstr "在我管理的頻道中"
 
+#. Green status in the voice panel at the bottom of the channel list while you are connected to a stage channel. Same idea as In voice chat.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "In stage"
+msgstr "在舞台中"
+
 #. Last setup wizard screen, listing what else the admin panel has. Bluesky is a product name.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "In the admin panel you can also set up a captcha, Bluesky sign-in, links to your terms and privacy policy, and more."
@@ -20976,12 +21018,6 @@ msgctxt "invite-noun"
 msgid "Invite"
 msgstr "邀請"
 
-#. Button in the bottom left corner of a stage. Opens the invite modal for this stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgctxt "stage-prejoin-invite"
-msgid "Invite"
-msgstr ""
-
 #. Join source label on the community members page. Shows the invite code the member joined through, in parentheses.
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
 msgid "Invite ({sourceInviteCode})"
@@ -21106,7 +21142,7 @@ msgstr "邀請成員"
 msgid "Invite revoked"
 msgstr "邀請已撤銷"
 
-#. Disabled button in the requests to speak panel after a moderator invited someone to speak, until that person accepts or declines.
+#. Disabled button in the raised hands panel after a moderator asked someone to come on stage, until that person says yes or no.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Invite sent"
 msgstr ""
@@ -21126,11 +21162,6 @@ msgstr "邀請背景圖預覽"
 msgid "Invite to community"
 msgstr "邀請加入社群"
 
-#. Action for stage moderators that invites an audience member to become a speaker. The member has to accept before they are on stage.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Invite to speak"
-msgstr ""
-
 #. Title shown on an invite embed when the invite cannot be resolved due to a non-permanent failure.
 #: src/features/channel/components/InviteEmbed.tsx
 msgid "Invite unavailable"
@@ -21145,11 +21176,6 @@ msgstr "僅限邀請的社群"
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
 msgid "Invited by {inviterDisplay}"
 msgstr "由 {inviterDisplay} 邀請"
-
-#. Status in the voice panel and on the stage controls for someone who was invited to speak and has not responded yet.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Invited to speak"
-msgstr ""
 
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Inviter"
@@ -21337,10 +21363,12 @@ msgstr "抖動"
 msgid "Jitter:"
 msgstr "抖動："
 
+#. Button that joins a stage channel as a listener. Its accessible name also names the channel.
 #. Button that joins the community the person is previewing.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/guild/components/visits/GuildPreviewNagbar.tsx
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Join"
 msgstr "加入"
 
@@ -21349,6 +21377,11 @@ msgstr "加入"
 msgctxt "voice-p2p-consent"
 msgid "Join"
 msgstr "加入"
+
+#. Accessible name of the Join button of a stage channel, read by screen readers. {channel} is the stage channel name.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Join {channel}"
+msgstr "加入 {channel}"
 
 #. Accessible label of a button that joins a community. {communityName} is the community name.
 #. Nagbar button label that opens the official product community invite. communityName is the community name.
@@ -21420,11 +21453,6 @@ msgstr "在此裝置上加入"
 msgid "Join P2P calls without asking"
 msgstr "直接加入點對點通話，無需詢問"
 
-#. Button that joins a stage channel as a listener.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Join stage"
-msgstr ""
-
 #. Call-to-action button label on an in-progress call system message.
 #: src/features/channel/components/CallMessage.tsx
 msgid "Join the call"
@@ -21482,6 +21510,11 @@ msgstr "加入語音頻道"
 msgid "Join voice channels and hear others."
 msgstr "加入語音頻道並聆聽他人。"
 
+#. Line under the Join without starting option that stage moderators see on a stage that has not started.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Join without going live."
+msgstr "加入但不開始直播。"
+
 #. Section header in the thread browser for threads the user joined.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Joined"
@@ -21491,6 +21524,11 @@ msgstr "已加入"
 #: src/features/channel/components/guild_members_page/MembersTableHeaderRow.tsx
 msgid "Joined {productName}"
 msgstr "已加入 {productName}"
+
+#. Button on the stage card at the top of the channel list while you are being connected to the stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Joining…"
+msgstr "正在加入…"
 
 #. Generic short action label that scrolls/navigates to a specific message.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -21661,6 +21699,11 @@ msgstr "全部保留"
 #: src/features/user/components/modals/tabs/SubscriptionsTab.tsx
 msgid "Keep grace period"
 msgstr "保留寬限期"
+
+#. Button for a stage listener whom a moderator asked to come on stage, next to Go on stage. Says no and keeps them listening.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Keep listening"
+msgstr "繼續收聽"
 
 #. Primary button in the privacy setup modal when nothing is changed. Confirms the current settings.
 #: src/features/user/components/modals/PrivacySetupModal.tsx
@@ -22112,6 +22155,11 @@ msgstr ""
 msgid "Let /tts read your message aloud. Disabling the setting keeps those commands as regular text."
 msgstr "讓 /tts 唸出您的訊息。關閉此設定會讓這些指令顯示為一般文字。"
 
+#. Switch at the top of the speaker requests panel for stage moderators. When on, everyone in the community can raise their hand in this stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Let anyone raise a hand"
+msgstr "允許任何人舉手"
+
 #. Toggle label in the community privacy modal: allow DMs from bots that are in this community.
 #: src/features/guild/components/modals/GuildPrivacySettingsModal.tsx
 msgid "Let bots in this community DM you"
@@ -22504,12 +22552,7 @@ msgstr "將您的社群列入探索，讓其他人可以找到並加入。"
 msgid "Listed in Explore"
 msgstr "已列在探索中"
 
-#. Button on the live stage card above the channel list. Joins the stage as a listener.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Listen in"
-msgstr ""
-
-#. Status in the voice panel while you are in the audience of a stage.
+#. Heading above the people listening in a stage channel. The number of listeners follows it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Listening"
 msgstr ""
@@ -22549,11 +22592,6 @@ msgstr "直播中"
 msgctxt "operators-wall-status"
 msgid "Live"
 msgstr "已公開"
-
-#. Label with a green dot at the top of the card that appears above the channel list while a stage in this community is live.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Live now"
-msgstr ""
 
 #. Setting in "Editor settings" of the quick CSS editor. When on, the app changes as you type.
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
@@ -22765,6 +22803,11 @@ msgstr "路易斯安那州"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogSharedMessages.ts
 msgid "Low"
 msgstr "低"
+
+#. Tooltip of the hand button for a stage listener whose hand is raised. Takes back their request to speak.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Lower hand"
+msgstr "放下手"
 
 #. Bullet point in the P2P call dialog. A benefit of peer-to-peer mode.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -23589,6 +23632,11 @@ msgstr "提及徽章"
 msgid "Mention controls"
 msgstr "提及控制項"
 
+#. Checkbox in the go live dialog. When on, everyone in the community gets a mention when the stage goes live.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Mention everyone in this community"
+msgstr "提及此社群中的所有人"
+
 #. Permission description in the role/permission editor for the Mention Everyone permission. Notes that this overrides the per-role "mentionable" flag.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Mention everyone or any role (even if the role isn't set to be mentionable)."
@@ -23632,11 +23680,6 @@ msgstr "提及"
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Mentions and timestamps"
 msgstr "提及和時間戳記"
-
-#. Helper text under the Notify everyone switch in the start stage dialog.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Mentions everyone in this community."
-msgstr ""
 
 #. Description text in the recent mentions page. Preserve {recentMentionsRetentionDays}; it is inserted by code.
 #: src/features/messaging/components/pages/RecentMentionsPage.tsx
@@ -24006,6 +24049,11 @@ msgstr "MFA"
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgid "Mic"
 msgstr "麥克風"
+
+#. Secondary button for stage moderators on a stage that has not started. Joins the stage without making it live, for example for a sound check.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Mic check first"
+msgstr "先測試麥克風"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -24493,10 +24541,10 @@ msgstr "游標不在數字上時上下移動該行"
 msgid "Move to"
 msgstr "移至"
 
-#. Menu item that moves a stage speaker back to the audience and turns off their camera and screen share. Moderators can use it on other speakers.
+#. Menu item that takes someone off the stage so they listen again, and turns off their camera and screen share. Moderators can use it on anyone on stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Move to audience"
-msgstr ""
+msgid "Move to listeners"
+msgstr "移到聽眾席"
 
 #. Submenu label that moves the selected participant or content into another channel.
 #. Submenu label that moves the selected participant or content into another channel.
@@ -24579,6 +24627,21 @@ msgstr "多人正在輸入…"
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Music"
 msgstr "音樂"
+
+#. Tooltip of the stage music button while streamer mode turns off sounds.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off in streamer mode"
+msgstr "直播主模式下音樂會關閉"
+
+#. Tooltip of the stage music button while you are deafened. The button does nothing then, and the music comes back as before when you undeafen.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off while you are deafened"
+msgstr "耳機靜音時音樂會關閉"
+
+#. Tooltip of the stage music button while you are on stage with your microphone on, so the other people do not hear the music through your microphone.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off while your mic is on"
+msgstr "麥克風開啟時音樂會關閉"
 
 #. Folder icon option in the community-folder settings modal: a music note shape.
 #: src/features/guild/components/modals/GuildFolderSettingsModal.tsx
@@ -24740,11 +24803,6 @@ msgstr "將語音頻道中的其他成員設為靜音，對所有人生效。"
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Mute sounds"
 msgstr "靜音"
-
-#. Button for a stage listener that silences the stage for them only.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Mute stage"
-msgstr ""
 
 #. Action that mutes notifications and unread badges for a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -25850,10 +25908,10 @@ msgstr "沒有復原套件？請向此實例的管理員索取重設密碼連結
 msgid "No remaining recipients to create a group DM with."
 msgstr "沒有剩餘的收件人可以建立群組私訊。"
 
-#. Title of the empty requests to speak panel that stage moderators see when nobody is asking to speak.
+#. Title of the empty speaker requests panel that stage moderators see when no hand is raised.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "No requests"
-msgstr ""
+msgid "No requests yet"
+msgstr "尚無要求"
 
 #. Error thrown when a message search returns an empty HTTP body. Reaches the user as a toast or inline error.
 #: src/features/search/utils/SearchUtils.ts
@@ -25993,6 +26051,11 @@ msgstr "沒有符合條件的討論串"
 msgid "No timer"
 msgstr "沒有計時器"
 
+#. Title line of the stage card at the top of the channel list while you wait in a stage that has not started, in place of the stage topic.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "No topic yet"
+msgstr "尚無主題"
+
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/ToolsMenu.tsx
 msgid "No trusted domains"
@@ -26079,15 +26142,20 @@ msgstr "沒有人可以自行註冊。您需在管理面板中建立邀請連結
 msgid "Nobody has reacted with this yet."
 msgstr "還沒有人做出這個反應。"
 
-#. Shown in the audience section of a stage when nobody is listening.
+#. Shown under the Listening heading of a stage when nobody is listening. Same words as the zero count on the stage card.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Nobody is listening yet."
-msgstr ""
+msgid "Nobody is listening yet"
+msgstr "還沒有人在收聽"
 
-#. Shown in the speakers section of a live stage when nobody is on stage.
+#. Short line under a stage channel in the channel list and on the stage card at the top of the channel list, when nobody is on stage. Also shown once the stage has ended.
 #: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Nobody is speaking right now."
-msgstr ""
+msgid "Nobody is on stage"
+msgstr "台上沒有人"
+
+#. Shown under the On stage heading and on the stage screen before joining, when a live stage has nobody on stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Nobody is on stage."
+msgstr "台上沒有人。"
 
 #: src/features/channel/components/guild_members_page/MembersTableEmptyState.tsx
 msgid "Nobody matches that search."
@@ -26416,11 +26484,6 @@ msgstr "不支援通知"
 msgid "Notify"
 msgstr "通知"
 
-#. Switch in the start stage dialog that mentions everyone in the community when the stage starts.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Notify @everyone"
-msgstr ""
-
 #. Description text in the channel and chat autocomplete mention. Keep the tone plain and specific.
 #: src/features/channel/components/AutocompleteMention.tsx
 msgid "Notify everyone online who has permission to view this channel."
@@ -26616,6 +26679,11 @@ msgstr "在第"
 msgid "On screen now"
 msgstr "目前畫面"
 
+#. Heading above the people who can talk in a stage channel. The number of people on stage follows it.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "On stage"
+msgstr "台上"
+
 #. Hint under the checkbox "I'm buying for a business" in the checkout dialogs. The payment page is the card payment page that opens after this dialog. VAT ID is the company's value-added tax number, use the usual local term.
 #: src/features/premium/components/BusinessPurchaseField.tsx
 msgid "On the payment page, add your company name, address and VAT ID."
@@ -26794,6 +26862,16 @@ msgstr "只有版主才能套用這個標籤。"
 msgid "Only moderators can use this tag"
 msgstr "僅限版主使用此標籤"
 
+#. Tooltip on the disabled screen share button in a stage for someone in the audience.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Only people on stage can share their screen"
+msgstr "只有台上的人才能分享螢幕"
+
+#. Tooltip on the disabled camera button in a stage for someone in the audience.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Only people on stage can turn on the camera"
+msgstr "只有台上的人才能開啟相機"
+
 #. Gift claim rule label. When on, people who already have the paid plan cannot claim the gift. premiumProductName is the paid plan name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only people without {premiumProductName}"
@@ -26843,7 +26921,7 @@ msgstr "只顯示有未讀訊息的私訊預覽"
 msgid "Only speakers"
 msgstr "僅限揚聲器"
 
-#. Line under the "requested to speak" message in the stage chat. That message is shown only to stage moderators and only on their device.
+#. Line under the "raised a hand" message in the stage chat. That message is shown only to stage moderators and only on their device.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Only stage moderators can see this."
 msgstr ""
@@ -27355,7 +27433,9 @@ msgid "Open software center"
 msgstr "開啟軟體中心"
 
 #. Button on the profile card that shows someone is in a stage channel. Shown when you are already in the same stage.
+#. Button on the stage card at the top of the channel list. Shown instead of Join while you are in that stage or cannot connect to it, and you are looking at another channel.
 #: src/features/user/components/profile/VoiceActivityCard.tsx
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Open stage"
 msgstr ""
 
@@ -28355,6 +28435,11 @@ msgstr "您社群中的成員必須先成為您的好友，才能傳送訊息給
 msgid "People need to be your friend before they can message you. They can still send you a friend request."
 msgstr "對方必須先成為您的好友，才能傳送訊息給您。對方仍然可以傳送好友邀請。"
 
+#. Text under the title of the start stage dialog. Explains where the stage topic shows up.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "People see the topic in the channel list and on the stage."
+msgstr "主題會顯示在頻道列表和舞台上。"
+
 #. Setup wizard body for choosing the instance name.
 #: src/features/app/components/setup/SetupNameStep.tsx
 msgid "People see this name on the sign-in page and in the app."
@@ -28580,11 +28665,6 @@ msgstr "選擇方案，結帳完成後即可立即啟用您的專屬福利。"
 #: src/features/search/components/modals/SearchProviderPickerModal.tsx
 msgid "Pick a reverse image search provider"
 msgstr "選擇以圖搜圖服務供應商"
-
-#. Line under the Start stage option that stage moderators see on a stage that has not started.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Pick a topic and go live."
-msgstr ""
 
 #. Title of the picker modal when choosing a translation provider.
 #: src/features/search/components/modals/SearchProviderPickerModal.tsx
@@ -28939,11 +29019,6 @@ msgstr "波蘭文"
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"
 msgstr "收回主視窗"
-
-#. Button next to the stage controls, or stage menu item at narrow widths, that opens the stage in a separate window.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Pop out"
-msgstr ""
 
 #. Tooltip / aria label on the voice call footer button that opens the call in a separate window.
 #: src/features/voice/components/VoiceCallCornerControls.tsx
@@ -29974,6 +30049,16 @@ msgstr "單選按鈕可讓您從一組選項中選取一個。"
 msgid "Radio group"
 msgstr "單選按鈕群組"
 
+#. Tooltip of the hand button for a stage listener. Asks the moderators to let them speak.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Raise hand"
+msgstr "舉手"
+
+#. Heading of the panel that lists stage listeners who raised their hand, followed by how many there are. Also the label of the button that opens it. Shown to stage moderators.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Raised hands"
+msgstr "舉手的人"
+
 #. Tooltip of the disabled hand button for a stage listener when the moderators do not allow requests to speak.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Raising your hand is turned off"
@@ -30082,6 +30167,11 @@ msgstr "閱讀推播中繼隱私權聲明"
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Reading speed"
 msgstr "閱讀速度"
+
+#. Title of the dialog a stage moderator fills in to go live, shown under the illustration, above the topic field.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Ready to go live?"
+msgstr "準備好開始直播了嗎？"
 
 #. Heading of the gift inventory section with bought gifts that have not been sent yet.
 #. Status of a gift in the downloaded spreadsheet of gift links. The gift has no working link.
@@ -31335,9 +31425,7 @@ msgid "Request export"
 msgstr "要求匯出資料"
 
 #. Permission name: allows members in the audience of a stage channel to ask to become a speaker. A stage channel is a voice channel where a few speakers talk and everyone else listens.
-#. Tooltip of the hand button for a stage listener. Asks the moderators to let them speak.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Request to speak"
 msgstr ""
 
@@ -31349,16 +31437,6 @@ msgstr "要求的權限"
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Requests"
 msgstr "邀請"
-
-#. Heading of the list of stage listeners who asked to speak. Also the label of the button that opens it. Shown to stage moderators.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Requests to speak"
-msgstr ""
-
-#. Line under No requests in the empty requests to speak panel for stage moderators.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Requests to speak will show up here."
-msgstr ""
 
 #. Switch label in the community moderation settings tab. Requires moderators to have two-factor auth enabled before they can ban, kick, time out, or delete messages. Security-sensitive; keep tone plain.
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
@@ -32537,6 +32615,12 @@ msgstr "範圍"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Scopes"
 msgstr "權限"
+
+#. Short label on the screen share button in the voice panel at the bottom of the channel list, in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-voice-panel"
+msgid "Screen"
+msgstr "螢幕"
 
 #. Section heading for screen-reader related accessibility settings.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -34641,6 +34725,11 @@ msgstr "在主畫面顯示「目前在線上」狀態，讓您看到正在語音
 msgid "Show activity on other accounts"
 msgstr "顯示其他帳號的活動"
 
+#. Button on the stage card at the top of the channel list right after you hid it. Brings the card back. The card closes on your next click elsewhere.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Show again"
+msgstr "重新顯示"
+
 #. macOS app menu item that shows the windows of every hidden app again. Use the standard macOS term.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgctxt "macos-app-menu"
@@ -34928,9 +35017,11 @@ msgstr "優先顯示最相關的訊息"
 msgid "Show muted channels"
 msgstr "顯示已靜音的頻道"
 
+#. Checkbox in the stage more options menu for speakers. When on, your own camera tile shows on the stage.
 #. Toggle label in the mobile video settings bottom sheet. Controls whether the local camera tile is visible.
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
 #: src/features/voice/components/VoiceSettingsMenus.tsx
+#: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Show my own camera"
 msgstr "顯示我的相機"
 
@@ -36151,29 +36242,12 @@ msgstr "朗讀訊息"
 msgid "Speak now. Press Stop when you are done, and you can trim the recording afterwards."
 msgstr "請開始說話。完成後請按「停止」，您之後可以再修剪。"
 
-#. Button for a stage moderator in the audience that puts them on stage right away.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Speak on stage"
-msgstr ""
-
 #. Fallback speaker label in the voice settings menu when the OS does not report a device name.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Status in the voice panel while you are on stage and can talk.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
-#: src/features/voice/utils/StageMessageDescriptors.ts
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Speaker"
 msgstr "揚聲器"
-
-#. Heading above the people who can talk in a stage channel.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Speakers"
-msgstr ""
-
-#. Body of the confirmation dialog before a moderator ends a live stage, when the moderator cannot disconnect people.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Speakers move to the audience and nobody is disconnected."
-msgstr ""
 
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
@@ -36390,11 +36464,6 @@ msgstr ""
 msgid "Stage started"
 msgstr ""
 
-#. Label of the topic field in the start stage and edit topic dialogs.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Stage topic"
-msgstr ""
-
 #. Activity log action filter option for live stages whose topic was changed.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage updated"
@@ -36515,6 +36584,11 @@ msgstr "以 P2P 模式開始？"
 msgid "Start in the tray instead of opening the window when launched at login"
 msgstr "開機登入自動啟動時，在系統匣中啟動而不開啟視窗"
 
+#. Button that closes the dialog shown the first time someone joins a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Start listening"
+msgstr "開始收聽"
+
 #: src/features/user/components/modals/tabs/components/MicTestSection.tsx
 msgid "Start mic test"
 msgstr "開始麥克風測試"
@@ -36559,11 +36633,6 @@ msgstr "開始分享"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Start speaking"
 msgstr "開始朗讀"
-
-#. Button for stage moderators that starts a live stage in a stage channel.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Start stage"
-msgstr ""
 
 #. Button in the dialog offering to start a call in peer-to-peer mode. Starts an ordinary call that goes through a server instead.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -38513,6 +38582,11 @@ msgstr "系統已將身分組 {role} 授予 {target}"
 msgid "The system removed the role {role} from {target}"
 msgstr "系統已移除 {target} 的身分組 {role}"
 
+#. Error under the stage topic field when the topic is empty or only spaces.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "The topic cannot be empty."
+msgstr "主題不能為空白。"
+
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor. DEFAULT and REPLY are attribute values and stay in English.
 #: src/features/theme_settings/editor/AppSelectors.ts
 msgid "The type of a message, such as DEFAULT or REPLY."
@@ -38745,6 +38819,11 @@ msgstr "這些屬性在 Fluxer 更新時不會改變。"
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "They"
 msgstr "他們"
+
+#. Helper text under the Mention everyone in this community checkbox in the go live dialog.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "They get a notification when you go live."
+msgstr "開始直播時，所有人都會收到通知。"
 
 #. Title of the error modal shown when a voice moderation action targets someone no longer in voice.
 #: src/features/app/components/alerts/VoiceMemberModerationFailedModal.tsx
@@ -39785,7 +39864,7 @@ msgstr "這個登入要求已在 {productName} App 中過期或被取消。請�
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
 msgstr ""
 
-#. Shown in a stage channel for a few minutes after the live stage ended.
+#. Shown for a few minutes after a live stage ended: on the stage screen, as the status line of the card at the top of the channel list, and under the stage channel in the channel list.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage has ended"
 msgstr ""
@@ -39804,6 +39883,11 @@ msgstr ""
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage is full right now. Try again in a little while."
 msgstr ""
+
+#. Status of the card at the top of the channel list while a stage in this community is live. Read by screen readers. On screen a green dot next to the topic shows it.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "This stage is live"
+msgstr "此舞台正在直播"
 
 #. Toast shown when a stage action needs a live stage, for example when the stage ended or has not started yet.
 #: src/features/voice/commands/StageCommands.ts
@@ -40448,6 +40532,11 @@ msgstr "上方"
 msgid "Top tooltip"
 msgstr "頂端工具提示"
 
+#. Label of the topic field in the start stage and edit topic dialogs.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Topic"
+msgstr "主題"
+
 #. Label of the input in channel settings where a moderator writes the channel description shown in the channel header. Not an agenda item or a subject line.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/ChannelOverviewTopicEditor.tsx
 msgctxt "channel-topic-field"
@@ -40864,6 +40953,11 @@ msgstr "關閉裝置直播"
 msgid "Turn off DMs between members who aren't friends"
 msgstr "關閉非好友成員之間的私訊"
 
+#. Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music can play any time you are in a stage. Only affects the person who clicks it, until they leave the stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Turn off music"
+msgstr "關閉音樂"
+
 #. Voice menu action that ends the current user screen share.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
 msgid "Turn off stream"
@@ -40921,6 +41015,11 @@ msgstr "開啟相機"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Turn on custom CSS"
 msgstr "開啟自訂 CSS"
+
+#. Button and tooltip in the stage call controls and the voice panel that turns the background music of a stage back on. Only affects the person who clicks it, until they leave the stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Turn on music"
+msgstr "開啟音樂"
 
 #. Label for the main streaming privacy settings toggle.
 #: src/features/user/components/modals/tabs/appearance_tab/StreamerModeTab.tsx
@@ -41672,11 +41771,6 @@ msgstr "解除我的最愛靜音"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Unmute microphone"
 msgstr "解除麥克風靜音"
-
-#. Button for a stage listener that turns the stage sound back on for them.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Unmute stage"
-msgstr ""
 
 #. Action that unmutes a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -43109,6 +43203,12 @@ msgstr "鮮豔度"
 msgid "Video"
 msgstr "視訊"
 
+#. Short label on the camera button in the voice panel at the bottom of the channel list, in a stage channel.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgctxt "stage-voice-panel"
+msgid "Video"
+msgstr "視訊"
+
 #. Audio/video settings section for camera controls.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgctxt "voice-video-settings-section"
@@ -43451,6 +43551,11 @@ msgstr "觀眾加入直播"
 #: src/features/notification/utils/SoundLabels.ts
 msgid "Viewer leaves stream"
 msgstr "觀眾離開直播"
+
+#. Button on the stage card at the top of the channel list, shown as unavailable while the stage screen is open, you are not connected to it and there is nothing to do.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Viewing this stage"
+msgstr "正在檢視此舞台"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
@@ -43806,6 +43911,11 @@ msgstr "正在等待「{forwardChannelDisplayName}」的慢速模式結束。"
 #: src/features/messaging/components/modals/ForwardModal.tsx
 msgid "Waiting for slowmode in one or more selected channels to expire."
 msgstr "正在等待一個或多個所選頻道的慢速模式結束。"
+
+#. Title of the screen shown in a stage channel before a moderator starts the stage. Also the status of the card at the top of the channel list for screen readers, and the line under the stage channel in the channel list, while you are in a stage that has not started.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Waiting for the stage to start"
+msgstr "正在等待舞台開始"
 
 #. Shown in the speakers section to listeners who joined a stage that has not started yet.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -44463,11 +44573,6 @@ msgstr "要包含的內容"
 msgid "What to search for."
 msgstr "要搜尋的內容。"
 
-#. Placeholder of the topic field in the start stage dialog.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "What will you be talking about?"
-msgstr ""
-
 #. Informational overlay on your own screen-share tile while the shared screen or window sends no new frames, for example when it is static or minimised. Not an error.
 #: src/features/voice/components/VoiceParticipantTile.tsx
 msgid "What you're sharing isn't updating"
@@ -44491,6 +44596,11 @@ msgstr "您檢舉的原因是什麼？"
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/MessageHistoryThresholdContent.tsx
 msgid "When a custom threshold date is not set, members without the <0>{readMessageHistoryPermissionLabel}</0> permission cannot view any historical messages. They'll only see messages in real time as they arrive, and they'll disappear when they restart their clients."
 msgstr "如果沒有設定自訂門檻日期，沒有<0>{readMessageHistoryPermissionLabel}</0>權限的成員將無法查看任何歷史訊息。他們只能即時看到訊息，當他們重新啟動應用程式時，訊息就會消失。"
+
+#. Line under No requests yet in the empty speaker requests panel for stage moderators.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "When a listener raises a hand, they show up here."
+msgstr "聽眾舉手後會顯示在這裡。"
 
 #. Description text in the channel and chat active now sidebar.
 #: src/features/channel/components/active_now/ActiveNowSidebar.tsx
@@ -45043,10 +45153,25 @@ msgstr "您已耳機靜音"
 msgid "You are editing your per-community profile. This profile will only be visible in this community and will override your global profile."
 msgstr "您正在編輯您的社群專屬個人檔案。此個人檔案只會在此社群中顯示，並會覆寫您的全域個人檔案。"
 
+#. Text in the dialog shown the first time someone joins a stage channel, under the title. Raise hand is the name of the button that raises your hand.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You are here to listen for now. Raise your hand if you want to say something, and a moderator can bring you up."
+msgstr "您目前是聽眾。如果想發言，請舉手，版主可以讓您上台。"
+
+#. Button on the stage card at the top of the channel list, shown as unavailable while you are connected to the stage as a listener, its screen is open and there is nothing to do.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You are listening"
+msgstr "您正在收聽"
+
 #. Modal body for the mobile checkout confirmation. Explains that the user is leaving the app to pay.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
 msgid "You are now navigating to {paymentProviderName} to complete the payment. Return to {productName} once you've completed it."
 msgstr "您現在將前往 {paymentProviderName} 完成付款。完成後請返回 {productName}。"
+
+#. Button on the stage card at the top of the channel list, shown as unavailable while you are on stage, its screen is open and there is nothing to do.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You are on stage"
+msgstr "您在台上"
 
 #. Session-dismissible nagbar identifying a non-stable official desktop app build. {releaseChannel} is development, staging, or canary. {productName} is the fixed official desktop product name, not the active instance name.
 #: src/features/app/components/layout/app_layout/nagbars/BuildEnvironmentNagbar.tsx
@@ -45139,7 +45264,7 @@ msgstr "您可以在 {date} 前取回全部 {amount}。"
 msgid "You can get the full {amount} back until {date}. This also ends your subscription right away."
 msgstr "您可以在 {date} 前取回全部 {amount}。這也會立即結束您的訂閱。"
 
-#. Shown to listeners on a stage that has not started yet, above the Join stage button.
+#. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "You can join now and wait."
 msgstr ""
@@ -45554,21 +45679,6 @@ msgstr "您已達到 {count, plural, other {# 個已儲存的媒體項目}}的�
 msgid "You have been banned from this community."
 msgstr "您已被此社群停權。"
 
-#. Desktop notification when a stage moderator invites you to speak. {channel} is the stage channel name and {topic} the stage topic.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You have been invited to speak in {channel} about {topic}."
-msgstr ""
-
-#. Desktop notification when a stage moderator invites you to speak in a stage that has not started yet. {channel} is the stage channel name.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You have been invited to speak in {channel}."
-msgstr ""
-
-#. Bar at the top of the app when a stage moderator invited you to speak. Next to it are Accept and Decline buttons.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "You have been invited to speak."
-msgstr ""
-
 #: src/features/channel/components/barriers/BarrierComponents.tsx
 msgid "You have blocked {username}. Unblock them to send messages."
 msgstr "您已封鎖 {username}。解除封鎖才能傳送訊息。"
@@ -45618,6 +45728,11 @@ msgstr "您還沒有封鎖任何人。"
 #: src/features/theme_settings/components/QuickCssSection.tsx
 msgid "You haven't written any quick CSS yet."
 msgstr "您還沒有撰寫任何快速 CSS。"
+
+#. Title of the dialog shown the first time someone joins a stage channel. They are listening with the mic off.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You joined as a listener"
+msgstr "您以聽眾身分加入了"
 
 #. Intro copy in the keyboard navigation modal. {productName} is the app name.
 #: src/features/input/components/modals/KeyboardModeIntroModal.tsx

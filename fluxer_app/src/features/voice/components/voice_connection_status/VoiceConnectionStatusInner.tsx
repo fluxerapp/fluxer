@@ -6,6 +6,7 @@ import Channels from '@app/features/channel/state/Channels';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
+import Permission from '@app/features/permissions/state/Permission';
 import {Link} from '@app/features/platform/components/router/RouterReact';
 import {CheckboxItem} from '@app/features/ui/action_menu/ContextMenu';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
@@ -19,7 +20,8 @@ import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import {SignalStrengthIcon} from '@app/features/voice/components/SignalStrengthIcon';
-import {stageRoleLabel} from '@app/features/voice/components/stage/StageRoleControls';
+import {StageMusicToggle} from '@app/features/voice/components/stage/StageMusicToggle';
+import {StageAcceptInviteButton} from '@app/features/voice/components/stage/StageRoleControls';
 import {leaveStageOrConfirm} from '@app/features/voice/components/stage/StageTopicModal';
 import styles from '@app/features/voice/components/VoiceConnectionStatus.module.css';
 import {
@@ -35,11 +37,14 @@ import {
 } from '@app/features/voice/components/voice_connection_status/shared';
 import {VoiceDetailsPopout} from '@app/features/voice/components/voice_connection_status/VoiceDetailsPopout';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
+import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {readEffectiveNoiseSuppressionBackend} from '@app/features/voice/utils/noise_suppression/NoiseSuppressionRuntime';
-import {resolveStageRole} from '@app/features/voice/utils/StageUtils';
+import {IN_STAGE_STATUS_DESCRIPTOR} from '@app/features/voice/utils/StageMessageDescriptors';
 import {VOICE_DISCONNECT_DESCRIPTOR, VOICE_IN_CHAT_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
+import {isStageVideoAllowed} from '@app/features/voice/utils/VoicePermissionUtils';
 import {getActiveVoiceProcessingMode} from '@app/features/voice/utils/VoiceProcessingProfile';
+import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {ArrowClockwiseIcon, DesktopIcon, DeviceMobileIcon, PhoneXIcon, UsersIcon, XIcon} from '@phosphor-icons/react';
@@ -176,10 +181,10 @@ const ResolvedVoiceConnectionStatusInner = observer(function ResolvedVoiceConnec
 	);
 	const isPrivateChannel = channel.isPrivate();
 	const isStage = channel.isStage();
-	const stageRole = resolveStageRole(voiceState?.channel_id === channel.id ? voiceState : null);
+	const stageRole = StageOptimisticRoles.roleOf(voiceState?.channel_id === channel.id ? voiceState : null);
 	const getStatusText = () => {
 		if (isConnecting) return i18n._(CONNECTING_DESCRIPTOR);
-		if (isConnected && isStage) return i18n._(stageRoleLabel(stageRole));
+		if (isConnected && isStage) return i18n._(IN_STAGE_STATUS_DESCRIPTOR);
 		if (isConnected) return i18n._(VOICE_IN_CHAT_DESCRIPTOR);
 		return i18n._(DISCONNECTED_DESCRIPTOR);
 	};
@@ -188,7 +193,12 @@ const ResolvedVoiceConnectionStatusInner = observer(function ResolvedVoiceConnec
 		if (isConnected) return styles.statusConnected;
 		return styles.statusDisconnected;
 	};
+	const isStageSpeaker = stageRole === 'speaker';
 	const disconnectLabel = i18n._(VOICE_DISCONNECT_DESCRIPTOR);
+	const stageCanStream =
+		isStageSpeaker &&
+		Permission.can(Permissions.STREAM, {channelId: channel.id}) &&
+		isStageVideoAllowed(guild?.id ?? '', channel.id);
 	const shouldShowVoiceConnectionAvatarStack =
 		isConnected && !isStage && showVoiceConnectionAvatarStack && participantAvatarEntries.length > 0;
 	let channelRoute: string;
@@ -214,7 +224,7 @@ const ResolvedVoiceConnectionStatusInner = observer(function ResolvedVoiceConnec
 				className={styles.statusRow}
 				data-flx="voice.voice-connection-status.voice-connection-status-inner.status-row"
 			>
-				{isConnected && (
+				{isConnected ? (
 					<Tooltip
 						text={
 							currentLatency !== null
@@ -235,6 +245,12 @@ const ResolvedVoiceConnectionStatusInner = observer(function ResolvedVoiceConnec
 							/>
 						</div>
 					</Tooltip>
+				) : (
+					<div
+						className={styles.signalIcon}
+						aria-hidden={true}
+						data-flx="voice.voice-connection-status.voice-connection-status-inner.signal-icon-slot"
+					/>
 				)}
 				<Popout
 					data-flx="voice.voice-connection-status.voice-connection-status-inner.popout"
@@ -266,19 +282,34 @@ const ResolvedVoiceConnectionStatusInner = observer(function ResolvedVoiceConnec
 					className={styles.controls}
 					data-flx="voice.voice-connection-status.voice-connection-status-inner.controls"
 				>
-					<span
-						className={clsx(styles.controlSlot, isStage && stageRole !== 'speaker' && styles.controlReserved)}
-						aria-hidden={isStage && stageRole !== 'speaker' ? true : undefined}
-						data-flx="voice.voice-connection-status.voice-connection-status-inner.resolved-voice-connection-status-inner.control-slot"
-					>
-						<AudioProcessingButton
-							active={isProcessingActive}
-							label={noiseSuppressionTooltip}
-							onClick={openNoiseSuppressionModal}
-							pressed={isProcessingActive}
-							data-flx="voice.voice-connection-status.voice-connection-status-inner.audio-processing-button.open-noise-suppression-modal"
+					{isStage && isConnected && stageRole === 'invited' ? (
+						<StageAcceptInviteButton
+							channel={channel}
+							className={styles.controlButton}
+							data-flx="voice.voice-connection-status.voice-connection-status-inner.stage-accept-invite-button"
 						/>
-					</span>
+					) : (
+						<span
+							className={clsx(styles.controlSlot, isStage && !isStageSpeaker && styles.controlReserved)}
+							aria-hidden={isStage && !isStageSpeaker ? true : undefined}
+							data-flx="voice.voice-connection-status.voice-connection-status-inner.resolved-voice-connection-status-inner.control-slot"
+						>
+							<AudioProcessingButton
+								active={isProcessingActive}
+								label={noiseSuppressionTooltip}
+								onClick={openNoiseSuppressionModal}
+								pressed={isProcessingActive}
+								data-flx="voice.voice-connection-status.voice-connection-status-inner.audio-processing-button.open-noise-suppression-modal"
+							/>
+						</span>
+					)}
+					{isStage && (
+						<StageMusicToggle
+							className={styles.controlButton}
+							iconClassName={styles.icon}
+							data-flx="voice.voice-connection-status.voice-connection-status-inner.stage-music-toggle"
+						/>
+					)}
 					<Tooltip
 						text={disconnectLabel}
 						data-flx="voice.voice-connection-status.voice-connection-status-inner.tooltip--2"
@@ -412,14 +443,15 @@ const ResolvedVoiceConnectionStatusInner = observer(function ResolvedVoiceConnec
 					</div>
 				)}
 			</div>
-			{!isStage && (
-				<div
-					className={styles.mediaSection}
-					data-flx="voice.voice-connection-status.voice-connection-status-inner.media-section"
-				>
-					<LocalParticipantControls data-flx="voice.voice-connection-status.voice-connection-status-inner.local-participant-controls" />
-				</div>
-			)}
+			<div
+				className={styles.mediaSection}
+				data-flx="voice.voice-connection-status.voice-connection-status-inner.media-section"
+			>
+				<LocalParticipantControls
+					stage={isStage ? {speaker: isStageSpeaker, canStream: stageCanStream} : undefined}
+					data-flx="voice.voice-connection-status.voice-connection-status-inner.local-participant-controls"
+				/>
+			</div>
 		</div>
 	);
 });

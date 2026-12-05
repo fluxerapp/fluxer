@@ -344,23 +344,56 @@
 	-webkit-app-region: no-drag;
 }
 
+.headerContainerDesktop {
+	container: channel-header / inline-size;
+}
+
 .messageSearchFocusWrapper {
+	position: relative;
 	display: flex;
-	flex: 0 0 15.25rem;
-	width: 15.25rem;
-	min-width: 15.25rem;
-	max-width: 15.25rem;
+	align-items: center;
+	flex: 0 0 auto;
+	width: var(--channel-header-action-size);
+	height: var(--channel-header-action-size);
 }
 
 .messageSearchFocusWrapper > :first-child {
-	width: 15.25rem;
-	min-width: 15.25rem;
-	max-width: 15.25rem;
+	position: absolute;
+	inset-inline-end: 0;
+	top: 50%;
+	translate: 0 -50%;
+	width: var(--channel-header-action-size);
+	min-width: 0;
+	max-width: none;
+	opacity: 0;
 }
 
-.headerContainerThreadPanelOpen {
-	container-type: inline-size;
-	grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr);
+.messageSearchFocused > :first-child,
+.messageSearchExpanded > :first-child {
+	z-index: 2;
+	width: min(15.25rem, calc(100cqw - 8rem));
+	border-radius: var(--radius-xl);
+	background-color: var(--background-secondary-lighter);
+	opacity: 1;
+}
+
+.searchCompactButton {
+	position: absolute;
+	inset: 0;
+	display: flex;
+}
+
+.messageSearchFocused .searchCompactButton,
+.messageSearchExpanded .searchCompactButton {
+	display: none;
+}
+
+.overflowSlot {
+	display: flex;
+}
+
+.overflowMore {
+	display: none;
 }
 
 .headerContainerThreadPanelOpen .topicDivider,
@@ -368,21 +401,507 @@
 	display: none;
 }
 
-.headerContainerThreadPanelOpen .messageSearchFocusWrapper {
-	flex: 0 1 15.25rem;
-	width: 9rem;
-	min-width: 9rem;
+@container channel-header (width < 22.5rem) {
+	.keep1 {
+		position: absolute;
+		inset-inline-end: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.more1 {
+		display: flex;
+	}
 }
 
-.headerContainerThreadPanelOpen .messageSearchFocusWrapper > :first-child {
-	width: 100%;
-	min-width: 0;
+@container channel-header (width < 25rem) {
+	.keep2 {
+		position: absolute;
+		inset-inline-end: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.more2 {
+		display: flex;
+	}
 }
 
-@container (max-width: 32rem) {
-	.headerContainerThreadPanelOpen .messageSearchFocusWrapper {
-		width: var(--channel-header-action-size);
-		min-width: var(--channel-header-action-size);
+@container channel-header (width < 27.5rem) {
+	.keep3 {
+		position: absolute;
+		inset-inline-end: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.more3 {
+		display: flex;
+	}
+}
+
+@container channel-header (width < 30rem) {
+	.keep4 {
+		position: absolute;
+		inset-inline-end: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.more4 {
+		display: flex;
+	}
+}
+
+@container channel-header (width < 32.5rem) {
+	.keep5 {
+		position: absolute;
+		inset-inline-end: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.more5 {
+		display: flex;
+	}
+}
+
+@container channel-header (width < 35rem) {
+	.keep6 {
+		position: absolute;
+		inset-inline-end: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.more6 {
+		display: flex;
+	}
+}
+
+@container channel-header (width < 37.5rem) {
+	.keep7 {
+		position: absolute;
+		inset-inline-end: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.more7 {
+		display: flex;
+	}
+}
+
+@container channel-header (width < 40rem) {
+	.keep8 {
+		position: absolute;
+		inset-inline-end: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.more8 {
+		display: flex;
+	}
+}
+
+@container channel-header (width < 42.5rem) {
+	.keep9 {
+		position: absolute;
+		inset-inline-end: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.more9 {
+		display: flex;
+	}
+}
+
+@container channel-header (width < 45rem) {
+	.keep10 {
+		position: absolute;
+		inset-inline-end: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.more10 {
+		display: flex;
+	}
+}
+
+@container channel-header (width >= 25rem) {
+	.searchMedium2 {
+		width: 9rem;
+	}
+
+	.messageSearchFocusWrapper.searchMedium2 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchMedium2 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 27.5rem) {
+	.searchMedium3 {
+		width: 9rem;
+	}
+
+	.messageSearchFocusWrapper.searchMedium3 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchMedium3 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 30rem) {
+	.searchMedium4 {
+		width: 9rem;
+	}
+
+	.messageSearchFocusWrapper.searchMedium4 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchMedium4 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 32.5rem) {
+	.searchMedium5 {
+		width: 9rem;
+	}
+
+	.messageSearchFocusWrapper.searchMedium5 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchMedium5 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 35rem) {
+	.searchMedium6 {
+		width: 9rem;
+	}
+
+	.messageSearchFocusWrapper.searchMedium6 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchMedium6 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 37.5rem) {
+	.searchMedium7 {
+		width: 9rem;
+	}
+
+	.messageSearchFocusWrapper.searchMedium7 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchMedium7 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 40rem) {
+	.searchMedium8 {
+		width: 9rem;
+	}
+
+	.messageSearchFocusWrapper.searchMedium8 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchMedium8 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 42.5rem) {
+	.searchMedium9 {
+		width: 9rem;
+	}
+
+	.messageSearchFocusWrapper.searchMedium9 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchMedium9 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 45rem) {
+	.searchMedium10 {
+		width: 9rem;
+	}
+
+	.messageSearchFocusWrapper.searchMedium10 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchMedium10 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 47.5rem) {
+	.searchMedium11 {
+		width: 9rem;
+	}
+
+	.messageSearchFocusWrapper.searchMedium11 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchMedium11 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 50rem) {
+	.searchMedium12 {
+		width: 9rem;
+	}
+
+	.messageSearchFocusWrapper.searchMedium12 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchMedium12 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 32.5rem) {
+	.searchFull5 {
+		width: 15.25rem;
+	}
+
+	.messageSearchFocusWrapper.searchFull5 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchFull5 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 35rem) {
+	.searchFull6 {
+		width: 15.25rem;
+	}
+
+	.messageSearchFocusWrapper.searchFull6 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchFull6 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 37.5rem) {
+	.searchFull7 {
+		width: 15.25rem;
+	}
+
+	.messageSearchFocusWrapper.searchFull7 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchFull7 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 40rem) {
+	.searchFull8 {
+		width: 15.25rem;
+	}
+
+	.messageSearchFocusWrapper.searchFull8 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchFull8 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 42.5rem) {
+	.searchFull9 {
+		width: 15.25rem;
+	}
+
+	.messageSearchFocusWrapper.searchFull9 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchFull9 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 45rem) {
+	.searchFull10 {
+		width: 15.25rem;
+	}
+
+	.messageSearchFocusWrapper.searchFull10 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchFull10 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 47.5rem) {
+	.searchFull11 {
+		width: 15.25rem;
+	}
+
+	.messageSearchFocusWrapper.searchFull11 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchFull11 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 50rem) {
+	.searchFull12 {
+		width: 15.25rem;
+	}
+
+	.messageSearchFocusWrapper.searchFull12 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchFull12 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 52.5rem) {
+	.searchFull13 {
+		width: 15.25rem;
+	}
+
+	.messageSearchFocusWrapper.searchFull13 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchFull13 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 55rem) {
+	.searchFull14 {
+		width: 15.25rem;
+	}
+
+	.messageSearchFocusWrapper.searchFull14 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchFull14 .searchCompactButton {
+		display: none;
+	}
+}
+
+@container channel-header (width >= 57.5rem) {
+	.searchFull15 {
+		width: 15.25rem;
+	}
+
+	.messageSearchFocusWrapper.searchFull15 > :first-child {
+		position: static;
+		translate: none;
+		width: 100%;
+		opacity: 1;
+	}
+
+	.messageSearchFocusWrapper.searchFull15 .searchCompactButton {
+		display: none;
 	}
 }
 

@@ -4,6 +4,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import ContextMenu, {isContextMenuNodeTarget} from '@app/features/ui/state/ContextMenu';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {CALL_SURFACE_CLASS_NAME} from '@app/features/voice/components/CallSurface';
 import styles from '@app/features/voice/components/CompactVoiceCallView.module.css';
 import {CompactCallHeightToggleButton} from '@app/features/voice/components/compact_voice_call_view/CompactCallHeightToggleButton';
 import {COMPACT_HEIGHT_MIN} from '@app/features/voice/components/compact_voice_call_view/CompactVoiceCallHeightBounds';
@@ -32,8 +33,8 @@ import {
 	shouldRenderPoppedOutOverlay,
 } from '@app/features/voice/components/popout/PoppedOutSurfaceStateMachine';
 import {usePoppedOutTransition} from '@app/features/voice/components/popout/usePoppedOutTransition';
-import stageTokens from '@app/features/voice/components/stage/StageTokens.module.css';
-import {StageInviteButton, StageView} from '@app/features/voice/components/stage/StageView';
+import {isStageHudPinned} from '@app/features/voice/components/stage/StageHud';
+import {StageView} from '@app/features/voice/components/stage/StageView';
 import {useVoiceCallAppFullscreen} from '@app/features/voice/components/useVoiceCallAppFullscreen';
 import {useVoiceCallCornerLift} from '@app/features/voice/components/useVoiceCallCornerLift';
 import {useVoiceCallTracksAndLayout} from '@app/features/voice/components/useVoiceCallTracksAndLayout';
@@ -51,6 +52,7 @@ import {
 	asVoiceEngineConnectionState,
 	VoiceEngineConnectionState,
 } from '@app/features/voice/engine/VoiceConnectionStateMachine';
+import {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import CallState from '@app/features/voice/state/CallState';
 import {getCompactVoiceCallExpansionKey as getCompactHeightKey} from '@app/features/voice/state/CompactVoiceCallHeight';
 import PopoutWindowManager, {
@@ -58,12 +60,6 @@ import PopoutWindowManager, {
 	isVoicePopoutSupported,
 } from '@app/features/voice/state/PopoutWindowManager';
 import {useStageCounts} from '@app/features/voice/state/StageChannels';
-import StageWindowActions from '@app/features/voice/state/StageWindowActions';
-import {
-	STAGE_EXIT_FULL_SCREEN_DESCRIPTOR,
-	STAGE_FULL_SCREEN_DESCRIPTOR,
-	STAGE_POP_OUT_DESCRIPTOR,
-} from '@app/features/voice/utils/StageMessageDescriptors';
 import {VOICE_CALL_DESCRIPTOR as VOICE_CALL_TITLE_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {
 	ENTER_FULLSCREEN_DESCRIPTOR,
@@ -78,7 +74,6 @@ import type React from 'react';
 import {forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 const VOICE_CHROME_PIN_RELEASE_DELAY_MS = 320;
-const STAGE_CORNER_MENU_MAX_WIDTH = 672;
 export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = observer(
 	function CompactVoiceCallViewInner({
 		channel,
@@ -97,6 +92,7 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 	}) {
 		const {i18n} = useLingui();
 		const isStage = channel.isStage();
+		useVoiceRuntimeVersion();
 		const containerRef = useRef<HTMLElement>(null);
 		const hudPointerTimeoutRef = useRef<number | null>(null);
 		const {keyboardModeEnabled} = KeyboardMode;
@@ -161,6 +157,10 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 				),
 			[cameraTracksAll, screenShareTracks],
 		);
+		const stageTracks = useMemo(
+			() => (isStage ? [...screenShareTracks, ...cameraTracksAll] : []),
+			[isStage, screenShareTracks, cameraTracksAll],
+		);
 		const {shouldRenderCallLayout, useFullHeightCallLayout, shouldShowAvatarFallback, shouldForceFloatingHudVisible} =
 			useMemo(
 				() =>
@@ -205,13 +205,9 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 			isPointerHudActive && voiceCallStyles.pointerActive,
 			isChromePinned && voiceCallStyles.contextMenuActive,
 			keyboardModeEnabled && voiceCallStyles.keyboardModeActive,
+			isStage && voiceCallStyles.stageHud,
+			isStage && isStageHudPinned(channel) && voiceCallStyles.stageHudPinned,
 		);
-		const controlBarContent = hideControlBar
-			? null
-			: (controlBar ?? (
-					<VoiceControlBar data-flx="voice.compact-voice-call-view.compact-voice-call-view-inner.voice-control-bar" />
-				));
-		const hasControlBar = controlBarContent != null;
 		const handleToggleVoiceCallAppFullscreen = useCallback(() => {
 			if (!isVoiceCallAppFullscreen && onFullscreenRequest) {
 				onFullscreenRequest();
@@ -222,9 +218,6 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 		const fullscreenButtonLabel = isVoiceCallAppFullscreen
 			? i18n._(EXIT_FULLSCREEN_DESCRIPTOR)
 			: i18n._(ENTER_FULLSCREEN_DESCRIPTOR);
-		const stageFullscreenLabel = i18n._(
-			isVoiceCallAppFullscreen ? STAGE_EXIT_FULL_SCREEN_DESCRIPTOR : STAGE_FULL_SCREEN_DESCRIPTOR,
-		);
 		const FullscreenButtonIcon = useMemo(() => {
 			const BaseIcon = isVoiceCallAppFullscreen ? CornersInIcon : CornersOutIcon;
 			const BoldIcon = forwardRef<SVGSVGElement, React.ComponentProps<typeof BaseIcon>>((props, ref) => (
@@ -244,28 +237,12 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 			}
 		}, [channel.guildId, channel.id, channel.name, exitVoiceCallAppFullscreen, i18n, isVoiceCallAppFullscreen]);
 		const canPopOut = !isMobile && isVoicePopoutSupported();
-		const stageCornerInMenu =
-			isStage &&
-			!isMobile &&
-			!isVoiceCallAppFullscreen &&
-			compactCallMetrics != null &&
-			compactCallMetrics.width < STAGE_CORNER_MENU_MAX_WIDTH;
-		useEffect(() => {
-			if (!stageCornerInMenu) return;
-			StageWindowActions.set({
-				channelId: channel.id,
-				popOut: canPopOut ? handlePopOutCall : null,
-				fullscreen: supportsVoiceCallAppFullscreen ? handleToggleVoiceCallAppFullscreen : null,
-			});
-			return () => StageWindowActions.clear(channel.id);
-		}, [
-			stageCornerInMenu,
-			channel.id,
-			canPopOut,
-			handlePopOutCall,
-			supportsVoiceCallAppFullscreen,
-			handleToggleVoiceCallAppFullscreen,
-		]);
+		const controlBarContent = hideControlBar
+			? null
+			: (controlBar ?? (
+					<VoiceControlBar data-flx="voice.compact-voice-call-view.compact-voice-call-view-inner.voice-control-bar" />
+				));
+		const hasControlBar = controlBarContent != null;
 		const clearHudPointerTimeout = useCallback(() => {
 			if (hudPointerTimeoutRef.current == null) return;
 			window.clearTimeout(hudPointerTimeoutRef.current);
@@ -512,8 +489,9 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 				ref={controlBarRef}
 				className={clsx(
 					styles.controlBarSection,
-					isStage && stageTokens.tokens,
+					CALL_SURFACE_CLASS_NAME,
 					isStage && styles.stageControlBarSection,
+					isStage && voiceCallStyles.stageHudItem,
 					!isStage && voiceCallStyles.voiceChrome,
 					!isStage && voiceCallStyles.voiceEdgeFadeBottom,
 				)}
@@ -546,14 +524,18 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 				<VoiceDebugStatsForwarder data-flx="voice.compact-voice-call-view.compact-voice-call-view-inner.voice-debug-stats-forwarder" />
 				<div
 					ref={contentAreaRef}
-					className={clsx(styles.contentArea, shouldShowAvatarFallback && styles.contentAreaAudioOnly)}
+					className={clsx(
+						styles.contentArea,
+						CALL_SURFACE_CLASS_NAME,
+						shouldShowAvatarFallback && styles.contentAreaAudioOnly,
+					)}
 					data-audio-only={shouldShowAvatarFallback ? 'true' : undefined}
 					data-flx="voice.compact-voice-call-view.compact-voice-call-view-inner.content-area"
 				>
 					{isStage ? (
 						<StageView
 							channel={channel}
-							media={hasRenderableCallMedia ? layoutNode : undefined}
+							tracks={stageTracks}
 							data-flx="voice.compact-voice-call-view.compact-voice-call-view-inner.stage-view"
 						/>
 					) : (
@@ -574,16 +556,14 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 				<VoiceCallCornerControls
 					wrapClassName={clsx(
 						styles.fullscreenButtonWrap,
-						isStage && stageTokens.tokens,
-						isStage && styles.stageCornerWrap,
-						!isStage && voiceCallStyles.voiceChrome,
+						CALL_SURFACE_CLASS_NAME,
+						isStage ? voiceCallStyles.stageHudItem : voiceCallStyles.voiceChrome,
 					)}
-					showPopout={canPopOut && !stageCornerInMenu}
+					showPopout={canPopOut}
 					onPopOut={handlePopOutCall}
-					popOutLabel={isStage ? i18n._(STAGE_POP_OUT_DESCRIPTOR) : undefined}
-					showFullscreen={supportsVoiceCallAppFullscreen && !(isStage && isMobile) && !stageCornerInMenu}
+					showFullscreen={supportsVoiceCallAppFullscreen}
 					isFullscreen={isVoiceCallAppFullscreen}
-					fullscreenLabel={isStage ? stageFullscreenLabel : fullscreenButtonLabel}
+					fullscreenLabel={fullscreenButtonLabel}
 					fullscreenIcon={FullscreenButtonIcon}
 					onToggleFullscreen={handleToggleVoiceCallAppFullscreen}
 					volumeControl={
@@ -596,13 +576,6 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 					}
 					data-flx="voice.compact-voice-call-view.compact-voice-call-view-inner.voice-call-corner-controls"
 				/>
-				{isStage && !isMobile && !stageCornerInMenu && (
-					<StageInviteButton
-						channel={channel}
-						className={styles.stageInviteCorner}
-						data-flx="voice.compact-voice-call-view.compact-voice-call-view-inner.stage-invite-button"
-					/>
-				)}
 				{shouldRenderPoppedOutOverlay(poppedOutTransition.snapshot) && (
 					<PoppedOutOverlay
 						popoutKey={getVoiceCallPopoutKey(channel.id)}

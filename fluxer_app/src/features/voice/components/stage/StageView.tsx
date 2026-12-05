@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
+import Authentication from '@app/features/auth/state/Authentication';
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Permission from '@app/features/permissions/state/Permission';
 import * as PermissionUtils from '@app/features/permissions/utils/PermissionUtils';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import {UNFOCUS_DESCRIPTOR} from '@app/features/ui/action_menu/items/voice_participant_menu_data/shared';
 import {VoiceParticipantContextMenu} from '@app/features/ui/action_menu/VoiceParticipantContextMenu';
-import {Button} from '@app/features/ui/button/Button';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import {Avatar} from '@app/features/ui/components/Avatar';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
@@ -20,45 +21,54 @@ import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
+import {CALL_SURFACE_CLASS_NAME} from '@app/features/voice/components/CallSurface';
 import {getPlaceholderAvatarColor} from '@app/features/voice/components/GetPlaceholderAvatarColor';
 import {LazyCompactVoiceCallViewInner} from '@app/features/voice/components/LazyVoiceComponents';
-import {openStageInvite} from '@app/features/voice/components/stage/StageHeader';
+import {StageInviteStrip, useStageSpeakerInvite} from '@app/features/voice/components/stage/StageInviteModal';
+import inviteStyles from '@app/features/voice/components/stage/StageInviteModal.module.css';
 import {
 	buildStageRows,
-	mediaTop,
+	focusHeightFor,
 	placeAudience,
+	placeFocus,
 	placeSpeaker,
 	resolveStageLayoutMetrics,
 	type StageLayoutMetrics,
 	visibleAudienceRange,
 } from '@app/features/voice/components/stage/StageLayout';
 import tokens from '@app/features/voice/components/stage/StageTokens.module.css';
-import {openStageTopicModal} from '@app/features/voice/components/stage/StageTopicModal';
+import {openStageTopicModal, openStartStageDraft} from '@app/features/voice/components/stage/StageTopicModal';
 import styles from '@app/features/voice/components/stage/StageView.module.css';
+import {type StreamTrackInfo, useStreamTrackInfo} from '@app/features/voice/components/useStreamTrackInfo';
 import {
 	useVoiceParticipantAvatarEntries,
 	type VoiceParticipantAvatarEntry,
 } from '@app/features/voice/components/VoiceParticipantAvatarList';
+import {VoiceParticipantTile} from '@app/features/voice/components/VoiceParticipantTile';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
+import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import StageChannels, {
 	buildStageAudienceRanges,
 	type StageAudienceRow,
 	useStageCounts,
 } from '@app/features/voice/state/StageChannels';
+import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import StagePanel, {type StageSectionKind} from '@app/features/voice/state/StagePanel';
+import StageStartDraft from '@app/features/voice/state/StageStartDraft';
+import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import {
 	AUDIENCE_HAND_LABEL_DESCRIPTOR,
 	AUDIENCE_INVITED_LABEL_DESCRIPTOR,
 	COLLAPSE_SECTION_DESCRIPTOR,
 	EXPAND_SECTION_DESCRIPTOR,
 	JOIN_AND_WAIT_DESCRIPTOR,
+	JOIN_STAGE_CHANNEL_LABEL_DESCRIPTOR,
 	JOIN_STAGE_DESCRIPTOR,
 	JOIN_WITHOUT_STARTING_DESCRIPTION_DESCRIPTOR,
 	JOIN_WITHOUT_STARTING_DESCRIPTOR,
-	MANY_SPEAKING_DESCRIPTOR,
 	NOBODY_LISTENING_DESCRIPTOR,
 	NOBODY_SPEAKING_DESCRIPTOR,
-	ONE_SPEAKING_DESCRIPTOR,
 	SPEAKER_TILE_LABEL_DESCRIPTOR,
 	SPEAKER_TILE_MUTED_LABEL_DESCRIPTOR,
 	STAGE_AUDIENCE_COUNT_DESCRIPTOR,
@@ -66,38 +76,53 @@ import {
 	STAGE_CURRENTLY_SPEAKING_DESCRIPTOR,
 	STAGE_ENDED_DESCRIPTOR,
 	STAGE_ENDED_EMPTY_DESCRIPTOR,
-	STAGE_INVITE_DESCRIPTOR,
 	STAGE_MODERATOR_DESCRIPTOR,
 	STAGE_NOT_STARTED_DESCRIPTOR,
 	STAGE_PEOPLE_SPEAKING_DESCRIPTOR,
 	STAGE_SPEAKERS_HEADING_DESCRIPTOR,
 	STAGE_SPEAKING_COUNT_DESCRIPTOR,
+	STAGE_WAITING_LISTENER_DESCRIPTOR,
+	STAGE_WAITING_MANY_DESCRIPTOR,
+	STAGE_WAITING_MODERATOR_DESCRIPTOR,
+	STAGE_WAITING_ONE_DESCRIPTOR,
+	STAGE_WAITING_TITLE_DESCRIPTOR,
+	STAGE_WAITING_TWO_DESCRIPTOR,
 	START_STAGE_DESCRIPTION_DESCRIPTOR,
 	START_STAGE_DESCRIPTOR,
-	TWO_SPEAKING_DESCRIPTOR,
 	WAITING_TO_START_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
 import {canModerateStage} from '@app/features/voice/utils/StageUtils';
+import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {isStageModerator} from '@fluxer/constants/src/StageConstants';
 import {useLingui} from '@lingui/react/macro';
 import {
+	isTrackReference,
+	ParticipantContext,
+	TrackRefContext,
+	type TrackReferenceOrPlaceholder,
+} from '@livekit/components-react';
+import {
 	BroadcastIcon,
 	CaretDownIcon,
 	CaretRightIcon,
+	CornersInIcon,
 	HandPalmIcon,
+	HeadphonesIcon,
 	MicrophoneIcon,
 	MicrophoneSlashIcon,
 	ShieldStarIcon,
-	UsersIcon,
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
+import type {Participant} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 const SPEAKER_HEADING_PREVIEW_LIMIT = 10;
-const NOT_LIVE_MODERATOR_HEIGHT = 112;
+const NOTICE_HEIGHT = 56;
+const MOBILE_NOTICE_HEIGHT = 96;
+const START_PROMPT_RESERVE = 96;
 
 type I18n = ReturnType<typeof useLingui>['i18n'];
 
@@ -117,24 +142,6 @@ function avatarColorStyle(user: User | null | undefined): React.CSSProperties | 
 
 function formatCount(i18n: I18n, value: number): string {
 	return new Intl.NumberFormat(i18n.locale).format(value);
-}
-
-function speakingSummary(
-	i18n: I18n,
-	speakers: ReadonlyArray<VoiceParticipantAvatarEntry>,
-	channel: Channel,
-): string | null {
-	const [first, second] = speakers;
-	if (!first) return null;
-	if (!second) return i18n._(ONE_SPEAKING_DESCRIPTOR, {name: speakerName(first, channel)});
-	if (speakers.length === 2) {
-		return i18n._(TWO_SPEAKING_DESCRIPTOR, {first: speakerName(first, channel), second: speakerName(second, channel)});
-	}
-	return i18n._(MANY_SPEAKING_DESCRIPTOR, {
-		first: speakerName(first, channel),
-		second: speakerName(second, channel),
-		count: speakers.length - 2,
-	});
 }
 
 function StageOption({
@@ -293,6 +300,144 @@ const PreviewTiles = observer(function PreviewTiles({
 	);
 });
 
+interface WaitingPerson {
+	user: User;
+	name: string;
+}
+
+const StageWaitingLine = observer(function StageWaitingLine({channel}: {channel: Channel}) {
+	const {i18n} = useLingui();
+	const guildId = channel.guildId ?? '';
+	const speakers = useStageSpeakers(channel);
+	const counts = useStageCounts(channel.guildId, channel.id);
+	const audience = StageChannels.getAudienceView(channel.id);
+	useEffect(() => {
+		StageChannels.setAudienceRanges(channel.id, buildStageAudienceRanges(0, 1));
+	}, [channel.id]);
+	const selfId = Authentication.currentUserId;
+	const selfListening = VoiceRuntime.channelId === channel.id && !speakers.some((entry) => entry.userId === selfId);
+	const people: Array<WaitingPerson> = [];
+	const seen = new Set<string>();
+	if (selfId) seen.add(selfId);
+	for (const entry of speakers) seen.add(entry.userId);
+	for (const row of audience?.items.slice(0, 3) ?? []) {
+		const user = row ? Users.getUser(row.userId) : null;
+		if (!row || !user || seen.has(row.userId) || people.length === 2) continue;
+		seen.add(row.userId);
+		people.push({user, name: row.nick ?? NicknameUtils.getNickname(user, guildId || undefined, channel.id)});
+	}
+	const total = Math.max(counts.listeners - (selfListening ? 1 : 0), people.length);
+	const [first, second] = people;
+	let text = '';
+	if (first && total === 1) text = i18n._(STAGE_WAITING_ONE_DESCRIPTOR, {name: first.name});
+	else if (first && second && total === 2) {
+		text = i18n._(STAGE_WAITING_TWO_DESCRIPTOR, {first: first.name, second: second.name});
+	} else if (first && total > 1) text = i18n._(STAGE_WAITING_MANY_DESCRIPTOR, {name: first.name, count: total - 1});
+	return (
+		<p
+			className={clsx(styles.waitingLine, !text && styles.reserved)}
+			aria-live="polite"
+			data-flx="voice.stage.stage-view.stage-waiting-line.line"
+		>
+			{people.length > 0 && (
+				<span
+					className={styles.waitingAvatars}
+					aria-hidden={true}
+					data-flx="voice.stage.stage-view.stage-waiting-line.avatar"
+				>
+					{people.map((person) => (
+						<span
+							key={person.user.id}
+							className={styles.waitingAvatar}
+							data-flx="voice.stage.stage-view.stage-waiting-line.avatar-item"
+						>
+							<Avatar
+								user={person.user}
+								size={20}
+								guildId={guildId || undefined}
+								data-flx="voice.stage.stage-view.stage-waiting-line.avatar-image"
+							/>
+						</span>
+					))}
+				</span>
+			)}
+			<span className={styles.waitingText} data-flx="voice.stage.stage-view.stage-waiting-line.text">
+				{text}
+			</span>
+		</p>
+	);
+});
+
+const StageWaiting = observer(function StageWaiting({
+	channel,
+	prejoin,
+}: {
+	channel: Channel;
+	prejoin?: {onJoin: () => void; submitting: boolean};
+}) {
+	const {i18n} = useLingui();
+	const moderator = prejoin != null && canModerateStage(channel);
+	const locked = !Permission.can(Permissions.CONNECT, channel);
+	const ended = prejoin != null && StageChannels.hasEnded(channel.id);
+	const busy = prejoin?.submitting ?? false;
+	let subtitle = '';
+	if (moderator) subtitle = i18n._(STAGE_WAITING_MODERATOR_DESCRIPTOR);
+	else if (prejoin && !ended) subtitle = i18n._(JOIN_AND_WAIT_DESCRIPTOR);
+	else if (!ended) subtitle = i18n._(STAGE_WAITING_LISTENER_DESCRIPTOR);
+	return (
+		<div className={styles.waiting} data-stage-waiting="" data-flx="voice.stage.stage-view.stage-waiting.waiting">
+			<div className={styles.waitingBox} data-flx="voice.stage.stage-view.stage-waiting.box">
+				<h2 className={styles.waitingTitle} data-flx="voice.stage.stage-view.stage-waiting.title">
+					{i18n._(ended ? STAGE_ENDED_DESCRIPTOR : STAGE_WAITING_TITLE_DESCRIPTOR)}
+				</h2>
+				<p className={styles.waitingSubtitle} data-flx="voice.stage.stage-view.stage-waiting.subtitle">
+					{subtitle}
+				</p>
+				{moderator && prejoin && (
+					<div className={styles.waitingOptions} data-flx="voice.stage.stage-view.stage-waiting.options">
+						<StartStageOption
+							channel={channel}
+							onStart={() => openStartStageDraft(channel)}
+							disabled={locked || busy}
+							data-flx="voice.stage.stage-view.stage-waiting.start-stage-option"
+						/>
+						<StageOption
+							icon={
+								<MicrophoneIcon
+									size={remFromPx(20)}
+									weight="fill"
+									data-flx="voice.stage.stage-view.stage-waiting.microphone-icon"
+								/>
+							}
+							title={i18n._(JOIN_WITHOUT_STARTING_DESCRIPTOR)}
+							description={i18n._(JOIN_WITHOUT_STARTING_DESCRIPTION_DESCRIPTOR)}
+							primary={false}
+							disabled={locked || busy}
+							onClick={prejoin.onJoin}
+							data-flx="voice.stage.stage-view.stage-waiting.continue-without-starting"
+						/>
+					</div>
+				)}
+				{!moderator && prejoin && !ended && (
+					<div className={styles.waitingAction} data-flx="voice.stage.stage-view.stage-waiting.action">
+						<button
+							type="button"
+							className={clsx(tokens.liveButton, styles.liveJoinButton)}
+							disabled={locked || prejoin.submitting}
+							onClick={prejoin.onJoin}
+							aria-label={i18n._(JOIN_STAGE_CHANNEL_LABEL_DESCRIPTOR, {channel: channel.name ?? ''})}
+							data-flx="voice.stage.stage-view.stage-waiting.button.join"
+						>
+							{i18n._(JOIN_STAGE_DESCRIPTOR)}
+						</button>
+					</div>
+				)}
+				<StageWaitingLine channel={channel} data-flx="voice.stage.stage-view.stage-waiting.line" />
+			</div>
+		</div>
+	);
+});
+
 const StagePrejoin = observer(function StagePrejoin({
 	channel,
 	onJoin,
@@ -303,40 +448,33 @@ const StagePrejoin = observer(function StagePrejoin({
 	submitting: boolean;
 }) {
 	const {i18n} = useLingui();
-	const instance = StageChannels.getInstance(channel.id);
+	const instance = StageStartDraft.hidesStage(channel.id) ? null : StageChannels.getInstance(channel.id);
 	const speakers = useStageSpeakers(channel);
-	const moderator = canModerateStage(channel);
 	const locked = !Permission.can(Permissions.CONNECT, channel);
-	const ended = StageChannels.hasEnded(channel.id);
 	useEffect(() => {
 		void LazyCompactVoiceCallViewInner.preload();
 	}, []);
-	const startStage = () => {
-		onJoin();
-		openStageTopicModal(channel, 'start');
-	};
-	const joinButton = (
-		<button
-			type="button"
-			className={clsx(tokens.liveButton, styles.liveJoinButton)}
-			disabled={locked || submitting}
-			onClick={onJoin}
-			data-flx="voice.stage.stage-view.stage-prejoin.button.join"
-		>
-			{i18n._(JOIN_STAGE_DESCRIPTOR)}
-		</button>
-	);
-	let content: React.ReactNode;
-	if (instance) {
-		const [first] = speakers;
-		let summary = i18n._(NOBODY_SPEAKING_DESCRIPTOR);
-		if (first && speakers.length === 1) {
-			summary = i18n._(STAGE_CURRENTLY_SPEAKING_DESCRIPTOR, {name: speakerName(first, channel)});
-		} else if (first) {
-			summary = i18n._(STAGE_PEOPLE_SPEAKING_DESCRIPTOR, {count: speakers.length});
-		}
-		content = (
-			<>
+	if (!instance) {
+		return (
+			<div className={styles.prejoin} data-flx="voice.stage.stage-view.stage-prejoin.prejoin">
+				<StageWaiting
+					channel={channel}
+					prejoin={{onJoin, submitting}}
+					data-flx="voice.stage.stage-view.stage-prejoin.stage-waiting"
+				/>
+			</div>
+		);
+	}
+	const [first] = speakers;
+	let summary = i18n._(NOBODY_SPEAKING_DESCRIPTOR);
+	if (first && speakers.length === 1) {
+		summary = i18n._(STAGE_CURRENTLY_SPEAKING_DESCRIPTOR, {name: speakerName(first, channel)});
+	} else if (first) {
+		summary = i18n._(STAGE_PEOPLE_SPEAKING_DESCRIPTOR, {count: speakers.length});
+	}
+	return (
+		<div className={styles.prejoin} data-flx="voice.stage.stage-view.stage-prejoin.prejoin">
+			<div className={styles.stateBox} data-flx="voice.stage.stage-view.stage-prejoin.state-box">
 				<PreviewTiles
 					channel={channel}
 					speakers={speakers}
@@ -345,110 +483,23 @@ const StagePrejoin = observer(function StagePrejoin({
 				<h2 className={styles.prejoinHeading} data-flx="voice.stage.stage-view.stage-prejoin.heading">
 					{channel.name}
 				</h2>
-				<p
-					key={summary}
-					className={styles.prejoinSummary}
-					data-flx="voice.stage.stage-view.stage-prejoin.prejoin-summary"
-				>
+				<p className={styles.prejoinSummary} data-flx="voice.stage.stage-view.stage-prejoin.prejoin-summary">
 					{summary}
 				</p>
 				<div className={styles.prejoinAction} data-flx="voice.stage.stage-view.stage-prejoin.prejoin-action">
-					{joinButton}
-				</div>
-			</>
-		);
-	} else if (moderator) {
-		content = (
-			<>
-				<StageDisc channel={channel} data-flx="voice.stage.stage-view.stage-prejoin.stage-disc" />
-				<h2 className={styles.stateTitle} data-flx="voice.stage.stage-view.stage-prejoin.state-title">
-					{i18n._(ended ? STAGE_ENDED_DESCRIPTOR : STAGE_NOT_STARTED_DESCRIPTOR)}
-				</h2>
-				<div className={styles.options} data-flx="voice.stage.stage-view.stage-prejoin.options">
-					<StartStageOption
-						channel={channel}
-						onStart={startStage}
-						disabled={locked || submitting}
-						data-flx="voice.stage.stage-view.stage-prejoin.start-stage-option"
-					/>
-					<StageOption
-						icon={
-							<MicrophoneIcon
-								size={remFromPx(20)}
-								weight="fill"
-								data-flx="voice.stage.stage-view.stage-prejoin.microphone-icon"
-							/>
-						}
-						title={i18n._(JOIN_WITHOUT_STARTING_DESCRIPTOR)}
-						description={i18n._(JOIN_WITHOUT_STARTING_DESCRIPTION_DESCRIPTOR)}
-						primary={false}
+					<button
+						type="button"
+						className={clsx(tokens.liveButton, styles.liveJoinButton)}
 						disabled={locked || submitting}
 						onClick={onJoin}
-						data-flx="voice.stage.stage-view.stage-prejoin.join-without-starting"
-					/>
+						aria-label={i18n._(JOIN_STAGE_CHANNEL_LABEL_DESCRIPTOR, {channel: channel.name ?? ''})}
+						data-flx="voice.stage.stage-view.stage-prejoin.button.join"
+					>
+						{i18n._(JOIN_STAGE_DESCRIPTOR)}
+					</button>
 				</div>
-			</>
-		);
-	} else if (ended) {
-		content = (
-			<>
-				<StageDisc channel={channel} data-flx="voice.stage.stage-view.stage-prejoin.stage-disc--2" />
-				<h2 className={styles.stateTitle} data-flx="voice.stage.stage-view.stage-prejoin.state-title--2">
-					{i18n._(STAGE_ENDED_DESCRIPTOR)}
-				</h2>
-			</>
-		);
-	} else {
-		content = (
-			<>
-				<StageDisc channel={channel} data-flx="voice.stage.stage-view.stage-prejoin.stage-disc--3" />
-				<h2 className={styles.stateTitle} data-flx="voice.stage.stage-view.stage-prejoin.state-title--3">
-					{i18n._(STAGE_NOT_STARTED_DESCRIPTOR)}
-				</h2>
-				<p className={styles.stateLine} data-flx="voice.stage.stage-view.stage-prejoin.state-line">
-					{i18n._(JOIN_AND_WAIT_DESCRIPTOR)}
-				</p>
-				<div className={styles.prejoinAction} data-flx="voice.stage.stage-view.stage-prejoin.prejoin-action--2">
-					{joinButton}
-				</div>
-			</>
-		);
-	}
-	const stateKey = instance ? 'live' : `${moderator ? 'moderator' : 'listener'}-${ended ? 'ended' : 'idle'}`;
-	return (
-		<div className={styles.prejoin} data-flx="voice.stage.stage-view.stage-prejoin.prejoin">
-			<div key={stateKey} className={styles.stateBox} data-flx="voice.stage.stage-view.stage-prejoin.state-box">
-				{content}
 			</div>
-			<StageInviteButton
-				channel={channel}
-				className={styles.prejoinInvite}
-				data-flx="voice.stage.stage-view.stage-prejoin.stage-invite-button"
-			/>
 		</div>
-	);
-});
-
-export const StageInviteButton = observer(function StageInviteButton({
-	channel,
-	className,
-}: {
-	channel: Channel;
-	className: string;
-}) {
-	const {i18n} = useLingui();
-	if (!Permission.can(Permissions.CREATE_INSTANT_INVITE, channel)) return null;
-	return (
-		<Button
-			variant="secondary"
-			small
-			fitContent
-			className={className}
-			onClick={() => openStageInvite(channel)}
-			data-flx="voice.stage.stage-view.stage-invite-button.button.invite"
-		>
-			{i18n._(STAGE_INVITE_DESCRIPTOR)}
-		</Button>
 	);
 });
 
@@ -499,6 +550,140 @@ function ProfileTarget({
 	);
 }
 
+function ModeratorDisc() {
+	const {i18n} = useLingui();
+	return (
+		<Tooltip text={i18n._(STAGE_MODERATOR_DESCRIPTOR)} data-flx="voice.stage.stage-view.moderator-disc.tooltip">
+			<span
+				className={clsx(styles.disc, styles.discModerator)}
+				role="img"
+				aria-label={i18n._(STAGE_MODERATOR_DESCRIPTOR)}
+				data-flx="voice.stage.stage-view.moderator-disc.disc"
+			>
+				<ShieldStarIcon size={remFromPx(14)} weight="fill" data-flx="voice.stage.stage-view.moderator-disc.icon" />
+			</span>
+		</Tooltip>
+	);
+}
+
+function ModeratorNameIcon() {
+	const {i18n} = useLingui();
+	return (
+		<Tooltip text={i18n._(STAGE_MODERATOR_DESCRIPTOR)} data-flx="voice.stage.stage-view.moderator-name-icon.tooltip">
+			<span
+				className={styles.nameModerator}
+				role="img"
+				aria-label={i18n._(STAGE_MODERATOR_DESCRIPTOR)}
+				data-flx="voice.stage.stage-view.moderator-name-icon.icon-wrap"
+			>
+				<ShieldStarIcon size={remFromPx(14)} weight="fill" data-flx="voice.stage.stage-view.moderator-name-icon.icon" />
+			</span>
+		</Tooltip>
+	);
+}
+
+interface StageTileItem {
+	readonly key: string;
+	readonly entry: VoiceParticipantAvatarEntry;
+	readonly track: TrackReferenceOrPlaceholder | null;
+	readonly stream: boolean;
+}
+
+function buildStageTiles(
+	speakers: ReadonlyArray<VoiceParticipantAvatarEntry>,
+	tracks: ReadonlyArray<TrackReferenceOrPlaceholder>,
+): Array<StageTileItem> {
+	const cameras = new Map<string, TrackReferenceOrPlaceholder>();
+	const screens = new Map<string, TrackReferenceOrPlaceholder>();
+	for (const track of tracks) {
+		const {connectionId} = parseVoiceParticipantIdentity(track.participant.identity);
+		if (!connectionId) continue;
+		const source = asVoiceTrackSource(track.source);
+		if (source === VoiceTrackSource.ScreenShare && !screens.has(connectionId)) screens.set(connectionId, track);
+		else if (source === VoiceTrackSource.Camera && !cameras.has(connectionId)) cameras.set(connectionId, track);
+	}
+	const items: Array<StageTileItem> = [];
+	for (const entry of speakers) {
+		items.push({key: entry.connectionId, entry, track: cameras.get(entry.connectionId) ?? null, stream: false});
+		const screen = screens.get(entry.connectionId);
+		if (screen) items.push({key: `${entry.connectionId}:stream`, entry, track: screen, stream: true});
+	}
+	return items;
+}
+
+function isFocusedTile(item: StageTileItem, identity: string | null, source: string | null): boolean {
+	if (!item.track || !identity || item.track.participant.identity !== identity) return false;
+	if (source == null) return item.stream;
+	return asVoiceTrackSource(item.track.source) === source;
+}
+
+const DEFAULT_MEDIA_ASPECT = 16 / 9;
+
+function mediaAspect(track: TrackReferenceOrPlaceholder | null, info: StreamTrackInfo | null): number {
+	if (info) return info.width / info.height;
+	const dimensions = track && isTrackReference(track) ? track.publication.dimensions : undefined;
+	if (dimensions && dimensions.width > 0 && dimensions.height > 0) return dimensions.width / dimensions.height;
+	return DEFAULT_MEDIA_ASPECT;
+}
+
+const StageMediaTile = observer(function StageMediaTile({
+	channel,
+	track,
+	style,
+	moderatorBadge,
+	focused,
+}: {
+	channel: Channel;
+	track: TrackReferenceOrPlaceholder;
+	style: React.CSSProperties;
+	moderatorBadge: boolean;
+	focused: boolean;
+}) {
+	const {i18n} = useLingui();
+	return (
+		<div
+			className={styles.mediaTile}
+			style={style}
+			data-stage-media-tile={focused ? 'focused' : 'grid'}
+			data-flx="voice.stage.stage-view.stage-media-tile.tile"
+		>
+			<TrackRefContext.Provider value={track}>
+				<ParticipantContext.Provider value={track.participant as Participant}>
+					<VoiceParticipantTile
+						guildId={channel.guildId ?? undefined}
+						channelId={channel.id}
+						isPinned={focused}
+						nameBadge={
+							moderatorBadge ? (
+								<ModeratorNameIcon data-flx="voice.stage.stage-view.stage-media-tile.moderator-name-icon" />
+							) : undefined
+						}
+						data-flx="voice.stage.stage-view.stage-media-tile.participant-tile"
+					/>
+				</ParticipantContext.Provider>
+			</TrackRefContext.Provider>
+			{focused && (
+				<Tooltip text={i18n._(UNFOCUS_DESCRIPTOR)} data-flx="voice.stage.stage-view.stage-media-tile.unfocus-tooltip">
+					<button
+						type="button"
+						className={styles.unfocusButton}
+						aria-label={i18n._(UNFOCUS_DESCRIPTOR)}
+						onClick={() => VoiceCallLayoutCommands.setPinnedParticipant(null)}
+						data-flx="voice.stage.stage-view.stage-media-tile.button.unfocus"
+					>
+						<CornersInIcon
+							size={remFromPx(18)}
+							weight="fill"
+							aria-hidden={true}
+							data-flx="voice.stage.stage-view.stage-media-tile.corners-in-icon"
+						/>
+					</button>
+				</Tooltip>
+			)}
+		</div>
+	);
+});
+
 const SpeakerTile = observer(function SpeakerTile({
 	channel,
 	entry,
@@ -538,37 +723,32 @@ const SpeakerTile = observer(function SpeakerTile({
 		},
 		[entry.connectionId, entry.user, guildId, name],
 	);
+	const muteBadge = muted && (
+		<span
+			className={clsx(styles.nameMute, moderatorMuted && styles.discDanger)}
+			aria-hidden={true}
+			data-flx="voice.stage.stage-view.speaker-tile.mute"
+		>
+			<MicrophoneSlashIcon
+				size={remFromPx(14)}
+				weight="fill"
+				data-flx="voice.stage.stage-view.speaker-tile.mic-off-icon"
+			/>
+		</span>
+	);
 	const discs = (
 		<>
-			{moderatorBadge && (
-				<Tooltip
-					text={i18n._(STAGE_MODERATOR_DESCRIPTOR)}
-					data-flx="voice.stage.stage-view.speaker-tile.moderator-tooltip"
-				>
-					<span
-						className={clsx(styles.disc, styles.discModerator)}
-						role="img"
-						aria-label={i18n._(STAGE_MODERATOR_DESCRIPTOR)}
-						data-flx="voice.stage.stage-view.speaker-tile.moderator"
-					>
-						<ShieldStarIcon
-							size={remFromPx(14)}
-							weight="fill"
-							data-flx="voice.stage.stage-view.speaker-tile.shield-star-icon"
-						/>
-					</span>
-				</Tooltip>
-			)}
-			{muted && (
+			{compact && moderatorBadge && <ModeratorDisc data-flx="voice.stage.stage-view.speaker-tile.moderator-disc" />}
+			{compact && muted && (
 				<span
 					className={clsx(styles.disc, styles.discMute, moderatorMuted && styles.discDanger)}
 					aria-hidden={true}
-					data-flx="voice.stage.stage-view.speaker-tile.mute"
+					data-flx="voice.stage.stage-view.speaker-tile.compact-mute"
 				>
 					<MicrophoneSlashIcon
 						size={remFromPx(14)}
 						weight="fill"
-						data-flx="voice.stage.stage-view.speaker-tile.mic-off-icon"
+						data-flx="voice.stage.stage-view.speaker-tile.compact-mic-off-icon"
 					/>
 				</span>
 			)}
@@ -598,7 +778,13 @@ const SpeakerTile = observer(function SpeakerTile({
 					{compact && discs}
 				</span>
 				<span className={styles.speakerName} data-flx="voice.stage.stage-view.speaker-tile.speaker-name">
-					{name}
+					{!compact && moderatorBadge && (
+						<ModeratorNameIcon data-flx="voice.stage.stage-view.speaker-tile.moderator-name-icon" />
+					)}
+					{!compact && muteBadge}
+					<span className={styles.speakerNameText} data-flx="voice.stage.stage-view.speaker-tile.speaker-name-text">
+						{name}
+					</span>
 				</span>
 			</ProfileTarget>
 			{!compact && discs}
@@ -666,7 +852,7 @@ const AudienceCell = observer(function AudienceCell({
 				<span className={styles.audienceAvatar} data-flx="voice.stage.stage-view.audience-cell.audience-avatar">
 					<Avatar
 						user={user}
-						size={56}
+						size={64}
 						guildId={guildId || undefined}
 						avatarUrl={avatarUrl}
 						data-flx="voice.stage.stage-view.audience-cell.avatar"
@@ -677,11 +863,19 @@ const AudienceCell = observer(function AudienceCell({
 							aria-hidden={true}
 							data-flx="voice.stage.stage-view.audience-cell.hand-badge"
 						>
-							<HandPalmIcon
-								size={remFromPx(12)}
-								weight="fill"
-								data-flx="voice.stage.stage-view.audience-cell.hand-palm-icon"
-							/>
+							{invited ? (
+								<MicrophoneIcon
+									size={remFromPx(12)}
+									weight="fill"
+									data-flx="voice.stage.stage-view.audience-cell.invited-microphone-icon"
+								/>
+							) : (
+								<HandPalmIcon
+									size={remFromPx(12)}
+									weight="fill"
+									data-flx="voice.stage.stage-view.audience-cell.hand-palm-icon"
+								/>
+							)}
 						</span>
 					)}
 				</span>
@@ -710,6 +904,7 @@ function AudienceSkeleton({style}: {style: React.CSSProperties}) {
 const COMPACT_SPEAKER_AVATAR = 64;
 
 function speakerAvatarSize(tileHeight: number): number {
+	if (tileHeight >= 320) return 128;
 	if (tileHeight >= 160) return 96;
 	if (tileHeight >= 136) return 80;
 	if (tileHeight >= 104) return 64;
@@ -722,7 +917,9 @@ function placementStyle(placement: {x: number; y: number; width: number; height:
 		transform: `translate(${remFromPx(x)}, ${remFromPx(placement.y)})`,
 		width: remFromPx(placement.width),
 		height: remFromPx(placement.height),
-	};
+		'--stage-tile-width': remFromPx(placement.width),
+		'--stage-tile-height': remFromPx(placement.height),
+	} as React.CSSProperties;
 }
 
 function useElementSize(ref: React.RefObject<HTMLElement | null>): {width: number; height: number} {
@@ -762,42 +959,30 @@ function useModeratorFlags(channel: Channel, speakers: ReadonlyArray<VoicePartic
 const SectionHeading = observer(function SectionHeading({
 	channel,
 	section,
-	icon,
 	label,
 	count,
 	style,
 	preview,
-	reserved = false,
 }: {
 	channel: Channel;
 	section: StageSectionKind;
-	icon: React.ReactNode;
 	label: string;
 	count: string;
 	style: React.CSSProperties;
 	preview?: React.ReactNode;
-	reserved?: boolean;
 }) {
 	const {i18n} = useLingui();
 	const collapsed = StagePanel.isCollapsed(channel.id, section);
 	return (
-		<h3
-			className={clsx(styles.sectionHeading, reserved && styles.sectionHeadingReserved)}
-			style={style}
-			data-flx="voice.stage.stage-view.section-heading.heading"
-		>
+		<h3 className={styles.sectionHeading} style={style} data-flx="voice.stage.stage-view.section-heading.heading">
 			<button
 				type="button"
 				className={styles.sectionButton}
 				aria-expanded={!collapsed}
 				aria-label={i18n._(collapsed ? EXPAND_SECTION_DESCRIPTOR : COLLAPSE_SECTION_DESCRIPTOR, {section: label})}
-				tabIndex={reserved ? -1 : undefined}
 				onClick={() => StagePanel.toggleSection(channel.id, section)}
 				data-flx="voice.stage.stage-view.section-heading.button.toggle"
 			>
-				<span className={styles.sectionIcon} aria-hidden={true} data-flx="voice.stage.stage-view.section-heading.icon">
-					{icon}
-				</span>
 				<span className={styles.sectionLabel} data-flx="voice.stage.stage-view.section-heading.label">
 					{label}
 				</span>
@@ -868,15 +1053,17 @@ const StageCountsLine = observer(function StageCountsLine({
 				/>
 				{i18n._(STAGE_SPEAKING_COUNT_DESCRIPTOR, {count: counts.speakers})}
 			</span>
-			<span className={styles.countsItem} data-flx="voice.stage.stage-view.stage-counts-line.audience">
-				<UsersIcon
-					size={remFromPx(16)}
-					weight="fill"
-					aria-hidden={true}
-					data-flx="voice.stage.stage-view.stage-counts-line.users-icon"
-				/>
-				{i18n._(STAGE_AUDIENCE_COUNT_DESCRIPTOR, {count: counts.listeners})}
-			</span>
+			{counts.listeners > 0 && (
+				<span className={styles.countsItem} data-flx="voice.stage.stage-view.stage-counts-line.audience">
+					<HeadphonesIcon
+						size={remFromPx(16)}
+						weight="fill"
+						aria-hidden={true}
+						data-flx="voice.stage.stage-view.stage-counts-line.headphones-icon"
+					/>
+					{i18n._(STAGE_AUDIENCE_COUNT_DESCRIPTOR, {count: counts.listeners})}
+				</span>
+			)}
 		</p>
 	);
 });
@@ -893,7 +1080,7 @@ const StageTitle = observer(function StageTitle({
 	containerRef?: React.Ref<HTMLDivElement>;
 }) {
 	const {i18n} = useLingui();
-	const instance = StageChannels.getInstance(channel.id);
+	const instance = StageChannels.getShownInstance(channel.id);
 	const headingRef = useRef<HTMLHeadingElement>(null);
 	const [clamped, setClamped] = useState(false);
 	let text = i18n._(STAGE_NOT_STARTED_DESCRIPTOR);
@@ -926,41 +1113,33 @@ const StageTitle = observer(function StageTitle({
 	);
 });
 
-const NotLiveRow = observer(function NotLiveRow({
-	channel,
-	speakers,
-	style,
-}: {
-	channel: Channel;
-	speakers: ReadonlyArray<VoiceParticipantAvatarEntry>;
-	style: React.CSSProperties;
-}) {
-	const {i18n} = useLingui();
-	const summary = speakingSummary(i18n, speakers, channel);
+const StartPrompt = observer(function StartPrompt({channel}: {channel: Channel}) {
 	return (
-		<div className={styles.notLiveRow} style={style} data-flx="voice.stage.stage-view.not-live-row.row">
-			<div className={styles.notLiveBox} data-flx="voice.stage.stage-view.not-live-row.box">
-				<div className={styles.options} data-flx="voice.stage.stage-view.not-live-row.options">
-					<StartStageOption
-						channel={channel}
-						disabled={false}
-						data-flx="voice.stage.stage-view.not-live-row.start-stage-option"
-					/>
-				</div>
-				<p
-					key={summary ?? ''}
-					className={styles.notLiveFooter}
-					aria-live="polite"
-					data-flx="voice.stage.stage-view.not-live-row.footer"
-				>
-					{summary}
-				</p>
+		<div
+			className={styles.startPrompt}
+			data-stage-start-prompt=""
+			data-flx="voice.stage.stage-view.start-prompt.prompt"
+		>
+			<div className={styles.startPromptBox} data-flx="voice.stage.stage-view.start-prompt.box">
+				<StartStageOption
+					channel={channel}
+					disabled={false}
+					data-flx="voice.stage.stage-view.start-prompt.start-stage-option"
+				/>
 			</div>
 		</div>
 	);
 });
 
-const StageBody = observer(function StageBody({channel, media}: {channel: Channel; media?: React.ReactNode}) {
+const NO_TRACKS: ReadonlyArray<TrackReferenceOrPlaceholder> = [];
+
+const StageBody = observer(function StageBody({
+	channel,
+	tracks = NO_TRACKS,
+}: {
+	channel: Channel;
+	tracks?: ReadonlyArray<TrackReferenceOrPlaceholder>;
+}) {
 	const {i18n} = useLingui();
 	useVoiceRuntimeVersion();
 	const scrollerRef = useRef<ScrollerHandle>(null);
@@ -973,40 +1152,59 @@ const StageBody = observer(function StageBody({channel, media}: {channel: Channe
 	const viewportHeight = frameSize.height / remScale;
 	const mobile = MobileLayout.isMobileLayout();
 	const speakers = useStageSpeakers(channel);
+	const tiles = useMemo(() => buildStageTiles(speakers, tracks), [speakers, tracks]);
+	const pinnedIdentity = VoiceCallLayout.pinnedParticipantIdentity;
+	const pinnedSource = VoiceCallLayout.pinnedParticipantSource;
+	const focusedTile = tiles.find((item) => isFocusedTile(item, pinnedIdentity, pinnedSource)) ?? null;
+	const gridTiles = focusedTile ? tiles.filter((item) => item !== focusedTile) : tiles;
+	const focused = focusedTile !== null;
+	const focusedTrackInfo = useStreamTrackInfo(focusedTile?.track ?? null);
+	const focusAspect = mediaAspect(focusedTile?.track ?? null, focusedTrackInfo);
+	const compact = mobile && !tiles.some((item) => item.track !== null);
 	const panelOpen = StagePanel.get(channel.id) !== null;
 	const titleRef = useRef<HTMLDivElement>(null);
 	const titleSize = useElementSize(titleRef);
 	const titleHeight = titleSize.height > 0 ? Math.ceil(titleSize.height / remScale) : null;
 	const metrics: StageLayoutMetrics = useMemo(
-		() => resolveStageLayoutMetrics(width, mobile, speakers.length, panelOpen, titleHeight),
-		[width, mobile, speakers.length, panelOpen, titleHeight, zoomLevel],
+		() =>
+			resolveStageLayoutMetrics(width, mobile, gridTiles.length, panelOpen, titleHeight, {
+				compact,
+				focused,
+				viewportHeight,
+			}),
+		[width, mobile, gridTiles.length, panelOpen, titleHeight, compact, focused, viewportHeight, zoomLevel],
 	);
-	const instance = StageChannels.getInstance(channel.id);
+	const instance = StageChannels.getShownInstance(channel.id);
 	const stageCounts = useStageCounts(channel.guildId, channel.id);
-	const list = StageChannels.getAudienceList(channel.id);
+	const audience = StageChannels.getAudienceView(channel.id);
 	const moderator = canModerateStage(channel);
+	const localState = VoiceRuntime.getCurrentUserVoiceState(channel.guildId);
+	const connected = localState?.channel_id === channel.id;
 	const {moderators, serverMuted} = useModeratorFlags(channel, speakers);
-	const loaded = list?.loaded ?? false;
+	const loaded = audience?.loaded ?? false;
 	const count = loaded
-		? (list?.count ?? 0)
-		: Math.max(stageCounts.listeners, list?.count ?? 0, metrics.audienceColumns);
-	const mediaHeight = media
-		? Math.round(Math.min(Math.max(viewportHeight * 0.5, 160), 420, (metrics.inner * 9) / 16))
-		: 0;
-	const notLiveModerator = !instance && moderator;
+		? (audience?.count ?? 0)
+		: Math.max(stageCounts.listeners, audience?.count ?? 0, metrics.audienceColumns);
+	const invited = useStageSpeakerInvite(channel.id) !== null;
+	let noticeHeight = 0;
+	if (invited) noticeHeight = mobile ? MOBILE_NOTICE_HEIGHT : NOTICE_HEIGHT;
+	const startPrompt = !instance && moderator && connected;
+	const bottomReserve = startPrompt ? START_PROMPT_RESERVE : 0;
+	const focusHeight = focused ? focusHeightFor(metrics, viewportHeight, noticeHeight) : 0;
 	const speakersOpen = !StagePanel.isCollapsed(channel.id, 'speakers');
 	const audienceOpen = !StagePanel.isCollapsed(channel.id, 'audience');
 	const {rows, height} = useMemo(
 		() =>
 			buildStageRows(
 				metrics,
-				mediaHeight,
-				notLiveModerator ? 0 : speakers.length,
+				focusHeight,
+				gridTiles.length,
 				count,
-				{speakersOpen: speakersOpen || notLiveModerator, audienceOpen},
-				notLiveModerator ? NOT_LIVE_MODERATOR_HEIGHT : metrics.speakerHeight,
+				{speakersOpen, audienceOpen},
+				noticeHeight,
+				bottomReserve,
 			),
-		[metrics, mediaHeight, speakers.length, count, notLiveModerator, speakersOpen, audienceOpen],
+		[metrics, focusHeight, gridTiles.length, count, speakersOpen, audienceOpen, noticeHeight, bottomReserve],
 	);
 	const speakerTop = rows.find((row) => row.kind === 'speaker-row' || row.kind === 'speaker-empty')?.top ?? 0;
 	const audienceRow = rows.find((row) => row.kind === 'audience-row');
@@ -1025,6 +1223,8 @@ const StageBody = observer(function StageBody({channel, media}: {channel: Channe
 		const node = scrollerRef.current?.getViewportElement();
 		if (!node) return;
 		const next = node.scrollTop;
+		frameRef.current?.toggleAttribute('data-fade-top', next > 0);
+		frameRef.current?.toggleAttribute('data-fade-bottom', next + node.clientHeight < node.scrollHeight - 1);
 		setScrollOffset((previous) => {
 			const [previousFirst, previousLast] = rangeForOffsetRef.current(previous);
 			const [nextFirst, nextLast] = rangeForOffsetRef.current(next);
@@ -1035,11 +1235,9 @@ const StageBody = observer(function StageBody({channel, media}: {channel: Channe
 		rangeForOffsetRef.current = rangeForOffset;
 		handleScroll();
 	});
-	const speakerIds = new Set(speakers.map((entry) => entry.userId));
 	const cells: Array<React.ReactNode> = [];
 	for (let index = firstVisible; index <= lastVisible; index++) {
-		const row = list?.items[index] ?? null;
-		if (row && speakerIds.has(row.userId)) continue;
+		const row = audience?.items[index] ?? null;
 		const style = placementStyle(placeAudience(metrics, audienceTop, index));
 		cells.push(
 			row ? (
@@ -1064,7 +1262,23 @@ const StageBody = observer(function StageBody({channel, media}: {channel: Channe
 	else if (StageChannels.hasEnded(channel.id)) speakerEmptyDescriptor = STAGE_ENDED_EMPTY_DESCRIPTOR;
 	const speakerEmptyText = i18n._(speakerEmptyDescriptor);
 	const contentStyle = {'--stage-gutter': remFromPx(metrics.padding)} as React.CSSProperties;
-	const showSpeakerTiles = !notLiveModerator && speakersOpen;
+	const placedTiles: Array<{item: StageTileItem; style: React.CSSProperties; focused: boolean}> = [];
+	if (focusedTile) {
+		placedTiles.push({
+			item: focusedTile,
+			style: placementStyle(placeFocus(metrics, focusHeight, noticeHeight, focusAspect)),
+			focused: true,
+		});
+	}
+	if (speakersOpen) {
+		gridTiles.forEach((item, index) => {
+			placedTiles.push({
+				item,
+				style: placementStyle(placeSpeaker(metrics, speakerTop, index, gridTiles.length)),
+				focused: false,
+			});
+		});
+	}
 	return (
 		<div
 			ref={frameRef}
@@ -1084,15 +1298,6 @@ const StageBody = observer(function StageBody({channel, media}: {channel: Channe
 					style={{height: remFromPx(height)}}
 					data-flx="voice.stage.stage-view.stage-body.canvas"
 				>
-					{media && (
-						<div
-							className={styles.media}
-							style={{top: remFromPx(mediaTop(metrics)), height: remFromPx(mediaHeight)}}
-							data-flx="voice.stage.stage-view.stage-body.media"
-						>
-							{media}
-						</div>
-					)}
 					{rows.map((row) => {
 						const style = {transform: `translateY(${remFromPx(row.top)})`, height: remFromPx(row.height)};
 						if (row.kind === 'title') {
@@ -1113,13 +1318,6 @@ const StageBody = observer(function StageBody({channel, media}: {channel: Channe
 									key={row.key}
 									channel={channel}
 									section="speakers"
-									icon={
-										<MicrophoneIcon
-											size={remFromPx(20)}
-											weight="fill"
-											data-flx="voice.stage.stage-view.stage-body.microphone-icon"
-										/>
-									}
 									label={i18n._(STAGE_SPEAKERS_HEADING_DESCRIPTOR)}
 									count={formatCount(i18n, stageCounts.speakers)}
 									preview={
@@ -1130,7 +1328,6 @@ const StageBody = observer(function StageBody({channel, media}: {channel: Channe
 										/>
 									}
 									style={style}
-									reserved={notLiveModerator}
 									data-flx="voice.stage.stage-view.stage-body.speakers-heading"
 								/>
 							);
@@ -1141,13 +1338,6 @@ const StageBody = observer(function StageBody({channel, media}: {channel: Channe
 									key={row.key}
 									channel={channel}
 									section="audience"
-									icon={
-										<UsersIcon
-											size={remFromPx(20)}
-											weight="fill"
-											data-flx="voice.stage.stage-view.stage-body.users-icon"
-										/>
-									}
 									label={i18n._(STAGE_AUDIENCE_HEADING_DESCRIPTOR)}
 									count={formatCount(i18n, stageCounts.listeners)}
 									style={style}
@@ -1155,18 +1345,18 @@ const StageBody = observer(function StageBody({channel, media}: {channel: Channe
 								/>
 							);
 						}
+						if (row.kind === 'notice') {
+							return (
+								<StageInviteStrip
+									key={row.key}
+									channelId={channel.id}
+									style={style}
+									className={mobile ? inviteStyles.stripMobile : undefined}
+									data-flx="voice.stage.stage-view.stage-body.stage-invite-strip"
+								/>
+							);
+						}
 						if (row.kind === 'speaker-empty') {
-							if (notLiveModerator) {
-								return (
-									<NotLiveRow
-										key={row.key}
-										channel={channel}
-										speakers={speakers}
-										style={style}
-										data-flx="voice.stage.stage-view.stage-body.not-live-row"
-									/>
-								);
-							}
 							return (
 								<p
 									key={row.key}
@@ -1182,7 +1372,7 @@ const StageBody = observer(function StageBody({channel, media}: {channel: Channe
 							return (
 								<p
 									key={row.key}
-									className={styles.emptyRow}
+									className={clsx(styles.emptyRow, styles.emptyRowStart)}
 									style={style}
 									data-flx="voice.stage.stage-view.stage-body.empty-row--2"
 								>
@@ -1192,53 +1382,76 @@ const StageBody = observer(function StageBody({channel, media}: {channel: Channe
 						}
 						return null;
 					})}
-					{showSpeakerTiles &&
-						speakers.map((entry, index) => (
-							<SpeakerTile
-								key={entry.connectionId}
+					{placedTiles.map(({item, style, focused: isFocused}) =>
+						item.track ? (
+							<StageMediaTile
+								key={item.key}
 								channel={channel}
-								entry={entry}
-								moderatorBadge={moderators.has(entry.userId)}
-								moderatorMuted={serverMuted.has(entry.connectionId)}
-								avatarSize={metrics.mobile ? COMPACT_SPEAKER_AVATAR : speakerAvatarSize(metrics.speakerHeight)}
-								compact={metrics.mobile}
-								style={placementStyle(placeSpeaker(metrics, speakerTop, index, speakers.length))}
+								track={item.track}
+								style={style}
+								moderatorBadge={!item.stream && moderators.has(item.entry.userId)}
+								focused={isFocused}
+								data-flx="voice.stage.stage-view.stage-body.stage-media-tile"
+							/>
+						) : (
+							<SpeakerTile
+								key={item.key}
+								channel={channel}
+								entry={item.entry}
+								moderatorBadge={moderators.has(item.entry.userId)}
+								moderatorMuted={serverMuted.has(item.entry.connectionId)}
+								avatarSize={metrics.compact ? COMPACT_SPEAKER_AVATAR : speakerAvatarSize(metrics.speakerHeight)}
+								compact={metrics.compact}
+								style={style}
 								data-flx="voice.stage.stage-view.stage-body.speaker-tile"
 							/>
-						))}
+						),
+					)}
 					{cells}
 				</div>
 			</Scroller>
+			{startPrompt && <StartPrompt channel={channel} data-flx="voice.stage.stage-view.stage-body.start-prompt" />}
 		</div>
 	);
 });
 
 export const StageView = observer(function StageView({
 	channel,
-	media,
+	tracks,
 	prejoin,
 }: {
 	channel: Channel;
-	media?: React.ReactNode;
+	tracks?: ReadonlyArray<TrackReferenceOrPlaceholder>;
 	prejoin?: {onJoin: () => void; submitting: boolean};
 }) {
 	const mobile = MobileLayout.isMobileLayout();
+	useVoiceRuntimeVersion();
+	const localState = prejoin ? null : VoiceRuntime.getCurrentUserVoiceState(channel.guildId);
+	const localRole = StageOptimisticRoles.roleOf(localState?.channel_id === channel.id ? localState : null);
+	const waiting =
+		!prejoin && !StageChannels.getShownInstance(channel.id) && localRole !== 'speaker' && !canModerateStage(channel);
+	let content: React.ReactNode;
+	if (prejoin) {
+		content = (
+			<StagePrejoin
+				channel={channel}
+				onJoin={prejoin.onJoin}
+				submitting={prejoin.submitting}
+				data-flx="voice.stage.stage-view.stage-prejoin"
+			/>
+		);
+	} else if (waiting) {
+		content = <StageWaiting channel={channel} data-flx="voice.stage.stage-view.stage-waiting" />;
+	} else {
+		content = <StageBody channel={channel} tracks={tracks} data-flx="voice.stage.stage-view.stage-body" />;
+	}
 	return (
 		<div
-			className={clsx(tokens.tokens, styles.stage, mobile && styles.stageMobile)}
+			className={clsx(CALL_SURFACE_CLASS_NAME, styles.stage, mobile && styles.stageMobile)}
 			data-stage-view
 			data-flx="voice.stage.stage-view.stage"
 		>
-			{prejoin ? (
-				<StagePrejoin
-					channel={channel}
-					onJoin={prejoin.onJoin}
-					submitting={prejoin.submitting}
-					data-flx="voice.stage.stage-view.stage-prejoin"
-				/>
-			) : (
-				<StageBody channel={channel} media={media} data-flx="voice.stage.stage-view.stage-body" />
-			)}
+			{content}
 		</div>
 	);
 });

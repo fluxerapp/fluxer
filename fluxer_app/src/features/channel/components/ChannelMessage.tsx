@@ -43,6 +43,7 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import UserSettings from '@app/features/user/state/UserSettings';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {isStageSystemMessage} from '@app/features/voice/components/stage/StageSystemMessage';
 import {FLUXERBOT_ID} from '@fluxer/constants/src/AppConstants';
 import {MessagePreviewContext, MessageStates, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
@@ -547,7 +548,7 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 					shouldApplyGroupedLayout(message, prevMessage) &&
 					styles.messageGrouped,
 				systemFollowsSystem && styles.systemMessageFollowsSystem,
-				!previewContext && message.isMentioned() && styles.messageMentioned,
+				!previewContext && message.isMentioned() && !isStageSystemMessage(message) && styles.messageMentioned,
 				!previewContext &&
 					(isReplying || isHighlight || isJumpTarget) &&
 					(isReplying ? styles.messageReplying : styles.messageHighlight),

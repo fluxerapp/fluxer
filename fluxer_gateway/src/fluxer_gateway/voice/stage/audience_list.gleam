@@ -208,7 +208,9 @@ fn unsubscribe_elsewhere(run: Run, session: String, keep: ChannelId) -> Run {
 }
 
 pub fn flush(run: Run, env: Env) -> Run {
-  let run = stage_env.disarm(run, ListFlush)
+  let run =
+    stage_env.disarm(run, ListFlush)
+    |> stage_env.flushed(env, ListFlush)
   dict.fold(run.state.audiences, run, fn(acc, channel, aud) {
     case aud.list_dirty && !dict.is_empty(aud.subscribers) {
       True -> flush_one(acc, env, channel, aud)

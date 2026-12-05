@@ -10,11 +10,9 @@
 	width: 100%;
 	align-items: center;
 	gap: 0.375rem;
+	box-sizing: border-box;
 	border-radius: 0.375rem;
-	padding: 0.1875rem 0.5rem;
-	transition-property: color, background-color;
-	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-	transition-duration: 150ms;
+	padding: 0.1875rem 0.5rem 0.1875rem 2.125rem;
 	cursor: pointer;
 	text-align: start;
 	color: var(--voice-group-member, var(--text-primary-muted));
@@ -96,7 +94,6 @@
 
 .devicesContainer {
 	margin-top: 0.125rem;
-	margin-inline-start: 1rem;
 	display: flex;
 	flex-direction: column;
 	gap: 0.125rem;

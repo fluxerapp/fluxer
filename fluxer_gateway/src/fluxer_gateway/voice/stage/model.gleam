@@ -160,6 +160,7 @@ pub type StageState {
     upserts: Dict(ConnectionId, ChannelId),
     removes: Dict(ConnectionId, UserId),
     armed: Set(Wake),
+    flushed: Dict(Wake, Int),
     loaded: Bool,
     wave: List(Leaving),
     closing: Set(ChannelId),
@@ -173,6 +174,7 @@ pub fn new() -> StageState {
     upserts: dict.new(),
     removes: dict.new(),
     armed: set.new(),
+    flushed: dict.new(),
     loaded: False,
     wave: [],
     closing: set.new(),
@@ -491,10 +493,9 @@ pub fn is_visible_to_moderators(value: Listener) -> Bool {
 
 pub fn order_key(value: Listener) -> #(Int, Int, Int) {
   let user = id.user_id_to_int(value.user)
-  case value.moderator, value.request {
-    True, _ -> #(0, value.joined_at, user)
-    False, Raised(at) | False, Invited(at) -> #(1, at, user)
-    False, NoRequest -> #(2, value.joined_at, user)
+  case value.moderator {
+    True -> #(0, value.joined_at, user)
+    False -> #(1, value.joined_at, user)
   }
 }
 

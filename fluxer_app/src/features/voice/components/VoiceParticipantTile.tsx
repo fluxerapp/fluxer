@@ -160,6 +160,7 @@ import {
 	DotsThreeIcon,
 	EyeIcon,
 	MicrophoneSlashIcon,
+	MonitorIcon,
 	PauseIcon,
 	SpeakerSlashIcon,
 	VideoCameraSlashIcon,
@@ -197,6 +198,7 @@ export const VoiceParticipantTile = observer((props: VoiceParticipantTileProps) 
 		renderFocusedPlaceholder = false,
 		presentation = 'grid',
 		showParticipantMetadata = true,
+		nameBadge,
 	} = props;
 	const effectiveTrackRef = useEffectiveTrackRef(trackRef);
 	const {elementProps} = useParticipantTile({
@@ -217,6 +219,7 @@ export const VoiceParticipantTile = observer((props: VoiceParticipantTileProps) 
 			renderFocusedPlaceholder={renderFocusedPlaceholder}
 			presentation={presentation}
 			showParticipantMetadata={showParticipantMetadata}
+			nameBadge={nameBadge}
 			data-flx="voice.voice-participant-tile.voice-participant-tile-inner.click"
 		/>
 	);
@@ -256,6 +259,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	renderFocusedPlaceholder,
 	presentation,
 	showParticipantMetadata,
+	nameBadge,
 }: VoiceParticipantTileInnerProps) {
 	const {i18n} = useLingui();
 	useMediaEngineVersion();
@@ -341,6 +345,8 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		isGridTile && Boolean(tileGroup?.isExpanded && tileGroup.isPrimary && groupDeviceConnectionCount > 1);
 	const isInteractiveScreenShareTile = isScreenShare && !isFocusedPlaceholderTile;
 	const isOwnScreenShare = isScreenShare && isLocalParticipant;
+	const isStageTile = isStageChannelId(MediaEngine.channelId);
+	const isStageStreamTile = isScreenShare && isStageTile;
 	const isOwnContent = isLocalParticipant && isCurrentUser;
 	const isOwnCameraHidden = isOwnCameraFeedHidden({
 		isOwnContent,
@@ -658,14 +664,20 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	const participantDisplayName =
 		(participantUser ? NicknameUtils.getNickname(participantUser, guildId, channelId) : participant.name) ||
 		i18n._(UNKNOWN_USER_DESCRIPTOR);
-	const showStreamAudioControls = shouldShowTileStreamAudioControls({
-		isScreenShare,
-		isOwnScreenShare,
-		isWatching,
-		hasScreenShareAudio,
-		isFocusedPlaceholderTile,
-		presentation,
-	});
+	const pinnedParticipantSource = VoiceCallLayout.pinnedParticipantSource;
+	const isFocusedOnThisTile =
+		VoiceCallLayout.pinnedParticipantIdentity === identity &&
+		(pinnedParticipantSource == null || pinnedParticipantSource === trackRef.source);
+	const showStreamAudioControls =
+		!(isStageStreamTile && isFocusedOnThisTile) &&
+		shouldShowTileStreamAudioControls({
+			isScreenShare,
+			isOwnScreenShare,
+			isWatching,
+			hasScreenShareAudio,
+			isFocusedPlaceholderTile,
+			presentation,
+		});
 	const showTileSpectatorPill = !isFocusPresentationTile && isScreenShare && viewerUsers.length > 0;
 	const showTileControlPill =
 		showParticipantMetadata &&
@@ -776,10 +788,6 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 			tileGroup,
 		],
 	);
-	const pinnedParticipantSource = VoiceCallLayout.pinnedParticipantSource;
-	const isFocusedOnThisTile =
-		VoiceCallLayout.pinnedParticipantIdentity === identity &&
-		(pinnedParticipantSource == null || pinnedParticipantSource === trackRef.source);
 	const handleWatch = useCallback(
 		(e?: React.SyntheticEvent) => {
 			e?.stopPropagation();
@@ -1411,7 +1419,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 								className={voiceCallStyles.lkParticipantMetadataItem}
 								data-flx="voice.voice-participant-tile.voice-participant-tile-inner.div--2"
 							>
-								{isGridTile && !isLocalParticipant && participantUser && (
+								{isGridTile && !isLocalParticipant && participantUser && !isStageTile && (
 									<FocusRing
 										offset={-2}
 										data-flx="voice.voice-participant-tile.voice-participant-tile-inner.focus-ring.menu"
@@ -1441,7 +1449,16 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 									className={voiceCallStyles.lkParticipantIcons}
 									data-flx="voice.voice-participant-tile.voice-participant-tile-inner.div--3"
 								>
-									{isMuteStatusVisible && (
+									{nameBadge}
+									{isStageStreamTile && (
+										<MonitorIcon
+											weight="fill"
+											className={styles.participantIconWhite}
+											aria-hidden={true}
+											data-flx="voice.voice-participant-tile.voice-participant-tile-inner.stage-stream-icon"
+										/>
+									)}
+									{isMuteStatusVisible && !isStageStreamTile && (
 										<Tooltip
 											text={muteStatusLabel}
 											position="top"
@@ -1454,7 +1471,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 											/>
 										</Tooltip>
 									)}
-									{isDeafenStatusVisible && (
+									{isDeafenStatusVisible && !isStageStreamTile && (
 										<Tooltip
 											text={deafenStatusLabel}
 											position="top"

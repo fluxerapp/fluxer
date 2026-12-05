@@ -2,6 +2,7 @@
 
 import type {VoiceBadgeActivity} from '@app/features/app/components/layout/sidebar_nav/VoiceBadge';
 import {
+	type SidebarStageLine,
 	type SidebarVoiceRow,
 	SidebarVoiceSummaryScope,
 	useSidebarVoiceSummary,
@@ -11,6 +12,7 @@ import GuildCount, {type GuildCounts} from '@app/features/guild/state/GuildCount
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import {MENTION_COUNT_ARIA_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Keybind, {type KeyCombo} from '@app/features/input/state/InputKeybind';
+import MemberSidebar from '@app/features/member/state/MemberSidebar';
 import Permission from '@app/features/permissions/state/Permission';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import * as DateUtils from '@app/features/user/utils/DateFormatting';
@@ -56,6 +58,7 @@ export interface GuildListItemState {
 	readonly mutedText: string | null;
 	readonly canManageGuild: boolean;
 	readonly voiceRows: ReadonlyArray<SidebarVoiceRow>;
+	readonly stageLines: ReadonlyArray<SidebarStageLine>;
 	readonly hasVoiceActivity: boolean;
 	readonly voiceBadgeActivity: VoiceBadgeActivity | null;
 	readonly guildCounts: GuildCounts | null;
@@ -123,6 +126,7 @@ export function useGuildListItemState({
 	const canManageGuild = Permission.can(PermissionBits.MANAGE_GUILD, guild);
 	const {
 		voiceRows,
+		stageLines,
 		hasVoiceActivity,
 		badgeActivity: voiceBadgeActivity,
 	} = useSidebarVoiceSummary({
@@ -144,11 +148,17 @@ export function useGuildListItemState({
 		mutedText,
 		canManageGuild,
 		voiceRows,
+		stageLines,
 		hasVoiceActivity,
 		voiceBadgeActivity,
-		guildCounts: GuildCount.getCounts(guild.id),
+		guildCounts: withLiveOnlineCount(GuildCount.getCounts(guild.id), MemberSidebar.getLiveOnlineCount(guild.id)),
 		formattingLocale: getFormattingLocale(),
 		navigationKeybind: resolveNavigationKeybind(guildIndex, selectedGuildIndex),
 		guildARIALabel: guildARIAParts.join(', '),
 	};
+}
+
+function withLiveOnlineCount(counts: GuildCounts | null, liveOnline: number | null): GuildCounts | null {
+	if (counts == null || liveOnline == null || liveOnline <= counts.onlineCount) return counts;
+	return {...counts, onlineCount: liveOnline};
 }

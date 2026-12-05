@@ -90,7 +90,7 @@
 	overflow: hidden;
 	position: relative;
 	z-index: 1;
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 .contentAreaAudioOnly {
@@ -103,7 +103,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	background: #000;
+	background: var(--voice-call-canvas);
 	padding: var(--compact-call-audio-avatar-padding-top)
 		max(var(--compact-call-edge-padding), env(safe-area-inset-right, 0px))
 		var(--compact-call-audio-avatar-padding-bottom)
@@ -346,43 +346,11 @@
 	inset: auto;
 	flex: none;
 	align-items: center;
-	height: calc(5rem + env(safe-area-inset-bottom, 0px));
-	padding: 0 1rem env(safe-area-inset-bottom, 0px);
+	min-height: calc(5rem + env(safe-area-inset-bottom, 0px));
+	padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
 	box-sizing: border-box;
-	border-top: 0.0625rem solid var(--stage-hairline);
-	background-color: var(--stage-strip);
 }
 
-.stageCornerWrap {
-	inset-inline-end: 1rem;
-	bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
-	gap: var(--spacing-1);
-}
-
-.stageInviteCorner {
-	position: absolute;
-	inset-inline-start: 1rem;
-	bottom: calc(2.5rem - 1.0625rem + env(safe-area-inset-bottom, 0px));
-	z-index: 13;
-}
-
-.stageCornerWrap button {
-	width: 2rem;
-	height: 2rem;
-	border: none;
-	border-radius: var(--radius-lg);
-	background: none;
-	box-shadow: none;
-	color: var(--text-secondary);
-}
-
-.stageCornerWrap button > svg {
-	width: 1.25rem;
-	height: 1.25rem;
-}
-
-.stageCornerWrap button:hover {
-	border: none;
-	background-color: var(--stage-surface-hover);
-	color: var(--text-primary);
+.container:has([data-stage-waiting]) .stageControlBarSection {
+	background-color: color-mix(in srgb, var(--brand-primary) 7%, var(--stage-canvas));
 }

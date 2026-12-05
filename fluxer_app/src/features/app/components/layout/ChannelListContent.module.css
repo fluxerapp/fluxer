@@ -3,6 +3,11 @@
 .channelListScroller {
 	background-color: var(--background-secondary);
 	overflow-anchor: none;
+	scroll-timeline: --channel-list-scroll block;
+}
+
+.channelListScroller.channelListScrollerAnchored {
+	overflow-anchor: auto;
 }
 
 .channelListScrollerOverBanner {
@@ -15,6 +20,7 @@
 }
 
 .channelListScrollerWrapper {
+	timeline-scope: --channel-list-scroll;
 	--floating-unread-indicator-bottom-inset: calc(
 		var(--layout-user-area-overlay-height, var(--layout-user-area-reserved-height, 0px)) +
 		0.5rem
@@ -30,7 +36,18 @@
 	overflow: hidden;
 }
 
+.channelListBody {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	width: 100%;
+	min-width: 0;
+	min-height: 0;
+}
+
 .navigationContainer {
+	flex-shrink: 0;
 	width: 100%;
 	min-width: 0;
 	min-height: 100%;

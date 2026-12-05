@@ -20,7 +20,6 @@ import {PremiumOnboardingNagbar} from '@app/features/app/components/layout/app_l
 import {PremiumStatusNagbar} from '@app/features/app/components/layout/app_layout/nagbars/PremiumStatusNagbar';
 import {PriceAnnouncementNagbar} from '@app/features/app/components/layout/app_layout/nagbars/PriceAnnouncementNagbar';
 import {ScheduledMaintenanceNagbar} from '@app/features/app/components/layout/app_layout/nagbars/ScheduledMaintenanceNagbar';
-import {StageSpeakerInviteNagbar} from '@app/features/app/components/layout/app_layout/nagbars/StageSpeakerInviteNagbar';
 import {StreamerModeNagbar} from '@app/features/app/components/layout/app_layout/nagbars/StreamerModeNagbar';
 import {TermsAcceptanceNagbar} from '@app/features/app/components/layout/app_layout/nagbars/TermsAcceptanceNagbar';
 import {UnclaimedAccountNagbar} from '@app/features/app/components/layout/app_layout/nagbars/UnclaimedAccountNagbar';
@@ -87,7 +86,6 @@ const NAGBARS: Record<NagbarType, NagbarEntry> = {
 	[NagbarType.GUILD_MEMBERSHIP_CTA]: {Component: GuildMembershipCtaNagbar},
 	[NagbarType.VISIONARY_MFA]: {Component: VisionaryMfaNagbar, premium: true},
 	[NagbarType.VOICE_SESSION_RESTORE]: {Component: VoiceSessionRestoreNagbar},
-	[NagbarType.STAGE_SPEAKER_INVITE]: {Component: StageSpeakerInviteNagbar},
 	[NagbarType.SOFTWARE_ENCODER]: {Component: SoftwareEncoderNagbar},
 	[NagbarType.STREAMER_MODE]: {Component: StreamerModeNagbar},
 	[NagbarType.DOMAIN_MOVED]: {Component: DomainMovedNagbar},

@@ -4,5 +4,4 @@
 	display: flex;
 	flex-direction: column;
 	gap: 0.0625rem;
-	padding-inline: 1.625rem 0;
 }

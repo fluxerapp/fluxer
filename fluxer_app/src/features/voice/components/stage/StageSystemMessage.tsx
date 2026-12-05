@@ -29,6 +29,18 @@ import {
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
+const STAGE_SYSTEM_MESSAGE_TYPES: ReadonlySet<number> = new Set([
+	MessageTypes.STAGE_START,
+	MessageTypes.STAGE_END,
+	MessageTypes.STAGE_SPEAKER,
+	MessageTypes.STAGE_RAISE_HAND,
+	MessageTypes.STAGE_TOPIC,
+]);
+
+export function isStageSystemMessage(message: Message): boolean {
+	return STAGE_SYSTEM_MESSAGE_TYPES.has(message.type);
+}
+
 export const StageSystemMessage = observer(function StageSystemMessage({message}: {message: Message}) {
 	const {author, channel, guild} = useSystemMessageData(message);
 	if (!channel) return null;
@@ -53,6 +65,7 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 					icon={BroadcastIcon}
 					iconWeight="fill"
 					message={message}
+					timeOnly
 					messageContent={
 						message.content ? (
 							<Trans>
@@ -71,6 +84,7 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 					icon={StopCircleIcon}
 					iconWeight="bold"
 					message={message}
+					timeOnly
 					messageContent={
 						<StageEndContent
 							message={message}
@@ -88,7 +102,8 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 					icon={MicrophoneIcon}
 					iconWeight="fill"
 					message={message}
-					messageContent={<Trans>{username} is now a speaker.</Trans>}
+					timeOnly
+					messageContent={<Trans>{username} is now on stage.</Trans>}
 					data-flx="voice.stage-system-message.stage-speaker"
 				/>
 			);
@@ -98,9 +113,10 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 					icon={HandPalmIcon}
 					iconWeight="fill"
 					message={message}
+					timeOnly
 					messageContent={
 						<>
-							<Trans>{username} requested to speak.</Trans>
+							<Trans>{username} raised a hand.</Trans>
 							{isLocalRaiseHandLine(message.id) && (
 								<RaiseHandActions message={message} data-flx="voice.stage-system-message.raise-hand-actions" />
 							)}
@@ -115,6 +131,7 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 					icon={PencilSimpleIcon}
 					iconWeight="fill"
 					message={message}
+					timeOnly
 					messageContent={
 						<Trans>
 							{username} changed the stage topic to {topic}.

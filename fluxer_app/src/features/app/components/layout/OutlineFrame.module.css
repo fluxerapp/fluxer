@@ -23,6 +23,10 @@
 	flex-direction: column;
 }
 
+:global(html.mobile-layout) .frame:has([data-voice-call-root]) {
+	border-color: var(--voice-call-edge);
+}
+
 .clip {
 	position: relative;
 	flex: 1;
