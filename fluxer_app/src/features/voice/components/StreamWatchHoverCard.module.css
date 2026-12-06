@@ -87,11 +87,12 @@
 	display: flex;
 	gap: 0.5rem;
 	align-items: center;
+	width: 100%;
 }
 
 .listButton {
-	width: 100%;
-	justify-content: center;
+	flex: 1 1 auto;
+	min-width: 0;
 	font-size: 0.875rem;
 	font-weight: 600;
 	padding: 0.5rem 1rem;

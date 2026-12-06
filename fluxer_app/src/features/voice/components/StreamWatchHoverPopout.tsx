@@ -33,7 +33,7 @@ import {
 } from '@floating-ui/react';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
-import {msg} from '@lingui/core/macro';
+import {msg, plural} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import type {MotionStyle, Transition} from 'framer-motion';
 import {AnimatePresence, motion} from 'framer-motion';
@@ -127,7 +127,8 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		}),
 		[streamKey, guildId, channelId],
 	);
-	const {isWatching, isPendingJoin, canWatch, startWatching} = useStreamWatchState(streamWatchStateArgs);
+	const {isWatching, isPendingJoin, canWatch, watchedStreamCount, startWatching, addStream} =
+		useStreamWatchState(streamWatchStateArgs);
 	const streamWatchTarget = useMemo(() => {
 		const parsed = parseStreamKey(streamKey);
 		const connectionId = parsed?.connectionId;
@@ -317,6 +318,21 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		},
 		[startWatching, watchDisabled, streamWatchTarget, streamKey, guildId, channelId, markWatchNavigationPending],
 	);
+	const canAddStream = !isOwnLocalStream && !isWatching && !isPendingJoin && watchedStreamCount > 0;
+	const addStreamTooltipText = plural(
+		{count: watchedStreamCount},
+		{
+			one: 'Keep watching # stream and add this one',
+			other: 'Keep watching # streams and add this one',
+		},
+	);
+	const handleAddStream = useCallback(
+		(event: SyntheticEvent) => {
+			event.stopPropagation();
+			addStream();
+		},
+		[addStream],
+	);
 	const handlePreviewClick = useCallback(
 		(event: MouseEvent<Element>) => {
 			event.stopPropagation();
@@ -360,6 +376,9 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 								isSubmitting={isPendingJoin}
 								onWatch={handleWatch}
 								onPreviewClick={handlePreviewClick}
+								canAddStream={canAddStream}
+								addStreamTooltipText={addStreamTooltipText}
+								onAddStream={handleAddStream}
 								showProtip={!isWatching}
 								data-flx="voice.stream-watch-hover-popout.stream-watch-hover-card"
 							/>

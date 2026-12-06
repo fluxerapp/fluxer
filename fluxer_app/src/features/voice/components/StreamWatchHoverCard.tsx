@@ -5,11 +5,15 @@ import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Spinner} from '@app/features/ui/components/Spinner';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import styles from '@app/features/voice/components/StreamWatchHoverCard.module.css';
-import {WATCHING_STREAM_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
+import {
+	ADD_STREAM_DESCRIPTOR,
+	WATCHING_STREAM_DESCRIPTOR,
+} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MonitorPlayIcon} from '@phosphor-icons/react';
+import {MonitorPlayIcon, PlusIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import type React from 'react';
 import {useCallback} from 'react';
@@ -34,6 +38,9 @@ interface StreamWatchHoverCardProps {
 	watchLabel: string;
 	onWatch: (event: React.SyntheticEvent) => void;
 	onPreviewClick?: (event: React.MouseEvent) => void;
+	onAddStream?: (event: React.SyntheticEvent) => void;
+	canAddStream?: boolean;
+	addStreamTooltipText?: string;
 	watchDisabled?: boolean;
 	isWatching?: boolean;
 	isSubmitting?: boolean;
@@ -47,6 +54,9 @@ export const StreamWatchHoverCard: React.FC<StreamWatchHoverCardProps> = ({
 	watchLabel,
 	onWatch,
 	onPreviewClick,
+	onAddStream,
+	canAddStream = false,
+	addStreamTooltipText,
 	watchDisabled = false,
 	isWatching = false,
 	isSubmitting = false,
@@ -150,7 +160,7 @@ export const StreamWatchHoverCard: React.FC<StreamWatchHoverCardProps> = ({
 				<div className={styles.actionRow} data-flx="voice.stream-watch-hover-card.action-row">
 					<div className={styles.actionButtons} data-flx="voice.stream-watch-hover-card.action-buttons">
 						<Button
-							fitContent
+							fitContainer
 							leftIcon={
 								<MonitorPlayIcon
 									size={remFromPx(18)}
@@ -166,6 +176,23 @@ export const StreamWatchHoverCard: React.FC<StreamWatchHoverCardProps> = ({
 						>
 							{watchLabel}
 						</Button>
+						{canAddStream && onAddStream && (
+							<Tooltip
+								text={addStreamTooltipText ?? i18n._(ADD_STREAM_DESCRIPTOR)}
+								data-flx="voice.stream-watch-hover-card.add-stream-tooltip"
+							>
+								<Button
+									square
+									variant="secondary"
+									icon={
+										<PlusIcon weight="bold" size={remFromPx(18)} data-flx="voice.stream-watch-hover-card.plus-icon" />
+									}
+									onClick={onAddStream}
+									aria-label={i18n._(ADD_STREAM_DESCRIPTOR)}
+									data-flx="voice.stream-watch-hover-card.list-button.add-stream"
+								/>
+							</Tooltip>
+						)}
 					</div>
 					{showProtip && (
 						<div className={styles.protipRow} data-flx="voice.stream-watch-hover-card.protip-row">
