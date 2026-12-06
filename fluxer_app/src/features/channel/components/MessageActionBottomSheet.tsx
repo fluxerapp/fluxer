@@ -162,6 +162,7 @@ export const MessageActionBottomSheet: React.FC<MessageActionBottomSheetProps> =
 					isOpen={isEmojiPickerOpen}
 					onClose={handleEmojiPickerClose}
 					channelId={message.channelId}
+					usageHistory="reaction"
 					onEmojiSelect={handlers.handleEmojiSelect}
 					visibleTabs={['emojis']}
 					data-flx="channel.message-action-bottom-sheet.expression-picker-sheet"

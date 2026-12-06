@@ -69,7 +69,7 @@ export function MasonryVirtualGrid<T>({
 	scrollTop: number;
 	tileKeyOf: (item: T, index: number) => string;
 	tileHeightOf: (item: T, index: number, laneWidth: number) => number;
-	onSelectItemKey: (itemKey: string) => void;
+	onSelectItemKey?: (itemKey: string) => void;
 	checkSuspension: () => boolean;
 	renderItem: (args: {item: T; itemKey: string; coords: TileBox; isFocused: boolean; index: number}) => React.ReactNode;
 	onContentSizeChange?: (contentSize: number) => void;

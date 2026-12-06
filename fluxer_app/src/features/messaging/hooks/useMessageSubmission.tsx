@@ -2,7 +2,7 @@
 
 import {accountOwnsActiveView} from '@app/features/auth/state/AccountViewOwnership';
 import type {Channel} from '@app/features/channel/models/Channel';
-import Emoji from '@app/features/emoji/state/Emoji';
+import {recordExpressionUsageWhenSent} from '@app/features/emoji/utils/SentExpressionUsage';
 import * as DraftCommands from '@app/features/messaging/commands/DraftCommands';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
@@ -164,22 +164,23 @@ export const useMessageSubmission = ({
 			});
 			SlowmodeCommands.prepareMessageSend(channel.id);
 			const pendingSend = SlowmodeCommands.recordPendingMessageSend(channel.id);
-			Emoji.trackMessageEmojis(message.content);
-			settlePendingSend(
-				channel.id,
-				pendingSend,
-				MessageCommands.send(channel.id, {
-					content: message.content,
-					nonce,
-					hasAttachments: hasAttachmentsFinal,
-					allowedMentions,
-					messageReference,
-					flags: message.flags,
-					stickers,
-					favoriteMemeId,
-					tts,
-				}),
-			);
+			const sending = MessageCommands.send(channel.id, {
+				content: message.content,
+				nonce,
+				hasAttachments: hasAttachmentsFinal,
+				allowedMentions,
+				messageReference,
+				flags: message.flags,
+				stickers,
+				favoriteMemeId,
+				tts,
+			});
+			recordExpressionUsageWhenSent(channel.id, sending, {
+				content,
+				stickerIds: stickers.map((sticker) => sticker.id),
+				favoriteMemeId,
+			});
+			settlePendingSend(channel.id, pendingSend, sending);
 			ComponentBus.dispatch('MESSAGE_SENT', {channelId: channel.id});
 			return true;
 		},
@@ -231,22 +232,24 @@ export const useMessageSubmission = ({
 			SlowmodeCommands.prepareMessageSend(channel.id);
 			const allowedMentions: AllowedMentions = {replied_user: replyingMessage?.mentioning ?? true};
 			const pendingSend = SlowmodeCommands.recordPendingMessageSend(channel.id);
-			settlePendingSend(
-				channel.id,
-				pendingSend,
-				MessageCommands.send(channel.id, {
-					content: messageData.content,
-					nonce,
-					hasAttachments: sendOptions.hasAttachments,
-					allowedMentions,
-					messageReference: referencedMessage
-						? {channel_id: channel.id, message_id: referencedMessage.id, type: 0}
-						: undefined,
-					flags: 0,
-					stickers: messageData.stickers || [],
-					favoriteMemeId: sendOptions.favoriteMemeId,
-				}),
-			);
+			const sending = MessageCommands.send(channel.id, {
+				content: messageData.content,
+				nonce,
+				hasAttachments: sendOptions.hasAttachments,
+				allowedMentions,
+				messageReference: referencedMessage
+					? {channel_id: channel.id, message_id: referencedMessage.id, type: 0}
+					: undefined,
+				flags: 0,
+				stickers: messageData.stickers || [],
+				favoriteMemeId: sendOptions.favoriteMemeId,
+			});
+			recordExpressionUsageWhenSent(channel.id, sending, {
+				content: messageData.content,
+				stickerIds: (messageData.stickers ?? []).map((sticker) => sticker.id),
+				favoriteMemeId: sendOptions.favoriteMemeId,
+			});
+			settlePendingSend(channel.id, pendingSend, sending);
 			ComponentBus.dispatch('MESSAGE_SENT', {channelId: channel.id});
 		},
 		[accountKey, channel?.id, referencedMessage, replyingMessage],

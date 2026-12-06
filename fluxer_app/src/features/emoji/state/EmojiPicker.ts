@@ -1,26 +1,35 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-	bumpUsageEntry,
+	addPendingUse,
 	dedupeBoundedIds,
-	EMPTY_USAGE_RANKING,
+	findUsageKey,
 	isValidUsageKey,
-	MAX_TRACKED_USAGE_KEYS,
-	mergeWireUsageMaps,
+	type PendingUse,
+	prunePendingUses,
 	rankUsageMap,
-	sanitizeUsageMap,
+	readUsageMap,
+	rebaseWireUsage,
+	recordUse,
+	sanitizePendingUses,
 	type UsageEntry,
+	type UsageMap,
+	type UsageRankFormula,
 	type UsageRanking,
-	usageEntryFromWire,
-	usageEntryToWire,
+	writeUsageMap,
 } from '@app/features/emoji/state/UsageFrecency';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
+import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
+import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
-import {EmojiPickerStateSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
-import {makeAutoObservable, untracked} from 'mobx';
+import {
+	type EmojiPickerState,
+	EmojiPickerStateSchema,
+} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
+import {makeAutoObservable, observableRef} from 'mobx';
 
 const logger = new Logger('EmojiPicker');
 
@@ -36,55 +45,59 @@ export function getEmojiUsageKey(emoji: EmojiUsageKeyInput): string {
 	return `${UNICODE_EMOJI_USAGE_KEY_PREFIX}${emoji.uniqueName}`;
 }
 
-export function isEmojiUsageKey(key: string): boolean {
-	if (!isValidUsageKey(key)) {
-		return false;
+export function getCustomEmojiIdFromUsageKey(key: string): string | null {
+	if (!key.startsWith(CUSTOM_EMOJI_USAGE_KEY_PREFIX)) return null;
+	const emojiId = key.slice(key.lastIndexOf(':') + 1);
+	return key.lastIndexOf(':') >= CUSTOM_EMOJI_USAGE_KEY_PREFIX.length && /^\d+$/.test(emojiId) ? emojiId : null;
+}
+
+function normalizeEmojiUsageKey(key: string): Readonly<{key: string; identity: string}> | null {
+	if (!isValidUsageKey(key)) return null;
+	if (key.startsWith(UNICODE_EMOJI_USAGE_KEY_PREFIX)) {
+		const emoji = UnicodeEmojis.findEmojiByShortcodeName(key.slice(UNICODE_EMOJI_USAGE_KEY_PREFIX.length));
+		const canonicalKey = emoji ? `${UNICODE_EMOJI_USAGE_KEY_PREFIX}${emoji.uniqueName}` : key;
+		return {key: canonicalKey, identity: canonicalKey};
 	}
-	return key.startsWith(UNICODE_EMOJI_USAGE_KEY_PREFIX) || key.startsWith(CUSTOM_EMOJI_USAGE_KEY_PREFIX);
+	const emojiId = getCustomEmojiIdFromUsageKey(key);
+	return emojiId ? {key, identity: `${CUSTOM_EMOJI_USAGE_KEY_PREFIX}${emojiId}`} : null;
+}
+
+function getEmojiUsageIdentity(emoji: EmojiUsageKeyInput): string | null {
+	return normalizeEmojiUsageKey(getEmojiUsageKey(emoji))?.identity ?? null;
 }
 
 const MAX_FRECENT_EMOJIS = 42;
 const MAX_FAVORITE_EMOJIS = 500;
 const MAX_COLLAPSED_CATEGORIES = 200;
 const USAGE_SYNC_DEBOUNCE_MS = 1_500;
-const DEFAULT_QUICK_EMOJI_NAMES = ['thumbsup', 'ok_hand', 'tada', 'heart'];
+const DEFAULT_EMOJI_NAMES = ['thumbsup', 'ok_hand', 'tada', 'heart'];
+const DEFAULT_EMOJI_KEYS = DEFAULT_EMOJI_NAMES.map((name) => `${UNICODE_EMOJI_USAGE_KEY_PREFIX}${name}`);
 
-const emojiKeyIndexCache = new WeakMap<ReadonlyArray<FlatEmoji>, ReadonlyMap<string, FlatEmoji>>();
-
-function getEmojiKeyIndex(allEmojis: ReadonlyArray<FlatEmoji>): ReadonlyMap<string, FlatEmoji> {
-	const cached = emojiKeyIndexCache.get(allEmojis);
-	if (cached) {
-		return cached;
-	}
-	const index = new Map<string, FlatEmoji>();
-	for (const emoji of allEmojis) {
-		const key = getEmojiUsageKey(emoji);
-		if (!index.has(key)) {
-			index.set(key, emoji);
-		}
-	}
-	emojiKeyIndexCache.set(allEmojis, index);
-	return index;
-}
+type RankingCacheEntry = Readonly<{usage: UsageMap; ranking: UsageRanking}>;
 
 class EmojiPicker {
-	emojiUsage: Record<string, UsageEntry> = {};
+	emojiUsage: UsageMap = {};
+	reactionUsage: UsageMap = {};
+	pendingEmojiUses: ReadonlyArray<PendingUse> = [];
+	pendingReactionUses: ReadonlyArray<PendingUse> = [];
 	favoriteEmojis: Array<string> = [];
 	collapsedCategories: Array<string> = [];
 	private _favoriteSet: Set<string> = new Set();
 	private _collapsedSet: Set<string> = new Set();
-	private ranking: UsageRanking = EMPTY_USAGE_RANKING;
-	private rankingDirty = true;
+	private rankingCache = new Map<UsageRankFormula, RankingCacheEntry>();
 	private rankingVersion = 0;
 
 	constructor() {
-		makeAutoObservable<EmojiPicker, '_favoriteSet' | '_collapsedSet' | 'ranking' | 'rankingDirty' | 'rankingVersion'>(
+		makeAutoObservable<EmojiPicker, '_favoriteSet' | '_collapsedSet' | 'rankingCache' | 'rankingVersion'>(
 			this,
 			{
+				emojiUsage: observableRef,
+				reactionUsage: observableRef,
+				pendingEmojiUses: observableRef,
+				pendingReactionUses: observableRef,
 				_favoriteSet: false,
 				_collapsedSet: false,
-				ranking: false,
-				rankingDirty: false,
+				rankingCache: false,
 				rankingVersion: false,
 			},
 			{autoBind: true},
@@ -93,62 +106,127 @@ class EmojiPicker {
 	}
 
 	private async initPersistence(): Promise<void> {
+		await makePersistent(this, 'EmojiPickerPendingUses', ['pendingEmojiUses', 'pendingReactionUses'], {
+			onRehydrated: () => this.sanitizePendingUses(),
+		});
+		this.sanitizePendingUses();
 		await makeSyncedField(this, {
 			field: 'emojiPicker',
 			schema: EmojiPickerStateSchema,
-			persist: ['emojiUsage', 'favoriteEmojis', 'collapsedCategories'],
+			persist: ['emojiUsage', 'reactionUsage', 'favoriteEmojis', 'collapsedCategories'],
 			debounceMs: USAGE_SYNC_DEBOUNCE_MS,
 			toMessage: (s) => ({
-				usage: Object.fromEntries(Object.entries(s.emojiUsage).map(([key, entry]) => [key, usageEntryToWire(entry)])),
+				usage: writeUsageMap(s.emojiUsage),
+				reactionUsage: writeUsageMap(s.reactionUsage),
 				favoriteEmojiIds: [...s.favoriteEmojis],
 				collapsedCategoryIds: [...s.collapsedCategories],
 			}),
 			applyMessage: (s, m) => {
 				const now = Date.now();
-				const usage: Record<string, UsageEntry> = {};
-				for (const [key, stat] of Object.entries(m.usage)) {
-					if (!isEmojiUsageKey(key)) continue;
-					usage[key] = usageEntryFromWire(stat);
-				}
-				s.emojiUsage = sanitizeUsageMap(usage, now);
+				s.emojiUsage = readUsageMap(m.usage, now, normalizeEmojiUsageKey);
+				s.reactionUsage = readUsageMap(m.reactionUsage, now, normalizeEmojiUsageKey);
 				s.favoriteEmojis = dedupeBoundedIds(m.favoriteEmojiIds, MAX_FAVORITE_EMOJIS);
 				s.collapsedCategories = dedupeBoundedIds(m.collapsedCategoryIds, MAX_COLLAPSED_CATEGORIES);
 				s._favoriteSet = new Set(s.favoriteEmojis);
 				s._collapsedSet = new Set(s.collapsedCategories);
-				s.rankingDirty = true;
 			},
-			mergeRemote: (local, incoming) => ({
-				usage: mergeWireUsageMaps(local.usage, incoming.usage, Date.now()),
+			mergeRemote: (_local, incoming) => ({
+				...this.rebaseUsage(incoming),
 				favoriteEmojiIds: [...incoming.favoriteEmojiIds],
 				collapsedCategoryIds: [...incoming.collapsedCategoryIds],
 			}),
+			rebaseUnsaved: (local, incoming) => ({
+				...this.rebaseUsage(incoming),
+				favoriteEmojiIds: [...local.favoriteEmojiIds],
+				collapsedCategoryIds: [...local.collapsedCategoryIds],
+			}),
+			onPushed: (s, pushed) => {
+				const now = Date.now();
+				s.pendingEmojiUses = prunePendingUses(
+					s.pendingEmojiUses,
+					readUsageMap(pushed.usage, now, normalizeEmojiUsageKey),
+					normalizeEmojiUsageKey,
+				);
+				s.pendingReactionUses = prunePendingUses(
+					s.pendingReactionUses,
+					readUsageMap(pushed.reactionUsage, now, normalizeEmojiUsageKey),
+					normalizeEmojiUsageKey,
+				);
+			},
 		});
 		this._favoriteSet = new Set(this.favoriteEmojis);
 		this._collapsedSet = new Set(this.collapsedCategories);
-		this.rankingDirty = true;
 		ComponentBus.dispatch('EMOJI_PICKER_RERENDER');
 	}
 
-	getRanking(): UsageRanking {
-		if (this.rankingDirty) {
-			this.rankingVersion += 1;
-			this.ranking = untracked(() => rankUsageMap(this.emojiUsage, Date.now(), this.rankingVersion));
-			this.rankingDirty = false;
-		}
-		return this.ranking;
+	private sanitizePendingUses(): void {
+		this.pendingEmojiUses = sanitizePendingUses(this.pendingEmojiUses);
+		this.pendingReactionUses = sanitizePendingUses(this.pendingReactionUses);
 	}
 
-	trackEmojiUsage(emojiKey: string): void {
-		if (!isEmojiUsageKey(emojiKey)) {
-			logger.warn(`Ignored usage tracking for invalid emoji key: ${emojiKey}`);
-			return;
-		}
+	private rebaseUsage(incoming: EmojiPickerState) {
 		const now = Date.now();
-		this.emojiUsage[emojiKey] = bumpUsageEntry(this.emojiUsage[emojiKey], now);
-		if (Object.keys(this.emojiUsage).length > MAX_TRACKED_USAGE_KEYS) {
-			this.emojiUsage = sanitizeUsageMap(this.emojiUsage, now);
+		const reactionSource = Object.keys(incoming.reactionUsage).length > 0 ? incoming.reactionUsage : incoming.usage;
+		return {
+			usage: rebaseWireUsage(incoming.usage, this.pendingEmojiUses, now, normalizeEmojiUsageKey),
+			reactionUsage: rebaseWireUsage(reactionSource, this.pendingReactionUses, now, normalizeEmojiUsageKey),
+		};
+	}
+
+	private getRankingFor(formula: UsageRankFormula, usage: UsageMap): UsageRanking {
+		const cached = this.rankingCache.get(formula);
+		if (cached?.usage === usage) {
+			return cached.ranking;
 		}
-		this.rankingDirty = true;
+		this.rankingVersion += 1;
+		const ranking = rankUsageMap(usage, Date.now(), this.rankingVersion, formula, normalizeEmojiUsageKey);
+		this.rankingCache.set(formula, {usage, ranking});
+		return ranking;
+	}
+
+	getRanking(): UsageRanking {
+		return this.getRankingFor('general', this.emojiUsage);
+	}
+
+	getReactionRanking(): UsageRanking {
+		return this.getRankingFor('reaction', this.reactionUsage);
+	}
+
+	private recordUses(
+		usage: UsageMap,
+		pending: ReadonlyArray<PendingUse>,
+		emojiKeys: ReadonlyArray<string>,
+		usedAt: number,
+	): {usage: UsageMap; pending: ReadonlyArray<PendingUse>} {
+		const next: Record<string, UsageEntry> = {...usage};
+		let nextPending = pending;
+		for (const emojiKey of emojiKeys) {
+			const key = findUsageKey(next, emojiKey, normalizeEmojiUsageKey);
+			if (key === null) {
+				logger.warn(`Ignored usage tracking for invalid emoji key: ${emojiKey}`);
+				continue;
+			}
+			next[key] = recordUse(next[key], usedAt);
+			nextPending = addPendingUse(nextPending, {key, at: usedAt});
+		}
+		return {usage: next, pending: nextPending};
+	}
+
+	recordMessageEmojiUses(emojiKeys: ReadonlyArray<string>): void {
+		if (emojiKeys.length === 0) return;
+		const recorded = this.recordUses(this.emojiUsage, this.pendingEmojiUses, emojiKeys, Date.now());
+		this.emojiUsage = recorded.usage;
+		this.pendingEmojiUses = recorded.pending;
+	}
+
+	recordReactionEmojiUse(emojiKey: string): void {
+		const usedAt = Date.now();
+		const general = this.recordUses(this.emojiUsage, this.pendingEmojiUses, [emojiKey], usedAt);
+		const reaction = this.recordUses(this.reactionUsage, this.pendingReactionUses, [emojiKey], usedAt);
+		this.emojiUsage = general.usage;
+		this.pendingEmojiUses = general.pending;
+		this.reactionUsage = reaction.usage;
+		this.pendingReactionUses = reaction.pending;
 	}
 
 	toggleFavorite(emojiKey: string): void {
@@ -192,14 +270,12 @@ class EmojiPicker {
 		return this._collapsedSet.has(categoryId);
 	}
 
-	getFrecentEmojiKeys(
-		limit: number = MAX_FRECENT_EMOJIS,
-		ranking: UsageRanking = this.getRanking(),
-	): ReadonlyArray<string> {
-		if (limit > 0 && ranking.rankedKeys.length > limit) {
-			return ranking.rankedKeys.slice(0, limit);
-		}
-		return ranking.rankedKeys;
+	getDefaultEmojiKeys(): ReadonlyArray<string> {
+		return DEFAULT_EMOJI_KEYS;
+	}
+
+	getFrecentEmojiKeys(ranking: UsageRanking): ReadonlyArray<string> {
+		return ranking.rankedKeys.length > 0 ? ranking.rankedKeys : DEFAULT_EMOJI_KEYS;
 	}
 
 	getFrecentEmojis(
@@ -207,11 +283,21 @@ class EmojiPicker {
 		limit: number = MAX_FRECENT_EMOJIS,
 		ranking: UsageRanking = this.getRanking(),
 	): Array<FlatEmoji> {
-		const index = getEmojiKeyIndex(allEmojis);
+		const byIdentity = new Map<string, FlatEmoji>();
+		for (const emoji of allEmojis) {
+			const identity = getEmojiUsageIdentity(emoji);
+			if (identity !== null && !byIdentity.has(identity)) {
+				byIdentity.set(identity, emoji);
+			}
+		}
 		const result: Array<FlatEmoji> = [];
-		for (const key of ranking.rankedKeys) {
-			const emoji = index.get(key);
+		const seen = new Set<string>();
+		for (const key of this.getFrecentEmojiKeys(ranking)) {
+			const identity = normalizeEmojiUsageKey(key)?.identity;
+			if (identity === undefined || seen.has(identity)) continue;
+			const emoji = byIdentity.get(identity);
 			if (!emoji) continue;
+			seen.add(identity);
 			result.push(emoji);
 			if (limit > 0 && result.length >= limit) break;
 		}
@@ -228,12 +314,9 @@ class EmojiPicker {
 		return favorites;
 	}
 
-	getFrecencyScoreForEmoji(emoji: FlatEmoji): number {
-		return this.getRanking().scoreByKey.get(getEmojiUsageKey(emoji)) ?? 0;
-	}
-
-	getDefaultQuickEmojiNames(count: number): Array<string> {
-		return DEFAULT_QUICK_EMOJI_NAMES.slice(0, count);
+	getUsageScore(emoji: FlatEmoji, ranking: UsageRanking = this.getRanking()): number {
+		const identity = getEmojiUsageIdentity(emoji);
+		return identity === null ? 0 : (ranking.scoreByIdentity.get(identity) ?? 0);
 	}
 }
 

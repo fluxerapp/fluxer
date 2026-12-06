@@ -23,6 +23,13 @@ interface SyncedFieldUserSettings {
 	getAccountEpoch(): number;
 	getSubPreference<F extends SyncedPreferencesField>(field: F): SyncedPreferences[F] | undefined;
 	setSubPreference<F extends SyncedPreferencesField>(field: F, value: NonNullable<SyncedPreferences[F]>): Promise<void>;
+	setSubPreferenceRebaser<F extends SyncedPreferencesField>(
+		field: F,
+		rebase: (
+			local: NonNullable<SyncedPreferences[F]>,
+			incoming: NonNullable<SyncedPreferences[F]>,
+		) => NonNullable<SyncedPreferences[F]>,
+	): void;
 }
 
 let announceUserSettings: (settings: SyncedFieldUserSettings) => void;
@@ -59,6 +66,8 @@ export interface SyncedFieldConfig<
 	readonly maxEncodedBytes?: number;
 	enabled?(): boolean;
 	mergeRemote?(local: M, incoming: M): MessageInitShape<GenMessage<M>>;
+	rebaseUnsaved?(local: M, incoming: M): MessageInitShape<GenMessage<M>>;
+	onPushed?(store: T, pushed: M): void;
 }
 
 export async function makeSyncedField<
@@ -206,14 +215,24 @@ export async function makeSyncedField<
 		return {...(candidate as Message), $unknown: [...current.$unknown]} as M;
 	};
 	const push = (candidate: M): void => {
-		void UserSettings.setSubPreference(config.field, withRemoteUnknownFields(candidate)).catch((error) => {
-			const status =
-				error != null && typeof error === 'object' && typeof (error as {status?: unknown}).status === 'number'
-					? ((error as {status: number}).status as number)
-					: null;
-			if (status === 429) return;
-			logger.warn(`${tag}: failed to sync to server:`, error);
-		});
+		void UserSettings.setSubPreference(config.field, withRemoteUnknownFields(candidate)).then(
+			() => {
+				if (!config.onPushed) return;
+				try {
+					runInAction(() => config.onPushed?.(store, candidate));
+				} catch (error) {
+					logger.error(`${tag}: onPushed threw:`, error);
+				}
+			},
+			(error) => {
+				const status =
+					error != null && typeof error === 'object' && typeof (error as {status?: unknown}).status === 'number'
+						? ((error as {status: number}).status as number)
+						: null;
+				if (status === 429) return;
+				logger.warn(`${tag}: failed to sync to server:`, error);
+			},
+		);
 		transitionOnly({type: 'sync.commandHandled'});
 	};
 	const executeCommand = (command: SyncedFieldCommand): void => {
@@ -249,6 +268,14 @@ export async function makeSyncedField<
 	}
 	const maxEncodedBytes = config.maxEncodedBytes ?? DEFAULT_SYNCED_FIELD_MAX_ENCODED_BYTES;
 	const UserSettings = await userSettingsReady;
+	const rebaseUnsaved = config.rebaseUnsaved;
+	if (rebaseUnsaved) {
+		UserSettings.setSubPreferenceRebaser(
+			config.field,
+			(local, incoming) =>
+				create(schema, rebaseUnsaved(local as M, incoming as M)) as NonNullable<SyncedPreferences[F]>,
+		);
+	}
 	const applyDefaultsForAccountChange = (epoch: number, message: M): void => {
 		try {
 			runInAction(() => {

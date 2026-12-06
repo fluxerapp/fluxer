@@ -233,6 +233,17 @@ export interface EmojiReactionContext {
 	i18n: I18n;
 }
 
+const REACTION_AUTOCOMPLETE_LIMIT = 50;
+const EMOJI_ONLY_AUTOCOMPLETE_LIMIT = 50;
+const MIXED_AUTOCOMPLETE_LIMIT = 10;
+const MIN_MIXED_EMOJI_RESULTS = 6;
+const MIN_STICKER_RESULTS = 4;
+const STICKER_RESULT_BUDGET = 8;
+const MAX_MEME_RESULTS = 4;
+const FRECENT_EMOJI_RESULTS = 5;
+const FRECENT_STICKER_RESULTS = 3;
+const FRECENT_MEME_RESULTS = 3;
+
 interface EmojiReactionOptionsCache {
 	query: string;
 	channelId: string | null;
@@ -249,7 +260,7 @@ export function buildEmojiReactionOptions(ctx: EmojiReactionContext): Array<Auto
 	const channel = ctx.channel;
 	const channelId = channel === null ? null : channel.id;
 	const allUnfilteredEmojis = Emoji.getAllEmojis(channel);
-	const ranking = EmojiPicker.getRanking();
+	const ranking = EmojiPicker.getReactionRanking();
 	if (
 		emojiReactionOptionsCache &&
 		emojiReactionOptionsCache.query === query &&
@@ -260,10 +271,14 @@ export function buildEmojiReactionOptions(ctx: EmojiReactionContext): Array<Auto
 	) {
 		return emojiReactionOptionsCache.options;
 	}
-	const hasQuery = query.length > 0;
-	const allEmojis = hasQuery ? Emoji.search(channel, query, 10) : allUnfilteredEmojis;
-	const filteredEmojis = filterEmojisForAutocomplete(ctx.i18n, allEmojis, channel);
-	const emojis = hasQuery ? filteredEmojis : EmojiPicker.getFrecentEmojis(filteredEmojis, 10, ranking);
+	const emojis =
+		query.length > 0
+			? Emoji.search(channel, query, REACTION_AUTOCOMPLETE_LIMIT, {history: 'reaction'})
+			: EmojiPicker.getFrecentEmojis(
+					filterEmojisForAutocomplete(ctx.i18n, allUnfilteredEmojis, channel),
+					REACTION_AUTOCOMPLETE_LIMIT,
+					ranking,
+				);
 	const options = emojis.map((emoji) => ({
 		type: 'emoji' as const,
 		emoji,
@@ -295,6 +310,7 @@ export interface EmojiAutocompleteContext {
 
 interface EmojiAutocompleteOptionsCache {
 	query: string;
+	count: number;
 	channelId: string | null;
 	i18n: I18n;
 	allEmojis: ReadonlyArray<FlatEmoji>;
@@ -309,7 +325,7 @@ let emojiAutocompleteOptionsCache: EmojiAutocompleteOptionsCache | null = null;
 function buildEmojiAutocompleteEmojiOptions(
 	ctx: EmojiAutocompleteContext,
 	query: string,
-	hasQuery: boolean,
+	count: number,
 ): Array<AutocompleteOption> {
 	const {showDefaultEmojis, showCustomEmojis} = ctx.prefs;
 	const channel = ctx.channel;
@@ -319,6 +335,7 @@ function buildEmojiAutocompleteEmojiOptions(
 	if (
 		emojiAutocompleteOptionsCache &&
 		emojiAutocompleteOptionsCache.query === query &&
+		emojiAutocompleteOptionsCache.count === count &&
 		emojiAutocompleteOptionsCache.channelId === channelId &&
 		emojiAutocompleteOptionsCache.i18n === ctx.i18n &&
 		emojiAutocompleteOptionsCache.allEmojis === allUnfilteredEmojis &&
@@ -328,25 +345,25 @@ function buildEmojiAutocompleteEmojiOptions(
 	) {
 		return emojiAutocompleteOptionsCache.options;
 	}
-	let allEmojis: typeof allUnfilteredEmojis = [];
+	const isShownType = (emoji: FlatEmoji): boolean => (emoji.guildId ? showCustomEmojis : showDefaultEmojis);
+	let emojiResults: ReadonlyArray<FlatEmoji> = [];
 	if (showDefaultEmojis || showCustomEmojis) {
-		allEmojis = hasQuery ? Emoji.search(channel, query, 10) : allUnfilteredEmojis;
+		emojiResults =
+			query.length > 0
+				? Emoji.search(channel, query, count, {filter: isShownType})
+				: EmojiPicker.getFrecentEmojis(
+						filterEmojisForAutocomplete(ctx.i18n, allUnfilteredEmojis, channel).filter(isShownType),
+						count,
+						ranking,
+					);
 	}
-	const permissionFiltered = filterEmojisForAutocomplete(ctx.i18n, allEmojis, channel);
-	const filteredEmojis = permissionFiltered.filter((emoji) => {
-		const isCustom = !!emoji.guildId;
-		return (isCustom && showCustomEmojis) || (!isCustom && showDefaultEmojis);
-	});
-	const emojiResults =
-		hasQuery || !(showDefaultEmojis || showCustomEmojis)
-			? filteredEmojis
-			: EmojiPicker.getFrecentEmojis(filteredEmojis, 5, ranking);
 	const options: Array<AutocompleteOption> = emojiResults.map((emoji) => ({
 		type: 'emoji' as const,
 		emoji,
 	}));
 	emojiAutocompleteOptionsCache = {
 		query,
+		count,
 		channelId,
 		i18n: ctx.i18n,
 		allEmojis: allUnfilteredEmojis,
@@ -362,34 +379,37 @@ export function buildEmojiAutocompleteOptions(ctx: EmojiAutocompleteContext): Ar
 	const query = ctx.matchedText === null ? '' : ctx.matchedText.trim();
 	const hasQuery = query.length > 0;
 	const {showStickers, showMemes} = ctx.prefs;
-	const emojiOptions = buildEmojiAutocompleteEmojiOptions(ctx, query, hasQuery);
-	const allStickers = showStickers
-		? Sticker.searchWithChannel(ctx.channel, hasQuery ? query : '').slice(0, hasQuery ? 5 : undefined)
-		: [];
+	const requestedCount = showStickers || showMemes ? MIXED_AUTOCOMPLETE_LIMIT : EMOJI_ONLY_AUTOCOMPLETE_LIMIT;
+	const emojiOptions = buildEmojiAutocompleteEmojiOptions(
+		ctx,
+		query,
+		hasQuery ? requestedCount : FRECENT_EMOJI_RESULTS,
+	);
+	const allStickers = showStickers ? Sticker.searchWithChannel(ctx.channel, hasQuery ? query : '') : [];
 	const filteredStickers = filterStickersForAutocomplete(ctx.i18n, allStickers, ctx.channel);
-	let stickerResults = filteredStickers;
-	if (!hasQuery) {
-		stickerResults = showStickers ? StickerPicker.getFrecentStickers(filteredStickers, 3) : [];
-	}
+	const stickerResults = hasQuery
+		? filteredStickers.slice(0, Math.max(MIN_STICKER_RESULTS, STICKER_RESULT_BUDGET - emojiOptions.length))
+		: StickerPicker.getFrecentStickers(filteredStickers, FRECENT_STICKER_RESULTS);
 	const stickerOptions: Array<AutocompleteOption> = stickerResults.map((sticker) => ({
 		type: 'sticker' as const,
 		sticker,
 	}));
-	let memeOptions: Array<AutocompleteOption>;
+	let memeOptions: Array<AutocompleteOption> = [];
 	if (showMemes) {
 		const allMemes = FavoriteMemes.getAllMemes();
-		if (hasQuery) {
-			memeOptions = matchSorter(allMemes, query, {
-				keys: ['name', 'altText', 'filename', 'tags'],
-				threshold: matchSorter.rankings.CONTAINS,
-			})
-				.slice(0, 5)
-				.map((meme) => ({type: 'meme' as const, meme}));
-		} else {
-			memeOptions = MemesPicker.getFrecentMemes(allMemes, 3).map((meme) => ({type: 'meme' as const, meme}));
-		}
-	} else {
-		memeOptions = [];
+		const memes = hasQuery
+			? matchSorter(allMemes, query, {
+					keys: ['name', 'altText', 'filename', 'tags'],
+					threshold: matchSorter.rankings.CONTAINS,
+				}).slice(0, MAX_MEME_RESULTS)
+			: MemesPicker.getFrecentMemes(allMemes, FRECENT_MEME_RESULTS);
+		memeOptions = memes.map((meme) => ({type: 'meme' as const, meme}));
 	}
-	return [...emojiOptions, ...stickerOptions, ...memeOptions];
+	const shownEmojiOptions = hasQuery
+		? emojiOptions.slice(
+				0,
+				Math.max(MIN_MIXED_EMOJI_RESULTS, requestedCount - stickerOptions.length - memeOptions.length),
+			)
+		: emojiOptions;
+	return [...shownEmojiOptions, ...stickerOptions, ...memeOptions];
 }

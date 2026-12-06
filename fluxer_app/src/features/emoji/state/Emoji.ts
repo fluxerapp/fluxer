@@ -3,7 +3,7 @@
 import Initialization from '@app/features/app/state/Initialization';
 import type {Channel} from '@app/features/channel/models/Channel';
 import EmojiPicker, {
-	CUSTOM_EMOJI_USAGE_KEY_PREFIX,
+	getCustomEmojiIdFromUsageKey,
 	getEmojiUsageKey,
 	UNICODE_EMOJI_USAGE_KEY_PREFIX,
 } from '@app/features/emoji/state/EmojiPicker';
@@ -21,6 +21,7 @@ import GuildList from '@app/features/guild/state/GuildList';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
+import {compareStrings} from '@app/lib/list/CompareStrings';
 import type {GuildEmoji as WireGuildEmoji} from '@fluxer/schema/src/domains/guild/GuildEmojiSchemas';
 import type {Guild as WireGuild} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import {EmojiStateSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
@@ -53,6 +54,13 @@ const MESSAGE_CODE_PATTERN = /```[\s\S]*?```|`[^`\n]*`/g;
 const MESSAGE_CUSTOM_EMOJI_PATTERN = /<a?:[\w~+-]+:(\d+)>/g;
 const MESSAGE_EMOJI_SHORTCODE_PATTERN = /:([^\s:]+):(?::skin-tone-[1-5]:)?/g;
 
+export type EmojiUsageHistory = 'general' | 'reaction';
+
+type EmojiSearchOptions = Readonly<{
+	history?: EmojiUsageHistory;
+	filter?: (emoji: FlatEmoji) => boolean;
+}>;
+
 function toFlatUnicodeEmoji(unicodeEmoji: UnicodeEmoji): FlatEmoji {
 	return {
 		...unicodeEmoji,
@@ -68,7 +76,7 @@ function toFlatUnicodeEmoji(unicodeEmoji: UnicodeEmoji): FlatEmoji {
 type BaseUnicodeEmojiIndex = Readonly<{
 	emojis: ReadonlyArray<FlatEmoji>;
 	byUsageName: ReadonlyMap<string, FlatEmoji>;
-	nameCounts: ReadonlyMap<string, number>;
+	reservedNames: ReadonlySet<string>;
 }>;
 
 let cachedBaseUnicodeEmojiIndex: BaseUnicodeEmojiIndex | null = null;
@@ -77,39 +85,41 @@ function getBaseUnicodeEmojiIndex(): BaseUnicodeEmojiIndex {
 	if (!cachedBaseUnicodeEmojiIndex) {
 		const emojis: ReadonlyArray<FlatEmoji> = Object.freeze(UnicodeEmojis.all().map(toFlatUnicodeEmoji));
 		const byUsageName = new Map<string, FlatEmoji>();
-		const nameCounts = new Map<string, number>();
+		const reservedNames = new Set<string>();
 		for (const emoji of emojis) {
 			byUsageName.set(emoji.uniqueName, emoji);
-			nameCounts.set(emoji.name, (nameCounts.get(emoji.name) ?? 0) + 1);
+			for (const name of emoji.names ?? [emoji.name]) {
+				reservedNames.add(name.toLowerCase());
+			}
 		}
-		cachedBaseUnicodeEmojiIndex = {emojis, byUsageName, nameCounts};
+		cachedBaseUnicodeEmojiIndex = {emojis, byUsageName, reservedNames};
 	}
 	return cachedBaseUnicodeEmojiIndex;
 }
 
-function parseCustomEmojiShortcodeName(emojiName: string): {baseName: string; disambiguationIndex: number | null} {
-	const match = /^(.*)~([1-9]\d*)$/.exec(emojiName);
-	if (!match) {
-		return {baseName: emojiName, disambiguationIndex: null};
-	}
-	return {
-		baseName: match[1],
-		disambiguationIndex: Number(match[2]),
-	};
+function compareGuildEmojiNames(a: GuildEmoji, b: GuildEmoji): number {
+	return (
+		compareStrings(a.name.toLowerCase(), b.name.toLowerCase()) ||
+		compareStrings(a.name, b.name) ||
+		a.id.length - b.id.length ||
+		compareStrings(a.id, b.id)
+	);
 }
 
-type AllEmojiContextCacheEntry = {
+type EmojiContext = Readonly<{
+	emojis: ReadonlyArray<FlatEmoji>;
+	customEmojisByLowerName: ReadonlyMap<string, FlatEmoji>;
+}>;
+
+type AllEmojiContextCacheEntry = EmojiContext & {
 	version: number;
 	guilds: ReadonlyArray<{id: string}>;
-	emojis: ReadonlyArray<FlatEmoji>;
 	searchIndex?: EmojiSearchIndex<FlatEmoji>;
 };
 
 class EmojiGuildRegistry {
 	private guilds = new Map<string, GuildEmojiContext>();
 	private customEmojisById = new Map<string, GuildEmoji>();
-	private customEmojisByLowerName = new Map<string, ReadonlyArray<GuildEmoji>>();
-	private customEmojisByLowerNameByGuild = new Map<string, Map<string, ReadonlyArray<GuildEmoji>>>();
 	private emojiIdsByGuild = new Map<string, Set<string>>();
 	private allEmojiContextCache = new Map<string, AllEmojiContextCacheEntry>();
 	private version = 0;
@@ -121,8 +131,6 @@ class EmojiGuildRegistry {
 	reset(): void {
 		this.guilds.clear();
 		this.customEmojisById.clear();
-		this.customEmojisByLowerName.clear();
-		this.customEmojisByLowerNameByGuild.clear();
 		this.emojiIdsByGuild.clear();
 		this.invalidateCaches();
 	}
@@ -143,21 +151,7 @@ class EmojiGuildRegistry {
 			}
 			this.emojiIdsByGuild.delete(guildId);
 		}
-		const previousNames = this.customEmojisByLowerNameByGuild.get(guildId);
-		if (previousNames) {
-			for (const [lowerName] of previousNames) {
-				const existing = this.customEmojisByLowerName.get(lowerName);
-				if (!existing) continue;
-				const next = existing.filter((emoji) => emoji.guildId !== guildId);
-				if (next.length > 0) {
-					this.customEmojisByLowerName.set(lowerName, Object.freeze(next));
-				} else {
-					this.customEmojisByLowerName.delete(lowerName);
-				}
-			}
-			this.customEmojisByLowerNameByGuild.delete(guildId);
-		}
-		return didDeleteGuild || previousIds !== undefined || previousNames !== undefined;
+		return didDeleteGuild || previousIds !== undefined;
 	}
 
 	updateGuild(guildId: string, guildEmojis?: ReadonlyArray<WireGuildEmoji>): boolean {
@@ -198,30 +192,11 @@ class EmojiGuildRegistry {
 
 	private indexGuildEmojis(guildId: string, emojis: ReadonlyArray<GuildEmoji>): void {
 		const ids = new Set<string>();
-		const byLowerName = new Map<string, Array<GuildEmoji>>();
 		for (const emoji of emojis) {
 			this.customEmojisById.set(emoji.id, emoji);
 			ids.add(emoji.id);
-			const lowerName = emoji.name.toLowerCase();
-			let nameEntries = byLowerName.get(lowerName);
-			if (!nameEntries) {
-				nameEntries = [];
-				byLowerName.set(lowerName, nameEntries);
-			}
-			nameEntries.push(emoji);
 		}
 		this.emojiIdsByGuild.set(guildId, ids);
-		const frozenByLowerName = new Map<string, ReadonlyArray<GuildEmoji>>();
-		for (const [lowerName, guildEmojis] of byLowerName) {
-			const frozenGuildEmojis = Object.freeze(guildEmojis);
-			frozenByLowerName.set(lowerName, frozenGuildEmojis);
-			const existing = this.customEmojisByLowerName.get(lowerName);
-			this.customEmojisByLowerName.set(
-				lowerName,
-				Object.freeze(existing ? [...existing, ...guildEmojis] : [...guildEmojis]),
-			);
-		}
-		this.customEmojisByLowerNameByGuild.set(guildId, frozenByLowerName);
 	}
 
 	private invalidateCaches(): void {
@@ -237,25 +212,8 @@ class EmojiGuildRegistry {
 		return this.customEmojisById.get(emojiId);
 	}
 
-	getCustomEmojiByShortcodeName(guildId: string | null | undefined, emojiName: string): GuildEmoji | undefined {
-		const lowerName = emojiName.toLowerCase();
-		const {baseName, disambiguationIndex} = parseCustomEmojiShortcodeName(lowerName);
-		const orderedMatches = this.getCustomEmojiNameMatches(guildId, baseName);
-		if (orderedMatches.length === 0) return undefined;
-		const unicodeNameCount = getBaseUnicodeEmojiIndex().nameCounts.get(baseName) ?? 0;
-		const targetIndex = disambiguationIndex === null ? -unicodeNameCount : disambiguationIndex - unicodeNameCount;
-		return targetIndex >= 0 ? orderedMatches[targetIndex] : undefined;
-	}
-
-	private getCustomEmojiNameMatches(guildId: string | null | undefined, lowerName: string): ReadonlyArray<GuildEmoji> {
-		const allMatches = this.customEmojisByLowerName.get(lowerName);
-		if (!allMatches || !guildId) {
-			return allMatches ?? [];
-		}
-		const guildMatches = this.customEmojisByLowerNameByGuild.get(guildId)?.get(lowerName);
-		if (!guildMatches) return allMatches;
-		if (guildMatches.length === allMatches.length) return guildMatches;
-		return [...guildMatches, ...allMatches.filter((emoji) => emoji.guildId !== guildId)];
+	getCustomEmojiByDisplayName(guildId: string | null | undefined, emojiName: string): FlatEmoji | undefined {
+		return this.getEmojiContext(guildId).customEmojisByLowerName.get(emojiName.toLowerCase());
 	}
 
 	getAllEmojis(guildId?: string | null): ReadonlyArray<FlatEmoji> {
@@ -267,16 +225,18 @@ class EmojiGuildRegistry {
 		query: string,
 		count: number,
 		canUse: (emoji: FlatEmoji) => boolean,
+		history: EmojiUsageHistory,
 	): ReadonlyArray<FlatEmoji> {
 		const context = this.getEmojiContext(guildId);
 		if (!query) {
 			return count > 0 ? context.emojis.slice(0, count) : context.emojis;
 		}
 		context.searchIndex ??= createEmojiSearchIndex(context.emojis);
+		const ranking = history === 'reaction' ? EmojiPicker.getReactionRanking() : EmojiPicker.getRanking();
 		return context.searchIndex.search(query, {
 			count,
 			canUse,
-			getFrecencyScore: EmojiPicker.getFrecencyScoreForEmoji,
+			getUsageScore: (emoji) => EmojiPicker.getUsageScore(emoji, ranking),
 		});
 	}
 
@@ -287,11 +247,10 @@ class EmojiGuildRegistry {
 		if (cached && cached.version === this.version && cached.guilds === guilds) {
 			return cached;
 		}
-		const emojis = this.buildAllEmojis(guildId ?? null, guilds);
 		const context: AllEmojiContextCacheEntry = {
+			...this.buildEmojiContext(guildId ?? null, guilds),
 			version: this.version,
 			guilds,
-			emojis,
 		};
 		this.allEmojiContextCache.set(cacheKey, context);
 		if (this.allEmojiContextCache.size > MAX_ALL_EMOJI_CONTEXT_CACHE_SIZE) {
@@ -301,34 +260,48 @@ class EmojiGuildRegistry {
 		return context;
 	}
 
-	private buildAllEmojis(guildId: string | null, guilds: ReadonlyArray<{id: string}>): ReadonlyArray<FlatEmoji> {
+	private buildEmojiContext(guildId: string | null, guilds: ReadonlyArray<{id: string}>): EmojiContext {
 		const baseUnicodeEmojiIndex = getBaseUnicodeEmojiIndex();
+		const customEmojisByLowerName = new Map<string, FlatEmoji>();
 		if (this.guilds.size === 0) {
-			return baseUnicodeEmojiIndex.emojis;
+			return {emojis: baseUnicodeEmojiIndex.emojis, customEmojisByLowerName};
 		}
-		const emojiCountByName = new Map(baseUnicodeEmojiIndex.nameCounts);
+		const takenNames = new Set(baseUnicodeEmojiIndex.reservedNames);
+		const nextSuffixByName = new Map<string, number>();
 		const result: Array<FlatEmoji> = [...baseUnicodeEmojiIndex.emojis];
-		const addCustomEmoji = (emoji: GuildEmoji): void => {
-			const uniqueName = emoji.name;
-			const existingCount = emojiCountByName.get(uniqueName) ?? 0;
-			emojiCountByName.set(uniqueName, existingCount + 1);
-			if (existingCount === 0) {
-				result.push(emoji);
-				return;
+		const takeDisplayName = (emoji: GuildEmoji): string => {
+			const lowerName = emoji.name.toLowerCase();
+			if (!takenNames.has(lowerName)) {
+				takenNames.add(lowerName);
+				return emoji.name;
 			}
-			result.push({
-				...emoji,
-				name: `${uniqueName}~${existingCount}`,
-				uniqueName,
-				allNamesString: `:${uniqueName}~${existingCount}:`,
-				useSpriteSheet: false,
-			});
+			let suffix = nextSuffixByName.get(lowerName) ?? 1;
+			while (takenNames.has(`${lowerName}~${suffix}`)) suffix++;
+			nextSuffixByName.set(lowerName, suffix + 1);
+			takenNames.add(`${lowerName}~${suffix}`);
+			return `${emoji.name}~${suffix}`;
 		};
 		const addGuildEmojis = (guildIdToAdd: string): void => {
 			const guildEmoji = this.guilds.get(guildIdToAdd);
 			if (!guildEmoji) return;
+			const displayNames = new Map<string, string>();
+			for (const emoji of [...guildEmoji.usableEmojis].sort(compareGuildEmojiNames)) {
+				displayNames.set(emoji.id, takeDisplayName(emoji));
+			}
 			for (const emoji of guildEmoji.usableEmojis) {
-				addCustomEmoji(emoji);
+				const displayName = displayNames.get(emoji.id) ?? emoji.name;
+				const flatEmoji: FlatEmoji =
+					displayName === emoji.name
+						? emoji
+						: {
+								...emoji,
+								name: displayName,
+								uniqueName: emoji.name,
+								allNamesString: `:${displayName}:`,
+								useSpriteSheet: false,
+							};
+				result.push(flatEmoji);
+				customEmojisByLowerName.set(displayName.toLowerCase(), flatEmoji);
 			}
 		};
 		if (guildId) {
@@ -339,7 +312,7 @@ class EmojiGuildRegistry {
 				addGuildEmojis(guild.id);
 			}
 		}
-		return Object.freeze(result);
+		return {emojis: Object.freeze(result), customEmojisByLowerName};
 	}
 }
 
@@ -374,61 +347,71 @@ class Emoji {
 		return emojiGuildRegistry.getCustomEmojiById(emojiId);
 	}
 
-	private getUnicodeUsageKey(emojiName: string | null): string | null {
-		const emoji = emojiName ? UnicodeEmojis.findEmojiByShortcodeName(emojiName) : null;
-		return emoji ? `${UNICODE_EMOJI_USAGE_KEY_PREFIX}${emoji.uniqueName}` : null;
+	private findBaseUnicodeEmoji(emojiName: string): FlatEmoji | undefined {
+		const unicodeEmoji = UnicodeEmojis.findEmojiByShortcodeName(emojiName);
+		return unicodeEmoji ? getBaseUnicodeEmojiIndex().byUsageName.get(unicodeEmoji.uniqueName) : undefined;
 	}
 
-	private getCustomUsageKey(emojiId: string): string | null {
-		const emoji = emojiGuildRegistry.getCustomEmojiById(emojiId);
-		return emoji ? getEmojiUsageKey(emoji) : null;
+	private resolveMessageShortcode(channel: Channel | null, emojiName: string): FlatEmoji | undefined {
+		return (
+			this.findBaseUnicodeEmoji(emojiName) ??
+			emojiGuildRegistry.getCustomEmojiByDisplayName(channel?.guildId, emojiName)
+		);
 	}
 
-	trackMessageEmojis(content: string): void {
-		const usageKeys = new Set<string>();
-		const addKey = (key: string | null): void => {
-			if (key) usageKeys.add(key);
-		};
+	private findMessageEmojis(channel: Channel | null, content: string): Array<FlatEmoji> {
+		const emojis: Array<FlatEmoji> = [];
 		const text = content
 			.replace(MESSAGE_CODE_PATTERN, ' ')
 			.replace(MESSAGE_CUSTOM_EMOJI_PATTERN, (_match, emojiId: string) => {
-				addKey(this.getCustomUsageKey(emojiId));
+				const emoji = emojiGuildRegistry.getCustomEmojiById(emojiId);
+				if (emoji) emojis.push(emoji);
 				return ' ';
 			});
-		for (const match of text.matchAll(MESSAGE_EMOJI_SHORTCODE_PATTERN)) {
-			addKey(this.getUnicodeUsageKey(match[1]));
+		const shortcodePattern = new RegExp(MESSAGE_EMOJI_SHORTCODE_PATTERN.source, 'g');
+		const textPieces: Array<string> = [];
+		let pieceStart = 0;
+		for (let match = shortcodePattern.exec(text); match !== null; match = shortcodePattern.exec(text)) {
+			const emoji = this.resolveMessageShortcode(channel, match[1]);
+			if (!emoji) {
+				shortcodePattern.lastIndex = match.index + match[1].length + 1;
+				continue;
+			}
+			emojis.push(emoji);
+			textPieces.push(text.slice(pieceStart, match.index));
+			pieceStart = shortcodePattern.lastIndex;
 		}
-		for (const match of UnicodeEmojis.matchEmojiSurrogates(text)) {
-			addKey(this.getUnicodeUsageKey(match.name));
+		textPieces.push(text.slice(pieceStart));
+		const remainingText = textPieces.join(' ');
+		for (const match of UnicodeEmojis.matchEmojiSurrogates(remainingText)) {
+			const emoji = match.name ? this.findBaseUnicodeEmoji(match.name) : undefined;
+			if (emoji) emojis.push(emoji);
 		}
-		for (const key of usageKeys) {
-			EmojiPicker.trackEmojiUsage(key);
-		}
+		return emojis;
 	}
 
-	trackReactionEmoji(emoji: Readonly<{id?: string | null; name: string}>): void {
-		const key = emoji.id
-			? this.getCustomUsageKey(emoji.id)
-			: this.getUnicodeUsageKey(UnicodeEmojis.getSurrogateName(emoji.name));
-		if (key) {
-			EmojiPicker.trackEmojiUsage(key);
+	recordMessageEmojiUses(channel: Channel | null, content: string): void {
+		const usageKeys = this.findMessageEmojis(channel, content)
+			.filter((emoji) => checkEmojiAvailability(i18n, emoji, channel).canUse)
+			.map((emoji) => getEmojiUsageKey(emoji));
+		EmojiPicker.recordMessageEmojiUses(usageKeys);
+	}
+
+	recordReactionEmojiUse(emoji: Readonly<{id?: string | null; name: string}>): void {
+		const resolved = emoji.id
+			? emojiGuildRegistry.getCustomEmojiById(emoji.id)
+			: this.findBaseUnicodeEmoji(UnicodeEmojis.getSurrogateName(emoji.name) ?? '');
+		if (resolved) {
+			EmojiPicker.recordReactionEmojiUse(getEmojiUsageKey(resolved));
 		}
 	}
 
 	getEmojiByUsageKey(emojiKey: string): FlatEmoji | undefined {
 		if (emojiKey.startsWith(UNICODE_EMOJI_USAGE_KEY_PREFIX)) {
-			const emojiName = emojiKey.slice(UNICODE_EMOJI_USAGE_KEY_PREFIX.length);
-			return getBaseUnicodeEmojiIndex().byUsageName.get(emojiName);
+			return this.findBaseUnicodeEmoji(emojiKey.slice(UNICODE_EMOJI_USAGE_KEY_PREFIX.length));
 		}
-		if (emojiKey.startsWith(CUSTOM_EMOJI_USAGE_KEY_PREFIX)) {
-			const lastSeparatorIndex = emojiKey.lastIndexOf(':');
-			if (lastSeparatorIndex < CUSTOM_EMOJI_USAGE_KEY_PREFIX.length) {
-				return undefined;
-			}
-			const emojiId = emojiKey.slice(lastSeparatorIndex + 1);
-			return emojiGuildRegistry.getCustomEmojiById(emojiId);
-		}
-		return undefined;
+		const emojiId = getCustomEmojiIdFromUsageKey(emojiKey);
+		return emojiId ? emojiGuildRegistry.getCustomEmojiById(emojiId) : undefined;
 	}
 
 	findCustomEmojiForShortcode(
@@ -436,7 +419,7 @@ class Emoji {
 		emojiName: string,
 		guildIdFallback: string | null = null,
 	): FlatEmoji | undefined {
-		return emojiGuildRegistry.getCustomEmojiByShortcodeName(channel?.guildId ?? guildIdFallback, emojiName);
+		return emojiGuildRegistry.getCustomEmojiByDisplayName(channel?.guildId ?? guildIdFallback, emojiName);
 	}
 
 	getEmojiMarkdown(emoji: FlatEmoji): string {
@@ -458,38 +441,40 @@ class Emoji {
 
 	getQuickReactionEmojis(channel: Channel | null, count: number): Array<FlatEmoji> {
 		const result: Array<FlatEmoji> = [];
-		const seenKeys = new Set<string>();
-		const addEmoji = (emojiKey: string, emoji: FlatEmoji | undefined): void => {
-			if (!emoji || seenKeys.has(emojiKey) || result.length >= count) {
-				return;
-			}
-			if (!checkEmojiAvailability(i18n, emoji, channel).canUse) {
-				return;
-			}
-			seenKeys.add(emojiKey);
+		const seen = new Set<string>();
+		const addEmoji = (emojiKey: string): void => {
+			const emoji = this.getEmojiByUsageKey(emojiKey);
+			if (!emoji || result.length >= count) return;
+			const identity = emoji.id ?? emoji.uniqueName;
+			if (seen.has(identity) || !checkEmojiAvailability(i18n, emoji, channel).canUse) return;
+			seen.add(identity);
 			result.push(emoji);
 		};
-		for (const emojiKey of EmojiPicker.getFrecentEmojiKeys(0)) {
-			addEmoji(emojiKey, this.getEmojiByUsageKey(emojiKey));
-			if (result.length >= count) {
-				return result;
-			}
-		}
-		const needed = count - result.length;
-		for (const emojiName of EmojiPicker.getDefaultQuickEmojiNames(needed)) {
-			const emojiKey = `${UNICODE_EMOJI_USAGE_KEY_PREFIX}${emojiName}`;
-			addEmoji(emojiKey, this.getEmojiByUsageKey(emojiKey));
+		const ranking = EmojiPicker.getReactionRanking();
+		for (const emojiKey of [
+			...EmojiPicker.favoriteEmojis,
+			...EmojiPicker.getFrecentEmojiKeys(ranking),
+			...EmojiPicker.getDefaultEmojiKeys(),
+		]) {
+			addEmoji(emojiKey);
+			if (result.length >= count) break;
 		}
 		return result;
 	}
 
-	search(channel: Channel | null, query: string, count = 0): ReadonlyArray<FlatEmoji> {
-		const normalizedQuery = normalizeEmojiSearchQuery(query);
+	search(
+		channel: Channel | null,
+		query: string,
+		count = 0,
+		options: EmojiSearchOptions = {},
+	): ReadonlyArray<FlatEmoji> {
+		const {filter, history = 'general'} = options;
 		return emojiGuildRegistry.search(
 			channel?.guildId,
-			normalizedQuery,
+			normalizeEmojiSearchQuery(query),
 			count,
-			(emoji) => checkEmojiAvailability(i18n, emoji, channel).canUse,
+			(emoji) => (!filter || filter(emoji)) && checkEmojiAvailability(i18n, emoji, channel).canUse,
+			history,
 		);
 	}
 
@@ -503,6 +488,7 @@ class Emoji {
 			normalizeEmojiSearchQuery(query),
 			0,
 			(emoji) => checkRoleIconEmojiAvailability(emoji, guildId).canUse,
+			'general',
 		);
 	}
 

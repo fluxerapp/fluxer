@@ -31,7 +31,7 @@ import {
 	useVirtualPickerGrid,
 } from '@app/features/channel/components/pickers/shared/useVirtualPickerGrid';
 import Channels from '@app/features/channel/state/Channels';
-import Emoji, {normalizeEmojiSearchQuery} from '@app/features/emoji/state/Emoji';
+import Emoji, {type EmojiUsageHistory, normalizeEmojiSearchQuery} from '@app/features/emoji/state/Emoji';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {
 	ExpressionPickerHeaderContext,
@@ -64,10 +64,12 @@ export const EmojiPicker = observer(
 	({
 		channelId,
 		roleIconGuildId,
+		usageHistory = 'general',
 		handleSelect,
 	}: {
 		channelId?: string;
 		roleIconGuildId?: string;
+		usageHistory?: EmojiUsageHistory;
 		handleSelect: (emoji: FlatEmoji, shiftKey?: boolean) => void;
 	}) => {
 		const PREMIUM_PRODUCT_NAME = getPremiumProductName();
@@ -116,9 +118,9 @@ export const EmojiPicker = observer(
 			() =>
 				(roleIconGuildId
 					? Emoji.searchForRoleIcon(roleIconGuildId, normalizedSearchTerm)
-					: Emoji.search(channel, normalizedSearchTerm)
+					: Emoji.search(channel, normalizedSearchTerm, 0, {history: usageHistory})
 				).slice(),
-			[channel, normalizedSearchTerm, emojiDataVersion, roleIconGuildId],
+			[channel, normalizedSearchTerm, emojiDataVersion, roleIconGuildId, usageHistory],
 		);
 		const searchUpsell = usePremiumUpsellData({
 			items: searchItems,
@@ -140,6 +142,7 @@ export const EmojiPicker = observer(
 		const {favoriteEmojis, frequentlyUsedEmojis, customEmojisByGuildId, unicodeEmojisByCategory} = useEmojiCategories(
 			allUpsell.accessibleItems,
 			renderedEmojis,
+			usageHistory,
 		);
 		const showFrequentlyUsedButton = frequentlyUsedEmojis.length > 0 && !normalizedSearchTerm;
 		const pickerRows = useVirtualRows(

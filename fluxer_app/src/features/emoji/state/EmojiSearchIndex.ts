@@ -2,39 +2,34 @@
 
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 
+import {compareStrings} from '@app/lib/list/CompareStrings';
+
 type Brand<T, TBrand extends string> = T & {readonly __brand: TBrand};
 
 type EmojiOrdinal = Brand<number, 'EmojiOrdinal'>;
 type NormalizedEmojiQuery = Brand<string, 'NormalizedEmojiQuery'>;
 type NGram = Brand<string, 'NGram'>;
 
-const MATCH_TIER = {
-	exactName: 0,
-	nameStartsWith: 1,
-	nameBoundary: 2,
-	nameContains: 3,
-	keywordStartsWith: 4,
-	keywordContains: 5,
-} as const satisfies Record<string, number>;
-
 const EMPTY_POSTINGS = new Uint32Array(0);
-
-type MatchTier = (typeof MATCH_TIER)[keyof typeof MATCH_TIER];
+const BASE_MATCH_POINTS = 1;
+const EXACT_NAME_POINTS = 4;
+const WHOLE_WORD_POINTS = 2;
+const NAME_PREFIX_POINTS = 1;
+const USAGE_SCORE_PER_BOOST = 100;
 
 type EmojiSearchMeta<TEmoji extends FlatEmoji> = Readonly<{
 	emoji: TEmoji;
-	names: ReadonlyArray<string>;
+	primaryName: string;
+	lowerPrimaryName: string;
 	lowerNames: ReadonlyArray<string>;
 	compactNames: ReadonlyArray<string>;
-	lowerKeywords: ReadonlyArray<string>;
-	primaryName: string;
+	compactKeywords: ReadonlyArray<string>;
 	order: number;
 }>;
 
 type SearchResult<TEmoji extends FlatEmoji> = Readonly<{
 	emoji: TEmoji;
-	tier: MatchTier;
-	frecency: number;
+	points: number;
 	primaryName: string;
 	order: number;
 }>;
@@ -42,7 +37,7 @@ type SearchResult<TEmoji extends FlatEmoji> = Readonly<{
 type EmojiSearchOptions<TEmoji extends FlatEmoji> = Readonly<{
 	count?: number;
 	canUse?: (emoji: TEmoji) => boolean;
-	getFrecencyScore?: (emoji: TEmoji) => number;
+	getUsageScore?: (emoji: TEmoji) => number;
 }>;
 
 type EmojiSearchIndexStats = Readonly<{
@@ -64,73 +59,61 @@ function normalizeQuery(query: string): NormalizedEmojiQuery {
 }
 
 function compactName(value: string): string {
-	return value.replace(/[_-]/g, '');
+	return value.replace(/[_ ]/g, '');
 }
 
 function getEmojiNames(emoji: FlatEmoji): ReadonlyArray<string> {
-	if (emoji.names && emoji.names.length > 0) {
+	if (!emoji.id && emoji.names && emoji.names.length > 0) {
 		return emoji.names;
 	}
-	if (emoji.uniqueName && emoji.uniqueName !== emoji.name) {
-		return [emoji.uniqueName, emoji.name];
-	}
-	return emoji.uniqueName ? [emoji.uniqueName] : [emoji.name];
+	return [emoji.name];
 }
 
 function isUpperAsciiLetter(char: string | undefined): boolean {
 	return !!char && char >= 'A' && char <= 'Z';
 }
 
-function isNameBoundary(char: string | undefined): boolean {
+function isWordEnd(char: string | undefined): boolean {
 	return char === undefined || char === '_' || isUpperAsciiLetter(char);
 }
 
-function hasBoundaryMatch(name: string, lowerName: string, lowerCasedQuery: string): boolean {
-	let index = lowerName.indexOf(lowerCasedQuery);
+function isWordStart(name: string, index: number): boolean {
+	return (
+		index === 0 || name[index - 1] === '_' || isUpperAsciiLetter(name[index - 1]) || isUpperAsciiLetter(name[index])
+	);
+}
+
+function hasWholeWordMatch(name: string, lowerName: string, query: string): boolean {
+	let index = lowerName.indexOf(query);
 	while (index !== -1) {
-		if (isNameBoundary(name[index - 1])) {
-			const endIndex = index + lowerCasedQuery.length;
-			if (isNameBoundary(name[endIndex])) return true;
-			if (lowerName[endIndex] === 's' && isNameBoundary(name[endIndex + 1])) return true;
+		if (isWordStart(name, index)) {
+			const endIndex = index + query.length;
+			if (isWordEnd(name[endIndex])) return true;
+			if (lowerName[endIndex] === 's' && isWordEnd(name[endIndex + 1])) return true;
 		}
-		index = lowerName.indexOf(lowerCasedQuery, index + 1);
+		index = lowerName.indexOf(query, index + 1);
 	}
 	return false;
 }
 
-function getEmojiMatchTier<TEmoji extends FlatEmoji>(
-	meta: EmojiSearchMeta<TEmoji>,
-	lowerCasedQuery: NormalizedEmojiQuery,
-	compactQuery: NormalizedEmojiQuery,
-): MatchTier | null {
-	for (const lowerName of meta.lowerNames) {
-		if (lowerName === lowerCasedQuery) return MATCH_TIER.exactName;
-	}
-	for (let i = 0; i < meta.names.length; i++) {
-		if (meta.lowerNames[i].startsWith(lowerCasedQuery)) return MATCH_TIER.nameStartsWith;
-		if (compactQuery && meta.compactNames[i].startsWith(compactQuery)) return MATCH_TIER.nameStartsWith;
-	}
-	for (let i = 0; i < meta.names.length; i++) {
-		if (hasBoundaryMatch(meta.names[i], meta.lowerNames[i], lowerCasedQuery)) return MATCH_TIER.nameBoundary;
-	}
-	for (let i = 0; i < meta.names.length; i++) {
-		if (meta.lowerNames[i].includes(lowerCasedQuery)) return MATCH_TIER.nameContains;
-		if (compactQuery && meta.compactNames[i].includes(compactQuery)) return MATCH_TIER.nameContains;
-	}
-	let hasKeywordContains = false;
-	for (const lowerKeyword of meta.lowerKeywords) {
-		if (lowerKeyword === lowerCasedQuery || lowerKeyword.startsWith(lowerCasedQuery)) {
-			return MATCH_TIER.keywordStartsWith;
-		}
-		if (lowerKeyword.includes(lowerCasedQuery)) hasKeywordContains = true;
-	}
-	return hasKeywordContains ? MATCH_TIER.keywordContains : null;
+function matchesQuery<TEmoji extends FlatEmoji>(meta: EmojiSearchMeta<TEmoji>, compactQuery: string): boolean {
+	return (
+		meta.compactNames.some((name) => name.includes(compactQuery)) ||
+		meta.compactKeywords.some((keyword) => keyword.includes(compactQuery))
+	);
+}
+
+function getMatchPoints<TEmoji extends FlatEmoji>(meta: EmojiSearchMeta<TEmoji>, query: NormalizedEmojiQuery): number {
+	let points = BASE_MATCH_POINTS;
+	if (meta.lowerPrimaryName === query) points += EXACT_NAME_POINTS;
+	if (hasWholeWordMatch(meta.primaryName, meta.lowerPrimaryName, query)) points += WHOLE_WORD_POINTS;
+	if (meta.lowerPrimaryName.startsWith(query)) points += NAME_PREFIX_POINTS;
+	return points;
 }
 
 function compareSearchResults<TEmoji extends FlatEmoji>(a: SearchResult<TEmoji>, b: SearchResult<TEmoji>): number {
-	if (a.tier !== b.tier) return a.tier - b.tier;
-	if (a.frecency !== b.frecency) return b.frecency - a.frecency;
-	const nameOrder = a.primaryName.localeCompare(b.primaryName);
+	if (a.points !== b.points) return b.points - a.points;
+	const nameOrder = compareStrings(a.primaryName, b.primaryName);
 	return nameOrder !== 0 ? nameOrder : a.order - b.order;
 }
 
@@ -204,13 +187,14 @@ export class EmojiSearchIndex<TEmoji extends FlatEmoji = FlatEmoji> {
 			emojis.map((emoji, order) => {
 				const names = getEmojiNames(emoji);
 				const lowerNames = names.map((name) => name.toLowerCase());
+				const primaryName = names[0] ?? emoji.name;
 				return {
 					emoji,
-					names,
+					primaryName,
+					lowerPrimaryName: primaryName.toLowerCase(),
 					lowerNames,
 					compactNames: lowerNames.map(compactName),
-					lowerKeywords: emoji.keywords?.map((keyword) => keyword.toLowerCase()) ?? [],
-					primaryName: emoji.uniqueName || names[0] || emoji.name,
+					compactKeywords: emoji.keywords?.map((keyword) => compactName(keyword.toLowerCase())) ?? [],
 					order,
 				} satisfies EmojiSearchMeta<TEmoji>;
 			}),
@@ -219,11 +203,8 @@ export class EmojiSearchIndex<TEmoji extends FlatEmoji = FlatEmoji> {
 		for (const meta of this.metas) {
 			const ordinal = asOrdinal(meta.order);
 			const indexedGrams = new Set<NGram>();
-			for (const token of [...meta.lowerNames, ...meta.lowerKeywords]) {
+			for (const token of [...meta.compactNames, ...meta.compactKeywords]) {
 				for (const gram of uniqueGramsForToken(token)) {
-					indexedGrams.add(gram);
-				}
-				for (const gram of uniqueGramsForToken(compactName(token))) {
 					indexedGrams.add(gram);
 				}
 			}
@@ -258,28 +239,33 @@ export class EmojiSearchIndex<TEmoji extends FlatEmoji = FlatEmoji> {
 	search(query: string, options: EmojiSearchOptions<TEmoji> = {}): ReadonlyArray<TEmoji> {
 		const normalizedQuery = normalizeQuery(query);
 		if (!normalizedQuery) return this.metas.map((meta) => meta.emoji);
-		const compactQuery = compactName(normalizedQuery) as NormalizedEmojiQuery;
-		const candidateOrdinals = this.getCandidateOrdinals(compactQuery || normalizedQuery);
-		if (candidateOrdinals.length === 0) return [];
 		const results: Array<SearchResult<TEmoji>> = [];
 		const limit = options.count ?? 0;
-		for (const ordinal of candidateOrdinals) {
-			const meta = this.metas[ordinal];
-			if (!meta) continue;
-			const tier = getEmojiMatchTier(meta, normalizedQuery, compactQuery);
-			if (tier === null) continue;
-			if (options.canUse && !options.canUse(meta.emoji)) continue;
+		const addResult = (meta: EmojiSearchMeta<TEmoji>): void => {
+			if (options.canUse && !options.canUse(meta.emoji)) return;
+			const usageScore = options.getUsageScore?.(meta.emoji) ?? 0;
 			insertBoundedResult(
 				results,
 				{
 					emoji: meta.emoji,
-					tier,
-					frecency: options.getFrecencyScore?.(meta.emoji) ?? 0,
+					points: getMatchPoints(meta, normalizedQuery) * Math.max(1, usageScore / USAGE_SCORE_PER_BOOST),
 					primaryName: meta.primaryName,
 					order: meta.order,
 				},
 				limit,
 			);
+		};
+		if (normalizedQuery.startsWith('-')) {
+			for (const meta of this.metas) {
+				if (meta.lowerNames.includes(normalizedQuery)) addResult(meta);
+			}
+		} else {
+			const compactQuery = compactName(normalizedQuery);
+			if (!compactQuery) return [];
+			for (const ordinal of this.getCandidateOrdinals(compactQuery as NormalizedEmojiQuery)) {
+				const meta = this.metas[ordinal];
+				if (meta && matchesQuery(meta, compactQuery)) addResult(meta);
+			}
 		}
 		if (limit <= 0) {
 			results.sort(compareSearchResults);
