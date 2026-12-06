@@ -200,10 +200,13 @@ describe('Date of birth step', () => {
 		await getInstanceConfigRepository().updateAccountsConfig({date_of_birth: DateOfBirthPolicies.ASK});
 		const fresh = await registerWithoutBirthday();
 		await createBuilder(harness, fresh.token).get('/users/@me/guilds').expect(HTTP_STATUS.OK).execute();
-		const freshMe = await createBuilder<{date_of_birth_required: boolean}>(harness, fresh.token)
+		const freshMe = await createBuilder<{date_of_birth_required: boolean; date_of_birth_skippable: boolean}>(
+			harness,
+			fresh.token,
+		)
 			.get('/users/@me')
 			.execute();
-		expect(freshMe.date_of_birth_required).toBe(true);
+		expect(freshMe).toMatchObject({date_of_birth_required: false, date_of_birth_skippable: true});
 	});
 
 	it('starts the gateway session without guilds until the date is set', async () => {

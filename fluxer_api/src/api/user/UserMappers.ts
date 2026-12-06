@@ -20,7 +20,7 @@ import {
 	getVerificationNeed,
 	isInteractionTierEnforced,
 } from '@app/api/user/AccountTier';
-import {isDateOfBirthMissing} from '@app/api/user/DateOfBirth';
+import {isDateOfBirthMissing, isDateOfBirthSkippable} from '@app/api/user/DateOfBirth';
 import {hiddenUserPartial, isProfileHidden} from '@app/api/user/ProfileVisibility';
 import {deprecatedBadgeHideFields} from '@app/api/user/profile_badges/HiddenProfileBadges';
 import {canUserAccessNsfwContent, isMatureContentUnlocked} from '@app/api/utils/AgeUtils';
@@ -199,7 +199,8 @@ export function mapUserToPrivateResponse(user: User): UserPrivateResponse {
 		account_tier: accountTier,
 		verification_need: getVerificationNeed(user),
 		has_password: user.passwordHash !== null,
-		date_of_birth_required: isDateOfBirthMissing(user),
+		date_of_birth_required: isDateOfBirthMissing(user) && !isDateOfBirthSkippable(user),
+		date_of_birth_skippable: isDateOfBirthSkippable(user),
 		has_age_range: user.attestedAgeFloor !== null,
 		profile_restricted: isProfileRestricted(user),
 		pending_bulk_message_deletion:

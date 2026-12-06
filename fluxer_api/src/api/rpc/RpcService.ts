@@ -1782,6 +1782,7 @@ export class RpcService {
 				const isAdult = canUserAccessNsfwContent({
 					isBot: false,
 					dateOfBirth: user.dateOfBirth,
+					traits: user.traits,
 				});
 				const baseRow = settings.toRow();
 				const updatedRow = {

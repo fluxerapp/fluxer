@@ -224,6 +224,25 @@ Fluxer sends [User Update](/gateway/events/#user-update), and [User Settings Upd
 
 The rate limit is 5 requests per hour, on the `user:date_of_birth` bucket.
 
+## Skip date of birth
+
+<RouteHeader method="POST" path="/v1/users/@me/date-of-birth/skip" />
+
+Skips the date of birth for an account that has none, when the instance asks for a date of birth but lets people skip it, and returns a [date of birth result](#date-of-birth-result-object) object. The account is not asked again and is treated as an adult until it sets a date of birth.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [date of birth result](#date-of-birth-result-object) object | The date of birth was skipped |
+| 403 | [error response](/http-api/#error-response) | `DATE_OF_BIRTH_REQUIRED` when the instance requires a date of birth |
+| 404 | [error response](/http-api/#error-response) | The instance doesn't [collect date of birth](/http-api/instance/#public-registration-fields-object) |
+| 409 | [error response](/http-api/#error-response) | The account already has a date of birth |
+
+Fluxer sends [User Update](/gateway/events/#user-update), and [User Settings Update](/gateway/events/#user-settings-update) when settings still on their defaults change to the adult defaults.
+
+The rate limit is 5 requests per hour, on the `user:date_of_birth` bucket.
+
 ## Claim an account
 
 <RouteHeader method="POST" path="/v1/users/@me/claim" />
