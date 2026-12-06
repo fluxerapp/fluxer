@@ -94,6 +94,7 @@ export async function mapGiftCodeToMetadataResponse({
 		duration_type: giftCode.durationType,
 		duration_quantity: giftCode.durationQuantity,
 		created_at: giftCode.createdAt.toISOString(),
+		purchased_at: giftCode.createdAt.toISOString(),
 		created_by: createdBy,
 		redeemed_at: giftCode.redeemedAt?.toISOString() ?? null,
 		redeemed_by: redeemedBy,
