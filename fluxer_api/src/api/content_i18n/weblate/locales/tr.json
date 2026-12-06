@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "avatar",
 	"enforcement.profile_field.banner": "afiş",
 	"enforcement.profile_field.bio": "biyografi",
+	"enforcement.profile_field.custom_status": "özel durum",
 	"enforcement.profile_field.global_name": "görünen ad",
 	"enforcement.profile_field.guild_avatar": "topluluk avatarı",
 	"enforcement.profile_field.guild_banner": "topluluk afişi",

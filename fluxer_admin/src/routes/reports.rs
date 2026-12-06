@@ -765,7 +765,9 @@ async fn load_live_profile(
         .and_then(|snapshot| snapshot.guild.as_ref())
         .map(|guild| guild.id.as_str())
         .filter(|_| can(acl::GUILD_LOOKUP));
-    let (user, guild) = tokio::join!(
+    let custom_status_user_id = templates::pages::report_detail::custom_status_subject(report)
+        .filter(|_| can(acl::USER_LOOKUP));
+    let (user, guild, custom_status) = tokio::join!(
         async {
             match user_id {
                 Some(id) => client
@@ -784,9 +786,22 @@ async fn load_live_profile(
                     .flatten(),
                 None => None,
             }
+        },
+        async {
+            match custom_status_user_id {
+                Some(id) => client
+                    .get_user_custom_status(id)
+                    .await
+                    .log_error("load live reported custom status"),
+                None => None,
+            }
         }
     );
-    templates::pages::report_detail::LiveProfile { user, guild }
+    templates::pages::report_detail::LiveProfile {
+        user,
+        guild,
+        custom_status,
+    }
 }
 
 async fn report_fragment(

@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "avatar",
 	"enforcement.profile_field.banner": "banner",
 	"enforcement.profile_field.bio": "bio",
+	"enforcement.profile_field.custom_status": "status kustom",
 	"enforcement.profile_field.global_name": "nama tampilan",
 	"enforcement.profile_field.guild_avatar": "avatar komunitas",
 	"enforcement.profile_field.guild_banner": "banner komunitas",

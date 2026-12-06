@@ -95,7 +95,7 @@ type EnforcementSubject = {type: 'user'; user: User} | {type: 'guild'; guild: Gu
 
 type ContentRemoval = {type: 'messages'; entries: ReadonlyArray<MessageReference>} | {type: 'all_messages'};
 
-export type EnforcementProfileField = UserProfileField | `guild_${GuildMemberProfileField}`;
+export type EnforcementProfileField = UserProfileField | 'custom_status' | `guild_${GuildMemberProfileField}`;
 
 interface ProfileReset {
 	fields: ReadonlyArray<EnforcementProfileField>;

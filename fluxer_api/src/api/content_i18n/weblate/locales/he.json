@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "תמונת פרופיל",
 	"enforcement.profile_field.banner": "באנר",
 	"enforcement.profile_field.bio": "אודות",
+	"enforcement.profile_field.custom_status": "סטטוס מותאם אישית",
 	"enforcement.profile_field.global_name": "שם לתצוגה",
 	"enforcement.profile_field.guild_avatar": "תמונת פרופיל בקהילה",
 	"enforcement.profile_field.guild_banner": "באנר בקהילה",

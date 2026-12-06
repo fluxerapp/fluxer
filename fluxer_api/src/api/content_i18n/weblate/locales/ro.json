@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "avatar",
 	"enforcement.profile_field.banner": "banner",
 	"enforcement.profile_field.bio": "biografie",
+	"enforcement.profile_field.custom_status": "stare personalizată",
 	"enforcement.profile_field.global_name": "nume afișat",
 	"enforcement.profile_field.guild_avatar": "avatar în comunitate",
 	"enforcement.profile_field.guild_banner": "banner în comunitate",

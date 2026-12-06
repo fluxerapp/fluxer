@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "아바타",
 	"enforcement.profile_field.banner": "배너",
 	"enforcement.profile_field.bio": "소개",
+	"enforcement.profile_field.custom_status": "상태 메시지",
 	"enforcement.profile_field.global_name": "표시 이름",
 	"enforcement.profile_field.guild_avatar": "커뮤니티 아바타",
 	"enforcement.profile_field.guild_banner": "커뮤니티 배너",

@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "头像",
 	"enforcement.profile_field.banner": "横幅",
 	"enforcement.profile_field.bio": "个人简介",
+	"enforcement.profile_field.custom_status": "自定义状态",
 	"enforcement.profile_field.global_name": "显示名称",
 	"enforcement.profile_field.guild_avatar": "社区头像",
 	"enforcement.profile_field.guild_banner": "社区横幅",

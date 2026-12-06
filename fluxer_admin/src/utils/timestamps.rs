@@ -90,6 +90,11 @@ fn format_admin_datetime(dt: time::OffsetDateTime) -> String {
     format!("{month} {day}, {year}, {hour_12}:{minute:02} {ampm} UTC")
 }
 
+pub fn format_admin_unix_timestamp(seconds: i64) -> String {
+    time::OffsetDateTime::from_unix_timestamp(seconds)
+        .map_or_else(|_| seconds.to_string(), format_admin_datetime)
+}
+
 pub fn snowflake_creation_date(snowflake: &str) -> String {
     snowflake_to_timestamp_ms(snowflake)
         .and_then(|ms| {

@@ -10117,6 +10117,136 @@
 				]
 			}
 		},
+		"/admin/users/{user_id}/custom-status": {
+			"get": {
+				"operationId": "get_admin_user_custom_status",
+				"summary": "Get user custom status",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminUserCustomStatusResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Returns the custom status stored for the user right now, with its text, emoji and expiry time, and whether it has expired. Requires USER_LOOKUP permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]},
+						"description": "The ID of the user"
+					}
+				]
+			},
+			"delete": {
+				"operationId": "clear_admin_user_custom_status",
+				"summary": "Clear user custom status",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {"schema": {"$ref": "#/components/schemas/AdminUserCustomStatusClearResponse"}}
+						}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Clears the user's custom status as a normal settings update, so the user's sessions receive the settings update and other users see the presence change. Returns the custom status as it was before the request. When no custom status is set, or the stored one has expired, nothing changes, no decision is recorded and cleared is false. An enforcement basis saves the old status as evidence, records a profile reset decision and sends its notice by system DM and email, leaving out the system DM when the instance has direct messages turned off. Creates audit log entry. Requires USER_UPDATE_PROFILE permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]},
+						"description": "The ID of the user"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {"schema": {"$ref": "#/components/schemas/AdminUserCustomStatusClearRequest"}}
+					}
+				}
+			}
+		},
 		"/admin/users/{user_id}/date-of-birth": {
 			"patch": {
 				"operationId": "update_admin_user_date_of_birth",
@@ -16252,6 +16382,47 @@
 				"type": "object",
 				"properties": {"date_of_birth": {"description": "New date of birth in YYYY-MM-DD format", "type": "string"}},
 				"required": ["date_of_birth"]
+			},
+			"AdminUserCustomStatusClearRequest": {
+				"type": "object",
+				"properties": {"basis": {"allOf": [{"$ref": "#/components/schemas/ModerationBasis"}]}},
+				"required": ["basis"]
+			},
+			"AdminUserCustomStatusClearResponse": {
+				"type": "object",
+				"properties": {
+					"custom_status": {
+						"nullable": true,
+						"description": "The custom status stored for the user, or null when none is set",
+						"allOf": [{"$ref": "#/components/schemas/CustomStatusResponse"}]
+					},
+					"expired": {
+						"type": "boolean",
+						"description": "Whether the stored custom status has passed its expiry time and is no longer shown"
+					},
+					"cleared": {
+						"type": "boolean",
+						"description": "Whether the custom status was cleared. False when none was set or the stored one had expired, and then nothing changed"
+					}
+				},
+				"required": ["custom_status", "expired", "cleared"],
+				"additionalProperties": false
+			},
+			"AdminUserCustomStatusResponse": {
+				"type": "object",
+				"properties": {
+					"custom_status": {
+						"nullable": true,
+						"description": "The custom status stored for the user, or null when none is set",
+						"allOf": [{"$ref": "#/components/schemas/CustomStatusResponse"}]
+					},
+					"expired": {
+						"type": "boolean",
+						"description": "Whether the stored custom status has passed its expiry time and is no longer shown"
+					}
+				},
+				"required": ["custom_status", "expired"],
+				"additionalProperties": false
 			},
 			"ListUserChangeLogResponseSchema": {
 				"type": "object",
@@ -27723,6 +27894,28 @@
 				},
 				"required": ["ips"],
 				"description": "Block networks the account used. Only with a permanent suspension or a closure for a broken rule. Requires BAN_IP_ADD and USER_VIEW_IP"
+			},
+			"CustomStatusResponse": {
+				"type": "object",
+				"properties": {
+					"text": {"description": "The custom status message text", "nullable": true, "type": "string"},
+					"expires_at": {
+						"description": "ISO8601 timestamp of when the custom status expires",
+						"nullable": true,
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+					},
+					"emoji_id": {
+						"description": "The ID of the custom emoji used in the status",
+						"nullable": true,
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"emoji_name": {"description": "The name of the emoji used in the status", "nullable": true, "type": "string"},
+					"emoji_animated": {"type": "boolean", "description": "Whether the status emoji is animated"}
+				},
+				"required": ["emoji_animated"],
+				"additionalProperties": false
 			},
 			"SkippedNetworkBlock": {
 				"type": "object",

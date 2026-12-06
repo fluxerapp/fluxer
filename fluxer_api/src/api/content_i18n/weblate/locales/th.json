@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "รูปโปรไฟล์",
 	"enforcement.profile_field.banner": "แบนเนอร์",
 	"enforcement.profile_field.bio": "ประวัติส่วนตัว",
+	"enforcement.profile_field.custom_status": "สถานะแบบกำหนดเอง",
 	"enforcement.profile_field.global_name": "ชื่อที่แสดง",
 	"enforcement.profile_field.guild_avatar": "รูปโปรไฟล์ในคอมมูนิตี้",
 	"enforcement.profile_field.guild_banner": "แบนเนอร์ในคอมมูนิตี้",

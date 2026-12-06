@@ -23,6 +23,7 @@ export const AdminAuditReadActions = {
 	GET_OPERATOR_PASS_VISIONARY_ACTIVATIONS: 'get_operator_pass_visionary_activations',
 	GET_REPORT: 'get_report',
 	GET_USER: 'get_user',
+	GET_USER_CUSTOM_STATUS: 'get_user_custom_status',
 	GET_USER_OPERATOR_PASS: 'get_user_operator_pass',
 	GET_OPERATOR_PASS_WALL_TIMELINE: 'get_operator_pass_wall_timeline',
 	GET_OPERATOR_PASS_WALL_AS_OF: 'get_operator_pass_wall_as_of',

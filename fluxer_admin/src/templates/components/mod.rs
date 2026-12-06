@@ -5,6 +5,7 @@ pub mod archive;
 pub mod audit_logs_for_target;
 pub mod auto_refresh;
 pub mod badge;
+pub mod custom_status;
 pub mod data_field;
 pub mod detail_tabs;
 pub mod drawer;

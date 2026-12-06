@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "profilkép",
 	"enforcement.profile_field.banner": "borítókép",
 	"enforcement.profile_field.bio": "bemutatkozás",
+	"enforcement.profile_field.custom_status": "egyéni állapot",
 	"enforcement.profile_field.global_name": "megjelenítendő név",
 	"enforcement.profile_field.guild_avatar": "közösségi profilkép",
 	"enforcement.profile_field.guild_banner": "közösségi borítókép",

@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "avatar",
 	"enforcement.profile_field.banner": "banner",
 	"enforcement.profile_field.bio": "presentation",
+	"enforcement.profile_field.custom_status": "anpassad status",
 	"enforcement.profile_field.global_name": "visningsnamn",
 	"enforcement.profile_field.guild_avatar": "avatar i communityn",
 	"enforcement.profile_field.guild_banner": "banner i communityn",

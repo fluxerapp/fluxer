@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "avatar",
 	"enforcement.profile_field.banner": "bàner",
 	"enforcement.profile_field.bio": "biografia",
+	"enforcement.profile_field.custom_status": "estat personalitzat",
 	"enforcement.profile_field.global_name": "nom visible",
 	"enforcement.profile_field.guild_avatar": "avatar a la comunitat",
 	"enforcement.profile_field.guild_banner": "bàner a la comunitat",
