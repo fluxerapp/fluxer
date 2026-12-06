@@ -38,9 +38,16 @@ export function areSpecialMentionsAllowed(
 	return channel.guildId == null ? channel.isGroupDM() : canMentionEveryone;
 }
 
-export function hasOpenCodeFence(text: string): boolean {
+function hasOpenCodeFence(text: string): boolean {
 	const fences = text.match(/```/g);
 	return fences != null && fences.length % 2 === 1;
+}
+
+export function hasOpenCodeBefore(text: string, index: number): boolean {
+	return (
+		hasOpenCodeFence(text.slice(0, index)) ||
+		hasOpenInlineCode(text.slice(text.lastIndexOf('\n', index - 1) + 1, index))
+	);
 }
 
 export function findTypedSpecialMention(
@@ -62,8 +69,7 @@ export function findTypedSpecialMention(
 			previous !== '\\' &&
 			!WORD_CHARACTER.test(previous) &&
 			!WORD_CHARACTER.test(text.charAt(end)) &&
-			!hasOpenCodeFence(text.slice(0, start)) &&
-			!hasOpenInlineCode(text.slice(text.lastIndexOf('\n', start - 1) + 1, start))
+			!hasOpenCodeBefore(text, start)
 		) {
 			if (urlSpans === null) {
 				urlSpans = findUrlSpans(text);

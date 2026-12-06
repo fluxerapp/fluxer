@@ -42,7 +42,7 @@ import type {SlashOptionalContext, SlashSlotAutocompleteContext} from '@app/feat
 import {
 	areSpecialMentionsAllowed,
 	createSpecialMentionPayload,
-	hasOpenCodeFence,
+	hasOpenCodeBefore,
 } from '@app/features/lexical/composer/specialMentions';
 import {
 	type GifAutocompleteSearchState,
@@ -274,7 +274,7 @@ export function useLexicalAutocomplete({
 		? `${autocompleteTrigger.type}:${autocompleteTrigger.match.index == null ? -1 : autocompleteTrigger.match.index}:${autocompleteTrigger.match[0]}:${autocompleteTrigger.matchedText}`
 		: '';
 	const autocompleteQuery = useMemo(() => getAutocompleteQuery(autocompleteTrigger), [autocompleteTrigger]);
-	const hasOpenCodeBlock = useMemo(() => hasOpenCodeFence(textUpToCursor), [textUpToCursor]);
+	const hasOpenCode = useMemo(() => hasOpenCodeBefore(textUpToCursor, textUpToCursor.length), [textUpToCursor]);
 
 	const memberSearchRank = useMemo(() => buildMemberSearchRank(memberSearchResults), [memberSearchResults]);
 	const slotMemberSearchRank = useMemo(() => buildMemberSearchRank(slotMemberSearchResults), [slotMemberSearchResults]);
@@ -351,7 +351,7 @@ export function useLexicalAutocomplete({
 	const baseAutocompleteMenu = useMemo<AutocompleteMenuState>(() => {
 		let type: AutocompleteType = 'mention';
 		let options: Array<AutocompleteOption> = [];
-		if (autocompleteTrigger == null || hasOpenCodeBlock) {
+		if (autocompleteTrigger == null || hasOpenCode) {
 			return {type, options, query: autocompleteQuery};
 		}
 		const matchedText = autocompleteTrigger.matchedText;
@@ -546,7 +546,7 @@ export function useLexicalAutocomplete({
 		commands,
 		expressionDataVersion,
 		gifState,
-		hasOpenCodeBlock,
+		hasOpenCode,
 		i18n,
 		memberSearchRank,
 		memberSearchResults,
