@@ -25,3 +25,27 @@ export function shouldRestoreFocusToTarget(target: HTMLElement | null, keyboardM
 	if (keyboardModeEnabled) return true;
 	return !isSamePointerActivation(target, pointerActivationFocusTarget);
 }
+
+export function defocusOnFocusTargetClick(targetWindow: Window): () => void {
+	const pendingFrames = new Set<number>();
+	const handlePointerActivation = (event: MouseEvent) => {
+		if (event.detail === 0) return;
+		const control = getActivatableFocusTarget(event.target);
+		if (!control) return;
+		recordPointerActivationFocusTarget(control);
+		if (targetWindow.document.activeElement !== control) return;
+		const frame = targetWindow.requestAnimationFrame(() => {
+			pendingFrames.delete(frame);
+			if (targetWindow.document.activeElement === control) {
+				control.blur();
+			}
+		});
+		pendingFrames.add(frame);
+	};
+	targetWindow.addEventListener('click', handlePointerActivation, true);
+	return () => {
+		targetWindow.removeEventListener('click', handlePointerActivation, true);
+		for (const frame of pendingFrames) targetWindow.cancelAnimationFrame(frame);
+		pendingFrames.clear();
+	};
+}
