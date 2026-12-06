@@ -99,11 +99,12 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 	const hoverDelay = useMemo(() => ({open: 200, close: 150}), []);
 	const hoverSafePolygon = useMemo(() => safePolygon({buffer: 4, requireIntent: false}), []);
 	const hoverOptions = useMemo(
-		() => ({delay: hoverDelay, handleClose: hoverSafePolygon}),
-		[hoverDelay, hoverSafePolygon],
+		() => ({enabled: isPopoutEnabled, delay: hoverDelay, handleClose: hoverSafePolygon}),
+		[isPopoutEnabled, hoverDelay, hoverSafePolygon],
 	);
 	const hover = useHover(context, hoverOptions);
-	const focus = useFocus(context);
+	const focusProps = useMemo(() => ({enabled: isPopoutEnabled}), [isPopoutEnabled]);
+	const focus = useFocus(context, focusProps);
 	const interactions = useMemo(() => [hover, focus], [focus, hover]);
 	const {getReferenceProps, getFloatingProps} = useInteractions(interactions);
 	const canFetchStreamPreview = canViewStreamPreview({
@@ -171,7 +172,7 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		() => isOwnLocalStream || !canWatch || isPendingJoin || isWatching,
 		[isOwnLocalStream, canWatch, isPendingJoin, isWatching],
 	);
-	const fallbackProps = useMemo(() => ({...rest}), [rest]);
+	const fallbackProps = useMemo(() => ({...rest, ref: mergedRef}), [rest, mergedRef]);
 	const {
 		onMouseEnter: onRestMouseEnter,
 		onMouseLeave: onRestMouseLeave,
