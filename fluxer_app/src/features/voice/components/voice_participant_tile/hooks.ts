@@ -654,16 +654,12 @@ export function useScreensharePreviewUploader(
 	channelId: string | undefined,
 	videoRef: React.RefObject<HTMLVideoElement | null>,
 	fallbackDataUrl: string | null,
-	hasSpectatorDemand: boolean,
 ) {
 	const uploadInFlightRef = useRef(false);
 	const initialUploadAttemptsRef = useRef(0);
 	const hasUploadedPreviewRef = useRef(false);
 	const lastNoPayloadLogAtRef = useRef(0);
 	const uploadUrlRef = useRef<StreamPreviewUploadUrlCacheEntry | null>(null);
-	const hasSpectatorDemandRef = useRef(hasSpectatorDemand);
-	hasSpectatorDemandRef.current = hasSpectatorDemand;
-	const wakeOnDemandRef = useRef<(() => void) | null>(null);
 	useEffect(() => {
 		logger.debug('useScreensharePreviewUploader effect', {enabled, streamKey, channelId});
 		if (!enabled) return;
@@ -888,7 +884,6 @@ export function useScreensharePreviewUploader(
 				now: Date.now(),
 				hasUploadedOnce: hasUploadedPreviewRef.current,
 				initialAttempts: initialUploadAttemptsRef.current,
-				hasSpectatorDemand: hasSpectatorDemandRef.current,
 				previewsDisabled: PrivacyPreferences.getDisableStreamPreviews(),
 			});
 		const scheduleDriver = (delayMs: number) => {
@@ -909,24 +904,16 @@ export function useScreensharePreviewUploader(
 				});
 			}, delayMs);
 		};
-		wakeOnDemandRef.current = () => {
-			scheduleDriver(0);
-		};
 		scheduleDriver(nextDriverDecision().nextDelayMs);
 		armInitialFrameProbe();
 		return () => {
 			disposed = true;
 			pendingUploadAfterCurrent = false;
 			uploadUrlRef.current = null;
-			wakeOnDemandRef.current = null;
 			stopInitialFrameProbe();
 			if (timeoutId !== null) {
 				window.clearTimeout(timeoutId);
 			}
 		};
 	}, [enabled, streamKey, channelId, videoRef, fallbackDataUrl]);
-	useEffect(() => {
-		if (!hasSpectatorDemand) return;
-		wakeOnDemandRef.current?.();
-	}, [hasSpectatorDemand]);
 }

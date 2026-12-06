@@ -8,7 +8,7 @@ import {
 } from '@fluxer/constants/src/StreamConstants';
 
 const STREAM_PREVIEW_UPLOAD_URL_REFRESH_SKEW_MS = 60_000;
-const STREAM_PREVIEW_DEMAND_IDLE_POLL_MS = 5_000;
+const STREAM_PREVIEW_DISABLED_POLL_MS = 5_000;
 
 export interface StreamPreviewUploadUrlResponseLike {
 	expires_at: string;
@@ -24,7 +24,6 @@ export interface StreamPreviewUploadDecisionInput {
 	now: number;
 	hasUploadedOnce: boolean;
 	initialAttempts: number;
-	hasSpectatorDemand: boolean;
 	previewsDisabled: boolean;
 }
 
@@ -62,13 +61,10 @@ export class StreamPreviewUploadScheduler {
 
 	decide(input: StreamPreviewUploadDecisionInput): StreamPreviewUploadDecision {
 		if (input.previewsDisabled) {
-			return {action: 'wait', nextDelayMs: STREAM_PREVIEW_DEMAND_IDLE_POLL_MS};
+			return {action: 'wait', nextDelayMs: STREAM_PREVIEW_DISABLED_POLL_MS};
 		}
 		if (isWithinBootstrap(input)) {
 			return {action: 'upload', nextDelayMs: STREAM_PREVIEW_INITIAL_UPLOAD_INTERVAL_MS};
-		}
-		if (!input.hasSpectatorDemand) {
-			return {action: 'wait', nextDelayMs: STREAM_PREVIEW_DEMAND_IDLE_POLL_MS};
 		}
 		return {action: 'upload', nextDelayMs: this.steadyDelayMs()};
 	}
