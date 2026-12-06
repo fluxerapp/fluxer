@@ -1557,7 +1557,8 @@ msgstr "{count, plural, one {In chiamata} many {# in chiamata} other {# in chiam
 msgid "{count, plural, one {Join video call (# participant)} other {Join video call (# participants)}}"
 msgstr "{count, plural, one {Partecipa alla videochiamata (# partecipante)} many {Partecipa alla videochiamata (# partecipanti)} other {Partecipa alla videochiamata (# partecipanti)}}"
 
-#: src/features/voice/components/VoiceParticipantTile.tsx
+#. Tooltip on the "Add stream" button. count is how many streams the user is already watching.
+#: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "{count, plural, one {Keep watching # stream and add this one} other {Keep watching # streams and add this one}}"
 msgstr "{count, plural, one {Continua a guardare # stream e aggiungi questo} many {Continua a guardare # stream e aggiungi questo} other {Continua a guardare # stream e aggiungi questo}}"
 
@@ -4325,7 +4326,7 @@ msgstr "Aggiungi sticker"
 msgid "Add sticker form"
 msgstr "Modulo per aggiungere uno sticker"
 
-#. Action button on the screen-share hover card. Starts a new local screen share.
+#. Label / aria label of the "Add stream" button on the screen-share tile and hover card. Adds stream to the streams the user is already watching.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Add stream"
 msgstr "Aggiungi stream"

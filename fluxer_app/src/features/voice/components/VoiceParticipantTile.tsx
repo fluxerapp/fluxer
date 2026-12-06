@@ -147,7 +147,10 @@ import {
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {isParticipantVoicePermissionMuted} from '@app/features/voice/utils/VoicePermissionUtils';
-import {UNKNOWN_USER_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
+import {
+	ADD_STREAM_TOOLTIP_DESCRIPTOR,
+	UNKNOWN_USER_DESCRIPTOR,
+} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import {VOICE_VOLUME_MAX_SLIDER_VOLUME} from '@app/features/voice/utils/VoiceVolumeUtils';
 import {DEFAULT_ACCENT_COLOR} from '@fluxer/constants/src/AppConstants';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -689,13 +692,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 			showDeviceCollapseControl,
 		});
 	const viewerStreamCount = graphViewerStreamKeys.length;
-	const addStreamTooltipText = plural(
-		{count: viewerStreamCount},
-		{
-			one: 'Keep watching # stream and add this one',
-			other: 'Keep watching # streams and add this one',
-		},
-	);
+	const addStreamTooltipText = i18n._(ADD_STREAM_TOOLTIP_DESCRIPTOR, {count: viewerStreamCount});
 	const participantMenuSource = useMemo<VoiceParticipantMenuSource>(() => {
 		if (!isScreenShare) {
 			return isCameraTile && isCameraActive ? {kind: 'camera'} : {kind: 'participant'};

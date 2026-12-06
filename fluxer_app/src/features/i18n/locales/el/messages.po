@@ -1557,7 +1557,8 @@ msgstr "{count, plural, one {Σε κλήση} other {# σε κλήση}}"
 msgid "{count, plural, one {Join video call (# participant)} other {Join video call (# participants)}}"
 msgstr "{count, plural, one {Συμμετοχή σε βιντεοκλήση (# συμμετέχων)} other {Συμμετοχή σε βιντεοκλήση (# συμμετέχοντες)}}"
 
-#: src/features/voice/components/VoiceParticipantTile.tsx
+#. Tooltip on the "Add stream" button. count is how many streams the user is already watching.
+#: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "{count, plural, one {Keep watching # stream and add this one} other {Keep watching # streams and add this one}}"
 msgstr "{count, plural, one {Συνεχίστε να παρακολουθείτε # μετάδοση και προσθέστε και αυτήν} other {Συνεχίστε να παρακολουθείτε # μεταδόσεις και προσθέστε και αυτήν}}"
 
@@ -4325,7 +4326,7 @@ msgstr "Προσθήκη αυτοκόλλητου"
 msgid "Add sticker form"
 msgstr "Φόρμα προσθήκης αυτοκόλλητου"
 
-#. Action button on the screen-share hover card. Starts a new local screen share.
+#. Label / aria label of the "Add stream" button on the screen-share tile and hover card. Adds stream to the streams the user is already watching.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Add stream"
 msgstr "Προσθήκη μετάδοσης"
