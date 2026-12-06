@@ -21,7 +21,7 @@
 	align-items: center;
 	gap: 0.75rem;
 	min-height: 3.25rem;
-	padding: 0.5rem 0.75rem;
+	padding: var(--spacing-2) var(--spacing-3);
 	border-top: 0.0625rem solid var(--background-header-secondary);
 }
 
@@ -38,7 +38,7 @@
 	display: flex;
 	flex-shrink: 0;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--spacing-2);
 }
 
 .giftIcon {
@@ -116,5 +116,6 @@
 .sectionActions {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--spacing-2);
+	padding-inline-end: calc(var(--spacing-3) + 0.0625rem);
 }
