@@ -8,7 +8,6 @@ import {
 } from '@fluxer/constants/src/StreamConstants';
 
 const STREAM_PREVIEW_UPLOAD_URL_REFRESH_SKEW_MS = 60_000;
-const STREAM_PREVIEW_DISABLED_POLL_MS = 5_000;
 
 export interface StreamPreviewUploadUrlResponseLike {
 	expires_at: string;
@@ -20,16 +19,9 @@ export interface StreamPreviewUploadUrlCacheEntryLike {
 	expiresAtMs: number;
 }
 
-export interface StreamPreviewUploadDecisionInput {
-	now: number;
+export interface StreamPreviewUploadDelayInput {
 	hasUploadedOnce: boolean;
 	initialAttempts: number;
-	previewsDisabled: boolean;
-}
-
-export interface StreamPreviewUploadDecision {
-	action: 'upload' | 'wait';
-	nextDelayMs: number;
 }
 
 export function getUploadUrlExpiresAtMs(response: StreamPreviewUploadUrlResponseLike, now: number): number {
@@ -47,7 +39,7 @@ export function isUploadUrlFresh(
 	return entry !== null && entry.streamKey === streamKey && entry.expiresAtMs - now > skewMs;
 }
 
-function isWithinBootstrap(input: StreamPreviewUploadDecisionInput): boolean {
+export function isWithinBootstrap(input: StreamPreviewUploadDelayInput): boolean {
 	return !input.hasUploadedOnce && input.initialAttempts < STREAM_PREVIEW_INITIAL_UPLOAD_MAX_ATTEMPTS;
 }
 
@@ -59,13 +51,8 @@ export class StreamPreviewUploadScheduler {
 		return STREAM_PREVIEW_UPLOAD_INTERVAL_MS + jitter;
 	}
 
-	decide(input: StreamPreviewUploadDecisionInput): StreamPreviewUploadDecision {
-		if (input.previewsDisabled) {
-			return {action: 'wait', nextDelayMs: STREAM_PREVIEW_DISABLED_POLL_MS};
-		}
-		if (isWithinBootstrap(input)) {
-			return {action: 'upload', nextDelayMs: STREAM_PREVIEW_INITIAL_UPLOAD_INTERVAL_MS};
-		}
-		return {action: 'upload', nextDelayMs: this.steadyDelayMs()};
+	nextUploadDelayMs(input: StreamPreviewUploadDelayInput): number {
+		if (isWithinBootstrap(input)) return STREAM_PREVIEW_INITIAL_UPLOAD_INTERVAL_MS;
+		return this.steadyDelayMs();
 	}
 }

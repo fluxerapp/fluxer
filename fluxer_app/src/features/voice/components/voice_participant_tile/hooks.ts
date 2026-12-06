@@ -20,6 +20,7 @@ import {
 import {
 	getUploadUrlExpiresAtMs,
 	isUploadUrlFresh,
+	isWithinBootstrap,
 	StreamPreviewUploadScheduler,
 	type StreamPreviewUploadUrlCacheEntryLike,
 } from '@app/features/voice/components/voice_participant_tile/StreamPreviewUploadPolicy';
@@ -58,7 +59,7 @@ import {
 import type {StreamPreviewUploadUrlResponseSchema} from '@fluxer/schema/src/domains/channel/ChannelRequestSchemas';
 import {isTrackReference, TrackRefContext, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import {type Participant, ParticipantEvent, type RemoteTrackPublication, type Track} from 'livekit-client';
-import {autorun} from 'mobx';
+import {autorun, reaction} from 'mobx';
 import type React from 'react';
 import {useContext, useEffect, useMemo, useRef, useState} from 'react';
 
@@ -784,8 +785,13 @@ export function useScreensharePreviewUploader(
 				const uploaded = await uploadPreviewWithPresignedUrl(previewBlob);
 				logger.debug('useScreensharePreviewUploader: upload result', {ok: uploaded});
 				if (uploaded && isUploadActive()) {
+					const isFirstUpload = !hasUploadedPreviewRef.current;
 					hasUploadedPreviewRef.current = true;
 					stopInitialFrameProbe();
+					if (isFirstUpload) {
+						pendingUploadAfterCurrent = false;
+						scheduleDriver(nextUploadDelayMs());
+					}
 				}
 				return uploaded;
 			} catch (err) {
@@ -879,41 +885,61 @@ export function useScreensharePreviewUploader(
 			);
 		};
 		let timeoutId: number | null = null;
-		const nextDriverDecision = () =>
-			scheduler.decide({
-				now: Date.now(),
-				hasUploadedOnce: hasUploadedPreviewRef.current,
-				initialAttempts: initialUploadAttemptsRef.current,
-				previewsDisabled: PrivacyPreferences.getDisableStreamPreviews(),
-			});
-		const scheduleDriver = (delayMs: number) => {
-			if (!isUploadActive()) return;
+		const uploadProgress = () => ({
+			hasUploadedOnce: hasUploadedPreviewRef.current,
+			initialAttempts: initialUploadAttemptsRef.current,
+		});
+		const nextUploadDelayMs = () => scheduler.nextUploadDelayMs(uploadProgress());
+		const clearDriverTimer = () => {
 			if (timeoutId !== null) {
 				window.clearTimeout(timeoutId);
+				timeoutId = null;
 			}
+		};
+		const scheduleDriver = (delayMs: number) => {
+			if (!isUploadActive()) return;
+			if (PrivacyPreferences.getDisableStreamPreviews()) return;
+			clearDriverTimer();
 			timeoutId = window.setTimeout(() => {
 				timeoutId = null;
 				if (!isUploadActive()) return;
-				const decision = nextDriverDecision();
-				if (decision.action === 'wait') {
-					scheduleDriver(decision.nextDelayMs);
-					return;
-				}
 				void uploadPreview().finally(() => {
-					if (isUploadActive()) scheduleDriver(decision.nextDelayMs);
+					scheduleDriver(nextUploadDelayMs());
 				});
 			}, delayMs);
 		};
-		scheduleDriver(nextDriverDecision().nextDelayMs);
-		armInitialFrameProbe();
+		const startUploads = () => {
+			if (!isWithinBootstrap(uploadProgress())) {
+				scheduleDriver(0);
+				return;
+			}
+			scheduleDriver(nextUploadDelayMs());
+			armInitialFrameProbe();
+		};
+		const stopUploads = () => {
+			pendingUploadAfterCurrent = false;
+			clearDriverTimer();
+			stopInitialFrameProbe();
+		};
+		const disposePreviewsDisabledReaction = reaction(
+			() => PrivacyPreferences.getDisableStreamPreviews(),
+			(previewsDisabled) => {
+				if (!isUploadActive()) return;
+				if (previewsDisabled) {
+					stopUploads();
+				} else {
+					startUploads();
+				}
+			},
+		);
+		if (!PrivacyPreferences.getDisableStreamPreviews()) {
+			startUploads();
+		}
 		return () => {
 			disposed = true;
-			pendingUploadAfterCurrent = false;
+			disposePreviewsDisabledReaction();
+			stopUploads();
 			uploadUrlRef.current = null;
-			stopInitialFrameProbe();
-			if (timeoutId !== null) {
-				window.clearTimeout(timeoutId);
-			}
 		};
 	}, [enabled, streamKey, channelId, videoRef, fallbackDataUrl]);
 }
