@@ -191,6 +191,7 @@ export class User {
 	private readonly _verificationNeed: AccountVerificationNeed | null | undefined;
 	private readonly _hasPassword: boolean | undefined;
 	private readonly _dateOfBirthRequired: boolean | undefined;
+	private readonly _dateOfBirthSkippable: boolean | undefined;
 	private readonly _hasAgeRange: boolean | undefined;
 
 	constructor(user: WireUser, options?: UserRecordOptions) {
@@ -281,6 +282,7 @@ export class User {
 		this._verificationNeed = hasKey(user, 'verification_need') ? user.verification_need : undefined;
 		this._hasPassword = hasKey(user, 'has_password') ? user.has_password : undefined;
 		this._dateOfBirthRequired = hasKey(user, 'date_of_birth_required') ? user.date_of_birth_required : undefined;
+		this._dateOfBirthSkippable = hasKey(user, 'date_of_birth_skippable') ? user.date_of_birth_skippable : undefined;
 		this._hasAgeRange = hasKey(user, 'has_age_range') ? user.has_age_range : undefined;
 	}
 
@@ -543,6 +545,8 @@ export class User {
 		if (hasPassword !== undefined) result.has_password = hasPassword;
 		const dateOfBirthRequired = pickField(this._dateOfBirthRequired, u, 'date_of_birth_required', opts);
 		if (dateOfBirthRequired !== undefined) result.date_of_birth_required = dateOfBirthRequired;
+		const dateOfBirthSkippable = pickField(this._dateOfBirthSkippable, u, 'date_of_birth_skippable', opts);
+		if (dateOfBirthSkippable !== undefined) result.date_of_birth_skippable = dateOfBirthSkippable;
 		const hasAgeRange = pickField(this._hasAgeRange, u, 'has_age_range', opts);
 		if (hasAgeRange !== undefined) result.has_age_range = hasAgeRange;
 		return result;
@@ -689,6 +693,10 @@ export class User {
 		return this._dateOfBirthRequired === true;
 	}
 
+	get dateOfBirthSkippable(): boolean {
+		return this._dateOfBirthSkippable === true;
+	}
+
 	get hasAgeRange(): boolean {
 		return this._hasAgeRange === true;
 	}
@@ -753,6 +761,7 @@ export class User {
 			this._verificationNeed === other._verificationNeed &&
 			this._hasPassword === other._hasPassword &&
 			this._dateOfBirthRequired === other._dateOfBirthRequired &&
+			this._dateOfBirthSkippable === other._dateOfBirthSkippable &&
 			this._hasAgeRange === other._hasAgeRange
 		);
 	}
@@ -842,6 +851,7 @@ export class User {
 		setOptional('verification_need', this._verificationNeed);
 		setOptional('has_password', this._hasPassword);
 		setOptional('date_of_birth_required', this._dateOfBirthRequired);
+		setOptional('date_of_birth_skippable', this._dateOfBirthSkippable);
 		setOptional('has_age_range', this._hasAgeRange);
 		return {
 			...baseFields,
