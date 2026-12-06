@@ -12,6 +12,7 @@ import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import FocusRingManager from '@app/features/ui/focus_ring/FocusRingManager';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {
+	defocusOnFocusTargetClick,
 	getActivatableFocusTarget,
 	recordPointerActivationFocusTarget,
 } from '@app/features/ui/utils/PointerActivationFocus';
@@ -141,28 +142,6 @@ export const KeyboardModeListener = observer(() => {
 	useLayoutEffect(() => {
 		FocusRingManager.setRingsEnabled(keyboardModeEnabled);
 	}, [keyboardModeEnabled]);
-	useEffect(() => {
-		const pendingFrames = new Set<number>();
-		const handlePointerActivation = (event: MouseEvent) => {
-			if (event.detail === 0) return;
-			const control = getActivatableFocusTarget(event.target);
-			if (!control) return;
-			recordPointerActivationFocusTarget(control);
-			if (document.activeElement !== control) return;
-			const frame = requestAnimationFrame(() => {
-				pendingFrames.delete(frame);
-				if (document.activeElement === control) {
-					control.blur();
-				}
-			});
-			pendingFrames.add(frame);
-		};
-		window.addEventListener('click', handlePointerActivation, true);
-		return () => {
-			window.removeEventListener('click', handlePointerActivation, true);
-			for (const frame of pendingFrames) cancelAnimationFrame(frame);
-			pendingFrames.clear();
-		};
-	}, []);
+	useEffect(() => defocusOnFocusTargetClick(window), []);
 	return null;
 });
