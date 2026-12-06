@@ -56,6 +56,26 @@ fn truncate_preview(text: String) -> String {
 }
 
 pub fn preview(data: MessageData, context: PreviewContext) -> Preview {
+  case message.is_stage_start(data) {
+    True ->
+      Preview(
+        body: truncate_preview(
+          stage_start_preview(markdown.preview(data.content, context)),
+        ),
+        fields: [],
+      )
+    False -> message_preview(data, context)
+  }
+}
+
+fn stage_start_preview(topic: String) -> String {
+  case topic {
+    "" -> "Started the stage"
+    _ -> "Started the stage: " <> topic
+  }
+}
+
+fn message_preview(data: MessageData, context: PreviewContext) -> Preview {
   case markdown.preview(data.content, context) {
     "" ->
       Preview(
