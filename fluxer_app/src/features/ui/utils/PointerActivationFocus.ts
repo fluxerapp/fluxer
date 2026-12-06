@@ -5,10 +5,11 @@ const ACTIVATABLE_FOCUS_TARGET_SELECTOR = 'button, [role="button"]';
 let pointerActivationFocusTarget: HTMLElement | null = null;
 
 export function getActivatableFocusTarget(target: EventTarget | null): HTMLElement | null {
-	if (typeof Element === 'undefined' || typeof HTMLElement === 'undefined') return null;
-	if (!(target instanceof Element)) return null;
+	if (!target || !('ownerDocument' in target)) return null;
+	const view = (target as Node).ownerDocument?.defaultView;
+	if (!view || !(target instanceof view.Element)) return null;
 	const control = target.closest(ACTIVATABLE_FOCUS_TARGET_SELECTOR);
-	return control instanceof HTMLElement ? control : null;
+	return control instanceof view.HTMLElement ? control : null;
 }
 
 export function recordPointerActivationFocusTarget(target: HTMLElement | null): void {
