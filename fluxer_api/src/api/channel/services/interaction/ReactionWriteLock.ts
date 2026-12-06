@@ -9,12 +9,21 @@ const REACTION_LOCK_TTL_SECONDS = 10;
 const REACTION_LOCK_RENEW_MS = 3_000;
 const REACTION_LOCK_WAIT_MS = 3_000;
 const REACTION_LOCK_RETRY_MS = 25;
+const RECOUNT_MARK_CLAIM_SECONDS = 2;
 
 interface ReactionWriteLockOptions<T> {
 	cacheService: ICacheService;
 	lockKey: string;
+	recountKey: string;
 	run: () => Promise<T>;
-	markForRecount: () => Promise<void>;
+	markForRecount: () => Promise<Date | null>;
+}
+
+interface RecountMark {
+	cacheService: ICacheService;
+	lockKey: string;
+	recountKey: string;
+	markForRecount: () => Promise<Date | null>;
 }
 
 async function acquireReactionLock(cacheService: ICacheService, lockKey: string): Promise<string | null> {
@@ -33,26 +42,66 @@ async function acquireReactionLock(cacheService: ICacheService, lockKey: string)
 	}
 }
 
-async function markOrLog(lockKey: string, markForRecount: () => Promise<void>): Promise<void> {
+async function pendingRecountKnown(cacheService: ICacheService, cutoffKey: string): Promise<boolean> {
+	const cutoff = await cacheService.get<number>(cutoffKey);
+	return cutoff !== null && cutoff > Date.now();
+}
+
+async function claimRecountMark(
+	cacheService: ICacheService,
+	recountKey: string,
+): Promise<{pending: boolean; token: string | null}> {
+	const cutoffKey = `${recountKey}:cutoff`;
+	const deadline = Date.now() + RECOUNT_MARK_CLAIM_SECONDS * 1000;
+	for (;;) {
+		if (await pendingRecountKnown(cacheService, cutoffKey)) return {pending: true, token: null};
+		const token = await cacheService.acquireLock(`${recountKey}:claim`, RECOUNT_MARK_CLAIM_SECONDS);
+		if (token !== null || Date.now() >= deadline) return {pending: false, token};
+		await new Promise((resolve) => setTimeout(resolve, REACTION_LOCK_RETRY_MS));
+	}
+}
+
+async function markOrLog(
+	{cacheService, lockKey, recountKey, markForRecount}: RecountMark,
+	kvReachable: boolean,
+): Promise<void> {
+	let claim: string | null = null;
 	try {
-		await markForRecount();
+		if (kvReachable) {
+			const {pending, token} = await claimRecountMark(cacheService, recountKey);
+			if (pending) return;
+			claim = token;
+		}
+	} catch {
+		claim = null;
+	}
+	try {
+		const cutoff = await markForRecount();
+		const seconds = cutoff ? Math.floor((cutoff.getTime() - Date.now()) / 1000) : 0;
+		if (cutoff && seconds > 0) {
+			await cacheService.set(`${recountKey}:cutoff`, cutoff.getTime(), seconds).catch(() => undefined);
+		}
 	} catch (error) {
 		Logger.error({lockKey, error}, 'Failed to mark message for a reaction recount');
+	} finally {
+		if (claim !== null) await cacheService.releaseLock(`${recountKey}:claim`, claim).catch(() => false);
 	}
 }
 
 export async function withReactionWriteLock<T>({
 	cacheService,
 	lockKey,
+	recountKey,
 	run,
 	markForRecount,
 }: ReactionWriteLockOptions<T>): Promise<T> {
+	const mark = {cacheService, lockKey, recountKey, markForRecount};
 	const token = await acquireReactionLock(cacheService, lockKey);
 	if (token === null) {
 		try {
 			return await run();
 		} finally {
-			await markOrLog(lockKey, markForRecount);
+			await markOrLog(mark, false);
 		}
 	}
 	let held = true;
@@ -87,6 +136,6 @@ export async function withReactionWriteLock<T>({
 			released = Date.now() - confirmedAt < REACTION_LOCK_TTL_SECONDS * 1000;
 		}
 		if (!held || !released) Logger.warn({lockKey}, 'Reaction lock lost during the write');
-		if (!held || !released || failedMidWrite) await markOrLog(lockKey, markForRecount);
+		if (!held || !released || failedMidWrite) await markOrLog(mark, true);
 	}
 }
