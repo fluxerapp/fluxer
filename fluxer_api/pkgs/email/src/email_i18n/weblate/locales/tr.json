@@ -142,7 +142,7 @@
 		"subject": "{product_name} için yıllık bağışınız {chargeAt, date, long} tarihinde yenilenecek"
 	},
 	"dsa_report_resolved": {
-		"about": "{target, select, message_community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğundaki #{channelName} kanalında bir mesajı bildirdiniz.} message_dm {{reportedAt, date, long} tarihinde bir doğrudan mesajdaki bir mesajı bildirdiniz.} message {{reportedAt, date, long} tarihinde bir mesajı bildirdiniz.} user {{reportedAt, date, long} tarihinde \"{username}\" hesabını bildirdiniz.} community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğunu bildirdiniz.} other {{reportedAt, date, long} tarihinde bize bir rapor gönderdiniz.}}",
+		"about": "{target, select, message_community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğundaki #{channelName} kanalında bir mesajı bildirdiniz.} message_dm {{reportedAt, date, long} tarihinde bir direkt mesajdaki bir mesajı bildirdiniz.} message {{reportedAt, date, long} tarihinde bir mesajı bildirdiniz.} user {{reportedAt, date, long} tarihinde \"{username}\" hesabını bildirdiniz.} community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğunu bildirdiniz.} other {{reportedAt, date, long} tarihinde bize bir rapor gönderdiniz.}}",
 		"comment_label": "Ekibimizden not",
 		"footer_reason": "Bu e-postayı, {product_name} üzerinde bir Dijital Hizmetler Yasası raporu gönderdiğiniz için aldınız.",
 		"intro": "{outcome, select, removed {Bildirdiğiniz içerik kurallarımızı ihlal ettiği için içeriği kaldırdık.} restricted {Bildirdiğiniz hesap, kurallarımızı ihlal etti ve bu hesap hakkında işlem yaptık. Herkesin gizliliğini korumak için hangi işlemi yaptığımızı paylaşmıyoruz.} action_taken {Bildirdiğiniz içerik kurallarımızı ihlal etti ve işlem yaptık. Herkesin gizliliğini korumak için hangi işlemi yaptığımızı paylaşmıyoruz.} no_violation {{concern, select, self_harm {O kişiye göz kulak olduğunuz için teşekkürler. Ekibimiz bunu inceledi. Kendini kötü hissettiğini ya da güvende hissetmediğini anlatmak kurallarımızı ihlal etmez, bu yüzden hiçbir şeyi kaldırmadık, ancak kişiye destek kaynakları gönderebiliriz. Raporu kimin gönderdiğini asla paylaşmayız. Birinin acil tehlike altında olduğunu düşünüyorsanız yerel acil durum numarasını arayın.} other {Ekibimiz bunu inceledi ve kurallarımıza aykırı olmadığını gördü, bu yüzden herhangi bir işlem yapmadık. Bir rapor yine de kişiye destek kaynakları göndermek gibi başka adımlara yol açabilir. Raporu kimin gönderdiğini asla paylaşmayız.}}} other {Raporunuzu kapattık.}}",
@@ -606,7 +606,7 @@
 		"form_title": "Cayma formu",
 		"gift_note": "Hediye bağlantınız ayarlarınızda \"Hediyeler\" bölümünde yer alıyor. Bağlantıyı oradan kopyalayın ve {premiumName} hediye etmek istediğiniz kişiye gönderin. Bağlantıya sahip olan herkes hediyeyi kullanabilir.",
 		"heading": "{gift, select, yes {{premiumName} hediyenizin makbuzu} other {{premiumName} makbuzu}}",
-		"held_gift_note": "",
+		"held_gift_note": "{giftCount, plural, =1 {Hediyen, ayarlarındaki \"Hediyeler\" bölümünde seni bekliyor. Hazır olduğunda oradan birine gönder.} other {# hediyen, ayarlarındaki \"Hediyeler\" bölümünde seni bekliyor. Hazır olduğunda oradan birilerine gönder.}}",
 		"intro": "{document, select, yes {{gift, select, yes {Bir {premiumName} hediyesi satın aldığınız için teşekkür ederiz.} other {Ödemeniz için teşekkür ederiz.}}} other {{gift, select, yes {Bir {premiumName} hediyesi satın aldığınız için teşekkür ederiz. Bu e-posta makbuzunuzdur.} other {Ödemeniz için teşekkür ederiz. Bu e-posta makbuzunuzdur.}}}}",
 		"invoice_label": "Fatura numarası",
 		"manage_link": "Aboneliğinizi yönetin",
@@ -618,12 +618,12 @@
 		"preheader": "{premiumName} için {amountFormatted} ödediniz",
 		"product_label": "Ürün",
 		"product_value": "{plan, select, monthly {{premiumName}, aylık} yearly {{premiumName}, yıllık} gift_1_month {{premiumName} hediyesi, 1 ay} gift_1_year {{premiumName} hediyesi, 1 yıl} other {{premiumName}}}",
-		"quantity_label": "",
-		"quantity_value": "",
+		"quantity_label": "Adet",
+		"quantity_value": "{giftCount, number}",
 		"reverse_charge": "KDV'yi alıcı beyan edeceği için KDV tahsil edilmedi. Ayrıntılar faturada yer alıyor.",
 		"seller": "Satıcı, kayıtlı merkezi Haninge'de bulunan İsveç şirketi Fluxer Platform AB'dir (sicil no. 559537-3993). Bize {sellerAddress} adresinden yazabilir veya <mail>{sellerEmail}</mail> adresine e-posta gönderebilirsiniz.",
 		"signoff": "{product_name} ekibi",
-		"six_month_gift_product_value": "",
+		"six_month_gift_product_value": "{premiumName} hediyesi, 6 ay",
 		"subject": "{gift, select, yes {{product_name} {premiumName} hediye makbuzunuz} other {{product_name} {premiumName} makbuzunuz}}",
 		"tax_added": "Fiyata {taxFormatted} vergi eklendi",
 		"tax_included": "{taxFormatted} vergi dahil",
@@ -652,7 +652,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, aylık} yearly {{premiumName}, yıllık} gift_1_month {{premiumName} hediyesi, 1 ay} gift_1_year {{premiumName} hediyesi, 1 yıl} other {{premiumName}}}",
 		"refund_label": "İade edilen tutar",
 		"signoff": "{product_name} ekibi",
-		"six_month_gift_product_value": "",
+		"six_month_gift_product_value": "{premiumName} hediyesi, 6 ay",
 		"subject": "{product_name} {premiumName} iadeniz"
 	},
 	"plutonium_renewal_notice": {
@@ -718,7 +718,7 @@
 		"subject": "{product_name} raporunuzu aldık"
 	},
 	"report_resolved": {
-		"about": "{target, select, message_community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğundaki #{channelName} kanalında bir mesajı bildirdiniz.} message_dm {{reportedAt, date, long} tarihinde bir doğrudan mesajdaki bir mesajı bildirdiniz.} message {{reportedAt, date, long} tarihinde bir mesajı bildirdiniz.} user {{reportedAt, date, long} tarihinde \"{username}\" hesabını bildirdiniz.} community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğunu bildirdiniz.} other {{reportedAt, date, long} tarihinde bize bir rapor gönderdiniz.}}",
+		"about": "{target, select, message_community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğundaki #{channelName} kanalında bir mesajı bildirdiniz.} message_dm {{reportedAt, date, long} tarihinde bir direkt mesajdaki bir mesajı bildirdiniz.} message {{reportedAt, date, long} tarihinde bir mesajı bildirdiniz.} user {{reportedAt, date, long} tarihinde \"{username}\" hesabını bildirdiniz.} community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğunu bildirdiniz.} other {{reportedAt, date, long} tarihinde bize bir rapor gönderdiniz.}}",
 		"comment_label": "Ekibimizden not",
 		"footer_reason": "Bu e-postayı, {product_name} üzerinde bir rapor gönderdiğiniz için aldınız.",
 		"intro": "{outcome, select, removed {Bildirdiğiniz içerik kurallarımızı ihlal ettiği için içeriği kaldırdık.} restricted {Bildirdiğiniz hesap, kurallarımızı ihlal etti ve bu hesap hakkında işlem yaptık. Herkesin gizliliğini korumak için hangi işlemi yaptığımızı paylaşmıyoruz.} action_taken {Bildirdiğiniz içerik kurallarımızı ihlal etti ve işlem yaptık. Herkesin gizliliğini korumak için hangi işlemi yaptığımızı paylaşmıyoruz.} no_violation {{concern, select, self_harm {O kişiye göz kulak olduğunuz için teşekkürler. Ekibimiz bunu inceledi. Kendini kötü hissettiğini ya da güvende hissetmediğini anlatmak kurallarımızı ihlal etmez, bu yüzden hiçbir şeyi kaldırmadık, ancak kişiye destek kaynakları gönderebiliriz. Raporu kimin gönderdiğini asla paylaşmayız. Birinin acil tehlike altında olduğunu düşünüyorsanız yerel acil durum numarasını arayın.} other {Ekibimiz bunu inceledi ve kurallarımıza aykırı olmadığını gördü, bu yüzden herhangi bir işlem yapmadık. Bir rapor yine de kişiye destek kaynakları göndermek gibi başka adımlara yol açabilir. Raporu kimin gönderdiğini asla paylaşmayız.}}} other {Raporunuzu kapattık.}}",
