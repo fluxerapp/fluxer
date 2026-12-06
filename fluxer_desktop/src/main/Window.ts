@@ -1249,6 +1249,16 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 		}
 		if (process.platform !== 'darwin') window.removeMenu();
 		attachChildWindowGuards(window.webContents);
+		window.webContents.on('before-input-event', (event, input) => {
+			if (input.type === 'keyDown' && input.key.toLowerCase() === 'i' && input.shift && (input.control || input.meta)) {
+				event.preventDefault();
+				toggleWindowDevTools(window);
+			}
+		});
+		if (shouldOpenDevToolsOnLaunch(process.argv)) {
+			logger.info('Opening DevTools for child window', details.frameName);
+			openWindowDevTools(window, {forceDetach: true});
+		}
 	});
 	webContents.setWindowOpenHandler(({url, frameName}) => {
 		if (isVoicePopoutWindowName(frameName) && url === 'about:blank') {
