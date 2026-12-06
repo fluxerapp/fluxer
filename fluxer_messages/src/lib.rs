@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 pub mod mention_extractor;
+pub mod reaction_count_store;
+pub mod reaction_counts;
 pub mod router_impl;
 pub mod shard_impl;
 pub mod types;
@@ -15,18 +17,26 @@ use tokio_util::sync::CancellationToken;
 
 pub struct Config {
     service: ServiceConfig,
+    reaction_counts: reaction_counts::ReactionCountConfig,
 }
 
 impl Config {
     pub fn from_env(env: &EnvMap) -> anyhow::Result<Self> {
+        let service = ServiceConfig::from_env_map(env)?;
+        let default_mode = match service.database_backend {
+            DatabaseBackend::Postgres => "serve",
+            DatabaseBackend::Cassandra => "off",
+        };
         Ok(Self {
-            service: ServiceConfig::from_env_map(env)?,
+            reaction_counts: reaction_counts::ReactionCountConfig::from_env(env, default_mode)?,
+            service,
         })
     }
 }
 
 pub async fn run(config: Config, shutdown: CancellationToken) -> anyhow::Result<()> {
-    let Config { service: config } = config;
+    let settings = config;
+    let config = &settings.service;
     let transport =
         NatsTransport::connect(&config.nats_url, config.nats_auth_token.as_deref()).await?;
 
@@ -42,37 +52,38 @@ pub async fn run(config: Config, shutdown: CancellationToken) -> anyhow::Result<
     match config.mode {
         Mode::Router => {
             let router = MessagesRouter::new();
-            fluxer_svc::router::run_router(&config, router, transport, shutdown).await
+            fluxer_svc::router::run_router(config, router, transport, shutdown).await
         }
         Mode::Shard => {
-            let shard = build_shard(&config, &transport).await?;
-            fluxer_svc::shard::run_shard(&config, shard, transport, shutdown).await
+            let shard = build_shard(&settings, &transport).await?;
+            fluxer_svc::shard::run_shard(config, shard, transport, shutdown).await
         }
         Mode::Combined => {
-            let shard = build_shard(&config, &transport).await?;
+            let shard = build_shard(&settings, &transport).await?;
             let router = MessagesRouter::new();
-            fluxer_svc::combined::run_combined(&config, router, shard, transport, shutdown).await
+            fluxer_svc::combined::run_combined(config, router, shard, transport, shutdown).await
         }
     }
 }
 
 async fn build_shard(
-    config: &ServiceConfig,
+    settings: &Config,
     transport: &NatsTransport,
 ) -> anyhow::Result<MessagesShard<NatsTransport>> {
+    let config = &settings.service;
     match config.database_backend {
         DatabaseBackend::Postgres => {
             let postgres_config = fluxer_svc::postgres::PostgresConfig::from_service_config(config);
             let pool = fluxer_svc::postgres::connect(&postgres_config).await?;
             let kv = fluxer_svc::postgres::KvClient::new(pool, &postgres_config)?;
-            MessagesShard::new_postgres(kv, transport.clone())
+            MessagesShard::new_postgres(kv, transport.clone(), settings.reaction_counts)
         }
         DatabaseBackend::Cassandra => {
             #[cfg(feature = "scylla")]
             {
                 let scylla_config = fluxer_svc::scylla::ScyllaConfig::from_service_config(config);
                 let db = fluxer_svc::scylla::connect(&scylla_config).await?;
-                MessagesShard::new_scylla(db, transport.clone()).await
+                MessagesShard::new_scylla(db, transport.clone(), settings.reaction_counts).await
             }
             #[cfg(not(feature = "scylla"))]
             {

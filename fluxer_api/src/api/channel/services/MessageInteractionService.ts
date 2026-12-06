@@ -32,6 +32,7 @@ import {InvalidChannelTypeError} from '@fluxer/errors/src/domains/channel/Invali
 import {NewConversationsLimitedError} from '@fluxer/errors/src/domains/user/NewConversationsLimitedError';
 import type {ChannelPinResponse, MessageResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
+import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 
 export class MessageInteractionService {
 	readonly authService: MessageInteractionAuthService;
@@ -49,6 +50,7 @@ export class MessageInteractionService {
 		messagePersistenceService: MessagePersistenceService,
 		guildAuditLogService: GuildAuditLogService,
 		limitConfigService: LimitConfigService,
+		cacheService: ICacheService,
 	) {
 		this.authService = new MessageInteractionAuthService(
 			channelRepository,
@@ -76,6 +78,7 @@ export class MessageInteractionService {
 			userRepository,
 			guildRepository,
 			limitConfigService,
+			cacheService,
 		);
 	}
 

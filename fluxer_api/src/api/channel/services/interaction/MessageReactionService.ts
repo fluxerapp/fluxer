@@ -5,6 +5,7 @@ import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {ReactionEmojiKey} from '@app/api/channel/repositories/MessageInteractionRepository';
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
 import {dispatchChannelEvent} from '@app/api/channel/services/ChannelGatewayDispatch';
+import {withReactionWriteLock} from '@app/api/channel/services/interaction/ReactionWriteLock';
 import {ensureTextChannel, isOperationDisabled} from '@app/api/channel/services/message/MessageHelpers';
 import {assertThreadInteractionAllowed} from '@app/api/channel/services/thread/ThreadInteractionGuards';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -31,6 +32,7 @@ import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPe
 import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {isValidSingleUnicodeEmoji} from '@fluxer/schema/src/primitives/EmojiValidators';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
+import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 
 interface ParsedEmoji {
 	id?: string;
@@ -40,6 +42,7 @@ interface ParsedEmoji {
 
 const UNICODE_EMOJI_ID = createEmojiID(0n);
 const REACTION_CUSTOM_EMOJI_REGEX = /^<?(?:a?:)?[^:<>]*:(\d+)>?$/;
+const UNCOUNTED_LIMIT_CHECK_MAX_ROWS = 1_000;
 
 function toParsedEmoji(reaction: MessageReaction): ParsedEmoji {
 	if (reaction.emojiId === UNICODE_EMOJI_ID) {
@@ -64,7 +67,24 @@ export class MessageReactionService {
 		private userRepository: UserRepository,
 		private guildRepository: GuildRepository,
 		private limitConfigService: LimitConfigService,
+		private cacheService: ICacheService,
 	) {}
+
+	private withReactionLock<T>(
+		channelId: ChannelID,
+		messageId: MessageID,
+		emojiKey: ReactionEmojiKey,
+		userId: UserID,
+		run: () => Promise<T>,
+	): Promise<T> {
+		const emojiPart = emojiKey.id ?? Buffer.from(emojiKey.name).toString('hex');
+		return withReactionWriteLock({
+			cacheService: this.cacheService,
+			lockKey: `reaction:${messageId}:${emojiPart}:${userId}`,
+			run,
+			markForRecount: () => this.channelRepository.messageInteractions.markReactionsForRecount(channelId, messageId),
+		});
+	}
 
 	private async assertMessageHistoryAccess({
 		authChannel,
@@ -185,60 +205,65 @@ export class MessageReactionService {
 			guildFeatures,
 		);
 		const emojiKey = this.parseReactionEmojiKey(emoji);
-		const userReactionExists = await this.channelRepository.messageInteractions.checkUserReactionExists(
-			channel.id,
-			messageId,
-			userId,
-			emojiKey,
-		);
-		if (userReactionExists) {
-			return;
-		}
-		const existingReactions = await this.channelRepository.messageInteractions.listReactionUsers(
-			channel.id,
-			messageId,
-			emojiKey,
-		);
-		const reactionCount = existingReactions.length;
-		if (reactionCount === 0 && guild) {
-			await checkPermission(Permissions.ADD_REACTIONS);
-		}
-		let parsedEmoji: ParsedEmoji;
-		if (reactionCount > 0) {
-			parsedEmoji = toParsedEmoji(existingReactions[0]);
-		} else {
-			parsedEmoji = await this.validateEmoji({
-				emojiKey,
-				guildId: channel.guildId?.toString() || undefined,
-				userId,
-				hasPermission: channel.guildId ? hasPermission : undefined,
-			});
-		}
-		if (reactionCount >= maxUsersPerReaction) {
-			throw new MaxUsersPerMessageReactionError(maxUsersPerReaction);
-		}
-		if (reactionCount === 0) {
-			const uniqueReactionCount = await this.channelRepository.messageInteractions.countUniqueReactions(
+		const addedEmoji = await this.withReactionLock(channel.id, messageId, emojiKey, userId, async () => {
+			const userReactionExists = await this.channelRepository.messageInteractions.checkUserReactionExists(
 				channel.id,
 				messageId,
-				maxReactionsPerMessage,
+				userId,
+				emojiKey,
 			);
-			if (uniqueReactionCount >= maxReactionsPerMessage) {
-				throw new MaxReactionsPerMessageError(maxReactionsPerMessage);
+			if (userReactionExists) {
+				return null;
 			}
-		}
-		await this.channelRepository.messageInteractions.addReaction(
-			channel.id,
-			messageId,
-			userId,
-			parsedEmoji.name,
-			emojiKey.id,
-			parsedEmoji.animated ?? false,
-		);
+			const existingReactions = await this.channelRepository.messageInteractions.listReactionUsers(
+				channel.id,
+				messageId,
+				emojiKey,
+				1,
+			);
+			const reactionCount = existingReactions.length;
+			if (reactionCount === 0 && guild) {
+				await checkPermission(Permissions.ADD_REACTIONS);
+			}
+			let parsedEmoji: ParsedEmoji;
+			if (reactionCount > 0) {
+				parsedEmoji = toParsedEmoji(existingReactions[0]);
+			} else {
+				parsedEmoji = await this.validateEmoji({
+					emojiKey,
+					guildId: channel.guildId?.toString() || undefined,
+					userId,
+					hasPermission: channel.guildId ? hasPermission : undefined,
+				});
+			}
+			if (await this.reactionUsersAtLimit(channel.id, messageId, emojiKey, reactionCount, maxUsersPerReaction)) {
+				throw new MaxUsersPerMessageReactionError(maxUsersPerReaction);
+			}
+			if (reactionCount === 0) {
+				const uniqueReactionCount = await this.channelRepository.messageInteractions.countUniqueReactions(
+					channel.id,
+					messageId,
+					maxReactionsPerMessage,
+				);
+				if (uniqueReactionCount >= maxReactionsPerMessage) {
+					throw new MaxReactionsPerMessageError(maxReactionsPerMessage);
+				}
+			}
+			await this.channelRepository.messageInteractions.addReaction(
+				channel.id,
+				messageId,
+				userId,
+				parsedEmoji.name,
+				emojiKey.id,
+				parsedEmoji.animated ?? false,
+			);
+			return parsedEmoji;
+		});
+		if (!addedEmoji) return;
 		await this.dispatchMessageReactionAdd({
 			channel,
 			messageId,
-			emoji: parsedEmoji,
+			emoji: addedEmoji,
 			userId,
 			sessionId,
 		});
@@ -271,7 +296,10 @@ export class MessageReactionService {
 		}
 		const parsedEmoji = await this.findStoredEmoji(channel.id, messageId, emojiKey);
 		if (!parsedEmoji) return;
-		await this.channelRepository.messageInteractions.removeReaction(channel.id, messageId, targetId, emojiKey);
+		const removed = await this.withReactionLock(channel.id, messageId, emojiKey, targetId, () =>
+			this.channelRepository.messageInteractions.removeReaction(channel.id, messageId, targetId, emojiKey),
+		);
+		if (!removed) return;
 		await this.dispatchMessageReactionRemove({
 			channel,
 			messageId,
@@ -338,6 +366,27 @@ export class MessageReactionService {
 		if (!canManageMessages) {
 			throw new MissingPermissionsError();
 		}
+	}
+
+	private async reactionUsersAtLimit(
+		channelId: ChannelID,
+		messageId: MessageID,
+		emojiKey: ReactionEmojiKey,
+		knownUsers: number,
+		maxUsers: number,
+	): Promise<boolean> {
+		if (knownUsers >= maxUsers) return true;
+		if (knownUsers === 0) return false;
+		const counted = await this.channelRepository.messageInteractions.countReactionUsers(channelId, messageId, emojiKey);
+		if (counted !== null) return counted >= maxUsers;
+		if (maxUsers > UNCOUNTED_LIMIT_CHECK_MAX_ROWS) return false;
+		const users = await this.channelRepository.messageInteractions.listReactionUsers(
+			channelId,
+			messageId,
+			emojiKey,
+			maxUsers,
+		);
+		return users.length >= maxUsers;
 	}
 
 	private parseReactionEmojiKey(emoji: string): ReactionEmojiKey {
