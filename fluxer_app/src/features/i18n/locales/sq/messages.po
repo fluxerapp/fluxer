@@ -1194,11 +1194,15 @@ msgstr "{count, plural, =0 {Askush nuk po dëgjon ende} one {# dëgjues} other {
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
 msgstr "{count, plural, =1 {Blerë më {date}} one {Blerë më {date}} other {# Operator Pass, blerë më {date}}}"
 
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
+msgid "{count, plural, one {... (# column left)} other {... (# columns left)}}"
+msgstr "{count, plural, one {... (edhe # kolonë)} other {... (edhe # kolona)}}"
+
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
 msgid "{count, plural, one {... (# line left)} other {... (# lines left)}}"
 msgstr "{count, plural, one {... (edhe # rresht)} other {... (edhe # rreshta)}}"
 
-#: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
 msgid "{count, plural, one {... (# row left)} other {... (# rows left)}}"
 msgstr "{count, plural, one {... (edhe # rresht)} other {... (edhe # rreshta)}}"
 

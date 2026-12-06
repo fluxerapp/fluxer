@@ -35,7 +35,7 @@ const OPTIONS_DESCRIPTOR = msg({
 });
 export const TextualAttachmentPreviewBottomSheet = observer(function TextualAttachmentPreviewBottomSheet({
 	attachment,
-	csvRows,
+	csvPreview,
 	highlightedHtml,
 	onClose,
 	previewError,
@@ -47,8 +47,8 @@ export const TextualAttachmentPreviewBottomSheet = observer(function TextualAtta
 	const {i18n} = useLingui();
 	const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
 	const lineCount = useMemo(
-		() => (renderMode === 'csv' ? (csvRows?.length ?? 0) : getLineCount(textContent)),
-		[csvRows, renderMode, textContent],
+		() => (renderMode === 'csv' ? (csvPreview?.rowCount ?? 0) : getLineCount(textContent)),
+		[csvPreview, renderMode, textContent],
 	);
 	const visibleLineCount = useMemo(() => Math.max(lineCount, 1), [lineCount]);
 	const fileName = getAttachmentFileName(attachment);
@@ -117,8 +117,9 @@ export const TextualAttachmentPreviewBottomSheet = observer(function TextualAtta
 								copyTextContent={textContent}
 								fillAvailableSpace
 								isExpanded
+								maxRows={Number.POSITIVE_INFINITY}
+								preview={csvPreview ?? null}
 								previewError={previewError}
-								rows={csvRows ?? null}
 								status={status}
 								visibleLineCount={visibleLineCount}
 								wrapperClassName={styles.codeSurface}

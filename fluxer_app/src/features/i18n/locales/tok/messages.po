@@ -1198,11 +1198,15 @@ msgstr ""
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
 msgstr ""
 
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
+msgid "{count, plural, one {... (# column left)} other {... (# columns left)}}"
+msgstr ""
+
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
 msgid "{count, plural, one {... (# line left)} other {... (# lines left)}}"
 msgstr ""
 
-#: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
 msgid "{count, plural, one {... (# row left)} other {... (# rows left)}}"
 msgstr ""
 

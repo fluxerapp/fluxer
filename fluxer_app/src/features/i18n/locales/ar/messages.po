@@ -1201,11 +1201,15 @@ msgstr "{count, plural, =0 {لا أحد يستمع بعد} zero {# مستمع} o
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
 msgstr "{count, plural, =1 {تم الشراء في {date}} zero {# من Operator Pass، تم الشراء في {date}} one {# Operator Pass، تم الشراء في {date}} two {# من Operator Pass، تم الشراء في {date}} few {# من Operator Pass، تم الشراء في {date}} many {# من Operator Pass، تم الشراء في {date}} other {# من Operator Pass، تم الشراء في {date}}}"
 
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
+msgid "{count, plural, one {... (# column left)} other {... (# columns left)}}"
+msgstr "{count, plural, zero {… (بقي # عمود)} one {… (بقي عمود واحد)} two {… (بقي عمودان)} few {… (بقي # أعمدة)} many {… (بقي # عمودًا)} other {… (بقي # عمود)}}"
+
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
 msgid "{count, plural, one {... (# line left)} other {... (# lines left)}}"
 msgstr "{count, plural, zero {… (بقي # سطر)} one {… (بقي سطر واحد)} two {… (بقي سطران)} few {… (بقي # أسطر)} many {… (بقي # سطرًا)} other {… (بقي # سطر)}}"
 
-#: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
 msgid "{count, plural, one {... (# row left)} other {... (# rows left)}}"
 msgstr "{count, plural, zero {… (بقي # صف)} one {… (بقي صف واحد)} two {… (بقي صفان)} few {… (بقي # صفوف)} many {… (بقي # صفًا)} other {… (بقي # صف)}}"
 

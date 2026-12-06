@@ -1201,11 +1201,15 @@ msgstr "{count, plural, =0 {अभी कोई नहीं सुन रहा
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
 msgstr "{count, plural, =1 {{date} को खरीदा} other {# पास, {date} को खरीदे}}"
 
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
+msgid "{count, plural, one {... (# column left)} other {... (# columns left)}}"
+msgstr "{count, plural, one {... (# कॉलम बचा)} other {... (# कॉलम बचे)}}"
+
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
 msgid "{count, plural, one {... (# line left)} other {... (# lines left)}}"
 msgstr "{count, plural, one {... (# लाइन बची)} other {... (# लाइनें बचीं)}}"
 
-#: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
 msgid "{count, plural, one {... (# row left)} other {... (# rows left)}}"
 msgstr "{count, plural, one {... (# पंक्ति बची)} other {... (# पंक्तियाँ बचीं)}}"
 

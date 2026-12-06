@@ -1194,11 +1194,15 @@ msgstr "{count, plural, =0 {Encara no escolta ningú} one {# oient} many {# oien
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
 msgstr "{count, plural, =1 {Comprat el {date}} one {# passi, comprat el {date}} many {# passis, comprats el {date}} other {# passis, comprats el {date}}}"
 
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
+msgid "{count, plural, one {... (# column left)} other {... (# columns left)}}"
+msgstr "{count, plural, one {… (queda # columna)} many {… (queden # columnes)} other {… (queden # columnes)}}"
+
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
 msgid "{count, plural, one {... (# line left)} other {... (# lines left)}}"
 msgstr "{count, plural, one {… (queda # línia)} many {… (queden # línies)} other {… (queden # línies)}}"
 
-#: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
 msgid "{count, plural, one {... (# row left)} other {... (# rows left)}}"
 msgstr "{count, plural, one {… (queda # fila)} many {… (queden # files)} other {… (queden # files)}}"
 
