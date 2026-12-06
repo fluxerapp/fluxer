@@ -25802,7 +25802,9 @@ msgstr "कोई मेल खाने वाली पोस्ट नही�
 msgid "No mentions yet"
 msgstr "अभी तक कोई मेंशन नहीं है"
 
+#. Toast shown in a voice call when the microphone cannot start because no input device is connected. The mute state still changes.
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
+#: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "No microphone found"
 msgstr "कोई माइक्रोफ़ोन नहीं मिला"
 

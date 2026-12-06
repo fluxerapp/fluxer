@@ -25802,7 +25802,9 @@ msgstr "ไม่พบโพสต์ที่ตรงกัน"
 msgid "No mentions yet"
 msgstr "ยังไม่มีการกล่าวถึง"
 
+#. Toast shown in a voice call when the microphone cannot start because no input device is connected. The mute state still changes.
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
+#: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "No microphone found"
 msgstr "ไม่พบไมโครโฟน"
 

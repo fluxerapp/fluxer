@@ -25802,7 +25802,9 @@ msgstr "No hay publicaciones que coincidan"
 msgid "No mentions yet"
 msgstr "Aún no hay menciones"
 
+#. Toast shown in a voice call when the microphone cannot start because no input device is connected. The mute state still changes.
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
+#: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "No microphone found"
 msgstr "No se ha encontrado ningún micrófono"
 

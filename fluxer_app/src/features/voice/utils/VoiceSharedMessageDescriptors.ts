@@ -211,3 +211,9 @@ export const POP_BACK_IN_DESCRIPTOR = msg({
 	message: 'Pop back in',
 	comment: 'Button label in a popped-out voice window titlebar that restores the content into the main app window.',
 });
+
+export const NO_MICROPHONE_FOUND_DESCRIPTOR = msg({
+	message: 'No microphone found',
+	comment:
+		'Toast shown in a voice call when the microphone cannot start because no input device is connected. The mute state still changes.',
+});

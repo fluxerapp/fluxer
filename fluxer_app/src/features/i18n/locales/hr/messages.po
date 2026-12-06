@@ -25802,7 +25802,9 @@ msgstr "Nema objava koje odgovaraju"
 msgid "No mentions yet"
 msgstr "Još nema spominjanja"
 
+#. Toast shown in a voice call when the microphone cannot start because no input device is connected. The mute state still changes.
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
+#: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "No microphone found"
 msgstr "Nije pronađen mikrofon"
 
