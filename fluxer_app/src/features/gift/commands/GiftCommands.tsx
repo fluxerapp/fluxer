@@ -199,6 +199,7 @@ function mockGiftMetadata(): Array<GiftMetadata> {
 			duration_type: duration.duration_type,
 			duration_quantity: duration.duration_quantity,
 			created_at: sevenDaysAgo.toISOString(),
+			purchased_at: sevenDaysAgo.toISOString(),
 			created_by: userPartial,
 			redeemed_at: isRedeemed ? twoDaysAgo.toISOString() : null,
 			redeemed_by: isRedeemed ? userPartial : null,
@@ -245,6 +246,7 @@ export interface GiftMetadata {
 	duration_type: GiftDurationType;
 	duration_quantity: number;
 	created_at: string;
+	purchased_at: string;
 	created_by: UserPartial;
 	redeemed_at: string | null;
 	redeemed_by: UserPartial | null;
@@ -255,8 +257,8 @@ export interface GiftMetadata {
 }
 
 type GiftWire = Omit<Gift, 'rules' | 'expired'> & Partial<Pick<Gift, 'rules' | 'expired'>>;
-type GiftMetadataWire = Omit<GiftMetadata, 'state' | 'share_code' | 'link_expires_at' | 'rules'> &
-	Partial<Pick<GiftMetadata, 'state' | 'share_code' | 'link_expires_at' | 'rules'>>;
+type GiftMetadataWire = Omit<GiftMetadata, 'purchased_at' | 'state' | 'share_code' | 'link_expires_at' | 'rules'> &
+	Partial<Pick<GiftMetadata, 'purchased_at' | 'state' | 'share_code' | 'link_expires_at' | 'rules'>>;
 
 function normaliseGift(gift: GiftWire): Gift {
 	return {...gift, rules: gift.rules ?? EMPTY_GIFT_CLAIM_RULES, expired: gift.expired ?? false};
@@ -267,6 +269,7 @@ function normaliseGiftMetadata(gift: GiftMetadataWire): GiftMetadata {
 	const legacyShareCode = redeemed ? null : gift.code;
 	return {
 		...gift,
+		purchased_at: gift.purchased_at ?? gift.created_at,
 		state: gift.state ?? (redeemed ? 'redeemed' : 'shared'),
 		share_code: gift.share_code === undefined ? legacyShareCode : gift.share_code,
 		link_expires_at: gift.link_expires_at ?? null,

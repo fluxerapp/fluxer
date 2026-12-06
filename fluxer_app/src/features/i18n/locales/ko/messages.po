@@ -29736,10 +29736,20 @@ msgstr "다른 사람을 위해 {premiumProductName} 선물을 구매하세요"
 msgid "Purchase history"
 msgstr "구매 내역"
 
+#. Column heading in the downloaded spreadsheet of gift links. The date and time each gift was bought, in UTC.
+#: src/features/gift/utils/GiftLinkExport.ts
+msgid "Purchased"
+msgstr "구매 일시"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Purchased gifts"
 msgstr "구매한 선물"
+
+#. Line on a gift in the gift inventory. date is the day the gift was bought. Hovering it shows the full date and time.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Purchased on {date}"
+msgstr "{date}에 구매함"
 
 #. Modal body shown on a self-hosted instance when purchases are disabled for the account.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
