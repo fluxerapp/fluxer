@@ -69,11 +69,11 @@ const TIMESTAMP_PATTERN = /<t:(\d+)(?::([tTdDfFR]))?>/g;
 const CODE_BLOCK_PATTERN = /```[\s\S]*?```/g;
 const INLINE_CODE_PATTERN = /`([^`\n]+)`/g;
 const MASKED_LINK_PATTERN = /\[([^\]]+)\]\([^)]+\)/g;
-const BOLD_ITALIC_PATTERN = /\*{3}(.+?)\*{3}/g;
-const BOLD_PATTERN = /\*{2}(.+?)\*{2}/g;
-const UNDERLINE_PATTERN = /__(.+?)__/g;
-const STRIKETHROUGH_PATTERN = /~~(.+?)~~/g;
-const ITALIC_PATTERN = /\*(.+?)\*/g;
+const BOLD_ITALIC_PATTERN = /\*{3}([\s\S]+?)\*{3}/g;
+const BOLD_PATTERN = /\*{2}([\s\S]+?)\*{2}/g;
+const UNDERLINE_PATTERN = /__([\s\S]+?)__/g;
+const STRIKETHROUGH_PATTERN = /~~([\s\S]+?)~~/g;
+const ITALIC_PATTERN = /\*([\s\S]+?)\*/g;
 const BLOCKQUOTE_PATTERN = /^>\s?/gm;
 const HEADER_PATTERN = /^(?:-#|#{1,3})\s+/gm;
 
