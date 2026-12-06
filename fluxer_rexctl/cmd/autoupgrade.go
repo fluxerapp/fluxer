@@ -735,7 +735,7 @@ func notifyUpgrade(ctx context.Context, app *App, runErr error) {
 		}
 		return
 	}
-	if runErr != nil && ui.CodeOf(runErr) == ui.ExitUsage {
+	if runErr != nil && (ui.CodeOf(runErr) == ui.ExitUsage || errors.Is(runErr, errUpgradeDeclined)) {
 		return
 	}
 	dir, err := app.Dir()

@@ -178,7 +178,7 @@ func runLegacyUpgrade(ctx context.Context, app *App, inst *instance.Instance, f 
 		}
 		if pick, err = app.UI.Pick("Where should Fluxer run?", items, choices[0].to); errors.Is(err, ui.ErrBack) {
 			app.UI.Info("Nothing changed. Fluxer %s keeps running. Run rexctl migrate when you're ready.", cur)
-			return nil
+			return errUpgradeDeclined
 		} else if err != nil {
 			return err
 		}
@@ -189,7 +189,7 @@ func runLegacyUpgrade(ctx context.Context, app *App, inst *instance.Instance, f 
 	}
 	if !ok {
 		app.UI.Info("Nothing changed. Fluxer %s keeps running. Run rexctl migrate when you're ready.", cur)
-		return nil
+		return errUpgradeDeclined
 	}
 	if askFirst {
 		return legacySelfUpdate(ctx, app, inst, rel, pick)
