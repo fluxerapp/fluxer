@@ -839,6 +839,7 @@ class RequestServices implements RequestScopedServices {
 				getKVClient(),
 			),
 			kv: getKVClient(),
+			rateLimitService: getRateLimitService(),
 			roomAssigner: getStageRoomAssigner(),
 			relayClient: getStageRelayClient(),
 		});
