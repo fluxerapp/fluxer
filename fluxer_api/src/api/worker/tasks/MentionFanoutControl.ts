@@ -4,12 +4,12 @@ import type {GuildID} from '@app/api/BrandedTypes';
 import {Logger} from '@app/api/Logger';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 
-export type MentionFanoutMode = 'off' | 'shadow' | 'on' | 'drain';
+export type MentionFanoutMode = 'off' | 'shadow' | 'on';
 
 const MODE_KEY = 'mention_fanout:mode';
 const GUILDS_KEY = 'mention_fanout:guilds';
 const REFRESH_MS = 5000;
-const MODES: ReadonlySet<string> = new Set<MentionFanoutMode>(['off', 'shadow', 'on', 'drain']);
+const MODES: ReadonlySet<string> = new Set<MentionFanoutMode>(['off', 'shadow', 'on']);
 
 interface Snapshot {
 	mode: MentionFanoutMode;
@@ -38,10 +38,6 @@ async function read(kv: IKVProvider): Promise<Snapshot> {
 
 export async function mentionFanoutModeFor(kv: IKVProvider, guildId: GuildID): Promise<MentionFanoutMode> {
 	const {mode, guilds} = await read(kv);
-	if (mode !== 'on' && mode !== 'shadow') return mode;
+	if (mode === 'off') return mode;
 	return guilds.size === 0 || guilds.has(guildId.toString()) ? mode : 'off';
-}
-
-export async function mentionFanoutRunnersEnabled(kv: IKVProvider): Promise<boolean> {
-	return (await read(kv)).mode !== 'off';
 }

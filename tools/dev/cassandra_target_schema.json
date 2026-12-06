@@ -5678,6 +5678,29 @@
 			"options": "default_time_to_live = 7776000"
 		},
 		{
+			"name": "mention_fanout_audience",
+			"columns": [
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "chunk",
+					"type": "int"
+				},
+				{
+					"name": "packed",
+					"type": "blob"
+				}
+			],
+			"primary_key": "((guild_id, message_id, chunk))",
+			"options": "default_time_to_live = 691200 AND gc_grace_seconds = 86400 AND compaction = {'class': 'TimeWindowCompactionStrategy', 'compaction_window_unit': 'DAYS', 'compaction_window_size': '1'}"
+		},
+		{
 			"name": "mention_fanout_guilds",
 			"columns": [
 				{
@@ -5725,11 +5748,11 @@
 				},
 				{
 					"name": "role_ids",
-					"type": "set<bigint>"
+					"type": "frozen<set<bigint>>"
 				},
 				{
 					"name": "user_ids",
-					"type": "set<bigint>"
+					"type": "frozen<set<bigint>>"
 				},
 				{
 					"name": "status",
@@ -5744,15 +5767,31 @@
 					"type": "bigint"
 				},
 				{
-					"name": "cursor",
-					"type": "bigint"
-				},
-				{
 					"name": "wrapped",
 					"type": "boolean"
 				},
 				{
+					"name": "audience",
+					"type": "int"
+				},
+				{
+					"name": "chunk_ends",
+					"type": "frozen<list<bigint>>"
+				},
+				{
+					"name": "snapshot_cursor",
+					"type": "bigint"
+				},
+				{
 					"name": "rows_written",
+					"type": "bigint"
+				},
+				{
+					"name": "ring_cursor",
+					"type": "bigint"
+				},
+				{
+					"name": "live_from",
 					"type": "bigint"
 				},
 				{
@@ -5765,7 +5804,7 @@
 				}
 			],
 			"primary_key": "((guild_id), message_id)",
-			"options": "default_time_to_live = 691200"
+			"options": "default_time_to_live = 691200 AND gc_grace_seconds = 86400"
 		},
 		{
 			"name": "message_reactions",

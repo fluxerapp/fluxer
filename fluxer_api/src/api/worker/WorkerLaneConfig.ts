@@ -16,7 +16,7 @@ interface LaneSettings {
 const LANE_CONFIG = {
 	realtime: {
 		consumerName: 'workers_realtime',
-		tasks: ['handleMentions', 'handleMentionChunk'] as const,
+		tasks: ['handleMentions', 'handleMentionChunk', 'mentionFanoutSnapshot'] as const,
 		retiredTasks: [],
 		concurrency: 10,
 		maxAckPending: 50,

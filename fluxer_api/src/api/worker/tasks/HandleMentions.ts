@@ -15,11 +15,11 @@ import {
 } from '@app/api/BrandedTypes';
 import type {GatewayMentionSourceEntry, IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
-import {writeMentionChunk} from '@app/api/worker/tasks/HandleMentionChunk';
-import {mentionFanoutBudget, readCost, writeCost} from '@app/api/worker/tasks/MentionFanoutBudget';
+import {mentionChunkCost, retryFailedMentions, writeMentionChunk} from '@app/api/worker/tasks/HandleMentionChunk';
+import {mentionFanoutBudget} from '@app/api/worker/tasks/MentionFanoutBudget';
 import {mentionFanoutModeFor} from '@app/api/worker/tasks/MentionFanoutControl';
-import {MentionFanoutRegistry} from '@app/api/worker/tasks/MentionFanoutRegistry';
-import {enqueueMentionGuildRunner} from '@app/api/worker/tasks/MentionGuildRunner';
+import {MENTION_FANOUT_REGISTER_MAX_AGE_MS, MentionFanoutRegistry} from '@app/api/worker/tasks/MentionFanoutRegistry';
+import {enqueueMentionFanoutSnapshot} from '@app/api/worker/tasks/MentionFanoutSnapshot';
 import {ThreadMentionScope} from '@app/api/worker/tasks/ThreadMentionScope';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import {WorkerQueueOverflowError} from '@app/api/worker/WorkerQueueOverflowError';
@@ -34,8 +34,9 @@ const MENTION_CHUNK_KEY_DIGEST_LENGTH = 32;
 const MENTION_CHUNK_ENQUEUE_CONCURRENCY = 16;
 const MENTION_SOURCE_PAGE_SIZE = 5000;
 const MENTION_DIRECT_MAX = 1000;
+const DIRECT_BUDGET_WAIT_MS = 2000;
 const mentionFanoutEvents = registerCounter(
-	'mention_fanout_events_total',
+	'fluxer_api_mention_fanout_events_total',
 	'Guild mentions routed by the root job, by lane',
 );
 const PayloadSchema = z.object({
@@ -238,6 +239,30 @@ async function enqueueGuildMentionSourcePages({
 	};
 }
 
+interface AudienceProbe {
+	entries: Array<GatewayMentionSourceEntry>;
+	complete: boolean;
+}
+
+async function probeAudience(
+	gatewayService: IGatewayService,
+	params: Omit<Parameters<IGatewayService['resolveMentionSourcesPage']>[0], 'limit' | 'cursor'>,
+): Promise<AudienceProbe> {
+	const entries: Array<GatewayMentionSourceEntry> = [];
+	let cursor: string | undefined;
+	do {
+		const page = await gatewayService.resolveMentionSourcesPage({
+			...params,
+			limit: MENTION_DIRECT_MAX + 1 - entries.length,
+			...(cursor !== undefined && {cursor}),
+		});
+		entries.push(...page.mentions);
+		if (page.nextCursor === null) return {entries, complete: true};
+		cursor = page.nextCursor;
+	} while (entries.length <= MENTION_DIRECT_MAX);
+	return {entries, complete: false};
+}
+
 async function routeGuildMentions({
 	mode,
 	gatewayService,
@@ -265,7 +290,8 @@ async function routeGuildMentions({
 	roleIds: Array<RoleID>;
 	userIds: Array<UserID>;
 }): Promise<boolean> {
-	const first = await gatewayService.resolveMentionSourcesPage({
+	if (Date.now() - snowflakeToDate(messageId).getTime() > MENTION_FANOUT_REGISTER_MAX_AGE_MS) return false;
+	const probe = await probeAudience(gatewayService, {
 		guildId,
 		channelId,
 		authorId,
@@ -273,22 +299,28 @@ async function routeGuildMentions({
 		mentionHere,
 		roleIds,
 		userIds,
-		limit: MENTION_DIRECT_MAX,
 		maxJoinedAtMs: snowflakeToDate(messageId).getTime(),
 	});
-	if (first.nextCursor === null) {
+	if (probe.complete) {
 		if (mode === 'shadow') return false;
-		mentionFanoutEvents.inc('lane="direct"');
-		if (first.mentions.length === 0) return true;
-		await mentionFanoutBudget(kvClient).take(
-			readCost(first.mentions.length * 2) + writeCost(first.mentions.length * 2),
+		if (probe.entries.length === 0) {
+			mentionFanoutEvents.inc('lane="direct"');
+			return true;
+		}
+		const granted = await mentionFanoutBudget(kvClient).tryTake(
+			mentionChunkCost(probe.entries, true),
 			'direct',
+			DIRECT_BUDGET_WAIT_MS,
 		);
-		await writeMentionChunk({channelId, messageId, guildId, marker: null, mentions: first.mentions});
-		return true;
+		if (granted) {
+			mentionFanoutEvents.inc('lane="direct"');
+			const {failed} = await writeMentionChunk({channelId, messageId, guildId, marker: null, mentions: probe.entries});
+			await retryFailedMentions(addJob, {channelId, messageId, guildId, thread: false, failed, retry: 0});
+			return true;
+		}
 	}
 	const registry = new MentionFanoutRegistry();
-	await registry.register({
+	const registered = await registry.register({
 		guildId,
 		messageId,
 		channelId,
@@ -300,11 +332,13 @@ async function routeGuildMentions({
 		shadow: mode === 'shadow',
 	});
 	mentionFanoutEvents.inc(`lane="${mode === 'shadow' ? 'shadow' : 'bulk'}"`);
-	try {
-		await enqueueMentionGuildRunner(addJob, guildId);
-	} catch (error) {
-		if (!(error instanceof WorkerQueueOverflowError)) throw error;
-		Logger.warn({guildId, messageId}, 'Guild mention runner not queued, the reaper picks it up');
+	if (registered) {
+		try {
+			await enqueueMentionFanoutSnapshot(addJob, {guildId, messageId});
+		} catch (error) {
+			if (!(error instanceof WorkerQueueOverflowError)) throw error;
+			Logger.warn({guildId, messageId}, 'Bulk mention snapshot not queued, the reaper picks it up');
+		}
 	}
 	return mode === 'on';
 }

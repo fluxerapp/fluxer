@@ -1,47 +1,54 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {randomUUID} from 'node:crypto';
-import {
-	type ChannelID,
-	createGuildID,
-	type GuildID,
-	type MessageID,
-	type RoleID,
-	type UserID,
-} from '@app/api/BrandedTypes';
+import {type ChannelID, createGuildID, type GuildID, type MessageID, type UserID} from '@app/api/BrandedTypes';
 import {executeEach} from '@app/api/database/CassandraQueryExecution';
 import type {PreparedQuery} from '@app/api/database/CassandraTypes';
 import type {RecentMentionRow} from '@app/api/database/types/UserTypes';
-import type {GatewayMentionSourceEntry} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
 import {type BulkMentionEvent, fetchReadStateRow, planBulkMentionCount} from '@app/api/read_state/ReadStateRepository';
 import {RecentMentions} from '@app/api/Tables';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
-import {mentionFanoutBudget, readCost, type WindowHealth, writeCost} from '@app/api/worker/tasks/MentionFanoutBudget';
-import {mentionFanoutRunnersEnabled} from '@app/api/worker/tasks/MentionFanoutControl';
-import {type MentionFanoutEvent, MentionFanoutRegistry} from '@app/api/worker/tasks/MentionFanoutRegistry';
+import {
+	mentionFanoutBudget,
+	newWindowHealth,
+	readCost,
+	timed,
+	type WindowHealth,
+	writeCost,
+} from '@app/api/worker/tasks/MentionFanoutBudget';
+import {
+	type AudienceEntry,
+	isLive,
+	type MentionFanoutEvent,
+	type MentionFanoutGuildState,
+	type MentionFanoutProgress,
+	MentionFanoutRegistry,
+} from '@app/api/worker/tasks/MentionFanoutRegistry';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerDependencies} from '@app/api/worker/WorkerDependencies';
 import {registerCounter, registerGauge, registerHistogram} from '@fluxer/hono/src/middleware/Metrics';
 import {generateSnowflake, snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
+import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 import type {WorkerTaskHandler, WorkerTaskHelpers} from '@pkgs/worker/src/contracts/WorkerTask';
 import {seconds} from 'itty-time';
 import {z} from 'zod';
 
-const PAGE_SIZE = 5000;
 const SLICE_MEMBERS = 256;
+const MAX_WINDOW_EVENTS = 16;
 const STATEMENT_CONCURRENCY = 32;
 const JOB_BUDGET_MS = 8000;
-const LEASE_SECONDS = 30;
+const LEASE_SECONDS = 60;
+const LEASE_RENEW_MS = 10_000;
+const LEASE_SAFETY_MS = 20_000;
 const MAX_LOCAL_RUNNERS = 4;
-const LOCAL_RUNNER_RETRY_MS = 2000;
-const SHADOW_SAMPLE_PER_WINDOW = 50;
+const SHADOW_SAMPLE_PER_SLICE = 8;
 const RECENT_MENTION_TTL_SECONDS = seconds('7 days');
 const MIN_REMAINING_TTL_SECONDS = seconds('1 hour');
+const MAX_EVENT_AGE_MS = 6 * 86_400_000;
 const END_OF_RING = -1n;
-const MAX_EVENT_AGE_MS = 86_400_000;
 
-class LeaseLostError extends Error {
+export class LeaseLostError extends Error {
 	constructor() {
 		super('Guild mention runner lost its lease');
 		this.name = 'LeaseLostError';
@@ -50,21 +57,102 @@ class LeaseLostError extends Error {
 
 const PayloadSchema = z.object({guildId: z.string()});
 
-const rowsWritten = registerCounter('mention_fanout_rows_total', 'Rows the guild mention runner wrote, by table');
-const windowsTotal = registerCounter('mention_fanout_windows_total', 'Guild mention runner windows, by outcome');
-const eventsFinished = registerCounter('mention_fanout_events_finished_total', 'Bulk mentions finished, by outcome');
-const shadowRows = registerCounter('mention_fanout_shadow_rows_total', 'Rows the shadow runner would have written');
+const rowsWritten = registerCounter(
+	'fluxer_api_mention_fanout_rows_total',
+	'Rows the guild mention runner wrote, by table',
+);
+const slicesTotal = registerCounter(
+	'fluxer_api_mention_fanout_slices_total',
+	'Guild mention runner slices, by outcome',
+);
+const eventsFinished = registerCounter(
+	'fluxer_api_mention_fanout_events_finished_total',
+	'Bulk mentions finished, by outcome',
+);
+const shadowRows = registerCounter(
+	'fluxer_api_mention_fanout_shadow_rows_total',
+	'Rows the shadow runner would have written',
+);
 const shadowMismatches = registerCounter(
-	'mention_fanout_shadow_mismatch_total',
+	'fluxer_api_mention_fanout_shadow_mismatch_total',
 	'Shadow samples that differ from what the paced path stored, by kind',
 );
 const lagSeconds = registerHistogram(
-	'mention_fanout_lag_seconds',
+	'fluxer_api_mention_fanout_lag_seconds',
 	'Time from a bulk mention being sent to the end of its run',
-	[1, 5, 15, 60, 300, 900, 1800, 3600, 7200],
+	[1, 5, 15, 60, 300, 900, 1800, 3600, 7200, 21600, 86400],
 );
 let localRunners = 0;
-registerGauge('mention_fanout_local_runners', 'Guild mention runners active in this process', () => localRunners);
+registerGauge(
+	'fluxer_api_mention_fanout_local_runners',
+	'Guild mention runners active in this process',
+	() => localRunners,
+);
+
+export class Lease {
+	private validUntil: number;
+	private lost = false;
+	private renewing = false;
+	private readonly timer: NodeJS.Timeout;
+
+	private constructor(
+		private readonly kv: IKVProvider,
+		private readonly key: string,
+		private readonly token: string,
+		sentAt: number,
+	) {
+		this.validUntil = sentAt + LEASE_SECONDS * 1000;
+		this.timer = setInterval(() => void this.renew(), LEASE_RENEW_MS);
+		this.timer.unref();
+	}
+
+	static async acquire(kv: IKVProvider, key: string): Promise<Lease | null> {
+		const token = randomUUID();
+		const sentAt = performance.now();
+		if (!(await kv.acquireLock(key, token, LEASE_SECONDS))) return null;
+		return new Lease(kv, key, token, sentAt);
+	}
+
+	assertHeld(): void {
+		if (this.lost || performance.now() > this.validUntil - LEASE_SAFETY_MS) throw new LeaseLostError();
+	}
+
+	async release(): Promise<void> {
+		clearInterval(this.timer);
+		if (this.lost) return;
+		this.lost = true;
+		await this.kv.releaseLock(this.key, this.token).catch(() => false);
+	}
+
+	private async renew(): Promise<void> {
+		if (this.renewing || this.lost) return;
+		this.renewing = true;
+		const sentAt = performance.now();
+		try {
+			if (await this.kv.extendLock(this.key, this.token, LEASE_SECONDS)) {
+				this.validUntil = sentAt + LEASE_SECONDS * 1000;
+			} else {
+				this.lost = true;
+			}
+		} catch (error) {
+			Logger.warn({error, key: this.key}, 'Could not renew a guild mention runner lease');
+		} finally {
+			this.renewing = false;
+		}
+	}
+}
+
+interface Sources {
+	everyone: boolean;
+	role: boolean;
+	userIds: ReadonlySet<bigint>;
+}
+
+interface WindowEvent {
+	event: MentionFanoutEvent;
+	sources: Sources;
+	entries: Array<AudienceEntry>;
+}
 
 interface MemberEntry {
 	event: MentionFanoutEvent;
@@ -73,46 +161,11 @@ interface MemberEntry {
 	everyone: boolean;
 }
 
-interface WindowEvent {
+interface CountedMention {
+	userId: UserID;
 	event: MentionFanoutEvent;
-	sources: {mentionEveryone: boolean; mentionHere: boolean; roleIds: Array<RoleID>; userIds: Array<UserID>};
-	entries: Array<GatewayMentionSourceEntry>;
-	end: bigint;
-}
-
-interface StatementTimer {
-	latenciesMs: Array<number>;
-	overloaded: boolean;
-	timedOut: boolean;
-}
-
-const RESPONSE_OVERLOADED = 0x1001;
-const RESPONSE_UNAVAILABLE = 0x1000;
-const RESPONSE_WRITE_TIMEOUT = 0x1100;
-const RESPONSE_READ_TIMEOUT = 0x1200;
-
-function classify(error: unknown, timer: StatementTimer): void {
-	let current: unknown = error;
-	for (let depth = 0; current != null && depth < 5; depth++) {
-		const {code, name} = current as {code?: unknown; name?: unknown};
-		if (code === RESPONSE_OVERLOADED || code === RESPONSE_UNAVAILABLE) timer.overloaded = true;
-		if (code === RESPONSE_WRITE_TIMEOUT || code === RESPONSE_READ_TIMEOUT || name === 'OperationTimedOutError') {
-			timer.timedOut = true;
-		}
-		current = (current as {cause?: unknown}).cause;
-	}
-}
-
-async function timed<T>(timer: StatementTimer, run: () => Promise<T>): Promise<T> {
-	const started = performance.now();
-	try {
-		return await run();
-	} catch (error) {
-		classify(error, timer);
-		throw error;
-	} finally {
-		timer.latenciesMs.push(performance.now() - started);
-	}
+	isEveryone: boolean;
+	isRole: boolean;
 }
 
 function messageTimeMs(messageId: MessageID): number {
@@ -123,108 +176,112 @@ function remainingTtlSeconds(messageId: MessageID, nowMs: number): number {
 	return RECENT_MENTION_TTL_SECONDS - Math.ceil((nowMs - messageTimeMs(messageId)) / 1000);
 }
 
-function intersect<T extends bigint>(wanted: ReadonlyArray<T>, present: ReadonlySet<bigint>): Array<T> {
-	return wanted.filter((value) => present.has(value));
-}
-
-async function currentSources(
-	deps: WorkerDependencies,
-	event: MentionFanoutEvent,
-): Promise<WindowEvent['sources'] | null> {
+async function currentSources(deps: WorkerDependencies, event: MentionFanoutEvent): Promise<Sources | null> {
 	const message = await deps.channelRepository.messages.getMessage(event.channelId, event.messageId);
 	if (!message) return null;
-	const sources = {
-		mentionEveryone: event.mentionEveryone && message.mentionEveryone,
-		mentionHere: event.mentionHere && message.mentionEveryone,
-		roleIds: intersect(event.roleIds, message.mentionedRoleIds),
-		userIds: intersect(event.userIds, message.mentionedUserIds),
+	const sources: Sources = {
+		everyone: (event.mentionEveryone || event.mentionHere) && message.mentionEveryone,
+		role: event.roleIds.some((roleId) => message.mentionedRoleIds.has(roleId)),
+		userIds: new Set(event.userIds.filter((userId) => message.mentionedUserIds.has(userId))),
 	};
-	const empty =
-		!sources.mentionEveryone && !sources.mentionHere && sources.roleIds.length === 0 && sources.userIds.length === 0;
-	return empty ? null : sources;
+	return sources.everyone || sources.role || sources.userIds.size > 0 ? sources : null;
 }
 
-function ringUpperBound(event: MentionFanoutEvent): bigint | null {
-	return event.wrapped ? event.startCursor : null;
+function firstChunkAfter(chunkEnds: ReadonlyArray<bigint>, cursor: bigint): number {
+	let low = 0;
+	let high = chunkEnds.length;
+	while (low < high) {
+		const middle = (low + high) >> 1;
+		if (chunkEnds[middle]! <= cursor) low = middle + 1;
+		else high = middle;
+	}
+	return low;
+}
+
+class ChunkCache {
+	private readonly chunks = new Map<string, Promise<Array<AudienceEntry>>>();
+
+	constructor(private readonly registry: MentionFanoutRegistry) {}
+
+	get(event: MentionFanoutEvent, chunk: number): Promise<Array<AudienceEntry>> {
+		const key = `${event.messageId}:${chunk}`;
+		let found = this.chunks.get(key);
+		if (!found) {
+			found = this.registry.readChunk(event.guildId, event.messageId, chunk);
+			this.chunks.set(key, found);
+			found.catch(() => this.chunks.delete(key));
+		}
+		return found;
+	}
+}
+
+function hasEntriesAfter(event: MentionFanoutEvent, cursor: bigint): boolean {
+	return firstChunkAfter(event.chunkEnds, cursor) < event.chunkEnds.length;
+}
+
+function isExhausted(event: MentionFanoutEvent, cursor: bigint): boolean {
+	if (event.wrapped) return cursor >= event.startCursor || !hasEntriesAfter(event, cursor);
+	if (hasEntriesAfter(event, cursor)) return false;
+	return event.startCursor === 0n || event.chunkEnds.length === 0;
 }
 
 async function resolveWindow(
-	deps: WorkerDependencies,
-	guildId: GuildID,
 	cursor: bigint,
-	events: Array<MentionFanoutEvent>,
-	registry: MentionFanoutRegistry,
+	events: ReadonlyArray<{event: MentionFanoutEvent; sources: Sources}>,
+	cache: ChunkCache,
 ): Promise<{windowEvents: Array<WindowEvent>; end: bigint}> {
-	const windowEvents: Array<WindowEvent> = [];
-	for (const event of events) {
-		const sources = await currentSources(deps, event);
-		if (sources === null) {
-			await registry.saveProgress(event, {status: 'cancelled'});
-			eventsFinished.inc('outcome="cancelled"');
-			continue;
-		}
-		const page = await deps.gatewayService.resolveMentionSourcesPage({
-			guildId,
-			channelId: event.channelId,
-			authorId: event.authorId,
-			mentionEveryone: sources.mentionEveryone,
-			mentionHere: sources.mentionHere,
-			roleIds: sources.roleIds,
-			userIds: sources.userIds,
-			limit: PAGE_SIZE,
-			maxJoinedAtMs: messageTimeMs(event.messageId),
-			...(cursor > 0n && {cursor: cursor.toString()}),
-		});
-		const last = page.mentions.at(-1);
-		const end = page.nextCursor !== null && last !== undefined ? BigInt(last.userId) : END_OF_RING;
-		windowEvents.push({event, sources, entries: page.mentions, end});
-	}
 	let end = END_OF_RING;
-	for (const windowEvent of windowEvents) {
-		if (windowEvent.end !== END_OF_RING && (end === END_OF_RING || windowEvent.end < end)) end = windowEvent.end;
-	}
-	for (const windowEvent of windowEvents) {
-		const upper = ringUpperBound(windowEvent.event);
-		windowEvent.entries = windowEvent.entries.filter((entry) => {
-			const user = BigInt(entry.userId);
-			return (end === END_OF_RING || user <= end) && (upper === null || user <= upper);
-		});
-	}
+	const located = events.map(({event, sources}) => {
+		const chunk = firstChunkAfter(event.chunkEnds, cursor);
+		const limits = [
+			...(chunk < event.chunkEnds.length ? [event.chunkEnds[chunk]!] : []),
+			...(event.wrapped ? [event.startCursor] : []),
+		];
+		for (const limit of limits) if (end === END_OF_RING || limit < end) end = limit;
+		return {event, sources, chunk};
+	});
+	const windowEvents = await Promise.all(
+		located.map(async ({event, sources, chunk}) => {
+			if (chunk >= event.chunkEnds.length) return {event, sources, entries: []};
+			const entries = (await cache.get(event, chunk)).filter(
+				(entry) => entry.userId > cursor && (end === END_OF_RING || entry.userId <= end),
+			);
+			return {event, sources, entries};
+		}),
+	);
 	return {windowEvents, end};
 }
 
-function mergeMembers(windowEvents: ReadonlyArray<WindowEvent>): Map<UserID, Array<MemberEntry>> {
+function mergeMembers(windowEvents: ReadonlyArray<WindowEvent>): Array<[UserID, Array<MemberEntry>]> {
 	const members = new Map<UserID, Array<MemberEntry>>();
-	for (const {event, entries} of windowEvents) {
+	for (const {event, sources, entries} of windowEvents) {
 		for (const entry of entries) {
+			const direct = entry.direct && sources.userIds.has(entry.userId);
+			const role = entry.role && sources.role;
+			const everyone = entry.everyone && sources.everyone;
+			if (!direct && !role && !everyone) continue;
 			let list = members.get(entry.userId);
 			if (!list) {
 				list = [];
 				members.set(entry.userId, list);
 			}
-			list.push({event, direct: entry.direct, role: entry.role, everyone: entry.everyone});
+			list.push({event, direct, role, everyone});
 		}
 	}
-	return members;
-}
-
-interface CountedMention {
-	userId: UserID;
-	event: MentionFanoutEvent;
-	isEveryone: boolean;
-	isRole: boolean;
+	return [...members].sort(([a], [b]) => (a < b ? -1 : Number(a > b)));
 }
 
 async function countedMentions(
 	deps: WorkerDependencies,
 	guildId: GuildID,
-	slice: Array<[UserID, Array<MemberEntry>]>,
-	timer: StatementTimer,
+	slice: ReadonlyArray<[UserID, Array<MemberEntry>]>,
+	health: WindowHealth,
 ): Promise<Array<CountedMention>> {
 	const needsSettings = slice.filter(([, entries]) => entries.some((entry) => entry.everyone || entry.role));
+	await mentionFanoutBudget(deps.kvClient).take(readCost(needsSettings.length), 'bulk');
 	const settings = new Map(
 		await mapWithConcurrency(needsSettings, STATEMENT_CONCURRENCY, async ([userId]) => {
-			const found = await timed(timer, () => deps.userRepository.findGuildSettings(userId, guildId));
+			const found = await timed(health, () => deps.userRepository.findGuildSettings(userId, guildId));
 			return [
 				userId,
 				{suppressEveryone: found?.suppressEveryone ?? false, suppressRoles: found?.suppressRoles ?? false},
@@ -246,12 +303,13 @@ async function countedMentions(
 async function compareShadow(
 	deps: WorkerDependencies,
 	counted: ReadonlyArray<CountedMention>,
-	timer: StatementTimer,
+	health: WindowHealth,
 ): Promise<void> {
 	shadowRows.inc('', counted.length);
-	const sample = counted.slice(0, SHADOW_SAMPLE_PER_WINDOW);
+	const sample = counted.slice(0, SHADOW_SAMPLE_PER_SLICE);
+	await mentionFanoutBudget(deps.kvClient).take(readCost(sample.length), 'bulk');
 	await mapWithConcurrency(sample, STATEMENT_CONCURRENCY, async (mention) => {
-		const stored = await timed(timer, () =>
+		const stored = await timed(health, () =>
 			deps.userRepository.getRecentMention(mention.userId, mention.event.messageId),
 		);
 		if (stored === null) shadowMismatches.inc('kind="missing"');
@@ -275,10 +333,9 @@ function recentMentionWrite(mention: CountedMention, guildId: GuildID, nowMs: nu
 	return RecentMentions.upsertAllAt(row, BigInt(messageTimeMs(mention.event.messageId)) * 1000n, ttl);
 }
 
-async function readStateWrites(
+function readStateGroups(
 	counted: ReadonlyArray<CountedMention>,
-	timer: StatementTimer,
-): Promise<{reads: number; writes: Array<PreparedQuery>}> {
+): Array<{userId: UserID; channelId: ChannelID; events: Array<BulkMentionEvent>}> {
 	const byKey = new Map<string, {userId: UserID; channelId: ChannelID; events: Array<BulkMentionEvent>}>();
 	for (const mention of counted) {
 		if (mention.event.seq === null) continue;
@@ -290,204 +347,239 @@ async function readStateWrites(
 		}
 		group.events.push({messageId: mention.event.messageId, seq: mention.event.seq});
 	}
-	const groups = [...byKey.values()];
-	const planned = await mapWithConcurrency(groups, STATEMENT_CONCURRENCY, async (group) =>
-		planBulkMentionCount(
-			group.userId,
-			group.channelId,
-			await timed(timer, () => fetchReadStateRow(group.userId, group.channelId)),
-			group.events,
-		),
-	);
-	return {reads: groups.length, writes: planned.filter((query) => query !== null)};
+	return [...byKey.values()];
 }
 
-async function writeAll(writes: ReadonlyArray<PreparedQuery>, timer: StatementTimer): Promise<void> {
-	await mapWithConcurrency(writes, STATEMENT_CONCURRENCY, (query) => timed(timer, () => executeEach([query], 1)));
-}
-
-async function processWindow(
+async function writeSlice(
 	deps: WorkerDependencies,
 	guildId: GuildID,
-	windowEvents: ReadonlyArray<WindowEvent>,
-	renew: () => Promise<void>,
-): Promise<Map<MentionFanoutEvent, number>> {
-	const budget = mentionFanoutBudget(deps.kvClient);
-	const written = new Map<MentionFanoutEvent, number>();
-	const members = [...mergeMembers(windowEvents)];
-	for (let offset = 0; offset < members.length; offset += SLICE_MEMBERS) {
-		const slice = members.slice(offset, offset + SLICE_MEMBERS);
-		const timer: StatementTimer = {latenciesMs: [], overloaded: false, timedOut: false};
-		try {
-			const settingsReads = slice.filter(([, entries]) => entries.some((entry) => entry.everyone || entry.role)).length;
-			await budget.take(readCost(settingsReads), 'bulk');
-			const counted = await countedMentions(deps, guildId, slice, timer);
-			const live = counted.filter((mention) => !mention.event.shadow);
-			const shadow = counted.filter((mention) => mention.event.shadow);
-			if (shadow.length > 0) {
-				await budget.take(readCost(Math.min(shadow.length, SHADOW_SAMPLE_PER_WINDOW)), 'bulk');
-				await compareShadow(deps, shadow, timer);
-			}
-			if (live.length === 0) continue;
-			await budget.take(readCost(new Set(live.map((m) => `${m.userId}:${m.event.channelId}`)).size), 'bulk');
-			const {writes: stateWrites} = await readStateWrites(live, timer);
-			const nowMs = Date.now();
-			const recentWrites = live.flatMap((mention) => {
-				const query = recentMentionWrite(mention, guildId, nowMs);
-				if (query !== null) written.set(mention.event, (written.get(mention.event) ?? 0) + 1);
-				return query === null ? [] : [query];
-			});
-			await budget.take(writeCost(stateWrites.length + recentWrites.length), 'bulk');
-			await writeAll(stateWrites, timer);
-			await writeAll(recentWrites, timer);
-			rowsWritten.inc('table="read_states"', stateWrites.length);
-			rowsWritten.inc('table="recent_mentions"', recentWrites.length);
-		} finally {
-			await budget.report(timer satisfies WindowHealth);
-		}
-		await renew();
+	live: ReadonlyArray<CountedMention>,
+	lease: Lease,
+	health: WindowHealth,
+	written: Map<MentionFanoutEvent, number>,
+): Promise<void> {
+	const nowMs = Date.now();
+	const recentWrites: Array<PreparedQuery> = [];
+	for (const mention of live) {
+		const query = recentMentionWrite(mention, guildId, nowMs);
+		if (query === null) continue;
+		recentWrites.push(query);
+		written.set(mention.event, (written.get(mention.event) ?? 0) + 1);
 	}
-	return written;
+	const groups = readStateGroups(live);
+	await mentionFanoutBudget(deps.kvClient).take(
+		readCost(groups.length) + writeCost(groups.length + recentWrites.length),
+		'bulk',
+	);
+	const execute = (query: PreparedQuery) => {
+		lease.assertHeld();
+		return timed(health, () => executeEach([query], 1));
+	};
+	let stateWrites = 0;
+	await mapWithConcurrency(groups, STATEMENT_CONCURRENCY, async (group) => {
+		lease.assertHeld();
+		const state = await timed(health, () => fetchReadStateRow(group.userId, group.channelId));
+		const query = planBulkMentionCount(group.userId, group.channelId, state, group.events);
+		if (query === null) return;
+		await execute(query);
+		stateWrites++;
+	});
+	await mapWithConcurrency(recentWrites, STATEMENT_CONCURRENCY, execute);
+	rowsWritten.inc('table="read_states"', stateWrites);
+	rowsWritten.inc('table="recent_mentions"', recentWrites.length);
 }
 
-function nextGroup(events: ReadonlyArray<MentionFanoutEvent>): {cursor: bigint; members: Array<MentionFanoutEvent>} {
-	const active = events.filter((event) => event.status === 'active');
-	if (active.length === 0) return {cursor: 0n, members: []};
-	const stalest = active.reduce((oldest, event) => (event.updatedAt < oldest.updatedAt ? event : oldest));
-	return {cursor: stalest.cursor, members: active.filter((event) => event.cursor === stalest.cursor)};
+async function processSlice(
+	deps: WorkerDependencies,
+	guildId: GuildID,
+	slice: ReadonlyArray<[UserID, Array<MemberEntry>]>,
+	lease: Lease,
+	written: Map<MentionFanoutEvent, number>,
+): Promise<void> {
+	const budget = mentionFanoutBudget(deps.kvClient);
+	const health = newWindowHealth();
+	try {
+		const counted = await countedMentions(deps, guildId, slice, health);
+		const shadow = counted.filter((mention) => mention.event.shadow);
+		if (shadow.length > 0) await compareShadow(deps, shadow, health);
+		const live = counted.filter((mention) => !mention.event.shadow);
+		if (live.length > 0) await writeSlice(deps, guildId, live, lease, health, written);
+		slicesTotal.inc('outcome="ok"');
+	} catch (error) {
+		slicesTotal.inc('outcome="failed"');
+		throw error;
+	} finally {
+		await budget.report(health);
+	}
+}
+
+function finishedOutcome(event: MentionFanoutEvent): string {
+	return event.shadow ? 'shadow' : 'done';
 }
 
 async function admit(
 	registry: MentionFanoutRegistry,
-	events: Array<MentionFanoutEvent>,
-	cursor: bigint,
+	guildId: GuildID,
+	state: MentionFanoutGuildState,
+	active: Array<MentionFanoutEvent>,
+	lease: Lease,
 ): Promise<Array<MentionFanoutEvent>> {
-	const admitted: Array<MentionFanoutEvent> = [];
-	let lastSeq = events.reduce((max, event) => (event.seq !== null && event.seq > max ? event.seq : max), 0n);
-	for (const event of events.filter((candidate) => candidate.status === 'pending')) {
+	const room = MAX_WINDOW_EVENTS - active.length;
+	const ready = state.events
+		.filter((event) => event.status === 'ready')
+		.sort((a, b) => (a.messageId < b.messageId ? -1 : 1))
+		.slice(0, Math.max(0, room));
+	if (ready.length === 0) return active;
+	let lastSeq = state.events.reduce((max, event) => (event.seq !== null && event.seq > max ? event.seq : max), 0n);
+	const updates = ready.map((event) => {
 		const generated = generateSnowflake();
-		const seq = generated > lastSeq ? generated : lastSeq + 1n;
-		lastSeq = seq;
-		await registry.saveProgress(event, {status: 'active', seq, startCursor: cursor, cursor, wrapped: false});
-		admitted.push({...event, status: 'active', seq, startCursor: cursor, cursor, wrapped: false});
-	}
-	return admitted;
-}
-
-async function advance(
-	registry: MentionFanoutRegistry,
-	windowEvents: ReadonlyArray<WindowEvent>,
-	end: bigint,
-	written: ReadonlyMap<MentionFanoutEvent, number>,
-): Promise<void> {
-	for (const {event} of windowEvents) {
-		const rows = event.rowsWritten + BigInt(written.get(event) ?? 0);
-		const finished =
-			end === END_OF_RING ? event.wrapped || event.startCursor === 0n : event.wrapped && end >= event.startCursor;
-		if (finished) {
-			await registry.saveProgress(event, {status: 'done', cursor: end, rowsWritten: rows});
-			eventsFinished.inc(`outcome="${event.shadow ? 'shadow' : 'done'}"`);
-			lagSeconds.observe((Date.now() - messageTimeMs(event.messageId)) / 1000);
-		} else if (end === END_OF_RING) {
-			await registry.saveProgress(event, {cursor: 0n, wrapped: true, rowsWritten: rows});
-		} else {
-			await registry.saveProgress(event, {cursor: end, rowsWritten: rows});
-		}
-	}
+		lastSeq = generated > lastSeq ? generated : lastSeq + 1n;
+		const progress: MentionFanoutProgress = {
+			status: 'active',
+			seq: lastSeq,
+			startCursor: state.ringCursor,
+			wrapped: false,
+		};
+		return {event, progress};
+	});
+	await registry.commit(guildId, {}, updates, () => lease.assertHeld());
+	return [
+		...active,
+		...updates.map(({event, progress}) => ({
+			...event,
+			status: 'active' as const,
+			seq: progress.seq!,
+			startCursor: state.ringCursor,
+			wrapped: false,
+		})),
+	];
 }
 
 async function runWindow(
 	deps: WorkerDependencies,
 	registry: MentionFanoutRegistry,
 	guildId: GuildID,
-	helpers: WorkerTaskHelpers,
-	renew: () => Promise<void>,
+	lease: Lease,
+	cache: ChunkCache,
+	deadline: number,
 ): Promise<boolean> {
-	const listed = await registry.listGuild(guildId);
-	const events: Array<MentionFanoutEvent> = [];
-	for (const event of listed) {
-		const live = event.status === 'pending' || event.status === 'active';
-		if (live && Date.now() - messageTimeMs(event.messageId) > MAX_EVENT_AGE_MS) {
-			await registry.saveProgress(event, {status: 'cancelled'});
+	const state = await registry.loadGuild(guildId);
+	const terminal: Array<{event: MentionFanoutEvent; progress: MentionFanoutProgress}> = [];
+	const candidates: Array<MentionFanoutEvent> = [];
+	for (const event of state.events.filter(isLive)) {
+		if (Date.now() - messageTimeMs(event.messageId) > MAX_EVENT_AGE_MS) {
+			terminal.push({event, progress: {status: 'cancelled'}});
 			eventsFinished.inc('outcome="expired"');
+			Logger.error(
+				{guildId: guildId.toString(), messageId: event.messageId.toString(), status: event.status},
+				'Cancelled a bulk mention that did not finish in time',
+			);
 			continue;
 		}
-		events.push(event);
+		candidates.push(event);
 	}
-	const group = nextGroup(events);
-	const admitted = await admit(registry, events, group.cursor);
-	const members = [...group.members, ...admitted];
-	if (members.length === 0) return false;
-	const {windowEvents, end} = await resolveWindow(deps, guildId, group.cursor, members, registry);
-	let written = new Map<MentionFanoutEvent, number>();
-	try {
-		written = await processWindow(deps, guildId, windowEvents, renew);
-		windowsTotal.inc('outcome="ok"');
-	} catch (error) {
-		if (error instanceof LeaseLostError || helpers.attempt?.isLastAttempt !== true) throw error;
-		windowsTotal.inc('outcome="dead"');
-		Logger.error(
-			{error, guildId: guildId.toString(), from: group.cursor.toString(), to: end.toString()},
-			'Skipped a guild mention window after its last attempt',
+	const cursor = state.ringCursor;
+	let active = candidates
+		.filter((event) => event.status === 'active')
+		.sort((a, b) => ((a.seq ?? 0n) < (b.seq ?? 0n) ? -1 : 1));
+	const finishedNow = active.filter((event) => isExhausted(event, cursor));
+	for (const event of finishedNow) {
+		terminal.push({event, progress: {status: 'done'}});
+		eventsFinished.inc(`outcome="${finishedOutcome(event)}"`);
+		lagSeconds.observe((Date.now() - messageTimeMs(event.messageId)) / 1000);
+	}
+	active = active.filter((event) => !finishedNow.includes(event)).slice(0, MAX_WINDOW_EVENTS);
+	const withSources: Array<{event: MentionFanoutEvent; sources: Sources}> = [];
+	for (const event of active) {
+		const sources = await currentSources(deps, event);
+		if (sources === null) {
+			terminal.push({event, progress: {status: 'cancelled'}});
+			eventsFinished.inc('outcome="cancelled"');
+		} else {
+			withSources.push({event, sources});
+		}
+	}
+	if (terminal.length > 0) {
+		const remainingLive = candidates.filter((event) => !terminal.some((done) => done.event === event));
+		await registry.commit(guildId, {liveFrom: registry.liveFromAfter(state, remainingLive)}, terminal, () =>
+			lease.assertHeld(),
 		);
+		return true;
 	}
-	await advance(registry, windowEvents, end, written);
+	const admitted = await admit(
+		registry,
+		guildId,
+		state,
+		withSources.map(({event}) => event),
+		lease,
+	);
+	if (admitted.length > withSources.length) return true;
+	if (withSources.length === 0) return false;
+	const {windowEvents, end} = await resolveWindow(cursor, withSources, cache);
+	const members = mergeMembers(windowEvents);
+	const written = new Map<MentionFanoutEvent, number>();
+	for (let offset = 0; offset < members.length; offset += SLICE_MEMBERS) {
+		const slice = members.slice(offset, offset + SLICE_MEMBERS);
+		await processSlice(deps, guildId, slice, lease, written);
+		if (offset + SLICE_MEMBERS < members.length) {
+			await registry.commit(guildId, {ringCursor: slice.at(-1)![0]}, [], () => lease.assertHeld());
+			if (Date.now() > deadline) return true;
+		}
+	}
+	const updates = withSources.flatMap(({event}) => {
+		const rows = event.rowsWritten + BigInt(written.get(event) ?? 0);
+		const progress: MentionFanoutProgress = {rowsWritten: rows};
+		if (end === END_OF_RING) progress.wrapped = true;
+		return rows === event.rowsWritten && progress.wrapped === undefined ? [] : [{event, progress}];
+	});
+	await registry.commit(guildId, {ringCursor: end === END_OF_RING ? 0n : end}, updates, () => lease.assertHeld());
 	return true;
 }
 
-async function hasLiveEvents(registry: MentionFanoutRegistry, guildId: GuildID): Promise<boolean> {
-	const events = await registry.listGuild(guildId);
-	return events.some((event) => event.status === 'pending' || event.status === 'active');
+export async function enqueueMentionGuildRunner(addJob: WorkerTaskHelpers['addJob'], guildId: GuildID): Promise<void> {
+	await addJob('mentionGuildRunner', {guildId: guildId.toString()}, {skipLedger: true});
 }
 
-export async function enqueueMentionGuildRunner(
-	addJob: WorkerTaskHelpers['addJob'],
-	guildId: GuildID,
-	runAt?: Date,
-): Promise<void> {
-	await addJob('mentionGuildRunner', {guildId: guildId.toString()}, {skipLedger: true, ...(runAt && {runAt})});
+async function hasRunnableEvents(registry: MentionFanoutRegistry, guildId: GuildID): Promise<boolean> {
+	return (await registry.loadGuild(guildId)).events.some(
+		(event) => event.status === 'ready' || event.status === 'active',
+	);
 }
 
 const mentionGuildRunner: WorkerTaskHandler = async (payload, helpers) => {
 	const {guildId: rawGuildId} = PayloadSchema.parse(payload);
 	const guildId = createGuildID(BigInt(rawGuildId));
 	const deps = getWorkerDependencies();
-	if (!(await mentionFanoutRunnersEnabled(deps.kvClient))) return;
-	if (localRunners >= MAX_LOCAL_RUNNERS) {
-		await enqueueMentionGuildRunner(helpers.addJob, guildId, new Date(Date.now() + LOCAL_RUNNER_RETRY_MS));
+	if (localRunners >= MAX_LOCAL_RUNNERS) return;
+	localRunners++;
+	const lease = await Lease.acquire(deps.kvClient, `mention_fanout:runner:${guildId}`).catch((error: unknown) => {
+		localRunners--;
+		throw error;
+	});
+	if (lease === null) {
+		localRunners--;
 		return;
 	}
 	const registry = new MentionFanoutRegistry();
-	const leaseKey = `mention_fanout:runner:${guildId}`;
-	const token = randomUUID();
-	if (!(await deps.kvClient.acquireLock(leaseKey, token, LEASE_SECONDS))) return;
-	localRunners++;
-	let leased = true;
+	const cache = new ChunkCache(registry);
 	try {
 		await registry.touchGuild(guildId);
 		const deadline = Date.now() + JOB_BUDGET_MS;
-		const renew = async () => {
-			if (!(await deps.kvClient.extendLock(leaseKey, token, LEASE_SECONDS))) throw new LeaseLostError();
-		};
-		while (await runWindow(deps, registry, guildId, helpers, renew)) {
-			await renew();
+		while (await runWindow(deps, registry, guildId, lease, cache, deadline)) {
 			if (Date.now() > deadline) {
-				await deps.kvClient.releaseLock(leaseKey, token);
-				leased = false;
+				await lease.release();
 				await enqueueMentionGuildRunner(helpers.addJob, guildId);
 				return;
 			}
 		}
-		await deps.kvClient.releaseLock(leaseKey, token);
-		leased = false;
-		if (await hasLiveEvents(registry, guildId)) await enqueueMentionGuildRunner(helpers.addJob, guildId);
+		await lease.release();
+		if (await hasRunnableEvents(registry, guildId)) await enqueueMentionGuildRunner(helpers.addJob, guildId);
 	} catch (error) {
 		if (!(error instanceof LeaseLostError)) throw error;
-		leased = false;
 		Logger.warn({guildId: guildId.toString()}, 'Guild mention runner lost its lease, another runner continues');
 	} finally {
 		localRunners--;
-		if (leased) await deps.kvClient.releaseLock(leaseKey, token).catch(() => false);
+		await lease.release();
 	}
 };
 

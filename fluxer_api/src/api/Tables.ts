@@ -804,29 +804,6 @@ export const RecentMentions = defineTable<RecentMentionRow, 'user_id' | 'message
 	defaultTtlSeconds: seconds('7 days'),
 });
 
-interface RecentMentionsByGuildRow {
-	user_id: bigint;
-	guild_id: bigint;
-	message_id: bigint;
-	channel_id: bigint;
-	is_everyone: boolean;
-	is_role: boolean;
-}
-
-const RECENT_MENTIONS_BY_GUILD_COLUMNS = [
-	'user_id',
-	'guild_id',
-	'message_id',
-	'channel_id',
-	'is_everyone',
-	'is_role',
-] as const satisfies ReadonlyArray<keyof RecentMentionsByGuildRow>;
-export const RecentMentionsByGuild = defineTable<RecentMentionsByGuildRow, 'user_id' | 'guild_id' | 'message_id'>({
-	name: 'recent_mentions_by_guild',
-	columns: RECENT_MENTIONS_BY_GUILD_COLUMNS,
-	primaryKey: ['user_id', 'guild_id', 'message_id'],
-	defaultTtlSeconds: seconds('7 days'),
-});
 export interface MentionFanoutRow {
 	guild_id: GuildID;
 	message_id: bigint;
@@ -839,9 +816,13 @@ export interface MentionFanoutRow {
 	status: string | null;
 	seq: bigint | null;
 	start_cursor: bigint | null;
-	cursor: bigint | null;
 	wrapped: boolean | null;
+	audience: number | null;
+	chunk_ends: Array<bigint> | null;
+	snapshot_cursor: bigint | null;
 	rows_written: bigint | null;
+	ring_cursor: bigint | null;
+	live_from: bigint | null;
 	created_at: Date | null;
 	updated_at: Date | null;
 }
@@ -858,9 +839,13 @@ const MENTION_FANOUT_COLUMNS = [
 	'status',
 	'seq',
 	'start_cursor',
-	'cursor',
 	'wrapped',
+	'audience',
+	'chunk_ends',
+	'snapshot_cursor',
 	'rows_written',
+	'ring_cursor',
+	'live_from',
 	'created_at',
 	'updated_at',
 ] as const satisfies ReadonlyArray<keyof MentionFanoutRow>;
@@ -869,6 +854,28 @@ export const MentionFanouts = defineTable<MentionFanoutRow, 'guild_id' | 'messag
 	columns: MENTION_FANOUT_COLUMNS,
 	primaryKey: ['guild_id', 'message_id'],
 	partitionKey: ['guild_id'],
+	defaultTtlSeconds: seconds('8 days'),
+});
+
+export interface MentionFanoutAudienceRow {
+	guild_id: GuildID;
+	message_id: bigint;
+	chunk: number;
+	packed: Buffer | null;
+}
+
+const MENTION_FANOUT_AUDIENCE_COLUMNS = ['guild_id', 'message_id', 'chunk', 'packed'] as const satisfies ReadonlyArray<
+	keyof MentionFanoutAudienceRow
+>;
+export const MentionFanoutAudience = defineTable<
+	MentionFanoutAudienceRow,
+	'guild_id' | 'message_id' | 'chunk',
+	'guild_id' | 'message_id' | 'chunk'
+>({
+	name: 'mention_fanout_audience',
+	columns: MENTION_FANOUT_AUDIENCE_COLUMNS,
+	primaryKey: ['guild_id', 'message_id', 'chunk'],
+	partitionKey: ['guild_id', 'message_id', 'chunk'],
 	defaultTtlSeconds: seconds('8 days'),
 });
 

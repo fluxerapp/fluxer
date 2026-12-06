@@ -24,7 +24,7 @@ pub fn new(heir: Option(Pid)) -> MembersTable {
   }
   MembersTable(
     table: table.new("guild_members", [
-      table.Set,
+      table.OrderedSet,
       table.Public,
       table.ReadConcurrency(True),
       ..heir_option
@@ -144,11 +144,14 @@ pub fn sorted_user_ints(members: MembersTable) -> List(Int) {
   table.sorted_keys_after(members.table, None)
 }
 
-pub fn sorted_user_ints_after(
+pub fn walk_after(
   members: MembersTable,
   after: Option(Int),
-) -> List(Int) {
-  table.sorted_keys_after(members.table, after)
+  max_scan: Int,
+  initial: acc,
+  step: fn(acc, Int, Member) -> list.ContinueOrStop(acc),
+) -> table.Walked(acc) {
+  table.walk_after(members.table, after, max_scan, initial, step)
 }
 
 pub fn with_role(members: MembersTable, role: RoleId) -> List(Int) {
