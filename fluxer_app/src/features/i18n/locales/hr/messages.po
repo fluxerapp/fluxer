@@ -1201,11 +1201,15 @@ msgstr "{count, plural, =0 {Još nitko ne sluša} one {# slušatelj} few {# slu�
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
 msgstr "{count, plural, =1 {Kupljena {date}} one {# propusnica, kupljena {date}} few {# propusnice, kupljene {date}} other {# propusnica, kupljeno {date}}}"
 
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
+msgid "{count, plural, one {... (# column left)} other {... (# columns left)}}"
+msgstr "{count, plural, one {… (još # stupac)} few {… (još # stupca)} other {… (još # stupaca)}}"
+
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
 msgid "{count, plural, one {... (# line left)} other {... (# lines left)}}"
 msgstr "{count, plural, one {… (još # redak)} few {… (još # retka)} other {… (još # redaka)}}"
 
-#: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
 msgid "{count, plural, one {... (# row left)} other {... (# rows left)}}"
 msgstr "{count, plural, one {… (još # redak)} few {… (još # retka)} other {… (još # redaka)}}"
 

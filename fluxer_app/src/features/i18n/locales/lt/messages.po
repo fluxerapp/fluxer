@@ -1201,11 +1201,15 @@ msgstr "{count, plural, =0 {Dar niekas neklauso} one {# klausosi} few {# klausos
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
 msgstr "{count, plural, =1 {Pirkta {date}} one {# Operator Pass, pirkta {date}} few {# Operator Pass, pirkta {date}} many {# Operator Pass, pirkta {date}} other {# Operator Pass, pirkta {date}}}"
 
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
+msgid "{count, plural, one {... (# column left)} other {... (# columns left)}}"
+msgstr "{count, plural, one {... (liko # stulpelis)} few {... (liko # stulpeliai)} many {... (liko # stulpelių)} other {... (liko # stulpelių)}}"
+
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
 msgid "{count, plural, one {... (# line left)} other {... (# lines left)}}"
 msgstr "{count, plural, one {... (liko # eilutė)} few {... (liko # eilutės)} many {... (liko # eilučių)} other {... (liko # eilučių)}}"
 
-#: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
 msgid "{count, plural, one {... (# row left)} other {... (# rows left)}}"
 msgstr "{count, plural, one {... (liko # eilutė)} few {... (liko # eilutės)} many {... (liko # eilučių)} other {... (liko # eilučių)}}"
 

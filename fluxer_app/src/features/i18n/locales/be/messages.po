@@ -1198,11 +1198,15 @@ msgstr "{count, plural, =0 {Пакуль ніхто не слухае} one {# с
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
 msgstr "{count, plural, =1 {Куплена {date}} one {# пропуск, куплена {date}} few {# пропускі, куплена {date}} many {# пропускаў, куплена {date}} other {# пропуска, куплена {date}}}"
 
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
+msgid "{count, plural, one {... (# column left)} other {... (# columns left)}}"
+msgstr "{count, plural, one {… (яшчэ # слупок)} few {… (яшчэ # слупкі)} many {… (яшчэ # слупкоў)} other {… (яшчэ # слупка)}}"
+
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
 msgid "{count, plural, one {... (# line left)} other {... (# lines left)}}"
 msgstr "{count, plural, one {… (яшчэ # радок)} few {… (яшчэ # радкі)} many {… (яшчэ # радкоў)} other {… (яшчэ # радка)}}"
 
-#: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
 msgid "{count, plural, one {... (# row left)} other {... (# rows left)}}"
 msgstr "{count, plural, one {… (яшчэ # радок)} few {… (яшчэ # радкі)} many {… (яшчэ # радкоў)} other {… (яшчэ # радка)}}"
 
