@@ -3,12 +3,11 @@
 import fluxer_gateway/config/durations
 import fluxer_gateway/config/rollout
 import fluxer_gateway/config/settings.{type Settings}
-import fluxer_gateway/core/clock
 import fluxer_gateway/gateway/abuse_protection
 import fluxer_gateway/gateway/ip_connections
 import fluxer_gateway/gateway/rate_limit
 import fluxer_gateway/gateway/resume_log
-import fluxer_gateway/gateway/start_limit
+import fluxer_gateway/gateway/token_owners
 import fluxer_gateway/gateway/wait_queue.{type WaitQueue}
 import fluxer_gateway/telemetry/metrics
 import gleam/dict.{type Dict}
@@ -144,7 +143,7 @@ fn initialise(
   rate_limit.create_tables()
   abuse_protection.create_tables()
   ip_connections.create_tables()
-  start_limit.create_tables()
+  token_owners.create_table()
   resume_log.create_table()
   let gate = Gate(counters: atomics_new(3, [Signed(True)]), name:)
   persistent_put(gate_key(), Some(gate))
@@ -191,7 +190,7 @@ fn handle(state: State, message: Message) -> actor.Next(State, Message) {
     PruneRates -> {
       rate_limit.prune()
       abuse_protection.prune()
-      start_limit.prune(clock.monotonic_ms())
+      token_owners.prune()
       resume_log.prune()
       process.send_after(
         state.self,
