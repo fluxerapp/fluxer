@@ -5,7 +5,8 @@
 	--channel-header-text-muted: var(--text-primary-muted);
 	--channel-header-text-tertiary: var(--text-tertiary);
 	--channel-header-divider-color: var(--background-modifier-hover);
-	--channel-header-hover-background: color-mix(in srgb, #fff 6%, transparent);
+	--channel-header-hover-background: var(--surface-interactive-hover-bg);
+	--channel-header-title-gutter: var(--spacing-1);
 	--channel-header-update-icon-color: #22c55e;
 	--voice-call-header-text: var(--text-primary);
 	z-index: 3;
@@ -77,6 +78,8 @@
 	display: flex;
 	align-items: center;
 	min-width: 0;
+	margin: calc(0rem - var(--channel-header-title-gutter));
+	padding: var(--channel-header-title-gutter);
 	overflow: hidden;
 }
 
@@ -125,6 +128,8 @@
 	position: relative;
 	min-width: 0;
 	flex: 1;
+	margin: calc(0rem - var(--channel-header-title-gutter));
+	padding: var(--channel-header-title-gutter);
 	overflow: hidden;
 	display: flex;
 	align-items: center;
@@ -163,6 +168,10 @@
 
 .desktopButton {
 	composes: mobileButton;
+	margin: calc(0rem - var(--channel-header-title-gutter));
+	padding: var(--channel-header-title-gutter) calc(var(--channel-header-title-gutter) * 2)
+		var(--channel-header-title-gutter) var(--channel-header-title-gutter);
+	border-radius: var(--radius-md);
 	cursor: pointer;
 }
 
@@ -184,6 +193,10 @@
 	align-items: center;
 	min-width: 0;
 	max-width: 100%;
+	margin: calc(0rem - var(--channel-header-title-gutter));
+	padding: var(--channel-header-title-gutter) calc(var(--channel-header-title-gutter) * 2)
+		var(--channel-header-title-gutter) var(--channel-header-title-gutter);
+	border-radius: var(--radius-md);
 	cursor: pointer;
 	-webkit-app-region: no-drag;
 }
