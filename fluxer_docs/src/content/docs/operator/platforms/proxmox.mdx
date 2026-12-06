@@ -1,24 +1,24 @@
 ---
 # SPDX-License-Identifier: AGPL-3.0-or-later
 title: Proxmox VE
-description: You run Fluxer on Proxmox VE in a Debian virtual machine, or with Docker in an unprivileged LXC container with nesting and keyctl on.
+description: You run Fluxer on Proxmox VE in an unprivileged Debian LXC container under systemd, or in a Debian virtual machine.
 ---
 
 import {Steps} from '@astrojs/starlight/components';
 
 ## Short version
 
-A Debian 13 virtual machine with 2 cores, 4 GB of memory and a 32 GB disk is the simplest route. Inside it, [install Fluxer as on Debian](/operator/platforms/debian-ubuntu/). An LXC container uses less memory and works with two extra features on. Both take about 20 minutes.
+An unprivileged Debian 13 LXC container with 2 cores, 4 GB of memory, a 20 GB disk and nesting on runs Fluxer as one systemd service, with no Docker. A virtual machine works the same way. Installing Fluxer in either takes about 5 minutes. Fluxer then uses about 3 GB of the disk, and up to 6 GB during an upgrade.
 
 ## What this changes
 
 - One virtual machine or one LXC container on your Proxmox host.
-- Inside it, Docker with one container called `fluxer-fluxer-1` and a volume called `fluxer-data`, or Fluxer under systemd when it's a virtual machine.
+- Inside it, Fluxer under systemd with the unit `fluxerd.service`, the release in `/opt/fluxer`, settings in `/etc/fluxer/fluxer.env` and data in `/var/lib/fluxer`.
 - Port forwards on your router, or on the Proxmox host when its guests are behind NAT, for ports 80 and 443 on TCP, 443 on UDP, 7881 on TCP and 7882 on UDP.
 
 ## Before you start
 
-Check the [requirements](/operator/requirements/). Give the guest an address that Fluxer's ports can be forwarded to, and point your domain at your public address. Keep the guest's disk on local storage, and never put the database on NFS or SMB storage.
+Check the [requirements](/operator/requirements/). Give the guest a fixed address that Fluxer's ports can be forwarded to. If you use a domain, point it at your public address. Keep the guest's disk on local storage, and never put the database on NFS or SMB storage.
 
 ## In a virtual machine
 
@@ -28,15 +28,41 @@ Check the [requirements](/operator/requirements/). Give the guest an address tha
 
    After it boots, the Proxmox console shows the VM's address.
 
-2. Inside the VM, [run Fluxer with Docker as on Debian](/operator/platforms/debian-ubuntu/), or [as a systemd service](/operator/linux/).
+2. Inside the VM, follow [Linux by hand](/operator/linux-manual/) or [Linux with systemd](/operator/linux/). With no domain, use the VM's address as `FLUXER_DOMAIN`. To run Fluxer with Docker instead, [install it as on Debian](/operator/platforms/debian-ubuntu/).
 
-   When that install finishes, the setup wizard opens at your domain.
+   When that install finishes, the setup wizard opens at your domain or at `https://` and the VM's address.
 
 </Steps>
 
 Turn on the QEMU guest agent in the VM's options and install `qemu-guest-agent` in Debian, so Proxmox can shut the VM down cleanly. Fluxer needs up to 130 seconds to stop.
 
 ## In an LXC container
+
+<Steps>
+
+1. Download the Debian 13 template and create an unprivileged container from it with nesting on.
+
+   ```sh
+   pveam update
+   pveam available --section system | grep debian-13
+   pveam download local debian-13-standard_13.6-1_amd64.tar.zst
+   pct create 120 local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst \
+     --hostname fluxer --unprivileged 1 --features nesting=1 \
+     --cores 2 --memory 4096 --swap 512 --rootfs local-lvm:20 \
+     --net0 name=eth0,bridge=vmbr0,ip=dhcp --start 1
+   ```
+
+   Use the template version that `pveam available` shows, and your own storage and bridge. `pct status 120` prints `status: running`. Give the container a fixed address. Fluxer is set up for one domain or address.
+
+2. Open a shell with `pct enter 120` and follow [Linux by hand](/operator/linux-manual/) or [Linux with systemd](/operator/linux/). With no domain, use the container's address as `FLUXER_DOMAIN`.
+
+   `systemctl status fluxerd` shows `ready`, and the setup wizard opens at your domain or at `https://` and the container's address.
+
+</Steps>
+
+Debian 13 needs `nesting=1` in a Proxmox container, or systemd can't mount `/tmp` and the container starts degraded. `keyctl` isn't needed.
+
+## In an LXC container with Docker
 
 <Steps>
 
@@ -68,9 +94,10 @@ Turn on the QEMU guest agent in the VM's options and install `qemu-guest-agent` 
 
 </Steps>
 
+Without `nesting=1`, Docker doesn't start in the container, and its log says `failed to start daemon: error initializing graphdriver: driver not supported`. With `nesting=1` and `keyctl=1`, Docker uses `overlay2`, and after a restart of the container Fluxer comes back healthy.
+
 ## LXC caveats
 
-- Without `nesting=1`, Docker doesn't start in the container, and its log says `failed to start daemon: error initializing graphdriver: driver not supported`. With `nesting=1` and `keyctl=1`, Docker uses `overlay2`, and after a restart of the container Fluxer comes back healthy.
-- Privileged containers aren't needed. Fluxer runs as user ID 65532 inside its own container, which maps to an unprivileged ID on the host.
+- Privileged containers aren't needed. Under systemd, Fluxer runs as the `fluxer` account, and with Docker as user ID 65532. Both map to an unprivileged ID on the host.
 - A Proxmox backup of the container in snapshot or suspend mode copies the database while it's running, and the copy may not restore cleanly. Take [Fluxer's own backups](/operator/backups/), or back up the container in stop mode.
-- Proxmox recommends running Docker in a VM, and a Proxmox update can change how containers behave. If Docker stops working in the container after an update, move to the VM route with a Fluxer backup.
+- Proxmox recommends running Docker in a VM, and a Proxmox update can change how containers behave. If Docker stops working in the container after an update, move to the systemd route or the VM route with a Fluxer backup.

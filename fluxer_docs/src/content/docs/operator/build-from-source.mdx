@@ -71,7 +71,7 @@ The upgrade command in the admin panel pulls the published image. To show your o
 FLUXER_UPGRADE_COMMAND=Build Fluxer {version}, set FLUXER_VERSION={version} in .env and run docker compose up -d
 ```
 
-## Run your own build
+## <span id="run-it-as-one-container"></span>Run your own build
 
 To run Fluxer with a change of your own, build an image from the release you run and tell rexctl to use it. rexctl adds the release version as the tag, and the setting stays the same across upgrades.
 
@@ -112,7 +112,7 @@ rexctl config set image.repository=
 
 With Docker, change the `image` line in `compose.yaml` or the last line of `docker run`. With Kubernetes, set `image.repository` in the Helm chart, and `image.tag` when your tag isn't the chart's version.
 
-## Build the release tarball
+## <span id="build-the-release"></span>Build the release tarball
 
 Build on Ubuntu 22.04 with the same architecture as the machine that will run Fluxer, amd64 or arm64, as a user who can use sudo. A tarball built there runs on every supported Debian and Ubuntu release, and the build refuses other releases.
 
@@ -129,3 +129,7 @@ docker buildx build -f packaging/monolith/Dockerfile --target export --output di
 ```
 
 To turn a tarball you already built into an image, run `make image SOURCE=fromdist`. It packages the tarball in `dist` without building again.
+
+## Install on Debian or Proxmox
+
+You don't need to build Fluxer for this. Every release has a Linux tarball for amd64 and arm64 that runs as one systemd service. Follow [Linux by hand](/operator/linux-manual/), or [Proxmox VE](/operator/platforms/proxmox/) for an LXC container or a virtual machine.

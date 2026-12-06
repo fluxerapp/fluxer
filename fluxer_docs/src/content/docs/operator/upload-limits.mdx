@@ -16,7 +16,7 @@ Two [limit keys](/http-api/instance/#limit-keys) set attachment sizes. `max_atta
 | People without premium, in the premium mode `mirror` | 25 MiB |
 | Bots | 50 MiB |
 
-## Change a limit
+## <span id="pick-the-rule-to-edit"></span>Change a limit
 
 1. In the admin panel, open "Limit Config", or use [Replace limit configuration](/admin-api/instance/#replace-limit-configuration).
 2. Open the rule for your [premium mode](/admin-api/instance/#premium-modes). With `everyone`, edit the `default` rule. With `mirror`, `default` is for people without premium and `premium` is for people with it.
@@ -30,7 +30,7 @@ Raising `max_bot_attachment_file_size` in either rule raises it for every bot.
 
 To raise it for one bot, give the bot a trait with [Set user traits](/admin-api/users/#set-user-traits) and add a rule for that trait.
 
-## Large files
+## <span id="large-files-and-the-upload-relay"></span>Large files
 
 The apps send large files in parts of 10 to 64 MiB, and in larger parts for a file over 625 GiB.
 
