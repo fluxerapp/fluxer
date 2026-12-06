@@ -2777,17 +2777,29 @@ msgstr "Uporabnik {username} je začel klic."
 msgid "{username} started a thread: {threadName}"
 msgstr "Uporabnik {username} je začel nit: {threadName}"
 
+#. Plain text of the system message posted when a stage starts and the person who started it chose to mention everyone in the community. {topic} is the stage topic.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} started the stage {topic} and mentioned everyone."
+msgstr "Uporabnik {username} je odprl oder {topic} in omenil vse."
+
 #. Plain text of the system message posted when a stage starts. {topic} is the stage topic.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} started the stage {topic}."
-msgstr ""
+msgstr "Uporabnik {username} je odprl oder {topic}."
+
+#. Plain text of the system message posted when a stage without a topic starts and the person who started it chose to mention everyone in the community.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} started the stage and mentioned everyone."
+msgstr "Uporabnik {username} je odprl oder in omenil vse."
 
 #. Plain text of the system message posted when a stage starts without a topic.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} started the stage."
-msgstr ""
+msgstr "Uporabnik {username} je odprl oder."
 
 #. Download speed in kilobytes per second in the desktop update window. {value} is an already formatted number. Use the local abbreviation.
 #: src/features/platform/utils/DesktopLocaleBridge.ts

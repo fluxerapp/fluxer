@@ -2780,17 +2780,29 @@ msgstr "{username}님이 통화를 시작했습니다."
 msgid "{username} started a thread: {threadName}"
 msgstr "{username}님이 스레드를 시작했습니다: {threadName}"
 
+#. Plain text of the system message posted when a stage starts and the person who started it chose to mention everyone in the community. {topic} is the stage topic.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} started the stage {topic} and mentioned everyone."
+msgstr "{username}님이 스테이지 '{topic}'을(를) 시작하고 모든 사람을 멘션했습니다."
+
 #. Plain text of the system message posted when a stage starts. {topic} is the stage topic.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} started the stage {topic}."
-msgstr ""
+msgstr "{username}님이 스테이지 '{topic}'을(를) 시작했습니다."
+
+#. Plain text of the system message posted when a stage without a topic starts and the person who started it chose to mention everyone in the community.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} started the stage and mentioned everyone."
+msgstr "{username}님이 스테이지를 시작하고 모든 사람을 멘션했습니다."
 
 #. Plain text of the system message posted when a stage starts without a topic.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} started the stage."
-msgstr ""
+msgstr "{username}님이 스테이지를 시작했습니다."
 
 #. Download speed in kilobytes per second in the desktop update window. {value} is an already formatted number. Use the local abbreviation.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
