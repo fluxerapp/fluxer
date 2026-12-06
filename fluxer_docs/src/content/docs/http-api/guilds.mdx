@@ -8,7 +8,7 @@ import RouteHeader from '@/components/RouteHeader.astro';
 
 A guild is a community with its own channels, roles, members and settings. [Manage members and ownership](/http-api/guild-members/) and [channels](/http-api/guild-channels/) with their own routes. An OAuth2 bearer token with the [`guilds` scope](/http-api/oauth2/#oauth2-scopes) can call only [List current user guilds](#list-current-user-guilds) and [Get guild](#get-guild). A guild that doesn't exist returns 404 `UNKNOWN_GUILD`, and a route that needs membership returns 403 `MISSING_PERMISSIONS` to a non-member.
 
-## Guild object
+## <span id="guildresponse"></span>Guild object
 
 ### Structure
 

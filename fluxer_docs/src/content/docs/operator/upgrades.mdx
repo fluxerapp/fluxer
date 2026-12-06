@@ -187,7 +187,7 @@ Each run asks `fluxer.dev` for the newest release itself. It doesn't need `FLUXE
 
 We don't recommend tools that pull a new image by themselves, such as Watchtower or Podman's auto-update. Fluxer still backs up first, but going back needs a manual restore.
 
-## Turning the check on
+## <span id="turning-the-check-off"></span>Turning the check on
 
 The release check is off unless you turn it on. Once it's on, Fluxer asks https://fluxer.dev/releases.json for the list of releases once a day and compares it with its own version on your machine. Every instance that asks gets exactly the same list back.
 

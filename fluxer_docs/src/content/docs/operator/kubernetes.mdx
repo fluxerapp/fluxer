@@ -29,7 +29,7 @@ This uses cert-manager with a ClusterIssuer called `letsencrypt`. On an IP addre
 - An Ingress, in the default proxy mode.
 - Host ports 7881 on TCP and 7882 on UDP on the node that runs the pod, for voice.
 
-## Before you start
+## <span id="what-you-need"></span>Before you start
 
 | Need | Version or kind |
 | --- | --- |
@@ -200,7 +200,7 @@ existingSecret: fluxer-mail
 
 A change to `config` restarts the pod. After a change to the Secret, restart it with `kubectl -n fluxer rollout restart statefulset/fluxer`.
 
-## Your own PostgreSQL
+## <span id="external-services"></span>Your own PostgreSQL
 
 `postgres.externalSecret` is a Secret with the URL of a database on PostgreSQL 14 or later, under the key `uri` unless you change it.
 
@@ -363,7 +363,7 @@ kubectl -n fluxer exec fluxer-0 -- fluxerd users create alex --admin
 
 On an instance with email sign-in, add `--email alex@example.com` to `users create`.
 
-## Backups
+## <span id="back-up-and-restore"></span>Backups
 
 Take a backup to your own machine.
 

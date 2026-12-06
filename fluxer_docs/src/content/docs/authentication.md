@@ -12,7 +12,7 @@ Keep credentials out of URLs, logs and source code, and treat webhook URLs, [sig
 
 <a id="authorization-schemes"></a>
 
-## Authorisation schemes
+## <span id="credential-handling"></span>Authorisation schemes
 
 | Value | Name | Description |
 | --- | --- | --- |

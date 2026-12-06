@@ -8,7 +8,7 @@ import {Tabs, TabItem} from '@astrojs/starlight/components';
 
 By default Fluxer listens on ports 80 and 443 and gets its own certificate from Let's Encrypt. In proxy mode it serves plain HTTP on port 8080, and your reverse proxy or tunnel handles HTTPS in front of it. Voice and video skip the proxy, and always connect to the machine on TCP port 7881 and UDP port 7882.
 
-## Turn on proxy mode
+## <span id="serve-plain-http-for-your-proxy"></span><span id="go-back-to-https"></span><span id="run-the-proxy-on-another-machine"></span>Turn on proxy mode
 
 <Tabs syncKey="runtime">
 <TabItem label="Docker">
@@ -71,7 +71,7 @@ When the proxy container uses its own network, use the gateway address of that n
 
 When you run Fluxer yourself with docker compose, put Fluxer and the proxy on one Docker network and point the proxy at `http://fluxer:8080`. Fluxer then needs no published port for the proxy.
 
-## Configs for each proxy
+## <span id="nginx"></span><span id="apache"></span><span id="caddy"></span>Configs for each proxy
 
 Each config below sends `chat.example.com` to Fluxer on `127.0.0.1:8080`. Replace both with your own. They are the same configs `rexctl proxy config` writes.
 
@@ -203,7 +203,7 @@ Set `FLUXER_EDGE_MODE=tunnel`, or run `rexctl proxy on --proxy tunnel`. Cloudfla
 </TabItem>
 </Tabs>
 
-## What any other proxy needs to do
+## <span id="what-your-proxy-needs-to-do"></span>What any other proxy needs to do
 
 - Serve HTTPS with TLS 1.2 and 1.3, because video in the mobile apps needs TLS 1.2.
 - Pass WebSockets, paths and query strings through unchanged.
@@ -279,7 +279,7 @@ When your domain points at Cloudflare's proxy and Fluxer serves HTTPS itself, ch
 
 Cloudflare keeps serving cached media after someone deletes it. To purge it right away, make an API token with the Zone Cache Purge permission and set `FLUXER_CACHE_PURGE_ADAPTER=http`, `FLUXER_CACHE_PURGE_HTTP_ENDPOINT` to `https://api.cloudflare.com/client/v4/zones/<zone id>/purge_cache` and `FLUXER_CACHE_PURGE_HTTP_TOKEN` to the token.
 
-## Calls behind a tunnel
+## <span id="voice-and-video"></span><span id="voice-behind-a-tunnel"></span>Calls behind a tunnel
 
 A tunnel can't forward call audio and video. Without ports 7881 and 7882 open on the machine, calls need a TURN server on a machine with a public address, such as coturn on a small VPS, or a [voice server](/operator/voice-servers/) on such a machine. Add a TURN server with the `FLUXER_LIVEKIT_TURN_SERVERS` [setting](/operator/settings/#fluxer_livekit_turn_servers) or with rexctl.
 
