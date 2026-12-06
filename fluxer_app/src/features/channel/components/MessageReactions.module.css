@@ -4,6 +4,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
+	gap: var(--spacing-1);
 	padding-top: 0.25rem;
 	user-select: none;
 	-webkit-user-select: none;
@@ -12,8 +13,6 @@
 .reactionContainer {
 	position: relative;
 	border-radius: 0.5rem;
-	margin-bottom: 0;
-	margin-inline-end: 0.25rem;
 }
 
 .uniformRows .reactionContainer {
