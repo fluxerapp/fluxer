@@ -9,7 +9,7 @@ import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {claimAccount, confirmEmailVerification, sendEmailVerificationCode} from '@app/api/user/AccountClaim';
 import {tierContextFrom} from '@app/api/user/AccountTier';
-import {setDateOfBirth} from '@app/api/user/DateOfBirth';
+import {setDateOfBirth, skipDateOfBirth} from '@app/api/user/DateOfBirth';
 import {requireRequestClientIp} from '@app/api/utils/RequestClientIp';
 import {Validator} from '@app/api/Validator';
 import {EmailCodesUnavailableError} from '@fluxer/errors/src/domains/auth/EmailCodesUnavailableError';
@@ -54,6 +54,40 @@ export function UserAccountTierController(app: HonoApp) {
 					{
 						user: ctx.get('user'),
 						dateOfBirth: ctx.req.valid('json').date_of_birth,
+						clientIp: requireRequestClientIp(ctx),
+						tierContext: tierContextFrom(ctx),
+						requestCache: ctx.get('requestCache'),
+					},
+				),
+			);
+		},
+	);
+	app.post(
+		'/users/@me/date-of-birth/skip',
+		RateLimitMiddleware(RateLimitConfigs.USER_DATE_OF_BIRTH),
+		LoginRequired,
+		DefaultUserOnly,
+		OpenAPI({
+			operationId: 'skip_user_date_of_birth',
+			summary: 'Skip the date of birth',
+			responseSchema: DateOfBirthUpdateResponse,
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: ['Users'],
+			description:
+				'Skips the date of birth step when the instance asks for a date of birth but lets people skip it. The account is not asked again and is treated as an adult until it sets a date of birth. Returns 403 DATE_OF_BIRTH_REQUIRED when the instance requires a date of birth, and 409 DATE_OF_BIRTH_ALREADY_SET when the account has one. Returns the updated account and the community to open next, when an invite was used at sign-up.',
+		}),
+		async (ctx) => {
+			return ctx.json(
+				await skipDateOfBirth(
+					ctx.get('apiContext'),
+					{
+						inviteService: ctx.get('inviteService'),
+						singleCommunityService: ctx.get('singleCommunityService'),
+						guildVisitService: ctx.get('guildVisitService'),
+					},
+					{
+						user: ctx.get('user'),
 						clientIp: requireRequestClientIp(ctx),
 						tierContext: tierContextFrom(ctx),
 						requestCache: ctx.get('requestCache'),

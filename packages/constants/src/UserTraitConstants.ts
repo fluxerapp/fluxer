@@ -6,6 +6,7 @@ export const UserTraits = {
 	SSO: 'sso',
 	PASSKEY: 'passkey',
 	DOB_DEFERRED: 'dob_deferred',
+	DOB_SKIPPED: 'dob_skipped',
 	BELOW_MINIMUM_AGE: 'below_minimum_age',
 } as const;
 

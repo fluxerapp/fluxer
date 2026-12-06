@@ -2,10 +2,13 @@
 
 import {Config} from '@app/api/Config';
 import {LocalDate} from '@app/api/database/LocalDate';
+import {getDateOfBirthPolicy} from '@app/api/instance/AccountsConfigCache';
 import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
+import {DateOfBirthPolicies} from '@fluxer/constants/src/AccountConfigConstants';
 import {type AttestedAgeFloor, AttestedAgeFloors} from '@fluxer/constants/src/AgeRangeConstants';
 import {isClearlyImpossibleDateOfBirth, isPlausibleDateOfBirth} from '@fluxer/constants/src/RegionalMinimumAge';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
+import {UserTraits} from '@fluxer/constants/src/UserTraitConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 
@@ -69,10 +72,17 @@ interface NsfwEligibilityUser {
 		  }
 		| string
 		| null;
+	traits: ReadonlySet<string>;
+}
+
+export function hasSkippedDateOfBirth(user: Pick<NsfwEligibilityUser, 'dateOfBirth' | 'traits'>): boolean {
+	return (
+		getDateOfBirthPolicy() === DateOfBirthPolicies.ASK && !user.dateOfBirth && user.traits.has(UserTraits.DOB_SKIPPED)
+	);
 }
 
 export function canUserAccessNsfwContent(user: NsfwEligibilityUser): boolean {
-	if (user.isBot) {
+	if (user.isBot || hasSkippedDateOfBirth(user)) {
 		return true;
 	}
 	if (!instanceCollectsDateOfBirth()) {
