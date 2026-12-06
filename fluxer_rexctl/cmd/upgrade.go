@@ -42,6 +42,8 @@ var (
 	estimateBackup = backup.Estimate
 )
 
+var errUpgradeDeclined = &ui.ExitError{Code: ui.ExitInterrupted}
+
 type upgradeFlags struct {
 	Check    bool
 	To       string
@@ -262,7 +264,7 @@ func runUpgrade(ctx context.Context, app *App, f *upgradeFlags) error {
 			} else {
 				app.UI.Info("Nothing changed.")
 			}
-			return nil
+			return errUpgradeDeclined
 		}
 	}
 	if !needSelf {
