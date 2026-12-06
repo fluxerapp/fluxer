@@ -671,11 +671,24 @@ export function useScreensharePreviewUploader(
 		logger.debug('useScreensharePreviewUploader: starting upload schedule', {streamKey, channelId});
 		let disposed = false;
 		let pendingUploadAfterCurrent = false;
+		let deletePreviewAfterCurrentUpload = false;
 		let stopInitialFrameProbe = () => {};
 		const scheduler = new StreamPreviewUploadScheduler();
 		const isUploadActive = () => {
 			if (disposed) return false;
 			return isScreensharePreviewUploadSessionActive(streamKey, channelId);
+		};
+		const deletePreview = () => {
+			http.delete(Endpoints.STREAM_PREVIEW(streamKey)).catch((error: unknown) => {
+				logger.warn('Failed to delete screenshare preview', {streamKey, error});
+			});
+		};
+		const removePreview = () => {
+			uploadUrlRef.current = null;
+			deletePreview();
+			if (uploadInFlightRef.current) {
+				deletePreviewAfterCurrentUpload = true;
+			}
 		};
 		const getPreviewUploadUrl = async (): Promise<StreamPreviewUploadUrlResponseSchema> => {
 			const cachedUploadUrl = uploadUrlRef.current;
@@ -801,6 +814,13 @@ export function useScreensharePreviewUploader(
 				return false;
 			} finally {
 				uploadInFlightRef.current = false;
+				if (deletePreviewAfterCurrentUpload) {
+					deletePreviewAfterCurrentUpload = false;
+					if (PrivacyPreferences.getDisableStreamPreviews()) {
+						uploadUrlRef.current = null;
+						deletePreview();
+					}
+				}
 				if (pendingUploadAfterCurrent && isUploadActive()) {
 					pendingUploadAfterCurrent = false;
 					void uploadPreview();
@@ -927,6 +947,7 @@ export function useScreensharePreviewUploader(
 				if (!isUploadActive()) return;
 				if (previewsDisabled) {
 					stopUploads();
+					removePreview();
 				} else {
 					startUploads();
 				}
