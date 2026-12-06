@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::reaction_count_store::{CountState, CountStore, MessageKey, ReactionKey};
+use crate::recount_fleet::{RecountFleet, RecountLock};
 use crate::types::{ApiMessageReactionResponse, ApiReactionEmojiResponse};
 use chrono::{DateTime, Utc};
 use fluxer_common::config::EnvMap;
@@ -9,7 +10,6 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::Semaphore;
-use tokio::time::Instant;
 
 const CUTOFF_LEAD: chrono::Duration = chrono::Duration::seconds(5);
 const IN_FLIGHT_WRITE_BOUND: chrono::Duration = chrono::Duration::seconds(60);
@@ -24,11 +24,13 @@ pub enum ReactionCountMode {
     Serve,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct ReactionCountConfig {
     pub mode: ReactionCountMode,
     pub recount_rows_per_second: u32,
     pub valid_after: DateTime<Utc>,
+    pub kv_url: Option<String>,
+    pub fleet_pods: u32,
 }
 
 impl ReactionCountConfig {
@@ -57,10 +59,18 @@ impl ReactionCountConfig {
             DateTime::<Utc>::from_timestamp_millis(valid_after_ms).ok_or_else(|| {
                 anyhow::anyhow!("invalid FLUXER_MESSAGES_REACTION_COUNTS_VALID_AFTER_MS")
             })?;
+        let kv_url = match env.read("FLUXER_KV_MODE", "standalone").as_str() {
+            "standalone" => env
+                .value("FLUXER_KV_URL")
+                .filter(|url| !url.trim().is_empty()),
+            _ => None,
+        };
         Ok(Self {
             mode,
             recount_rows_per_second,
             valid_after,
+            kv_url,
+            fleet_pods: 1,
         })
     }
 }
@@ -78,7 +88,7 @@ pub struct ReactionCounts {
     config: ReactionCountConfig,
     queued: Mutex<HashSet<MessageKey>>,
     recount_slots: Semaphore,
-    pacing: tokio::sync::Mutex<Instant>,
+    fleet: RecountFleet,
 }
 
 fn now() -> DateTime<Utc> {
@@ -239,12 +249,17 @@ enum RecountOutcome {
 
 impl ReactionCounts {
     pub fn new(store: CountStore, config: ReactionCountConfig) -> Arc<Self> {
+        let fleet = RecountFleet::new(
+            config.kv_url.as_deref(),
+            config.recount_rows_per_second,
+            config.fleet_pods,
+        );
         Arc::new(Self {
             store,
             config,
             queued: Mutex::new(HashSet::new()),
             recount_slots: Semaphore::new(RECOUNT_CONCURRENCY),
-            pacing: tokio::sync::Mutex::new(Instant::now()),
+            fleet,
         })
     }
 
@@ -391,14 +406,19 @@ impl ReactionCounts {
         let counts = Arc::clone(self);
         tokio::spawn(async move {
             let started = std::time::Instant::now();
-            let result = counts.recount(key).await;
+            let result = counts.recount_alone(key).await;
             counts
                 .queued
                 .lock()
                 .expect("reaction recount queue poisoned")
                 .remove(&key);
             match result {
-                Ok(rows) => tracing::info!(
+                Ok(None) => tracing::debug!(
+                    channel_id = key.0,
+                    message_id = key.2,
+                    "reaction recount runs on another pod"
+                ),
+                Ok(Some(rows)) => tracing::info!(
                     channel_id = key.0,
                     message_id = key.2,
                     rows,
@@ -422,6 +442,21 @@ impl ReactionCounts {
         })
     }
 
+    async fn recount_alone(&self, key: MessageKey) -> anyhow::Result<Option<usize>> {
+        let lock_key = format!("reaction-recount:{}:{}:{}", key.0, key.1, key.2);
+        let token = match self.fleet.lock(&lock_key).await {
+            RecountLock::Acquired(token) => token,
+            RecountLock::HeldElsewhere => return Ok(None),
+            RecountLock::Unavailable => return self.recount(key).await.map(Some),
+        };
+        let result = tokio::select! {
+            result = self.recount(key) => result.map(Some),
+            () = self.fleet.hold(&lock_key, &token) => Err(anyhow::anyhow!("reaction recount lock lost")),
+        };
+        self.fleet.release(&lock_key, &token).await;
+        result
+    }
+
     async fn recount(&self, key: MessageKey) -> anyhow::Result<usize> {
         let mut created = false;
         loop {
@@ -431,7 +466,7 @@ impl ReactionCounts {
                     "reaction count state is not readable after it was created"
                 );
                 let _slot = self.recount_slots.acquire().await?;
-                self.pace(1).await;
+                self.fleet.pace(1).await;
                 self.store
                     .create_state(key, self.fresh_cutoff(None))
                     .await?;
@@ -440,7 +475,7 @@ impl ReactionCounts {
             };
             if state.cutoff < self.config.valid_after {
                 let _slot = self.recount_slots.acquire().await?;
-                self.pace(1).await;
+                self.fleet.pace(1).await;
                 self.store
                     .restart_state(key, self.fresh_cutoff(Some(state.cutoff)), state.cutoff)
                     .await?;
@@ -461,18 +496,6 @@ impl ReactionCounts {
         }
     }
 
-    async fn pace(&self, rows: usize) {
-        let rate = f64::from(self.config.recount_rows_per_second.max(1));
-        let cost = Duration::from_secs_f64(rows as f64 / rate);
-        let slot = {
-            let mut next = self.pacing.lock().await;
-            let slot = (*next).max(Instant::now());
-            *next = slot + cost;
-            slot
-        };
-        tokio::time::sleep_until(slot).await;
-    }
-
     async fn recount_from(
         &self,
         key: MessageKey,
@@ -490,7 +513,7 @@ impl ReactionCounts {
         while !scan.done {
             let page = self.store.scan_page(key, scan.position.as_ref()).await?;
             rows_read += page.rows.len();
-            self.pace(page.rows.len().max(1)).await;
+            self.fleet.pace(page.rows.len().max(1)).await;
             scan.done = page.last;
             scan.previous = scan.position.take();
             scan.position = page

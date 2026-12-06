@@ -176,11 +176,11 @@ export async function deleteReactionCounted(
 	}
 }
 
-async function restartCount(message: MessageKey, keepPendingRestart: boolean): Promise<void> {
+async function restartCount(message: MessageKey, keepPendingRestart: boolean): Promise<Date | null> {
 	for (;;) {
 		const state = await readCountState(message);
-		if (!state) return;
-		if (keepPendingRestart && !state.backfilled && state.cutoff.getTime() > Date.now()) return;
+		if (!state) return null;
+		if (keepPendingRestart && !state.backfilled && state.cutoff.getTime() > Date.now()) return state.cutoff;
 		const cutoff = new Date(Math.max(Date.now() + CUTOFF_LEAD_MS, state.cutoff.getTime() + 1));
 		const restarted = await executeConditional(
 			MessageReactionCountState.conditionalPatchByPk(
@@ -195,7 +195,7 @@ async function restartCount(message: MessageKey, keepPendingRestart: boolean): P
 				{cutoff: state.cutoff},
 			),
 		);
-		if (restarted) return;
+		if (restarted) return cutoff;
 	}
 }
 
@@ -203,20 +203,20 @@ export async function recountReactions(message: MessageKey): Promise<void> {
 	await restartCount(message, false);
 }
 
-const queuedRecountMarks = new Map<string, Promise<void>>();
-const runningRecountMarks = new Map<string, Promise<void>>();
+const queuedRecountMarks = new Map<string, Promise<Date | null>>();
+const runningRecountMarks = new Map<string, Promise<Date | null>>();
 
-export function markReactionsForRecount(message: MessageKey): Promise<void> {
+export function markReactionsForRecount(message: MessageKey): Promise<Date | null> {
 	const key = `${message.channel_id}:${message.bucket}:${message.message_id}`;
 	const queued = queuedRecountMarks.get(key);
 	if (queued) return queued;
-	const mark: Promise<void> = (runningRecountMarks.get(key) ?? Promise.resolve())
-		.catch(() => undefined)
+	const mark: Promise<Date | null> = (runningRecountMarks.get(key) ?? Promise.resolve(null))
+		.catch(() => null)
 		.then(async () => {
 			queuedRecountMarks.delete(key);
 			runningRecountMarks.set(key, mark);
 			try {
-				await restartCount(message, true);
+				return await restartCount(message, true);
 			} finally {
 				if (runningRecountMarks.get(key) === mark) runningRecountMarks.delete(key);
 			}

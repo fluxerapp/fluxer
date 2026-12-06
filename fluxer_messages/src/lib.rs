@@ -3,6 +3,7 @@
 pub mod mention_extractor;
 pub mod reaction_count_store;
 pub mod reaction_counts;
+pub mod recount_fleet;
 pub mod router_impl;
 pub mod shard_impl;
 pub mod types;
@@ -27,8 +28,11 @@ impl Config {
             DatabaseBackend::Postgres => "serve",
             DatabaseBackend::Cassandra => "off",
         };
+        let mut reaction_counts =
+            reaction_counts::ReactionCountConfig::from_env(env, default_mode)?;
+        reaction_counts.fleet_pods = service.shard_count;
         Ok(Self {
-            reaction_counts: reaction_counts::ReactionCountConfig::from_env(env, default_mode)?,
+            reaction_counts,
             service,
         })
     }
@@ -76,14 +80,15 @@ async fn build_shard(
             let postgres_config = fluxer_svc::postgres::PostgresConfig::from_service_config(config);
             let pool = fluxer_svc::postgres::connect(&postgres_config).await?;
             let kv = fluxer_svc::postgres::KvClient::new(pool, &postgres_config)?;
-            MessagesShard::new_postgres(kv, transport.clone(), settings.reaction_counts)
+            MessagesShard::new_postgres(kv, transport.clone(), settings.reaction_counts.clone())
         }
         DatabaseBackend::Cassandra => {
             #[cfg(feature = "scylla")]
             {
                 let scylla_config = fluxer_svc::scylla::ScyllaConfig::from_service_config(config);
                 let db = fluxer_svc::scylla::connect(&scylla_config).await?;
-                MessagesShard::new_scylla(db, transport.clone(), settings.reaction_counts).await
+                MessagesShard::new_scylla(db, transport.clone(), settings.reaction_counts.clone())
+                    .await
             }
             #[cfg(not(feature = "scylla"))]
             {

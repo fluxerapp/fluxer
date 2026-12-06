@@ -81,6 +81,7 @@ export class MessageReactionService {
 		return withReactionWriteLock({
 			cacheService: this.cacheService,
 			lockKey: `reaction:${messageId}:${emojiPart}:${userId}`,
+			recountKey: `reaction-recount-mark:${messageId}`,
 			run,
 			markForRecount: () => this.channelRepository.messageInteractions.markReactionsForRecount(channelId, messageId),
 		});

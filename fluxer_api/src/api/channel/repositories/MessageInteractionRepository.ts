@@ -341,8 +341,8 @@ export class MessageInteractionRepository {
 		await this.setHasReaction(channelId, messageId, hasReactions);
 	}
 
-	async markReactionsForRecount(channelId: ChannelID, messageId: MessageID): Promise<void> {
-		await markReactionsForRecount({
+	markReactionsForRecount(channelId: ChannelID, messageId: MessageID): Promise<Date | null> {
+		return markReactionsForRecount({
 			channel_id: channelId,
 			bucket: BucketUtils.makeBucket(messageId),
 			message_id: messageId,
