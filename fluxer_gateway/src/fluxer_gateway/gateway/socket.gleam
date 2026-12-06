@@ -23,6 +23,7 @@ import fluxer_gateway/gateway/limits
 import fluxer_gateway/gateway/opcode.{type Opcode}
 import fluxer_gateway/gateway/rate_limit.{type RateLimits}
 import fluxer_gateway/gateway/resume
+import fluxer_gateway/gateway/resume_log
 import fluxer_gateway/gateway/socket_metrics.{type ConnectionState, type Hold}
 import fluxer_gateway/gateway/start_limit
 import fluxer_gateway/gateway/voice_ops.{type VoiceOps}
@@ -183,6 +184,7 @@ pub opaque type State {
     identify_deadline_ms: Option(Int),
     reported: ConnectionState,
     start: Option(start_limit.Pending),
+    resume_token: Option(BitArray),
   )
 }
 
@@ -328,6 +330,7 @@ pub fn open(upgrade: Upgrade, mailbox: Mailbox, link: Link) -> State {
     ),
     reported: socket_metrics.AwaitingIdentify,
     start: None,
+    resume_token: None,
   )
   |> greet
 }
@@ -947,6 +950,8 @@ fn handle_resume(
               send_invalid_session(state, "bad_session_id")
             }
             Ok(id) -> {
+              let state =
+                State(..state, resume_token: Some(start_limit.token_key(token)))
               let #(state, timeout) = new_token(release_hold(state))
               manager.resume(
                 id,
@@ -1378,10 +1383,14 @@ fn resume_reply(state: State, reply: Result(SessionRef, ResumeError)) -> State {
             heartbeat: heartbeat.acked(clock.system_ms()),
           )
         }
-        Error(session.InvalidResumeSeq) ->
+        Error(session.InvalidResumeSeq) -> {
+          log_resume_failure(state, "invalid_seq")
           close(state, error.InvalidSeq, "Invalid sequence")
-        Error(session.SessionGone) ->
+        }
+        Error(session.SessionGone) -> {
+          log_resume_failure(state, "session_gone")
           send_invalid_session(state, "session_gone")
+        }
         Error(session.ResumeAuthFailed) ->
           close(state, error.AuthenticationFailed, "Invalid token")
         Error(session.ResumeUnavailable(..)) ->
@@ -1390,6 +1399,14 @@ fn resume_reply(state: State, reply: Result(SessionRef, ResumeError)) -> State {
     }
     _, _ -> state
   }
+}
+
+fn log_resume_failure(state: State, reason: String) -> Nil {
+  resume_log.failed(
+    reason,
+    option.then(state.resume_token, start_limit.owner),
+    state.config.peer_ip,
+  )
 }
 
 fn down_message(state: State, down: process.Down) -> State {

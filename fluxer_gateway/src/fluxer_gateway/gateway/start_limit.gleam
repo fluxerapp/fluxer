@@ -43,6 +43,13 @@ pub fn token_key(token: String) -> BitArray {
   }
 }
 
+pub fn owner(token: BitArray) -> Option(UserId) {
+  case table.lookup(table.named(owners_table), token) {
+    [#(_, user, _, _), ..] -> Some(user)
+    [] -> None
+  }
+}
+
 pub fn check(token: String, shard: Option(#(Int, Int)), now: Int) -> Verdict {
   let key = token_key(token)
   let shard_id = case shard {
