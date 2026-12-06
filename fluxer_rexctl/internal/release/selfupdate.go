@@ -21,6 +21,8 @@ import (
 	"strings"
 
 	"github.com/creativeprojects/go-selfupdate/update"
+
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/envfile"
 )
 
 const maxArchiveBytes = 256 << 20
@@ -69,8 +71,11 @@ func SelfUpdate(ctx context.Context, a Asset) error {
 	if err != nil {
 		return err
 	}
-	binSum := sha256.Sum256(bin)
 	RemoveOldBinary()
+	if runtime.GOOS != "windows" {
+		return envfile.WriteFileAtomic(selfPath, bin, false)
+	}
+	binSum := sha256.Sum256(bin)
 	return update.Apply(bytes.NewReader(bin), update.Options{TargetPath: selfPath, Checksum: binSum[:]})
 }
 
