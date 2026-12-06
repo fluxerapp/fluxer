@@ -35636,8 +35636,10 @@ msgstr "Boyut seçimi"
 msgid "Skin tone"
 msgstr "Ten rengi"
 
+#. Button on the date of birth step, shown only when the instance lets people skip it. Closes the step without a date of birth, and it is not shown again.
 #. Creates the private channel without adding anyone in the channel create modal.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/auth/components/date_of_birth/DateOfBirthGate.tsx
 #: src/features/channel/components/modals/ChannelCreateModal.tsx
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Skip"

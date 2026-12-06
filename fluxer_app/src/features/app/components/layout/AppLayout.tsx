@@ -21,7 +21,8 @@ export const AppLayout = observer(({children}: {children: React.ReactNode}) => {
 	const socket = GatewaySessions.foregroundConnection.socket;
 	const appState = useAppLayoutState();
 	const dateOfBirthRequired = isAuthenticated && Users.currentUser?.dateOfBirthRequired === true;
-	const managersEnabled = isAuthenticated && !dateOfBirthRequired;
+	const dateOfBirthSkippable = isAuthenticated && Users.currentUser?.dateOfBirthSkippable === true;
+	const managersEnabled = isAuthenticated && !dateOfBirthRequired && !dateOfBirthSkippable;
 	return (
 		<>
 			{managersEnabled && socket && VoiceRuntime.module !== null && (
@@ -39,7 +40,9 @@ export const AppLayout = observer(({children}: {children: React.ReactNode}) => {
 			>
 				{children}
 			</div>
-			{dateOfBirthRequired && <DateOfBirthGate data-flx="app.app-layout.date-of-birth-gate" />}
+			{(dateOfBirthRequired || dateOfBirthSkippable) && (
+				<DateOfBirthGate skippable={dateOfBirthSkippable} data-flx="app.app-layout.date-of-birth-gate" />
+			)}
 		</>
 	);
 });
