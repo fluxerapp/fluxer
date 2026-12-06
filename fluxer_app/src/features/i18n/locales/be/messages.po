@@ -29755,7 +29755,7 @@ msgstr "Дата пакупкі"
 msgid "Purchased gifts"
 msgstr "Купленыя падарункі"
 
-#. Line on a gift in the gift inventory. date is the day the gift was bought. Hovering it shows the full date and time.
+#. Line on a gift in the gift inventory. date is the date and time the gift was bought. Hovering it shows the full date and time with seconds.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Purchased on {date}"
 msgstr "Куплены {date}"
