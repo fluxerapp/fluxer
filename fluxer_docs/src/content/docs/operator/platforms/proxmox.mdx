@@ -8,7 +8,7 @@ import {Steps} from '@astrojs/starlight/components';
 
 ## Short version
 
-An unprivileged Debian 13 LXC container with 2 cores, 4 GB of memory, a 20 GB disk and nesting on runs Fluxer as one systemd service, with no Docker. A virtual machine works the same way. Installing Fluxer in either takes about 5 minutes.
+An unprivileged Debian 13 LXC container with 2 cores, 4 GB of memory, a 20 GB disk and nesting on runs Fluxer as one systemd service, with no Docker. A virtual machine works the same way. Installing Fluxer in either takes about 5 minutes. Fluxer then uses about 3 GB of the disk, and up to 6 GB during an upgrade.
 
 ## What this changes
 
@@ -18,7 +18,7 @@ An unprivileged Debian 13 LXC container with 2 cores, 4 GB of memory, a 20 GB di
 
 ## Before you start
 
-Check the [requirements](/operator/requirements/). Give the guest an address that Fluxer's ports can be forwarded to, and point your domain at your public address. Keep the guest's disk on local storage, and never put the database on NFS or SMB storage.
+Check the [requirements](/operator/requirements/). Give the guest a fixed address that Fluxer's ports can be forwarded to. If you use a domain, point it at your public address. Keep the guest's disk on local storage, and never put the database on NFS or SMB storage.
 
 ## In a virtual machine
 
@@ -28,9 +28,9 @@ Check the [requirements](/operator/requirements/). Give the guest an address tha
 
    After it boots, the Proxmox console shows the VM's address.
 
-2. Inside the VM, [run Fluxer with Docker as on Debian](/operator/platforms/debian-ubuntu/), or [as a systemd service](/operator/linux/).
+2. Inside the VM, follow [Linux by hand](/operator/linux-manual/) or [Linux with systemd](/operator/linux/). With no domain, use the VM's address as `FLUXER_DOMAIN`. To run Fluxer with Docker instead, [install it as on Debian](/operator/platforms/debian-ubuntu/).
 
-   When that install finishes, the setup wizard opens at your domain.
+   When that install finishes, the setup wizard opens at your domain or at `https://` and the VM's address.
 
 </Steps>
 
@@ -60,7 +60,7 @@ Turn on the QEMU guest agent in the VM's options and install `qemu-guest-agent` 
 
 </Steps>
 
-`fluxerd.service` uses `PrivateTmp` and `ProtectSystem=strict`, which need `nesting=1` in a Proxmox container. It doesn't need `keyctl`.
+Debian 13 needs `nesting=1` in a Proxmox container, or systemd can't mount `/tmp` and the container starts degraded. `keyctl` isn't needed.
 
 ## In an LXC container with Docker
 
