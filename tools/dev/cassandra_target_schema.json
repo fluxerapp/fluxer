@@ -5717,6 +5717,115 @@
 			"options": ""
 		},
 		{
+			"name": "message_reaction_count_state",
+			"columns": [
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "cutoff",
+					"type": "timestamp"
+				},
+				{
+					"name": "backfilled",
+					"type": "boolean"
+				},
+				{
+					"name": "base",
+					"type": "map<text, int>"
+				},
+				{
+					"name": "removed",
+					"type": "set<text>"
+				},
+				{
+					"name": "removed_version",
+					"type": "int"
+				}
+			],
+			"primary_key": "((channel_id, bucket), message_id)",
+			"options": ""
+		},
+		{
+			"name": "message_reaction_counts",
+			"columns": [
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "cutoff",
+					"type": "timestamp"
+				},
+				{
+					"name": "emoji_id",
+					"type": "bigint"
+				},
+				{
+					"name": "emoji_name",
+					"type": "text"
+				},
+				{
+					"name": "delta",
+					"type": "counter"
+				}
+			],
+			"primary_key": "((channel_id, bucket), message_id, cutoff, emoji_id, emoji_name)",
+			"options": ""
+		},
+		{
+			"name": "message_reaction_emojis",
+			"columns": [
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "emoji_id",
+					"type": "bigint"
+				},
+				{
+					"name": "emoji_name",
+					"type": "text"
+				},
+				{
+					"name": "emoji_animated",
+					"type": "boolean"
+				},
+				{
+					"name": "first_reacted_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((channel_id, bucket), message_id, emoji_id, emoji_name)",
+			"options": ""
+		},
+		{
 			"name": "message_report_submissions_by_reporter",
 			"columns": [
 				{

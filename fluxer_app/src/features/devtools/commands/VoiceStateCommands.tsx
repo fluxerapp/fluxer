@@ -11,7 +11,6 @@ import {isDesktop} from '@app/features/ui/utils/NativeUtils';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import {isVoicePermissionMuteActive} from '@app/features/voice/utils/VoicePermissionUtils';
-import type {Room} from 'livekit-client';
 
 const logger = new Logger('VoiceStateCommands');
 
@@ -29,16 +28,6 @@ export async function toggleSelfDeaf(_guildId: string | null = null): Promise<vo
 		connectedChannelId,
 		micPermissionState: MediaPermission.getMicrophonePermissionState(),
 	});
-	if (willUndeafen) {
-		const hasMicPermission = MediaPermission.isMicrophoneGranted();
-		if (!hasMicPermission) {
-			logger.debug('Undeafening without mic permission, keeping user muted');
-			LocalVoiceState.updateSelfDeaf(false);
-			LocalVoiceState.updateSelfMute(true);
-			SoundCommands.playSound(SoundType.Undeaf);
-			return;
-		}
-	}
 	LocalVoiceState.toggleSelfDeaf();
 	const newDeafState = LocalVoiceState.getSelfDeaf();
 	const newMuteState = LocalVoiceState.getSelfMute();
@@ -51,36 +40,6 @@ export async function toggleSelfDeaf(_guildId: string | null = null): Promise<vo
 }
 
 const handleMicrophonePermissionBlocked = () => handleMediaPermissionBlocked('microphone');
-const requestMicrophoneInVoiceChannel = async (room: Room, channelId: string | null): Promise<boolean> => {
-	if (
-		isVoicePermissionMuteActive(
-			VoiceRuntime.getCurrentUserVoiceState(VoiceRuntime.guildId),
-			VoiceRuntime.guildId,
-			channelId,
-		)
-	) {
-		logger.debug('Skipping microphone request while voice permissions mute the user');
-		return false;
-	}
-	try {
-		logger.debug('Requesting microphone permission via MediaEngineFacade');
-		await VoiceRuntime.engine?.enableMicrophone(room, channelId);
-		MediaPermission.updateMicrophonePermissionGranted();
-		logger.debug('Microphone permission granted via MediaEngineFacade');
-		return true;
-	} catch (error) {
-		logger.error('Failed to enable microphone', {
-			error,
-			errorName: error instanceof Error ? error.name : 'unknown',
-			errorMessage: error instanceof Error ? error.message : String(error),
-		});
-		if (error instanceof Error && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError')) {
-			MediaPermission.markMicrophoneExplicitlyDenied();
-			handleMicrophonePermissionBlocked();
-		}
-		return false;
-	}
-};
 const requestMicrophoneDirectly = async (): Promise<boolean> => {
 	try {
 		if (isDesktop()) {
@@ -118,75 +77,36 @@ const requestMicrophoneDirectly = async (): Promise<boolean> => {
 };
 
 export async function toggleSelfMute(_guildId: string | null = null): Promise<void> {
-	const room = VoiceRuntime.room;
 	const connectedChannelId = VoiceRuntime.channelId;
-	const microphoneFailureLatched = VoiceRuntime.isMicrophoneFailureLatched();
-	const currentMute = getCurrentSelfMute();
-	const currentDeaf = LocalVoiceState.getSelfDeaf();
-	const willUndeafen = currentDeaf;
-	const willUnmute = currentMute;
-	const willMute = !currentMute && !currentDeaf;
-	const willBeUnmuted = willUnmute || willUndeafen;
+	const inCall = Boolean(VoiceRuntime.room?.localParticipant);
+	const willBeUnmuted = LocalVoiceState.getSelfMute() || LocalVoiceState.getSelfDeaf();
 	const isPermissionMuted = isVoicePermissionMuteActive(
 		VoiceRuntime.getCurrentUserVoiceState(VoiceRuntime.guildId),
 		VoiceRuntime.guildId,
 		connectedChannelId,
 	);
 	logger.debug('toggleSelfMute', {
-		currentMute,
-		currentDeaf,
-		microphoneFailureLatched,
-		willUnmute,
-		willUndeafen,
-		willMute,
 		willBeUnmuted,
-		hasRoom: !!room,
+		inCall,
 		micPermissionState: MediaPermission.getMicrophonePermissionState(),
 		isPermissionMuted,
 	});
-	if (willBeUnmuted) {
-		if (isPermissionMuted) {
-			logger.debug('Voice permissions prevent unmute, staying muted');
-			VoiceRuntime.engine?.syncLocalVoiceStateWithServer({self_mute: true});
-			return;
-		}
-		if (MediaPermission.isMicrophoneExplicitlyDenied()) {
-			logger.warn('Microphone permission explicitly denied, cannot unmute');
-			handleMicrophonePermissionBlocked();
-			return;
-		}
-		VoiceRuntime.engine?.clearMicrophoneFailureLatch();
-		if (!MediaPermission.isMicrophoneGranted()) {
-			logger.debug('Microphone permission not granted, requesting permission');
-			const permissionGranted = room?.localParticipant
-				? await requestMicrophoneInVoiceChannel(room, connectedChannelId)
-				: await requestMicrophoneDirectly();
-			if (!permissionGranted) {
-				logger.warn('Microphone permission request failed, staying muted');
-				LocalVoiceState.updateSelfMute(true);
-				return;
-			}
-			const currentMuteAfterPermission = LocalVoiceState.getSelfMute();
-			if (!currentMuteAfterPermission) {
-				logger.debug('Already unmuted after permission grant, skipping toggle');
-				SoundCommands.playSound(SoundType.Unmute);
-				return;
-			}
-		}
-		if (!LocalVoiceState.getSelfMute() && !LocalVoiceState.getSelfDeaf()) {
-			logger.debug('Unmute intent only had to clear the microphone failure latch');
-			SoundCommands.playSound(SoundType.Unmute);
-			return;
-		}
+	if (willBeUnmuted && isPermissionMuted) {
+		logger.debug('Voice permissions prevent unmute, staying muted');
+		VoiceRuntime.engine?.syncLocalVoiceStateWithServer({self_mute: true});
+		return;
 	}
 	LocalVoiceState.toggleSelfMute();
 	const newMute = LocalVoiceState.getSelfMute();
-	const newDeaf = LocalVoiceState.getSelfDeaf();
-	logger.debug('Voice state updated', {newMute, newDeaf});
-	if (!newMute) {
-		SoundCommands.playSound(SoundType.Unmute);
-	} else {
-		SoundCommands.playSound(SoundType.Mute);
+	logger.debug('Voice state updated', {newMute, newDeaf: LocalVoiceState.getSelfDeaf()});
+	SoundCommands.playSound(newMute ? SoundType.Mute : SoundType.Unmute);
+	if (newMute || inCall) return;
+	if (MediaPermission.isMicrophoneExplicitlyDenied()) {
+		handleMicrophonePermissionBlocked();
+		return;
+	}
+	if (!MediaPermission.isMicrophoneGranted()) {
+		await requestMicrophoneDirectly();
 	}
 }
 
@@ -234,7 +154,7 @@ const updateConnectionsProperty = async (
 };
 
 export function getCurrentSelfMute(): boolean {
-	return LocalVoiceState.getSelfMute() || VoiceRuntime.isMicrophoneFailureLatched();
+	return LocalVoiceState.getSelfMute();
 }
 
 export function getSelfMuteForConnection(connectionId: string): boolean {
@@ -275,7 +195,6 @@ export async function turnOffStreamForConnection(connectionId: string): Promise<
 export async function bulkMuteConnections(connectionIds: Array<string>, mute: boolean = true): Promise<void> {
 	const currentConnectionId = VoiceRuntime.connectionId;
 	if (currentConnectionId && connectionIds.includes(currentConnectionId)) {
-		if (!mute) VoiceRuntime.engine?.clearMicrophoneFailureLatch();
 		LocalVoiceState.updateSelfMute(mute);
 	}
 	await updateConnectionsProperty(

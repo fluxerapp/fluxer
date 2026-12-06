@@ -1290,7 +1290,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 						<div
 							className={clsx(
 								voiceCallStyles.tileControlPill,
-								showTileSpectatorPill && voiceCallStyles.tileControlPillPersistent,
+								(showTileSpectatorPill || isInsideTilePopout) && voiceCallStyles.tileControlPillPersistent,
 							)}
 							data-flx="voice.voice-participant-tile.voice-participant-tile-inner.tile-control-pill"
 						>

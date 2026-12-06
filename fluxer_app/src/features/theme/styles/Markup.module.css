@@ -570,7 +570,7 @@
 	-webkit-box-decoration-break: clone;
 }
 
-.markup .mention:not(.inlineFormat .mention) {
+.markup .mention:not(:where(.inlineFormat .mention)) {
 	display: inline-block;
 	max-width: 100%;
 	overflow: hidden;

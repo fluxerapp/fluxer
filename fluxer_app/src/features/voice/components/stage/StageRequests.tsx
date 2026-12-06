@@ -2,6 +2,7 @@
 
 import * as ChannelCommands from '@app/features/channel/commands/ChannelCommands';
 import type {Channel} from '@app/features/channel/models/Channel';
+import Channels from '@app/features/channel/state/Channels';
 import Guilds from '@app/features/guild/state/Guilds';
 import {CLOSE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import GuildMembers from '@app/features/member/state/GuildMembers';
@@ -36,6 +37,7 @@ import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {useLingui} from '@lingui/react/macro';
 import {HandPalmIcon, MicrophoneIcon, XIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
+import {action, observable, runInAction, when} from 'mobx';
 import {observer} from 'mobx-react-lite';
 import {useEffect, useState} from 'react';
 
@@ -86,7 +88,7 @@ function canEditRequestSetting(channel: Channel): boolean {
 	return Permission.can(Permissions.MANAGE_CHANNELS, channel) && Permission.can(Permissions.MANAGE_ROLES, channel);
 }
 
-async function setEveryoneCanRequest(channel: Channel, allowed: boolean): Promise<void> {
+function requestSettingOverwrites(channel: Channel, allowed: boolean) {
 	const guildId = channel.guildId ?? '';
 	const overwrites = Object.values(channel.permissionOverwrites).map((overwrite) => overwrite.toJSON());
 	const current = overwrites.find((overwrite) => overwrite.id === guildId);
@@ -108,11 +110,91 @@ async function setEveryoneCanRequest(channel: Channel, allowed: boolean): Promis
 			allow: String(overwrite.allow),
 			deny: String(overwrite.deny),
 		}));
-	try {
-		await ChannelCommands.updatePermissionOverwrites(channel.id, [...rest, next]);
-	} catch (error) {
-		StageCommands.showStageActionError(error);
+	return [...rest, next];
+}
+
+interface RequestSettingIntent {
+	readonly allowed: boolean;
+	readonly generation: number;
+}
+
+const requestSettingIntents = observable.map<string, RequestSettingIntent>();
+const requestSettingEchoWaiters = new Map<string, () => void>();
+const requestSettingSenders = new Set<string>();
+let requestSettingGeneration = 0;
+
+function shownEveryoneCanRequest(channel: Channel): boolean {
+	const intent = requestSettingIntents.get(channel.id);
+	return intent ? intent.allowed : everyoneCanRequest(channel);
+}
+
+const dropRequestSettingIntent = action(function dropRequestSettingIntent(channelId: string, generation: number) {
+	if (requestSettingIntents.get(channelId)?.generation !== generation) return;
+	requestSettingIntents.delete(channelId);
+});
+
+function stopRequestSettingEchoWait(channelId: string): void {
+	requestSettingEchoWaiters.get(channelId)?.();
+	requestSettingEchoWaiters.delete(channelId);
+}
+
+function awaitRequestSettingEcho(channelId: string, intent: RequestSettingIntent): void {
+	const dispose = when(
+		() => {
+			const channel = Channels.getChannel(channelId);
+			return channel == null || everyoneCanRequest(channel) === intent.allowed;
+		},
+		() => {
+			requestSettingEchoWaiters.delete(channelId);
+			dropRequestSettingIntent(channelId, intent.generation);
+		},
+	);
+	if (requestSettingIntents.get(channelId)?.generation === intent.generation) {
+		requestSettingEchoWaiters.set(channelId, dispose);
 	}
+}
+
+async function sendRequestSetting(channelId: string): Promise<void> {
+	requestSettingSenders.add(channelId);
+	try {
+		for (;;) {
+			const intent = requestSettingIntents.get(channelId);
+			const channel = Channels.getChannel(channelId);
+			if (!intent) return;
+			if (!channel) {
+				dropRequestSettingIntent(channelId, intent.generation);
+				return;
+			}
+			let failure: {error: unknown} | null = null;
+			try {
+				await ChannelCommands.updatePermissionOverwrites(channelId, requestSettingOverwrites(channel, intent.allowed));
+			} catch (error) {
+				failure = {error};
+			}
+			const latest = requestSettingIntents.get(channelId);
+			if (latest && latest.generation !== intent.generation) {
+				if (failure || latest.allowed !== intent.allowed) continue;
+				awaitRequestSettingEcho(channelId, latest);
+				return;
+			}
+			if (failure) {
+				dropRequestSettingIntent(channelId, intent.generation);
+				StageCommands.showStageActionError(failure.error);
+				return;
+			}
+			awaitRequestSettingEcho(channelId, intent);
+			return;
+		}
+	} finally {
+		requestSettingSenders.delete(channelId);
+	}
+}
+
+function setEveryoneCanRequest(channel: Channel, allowed: boolean): void {
+	stopRequestSettingEchoWait(channel.id);
+	const generation = ++requestSettingGeneration;
+	runInAction(() => requestSettingIntents.set(channel.id, {allowed, generation}));
+	if (!requestSettingSenders.has(channel.id)) void sendRequestSetting(channel.id);
 }
 
 const RequestRow = observer(function RequestRow({channel, request}: {channel: Channel; request: StageRequest}) {
@@ -204,8 +286,8 @@ const StageRequestsBody = observer(function StageRequestsBody({channel}: {channe
 						<Switch
 							compact
 							label={i18n._(ALLOW_REQUESTS_DESCRIPTOR)}
-							value={everyoneCanRequest(channel)}
-							onChange={(value) => void setEveryoneCanRequest(channel, value)}
+							value={shownEveryoneCanRequest(channel)}
+							onChange={(value) => setEveryoneCanRequest(channel, value)}
 							data-flx="voice.stage.stage-requests.stage-requests-body.switch"
 						/>
 					</div>

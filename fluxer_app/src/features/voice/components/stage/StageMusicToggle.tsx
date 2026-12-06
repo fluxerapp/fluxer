@@ -7,6 +7,7 @@ import StageWaitingMusic, {type StageMusicBlock} from '@app/features/voice/state
 import {
 	MUTE_STAGE_MUSIC_DESCRIPTOR,
 	STAGE_MUSIC_DEAFENED_DESCRIPTOR,
+	STAGE_MUSIC_LIVE_DESCRIPTOR,
 	STAGE_MUSIC_MIC_ON_DESCRIPTOR,
 	STAGE_MUSIC_STREAMER_DESCRIPTOR,
 	UNMUTE_STAGE_MUSIC_DESCRIPTOR,
@@ -18,6 +19,7 @@ import {observer} from 'mobx-react-lite';
 import {useId} from 'react';
 
 const BLOCKED_LABELS: Record<StageMusicBlock, MessageDescriptor> = {
+	live: STAGE_MUSIC_LIVE_DESCRIPTOR,
 	deafened: STAGE_MUSIC_DEAFENED_DESCRIPTOR,
 	streamer: STAGE_MUSIC_STREAMER_DESCRIPTOR,
 	mic: STAGE_MUSIC_MIC_ON_DESCRIPTOR,

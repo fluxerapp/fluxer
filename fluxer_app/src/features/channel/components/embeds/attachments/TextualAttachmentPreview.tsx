@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-	type CsvRows,
+	getCsvPreviewLayout,
 	isCsvAttachment,
-	parseCsvRows,
+	parseCsvPreview,
 } from '@app/features/channel/components/embeds/attachments/CsvAttachmentPreviewUtils';
 import {CsvAttachmentTablePanel} from '@app/features/channel/components/embeds/attachments/CsvAttachmentTablePanel';
 import {TextualAttachmentCodePanel} from '@app/features/channel/components/embeds/attachments/TextualAttachmentCodePanel';
@@ -125,9 +125,9 @@ export const TextualAttachmentPreview = observer(function TextualAttachmentPrevi
 		return () => controller.abort();
 	}, [attachment.id, attachment.size, attachment.url, shouldFetchPreview]);
 	const lineCount = useMemo(() => getLineCount(textContent), [textContent]);
-	const csvRows = useMemo(() => (isCsvPreview ? parseCsvRows(textContent) : null), [isCsvPreview, textContent]);
-	const csvRowCount = csvRows?.length ?? 0;
-	const itemCount = isCsvPreview ? csvRowCount : lineCount;
+	const csvPreview = useMemo(() => (isCsvPreview ? parseCsvPreview(textContent) : null), [isCsvPreview, textContent]);
+	const itemCount = isCsvPreview ? (csvPreview?.rowCount ?? 0) : lineCount;
+	const inlineCsvMaxRows = isExpanded ? MAX_EXPANDED_PREVIEW_LINES : DEFAULT_PREVIEW_LINES;
 	const canExpand = itemCount > DEFAULT_PREVIEW_LINES;
 	const inlinePreviewTextContent = useMemo(() => {
 		if (!isExpanded || textContent == null) {
@@ -147,36 +147,23 @@ export const TextualAttachmentPreview = observer(function TextualAttachmentPrevi
 		);
 		return [...lines.slice(0, MAX_EXPANDED_PREVIEW_LINES), remainingLinesLabel].join('\n');
 	}, [i18n.locale, isExpanded, textContent]);
-	const inlineCsvRows = useMemo<CsvRows | null>(() => {
-		if (!isCsvPreview || csvRows === null) {
-			return null;
+	const inlineCsvRowCount = useMemo(() => {
+		if (csvPreview === null) {
+			return 1;
 		}
-		if (!isExpanded) {
-			return csvRows.slice(0, DEFAULT_PREVIEW_LINES);
-		}
-		if (csvRows.length <= MAX_EXPANDED_PREVIEW_LINES) {
-			return csvRows;
-		}
-		const remainingRowCount = csvRows.length - MAX_EXPANDED_PREVIEW_LINES;
-		const remainingRowsLabel = plural(
-			{count: remainingRowCount},
-			{
-				one: '... (# row left)',
-				other: '... (# rows left)',
-			},
-		);
-		return [...csvRows.slice(0, MAX_EXPANDED_PREVIEW_LINES), [remainingRowsLabel]];
-	}, [csvRows, i18n.locale, isCsvPreview, isExpanded]);
+		const layout = getCsvPreviewLayout(csvPreview, MAX_EXPANDED_PREVIEW_LINES);
+		return layout.visibleRowCount + (layout.hiddenRowCount > 0 ? 1 : 0);
+	}, [csvPreview]);
 	const inlinePreviewLineCount = useMemo(() => getLineCount(inlinePreviewTextContent), [inlinePreviewTextContent]);
 	const visibleLineCount = useMemo(() => {
 		if (status !== 'loaded' || !isExpanded) {
 			return getVisibleLineCount(itemCount, false);
 		}
 		if (isCsvPreview) {
-			return Math.max(inlineCsvRows?.length ?? 1, 1);
+			return Math.max(inlineCsvRowCount, 1);
 		}
 		return Math.max(inlinePreviewLineCount, 1);
-	}, [inlineCsvRows, inlinePreviewLineCount, isCsvPreview, isExpanded, itemCount, status]);
+	}, [inlineCsvRowCount, inlinePreviewLineCount, isCsvPreview, isExpanded, itemCount, status]);
 	useEffect(() => {
 		if (!canExpand && isExpanded) {
 			setIsExpanded(false);
@@ -253,8 +240,9 @@ export const TextualAttachmentPreview = observer(function TextualAttachmentPrevi
 						canExpand={canExpand}
 						copyTextContent={textContent}
 						isExpanded={isExpanded}
+						maxRows={inlineCsvMaxRows}
+						preview={csvPreview}
 						previewError={previewError}
-						rows={inlineCsvRows}
 						status={status}
 						visibleLineCount={visibleLineCount}
 						wrapperClassName={styles.inlinePreviewSurface}
@@ -294,7 +282,7 @@ export const TextualAttachmentPreview = observer(function TextualAttachmentPrevi
 			{isFullscreenOpen && (
 				<FullscreenComponent
 					attachment={attachment}
-					csvRows={csvRows}
+					csvPreview={csvPreview}
 					highlightedHtml={fullscreenHighlightedHtml}
 					inferredLanguageCode={inferredLanguageCode}
 					onClose={handleCloseFullscreen}

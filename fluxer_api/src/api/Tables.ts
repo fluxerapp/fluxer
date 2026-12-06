@@ -203,7 +203,13 @@ import {
 	MESSAGE_BY_AUTHOR_COLUMNS,
 	MESSAGE_COLUMNS,
 	MESSAGE_REACTION_COLUMNS,
+	MESSAGE_REACTION_COUNT_COLUMNS,
+	MESSAGE_REACTION_COUNT_STATE_COLUMNS,
+	MESSAGE_REACTION_EMOJI_COLUMNS,
 	type MessageByAuthorRow,
+	type MessageReactionCountRow,
+	type MessageReactionCountStateRow,
+	type MessageReactionEmojiRow,
 	type MessageReactionRow,
 	type MessageRow,
 } from '@app/api/database/types/MessageTypes';
@@ -754,6 +760,36 @@ export const MessageReactions = defineTable<
 	name: 'message_reactions',
 	columns: MESSAGE_REACTION_COLUMNS,
 	primaryKey: ['channel_id', 'bucket', 'message_id', 'emoji_id', 'emoji_name', 'user_id'],
+	partitionKey: ['channel_id', 'bucket'],
+});
+export const MessageReactionCounts = defineTable<
+	MessageReactionCountRow,
+	'channel_id' | 'bucket' | 'message_id' | 'cutoff' | 'emoji_id' | 'emoji_name',
+	'channel_id' | 'bucket'
+>({
+	name: 'message_reaction_counts',
+	columns: MESSAGE_REACTION_COUNT_COLUMNS,
+	primaryKey: ['channel_id', 'bucket', 'message_id', 'cutoff', 'emoji_id', 'emoji_name'],
+	partitionKey: ['channel_id', 'bucket'],
+});
+export const MessageReactionCountState = defineTable<
+	MessageReactionCountStateRow,
+	'channel_id' | 'bucket' | 'message_id',
+	'channel_id' | 'bucket'
+>({
+	name: 'message_reaction_count_state',
+	columns: MESSAGE_REACTION_COUNT_STATE_COLUMNS,
+	primaryKey: ['channel_id', 'bucket', 'message_id'],
+	partitionKey: ['channel_id', 'bucket'],
+});
+export const MessageReactionEmojis = defineTable<
+	MessageReactionEmojiRow,
+	'channel_id' | 'bucket' | 'message_id' | 'emoji_id' | 'emoji_name',
+	'channel_id' | 'bucket'
+>({
+	name: 'message_reaction_emojis',
+	columns: MESSAGE_REACTION_EMOJI_COLUMNS,
+	primaryKey: ['channel_id', 'bucket', 'message_id', 'emoji_id', 'emoji_name'],
 	partitionKey: ['channel_id', 'bucket'],
 });
 export const AttachmentLookup = defineTable<AttachmentLookupRow, 'channel_id' | 'attachment_id' | 'filename'>({

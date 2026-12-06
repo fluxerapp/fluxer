@@ -209,9 +209,8 @@ export const StageSidebarGroup = observer(function StageSidebarGroup({channel}: 
 	const hidden = StageStartDraft.hidesConnection(channel.id) ? VoiceRuntime.connectionId : null;
 	const live = StageChannels.isLive(channel.id);
 	const inThisStage = guildId !== null && VoiceRuntime.guildId === guildId && VoiceRuntime.channelId === channel.id;
-	const ended = !inThisStage && !live && StageChannels.hasEnded(channel.id);
-	const speakers = ended ? [] : entries.filter((entry) => entry.connectionId !== hidden);
-	const listening = ended ? 0 : stageListenerCount(channel, counts.listeners);
+	const speakers = entries.filter((entry) => entry.connectionId !== hidden);
+	const listening = stageListenerCount(channel, counts.listeners);
 	const nobodyOnStage = live && speakers.length === 0 && !StageLiveCardDismissals.isOnCard(channel.id);
 	const listeningHere = inThisStage && !speakers.some((entry) => entry.isLocal);
 	const visible = guildId !== null && (speakers.length > 0 || listening > 0 || nobodyOnStage);

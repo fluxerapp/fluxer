@@ -2063,6 +2063,10 @@ DO UPDATE SET partition_key = EXCLUDED.partition_key, row_data = ${MERGED_ROW_DA
 	}
 
 	private async patch(meta: KvQueryMeta, params: CassandraParams, db: PostgresQueryable): Promise<void> {
+		if (meta.increment) {
+			await this.increment(meta, params, db);
+			return;
+		}
 		const key = rowKeyFromParams(meta, params);
 		const incoming = paramsRow(params, (meta.pkColumns ?? meta.table.primaryKey) as ReadonlyArray<string>);
 		for (const column of meta.patchKeys ?? []) {
@@ -2093,6 +2097,31 @@ DO UPDATE SET partition_key = EXCLUDED.partition_key, row_data = ${MERGED_ROW_DA
 				sortId(meta, incoming),
 			],
 			statementName,
+		);
+	}
+
+	private async increment(meta: KvQueryMeta, params: CassandraParams, db: PostgresQueryable): Promise<void> {
+		const [column] = meta.patchKeys ?? [];
+		if (column === undefined || meta.patchKeys?.length !== 1 || typeof params[column] !== 'bigint') {
+			throw new Error(`Counter increments need exactly one bigint column: ${meta.table.name}`);
+		}
+		const incoming = paramsRow(params, (meta.pkColumns ?? meta.table.primaryKey) as ReadonlyArray<string>);
+		incoming[column] = params[column];
+		await db.query(
+			`INSERT INTO ${this.table} AS kv (table_name, partition_key, row_key, row_data, expires_at, sort_id, updated_at)
+VALUES ($1, $2, $3, $4::jsonb, NULL, $5::bigint, now())
+ON CONFLICT (table_name, row_key)
+DO UPDATE SET row_data = kv.row_data || jsonb_build_object($6::text, jsonb_build_object('${ENCODED_TYPE_KEY}', 'bigint', 'value', (COALESCE((kv.row_data -> $6::text ->> 'value')::bigint, 0) + $7::bigint)::text)), updated_at = now()`,
+			[
+				meta.table.name,
+				partitionKey(meta, incoming),
+				rowKey(meta, incoming),
+				JSON.stringify(encodeRow(incoming)),
+				sortId(meta, incoming),
+				column,
+				(params[column] as bigint).toString(),
+			],
+			'kv_increment',
 		);
 	}
 

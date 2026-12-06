@@ -3,6 +3,8 @@
 use crate::mention_extractor::{
     MessageMentions, extend_mentions_from_markdown, extract_mentions_from_markdown,
 };
+use crate::reaction_count_store::CountStore;
+use crate::reaction_counts::{ReactionCountConfig, ReactionCountMode, ReactionCounts};
 use crate::types::{
     ApiChannelMentionResponse, ApiEmbedAuthorResponse, ApiEmbedFieldResponse,
     ApiEmbedFooterResponse, ApiEmbedMediaResponse, ApiEmbedProviderResponse,
@@ -33,7 +35,6 @@ use scylla::response::query_result::QueryRowsResult;
 use scylla::statement::prepared::PreparedStatement;
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
-#[cfg(feature = "scylla")]
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 #[cfg(feature = "scylla")]
@@ -156,6 +157,7 @@ enum MessagesStorage {
 #[derive(Clone)]
 struct PostgresMessagesStorage {
     kv: postgres::KvClient,
+    reaction_counts: Option<Arc<ReactionCounts>>,
 }
 
 #[cfg(feature = "scylla")]
@@ -176,6 +178,7 @@ struct ScyllaMessagesStorage {
     stmt_get_attachment_decay: PreparedStatement,
     stmt_get_attachment_decay_many: PreparedStatement,
     stmt_delete_message: PreparedStatement,
+    reaction_counts: Option<Arc<ReactionCounts>>,
 }
 
 #[cfg_attr(feature = "scylla", derive(DeserializeRow))]
@@ -435,15 +438,33 @@ struct MessageMentionContext {
 }
 
 impl<T: Transport> MessagesShard<T> {
-    pub fn new_postgres(kv: postgres::KvClient, transport: T) -> anyhow::Result<Self> {
+    pub fn new_postgres(
+        kv: postgres::KvClient,
+        transport: T,
+        reaction_count_config: ReactionCountConfig,
+    ) -> anyhow::Result<Self> {
+        let reaction_counts = match reaction_count_config.mode {
+            ReactionCountMode::Off => None,
+            ReactionCountMode::Recount | ReactionCountMode::Serve => Some(ReactionCounts::new(
+                CountStore::postgres(kv.clone()),
+                reaction_count_config,
+            )),
+        };
         Ok(Self {
-            storage: MessagesStorage::Postgres(PostgresMessagesStorage { kv }),
+            storage: MessagesStorage::Postgres(PostgresMessagesStorage {
+                kv,
+                reaction_counts,
+            }),
             transport,
         })
     }
 
     #[cfg(feature = "scylla")]
-    pub async fn new_scylla(db: Arc<Session>, transport: T) -> anyhow::Result<Self> {
+    pub async fn new_scylla(
+        db: Arc<Session>,
+        transport: T,
+        reaction_count_config: ReactionCountConfig,
+    ) -> anyhow::Result<Self> {
         let stmt_get_by_id = db
             .prepare(format!(
                 "SELECT {MESSAGE_COLUMNS} FROM messages WHERE channel_id = ? AND bucket = ? AND message_id = ? LIMIT 1"
@@ -512,6 +533,13 @@ impl<T: Transport> MessagesShard<T> {
         let stmt_delete_message = db
             .prepare("DELETE FROM messages WHERE channel_id = ? AND bucket = ? AND message_id = ?")
             .await?;
+        let reaction_counts = match reaction_count_config.mode {
+            ReactionCountMode::Off => None,
+            ReactionCountMode::Recount | ReactionCountMode::Serve => Some(ReactionCounts::new(
+                CountStore::scylla(Arc::clone(&db)).await?,
+                reaction_count_config,
+            )),
+        };
 
         Ok(Self {
             storage: MessagesStorage::Scylla(Box::new(ScyllaMessagesStorage {
@@ -530,6 +558,7 @@ impl<T: Transport> MessagesShard<T> {
                 stmt_get_attachment_decay,
                 stmt_get_attachment_decay_many,
                 stmt_delete_message,
+                reaction_counts,
             })),
             transport,
         })
@@ -2081,6 +2110,31 @@ impl PostgresMessagesStorage {
         message_ids: Vec<i64>,
         viewer_user_id: i64,
     ) -> HashMap<i64, Vec<ApiMessageReactionResponse>> {
+        let Some(reaction_counts) = &self.reaction_counts else {
+            return self
+                .fetch_all_reactions(channel_id, bucket, message_ids, viewer_user_id)
+                .await;
+        };
+        let counted = reaction_counts
+            .read(channel_id, bucket, &message_ids, viewer_user_id)
+            .await;
+        let mut reactions = counted.reactions;
+        if !counted.uncounted.is_empty() {
+            reactions.extend(
+                self.fetch_all_reactions(channel_id, bucket, counted.uncounted, viewer_user_id)
+                    .await,
+            );
+        }
+        reactions
+    }
+
+    async fn fetch_all_reactions(
+        &self,
+        channel_id: i64,
+        bucket: i32,
+        message_ids: Vec<i64>,
+        viewer_user_id: i64,
+    ) -> HashMap<i64, Vec<ApiMessageReactionResponse>> {
         let wanted = message_ids.into_iter().collect::<HashSet<_>>();
         if wanted.is_empty() {
             return HashMap::new();
@@ -2229,6 +2283,38 @@ impl ScyllaMessagesStorage {
     }
 
     async fn fetch_reactions_for_message_batch(
+        &self,
+        channel_id: i64,
+        bucket: i32,
+        message_ids: Vec<i64>,
+        viewer_user_id: i64,
+        budget: &AtomicUsize,
+    ) -> HashMap<i64, Vec<ApiMessageReactionResponse>> {
+        let Some(reaction_counts) = &self.reaction_counts else {
+            return self
+                .fetch_bounded_reactions(channel_id, bucket, message_ids, viewer_user_id, budget)
+                .await;
+        };
+        let counted = reaction_counts
+            .read(channel_id, bucket, &message_ids, viewer_user_id)
+            .await;
+        let mut reactions = counted.reactions;
+        if !counted.uncounted.is_empty() {
+            reactions.extend(
+                self.fetch_bounded_reactions(
+                    channel_id,
+                    bucket,
+                    counted.uncounted,
+                    viewer_user_id,
+                    budget,
+                )
+                .await,
+            );
+        }
+        reactions
+    }
+
+    async fn fetch_bounded_reactions(
         &self,
         channel_id: i64,
         bucket: i32,

@@ -306,7 +306,7 @@ export const StageMenuButton = observer(function StageMenuButton({
 	const groups = groupActions(stageMenuActions(channel, i18n, onOpenChat));
 	const renderMenu = ({onClose}: {onClose: () => void}) => (
 		<>
-			{groups.map((group) => (
+			{groupActions(stageMenuActions(channel, i18n, onOpenChat)).map((group) => (
 				<MenuGroup key={group[0]?.key} data-flx="voice.stage.stage-header.handle-click.menu-group">
 					{group.map((action) =>
 						action.checked === undefined ? (

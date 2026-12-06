@@ -102,6 +102,7 @@ export interface KvQueryMeta<Row extends object = Record<string, unknown>> {
 	conditions?: ReadonlyArray<KvQueryCondition<Row>>;
 	batchEntries?: ReadonlyArray<KvConditionalBatchEntry<Row>>;
 	ifNotExists?: boolean;
+	increment?: boolean;
 }
 
 export interface KvAdvance {
@@ -218,6 +219,7 @@ export interface Table<Row extends object, PK extends ColumnName<Row>, PartKey e
 			[K in Exclude<ColumnName<Row>, PK>]: DbOp<RowValue<Row, K>>;
 		}>,
 	): PreparedQuery;
+	incrementByPk(pk: Pick<Row, PK>, column: Exclude<ColumnName<Row>, PK>, amount: bigint): PreparedQuery;
 	conditionalPatchByPk(
 		pk: Pick<Row, PK>,
 		patch: Partial<{

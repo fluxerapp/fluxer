@@ -1201,11 +1201,15 @@ msgstr "{count, plural, =0 {Belum ada yang mendengarkan} other {# mendengarkan}}
 msgid "{count, plural, =1 {Bought {date}} other {# passes, bought {date}}}"
 msgstr "{count, plural, =1 {Dibeli {date}} other {# pass, dibeli {date}}}"
 
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
+msgid "{count, plural, one {... (# column left)} other {... (# columns left)}}"
+msgstr "{count, plural, one {... (# kolom tersisa)} other {... (# kolom tersisa)}}"
+
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
 msgid "{count, plural, one {... (# line left)} other {... (# lines left)}}"
 msgstr "{count, plural, one {... (# baris tersisa)} other {... (# baris tersisa)}}"
 
-#: src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx
+#: src/features/channel/components/embeds/attachments/CsvAttachmentTablePanel.tsx
 msgid "{count, plural, one {... (# row left)} other {... (# rows left)}}"
 msgstr "{count, plural, one {... (# baris tersisa)} other {... (# baris tersisa)}}"
 
@@ -5851,15 +5855,15 @@ msgstr "Tanya apa saja tentang pembaruan berikutnya"
 msgid "Ask to go on stage"
 msgstr "Undang ke panggung"
 
-#. Permission description in the role/permission editor for the Request to Speak permission at community scope. Stage moderators are members who can manage the channel, mute members and move members.
+#. Permission description in the role/permission editor for the Request to Speak permission at community scope. The quoted names are the community-scope permission names, use the same translations as those permission names.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "Ask to speak in stage channels. Stage moderators decide who becomes a speaker."
-msgstr ""
+msgid "Ask to speak in stage channels. Members with the \"Manage channels\", \"Mute members\" and \"Move members\" permissions are stage moderators and decide who becomes a speaker."
+msgstr "Minta izin bicara di saluran panggung. Anggota dengan izin \"Kelola saluran\", \"Bisukan anggota\", dan \"Pindahkan anggota\" adalah moderator panggung dan menentukan siapa yang naik ke panggung."
 
-#. Permission description in the channel-scoped permissions editor for the Request to Speak permission.
+#. Permission description in the channel-scoped permissions editor for the Request to Speak permission. The quoted names are the channel-scope permission names, use the same translations as those permission names.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "Ask to speak in this stage. Stage moderators decide who becomes a speaker."
-msgstr ""
+msgid "Ask to speak in this stage. Members with the \"Manage channel\", \"Mute members\" and \"Move members\" permissions are stage moderators and decide who becomes a speaker."
+msgstr "Minta izin bicara di panggung ini. Anggota dengan izin \"Kelola saluran\", \"Bisukan anggota\", dan \"Pindahkan anggota\" adalah moderator panggung dan menentukan siapa yang naik ke panggung."
 
 #. Detail next to an uploaded theme asset in the completion list of the quick CSS editor.
 #: src/features/theme_settings/editor/CssCompletions.ts
@@ -16053,11 +16057,6 @@ msgstr "Enkripsi end-to-end tidak tersedia karena ada peserta yang tidak didukun
 msgid "End-to-end encryption is unavailable because an unsupported participant is in this voice channel."
 msgstr "Enkripsi end-to-end tidak tersedia karena ada peserta yang tidak didukung di saluran suara ini."
 
-#. On the stage card at the top of the channel list after the stage ended, in place of the audience count. {time} is the time of day the stage ended, for example 14:05.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Ended at {time}"
-msgstr "Berakhir pukul {time}"
-
 #. Voice stats field label (mobile voice lobby). Shows the voice server endpoint hostname.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Endpoint"
@@ -24633,6 +24632,11 @@ msgstr "Musik"
 msgid "Music is off in streamer mode"
 msgstr "Musik mati dalam mode streamer"
 
+#. Tooltip of the stage music button while the stage is live. The music only plays while people wait for the stage to start, so the button does nothing until the stage ends.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off while the stage is live"
+msgstr "Musik mati selama panggung sedang siaran langsung"
+
 #. Tooltip of the stage music button while you are deafened. The button does nothing then, and the music comes back as before when you undeafen.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Music is off while you are deafened"
@@ -25798,7 +25802,9 @@ msgstr "Tidak ada postingan yang cocok"
 msgid "No mentions yet"
 msgstr "Belum ada sebutan"
 
+#. Toast shown in a voice call when the microphone cannot start because no input device is connected. The mute state still changes.
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
+#: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "No microphone found"
 msgstr "Tidak ada mikrofon yang ditemukan"
 
@@ -39864,14 +39870,9 @@ msgstr "Permintaan masuk ini kedaluwarsa atau dibatalkan di aplikasi {productNam
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
 msgstr ""
 
-#. Shown for a few minutes after a live stage ended: on the stage screen, as the status line of the card at the top of the channel list, and under the stage channel in the channel list.
+#. Shown under the stage channel in the channel list for a few minutes after a live stage ended, and briefly in the voice panel spot when the end disconnected you.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage has ended"
-msgstr ""
-
-#. Shown in the speakers section to people still in a stage channel for a few minutes after the live stage ended.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "This stage has ended."
 msgstr ""
 
 #. Shown in a stage channel when no stage is live. A stage is a live event where a few speakers talk to an audience.
@@ -40953,7 +40954,7 @@ msgstr "Matikan streaming perangkat"
 msgid "Turn off DMs between members who aren't friends"
 msgstr "Nonaktifkan DM antar-anggota yang tidak berteman"
 
-#. Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music can play any time you are in a stage. Only affects the person who clicks it, until they leave the stage.
+#. Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music plays while you wait for the stage to start. Only affects the person who clicks it, until they leave the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Turn off music"
 msgstr "Matikan musik"

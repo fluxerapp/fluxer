@@ -2,7 +2,8 @@
 
 import {
 	buildCsvTableNode,
-	type CsvRows,
+	type CsvPreview,
+	getCsvPreviewLayout,
 } from '@app/features/channel/components/embeds/attachments/CsvAttachmentPreviewUtils';
 import styles from '@app/features/channel/components/embeds/attachments/TextualAttachmentPreview.module.css';
 import {
@@ -17,7 +18,7 @@ import {MarkdownContext} from '@app/features/messaging/components/markdown/rende
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {CopyButton} from '@app/features/ui/components/CopyButton';
 import {Spinner} from '@app/features/ui/components/Spinner';
-import {msg} from '@lingui/core/macro';
+import {msg, plural} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {WarningCircleIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
@@ -38,8 +39,9 @@ interface CsvAttachmentTablePanelProps {
 	copyTextContent?: string | null;
 	fillAvailableSpace?: boolean;
 	isExpanded: boolean;
+	maxRows: number;
+	preview: CsvPreview | null;
 	previewError: PreviewError | null;
-	rows: CsvRows | null;
 	status: PreviewStatus;
 	visibleLineCount: number;
 	wrapperClassName?: string;
@@ -50,13 +52,41 @@ export function CsvAttachmentTablePanel({
 	copyTextContent,
 	fillAvailableSpace = false,
 	isExpanded,
+	maxRows,
+	preview,
 	previewError,
-	rows,
 	status,
 	visibleLineCount,
 	wrapperClassName,
 }: CsvAttachmentTablePanelProps) {
 	const {i18n} = useLingui();
+	const tableNode = useMemo(() => {
+		if (preview === null) {
+			return null;
+		}
+		const layout = getCsvPreviewLayout(preview, maxRows);
+		const hiddenColumnsLabel =
+			layout.hiddenColumnCount > 0
+				? plural(
+						{count: layout.hiddenColumnCount},
+						{
+							one: '... (# column left)',
+							other: '... (# columns left)',
+						},
+					)
+				: null;
+		const hiddenRowsLabel =
+			isExpanded && layout.hiddenRowCount > 0
+				? plural(
+						{count: layout.hiddenRowCount},
+						{
+							one: '... (# row left)',
+							other: '... (# rows left)',
+						},
+					)
+				: null;
+		return buildCsvTableNode(preview, layout, hiddenColumnsLabel, hiddenRowsLabel);
+	}, [i18n.locale, isExpanded, maxRows, preview]);
 	const panelStyle = useMemo<PreviewPanelStyle>(
 		() => ({
 			'--preview-visible-lines': `${Math.max(visibleLineCount, 1)}`,
@@ -88,7 +118,7 @@ export function CsvAttachmentTablePanel({
 			</div>
 		);
 	}
-	if (rows === null) {
+	if (tableNode === null) {
 		return (
 			<div
 				className={clsx(styles.previewSurface, wrapperClassName)}
@@ -104,7 +134,6 @@ export function CsvAttachmentTablePanel({
 			</div>
 		);
 	}
-	const tableNode = buildCsvTableNode(rows);
 	const renderedTable = render([tableNode], {
 		context: MarkdownContext.STANDARD_WITHOUT_JUMBO,
 		disableInteractions: true,

@@ -18,7 +18,6 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {useLayoutHeldUntilInput} from '@app/features/ui/hooks/useLayoutHeldUntilInput';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
-import * as DateUtils from '@app/features/user/utils/DateFormatting';
 import * as StageCommands from '@app/features/voice/commands/StageCommands';
 import tokens from '@app/features/voice/components/stage/StageTokens.module.css';
 import {openStageTopicModal, openStartStageDraft} from '@app/features/voice/components/stage/StageTopicModal';
@@ -36,9 +35,7 @@ import {
 	REQUEST_TO_SPEAK_DESCRIPTOR,
 	SPEAK_ON_STAGE_DESCRIPTOR,
 	STAGE_AUDIENCE_COUNT_DESCRIPTOR,
-	STAGE_ENDED_DESCRIPTOR,
 	STAGE_LIVE_CARD_DISMISS_DESCRIPTOR,
-	STAGE_LIVE_CARD_ENDED_AT_DESCRIPTOR,
 	STAGE_LIVE_CARD_HIDDEN_DESCRIPTOR,
 	STAGE_LIVE_CARD_JOINING_DESCRIPTOR,
 	STAGE_LIVE_CARD_LISTENING_DESCRIPTOR,
@@ -54,12 +51,12 @@ import {
 import {canManageStageSpeakers, canModerateStage, canRequestToSpeak} from '@app/features/voice/utils/StageUtils';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {useLingui} from '@lingui/react/macro';
-import {ClockIcon, HeadphonesIcon, XIcon} from '@phosphor-icons/react';
+import {HeadphonesIcon, XIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {type MouseEvent, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 
-type CardKind = 'live' | 'waiting' | 'ended';
+type CardKind = 'live' | 'waiting';
 
 interface StageLiveSlotProps {
 	readonly guild: Guild;
@@ -149,8 +146,7 @@ const StageLiveCardBody = observer(function StageLiveCardBody({
 	const guildId = channel.guildId ?? null;
 	const counts = useStageCounts(guildId, channel.id);
 	const listeners = stageListenerCount(channel, counts.listeners);
-	const liveSpeakers = useVoiceParticipantAvatarEntries({guildId, channelId: channel.id});
-	const speakers = kind === 'ended' ? [] : liveSpeakers;
+	const speakers = useVoiceParticipantAvatarEntries({guildId, channelId: channel.id});
 	const {isPending, startConnection} = usePendingVoiceConnection({guildId, channelId: channel.id});
 	const [rolePending, setRolePending] = useState(false);
 	const channelName = channel.name ?? '';
@@ -162,7 +158,6 @@ const StageLiveCardBody = observer(function StageLiveCardBody({
 	const canConnect = Permission.can(Permissions.CONNECT, channel);
 	const moderator = canModerateStage(channel);
 	const role = inStage ? StageOptimisticRoles.roleOf(VoiceRuntime.getCurrentUserVoiceState(guildId)) : 'audience';
-	const endedAt = kind === 'ended' ? StageChannels.getEndedAt(channel.id) : null;
 	const openStage = () => NavigationCommands.selectChannel(guildId ?? undefined, channel.id);
 	const joinStage = () => {
 		startConnection({skipConfirm: true});
@@ -206,7 +201,7 @@ const StageLiveCardBody = observer(function StageLiveCardBody({
 	if (hidden) {
 		actionId = 'show';
 		action = restore;
-	} else if (kind !== 'live' && moderator && canConnect && (kind === 'ended' || inStage)) {
+	} else if (kind === 'waiting' && moderator && canConnect && inStage) {
 		actionId = 'start';
 		action = startStage;
 	} else if (kind === 'live' && canConnect && !inStage) {
@@ -232,17 +227,12 @@ const StageLiveCardBody = observer(function StageLiveCardBody({
 	const inactive = action == null || busy;
 	const topicIsLink = kind === 'live' && !viewing && !hidden;
 	let status = i18n._(STAGE_LIVE_NOW_DESCRIPTOR);
-	if (kind === 'ended') status = i18n._(STAGE_ENDED_DESCRIPTOR);
 	if (kind === 'waiting') status = i18n._(STAGE_WAITING_TITLE_DESCRIPTOR);
 	if (hidden) status = i18n._(STAGE_LIVE_CARD_HIDDEN_DESCRIPTOR);
 	const noTopic = card.topic === '';
 	const topic = noTopic ? i18n._(STAGE_LIVE_CARD_NO_TOPIC_DESCRIPTOR) : card.topic;
 	const speakerLine = stageSpeakerLine(i18n, speakers, guildId, channel.id);
-	const audienceText =
-		endedAt != null
-			? i18n._(STAGE_LIVE_CARD_ENDED_AT_DESCRIPTOR, {time: DateUtils.getFormattedTime(endedAt)})
-			: i18n._(STAGE_AUDIENCE_COUNT_DESCRIPTOR, {count: listeners});
-	const AudienceIcon = endedAt != null ? ClockIcon : HeadphonesIcon;
+	const audienceText = i18n._(STAGE_AUDIENCE_COUNT_DESCRIPTOR, {count: listeners});
 	return (
 		<section className={styles.card} aria-labelledby={`${statusId} ${topicId}`} data-flx="app.stage-live-card.card">
 			<div className={styles.cardContent} data-flx="app.stage-live-card.content">
@@ -303,7 +293,7 @@ const StageLiveCardBody = observer(function StageLiveCardBody({
 						{channelName}
 					</span>
 					<span className={styles.separator} aria-hidden={true} data-flx="app.stage-live-card.separator" />
-					<AudienceIcon
+					<HeadphonesIcon
 						className={styles.metaIcon}
 						weight="fill"
 						aria-hidden={true}
@@ -377,8 +367,6 @@ const StageLiveCard = observer(function StageLiveCard({guild, selectedChannelId}
 			rememberedRef.current = null;
 		} else if (connected?.id === channel.id) {
 			desired = cardState('waiting', channel, '', instanceId);
-		} else if (StageChannels.hasEnded(channel.id)) {
-			desired = cardState('ended', channel, remembered.instance.topic, instanceId);
 		} else {
 			rememberedRef.current = null;
 		}

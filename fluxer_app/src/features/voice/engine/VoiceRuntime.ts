@@ -146,15 +146,11 @@ class VoiceRuntime extends Store {
 		return this.connection.reconnecting;
 	}
 
-	isMicrophoneFailureLatched(): boolean {
-		return this.engine?.isMicrophoneFailureLatched() === true;
-	}
-
 	getMuteReason(voiceState: VoiceState | null): VoiceEngineV2AppVoiceMuteReason {
 		return selectVoiceEngineV2AppMuteReason({
 			voiceState,
 			permissionMuted: isVoicePermissionMuteActive(voiceState, this.guildId, this.channelId),
-			audio: getVoiceAudioControlsFromAppState(this.isMicrophoneFailureLatched()),
+			audio: getVoiceAudioControlsFromAppState(),
 		});
 	}
 

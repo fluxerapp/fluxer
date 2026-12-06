@@ -171,34 +171,26 @@ export function shouldPrepareMicrophoneForVoiceConnect({
 	channelId,
 	selfMute,
 	selfDeaf,
-	hasUserSetMute,
-	mutedByPermission,
 }: {
 	guildId: string | null | undefined;
 	channelId: string | null | undefined;
 	selfMute: boolean;
 	selfDeaf: boolean;
-	hasUserSetMute?: boolean;
-	mutedByPermission?: boolean;
 }): boolean {
-	const canRequestForPermissionMute = mutedByPermission === true && hasUserSetMute !== true;
-	return (!selfMute || canRequestForPermissionMute) && !selfDeaf && !isVoiceSpeakPermissionDenied(guildId, channelId);
+	return !selfMute && !selfDeaf && !isVoiceSpeakPermissionDenied(guildId, channelId);
 }
 
 export function resolveVoiceStateSelfMute({
 	guildId,
 	channelId,
-	microphoneGranted,
 	requestedSelfMute,
 	effectiveSelfMute,
 }: {
 	guildId: string | null | undefined;
 	channelId: string | null | undefined;
-	microphoneGranted: boolean;
 	requestedSelfMute?: boolean;
 	effectiveSelfMute: boolean;
 }): boolean {
 	if (isVoiceSpeakPermissionDenied(guildId, channelId)) return true;
-	if (!microphoneGranted) return true;
 	return requestedSelfMute ?? effectiveSelfMute;
 }
