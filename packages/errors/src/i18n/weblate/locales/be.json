@@ -514,7 +514,6 @@
 	"operator_pass.unknown_release_entry": "Гэтага ўліковага запісу няма ў тым апублікаваным спісе аператараў.",
 	"operator_pass.unknown_wall_entry": "У гэтага ўліковага запісу няма імя на сцяне аператараў.",
 	"operator_pass.visionary_unavailable": "Гэты ўліковы запіс зараз не можа ўключыць Operator Pass, які ідзе разам з Visionary.",
-	"operator_pass.waitlist_token_invalid": "Гэта спасылка для спіса чакання несапраўдная.",
 	"operator_pass.wall_name_rejected": "Мы не можам паказаць гэта імя на сцяне аператараў. Выберыце іншае.",
 	"operator_pass.wall_name_required": "Увядзіце імя для сцяны аператараў або выберыце не паказвацца на ёй.",
 	"operator_pass.wall_quote_invalid": "Цытата можа мець да 80 сімвалаў у адным радку, без схаваных і кіроўных сімвалаў.",

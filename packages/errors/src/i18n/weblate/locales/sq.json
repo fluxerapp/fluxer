@@ -514,7 +514,6 @@
 	"operator_pass.unknown_release_entry": "Kjo llogari nuk është në atë listë të publikuar të Operatorëve.",
 	"operator_pass.unknown_wall_entry": "Kjo llogari nuk ka emër në murin e Operatorëve.",
 	"operator_pass.visionary_unavailable": "Kjo llogari nuk mund ta aktivizojë tani Operator Pass që vjen me Visionary.",
-	"operator_pass.waitlist_token_invalid": "Kjo lidhje e listës së pritjes është e pavlefshme.",
 	"operator_pass.wall_name_rejected": "Nuk mund ta shfaqim këtë emër në murin e Operatorëve. Zgjidh një tjetër.",
 	"operator_pass.wall_name_required": "Shkruaj një emër për murin e Operatorëve ose zgjidh të mos shfaqesh.",
 	"operator_pass.wall_quote_invalid": "Një citim mund të ketë deri në 80 karaktere në një rresht, pa karaktere të fshehura ose kontrolli.",

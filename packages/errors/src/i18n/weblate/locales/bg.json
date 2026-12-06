@@ -514,7 +514,6 @@
 	"operator_pass.unknown_release_entry": "Този акаунт не е в този публикуван списък на Operators.",
 	"operator_pass.unknown_wall_entry": "Този акаунт няма име на стената Operators.",
 	"operator_pass.visionary_unavailable": "В момента този акаунт не може да включи Operator Pass, който идва с Visionary.",
-	"operator_pass.waitlist_token_invalid": "Този линк за списъка с чакащи е невалиден.",
 	"operator_pass.wall_name_rejected": "Не можем да покажем това име на стената Operators. Избери друго.",
 	"operator_pass.wall_name_required": "Въведи име за стената Operators или избери да не се показваш на нея.",
 	"operator_pass.wall_quote_invalid": "Цитатът може да е до 80 знака на един ред, без скрити или контролни знаци.",
