@@ -183,7 +183,7 @@ const VoiceCallViewInner = observer(
 			toggleFullscreen: toggleVoiceCallAppFullscreen,
 		} = useVoiceCallAppFullscreen({containerRef});
 		const cornerLift = useVoiceCallCornerLift(containerRef);
-		const [isPointerHudActive, setIsPointerHudActive] = useState(false);
+		const [isPointerHudActive, setIsPointerHudActive] = useState(inPopout);
 		const connectionState = useVoiceEngineConnectionState();
 		const normalizedConnectionState = asVoiceEngineConnectionState(connectionState);
 		const connectionStateText = useConnectionStateText(connectionState);
@@ -359,6 +359,10 @@ const VoiceCallViewInner = observer(
 			}, VOICE_CHROME_PIN_RELEASE_DELAY_MS);
 			return () => window.clearTimeout(timeout);
 		}, [scheduleHudIdleState, wantsChromePinned]);
+		useEffect(() => {
+			if (!inPopout) return;
+			scheduleHudIdleState();
+		}, [inPopout, scheduleHudIdleState]);
 		const handleVoiceRootPointerActivity = useCallback(
 			(event: React.PointerEvent<HTMLDivElement>) => {
 				if (event.pointerType === 'touch') return;
