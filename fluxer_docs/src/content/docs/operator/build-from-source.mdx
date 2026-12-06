@@ -129,3 +129,7 @@ docker buildx build -f packaging/monolith/Dockerfile --target export --output di
 ```
 
 To turn a tarball you already built into an image, run `make image SOURCE=fromdist`. It packages the tarball in `dist` without building again.
+
+## Install on Debian or Proxmox
+
+You don't need to build Fluxer for this. Every release has a Linux tarball for amd64 and arm64 that runs as one systemd service. Follow [Linux by hand](/operator/linux-manual/), or [Proxmox VE](/operator/platforms/proxmox/) for an LXC container or a virtual machine.
