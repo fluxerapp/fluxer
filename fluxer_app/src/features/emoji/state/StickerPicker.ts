@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-	addPendingUse,
 	dedupeBoundedIds,
-	findUsageKey,
 	isValidUsageKey,
+	makeUsageSyncHooks,
 	type PendingUse,
-	prunePendingUses,
-	rankUsageMap,
 	readUsageMap,
-	rebaseWireUsage,
-	recordUse,
+	recordUses,
 	sanitizePendingUses,
 	type UsageMap,
 	type UsageRanking,
+	UsageRankingCache,
 	writeUsageMap,
 } from '@app/features/emoji/state/UsageFrecency';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
@@ -22,7 +19,10 @@ import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
-import {StickerPickerStateSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
+import {
+	type StickerPickerState,
+	StickerPickerStateSchema,
+} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
 import {makeAutoObservable, observableRef} from 'mobx';
 
 type StickerKeyInput = Readonly<Pick<GuildSticker, 'guildId' | 'id'>>;
@@ -44,17 +44,15 @@ class StickerPicker {
 	pendingStickerUses: ReadonlyArray<PendingUse> = [];
 	favoriteStickers: Array<string> = [];
 	collapsedCategories: Array<string> = [];
-	private rankingCache: Readonly<{usage: UsageMap; ranking: UsageRanking}> | null = null;
-	private rankingVersion = 0;
+	private ranking = new UsageRankingCache('general', normalizeStickerUsageKey);
 
 	constructor() {
-		makeAutoObservable<StickerPicker, 'rankingCache' | 'rankingVersion'>(
+		makeAutoObservable<StickerPicker, 'ranking'>(
 			this,
 			{
 				stickerUsage: observableRef,
 				pendingStickerUses: observableRef,
-				rankingCache: false,
-				rankingVersion: false,
+				ranking: false,
 			},
 			{autoBind: true},
 		);
@@ -81,23 +79,23 @@ class StickerPicker {
 				s.favoriteStickers = dedupeBoundedIds(m.favoriteStickerIds, MAX_FAVORITE_STICKERS);
 				s.collapsedCategories = dedupeBoundedIds(m.collapsedCategoryIds, MAX_COLLAPSED_STICKER_CATEGORIES);
 			},
-			mergeRemote: (_local, incoming) => ({
-				usage: rebaseWireUsage(incoming.usage, this.pendingStickerUses, Date.now(), normalizeStickerUsageKey),
-				favoriteStickerIds: [...incoming.favoriteStickerIds],
-				collapsedCategoryIds: [...incoming.collapsedCategoryIds],
-			}),
-			rebaseUnsaved: (local, incoming) => ({
-				usage: rebaseWireUsage(incoming.usage, this.pendingStickerUses, Date.now(), normalizeStickerUsageKey),
-				favoriteStickerIds: [...local.favoriteStickerIds],
-				collapsedCategoryIds: [...local.collapsedCategoryIds],
-			}),
-			onPushed: (s, pushed) => {
-				s.pendingStickerUses = prunePendingUses(
-					s.pendingStickerUses,
-					readUsageMap(pushed.usage, Date.now(), normalizeStickerUsageKey),
-					normalizeStickerUsageKey,
-				);
-			},
+			...makeUsageSyncHooks<StickerPickerState>(
+				[
+					{
+						field: 'usage',
+						read: (m) => m.usage,
+						pending: () => this.pendingStickerUses,
+						setPending: (pending) => {
+							this.pendingStickerUses = pending;
+						},
+						normalize: normalizeStickerUsageKey,
+					},
+				],
+				(m) => ({
+					favoriteStickerIds: [...m.favoriteStickerIds],
+					collapsedCategoryIds: [...m.collapsedCategoryIds],
+				}),
+			),
 		});
 	}
 
@@ -106,22 +104,19 @@ class StickerPicker {
 	}
 
 	private getRanking(): UsageRanking {
-		const usage = this.stickerUsage;
-		if (this.rankingCache?.usage === usage) {
-			return this.rankingCache.ranking;
-		}
-		this.rankingVersion += 1;
-		const ranking = rankUsageMap(usage, Date.now(), this.rankingVersion, 'general', normalizeStickerUsageKey);
-		this.rankingCache = {usage, ranking};
-		return ranking;
+		return this.ranking.get(this.stickerUsage);
 	}
 
 	recordStickerUse(sticker: StickerKeyInput): void {
-		const key = findUsageKey(this.stickerUsage, this.getStickerKey(sticker), normalizeStickerUsageKey);
-		if (key === null) return;
-		const usedAt = Date.now();
-		this.stickerUsage = {...this.stickerUsage, [key]: recordUse(this.stickerUsage[key], usedAt)};
-		this.pendingStickerUses = addPendingUse(this.pendingStickerUses, {key, at: usedAt});
+		const recorded = recordUses(
+			this.stickerUsage,
+			this.pendingStickerUses,
+			[this.getStickerKey(sticker)],
+			Date.now(),
+			normalizeStickerUsageKey,
+		);
+		this.stickerUsage = recorded.usage;
+		this.pendingStickerUses = recorded.pending;
 	}
 
 	toggleFavorite(sticker: StickerKeyInput): void {

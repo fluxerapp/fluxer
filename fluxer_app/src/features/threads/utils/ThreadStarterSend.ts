@@ -44,11 +44,16 @@ export function sendThreadStarter(thread: Channel, payload: ThreadStarterPayload
 		stickers: payload.stickers,
 		favoriteMemeId: payload.favoriteMemeId,
 	});
-	recordExpressionUsageWhenSent(thread.id, sending, {
-		content: payload.content,
-		stickerIds: payload.stickers.map((sticker) => sticker.id),
-		favoriteMemeId: payload.favoriteMemeId,
-	});
+	recordExpressionUsageWhenSent(
+		thread.id,
+		sending,
+		{
+			content: payload.content,
+			stickerIds: payload.stickers.map((sticker) => sticker.id),
+			favoriteMemeId: payload.favoriteMemeId,
+		},
+		payload.nonce,
+	);
 }
 
 function useCooldownSeconds(until: number): number {

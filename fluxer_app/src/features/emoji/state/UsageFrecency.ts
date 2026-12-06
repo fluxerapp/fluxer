@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {Message, MessageInitShape} from '@bufbuild/protobuf';
+import type {GenMessage} from '@bufbuild/protobuf/codegenv2';
 import {MS_PER_DAY} from '@fluxer/date_utils/src/DateConstants';
 
 export type UsageEntry = Readonly<{
@@ -89,7 +91,7 @@ function newestUses(uses: ReadonlyArray<number>): Array<number> {
 	return sorted.length > MAX_RECENT_USES ? sorted.slice(sorted.length - MAX_RECENT_USES) : sorted;
 }
 
-export function recordUse(existing: UsageEntry | undefined, usedAt: number): UsageEntry {
+function recordUse(existing: UsageEntry | undefined, usedAt: number): UsageEntry {
 	return {
 		count: Math.min((existing?.count ?? 0) + 1, MAX_USAGE_COUNT),
 		recentUses: newestUses([...(existing?.recentUses ?? []), usedAt]),
@@ -157,8 +159,27 @@ class UsageIdentityIndex {
 	}
 }
 
-export function findUsageKey(usage: UsageMap, key: string, normalize: UsageKeyNormalizer): string | null {
-	return new UsageIdentityIndex(usage, normalize).resolve(key);
+export function recordUses(
+	usage: UsageMap,
+	pending: ReadonlyArray<PendingUse>,
+	keys: ReadonlyArray<string>,
+	usedAt: number,
+	normalize: UsageKeyNormalizer,
+): {usage: UsageMap; pending: ReadonlyArray<PendingUse>; invalidKeys: Array<string>} {
+	const index = new UsageIdentityIndex(usage, normalize);
+	const next: Record<string, UsageEntry> = {...usage};
+	const invalidKeys: Array<string> = [];
+	let nextPending = pending;
+	for (const rawKey of keys) {
+		const key = index.resolve(rawKey);
+		if (key === null) {
+			invalidKeys.push(rawKey);
+			continue;
+		}
+		next[key] = recordUse(next[key], usedAt);
+		nextPending = addPendingUse(nextPending, {key, at: usedAt});
+	}
+	return {usage: next, pending: nextPending, invalidKeys};
 }
 
 export function readUsageMap(
@@ -218,30 +239,31 @@ function uncoveredPendingUses(
 ): Array<PendingUse> {
 	const index = new UsageIdentityIndex(usage, normalize);
 	const remainingByKey = new Map<string, Map<number, number>>();
-	const uncovered: Array<PendingUse> = [];
-	for (const use of [...pending].sort((a, b) => a.at - b.at)) {
+	const resolved: Array<PendingUse> = [];
+	let lastSaved = -1;
+	for (const use of pending) {
 		const key = index.resolve(use.key);
 		if (key === null) continue;
 		const entry = usage[key];
-		if (!entry) {
-			uncovered.push({key, at: use.at});
-			continue;
+		if (entry) {
+			let remaining = remainingByKey.get(key);
+			if (!remaining) {
+				remaining = new Map();
+				for (const usedAt of entry.recentUses) remaining.set(usedAt, (remaining.get(usedAt) ?? 0) + 1);
+				remainingByKey.set(key, remaining);
+			}
+			const matches = remaining.get(use.at) ?? 0;
+			if (matches > 0) {
+				remaining.set(use.at, matches - 1);
+				lastSaved = resolved.length;
+			}
 		}
-		let remaining = remainingByKey.get(key);
-		if (!remaining) {
-			remaining = new Map();
-			for (const usedAt of entry.recentUses) remaining.set(usedAt, (remaining.get(usedAt) ?? 0) + 1);
-			remainingByKey.set(key, remaining);
-		}
-		const matches = remaining.get(use.at) ?? 0;
-		if (matches > 0) {
-			remaining.set(use.at, matches - 1);
-			continue;
-		}
-		if (entry.recentUses.length >= MAX_RECENT_USES && use.at <= entry.recentUses[0]) continue;
-		uncovered.push({key, at: use.at});
+		resolved.push({key, at: use.at});
 	}
-	return uncovered;
+	while (lastSaved >= 0 && lastSaved + 1 < resolved.length && resolved[lastSaved + 1].at === resolved[lastSaved].at) {
+		lastSaved += 1;
+	}
+	return resolved.slice(lastSaved + 1);
 }
 
 export function replayPendingUses(
@@ -256,15 +278,15 @@ export function replayPendingUses(
 	return replayed;
 }
 
-export function prunePendingUses(
+export function prunePushedUses(
 	pending: ReadonlyArray<PendingUse>,
-	saved: UsageMap,
+	pushed: Readonly<Record<string, WireUsageStat>>,
 	normalize: UsageKeyNormalizer,
 ): Array<PendingUse> {
-	return uncoveredPendingUses(saved, pending, normalize);
+	return uncoveredPendingUses(readUsageMap(pushed, Date.now(), normalize), pending, normalize);
 }
 
-export function addPendingUse(pending: ReadonlyArray<PendingUse>, use: PendingUse): Array<PendingUse> {
+function addPendingUse(pending: ReadonlyArray<PendingUse>, use: PendingUse): Array<PendingUse> {
 	const next = [...pending, use];
 	return next.length > MAX_PENDING_USES ? next.slice(next.length - MAX_PENDING_USES) : next;
 }
@@ -285,10 +307,90 @@ export function sanitizePendingUses(input: unknown): Array<PendingUse> {
 export function rebaseWireUsage(
 	incoming: Readonly<Record<string, WireUsageStat>>,
 	pending: ReadonlyArray<PendingUse>,
-	now: number,
 	normalize: UsageKeyNormalizer,
 ): Record<string, WireUsageStatInit> {
-	return writeUsageMap(replayPendingUses(readUsageMap(incoming, now, normalize), pending, normalize));
+	return writeUsageMap(replayPendingUses(readUsageMap(incoming, Date.now(), normalize), pending, normalize));
+}
+
+function unionUseTimes(a: ReadonlyArray<number>, b: ReadonlyArray<number>): Array<number> {
+	const counts = new Map<number, number>();
+	for (const usedAt of a) counts.set(usedAt, (counts.get(usedAt) ?? 0) + 1);
+	const union = [...a];
+	for (const usedAt of b) {
+		const left = counts.get(usedAt) ?? 0;
+		if (left > 0) {
+			counts.set(usedAt, left - 1);
+			continue;
+		}
+		union.push(usedAt);
+	}
+	return newestUses(union);
+}
+
+function sameUseTimes(a: ReadonlyArray<number>, b: ReadonlyArray<number>): boolean {
+	return a.length === b.length && a.every((usedAt, index) => usedAt === b[index]);
+}
+
+export function mergeSavedWireUsage(
+	local: Readonly<Record<string, WireUsageStat>>,
+	incoming: Readonly<Record<string, WireUsageStat>>,
+	normalize: UsageKeyNormalizer,
+): {usage: Record<string, WireUsageStatInit>; localAdded: boolean} {
+	const now = Date.now();
+	const incomingUsage = readUsageMap(incoming, now, normalize);
+	const localIndex = new Map<string, UsageEntry>();
+	for (const [key, entry] of Object.entries(readUsageMap(local, now, normalize))) {
+		const normalized = normalize(key);
+		if (normalized) localIndex.set(normalized.identity, entry);
+	}
+	const merged: Record<string, UsageEntry> = {};
+	let localAdded = false;
+	for (const [key, entry] of Object.entries(incomingUsage)) {
+		const identity = normalize(key)?.identity;
+		const localEntry = identity === undefined ? undefined : localIndex.get(identity);
+		if (identity !== undefined) localIndex.delete(identity);
+		if (!localEntry) {
+			merged[key] = entry;
+			continue;
+		}
+		const next = {
+			count: Math.max(entry.count, localEntry.count),
+			recentUses: unionUseTimes(entry.recentUses, localEntry.recentUses),
+		};
+		if (next.count !== entry.count || !sameUseTimes(next.recentUses, entry.recentUses)) localAdded = true;
+		merged[key] = next;
+	}
+	for (const [key, entry] of Object.entries(readUsageMap(local, now, normalize))) {
+		const identity = normalize(key)?.identity;
+		if (identity === undefined || !localIndex.has(identity)) continue;
+		merged[key] = entry;
+		localAdded = true;
+	}
+	return {usage: writeUsageMap(merged), localAdded};
+}
+
+const RANKING_REFRESH_MS = 60 * 60 * 1000;
+
+export class UsageRankingCache {
+	private cached: Readonly<{usage: UsageMap; period: number; ranking: UsageRanking}> | null = null;
+	private version = 0;
+
+	constructor(
+		private readonly formula: UsageRankFormula,
+		private readonly normalize: UsageKeyNormalizer,
+	) {}
+
+	get(usage: UsageMap): UsageRanking {
+		const now = Date.now();
+		const period = Math.floor(now / RANKING_REFRESH_MS);
+		if (this.cached?.usage === usage && this.cached.period === period) {
+			return this.cached.ranking;
+		}
+		this.version += 1;
+		const ranking = rankUsageMap(usage, now, this.version, this.formula, this.normalize);
+		this.cached = {usage, period, ranking};
+		return ranking;
+	}
 }
 
 export function rankUsageMap(
@@ -334,4 +436,46 @@ export function dedupeBoundedIds(ids: ReadonlyArray<string>, maxIds: number): Ar
 		if (deduped.length >= maxIds) break;
 	}
 	return deduped;
+}
+
+export type UsageSyncSource<M> = Readonly<{
+	field: string;
+	read(message: M): Readonly<Record<string, WireUsageStat>>;
+	pending(): ReadonlyArray<PendingUse>;
+	setPending(pending: ReadonlyArray<PendingUse>): void;
+	normalize: UsageKeyNormalizer;
+}>;
+
+export function makeUsageSyncHooks<M extends Message>(
+	sources: ReadonlyArray<UsageSyncSource<M>>,
+	lists: (message: M) => Record<string, Array<string>>,
+) {
+	const rebase = (incoming: M) =>
+		Object.fromEntries(
+			sources.map((source) => [
+				source.field,
+				rebaseWireUsage(source.read(incoming), source.pending(), source.normalize),
+			]),
+		);
+	return {
+		mergeRemote: (_local: M, incoming: M) =>
+			({...rebase(incoming), ...lists(incoming)}) as MessageInitShape<GenMessage<M>>,
+		rebaseUnsaved: (local: M, incoming: M) =>
+			({...rebase(incoming), ...lists(local)}) as MessageInitShape<GenMessage<M>>,
+		mergeSettled: (local: M, incoming: M) => {
+			const usage: Record<string, Record<string, WireUsageStatInit>> = {};
+			let localAdded = false;
+			for (const source of sources) {
+				const merged = mergeSavedWireUsage(source.read(local), source.read(incoming), source.normalize);
+				usage[source.field] = merged.usage;
+				localAdded = localAdded || merged.localAdded;
+			}
+			return {...usage, ...lists(localAdded ? local : incoming)} as MessageInitShape<GenMessage<M>>;
+		},
+		onPushed: (_store: unknown, pushed: M) => {
+			for (const source of sources) {
+				source.setPending(prunePushedUses(source.pending(), source.read(pushed), source.normalize));
+			}
+		},
+	};
 }

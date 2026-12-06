@@ -1,26 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-	addPendingUse,
 	dedupeBoundedIds,
-	findUsageKey,
+	makeUsageSyncHooks,
 	normalizePlainUsageKey,
 	type PendingUse,
-	prunePendingUses,
-	rankUsageMap,
 	readUsageMap,
-	rebaseWireUsage,
-	recordUse,
+	recordUses,
 	sanitizePendingUses,
 	type UsageMap,
 	type UsageRanking,
+	UsageRankingCache,
 	writeUsageMap,
 } from '@app/features/emoji/state/UsageFrecency';
 import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
-import {MemesPickerStateSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
+import {
+	type MemesPickerState,
+	MemesPickerStateSchema,
+} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
 import {makeAutoObservable, observableRef} from 'mobx';
 
 const MAX_FRECENT_MEMES = 21;
@@ -33,17 +33,15 @@ class MemesPicker {
 	pendingMemeUses: ReadonlyArray<PendingUse> = [];
 	favoriteMemes: Array<string> = [];
 	collapsedCategories: Array<string> = [];
-	private rankingCache: Readonly<{usage: UsageMap; ranking: UsageRanking}> | null = null;
-	private rankingVersion = 0;
+	private ranking = new UsageRankingCache('general', normalizePlainUsageKey);
 
 	constructor() {
-		makeAutoObservable<MemesPicker, 'rankingCache' | 'rankingVersion'>(
+		makeAutoObservable<MemesPicker, 'ranking'>(
 			this,
 			{
 				memeUsage: observableRef,
 				pendingMemeUses: observableRef,
-				rankingCache: false,
-				rankingVersion: false,
+				ranking: false,
 			},
 			{autoBind: true},
 		);
@@ -70,23 +68,23 @@ class MemesPicker {
 				s.favoriteMemes = dedupeBoundedIds(m.favoriteMemeIds, MAX_FAVORITE_MEMES);
 				s.collapsedCategories = dedupeBoundedIds(m.collapsedCategoryIds, MAX_COLLAPSED_MEME_CATEGORIES);
 			},
-			mergeRemote: (_local, incoming) => ({
-				usage: rebaseWireUsage(incoming.usage, this.pendingMemeUses, Date.now(), normalizePlainUsageKey),
-				favoriteMemeIds: [...incoming.favoriteMemeIds],
-				collapsedCategoryIds: [...incoming.collapsedCategoryIds],
-			}),
-			rebaseUnsaved: (local, incoming) => ({
-				usage: rebaseWireUsage(incoming.usage, this.pendingMemeUses, Date.now(), normalizePlainUsageKey),
-				favoriteMemeIds: [...local.favoriteMemeIds],
-				collapsedCategoryIds: [...local.collapsedCategoryIds],
-			}),
-			onPushed: (s, pushed) => {
-				s.pendingMemeUses = prunePendingUses(
-					s.pendingMemeUses,
-					readUsageMap(pushed.usage, Date.now(), normalizePlainUsageKey),
-					normalizePlainUsageKey,
-				);
-			},
+			...makeUsageSyncHooks<MemesPickerState>(
+				[
+					{
+						field: 'usage',
+						read: (m) => m.usage,
+						pending: () => this.pendingMemeUses,
+						setPending: (pending) => {
+							this.pendingMemeUses = pending;
+						},
+						normalize: normalizePlainUsageKey,
+					},
+				],
+				(m) => ({
+					favoriteMemeIds: [...m.favoriteMemeIds],
+					collapsedCategoryIds: [...m.collapsedCategoryIds],
+				}),
+			),
 		});
 	}
 
@@ -95,22 +93,13 @@ class MemesPicker {
 	}
 
 	private getRanking(): UsageRanking {
-		const usage = this.memeUsage;
-		if (this.rankingCache?.usage === usage) {
-			return this.rankingCache.ranking;
-		}
-		this.rankingVersion += 1;
-		const ranking = rankUsageMap(usage, Date.now(), this.rankingVersion, 'general', normalizePlainUsageKey);
-		this.rankingCache = {usage, ranking};
-		return ranking;
+		return this.ranking.get(this.memeUsage);
 	}
 
 	recordMemeUse(memeId: string): void {
-		const key = findUsageKey(this.memeUsage, memeId, normalizePlainUsageKey);
-		if (key === null) return;
-		const usedAt = Date.now();
-		this.memeUsage = {...this.memeUsage, [key]: recordUse(this.memeUsage[key], usedAt)};
-		this.pendingMemeUses = addPendingUse(this.pendingMemeUses, {key, at: usedAt});
+		const recorded = recordUses(this.memeUsage, this.pendingMemeUses, [memeId], Date.now(), normalizePlainUsageKey);
+		this.memeUsage = recorded.usage;
+		this.pendingMemeUses = recorded.pending;
 	}
 
 	getFrecentMemes(allMemes: ReadonlyArray<FavoriteMeme>, limit: number = MAX_FRECENT_MEMES): Array<FavoriteMeme> {

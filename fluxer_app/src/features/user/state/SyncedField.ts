@@ -23,13 +23,17 @@ interface SyncedFieldUserSettings {
 	getAccountEpoch(): number;
 	getSubPreference<F extends SyncedPreferencesField>(field: F): SyncedPreferences[F] | undefined;
 	setSubPreference<F extends SyncedPreferencesField>(field: F, value: NonNullable<SyncedPreferences[F]>): Promise<void>;
-	setSubPreferenceRebaser<F extends SyncedPreferencesField>(
-		field: F,
-		rebase: (
-			local: NonNullable<SyncedPreferences[F]>,
-			incoming: NonNullable<SyncedPreferences[F]>,
-		) => NonNullable<SyncedPreferences[F]>,
-	): void;
+	setSubPreferenceMergers<F extends SyncedPreferencesField>(field: F, mergers: SyncedPreferenceMergers<F>): void;
+}
+
+type SyncedPreferenceMerge<F extends SyncedPreferencesField> = (
+	local: NonNullable<SyncedPreferences[F]>,
+	incoming: NonNullable<SyncedPreferences[F]>,
+) => NonNullable<SyncedPreferences[F]>;
+
+export interface SyncedPreferenceMergers<F extends SyncedPreferencesField> {
+	readonly rebaseUnsaved?: SyncedPreferenceMerge<F>;
+	readonly mergeSettled?: SyncedPreferenceMerge<F>;
 }
 
 let announceUserSettings: (settings: SyncedFieldUserSettings) => void;
@@ -67,7 +71,9 @@ export interface SyncedFieldConfig<
 	enabled?(): boolean;
 	mergeRemote?(local: M, incoming: M): MessageInitShape<GenMessage<M>>;
 	rebaseUnsaved?(local: M, incoming: M): MessageInitShape<GenMessage<M>>;
-	onPushed?(store: T, pushed: M): void;
+	mergeSettled?(local: M, incoming: M): MessageInitShape<GenMessage<M>>;
+	onPushed?(store: NoInfer<T>, pushed: M): void;
+	onServerLoaded?(store: T): void;
 }
 
 export async function makeSyncedField<
@@ -139,9 +145,18 @@ export async function makeSyncedField<
 			suspend('compare-remote', 'failed to compare the remote snapshot with local state', error);
 		}
 	};
+	let lastRebased: M | null = null;
+	const isOwnRebase = (snapshot: M): boolean => {
+		if (lastRebased == null) return false;
+		try {
+			return equals(schema, snapshot, lastRebased);
+		} catch {
+			return false;
+		}
+	};
 	const applyRemote = (snapshot: M): void => {
 		let effective = snapshot;
-		if (config.mergeRemote && ownerEpoch === observedEpoch) {
+		if (config.mergeRemote && ownerEpoch === observedEpoch && !isOwnRebase(snapshot)) {
 			try {
 				effective = create(schema, config.mergeRemote(buildMessage(), snapshot)) as M;
 			} catch (error) {
@@ -268,14 +283,32 @@ export async function makeSyncedField<
 	}
 	const maxEncodedBytes = config.maxEncodedBytes ?? DEFAULT_SYNCED_FIELD_MAX_ENCODED_BYTES;
 	const UserSettings = await userSettingsReady;
+	const toMerge =
+		(merge: (local: M, incoming: M) => MessageInitShape<GenMessage<M>>): SyncedPreferenceMerge<F> =>
+		(local, incoming) =>
+			create(schema, merge(local as M, incoming as M)) as NonNullable<SyncedPreferences[F]>;
 	const rebaseUnsaved = config.rebaseUnsaved;
-	if (rebaseUnsaved) {
-		UserSettings.setSubPreferenceRebaser(
-			config.field,
-			(local, incoming) =>
-				create(schema, rebaseUnsaved(local as M, incoming as M)) as NonNullable<SyncedPreferences[F]>,
-		);
-	}
+	UserSettings.setSubPreferenceMergers(config.field, {
+		rebaseUnsaved: rebaseUnsaved
+			? (local, incoming) => {
+					const rebased = toMerge(rebaseUnsaved)(local, incoming);
+					lastRebased = rebased as M;
+					return rebased;
+				}
+			: undefined,
+		mergeSettled: config.mergeSettled ? toMerge(config.mergeSettled) : undefined,
+	});
+	let serverLoadedEpoch: number | null = null;
+	const notifyServerLoaded = (epoch: number, hydrated: boolean): void => {
+		if (!config.onServerLoaded || !hydrated || serverLoadedEpoch === epoch || ownerEpoch !== epoch) return;
+		if (!isEnabled() || !selectSyncedFieldMachineModel(machine).isActive) return;
+		serverLoadedEpoch = epoch;
+		try {
+			runInAction(() => config.onServerLoaded?.(store));
+		} catch (error) {
+			logger.error(`${tag}: onServerLoaded threw:`, error);
+		}
+	};
 	const applyDefaultsForAccountChange = (epoch: number, message: M): void => {
 		try {
 			runInAction(() => {
@@ -293,7 +326,7 @@ export async function makeSyncedField<
 				epoch: UserSettings.getAccountEpoch(),
 				hydrated: UserSettings.isHydrated(),
 			}),
-			({snapshot, epoch}) => {
+			({snapshot, epoch, hydrated}) => {
 				observedEpoch = epoch;
 				if (ownerEpoch === null || !isEnabled()) {
 					ownerEpoch = epoch;
@@ -311,6 +344,7 @@ export async function makeSyncedField<
 					enabled: isEnabled(),
 					snapshot,
 				});
+				notifyServerLoaded(epoch, hydrated);
 			},
 			{fireImmediately: true, equals: compareShallow},
 		);

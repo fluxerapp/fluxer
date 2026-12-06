@@ -85,7 +85,11 @@ export interface UserSettingsAccountTransitionCheckpoint {
 }
 
 type SyncedPreferenceValue = NonNullable<SyncedPreferences[SyncedPreferencesField]>;
-type SyncedPreferenceRebaser = (local: SyncedPreferenceValue, incoming: SyncedPreferenceValue) => SyncedPreferenceValue;
+type SyncedPreferenceMerge = (local: SyncedPreferenceValue, incoming: SyncedPreferenceValue) => SyncedPreferenceValue;
+interface SyncedPreferenceMergerSet {
+	readonly rebaseUnsaved?: SyncedPreferenceMerge;
+	readonly mergeSettled?: SyncedPreferenceMerge;
+}
 
 interface AccountScopedSettings {
 	readonly flags: number;
@@ -406,7 +410,7 @@ class UserSettingsState {
 	private accountEpoch = 0;
 	private syncFlushGeneration = 0;
 	private observedLocalSyncedPreferencesRaw: string | null = null;
-	private syncedPreferenceRebasers = new Map<SyncedPreferencesField, SyncedPreferenceRebaser>();
+	private syncedPreferenceMergers = new Map<SyncedPreferencesField, SyncedPreferenceMergerSet>();
 
 	constructor() {
 		makeAutoObservable<
@@ -425,7 +429,7 @@ class UserSettingsState {
 			| 'recentlyAckedSyncedPreferenceFields'
 			| 'syncFlushGeneration'
 			| 'observedLocalSyncedPreferencesRaw'
-			| 'syncedPreferenceRebasers'
+			| 'syncedPreferenceMergers'
 		>(
 			this,
 			{
@@ -443,7 +447,7 @@ class UserSettingsState {
 				recentlyAckedSyncedPreferenceFields: false,
 				syncFlushGeneration: false,
 				observedLocalSyncedPreferencesRaw: false,
-				syncedPreferenceRebasers: false,
+				syncedPreferenceMergers: false,
 			},
 			{autoBind: true},
 		);
@@ -934,14 +938,20 @@ class UserSettingsState {
 		return this.scheduleSyncedPreferencesFlush();
 	}
 
-	setSubPreferenceRebaser<F extends SyncedPreferencesField>(
+	setSubPreferenceMergers<F extends SyncedPreferencesField>(
 		field: F,
-		rebase: (
-			local: NonNullable<SyncedPreferences[F]>,
-			incoming: NonNullable<SyncedPreferences[F]>,
-		) => NonNullable<SyncedPreferences[F]>,
+		mergers: {
+			readonly rebaseUnsaved?: (
+				local: NonNullable<SyncedPreferences[F]>,
+				incoming: NonNullable<SyncedPreferences[F]>,
+			) => NonNullable<SyncedPreferences[F]>;
+			readonly mergeSettled?: (
+				local: NonNullable<SyncedPreferences[F]>,
+				incoming: NonNullable<SyncedPreferences[F]>,
+			) => NonNullable<SyncedPreferences[F]>;
+		},
 	): void {
-		this.syncedPreferenceRebasers.set(field, rebase as unknown as SyncedPreferenceRebaser);
+		this.syncedPreferenceMergers.set(field, mergers as unknown as SyncedPreferenceMergerSet);
 	}
 
 	private rebaseProtectedSyncedPreferences(
@@ -950,19 +960,35 @@ class UserSettingsState {
 		protectedFields: ReadonlySet<SyncedPreferencesField>,
 	): SyncedPreferences {
 		let rebased = merged;
-		for (const [field, rebase] of this.syncedPreferenceRebasers) {
-			if (!protectedFields.has(field)) continue;
+		for (const [field, {rebaseUnsaved}] of this.syncedPreferenceMergers) {
+			if (!rebaseUnsaved || !protectedFields.has(field)) continue;
 			const local = merged[field];
 			const remote = incoming[field];
 			if (local == null || remote == null) continue;
 			try {
-				const next = rebase(local, remote);
-				rebased = {...rebased, [field]: next};
+				rebased = {...rebased, [field]: rebaseUnsaved(local, remote)};
 			} catch (error) {
 				logger.error(`Failed to rebase unsaved synced preference field ${field}:`, error);
 			}
 		}
 		return rebased;
+	}
+
+	private mergeSettledSyncedPreference(
+		field: SyncedPreferencesField,
+		local: SyncedPreferences,
+		incoming: SyncedPreferences,
+	): SyncedPreferences | null {
+		const mergeSettled = this.syncedPreferenceMergers.get(field)?.mergeSettled;
+		const localValue = local[field];
+		const incomingValue = incoming[field];
+		if (!mergeSettled || localValue == null || incomingValue == null) return null;
+		try {
+			return {...incoming, [field]: mergeSettled(localValue, incomingValue)};
+		} catch (error) {
+			logger.error(`Failed to merge saved synced preference field ${field}:`, error);
+			return null;
+		}
 	}
 
 	private markSyncedPreferenceFieldDirty(field: SyncedPreferencesField): void {
@@ -1026,10 +1052,14 @@ class UserSettingsState {
 			recentlyAckedFields,
 			inFlight: this.inFlightSyncedPreferences,
 			syncInFlight: this.syncFlushInFlight,
+			mergeSettled: (field, local, incoming) => this.mergeSettledSyncedPreference(field, local, incoming),
 		});
 		const merged = this.rebaseProtectedSyncedPreferences(engineMerged, normalizedIncoming, protectedFields);
 		for (const field of dirtyFields) {
 			this.markSyncedPreferenceFieldDirty(field);
+		}
+		if (dirtyFields.length > 0 && this.hydrated && !this.syncFlushInFlight) {
+			void this.scheduleSyncedPreferencesFlush();
 		}
 		const wireChanged = !syncedPreferencesEqual(nextWire, this.wireSyncedPreferences);
 		const localChanged = !syncedPreferencesEqual(merged, this.syncedPreferences);

@@ -1,21 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-	addPendingUse,
 	dedupeBoundedIds,
-	findUsageKey,
 	isValidUsageKey,
+	makeUsageSyncHooks,
 	type PendingUse,
-	prunePendingUses,
-	rankUsageMap,
 	readUsageMap,
-	rebaseWireUsage,
-	recordUse,
+	recordUses,
 	sanitizePendingUses,
-	type UsageEntry,
 	type UsageMap,
-	type UsageRankFormula,
 	type UsageRanking,
+	UsageRankingCache,
 	writeUsageMap,
 } from '@app/features/emoji/state/UsageFrecency';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
@@ -73,7 +68,9 @@ const USAGE_SYNC_DEBOUNCE_MS = 1_500;
 const DEFAULT_EMOJI_NAMES = ['thumbsup', 'ok_hand', 'tada', 'heart'];
 const DEFAULT_EMOJI_KEYS = DEFAULT_EMOJI_NAMES.map((name) => `${UNICODE_EMOJI_USAGE_KEY_PREFIX}${name}`);
 
-type RankingCacheEntry = Readonly<{usage: UsageMap; ranking: UsageRanking}>;
+function reactionUsageOrGeneral(message: EmojiPickerState): EmojiPickerState['usage'] {
+	return Object.keys(message.reactionUsage).length > 0 ? message.reactionUsage : message.usage;
+}
 
 class EmojiPicker {
 	emojiUsage: UsageMap = {};
@@ -84,11 +81,11 @@ class EmojiPicker {
 	collapsedCategories: Array<string> = [];
 	private _favoriteSet: Set<string> = new Set();
 	private _collapsedSet: Set<string> = new Set();
-	private rankingCache = new Map<UsageRankFormula, RankingCacheEntry>();
-	private rankingVersion = 0;
+	private generalRanking = new UsageRankingCache('general', normalizeEmojiUsageKey);
+	private reactionRanking = new UsageRankingCache('reaction', normalizeEmojiUsageKey);
 
 	constructor() {
-		makeAutoObservable<EmojiPicker, '_favoriteSet' | '_collapsedSet' | 'rankingCache' | 'rankingVersion'>(
+		makeAutoObservable<EmojiPicker, '_favoriteSet' | '_collapsedSet' | 'generalRanking' | 'reactionRanking'>(
 			this,
 			{
 				emojiUsage: observableRef,
@@ -97,8 +94,8 @@ class EmojiPicker {
 				pendingReactionUses: observableRef,
 				_favoriteSet: false,
 				_collapsedSet: false,
-				rankingCache: false,
-				rankingVersion: false,
+				generalRanking: false,
+				reactionRanking: false,
 			},
 			{autoBind: true},
 		);
@@ -130,29 +127,33 @@ class EmojiPicker {
 				s._favoriteSet = new Set(s.favoriteEmojis);
 				s._collapsedSet = new Set(s.collapsedCategories);
 			},
-			mergeRemote: (_local, incoming) => ({
-				...this.rebaseUsage(incoming),
-				favoriteEmojiIds: [...incoming.favoriteEmojiIds],
-				collapsedCategoryIds: [...incoming.collapsedCategoryIds],
-			}),
-			rebaseUnsaved: (local, incoming) => ({
-				...this.rebaseUsage(incoming),
-				favoriteEmojiIds: [...local.favoriteEmojiIds],
-				collapsedCategoryIds: [...local.collapsedCategoryIds],
-			}),
-			onPushed: (s, pushed) => {
-				const now = Date.now();
-				s.pendingEmojiUses = prunePendingUses(
-					s.pendingEmojiUses,
-					readUsageMap(pushed.usage, now, normalizeEmojiUsageKey),
-					normalizeEmojiUsageKey,
-				);
-				s.pendingReactionUses = prunePendingUses(
-					s.pendingReactionUses,
-					readUsageMap(pushed.reactionUsage, now, normalizeEmojiUsageKey),
-					normalizeEmojiUsageKey,
-				);
-			},
+			...makeUsageSyncHooks<EmojiPickerState>(
+				[
+					{
+						field: 'usage',
+						read: (m) => m.usage,
+						pending: () => this.pendingEmojiUses,
+						setPending: (pending) => {
+							this.pendingEmojiUses = pending;
+						},
+						normalize: normalizeEmojiUsageKey,
+					},
+					{
+						field: 'reactionUsage',
+						read: reactionUsageOrGeneral,
+						pending: () => this.pendingReactionUses,
+						setPending: (pending) => {
+							this.pendingReactionUses = pending;
+						},
+						normalize: normalizeEmojiUsageKey,
+					},
+				],
+				(m) => ({
+					favoriteEmojiIds: [...m.favoriteEmojiIds],
+					collapsedCategoryIds: [...m.collapsedCategoryIds],
+				}),
+			),
+			onServerLoaded: (s) => s.seedDefaultUsage(),
 		});
 		this._favoriteSet = new Set(this.favoriteEmojis);
 		this._collapsedSet = new Set(this.collapsedCategories);
@@ -164,32 +165,21 @@ class EmojiPicker {
 		this.pendingReactionUses = sanitizePendingUses(this.pendingReactionUses);
 	}
 
-	private rebaseUsage(incoming: EmojiPickerState) {
-		const now = Date.now();
-		const reactionSource = Object.keys(incoming.reactionUsage).length > 0 ? incoming.reactionUsage : incoming.usage;
-		return {
-			usage: rebaseWireUsage(incoming.usage, this.pendingEmojiUses, now, normalizeEmojiUsageKey),
-			reactionUsage: rebaseWireUsage(reactionSource, this.pendingReactionUses, now, normalizeEmojiUsageKey),
-		};
-	}
-
-	private getRankingFor(formula: UsageRankFormula, usage: UsageMap): UsageRanking {
-		const cached = this.rankingCache.get(formula);
-		if (cached?.usage === usage) {
-			return cached.ranking;
+	private seedDefaultUsage(): void {
+		if (Object.keys(this.emojiUsage).length === 0 && this.pendingEmojiUses.length === 0) {
+			this.emojiUsage = recordUses({}, [], DEFAULT_EMOJI_KEYS, Date.now(), normalizeEmojiUsageKey).usage;
 		}
-		this.rankingVersion += 1;
-		const ranking = rankUsageMap(usage, Date.now(), this.rankingVersion, formula, normalizeEmojiUsageKey);
-		this.rankingCache.set(formula, {usage, ranking});
-		return ranking;
+		if (Object.keys(this.reactionUsage).length === 0 && this.pendingReactionUses.length === 0) {
+			this.reactionUsage = this.emojiUsage;
+		}
 	}
 
 	getRanking(): UsageRanking {
-		return this.getRankingFor('general', this.emojiUsage);
+		return this.generalRanking.get(this.emojiUsage);
 	}
 
 	getReactionRanking(): UsageRanking {
-		return this.getRankingFor('reaction', this.reactionUsage);
+		return this.reactionRanking.get(this.reactionUsage);
 	}
 
 	private recordUses(
@@ -198,18 +188,11 @@ class EmojiPicker {
 		emojiKeys: ReadonlyArray<string>,
 		usedAt: number,
 	): {usage: UsageMap; pending: ReadonlyArray<PendingUse>} {
-		const next: Record<string, UsageEntry> = {...usage};
-		let nextPending = pending;
-		for (const emojiKey of emojiKeys) {
-			const key = findUsageKey(next, emojiKey, normalizeEmojiUsageKey);
-			if (key === null) {
-				logger.warn(`Ignored usage tracking for invalid emoji key: ${emojiKey}`);
-				continue;
-			}
-			next[key] = recordUse(next[key], usedAt);
-			nextPending = addPendingUse(nextPending, {key, at: usedAt});
+		const recorded = recordUses(usage, pending, emojiKeys, usedAt, normalizeEmojiUsageKey);
+		for (const key of recorded.invalidKeys) {
+			logger.warn(`Ignored usage tracking for invalid emoji key: ${key}`);
 		}
-		return {usage: next, pending: nextPending};
+		return recorded;
 	}
 
 	recordMessageEmojiUses(emojiKeys: ReadonlyArray<string>): void {

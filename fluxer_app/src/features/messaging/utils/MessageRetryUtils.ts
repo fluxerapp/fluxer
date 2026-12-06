@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {recordExpressionUsageWhenSent} from '@app/features/emoji/utils/SentExpressionUsage';
+import {recordRetriedExpressionUsageWhenSent} from '@app/features/emoji/utils/SentExpressionUsage';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {CloudUpload} from '@app/features/messaging/upload/CloudUpload';
@@ -32,10 +32,6 @@ export function retryFailedMessage(message: Message): boolean {
 		favoriteMemeId: message._favoriteMemeId,
 		stickers: [...(message.stickers ?? [])],
 	});
-	recordExpressionUsageWhenSent(message.channelId, sending, {
-		content: message.content,
-		stickerIds: (message.stickers ?? []).map((sticker) => sticker.id),
-		favoriteMemeId: message._favoriteMemeId,
-	});
+	recordRetriedExpressionUsageWhenSent(message.nonce, sending);
 	return true;
 }

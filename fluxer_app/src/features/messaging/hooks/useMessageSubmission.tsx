@@ -175,11 +175,16 @@ export const useMessageSubmission = ({
 				favoriteMemeId,
 				tts,
 			});
-			recordExpressionUsageWhenSent(channel.id, sending, {
-				content,
-				stickerIds: stickers.map((sticker) => sticker.id),
-				favoriteMemeId,
-			});
+			recordExpressionUsageWhenSent(
+				channel.id,
+				sending,
+				{
+					content,
+					stickerIds: stickers.map((sticker) => sticker.id),
+					favoriteMemeId,
+				},
+				nonce,
+			);
 			settlePendingSend(channel.id, pendingSend, sending);
 			ComponentBus.dispatch('MESSAGE_SENT', {channelId: channel.id});
 			return true;
@@ -244,11 +249,16 @@ export const useMessageSubmission = ({
 				stickers: messageData.stickers || [],
 				favoriteMemeId: sendOptions.favoriteMemeId,
 			});
-			recordExpressionUsageWhenSent(channel.id, sending, {
-				content: messageData.content,
-				stickerIds: (messageData.stickers ?? []).map((sticker) => sticker.id),
-				favoriteMemeId: sendOptions.favoriteMemeId,
-			});
+			recordExpressionUsageWhenSent(
+				channel.id,
+				sending,
+				{
+					content: messageData.content,
+					stickerIds: (messageData.stickers ?? []).map((sticker) => sticker.id),
+					favoriteMemeId: sendOptions.favoriteMemeId,
+				},
+				nonce,
+			);
 			settlePendingSend(channel.id, pendingSend, sending);
 			ComponentBus.dispatch('MESSAGE_SENT', {channelId: channel.id});
 		},
