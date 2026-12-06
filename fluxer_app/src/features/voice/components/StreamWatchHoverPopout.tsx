@@ -103,7 +103,7 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		[hoverDelay, hoverSafePolygon],
 	);
 	const hover = useHover(context, hoverOptions);
-	const focus = useFocus(context);
+		const focus = useFocus(context);
 	const interactions = useMemo(() => [hover, focus], [focus, hover]);
 	const {getReferenceProps, getFloatingProps} = useInteractions(interactions);
 	const canFetchStreamPreview = canViewStreamPreview({
@@ -171,7 +171,7 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		() => isOwnLocalStream || !canWatch || isPendingJoin || isWatching,
 		[isOwnLocalStream, canWatch, isPendingJoin, isWatching],
 	);
-	const fallbackProps = useMemo(() => ({...rest}), [rest]);
+	const fallbackProps = useMemo(() => ({...rest, ref: mergedRef}), [rest, mergedRef]);
 	const {
 		onMouseEnter: onRestMouseEnter,
 		onMouseLeave: onRestMouseLeave,
