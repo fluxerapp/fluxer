@@ -17,7 +17,10 @@ import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/V
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
 import {canViewStreamPreview} from '@app/features/voice/utils/StreamPreviewPermissionUtils';
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
-import {WATCHING_STREAM_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
+import {
+	ADD_STREAM_TOOLTIP_DESCRIPTOR,
+	WATCHING_STREAM_DESCRIPTOR,
+} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import type {Placement} from '@floating-ui/react';
 import {
 	autoUpdate,
@@ -33,7 +36,7 @@ import {
 } from '@floating-ui/react';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
-import {msg, plural} from '@lingui/core/macro';
+import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import type {MotionStyle, Transition} from 'framer-motion';
 import {AnimatePresence, motion} from 'framer-motion';
@@ -319,13 +322,7 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		[startWatching, watchDisabled, streamWatchTarget, streamKey, guildId, channelId, markWatchNavigationPending],
 	);
 	const canAddStream = !isOwnLocalStream && !isWatching && !isPendingJoin && watchedStreamCount > 0;
-	const addStreamTooltipText = plural(
-		{count: watchedStreamCount},
-		{
-			one: 'Keep watching # stream and add this one',
-			other: 'Keep watching # streams and add this one',
-		},
-	);
+	const addStreamTooltipText = i18n._(ADD_STREAM_TOOLTIP_DESCRIPTOR, {count: watchedStreamCount});
 	const handleAddStream = useCallback(
 		(event: SyntheticEvent) => {
 			event.stopPropagation();

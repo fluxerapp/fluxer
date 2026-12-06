@@ -1557,7 +1557,8 @@ msgstr "{count, plural, one {Hívásban} other {# résztvevő hívásban}}"
 msgid "{count, plural, one {Join video call (# participant)} other {Join video call (# participants)}}"
 msgstr "{count, plural, one {Csatlakozás videóhíváshoz (# résztvevő)} other {Csatlakozás videóhíváshoz (# résztvevő)}}"
 
-#: src/features/voice/components/VoiceParticipantTile.tsx
+#. Tooltip on the "Add stream" button. count is how many streams the user is already watching.
+#: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "{count, plural, one {Keep watching # stream and add this one} other {Keep watching # streams and add this one}}"
 msgstr "{count, plural, one {Folytasd a(z) # stream nézését, és add hozzá ezt} other {Folytasd a(z) # stream nézését, és add hozzá ezt}}"
 
@@ -4325,7 +4326,7 @@ msgstr "Matrica hozzáadása"
 msgid "Add sticker form"
 msgstr "Űrlap matrica hozzáadásához"
 
-#. Action button on the screen-share hover card. Starts a new local screen share.
+#. Label / aria label of the "Add stream" button on the screen-share tile and hover card. Adds stream to the streams the user is already watching.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Add stream"
 msgstr "Stream hozzáadása"
