@@ -2,14 +2,13 @@
 
 .jumpLinkButton.jumpLinkButton.jumpLinkButton {
 	--jump-link-gap: var(--mention-gap);
-	--jump-link-divider-trailing-gap: 0.125em;
-	--mention-divider-size: 0.7em;
+	--mention-divider-size: 0.75em;
 	appearance: none;
 	-webkit-appearance: none;
 	margin: 0;
 	display: inline-grid;
 	grid-auto-flow: column;
-	grid-auto-columns: max-content;
+	grid-auto-columns: minmax(0, max-content);
 	align-items: baseline;
 	column-gap: var(--jump-link-gap);
 	font: inherit;
@@ -20,14 +19,19 @@
 	text-decoration: none;
 	color: var(--text-link);
 	background-color: var(--markup-jump-link-fill);
+	padding-inline: 0.125rem 0.1875rem;
 	vertical-align: baseline;
 	white-space: nowrap;
+}
+
+.jumpLinkButton.jumpLinkButton.jumpLinkButton:has(> .icon:last-child) {
+	padding-inline-end: 0.125rem;
 }
 
 .part {
 	display: inline-grid;
 	grid-auto-flow: column;
-	grid-auto-columns: max-content;
+	grid-auto-columns: minmax(0, max-content);
 	align-items: baseline;
 	column-gap: var(--jump-link-gap);
 	min-width: 0;
@@ -68,7 +72,6 @@
 	block-size: var(--mention-icon-size);
 	align-self: center;
 	margin: 0;
-	margin-inline-end: var(--jump-link-divider-trailing-gap);
 	color: inherit;
 	opacity: 0.64;
 	line-height: 0;
@@ -76,15 +79,22 @@
 
 .jumpLinkButton.jumpLinkButton .divider > svg {
 	display: block;
-	width: var(--mention-divider-size);
-	height: var(--mention-divider-size);
-	margin: 0;
+	inline-size: var(--mention-icon-size);
+	block-size: var(--mention-icon-size);
+	min-inline-size: var(--mention-icon-size);
+	min-block-size: var(--mention-icon-size);
+	max-inline-size: var(--mention-icon-size);
+	max-block-size: var(--mention-icon-size);
+	margin-block: 0;
+	margin-inline: -0.156em -0.094em;
 }
 
 .name {
 	display: block;
 	line-height: inherit;
 	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
