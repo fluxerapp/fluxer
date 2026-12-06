@@ -112,7 +112,7 @@ export const STAGE_NOT_STARTED_DESCRIPTOR = msg({
 export const STAGE_ENDED_DESCRIPTOR = msg({
 	message: 'This stage has ended',
 	comment:
-		'Shown for a few minutes after a live stage ended: on the stage screen, as the status line of the card at the top of the channel list, and under the stage channel in the channel list.',
+		'Shown under the stage channel in the channel list for a few minutes after a live stage ended, and briefly in the voice panel spot when the end disconnected you.',
 });
 export const JOIN_WITHOUT_STARTING_DESCRIPTOR = msg({
 	message: 'Mic check first',
@@ -142,11 +142,6 @@ export const WAITING_TO_START_DESCRIPTOR = msg({
 	message: 'Waiting for the stage to start.',
 	comment: 'Shown in the speakers section to listeners who joined a stage that has not started yet.',
 });
-export const STAGE_ENDED_EMPTY_DESCRIPTOR = msg({
-	message: 'This stage has ended.',
-	comment:
-		'Shown in the speakers section to people still in a stage channel for a few minutes after the live stage ended.',
-});
 export const SPEAK_ON_STAGE_DESCRIPTOR = msg({
 	message: 'Go on stage',
 	context: 'stage-moderator-self',
@@ -172,12 +167,17 @@ export const INVITED_DIALOG_BODY_DESCRIPTOR = msg({
 export const MUTE_STAGE_MUSIC_DESCRIPTOR = msg({
 	message: 'Turn off music',
 	comment:
-		'Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music can play any time you are in a stage. Only affects the person who clicks it, until they leave the stage.',
+		'Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music plays while you wait for the stage to start. Only affects the person who clicks it, until they leave the stage.',
 });
 export const UNMUTE_STAGE_MUSIC_DESCRIPTOR = msg({
 	message: 'Turn on music',
 	comment:
 		'Button and tooltip in the stage call controls and the voice panel that turns the background music of a stage back on. Only affects the person who clicks it, until they leave the stage.',
+});
+export const STAGE_MUSIC_LIVE_DESCRIPTOR = msg({
+	message: 'Music is off while the stage is live',
+	comment:
+		'Tooltip of the stage music button while the stage is live. The music only plays while people wait for the stage to start, so the button does nothing until the stage ends.',
 });
 export const STAGE_MUSIC_DEAFENED_DESCRIPTOR = msg({
 	message: 'Music is off while you are deafened',
@@ -388,11 +388,6 @@ export const STAGE_LIVE_CARD_SHOW_AGAIN_DESCRIPTOR = msg({
 	message: 'Show again',
 	comment:
 		'Button on the stage card at the top of the channel list right after you hid it. Brings the card back. The card closes on your next click elsewhere.',
-});
-export const STAGE_LIVE_CARD_ENDED_AT_DESCRIPTOR = msg({
-	message: 'Ended at {time}',
-	comment:
-		'On the stage card at the top of the channel list after the stage ended, in place of the audience count. {time} is the time of day the stage ended, for example 14:05.',
 });
 export const STAGE_LIVE_CARD_DISMISS_DESCRIPTOR = msg({
 	message: 'Hide this stage',

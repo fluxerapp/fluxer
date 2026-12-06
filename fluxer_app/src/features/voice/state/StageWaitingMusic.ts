@@ -12,7 +12,17 @@ const FADE_OUT_SECONDS = 0.6;
 const SILENT_GAIN = 0.0001;
 const VOLUME_GLIDE_SECONDS = 0.4;
 
-export type StageMusicBlock = 'deafened' | 'streamer' | 'mic';
+export type StageMusicSilence = 'deafened' | 'streamer' | 'mic';
+export type StageMusicBlock = 'live' | StageMusicSilence;
+
+export interface StageMusicInputs {
+	connection: string | null;
+	present: boolean;
+	live: boolean;
+	silencedBy: StageMusicSilence | null;
+	outputVolumePercent: number;
+	outputDevice: string;
+}
 
 interface Playback {
 	source: AudioBufferSourceNode;
@@ -20,12 +30,15 @@ interface Playback {
 }
 
 class StageWaitingMusic {
-	private autoOn = false;
 	private choice: boolean | null = null;
 	private connection: string | null = null;
-	blocked: StageMusicBlock | null = null;
-	private wanted = false;
+	private present = false;
+	private live = false;
+	private silencedBy: StageMusicSilence | null = null;
+	private running = false;
 	private volume = 0;
+	private appliedGain = SILENT_GAIN;
+	private outputDevice = '';
 	private generation = 0;
 	private playback: Playback | null = null;
 	private buffer: Promise<AudioBuffer | null> | null = null;
@@ -33,15 +46,30 @@ class StageWaitingMusic {
 	constructor() {
 		makeAutoObservable<
 			StageWaitingMusic,
-			'autoOn' | 'choice' | 'connection' | 'wanted' | 'volume' | 'generation' | 'playback' | 'buffer'
+			| 'choice'
+			| 'connection'
+			| 'present'
+			| 'live'
+			| 'silencedBy'
+			| 'running'
+			| 'volume'
+			| 'appliedGain'
+			| 'outputDevice'
+			| 'generation'
+			| 'playback'
+			| 'buffer'
 		>(
 			this,
 			{
-				autoOn: observable,
 				choice: observable,
-				connection: observable,
-				wanted: false,
+				connection: false,
+				present: false,
+				live: observable,
+				silencedBy: observable,
+				running: false,
 				volume: false,
+				appliedGain: false,
+				outputDevice: false,
 				generation: false,
 				playback: false,
 				buffer: false,
@@ -51,38 +79,44 @@ class StageWaitingMusic {
 	}
 
 	get on(): boolean {
-		return this.choice ?? this.autoOn;
+		return this.choice ?? true;
 	}
 
-	get audible(): boolean {
-		return this.connection !== null && this.on && this.blocked === null;
+	get blocked(): StageMusicBlock | null {
+		return this.live ? 'live' : this.silencedBy;
 	}
 
 	toggle(): void {
 		if (this.blocked !== null) return;
 		this.choice = !this.on;
+		this.applyGain();
 	}
 
-	setConnection(connection: string | null, autoOn: boolean, blocked: StageMusicBlock | null): void {
-		if (connection !== this.connection) {
-			this.connection = connection;
+	update(inputs: StageMusicInputs): void {
+		if (inputs.connection !== this.connection) {
+			this.connection = inputs.connection;
 			this.choice = null;
 		}
-		this.autoOn = autoOn;
-		this.blocked = blocked;
+		this.present = inputs.present;
+		this.live = inputs.live;
+		this.silencedBy = inputs.silencedBy;
+		this.volume = Math.max(0, Math.min(2, inputs.outputVolumePercent / 100)) * MUSIC_GAIN;
+		if (inputs.outputDevice !== this.outputDevice) {
+			this.outputDevice = inputs.outputDevice;
+			if (this.playback) void acquireOutputAudioContext();
+		}
+		const running = this.connection !== null && this.present && !this.live;
+		if (running !== this.running) {
+			this.running = running;
+			this.generation += 1;
+			if (running) void this.start(this.generation);
+			else this.stop();
+		}
+		this.applyGain();
 	}
 
-	sync(wanted: boolean, outputVolumePercent: number): void {
-		const volume = Math.max(0, Math.min(2, outputVolumePercent / 100)) * MUSIC_GAIN;
-		if (volume !== this.volume) {
-			this.volume = volume;
-			this.applyVolume();
-		}
-		if (wanted === this.wanted) return;
-		this.wanted = wanted;
-		this.generation += 1;
-		if (wanted) void this.start(this.generation);
-		else this.stop();
+	private targetGain(): number {
+		return this.blocked === null && this.on ? Math.max(SILENT_GAIN, this.volume) : SILENT_GAIN;
 	}
 
 	private loadBuffer(ctx: AudioContext): Promise<AudioBuffer | null> {
@@ -108,7 +142,8 @@ class StageWaitingMusic {
 			const gain = ctx.createGain();
 			const now = ctx.currentTime;
 			gain.gain.setValueAtTime(SILENT_GAIN, now);
-			gain.gain.linearRampToValueAtTime(Math.max(SILENT_GAIN, this.volume), now + FADE_IN_SECONDS);
+			this.appliedGain = this.targetGain();
+			gain.gain.linearRampToValueAtTime(this.appliedGain, now + FADE_IN_SECONDS);
 			source.connect(gain).connect(ctx.destination);
 			source.start();
 			this.playback = {source, gain};
@@ -134,12 +169,16 @@ class StageWaitingMusic {
 		source.stop(now + FADE_OUT_SECONDS);
 	}
 
-	private applyVolume(): void {
+	private applyGain(): void {
 		const playback = this.playback;
-		if (!playback) return;
+		const target = this.targetGain();
+		if (!playback || target === this.appliedGain) return;
+		this.appliedGain = target;
 		const now = playback.gain.context.currentTime;
 		playback.gain.gain.cancelScheduledValues(now);
-		playback.gain.gain.setTargetAtTime(Math.max(SILENT_GAIN, this.volume), now, VOLUME_GLIDE_SECONDS);
+		playback.gain.gain.setValueAtTime(playback.gain.gain.value, now);
+		if (target === SILENT_GAIN) playback.gain.gain.linearRampToValueAtTime(target, now + FADE_OUT_SECONDS);
+		else playback.gain.gain.setTargetAtTime(target, now, VOLUME_GLIDE_SECONDS);
 	}
 }
 

@@ -74,8 +74,6 @@ import {
 	STAGE_AUDIENCE_COUNT_DESCRIPTOR,
 	STAGE_AUDIENCE_HEADING_DESCRIPTOR,
 	STAGE_CURRENTLY_SPEAKING_DESCRIPTOR,
-	STAGE_ENDED_DESCRIPTOR,
-	STAGE_ENDED_EMPTY_DESCRIPTOR,
 	STAGE_MODERATOR_DESCRIPTOR,
 	STAGE_NOT_STARTED_DESCRIPTOR,
 	STAGE_PEOPLE_SPEAKING_DESCRIPTOR,
@@ -378,17 +376,15 @@ const StageWaiting = observer(function StageWaiting({
 	const {i18n} = useLingui();
 	const moderator = prejoin != null && canModerateStage(channel);
 	const locked = !Permission.can(Permissions.CONNECT, channel);
-	const ended = prejoin != null && StageChannels.hasEnded(channel.id);
 	const busy = prejoin?.submitting ?? false;
-	let subtitle = '';
+	let subtitle = i18n._(STAGE_WAITING_LISTENER_DESCRIPTOR);
 	if (moderator) subtitle = i18n._(STAGE_WAITING_MODERATOR_DESCRIPTOR);
-	else if (prejoin && !ended) subtitle = i18n._(JOIN_AND_WAIT_DESCRIPTOR);
-	else if (!ended) subtitle = i18n._(STAGE_WAITING_LISTENER_DESCRIPTOR);
+	else if (prejoin) subtitle = i18n._(JOIN_AND_WAIT_DESCRIPTOR);
 	return (
 		<div className={styles.waiting} data-stage-waiting="" data-flx="voice.stage.stage-view.stage-waiting.waiting">
 			<div className={styles.waitingBox} data-flx="voice.stage.stage-view.stage-waiting.box">
 				<h2 className={styles.waitingTitle} data-flx="voice.stage.stage-view.stage-waiting.title">
-					{i18n._(ended ? STAGE_ENDED_DESCRIPTOR : STAGE_WAITING_TITLE_DESCRIPTOR)}
+					{i18n._(STAGE_WAITING_TITLE_DESCRIPTOR)}
 				</h2>
 				<p className={styles.waitingSubtitle} data-flx="voice.stage.stage-view.stage-waiting.subtitle">
 					{subtitle}
@@ -418,7 +414,7 @@ const StageWaiting = observer(function StageWaiting({
 						/>
 					</div>
 				)}
-				{!moderator && prejoin && !ended && (
+				{!moderator && prejoin && (
 					<div className={styles.waitingAction} data-flx="voice.stage.stage-view.stage-waiting.action">
 						<button
 							type="button"
@@ -1083,9 +1079,7 @@ const StageTitle = observer(function StageTitle({
 	const instance = StageChannels.getShownInstance(channel.id);
 	const headingRef = useRef<HTMLHeadingElement>(null);
 	const [clamped, setClamped] = useState(false);
-	let text = i18n._(STAGE_NOT_STARTED_DESCRIPTOR);
-	if (instance) text = instance.topic;
-	else if (StageChannels.hasEnded(channel.id)) text = i18n._(STAGE_ENDED_DESCRIPTOR);
+	const text = instance ? instance.topic : i18n._(STAGE_NOT_STARTED_DESCRIPTOR);
 	const measure = () => {
 		const node = headingRef.current;
 		if (node) setClamped(node.scrollHeight > node.clientHeight + 1);
@@ -1257,10 +1251,7 @@ const StageBody = observer(function StageBody({
 			),
 		);
 	}
-	let speakerEmptyDescriptor = WAITING_TO_START_DESCRIPTOR;
-	if (instance) speakerEmptyDescriptor = NOBODY_SPEAKING_DESCRIPTOR;
-	else if (StageChannels.hasEnded(channel.id)) speakerEmptyDescriptor = STAGE_ENDED_EMPTY_DESCRIPTOR;
-	const speakerEmptyText = i18n._(speakerEmptyDescriptor);
+	const speakerEmptyText = i18n._(instance ? NOBODY_SPEAKING_DESCRIPTOR : WAITING_TO_START_DESCRIPTOR);
 	const contentStyle = {'--stage-gutter': remFromPx(metrics.padding)} as React.CSSProperties;
 	const placedTiles: Array<{item: StageTileItem; style: React.CSSProperties; focused: boolean}> = [];
 	if (focusedTile) {

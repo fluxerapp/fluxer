@@ -16057,11 +16057,6 @@ msgstr "Mã hóa đầu cuối không khả dụng vì có người tham gia cu�
 msgid "End-to-end encryption is unavailable because an unsupported participant is in this voice channel."
 msgstr "Mã hóa đầu cuối không khả dụng vì có người trong kênh thoại này dùng ứng dụng không hỗ trợ."
 
-#. On the stage card at the top of the channel list after the stage ended, in place of the audience count. {time} is the time of day the stage ended, for example 14:05.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "Ended at {time}"
-msgstr "Đã kết thúc lúc {time}"
-
 #. Voice stats field label (mobile voice lobby). Shows the voice server endpoint hostname.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Endpoint"
@@ -24636,6 +24631,11 @@ msgstr "Âm nhạc"
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Music is off in streamer mode"
 msgstr "Nhạc bị tắt trong chế độ streamer"
+
+#. Tooltip of the stage music button while the stage is live. The music only plays while people wait for the stage to start, so the button does nothing until the stage ends.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off while the stage is live"
+msgstr "Nhạc bị tắt khi sân khấu đang phát trực tiếp"
 
 #. Tooltip of the stage music button while you are deafened. The button does nothing then, and the music comes back as before when you undeafen.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -39868,14 +39868,9 @@ msgstr "Yêu cầu đăng nhập này đã hết hạn hoặc bị hủy trong �
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
 msgstr ""
 
-#. Shown for a few minutes after a live stage ended: on the stage screen, as the status line of the card at the top of the channel list, and under the stage channel in the channel list.
+#. Shown under the stage channel in the channel list for a few minutes after a live stage ended, and briefly in the voice panel spot when the end disconnected you.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage has ended"
-msgstr ""
-
-#. Shown in the speakers section to people still in a stage channel for a few minutes after the live stage ended.
-#: src/features/voice/utils/StageMessageDescriptors.ts
-msgid "This stage has ended."
 msgstr ""
 
 #. Shown in a stage channel when no stage is live. A stage is a live event where a few speakers talk to an audience.
@@ -40957,7 +40952,7 @@ msgstr "Tắt buổi phát trên thiết bị"
 msgid "Turn off DMs between members who aren't friends"
 msgstr "Tắt tin nhắn trực tiếp giữa các thành viên không phải là bạn bè"
 
-#. Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music can play any time you are in a stage. Only affects the person who clicks it, until they leave the stage.
+#. Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music plays while you wait for the stage to start. Only affects the person who clicks it, until they leave the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Turn off music"
 msgstr "Tắt nhạc"

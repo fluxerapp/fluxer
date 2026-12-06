@@ -183,7 +183,7 @@ class StageChannels {
 	private readonly instances = observable.map<string, StageInstance>(undefined, {deep: false});
 	private readonly counts = observable.map<string, StageCounts>(undefined, {deep: false});
 	private readonly guildChannels = new Map<string, Set<string>>();
-	private readonly ended = observable.map<string, number>();
+	private readonly ended = observable.set<string>();
 	private readonly endedTimers = new Map<string, ReturnType<typeof setTimeout>>();
 	private readonly closing = observable.map<string, StageInstance>(undefined, {deep: false});
 	private readonly closingTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -279,11 +279,6 @@ class StageChannels {
 	hasEnded(channelId: string | null | undefined): boolean {
 		if (!channelId) return false;
 		return this.ended.has(channelId) && !this.isLive(channelId);
-	}
-
-	getEndedAt(channelId: string | null | undefined): number | null {
-		if (!channelId || !this.hasEnded(channelId)) return null;
-		return this.ended.get(channelId) ?? null;
 	}
 
 	getCounts(channelId: string | null | undefined): StageCounts {
@@ -560,7 +555,7 @@ class StageChannels {
 		this.instances.delete(wire.channel_id);
 		if (current && !this.endingInPlace.has(wire.channel_id)) this.holdClosing(current);
 		this.forgetEnded(wire.channel_id);
-		this.ended.set(wire.channel_id, Date.now());
+		this.ended.add(wire.channel_id);
 		const channelId = wire.channel_id;
 		this.endedTimers.set(
 			channelId,
