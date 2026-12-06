@@ -2421,16 +2421,14 @@ fn ask(server: Server, asked: inbox.Query) -> #(Server, inbox.QueryReply) {
     }
     inbox.MentionSources(page) -> {
       let state = server.state
-      let connected =
-        guild_sessions.connected_list(guild_state.sessions(state))
-        |> set.from_list
+      let sessions = guild_state.sessions(state)
       #(
         server,
         Ok(
           search.page(
             guild_state.members_table(state),
             page,
-            connected,
+            fn(user) { guild_sessions.is_connected(sessions, user) },
             guild_threads.mention_universe(state, page.channel),
             fn(user, target) { guild_threads.can_view(state, user, target) },
           )

@@ -20,6 +20,7 @@ import type {CapturedStatement, WriteCaptureHook} from '@app/api/database/captur
 import {LocalDate} from '@app/api/database/LocalDate';
 import {Logger} from '@app/api/Logger';
 import {chunkArray} from '@app/api/utils/ArrayUtils';
+import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {ServiceUnavailableError} from '@fluxer/errors/src/domains/core/ServiceUnavailableError';
 import {getClient, getLoadedCassandraDriver, getSerialConsistency} from '@pkgs/cassandra/src/Client';
 import type cassandra from 'cassandra-driver';
@@ -379,12 +380,7 @@ interface BatchQuery {
 	meta?: KvQueryMeta;
 }
 
-async function executeBatch(
-	queries: Array<BatchQuery>,
-	atomic = true,
-	consistency?: CassandraReadOptions['consistency'],
-): Promise<void> {
-	if (queries.length === 0) return;
+function assertBatchable(queries: ReadonlyArray<BatchQuery>): void {
 	for (const {query, params, meta} of queries) {
 		assertUnconditional({cql: query, params: params as CassandraParams, kvMeta: meta});
 		if (getStatementMeta(query).unsafe) {
@@ -394,6 +390,66 @@ async function executeBatch(
 	for (const {params} of queries) {
 		assertNoUndefinedParams(params as Record<string, unknown>);
 	}
+}
+
+class PartialWriteError extends Error {
+	constructor(cause: unknown) {
+		super('Some writes may have applied before one failed', {cause});
+		this.name = 'PartialWriteError';
+	}
+}
+
+export async function executeEach(queries: ReadonlyArray<PreparedQuery>, concurrency: number): Promise<void> {
+	if (queries.length === 0) return;
+	const batchQueries = queries.map((q) => ({query: q.cql, params: q.params, meta: q.kvMeta}));
+	assertBatchable(batchQueries);
+	const executor = activeExecutor();
+	if (executor) {
+		await executor.executeBatch(batchQueries, false);
+		return;
+	}
+	const statements = batchQueries.map(({query, params, meta}) => ({
+		query,
+		params: driverParams(normalizeInParams(getStatementMeta(query), params as CassandraParams), meta),
+	}));
+	const send = async (timestamp?: number) => {
+		const client = getClient();
+		try {
+			await mapWithConcurrency(statements, concurrency, ({query, params}) =>
+				client.execute(query, params, {prepare: true, ...(timestamp !== undefined && {timestamp})}),
+			);
+		} catch (err: unknown) {
+			if (statements.length === 1) throw err;
+			throw new PartialWriteError(err);
+		}
+	};
+	try {
+		if (writeCapture === null) {
+			await send();
+		} else {
+			await writeCapture.plain(
+				statements.map(({query, params}, index) => ({
+					cql: query,
+					type: getStatementMeta(query).type,
+					params,
+					meta: batchQueries[index]?.meta ?? getKvMeta(query),
+				})),
+				false,
+				send,
+			);
+		}
+	} catch (err: unknown) {
+		throw mapCassandraDriverError(err instanceof PartialWriteError ? err.cause : err);
+	}
+}
+
+async function executeBatch(
+	queries: Array<BatchQuery>,
+	atomic = true,
+	consistency?: CassandraReadOptions['consistency'],
+): Promise<void> {
+	if (queries.length === 0) return;
+	assertBatchable(queries);
 	const executor = activeExecutor();
 	if (executor) {
 		await executor.executeBatch(queries, atomic);

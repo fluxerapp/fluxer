@@ -15,7 +15,6 @@ import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
-import gleam/set
 
 const default_limit = 1000
 
@@ -67,7 +66,7 @@ fn large_view(guild: id.GuildId, page: inbox.MentionPage) -> Option(View) {
 }
 
 fn from_view(view: View, page: inbox.MentionPage) -> Json {
-  search.page(view.members, page, set.new(), None, fn(user, channel) {
+  search.page(view.members, page, fn(_) { False }, None, fn(user, channel) {
     perms.can_view(view.reader, user, channel) == Ok(True)
   })
   |> search.to_json
@@ -115,6 +114,7 @@ fn parse(params: Params) -> Result(Request, Nil) {
       users:,
       limit:,
       cursor:,
+      max_joined_at: rpc_params.optional_int(params, "max_joined_at"),
     ),
   ))
 }

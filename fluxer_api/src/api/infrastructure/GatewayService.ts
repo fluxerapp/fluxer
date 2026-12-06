@@ -210,6 +210,7 @@ interface ResolveAllMentionsParams {
 interface ResolveMentionSourcesPageParams extends ResolveAllMentionsParams {
 	limit: number;
 	cursor?: string;
+	maxJoinedAtMs?: number;
 }
 
 interface ResolveChannelMentionsParams {
@@ -930,6 +931,7 @@ export class GatewayService {
 		userIds,
 		limit,
 		cursor,
+		maxJoinedAtMs,
 	}: ResolveMentionSourcesPageParams): Promise<GatewayMentionSourcesPage> {
 		const result = await this.call<{
 			mentions?: Array<{
@@ -949,6 +951,7 @@ export class GatewayService {
 			user_ids: userIds.map((id) => id.toString()),
 			limit,
 			...(cursor !== undefined && {cursor}),
+			...(maxJoinedAtMs !== undefined && {max_joined_at: maxJoinedAtMs}),
 		});
 		return {
 			mentions: (result.mentions ?? []).map((entry) => ({

@@ -5678,6 +5678,135 @@
 			"options": "default_time_to_live = 7776000"
 		},
 		{
+			"name": "mention_fanout_audience",
+			"columns": [
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "chunk",
+					"type": "int"
+				},
+				{
+					"name": "packed",
+					"type": "blob"
+				}
+			],
+			"primary_key": "((guild_id, message_id, chunk))",
+			"options": "default_time_to_live = 691200 AND gc_grace_seconds = 86400 AND compaction = {'class': 'TimeWindowCompactionStrategy', 'compaction_window_unit': 'DAYS', 'compaction_window_size': '1'}"
+		},
+		{
+			"name": "mention_fanout_guilds",
+			"columns": [
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "updated_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((bucket), guild_id)",
+			"options": "default_time_to_live = 259200"
+		},
+		{
+			"name": "mention_fanouts",
+			"columns": [
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "author_id",
+					"type": "bigint"
+				},
+				{
+					"name": "mention_everyone",
+					"type": "boolean"
+				},
+				{
+					"name": "mention_here",
+					"type": "boolean"
+				},
+				{
+					"name": "role_ids",
+					"type": "frozen<set<bigint>>"
+				},
+				{
+					"name": "user_ids",
+					"type": "frozen<set<bigint>>"
+				},
+				{
+					"name": "status",
+					"type": "text"
+				},
+				{
+					"name": "seq",
+					"type": "bigint"
+				},
+				{
+					"name": "start_cursor",
+					"type": "bigint"
+				},
+				{
+					"name": "wrapped",
+					"type": "boolean"
+				},
+				{
+					"name": "audience",
+					"type": "int"
+				},
+				{
+					"name": "chunk_ends",
+					"type": "frozen<list<bigint>>"
+				},
+				{
+					"name": "snapshot_cursor",
+					"type": "bigint"
+				},
+				{
+					"name": "rows_written",
+					"type": "bigint"
+				},
+				{
+					"name": "ring_cursor",
+					"type": "bigint"
+				},
+				{
+					"name": "live_from",
+					"type": "bigint"
+				},
+				{
+					"name": "created_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "updated_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((guild_id), message_id)",
+			"options": "default_time_to_live = 691200 AND gc_grace_seconds = 86400"
+		},
+		{
 			"name": "message_reactions",
 			"columns": [
 				{
@@ -7877,6 +8006,10 @@
 				},
 				{
 					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bulk_mention_seq",
 					"type": "bigint"
 				}
 			],

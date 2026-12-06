@@ -84,11 +84,18 @@ import {CannotExecuteOnDmError} from '@fluxer/errors/src/domains/core/CannotExec
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
+import {RateLimitError} from '@fluxer/errors/src/domains/core/RateLimitError';
 import {SlowmodeRateLimitError} from '@fluxer/errors/src/domains/core/SlowmodeRateLimitError';
 import {NsfwContentAgeRestrictedError} from '@fluxer/errors/src/domains/moderation/NsfwContentAgeRestrictedError';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
+
+const BULK_MENTION_MIN_MEMBERS = 1000;
+const BULK_MENTION_ROWS_PER_DAY = 50_000_000;
+const BULK_MENTION_MIN_PER_DAY = 5;
+const BULK_MENTION_MAX_PER_DAY = 500;
+const BULK_MENTION_WINDOW_MS = 86_400_000;
 
 interface MessageSendServiceDeps {
 	threadActivity: ThreadMessageActivity;
@@ -130,6 +137,33 @@ interface SendMentionData {
 
 export class MessageSendService {
 	constructor(private readonly deps: MessageSendServiceDeps) {}
+
+	private async admitBulkMention(
+		guildId: GuildID | null,
+		guild: GuildResponse | null | undefined,
+		mentionData: SendMentionData,
+	): Promise<void> {
+		const memberCount = guild?.member_count ?? guild?.approximate_member_count ?? 0;
+		const isBulk = mentionData.mentionEveryone || mentionData.mentionRoleIds.length > 0;
+		if (guildId === null || !isBulk || memberCount <= BULK_MENTION_MIN_MEMBERS) return;
+		const result = await this.deps.rateLimitService.checkLimit({
+			identifier: `bulk_mention:${guildId}`,
+			maxAttempts: Math.min(
+				BULK_MENTION_MAX_PER_DAY,
+				Math.max(BULK_MENTION_MIN_PER_DAY, Math.floor(BULK_MENTION_ROWS_PER_DAY / memberCount)),
+			),
+			windowMs: BULK_MENTION_WINDOW_MS,
+		});
+		if (result.allowed) return;
+		throw new RateLimitError({
+			retryAfter: result.retryAfter,
+			retryAfterDecimal: result.retryAfterDecimal,
+			limit: result.limit,
+			resetTime: result.resetTime,
+			resetAfterDecimal: result.resetAfterDecimal,
+			scope: 'shared',
+		});
+	}
 
 	private cacheMentionChannels(params: {
 		requestCache: RequestCache;
@@ -845,6 +879,7 @@ export class MessageSendService {
 							isBot: user.isBot,
 						});
 					}
+					if (mentionData) await this.admitBulkMention(channel.guildId, guild, mentionData);
 					const suppressDmRecipientDelivery = dmRecipientId !== null && isDirectDeliverySuppressed(user);
 					const suppressDelivery = suppressDmRecipientDelivery || isContentHidden(user, messageId);
 					const channelHadMessages = channel.lastMessageId !== null;
@@ -1176,6 +1211,7 @@ export class MessageSendService {
 							mentionEveryone: mentions.mentionsEveryone || mentions.mentionsHere,
 							mentionHere: mentions.mentionsHere,
 						};
+						await this.admitBulkMention(channel.guildId, guild, mentionData);
 					}
 					const attachmentUploadUserId = await attachmentUploadUserIdTask;
 					keepForwardCopies();
