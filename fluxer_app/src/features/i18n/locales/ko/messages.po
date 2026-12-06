@@ -25802,7 +25802,9 @@ msgstr "일치하는 게시물이 없습니다"
 msgid "No mentions yet"
 msgstr "아직 멘션이 없습니다"
 
+#. Toast shown in a voice call when the microphone cannot start because no input device is connected. The mute state still changes.
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
+#: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "No microphone found"
 msgstr "마이크를 찾을 수 없습니다"
 

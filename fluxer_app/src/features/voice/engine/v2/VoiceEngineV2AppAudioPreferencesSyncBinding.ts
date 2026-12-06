@@ -25,6 +25,7 @@ interface VoiceEngineV2AppAudioPreferencesSnapshot {
 	readonly connectionVolumes: Readonly<Record<string, Readonly<Record<string, number>>>>;
 	readonly streamAudioRevision: number;
 	readonly pushToMuteActive: boolean;
+	readonly microphoneAvailable: boolean;
 }
 
 export interface VoiceEngineV2AppAudioPreferencesMediaAdapter {
@@ -32,6 +33,7 @@ export interface VoiceEngineV2AppAudioPreferencesMediaAdapter {
 	configureVoiceInput(room: Room): void;
 	handleInputKeybindChange(room: Room): void;
 	applyAllLocalAudioPreferences(room: Room): void;
+	handleMicrophoneAvailable(room: Room): void;
 }
 
 export interface VoiceEngineV2AppAudioPreferencesLogger {
@@ -43,6 +45,11 @@ export interface VoiceEngineV2AppAudioPreferencesSyncSources {
 	getSnapshot(): VoiceEngineV2AppAudioPreferencesSnapshot;
 }
 
+function isMicrophoneAvailable(): boolean {
+	const {inputDevices, permissionStatus} = VoiceDevicePermissionState.getState();
+	return inputDevices.length > 0 && permissionStatus.audio !== 'denied';
+}
+
 function createVoiceEngineV2AppAudioPreferencesSnapshot(): VoiceEngineV2AppAudioPreferencesSnapshot {
 	return {
 		audioSettings: createVoiceEngineV2AppAudioSettingsSnapshot(),
@@ -51,6 +58,7 @@ function createVoiceEngineV2AppAudioPreferencesSnapshot(): VoiceEngineV2AppAudio
 		connectionVolumes: ParticipantVolume.connectionVolumesByLocalConnectionId,
 		streamAudioRevision: StreamAudioPrefs.audioPrefsRevision,
 		pushToMuteActive: Keybind.isPushToMuteEffective(),
+		microphoneAvailable: isMicrophoneAvailable(),
 	};
 }
 
@@ -97,6 +105,9 @@ function syncVoiceEngineV2AppAudioPreferences(
 	assert.equal(typeof logger.warn, 'function', 'audio preferences sync logger missing warn');
 	if (previous.pushToMuteActive !== current.pushToMuteActive) {
 		adapter.handleInputKeybindChange(room);
+	}
+	if (!previous.microphoneAvailable && current.microphoneAvailable) {
+		adapter.handleMicrophoneAvailable(room);
 	}
 	const republish =
 		hasVoiceEngineV2MicrophonePublishSettingsChanged(previous.audioSettings, current.audioSettings) ||

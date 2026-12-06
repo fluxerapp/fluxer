@@ -177,7 +177,6 @@ export function sendVoiceStateConnect(
 		logger.warn('No socket');
 		return;
 	}
-	LocalVoiceState.ensurePermissionMute();
 	const snapshot = getVoiceEngineV2SnapshotFromMediaEngine();
 	const effectiveSelfMute = snapshot
 		? selectVoiceEngineV2AppSyncSelfMuteForVoiceStatePayload(snapshot)

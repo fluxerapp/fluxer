@@ -72,6 +72,11 @@ export function isPermissionDeniedError(error: unknown): boolean {
 	return false;
 }
 
+export function isMicrophoneMissingError(error: unknown): boolean {
+	if (!(error instanceof Error)) return false;
+	return error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError';
+}
+
 export interface VoiceServerUpdateLike {
 	readonly token: string;
 	readonly endpoint: string;

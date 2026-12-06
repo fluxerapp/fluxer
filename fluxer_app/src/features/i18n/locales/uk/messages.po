@@ -25802,7 +25802,9 @@ msgstr "Немає відповідних дописів"
 msgid "No mentions yet"
 msgstr "Згадок поки немає"
 
+#. Toast shown in a voice call when the microphone cannot start because no input device is connected. The mute state still changes.
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
+#: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "No microphone found"
 msgstr "Мікрофон не знайдено"
 

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Keybind from '@app/features/input/state/InputKeybind';
-import {selectVoiceLocalAudioEffectiveSelfMute} from '@app/features/voice/engine/VoiceLocalAudioReconcilePolicy';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {getActiveVoiceProcessingMode} from '@app/features/voice/utils/VoiceProcessingProfile';
@@ -23,20 +22,13 @@ function getVoiceAudioModeFromAppState(): VoiceEngineV2AudioMode {
 	return 'voiceActivity';
 }
 
-export function getLatchedLocalSelfMute(microphoneFailureLatched: boolean): boolean {
-	return selectVoiceLocalAudioEffectiveSelfMute({
-		localSelfMute: LocalVoiceState.getSelfMute(),
-		microphoneFailureLatched,
-	});
-}
-
-export function getVoiceAudioControlsFromAppState(microphoneFailureLatched: boolean): VoiceEngineV2AudioControls {
+export function getVoiceAudioControlsFromAppState(): VoiceEngineV2AudioControls {
 	return {
 		mode: getVoiceAudioModeFromAppState(),
-		locallyMuted: getLatchedLocalSelfMute(microphoneFailureLatched),
+		locallyMuted: LocalVoiceState.getSelfMute(),
 		preferredLocallyMuted: LocalVoiceState.getSelfMute(),
 		locallyDeafened: LocalVoiceState.getSelfDeaf(),
-		mutedByPermission: LocalVoiceState.getMutedByPermission(),
+		mutedByPermission: false,
 		hasUserSetMute: LocalVoiceState.getHasUserSetMute(),
 		hasUserSetDeaf: LocalVoiceState.getHasUserSetDeaf(),
 		shouldUnmuteOnUndeafen: LocalVoiceState.shouldUnmuteOnUndeafen,
