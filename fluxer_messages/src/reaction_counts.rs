@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::reaction_count_store::{CountState, CountStore, MessageKey, ReactionKey};
+use crate::reaction_count_store::{
+    CountState, CountStore, MessageKey, ReactionKey, is_lwt_timeout,
+};
 use crate::recount_fleet::{RecountFleet, RecountLock};
 use crate::types::{ApiMessageReactionResponse, ApiReactionEmojiResponse};
 use chrono::{DateTime, Utc};
 use fluxer_common::config::EnvMap;
 use fluxer_common::time::unix_millis;
+use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasher, Hash, Hasher, RandomState};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::Semaphore;
@@ -16,6 +20,9 @@ const IN_FLIGHT_WRITE_BOUND: chrono::Duration = chrono::Duration::seconds(60);
 const MAX_QUEUED_RECOUNTS: usize = 4_096;
 const RECOUNT_CONCURRENCY: usize = 2;
 const DEFAULT_RECOUNT_ROWS_PER_SECOND: u32 = 2_000;
+const STATE_WRITE_STRIPES: usize = 64;
+const STATE_WRITE_TIMEOUT_RETRIES: u32 = 4;
+const STATE_WRITE_BACKOFF: Duration = Duration::from_millis(100);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReactionCountMode {
@@ -88,6 +95,7 @@ pub struct ReactionCounts {
     config: ReactionCountConfig,
     queued: Mutex<HashSet<MessageKey>>,
     recount_slots: Semaphore,
+    state_writes: Vec<tokio::sync::Mutex<()>>,
     fleet: RecountFleet,
 }
 
@@ -259,6 +267,9 @@ impl ReactionCounts {
             config,
             queued: Mutex::new(HashSet::new()),
             recount_slots: Semaphore::new(RECOUNT_CONCURRENCY),
+            state_writes: (0..STATE_WRITE_STRIPES)
+                .map(|_| tokio::sync::Mutex::new(()))
+                .collect(),
             fleet,
         })
     }
@@ -442,6 +453,36 @@ impl ReactionCounts {
         })
     }
 
+    async fn write_state<T, F>(
+        &self,
+        (channel_id, bucket, _): MessageKey,
+        timeouts: &mut u32,
+        write: impl FnOnce() -> F,
+    ) -> anyhow::Result<Option<T>>
+    where
+        F: Future<Output = anyhow::Result<T>>,
+    {
+        let mut partition = DefaultHasher::new();
+        (channel_id, bucket).hash(&mut partition);
+        let stripe = (partition.finish() % STATE_WRITE_STRIPES as u64) as usize;
+        let result = {
+            let _partition = self.state_writes[stripe].lock().await;
+            write().await
+        };
+        match result {
+            Ok(value) => Ok(Some(value)),
+            Err(error) if *timeouts < STATE_WRITE_TIMEOUT_RETRIES && is_lwt_timeout(&error) => {
+                *timeouts += 1;
+                let backoff = STATE_WRITE_BACKOFF * 2u32.pow(*timeouts - 1);
+                let jitter = RandomState::new().hash_one(*timeouts) % backoff.as_millis() as u64;
+                tracing::debug!(%error, channel_id, bucket, "reaction count state write timed out, retrying");
+                tokio::time::sleep(backoff + Duration::from_millis(jitter)).await;
+                Ok(None)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
     async fn recount_alone(&self, key: MessageKey) -> anyhow::Result<Option<usize>> {
         let lock_key = format!("reaction-recount:{}:{}:{}", key.0, key.1, key.2);
         let token = match self.fleet.lock(&lock_key).await {
@@ -459,6 +500,7 @@ impl ReactionCounts {
 
     async fn recount(&self, key: MessageKey) -> anyhow::Result<usize> {
         let mut created = false;
+        let mut timeouts = 0;
         loop {
             let Some(state) = self.store.state(key).await? else {
                 anyhow::ensure!(
@@ -467,18 +509,28 @@ impl ReactionCounts {
                 );
                 let _slot = self.recount_slots.acquire().await?;
                 self.fleet.pace(1).await;
-                self.store
-                    .create_state(key, self.fresh_cutoff(None))
-                    .await?;
-                created = true;
+                if self
+                    .write_state(key, &mut timeouts, || {
+                        self.store.create_state(key, self.fresh_cutoff(None))
+                    })
+                    .await?
+                    .is_some()
+                {
+                    created = true;
+                }
                 continue;
             };
             if state.cutoff < self.config.valid_after {
                 let _slot = self.recount_slots.acquire().await?;
                 self.fleet.pace(1).await;
-                self.store
-                    .restart_state(key, self.fresh_cutoff(Some(state.cutoff)), state.cutoff)
-                    .await?;
+                self.write_state(key, &mut timeouts, || {
+                    self.store.restart_state(
+                        key,
+                        self.fresh_cutoff(Some(state.cutoff)),
+                        state.cutoff,
+                    )
+                })
+                .await?;
                 continue;
             }
             if state.backfilled {
@@ -554,6 +606,7 @@ impl ReactionCounts {
                 .write_emoji(key, (*emoji_id, emoji_name), *animated, *first)
                 .await?;
         }
+        let mut timeouts = 0;
         loop {
             let Some(state) = self.store.state(key).await? else {
                 return Ok(RecountOutcome::Superseded);
@@ -566,9 +619,11 @@ impl ReactionCounts {
             }
             let base = scan.base(&removed_rows(&state));
             if self
-                .store
-                .commit(key, base, cutoff, state.removed_version)
+                .write_state(key, &mut timeouts, || {
+                    self.store.commit(key, base, cutoff, state.removed_version)
+                })
                 .await?
+                == Some(true)
             {
                 return Ok(RecountOutcome::Committed { rows: rows_read });
             }

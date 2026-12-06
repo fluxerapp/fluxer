@@ -294,6 +294,29 @@ pub struct ScyllaCountStore {
 }
 
 #[cfg(feature = "scylla")]
+pub fn is_lwt_timeout(error: &anyhow::Error) -> bool {
+    use scylla::errors::{DbError, ExecutionError, RequestAttemptError, WriteType};
+    matches!(
+        error.downcast_ref::<ExecutionError>(),
+        Some(
+            ExecutionError::RequestTimeout(_)
+                | ExecutionError::LastAttemptError(RequestAttemptError::DbError(
+                    DbError::WriteTimeout {
+                        write_type: WriteType::Cas,
+                        ..
+                    },
+                    _,
+                ))
+        )
+    )
+}
+
+#[cfg(not(feature = "scylla"))]
+pub fn is_lwt_timeout(_error: &anyhow::Error) -> bool {
+    false
+}
+
+#[cfg(feature = "scylla")]
 fn lwt_applied(result: scylla::response::query_result::QueryResult) -> anyhow::Result<bool> {
     let rows = result.into_rows_result()?;
     let applied_index = rows
