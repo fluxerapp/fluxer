@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "ảnh đại diện",
 	"enforcement.profile_field.banner": "ảnh bìa",
 	"enforcement.profile_field.bio": "tiểu sử",
+	"enforcement.profile_field.custom_status": "trạng thái tùy chỉnh",
 	"enforcement.profile_field.global_name": "tên hiển thị",
 	"enforcement.profile_field.guild_avatar": "ảnh đại diện cộng đồng",
 	"enforcement.profile_field.guild_banner": "ảnh bìa cộng đồng",

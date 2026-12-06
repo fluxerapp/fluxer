@@ -376,11 +376,22 @@ pub async fn render_account(
         .await
         .map_err(|error| tracing::warn!(%error, user_id, "admin API request failed: list webauthn credentials"))
         .unwrap_or_default();
+    let custom_status = if acl::has_permission(options.admin_acls, acl::USER_LOOKUP) {
+        client
+            .get_user_custom_status(user_id)
+            .await
+            .log_error("load user custom status")
+    } else {
+        None
+    };
     Some(tabs::account::account_tab(
         config,
-        &u,
-        &s,
-        &webauthn_credentials,
+        &tabs::account::AccountTabData {
+            user: &u,
+            sessions: &s,
+            webauthn_credentials: &webauthn_credentials,
+            custom_status: custom_status.as_ref(),
+        },
         csrf_token,
         options,
     ))

@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "avatar",
 	"enforcement.profile_field.banner": "banner",
 	"enforcement.profile_field.bio": "biografia",
+	"enforcement.profile_field.custom_status": "status personalizado",
 	"enforcement.profile_field.global_name": "nome de exibição",
 	"enforcement.profile_field.guild_avatar": "avatar na comunidade",
 	"enforcement.profile_field.guild_banner": "banner na comunidade",

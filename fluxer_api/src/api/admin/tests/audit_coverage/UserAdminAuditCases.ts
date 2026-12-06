@@ -239,6 +239,27 @@ export const UserAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 	},
 	{
 		method: 'GET',
+		route: '/admin/users/:user_id/custom-status',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			await createBuilder(harness, target.token)
+				.patch('/users/@me/settings')
+				.body({custom_status: {text: 'Coverage status'}})
+				.expect(200)
+				.execute();
+			return {
+				request: {path: `/admin/users/${target.userId}/custom-status`},
+				expected: {
+					action: 'get_user_custom_status',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {has_custom_status: 'true', expired: 'false'},
+				},
+			};
+		},
+	},
+	{
+		method: 'GET',
 		route: '/admin/users/:user_id/guilds',
 		async prepare({harness}) {
 			const target = await createTestAccount(harness);

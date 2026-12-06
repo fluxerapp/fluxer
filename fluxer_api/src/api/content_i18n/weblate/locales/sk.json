@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "avatar",
 	"enforcement.profile_field.banner": "banner",
 	"enforcement.profile_field.bio": "popis",
+	"enforcement.profile_field.custom_status": "vlastný stav",
 	"enforcement.profile_field.global_name": "zobrazované meno",
 	"enforcement.profile_field.guild_avatar": "avatar v komunite",
 	"enforcement.profile_field.guild_banner": "banner v komunite",

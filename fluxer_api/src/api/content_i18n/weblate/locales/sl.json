@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "avatar",
 	"enforcement.profile_field.banner": "pasica",
 	"enforcement.profile_field.bio": "opis",
+	"enforcement.profile_field.custom_status": "stanje po meri",
 	"enforcement.profile_field.global_name": "prikazno ime",
 	"enforcement.profile_field.guild_avatar": "avatar v skupnosti",
 	"enforcement.profile_field.guild_banner": "pasica v skupnosti",

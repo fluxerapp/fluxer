@@ -36,6 +36,13 @@ impl DispatchOutcome {
         }
     }
 
+    fn info(message: impl Into<String>) -> Self {
+        Self {
+            flash: FlashData::info(message),
+            redirect_params: Vec::new(),
+        }
+    }
+
     fn error(message: impl Into<String>) -> Self {
         Self {
             flash: FlashData::error(message),
@@ -205,6 +212,21 @@ pub async fn dispatch(
                 Ok(_) => DispatchOutcome::success("Profile fields cleared"),
                 Err(error) => {
                     decision_failure("Failed to clear the profile fields", user_id, &error)
+                }
+            }
+        }
+        "clear_custom_status" => {
+            let basis = match basis_from_form(form) {
+                Ok(basis) => basis,
+                Err(message) => return DispatchOutcome::error(message),
+            };
+            match client.clear_user_custom_status(user_id, &basis).await {
+                Ok(result) if result.cleared => DispatchOutcome::success("Custom status cleared"),
+                Ok(_) => DispatchOutcome::info(
+                    "Nothing was cleared because the custom status was already cleared or has expired",
+                ),
+                Err(error) => {
+                    decision_failure("Failed to clear the custom status", user_id, &error)
                 }
             }
         }

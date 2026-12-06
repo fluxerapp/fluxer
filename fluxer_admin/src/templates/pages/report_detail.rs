@@ -7,7 +7,9 @@ use crate::templates::components::report_category::{
 use crate::{
     acl,
     api::{
-        generated::types::{EnforcementKindType, UpdateReportRequestResolution},
+        generated::types::{
+            AdminUserCustomStatusResponse, EnforcementKindType, UpdateReportRequestResolution,
+        },
         types::{
             AdminUser, GuildDetailInfo, ReportEntry, ReportFlowAnswerStepEntry,
             ReportFlowAnswersEntry, ReportProfileSnapshot, ReportProfileSnapshotAsset,
@@ -18,6 +20,7 @@ use crate::{
     templates::{
         components::{
             badge::{BadgeVariant, badge},
+            custom_status::{CUSTOM_STATUS_ID, CustomStatusForm, custom_status_body},
             data_field::{
                 data_field, data_field_link_mono, data_field_mono, data_field_muted,
                 data_field_text,
@@ -57,6 +60,14 @@ use maud::{Markup, html};
 pub struct LiveProfile {
     pub user: Option<AdminUser>,
     pub guild: Option<GuildDetailInfo>,
+    pub custom_status: Option<AdminUserCustomStatusResponse>,
+}
+
+pub fn custom_status_subject(report: &ReportEntry) -> Option<&str> {
+    match report.report_type {
+        1 => report.reported_user_id.as_deref(),
+        _ => None,
+    }
 }
 
 fn status_badge(status: i32) -> Markup {
@@ -643,6 +654,42 @@ fn clear_member_fields_card(
                 }
             },
         ))
+    }
+}
+
+fn custom_status_card(
+    config: &AdminConfig,
+    auth: &AuthContext,
+    report: &ReportEntry,
+    live: &LiveProfile,
+    csrf_token: &str,
+) -> Markup {
+    let Some(user_id) = custom_status_subject(report) else {
+        return html! {};
+    };
+    if !has_acl(auth, acl::USER_LOOKUP) {
+        return html! {};
+    }
+    let action_url = format!(
+        "{}/users/{user_id}?action=clear_custom_status",
+        config.base_path
+    );
+    let report_ids = [report.report_id.clone()];
+    html! {
+        div id=(CUSTOM_STATUS_ID) {
+            (section_card(
+                Some("Custom status"),
+                Some("Read from the account when this page loaded. It can differ from the snapshot taken with the report."),
+                None,
+                custom_status_body(live.custom_status.as_ref(), &CustomStatusForm {
+                    action_url: &action_url,
+                    csrf_token,
+                    report_ids: &report_ids,
+                    user_flags: live.user.as_ref().map(|user| user.flags),
+                    can_clear: has_acl(auth, acl::USER_UPDATE_PROFILE),
+                }),
+            ))
+        }
     }
 }
 
@@ -1308,6 +1355,7 @@ pub fn report_detail_page(
             div class="space-y-6" {
                 (status_card(config, report))
                 (actions_card(config, auth, report, csrf_token))
+                (custom_status_card(config, auth, report, live, csrf_token))
                 (clear_member_fields_card(config, auth, report, csrf_token))
                 (legal_hold_card(config, auth, report, csrf_token))
                 (delete_report_card(config, auth, report, csrf_token))

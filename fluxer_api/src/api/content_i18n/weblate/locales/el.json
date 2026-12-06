@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "εικόνα προφίλ",
 	"enforcement.profile_field.banner": "banner",
 	"enforcement.profile_field.bio": "βιογραφικό",
+	"enforcement.profile_field.custom_status": "προσαρμοσμένη κατάσταση",
 	"enforcement.profile_field.global_name": "όνομα εμφάνισης",
 	"enforcement.profile_field.guild_avatar": "εικόνα προφίλ κοινότητας",
 	"enforcement.profile_field.guild_banner": "banner κοινότητας",

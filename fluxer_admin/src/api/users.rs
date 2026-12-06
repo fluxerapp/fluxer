@@ -319,6 +319,34 @@ impl AdminApiClient {
         Ok(response.user)
     }
 
+    pub async fn get_user_custom_status(
+        &self,
+        user_id: &str,
+    ) -> ApiResult<generated_types::AdminUserCustomStatusResponse> {
+        let response = self
+            .generated()
+            .get_admin_user_custom_status(&snowflake(user_id))
+            .await
+            .map_err(|e| self.generated_error(e))?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn clear_user_custom_status(
+        &self,
+        user_id: &str,
+        basis: &BasisSubmission,
+    ) -> ApiResult<generated_types::AdminUserCustomStatusClearResponse> {
+        let body = generated_types::AdminUserCustomStatusClearRequest {
+            basis: basis.moderation_basis(),
+        };
+        let response = self
+            .generated_with_reason(basis.internal_note())?
+            .clear_admin_user_custom_status(&snowflake(user_id), &body)
+            .await
+            .map_err(|e| self.generated_error(e))?;
+        Ok(response.into_inner())
+    }
+
     pub async fn set_bot_status(&self, user_id: &str, is_bot: bool) -> ApiResult<AdminUser> {
         let body = generated_types::AdminUserBotStatusRequest { bot: is_bot };
         let response = self
