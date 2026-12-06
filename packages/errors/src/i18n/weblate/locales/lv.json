@@ -514,7 +514,6 @@
 	"operator_pass.unknown_release_entry": "Šis konts nav šajā publicētajā Operatoru sarakstā.",
 	"operator_pass.unknown_wall_entry": "Šim kontam nav vārda Operatoru sienā.",
 	"operator_pass.visionary_unavailable": "Šis konts pašlaik nevar ieslēgt Operator Pass caurlaidi, kas nāk kopā ar Visionary.",
-	"operator_pass.waitlist_token_invalid": "Šī gaidīšanas saraksta saite nav derīga.",
 	"operator_pass.wall_name_rejected": "Mēs nevaram parādīt šo vārdu Operatoru sienā. Izvēlies citu.",
 	"operator_pass.wall_name_required": "Ievadi vārdu Operatoru sienai vai izvēlies netikt iekļauts sarakstā.",
 	"operator_pass.wall_quote_invalid": "Citātā var būt līdz 80 rakstzīmēm vienā rindā, bez slēptām vai vadības rakstzīmēm.",

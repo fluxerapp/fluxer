@@ -514,7 +514,6 @@
 	"operator_pass.unknown_release_entry": "Aquest compte no és a la llista d'Operators publicada.",
 	"operator_pass.unknown_wall_entry": "Aquest compte no té cap nom al mur dels Operators.",
 	"operator_pass.visionary_unavailable": "Ara mateix aquest compte no pot activar l'Operator Pass que ve amb Visionary.",
-	"operator_pass.waitlist_token_invalid": "Aquest enllaç de la llista d'espera no és vàlid.",
 	"operator_pass.wall_name_rejected": "No podem mostrar aquest nom al mur dels Operators. Tria'n un altre.",
 	"operator_pass.wall_name_required": "Introdueix un nom per al mur dels Operators o tria no aparèixer-hi.",
 	"operator_pass.wall_quote_invalid": "Una cita pot tenir fins a 80 caràcters en una sola línia, sense caràcters ocults ni de control.",

@@ -514,7 +514,6 @@
 	"operator_pass.unknown_release_entry": "Wala ang account na ito sa na-publish na listahan ng mga Operator.",
 	"operator_pass.unknown_wall_entry": "Walang pangalan ang account na ito sa Operators' wall.",
 	"operator_pass.visionary_unavailable": "Hindi ma-on ng account na ito ang Operator Pass na kasama ng Visionary sa ngayon.",
-	"operator_pass.waitlist_token_invalid": "Hindi valid ang waitlist link na ito.",
 	"operator_pass.wall_name_rejected": "Hindi namin maipapakita ang pangalang ito sa Operators' wall. Pumili ng iba.",
 	"operator_pass.wall_name_required": "Maglagay ng pangalan para sa Operators' wall, o piliing huwag mailista.",
 	"operator_pass.wall_quote_invalid": "Hanggang 80 character sa iisang linya ang puwede sa isang quote, nang walang nakatago o control character.",

@@ -514,7 +514,6 @@
 	"operator_pass.unknown_release_entry": "এই অ্যাকাউন্টটি Operator-দের প্রকাশিত ওই তালিকায় নেই।",
 	"operator_pass.unknown_wall_entry": "Operator-দের ওয়ালে এই অ্যাকাউন্টের কোনো নাম নেই।",
 	"operator_pass.visionary_unavailable": "এই অ্যাকাউন্ট এখন Visionary-র সঙ্গে আসা Operator Pass চালু করতে পারছে না।",
-	"operator_pass.waitlist_token_invalid": "এই ওয়েটলিস্ট লিঙ্কটি সঠিক নয়।",
 	"operator_pass.wall_name_rejected": "এই নামটি আমরা Operator-দের ওয়ালে দেখাতে পারব না। অন্য একটি নাম বেছে নিন।",
 	"operator_pass.wall_name_required": "Operator-দের ওয়ালের জন্য একটি নাম লিখুন, অথবা তালিকায় না থাকার অপশন বেছে নিন।",
 	"operator_pass.wall_quote_invalid": "উক্তিতে এক লাইনে সর্বোচ্চ ৮০টি অক্ষর থাকতে পারে, কোনো লুকানো বা কন্ট্রোল অক্ষর ছাড়া।",
