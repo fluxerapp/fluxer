@@ -1,26 +1,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-	bumpUsageEntry,
 	dedupeBoundedIds,
-	MAX_TRACKED_USAGE_KEYS,
-	mergeWireUsageMaps,
-	sanitizeUsageMap,
-	type UsageEntry,
-	usageEntryFromWire,
-	usageEntryToWire,
-	usageFrecencyScore,
+	isValidUsageKey,
+	makeUsageSyncHooks,
+	type PendingUse,
+	readUsageMap,
+	recordUses,
+	sanitizePendingUses,
+	type UsageMap,
+	type UsageRanking,
+	UsageRankingCache,
+	writeUsageMap,
 } from '@app/features/emoji/state/UsageFrecency';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
+import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
-import {StickerPickerStateSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
-import {makeAutoObservable} from 'mobx';
+import {
+	type StickerPickerState,
+	StickerPickerStateSchema,
+} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
+import {makeAutoObservable, observableRef} from 'mobx';
 
 type StickerKeyInput = Readonly<Pick<GuildSticker, 'guildId' | 'id'>>;
-type StickerUsageEntry = UsageEntry;
 
 const MAX_FRECENT_STICKERS = 21;
 const MAX_FAVORITE_STICKERS = 500;
@@ -28,51 +33,90 @@ const MAX_COLLAPSED_STICKER_CATEGORIES = 200;
 const USAGE_SYNC_DEBOUNCE_MS = 1_500;
 const logger = new Logger('StickerPicker');
 
+function normalizeStickerUsageKey(key: string): Readonly<{key: string; identity: string}> | null {
+	if (!isValidUsageKey(key)) return null;
+	const stickerId = key.slice(key.lastIndexOf(':') + 1);
+	return stickerId ? {key, identity: stickerId} : null;
+}
+
 class StickerPicker {
-	stickerUsage: Record<string, StickerUsageEntry> = {};
+	stickerUsage: UsageMap = {};
+	pendingStickerUses: ReadonlyArray<PendingUse> = [];
 	favoriteStickers: Array<string> = [];
 	collapsedCategories: Array<string> = [];
+	private ranking = new UsageRankingCache('general', normalizeStickerUsageKey);
 
 	constructor() {
-		makeAutoObservable(this, {}, {autoBind: true});
+		makeAutoObservable<StickerPicker, 'ranking'>(
+			this,
+			{
+				stickerUsage: observableRef,
+				pendingStickerUses: observableRef,
+				ranking: false,
+			},
+			{autoBind: true},
+		);
 		initializeStore(this, () => this.initPersistence());
 	}
 
 	private async initPersistence(): Promise<void> {
+		await makePersistent(this, 'StickerPickerPendingUses', ['pendingStickerUses'], {
+			onRehydrated: () => this.sanitizePendingUses(),
+		});
+		this.sanitizePendingUses();
 		await makeSyncedField(this, {
 			field: 'stickerPicker',
 			schema: StickerPickerStateSchema,
 			persist: ['stickerUsage', 'favoriteStickers', 'collapsedCategories'],
 			debounceMs: USAGE_SYNC_DEBOUNCE_MS,
 			toMessage: (s) => ({
-				usage: Object.fromEntries(Object.entries(s.stickerUsage).map(([key, entry]) => [key, usageEntryToWire(entry)])),
+				usage: writeUsageMap(s.stickerUsage),
 				favoriteStickerIds: [...s.favoriteStickers],
 				collapsedCategoryIds: [...s.collapsedCategories],
 			}),
 			applyMessage: (s, m) => {
-				const usage: Record<string, {count: number; lastUsed: number; score: number}> = {};
-				for (const [key, stat] of Object.entries(m.usage)) {
-					usage[key] = usageEntryFromWire(stat);
-				}
-				s.stickerUsage = sanitizeUsageMap(usage, Date.now());
+				s.stickerUsage = readUsageMap(m.usage, Date.now(), normalizeStickerUsageKey);
 				s.favoriteStickers = dedupeBoundedIds(m.favoriteStickerIds, MAX_FAVORITE_STICKERS);
 				s.collapsedCategories = dedupeBoundedIds(m.collapsedCategoryIds, MAX_COLLAPSED_STICKER_CATEGORIES);
 			},
-			mergeRemote: (local, incoming) => ({
-				usage: mergeWireUsageMaps(local.usage, incoming.usage, Date.now()),
-				favoriteStickerIds: [...incoming.favoriteStickerIds],
-				collapsedCategoryIds: [...incoming.collapsedCategoryIds],
-			}),
+			...makeUsageSyncHooks<StickerPickerState>(
+				[
+					{
+						field: 'usage',
+						read: (m) => m.usage,
+						pending: () => this.pendingStickerUses,
+						setPending: (pending) => {
+							this.pendingStickerUses = pending;
+						},
+						normalize: normalizeStickerUsageKey,
+					},
+				],
+				(m) => ({
+					favoriteStickerIds: [...m.favoriteStickerIds],
+					collapsedCategoryIds: [...m.collapsedCategoryIds],
+				}),
+			),
 		});
 	}
 
-	trackStickerUsage(sticker: StickerKeyInput): void {
-		const stickerKey = this.getStickerKey(sticker);
-		const now = Date.now();
-		this.stickerUsage[stickerKey] = bumpUsageEntry(this.stickerUsage[stickerKey], now);
-		if (Object.keys(this.stickerUsage).length > MAX_TRACKED_USAGE_KEYS) {
-			this.stickerUsage = sanitizeUsageMap(this.stickerUsage, now);
-		}
+	private sanitizePendingUses(): void {
+		this.pendingStickerUses = sanitizePendingUses(this.pendingStickerUses);
+	}
+
+	private getRanking(): UsageRanking {
+		return this.ranking.get(this.stickerUsage);
+	}
+
+	recordStickerUse(sticker: StickerKeyInput): void {
+		const recorded = recordUses(
+			this.stickerUsage,
+			this.pendingStickerUses,
+			[this.getStickerKey(sticker)],
+			Date.now(),
+			normalizeStickerUsageKey,
+		);
+		this.stickerUsage = recorded.usage;
+		this.pendingStickerUses = recorded.pending;
 	}
 
 	toggleFavorite(sticker: StickerKeyInput): void {
@@ -110,28 +154,20 @@ class StickerPicker {
 		return this.collapsedCategories.includes(categoryId);
 	}
 
-	private getFrecencyScore(entry: StickerUsageEntry): number {
-		return usageFrecencyScore(entry, Date.now());
-	}
-
 	getFrecentStickers(
 		allStickers: ReadonlyArray<GuildSticker>,
 		limit: number = MAX_FRECENT_STICKERS,
 	): Array<GuildSticker> {
-		const stickerScores: Array<{
-			sticker: GuildSticker;
-			score: number;
-		}> = [];
-		for (const sticker of allStickers) {
-			const stickerKey = this.getStickerKey(sticker);
-			const usage = this.stickerUsage[stickerKey];
-			if (usage) {
-				const score = this.getFrecencyScore(usage);
-				stickerScores.push({sticker, score});
-			}
+		const stickersById = new Map(allStickers.map((sticker) => [sticker.id, sticker]));
+		const result: Array<GuildSticker> = [];
+		for (const key of this.getRanking().rankedKeys) {
+			const identity = normalizeStickerUsageKey(key)?.identity;
+			const sticker = identity === undefined ? undefined : stickersById.get(identity);
+			if (!sticker) continue;
+			stickersById.delete(sticker.id);
+			result.push(sticker);
+			if (result.length >= limit) break;
 		}
-		stickerScores.sort((a, b) => b.score - a.score);
-		const result = stickerScores.slice(0, limit).map((item) => item.sticker);
 		return result;
 	}
 
@@ -145,9 +181,8 @@ class StickerPicker {
 		return favorites;
 	}
 
-	getFrecencyScoreForSticker(sticker: StickerKeyInput): number {
-		const usage = this.stickerUsage[this.getStickerKey(sticker)];
-		return usage ? this.getFrecencyScore(usage) : 0;
+	getUsageRankForSticker(sticker: StickerKeyInput): number {
+		return this.getRanking().rankByIdentity.get(sticker.id) ?? 0;
 	}
 
 	private getStickerKey(sticker: StickerKeyInput): string {

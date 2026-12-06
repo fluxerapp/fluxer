@@ -159,7 +159,7 @@ class Sticker {
 	private sortByFrecency(stickers: ReadonlyArray<GuildSticker>): ReadonlyArray<GuildSticker> {
 		const scores = new Map<GuildSticker, number>();
 		for (const sticker of stickers) {
-			scores.set(sticker, StickerPicker.getFrecencyScoreForSticker(sticker));
+			scores.set(sticker, StickerPicker.getUsageRankForSticker(sticker));
 		}
 		return [...stickers].sort((a, b) => {
 			const frecencyDiff = (scores.get(b) ?? 0) - (scores.get(a) ?? 0);

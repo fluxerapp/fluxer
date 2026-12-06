@@ -8,12 +8,14 @@ message UsageStat {
   uint32 count = 1;
   int64 last_used_ms = 2;
   double score = 3;
+  repeated int64 recent_uses_ms = 4;
 }
 
 message EmojiPickerState {
   map<string, UsageStat> usage = 1;
   repeated string favorite_emoji_ids = 2;
   repeated string collapsed_category_ids = 3;
+  map<string, UsageStat> reaction_usage = 4;
 }
 
 message StickerPickerState {

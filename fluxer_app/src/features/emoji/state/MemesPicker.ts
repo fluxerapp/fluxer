@@ -1,23 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-	bumpUsageEntry,
 	dedupeBoundedIds,
-	MAX_TRACKED_USAGE_KEYS,
-	mergeWireUsageMaps,
-	sanitizeUsageMap,
-	type UsageEntry,
-	usageEntryFromWire,
-	usageEntryToWire,
-	usageFrecencyScore,
+	makeUsageSyncHooks,
+	normalizePlainUsageKey,
+	type PendingUse,
+	readUsageMap,
+	recordUses,
+	sanitizePendingUses,
+	type UsageMap,
+	type UsageRanking,
+	UsageRankingCache,
+	writeUsageMap,
 } from '@app/features/emoji/state/UsageFrecency';
 import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
+import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
-import {MemesPickerStateSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
-import {makeAutoObservable} from 'mobx';
-
-type MemeUsageEntry = UsageEntry;
+import {
+	type MemesPickerState,
+	MemesPickerStateSchema,
+} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
+import {makeAutoObservable, observableRef} from 'mobx';
 
 const MAX_FRECENT_MEMES = 21;
 const MAX_FAVORITE_MEMES = 500;
@@ -25,79 +29,94 @@ const MAX_COLLAPSED_MEME_CATEGORIES = 200;
 const USAGE_SYNC_DEBOUNCE_MS = 1_500;
 
 class MemesPicker {
-	memeUsage: Record<string, MemeUsageEntry> = {};
+	memeUsage: UsageMap = {};
+	pendingMemeUses: ReadonlyArray<PendingUse> = [];
 	favoriteMemes: Array<string> = [];
 	collapsedCategories: Array<string> = [];
+	private ranking = new UsageRankingCache('general', normalizePlainUsageKey);
 
 	constructor() {
-		makeAutoObservable(this, {}, {autoBind: true});
+		makeAutoObservable<MemesPicker, 'ranking'>(
+			this,
+			{
+				memeUsage: observableRef,
+				pendingMemeUses: observableRef,
+				ranking: false,
+			},
+			{autoBind: true},
+		);
 		initializeStore(this, () => this.initPersistence());
 	}
 
 	private async initPersistence(): Promise<void> {
+		await makePersistent(this, 'MemesPickerPendingUses', ['pendingMemeUses'], {
+			onRehydrated: () => this.sanitizePendingUses(),
+		});
+		this.sanitizePendingUses();
 		await makeSyncedField(this, {
 			field: 'memesPicker',
 			schema: MemesPickerStateSchema,
 			persist: ['memeUsage', 'favoriteMemes', 'collapsedCategories'],
 			debounceMs: USAGE_SYNC_DEBOUNCE_MS,
 			toMessage: (s) => ({
-				usage: Object.fromEntries(Object.entries(s.memeUsage).map(([key, entry]) => [key, usageEntryToWire(entry)])),
+				usage: writeUsageMap(s.memeUsage),
 				favoriteMemeIds: [...s.favoriteMemes],
 				collapsedCategoryIds: [...s.collapsedCategories],
 			}),
 			applyMessage: (s, m) => {
-				const usage: Record<string, {count: number; lastUsed: number; score: number}> = {};
-				for (const [key, stat] of Object.entries(m.usage)) {
-					usage[key] = usageEntryFromWire(stat);
-				}
-				s.memeUsage = sanitizeUsageMap(usage, Date.now());
+				s.memeUsage = readUsageMap(m.usage, Date.now(), normalizePlainUsageKey);
 				s.favoriteMemes = dedupeBoundedIds(m.favoriteMemeIds, MAX_FAVORITE_MEMES);
 				s.collapsedCategories = dedupeBoundedIds(m.collapsedCategoryIds, MAX_COLLAPSED_MEME_CATEGORIES);
 			},
-			mergeRemote: (local, incoming) => ({
-				usage: mergeWireUsageMaps(local.usage, incoming.usage, Date.now()),
-				favoriteMemeIds: [...incoming.favoriteMemeIds],
-				collapsedCategoryIds: [...incoming.collapsedCategoryIds],
-			}),
+			...makeUsageSyncHooks<MemesPickerState>(
+				[
+					{
+						field: 'usage',
+						read: (m) => m.usage,
+						pending: () => this.pendingMemeUses,
+						setPending: (pending) => {
+							this.pendingMemeUses = pending;
+						},
+						normalize: normalizePlainUsageKey,
+					},
+				],
+				(m) => ({
+					favoriteMemeIds: [...m.favoriteMemeIds],
+					collapsedCategoryIds: [...m.collapsedCategoryIds],
+				}),
+			),
 		});
 	}
 
-	trackMemeUsage(memeKey: string): void {
-		const now = Date.now();
-		this.memeUsage[memeKey] = bumpUsageEntry(this.memeUsage[memeKey], now);
-		if (Object.keys(this.memeUsage).length > MAX_TRACKED_USAGE_KEYS) {
-			this.memeUsage = sanitizeUsageMap(this.memeUsage, now);
-		}
+	private sanitizePendingUses(): void {
+		this.pendingMemeUses = sanitizePendingUses(this.pendingMemeUses);
 	}
 
-	private getFrecencyScore(entry: MemeUsageEntry): number {
-		return usageFrecencyScore(entry, Date.now());
+	private getRanking(): UsageRanking {
+		return this.ranking.get(this.memeUsage);
+	}
+
+	recordMemeUse(memeId: string): void {
+		const recorded = recordUses(this.memeUsage, this.pendingMemeUses, [memeId], Date.now(), normalizePlainUsageKey);
+		this.memeUsage = recorded.usage;
+		this.pendingMemeUses = recorded.pending;
 	}
 
 	getFrecentMemes(allMemes: ReadonlyArray<FavoriteMeme>, limit: number = MAX_FRECENT_MEMES): Array<FavoriteMeme> {
-		const memeScores: Array<{
-			meme: FavoriteMeme;
-			score: number;
-		}> = [];
-		for (const meme of allMemes) {
-			const memeKey = this.getMemeKey(meme);
-			const usage = this.memeUsage[memeKey];
-			if (usage) {
-				const score = this.getFrecencyScore(usage);
-				memeScores.push({meme, score});
-			}
+		const memesById = new Map(allMemes.map((meme) => [meme.id, meme]));
+		const result: Array<FavoriteMeme> = [];
+		for (const key of this.getRanking().rankedKeys) {
+			const meme = memesById.get(key);
+			if (!meme) continue;
+			memesById.delete(key);
+			result.push(meme);
+			if (result.length >= limit) break;
 		}
-		memeScores.sort((a, b) => b.score - a.score);
-		return memeScores.slice(0, limit).map((item) => item.meme);
+		return result;
 	}
 
-	getFrecencyScoreForMeme(meme: FavoriteMeme): number {
-		const usage = this.memeUsage[this.getMemeKey(meme)];
-		return usage ? this.getFrecencyScore(usage) : 0;
-	}
-
-	private getMemeKey(meme: FavoriteMeme): string {
-		return meme.id;
+	getUsageRankForMeme(meme: FavoriteMeme): number {
+		return this.getRanking().rankByIdentity.get(meme.id) ?? 0;
 	}
 }
 

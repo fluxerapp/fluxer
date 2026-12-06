@@ -34,7 +34,6 @@ import {VirtualRowWrapper} from '@app/features/channel/components/sticker_picker
 import Channels from '@app/features/channel/state/Channels';
 import {useStickerAnimation} from '@app/features/emoji/hooks/useStickerAnimation';
 import Sticker from '@app/features/emoji/state/EmojiSticker';
-import StickerPicker from '@app/features/emoji/state/StickerPicker';
 import {ExpressionPickerHeaderPortal} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import {
@@ -221,7 +220,6 @@ export const StickersPicker = observer(
 				if (!availability.canUse) {
 					return;
 				}
-				StickerPicker.trackStickerUsage(sticker);
 				handleSelect(sticker, shiftKey);
 			},
 			[channel, handleSelect, i18n],

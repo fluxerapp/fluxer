@@ -10,6 +10,7 @@ import {GifPicker} from '@app/features/channel/components/pickers/gif/GifPicker'
 import {MemesPicker} from '@app/features/channel/components/pickers/memes/MemesPicker';
 import {StickersPicker} from '@app/features/channel/components/StickersPicker';
 
+import type {EmojiUsageHistory} from '@app/features/emoji/state/Emoji';
 import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import styles from '@app/features/expressions/components/popouts/ExpressionPickerPopout.module.css';
@@ -113,6 +114,7 @@ interface ExpressionPickerCategory {
 	renderComponent: (props: {
 		channelId?: string;
 		roleIconGuildId?: string;
+		usageHistory?: EmojiUsageHistory;
 		onSelect: (emoji: FlatEmoji, shiftKey?: boolean) => void;
 		onClose?: () => void;
 	}) => React.ReactNode;
@@ -161,10 +163,11 @@ const createAllCategories = (i18n: I18n): Array<ExpressionPickerCategory> => [
 	{
 		type: 'emojis' as const,
 		label: i18n._(EMOJIS_DESCRIPTOR),
-		renderComponent: ({channelId, roleIconGuildId, onSelect}) => (
+		renderComponent: ({channelId, roleIconGuildId, usageHistory, onSelect}) => (
 			<EmojiPicker
 				channelId={channelId}
 				roleIconGuildId={roleIconGuildId}
+				usageHistory={usageHistory}
 				handleSelect={onSelect}
 				data-flx="expressions.expression-picker-popout.render-component.emoji-picker"
 			/>
@@ -175,6 +178,7 @@ const createAllCategories = (i18n: I18n): Array<ExpressionPickerCategory> => [
 interface ExpressionPickerPopoutProps {
 	channelId?: string;
 	roleIconGuildId?: string;
+	usageHistory?: EmojiUsageHistory;
 	onEmojiSelect: (emoji: FlatEmoji, shiftKey?: boolean) => void;
 	onClose?: () => void;
 	visibleTabs?: Array<ExpressionPickerTabType>;
@@ -195,6 +199,7 @@ export const ExpressionPickerPopout = observer(
 	({
 		channelId,
 		roleIconGuildId,
+		usageHistory,
 		onEmojiSelect,
 		onClose,
 		visibleTabs = ['gifs', 'memes', 'stickers', 'emojis'],
@@ -334,7 +339,13 @@ export const ExpressionPickerPopout = observer(
 						/>
 					</div>
 					<div className={styles.content} data-flx="expressions.expression-picker-popout.content">
-						{selectedCategory.renderComponent({channelId, roleIconGuildId, onSelect: handleEmojiSelect, onClose})}
+						{selectedCategory.renderComponent({
+							channelId,
+							roleIconGuildId,
+							usageHistory,
+							onSelect: handleEmojiSelect,
+							onClose,
+						})}
 					</div>
 					{!isRoleIconPicker && (
 						<ResizablePaneHandles

@@ -384,6 +384,7 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 						render: ({onClose}) => (
 							<EmojiPickerPopout
 								channelId={message.channelId}
+								usageHistory="reaction"
 								handleSelect={handlers.handleEmojiSelect}
 								onClose={onClose}
 								data-flx="channel.message-action-bar.unsubscribe.emoji-picker-popout"
@@ -590,6 +591,7 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 										render={({onClose}) => (
 											<EmojiPickerPopout
 												channelId={message.channelId}
+												usageHistory="reaction"
 												handleSelect={handlers.handleEmojiSelect}
 												onClose={onClose}
 												data-flx="channel.message-action-bar.message-action-bar-core.emoji-picker-popout"

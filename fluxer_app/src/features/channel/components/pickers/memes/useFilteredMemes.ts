@@ -19,7 +19,7 @@ export function useFilteredMemes(
 			});
 			const searchIndex = new Map(sortedByMatch.map((meme, index) => [meme.id, index]));
 			memes = [...sortedByMatch].sort((a, b) => {
-				const frecencyDiff = MemesPicker.getFrecencyScoreForMeme(b) - MemesPicker.getFrecencyScoreForMeme(a);
+				const frecencyDiff = MemesPicker.getUsageRankForMeme(b) - MemesPicker.getUsageRankForMeme(a);
 				if (frecencyDiff !== 0) return frecencyDiff;
 				return (searchIndex.get(a.id) ?? 0) - (searchIndex.get(b.id) ?? 0);
 			});
