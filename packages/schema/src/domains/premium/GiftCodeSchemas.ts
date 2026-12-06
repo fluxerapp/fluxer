@@ -114,6 +114,7 @@ export const GiftShareStateSchema = z
 export const GiftCodeMetadataResponse = GiftCodeResponse.omit({redeemed: true, expired: true}).extend({
 	code: z.string().describe('The ID of the gift for the owner routes. Links use share_code.'),
 	created_at: z.iso.datetime().describe('Timestamp when the gift code was created'),
+	purchased_at: z.iso.datetime().describe('When the gift was bought, in UTC'),
 	created_by: z.lazy(() => UserPartialResponse).describe('The user who created the gift code'),
 	redeemed_at: z.iso.datetime().nullish().describe('Timestamp when the gift code was redeemed'),
 	redeemed_by: z
