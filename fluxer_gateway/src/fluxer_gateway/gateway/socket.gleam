@@ -6,6 +6,7 @@ import fluxer_gateway/config/rollout
 import fluxer_gateway/config/settings.{type Settings}
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/error.{type CloseCode}
+import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/session.{
   type ClientOp, type Identify, type Outbound, type ResumeError, type SessionId,
   type SessionRef, type SocketMsg, type StartError, SocketRef,
@@ -24,6 +25,7 @@ import fluxer_gateway/gateway/rate_limit.{type RateLimits}
 import fluxer_gateway/gateway/resume
 import fluxer_gateway/gateway/resume_log
 import fluxer_gateway/gateway/socket_metrics.{type ConnectionState, type Hold}
+import fluxer_gateway/gateway/start_limit
 import fluxer_gateway/gateway/token_owners
 import fluxer_gateway/gateway/voice_ops.{type VoiceOps}
 import fluxer_gateway/gateway/ws/link.{type Link}
@@ -40,6 +42,7 @@ import gleam/http/request.{type Request}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import glisten.{type IpAddress}
 import logging
 
@@ -181,7 +184,7 @@ pub opaque type State {
     resume_at: Option(Int),
     identify_deadline_ms: Option(Int),
     reported: ConnectionState,
-    identify_token: Option(BitArray),
+    start: Option(start_limit.Pending),
     resume_token: Option(BitArray),
   )
 }
@@ -327,7 +330,7 @@ pub fn open(upgrade: Upgrade, mailbox: Mailbox, link: Link) -> State {
       clock.system_ms() + limits.heartbeat_interval_ms(),
     ),
     reported: socket_metrics.AwaitingIdentify,
-    identify_token: None,
+    start: None,
     resume_token: None,
   )
   |> greet
@@ -708,34 +711,58 @@ fn handle_identify(
           socket_metrics.identified(socket_metrics.IdentifyRejected(rejected))
           identify_rejected(state, rejected)
         }
-        Ok(ident) -> {
-          let state =
-            State(
-              ..state,
-              identify_at: option.or(
-                state.identify_at,
-                Some(clock.monotonic_ms()),
-              ),
-              identify_token: Some(token_owners.key(ident.token)),
-            )
+        Ok(ident) ->
           case
-            abuse_protection.check_token_identify_rate(
-              ident.token,
-              state.config.token_limit_per_minute,
+            start_limit.check(
+              token_owners.key(ident.token),
+              ident.shard,
+              clock.monotonic_ms(),
             )
           {
-            Error(_) -> {
-              socket_metrics.identified(socket_metrics.IdentifyThrottled)
-              socket_metrics.rate_limited(socket_metrics.IdentifyTokenLimit)
-              hold_with(state, ident, socket_metrics.HoldThrottled, True)
+            start_limit.Limited(retry_after_ms) -> {
+              metrics.counter(
+                "fluxer_gateway_session_start_limited_total",
+                [],
+                1,
+              )
+              socket_metrics.identified(socket_metrics.IdentifyRateLimited)
+              let hint = encode.identify_rate_limited(retry_after_ms)
+              close(
+                result.unwrap(send_frame(state, hint), state),
+                error.CloseRateLimited,
+                "Session starts rate limited, retry after "
+                  <> int.to_string({ retry_after_ms + 999 } / 1000)
+                  <> "s",
+              )
             }
-            Ok(Nil) -> {
-              socket_metrics.identified(socket_metrics.IdentifyAccepted)
-              start_session(state, ident)
-            }
+            start_limit.Allowed(pending) ->
+              identify_allowed(State(..state, start: Some(pending)), ident)
           }
-        }
       }
+  }
+}
+
+fn identify_allowed(state: State, ident: Identify) -> State {
+  let state =
+    State(
+      ..state,
+      identify_at: option.or(state.identify_at, Some(clock.monotonic_ms())),
+    )
+  case
+    abuse_protection.check_token_identify_rate(
+      ident.token,
+      state.config.token_limit_per_minute,
+    )
+  {
+    Error(_) -> {
+      socket_metrics.identified(socket_metrics.IdentifyThrottled)
+      socket_metrics.rate_limited(socket_metrics.IdentifyTokenLimit)
+      hold_with(state, ident, socket_metrics.HoldThrottled, True)
+    }
+    Ok(Nil) -> {
+      socket_metrics.identified(socket_metrics.IdentifyAccepted)
+      start_session(state, ident)
+    }
   }
 }
 
@@ -1148,14 +1175,14 @@ fn send_outbound(state: State, frame: Outbound) -> State {
 fn send_session_frame(state: State, frame: Outbound) -> State {
   let sent = send_frame(state, encode.outbound(frame))
   case frame, sent {
-    session.DispatchFrame(event:, ..), Ok(state) -> {
+    session.DispatchFrame(event:, payload:, ..), Ok(state) -> {
       metrics.counter("fluxer_gateway_websocket_dispatches_total", [], 1)
       socket_metrics.dispatch_sent(event)
       case event {
         "READY" -> {
           garbage_collect()
           State(
-            ..remember_owner(state),
+            ..session_ready(state, payload),
             identify_at: elapsed(
               state.identify_at,
               socket_metrics.identify_to_ready,
@@ -1187,14 +1214,21 @@ fn send_session_frame(state: State, frame: Outbound) -> State {
   }
 }
 
-fn remember_owner(state: State) -> State {
-  case state.identify_token, state.attached {
-    Some(token), Some(Attached(ref:, ..)) -> {
-      token_owners.remember(token, ref.user)
-      State(..state, identify_token: None)
+fn session_ready(state: State, ready: RawJson) -> State {
+  case state.start, state.attached {
+    Some(pending), Some(Attached(ref:, ..)) -> {
+      start_limit.ready(pending, ref.user, bot(ready), clock.monotonic_ms())
+      State(..state, start: None)
     }
     _, _ -> state
   }
+}
+
+fn bot(ready: RawJson) -> Bool {
+  raw_json.field(ready, "user")
+  |> result.try(raw_json.field(_, "bot"))
+  |> result.map(raw_json.to_bits)
+  == Ok(<<"true":utf8>>)
 }
 
 fn resumed_sent(pending: Pending) -> Pending {
