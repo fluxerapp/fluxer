@@ -254,6 +254,23 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 		};
 		return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
 	}
+	function incrementByPk(pkValues: Pick<Row, PK>, column: Exclude<ColumnName<Row>, PK>, amount: bigint): PreparedQuery {
+		const cql = `UPDATE ${def.name}
+SET ${column} = ${column} + :${column}
+WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
+`;
+		const params: CassandraParams = {};
+		for (const k of pk) params[k] = pkValues[k] as CassandraParam;
+		params[column] = amount;
+		const kvMeta: KvQueryMeta<Row> = {
+			action: 'patch',
+			table: tableSpec,
+			patchKeys: [column],
+			pkColumns: pk,
+			increment: true,
+		};
+		return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
+	}
 	function withConditions(query: PreparedQuery, expected: Partial<Row>): PreparedQuery {
 		const keys = Object.keys(expected) as Array<ColumnName<Row>>;
 		if (keys.length === 0) {
@@ -653,6 +670,7 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 			return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
 		},
 		patchByPk,
+		incrementByPk,
 		conditionalPatchByPk,
 		conditionalPatchByPkWithTtl,
 		conditionalBatch,

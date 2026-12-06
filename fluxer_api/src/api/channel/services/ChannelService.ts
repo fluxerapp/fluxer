@@ -156,6 +156,7 @@ export class ChannelService {
 			messagePersistenceService,
 			guildAuditLogService,
 			limitConfigService,
+			cacheService,
 		);
 		this.attachments = new AttachmentUploadService(
 			channelRepository,

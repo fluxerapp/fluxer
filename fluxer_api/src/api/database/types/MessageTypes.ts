@@ -220,6 +220,68 @@ export const MESSAGE_REACTION_COLUMNS = [
 	'created_at',
 ] as const satisfies ReadonlyArray<keyof MessageReactionRow>;
 
+export interface MessageReactionCountRow {
+	channel_id: ChannelID;
+	bucket: number;
+	message_id: MessageID;
+	cutoff: Date;
+	emoji_id: EmojiID;
+	emoji_name: string;
+	delta: bigint;
+}
+
+export const MESSAGE_REACTION_COUNT_COLUMNS = [
+	'channel_id',
+	'bucket',
+	'message_id',
+	'cutoff',
+	'emoji_id',
+	'emoji_name',
+	'delta',
+] as const satisfies ReadonlyArray<keyof MessageReactionCountRow>;
+
+export interface MessageReactionCountStateRow {
+	channel_id: ChannelID;
+	bucket: number;
+	message_id: MessageID;
+	cutoff: Date;
+	backfilled: boolean;
+	base: Map<string, number> | null;
+	removed: Set<string> | null;
+	removed_version: number;
+}
+
+export const MESSAGE_REACTION_COUNT_STATE_COLUMNS = [
+	'channel_id',
+	'bucket',
+	'message_id',
+	'cutoff',
+	'backfilled',
+	'base',
+	'removed',
+	'removed_version',
+] as const satisfies ReadonlyArray<keyof MessageReactionCountStateRow>;
+
+export interface MessageReactionEmojiRow {
+	channel_id: ChannelID;
+	bucket: number;
+	message_id: MessageID;
+	emoji_id: EmojiID;
+	emoji_name: string;
+	emoji_animated: boolean;
+	first_reacted_at: Date;
+}
+
+export const MESSAGE_REACTION_EMOJI_COLUMNS = [
+	'channel_id',
+	'bucket',
+	'message_id',
+	'emoji_id',
+	'emoji_name',
+	'emoji_animated',
+	'first_reacted_at',
+] as const satisfies ReadonlyArray<keyof MessageReactionEmojiRow>;
+
 export interface MessageByAuthorRow {
 	author_id: UserID;
 	channel_id: ChannelID;
