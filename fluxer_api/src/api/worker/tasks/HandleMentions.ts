@@ -15,8 +15,17 @@ import {
 } from '@app/api/BrandedTypes';
 import type {GatewayMentionSourceEntry, IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
+import {writeMentionChunk} from '@app/api/worker/tasks/HandleMentionChunk';
+import {mentionFanoutBudget, readCost, writeCost} from '@app/api/worker/tasks/MentionFanoutBudget';
+import {mentionFanoutModeFor} from '@app/api/worker/tasks/MentionFanoutControl';
+import {MentionFanoutRegistry} from '@app/api/worker/tasks/MentionFanoutRegistry';
+import {enqueueMentionGuildRunner} from '@app/api/worker/tasks/MentionGuildRunner';
 import {ThreadMentionScope} from '@app/api/worker/tasks/ThreadMentionScope';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
+import {WorkerQueueOverflowError} from '@app/api/worker/WorkerQueueOverflowError';
+import {registerCounter} from '@fluxer/hono/src/middleware/Metrics';
+import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
+import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 import type {WorkerTaskHandler, WorkerTaskHelpers} from '@pkgs/worker/src/contracts/WorkerTask';
 import {z} from 'zod';
 
@@ -24,6 +33,11 @@ const MENTION_CHUNK_SIZE = 250;
 const MENTION_CHUNK_KEY_DIGEST_LENGTH = 32;
 const MENTION_CHUNK_ENQUEUE_CONCURRENCY = 16;
 const MENTION_SOURCE_PAGE_SIZE = 5000;
+const MENTION_DIRECT_MAX = 1000;
+const mentionFanoutEvents = registerCounter(
+	'mention_fanout_events_total',
+	'Guild mentions routed by the root job, by lane',
+);
 const PayloadSchema = z.object({
 	channelId: z.string(),
 	messageId: z.string(),
@@ -224,10 +238,81 @@ async function enqueueGuildMentionSourcePages({
 	};
 }
 
+async function routeGuildMentions({
+	mode,
+	gatewayService,
+	kvClient,
+	addJob,
+	guildId,
+	channelId,
+	authorId,
+	messageId,
+	mentionEveryone,
+	mentionHere,
+	roleIds,
+	userIds,
+}: {
+	mode: 'on' | 'shadow';
+	gatewayService: IGatewayService;
+	kvClient: IKVProvider;
+	addJob: WorkerTaskHelpers['addJob'];
+	guildId: GuildID;
+	channelId: ChannelID;
+	authorId: UserID;
+	messageId: MessageID;
+	mentionEveryone: boolean;
+	mentionHere: boolean;
+	roleIds: Array<RoleID>;
+	userIds: Array<UserID>;
+}): Promise<boolean> {
+	const first = await gatewayService.resolveMentionSourcesPage({
+		guildId,
+		channelId,
+		authorId,
+		mentionEveryone,
+		mentionHere,
+		roleIds,
+		userIds,
+		limit: MENTION_DIRECT_MAX,
+		maxJoinedAtMs: snowflakeToDate(messageId).getTime(),
+	});
+	if (first.nextCursor === null) {
+		if (mode === 'shadow') return false;
+		mentionFanoutEvents.inc('lane="direct"');
+		if (first.mentions.length === 0) return true;
+		await mentionFanoutBudget(kvClient).take(
+			readCost(first.mentions.length * 2) + writeCost(first.mentions.length * 2),
+			'direct',
+		);
+		await writeMentionChunk({channelId, messageId, guildId, marker: null, mentions: first.mentions});
+		return true;
+	}
+	const registry = new MentionFanoutRegistry();
+	await registry.register({
+		guildId,
+		messageId,
+		channelId,
+		authorId,
+		mentionEveryone,
+		mentionHere,
+		roleIds,
+		userIds,
+		shadow: mode === 'shadow',
+	});
+	mentionFanoutEvents.inc(`lane="${mode === 'shadow' ? 'shadow' : 'bulk'}"`);
+	try {
+		await enqueueMentionGuildRunner(addJob, guildId);
+	} catch (error) {
+		if (!(error instanceof WorkerQueueOverflowError)) throw error;
+		Logger.warn({guildId, messageId}, 'Guild mention runner not queued, the reaper picks it up');
+	}
+	return mode === 'on';
+}
+
 const handleMentions: WorkerTaskHandler = async (payload, helpers) => {
 	const validated = PayloadSchema.parse(payload);
 	helpers.logger.debug({payload: validated}, 'Processing handleMentions task');
-	const {channelRepository, gatewayService} = getWorkerDependencies();
+	const {channelRepository, gatewayService, kvClient} = getWorkerDependencies();
 	const authorId = createUserID(BigInt(validated.authorId));
 	const channelId = createChannelID(BigInt(validated.channelId));
 	const messageId = createMessageID(BigInt(validated.messageId));
@@ -250,6 +335,24 @@ const handleMentions: WorkerTaskHandler = async (payload, helpers) => {
 		validated.mentionUserIds?.map((userId) => createUserID(BigInt(userId))) ?? Array.from(message.mentionedUserIds);
 	if (channel.guildId) {
 		const threadScope = await ThreadMentionScope.load({channelRepository, gatewayService}, channel, messageId);
+		const mode = threadScope ? 'off' : await mentionFanoutModeFor(kvClient, channel.guildId);
+		if (mode === 'on' || mode === 'shadow') {
+			const routed = await routeGuildMentions({
+				mode,
+				gatewayService,
+				kvClient,
+				addJob: helpers.addJob,
+				guildId: channel.guildId,
+				channelId,
+				authorId,
+				messageId,
+				mentionEveryone,
+				mentionHere,
+				roleIds,
+				userIds,
+			});
+			if (routed) return;
+		}
 		const result = await enqueueGuildMentionSourcePages({
 			gatewayService,
 			guildId: channel.guildId,

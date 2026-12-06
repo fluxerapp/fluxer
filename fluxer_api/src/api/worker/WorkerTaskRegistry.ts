@@ -38,6 +38,8 @@ import indexChannelMessages from '@app/api/worker/tasks/IndexChannelMessages';
 import indexGuildMembers from '@app/api/worker/tasks/IndexGuildMembers';
 import joinSingleCommunityMembers from '@app/api/worker/tasks/JoinSingleCommunityMembers';
 import liftExpiredGuildInvitePauses from '@app/api/worker/tasks/LiftExpiredGuildInvitePauses';
+import mentionFanoutReaper from '@app/api/worker/tasks/MentionFanoutReaper';
+import mentionGuildRunner from '@app/api/worker/tasks/MentionGuildRunner';
 import messageShred from '@app/api/worker/tasks/MessageShred';
 import notifyRegistrationApprovers from '@app/api/worker/tasks/NotifyRegistrationApprovers';
 import operatorPassConsentRetention from '@app/api/worker/tasks/OperatorPassConsentRetention';
@@ -132,6 +134,8 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	guildProcessDeletion,
 	handleMentions,
 	handleMentionChunk,
+	mentionGuildRunner,
+	mentionFanoutReaper,
 	harvestGuildData,
 	harvestUserData,
 	indexChannelMessages,

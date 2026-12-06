@@ -51,6 +51,7 @@ import {queueBlocklistFeedStartupJobs} from '@app/api/worker/BlocklistFeedStartu
 import {CronScheduler} from '@app/api/worker/CronScheduler';
 import {JetStreamWorkerQueue, JOBS_STREAM_MAX_AGE_MS} from '@app/api/worker/JetStreamWorkerQueue';
 import {singleCommunityJoinPending} from '@app/api/worker/tasks/JoinSingleCommunityMembers';
+import {mentionFanoutRunnersEnabled} from '@app/api/worker/tasks/MentionFanoutControl';
 import {clearWorkerDependencies, setWorkerDependencies} from '@app/api/worker/WorkerContext';
 import {
 	guildInvitePauseDeps,
@@ -182,6 +183,10 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 	cron.upsert('liftExpiredGuildInvitePauses', 'liftExpiredGuildInvitePauses', {}, '0 * * * * *', {ledger: false});
 	cron.upsert('endExpiredPlannedJoinWaves', 'endExpiredPlannedJoinWaves', {}, '0 * * * * *', {ledger: false});
 	cron.upsert('restatePlannedJoinWaves', 'restatePlannedJoinWaves', {}, '0 20 4 * * *', {ledger: false});
+	cron.upsert('mentionFanoutReaper', 'mentionFanoutReaper', {}, '20 * * * * *', {
+		ledger: false,
+		enabled: () => mentionFanoutRunnersEnabled(kvClient),
+	});
 	cron.upsert('archiveInactiveThreads', 'archiveInactiveThreads', {}, '0 * * * * *', {
 		ledger: false,
 		enabled: () => true,

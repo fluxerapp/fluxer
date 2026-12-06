@@ -257,6 +257,7 @@ export interface Table<Row extends object, PK extends ColumnName<Row>, PartKey e
 		ttlSeconds: number,
 	): PreparedQuery;
 	upsertAllWithTtl(row: Row, ttlSeconds: number): PreparedQuery;
+	upsertAllAt(row: Row, writeTimestampMicros: bigint, ttlSeconds: number): PreparedQuery;
 	where: {
 		eq: <K extends ColumnName<Row>>(col: K, param?: string) => WhereExpr<Row>;
 		in: <K extends ColumnName<Row>>(col: K, param: string) => WhereExpr<Row>;

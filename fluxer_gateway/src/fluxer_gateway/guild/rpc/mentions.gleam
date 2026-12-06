@@ -115,6 +115,7 @@ fn parse(params: Params) -> Result(Request, Nil) {
       users:,
       limit:,
       cursor:,
+      max_joined_at: rpc_params.optional_int(params, "max_joined_at"),
     ),
   ))
 }

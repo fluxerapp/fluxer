@@ -260,6 +260,8 @@ export const CDC_SKIPPED: ReadonlySet<string> = new Set([
 	'mfa_backup_codes',
 	'oauth2_access_tokens',
 	'oauth2_access_tokens_by_user',
+	'mention_fanout_guilds',
+	'mention_fanouts',
 	'oauth2_authorization_codes',
 	'oauth2_refresh_tokens',
 	'oauth2_refresh_tokens_by_user',

@@ -5678,6 +5678,96 @@
 			"options": "default_time_to_live = 7776000"
 		},
 		{
+			"name": "mention_fanout_guilds",
+			"columns": [
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "updated_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((bucket), guild_id)",
+			"options": "default_time_to_live = 259200"
+		},
+		{
+			"name": "mention_fanouts",
+			"columns": [
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "author_id",
+					"type": "bigint"
+				},
+				{
+					"name": "mention_everyone",
+					"type": "boolean"
+				},
+				{
+					"name": "mention_here",
+					"type": "boolean"
+				},
+				{
+					"name": "role_ids",
+					"type": "set<bigint>"
+				},
+				{
+					"name": "user_ids",
+					"type": "set<bigint>"
+				},
+				{
+					"name": "status",
+					"type": "text"
+				},
+				{
+					"name": "seq",
+					"type": "bigint"
+				},
+				{
+					"name": "start_cursor",
+					"type": "bigint"
+				},
+				{
+					"name": "cursor",
+					"type": "bigint"
+				},
+				{
+					"name": "wrapped",
+					"type": "boolean"
+				},
+				{
+					"name": "rows_written",
+					"type": "bigint"
+				},
+				{
+					"name": "created_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "updated_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((guild_id), message_id)",
+			"options": "default_time_to_live = 691200"
+		},
+		{
 			"name": "message_reactions",
 			"columns": [
 				{
@@ -7877,6 +7967,10 @@
 				},
 				{
 					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bulk_mention_seq",
 					"type": "bigint"
 				}
 			],

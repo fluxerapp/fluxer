@@ -25,6 +25,7 @@ pub type MentionPage {
     users: List(UserId),
     limit: Int,
     cursor: Option(Int),
+    max_joined_at: Option(Int),
   )
 }
 

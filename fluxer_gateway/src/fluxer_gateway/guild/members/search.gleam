@@ -108,7 +108,9 @@ fn entry(
     use <- bool.guard(user_id == request.author, Error(Nil))
     use row <- result.try(members.get(table, user_id) |> option.to_result(Nil))
     use <- bool.guard(
-      user.is_bot(member.user(row)) || !can_view(user_id, request.channel),
+      user.is_bot(member.user(row))
+        || joined_after(row, request.max_joined_at)
+        || !can_view(user_id, request.channel),
       Error(Nil),
     )
     let is_direct = set.contains(direct, user_int)
@@ -123,6 +125,13 @@ fn entry(
     }
   }
   |> option.from_result
+}
+
+fn joined_after(row: member.Member, max_joined_at: Option(Int)) -> Bool {
+  case max_joined_at, member.joined_at_ms(row) {
+    Some(limit), Some(joined) -> joined > limit
+    _, _ -> False
+  }
 }
 
 fn has_any_role(held: List(RoleId), wanted: List(RoleId)) -> Bool {

@@ -73,6 +73,45 @@ function mentionBaseline(channelId: ChannelID, marker: ReadStateMarker | null | 
 	return baseline;
 }
 
+export interface BulkMentionEvent {
+	messageId: MessageID;
+	seq: bigint;
+}
+
+export async function fetchReadStateRow(userId: UserID, channelId: ChannelID): Promise<ReadStateRow | null> {
+	return fetchOne<ReadStateRow>(FETCH_READ_STATE_BY_USER_AND_CHANNEL_CQL, {user_id: userId, channel_id: channelId});
+}
+
+export function planBulkMentionCount(
+	userId: UserID,
+	channelId: ChannelID,
+	state: ReadStateRow | null,
+	events: ReadonlyArray<BulkMentionEvent>,
+): PreparedQuery | null {
+	const readUpTo = state ? state.message_id : mentionBaseline(channelId, null);
+	const countedUpTo = state?.bulk_mention_seq ?? null;
+	const counted = events.filter(
+		({messageId, seq}) => (readUpTo == null || readUpTo < messageId) && (countedUpTo == null || countedUpTo < seq),
+	);
+	if (counted.length === 0) return null;
+	let seq = counted[0]!.seq;
+	for (const event of counted) if (event.seq > seq) seq = event.seq;
+	if (state) {
+		return ReadStates.patchByPk(
+			{user_id: userId, channel_id: channelId},
+			{mention_count: Db.set((state.mention_count || 0) + counted.length), bulk_mention_seq: Db.set(seq)},
+		);
+	}
+	return ReadStates.upsertAll({
+		user_id: userId,
+		channel_id: channelId,
+		message_id: mentionBaseline(channelId, null),
+		mention_count: counted.length,
+		last_pin_timestamp: null,
+		bulk_mention_seq: seq,
+	});
+}
+
 export class ReadStateRepository {
 	async listReadStates(userId: UserID): Promise<Array<ReadState>> {
 		const rows = await fetchMany<ReadStateRow>(FETCH_READ_STATES_CQL, {user_id: userId});

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+	type ChannelID,
 	createChannelID,
 	createGuildID,
 	createMessageID,
 	createUserID,
 	type GuildID,
+	type MessageID,
 	type UserID,
 } from '@app/api/BrandedTypes';
 import {Logger} from '@app/api/Logger';
@@ -39,15 +41,8 @@ const PayloadSchema = z.object({
 	mentions: z.array(MentionChunkEntrySchema),
 });
 
-interface MentionChunkEntry {
-	userId: UserID;
-	direct: boolean;
-	role: boolean;
-	everyone: boolean;
-}
-
-function mergeMentionEntries(entries: Array<z.infer<typeof MentionChunkEntrySchema>>): Array<MentionChunkEntry> {
-	const merged = new Map<string, MentionChunkEntry>();
+function mergeMentionEntries(entries: Array<z.infer<typeof MentionChunkEntrySchema>>): Array<MentionChunkTarget> {
+	const merged = new Map<string, MentionChunkTarget>();
 	for (const entry of entries) {
 		const existing = merged.get(entry.userId);
 		if (existing) {
@@ -66,24 +61,27 @@ function mergeMentionEntries(entries: Array<z.infer<typeof MentionChunkEntrySche
 	return Array.from(merged.values());
 }
 
-const handleMentionChunk: WorkerTaskHandler = async (payload, helpers) => {
-	const validated = PayloadSchema.parse(payload);
-	helpers.logger.debug({payload: validated}, 'Processing handleMentionChunk task');
+export interface MentionChunkTarget {
+	userId: UserID;
+	direct: boolean;
+	role: boolean;
+	everyone: boolean;
+}
+
+export async function writeMentionChunk({
+	channelId,
+	messageId,
+	guildId,
+	marker,
+	mentions,
+}: {
+	channelId: ChannelID;
+	messageId: MessageID;
+	guildId: GuildID | null;
+	marker: ReadStateMarker | null;
+	mentions: ReadonlyArray<MentionChunkTarget>;
+}): Promise<{counted: number; suppressed: number}> {
 	const {userRepository, readStateService} = getWorkerDependencies();
-	const channelId = createChannelID(BigInt(validated.channelId));
-	const messageId = createMessageID(BigInt(validated.messageId));
-	const guildId = validated.guildId ? createGuildID(BigInt(validated.guildId)) : null;
-	const marker = validated.thread && guildId !== null ? threadReadStateMarker(guildId) : null;
-	if (validated.thread && marker === null) {
-		Logger.debug({channelId, messageId}, 'Thread mention chunk outside the experiment, skipping');
-		return;
-	}
-	const mentions = mergeMentionEntries(validated.mentions);
-	if (mentions.length === 0) {
-		Logger.debug({channelId, messageId}, 'Mention chunk empty, skipping');
-		return;
-	}
-	await paceMentionFanout(mentions.length);
 	const settingsByUserId = new Map<
 		string,
 		{
@@ -122,18 +120,7 @@ const handleMentionChunk: WorkerTaskHandler = async (payload, helpers) => {
 		return false;
 	});
 	if (countedMentions.length === 0) {
-		Logger.debug(
-			{
-				channelId,
-				messageId,
-				guildId,
-				chunkIndex: validated.chunkIndex,
-				chunkCount: validated.chunkCount,
-				suppressedMentionCount: mentions.length,
-			},
-			'Mention chunk fully suppressed by notification settings',
-		);
-		return;
+		return {counted: 0, suppressed: mentions.length};
 	}
 	await readStateService.bulkIncrementMentionCounts(
 		countedMentions.map((mention) => ({userId: mention.userId, channelId, messageId, marker})),
@@ -153,6 +140,27 @@ const handleMentionChunk: WorkerTaskHandler = async (payload, helpers) => {
 			}),
 		);
 	}
+	return {counted: countedMentions.length, suppressed: mentions.length - countedMentions.length};
+}
+
+const handleMentionChunk: WorkerTaskHandler = async (payload, helpers) => {
+	const validated = PayloadSchema.parse(payload);
+	helpers.logger.debug({payload: validated}, 'Processing handleMentionChunk task');
+	const channelId = createChannelID(BigInt(validated.channelId));
+	const messageId = createMessageID(BigInt(validated.messageId));
+	const guildId = validated.guildId ? createGuildID(BigInt(validated.guildId)) : null;
+	const marker = validated.thread && guildId !== null ? threadReadStateMarker(guildId) : null;
+	if (validated.thread && marker === null) {
+		Logger.debug({channelId, messageId}, 'Thread mention chunk outside the experiment, skipping');
+		return;
+	}
+	const mentions = mergeMentionEntries(validated.mentions);
+	if (mentions.length === 0) {
+		Logger.debug({channelId, messageId}, 'Mention chunk empty, skipping');
+		return;
+	}
+	await paceMentionFanout(mentions.length);
+	const {counted, suppressed} = await writeMentionChunk({channelId, messageId, guildId, marker, mentions});
 	Logger.debug(
 		{
 			channelId,
@@ -160,10 +168,10 @@ const handleMentionChunk: WorkerTaskHandler = async (payload, helpers) => {
 			guildId,
 			chunkIndex: validated.chunkIndex,
 			chunkCount: validated.chunkCount,
-			totalMentioned: countedMentions.length,
-			suppressedMentionCount: mentions.length - countedMentions.length,
+			totalMentioned: counted,
+			suppressedMentionCount: suppressed,
 		},
-		'Handled mention chunk',
+		counted === 0 ? 'Mention chunk fully suppressed by notification settings' : 'Handled mention chunk',
 	);
 };
 

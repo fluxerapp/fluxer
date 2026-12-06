@@ -827,6 +827,67 @@ export const RecentMentionsByGuild = defineTable<RecentMentionsByGuildRow, 'user
 	primaryKey: ['user_id', 'guild_id', 'message_id'],
 	defaultTtlSeconds: seconds('7 days'),
 });
+export interface MentionFanoutRow {
+	guild_id: GuildID;
+	message_id: bigint;
+	channel_id: ChannelID | null;
+	author_id: UserID | null;
+	mention_everyone: boolean | null;
+	mention_here: boolean | null;
+	role_ids: Set<bigint> | null;
+	user_ids: Set<bigint> | null;
+	status: string | null;
+	seq: bigint | null;
+	start_cursor: bigint | null;
+	cursor: bigint | null;
+	wrapped: boolean | null;
+	rows_written: bigint | null;
+	created_at: Date | null;
+	updated_at: Date | null;
+}
+
+const MENTION_FANOUT_COLUMNS = [
+	'guild_id',
+	'message_id',
+	'channel_id',
+	'author_id',
+	'mention_everyone',
+	'mention_here',
+	'role_ids',
+	'user_ids',
+	'status',
+	'seq',
+	'start_cursor',
+	'cursor',
+	'wrapped',
+	'rows_written',
+	'created_at',
+	'updated_at',
+] as const satisfies ReadonlyArray<keyof MentionFanoutRow>;
+export const MentionFanouts = defineTable<MentionFanoutRow, 'guild_id' | 'message_id', 'guild_id'>({
+	name: 'mention_fanouts',
+	columns: MENTION_FANOUT_COLUMNS,
+	primaryKey: ['guild_id', 'message_id'],
+	partitionKey: ['guild_id'],
+	defaultTtlSeconds: seconds('8 days'),
+});
+
+export interface MentionFanoutGuildRow {
+	bucket: number;
+	guild_id: GuildID;
+	updated_at: Date | null;
+}
+
+const MENTION_FANOUT_GUILD_COLUMNS = ['bucket', 'guild_id', 'updated_at'] as const satisfies ReadonlyArray<
+	keyof MentionFanoutGuildRow
+>;
+export const MentionFanoutGuilds = defineTable<MentionFanoutGuildRow, 'bucket' | 'guild_id', 'bucket'>({
+	name: 'mention_fanout_guilds',
+	columns: MENTION_FANOUT_GUILD_COLUMNS,
+	primaryKey: ['bucket', 'guild_id'],
+	partitionKey: ['bucket'],
+	defaultTtlSeconds: seconds('3 days'),
+});
 export const SavedMessages = defineTable<SavedMessageRow, 'user_id' | 'message_id'>({
 	name: 'saved_messages',
 	columns: SAVED_MESSAGE_COLUMNS,
