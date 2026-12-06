@@ -5851,15 +5851,15 @@ msgstr "Posez-moi vos questions sur la prochaine mise à jour"
 msgid "Ask to go on stage"
 msgstr "Inviter sur scène"
 
-#. Permission description in the role/permission editor for the Request to Speak permission at community scope. Stage moderators are members who can manage the channel, mute members and move members.
+#. Permission description in the role/permission editor for the Request to Speak permission at community scope. The quoted names are the community-scope permission names, use the same translations as those permission names.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "Ask to speak in stage channels. Stage moderators decide who becomes a speaker."
-msgstr ""
+msgid "Ask to speak in stage channels. Members with the \"Manage channels\", \"Mute members\" and \"Move members\" permissions are stage moderators and decide who becomes a speaker."
+msgstr "Demander la parole dans les salons scène. Les membres disposant des permissions « Gérer les salons », « Couper le micro des membres » et « Déplacer des membres » sont modérateurs de scène et décident qui monte sur scène."
 
-#. Permission description in the channel-scoped permissions editor for the Request to Speak permission.
+#. Permission description in the channel-scoped permissions editor for the Request to Speak permission. The quoted names are the channel-scope permission names, use the same translations as those permission names.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "Ask to speak in this stage. Stage moderators decide who becomes a speaker."
-msgstr ""
+msgid "Ask to speak in this stage. Members with the \"Manage channel\", \"Mute members\" and \"Move members\" permissions are stage moderators and decide who becomes a speaker."
+msgstr "Demander la parole sur cette scène. Les membres disposant des permissions « Gérer le salon », « Couper le micro des membres » et « Déplacer des membres » sont modérateurs de scène et décident qui monte sur scène."
 
 #. Detail next to an uploaded theme asset in the completion list of the quick CSS editor.
 #: src/features/theme_settings/editor/CssCompletions.ts
