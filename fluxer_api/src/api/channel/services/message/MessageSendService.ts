@@ -16,6 +16,7 @@ import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {MessageRequest, MessageUpdateRequest} from '@app/api/channel/MessageTypes';
 import type {AttachmentUploadTraceRepository} from '@app/api/channel/repositories/message/AttachmentUploadTraceRepository';
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
+import {takeBulkMentionSlot} from '@app/api/channel/services/message/BulkMentionAdmission';
 import type {CrosspostPropagation} from '@app/api/channel/services/message/CrosspostPropagation';
 import {emitMessageCreated} from '@app/api/channel/services/message/MessageActivity';
 import type {MessageChannelAuthService} from '@app/api/channel/services/message/MessageChannelAuthService';
@@ -91,12 +92,6 @@ import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMe
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
 
-const BULK_MENTION_MIN_MEMBERS = 1000;
-const BULK_MENTION_ROWS_PER_DAY = 50_000_000;
-const BULK_MENTION_MIN_PER_DAY = 5;
-const BULK_MENTION_MAX_PER_DAY = 500;
-const BULK_MENTION_WINDOW_MS = 86_400_000;
-
 interface MessageSendServiceDeps {
 	threadActivity: ThreadMessageActivity;
 	channelRepository: ChannelRepository;
@@ -143,18 +138,11 @@ export class MessageSendService {
 		guild: GuildResponse | null | undefined,
 		mentionData: SendMentionData,
 	): Promise<void> {
-		const memberCount = guild?.member_count ?? guild?.approximate_member_count ?? 0;
 		const isBulk = mentionData.mentionEveryone || mentionData.mentionRoleIds.length > 0;
-		if (guildId === null || !isBulk || memberCount <= BULK_MENTION_MIN_MEMBERS) return;
-		const result = await this.deps.rateLimitService.checkLimit({
-			identifier: `bulk_mention:${guildId}`,
-			maxAttempts: Math.min(
-				BULK_MENTION_MAX_PER_DAY,
-				Math.max(BULK_MENTION_MIN_PER_DAY, Math.floor(BULK_MENTION_ROWS_PER_DAY / memberCount)),
-			),
-			windowMs: BULK_MENTION_WINDOW_MS,
-		});
-		if (result.allowed) return;
+		if (guildId === null || !isBulk) return;
+		const memberCount = guild?.member_count ?? guild?.approximate_member_count ?? 0;
+		const result = await takeBulkMentionSlot(this.deps.rateLimitService, guildId, memberCount);
+		if (result === null) return;
 		throw new RateLimitError({
 			retryAfter: result.retryAfter,
 			retryAfterDecimal: result.retryAfterDecimal,
