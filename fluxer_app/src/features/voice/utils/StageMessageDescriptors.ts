@@ -112,7 +112,7 @@ export const STAGE_NOT_STARTED_DESCRIPTOR = msg({
 export const STAGE_ENDED_DESCRIPTOR = msg({
 	message: 'This stage has ended',
 	comment:
-		'Shown for a few minutes after a live stage ended: on the stage screen, as the status line of the card at the top of the channel list, and under the stage channel in the channel list.',
+		'Shown under the stage channel in the channel list for a few minutes after a live stage ended, and briefly in the voice panel spot when the end disconnected you.',
 });
 export const JOIN_WITHOUT_STARTING_DESCRIPTOR = msg({
 	message: 'Mic check first',
@@ -141,11 +141,6 @@ export const NOBODY_LISTENING_DESCRIPTOR = msg({
 export const WAITING_TO_START_DESCRIPTOR = msg({
 	message: 'Waiting for the stage to start.',
 	comment: 'Shown in the speakers section to listeners who joined a stage that has not started yet.',
-});
-export const STAGE_ENDED_EMPTY_DESCRIPTOR = msg({
-	message: 'This stage has ended.',
-	comment:
-		'Shown in the speakers section to people still in a stage channel for a few minutes after the live stage ended.',
 });
 export const SPEAK_ON_STAGE_DESCRIPTOR = msg({
 	message: 'Go on stage',
@@ -393,11 +388,6 @@ export const STAGE_LIVE_CARD_SHOW_AGAIN_DESCRIPTOR = msg({
 	message: 'Show again',
 	comment:
 		'Button on the stage card at the top of the channel list right after you hid it. Brings the card back. The card closes on your next click elsewhere.',
-});
-export const STAGE_LIVE_CARD_ENDED_AT_DESCRIPTOR = msg({
-	message: 'Ended at {time}',
-	comment:
-		'On the stage card at the top of the channel list after the stage ended, in place of the audience count. {time} is the time of day the stage ended, for example 14:05.',
 });
 export const STAGE_LIVE_CARD_DISMISS_DESCRIPTOR = msg({
 	message: 'Hide this stage',
