@@ -530,6 +530,7 @@ export class UserAccountRequestService {
 		response.verification_need = undefined;
 		response.has_password = undefined;
 		response.date_of_birth_required = undefined;
+		response.date_of_birth_skippable = undefined;
 		response.has_age_range = undefined;
 		response.profile_restricted = undefined;
 		response.mfa_enabled = false;

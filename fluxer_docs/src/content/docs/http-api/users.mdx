@@ -132,6 +132,7 @@ The current account as its owner sees it, returned by [Get current user](/http-a
 | verification_need?<sup>1</sup> | ?string | `add_email`, `confirm_email` or `password` until the account is verified, then null |
 | has_password?<sup>1</sup> | boolean | Whether the account has a password |
 | date_of_birth_required?<sup>1</sup> <sup>3</sup> | boolean | Whether the account has to [set its date of birth](/http-api/users/current-user/#set-date-of-birth) first |
+| date_of_birth_skippable?<sup>1</sup> | boolean | Whether the account is asked for its date of birth and can [skip it](/http-api/users/current-user/#skip-date-of-birth) |
 | profile_restricted?<sup>1</sup> | boolean | Whether other accounts see only the username and discriminator |
 
 <sup>1</sup> With an OAuth2 bearer token on [Get current user](/http-api/users/current-user/#get-current-user), arrays are empty, optional fields are left out, booleans are false, nullable fields are null and `unread_gift_inventory_count` is `0`

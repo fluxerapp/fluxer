@@ -94,7 +94,7 @@ export class UserAccountSettingsService {
 	async updateSettings(params: {
 		userId: UserID;
 		data: UserSettingsUpdateRequest;
-		ageUser: Pick<User, 'dateOfBirth'>;
+		ageUser: Pick<User, 'dateOfBirth' | 'traits'>;
 		flags?: bigint;
 	}): Promise<UserSettings> {
 		const {userId, data, ageUser, flags = 0n} = params;

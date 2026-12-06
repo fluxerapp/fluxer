@@ -20,6 +20,12 @@ export async function setDateOfBirth(dateOfBirth: string): Promise<GuildEntryRes
 	return response.body.entry;
 }
 
+export async function skipDateOfBirth(): Promise<GuildEntryResult | null> {
+	const response = await http.post<DateOfBirthUpdateResponse>(Endpoints.USER_DATE_OF_BIRTH_SKIP, {body: {}});
+	Users.handleUserUpdate(response.body.user);
+	return response.body.entry;
+}
+
 export async function removeAgeRange(): Promise<void> {
 	const response = await http.delete<UserPrivateResponse>(Endpoints.USER_AGE_RANGE);
 	Users.handleUserUpdate(response.body);

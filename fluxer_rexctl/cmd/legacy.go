@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	goruntime "runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -24,6 +25,7 @@ import (
 )
 
 const (
+	moveToFlag      = "move-to"
 	legacyMoveFix   = "Run rexctl migrate first."
 	cleanUpReminder = 14 * 24 * time.Hour
 )
@@ -131,13 +133,23 @@ func runLegacyUpgrade(ctx context.Context, app *App, inst *instance.Instance, f 
 	}
 	to := moveRelease(latest)
 	newer := !selfUpdated && release.Valid(app.Version) && release.Compare(latest, app.Version) > 0
-	newer = newer && (f.DryRun || f.Prefetch || app.UI.Interactive() || app.UI.Yes())
+	updateFirst := newer && !f.DryRun && (f.Prefetch || app.UI.Yes())
+	askFirst := newer && !f.DryRun && !updateFirst && app.UI.Interactive()
 	if newer && f.DryRun {
 		app.UI.Info("rexctl updates itself to %s first.", latest)
 		to = latest
 	}
-	if newer && !f.DryRun {
-		return legacySelfUpdate(ctx, app, inst, rel)
+	if askFirst {
+		to = latest
+	}
+	if updateFirst {
+		return legacySelfUpdate(ctx, app, inst, rel, "")
+	}
+	if selfUpdated && f.MoveTo != "" {
+		if !slices.ContainsFunc(moveChoices(inst), func(c moveChoice) bool { return c.to == f.MoveTo }) {
+			return ui.Refused(fmt.Sprintf("rexctl can't move this instance to %s.", f.MoveTo), "Run rexctl migrate.")
+		}
+		return runMigrate(ctx, app, &migrateFlags{To: f.MoveTo, confirmed: true})
 	}
 	if f.To != "" && f.To != to {
 		return ui.Refused(fmt.Sprintf("The move to the new layout installs Fluxer %s, the release of this rexctl.", to), "Run rexctl upgrade without --to, and run rexctl upgrade --to "+f.To+" after the move.")
@@ -164,7 +176,10 @@ func runLegacyUpgrade(ctx context.Context, app *App, inst *instance.Instance, f 
 		for i, c := range choices {
 			items[i] = ui.PickItem{Value: c.to, Label: c.label}
 		}
-		if pick, err = app.UI.Pick("Where should Fluxer run?", items, choices[0].to); err != nil {
+		if pick, err = app.UI.Pick("Where should Fluxer run?", items, choices[0].to); errors.Is(err, ui.ErrBack) {
+			app.UI.Info("Nothing changed. Fluxer %s keeps running. Run rexctl migrate when you're ready.", cur)
+			return errUpgradeDeclined
+		} else if err != nil {
 			return err
 		}
 	}
@@ -174,12 +189,15 @@ func runLegacyUpgrade(ctx context.Context, app *App, inst *instance.Instance, f 
 	}
 	if !ok {
 		app.UI.Info("Nothing changed. Fluxer %s keeps running. Run rexctl migrate when you're ready.", cur)
-		return nil
+		return errUpgradeDeclined
+	}
+	if askFirst {
+		return legacySelfUpdate(ctx, app, inst, rel, pick)
 	}
 	return runMigrate(ctx, app, &migrateFlags{To: pick, confirmed: true})
 }
 
-func legacySelfUpdate(ctx context.Context, app *App, inst *instance.Instance, rel *release.Release) error {
+func legacySelfUpdate(ctx context.Context, app *App, inst *instance.Instance, rel *release.Release, moveTo string) error {
 	next := rel.Version
 	asset, err := rel.AssetFor(goruntime.GOOS, goruntime.GOARCH)
 	if err != nil {
@@ -195,7 +213,11 @@ func legacySelfUpdate(ctx context.Context, app *App, inst *instance.Instance, re
 	if err != nil {
 		return selfUpdateError(err, inst)
 	}
-	if err := reexec(resumeArgs(os.Args[1:], release.PhaseSelfUpdated, app.pickedDir(), false)); err != nil {
+	args := resumeArgs(os.Args[1:], release.PhaseSelfUpdated, app.pickedDir(), false)
+	if moveTo != "" {
+		args = append(args, "--"+moveToFlag, moveTo)
+	}
+	if err := reexec(args); err != nil {
 		return ui.Wrap(err, "Updated rexctl but couldn't start it again.", "Run rexctl upgrade again.")
 	}
 	return nil

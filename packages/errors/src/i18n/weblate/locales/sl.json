@@ -514,7 +514,6 @@
 	"operator_pass.unknown_release_entry": "Tega računa ni na objavljenem seznamu Operatorjev.",
 	"operator_pass.unknown_wall_entry": "Ta račun nima imena na zidu Operatorjev.",
 	"operator_pass.visionary_unavailable": "Ta račun trenutno ne more vklopiti prepustnice Operator Pass, ki pride s paketom Visionary.",
-	"operator_pass.waitlist_token_invalid": "Ta povezava za čakalni seznam ni veljavna.",
 	"operator_pass.wall_name_rejected": "Tega imena ne moremo prikazati na zidu Operatorjev. Izberi drugo ime.",
 	"operator_pass.wall_name_required": "Vnesi ime za zid Operatorjev ali izberi, da ne želiš biti na seznamu.",
 	"operator_pass.wall_quote_invalid": "Citat ima lahko največ 80 znakov v eni vrstici, brez skritih ali kontrolnih znakov.",

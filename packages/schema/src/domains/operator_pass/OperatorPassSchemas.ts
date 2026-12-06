@@ -274,18 +274,6 @@ export const OperatorPassCheckoutResponse = z.object({
 
 export type OperatorPassCheckoutResponse = z.infer<typeof OperatorPassCheckoutResponse>;
 
-export const OperatorPassWaitlistUnsubscribeQuery = z.object({
-	token: z.string().trim().min(1).max(256).optional().describe('Unsubscribe token from the email'),
-});
-
-export type OperatorPassWaitlistUnsubscribeQuery = z.infer<typeof OperatorPassWaitlistUnsubscribeQuery>;
-
-export const OperatorPassWaitlistUnsubscribeResponse = z.object({
-	status: z.literal('unsubscribed'),
-});
-
-export type OperatorPassWaitlistUnsubscribeResponse = z.infer<typeof OperatorPassWaitlistUnsubscribeResponse>;
-
 export const OperatorPassPriceChangedErrorData = z.object({
 	phase: OperatorPassPhaseSchema,
 	currency: OperatorPassCurrencySchema,

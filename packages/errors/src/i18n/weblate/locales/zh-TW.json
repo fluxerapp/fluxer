@@ -514,7 +514,6 @@
 	"operator_pass.unknown_release_entry": "此帳號不在該已發布的 Operators 名單中。",
 	"operator_pass.unknown_wall_entry": "此帳號在 Operators 牆上沒有名字。",
 	"operator_pass.visionary_unavailable": "此帳號目前無法開啟 Visionary 附帶的 Operator Pass。",
-	"operator_pass.waitlist_token_invalid": "此候補名單連結無效。",
 	"operator_pass.wall_name_rejected": "我們無法在 Operators 牆上顯示這個名字。請換一個名字。",
 	"operator_pass.wall_name_required": "請輸入要在 Operators 牆上顯示的名字，或選擇不列在牆上。",
 	"operator_pass.wall_quote_invalid": "引言最多 80 個字元，只能寫一行，不能包含隱藏字元或控制字元。",

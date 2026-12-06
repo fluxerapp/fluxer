@@ -46,7 +46,14 @@ export const WATCHING_STREAM_DESCRIPTOR = msg({
 
 export const ADD_STREAM_DESCRIPTOR = msg({
 	message: 'Add stream',
-	comment: 'Action button on the screen-share hover card. Starts a new local screen share.',
+	comment:
+		'Label / aria label of the "Add stream" button on the screen-share tile and hover card. Adds stream to the streams the user is already watching.',
+});
+
+export const ADD_STREAM_TOOLTIP_DESCRIPTOR = msg({
+	message:
+		'{count, plural, one {Keep watching # stream and add this one} other {Keep watching # streams and add this one}}',
+	comment: 'Tooltip on the "Add stream" button. count is how many streams the user is already watching.',
 });
 
 export const DISCONNECTED_DESCRIPTOR = msg({

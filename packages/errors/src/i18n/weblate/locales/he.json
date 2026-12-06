@@ -514,7 +514,6 @@
 	"operator_pass.unknown_release_entry": "החשבון הזה לא נמצא ברשימת ה-Operators שפורסמה.",
 	"operator_pass.unknown_wall_entry": "לחשבון הזה אין שם על קיר ה-Operators.",
 	"operator_pass.visionary_unavailable": "החשבון הזה לא יכול להפעיל כרגע את ה-Operator Pass שמגיע עם Visionary.",
-	"operator_pass.waitlist_token_invalid": "קישור רשימת ההמתנה הזה לא תקין.",
 	"operator_pass.wall_name_rejected": "לא נוכל להציג את השם הזה על קיר ה-Operators. יש לבחור שם אחר.",
 	"operator_pass.wall_name_required": "יש להזין שם לקיר ה-Operators, או לבחור לא להופיע בו.",
 	"operator_pass.wall_quote_invalid": "ציטוט יכול להכיל עד 80 תווים בשורה אחת, בלי תווים מוסתרים או תווי בקרה.",

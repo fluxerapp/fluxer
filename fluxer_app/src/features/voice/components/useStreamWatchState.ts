@@ -22,6 +22,7 @@ interface StreamWatchState {
 	isWatching: boolean;
 	isPendingJoin: boolean;
 	canWatch: boolean;
+	watchedStreamCount: number;
 	startWatching: () => void;
 	addStream: () => void;
 	stopWatching: () => void;
@@ -84,9 +85,11 @@ export function useStreamWatchState({
 		channelId,
 		onConnected: handleStreamConnected,
 	});
-	const isWatching =
-		isConnectedToChannel &&
-		selectVoiceMediaGraphViewerStreamKeys(voiceMediaGraphStore.getGraphSnapshot()).includes(streamKey);
+	const watchedStreamKeys = isConnectedToChannel
+		? selectVoiceMediaGraphViewerStreamKeys(voiceMediaGraphStore.getGraphSnapshot())
+		: [];
+	const isWatching = watchedStreamKeys.includes(streamKey);
+	const watchedStreamCount = watchedStreamKeys.length;
 	const hasConnectPermission = !guildId || !channelId || Permission.can(Permissions.CONNECT, {guildId, channelId});
 	const canWatch = isConnectedToChannel || (canJoin && hasConnectPermission);
 	const startWatching = useCallback(() => {
@@ -149,5 +152,5 @@ export function useStreamWatchState({
 			SoundCommands.playSound(SoundType.ViewerLeave);
 		}
 	}, [streamKey, cancelPendingJoin, channelId, guildId]);
-	return {isWatching, isPendingJoin, canWatch, startWatching, addStream, stopWatching};
+	return {isWatching, isPendingJoin, canWatch, watchedStreamCount, startWatching, addStream, stopWatching};
 }

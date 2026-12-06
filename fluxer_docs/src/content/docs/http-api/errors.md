@@ -474,7 +474,6 @@ Self-serve refund, Operator Pass, donation, in-app purchase, mature content unlo
 | `OPERATOR_PASS_REMOVED` | The Operator Pass was removed from this account, so it cannot be bought or redeemed again |
 | `OPERATOR_PASS_TERMS_NOT_ACCEPTED` | Accept the Operator Pass terms to get this pass |
 | `OPERATOR_PASS_VISIONARY_UNAVAILABLE` | This account can't turn on the Operator Pass that comes with Visionary right now |
-| `OPERATOR_PASS_WAITLIST_TOKEN_INVALID` | This waitlist link is invalid |
 | `OPERATOR_PASS_WALL_NAME_REJECTED` | We can't show this name on the Operators' wall |
 | `OPERATOR_PASS_WALL_NAME_REQUIRED` | Enter a name for the Operators' wall, or choose not to be listed |
 | `OPERATOR_PASS_WALL_QUOTE_INVALID` | A quote can have up to 80 characters on one line, without hidden or control characters |
