@@ -19959,6 +19959,59 @@
 				}
 			}
 		},
+		"/users/@me/date-of-birth/skip": {
+			"post": {
+				"operationId": "skip_user_date_of_birth",
+				"summary": "Skip the date of birth",
+				"tags": ["Users"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/DateOfBirthUpdateResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"description": "Skips the date of birth step when the instance asks for a date of birth but lets people skip it. The account is not asked again and is treated as an adult until it sets a date of birth. Returns 403 DATE_OF_BIRTH_REQUIRED when the instance requires a date of birth, and 409 DATE_OF_BIRTH_ALREADY_SET when the account has one. Returns the updated account and the community to open next, when an invite was used at sign-up.",
+				"security": [{"sessionToken": []}]
+			}
+		},
 		"/users/@me/delete": {
 			"post": {
 				"operationId": "delete_current_user_account",
@@ -30039,6 +30092,10 @@
 						"description": "Whether the account still has to enter its date of birth, which clients ask for before anything else",
 						"type": "boolean"
 					},
+					"date_of_birth_skippable": {
+						"description": "Whether clients ask for the date of birth with an option to skip it. An account that skips is treated as an adult and is not asked again",
+						"type": "boolean"
+					},
 					"has_age_range": {
 						"description": "Whether the account unlocked mature content in the iOS or Android app, where the Apple or Google account confirmed that the person is an adult. What the account shared is not included",
 						"type": "boolean"
@@ -32969,11 +33026,6 @@
 				"required": ["pending_deletion_at"],
 				"additionalProperties": false
 			},
-			"DateOfBirthUpdateRequest": {
-				"type": "object",
-				"properties": {"date_of_birth": {"description": "Date of birth in YYYY-MM-DD format", "type": "string"}},
-				"required": ["date_of_birth"]
-			},
 			"DateOfBirthUpdateResponse": {
 				"type": "object",
 				"properties": {
@@ -32985,6 +33037,11 @@
 				},
 				"required": ["user", "entry"],
 				"additionalProperties": false
+			},
+			"DateOfBirthUpdateRequest": {
+				"type": "object",
+				"properties": {"date_of_birth": {"description": "Date of birth in YYYY-MM-DD format", "type": "string"}},
+				"required": ["date_of_birth"]
 			},
 			"ConnectionType": {
 				"description": "The type of external connection",
@@ -33788,6 +33845,10 @@
 					"has_password": {"description": "Whether the account has a password", "type": "boolean"},
 					"date_of_birth_required": {
 						"description": "Whether the account still has to enter its date of birth, which clients ask for before anything else",
+						"type": "boolean"
+					},
+					"date_of_birth_skippable": {
+						"description": "Whether clients ask for the date of birth with an option to skip it. An account that skips is treated as an adult and is not asked again",
 						"type": "boolean"
 					},
 					"has_age_range": {

@@ -42,6 +42,8 @@ var (
 	estimateBackup = backup.Estimate
 )
 
+var errUpgradeDeclined = &ui.ExitError{Code: ui.ExitInterrupted}
+
 type upgradeFlags struct {
 	Check    bool
 	To       string
@@ -52,6 +54,7 @@ type upgradeFlags struct {
 	Resume   string
 	SelfOnly bool
 	Settle   bool
+	MoveTo   string
 
 	declined bool
 }
@@ -111,6 +114,8 @@ func newUpgradeCmd(app *App) *cobra.Command {
 	_ = fl.MarkHidden("experimental-native")
 	fl.StringVar(&f.Resume, release.ResumeFlag, "", "")
 	_ = fl.MarkHidden(release.ResumeFlag)
+	fl.StringVar(&f.MoveTo, moveToFlag, "", "")
+	_ = fl.MarkHidden(moveToFlag)
 	fl.BoolVar(&f.SelfOnly, host.SelfOnlyFlag, false, "")
 	_ = fl.MarkHidden(host.SelfOnlyFlag)
 	fl.BoolVar(&f.Settle, settleFlag, false, "")
@@ -259,7 +264,7 @@ func runUpgrade(ctx context.Context, app *App, f *upgradeFlags) error {
 			} else {
 				app.UI.Info("Nothing changed.")
 			}
-			return nil
+			return errUpgradeDeclined
 		}
 	}
 	if !needSelf {

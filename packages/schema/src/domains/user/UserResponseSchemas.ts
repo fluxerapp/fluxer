@@ -221,6 +221,12 @@ export const UserPrivateResponse = UserPartialResponse.extend({
 		.boolean()
 		.optional()
 		.describe('Whether the account still has to enter its date of birth, which clients ask for before anything else'),
+	date_of_birth_skippable: z
+		.boolean()
+		.optional()
+		.describe(
+			'Whether clients ask for the date of birth with an option to skip it. An account that skips is treated as an adult and is not asked again',
+		),
 	has_age_range: z
 		.boolean()
 		.optional()
@@ -608,6 +614,7 @@ export interface UserPrivate extends UserPartial, UserProfile {
 	readonly verification_need?: AccountVerificationNeed | null;
 	readonly has_password?: boolean;
 	readonly date_of_birth_required?: boolean;
+	readonly date_of_birth_skippable?: boolean;
 	readonly has_age_range?: boolean;
 	readonly profile_restricted?: boolean;
 }

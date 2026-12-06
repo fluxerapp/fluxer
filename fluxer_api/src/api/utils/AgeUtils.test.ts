@@ -30,37 +30,37 @@ describe('canUserAccessNsfwContent', () => {
 
 	it('allows a bot whatever the instance collects', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.REQUIRE_NEW_ACCOUNTS);
-		expect(canUserAccessNsfwContent({isBot: true, dateOfBirth: null})).toBe(true);
+		expect(canUserAccessNsfwContent({isBot: true, dateOfBirth: null, traits: new Set()})).toBe(true);
 	});
 
 	it('allows an adult when the instance collects a date of birth', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.REQUIRE_NEW_ACCOUNTS);
-		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: ADULT_DATE_OF_BIRTH})).toBe(true);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: ADULT_DATE_OF_BIRTH, traits: new Set()})).toBe(true);
 	});
 
 	it('blocks a minor when the instance collects a date of birth', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.REQUIRE_NEW_ACCOUNTS);
-		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: MINOR_DATE_OF_BIRTH})).toBe(false);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: MINOR_DATE_OF_BIRTH, traits: new Set()})).toBe(false);
 	});
 
 	it('blocks a missing date of birth when the instance collects one', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.REQUIRE_NEW_ACCOUNTS);
-		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: null})).toBe(false);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: null, traits: new Set()})).toBe(false);
 	});
 
 	it('allows a missing date of birth when the instance collects none', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.OFF);
-		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: null})).toBe(true);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: null, traits: new Set()})).toBe(true);
 	});
 
 	it('blocks an account with a minor date of birth when the instance collects none', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.OFF);
-		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: MINOR_DATE_OF_BIRTH})).toBe(false);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: MINOR_DATE_OF_BIRTH, traits: new Set()})).toBe(false);
 	});
 
 	it('allows an account with an adult date of birth when the instance collects none', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.OFF);
-		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: ADULT_DATE_OF_BIRTH})).toBe(true);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: ADULT_DATE_OF_BIRTH, traits: new Set()})).toBe(true);
 	});
 });
 
