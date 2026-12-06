@@ -17,6 +17,11 @@ const LINK_COLUMN_DESCRIPTOR = msg({
 	message: 'Link',
 	comment: 'Column heading in the downloaded spreadsheet of gift links. The gift link.',
 });
+const PURCHASED_COLUMN_DESCRIPTOR = msg({
+	message: 'Purchased',
+	comment:
+		'Column heading in the downloaded spreadsheet of gift links. The date and time each gift was bought, in UTC.',
+});
 const RULES_COLUMN_DESCRIPTOR = msg({
 	message: 'Who can claim it',
 	comment: 'Column heading in the downloaded spreadsheet of gift links. Who can claim each gift, in plain words.',
@@ -62,6 +67,10 @@ function formatSheetDateTime(value: Date): string {
 	return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} ${pad(value.getHours())}:${pad(value.getMinutes())}`;
 }
 
+function formatSheetUtcDateTime(value: Date): string {
+	return value.toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
 function csvCell(value: string): string {
 	const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 	return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
@@ -77,6 +86,7 @@ export function giftLinksCsv(i18n: I18n, gifts: ReadonlyArray<GiftMetadata>): st
 	const header = [
 		LENGTH_COLUMN_DESCRIPTOR,
 		LINK_COLUMN_DESCRIPTOR,
+		PURCHASED_COLUMN_DESCRIPTOR,
 		RULES_COLUMN_DESCRIPTOR,
 		EXPIRES_COLUMN_DESCRIPTOR,
 		STATUS_COLUMN_DESCRIPTOR,
@@ -84,6 +94,7 @@ export function giftLinksCsv(i18n: I18n, gifts: ReadonlyArray<GiftMetadata>): st
 	const rows = linkedGifts(gifts).map((gift) => [
 		getGiftLengthText(i18n, gift),
 		giftShareUrl(gift.share_code),
+		formatSheetUtcDateTime(new Date(gift.purchased_at)),
 		getGiftRuleLines(i18n, gift.rules, {includeAnyone: true}).join(', '),
 		gift.link_expires_at ? formatSheetDateTime(new Date(gift.link_expires_at)) : i18n._(NEVER_DESCRIPTOR),
 		i18n._(STATUS_LABELS[gift.state]),

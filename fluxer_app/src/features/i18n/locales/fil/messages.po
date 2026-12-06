@@ -29729,10 +29729,20 @@ msgstr "Bumili ng mga regalong {premiumProductName} para sa ibang tao"
 msgid "Purchase history"
 msgstr "History ng pagbili"
 
+#. Column heading in the downloaded spreadsheet of gift links. The date and time each gift was bought, in UTC.
+#: src/features/gift/utils/GiftLinkExport.ts
+msgid "Purchased"
+msgstr "Binili"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Purchased gifts"
 msgstr "Mga biniling regalo"
+
+#. Line on a gift in the gift inventory. date is the day the gift was bought. Hovering it shows the full date and time.
+#: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
+msgid "Purchased on {date}"
+msgstr "Binili noong {date}"
 
 #. Modal body shown on a self-hosted instance when purchases are disabled for the account.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx

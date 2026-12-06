@@ -41,13 +41,14 @@ import {Input} from '@app/features/ui/components/form/FormInput';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import {MenuBottomSheet, type MenuGroupType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
 import * as UserCommands from '@app/features/user/commands/UserCommands';
 import styles from '@app/features/user/components/modals/tabs/GiftInventoryTab.module.css';
 import Users from '@app/features/user/state/Users';
 import {AccountGateSlate} from '@app/features/user/utils/AccountGatePresentation';
 import {canPerform} from '@app/features/user/utils/AccountGates';
-import {getFormattedShortDate} from '@app/features/user/utils/DateFormatting';
+import {getFormattedDateTimeWithSeconds, getFormattedShortDate} from '@app/features/user/utils/DateFormatting';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
@@ -199,6 +200,11 @@ const CLAIMED_BY_DESCRIPTOR = msg({
 const CLAIMED_ON_DESCRIPTOR = msg({
 	message: 'Claimed on {date}',
 	comment: 'Line on a claimed gift in the gift inventory when the person who claimed it is not known.',
+});
+const PURCHASED_ON_DESCRIPTOR = msg({
+	message: 'Purchased on {date}',
+	comment:
+		'Line on a gift in the gift inventory. date is the day the gift was bought. Hovering it shows the full date and time.',
 });
 const COPY_LINK_DESCRIPTOR = msg({
 	message: 'Copy link',
@@ -417,15 +423,35 @@ const GiftRowMenu: React.FC<{
 	);
 });
 
+const GiftPurchasedLine: React.FC<{purchasedAt: string}> = observer(({purchasedAt}) => {
+	const {i18n} = useLingui();
+	const date = new Date(purchasedAt);
+	return (
+		<p className={styles.giftMeta} data-flx="user.gift-inventory-tab.gift-purchased-line.meta">
+			<Tooltip
+				text={getFormattedDateTimeWithSeconds(date)}
+				position="top"
+				delay={200}
+				data-flx="user.gift-inventory-tab.gift-purchased-line.tooltip"
+			>
+				<time dateTime={date.toISOString()} data-flx="user.gift-inventory-tab.gift-purchased-line.time">
+					{i18n._(PURCHASED_ON_DESCRIPTOR, {date: getFormattedShortDate(date)})}
+				</time>
+			</Tooltip>
+		</p>
+	);
+});
+
 const GiftListRow: React.FC<{
 	icon: 'active' | 'claimed';
 	title: string;
 	aside?: string;
 	meta?: ReadonlyArray<string>;
+	purchasedAt?: string;
 	focused?: boolean;
 	rowRef?: React.Ref<HTMLDivElement>;
 	children?: React.ReactNode;
-}> = ({icon, title, aside, meta = [], focused = false, rowRef, children}) => (
+}> = ({icon, title, aside, meta = [], purchasedAt, focused = false, rowRef, children}) => (
 	<div
 		ref={rowRef}
 		className={clsx(styles.giftRow, focused && styles.giftRowFocused)}
@@ -453,6 +479,9 @@ const GiftListRow: React.FC<{
 					{line}
 				</p>
 			))}
+			{purchasedAt && (
+				<GiftPurchasedLine purchasedAt={purchasedAt} data-flx="user.gift-inventory-tab.gift-list-row.purchased-line" />
+			)}
 		</div>
 		{children && (
 			<div className={styles.giftRowActions} data-flx="user.gift-inventory-tab.gift-list-row.actions">
@@ -533,6 +562,7 @@ const SharedGiftRow: React.FC<{gift: GiftMetadata; focused: boolean; onChange: (
 				icon="active"
 				title={title}
 				meta={meta}
+				purchasedAt={gift.purchased_at}
 				focused={focused}
 				rowRef={rowRef}
 				data-flx="user.gift-inventory-tab.shared-gift-row"
@@ -623,6 +653,7 @@ const ClaimedGiftRow: React.FC<{gift: GiftMetadata}> = observer(({gift}) => {
 					? i18n._(CLAIMED_BY_DESCRIPTOR, {userTag: redeemerTag, date})
 					: i18n._(CLAIMED_ON_DESCRIPTOR, {date}),
 			]}
+			purchasedAt={gift.purchased_at}
 			data-flx="user.gift-inventory-tab.claimed-gift-row"
 		/>
 	);
