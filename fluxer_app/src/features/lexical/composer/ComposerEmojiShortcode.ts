@@ -93,19 +93,13 @@ function $convertEmojiShortcode(node: TextNode, resolve: ComposerEmojiResolver, 
 	const text = node.getTextContent();
 	const edits: Array<EmojiTokenEdit> = [];
 	let searchFrom = 0;
-	let backticks = 0;
 	while (true) {
 		const match = findNextEmojiToken(text, searchFrom);
 		if (match == null) {
 			break;
 		}
-		for (let index = searchFrom; index < match.start; index++) {
-			if (text[index] === '`') {
-				backticks += 1;
-			}
-		}
 		searchFrom = match.end;
-		if (backticks % 2 === 1 || $isInsideMarkdownCode(node, match.start, match.end, parserFlags)) {
+		if ($isInsideMarkdownCode(node, match.start, match.end, parserFlags)) {
 			continue;
 		}
 		if (isEscapedAt(text, match.start)) {

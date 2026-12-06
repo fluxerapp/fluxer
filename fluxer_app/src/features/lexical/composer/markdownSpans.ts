@@ -101,6 +101,28 @@ export function computeMarkdownHighlightSpans(
 	return spans;
 }
 
+export function isCoveredByCode(spans: ReadonlyArray<MarkdownSpan>, start: number, end: number): boolean {
+	return spans.some(
+		(span) =>
+			span.role === 'content' && (span.format & MarkdownHl.code) !== 0 && span.start <= start && span.end >= end,
+	);
+}
+
+function closeOpenCodeFence(source: string): string {
+	let fenceLength = 3;
+	for (const [run] of source.matchAll(/`{3,}/g)) {
+		fenceLength = Math.max(fenceLength, run.length);
+	}
+	return `${source}\n${'`'.repeat(fenceLength)}`;
+}
+
+export function isInsideMarkdownCode(source: string, start: number, end: number, parserFlags?: number): boolean {
+	if (!source.includes('`')) {
+		return false;
+	}
+	return isCoveredByCode(computeMarkdownHighlightSpans(closeOpenCodeFence(source), parserFlags), start, end);
+}
+
 export function splitSpansByLine(
 	spans: ReadonlyArray<MarkdownSpan>,
 	lineSources: ReadonlyArray<string>,

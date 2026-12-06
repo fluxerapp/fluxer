@@ -9,6 +9,7 @@ import {
 	checkEmojiAvailabilityWithGuildFallback,
 } from '@app/features/expressions/utils/ExpressionPermissionUtils';
 import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
+import {isInsideMarkdownCode} from '@app/features/lexical/composer/markdownSpans';
 import {isExistingCustomEmojiMarkdown} from '@app/features/messaging/utils/markdown/TypedEmojiMatch';
 import {findUrlSpans, isInsideSpan, type TextSpan} from '@app/features/messaging/utils/markdown/UrlSpanUtils';
 import type {I18n} from '@lingui/core';
@@ -61,7 +62,10 @@ function replaceTypedEmojiShortcodes(content: string, resolveShortcode: Shortcod
 	}
 	let urlSpans: Array<TextSpan> | null = null;
 	return content.replace(TYPED_EMOJI_SHORTCODE_PATTERN, (match, shortcodeName: string, matchIndex: number) => {
-		if (isExistingCustomEmojiMarkdown(content, matchIndex)) {
+		if (
+			isExistingCustomEmojiMarkdown(content, matchIndex) ||
+			isInsideMarkdownCode(content, matchIndex, matchIndex + match.length)
+		) {
 			return match;
 		}
 		urlSpans ??= findUrlSpans(content, true);
