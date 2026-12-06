@@ -2780,17 +2780,29 @@ msgstr "Ο/Η {username} ξεκίνησε μια κλήση."
 msgid "{username} started a thread: {threadName}"
 msgstr "Ο/Η {username} ξεκίνησε ένα νήμα: {threadName}"
 
+#. Plain text of the system message posted when a stage starts and the person who started it chose to mention everyone in the community. {topic} is the stage topic.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} started the stage {topic} and mentioned everyone."
+msgstr "Ο/Η {username} ξεκίνησε τη σκηνή {topic} και έκανε αναφορά σε όλους."
+
 #. Plain text of the system message posted when a stage starts. {topic} is the stage topic.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} started the stage {topic}."
-msgstr ""
+msgstr "Ο/Η {username} ξεκίνησε τη σκηνή {topic}."
+
+#. Plain text of the system message posted when a stage without a topic starts and the person who started it chose to mention everyone in the community.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+#: src/features/voice/components/stage/StageSystemMessage.tsx
+msgid "{username} started the stage and mentioned everyone."
+msgstr "Ο/Η {username} ξεκίνησε τη σκηνή και έκανε αναφορά σε όλους."
 
 #. Plain text of the system message posted when a stage starts without a topic.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} started the stage."
-msgstr ""
+msgstr "Ο/Η {username} ξεκίνησε τη σκηνή."
 
 #. Download speed in kilobytes per second in the desktop update window. {value} is an already formatted number. Use the local abbreviation.
 #: src/features/platform/utils/DesktopLocaleBridge.ts

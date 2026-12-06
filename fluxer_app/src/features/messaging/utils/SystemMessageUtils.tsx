@@ -151,6 +151,7 @@ interface StringifyableMessage {
 	type: number;
 	content: string;
 	flags?: number;
+	mentionEveryone?: boolean;
 	author: {id: string};
 	mentions?: ReadonlyArray<{id: string}>;
 }
@@ -181,6 +182,16 @@ const STAGE_STARTED_WITH_TOPIC_DESCRIPTOR = msg({
 const STAGE_STARTED_DESCRIPTOR = msg({
 	message: '{username} started the stage.',
 	comment: 'Plain text of the system message posted when a stage starts without a topic.',
+});
+const STAGE_STARTED_WITH_TOPIC_MENTIONING_EVERYONE_DESCRIPTOR = msg({
+	message: '{username} started the stage {topic} and mentioned everyone.',
+	comment:
+		'Plain text of the system message posted when a stage starts and the person who started it chose to mention everyone in the community. {topic} is the stage topic.',
+});
+const STAGE_STARTED_MENTIONING_EVERYONE_DESCRIPTOR = msg({
+	message: '{username} started the stage and mentioned everyone.',
+	comment:
+		'Plain text of the system message posted when a stage without a topic starts and the person who started it chose to mention everyone in the community.',
 });
 const STAGE_ENDED_MESSAGE_DESCRIPTOR = msg({
 	message: '{username} ended the stage.',
@@ -283,6 +294,11 @@ export const SystemMessageUtils = {
 			case MessageTypes.THREAD_CREATED:
 				return i18n._(STARTED_A_THREAD_NAMED_DESCRIPTOR, {username, threadName: message.content});
 			case MessageTypes.STAGE_START:
+				if (message.mentionEveryone) {
+					return message.content
+						? i18n._(STAGE_STARTED_WITH_TOPIC_MENTIONING_EVERYONE_DESCRIPTOR, {username, topic: message.content})
+						: i18n._(STAGE_STARTED_MENTIONING_EVERYONE_DESCRIPTOR, {username});
+				}
 				return message.content
 					? i18n._(STAGE_STARTED_WITH_TOPIC_DESCRIPTOR, {username, topic: message.content})
 					: i18n._(STAGE_STARTED_DESCRIPTOR, {username});

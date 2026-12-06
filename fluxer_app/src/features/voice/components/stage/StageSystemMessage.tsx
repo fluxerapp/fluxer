@@ -67,13 +67,12 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 					message={message}
 					timeOnly
 					messageContent={
-						message.content ? (
-							<Trans>
-								{username} started the stage {topic}.
-							</Trans>
-						) : (
-							<Trans>{username} started the stage.</Trans>
-						)
+						<StageStartContent
+							message={message}
+							username={username}
+							topic={topic}
+							data-flx="voice.stage.stage-system-message.stage-start-content"
+						/>
 					}
 					data-flx="voice.stage-system-message.stage-start"
 				/>
@@ -182,6 +181,33 @@ const RaiseHandActions = observer(function RaiseHandActions({message}: {message:
 		</span>
 	);
 });
+
+function StageStartContent({
+	message,
+	username,
+	topic,
+}: {
+	message: Message;
+	username: React.ReactNode;
+	topic: React.ReactNode;
+}) {
+	if (message.mentionEveryone) {
+		return message.content ? (
+			<Trans>
+				{username} started the stage {topic} and mentioned everyone.
+			</Trans>
+		) : (
+			<Trans>{username} started the stage and mentioned everyone.</Trans>
+		);
+	}
+	return message.content ? (
+		<Trans>
+			{username} started the stage {topic}.
+		</Trans>
+	) : (
+		<Trans>{username} started the stage.</Trans>
+	);
+}
 
 function StageEndContent({
 	message,

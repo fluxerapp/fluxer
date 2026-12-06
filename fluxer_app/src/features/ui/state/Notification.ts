@@ -29,6 +29,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makePersistent, stopPersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import LocalPresence from '@app/features/presence/state/LocalPresence';
+import {isQuietStageMessage} from '@app/features/read_state/utils/QuietStageMessage';
 import type {RelationshipWire} from '@app/features/relationship/models/Relationship';
 import FriendsTab from '@app/features/relationship/state/FriendsTab';
 import Relationships from '@app/features/relationship/state/Relationships';
@@ -385,7 +386,7 @@ class NotificationState {
 	}
 
 	handleMessageCreate({message}: {message: WireMessage}): boolean {
-		if (StreamerMode.shouldDisableNotifications) {
+		if (StreamerMode.shouldDisableNotifications || isQuietStageMessage(message.type, message.mention_everyone)) {
 			return false;
 		}
 		const isFocusedViewingChannel =
