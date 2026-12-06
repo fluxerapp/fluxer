@@ -491,13 +491,16 @@ const REQUEST_TO_SPEAK_DESCRIPTOR = msg({
 		'Permission name: allows members in the audience of a stage channel to ask to become a speaker. A stage channel is a voice channel where a few speakers talk and everyone else listens.',
 });
 const REQUEST_TO_SPEAK_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
-	message: 'Ask to speak in stage channels. Stage moderators decide who becomes a speaker.',
+	message:
+		'Ask to speak in stage channels. Members with the "Manage channels", "Mute members" and "Move members" permissions are stage moderators and decide who becomes a speaker.',
 	comment:
-		'Permission description in the role/permission editor for the Request to Speak permission at community scope. Stage moderators are members who can manage the channel, mute members and move members.',
+		'Permission description in the role/permission editor for the Request to Speak permission at community scope. The quoted names are the community-scope permission names, use the same translations as those permission names.',
 });
 const REQUEST_TO_SPEAK_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
-	message: 'Ask to speak in this stage. Stage moderators decide who becomes a speaker.',
-	comment: 'Permission description in the channel-scoped permissions editor for the Request to Speak permission.',
+	message:
+		'Ask to speak in this stage. Members with the "Manage channel", "Mute members" and "Move members" permissions are stage moderators and decide who becomes a speaker.',
+	comment:
+		'Permission description in the channel-scoped permissions editor for the Request to Speak permission. The quoted names are the channel-scope permission names, use the same translations as those permission names.',
 });
 const STAGE_PERMISSIONS_CATEGORY_DESCRIPTOR = msg({
 	message: 'Stage',
