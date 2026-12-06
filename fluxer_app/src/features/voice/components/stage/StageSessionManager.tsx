@@ -16,7 +16,7 @@ import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/V
 import StageChannels from '@app/features/voice/state/StageChannels';
 import {postRaiseHandLine, retireRaiseHandLines} from '@app/features/voice/state/StageRaiseHandLines';
 import StageStartDraft from '@app/features/voice/state/StageStartDraft';
-import StageWaitingMusic, {type StageMusicBlock} from '@app/features/voice/state/StageWaitingMusic';
+import StageWaitingMusic, {type StageMusicSilence} from '@app/features/voice/state/StageWaitingMusic';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {
 	INVITED_NOTIFICATION_DESCRIPTOR,
@@ -50,7 +50,6 @@ function announce(previous: StageRole, next: StageRole, channelId: string, chann
 
 const MUSIC_UNDER_VOICE = 0.35;
 const MUSIC_FULL_AFTER_QUIET_MS = 3000;
-const MUSIC_DEFAULT_SETTLE_MS = 4000;
 
 function useRecentlySpeaking(speaking: boolean): boolean {
 	const [recent, setRecent] = useState(speaking);
@@ -63,31 +62,6 @@ function useRecentlySpeaking(speaking: boolean): boolean {
 		return () => window.clearTimeout(timer);
 	}, [speaking]);
 	return recent || speaking;
-}
-
-interface MusicDefault {
-	key: string | null;
-	on: boolean;
-	settled: boolean;
-}
-
-function useMusicDefault(key: string | null, live: boolean, speaking: boolean): boolean {
-	const initial = !live || !speaking;
-	const [state, setState] = useState<MusicDefault>({key, on: initial, settled: false});
-	const current = state.key === key ? state : {key, on: initial, settled: false};
-	if (current !== state) setState(current);
-	useEffect(() => {
-		const timer = window.setTimeout(
-			() => setState((previous) => (previous.key === key ? {...previous, settled: true} : previous)),
-			MUSIC_DEFAULT_SETTLE_MS,
-		);
-		return () => window.clearTimeout(timer);
-	}, [key]);
-	const turnOff = live && speaking && current.on && !current.settled;
-	useEffect(() => {
-		if (turnOff) setState((previous) => (previous.key === key ? {...previous, on: false} : previous));
-	}, [turnOff, key]);
-	return current.on && !turnOff;
 }
 
 export const StageSessionManager = observer(function StageSessionManager() {
@@ -113,22 +87,37 @@ export const StageSessionManager = observer(function StageSessionManager() {
 	const speaking = speakers.some((entry) => entry.speaking);
 	const recentlySpeaking = useRecentlySpeaking(speaking);
 	const live = stage !== null && StageChannels.isLive(stage.id);
-	const musicConnection = stage?.id ?? null;
-	const musicAutoOn = useMusicDefault(musicConnection ? `${musicConnection}:${live}` : null, live, speaking);
 	const audio = getEffectiveAudioState();
-	let musicBlock: StageMusicBlock | null = null;
-	if (audio.effectiveDeaf) musicBlock = 'deafened';
-	else if (StreamerMode.shouldDisableSounds) musicBlock = 'streamer';
-	else if (role === 'speaker' && !audio.effectiveMute) musicBlock = 'mic';
-	useEffect(() => {
-		StageWaitingMusic.setConnection(musicConnection, musicAutoOn, musicBlock);
-	}, [musicConnection, musicAutoOn, musicBlock]);
-	const musicWanted = role !== null && StageWaitingMusic.audible;
+	let musicSilence: StageMusicSilence | null = null;
+	if (audio.effectiveDeaf) musicSilence = 'deafened';
+	else if (StreamerMode.shouldDisableSounds) musicSilence = 'streamer';
+	else if (role === 'speaker' && !audio.effectiveMute) musicSilence = 'mic';
+	const musicConnection = stage?.id ?? null;
+	const musicPresent = role !== null;
 	const outputVolume = VoiceSettings.getOutputVolume() * (recentlySpeaking ? MUSIC_UNDER_VOICE : 1);
+	const outputDevice = VoiceSettings.getOutputDeviceId();
 	useEffect(() => {
-		StageWaitingMusic.sync(musicWanted, outputVolume);
-	}, [musicWanted, outputVolume]);
-	useEffect(() => () => StageWaitingMusic.sync(false, 0), []);
+		StageWaitingMusic.update({
+			connection: musicConnection,
+			present: musicPresent,
+			live,
+			silencedBy: musicSilence,
+			outputVolumePercent: outputVolume,
+			outputDevice,
+		});
+	}, [musicConnection, musicPresent, live, musicSilence, outputVolume, outputDevice]);
+	useEffect(
+		() => () =>
+			StageWaitingMusic.update({
+				connection: null,
+				present: false,
+				live: false,
+				silencedBy: null,
+				outputVolumePercent: 0,
+				outputDevice: '',
+			}),
+		[],
+	);
 	useEffect(() => {
 		if (!stage || !moderating) {
 			seenHands.current = null;

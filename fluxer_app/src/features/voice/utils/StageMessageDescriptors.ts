@@ -172,12 +172,17 @@ export const INVITED_DIALOG_BODY_DESCRIPTOR = msg({
 export const MUTE_STAGE_MUSIC_DESCRIPTOR = msg({
 	message: 'Turn off music',
 	comment:
-		'Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music can play any time you are in a stage. Only affects the person who clicks it, until they leave the stage.',
+		'Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music plays while you wait for the stage to start. Only affects the person who clicks it, until they leave the stage.',
 });
 export const UNMUTE_STAGE_MUSIC_DESCRIPTOR = msg({
 	message: 'Turn on music',
 	comment:
 		'Button and tooltip in the stage call controls and the voice panel that turns the background music of a stage back on. Only affects the person who clicks it, until they leave the stage.',
+});
+export const STAGE_MUSIC_LIVE_DESCRIPTOR = msg({
+	message: 'Music is off while the stage is live',
+	comment:
+		'Tooltip of the stage music button while the stage is live. The music only plays while people wait for the stage to start, so the button does nothing until the stage ends.',
 });
 export const STAGE_MUSIC_DEAFENED_DESCRIPTOR = msg({
 	message: 'Music is off while you are deafened',

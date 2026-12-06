@@ -24637,6 +24637,11 @@ msgstr "מוזיקה"
 msgid "Music is off in streamer mode"
 msgstr "המוזיקה כבויה במצב שידור"
 
+#. Tooltip of the stage music button while the stage is live. The music only plays while people wait for the stage to start, so the button does nothing until the stage ends.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "Music is off while the stage is live"
+msgstr "המוזיקה כבויה בזמן שהבמה בשידור חי"
+
 #. Tooltip of the stage music button while you are deafened. The button does nothing then, and the music comes back as before when you undeafen.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Music is off while you are deafened"
@@ -40957,7 +40962,7 @@ msgstr "כיבוי השידור מהמכשיר"
 msgid "Turn off DMs between members who aren't friends"
 msgstr "כיבוי הודעות פרטיות בין חברי קהילה שאינם חברים"
 
-#. Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music can play any time you are in a stage. Only affects the person who clicks it, until they leave the stage.
+#. Button and tooltip in the stage call controls and the voice panel that turns off the background music of a stage. The music plays while you wait for the stage to start. Only affects the person who clicks it, until they leave the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Turn off music"
 msgstr "כיבוי מוזיקה"
