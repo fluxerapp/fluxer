@@ -20,6 +20,7 @@ These limits don't apply to the media connection a client opens to LiveKit or to
 | Resume window | 60,000 ms after a disconnect | A Resume restores the status the session had before |
 | Offline presence | 5,000 ms after a disconnect | The presence shows as `offline` |
 | Live sessions per user | 100 | A further Identify closes with `4008` |
+| Session starts per bot shard | 6 in a rolling 60 seconds | A further Identify gets a [Rate Limited](/gateway/events/#rate-limited) event with `retry_after`, then a close with `4008`. An Identify refused this way doesn't count |
 | Shard count | 1 to 16,384 | A `shard` that is not a valid `[shard_id, shard_count]` pair closes with `4010` |
 | Guilds per bot shard | 2,500 | A bot shard with more guilds closes with `4011` |
 

@@ -10,7 +10,7 @@ Every [Gateway payload](/gateway/overview/#gateway-payload) has an opcode, and t
 
 | Op | Name | Description |
 | --- | --- | --- |
-| 0 | Dispatch | Server to client. An event with its name in `t` and a sequence in `s` |
+| 0 | Dispatch | Server to client. An event with its name in `t` and a sequence in `s`. A [Rate Limited](/gateway/events/#rate-limited) event for Identify has no `s` |
 | 1 | Heartbeat | Both ways. The client sends its last sequence or `null` in `d`. Respond to a server heartbeat at once |
 | 2 | Identify | Client to server. Starts a session with an [Identify object](/gateway/commands/#identify) |
 | 3 | Presence Update | Client to server. A [Presence Update object](/gateway/commands/#presence-update) |
@@ -124,6 +124,7 @@ Every close with a 4000-range code has a reason. Branch on the code and log the 
 | `Too many connections` | 4008 | The source IP has 256 concurrent connections |
 | `Rate limited` | 4008 | The WebSocket, session or source IP payload budget was exceeded, or more than 64 commands queued before Ready or Resumed |
 | `Too many sessions` | 4008 | The user already has 100 live sessions. Bots have no limit |
+| `Session starts rate limited, retry after <N>s` | 4008 | The bot started 6 sessions for this shard in the last 60 seconds. A [Rate Limited](/gateway/events/#rate-limited) event with the exact `retry_after` comes just before the close |
 | `Identify rate limited` | 4008 | The source IP sent more than 300 Identify and Resume commands in a 60-second window |
 | `Resume rate limited` | 4008 | The same per-IP budget, hit by a Resume |
 | `Heartbeat timeout` | 4009 | No heartbeat was accepted within the [heartbeat timeout](/gateway/limits-and-rate-limits/#session-lifecycle) |

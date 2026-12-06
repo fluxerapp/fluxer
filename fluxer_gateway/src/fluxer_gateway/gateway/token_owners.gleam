@@ -25,14 +25,26 @@ pub fn key(token: String) -> BitArray {
   }
 }
 
-pub fn remember(token: BitArray, user: UserId) -> Nil {
-  table.insert(table.named(owners_table), #(token, user, clock.monotonic_ms()))
+pub fn remember(token: BitArray, user: UserId, bot: Bool) -> Nil {
+  table.insert(table.named(owners_table), #(
+    token,
+    user,
+    bot,
+    clock.monotonic_ms(),
+  ))
 }
 
 pub fn owner(token: BitArray) -> Option(UserId) {
   case table.lookup(table.named(owners_table), token) {
-    [#(_, user, _), ..] -> Some(user)
+    [#(_, user, _, _), ..] -> Some(user)
     [] -> None
+  }
+}
+
+pub fn bot(token: BitArray) -> Option(UserId) {
+  case table.lookup(table.named(owners_table), token) {
+    [#(_, user, True, _), ..] -> Some(user)
+    _ -> None
   }
 }
 
@@ -42,7 +54,7 @@ pub fn prune() -> Nil {
   let cutoff = clock.monotonic_ms() - owner_ttl_ms
   let _ =
     table.select_delete(table.named(owners_table), [
-      #(#(any, any, at), [#(atom.create("<"), at, cutoff)], [True]),
+      #(#(any, any, any, at), [#(atom.create("<"), at, cutoff)], [True]),
     ])
   Nil
 }
