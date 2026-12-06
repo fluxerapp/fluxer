@@ -48,7 +48,11 @@ import styles from '@app/features/user/components/modals/tabs/GiftInventoryTab.m
 import Users from '@app/features/user/state/Users';
 import {AccountGateSlate} from '@app/features/user/utils/AccountGatePresentation';
 import {canPerform} from '@app/features/user/utils/AccountGates';
-import {getFormattedDateTimeWithSeconds, getFormattedShortDate} from '@app/features/user/utils/DateFormatting';
+import {
+	getFormattedDateTime,
+	getFormattedDateTimeWithSeconds,
+	getFormattedShortDate,
+} from '@app/features/user/utils/DateFormatting';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
@@ -204,7 +208,7 @@ const CLAIMED_ON_DESCRIPTOR = msg({
 const PURCHASED_ON_DESCRIPTOR = msg({
 	message: 'Purchased on {date}',
 	comment:
-		'Line on a gift in the gift inventory. date is the day the gift was bought. Hovering it shows the full date and time.',
+		'Line on a gift in the gift inventory. date is the date and time the gift was bought. Hovering it shows the full date and time with seconds.',
 });
 const COPY_LINK_DESCRIPTOR = msg({
 	message: 'Copy link',
@@ -435,7 +439,7 @@ const GiftPurchasedLine: React.FC<{purchasedAt: string}> = observer(({purchasedA
 				data-flx="user.gift-inventory-tab.gift-purchased-line.tooltip"
 			>
 				<time dateTime={date.toISOString()} data-flx="user.gift-inventory-tab.gift-purchased-line.time">
-					{i18n._(PURCHASED_ON_DESCRIPTOR, {date: getFormattedShortDate(date)})}
+					{i18n._(PURCHASED_ON_DESCRIPTOR, {date: getFormattedDateTime(date)})}
 				</time>
 			</Tooltip>
 		</p>
