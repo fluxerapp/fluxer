@@ -16,6 +16,57 @@ import {z} from 'zod';
 const EMAIL_LOCAL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+$/;
 const DISCRIMINATOR_REGEX = /^\d{1,4}$/;
 const FLUXER_TAG_REGEX = /^[a-zA-Z0-9_]+$/;
+const STAFF_ROLE_WORDS = new Set([
+	'support',
+	'staff',
+	'team',
+	'admin',
+	'admins',
+	'administrator',
+	'moderator',
+	'moderation',
+	'safety',
+	'security',
+	'trust',
+	'helpdesk',
+	'agent',
+	'employee',
+]);
+const STAFF_ROLE_LINKS = new Set(['at', 'of', 'from', 'for']);
+
+function brandSkeleton(word: string): string {
+	return word
+		.normalize('NFKD')
+		.replace(/\p{M}/gu, '')
+		.replace(/[1i|!]/g, 'l')
+		.replace(/0/g, 'o');
+}
+
+function brandWord(word: string): boolean {
+	return brandSkeleton(word) === 'fluxer';
+}
+
+function claimsFluxerStaffRole(value: string): boolean {
+	const words = value
+		.normalize('NFKC')
+		.toLowerCase()
+		.split(/[^\p{L}\p{N}]+/u)
+		.filter((word) => word.length > 0);
+	return words.some((word, index) => {
+		if (brandWord(word)) {
+			const next = words[index + 1] === 'official' ? words[index + 2] : words[index + 1];
+			return next !== undefined && STAFF_ROLE_WORDS.has(next);
+		}
+		if (word.length > 6 && brandWord(word.slice(0, 6))) {
+			return STAFF_ROLE_WORDS.has(word.slice(6));
+		}
+		if (!STAFF_ROLE_WORDS.has(word) || word === 'team') {
+			return false;
+		}
+		const after = STAFF_ROLE_LINKS.has(words[index + 1] ?? '') ? words[index + 2] : words[index + 1];
+		return after !== undefined && brandWord(after);
+	});
+}
 
 function sanitizeUsername(value: string): string {
 	if (value.length > MAX_STRING_PROCESSING_LENGTH) {
@@ -110,7 +161,7 @@ export const GlobalNameType = z
 	}, ValidationErrorCodes.GLOBAL_NAME_RESERVED_VALUE)
 	.refine((value) => {
 		const lowerValue = value.toLowerCase();
-		return !lowerValue.includes('system message');
+		return !lowerValue.includes('system message') && !claimsFluxerStaffRole(value);
 	}, ValidationErrorCodes.GLOBAL_NAME_CANNOT_CONTAIN_RESERVED_TERMS);
 export const PasswordType = withOpenApiType(
 	z
