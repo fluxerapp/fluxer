@@ -12089,8 +12089,10 @@ msgstr "No s'ha pogut actualitzar l'excepció a la supressió de mencions"
 msgid "Couldn't update passkey two-factor authentication"
 msgstr "No s'ha pogut actualitzar l'autenticació en dos passos amb clau d'accés"
 
+#. Error modal title shown when adding or removing a role on a community member fails.
 #. Error modal title shown when saving role changes fails.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
+#: src/features/member/commands/GuildMemberCommands.ts
 msgid "Couldn't update roles"
 msgstr "No s'han pogut actualitzar els rols"
 

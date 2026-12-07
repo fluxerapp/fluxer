@@ -12096,8 +12096,10 @@ msgstr "無法更新提及抑制略過設定"
 msgid "Couldn't update passkey two-factor authentication"
 msgstr "無法更新通行金鑰雙重驗證"
 
+#. Error modal title shown when adding or removing a role on a community member fails.
 #. Error modal title shown when saving role changes fails.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
+#: src/features/member/commands/GuildMemberCommands.ts
 msgid "Couldn't update roles"
 msgstr "無法更新身分組"
 

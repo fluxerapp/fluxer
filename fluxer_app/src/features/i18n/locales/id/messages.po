@@ -12096,8 +12096,10 @@ msgstr "Tidak dapat memperbarui bypass penekanan sebutan"
 msgid "Couldn't update passkey two-factor authentication"
 msgstr "Tidak dapat memperbarui autentikasi dua faktor kunci sandi"
 
+#. Error modal title shown when adding or removing a role on a community member fails.
 #. Error modal title shown when saving role changes fails.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
+#: src/features/member/commands/GuildMemberCommands.ts
 msgid "Couldn't update roles"
 msgstr "Tidak dapat memperbarui peran"
 

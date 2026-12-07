@@ -12089,8 +12089,10 @@ msgstr "মেনশন দমন এড়ানোর সেটিং আপ�
 msgid "Couldn't update passkey two-factor authentication"
 msgstr "পাসকি দিয়ে টু-ফ্যাক্টর অথেন্টিকেশন আপডেট করা যায়নি"
 
+#. Error modal title shown when adding or removing a role on a community member fails.
 #. Error modal title shown when saving role changes fails.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
+#: src/features/member/commands/GuildMemberCommands.ts
 msgid "Couldn't update roles"
 msgstr "রোল আপডেট করা যায়নি"
 

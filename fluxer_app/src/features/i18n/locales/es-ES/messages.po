@@ -12096,8 +12096,10 @@ msgstr "No se pudo actualizar la omisión de supresión de menciones"
 msgid "Couldn't update passkey two-factor authentication"
 msgstr "No se pudo actualizar la autenticación de dos factores con llave de acceso"
 
+#. Error modal title shown when adding or removing a role on a community member fails.
 #. Error modal title shown when saving role changes fails.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
+#: src/features/member/commands/GuildMemberCommands.ts
 msgid "Couldn't update roles"
 msgstr "No se pudieron actualizar los roles"
 
