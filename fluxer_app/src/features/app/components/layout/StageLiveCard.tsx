@@ -3,11 +3,7 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {slideBy, slideIn, useChannelListScrollElement} from '@app/features/app/components/layout/ChannelListSlide';
 import styles from '@app/features/app/components/layout/StageLiveCard.module.css';
-import {
-	StageSpeakerSlot,
-	stageListenerCount,
-	stageSpeakerLine,
-} from '@app/features/app/components/layout/StageSidebarSummary';
+import {StageSpeakerSlot, stageSpeakerLine} from '@app/features/app/components/layout/StageSidebarSummary';
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
@@ -145,7 +141,7 @@ const StageLiveCardBody = observer(function StageLiveCardBody({
 	const {kind, channel} = card;
 	const guildId = channel.guildId ?? null;
 	const counts = useStageCounts(guildId, channel.id);
-	const listeners = stageListenerCount(channel, counts.listeners);
+	const listeners = counts.listeners;
 	const speakers = useVoiceParticipantAvatarEntries({guildId, channelId: channel.id});
 	const {isPending, startConnection} = usePendingVoiceConnection({guildId, channelId: channel.id});
 	const [rolePending, setRolePending] = useState(false);

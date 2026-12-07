@@ -458,7 +458,11 @@ class StageChannels {
 	}
 
 	getStageCounts(guildId: string | null | undefined, channelId: string | null | undefined): StageCountsView {
-		return {speakers: this.getSpeakerCount(guildId, channelId), listeners: this.getListenerCount(channelId)};
+		const listeners = this.getListenerCount(channelId);
+		return {
+			speakers: this.getSpeakerCount(guildId, channelId),
+			listeners: channelId ? StageStartDraft.listeners(channelId, listeners) : listeners,
+		};
 	}
 
 	handleGatewayReady(supported: boolean, guilds: ReadonlyArray<GuildReadyData>): void {

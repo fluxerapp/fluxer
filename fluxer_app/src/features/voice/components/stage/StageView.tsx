@@ -313,7 +313,10 @@ const StageWaitingLine = observer(function StageWaitingLine({channel}: {channel:
 		StageChannels.setAudienceRanges(channel.id, buildStageAudienceRanges(0, 1));
 	}, [channel.id]);
 	const selfId = Authentication.currentUserId;
-	const selfListening = VoiceRuntime.channelId === channel.id && !speakers.some((entry) => entry.userId === selfId);
+	const selfListening =
+		VoiceRuntime.channelId === channel.id &&
+		StageStartDraft.heldListeners?.channelId !== channel.id &&
+		!speakers.some((entry) => entry.userId === selfId);
 	const people: Array<WaitingPerson> = [];
 	const seen = new Set<string>();
 	if (selfId) seen.add(selfId);
