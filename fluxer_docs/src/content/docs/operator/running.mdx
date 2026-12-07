@@ -349,6 +349,151 @@ Don't start the old instance again. With rexctl, run `rexctl restore` or the `in
 
 A backup restores into any way of running Fluxer, so this can also move an instance between Docker, systemd and Kubernetes.
 
+## Change your instance's domain
+
+Every address of your instance comes from its domain. When the domain changes, Fluxer gets a certificate for the new one, and people sign in again there.
+
+### Before you start
+
+Fluxer asks Let's Encrypt for a certificate for the new domain as soon as it starts with it. Get these ready first:
+
+- An `A` record for the new domain that points at the machine, and an `AAAA` record where [the requirements](/operator/requirements/#with-a-domain) need one. Wait until the new records are out.
+- Ports 80 and 443 open from the internet. Behind your own proxy or a tunnel, [your proxy gets the certificate](#behind-a-proxy-or-on-cloudflare).
+- On a voice machine that joined with `rexctl voice join`, run `rexctl voice remove --all` while the old domain still works. [Join it again](/operator/voice-servers/#on-another-machine) after the change. For a [plain LiveKit server](/operator/voice-servers/#without-rexctl), print its config again with `--id` and its server ID after the change, then restart LiveKit.
+
+To keep links with the old domain working, also read [Keep old links working](#keep-old-links-working) before you change anything.
+
+### Change the domain
+
+<Tabs syncKey="runtime">
+<TabItem label="Docker">
+
+Set `FLUXER_DOMAIN` in `fluxer.env` to the new domain, then recreate the container.
+
+```sh
+docker compose up -d
+```
+
+`docker compose restart` doesn't read `fluxer.env` again, and Fluxer then keeps the old domain. With `docker run`, run `docker stop fluxer && docker rm fluxer`, then the same `docker run` line again.
+
+</TabItem>
+<TabItem label="Linux by hand">
+
+Set `FLUXER_DOMAIN` in `/etc/fluxer/fluxer.env` to the new domain, then reload.
+
+```sh
+systemctl reload fluxerd
+```
+
+</TabItem>
+<TabItem label="Kubernetes">
+
+Upgrade the release with the new domain.
+
+```sh
+version=$(helm get metadata fluxer -n fluxer | awk '/^VERSION:/ {print $2}')
+helm upgrade fluxer oci://ghcr.io/fluxerapp/charts/fluxer -n fluxer --version "$version" --reset-then-reuse-values \
+  --set domain=chat.example.com
+```
+
+The pod restarts with the new domain. An Ingress or HTTPRoute moves to it as well and needs a certificate for it, like the old domain had.
+
+</TabItem>
+<TabItem label="With rexctl">
+
+```sh
+rexctl config set domain chat.example.com
+```
+
+rexctl shows what restarts and asks first. It also moves the voice servers on this machine to the new domain. On systemd, put `sudo` in front. rexctl doesn't read a `.env` file in the instance folder, and editing one doesn't change the domain.
+
+Then run `rexctl doctor`, which checks the DNS records of the new domain.
+
+</TabItem>
+</Tabs>
+
+Fluxer builds every other address from the new domain. A setting you gave an address yourself keeps the old one, such as `FLUXER_INVITE_DOMAIN`, `FLUXER_PASSKEY_RP_ID` or `FLUXER_EMAIL_FROM_EMAIL`. Change those as well. With rexctl, `rexctl config list` shows the ones you changed. With email on and no sender set, mail comes from `noreply@` at the new domain, and your mail provider has to accept that address.
+
+### What changes for people
+
+- Browsers keep each domain's sign-ins apart. Everyone signs in again on the new domain and turns browser notifications on again there.
+- In the desktop and mobile apps, people add the instance again with the new domain and sign in.
+- Browsers tie each passkey to the domain it was made on, and passkeys from the old domain stop working. People sign in with their password and can add a new passkey afterwards. Someone whose second factor was a passkey signs in with a backup code. Without one, turn off two-factor authentication for them with `rexctl users disable-mfa alex`, or with "Disable MFA/TOTP" on their account in the admin panel.
+- Links with the old domain, such as community invites people shared, stop working unless the old domain [redirects them](#keep-old-links-working).
+
+With [single sign-on](/operator/sign-in/#single-sign-on), the redirect URI moves to the new domain, such as `https://chat.example.com/auth/sso/callback`. The "Single Sign-On (SSO)" card on the "Instance Config" page shows it. Register it with your provider, or SSO sign-in fails.
+
+### Keep old links working
+
+Leave the old domain's DNS records pointing at the machine, and add a site that sends every request to the new domain. Fluxer then gets a certificate for the old domain as well. Write the site into a file called `old-domain.caddy` with your two domains.
+
+```txt title="old-domain.caddy"
+old.example.com {
+	redir https://chat.example.com{uri} permanent
+}
+```
+
+Put the file in the `sites` folder of Fluxer's Caddy folder:
+
+- With rexctl, `caddy.d/sites` in the instance folder, which is `/opt/fluxer` as root and `~/fluxer` for any other account.
+- Under systemd without rexctl, `/etc/fluxer/caddy.d/sites`.
+- With Docker, `caddy.d/sites` next to `compose.yaml`, with the `caddy.d` folder mounted at `/etc/fluxer/caddy.d`. With `docker run`, add `-v ./caddy.d:/etc/fluxer/caddy.d:ro` to the line.
+
+```yaml title="compose.yaml"
+services:
+  fluxer:
+    volumes:
+      - fluxer-data:/var/lib/fluxer
+      - ./caddy.d:/etc/fluxer/caddy.d:ro
+```
+
+Add the file just before you change the domain, and apply both in the same step. While Fluxer still runs on the old domain, a second site for it stops the edge from loading. Behind your own proxy or a tunnel, add the redirect to your proxy.
+
+### Behind a proxy or on Cloudflare
+
+- Behind your own proxy, change the domain in its config and get a certificate for the new domain there. With rexctl, `rexctl proxy config nginx` prints the nginx config with the new domain, and the same command works for the other proxies.
+- With [Cloudflare Tunnel](/operator/platforms/cloudflare-tunnel/), add a published application route for the new domain on the tunnel's Routes tab, with the same address as the old route.
+- When the new domain's record goes through Cloudflare's proxy and Fluxer serves HTTPS itself, set the record to "DNS only" until Fluxer has its certificate. Check that the [Cloudflare settings](/operator/reverse-proxy/#cloudflare) apply to the new domain too.
+
+### "Sent an invalid response"
+
+When the browser says that the new domain sent an invalid response, or shows `ERR_SSL_PROTOCOL_ERROR`, Fluxer has no certificate for the domain yet. The DNS records may not be out yet, or ports 80 and 443 may be closed from the internet. The logs show what Let's Encrypt reported.
+
+<Tabs syncKey="runtime">
+<TabItem label="Docker">
+
+```sh
+docker compose logs fluxer | grep -iE 'acme|certificate'
+docker logs fluxer 2>&1 | grep -iE 'acme|certificate'
+```
+
+</TabItem>
+<TabItem label="Linux by hand">
+
+```sh
+journalctl -u fluxerd | grep -iE 'acme|certificate'
+```
+
+</TabItem>
+<TabItem label="Kubernetes">
+
+```sh
+kubectl -n fluxer logs fluxer-0 | grep -iE 'acme|certificate'
+```
+
+</TabItem>
+<TabItem label="With rexctl">
+
+```sh
+rexctl logs | grep -iE 'acme|certificate'
+rexctl doctor
+```
+
+</TabItem>
+</Tabs>
+
+Fluxer asks again by itself after a while. To ask right away once the problem is gone, [stop and start Fluxer](#start-with-the-machine).
+
 ## Change how Fluxer runs
 
 [Change any setting](/operator/configuration/). Behind your own proxy, [add your own routes and headers there](/operator/reverse-proxy/).

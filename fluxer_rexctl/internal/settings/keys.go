@@ -181,7 +181,7 @@ func buildNamed() []Key {
 	keys := []Key{
 		{Name: Domain, Type: "hostname", Vars: []string{"FLUXER_DOMAIN"}, Validate: validHostname, Takes: "a domain name or IP address, like chat.example.com",
 			Help:    "The domain or IP address Fluxer runs on",
-			Confirm: "Fluxer gets a new certificate for the new domain. Passkeys made for the old domain stop working. The domain_migration settings help people move over, and rexctl config list domain_migration shows them."},
+			Confirm: "Fluxer gets a new certificate for the new domain. Passkeys made for the old domain stop working."},
 		{Name: EdgeMode, Type: "choice", Options: []string{EdgeBundled, EdgeProxy, EdgeTunnel}, Validate: oneOf(EdgeBundled, EdgeProxy, EdgeTunnel),
 			Help: "Whether Fluxer serves HTTPS itself or runs behind your reverse proxy or a tunnel"},
 		{Name: EdgeBind, Type: "address", Vars: []string{"FLUXER_EDGE_BIND"}, Validate: validBind,
