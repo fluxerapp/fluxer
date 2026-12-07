@@ -204,6 +204,12 @@ export function emitLogin(
 	});
 }
 
+export async function assertIpAuthorizationNetworkAllowed(ctx: ApiContext, userId: string): Promise<void> {
+	if (!ctx.request.blockedNetworkSignIn) return;
+	const user = await ctx.services.users.findUnique(createUserID(BigInt(userId)));
+	AuthUtility.assertNetworkAllowed(ctx, user);
+}
+
 export async function resendIpAuthorization(
 	ctx: ApiContext,
 	ticket: string,
@@ -216,6 +222,7 @@ export async function resendIpAuthorization(
 	if (!payload) {
 		throw InputValidationError.fromCode('ticket', ValidationErrorCodes.INVALID_OR_EXPIRED_AUTHORIZATION_TICKET);
 	}
+	await assertIpAuthorizationNetworkAllowed(ctx, payload.userId);
 	const now = Date.now();
 	const secondsSinceCreation = Math.floor((now - payload.createdAt) / 1000);
 	if (payload.resendUsed) {
@@ -264,6 +271,7 @@ export async function completeIpAuthorization(
 		throw InputValidationError.fromCode('token', ValidationErrorCodes.INVALID_OR_EXPIRED_AUTHORIZATION_TOKEN);
 	}
 	const user = await users.findUniqueAssert(createUserID(BigInt(payload.userId)));
+	AuthUtility.assertNetworkAllowed(ctx, user);
 	if (user.passwordLastChangedAt !== null && payload.createdAt < user.passwordLastChangedAt.getTime()) {
 		await cache.delete(cacheKey);
 		await cache.delete(getTokenCacheKey(token));
