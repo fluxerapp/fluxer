@@ -344,6 +344,7 @@ export interface APIConfig {
 	};
 	admin: {
 		oauthClientSecret?: string;
+		sessionTtlHours: number;
 		sso: {
 			issuer: string;
 			clientId: string;

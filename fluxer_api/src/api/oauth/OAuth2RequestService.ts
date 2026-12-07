@@ -21,7 +21,7 @@ import {
 } from '@app/api/oauth/OAuth2Mappers';
 import {filterOAuth2Scopes, isOAuth2Scope, parseOAuth2Scope} from '@app/api/oauth/OAuth2ScopeUtils';
 import type {OAuth2Service} from '@app/api/oauth/OAuth2Service';
-import {ACCESS_TOKEN_TTL_SECONDS} from '@app/api/oauth/OAuth2TokenConstants';
+import {accessTokenTtlSeconds} from '@app/api/oauth/OAuth2TokenConstants';
 import type {ApplicationRepository} from '@app/api/oauth/repositories/ApplicationRepository';
 import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
 import {parseClientCredentials} from '@app/api/oauth/utils/ParseClientCredentials';
@@ -361,7 +361,7 @@ export class OAuth2RequestService {
 				throw new InvalidTokenError();
 			}
 			const scopes = filterOAuth2Scopes(tokenData.scope);
-			const expiresAt = new Date(tokenData.createdAt.getTime() + ACCESS_TOKEN_TTL_SECONDS * 1000);
+			const expiresAt = new Date(tokenData.createdAt.getTime() + accessTokenTtlSeconds(tokenData.applicationId) * 1000);
 			const botUser = await findBotUser(this.apiContext.services.users, application);
 			const bot = botUser ? mapBotProfileToResponse(botUser) : null;
 			const response: OAuth2MeResponse = {

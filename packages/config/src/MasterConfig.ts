@@ -213,6 +213,7 @@ export interface MasterConfig {
 		admin: {
 			secret_key_base: string;
 			oauth_client_secret: string;
+			session_ttl_hours: number;
 			sso: {
 				issuer: string;
 				client_id: string;

@@ -20,8 +20,8 @@ import {OAuth2AccessToken} from '@app/api/models/OAuth2AccessToken';
 import {OAuth2AuthorizationCode} from '@app/api/models/OAuth2AuthorizationCode';
 import {OAuth2RefreshToken} from '@app/api/models/OAuth2RefreshToken';
 import {
-	ACCESS_TOKEN_TTL_SECONDS,
 	AUTHORIZATION_CODE_TTL_SECONDS,
+	accessTokenTtlSeconds,
 	REFRESH_TOKEN_TTL_SECONDS,
 } from '@app/api/oauth/OAuth2TokenConstants';
 import {
@@ -32,8 +32,8 @@ import {
 	OAuth2RefreshTokensByUser,
 } from '@app/api/Tables';
 
-function isAccessTokenExpired(createdAt: Date): boolean {
-	return Date.now() - createdAt.getTime() > ACCESS_TOKEN_TTL_SECONDS * 1000;
+function isAccessTokenExpired(row: OAuth2AccessTokenRow): boolean {
+	return Date.now() - row.created_at.getTime() > accessTokenTtlSeconds(row.application_id) * 1000;
 }
 
 function isRefreshTokenExpired(createdAt: Date): boolean {
@@ -92,15 +92,16 @@ export class OAuth2TokenRepository {
 	}
 
 	async createAccessToken(data: OAuth2AccessTokenRow): Promise<OAuth2AccessToken> {
+		const ttlSeconds = accessTokenTtlSeconds(data.application_id);
 		const batch = new BatchBuilder();
-		batch.addPrepared(OAuth2AccessTokens.insertWithTtl(data, ACCESS_TOKEN_TTL_SECONDS));
+		batch.addPrepared(OAuth2AccessTokens.insertWithTtl(data, ttlSeconds));
 		batch.addPrepared(
 			OAuth2AccessTokensByUser.insertWithTtl(
 				{
 					user_id: data.user_id,
 					token_: data.token_,
 				},
-				ACCESS_TOKEN_TTL_SECONDS,
+				ttlSeconds,
 			),
 		);
 		await batch.execute();
@@ -112,7 +113,7 @@ export class OAuth2TokenRepository {
 		if (!row) {
 			return null;
 		}
-		if (isAccessTokenExpired(row.created_at)) {
+		if (isAccessTokenExpired(row)) {
 			return null;
 		}
 		return new OAuth2AccessToken(row);

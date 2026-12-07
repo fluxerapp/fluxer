@@ -40,7 +40,7 @@ pub async fn require_auth(
     next: Next,
 ) -> Response {
     let config = state.config();
-    let session = extract_session(&request, &config.secret_key_base);
+    let session = extract_session(&request, config);
     let Some(session) = session else {
         let entry = if config.sso.as_ref().is_some_and(|sso| sso.only) {
             "sso/start"
@@ -90,7 +90,7 @@ fn clear_session_and_redirect(url: &str, config: &crate::config::AdminConfig) ->
     response
 }
 
-fn extract_session(request: &Request, secret_key: &str) -> Option<Session> {
+fn extract_session(request: &Request, config: &crate::config::AdminConfig) -> Option<Session> {
     let cookie_header = request
         .headers()
         .get(axum::http::header::COOKIE)?
@@ -100,7 +100,7 @@ fn extract_session(request: &Request, secret_key: &str) -> Option<Session> {
         let pair = pair.trim();
         let prefix = format!("{}=", crate::session::SESSION_COOKIE_NAME);
         if let Some(value) = pair.strip_prefix(&prefix) {
-            return session::parse_session(value.trim(), secret_key);
+            return session::parse_session(value.trim(), config);
         }
     }
     None

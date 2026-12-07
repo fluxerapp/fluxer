@@ -14,8 +14,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 type HmacSha256 = Hmac<Sha256>;
 
-const MAX_AGE_SECONDS: u64 = 60 * 60 * 24 * 7;
-
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Session {
     #[serde(rename = "userId")]
@@ -41,8 +39,8 @@ pub fn create_session(user_id: &str, access_token: &str, secret_key: &str) -> St
     sign_data(&encoded, secret_key)
 }
 
-pub fn parse_session(cookie_value: &str, secret_key: &str) -> Option<Session> {
-    let data = verify_signature(cookie_value, secret_key)?;
+pub fn parse_session(cookie_value: &str, config: &AdminConfig) -> Option<Session> {
+    let data = verify_signature(cookie_value, &config.secret_key_base)?;
     let decoded_bytes = URL_SAFE_NO_PAD.decode(data.as_bytes()).ok()?;
     let decoded_str = String::from_utf8(decoded_bytes).ok()?;
     let session: Session = serde_json::from_str(&decoded_str).ok()?;
@@ -50,7 +48,7 @@ pub fn parse_session(cookie_value: &str, secret_key: &str) -> Option<Session> {
         .duration_since(UNIX_EPOCH)
         .expect("system clock before Unix epoch")
         .as_secs();
-    if now.saturating_sub(session.created_at) > MAX_AGE_SECONDS {
+    if now.saturating_sub(session.created_at) > config.session_ttl_seconds {
         return None;
     }
     Some(session)
@@ -115,7 +113,6 @@ pub fn verify_csrf_token(token: &str, user_id: &str, secret_key: &str) -> bool {
 }
 
 pub const SESSION_COOKIE_NAME: &str = "admin_session";
-pub const SESSION_MAX_AGE: i64 = MAX_AGE_SECONDS as i64;
 
 pub(crate) fn admin_cookie_path(config: &AdminConfig) -> &str {
     if config.base_path.is_empty() {
