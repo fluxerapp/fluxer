@@ -441,10 +441,7 @@ fn capacity(
         env,
         user,
         channel,
-        permissions.has(
-          stage_env.permissions_of(env, user, channel),
-          permissions.MoveMembers,
-        ),
+        bypasses_capacity(stage_env.permissions_of(env, user, channel)),
       )
   }
 }
@@ -1113,4 +1110,9 @@ pub fn sweep_recent(aud: Audience, now: Int) -> Audience {
       now - recent.left_at < recent_ttl_ms
     }),
   )
+}
+
+fn bypasses_capacity(granted: permissions.Permissions) -> Bool {
+  permissions.has(granted, permissions.MoveMembers)
+  || permissions.is_stage_moderator(granted)
 }

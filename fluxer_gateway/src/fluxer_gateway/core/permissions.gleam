@@ -27,6 +27,7 @@ pub type Permission {
   MoveMembers
   RequestToSpeak
   ModerateMembers
+  ModerateStage
 }
 
 pub type PermissionsError {
@@ -55,6 +56,7 @@ fn bit(permission: Permission) -> Int {
     MoveMembers -> 16_777_216
     RequestToSpeak -> 4_294_967_296
     ModerateMembers -> 1_099_511_627_776
+    ModerateStage -> 36_028_797_018_963_968
   }
 }
 
@@ -92,9 +94,13 @@ pub fn has_all(permissions: Permissions, wanted: List(Permission)) -> Bool {
   list.all(wanted, has(permissions, _))
 }
 
+pub fn stage_moderator_grants() -> List(List(Permission)) {
+  [[ModerateStage], [ManageChannels, MuteMembers, MoveMembers]]
+}
+
 pub fn is_stage_moderator(permissions: Permissions) -> Bool {
   has(permissions, Administrator)
-  || has_all(permissions, [ManageChannels, MuteMembers, MoveMembers])
+  || list.any(stage_moderator_grants(), has_all(permissions, _))
 }
 
 pub fn has(permissions: Permissions, permission: Permission) -> Bool {

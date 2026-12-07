@@ -45,7 +45,7 @@ A stage instance is a live event in a [stage channel](/voice/#stage-channels). A
 
 ## Stage moderators
 
-A stage moderator has `MANAGE_CHANNELS`, `MUTE_MEMBERS` and `MOVE_MEMBERS` in the stage channel after overwrites, or `ADMINISTRATOR`. The routes that start, change or end a stage need a stage moderator, and a caller who isn't one gets 403 `MISSING_PERMISSIONS`.
+A stage moderator has `MODERATE_STAGE` in the stage channel after overwrites, or `MANAGE_CHANNELS`, `MUTE_MEMBERS` and `MOVE_MEMBERS` together, or `ADMINISTRATOR`. `MODERATE_STAGE` alone does not let a member edit or delete the channel. The routes that start, change or end a stage need a stage moderator, and a caller who isn't one gets 403 `MISSING_PERMISSIONS`.
 
 ## Create stage instance
 
@@ -132,7 +132,7 @@ Ends a live stage and returns 204. You need to be a [stage moderator](#stage-mod
 
 | Field | Type | Description |
 | --- | --- | --- |
-| disconnect_all? | boolean | Whether to also disconnect everyone from the stage, which needs `MOVE_MEMBERS` (default false) |
+| disconnect_all? | boolean | Whether to also disconnect everyone from the stage (default false) |
 
 ### Response
 

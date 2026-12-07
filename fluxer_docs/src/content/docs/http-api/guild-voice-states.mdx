@@ -52,7 +52,7 @@ Returns the [voice state](/gateway/events/#voice-state-object) of a member in th
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_VOICE_STATE` when the member isn't in voice in the guild, or is in a channel where you lack `VIEW_CHANNEL` or `CONNECT` |
 | 429 | [error response](/http-api/#error-response) | `RATE_LIMITED` when you looked up more than 10 other members in the last minute |
 
-The rate limit is 30 requests per 10 seconds, on the `guild:voice_state:get::guild_id` bucket. On top of that, you can look up 10 other members a minute in each guild unless you have `MUTE_MEMBERS` or `MOVE_MEMBERS` in the guild. This keeps the route from listing a large stage audience one member at a time.
+The rate limit is 30 requests per 10 seconds, on the `guild:voice_state:get::guild_id` bucket. On top of that, you can look up 10 other members a minute in each guild unless you have `MUTE_MEMBERS`, `MOVE_MEMBERS` or `MODERATE_STAGE` in the guild. This keeps the route from listing a large stage audience one member at a time.
 
 ## Modify current user voice state
 
@@ -68,7 +68,7 @@ Raises or lowers your hand, accepts or declines an invite to speak, or changes w
 | suppress? | boolean | `true` to move to the audience, `false` to become a speaker |
 | request_to_speak_timestamp? | ?ISO8601 timestamp | A time to raise your hand, or null to lower it or accept an invite |
 
-Raising a hand needs a live stage. Invites also work before the stage starts and never run out, and ending the stage clears every hand and invite, also for members who left and come back. With `MUTE_MEMBERS` in the channel, `suppress: false` makes you a speaker. Without it, `suppress: false` accepts an open invite and changes nothing otherwise. A timestamp needs `REQUEST_TO_SPEAK` and must be no more than 7 days in the future. Fluxer stores the later of it and the current time, so a timestamp in the past counts as now and a client with a slow clock can still raise a hand. You can always send `suppress: true` or a null timestamp.
+Raising a hand needs a live stage. Invites also work before the stage starts and never run out, and ending the stage clears every hand and invite, also for members who left and come back. With `MUTE_MEMBERS` or `MODERATE_STAGE` in the channel, `suppress: false` makes you a speaker. Without either, `suppress: false` accepts an open invite and changes nothing otherwise. A timestamp needs `REQUEST_TO_SPEAK` and must be no more than 7 days in the future. Fluxer stores the later of it and the current time, so a timestamp in the past counts as now and a client with a slow clock can still raise a hand. You can always send `suppress: true` or a null timestamp.
 
 | Your role | You send | Result |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ Raising a hand needs a live stage. Invites also work before the stage starts and
 | Audience with a raised hand | A null timestamp | Lowers your hand |
 | Invited to speak | A null timestamp or `suppress: false` | Accepts, and you become a speaker |
 | Invited to speak | `suppress: true`, or a timestamp on a live stage | Declines, and you stay in the audience |
-| Audience, with `MUTE_MEMBERS` | `suppress: false` | You become a speaker |
+| Audience, with `MUTE_MEMBERS` or `MODERATE_STAGE` | `suppress: false` | You become a speaker |
 | Speaker | `suppress: true` | You move to the audience |
 
 ### Response
@@ -104,7 +104,7 @@ The rate limit is 5 requests per 10 seconds, on the `guild:voice_state:update_se
 
 <RouteHeader method="PATCH" path="/v1/guilds/{guild_id}/voice-states/{user_id}" bot />
 
-Invites a member to speak, makes a bot a speaker, or moves a member to the audience in a stage channel, and returns 204. You need `MUTE_MEMBERS` in the channel.
+Invites a member to speak, makes a bot a speaker, or moves a member to the audience in a stage channel, and returns 204. You need `MUTE_MEMBERS` or `MODERATE_STAGE` in the channel.
 
 ### JSON body
 
@@ -123,7 +123,7 @@ Invites a member to speak, makes a bot a speaker, or moves a member to the audie
 | 400 | [error response](/http-api/#error-response) | `CHANNEL_MUST_BE_STAGE` when the channel isn't a stage channel |
 | 400 | [error response](/http-api/#error-response) | `USER_NOT_IN_STAGE` when the member isn't connected to the channel |
 | 400 | [error response](/http-api/#error-response) | `STAGE_SPEAKERS_FULL` when the stage has 50 speakers and open invites |
-| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when you lack `MUTE_MEMBERS` in the channel, or the member has an active timeout and you send `suppress: false` |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when you have neither `MUTE_MEMBERS` nor `MODERATE_STAGE` in the channel, or the member has an active timeout and you send `suppress: false` |
 | 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when stage channels are off for the guild |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_CHANNEL` when the channel doesn't exist in the guild |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_USER` when the member doesn't exist |

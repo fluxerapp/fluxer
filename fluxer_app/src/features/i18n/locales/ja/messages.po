@@ -22252,6 +22252,16 @@ msgstr "{productName}がキーボードを直接読み取れるようにしま�
 msgid "Lets custom CSS reveal transparent window regions after restarting the desktop app."
 msgstr "デスクトップアプリの再起動後、カスタムCSSでウィンドウの透明な領域を表示します。"
 
+#. Permission description in the role/permission editor for the Moderate stage permission at community scope.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end the stage in stage channels. Does not let them edit or delete channels."
+msgstr "ステージチャンネルでメンバーをステージに招待したり、発言者をリスナーに戻したり、トピックを変更したり、ステージを開始・終了したりできます。チャンネルの編集や削除はできません。"
+
+#. Permission description in the channel-scoped permissions editor for the Moderate stage permission.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end this stage. Does not let them edit or delete the channel."
+msgstr "このステージにメンバーを招待したり、発言者をリスナーに戻したり、トピックを変更したり、このステージを開始・終了したりできます。チャンネルの編集や削除はできません。"
+
 #. Description under the Announcement channel switch in channel settings. Turning it on converts a text channel into an announcement channel. Publishing a message sends a copy of it to every channel in other communities that follows this one.
 #: src/features/channel/components/modals/channel_tabs/ChannelOverviewTab.tsx
 msgid "Lets other communities follow this channel and get copies of what you publish."
@@ -24304,6 +24314,11 @@ msgstr "モックされたプロダクトフロー"
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Mod"
 msgstr "モデレーター"
+
+#. Permission name: makes a member a stage moderator, who decides who speaks in a stage channel and can start or end the stage. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Moderate stage"
+msgstr "ステージをモデレート"
 
 #. Permission category for moderation actions against members or messages.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts

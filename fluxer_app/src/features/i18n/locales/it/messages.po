@@ -22252,6 +22252,16 @@ msgstr "Permette a {productName} di leggere direttamente la tastiera. Il tuo sis
 msgid "Lets custom CSS reveal transparent window regions after restarting the desktop app."
 msgstr "Consente al CSS personalizzato di rivelare le aree trasparenti della finestra dopo aver riavviato l'app desktop."
 
+#. Permission description in the role/permission editor for the Moderate stage permission at community scope.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end the stage in stage channels. Does not let them edit or delete channels."
+msgstr "Consente ai membri di invitare persone a parlare sul palco, riportare chi parla tra gli ascoltatori, cambiare l'argomento e avviare o terminare il palco nei canali palco. Non consente di modificare o eliminare i canali."
+
+#. Permission description in the channel-scoped permissions editor for the Moderate stage permission.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end this stage. Does not let them edit or delete the channel."
+msgstr "Consente ai membri di invitare persone a parlare su questo palco, riportare chi parla tra gli ascoltatori, cambiare l'argomento e avviare o terminare questo palco. Non consente di modificare o eliminare il canale."
+
 #. Description under the Announcement channel switch in channel settings. Turning it on converts a text channel into an announcement channel. Publishing a message sends a copy of it to every channel in other communities that follows this one.
 #: src/features/channel/components/modals/channel_tabs/ChannelOverviewTab.tsx
 msgid "Lets other communities follow this channel and get copies of what you publish."
@@ -24304,6 +24314,11 @@ msgstr "Flussi di prodotto simulati"
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Mod"
 msgstr "Moderazione"
+
+#. Permission name: makes a member a stage moderator, who decides who speaks in a stage channel and can start or end the stage. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Moderate stage"
+msgstr "Modera il palco"
 
 #. Permission category for moderation actions against members or messages.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts

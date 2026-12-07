@@ -37,7 +37,7 @@ export function StageController(app: HonoApp) {
 			security: SECURITY,
 			tags: ['Channels'],
 			description:
-				'Start a stage in a stage channel. Needs MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS on the channel. send_start_notification also needs MENTION_EVERYONE. Fires STAGE_INSTANCE_CREATE and supports X-Audit-Log-Reason.',
+				'Start a stage in a stage channel. Needs MODERATE_STAGE, or MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS together, on the channel. send_start_notification also needs MENTION_EVERYONE. Fires STAGE_INSTANCE_CREATE and supports X-Audit-Log-Reason.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -86,7 +86,7 @@ export function StageController(app: HonoApp) {
 			security: SECURITY,
 			tags: ['Channels'],
 			description:
-				'Change the topic of a live stage. Needs MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS on the channel. Fires STAGE_INSTANCE_UPDATE and supports X-Audit-Log-Reason.',
+				'Change the topic of a live stage. Needs MODERATE_STAGE, or MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS together, on the channel. Fires STAGE_INSTANCE_UPDATE and supports X-Audit-Log-Reason.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -115,7 +115,7 @@ export function StageController(app: HonoApp) {
 			security: SECURITY,
 			tags: ['Channels'],
 			description:
-				'End a live stage. Speakers move to the audience and nobody is disconnected. With disconnect_all=true everyone in the stage is disconnected, which also needs MOVE_MEMBERS. Needs MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS on the channel. Fires STAGE_INSTANCE_DELETE and supports X-Audit-Log-Reason.',
+				'End a live stage. Speakers move to the audience and nobody is disconnected. With disconnect_all=true everyone in the stage is disconnected. Needs MODERATE_STAGE, or MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS together, on the channel. Fires STAGE_INSTANCE_DELETE and supports X-Audit-Log-Reason.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -164,7 +164,7 @@ export function StageController(app: HonoApp) {
 			security: SECURITY,
 			tags: ['Guilds'],
 			description:
-				'Raise or lower a hand, accept or decline an invite to speak, or move yourself between the audience and the speakers of a stage you are in. With MUTE_MEMBERS, suppress=false puts you on the stage. Without it, suppress=false accepts an open invite. A request_to_speak_timestamp needs REQUEST_TO_SPEAK.',
+				'Raise or lower a hand, accept or decline an invite to speak, or move yourself between the audience and the speakers of a stage you are in. With MUTE_MEMBERS or MODERATE_STAGE, suppress=false puts you on the stage. Without either, suppress=false accepts an open invite. A request_to_speak_timestamp needs REQUEST_TO_SPEAK.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -215,7 +215,7 @@ export function StageController(app: HonoApp) {
 			security: SECURITY,
 			tags: ['Guilds'],
 			description:
-				'Invite a member of the audience to speak, make a bot a speaker, or move a speaker to the audience. An invite works with or without a raised hand, and the member becomes a speaker only after they accept it. suppress=true on a raised hand dismisses the request. Needs MUTE_MEMBERS on the stage.',
+				'Invite a member of the audience to speak, make a bot a speaker, or move a speaker to the audience. An invite works with or without a raised hand, and the member becomes a speaker only after they accept it. suppress=true on a raised hand dismisses the request. Needs MUTE_MEMBERS or MODERATE_STAGE on the stage.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;

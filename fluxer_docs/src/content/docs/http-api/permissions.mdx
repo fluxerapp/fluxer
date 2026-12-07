@@ -54,6 +54,7 @@ A permission lets a member do one thing in a guild, such as send a message or ba
 | 1 &lt;&lt; 52 | BYPASS_SLOWMODE | Ignore the channel slowmode |
 | 1 &lt;&lt; 53 | UPDATE_RTC_REGION | Change the voice region of a voice channel |
 | 1 &lt;&lt; 54 | VIEW_CHANNEL_MEMBERS<sup>1</sup> | View the member list of a channel |
+| 1 &lt;&lt; 55 | MODERATE_STAGE<sup>1</sup> | Be a [stage moderator](/http-api/stage-instances/#stage-moderators) without editing or deleting the channel |
 
 <sup>1</sup> The bit is [feature-gated](#feature-gated-permission-bits)
 
@@ -67,7 +68,7 @@ You can only write a gated bit when your request declares the feature it needs, 
 | --- | --- |
 | `VIEW_CHANNEL_MEMBERS` | A request that declares `view_channel_members_permission` |
 | The four thread bits | A bot, or a user session that declares the [`channel_threads`](/http-api/threads/#client-capability) capability |
-| `REQUEST_TO_SPEAK` | A bot, or a user session that declares the `stage_channels` capability |
+| `REQUEST_TO_SPEAK` and `MODERATE_STAGE` | A bot, or a user session that declares the `stage_channels` capability |
 
 When you can't write a gated bit, Fluxer keeps that bit at its stored value and writes the rest of the mask. A new role created with `permissions` starts with the bit cleared. One created without `permissions` copies the everyone role's mask, gated bits included. Callers that can't write the thread bits also don't see them in role masks, overwrite masks or `permissions` values.
 
@@ -87,7 +88,7 @@ In a channel, Fluxer then applies the channel's overwrites, removing denied bits
 2. The overwrites for the member's roles, combined, where an allow on one role beats a deny on another.
 3. The member's own overwrite.
 
-In a [stage channel](/voice/#stage-permissions), `SPEAK`, `USE_VAD`, `PRIORITY_SPEAKER` and `DEAFEN_MEMBERS` are removed from the computed permissions. `REQUEST_TO_SPEAK` is removed in every channel other than a stage channel or a category.
+In a [stage channel](/voice/#stage-permissions), `SPEAK`, `USE_VAD`, `PRIORITY_SPEAKER` and `DEAFEN_MEMBERS` are removed from the computed permissions. `REQUEST_TO_SPEAK` and `MODERATE_STAGE` are removed in every channel other than a stage channel or a category.
 
 A category is visible when you can view at least one channel in it. A thread has no overwrites of its own and [uses the permissions of its parent](/http-api/threads/#thread-permissions).
 

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/core/id.{type ChannelId}
 import fluxer_gateway/core/permissions
 import fluxer_gateway/guild/dispatch
 import fluxer_gateway/guild/dispatch/filter
 import fluxer_gateway/guild/dispatch/send
 import fluxer_gateway/guild/sessions as table
-import fluxer_gateway/guild/sessions/entry
+import fluxer_gateway/guild/sessions/entry.{type Entry}
 import fluxer_gateway/guild/stage_view
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/perms/audience
@@ -15,6 +16,7 @@ import fluxer_gateway/voice/p2p
 import fluxer_gateway/voice/stage/env.{type Effect} as stage_env
 import gleam/list
 import gleam/option.{Some}
+import gleam/set
 
 pub fn deliver(
   state: GuildState,
@@ -50,24 +52,11 @@ pub fn deliver(
         #(state, bodies)
       }
       stage_env.ToModerators(channel, event, payloads) -> {
-        let wanted =
-          permissions.of([
-            permissions.ViewChannel,
-            permissions.ManageChannels,
-            permissions.MuteMembers,
-            permissions.MoveMembers,
-          ])
         let candidates = case stage_view.is_scoped(state, channel) {
           True -> stage_view.moderator_candidates(state, channel)
           False -> stage_view.capable_entries(state, True)
         }
-        let #(state, recipients) =
-          filter.in_audience(
-            state,
-            channel,
-            audience.ChannelBits(wanted),
-            candidates,
-          )
+        let #(state, recipients) = stage_moderators(state, channel, candidates)
         let refs = list.map(recipients, entry.ref)
         list.each(payloads, fn(payload) {
           send.deliver(state, refs, event, payload)
@@ -88,4 +77,32 @@ pub fn deliver(
     }
   })
   |> fn(pair) { #(pair.0, list.reverse(pair.1)) }
+}
+
+fn stage_moderators(
+  state: GuildState,
+  channel: ChannelId,
+  candidates: List(Entry),
+) -> #(GuildState, List(Entry)) {
+  let #(state, _, recipients) =
+    list.fold(
+      permissions.stage_moderator_grants(),
+      #(state, set.new(), []),
+      fn(acc, grant) {
+        let #(state, keys, recipients) = acc
+        let rest =
+          list.filter(candidates, fn(found) {
+            !set.contains(keys, entry.key(found))
+          })
+        let wanted = permissions.of([permissions.ViewChannel, ..grant])
+        let #(state, matched) =
+          filter.in_audience(state, channel, audience.ChannelBits(wanted), rest)
+        let keys =
+          list.fold(matched, keys, fn(keys, found) {
+            set.insert(keys, entry.key(found))
+          })
+        #(state, keys, list.append(recipients, matched))
+      },
+    )
+  #(state, recipients)
 }

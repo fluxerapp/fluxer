@@ -112,27 +112,80 @@ export function StageAcceptInviteButton({channel, className}: {channel: Channel;
 	);
 }
 
+interface StageRoleButtonProps {
+	channel: Channel;
+	role: StageRole;
+	className: string;
+	activeClassName: string;
+	iconClassName: string;
+}
+
+function useStageAction() {
+	const [pending, setPending] = useState(false);
+	const run = (action: () => Promise<unknown>) => {
+		setPending(true);
+		void action().finally(() => setPending(false));
+	};
+	return {pending, run};
+}
+
+export const StageHandButton = observer(function StageHandButton({
+	channel,
+	role,
+	className,
+	activeClassName,
+	iconClassName,
+}: StageRoleButtonProps) {
+	const {i18n} = useLingui();
+	const {pending, run} = useStageAction();
+	const guildId = channel.guildId ?? '';
+	const shared = {className, activeClassName, pending};
+	if (role === 'requesting') {
+		return (
+			<RoleButton
+				{...shared}
+				icon={
+					<HandPalmIcon weight="fill" className={iconClassName} data-flx="voice.stage.stage-role-controls.hand-icon" />
+				}
+				label={i18n._(CANCEL_REQUEST_DESCRIPTOR)}
+				active={true}
+				onClick={() => run(() => StageCommands.lowerHand(guildId, channel.id))}
+				data-flx="voice.stage.stage-role-controls.lower-hand"
+			/>
+		);
+	}
+	const live = StageChannels.getShownInstance(channel.id) !== null;
+	const allowed = live && canRequestToSpeak(channel);
+	return (
+		<RoleButton
+			{...shared}
+			icon={
+				<HandPalmIcon weight="fill" className={iconClassName} data-flx="voice.stage.stage-role-controls.hand-icon--2" />
+			}
+			label={
+				live && !canRequestToSpeak(channel)
+					? i18n._(RAISE_HAND_DISABLED_DESCRIPTOR)
+					: i18n._(REQUEST_TO_SPEAK_DESCRIPTOR)
+			}
+			disabled={!allowed}
+			onClick={() => {
+				if (StageChannels.isLive(channel.id)) run(() => StageCommands.raiseHand(guildId, channel.id));
+			}}
+			data-flx="voice.stage.stage-role-controls.raise-hand"
+		/>
+	);
+});
+
 export const StageRoleControls = observer(function StageRoleControls({
 	channel,
 	role,
 	className,
 	activeClassName,
 	iconClassName,
-}: {
-	channel: Channel;
-	role: StageRole;
-	className: string;
-	activeClassName: string;
-	iconClassName: string;
-}) {
+}: StageRoleButtonProps) {
 	const {i18n} = useLingui();
-	const [pending, setPending] = useState(false);
+	const {pending, run} = useStageAction();
 	const guildId = channel.guildId ?? '';
-	const live = StageChannels.getShownInstance(channel.id) !== null;
-	const run = (action: () => Promise<unknown>) => {
-		setPending(true);
-		void action().finally(() => setPending(false));
-	};
 	const shared = {className, activeClassName, pending};
 	if (role === 'speaker') {
 		return (
@@ -161,20 +214,6 @@ export const StageRoleControls = observer(function StageRoleControls({
 			/>
 		);
 	}
-	if (role === 'requesting') {
-		return (
-			<RoleButton
-				{...shared}
-				icon={
-					<HandPalmIcon weight="fill" className={iconClassName} data-flx="voice.stage.stage-role-controls.hand-icon" />
-				}
-				label={i18n._(CANCEL_REQUEST_DESCRIPTOR)}
-				active={true}
-				onClick={() => run(() => StageCommands.lowerHand(guildId, channel.id))}
-				data-flx="voice.stage.stage-role-controls.lower-hand"
-			/>
-		);
-	}
 	if (canManageStageSpeakers(channel)) {
 		return (
 			<RoleButton
@@ -188,23 +227,14 @@ export const StageRoleControls = observer(function StageRoleControls({
 			/>
 		);
 	}
-	const allowed = live && canRequestToSpeak(channel);
 	return (
-		<RoleButton
-			{...shared}
-			icon={
-				<HandPalmIcon weight="fill" className={iconClassName} data-flx="voice.stage.stage-role-controls.hand-icon--2" />
-			}
-			label={
-				live && !canRequestToSpeak(channel)
-					? i18n._(RAISE_HAND_DISABLED_DESCRIPTOR)
-					: i18n._(REQUEST_TO_SPEAK_DESCRIPTOR)
-			}
-			disabled={!allowed}
-			onClick={() => {
-				if (StageChannels.isLive(channel.id)) run(() => StageCommands.raiseHand(guildId, channel.id));
-			}}
-			data-flx="voice.stage.stage-role-controls.raise-hand"
+		<StageHandButton
+			channel={channel}
+			role={role}
+			className={className}
+			activeClassName={activeClassName}
+			iconClassName={iconClassName}
+			data-flx="voice.stage.stage-role-controls.hand-button"
 		/>
 	);
 });

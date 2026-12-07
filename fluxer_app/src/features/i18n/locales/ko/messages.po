@@ -22252,6 +22252,16 @@ msgstr "{productName}이(가) 키보드를 직접 읽을 수 있게 합니다. �
 msgid "Lets custom CSS reveal transparent window regions after restarting the desktop app."
 msgstr "데스크톱 앱을 다시 시작하면 맞춤 CSS로 투명한 창 영역을 표시할 수 있습니다."
 
+#. Permission description in the role/permission editor for the Moderate stage permission at community scope.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end the stage in stage channels. Does not let them edit or delete channels."
+msgstr "스테이지 채널에서 멤버를 스테이지에 초대하고, 발언자를 다시 청취자로 이동하고, 주제를 변경하고, 스테이지를 시작하거나 종료할 수 있습니다. 채널을 수정하거나 삭제할 수는 없습니다."
+
+#. Permission description in the channel-scoped permissions editor for the Moderate stage permission.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end this stage. Does not let them edit or delete the channel."
+msgstr "이 스테이지에 멤버를 초대하고, 발언자를 다시 청취자로 이동하고, 주제를 변경하고, 이 스테이지를 시작하거나 종료할 수 있습니다. 채널을 수정하거나 삭제할 수는 없습니다."
+
 #. Description under the Announcement channel switch in channel settings. Turning it on converts a text channel into an announcement channel. Publishing a message sends a copy of it to every channel in other communities that follows this one.
 #: src/features/channel/components/modals/channel_tabs/ChannelOverviewTab.tsx
 msgid "Lets other communities follow this channel and get copies of what you publish."
@@ -24304,6 +24314,11 @@ msgstr "모의 제품 흐름"
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Mod"
 msgstr "모더"
+
+#. Permission name: makes a member a stage moderator, who decides who speaks in a stage channel and can start or end the stage. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Moderate stage"
+msgstr "스테이지 모더레이션"
 
 #. Permission category for moderation actions against members or messages.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
