@@ -46,6 +46,7 @@ interface LexicalRichInputProps {
 	ariaInvalid?: React.AriaAttributes['aria-invalid'];
 	richInputRef?: React.Ref<LexicalRichInputHandle>;
 	onChange?: (display: string, segments: Array<MentionSegment>, wire: string) => void;
+	onHydrated?: (wire: string) => void;
 	onSubmit?: () => void;
 	submitOnEnter?: boolean;
 	onKeyDown?: (event: React.KeyboardEvent<HTMLElement>) => void;
@@ -83,6 +84,7 @@ export const LexicalRichInput = ({
 	ariaInvalid,
 	richInputRef,
 	onChange,
+	onHydrated,
 	onSubmit,
 	submitOnEnter,
 	onKeyDown,
@@ -210,6 +212,7 @@ export const LexicalRichInput = ({
 				autocompleteListboxId={listboxId}
 				onAutocompleteSelect={handleSelect}
 				onChange={emitChange}
+				onHydrated={onHydrated}
 				onCursorMove={onCursorMove}
 				onEnter={onSubmit == null ? undefined : handleEnter}
 				onArrowUp={ARROW_UP_UNHANDLED}
