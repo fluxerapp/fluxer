@@ -40,6 +40,11 @@
 		)
 	);
 	--compact-call-audio-avatar-padding-bottom: var(--compact-call-content-safe-bottom);
+	--compact-call-grid-safe-top: 0px;
+	--compact-call-grid-safe-bottom: calc(
+		var(--compact-call-control-height, var(--compact-call-control-height-fallback)) -
+		var(--compact-call-control-padding-top)
+	);
 	--compact-call-audio-max-width: min(100%, 48rem);
 	--voice-edge-gradient-extension: var(--compact-call-edge-gradient-extension);
 	--voice-edge-gradient-base: rgba(0, 0, 0, 0.7);
@@ -67,6 +72,7 @@
 
 .containerReserveHeaderChrome {
 	--compact-call-header-reserve: calc(var(--layout-header-height, 56px) + 72px);
+	--compact-call-grid-safe-top: var(--layout-header-height, 56px);
 }
 
 .containerNoControlBar {
@@ -74,6 +80,7 @@
 	--compact-call-edge-gradient-extension: clamp(12px, calc(var(--compact-call-height, 320px) * 0.045), 20px);
 	--compact-call-audio-avatar-padding-top: var(--compact-call-control-reserve);
 	--compact-call-audio-avatar-padding-bottom: var(--compact-call-control-reserve);
+	--compact-call-grid-safe-bottom: 0px;
 }
 
 .containerFillHeight {
@@ -170,8 +177,8 @@
 	--voice-call-horizontal-padding: 0px;
 	padding-inline-start: 0;
 	padding-inline-end: 0;
-	padding-top: var(--compact-call-content-safe-top);
-	padding-bottom: var(--compact-call-content-safe-bottom);
+	padding-top: var(--compact-call-grid-safe-top);
+	padding-bottom: var(--compact-call-grid-safe-bottom);
 }
 
 .layoutHostFullHeightFocus {
