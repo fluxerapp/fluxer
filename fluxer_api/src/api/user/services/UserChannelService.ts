@@ -178,6 +178,7 @@ export class UserChannelService {
 				user_id: userId.toString(),
 				channel_id: channel.id.toString(),
 				recipient_id: recipientId.toString(),
+				delivered: !suppressed,
 			});
 		}
 		return channel;
