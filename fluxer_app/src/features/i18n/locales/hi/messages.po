@@ -22252,6 +22252,16 @@ msgstr "{productName} को आपका कीबोर्ड सीधे प
 msgid "Lets custom CSS reveal transparent window regions after restarting the desktop app."
 msgstr "डेस्कटॉप ऐप को रीस्टार्ट करने के बाद कस्टम CSS पारदर्शी विंडो क्षेत्र दिखा सकता है।"
 
+#. Permission description in the role/permission editor for the Moderate stage permission at community scope.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end the stage in stage channels. Does not let them edit or delete channels."
+msgstr "सदस्यों को स्टेज चैनलों में वक्ताओं को स्टेज पर बुलाने, वक्ताओं को वापस श्रोताओं में भेजने, विषय बदलने और स्टेज शुरू या खत्म करने की अनुमति देता है। इससे वे चैनल एडिट या मिटा नहीं सकते।"
+
+#. Permission description in the channel-scoped permissions editor for the Moderate stage permission.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end this stage. Does not let them edit or delete the channel."
+msgstr "सदस्यों को इस स्टेज पर वक्ताओं को बुलाने, वक्ताओं को वापस श्रोताओं में भेजने, विषय बदलने और इस स्टेज को शुरू या खत्म करने की अनुमति देता है। इससे वे चैनल एडिट या मिटा नहीं सकते।"
+
 #. Description under the Announcement channel switch in channel settings. Turning it on converts a text channel into an announcement channel. Publishing a message sends a copy of it to every channel in other communities that follows this one.
 #: src/features/channel/components/modals/channel_tabs/ChannelOverviewTab.tsx
 msgid "Lets other communities follow this channel and get copies of what you publish."
@@ -24304,6 +24314,11 @@ msgstr "मॉक किए गए प्रोडक्ट फ़्लो"
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Mod"
 msgstr "मॉड"
+
+#. Permission name: makes a member a stage moderator, who decides who speaks in a stage channel and can start or end the stage. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Moderate stage"
+msgstr "स्टेज मॉडरेट करें"
 
 #. Permission category for moderation actions against members or messages.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
