@@ -613,6 +613,9 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			port: master.integrations.clamav.port,
 			failOpen: master.integrations.clamav.fail_open,
 		},
+		adminAccess: {
+			sessionTokens: master.services.api.admin_access.session_tokens,
+		},
 		admin: {
 			oauthClientSecret: master.services.admin.oauth_client_secret,
 			sso: {

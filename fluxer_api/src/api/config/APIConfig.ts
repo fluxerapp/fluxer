@@ -5,7 +5,12 @@ import type {
 	OperatorPassWithdrawalCountryTable,
 } from '@app/api/operator_pass/OperatorPassPrices';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
-import type {CachePurgeAdapterName, StoreProductSlotName, VoiceTurnServerConfig} from '@fluxer/config/src/MasterConfig';
+import type {
+	AdminAccessMode,
+	CachePurgeAdapterName,
+	StoreProductSlotName,
+	VoiceTurnServerConfig,
+} from '@fluxer/config/src/MasterConfig';
 import type {AccountIdentityMode, TagStyle} from '@fluxer/constants/src/AccountIdentityConstants';
 import type {SmtpTlsMode} from '@fluxer/constants/src/SmtpConstants';
 import type {GeoEntry} from '@fluxer/schema/src/domains/geolocation/GeolocationSchemas';
@@ -333,6 +338,9 @@ export interface APIConfig {
 		host: string;
 		port: number;
 		failOpen: boolean;
+	};
+	adminAccess: {
+		sessionTokens: AdminAccessMode;
 	};
 	admin: {
 		oauthClientSecret?: string;
