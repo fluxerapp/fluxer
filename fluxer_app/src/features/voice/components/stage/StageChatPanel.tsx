@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {ChannelChatLayout} from '@app/features/channel/components/ChannelChatLayout';
+import {ChannelPinsButton} from '@app/features/channel/components/channel_header_components/ChannelPinsButton';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {CLOSE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
@@ -42,17 +43,20 @@ export const StageChatPanel = observer(function StageChatPanel({
 						{channel.name}
 					</span>
 				</h2>
-				<Tooltip text={closeLabel} position="bottom" data-flx="voice.stage.stage-chat-panel.tooltip">
-					<button
-						type="button"
-						className={requestStyles.close}
-						aria-label={closeLabel}
-						onClick={StagePanel.close}
-						data-flx="voice.stage.stage-chat-panel.close"
-					>
-						<XIcon size={remFromPx(20)} weight="bold" data-flx="voice.stage.stage-chat-panel.x-icon" />
-					</button>
-				</Tooltip>
+				<div className={requestStyles.headerActions} data-flx="voice.stage.stage-chat-panel.header-actions">
+					<ChannelPinsButton channel={channel} data-flx="voice.stage.stage-chat-panel.channel-pins-button" />
+					<Tooltip text={closeLabel} position="bottom" data-flx="voice.stage.stage-chat-panel.tooltip">
+						<button
+							type="button"
+							className={requestStyles.close}
+							aria-label={closeLabel}
+							onClick={StagePanel.close}
+							data-flx="voice.stage.stage-chat-panel.close"
+						>
+							<XIcon size={remFromPx(20)} weight="bold" data-flx="voice.stage.stage-chat-panel.x-icon" />
+						</button>
+					</Tooltip>
+				</div>
 			</header>
 			<div className={requestStyles.chat} data-flx="voice.stage.stage-chat-panel.chat">
 				<ChannelChatLayout messages={messages} textarea={textarea} data-flx="voice.stage.stage-chat-panel.layout" />
