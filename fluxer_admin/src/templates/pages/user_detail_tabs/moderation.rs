@@ -11,7 +11,7 @@ use crate::{
             EnforcementKindType, MessageShredPreviewResponse,
             MessageShredPreviewResponseSkippedItemReason, NetworkBlockCandidatesResponse,
         },
-        types::{AdminUser, AuditLogEntry, MessageShredStatusResponse},
+        types::{AdminUser, AuditLogEntry, BanCheckResult, MessageShredStatusResponse},
     },
     config::AdminConfig,
     templates::{
@@ -24,9 +24,12 @@ use crate::{
             form::{Checkbox, csrf_input, danger_button, form_actions, submit_button},
             page_container::card_with_header,
         },
-        pages::enforcement_decision::{
-            EndDecisionForm, can_end, can_lift, decisions_table, end_decision_form, ends_label,
-            kind_label, suspension_label,
+        pages::{
+            enforcement_decision::{
+                EndDecisionForm, can_end, can_lift, decisions_table, end_decision_form, ends_label,
+                kind_label, suspension_label,
+            },
+            ip_block_exemptions::duration_select,
         },
     },
     utils::timestamps::format_admin_timestamp,
@@ -70,6 +73,7 @@ pub struct ModerationContext<'a> {
     pub legacy_suspension: Option<LegacySuspension<'a>>,
     pub decisions: Option<&'a ApiResult<EnforcementDecisionListResponse>>,
     pub network_candidates: Option<&'a ApiResult<NetworkBlockCandidatesResponse>>,
+    pub ip_block_exemption: Option<&'a ApiResult<BanCheckResult>>,
     pub prefill: DecisionPrefill,
 }
 
@@ -130,6 +134,9 @@ pub fn moderation_tab(
                     (warn_card(base, user, csrf_token, &context.prefill))
                 }
             }
+            @if let Some(result) = context.ip_block_exemption {
+                (ip_block_exemption_card(base, user, csrf_token, admin_acls, result))
+            }
             @if let Some(result) = context.decisions {
                 (card_with_header("Decisions", html! {
                     @match result {
@@ -145,6 +152,68 @@ pub fn moderation_tab(
                 (message_shred_card(base, user, csrf_token, &context.prefill, message_shred_job_id, message_shred_status))
             }
         }
+    }
+}
+
+fn ip_block_exemption_card(
+    base: &str,
+    user: &AdminUser,
+    csrf_token: &str,
+    admin_acls: &[String],
+    result: &ApiResult<BanCheckResult>,
+) -> Markup {
+    html! {
+        (card_with_header("IP block exemption", html! {
+            @match result {
+                Err(_) => { p class="text-sm text-red-700" { "Failed to load the exemption." } }
+                Ok(check) if check.banned => {
+                    div class="space-y-4" {
+                        p class="text-sm text-neutral-700" {
+                            @match check.expires_at.as_deref() {
+                                Some(expires_at) => {
+                                    "This account can use networks on an automated network list until "
+                                    (format_admin_timestamp(expires_at)) "."
+                                }
+                                None => { "This account can use networks on an automated network list. The exemption has no expiry." }
+                            }
+                        }
+                        @if !user.email_verified {
+                            p class=(FIELD_HELP_CLASS) { "It applies once the email address is verified." }
+                        }
+                        @if acl::has_permission(admin_acls, acl::BAN_IP_REMOVE) {
+                            form method="post"
+                                action={(base) "/users/" (user.id) "?action=remove_ip_block_exemption&tab=moderation"}
+                                data-admin-refresh-on-success=(REFRESH_TARGET) {
+                                (csrf_input(csrf_token))
+                                (form_actions(danger_button("Remove exemption")))
+                            }
+                        }
+                    }
+                }
+                Ok(_) => {
+                    div class="space-y-4" {
+                        p class="text-sm text-neutral-700" {
+                            "Blocks of networks on an automated network list apply to this account. An exemption lets it sign up, sign in and connect from them. Staff blocks of an address or range still apply, and an enforcement decision removes the exemption."
+                        }
+                        @if acl::has_permission(admin_acls, acl::BAN_IP_ADD) {
+                            form method="post"
+                                action={(base) "/users/" (user.id) "?action=add_ip_block_exemption&tab=moderation"}
+                                data-admin-refresh-on-success=(REFRESH_TARGET) {
+                                (csrf_input(csrf_token))
+                                div class="space-y-4" {
+                                    (duration_select("ip-block-exemption-duration"))
+                                    div class="space-y-1" {
+                                        (field_label("ip-block-exemption-reason", "Private reason (audit log, optional)"))
+                                        input type="text" id="ip-block-exemption-reason" name="audit_log_reason" class=(FIELD_INPUT_CLASS);
+                                    }
+                                    (form_actions(submit_button("Add exemption")))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }))
     }
 }
 

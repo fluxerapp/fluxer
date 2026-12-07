@@ -2331,6 +2331,11 @@ msgstr "{productName} 偵測到此社群可能遭到突襲。邀請功能已暫�
 msgid "{productName} detected a potential raid, so new users can't join right now."
 msgstr "{productName} 偵測到可能的突襲，因此新使用者目前無法加入。"
 
+#. First sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name. Must read the same as the error message for this block.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "{productName} doesn't allow sign-ups or sign-ins from this network."
+msgstr "{productName} 不允許從此網路註冊或登入。"
+
 #: src/features/app/components/BootstrapErrorScreen.tsx
 msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
 msgstr "{productName} 無法正常啟動。這可能是因為資料損毀或暫時性的問題。"
@@ -20172,6 +20177,11 @@ msgstr "留空時，分頁會使用您的應用程式圖示，如果應用程式
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "If you leave it empty, those places show the Fluxer icon."
 msgstr "留空時，這些位置會顯示 Fluxer 圖示。"
+
+#. Line on the network blocked screen when the network is on a list of networks the instance does not accept. The link is the support email address.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "If you need help, email <0>{email}</0>."
+msgstr "如需協助，請寄信至 <0>{email}</0>。"
 
 #. Help on the setup token screen for someone who installed Fluxer without rexctl. FLUXER_SETUP_TOKEN and rexctl must not be translated.
 #: src/features/app/components/setup/SetupTokenStep.tsx
@@ -40354,6 +40364,11 @@ msgstr "如需使用 {providerName} 登入此帳號，請在瀏覽器中透過�
 #: src/features/guild/components/modals/GuildOwnershipWarningModal.tsx
 msgid "To transfer ownership, go to {generalSettingsPath} and use the transfer ownership option."
 msgstr "若要轉移擁有權，請前往 {generalSettingsPath}，並使用轉移擁有權選項。"
+
+#. Second sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "To use {productName}, connect from another network."
+msgstr "如需使用 {productName}，請改用其他網路連線。"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts

@@ -23,6 +23,7 @@ pub mod instance_billing;
 pub mod instance_branding;
 pub mod instance_config;
 pub(crate) mod instance_registration;
+pub mod ip_block_exemptions;
 pub mod job_detail;
 pub mod jobs_list;
 pub mod jobs_list_helpers;

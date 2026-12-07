@@ -215,6 +215,7 @@ export async function register(
 	{data, request, requestCache, tierContext}: RegisterParams,
 ): Promise<AccountCreationResult> {
 	const {config} = ctx.services;
+	AuthUtility.assertNetworkAllowedForEmail(ctx, data.email);
 	const clientIp = requireConfiguredClientIp(request, config.proxy);
 	return await createAccount(ctx, deps, {
 		input: {

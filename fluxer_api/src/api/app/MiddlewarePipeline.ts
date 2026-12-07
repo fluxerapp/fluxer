@@ -14,6 +14,7 @@ import {GuildAvailabilityMiddleware} from '@app/api/middleware/GuildAvailability
 import {GuildVisitorRequestContextMiddleware} from '@app/api/middleware/GuildVisitorRequestContextMiddleware';
 import {IpBanMiddleware} from '@app/api/middleware/IpBanMiddleware';
 import {LocaleMiddleware} from '@app/api/middleware/LocaleMiddleware';
+import {NetworkBlockExemptionMiddleware} from '@app/api/middleware/NetworkBlockExemptionMiddleware';
 import {RequestBodyLimitMiddleware} from '@app/api/middleware/RequestBodyLimitMiddleware';
 import {RequestCacheMiddleware} from '@app/api/middleware/RequestCacheMiddleware';
 import {RequestErrorTelemetry} from '@app/api/middleware/RequestErrorTelemetry';
@@ -131,6 +132,7 @@ export function configureMiddleware(routes: HonoApp, options: MiddlewarePipeline
 		routes.use(ActivityContextMiddleware);
 	}
 	routes.use(ServiceMiddleware);
+	routes.use(NetworkBlockExemptionMiddleware);
 	routes.use(UserMiddleware);
 	routes.use(DateOfBirthGateMiddleware);
 	routes.use(GuildVisitorRequestContextMiddleware);

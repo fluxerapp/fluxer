@@ -27,6 +27,8 @@ import {
 	type BannedUrlRow,
 	BLOCKLIST_ENTRY_COLUMNS,
 	type BlocklistEntryRow,
+	IP_BLOCK_EXEMPT_EMAIL_COLUMNS,
+	type IpBlockExemptEmailRow,
 } from '@app/api/database/types/AdminArchiveTypes';
 import {
 	ADMIN_API_KEY_BY_CREATOR_COLUMNS,
@@ -1068,6 +1070,11 @@ export const BlocklistEntries = defineTable<BlocklistEntryRow, 'list_type' | 'va
 	columns: BLOCKLIST_ENTRY_COLUMNS,
 	primaryKey: ['list_type', 'value', 'source'],
 	partitionKey: ['list_type'],
+});
+export const IpBlockExemptEmails = defineTable<IpBlockExemptEmailRow, 'email_lower'>({
+	name: 'ip_block_exempt_emails',
+	columns: IP_BLOCK_EXEMPT_EMAIL_COLUMNS,
+	primaryKey: ['email_lower'],
 });
 export const BannedPhrases = defineTable<BannedPhraseRow, 'phrase'>({
 	name: 'banned_phrases',

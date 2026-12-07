@@ -50,6 +50,7 @@ import {
 	BulkBanFileShasRequest,
 	BulkJobResponse,
 	CheckAvatarHashRequest,
+	IpBlockExemptEmailRequest,
 	TrustedEmailDomainRequest,
 } from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import {UserIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
@@ -163,6 +164,18 @@ const BLOCKLIST_CATALOG = [
 		supports_update: true,
 		supports_source_replace: false,
 	},
+	{
+		list_type: 'ip-block-exempt-email' as const,
+		description:
+			'Email addresses whose accounts may sign up, sign in and connect from networks on an automated network list. Staff blocks of an address or range and enforcement decisions still apply. An entry can have an expiry, and an enforcement decision against the account removes it.',
+		value_field: 'exempt_email',
+		fields: ['duration_hours'],
+		scoped: false,
+		supports_bulk_create: false,
+		supports_bulk_delete: false,
+		supports_update: false,
+		supports_source_replace: false,
+	},
 ];
 
 const BLOCKLIST_TYPE_ACLS: Record<AdminBlocklistListType, {add: string; check: string; remove: string}> = {
@@ -195,6 +208,7 @@ const BLOCKLIST_TYPE_ACLS: Record<AdminBlocklistListType, {add: string; check: s
 		check: AdminACLs.BAN_PROFILE_SUBSTRING_CHECK,
 		remove: AdminACLs.BAN_PROFILE_SUBSTRING_REMOVE,
 	},
+	'ip-block-exempt-email': {add: AdminACLs.BAN_IP_ADD, check: AdminACLs.BAN_IP_CHECK, remove: AdminACLs.BAN_IP_REMOVE},
 };
 
 const BLOCKLIST_AUDIT_TARGET_TYPES: Record<AdminBlocklistListType, string> = {
@@ -207,6 +221,7 @@ const BLOCKLIST_AUDIT_TARGET_TYPES: Record<AdminBlocklistListType, string> = {
 	'file-sha': 'file_sha',
 	'avatar-hash': 'avatar_hash',
 	'profile-substring': 'profile_substring',
+	'ip-block-exempt-email': 'ip_block_exempt_email',
 };
 
 type BlocklistVerb = 'add' | 'check' | 'remove';
@@ -292,6 +307,8 @@ async function checkBlocklistEntry(
 				scope: requireProfileSubstringScope(scope),
 				substrings: [entryValue],
 			});
+		case 'ip-block-exempt-email':
+			return bans.checkIpBlockExemptEmail({email: entryValue});
 	}
 }
 
@@ -427,6 +444,15 @@ export function BanAdminController(app: HonoApp) {
 						auditLogReason,
 					);
 					break;
+				case 'ip-block-exempt-email': {
+					const body = await parseBlocklistBody(IpBlockExemptEmailRequest, raw);
+					await bans.addIpBlockExemptEmail(
+						{email: body.exempt_email, duration_hours: body.duration_hours},
+						adminUserId,
+						auditLogReason,
+					);
+					break;
+				}
 			}
 			return ctx.body(null, 204);
 		},
@@ -718,6 +744,9 @@ export function BanAdminController(app: HonoApp) {
 						adminUserId,
 						auditLogReason,
 					);
+					break;
+				case 'ip-block-exempt-email':
+					await bans.removeIpBlockExemptEmail({email: entryValue}, adminUserId, auditLogReason);
 					break;
 			}
 			return ctx.body(null, 204);

@@ -21722,7 +21722,8 @@
 					"url-domain",
 					"file-sha",
 					"avatar-hash",
-					"profile-substring"
+					"profile-substring",
+					"ip-block-exempt-email"
 				],
 				"description": "The blocklist an entry belongs to"
 			},
@@ -21742,7 +21743,7 @@
 					"banned": {"type": "boolean"},
 					"expires_at": {
 						"nullable": true,
-						"description": "ISO 8601 timestamp when the matching ban expires. Null when the ban is permanent, when nothing matches, and on every blocklist other than ip.",
+						"description": "ISO 8601 timestamp when the matching entry expires. Null when the entry has no expiry, when nothing matches, and on every blocklist other than ip and ip-block-exempt-email.",
 						"type": "string"
 					},
 					"decision_id": {
@@ -21783,7 +21784,8 @@
 					{"$ref": "#/components/schemas/BanUrlDomainRequest"},
 					{"$ref": "#/components/schemas/BanFileShaRequest"},
 					{"$ref": "#/components/schemas/BanAvatarHashRequest"},
-					{"$ref": "#/components/schemas/BanProfileSubstringRequest"}
+					{"$ref": "#/components/schemas/BanProfileSubstringRequest"},
+					{"$ref": "#/components/schemas/IpBlockExemptEmailRequest"}
 				],
 				"description": "The entry to add, in the shape the blocklist named by list_type accepts"
 			},
@@ -22745,6 +22747,22 @@
 				"enum": ["invoice", "receipt", "donation_receipt", "credit_note", "refund_note", "stripe_invoice"],
 				"description": "What the document is. Credit and refund notes correct an earlier document. stripe_invoice is an invoice Stripe issued before Fluxer issued its own documents, kept read-only as Stripe issued it"
 			},
+			"IpBlockExemptEmailRequest": {
+				"type": "object",
+				"properties": {
+					"exempt_email": {
+						"description": "Email address whose account may sign up, sign in and connect from networks on an automated network list. Staff blocks of an address or range still apply.",
+						"allOf": [{"$ref": "#/components/schemas/EmailType"}]
+					},
+					"duration_hours": {
+						"description": "Hours until the exemption expires and its entry is removed. Omit it or use 0 for no expiry.",
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 8760
+					}
+				},
+				"required": ["exempt_email"]
+			},
 			"BanProfileSubstringRequest": {
 				"type": "object",
 				"properties": {
@@ -22866,6 +22884,7 @@
 				"required": ["ip"]
 			},
 			"EmailBlocklistEntryType": {"type": "string"},
+			"EmailType": {"type": "string"},
 			"CheckAvatarHashRequest": {
 				"type": "object",
 				"properties": {"hashes": {"minItems": 1, "maxItems": 1000, "type": "array", "items": {"type": "string"}}},
@@ -26332,7 +26351,6 @@
 			"PremiumCurrency": {"type": "string", "pattern": "^[A-Z]{3}$"},
 			"StripePriceIdSchema": {"type": "string", "maxLength": 255, "pattern": "^price_[A-Za-z0-9]+$"},
 			"DistributionProductSchema": {"type": "string", "enum": ["plutonium_subscription", "plutonium_gift"]},
-			"EmailType": {"type": "string"},
 			"PendingRegistrationResponse": {
 				"type": "object",
 				"properties": {
@@ -29228,6 +29246,7 @@
 					"IP_AUTHORIZATION_RESEND_LIMIT_EXCEEDED",
 					"GLOBAL_IP_BANNED",
 					"GLOBAL_IP_TEMPORARILY_BANNED",
+					"GLOBAL_NETWORK_NOT_ALLOWED",
 					"IP_BAN_DECLINED",
 					"IP_BAN_LINKED_TO_DECISION",
 					"MAX_APPLICATIONS",
@@ -29628,6 +29647,7 @@
 					"IP authorization resend limit exceeded.",
 					"{reason, select, shown {{product_name} blocked access from this network because of activity that broke its rules.} other {{product_name} blocked access from this network.}} If you share this network, for example at school, at work, on public Wi-Fi, through your mobile carrier or a VPN, this block may have nothing to do with you. The quickest fix is to switch networks, for example to mobile data instead of Wi-Fi, or to turn your VPN on or off.{appealEmail, select, null {} other { If you think this block is a mistake, email {appealEmail} and include your IP address, {ipAddress}.}}",
 					"{reason, select, shown {{product_name} blocked access from this network because of activity that broke its rules.} other {{product_name} blocked access from this network.}} The block ends on {expiresAt}. If you share this network, for example at school, at work, on public Wi-Fi, through your mobile carrier or a VPN, this block may have nothing to do with you. The quickest fix is to switch networks, for example to mobile data instead of Wi-Fi, or to turn your VPN on or off.{appealEmail, select, null {} other { If you think this block is a mistake, email {appealEmail} and include your IP address, {ipAddress}.}}",
+					"{product_name} doesn't allow sign-ups or sign-ins from this network. To use {product_name}, connect from another network.{appealEmail, select, null {} other { If you need help, email {appealEmail}.}}",
 					"This IP address cannot be added to the blocklist.",
 					"This network block belongs to an enforcement decision. End the decision to remove it.",
 					"You can't have more than {limit, plural, one {# application} other {# applications}}.",

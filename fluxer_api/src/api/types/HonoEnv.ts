@@ -96,6 +96,7 @@ export interface HonoEnv {
 		requestId?: string;
 		clientIpResolution?: ClientIpResolution;
 		blockedNetworkSignIn?: NetworkBlock;
+		pendingNetworkBlock?: NetworkBlock;
 		adminService: AdminService;
 		adminArchiveService: AdminArchiveService;
 		adminApiKeyService: AdminApiKeyService;

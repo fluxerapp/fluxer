@@ -14,6 +14,7 @@ import {
 	userIdToChannelId,
 	vanityCodeToInviteCode,
 } from '@app/api/BrandedTypes';
+import {isIpBlockExemptUser} from '@app/api/ban/IpBlockExemptEmails';
 import {Config} from '@app/api/Config';
 import {mapChannelToResponse} from '@app/api/channel/ChannelMappers';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
@@ -29,6 +30,7 @@ import {
 	loadThreadCollectionRpcData,
 	resolveThreadGateRpcData,
 } from '@app/api/channel/services/thread/ThreadRpcData';
+import {createNetworkBlockError, type NetworkBlock} from '@app/api/enforcement/NetworkBlockError';
 import {getChannelThreadsConfig, isTainted, type ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import {mapFavoriteMemeToResponse} from '@app/api/favorite_meme/FavoriteMemeModel';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
@@ -120,6 +122,7 @@ import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {AUTOMATIC_VOICE_REGION_ID, ChannelTypes, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {MAX_PRIVATE_CHANNELS_PER_USER} from '@fluxer/constants/src/LimitConstants';
+import {Locales} from '@fluxer/constants/src/Locales';
 import {THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {
 	GroupDmAddPermissionFlags,
@@ -153,6 +156,7 @@ import {uint8ArrayToBase64} from 'uint8array-extras';
 interface HandleRpcRequestParams {
 	request: RpcRequest;
 	requestCache: RequestCache;
+	networkBlock?: NetworkBlock | null;
 }
 
 interface HandleSessionRequestParams {
@@ -164,6 +168,7 @@ interface HandleSessionRequestParams {
 	longitude?: string;
 	threadChannelsCapable?: boolean;
 	guildVisitsCapable?: boolean;
+	networkBlock?: NetworkBlock | null;
 }
 
 interface HandleGuildCollectionRequestParams {
@@ -323,7 +328,7 @@ export class RpcService {
 		return this.stageService;
 	}
 
-	async handleRpcRequest({request, requestCache}: HandleRpcRequestParams): Promise<RpcResponse> {
+	async handleRpcRequest({request, requestCache, networkBlock = null}: HandleRpcRequestParams): Promise<RpcResponse> {
 		switch (request.type) {
 			case 'session':
 				return {
@@ -337,6 +342,7 @@ export class RpcService {
 						longitude: request.longitude,
 						threadChannelsCapable: request.thread_channels_capable === true,
 						guildVisitsCapable: request.guild_visits_capable === true,
+						networkBlock,
 					}),
 				};
 			case 'guild_collection':
@@ -939,6 +945,7 @@ export class RpcService {
 		longitude,
 		threadChannelsCapable = false,
 		guildVisitsCapable = false,
+		networkBlock = null,
 	}: HandleSessionRequestParams): Promise<RpcResponseSessionData> {
 		const timings = new RpcTimingRecorder();
 		const normalizedToken = timings.timeSync('normalize_session_token', () => this.normalizeSessionToken(token));
@@ -1052,6 +1059,9 @@ export class RpcService {
 		if (tokenType === 'user' && isSignInRefused(userData.user)) {
 			Logger.warn({tokenType, tokenHashPrefix, userId: userId.toString()}, 'RPC session rejected by account standing');
 			throw new UnauthorizedError();
+		}
+		if (networkBlock && !(tokenType === 'user' && isIpBlockExemptUser(userData.user))) {
+			throw createNetworkBlockError(networkBlock, userData.user.locale ?? Locales.EN_US);
 		}
 		let user = userData.user;
 		if (user.avatarHash && user.avatarColor == null) {

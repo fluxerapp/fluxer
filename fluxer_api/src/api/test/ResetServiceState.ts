@@ -2,6 +2,7 @@
 
 import {resetSudoModeServiceForTesting} from '@app/api/auth/services/SudoModeService';
 import {resetIpBanExemptionsForTesting} from '@app/api/ban/IpBanExemptions';
+import {ipBlockExemptEmailCache} from '@app/api/ban/IpBlockExemptEmails';
 import {resetSsoRequestUrlPolicyForTesting} from '@app/api/instance/SsoConfigValidation';
 import {resetGlobalLimitConfigServiceForTesting} from '@app/api/limits/LimitConfigService';
 import {bannedAvatarHashCache} from '@app/api/middleware/BannedAvatarHashCache';
@@ -29,6 +30,8 @@ export async function resetServiceStateForTesting(): Promise<void> {
 	setThemeCssMaxBytesForTesting(undefined);
 	await ipBanCache.shutdown();
 	ipBanCache.resetCaches();
+	await ipBlockExemptEmailCache.shutdown();
+	ipBlockExemptEmailCache.resetCaches();
 	urlBlocklistCache.resetForTesting();
 	resetGeoipReadersForTesting();
 	fileShaCache.resetForTesting();

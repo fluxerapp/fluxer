@@ -2331,6 +2331,11 @@ msgstr "{productName} oppdaget et potensielt raid i dette fellesskapet. Invitasj
 msgid "{productName} detected a potential raid, so new users can't join right now."
 msgstr "{productName} oppdaget et potensielt raid, så nye brukere kan ikke bli med akkurat nå."
 
+#. First sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name. Must read the same as the error message for this block.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "{productName} doesn't allow sign-ups or sign-ins from this network."
+msgstr "{productName} tillater ikke registrering eller innlogging fra dette nettverket."
+
 #: src/features/app/components/BootstrapErrorScreen.tsx
 msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
 msgstr "{productName} klarte ikke å starte ordentlig. Dette kan skyldes skadede data eller et midlertidig problem."
@@ -20172,6 +20177,11 @@ msgstr "Hvis du lar det stå tomt, bruker fanen appikonet ditt, eller Fluxer-iko
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "If you leave it empty, those places show the Fluxer icon."
 msgstr "Hvis du lar det stå tomt, viser disse stedene Fluxer-ikonet."
+
+#. Line on the network blocked screen when the network is on a list of networks the instance does not accept. The link is the support email address.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "If you need help, email <0>{email}</0>."
+msgstr "Hvis du trenger hjelp, send en e-post til <0>{email}</0>."
 
 #. Help on the setup token screen for someone who installed Fluxer without rexctl. FLUXER_SETUP_TOKEN and rexctl must not be translated.
 #: src/features/app/components/setup/SetupTokenStep.tsx
@@ -40354,6 +40364,11 @@ msgstr "Hvis du vil logge inn på denne kontoen med {providerName}, kobler du de
 #: src/features/guild/components/modals/GuildOwnershipWarningModal.tsx
 msgid "To transfer ownership, go to {generalSettingsPath} and use the transfer ownership option."
 msgstr "Gå til {generalSettingsPath} og bruk alternativet for å overføre eierskap."
+
+#. Second sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "To use {productName}, connect from another network."
+msgstr "For å bruke {productName} må du koble til fra et annet nettverk."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts

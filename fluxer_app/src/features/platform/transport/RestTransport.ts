@@ -882,7 +882,7 @@ async function reactToOutcome(
 			: null;
 	if (restriction?.type === 'network_blocked') {
 		void import('@app/features/auth/components/NetworkBlockedHandler').then((m) =>
-			m.showNetworkBlockedModal(restriction.block),
+			m.showNetworkBlockedModal(restriction.block, restriction.listed),
 		);
 	}
 	if (plan.mode === 'silent') {

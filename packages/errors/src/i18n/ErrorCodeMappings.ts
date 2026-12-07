@@ -220,6 +220,7 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.IP_AUTHORIZATION_RESEND_LIMIT_EXCEEDED]: 'rate_limits.ip_authorization_resend_limit_exceeded',
 	[APIErrorCodes.GLOBAL_IP_BANNED]: 'permissions.global_ip_banned',
 	[APIErrorCodes.GLOBAL_IP_TEMPORARILY_BANNED]: 'permissions.global_ip_temporarily_banned',
+	[APIErrorCodes.GLOBAL_NETWORK_NOT_ALLOWED]: 'permissions.global_network_not_allowed',
 	[APIErrorCodes.IP_BAN_DECLINED]: 'moderation_and_reports.ip_ban_declined',
 	[APIErrorCodes.IP_BAN_LINKED_TO_DECISION]: 'moderation_and_reports.ip_ban_linked_to_decision',
 	[APIErrorCodes.MAX_APPLICATIONS]: 'misc_limits.max_applications_reached',

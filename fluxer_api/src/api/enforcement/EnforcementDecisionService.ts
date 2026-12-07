@@ -330,6 +330,13 @@ export class EnforcementDecisionService {
 			),
 			applyState,
 		);
+		if (subject.type === 'user') {
+			await this.deps.banManagementService.dropIpBlockExemptEmailForDecision(
+				subject.user,
+				decision.decision_id,
+				actor.adminUserId,
+			);
+		}
 		if (subject.type === 'user' && REVIEWING_KINDS.has(kind)) {
 			await this.clearReviewQueueFor(subject.user.id);
 		}

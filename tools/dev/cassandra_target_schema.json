@@ -1587,6 +1587,29 @@
 			"options": ""
 		},
 		{
+			"name": "ip_block_exempt_emails",
+			"columns": [
+				{
+					"name": "email_lower",
+					"type": "text"
+				},
+				{
+					"name": "expires_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "created_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "created_by",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "(email_lower)",
+			"options": ""
+		},
+		{
 			"name": "banned_file_shas",
 			"columns": [
 				{

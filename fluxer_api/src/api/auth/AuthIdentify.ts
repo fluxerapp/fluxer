@@ -151,6 +151,7 @@ export async function identify(
 	const startedAt = Date.now();
 	await assertIdentifierFirst();
 	const identifier = params.identifier.trim().toLowerCase();
+	AuthUtility.assertNetworkAllowedForEmail(ctx, identifier);
 	const owner = await ctx.services.users.findByEmail(identifier);
 	const ownerUsable = owner !== null && !owner.isBot;
 	await ctx.services.users.listWebAuthnCredentials(ownerUsable ? owner.id : UNKNOWN_PASSKEY_OWNER);
@@ -247,6 +248,7 @@ export async function sendEmailCode(
 	},
 ): Promise<{purpose: 'sign_in' | 'sign_up'; code_expires_at: string; resend_available_at: string}> {
 	const record = await readTicket(ctx, params.ticket);
+	AuthUtility.assertNetworkAllowedForEmail(ctx, record.identifier);
 	if (!(await emailCodesAvailable())) throw new EmailCodesUnavailableError();
 	const purpose = record.user_id === null ? 'sign_up' : 'sign_in';
 	await assertCodeSignInAllowed(ctx, record);
@@ -399,6 +401,7 @@ export async function verifyEmailCode(
 	},
 ): Promise<EmailCodeVerifyResult> {
 	const ticket = await readTicket(ctx, params.ticket);
+	AuthUtility.assertNetworkAllowedForEmail(ctx, ticket.identifier);
 	const steps = await codeVerifyCaptchaSteps(budgetEnvFor(ctx.services, params.request), {
 		emailKey: normalizeEmailKey(ticket.identifier),
 		requester: ticket.known_requester ? 'known' : 'unknown',
