@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-09-12 11:17+0200\n"
-"PO-Revision-Date: 2026-07-04 12:18+0000\n"
+"PO-Revision-Date: 2026-12-07 16:05+0000\n"
 "Last-Translator: Eyeflame <eyeflamx@gmail.com>\n"
 "Language-Team: Spanish (Latin America) <https://weblate.fluxer.tools/projects/fluxer/app/es_419/>\n"
 "Language: es-419\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.7.dev0\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -34915,7 +34915,7 @@ msgstr "Mostrar botón de favoritos"
 #. Settings search entry description. One-line summary of what the setting controls.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Show favorites throughout the app"
-msgstr "Mostrar favoritos en toda la app"
+msgstr "Mostrar favoritos en toda la aplicación"
 
 #. Button label in the sounds section for hiding less common sound effects.
 #: src/features/user/components/modals/tabs/notifications_tab/NotificationsTabSounds.tsx

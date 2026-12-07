@@ -6,8 +6,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Weblate 2026.11.2\n"
 "Language: sl\n"
-"PO-Revision-Date: 2026-12-01 23:37+0000\n"
-"Last-Translator: Hampus <hampus@fluxer.com>\n"
+"PO-Revision-Date: 2026-12-07 16:05+0000\n"
+"Last-Translator: Revenant <anze.herman2@gmail.com>\n"
 "Language-Team: Slovenian <https://weblate.fluxer.tools/projects/fluxer/app/sl/>\n"
 "Plural-Forms: nplurals=4; plural=n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3;\n"
 
@@ -10643,7 +10643,7 @@ msgstr "Connecticut"
 #. Heading on the SSO callback page while connecting single sign-on from account settings.
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
 msgid "Connecting single sign-on…"
-msgstr "Povezovanje enotne prijave …"
+msgstr "Povezovanje enotne prijave…"
 
 #. Auth status shown while connecting to an instance, when the instance selector resolves it or when sign-in waits for the live connection. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
@@ -35554,7 +35554,7 @@ msgstr "Prijava kot {name}"
 #. Text button in the desktop app that shows a code to type into a browser on a different device.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
 msgid "Signing in on another device?"
-msgstr "Se prijavljaš v drugi napravi?"
+msgstr "Se prijavljate v drugi napravi?"
 
 #. Title while the browser approves the sign-in to the app.
 #: src/features/auth/flow/HandoffApprovalFlow.tsx
