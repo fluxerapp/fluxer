@@ -14,6 +14,7 @@ import {
 	cancelDeferredStopWatchingStreamKey,
 	deferStopWatchingStreamKey,
 	getStreamKeyForParticipantIdentity,
+	reconcileWatchedStreamSubscriptions,
 } from '@app/features/voice/engine/VoiceStreamWatchState';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
@@ -402,6 +403,7 @@ export function bindRoomEvents(
 		guard(attemptId, (p: Participant) => {
 			bindParticipantSpeakingEvents(p);
 			dependencies.participants.upsertParticipant(p);
+			reconcileWatchedStreamSubscriptions();
 			if (!p.identity.startsWith('user_')) {
 				SoundCommands.playSound(SoundType.ViewerJoin);
 			}
@@ -625,6 +627,7 @@ export function bindRoomEvents(
 					pub.setSubscribed(true);
 				}
 				if (pub.source === Track.Source.ScreenShare && !participant.isLocal) {
+					reconcileWatchedStreamSubscriptions();
 					observeRemoteScreenSharePublication(participant, pub);
 					dependencies.subscriptions.reattachScreenShareAfterPublish(participant.identity, pub);
 					dependencies.subscriptions.reconcileSubscriptions();

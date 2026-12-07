@@ -109,7 +109,9 @@ import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import type {VoiceStateSyncPartial, VoiceStateSyncPayload} from '@app/features/voice/engine/VoiceStateSyncTypes';
 import {
 	deferStopWatchingStreamKey,
+	getWatchedStreamKeys,
 	normalizeStreamGuildId,
+	reconcileWatchedStreamSubscriptions,
 	replaceWatchedStreamKeys,
 	stopWatchingStreamKey,
 } from '@app/features/voice/engine/VoiceStreamWatchState';
@@ -1557,9 +1559,8 @@ class MediaEngineFacade extends Store {
 		const resolvedGuildId = raw.guild_id ?? voiceEngineV2AppConnectionHostAdapter.guildId ?? null;
 		const resolvedChannelId = raw.channel_id ?? voiceEngineV2AppConnectionHostAdapter.channelId ?? null;
 		if (!raw.connection_id) return;
-		const viewerStreamKeys = currentVoiceState?.viewer_stream_keys ?? LocalVoiceState.getViewerStreamKeys();
 		const seededViewerStreamKeys = this.replaceViewerStreamConnectionId(
-			viewerStreamKeys,
+			getWatchedStreamKeys(),
 			resolvedGuildId,
 			resolvedChannelId,
 			previousConnectionId,
@@ -2359,6 +2360,7 @@ class MediaEngineFacade extends Store {
 		this.statsHostAdapter.startLatencyTracking();
 		this.statsHostAdapter.startStatsTracking();
 		VoiceEngineV2AppSubscriptionAdapter.setRoom(room);
+		reconcileWatchedStreamSubscriptions();
 		VoiceEngineV2AppPermissionAdapter.initializeSubscriptions(room);
 		this.outputDeviceSyncDisposer?.();
 		this.outputDeviceSyncDisposer = bindOutputDeviceSync(room);
