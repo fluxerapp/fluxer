@@ -15,7 +15,7 @@ import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveA
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
-import {postRaiseHandLine, retireRaiseHandLines} from '@app/features/voice/state/StageRaiseHandLines';
+import {raisedHandsOf, syncRaisedHands} from '@app/features/voice/state/StageRaiseHandLines';
 import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import StageWaitingMusic, {type StageMusicSilence} from '@app/features/voice/state/StageWaitingMusic';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
@@ -76,15 +76,13 @@ export const StageSessionManager = observer(function StageSessionManager() {
 	const handRaised = role !== null && StageOptimisticRoles.roleOf(localState) === 'requesting';
 	const previous = useRef<{channelId: string; role: StageRole} | null>(null);
 	const inviteShown = useRef<string | null>(null);
-	const seenHands = useRef<{channelId: string; users: Set<string>} | null>(null);
 	const moderating = stage !== null && canManageStageSpeakers(stage);
-	const raisedUsers: Array<string> = [];
-	if (stage && moderating && guildId) {
-		for (const voiceState of Object.values(VoiceRuntime.getAllVoiceStatesInChannel(guildId, stage.id))) {
-			if (voiceState.user_id && resolveStageRole(voiceState) === 'requesting') raisedUsers.push(voiceState.user_id);
-		}
-	}
-	const raisedKey = raisedUsers.sort().join(',');
+	const raisedHands =
+		stage && moderating && guildId
+			? raisedHandsOf(Object.values(VoiceRuntime.getAllVoiceStatesInChannel(guildId, stage.id)))
+			: [];
+	const raisedKey = JSON.stringify(raisedHands.sort((a, b) => a.userId.localeCompare(b.userId)));
+	const raisedChannelId = stage && moderating ? stage.id : null;
 	const speakers = useVoiceParticipantAvatarEntries({guildId, channelId: stage?.id ?? null});
 	const speaking = speakers.some((entry) => entry.speaking);
 	const recentlySpeaking = useRecentlySpeaking(speaking);
@@ -121,20 +119,8 @@ export const StageSessionManager = observer(function StageSessionManager() {
 		[],
 	);
 	useEffect(() => {
-		if (!stage || !moderating) {
-			seenHands.current = null;
-			retireRaiseHandLines(null, new Set());
-			return;
-		}
-		const now = new Set(raisedKey ? raisedKey.split(',') : []);
-		const last = seenHands.current;
-		seenHands.current = {channelId: stage.id, users: now};
-		retireRaiseHandLines(stage.id, now);
-		if (!last || last.channelId !== stage.id) return;
-		for (const userId of now) {
-			if (!last.users.has(userId)) postRaiseHandLine(stage.id, userId);
-		}
-	}, [moderating, raisedKey, stage]);
+		syncRaisedHands(raisedChannelId, JSON.parse(raisedKey));
+	}, [raisedChannelId, raisedKey]);
 	useEffect(() => {
 		if (!handRaised) StageCommands.clearRaisedHandToast();
 	}, [handRaised]);

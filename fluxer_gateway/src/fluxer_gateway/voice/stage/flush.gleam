@@ -173,7 +173,7 @@ pub fn idle(run: Run, env: Env) -> Run {
         })
       let acc =
         list.fold(expired, acc, fn(acc, found) {
-          join.leave(acc, env, channel, found, True)
+          join.leave(acc, env, channel, found, True, model.Dropped)
         })
       let aud = stage_env.audience(acc, env, channel)
       stage_env.put_audience(acc, channel, join.sweep_recent(aud, env.now_ms))

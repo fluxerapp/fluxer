@@ -72,7 +72,7 @@ pub fn left(
         Some(#(channel, found)) if found.user == item.user ->
           case item.room, found.room {
             Some(room), Some(current) if room != current -> acc
-            _, _ -> join.leave(acc, env, channel, found, False)
+            _, _ -> join.leave(acc, env, channel, found, False, model.Dropped)
           }
         _ -> acc
       }

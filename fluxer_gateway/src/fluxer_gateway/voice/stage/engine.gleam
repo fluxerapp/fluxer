@@ -233,7 +233,7 @@ pub fn move_member(
   case selected, target {
     [_, ..], None ->
       list.fold(selected, run, fn(acc, pair) {
-        join.leave(acc, env, pair.0, pair.1, True)
+        join.leave(acc, env, pair.0, pair.1, True, model.Departed)
       })
       |> moved
       |> Some
@@ -258,7 +258,7 @@ pub fn move_member(
                   True -> acc
                   False ->
                     acc
-                    |> join.leave(env, from, found, True)
+                    |> join.leave(env, from, found, True, model.Departed)
                     |> join.place(
                       env,
                       channel,
@@ -279,7 +279,7 @@ pub fn move_member(
           list.fold(selected, run, fn(acc, pair) {
             let #(from, found) = pair
             acc
-            |> join.leave(env, from, found, False)
+            |> join.leave(env, from, found, False, model.Departed)
             |> stage_env.emit(
               stage_env.OnVoice(fn(step, ctx) {
                 speaker.move_into_voice(step, ctx, found, channel)
@@ -558,7 +558,8 @@ fn recheck(run: Run, env: Env, channel: ChannelId, found: Listener) -> Run {
     stage_env.is_stage_channel(env, channel)
     && stage_env.can_join(env, found.user, channel)
   {
-    None, _ | _, False -> join.leave(run, env, channel, found, True)
+    None, _ | _, False ->
+      join.leave(run, env, channel, found, True, model.Departed)
     Some(_), True -> {
       let moderator = stage_env.is_moderator(env, found.user, channel)
       case moderator == found.moderator {
