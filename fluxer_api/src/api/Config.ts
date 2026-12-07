@@ -615,6 +615,8 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 		},
 		adminAccess: {
 			sessionTokens: master.services.api.admin_access.session_tokens,
+			apiKeyMaxDays: master.services.api.admin_access.api_key_max_days,
+			serviceApiKeyIds: new Set(master.services.api.admin_access.service_api_key_ids),
 		},
 		admin: {
 			oauthClientSecret: master.services.admin.oauth_client_secret,

@@ -341,6 +341,8 @@ export interface APIConfig {
 	};
 	adminAccess: {
 		sessionTokens: AdminAccessMode;
+		apiKeyMaxDays: number;
+		serviceApiKeyIds: ReadonlySet<string>;
 	};
 	admin: {
 		oauthClientSecret?: string;
