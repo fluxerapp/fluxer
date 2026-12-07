@@ -189,8 +189,6 @@ function getPremiumPurchaseBlockedStoreProvider(body: unknown): 'app_store' | 'g
 	return null;
 }
 
-const MANDATORY_LOCAL_PAYMENT_CURRENCIES: ReadonlySet<string> = new Set(['BRL']);
-
 function alternativePaymentMethodForCurrency(
 	currency: string | null | undefined,
 	isGift: boolean,
@@ -504,10 +502,6 @@ export const useCheckoutActions = (
 			};
 			const proceedToCheckout = async ({afterConfirm = false}: {afterConfirm?: boolean} = {}) => {
 				const altPaymentMethod = alternativePaymentMethodForCurrency(priceIds.currency, isGift, plan);
-				if (altPaymentMethod && MANDATORY_LOCAL_PAYMENT_CURRENCIES.has(priceIds.currency ?? '')) {
-					await startCheckout({skipMobilePrompt: afterConfirm, paymentMethod: altPaymentMethod});
-					return;
-				}
 				if (altPaymentMethod) {
 					const altPrompt = getAlternativePaymentMethodPrompt(priceIds.currency, altPaymentMethod);
 					ModalCommands.push(
