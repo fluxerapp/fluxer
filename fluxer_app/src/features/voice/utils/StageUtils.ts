@@ -27,6 +27,13 @@ export function isStageSpeakerState(voiceState: StageVoiceStateFields | null | u
 	return resolveStageRole(voiceState) === 'speaker';
 }
 
+export function serverKeepsViewerStreamKeys(
+	voiceState: (StageVoiceStateFields & Pick<VoiceState, 'channel_id'>) | null | undefined,
+): boolean {
+	if (!voiceState) return false;
+	return !isStageChannelId(voiceState.channel_id) || isStageSpeakerState(voiceState);
+}
+
 export function toStoredStageVoiceState<T extends VoiceState>(
 	voiceState: T,
 	currentUserId: string | null | undefined,
