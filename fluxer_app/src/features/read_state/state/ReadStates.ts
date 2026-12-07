@@ -401,8 +401,14 @@ class ReadStates {
 	}
 
 	hasUnreadPins(channelId: string): boolean {
+		this.versionBox.get();
 		const state = this.getIfExists(channelId);
 		return !!(state?.canBeUnread() && state.lastPinTimestamp > state.acknowledgedPinTimestamp);
+	}
+
+	getLastPinTimestamp(channelId: string): number {
+		this.versionBox.get();
+		return this.getIfExists(channelId)?.lastPinTimestamp ?? 0;
 	}
 
 	ackPins(channelId: string): void {
@@ -410,13 +416,20 @@ class ReadStates {
 			return;
 		}
 		const state = this.get(channelId);
-		if (!this.applyPinAck(state)) {
+		const previousAck = state.acknowledgedPinTimestamp;
+		if (!this.applyPinAck(state, state.lastPinTimestamp)) {
 			return;
 		}
+		const optimisticAck = state.acknowledgedPinTimestamp;
+		this.notifyChange(channelId);
 		http.post(Endpoints.CHANNEL_PINS_ACK(channelId)).catch((error) => {
 			logger.error(`Failed to ack pins for ${channelId}:`, error);
+			if (this.getIfExists(channelId) !== state || state.acknowledgedPinTimestamp !== optimisticAck) {
+				return;
+			}
+			state.acknowledgedPinTimestamp = previousAck;
+			this.notifyChange(channelId);
 		});
-		this.notifyChange(channelId);
 	}
 
 	handleGatewayReady(action: {readState: Array<GatewayReadState>; channels: Array<ChannelPayload>}): void {
@@ -865,9 +878,10 @@ class ReadStates {
 		}
 	}
 
-	handleChannelPinsAck(action: {channelId: string; timestamp?: string}): void {
+	handleChannelPinsAck(action: {channelId: string; timestamp: string | null}): void {
 		const state = this.get(action.channelId);
-		if (this.applyPinAck(state, action.timestamp)) {
+		const ackTimestamp = action.timestamp == null ? state.lastPinTimestamp : parseTimestamp(action.timestamp);
+		if (this.applyPinAck(state, ackTimestamp)) {
 			this.notifyChange(action.channelId);
 		}
 	}
@@ -1019,10 +1033,8 @@ class ReadStates {
 		return {acked: true, messageId: decision.messageId, hadMentions: decision.hadMentions};
 	}
 
-	private applyPinAck(state: ReadStateEntry, timestamp?: string | null): boolean {
-		const newTimestamp = timestamp == null ? state.lastPinTimestamp : parseTimestamp(timestamp);
-		const ackTimestamp = newTimestamp !== 0 ? newTimestamp : state.lastPinTimestamp;
-		if (state.acknowledgedPinTimestamp === ackTimestamp) {
+	private applyPinAck(state: ReadStateEntry, ackTimestamp: number): boolean {
+		if (ackTimestamp <= state.acknowledgedPinTimestamp) {
 			return false;
 		}
 		state.acknowledgedPinTimestamp = ackTimestamp;
