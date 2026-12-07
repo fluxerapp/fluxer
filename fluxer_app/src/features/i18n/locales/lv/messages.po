@@ -5861,15 +5861,15 @@ msgstr "Jautājiet man jebko par nākamo atjauninājumu"
 msgid "Ask to go on stage"
 msgstr "Aicināt uz skatuvi"
 
-#. Permission description in the role/permission editor for the Request to Speak permission at community scope. The quoted names are the community-scope permission names, use the same translations as those permission names.
+#. Permission description in the role/permission editor for the Request to Speak permission at community scope. The quoted names "Moderate stage", "Manage channels", "Mute members" and "Move members" are community-scope permission names. Reuse the translations of those permission names.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "Ask to speak in stage channels. Members with the \"Manage channels\", \"Mute members\" and \"Move members\" permissions are stage moderators and decide who becomes a speaker."
-msgstr "Lūgt vārdu skatuves kanālos. Dalībnieki ar atļaujām „Pārvaldīt kanālus“, „Izslēgt dalībnieku mikrofonus“ un „Pārvietot dalībniekus“ ir skatuves moderatori un izlemj, kurš kāps uz skatuves."
+msgid "Ask to speak in stage channels. Stage moderators decide who becomes a speaker. Members with \"Moderate stage\", or with \"Manage channels\", \"Mute members\" and \"Move members\" together, are stage moderators."
+msgstr "Lūgt vārdu skatuves kanālos. Skatuves moderatori izlemj, kurš kāps uz skatuves. Skatuves moderatori ir dalībnieki ar atļauju „Moderēt skatuvi“ vai ar visām trim atļaujām „Pārvaldīt kanālus“, „Izslēgt dalībnieku mikrofonus“ un „Pārvietot dalībniekus“."
 
-#. Permission description in the channel-scoped permissions editor for the Request to Speak permission. The quoted names are the channel-scope permission names, use the same translations as those permission names.
+#. Permission description in the channel-scoped permissions editor for the Request to Speak permission. The quoted names "Moderate stage", "Manage channel", "Mute members" and "Move members" are channel-scope permission names. Reuse the translations of those permission names.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "Ask to speak in this stage. Members with the \"Manage channel\", \"Mute members\" and \"Move members\" permissions are stage moderators and decide who becomes a speaker."
-msgstr "Lūgt vārdu uz šīs skatuves. Dalībnieki ar atļaujām „Pārvaldīt kanālu“, „Izslēgt dalībnieku mikrofonus“ un „Pārvietot dalībniekus“ ir skatuves moderatori un izlemj, kurš kāps uz skatuves."
+msgid "Ask to speak in this stage. Stage moderators decide who becomes a speaker. Members with \"Moderate stage\", or with \"Manage channel\", \"Mute members\" and \"Move members\" together, are stage moderators."
+msgstr "Lūgt vārdu uz šīs skatuves. Skatuves moderatori izlemj, kurš kāps uz skatuves. Skatuves moderatori ir dalībnieki ar atļauju „Moderēt skatuvi“ vai ar visām trim atļaujām „Pārvaldīt kanālu“, „Izslēgt dalībnieku mikrofonus“ un „Pārvietot dalībniekus“."
 
 #. Detail next to an uploaded theme asset in the completion list of the quick CSS editor.
 #: src/features/theme_settings/editor/CssCompletions.ts
