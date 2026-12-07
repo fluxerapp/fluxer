@@ -15,8 +15,10 @@ export async function verifyEmail(ctx: ApiContext, data: VerifyEmailRequest): Pr
 	const {users} = ctx.services;
 	const tokenData = await users.getEmailVerificationToken(data.token);
 	if (!tokenData) {
+		AuthUtility.assertNetworkAllowed(ctx);
 		return false;
 	}
+	AuthUtility.assertNetworkAllowedForEmail(ctx, tokenData.email);
 	const user = await users.findUnique(tokenData.userId);
 	if (!user) {
 		return false;

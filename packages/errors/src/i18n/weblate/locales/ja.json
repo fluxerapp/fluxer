@@ -505,6 +505,7 @@
 	"operator_pass.withdrawal_unavailable": "この購入は、ここからは撤回できなくなりました。",
 	"permissions.global_ip_banned": "{reason, select, shown {{product_name}は、ルールに違反する活動があったため、このネットワークからのアクセスをブロックしました。} other {{product_name}は、このネットワークからのアクセスをブロックしました。}}学校、職場、公共Wi-Fi、モバイルキャリア、VPNなどでこのネットワークを他の人と共有している場合、このブロックはあなたとは関係ないかもしれません。いちばん早い解決策は、Wi-Fiからモバイルデータに切り替えるなどしてネットワークを変えるか、VPNをオンまたはオフにすることです。{appealEmail, select, null {} other {このブロックが誤りだと思われる場合は、IPアドレス（{ipAddress}）を記載して{appealEmail}までメールでご連絡ください。}}",
 	"permissions.global_ip_temporarily_banned": "{reason, select, shown {{product_name}は、ルールに違反する活動があったため、このネットワークからのアクセスをブロックしました。} other {{product_name}は、このネットワークからのアクセスをブロックしました。}}ブロックは{expiresAt}に解除されます。学校、職場、公共Wi-Fi、モバイルキャリア、VPNなどでこのネットワークを他の人と共有している場合、このブロックはあなたとは関係ないかもしれません。いちばん早い解決策は、Wi-Fiからモバイルデータに切り替えるなどしてネットワークを変えるか、VPNをオンまたはオフにすることです。{appealEmail, select, null {} other {このブロックが誤りだと思われる場合は、IPアドレス（{ipAddress}）を記載して{appealEmail}までメールでご連絡ください。}}",
+	"permissions.global_network_not_allowed": "{product_name}は、このネットワークからの登録とサインインを許可していません。{product_name}を利用するには、別のネットワークから接続してください。{appealEmail, select, null {} other {お困りの場合は、{appealEmail}までメールでご連絡ください。}}",
 	"permissions.missing_access": "このリソースや機能にアクセスする権限がありません。",
 	"permissions.missing_permissions": "この操作を実行するために必要な権限がありません。",
 	"permissions.user_banned_from_guild": "このユーザーはこのコミュニティでBANされています。",

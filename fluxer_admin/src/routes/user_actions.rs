@@ -74,6 +74,36 @@ pub async fn dispatch(
 ) -> DispatchOutcome {
     let get = |k: &str| form.clean(k);
     match action {
+        "add_ip_block_exemption" | "remove_ip_block_exemption" => {
+            let email = match client.get_user_by_id(user_id).await {
+                Ok(user) => user.email,
+                Err(error) => {
+                    tracing::warn!(%error, user_id, "admin API request failed: load user for IP block exemption");
+                    return DispatchOutcome::error("User not found");
+                }
+            };
+            let Some(email) = email else {
+                return DispatchOutcome::error("This account has no email address");
+            };
+            let verb = if action == "add_ip_block_exemption" {
+                "add"
+            } else {
+                "remove"
+            };
+            let (level, message) = super::bans::execute_ip_block_exemption(
+                client,
+                verb,
+                &email,
+                get("duration_hours").as_deref(),
+                get("audit_log_reason").as_deref(),
+            )
+            .await;
+            if level == "success" {
+                DispatchOutcome::success(message)
+            } else {
+                DispatchOutcome::error(message)
+            }
+        }
         "update_badges" => DispatchOutcome::from_result(
             client
                 .update_user_badges(

@@ -76,7 +76,7 @@ These are the most common extra fields. Other extra fields come with the endpoin
 | `step_index` | On `INVALID_REPORT_FLOW_ANSWERS`, the index of the first [report flow step](/http-api/reports/#report-flow-step-object) whose answer isn't valid |
 | `ticket`, `email`, `resend_available_in` | On `IP_AUTHORIZATION_REQUIRED`, the ticket for [authorising a new IP address](/http-api/authentication/#log-in-with-a-password), and `ip_authorization_required` is `true` |
 | `action`, `tier`, `need` | On `ACCOUNT_VERIFICATION_REQUIRED`, what was refused and [which step is missing](/http-api/users/#account-tiers) |
-| `ban_kind`, `expires_at`, `reason` | On `GLOBAL_IP_BANNED` and `GLOBAL_IP_TEMPORARILY_BANNED`, [details of the block](/http-api/authentication/#network-block-response) |
+| `ban_kind`, `expires_at`, `reason` | On `GLOBAL_IP_BANNED`, `GLOBAL_IP_TEMPORARILY_BANNED` and `GLOBAL_NETWORK_NOT_ALLOWED`, [details of the block](/http-api/authentication/#network-block-response) |
 | `notice` | On `ACCOUNT_SUSPENDED_TEMPORARILY` and `ACCOUNT_SUSPENDED_PERMANENTLY`, the [enforcement notice](/http-api/authentication/#enforcement-notice-object) for the account |
 
 ## API error codes
@@ -188,6 +188,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `GIFT_LINK_EXPIRED` | This gift link has expired |
 | `GLOBAL_IP_BANNED` | {product_name} blocked access from this network |
 | `GLOBAL_IP_TEMPORARILY_BANNED` | {product_name} blocked access from this network |
+| `GLOBAL_NETWORK_NOT_ALLOWED` | {product_name} doesn't allow sign-ups or sign-ins from this network |
 | `GONE` | Gone |
 | `GROUP_DM_MATURE_CONTENT_INELIGIBLE` | Not everyone in this group is eligible for mature content |
 | `GROUP_DM_RECIPIENTS_NOT_ADDABLE` | One or more selected users can't be added to this group DM |

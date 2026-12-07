@@ -505,6 +505,7 @@
 	"operator_pass.withdrawal_unavailable": "",
 	"permissions.global_ip_banned": "",
 	"permissions.global_ip_temporarily_banned": "",
+	"permissions.global_network_not_allowed": "",
 	"permissions.missing_access": "",
 	"permissions.missing_permissions": "",
 	"permissions.user_banned_from_guild": "",

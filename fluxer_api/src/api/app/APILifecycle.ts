@@ -2,6 +2,7 @@
 
 import {randomUUID} from 'node:crypto';
 import {ensureDeletionQueueState} from '@app/api/app/DeletionQueueStartup';
+import {ipBlockExemptEmailCache} from '@app/api/ban/IpBlockExemptEmails';
 import type {APIConfig} from '@app/api/config/APIConfig';
 import {hasDatabaseQueryExecutor, setDatabaseQueryExecutor} from '@app/api/database/CassandraQueryExecution';
 import {
@@ -267,6 +268,8 @@ export function createInitializer(
 			const kvClient = getKVClient();
 			ipBanCache.setRefreshSubscriber(kvClient);
 			await initializeRefreshCache(ipBanCache, 'IP ban cache', logger);
+			ipBlockExemptEmailCache.setRefreshSubscriber(kvClient);
+			await initializeRefreshCache(ipBlockExemptEmailCache, 'IP block exempt email cache', logger);
 			const {urlBlocklistCache} = await import('@app/api/middleware/UrlBlocklistCache');
 			urlBlocklistCache.setRefreshSubscriber(kvClient);
 			const {getStorageService} = await import('@app/api/middleware/ServiceSingletons');

@@ -2331,6 +2331,11 @@ msgstr "{productName} ตรวจพบการโจมตีที่อา�
 msgid "{productName} detected a potential raid, so new users can't join right now."
 msgstr "{productName} ตรวจพบการโจมตีที่อาจเกิดขึ้น ผู้ใช้ใหม่จึงไม่สามารถเข้าร่วมได้ในขณะนี้"
 
+#. First sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name. Must read the same as the error message for this block.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "{productName} doesn't allow sign-ups or sign-ins from this network."
+msgstr "{productName} ไม่อนุญาตให้สมัครหรือลงชื่อเข้าใช้จากเครือข่ายนี้"
+
 #: src/features/app/components/BootstrapErrorScreen.tsx
 msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
 msgstr "{productName} เริ่มต้นไม่สำเร็จ อาจเกิดจากข้อมูลเสียหายหรือปัญหาชั่วคราว"
@@ -20172,6 +20177,11 @@ msgstr "หากเว้นว่างไว้ แท็บจะใช้�
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "If you leave it empty, those places show the Fluxer icon."
 msgstr "หากเว้นว่างไว้ ตำแหน่งเหล่านั้นจะแสดงไอคอน Fluxer"
+
+#. Line on the network blocked screen when the network is on a list of networks the instance does not accept. The link is the support email address.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "If you need help, email <0>{email}</0>."
+msgstr "หากต้องการความช่วยเหลือ โปรดส่งอีเมลไปที่ <0>{email}</0>"
 
 #. Help on the setup token screen for someone who installed Fluxer without rexctl. FLUXER_SETUP_TOKEN and rexctl must not be translated.
 #: src/features/app/components/setup/SetupTokenStep.tsx
@@ -40354,6 +40364,11 @@ msgstr "หากต้องการลงชื่อเข้าใช้บ
 #: src/features/guild/components/modals/GuildOwnershipWarningModal.tsx
 msgid "To transfer ownership, go to {generalSettingsPath} and use the transfer ownership option."
 msgstr "หากต้องการโอนความเป็นเจ้าของ ให้ไปที่ {generalSettingsPath} แล้วใช้ตัวเลือกโอนความเป็นเจ้าของ"
+
+#. Second sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "To use {productName}, connect from another network."
+msgstr "หากต้องการใช้ {productName} โปรดเชื่อมต่อจากเครือข่ายอื่น"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts

@@ -2331,6 +2331,11 @@ msgstr "{productName}에서 이 커뮤니티에 잠재적인 레이드를 감지
 msgid "{productName} detected a potential raid, so new users can't join right now."
 msgstr "{productName}에서 잠재적인 레이드를 감지했습니다. 현재 새 사용자는 참여할 수 없습니다."
 
+#. First sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name. Must read the same as the error message for this block.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "{productName} doesn't allow sign-ups or sign-ins from this network."
+msgstr "{productName}에서는 이 네트워크에서의 가입 및 로그인을 허용하지 않습니다."
+
 #: src/features/app/components/BootstrapErrorScreen.tsx
 msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
 msgstr "{productName}을(를) 제대로 시작하지 못했습니다. 데이터가 손상되었거나 일시적인 문제일 수 있습니다."
@@ -20172,6 +20177,11 @@ msgstr "비워 두면 탭에 앱 아이콘이 표시되고, 앱 아이콘도 비
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "If you leave it empty, those places show the Fluxer icon."
 msgstr "비워 두면 해당 위치에 Fluxer 아이콘이 표시됩니다."
+
+#. Line on the network blocked screen when the network is on a list of networks the instance does not accept. The link is the support email address.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "If you need help, email <0>{email}</0>."
+msgstr "도움이 필요하면 <0>{email}</0> 주소로 이메일을 보내 주세요."
 
 #. Help on the setup token screen for someone who installed Fluxer without rexctl. FLUXER_SETUP_TOKEN and rexctl must not be translated.
 #: src/features/app/components/setup/SetupTokenStep.tsx
@@ -40354,6 +40364,11 @@ msgstr "{providerName}(으)로 이 계정에 로그인하려면 브라우저의 
 #: src/features/guild/components/modals/GuildOwnershipWarningModal.tsx
 msgid "To transfer ownership, go to {generalSettingsPath} and use the transfer ownership option."
 msgstr "소유권을 이전하려면 {generalSettingsPath}(으)로 이동하여 소유권 이전 옵션을 사용하세요."
+
+#. Second sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "To use {productName}, connect from another network."
+msgstr "{productName}을(를) 사용하려면 다른 네트워크에서 접속하세요."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts

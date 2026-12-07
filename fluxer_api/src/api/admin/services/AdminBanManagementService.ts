@@ -11,6 +11,14 @@ import type {AdminAuditService} from '@app/api/admin/services/AdminAuditService'
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {isIpBanExempt} from '@app/api/ban/IpBanExemptions';
 import {
+	deleteIpBlockExemptEmail,
+	findIpBlockExemptEmail,
+	IP_BLOCK_EXEMPT_EMAILS_REFRESH_CHANNEL,
+	ipBlockExemptEmailCache,
+	loadIpBlockExemptEmails,
+	writeIpBlockExemptEmail,
+} from '@app/api/ban/IpBlockExemptEmails';
+import {
 	BANNED_AVATAR_HASHES_REFRESH_CHANNEL,
 	BANNED_FILE_SHAS_REFRESH_CHANNEL,
 	BANNED_PHRASES_REFRESH_CHANNEL,
@@ -29,6 +37,7 @@ import {ipBanCache} from '@app/api/middleware/IpBanMiddleware';
 import {phraseBlocklistCache} from '@app/api/middleware/PhraseBlocklistCache';
 import {profileSubstringBlocklistCache} from '@app/api/middleware/ProfileSubstringBlocklistCache';
 import {urlBlocklistCache} from '@app/api/middleware/UrlBlocklistCache';
+import type {User} from '@app/api/models/User';
 import {parseIpBanEntry} from '@app/api/utils/IpRangeUtils';
 import {canonicalizeStoredPhrase} from '@app/api/utils/PhraseBlocklistNormalization';
 import {compareText} from '@app/api/utils/StringComparison';
@@ -376,6 +385,82 @@ export class AdminBanManagementService {
 		if (decisionId !== null) {
 			throw new IpBanLinkedToDecisionError(decisionId);
 		}
+	}
+
+	async addIpBlockExemptEmail(
+		data: {
+			email: string;
+			duration_hours?: number;
+		},
+		adminUserId: UserID,
+		auditLogReason: string | null,
+	) {
+		const durationHours = data.duration_hours ?? 0;
+		const entry = await writeIpBlockExemptEmail(
+			data.email,
+			adminUserId,
+			durationHours > 0 ? durationHours * 3600 : null,
+		);
+		await this.refreshIpBlockExemptEmails();
+		const metadata = new Map([['email', entry.email]]);
+		if (entry.expiresAt) {
+			metadata.set('duration_hours', durationHours.toString());
+			metadata.set('expires_at', entry.expiresAt.toISOString());
+		}
+		await this.deps.auditService.createAuditLog({
+			targetId: 0n,
+			adminUserId,
+			targetType: 'ip_block_exempt_email',
+			action: 'add_ip_block_exempt_email',
+			auditLogReason,
+			metadata,
+		});
+	}
+
+	async removeIpBlockExemptEmail(
+		data: {
+			email: string;
+		},
+		adminUserId: UserID,
+		auditLogReason: string | null,
+	) {
+		await deleteIpBlockExemptEmail(data.email);
+		await this.refreshIpBlockExemptEmails();
+		await this.deps.auditService.createAuditLog({
+			targetId: 0n,
+			adminUserId,
+			targetType: 'ip_block_exempt_email',
+			action: 'remove_ip_block_exempt_email',
+			auditLogReason,
+			metadata: new Map([['email', data.email.trim().toLowerCase()]]),
+		});
+	}
+
+	async checkIpBlockExemptEmail(data: {email: string}): Promise<{banned: boolean; expires_at: string | null}> {
+		const entry = await findIpBlockExemptEmail(data.email);
+		return {banned: entry !== null, expires_at: toIsoOrNull(entry?.expiresAt)};
+	}
+
+	async dropIpBlockExemptEmailForDecision(user: User, decisionId: bigint, adminUserId: UserID): Promise<void> {
+		if (!user.email || !(await findIpBlockExemptEmail(user.email))) return;
+		await deleteIpBlockExemptEmail(user.email);
+		await this.refreshIpBlockExemptEmails();
+		await this.deps.auditService.createAuditLog({
+			targetId: user.id,
+			adminUserId,
+			targetType: 'user',
+			action: 'remove_ip_block_exempt_email',
+			auditLogReason: null,
+			metadata: new Map([
+				['email', user.email.trim().toLowerCase()],
+				['decision_id', decisionId.toString()],
+			]),
+		});
+	}
+
+	private async refreshIpBlockExemptEmails(): Promise<void> {
+		await ipBlockExemptEmailCache.refresh();
+		await this.deps.apiContext.services.cache.publish(IP_BLOCK_EXEMPT_EMAILS_REFRESH_CHANNEL, 'refresh');
 	}
 
 	async banEmail(
@@ -973,6 +1058,16 @@ export class AdminBanManagementService {
 			}
 			case 'trusted-email-domain':
 				return this.loadSourceEntries(listType);
+			case 'ip-block-exempt-email': {
+				const entries = await loadIpBlockExemptEmails();
+				return entries.map((entry) =>
+					createBlocklistEntry(listType, entry.email, {
+						expires_at: toIsoOrNull(entry.expiresAt),
+						created_at: toIsoOrNull(entry.createdAt),
+						created_by_user_id: toSnowflakeString(entry.createdBy),
+					}),
+				);
+			}
 			case 'phrase': {
 				const rows = await adminRepository.loadAllBannedPhrases();
 				return rows.map((value) => createBlocklistEntry(listType, value));

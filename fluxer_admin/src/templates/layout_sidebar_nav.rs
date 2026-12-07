@@ -141,6 +141,12 @@ pub const NAV_SECTIONS: &[NavSection] = &[
                     acl::BAN_PHRASE_REMOVE
                 ]
             ),
+            item!(
+                "IP Block Exemptions",
+                "/ip-block-exemptions",
+                "ip-block-exemptions",
+                [acl::BAN_IP_CHECK, acl::BAN_IP_ADD, acl::BAN_IP_REMOVE]
+            ),
         ],
     },
     NavSection {

@@ -505,6 +505,7 @@
 	"operator_pass.withdrawal_unavailable": "此購買已無法在此處撤回。",
 	"permissions.global_ip_banned": "{reason, select, shown {由於有違反規則的活動，{product_name} 已封鎖來自此網路的存取。} other {{product_name} 已封鎖來自此網路的存取。}}如果您與他人共用此網路，例如在學校、在公司、使用公共 Wi-Fi、透過電信業者或 VPN 上網，這項封鎖可能與您無關。最快的解決方法是切換網路，例如改用行動數據而非 Wi-Fi，或開啟或關閉 VPN。{appealEmail, select, null {} other {如果您認為這項封鎖有誤，請寄信至 {appealEmail}，並附上您的 IP 位址 {ipAddress}。}}",
 	"permissions.global_ip_temporarily_banned": "{reason, select, shown {由於有違反規則的活動，{product_name} 已封鎖來自此網路的存取。} other {{product_name} 已封鎖來自此網路的存取。}}這項封鎖將於 {expiresAt} 結束。如果您與他人共用此網路，例如在學校、在公司、使用公共 Wi-Fi、透過電信業者或 VPN 上網，這項封鎖可能與您無關。最快的解決方法是切換網路，例如改用行動數據而非 Wi-Fi，或開啟或關閉 VPN。{appealEmail, select, null {} other {如果您認為這項封鎖有誤，請寄信至 {appealEmail}，並附上您的 IP 位址 {ipAddress}。}}",
+	"permissions.global_network_not_allowed": "{product_name} 不允許從此網路註冊或登入。如需使用 {product_name}，請改用其他網路連線。{appealEmail, select, null {} other {如需協助，請寄信至 {appealEmail}。}}",
 	"permissions.missing_access": "您沒有權限使用此資源或功能。",
 	"permissions.missing_permissions": "您沒有執行此動作所需的權限。",
 	"permissions.user_banned_from_guild": "此使用者已遭此社群停權。",

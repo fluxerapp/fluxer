@@ -37,7 +37,7 @@ const SKIP_PATHS = new Set([
 ]);
 const SESSION_TOKEN_PATTERN = /^flx_[A-Za-z0-9]{36}$/;
 
-function parseAuthHeader(authHeader?: string | null): ParsedAuthHeader | null {
+export function parseAuthHeader(authHeader?: string | null): ParsedAuthHeader | null {
 	if (!authHeader) return null;
 	if (authHeader !== authHeader.trim()) return null;
 	const normalized = authHeader;

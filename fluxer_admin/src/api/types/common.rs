@@ -328,6 +328,8 @@ pub struct BlocklistEntry {
     pub category: Option<String>,
     #[serde(default)]
     pub created_at: Option<String>,
+    #[serde(default)]
+    pub expires_at: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

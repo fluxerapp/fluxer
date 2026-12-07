@@ -6,11 +6,11 @@ description: The safety blocklists, their value forms, and the operations that m
 
 import RouteHeader from '@/components/RouteHeader.astro';
 
-Fluxer has nine blocklists. Eight of them block one kind of value, such as an IP address, a link or a file hash. The `trusted-email-domain` list works the other way and lets signed-in accounts at a domain skip the captcha.
+Fluxer has ten blocklists. Eight of them block one kind of value, such as an IP address, a link or a file hash. The `trusted-email-domain` list works the other way and lets signed-in accounts at a domain skip the captcha, and the `ip-block-exempt-email` list lets [chosen accounts](#ip-block-exemptions) use networks that an automated list blocks.
 
 ## Permissions
 
-Each list has three [Admin ACLs](/admin-api/#acl-registry) in the form `ban:<list>:<verb>`, with hyphens in the list name written as underscores. For example, `url-domain` uses `ban:url_domain:check`.
+Each list has three [Admin ACLs](/admin-api/#acl-registry) in the form `ban:<list>:<verb>`, with hyphens in the list name written as underscores. For example, `url-domain` uses `ban:url_domain:check`. The `ip-block-exempt-email` list uses the `ip` ACLs.
 
 | Verb | Lets you |
 | --- | --- |
@@ -35,6 +35,7 @@ Fluxer normalises each value when you add or check it and stores the normalised 
 | file-sha | SHA-256 hashes of files blocked from upload |
 | avatar-hash | 8-character avatar hashes blocked from being set, with any `a_` prefix stripped |
 | profile-substring<sup>1</sup> | Substrings blocked from one [profile field](#profile-substring-scopes) |
+| ip-block-exempt-email | Email addresses whose accounts can use networks on an automated network list, sent as `exempt_email` with an optional `duration_hours` |
 
 <sup>1</sup> Matching ignores case, Unicode look-alike forms, and whitespace, punctuation or invisible characters placed between letters
 
@@ -47,6 +48,15 @@ A permanent suspension or an account deletion for a rule violation can block the
 - A decision takes over a plain entry that has an expiry, and keeps the later of the two expiries. Ending the decision also removes that block, so add it again if you still want it.
 - A permanent plain entry or another decision's entry is left as it is, and the request lists the address in `skipped_ips` as `already_blocked`.
 - Ending the decision or executing the account's deletion removes its entries.
+
+## IP block exemptions
+
+An automated network list, such as the `ip` entries a service writes as a named source, blocks sign-ups, sign-ins and requests from those addresses with 403 `GLOBAL_NETWORK_NOT_ALLOWED`. An `ip-block-exempt-email` entry lifts that block for one person:
+
+- Sign-up from such a network works when the address being registered is on the list.
+- Sign-in, requests with a session token and gateway connections work when the account's verified email is on the list.
+- `ip` entries added by staff and network blocks from decisions still apply, and so do captchas, phone verification and every other check.
+- An enforcement decision against the account removes its entry, and so does the expiry from `duration_hours`.
 
 ## Domain patterns
 
@@ -220,7 +230,7 @@ Returns a [blocklist object](#blocklist-object) for each blocklist. You need the
 
 | Field | Type | Description |
 | --- | --- | --- |
-| items | array[[blocklist](#blocklist-object) object] | All nine blocklists |
+| items | array[[blocklist](#blocklist-object) object] | All ten blocklists |
 
 ### Response
 

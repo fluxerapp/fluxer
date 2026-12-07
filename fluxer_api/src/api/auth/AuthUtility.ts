@@ -3,6 +3,7 @@
 import crypto from 'node:crypto';
 import {promisify} from 'node:util';
 import type {ApiContext} from '@app/api/ApiContext';
+import {isIpBlockExemptEmail, isIpBlockExemptUser} from '@app/api/ban/IpBlockExemptEmails';
 import {createNoticeLookupDeps, loadAccountNotice} from '@app/api/enforcement/EnforcementAccountNotice';
 import {EnforcementDecisionRepository} from '@app/api/enforcement/EnforcementDecisionRepository';
 import {createNetworkBlockError} from '@app/api/enforcement/NetworkBlockError';
@@ -79,13 +80,22 @@ export function assertNonBotUser(_ctx: ApiContext, user: User): void {
 	}
 }
 
-export function assertNetworkAllowed(ctx: ApiContext): void {
+export function assertNetworkAllowed(ctx: ApiContext, user: User | null = null): void {
 	const block = ctx.request.blockedNetworkSignIn;
-	if (block) throw createNetworkBlockError(block, ctx.request.locale);
+	if (!block) return;
+	if (block.listed && user !== null && isIpBlockExemptUser(user)) return;
+	throw createNetworkBlockError(block, ctx.request.locale);
+}
+
+export function assertNetworkAllowedForEmail(ctx: ApiContext, email: string | null | undefined): void {
+	const block = ctx.request.blockedNetworkSignIn;
+	if (!block) return;
+	if (block.listed && isIpBlockExemptEmail(email)) return;
+	throw createNetworkBlockError(block, ctx.request.locale);
 }
 
 export function assertMfaTicketAllowed(ctx: ApiContext, user: User): void {
-	if (!isSignInRefused(user)) assertNetworkAllowed(ctx);
+	if (!isSignInRefused(user)) assertNetworkAllowed(ctx, user);
 }
 
 const HOLDER_OR_HOUSEKEEPING_DELETION_REASONS: ReadonlySet<number> = new Set([
@@ -111,7 +121,7 @@ async function refuseRestrictedSignIn(ctx: ApiContext, user: User): Promise<neve
 
 export async function assertSignInAllowed(ctx: ApiContext, user: User): Promise<User> {
 	if (isSignInRefused(user)) await refuseRestrictedSignIn(ctx, user);
-	assertNetworkAllowed(ctx);
+	assertNetworkAllowed(ctx, user);
 	const expiry = await clearExpiredSuspension(
 		{users: ctx.services.users, repository: new EnforcementDecisionRepository()},
 		user,

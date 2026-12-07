@@ -10,6 +10,7 @@ import {
 	BanUrlDomainRequest,
 	BanUrlRequest,
 	CheckAvatarHashRequest,
+	IpBlockExemptEmailRequest,
 } from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import {createQueryIntegerType} from '@fluxer/schema/src/primitives/QueryValidators';
 import {createStringType, Int32Type, SnowflakeStringType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
@@ -26,6 +27,7 @@ export const AdminBlocklistListType = z
 		'file-sha',
 		'avatar-hash',
 		'profile-substring',
+		'ip-block-exempt-email',
 	])
 	.describe('The blocklist an entry belongs to');
 
@@ -161,6 +163,7 @@ export const AdminBlocklistEntryCreateRequest = z
 		BanFileShaRequest,
 		BanAvatarHashRequest,
 		BanProfileSubstringRequest,
+		IpBlockExemptEmailRequest,
 	])
 	.describe('The entry to add, in the shape the blocklist named by list_type accepts');
 
