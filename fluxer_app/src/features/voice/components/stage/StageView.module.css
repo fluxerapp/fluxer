@@ -12,13 +12,20 @@
 }
 
 .bodyFrame {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.bodyViewport {
 	position: relative;
 	flex: 1 1 auto;
 	min-height: 0;
 }
 
-.bodyFrame::before,
-.bodyFrame::after {
+.bodyViewport::before,
+.bodyViewport::after {
 	position: absolute;
 	inset-inline: 0;
 	z-index: 1;
@@ -29,19 +36,23 @@
 	transition: opacity 120ms ease-out;
 }
 
-.bodyFrame::before {
+.bodyViewport::before {
 	top: 0;
 	background: var(--voice-header-gradient);
 }
 
-.bodyFrame::after {
+.bodyViewport::after {
 	bottom: 0;
 	background: var(--voice-footer-gradient);
 }
 
-.bodyFrame[data-fade-top]::before,
-.bodyFrame[data-fade-bottom]::after {
+.bodyViewport[data-fade-top]::before,
+.bodyViewport[data-fade-bottom]::after {
 	opacity: 1;
+}
+
+.bodyViewport:has(+ .startPrompt)::after {
+	display: none;
 }
 
 .body {
@@ -218,22 +229,34 @@
 }
 
 .startPrompt {
-	position: absolute;
-	z-index: 2;
-	bottom: var(--spacing-3);
-	inset-inline: 0;
+	position: relative;
 	display: flex;
+	flex: none;
 	justify-content: center;
-	padding: 0 var(--stage-gutter);
+	padding: var(--spacing-2) var(--stage-gutter) var(--spacing-3);
+}
+
+.startPrompt::before {
+	position: absolute;
+	bottom: 100%;
+	inset-inline: 0;
+	z-index: 1;
+	height: var(--voice-edge-gradient-extension);
+	background: var(--voice-footer-gradient);
+	content: '';
+	opacity: 0;
 	pointer-events: none;
+	transition: opacity 120ms ease-out;
+}
+
+.bodyViewport[data-fade-bottom] + .startPrompt::before {
+	opacity: 1;
 }
 
 .startPromptBox {
 	width: 26rem;
 	max-width: 100%;
 	border-radius: var(--radius-xl);
-	box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, #000 28%, transparent);
-	pointer-events: auto;
 }
 
 .startPromptBox .option {
