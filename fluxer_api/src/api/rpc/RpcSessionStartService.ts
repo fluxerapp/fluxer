@@ -78,7 +78,11 @@ export class RpcSessionStartService {
 				request_id: null,
 			},
 		);
-		emitProductEvent('session.started', {user_id: startedUser.id.toString()}, {ip: clientIp});
+		emitProductEvent(
+			'session.started',
+			{user_id: startedUser.id.toString(), flags: startedUser.flags.toString()},
+			{ip: clientIp},
+		);
 		timings.timeSync('clear_expired_custom_status', () => {
 			const userSettings = userData.settings;
 			if (userSettings?.customStatus?.isExpired()) {

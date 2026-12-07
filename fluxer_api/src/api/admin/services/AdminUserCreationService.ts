@@ -163,7 +163,7 @@ export class AdminUserCreationService {
 		);
 		emitProductEvent(
 			'user.registered',
-			{user_id: user.id.toString(), method: 'admin', invite_code: null},
+			{user_id: user.id.toString(), method: 'admin', invite_code: null, username_user_chosen: true},
 			{naturalId: user.id.toString()},
 		);
 		if (email !== null && emailEnabled) {

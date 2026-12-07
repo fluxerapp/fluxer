@@ -501,6 +501,7 @@ async function createAccountUnlocked(
 	} else if (rawEmail) {
 		registrationMethod = 'other';
 	}
+	const usernameUserChosen = input.username != null || input.globalName != null;
 	await emitActivity(
 		'registration',
 		user.id.toString(),
@@ -510,7 +511,7 @@ async function createAccountUnlocked(
 			source,
 			email: rawEmail,
 			username,
-			username_user_chosen: input.username != null || input.globalName != null,
+			username_user_chosen: usernameUserChosen,
 			global_name: input.globalName ?? null,
 			locale: userLocale,
 			timezone: null,
@@ -524,7 +525,12 @@ async function createAccountUnlocked(
 	);
 	emitProductEvent(
 		'user.registered',
-		{user_id: user.id.toString(), method: registrationMethod, invite_code: input.inviteCode?.trim() || null},
+		{
+			user_id: user.id.toString(),
+			method: registrationMethod,
+			invite_code: input.inviteCode?.trim() || null,
+			username_user_chosen: usernameUserChosen,
+		},
 		{naturalId: user.id.toString()},
 	);
 	if (rawEmail && !input.emailProven && emailEnabled) {
