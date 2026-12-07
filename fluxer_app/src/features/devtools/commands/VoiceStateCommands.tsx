@@ -8,6 +8,7 @@ import {ensureNativePermission} from '@app/features/permissions/system/utils/Nat
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as SoundCommands from '@app/features/ui/commands/SoundCommands';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
+import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import {isVoicePermissionMuteActive} from '@app/features/voice/utils/VoicePermissionUtils';
@@ -155,6 +156,25 @@ const updateConnectionsProperty = async (
 
 export function getCurrentSelfMute(): boolean {
 	return LocalVoiceState.getSelfMute();
+}
+
+export interface SelfMicrophoneState {
+	readonly muted: boolean;
+	readonly locked: boolean;
+}
+
+export function getSelfMicrophoneState(connectionId: string | null): SelfMicrophoneState {
+	if (connectionId === null || connectionId === VoiceRuntime.connectionId) {
+		const audio = getEffectiveAudioState();
+		return {muted: audio.effectiveMute, locked: audio.serverMute || audio.serverDeaf};
+	}
+	const voiceState = VoiceRuntime.getVoiceStateByConnectionId(connectionId);
+	if (!voiceState) return {muted: false, locked: true};
+	const locked =
+		voiceState.mute ||
+		voiceState.deaf ||
+		isVoicePermissionMuteActive(voiceState, voiceState.guild_id, voiceState.channel_id);
+	return {muted: locked || voiceState.self_mute || voiceState.self_deaf, locked};
 }
 
 export function getSelfMuteForConnection(connectionId: string): boolean {
