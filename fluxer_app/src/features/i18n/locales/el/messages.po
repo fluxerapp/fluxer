@@ -12096,8 +12096,10 @@ msgstr "Δεν ήταν δυνατή η ενημέρωση της παράκαμ
 msgid "Couldn't update passkey two-factor authentication"
 msgstr "Δεν ήταν δυνατή η ενημέρωση του ελέγχου ταυτότητας δύο παραγόντων με κλειδί πρόσβασης"
 
+#. Error modal title shown when adding or removing a role on a community member fails.
 #. Error modal title shown when saving role changes fails.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
+#: src/features/member/commands/GuildMemberCommands.ts
 msgid "Couldn't update roles"
 msgstr "Δεν ήταν δυνατή η ενημέρωση των ρόλων"
 

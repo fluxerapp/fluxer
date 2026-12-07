@@ -25,6 +25,7 @@ import {
 import * as GuildMemberCommands from '@app/features/member/commands/GuildMemberCommands';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import MemberPendingEdits from '@app/features/member/state/MemberPendingEdits';
 import {BanMemberModal} from '@app/features/moderation/components/modals/BanMemberModal';
 import {KickMemberModal} from '@app/features/moderation/components/modals/KickMemberModal';
 import {RemoveTimeoutModal} from '@app/features/moderation/components/modals/RemoveTimeoutModal';
@@ -342,8 +343,8 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 		callId && participantIdentity ? CallMediaPrefs.isVideoDisabled(callId, participantIdentity) : false;
 	const pinnedParticipantIdentity = VoiceCallLayout.pinnedParticipantIdentity;
 	const pinnedParticipantSource = VoiceCallLayout.pinnedParticipantSource;
-	const memberMute = member?.mute ?? false;
-	const memberDeaf = member?.deaf ?? false;
+	const memberMute = MemberPendingEdits.value(guildId ?? '', user.id, 'mute', member?.mute ?? false);
+	const memberDeaf = MemberPendingEdits.value(guildId ?? '', user.id, 'deaf', member?.deaf ?? false);
 	const memberTimedOut = member?.isTimedOut() ?? false;
 	const directMessagesDisabled = RuntimeConfig.directMessagesDisabled;
 	const friendsDisabled = RuntimeConfig.friendsDisabled;
@@ -1300,15 +1301,10 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 						),
 						label: i18n._(VOICE_COMMUNITY_MUTE_DESCRIPTOR),
 						checked: isGuildMuted,
-						onChange: async (checked: boolean) => {
-							try {
-								await GuildMemberCommands.update(guildId, user.id, {mute: checked});
-								if (checked) SoundCommands.playSound(SoundType.Mute);
-								else SoundCommands.playSound(SoundType.Unmute);
-							} catch (error) {
-								logger.error('Failed to update community mute:', error);
-								showVoiceMemberModerationFailedModal(error, VOICE_COMMUNITY_MUTE_DESCRIPTOR);
-							}
+						onChange: (checked: boolean) => {
+							GuildMemberCommands.setVoiceModeration(guildId, user.id, 'mute', checked);
+							if (checked) SoundCommands.playSound(SoundType.Mute);
+							else SoundCommands.playSound(SoundType.Unmute);
 						},
 					});
 				}
@@ -1322,15 +1318,10 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 						),
 						label: i18n._(VOICE_COMMUNITY_DEAFEN_DESCRIPTOR),
 						checked: isGuildDeafened,
-						onChange: async (checked: boolean) => {
-							try {
-								await GuildMemberCommands.update(guildId, user.id, {deaf: checked});
-								if (checked) SoundCommands.playSound(SoundType.Deaf);
-								else SoundCommands.playSound(SoundType.Undeaf);
-							} catch (error) {
-								logger.error('Failed to update community deafen:', error);
-								showVoiceMemberModerationFailedModal(error, VOICE_COMMUNITY_DEAFEN_DESCRIPTOR);
-							}
+						onChange: (checked: boolean) => {
+							GuildMemberCommands.setVoiceModeration(guildId, user.id, 'deaf', checked);
+							if (checked) SoundCommands.playSound(SoundType.Deaf);
+							else SoundCommands.playSound(SoundType.Undeaf);
 						},
 					});
 				}

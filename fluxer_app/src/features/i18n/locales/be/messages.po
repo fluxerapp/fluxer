@@ -12093,8 +12093,10 @@ msgstr "Не ўдалося абнавіць абыход заглушэння �
 msgid "Couldn't update passkey two-factor authentication"
 msgstr "Не ўдалося абнавіць двухфактарную аўтэнтыфікацыю праз ключ доступу"
 
+#. Error modal title shown when adding or removing a role on a community member fails.
 #. Error modal title shown when saving role changes fails.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
+#: src/features/member/commands/GuildMemberCommands.ts
 msgid "Couldn't update roles"
 msgstr "Не ўдалося абнавіць ролі"
 

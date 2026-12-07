@@ -12089,8 +12089,10 @@ msgstr "Hindi ma-update ang bypass sa mention suppression"
 msgid "Couldn't update passkey two-factor authentication"
 msgstr "Hindi ma-update ang two-factor authentication gamit ang passkey"
 
+#. Error modal title shown when adding or removing a role on a community member fails.
 #. Error modal title shown when saving role changes fails.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
+#: src/features/member/commands/GuildMemberCommands.ts
 msgid "Couldn't update roles"
 msgstr "Hindi ma-update ang mga role"
 

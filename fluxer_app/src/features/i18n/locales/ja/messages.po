@@ -12096,8 +12096,10 @@ msgstr "メンション抑制のバイパスを更新できませんでした"
 msgid "Couldn't update passkey two-factor authentication"
 msgstr "パスキーの2段階認証を更新できませんでした"
 
+#. Error modal title shown when adding or removing a role on a community member fails.
 #. Error modal title shown when saving role changes fails.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
+#: src/features/member/commands/GuildMemberCommands.ts
 msgid "Couldn't update roles"
 msgstr "ロールを更新できませんでした"
 

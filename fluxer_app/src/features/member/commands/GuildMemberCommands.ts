@@ -1,13 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {showVoiceMemberModerationFailedModal} from '@app/features/app/components/alerts/VoiceMemberModerationFailedModal';
 import {Endpoints} from '@app/features/app/constants/Endpoints';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import MemberPendingEdits from '@app/features/member/state/MemberPendingEdits';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {
+	VOICE_COMMUNITY_DEAFEN_DESCRIPTOR,
+	VOICE_COMMUNITY_MUTE_DESCRIPTOR,
+} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import type {GuildMemberData} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
+import {msg} from '@lingui/core/macro';
 
 const logger = new Logger('GuildMembers');
+
+const ROLE_UPDATE_FAILED_DESCRIPTOR = msg({
+	message: "Couldn't update roles",
+	comment: 'Error modal title shown when adding or removing a role on a community member fails.',
+});
 
 type MemberUpdateParams = Partial<GuildMemberData> & {
 	channel_id?: string | null;
@@ -74,24 +86,35 @@ export async function update(guildId: string, userId: string, params: MemberUpda
 	}
 }
 
-export async function addRole(guildId: string, userId: string, roleId: string): Promise<void> {
-	try {
-		await requestRoleChange('add', guildId, userId, roleId);
-		logger.debug(`Added role ${roleId} to member ${userId} in guild ${guildId}`);
-	} catch (error) {
-		logger.error(`Failed to add role ${roleId} to member ${userId} in guild ${guildId}:`, error);
-		throw error;
-	}
+export function setRole(guildId: string, userId: string, roleId: string, hasRole: boolean): void {
+	MemberPendingEdits.submit(
+		guildId,
+		userId,
+		`role:${roleId}`,
+		hasRole,
+		(value) => requestRoleChange(value ? 'add' : 'remove', guildId, userId, roleId),
+		(error) => {
+			logger.error(`Failed to set role ${roleId} to ${hasRole} for member ${userId} in guild ${guildId}:`, error);
+			showVoiceMemberModerationFailedModal(error, ROLE_UPDATE_FAILED_DESCRIPTOR);
+		},
+	);
 }
 
-export async function removeRole(guildId: string, userId: string, roleId: string): Promise<void> {
-	try {
-		await requestRoleChange('remove', guildId, userId, roleId);
-		logger.debug(`Removed role ${roleId} from member ${userId} in guild ${guildId}`);
-	} catch (error) {
-		logger.error(`Failed to remove role ${roleId} from member ${userId} in guild ${guildId}:`, error);
-		throw error;
-	}
+export function setVoiceModeration(guildId: string, userId: string, field: 'mute' | 'deaf', value: boolean): void {
+	MemberPendingEdits.submit(
+		guildId,
+		userId,
+		field,
+		value,
+		(next) => requestMemberPatch(guildId, userId, field === 'mute' ? {mute: next} : {deaf: next}),
+		(error) => {
+			logger.error(`Failed to set ${field} to ${value} for member ${userId} in guild ${guildId}:`, error);
+			showVoiceMemberModerationFailedModal(
+				error,
+				field === 'mute' ? VOICE_COMMUNITY_MUTE_DESCRIPTOR : VOICE_COMMUNITY_DEAFEN_DESCRIPTOR,
+			);
+		},
+	);
 }
 
 export async function updateProfile(guildId: string, params: GuildProfilePatch): Promise<GuildMemberData> {
