@@ -39,5 +39,6 @@ pub fn a_lazy_request_is_timed_by_the_guild_test() {
     ),
   )
   let assert option.Some(_) = fake.await_event(member, "GUILD_SYNC", 1000)
+  fixture.sync(handle)
   assert observed("fluxer_gateway_guild_lazy_request_ms") - before == 1
 }
