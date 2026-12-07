@@ -18,6 +18,7 @@ import {OAuthConnectionController} from '@app/api/connection/OAuthConnectionCont
 import {DonationController} from '@app/api/donation/DonationController';
 import {DownloadController} from '@app/api/download/DownloadController';
 import {ExperimentController} from '@app/api/experiment/ExperimentController';
+import {registerExtensionRoutes} from '@app/api/extension/ExtensionRoutes';
 import {FavoriteGifController} from '@app/api/favorite_gif/FavoriteGifController';
 import {FavoriteMemeController} from '@app/api/favorite_meme/FavoriteMemeController';
 import {GatewayController} from '@app/api/gateway/GatewayController';
@@ -49,6 +50,7 @@ import {VoiceP2pConnectionReportController} from '@app/api/voice/VoiceP2pConnect
 import {WebhookController} from '@app/api/webhook/WebhookController';
 
 export function registerControllers(routes: HonoApp, config: APIConfig): void {
+	registerExtensionRoutes(routes);
 	InternalRpcController(routes);
 	OperatorPassInternalController(routes);
 	GatewayController(routes);

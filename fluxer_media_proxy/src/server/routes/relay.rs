@@ -361,9 +361,6 @@ fn relay_success_etag(
     if let Some(streamed) = streamed {
         validate_completed_relay_body(&streamed.failure, &streamed.progress, body_length)?;
     }
-    // Only the store's own entity tag goes back to the client, because that is the value S3 wants
-    // when the client completes a multipart upload. A tag invented here would be rejected there,
-    // so a store that returns none leaves the response without an ETag.
     Ok(upstream_etag.as_deref().map(relay_etag))
 }
 

@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "аватар",
 	"enforcement.profile_field.banner": "банер",
 	"enforcement.profile_field.bio": "опис профілю",
+	"enforcement.profile_field.custom_status": "власний статус",
 	"enforcement.profile_field.global_name": "ім'я для відображення",
 	"enforcement.profile_field.guild_avatar": "аватар у спільноті",
 	"enforcement.profile_field.guild_banner": "банер у спільноті",

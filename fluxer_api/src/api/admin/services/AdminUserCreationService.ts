@@ -10,6 +10,7 @@ import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {withAccountIdentitySetupLock} from '@app/api/instance/AccountIdentitySetupLock';
 import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
 import {clearUsedSetupToken} from '@app/api/instance/SetupToken';
@@ -159,6 +160,11 @@ export class AdminUserCreationService {
 			},
 			null,
 			user.id.toString(),
+		);
+		emitProductEvent(
+			'user.registered',
+			{user_id: user.id.toString(), method: 'admin', invite_code: null, username_user_chosen: true},
+			{naturalId: user.id.toString()},
 		);
 		if (email !== null && emailEnabled) {
 			await sendVerificationEmail(this.deps.apiContext, {user, email});

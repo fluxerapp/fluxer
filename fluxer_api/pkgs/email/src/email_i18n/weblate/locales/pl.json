@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Kwota",
 		"amount_value": "{interval, select, month {{amount} miesięcznie} year {{amount} rocznie} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Aby zatrzymać coroczną darowiznę, <cancel>anuluj ją tutaj</cancel>.} other {Aby zatrzymać comiesięczną darowiznę, <cancel>anuluj ją tutaj</cancel>.}} Ten link działa przez 7 dni.",
 		"cta": "{interval, select, month {Zarządzaj lub anuluj} year {Zarządzaj lub anuluj} other {Zarządzaj darowiznami}}",
 		"currency_label": "Waluta",
 		"date_label": "Data płatności",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Potwierdź płatność za darowiznę dla {product_name}} other {Płatność za darowiznę dla {product_name} nie powiodła się}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Aby zatrzymać coroczną darowiznę, <cancel>anuluj ją tutaj</cancel>.} other {Aby zatrzymać comiesięczną darowiznę, <cancel>anuluj ją tutaj</cancel>.}} Ten link działa przez 7 dni.",
 		"date_label": "Data płatności",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Potwierdzenie darowizny {documentNumber} jest załączone do tej wiadomości w pliku PDF.",

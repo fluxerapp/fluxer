@@ -14,6 +14,7 @@ import {UserMessageDeletionService} from '@app/api/channel/services/message/User
 import type {ConnectionRepository} from '@app/api/connection/ConnectionRepository';
 import {IP_BAN_REFRESH_CHANNEL} from '@app/api/constants/IpBan';
 import {EMPTY_USER_ROW} from '@app/api/database/types/UserTypes';
+import {deleteExtensionUserData} from '@app/api/extension/ExtensionLifecycle';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
 import {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -21,6 +22,7 @@ import {GuildMemberSearchIndexService} from '@app/api/guild/services/member/Guil
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
@@ -37,7 +39,6 @@ import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2Toke
 import {endOperatorPassesForDeletion} from '@app/api/operator_pass/OperatorPassHoldingService';
 import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
 import {isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
-import {deleteAllAppAttestKeys} from '@app/api/user/AgeRange';
 import {EntranceSoundRepository} from '@app/api/user/entrance_sound/EntranceSoundRepository';
 import {entranceSoundStorageKey} from '@app/api/user/entrance_sound/EntranceSoundService';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
@@ -519,7 +520,7 @@ export async function processUserDeletion(
 		revokeAllAuthSessions({users: userRepository, gateway: gatewayService}, userId),
 		userRepository.deleteAllMfaBackupCodes(userId),
 		userRepository.deleteAllWebAuthnCredentials(userId),
-		deleteAllAppAttestKeys(userId),
+		deleteExtensionUserData(userId),
 		deleteRecoveryKit(userId),
 		userRepository.deleteAllPushSubscriptions(userId),
 		userRepository.deleteAllRecentMentions(userId),
@@ -552,5 +553,6 @@ export async function processUserDeletion(
 			});
 	}
 	await emitActivity('account_deleted', userId.toString(), {user_id: userId.toString()}, null, userId.toString());
+	emitProductEvent('user.deleted', {user_id: userId.toString()}, {naturalId: userId.toString()});
 	Logger.debug({userId, deletionReasonCode}, 'User account anonymization completed successfully');
 }

@@ -223,6 +223,62 @@ export const UserWriteAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 		},
 	},
 	{
+		method: 'DELETE',
+		route: '/admin/users/:user_id/custom-status',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			await createBuilder(harness, target.token)
+				.patch('/users/@me/settings')
+				.body({custom_status: {text: 'Coverage status'}})
+				.expect(200)
+				.execute();
+			return {
+				request: {
+					path: `/admin/users/${target.userId}/custom-status`,
+					body: {basis: {type: 'holder_request'}},
+				},
+				expected: {
+					action: 'clear_custom_status',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {custom_status: 'Coverage status', basis: 'holder_request'},
+				},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: '/admin/users/:user_id/custom-status',
+		name: 'enforcement',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			await createBuilder(harness, target.token)
+				.patch('/users/@me/settings')
+				.body({custom_status: {text: 'Coverage status', emoji_name: '\u{1F525}'}})
+				.expect(200)
+				.execute();
+			return {
+				request: {
+					path: `/admin/users/${target.userId}/custom-status`,
+					body: {basis: {type: 'enforcement', decision: COVERAGE_DECISION}},
+				},
+				expected: {
+					action: 'clear_custom_status',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {
+						custom_status: '\u{1F525} Coverage status',
+						basis: 'enforcement',
+						decision_id: expect.any(String),
+						reason_code: DeletionReasons.SPAM.toString(),
+						kind: 'profile_reset',
+						notice_status: 'sent',
+					},
+				},
+			};
+		},
+	},
+	{
 		method: 'PUT',
 		route: '/admin/users/:user_id/bot-status',
 		async prepare({harness}) {
@@ -560,6 +616,42 @@ export const UserWriteAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 						cancelled_reason_code: DeletionReasons.USER_REQUESTED.toString(),
 						notice: 'account_deletion_cancelled',
 					},
+				},
+			};
+		},
+	},
+	{
+		method: 'POST',
+		route: '/admin/users/:user_id/message-deletion',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			return {
+				request: {path: `/admin/users/${target.userId}/message-deletion`, body: {archive: false}},
+				expected: {
+					action: 'schedule_bulk_message_deletion',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {scheduled_at: expect.any(String)},
+				},
+			};
+		},
+	},
+	{
+		method: 'PATCH',
+		route: '/admin/users/:user_id/restrictions',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			const until = new Date(Date.now() + 3_600_000).toISOString();
+			return {
+				request: {
+					path: `/admin/users/${target.userId}/restrictions`,
+					body: {new_conversations_limited_until: until},
+				},
+				expected: {
+					action: 'update_restrictions',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {new_conversations_limited_until: until},
 				},
 			};
 		},

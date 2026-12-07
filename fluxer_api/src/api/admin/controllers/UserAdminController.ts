@@ -6,6 +6,7 @@ import {mapUserToAdminResponse} from '@app/api/admin/models/UserTypes';
 import {createSignInLink} from '@app/api/auth/SignInLinks';
 import {createUserID} from '@app/api/BrandedTypes';
 import {enforcementActor} from '@app/api/enforcement/EnforcementActor';
+import {withAccountChangeSource} from '@app/api/infrastructure/activity/ActivityMeta';
 import {
 	RequireEmailAccountIdentity,
 	RequireUsernameAccountIdentity,
@@ -37,6 +38,9 @@ import {
 	AdminUserClearFieldsRequest,
 	AdminUserCreateRequest,
 	AdminUserCreateResponse,
+	AdminUserCustomStatusClearRequest,
+	AdminUserCustomStatusClearResponse,
+	AdminUserCustomStatusResponse,
 	AdminUserDeletionCancelRequest,
 	AdminUserDeletionScheduleRequest,
 	AdminUserDmChannelListQuery,
@@ -46,9 +50,11 @@ import {
 	AdminUserFlagsUpdateRequest,
 	AdminUserGuildListQuery,
 	AdminUserListQuery,
+	AdminUserMessageDeletionRequest,
 	AdminUserPremiumFlagsUpdateRequest,
 	AdminUserRelationshipCategoryQuery,
 	AdminUserRelationshipParam,
+	AdminUserRestrictionsRequest,
 	AdminUserSystemStatusRequest,
 	AdminUsersMeResponse,
 	AdminUserTraitsRequest,
@@ -716,6 +722,63 @@ export function UserAdminController(app: HonoApp) {
 			);
 		},
 	);
+	app.get(
+		'/admin/users/:user_id/custom-status',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_LOOKUP),
+		requireAdminACL(AdminACLs.USER_LOOKUP),
+		Validator('param', UserIdParam),
+		OpenAPI({
+			operationId: 'get_admin_user_custom_status',
+			summary: 'Get user custom status',
+			responseSchema: AdminUserCustomStatusResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+			description:
+				'Returns the custom status stored for the user right now, with its text, emoji and expiry time, and whether it has expired. Requires USER_LOOKUP permission.',
+		}),
+		async (ctx) => {
+			const {user_id: userId} = ctx.req.valid('param');
+			const response = await ctx.get('adminService').userService.profileService.getCustomStatus(createUserID(userId));
+			await recordAdminRead(ctx, {
+				targetType: 'user',
+				targetId: userId,
+				action: AdminAuditReadActions.GET_USER_CUSTOM_STATUS,
+				metadata: {has_custom_status: response.custom_status !== null, expired: response.expired},
+			});
+			return ctx.json(response);
+		},
+	);
+	app.delete(
+		'/admin/users/:user_id/custom-status',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
+		requireAdminACL(AdminACLs.USER_UPDATE_PROFILE),
+		Validator('param', UserIdParam),
+		Validator('json', AdminUserCustomStatusClearRequest),
+		OpenAPI({
+			operationId: 'clear_admin_user_custom_status',
+			summary: 'Clear user custom status',
+			responseSchema: AdminUserCustomStatusClearResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+			description:
+				"Clears the user's custom status as a normal settings update, so the user's sessions receive the settings update and other users see the presence change. Returns the custom status as it was before the request. When no custom status is set, or the stored one has expired, nothing changes, no decision is recorded and cleared is false. An enforcement basis saves the old status as evidence, records a profile reset decision and sends its notice by system DM and email, leaving out the system DM when the instance has direct messages turned off. Creates audit log entry. Requires USER_UPDATE_PROFILE permission.",
+		}),
+		async (ctx) => {
+			const {user_id: userId} = ctx.req.valid('param');
+			return ctx.json(
+				await ctx
+					.get('adminService')
+					.userService.profileService.clearCustomStatus(
+						createUserID(userId),
+						ctx.req.valid('json'),
+						enforcementActor(ctx),
+						ctx.get('userService').accountService.settingsService,
+					),
+			);
+		},
+	);
 	app.put(
 		'/admin/users/:user_id/bot-status',
 		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
@@ -1170,6 +1233,46 @@ export function UserAdminController(app: HonoApp) {
 						ctx.req.valid('json'),
 						enforcementActor(ctx),
 					),
+			);
+		},
+	);
+	app.post(
+		'/admin/users/:user_id/message-deletion',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
+		requireAdminACL(AdminACLs.MESSAGE_SHRED),
+		Validator('param', UserIdParam),
+		Validator('json', AdminUserMessageDeletionRequest),
+		async (ctx) => {
+			const {user_id: userId} = ctx.req.valid('param');
+			return ctx.json(
+				await withAccountChangeSource('action', () =>
+					ctx
+						.get('adminService')
+						.restrictionService.scheduleMessageDeletion(createUserID(userId), ctx.req.valid('json'), {
+							adminUserId: ctx.get('adminUserId'),
+							auditLogReason: ctx.get('auditLogReason'),
+							acls: ctx.get('adminUserAcls'),
+						}),
+				),
+			);
+		},
+	);
+	app.patch(
+		'/admin/users/:user_id/restrictions',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
+		requireAdminACL(AdminACLs.USER_UPDATE_FLAGS),
+		Validator('param', UserIdParam),
+		Validator('json', AdminUserRestrictionsRequest),
+		async (ctx) => {
+			const {user_id: userId} = ctx.req.valid('param');
+			return ctx.json(
+				await withAccountChangeSource('action', () =>
+					ctx.get('adminService').restrictionService.updateRestrictions(createUserID(userId), ctx.req.valid('json'), {
+						adminUserId: ctx.get('adminUserId'),
+						auditLogReason: ctx.get('auditLogReason'),
+						acls: ctx.get('adminUserAcls'),
+					}),
+				),
 			);
 		},
 	);

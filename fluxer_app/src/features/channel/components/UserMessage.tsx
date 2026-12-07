@@ -312,7 +312,6 @@ export const UserMessage = observer(() => {
 		return (
 			<div
 				className={clsx(markupStyles.markup)}
-				dir="auto"
 				data-search-highlight-scope="message"
 				data-flx="channel.user-message.render-message-content.div"
 				{...messageContentCopyBlockProps(contentCopyText)}
@@ -448,7 +447,6 @@ export const UserMessage = observer(() => {
 					<div className={styles.messageText} data-flx="channel.user-message.message-text">
 						<div
 							className={clsx(markupStyles.markup)}
-							dir="auto"
 							data-search-highlight-scope="message"
 							data-flx="channel.user-message.div"
 							{...messageContentCopyBlockProps(contentCopyText)}
@@ -614,11 +612,13 @@ export const UserMessage = observer(() => {
 							>
 								{showMetadata && compactAuthorPrefix}
 								{!shouldHideContent && (
-									<SafeMarkdown
-										content={getDisplayedContent(message, i18n)}
-										options={markdownOptions}
-										data-flx="channel.user-message.safe-markdown--2"
-									/>
+									<span className={styles.compactMessageText} data-flx="channel.user-message.compact-message-text">
+										<SafeMarkdown
+											content={getDisplayedContent(message, i18n)}
+											options={markdownOptions}
+											data-flx="channel.user-message.safe-markdown--2"
+										/>
+									</span>
 								)}
 								{(message.editedTimestamp || message.isEditing) &&
 									(message.isEditing ? (

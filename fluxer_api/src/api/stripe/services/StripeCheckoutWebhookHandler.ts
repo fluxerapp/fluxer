@@ -690,15 +690,15 @@ export class StripeCheckoutWebhookHandler {
 	}
 
 	private async handleDonationCheckoutCompleted(session: Stripe.Checkout.Session): Promise<void> {
-		const email = session.metadata?.donation_email?.trim().toLowerCase();
+		const email = (session.metadata?.donation_email || session.customer_details?.email)?.trim().toLowerCase();
 		if (!email) {
-			Logger.error({sessionId: session.id}, 'Donation checkout missing email in metadata');
+			Logger.error({sessionId: session.id}, 'Donation checkout has no email in metadata or customer details');
 			throw new StripeError('Donation checkout missing email');
 		}
 		await this.donationFulfilment.registerDonation(session, {
 			email,
 			locale: session.metadata?.donation_locale ?? null,
-			isBusiness: session.metadata?.is_business === 'true',
+			isBusiness: (session.customer_details?.tax_ids?.length ?? 0) > 0,
 		});
 	}
 

@@ -1,7 +1,9 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Default from '@astrojs/starlight/components/Head.astro';
+import {anchorMoves} from '@/components/AnchorMoves';
 import ScrollRegions from '@/components/ScrollRegions.astro';
+import {withBase} from '@/components/Sections';
 import LatinFontFaces from '@/fonts/LatinFontFaces.astro';
 import {docsSearchIndexing} from '@/server/DocsConfig';
 
@@ -13,9 +15,21 @@ function resolveRobotsDirective(searchIndexingEnabled: boolean): string {
 }
 
 const robots = resolveRobotsDirective(docsSearchIndexing());
+const moves = anchorMoves[Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length)];
+const targets = moves && Object.fromEntries(Object.entries(moves).map(([id, href]) => [id, withBase(href)]));
 ---
 
 <Default />
+{
+	targets && (
+		<script is:inline data-targets={JSON.stringify(targets)}>
+			(() => {
+				const target = JSON.parse(document.currentScript.dataset.targets)[decodeURIComponent(location.hash.slice(1))];
+				if (target) location.replace(target);
+			})();
+		</script>
+	)
+}
 <link rel="expect" href="#flx-content-end" blocking="render" />
 <script is:inline>
 	(() => {

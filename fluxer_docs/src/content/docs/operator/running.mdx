@@ -8,7 +8,7 @@ import {Tabs, TabItem} from '@astrojs/starlight/components';
 
 A few commands check on Fluxer, read its logs, restart parts of it and help people back into their accounts. Pick the tab for the way you run Fluxer.
 
-## Where the commands run
+## <span id="manage-it-without-rexctl"></span>Where the commands run
 
 | How you run Fluxer | What to use |
 | --- | --- |
@@ -20,7 +20,7 @@ A few commands check on Fluxer, read its logs, restart parts of it and help peop
 
 Root manages a rexctl install on systemd, so its rexctl commands need `sudo`. With Podman without root, the instance belongs to your account, so leave out `sudo`. With rexctl on systemd, you can also use the plain systemd commands `systemctl status fluxer` and `journalctl -u fluxer`.
 
-## Status
+## <span id="when-something-is-wrong"></span>Status
 
 <Tabs syncKey="runtime">
 <TabItem label="Docker">
@@ -159,7 +159,7 @@ rexctl restart gateway
 </TabItem>
 </Tabs>
 
-## Stop and start
+## <span id="start-with-the-machine"></span>Stop and start
 
 <Tabs syncKey="runtime">
 <TabItem label="Docker">
@@ -200,7 +200,7 @@ rexctl start
 
 Fluxer stops every part and PostgreSQL last, which can take up to 130 seconds. Give it that long, and never stop it with `docker rm -f` or `kill -9`.
 
-## Invite people
+## <span id="manage-people"></span>Invite people
 
 A new instance lets only people with an invite link create an account. There are two kinds of invite link, and new people usually need both:
 

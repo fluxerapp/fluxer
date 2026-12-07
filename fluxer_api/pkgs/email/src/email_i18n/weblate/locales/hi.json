@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "राशि",
 		"amount_value": "{interval, select, month {{amount} प्रति माह} year {{amount} प्रति वर्ष} other {{amount}}}",
+		"cancel_note": "{interval, select, year {अपना सालाना दान बंद करने के लिए <cancel>यहां रद्द करें</cancel>।} other {अपना मासिक दान बंद करने के लिए <cancel>यहां रद्द करें</cancel>।}} यह लिंक 7 दिन तक काम करेगा।",
 		"cta": "{interval, select, month {मैनेज करें या रद्द करें} year {मैनेज करें या रद्द करें} other {दान मैनेज करें}}",
 		"currency_label": "मुद्रा",
 		"date_label": "भुगतान की तारीख",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {अपने {product_name} दान के भुगतान की पुष्टि करें} other {आपके {product_name} दान का भुगतान नहीं हो पाया}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {अपना सालाना दान बंद करने के लिए <cancel>यहां रद्द करें</cancel>।} other {अपना मासिक दान बंद करने के लिए <cancel>यहां रद्द करें</cancel>।}} यह लिंक 7 दिन तक काम करेगा।",
 		"date_label": "भुगतान की तारीख",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "आपके दान की रसीद {documentNumber} इस ईमेल के साथ PDF के रूप में अटैच है।",

@@ -26,6 +26,7 @@ import fluxer_gateway/gateway/resume
 import fluxer_gateway/gateway/resume_log
 import fluxer_gateway/gateway/socket_metrics.{type ConnectionState, type Hold}
 import fluxer_gateway/gateway/start_limit
+import fluxer_gateway/gateway/token_owners
 import fluxer_gateway/gateway/voice_ops.{type VoiceOps}
 import fluxer_gateway/gateway/ws/link.{type Link}
 import fluxer_gateway/presence/protocol
@@ -712,7 +713,11 @@ fn handle_identify(
         }
         Ok(ident) ->
           case
-            start_limit.check(ident.token, ident.shard, clock.monotonic_ms())
+            start_limit.check(
+              token_owners.key(ident.token),
+              ident.shard,
+              clock.monotonic_ms(),
+            )
           {
             start_limit.Limited(retry_after_ms) -> {
               metrics.counter(
@@ -721,8 +726,9 @@ fn handle_identify(
                 1,
               )
               socket_metrics.identified(socket_metrics.IdentifyRateLimited)
+              let hint = encode.identify_rate_limited(retry_after_ms)
               close(
-                state,
+                result.unwrap(send_frame(state, hint), state),
                 error.CloseRateLimited,
                 "Session starts rate limited, retry after "
                   <> int.to_string({ retry_after_ms + 999 } / 1000)
@@ -951,7 +957,7 @@ fn handle_resume(
             }
             Ok(id) -> {
               let state =
-                State(..state, resume_token: Some(start_limit.token_key(token)))
+                State(..state, resume_token: Some(token_owners.key(token)))
               let #(state, timeout) = new_token(release_hold(state))
               manager.resume(
                 id,
@@ -1176,7 +1182,7 @@ fn send_session_frame(state: State, frame: Outbound) -> State {
         "READY" -> {
           garbage_collect()
           State(
-            ..learn_start(state, payload),
+            ..session_ready(state, payload),
             identify_at: elapsed(
               state.identify_at,
               socket_metrics.identify_to_ready,
@@ -1208,19 +1214,19 @@ fn send_session_frame(state: State, frame: Outbound) -> State {
   }
 }
 
-fn learn_start(state: State, ready: RawJson) -> State {
+fn session_ready(state: State, ready: RawJson) -> State {
   case state.start, state.attached {
     Some(pending), Some(Attached(ref:, ..)) -> {
-      start_limit.learn(pending, ref.user, staff(ready), clock.monotonic_ms())
+      start_limit.ready(pending, ref.user, bot(ready), clock.monotonic_ms())
       State(..state, start: None)
     }
     _, _ -> state
   }
 }
 
-fn staff(ready: RawJson) -> Bool {
+fn bot(ready: RawJson) -> Bool {
   raw_json.field(ready, "user")
-  |> result.try(raw_json.field(_, "is_staff"))
+  |> result.try(raw_json.field(_, "bot"))
   |> result.map(raw_json.to_bits)
   == Ok(<<"true":utf8>>)
 }
@@ -1404,7 +1410,7 @@ fn resume_reply(state: State, reply: Result(SessionRef, ResumeError)) -> State {
 fn log_resume_failure(state: State, reason: String) -> Nil {
   resume_log.failed(
     reason,
-    option.then(state.resume_token, start_limit.owner),
+    option.then(state.resume_token, token_owners.owner),
     state.config.peer_ip,
   )
 }

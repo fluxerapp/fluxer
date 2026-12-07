@@ -5,6 +5,7 @@ import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository'
 import {sanitizeExpiredPremiumMemberPerks} from '@app/api/guild/services/member/PremiumMemberSanitization';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {getCachedTagStyle} from '@app/api/instance/AccountIdentityModeCache';
@@ -76,6 +77,11 @@ export class RpcSessionStartService {
 				channel: 'other',
 				request_id: null,
 			},
+		);
+		emitProductEvent(
+			'session.started',
+			{user_id: startedUser.id.toString(), flags: startedUser.flags.toString()},
+			{ip: clientIp},
 		);
 		timings.timeSync('clear_expired_custom_status', () => {
 			const userSettings = userData.settings;

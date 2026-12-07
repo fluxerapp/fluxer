@@ -12,7 +12,11 @@ import {sendVerificationEmail} from '@app/api/auth/AuthEmail';
 import * as AuthPassword from '@app/api/auth/AuthPassword';
 import * as AuthSession from '@app/api/auth/AuthSession';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
-import {assertEmailNotBlocklisted, assertMailHostsNotBlocklisted} from '@app/api/auth/EmailBlocklist';
+import {
+	assertEmailNotBlocklisted,
+	assertEmailTopLevelDomainAllowed,
+	assertMailHostsNotBlocklisted,
+} from '@app/api/auth/EmailBlocklist';
 import {
 	getLocalPartAtInstance,
 	getPrimaryInstanceHost,
@@ -23,9 +27,9 @@ import type {APIConfig} from '@app/api/config/APIConfig';
 import type {LocalDate} from '@app/api/database/LocalDate';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {RegMethod} from '@app/api/infrastructure/activity/Contract.generated';
 import {isBlockedEmailDomain} from '@app/api/infrastructure/activity/SharedLists';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {KVActivityTracker} from '@app/api/infrastructure/KVActivityTracker';
 import {withAccountIdentitySetupLock} from '@app/api/instance/AccountIdentitySetupLock';
 import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
@@ -91,6 +95,8 @@ import type {RegisterRequest} from '@fluxer/schema/src/domains/auth/AuthSchemas'
 import type {GuildEntryResult} from '@fluxer/schema/src/domains/user/AccountSchemas';
 import {UsernameType} from '@fluxer/schema/src/primitives/UserValidators';
 import {ms} from 'itty-time';
+
+type RegMethod = 'password' | 'unclaimed' | 'oauth' | 'email_code' | 'other';
 
 const DERIVED_USERNAME_ATTEMPTS = 5;
 
@@ -209,6 +215,7 @@ export async function register(
 	{data, request, requestCache, tierContext}: RegisterParams,
 ): Promise<AccountCreationResult> {
 	const {config} = ctx.services;
+	AuthUtility.assertNetworkAllowedForEmail(ctx, data.email);
 	const clientIp = requireConfiguredClientIp(request, config.proxy);
 	return await createAccount(ctx, deps, {
 		input: {
@@ -494,6 +501,7 @@ async function createAccountUnlocked(
 	} else if (rawEmail) {
 		registrationMethod = 'other';
 	}
+	const usernameUserChosen = input.username != null || input.globalName != null;
 	await emitActivity(
 		'registration',
 		user.id.toString(),
@@ -503,7 +511,7 @@ async function createAccountUnlocked(
 			source,
 			email: rawEmail,
 			username,
-			username_user_chosen: input.username != null || input.globalName != null,
+			username_user_chosen: usernameUserChosen,
 			global_name: input.globalName ?? null,
 			locale: userLocale,
 			timezone: null,
@@ -514,6 +522,16 @@ async function createAccountUnlocked(
 		},
 		null,
 		user.id.toString(),
+	);
+	emitProductEvent(
+		'user.registered',
+		{
+			user_id: user.id.toString(),
+			method: registrationMethod,
+			invite_code: input.inviteCode?.trim() || null,
+			username_user_chosen: usernameUserChosen,
+		},
+		{naturalId: user.id.toString()},
 	);
 	if (rawEmail && !input.emailProven && emailEnabled) {
 		await sendVerificationEmail(ctx, {user, email: rawEmail});
@@ -567,6 +585,7 @@ async function assertRegistrationEmailNotBlocked(email: string): Promise<void> {
 	if (isBlockedEmailDomain(extractEmailDomain(email))) {
 		throw InputValidationError.fromCode('email', ValidationErrorCodes.INVALID_EMAIL_ADDRESS);
 	}
+	await assertEmailTopLevelDomainAllowed(email, 'email');
 	await assertEmailNotBlocklisted(email, 'email');
 }
 

@@ -10,6 +10,7 @@ pub mod json;
 pub mod links;
 pub mod native;
 pub mod normalize;
+mod outer;
 pub mod parser;
 pub mod plaintext;
 mod scan;

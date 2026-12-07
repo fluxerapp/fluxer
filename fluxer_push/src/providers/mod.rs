@@ -6,7 +6,6 @@ pub mod own_relay;
 pub mod web_push;
 
 use crate::metrics::{DeliveryRoute, Provider, SendResult, elapsed_ms};
-use crate::payload;
 use crate::relay;
 use crate::server::AppState;
 use crate::subscription::{Platform, Subscription};
@@ -106,10 +105,8 @@ pub async fn send(state: &AppState, sub: &Subscription, envelope: &Value) -> Sen
                 None => web_push::send(state, sub, envelope).await,
             },
             (Route::WebPush, None) => web_push::send(state, sub, envelope).await,
-            (Route::LegacyApns, _) => {
-                apns::send(state, sub, &payload::content_free(envelope)).await
-            }
-            (Route::LegacyFcm, _) => fcm::send(state, sub, &payload::content_free(envelope)).await,
+            (Route::LegacyApns, _) => apns::send(state, sub, envelope).await,
+            (Route::LegacyFcm, _) => fcm::send(state, sub, envelope).await,
         }
     };
     state.metrics.record_send(

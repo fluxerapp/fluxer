@@ -18,7 +18,7 @@ People create an account with an email address, a username and a password.
 
 The instance sends email to confirm addresses and reset passwords. Until email works, you can [create a reset link](#lost-passwords) for someone.
 
-## Single sign-on
+## <span id="changing-the-issuer"></span>Single sign-on
 
 People can sign in through your own identity provider, such as Authentik or Keycloak, over OpenID Connect. In the admin panel, open the "Single Sign-On (SSO)" card on the "Instance Config" page, fill in your provider's details, register the "Redirect URI" it shows with your provider and turn on "Enable SSO".
 
@@ -43,7 +43,7 @@ In single-community mode, "Community Roles From Groups" maps your provider's gro
 
 Keycloak leaves it out for people in no groups, and Entra for people in too many.
 
-### Settings
+### <span id="more-settings"></span>Settings
 
 You can also set single sign-on in `fluxer.env`, or under `config` in the Helm chart with the client secret in `existingSecret`. A value saved in the admin panel wins over both.
 

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::app_attest::{AgeFloor, AppAttestRejection, ChallengePurpose};
-use crate::play_integrity::PlayIntegrityRejection;
 use crate::pseudonym::pseudonym;
 use fluxer_common::user_flags::AccountStanding;
 #[cfg(test)]
@@ -29,36 +27,6 @@ pub enum UserRequest {
         #[serde(deserialize_with = "deserialize_i64_from_number_or_string")]
         user_id: i64,
     },
-    AppAttestCreateChallenge {
-        #[serde(deserialize_with = "deserialize_i64_from_number_or_string")]
-        user_id: i64,
-        purpose: ChallengePurpose,
-    },
-    AppAttestRegisterKey {
-        #[serde(deserialize_with = "deserialize_i64_from_number_or_string")]
-        user_id: i64,
-        key_id: String,
-        attestation_base64: String,
-        challenge: String,
-    },
-    AppAttestSubmitAge {
-        #[serde(deserialize_with = "deserialize_i64_from_number_or_string")]
-        user_id: i64,
-        key_id: String,
-        assertion_base64: String,
-        client_data_base64: String,
-    },
-    PlayIntegrityCreateChallenge {
-        #[serde(deserialize_with = "deserialize_i64_from_number_or_string")]
-        user_id: i64,
-    },
-    PlayIntegritySubmitAge {
-        #[serde(deserialize_with = "deserialize_i64_from_number_or_string")]
-        user_id: i64,
-        package_name: String,
-        integrity_token: String,
-        client_data_base64: String,
-    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -67,21 +35,6 @@ pub enum UserResponse {
     FoundPartials(Vec<UserPartial>),
     FoundApiPartials(Vec<ApiUserPartial>),
     Invalidated,
-    AppAttestChallenge {
-        challenge: String,
-        expires_at: String,
-    },
-    AppAttestKeyRegistered,
-    AppAttestAgeAccepted {
-        age_floor: AgeFloor,
-        attested_at: String,
-    },
-    AppAttestRejected {
-        code: AppAttestRejection,
-    },
-    PlayIntegrityRejected {
-        code: PlayIntegrityRejection,
-    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -245,57 +198,6 @@ mod tests {
                     "flags": 1
                 }]
             })
-        );
-    }
-
-    #[test]
-    fn app_attest_messages_match_the_api_contract() {
-        let request: UserRequest = serde_json::from_value(json!({
-            "op": "AppAttestSubmitAge",
-            "user_id": "9007199254740993",
-            "key_id": "a2V5",
-            "assertion_base64": "YXNzZXJ0aW9u",
-            "client_data_base64": "e30="
-        }))
-        .unwrap();
-        assert!(matches!(
-            request,
-            UserRequest::AppAttestSubmitAge {
-                user_id: 9007199254740993,
-                ..
-            }
-        ));
-        let request: UserRequest = serde_json::from_value(json!({
-            "op": "AppAttestCreateChallenge",
-            "user_id": 42,
-            "purpose": "assert"
-        }))
-        .unwrap();
-        assert!(matches!(
-            request,
-            UserRequest::AppAttestCreateChallenge {
-                user_id: 42,
-                purpose: ChallengePurpose::Assert
-            }
-        ));
-        assert_eq!(
-            serde_json::to_value(UserResponse::AppAttestAgeAccepted {
-                age_floor: AgeFloor::UnderMinimum,
-                attested_at: "2026-11-05T12:00:00.000Z".to_owned(),
-            })
-            .unwrap(),
-            json!({"AppAttestAgeAccepted": {"age_floor": "under_minimum", "attested_at": "2026-11-05T12:00:00.000Z"}})
-        );
-        assert_eq!(
-            serde_json::to_value(UserResponse::AppAttestKeyRegistered).unwrap(),
-            json!("AppAttestKeyRegistered")
-        );
-        assert_eq!(
-            serde_json::to_value(UserResponse::AppAttestRejected {
-                code: AppAttestRejection::NotConfigured,
-            })
-            .unwrap(),
-            json!({"AppAttestRejected": {"code": "not_configured"}})
         );
     }
 }

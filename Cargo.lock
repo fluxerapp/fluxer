@@ -2318,16 +2318,12 @@ name = "fluxer-users"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "base64 0.23.1",
  "chrono",
- "ciborium",
  "fluxer-svc",
  "fluxer_common",
  "futures",
  "hmac",
  "moka",
- "reqwest",
- "ring",
  "scylla",
  "serde",
  "serde_json",
@@ -2335,7 +2331,6 @@ dependencies = [
  "tokio",
  "tokio-util",
  "tracing",
- "x509-cert",
 ]
 
 [[package]]

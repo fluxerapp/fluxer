@@ -17,6 +17,7 @@ import {
 	SkippedNetworkBlock,
 } from '@fluxer/schema/src/domains/admin/EnforcementSchemas';
 import {AdminProfileBadgeResponse} from '@fluxer/schema/src/domains/user/ProfileBadgeSchemas';
+import {CustomStatusResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {CalendarDateType} from '@fluxer/schema/src/primitives/DateValidators';
 import {createQueryIntegerType, QueryBooleanType} from '@fluxer/schema/src/primitives/QueryValidators';
 import {
@@ -638,6 +639,31 @@ export const AdminUserClearFieldsRequest = z.object({
 
 export type AdminUserClearFieldsRequest = z.infer<typeof AdminUserClearFieldsRequest>;
 
+export const AdminUserCustomStatusResponse = z.object({
+	custom_status: CustomStatusResponse.nullable().describe(
+		'The custom status stored for the user, or null when none is set',
+	),
+	expired: z.boolean().describe('Whether the stored custom status has passed its expiry time and is no longer shown'),
+});
+
+export type AdminUserCustomStatusResponse = z.infer<typeof AdminUserCustomStatusResponse>;
+
+export const AdminUserCustomStatusClearResponse = AdminUserCustomStatusResponse.extend({
+	cleared: z
+		.boolean()
+		.describe(
+			'Whether the custom status was cleared. False when none was set or the stored one had expired, and then nothing changed',
+		),
+});
+
+export type AdminUserCustomStatusClearResponse = z.infer<typeof AdminUserCustomStatusClearResponse>;
+
+export const AdminUserCustomStatusClearRequest = z.object({
+	basis: ModerationBasis,
+});
+
+export type AdminUserCustomStatusClearRequest = z.infer<typeof AdminUserCustomStatusClearRequest>;
+
 export const AdminUserBotStatusRequest = SetUserBotStatusRequest.omit({user_id: true});
 
 export type AdminUserBotStatusRequest = z.infer<typeof AdminUserBotStatusRequest>;
@@ -711,3 +737,35 @@ export type AdminUserDobUpdateRequest = z.infer<typeof AdminUserDobUpdateRequest
 export const AdminUserDmChannelListResponse = z.union([ListUserDmChannelsResponse, ListUserGroupDmChannelsResponse]);
 
 export type AdminUserDmChannelListResponse = z.infer<typeof AdminUserDmChannelListResponse>;
+
+export const AdminUserRestrictionsRequest = z
+	.object({
+		content_hidden_since: z.iso
+			.datetime()
+			.nullable()
+			.optional()
+			.describe(
+				'Hide the messages the user sent from this time on and remove them from open clients. An earlier time already set is kept. null shows them again',
+			),
+		new_conversations_limited_until: z.iso
+			.datetime()
+			.nullable()
+			.optional()
+			.describe(
+				'Stop the user from opening new direct message conversations until this time, at most 7 days away. null lifts the limit',
+			),
+	})
+	.refine((value) => value.content_hidden_since !== undefined || value.new_conversations_limited_until !== undefined, {
+		message: 'Set content_hidden_since or new_conversations_limited_until',
+	});
+
+export type AdminUserRestrictionsRequest = z.infer<typeof AdminUserRestrictionsRequest>;
+
+export const AdminUserMessageDeletionRequest = z.object({
+	archive: z
+		.boolean()
+		.default(true)
+		.describe('Whether to make a data archive of the user first. An archive made in the last day is reused'),
+});
+
+export type AdminUserMessageDeletionRequest = z.infer<typeof AdminUserMessageDeletionRequest>;

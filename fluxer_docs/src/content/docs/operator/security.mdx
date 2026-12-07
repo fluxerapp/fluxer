@@ -14,7 +14,7 @@ Fluxer is free software under the [GNU AGPL 3.0 or later licence](https://github
 
 - The container image runs as user ID and group ID 65532 by default, and `tini` starts `fluxerd` as the first process. Any other user ID works with `user:` in compose. When the container starts as root, `fluxerd` gives the data folder to the user that owns the data in it and switches to that user before anything else starts, so PostgreSQL and the other parts never run as root. The voice-only container that rexctl runs on a voice server is the one exception and runs as root. With another user on a new volume, the top of the volume stays writable for every user in the container, and Fluxer's own files in it stay private to its user.
 - The Helm chart runs as user ID 65532 by default, set by `runAsUser`, with every capability dropped, no privilege escalation and a read-only root file system. It uses the `RuntimeDefault` seccomp profile and no service account token.
-- Under systemd, Fluxer runs as the `fluxer` system account with `NoNewPrivileges`, `ProtectSystem=strict` and write access only to `/var/lib/fluxer`. It gets only the capability to listen on ports below 1024. In a container without mount namespaces, such as an unprivileged LXC container, rexctl turns off `ProtectSystem` and `PrivateTmp` with a drop-in, and `rexctl doctor` warns about it.
+- Under systemd, Fluxer runs as the `fluxer` system account with `NoNewPrivileges`, `ProtectSystem=strict` and write access only to `/var/lib/fluxer`. It gets only the capability to listen on ports below 1024. In a container that doesn't allow mount namespaces, rexctl turns off `ProtectSystem` and `PrivateTmp` with a drop-in, and `rexctl doctor` warns about it.
 
 ## Who can connect to what
 
@@ -53,6 +53,8 @@ Every action in the admin panel and the admin API goes to the admin audit log, w
 An instance can't require two-factor authentication for every account. A community can require it for its moderators, and with [single sign-on](/operator/sign-in/#single-sign-on) your provider's own rules apply.
 
 Deleted accounts can be recovered for 14 days before Fluxer removes them, set by `FLUXER_DELETION_GRACE_PERIOD_HOURS`. [`FLUXER_REPORT_RETENTION_DAYS`](/operator/settings/#fluxer_report_retention_days) keeps resolved reports for 365 days by default. As the one running the instance, you decide what happens to the data of the people on it, and you are responsible for it under laws such as the GDPR. None of it is sent to Fluxer Platform AB, the company that runs fluxer.com. If you turn on the [push relay](/operator/how-it-works/#the-push-relay), your instance's notifications for the official mobile apps go through it, encrypted so that only your instance and the device they're for can read them. Fluxer, Apple and Google can still see that a notification was sent, when, and the device it's for, and Fluxer also sees which instance sent it.
+
+The address an account last used is kept for 90 days after its last activity and then cleared, set by [`FLUXER_LAST_ACTIVE_IP_RETENTION_DAYS`](/operator/settings/#fluxer_last_active_ip_retention_days).
 
 ## Releases
 

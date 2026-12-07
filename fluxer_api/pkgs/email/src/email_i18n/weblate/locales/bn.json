@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "পরিমাণ",
 		"amount_value": "{interval, select, month {মাসে {amount}} year {বছরে {amount}} other {{amount}}}",
+		"cancel_note": "{interval, select, year {আপনার বার্ষিক অনুদান বন্ধ করতে <cancel>এখানে বাতিল করুন</cancel>।} other {আপনার মাসিক অনুদান বন্ধ করতে <cancel>এখানে বাতিল করুন</cancel>।}} এই লিঙ্কটি ৭ দিন কাজ করবে।",
 		"cta": "{interval, select, month {পরিচালনা বা বাতিল করুন} year {পরিচালনা বা বাতিল করুন} other {অনুদান পরিচালনা করুন}}",
 		"currency_label": "মুদ্রা",
 		"date_label": "পেমেন্টের তারিখ",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {আপনার {product_name} অনুদানের পেমেন্ট নিশ্চিত করুন} other {আপনার {product_name} অনুদানের পেমেন্ট সম্পন্ন হয়নি}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {আপনার বার্ষিক অনুদান বন্ধ করতে <cancel>এখানে বাতিল করুন</cancel>।} other {আপনার মাসিক অনুদান বন্ধ করতে <cancel>এখানে বাতিল করুন</cancel>।}} এই লিঙ্কটি ৭ দিন কাজ করবে।",
 		"date_label": "পেমেন্টের তারিখ",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "আপনার অনুদানের রসিদ {documentNumber} এই ইমেইলের সঙ্গে PDF হিসেবে যুক্ত আছে।",

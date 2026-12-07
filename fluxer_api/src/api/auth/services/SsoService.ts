@@ -35,6 +35,7 @@ import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository'
 import type {GuildMemberService} from '@app/api/guild/services/GuildMemberService';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {KVActivityTracker} from '@app/api/infrastructure/KVActivityTracker';
 import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
 import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
@@ -1052,6 +1053,11 @@ export class SsoService {
 				},
 				null,
 				user.id.toString(),
+			);
+			emitProductEvent(
+				'user.registered',
+				{user_id: user.id.toString(), method: 'oauth', invite_code: null, username_user_chosen: false},
+				{naturalId: user.id.toString()},
 			);
 			return user;
 		} catch (error) {

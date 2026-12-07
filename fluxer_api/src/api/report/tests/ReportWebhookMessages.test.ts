@@ -25,8 +25,6 @@ import {
 } from '@app/api/channel/tests/ChannelTestUtils';
 import {getPngDataUrl} from '@app/api/emoji/tests/EmojiTestUtils';
 import {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {resetActivityEventsForTests, startActivityEvents} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {ActivityPublisher} from '@app/api/infrastructure/activity/ActivitySpool';
 import {getReportFlowResponse} from '@app/api/report/flows/ReportFlowRegistry';
 import {ReportRepository} from '@app/api/report/ReportRepository';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
@@ -55,8 +53,7 @@ import type {
 } from '@fluxer/schema/src/domains/report/ReportFlowSchemas';
 import type {WebhookCreateResponse} from '@fluxer/schema/src/domains/webhook/WebhookSchemas';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
-import {MockKVProvider} from '@pkgs/kv_client/src/testing/MockKVProvider';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test} from 'vitest';
 import type {z} from 'zod';
 
 type AdminReport = z.infer<typeof ReportAdminResponseSchema>;
@@ -106,14 +103,6 @@ const HARASSMENT_WALK: ReadonlyArray<ReportFlowStep> = [
 	{screen_id: 'abuse', option_id: 'harassment'},
 	{screen_id: 'harassment', option_id: 'harassment_direct'},
 ];
-
-class CapturingPublisher implements ActivityPublisher {
-	readonly payloads: Array<string> = [];
-
-	async publish(_subject: string, payload: string): Promise<void> {
-		this.payloads.push(payload);
-	}
-}
 
 function currentHash(target: ReportFlowTargetType, surface: ReportFlowSurface = 'in_app'): string {
 	return getReportFlowResponse(target, surface, 'en-US').revision_hash;
@@ -345,7 +334,6 @@ describe('Reports of webhook and bot messages', () => {
 	});
 
 	afterEach(async () => {
-		resetActivityEventsForTests();
 		await harness?.shutdown();
 	});
 
@@ -474,32 +462,6 @@ describe('Reports of webhook and bot messages', () => {
 			.expect(HTTP_STATUS.NOT_FOUND, APIErrorCodes.UNKNOWN_CHANNEL)
 			.execute();
 		expect(await countReports()).toBe(2);
-	});
-
-	test('report_filed keeps its contract with no reported user', async () => {
-		const publisher = new CapturingPublisher();
-		await startActivityEvents({publisher, kv: new MockKVProvider()});
-		const world = await setupWorld(harness);
-		const result = await submitFlow(harness, world.reporter.token, world.channelId, world.messages.webhook)
-			.expect(HTTP_STATUS.OK)
-			.execute();
-		const filed = () =>
-			publisher.payloads
-				.map((payload) => JSON.parse(payload) as {kind: string; data: Record<string, unknown>})
-				.filter((event) => event.kind === 'report_filed');
-		await vi.waitFor(() => expect(filed()).toHaveLength(1));
-		const [event] = filed();
-		expect(event.data).toEqual({
-			report_id: result.report_id,
-			reporter_id: world.reporter.userId,
-			reporter_tier: 'verified',
-			category: 'spam',
-			target_type: 'message',
-			reported_user_id: null,
-			guild_id: world.guildId,
-			message_id: world.messages.webhook,
-			channel_id: world.channelId,
-		});
 	});
 
 	test('a webhook whose creator deleted their account keeps the creator id without a profile', async () => {

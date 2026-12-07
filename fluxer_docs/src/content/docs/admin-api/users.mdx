@@ -265,6 +265,17 @@ A one-time sign-in link for an admin account. Anyone with the link can sign in a
 | url | string | The web app link, ending in `/login#sign_in_link=` and the token |
 | expires_at | ISO8601 timestamp | When the link stops working, 15 minutes after it is made |
 
+## Admin custom status object
+
+The custom status stored for an account when it is read.
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| custom_status | ?[custom status](/http-api/users/#custom-status-object) object | The stored custom status, or null when none is set |
+| expired | boolean | Whether the stored status has expired, so other users no longer see it |
+
 ## Admin user session object
 
 One sign-in session of an account. Ended sessions stay in the list with `deleted_at` set.
@@ -742,6 +753,51 @@ Clears [profile fields](#profile-fields) and returns the account. You need `user
 | 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` with a [decision validation code](/admin-api/enforcement/#validation) |
 
 Fluxer sends [User Update](/gateway/events/#user-update), and [Guild Member Update](/gateway/events/#guild-member-update) when `avatar` or `global_name` changed.
+
+The rate limit is 100 requests per minute, on the `admin:user:modify` bucket.
+
+## Get user custom status
+
+<RouteHeader method="GET" path="/v1/admin/users/{user_id}/custom-status" auditReason />
+
+Returns the [custom status](#admin-custom-status-object) the account has right now. You need `user:lookup`.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [admin custom status](#admin-custom-status-object) object | The account exists |
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## Clear user custom status
+
+<RouteHeader method="DELETE" path="/v1/admin/users/{user_id}/custom-status" auditReason />
+
+Clears the account's custom status the same way as when the account holder clears it, and returns the status as it was before the request. You need `user:update:profile`. The `enforcement` basis saves the old status as evidence, records a profile reset [decision](/admin-api/enforcement/) and sends its notice.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| basis | [basis](/admin-api/enforcement/#basis) object | Why the status is cleared |
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| custom_status | ?[custom status](/http-api/users/#custom-status-object) object | The stored custom status before the request, or null when none was set |
+| expired | boolean | Whether that status had expired |
+| cleared | boolean | Whether the status was cleared. False when none was set or it had expired, and then nothing changed and no decision was recorded |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The request finished, with or without a status to clear |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` with a [decision validation code](/admin-api/enforcement/#validation) |
+
+Fluxer sends [User Settings Update](/gateway/events/#user-settings-update) to the account's sessions and [Presence Update](/gateway/events/#presence-update) to everyone who sees its presence.
 
 The rate limit is 100 requests per minute, on the `admin:user:modify` bucket.
 

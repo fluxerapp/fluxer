@@ -4,9 +4,9 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2026.8.dev0\n"
+"X-Generator: Weblate 2026.11.2\n"
 "Language: sl\n"
-"PO-Revision-Date: 2026-11-23 03:41+0000\n"
+"PO-Revision-Date: 2026-12-01 23:37+0000\n"
 "Last-Translator: Hampus <hampus@fluxer.com>\n"
 "Language-Team: Slovenian <https://weblate.fluxer.tools/projects/fluxer/app/sl/>\n"
 "Plural-Forms: nplurals=4; plural=n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3;\n"
@@ -2328,6 +2328,11 @@ msgstr "Storitev {productName} je v tej skupnosti zaznala morebiten množični n
 msgid "{productName} detected a potential raid, so new users can't join right now."
 msgstr "Storitev {productName} je zaznala morebiten množični napad, zato se novi uporabniki trenutno ne morejo pridružiti."
 
+#. First sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name. Must read the same as the error message for this block.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "{productName} doesn't allow sign-ups or sign-ins from this network."
+msgstr "Storitev {productName} ne dovoli registracije ali prijave iz tega omrežja."
+
 #: src/features/app/components/BootstrapErrorScreen.tsx
 msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
 msgstr "Aplikacija {productName} se ni pravilno zagnala. Vzrok so lahko poškodovani podatki ali začasna težava."
@@ -2405,7 +2410,7 @@ msgstr "Aplikacija {productName} potrebuje dovoljenje za snemanje zaslona. Dovol
 #. Text under the date of birth heading. productName is the app name. It says the app never asks for ID or a face scan, what the date is used for, and that it cannot be changed once entered.
 #: src/features/auth/components/date_of_birth/DateOfBirthGate.tsx
 msgid "{productName} only asks for your date of birth, never for ID or a face scan. It's used to apply the minimum age for your country and to decide which mature content you can see, and it isn't shown to anyone. You can't change it later, so please make sure it's right."
-msgstr ""
+msgstr "{productName} zahteva samo vaš datum rojstva, nikoli pa osebnega dokumenta ali skeniranja obraza. Datum rojstva se uporablja za določitev najnižje dovoljene starosti v vaši državi in za odločanje o tem, katere vsebine za odrasle lahko vidite. Vaš datum rojstva ni prikazan nikomur. Ko ga enkrat vnesete, ga ne morete več spremeniti, zato se prepričajte, da ste vnesli pravilen datum."
 
 #. Title of the printed or downloaded recovery kit. productName is the app name.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
@@ -12088,8 +12093,10 @@ msgstr "Nastavitve obhoda zatiranja omemb ni bilo mogoče posodobiti"
 msgid "Couldn't update passkey two-factor authentication"
 msgstr "Dvofaktorskega preverjanja pristnosti s ključem za dostop ni bilo mogoče posodobiti"
 
+#. Error modal title shown when adding or removing a role on a community member fails.
 #. Error modal title shown when saving role changes fails.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
+#: src/features/member/commands/GuildMemberCommands.ts
 msgid "Couldn't update roles"
 msgstr "Vlog ni bilo mogoče posodobiti"
 
@@ -20169,6 +20176,11 @@ msgstr "Če pustiš prazno, zavihek uporabi ikono aplikacije ali ikono Fluxer, �
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "If you leave it empty, those places show the Fluxer icon."
 msgstr "Če pustiš prazno, je na teh mestih prikazana ikona Fluxer."
+
+#. Line on the network blocked screen when the network is on a list of networks the instance does not accept. The link is the support email address.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "If you need help, email <0>{email}</0>."
+msgstr "Če potrebuješ pomoč, piši na <0>{email}</0>."
 
 #. Help on the setup token screen for someone who installed Fluxer without rexctl. FLUXER_SETUP_TOKEN and rexctl must not be translated.
 #: src/features/app/components/setup/SetupTokenStep.tsx
@@ -40352,6 +40364,11 @@ msgstr "Če se želiš v ta račun prijaviti prek ponudnika {providerName}, ga p
 msgid "To transfer ownership, go to {generalSettingsPath} and use the transfer ownership option."
 msgstr "Lastništvo preneseš v {generalSettingsPath} z možnostjo za prenos lastništva."
 
+#. Second sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "To use {productName}, connect from another network."
+msgstr "Če želiš uporabljati storitev {productName}, se poveži iz drugega omrežja."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
 msgid "Toast"
@@ -44157,10 +44174,10 @@ msgstr ""
 msgid "We found an existing {premiumProductFullName} subscription for this account. Manage it in the secure billing portal to update payment details or check renewal status. If you just paid, wait a minute and reopen this page."
 msgstr "Za ta račun smo našli obstoječo naročnino {premiumProductFullName}. Upravljaj jo na varnem portalu za obračunavanje, kjer lahko posodobiš plačilne podatke ali preveriš stanje podaljšanja. Če je bilo plačilo pravkar izvedeno, počakaj minuto in znova odpri to stran."
 
-#. Nagbar body announcing a price cut to people in Brazil who do not have a paid subscription. {premiumProductName} is the short paid product name. {monthlyPrice} and {yearlyPrice} are currency amounts already formatted and localized by code; never write an amount into the translation. Keep the tone calm and plain.
+#. Nagbar body announcing a price cut to people in one country who do not have a paid subscription. {premiumProductName} is the short paid product name. {country} is a country name already localized by code in the reader's language, so never translate it or write a country into the translation. The name comes in its basic form, so if your language changes country names after a word like in, phrase the sentence so the name can stay as it is. {monthlyPrice} and {yearlyPrice} are currency amounts already formatted and localized by code, so never write an amount into the translation. Keep the tone calm and plain.
 #: src/features/premium/config/PriceAnnouncementCampaign.ts
-msgid "We lowered the price of {premiumProductName} in Brazil. It is now {monthlyPrice} a month or {yearlyPrice} a year."
-msgstr "Ceno naročnine {premiumProductName} v Braziliji smo znižali. Zdaj stane {monthlyPrice} na mesec ali {yearlyPrice} na leto."
+msgid "We lowered the price of {premiumProductName} in {country}. It is now {monthlyPrice} a month or {yearlyPrice} a year."
+msgstr "Ceno naročnine {premiumProductName} smo znižali v tvoji državi ({country}). Zdaj stane {monthlyPrice} na mesec ali {yearlyPrice} na leto."
 
 #. Text in the Operator Pass checkout dialog while the app waits for the payment. The payment page opened in the web browser, and the dialog changes by itself when the payment is done. This window means the checkout dialog in the app.
 #: src/features/premium/components/operator_pass/checkout/CheckoutWaitingStage.tsx

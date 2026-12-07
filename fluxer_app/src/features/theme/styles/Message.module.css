@@ -932,6 +932,16 @@
 	cursor: pointer;
 }
 
+.repliedTextPreview.unstyled {
+	text-align: match-parent;
+}
+
+@supports (text-align: -webkit-match-parent) {
+	.repliedTextPreview.unstyled {
+		text-align: -webkit-match-parent;
+	}
+}
+
 .repliedTextContent {
 	--markup-restricted-inline-icon-baseline-shift: -0.125em;
 	--markup-restricted-inline-emoji-size: var(--reply-height);
@@ -1300,6 +1310,14 @@
 .compactInlineContent .compactAuthorPrefix,
 .compactInlineContent :global([data-markdown-block]) {
 	text-indent: 0;
+}
+
+.compactMessageText {
+	unicode-bidi: plaintext;
+}
+
+:global(:root[dir='rtl']) .compactAuthorPrefix::after {
+	content: '\200f';
 }
 
 .unknownMessageCompactContent .unknownMessageWarning {

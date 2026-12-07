@@ -1398,6 +1398,10 @@ Fluxer uses the product name, images, theme colour and status page links set her
 <dt>`FLUXER_INSTANCE_SETUP_CONFIGURED`</dt>
 <dd>Whether a new instance starts as already set up. Use `true` or `false`. With `true`, the setup wizard is skipped and registration opens without making the first account an admin. Once a setup state is saved, this has no effect. When it's empty, Fluxer uses `false`.</dd>
 </div>
+<div class="flx-setting" id="fluxer_last_active_ip_retention_days">
+<dt>`FLUXER_LAST_ACTIVE_IP_RETENTION_DAYS`</dt>
+<dd>How many days after an account was last active Fluxer keeps the address it last used. The inactivity check that runs every six hours then clears the address and its search index entries. Use a whole number of days, or `0` to keep the address until the account is deleted. Defaults to `90`.</dd>
+</div>
 <div class="flx-setting" id="fluxer_report_retention_days">
 <dt>`FLUXER_REPORT_RETENTION_DAYS`</dt>
 <dd>How many days the daily retention job keeps a resolved report, from 1 to 36500. It then deletes the report, its evidence copies and its search entry. A child safety report is kept for at least 365 days after it's resolved, and a report with an enforcement decision for at least 365 days after the decision. The job never deletes a pending report or a report under a legal hold. When it's empty, the worker uses `365`.</dd>
@@ -1484,9 +1488,13 @@ The admin panel can also save the Bluesky settings and keys, and its values win.
 <dt>`FLUXER_AUTH_BLUESKY_TOS_URI`</dt>
 <dd>The terms of service URL Bluesky shows for your instance.</dd>
 </div>
+<div class="flx-setting" id="fluxer_blocklist_feeds_bucket">
+<dt>`FLUXER_BLOCKLIST_FEEDS_BUCKET`</dt>
+<dd>The object store bucket the worker keeps the downloaded link lists and file hashes in. When it's empty, the lists aren't downloaded.</dd>
+</div>
 <div class="flx-setting" id="fluxer_blocklist_feeds_enabled">
 <dt>`FLUXER_BLOCKLIST_FEEDS_ENABLED`</dt>
-<dd>Whether the worker downloads the URLhaus and PhishTank link lists every six hours and the MalwareBazaar file hashes every twelve hours, and checks posted links and uploads against them. Use `true` or `false`. When it's empty, this is off on a self-hosted instance.</dd>
+<dd>Whether the worker downloads the URLhaus and PhishTank link lists every six hours and the MalwareBazaar file hashes every twelve hours, and checks posted links and uploads against them. Use `true` or `false`. It needs `FLUXER_BLOCKLIST_FEEDS_BUCKET`. When it's empty, this is off on a self-hosted instance.</dd>
 </div>
 <div class="flx-setting" id="fluxer_breached_password_check_enabled">
 <dt>`FLUXER_BREACHED_PASSWORD_CHECK_ENABLED`</dt>

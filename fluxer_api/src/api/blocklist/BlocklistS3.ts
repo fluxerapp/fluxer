@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Config} from '@app/api/Config';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 
-const BLOCKLIST_S3_BUCKET = 'fluxer-geoip';
 export const BLOCKLIST_FEED_CATEGORIES = ['urlhaus', 'phishtank'] as const;
 export type BlocklistFeedCategory = (typeof BLOCKLIST_FEED_CATEGORIES)[number];
 export const COMBINED_FEED_URLS_KEY = 'blocklists/feed-urls.txt';
@@ -31,7 +31,7 @@ export async function writeLinesToS3(storage: IStorageService, key: string, line
 		buf[offset++] = 0x0a;
 	}
 	await storage.uploadObject({
-		bucket: BLOCKLIST_S3_BUCKET,
+		bucket: Config.blocklistFeeds.bucket,
 		key,
 		body: buf,
 		contentType: 'text/plain; charset=utf-8',
@@ -41,7 +41,7 @@ export async function writeLinesToS3(storage: IStorageService, key: string, line
 
 export async function readLinesFromS3(storage: IStorageService, key: string): Promise<Array<string>> {
 	try {
-		const data = await storage.readObject(BLOCKLIST_S3_BUCKET, key);
+		const data = await storage.readObject(Config.blocklistFeeds.bucket, key);
 		const text = Buffer.from(data).toString('utf8');
 		const lines: Array<string> = [];
 		let start = 0;
@@ -60,5 +60,5 @@ export async function readLinesFromS3(storage: IStorageService, key: string): Pr
 }
 
 export async function deleteBlocklistS3Object(storage: IStorageService, key: string): Promise<void> {
-	await storage.deleteObject(BLOCKLIST_S3_BUCKET, key);
+	await storage.deleteObject(Config.blocklistFeeds.bucket, key);
 }

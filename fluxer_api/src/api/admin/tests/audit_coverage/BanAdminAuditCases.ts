@@ -37,7 +37,7 @@ export const BanAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 					action: 'list_blocklists',
 					targetType: 'blocklist',
 					targetId: '0',
-					metadata: {result_count: '8'},
+					metadata: {result_count: '10'},
 				},
 			};
 		},
@@ -142,6 +142,32 @@ export const BanAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 					targetType: 'avatar_hash',
 					targetId: '0',
 					metadata: {hash_short: AVATAR_HASH},
+				},
+			};
+		},
+	},
+	{
+		method: 'PUT',
+		route: '/admin/blocklists/:list_type/sources/:source',
+		async prepare() {
+			return {
+				request: {
+					path: '/admin/blocklists/email/sources/import-a',
+					body: {entries: ['@example']},
+				},
+				expected: {
+					action: 'replace_blocklist_source',
+					targetType: 'email',
+					targetId: '0',
+					metadata: {
+						list_type: 'email',
+						source: 'import-a',
+						added: '1',
+						removed: '0',
+						kept: '0',
+						skipped: '0',
+						entity_count: '1',
+					},
 				},
 			};
 		},

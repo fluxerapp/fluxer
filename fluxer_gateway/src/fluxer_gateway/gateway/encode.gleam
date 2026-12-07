@@ -50,6 +50,23 @@ fn reconnect() -> BytesTree {
   bytes_tree.from_bit_array(<<"{\"op\":7}":utf8>>)
 }
 
+pub fn identify_rate_limited(retry_after_ms: Int) -> BytesTree {
+  json.object([
+    #("op", json.int(0)),
+    #("t", json.string("RATE_LIMITED")),
+    #(
+      "d",
+      json.object([
+        #("opcode", json.int(2)),
+        #("retry_after", json.float(int.to_float(retry_after_ms) /. 1000.0)),
+        #("meta", json.object([])),
+      ]),
+    ),
+  ])
+  |> json.to_string_tree
+  |> bytes_tree.from_string_tree
+}
+
 pub fn invalid_session(resumable: Bool) -> BytesTree {
   case resumable {
     True -> <<"{\"d\":true,\"op\":9}":utf8>>

@@ -18,9 +18,6 @@ import {
 	loadUser,
 	suspend,
 } from '@app/api/enforcement/tests/EnforcementTestUtils';
-import {resetActivityEventsForTests, startActivityEvents} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {ActivityPublisher} from '@app/api/infrastructure/activity/ActivitySpool';
-import type {Event} from '@app/api/infrastructure/activity/Contract.generated';
 import {getUserRepository} from '@app/api/middleware/ServiceSingletons';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
@@ -29,24 +26,8 @@ import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
-import {MockKVProvider} from '@pkgs/kv_client/src/testing/MockKVProvider';
 import {ms} from 'itty-time';
-import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, test} from 'vitest';
-
-class CapturingPublisher implements ActivityPublisher {
-	readonly events: Array<Event> = [];
-
-	async publish(_subject: string, payload: string): Promise<void> {
-		this.events.push(JSON.parse(payload) as Event);
-	}
-
-	adminActions(targetId: string): Array<Extract<Event, {kind: 'admin_action'}>['data']> {
-		return this.events
-			.filter((event): event is Extract<Event, {kind: 'admin_action'}> => event.kind === 'admin_action')
-			.filter((event) => event.data.target_id === targetId)
-			.map((event) => event.data);
-	}
-}
+import {afterAll, beforeAll, beforeEach, describe, expect, test} from 'vitest';
 
 function daysFromNow(iso: string | null): number {
 	return Math.round((new Date(iso!).getTime() - Date.now()) / ms('1 day'));
@@ -55,7 +36,6 @@ function daysFromNow(iso: string | null): number {
 describe('Enforcement closures', () => {
 	let harness: ApiTestHarness;
 	let staff: TestAccount;
-	let publisher: CapturingPublisher;
 
 	beforeAll(async () => {
 		harness = await createApiTestHarness();
@@ -64,12 +44,6 @@ describe('Enforcement closures', () => {
 	beforeEach(async () => {
 		await harness.reset();
 		staff = await createStaff(harness);
-		publisher = new CapturingPublisher();
-		await startActivityEvents({publisher, kv: new MockKVProvider()});
-	});
-
-	afterEach(() => {
-		resetActivityEventsForTests();
 	});
 
 	afterAll(async () => {
@@ -101,9 +75,6 @@ describe('Enforcement closures', () => {
 			expect(email?.metadata.deletion_date).toBe(formatNoticeDate(stored.pendingDeletionAt!, stored.locale));
 			expect(await emailsTo(harness, target, 'enforcement_notice')).toEqual([]);
 			expect(await isEmailBanned(target)).toBe(false);
-			expect(publisher.adminActions(target.userId)).toEqual([
-				expect.objectContaining({action: 'schedule_deletion', reason_code: DeletionReasons.USER_REQUESTED, ips: []}),
-			]);
 		});
 
 		test('signing in cancels it', async () => {
@@ -142,7 +113,6 @@ describe('Enforcement closures', () => {
 		expect(stored.flags & UserFlags.SELF_DELETED).toBe(UserFlags.SELF_DELETED);
 		expect(await emailsTo(harness, target, 'account_deletion_scheduled_inactivity')).toHaveLength(1);
 		expect(await isEmailBanned(target)).toBe(false);
-		expect(publisher.adminActions(target.userId)[0]?.ips).toEqual([]);
 	});
 
 	test.each([
@@ -185,9 +155,6 @@ describe('Enforcement closures', () => {
 			expect(decision.notice_text).toContain('You may not create or use other accounts.');
 			expect(await emailsTo(harness, target, 'enforcement_notice')).toHaveLength(1);
 			expect(await isEmailBanned(target)).toBe(true);
-			const [action] = publisher.adminActions(target.userId);
-			expect(action).toMatchObject({action: 'schedule_deletion', reason_code: DeletionReasons.SPAM});
-			expect(action?.ips.length).toBeGreaterThan(0);
 		});
 
 		test('a self-hosted instance has no appeal route, so a closure lasts at least 14 days', async () => {
@@ -240,7 +207,6 @@ describe('Enforcement closures', () => {
 				decisionBody({reason_code: DeletionReasons.UNDERAGE_ACCOUNT}),
 			);
 			expect(await isEmailBanned(target)).toBe(false);
-			expect(publisher.adminActions(target.userId)[0]?.ips).toEqual([]);
 			const decision = await getDecision(harness, staff, decisionId);
 			expect(decision.notice_text).toContain("you're welcome back once you're old enough");
 			expect(decision.notice_text).not.toContain('You may not create or use other accounts.');
@@ -285,10 +251,6 @@ describe('Enforcement closures', () => {
 			expect(await harness.kvProvider.zcard('deletion_queue')).toBe(0);
 			const [email] = await emailsTo(harness, target, 'enforcement_ended');
 			expect(email?.metadata).toMatchObject({outcome: 'lifted', decision_id: decisionId, restores_access: 'yes'});
-			expect(publisher.adminActions(target.userId).map((action) => action.action)).toEqual([
-				'schedule_deletion',
-				'cancel_deletion',
-			]);
 		});
 
 		test('ending it is refused once the deletion has started', async () => {

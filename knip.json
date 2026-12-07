@@ -13,7 +13,10 @@
 		"fluxer_app/src/media/images/*.d.svg.ts"
 	],
 	"ignoreIssues": {
+		"fluxer_api/src/api/infrastructure/activity/ActivityEvents.ts": ["exports"],
+		"fluxer_api/src/api/infrastructure/activity/ActivitySpool.ts": ["exports", "types"],
 		"fluxer_api/src/api/infrastructure/activity/Contract.generated.ts": ["exports", "types"],
+		"fluxer_api/src/api/infrastructure/activity/SharedLists.ts": ["exports"],
 		"fluxer_app/src/features/app/domain_migration/DomainMigrationAppStorage.ts": ["exports"],
 		"fluxer_app/src/features/voice/utils/CodecCapabilityDetector.ts": ["exports"],
 		"fluxer_app/src/index.tsx": ["unlisted"]

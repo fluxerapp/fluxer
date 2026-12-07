@@ -19,6 +19,7 @@ import type {GuildService} from '@app/api/guild/services/GuildService';
 import {onGuildVisitSettingsChanged} from '@app/api/guild/visits/GuildVisitLifecycle';
 import {emitGuildFeaturesChanged} from '@app/api/infrastructure/activity/GuildEvents';
 import type {EntityAssetService, PreparedAssetUpload} from '@app/api/infrastructure/EntityAssetService';
+import {emitGuildUpdated} from '@app/api/infrastructure/events/DomainEvents';
 import type {CustomBadgeCatalog} from '@app/api/instance/custom_badges/CustomBadgeCatalog';
 import {Logger} from '@app/api/Logger';
 import {getGatewayService} from '@app/api/middleware/ServiceRegistry';
@@ -151,6 +152,7 @@ export class AdminGuildUpdateService {
 			actorId: adminUserId,
 			source: 'staff',
 		});
+		emitGuildUpdated({previous: guild, updated: updatedGuild, actorId: adminUserId});
 		await auditService.createAuditLog({
 			adminUserId,
 			targetType: 'guild',

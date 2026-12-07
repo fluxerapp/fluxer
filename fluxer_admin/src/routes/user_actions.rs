@@ -36,6 +36,13 @@ impl DispatchOutcome {
         }
     }
 
+    fn info(message: impl Into<String>) -> Self {
+        Self {
+            flash: FlashData::info(message),
+            redirect_params: Vec::new(),
+        }
+    }
+
     fn error(message: impl Into<String>) -> Self {
         Self {
             flash: FlashData::error(message),
@@ -67,6 +74,36 @@ pub async fn dispatch(
 ) -> DispatchOutcome {
     let get = |k: &str| form.clean(k);
     match action {
+        "add_ip_block_exemption" | "remove_ip_block_exemption" => {
+            let email = match client.get_user_by_id(user_id).await {
+                Ok(user) => user.email,
+                Err(error) => {
+                    tracing::warn!(%error, user_id, "admin API request failed: load user for IP block exemption");
+                    return DispatchOutcome::error("User not found");
+                }
+            };
+            let Some(email) = email else {
+                return DispatchOutcome::error("This account has no email address");
+            };
+            let verb = if action == "add_ip_block_exemption" {
+                "add"
+            } else {
+                "remove"
+            };
+            let (level, message) = super::bans::execute_ip_block_exemption(
+                client,
+                verb,
+                &email,
+                get("duration_hours").as_deref(),
+                get("audit_log_reason").as_deref(),
+            )
+            .await;
+            if level == "success" {
+                DispatchOutcome::success(message)
+            } else {
+                DispatchOutcome::error(message)
+            }
+        }
         "update_badges" => DispatchOutcome::from_result(
             client
                 .update_user_badges(
@@ -205,6 +242,21 @@ pub async fn dispatch(
                 Ok(_) => DispatchOutcome::success("Profile fields cleared"),
                 Err(error) => {
                     decision_failure("Failed to clear the profile fields", user_id, &error)
+                }
+            }
+        }
+        "clear_custom_status" => {
+            let basis = match basis_from_form(form) {
+                Ok(basis) => basis,
+                Err(message) => return DispatchOutcome::error(message),
+            };
+            match client.clear_user_custom_status(user_id, &basis).await {
+                Ok(result) if result.cleared => DispatchOutcome::success("Custom status cleared"),
+                Ok(_) => DispatchOutcome::info(
+                    "Nothing was cleared because the custom status was already cleared or has expired",
+                ),
+                Err(error) => {
+                    decision_failure("Failed to clear the custom status", user_id, &error)
                 }
             }
         }

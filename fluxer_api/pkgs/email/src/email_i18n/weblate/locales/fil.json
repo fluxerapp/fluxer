@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Halaga",
 		"amount_value": "{interval, select, month {{amount} kada buwan} year {{amount} kada taon} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Para ihinto ang taunang donasyon mo, <cancel>i-cancel ito rito</cancel>.} other {Para ihinto ang buwanang donasyon mo, <cancel>i-cancel ito rito</cancel>.}} Gumagana ang link na ito sa loob ng 7 araw.",
 		"cta": "{interval, select, month {Pamahalaan o kanselahin} year {Pamahalaan o kanselahin} other {Pamahalaan ang mga donasyon}}",
 		"currency_label": "Currency",
 		"date_label": "Petsa ng pagbabayad",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Kumpirmahin ang bayad para sa donasyon mo sa {product_name}} other {Hindi natuloy ang bayad para sa donasyon mo sa {product_name}}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Para ihinto ang taunang donasyon mo, <cancel>i-cancel ito rito</cancel>.} other {Para ihinto ang buwanang donasyon mo, <cancel>i-cancel ito rito</cancel>.}} Gumagana ang link na ito sa loob ng 7 araw.",
 		"date_label": "Petsa ng pagbabayad",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Naka-attach sa email na ito bilang PDF ang resibo ng donasyon mo na {documentNumber}.",

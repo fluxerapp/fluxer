@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Summa",
 		"amount_value": "{interval, select, month {{amount} mēnesī} year {{amount} gadā} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Lai pārtrauktu savu ikgadējo ziedojumu, <cancel>atcel to šeit</cancel>.} other {Lai pārtrauktu savu ikmēneša ziedojumu, <cancel>atcel to šeit</cancel>.}} Šī saite darbojas 7 dienas.",
 		"cta": "{interval, select, month {Pārvaldīt vai atcelt} year {Pārvaldīt vai atcelt} other {Pārvaldīt ziedojumus}}",
 		"currency_label": "Valūta",
 		"date_label": "Maksājuma datums",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Apstiprini sava {product_name} ziedojuma maksājumu} other {Tava {product_name} ziedojuma maksājums neizdevās}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Lai pārtrauktu savu ikgadējo ziedojumu, <cancel>atcel to šeit</cancel>.} other {Lai pārtrauktu savu ikmēneša ziedojumu, <cancel>atcel to šeit</cancel>.}} Šī saite darbojas 7 dienas.",
 		"date_label": "Maksājuma datums",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Tava ziedojuma kvīts {documentNumber} ir pievienota šim e-pastam PDF formātā.",

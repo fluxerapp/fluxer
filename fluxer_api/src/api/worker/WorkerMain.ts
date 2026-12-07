@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Config} from '@app/api/Config';
-import {createApiContext} from '@app/api/CreateApiContext';
 import {setDatabaseQueryExecutor} from '@app/api/database/CassandraQueryExecution';
 import {
 	startCassandraWriteCapture,
@@ -16,7 +15,13 @@ import {
 	startActivityEvents,
 } from '@app/api/infrastructure/activity/ActivityEvents';
 import {setActivityProcessChannel} from '@app/api/infrastructure/activity/ActivityMeta';
+import {activityStreamEnabled} from '@app/api/infrastructure/activity/ActivityStreamSetting';
 import {startSharedListWatch, stopSharedListWatch} from '@app/api/infrastructure/activity/SharedLists';
+import {
+	productEventSpoolEnabled,
+	shutdownProductEvents,
+	startProductEvents,
+} from '@app/api/infrastructure/events/ProductEvents';
 import {sizeProcessForHost} from '@app/api/infrastructure/HostResources';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import {shutdownStorageChangeFeed} from '@app/api/infrastructure/StorageServiceFactory';
@@ -34,8 +39,6 @@ import {
 	shutdownVoiceResources,
 } from '@app/api/middleware/ServiceRegistry';
 import {
-	getAdminArchiveService,
-	getAdminRepository,
 	getCacheService,
 	getInstanceConfigRepository,
 	getLimitConfigService,
@@ -43,20 +46,14 @@ import {
 import {getLabsOperatorsChannelId, isLabsAutoJoinConfigured} from '@app/api/operator_pass/OperatorPassLabsRole';
 import {initializeSearch, shutdownSearch} from '@app/api/SearchFactory';
 import {getStripeClient} from '@app/api/stripe/StripeClient';
-import {accountStateDepsFromContext} from '@app/api/user/services/AccountStateApplier';
 import {awaitAll} from '@app/api/utils/ConcurrencyUtils';
 import {readOptionalEnv} from '@app/api/utils/IntegerOptions';
-import {startAccountActionConsumer, stopAccountActionConsumer} from '@app/api/worker/AccountActionConsumer';
 import {queueBlocklistFeedStartupJobs} from '@app/api/worker/BlocklistFeedStartup';
 import {CronScheduler} from '@app/api/worker/CronScheduler';
 import {JetStreamWorkerQueue, JOBS_STREAM_MAX_AGE_MS} from '@app/api/worker/JetStreamWorkerQueue';
 import {singleCommunityJoinPending} from '@app/api/worker/tasks/JoinSingleCommunityMembers';
 import {clearWorkerDependencies, setWorkerDependencies} from '@app/api/worker/WorkerContext';
-import {
-	guildInvitePauseDeps,
-	initializeWorkerDependencies,
-	type WorkerDependencies,
-} from '@app/api/worker/WorkerDependencies';
+import {initializeWorkerDependencies, type WorkerDependencies} from '@app/api/worker/WorkerDependencies';
 import {WorkerHeartbeat} from '@app/api/worker/WorkerHeartbeat';
 import {
 	resolveCronSchedulerEnabled,
@@ -76,7 +73,6 @@ import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 import {JetStreamConnectionManager} from '@pkgs/nats/src/JetStreamConnectionManager';
 import {getDefaultPostgresClient, initPostgres, shutdownPostgres} from '@pkgs/postgres/src/Client';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
-import {ms} from 'itty-time';
 
 function startWorkerMetricsServer(port: number): ServerType {
 	return createServer(createMetricsPortApp(renderRegisteredMetricsText), {
@@ -175,13 +171,20 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 		ledger: false,
 		enabled: activityEventsPublishing,
 	});
+	cron.upsert('drainProductEventSpool', 'drainProductEventSpool', {}, '*/5 * * * * *', {
+		ledger: false,
+		enabled: productEventSpoolEnabled,
+	});
 	cron.upsert('joinSingleCommunityMembers', 'joinSingleCommunityMembers', {}, '0 * * * * *', {
 		ledger: false,
 		enabled: () => singleCommunityJoinPending(kvClient),
 	});
 	cron.upsert('liftExpiredGuildInvitePauses', 'liftExpiredGuildInvitePauses', {}, '0 * * * * *', {ledger: false});
 	cron.upsert('endExpiredPlannedJoinWaves', 'endExpiredPlannedJoinWaves', {}, '0 * * * * *', {ledger: false});
-	cron.upsert('restatePlannedJoinWaves', 'restatePlannedJoinWaves', {}, '0 20 4 * * *', {ledger: false});
+	cron.upsert('restatePlannedJoinWaves', 'restatePlannedJoinWaves', {}, '0 20 4 * * *', {
+		ledger: false,
+		enabled: activityStreamEnabled,
+	});
 	cron.upsert('mentionFanoutReaper', 'mentionFanoutReaper', {}, '20 * * * * *', {ledger: false});
 	cron.upsert('archiveInactiveThreads', 'archiveInactiveThreads', {}, '0 * * * * *', {
 		ledger: false,
@@ -204,7 +207,6 @@ export interface WorkerRuntime {
 }
 
 interface WorkerRuntimeOptions {
-	jsConnectionManager: JetStreamConnectionManager;
 	queue: JetStreamWorkerQueue;
 	workerService: WorkerService;
 	jobLedger: JobLedgerRepository;
@@ -213,7 +215,7 @@ interface WorkerRuntimeOptions {
 }
 
 export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise<WorkerRuntime> {
-	const {jsConnectionManager, queue, workerService, jobLedger, dependencies} = options;
+	const {queue, workerService, jobLedger, dependencies} = options;
 	const heartbeat = new WorkerHeartbeat({logger: Logger});
 	const runners: Array<WorkerRunner> = [];
 	let cron: CronScheduler | null = null;
@@ -232,7 +234,6 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 		await cleanupStep('heartbeat', () => heartbeat.stop());
 		await cleanupStep('email outbox sampler', () => stopEmailOutboxSampler?.());
 		await cleanupStep('cron', () => cron?.stop());
-		await cleanupStep('account actions', stopAccountActionConsumer);
 		await cleanupStep('runners', async () => {
 			await awaitAll(
 				runners.map((runner) => runner.stop()),
@@ -280,29 +281,6 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 			}
 		} catch (error) {
 			Logger.warn({err: error}, 'Failed to normalise stored instance branding assets');
-		}
-		if (activeWorkerLanes.some((lane) => lane.name === 'lifecycle')) {
-			const apiContext = createApiContext();
-			startAccountActionConsumer({
-				js: jsConnectionManager.getJetStreamClient(),
-				state: accountStateDepsFromContext(
-					apiContext,
-					getAdminRepository(),
-					{
-						userCacheService: dependencies.userCacheService,
-						guildRepository: dependencies.guildRepository,
-					},
-					{
-						archives: getAdminArchiveService(),
-						messageDeletionQueue: dependencies.bulkMessageDeletionQueueService,
-						messageDeletionDelayMs: Config.automatedMessageDeletionDelayDays * ms('1 day'),
-					},
-					dependencies.channelRepository,
-					dependencies.operatorPassServices.roleService,
-				),
-				guildInvites: guildInvitePauseDeps(dependencies),
-			});
-			Logger.info('Account action consumer started');
 		}
 		const emailLane = activeWorkerLanes.find((lane) => lane.name === 'email');
 		if (emailLane) {
@@ -389,6 +367,7 @@ export async function startWorkerMain(): Promise<void> {
 		await cleanupStep('storage change feed', shutdownStorageChangeFeed);
 		await cleanupStep('shared lists', stopSharedListWatch);
 		await cleanupStep('activity events', () => shutdownActivityEvents());
+		await cleanupStep('event publishing', () => shutdownProductEvents());
 		await cleanupStep('jetstream', async () => {
 			await jsConnectionManager?.drain();
 			jsConnectionManager = null;
@@ -521,16 +500,18 @@ export async function startWorkerMain(): Promise<void> {
 		setWorkerDependencies(dependencies);
 		await startContentBlocklistCaches({kvClient: dependencies.kvClient, storageService: dependencies.storageService});
 		Logger.info('Content blocklist caches initialised for worker backend');
-		setActivityProcessChannel('worker');
-		await startActivityEvents({
-			publisher: jetStreamActivityPublisher(jsConnectionManager.getJetStreamClient()),
-			kv: dependencies.kvClient,
-			jsm: await jsConnectionManager.getJetStreamManager(),
-			spoolWhileMissing: !Config.instance.selfHosted,
-		});
-		startSharedListWatch(jsConnectionManager.getJetStreamClient(), {selfHosted: Config.instance.selfHosted});
+		if (activityStreamEnabled()) {
+			setActivityProcessChannel('worker');
+			await startActivityEvents({
+				publisher: jetStreamActivityPublisher(jsConnectionManager.getJetStreamClient()),
+				kv: dependencies.kvClient,
+				jsm: await jsConnectionManager.getJetStreamManager(),
+				spoolWhileMissing: !Config.instance.selfHosted,
+			});
+			startSharedListWatch(jsConnectionManager.getJetStreamClient(), {selfHosted: Config.instance.selfHosted});
+		}
+		startProductEvents({js: jsConnectionManager.getJetStreamClient(), kv: dependencies.kvClient});
 		runtime = await startWorkerRuntime({
-			jsConnectionManager,
 			queue,
 			workerService,
 			jobLedger,

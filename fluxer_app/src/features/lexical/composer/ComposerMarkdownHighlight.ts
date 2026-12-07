@@ -8,9 +8,12 @@ import {
 	$syncComposerBlockquoteLines,
 	type ComposerLine,
 } from '@app/features/lexical/composer/ComposerBlockquote';
+import {hasOpenInlineCode} from '@app/features/lexical/composer/codeBlockIndent';
 import {$captureSelectionOffsets, $selectComposerRange} from '@app/features/lexical/composer/composerOffsets';
 import {
 	computeMarkdownHighlightSpans,
+	isCoveredByCode,
+	isInsideMarkdownCode,
 	MarkdownHl,
 	type MarkdownHlFormat,
 	type MarkdownSpan,
@@ -126,13 +129,6 @@ function $readParagraphSource(paragraph: ParagraphNode): {
 	return {lines, lineSources, source: lineSources.join('\n')};
 }
 
-function isCoveredByCode(spans: ReadonlyArray<MarkdownSpan>, start: number, end: number): boolean {
-	return spans.some(
-		(span) =>
-			span.role === 'content' && (span.format & MarkdownHl.code) !== 0 && span.start <= start && span.end >= end,
-	);
-}
-
 export function $isInsideMarkdownCode(node: LexicalNode, start: number, end: number, parserFlags?: number): boolean {
 	const paragraph = node.getTopLevelElement();
 	if (!(paragraph instanceof ParagraphNode)) {
@@ -141,9 +137,13 @@ export function $isInsideMarkdownCode(node: LexicalNode, start: number, end: num
 	const {lines, source} = $readParagraphSource(paragraph);
 	let offset = 0;
 	for (const line of lines) {
+		const lineStart = offset;
 		for (const lineNode of line.nodes) {
 			if (lineNode.is(node)) {
-				return isCoveredByCode(computeMarkdownHighlightSpans(source, parserFlags), offset + start, offset + end);
+				return (
+					hasOpenInlineCode(source.slice(lineStart, offset + start)) ||
+					isInsideMarkdownCode(source, offset + start, offset + end, parserFlags)
+				);
 			}
 			offset += $nodeWireText(lineNode).length;
 		}

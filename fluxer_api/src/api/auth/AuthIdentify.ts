@@ -46,8 +46,8 @@ import {resolveWebAuthnSecondFactor} from '@app/api/auth/services/WebAuthnSecond
 import {createUserID} from '@app/api/BrandedTypes';
 import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {EmailCodePurpose} from '@app/api/infrastructure/activity/Contract.generated';
 import {isBlockedEmailDomain} from '@app/api/infrastructure/activity/SharedLists';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {
 	REGISTRATION_PENDING_APPROVAL_TRAIT,
 	REGISTRATION_REJECTED_TRAIT,
@@ -78,6 +78,8 @@ import {isCaptchaActive} from '@fluxer/schema/src/domains/admin/CaptchaSchemas';
 import type {IdentifyResponse} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import {formatGeoipLocation} from '@pkgs/geoip/src/GeoipLookup';
 import {seconds} from 'itty-time';
+
+type EmailCodePurpose = 'sign_in' | 'sign_up' | 'claim' | 'verify' | 'reauth' | 'email_change';
 
 const TICKET_TTL_SECONDS = seconds('15 minutes');
 const CODE_TTL_SECONDS = seconds('10 minutes');
@@ -149,6 +151,7 @@ export async function identify(
 	const startedAt = Date.now();
 	await assertIdentifierFirst();
 	const identifier = params.identifier.trim().toLowerCase();
+	AuthUtility.assertNetworkAllowedForEmail(ctx, identifier);
 	const owner = await ctx.services.users.findByEmail(identifier);
 	const ownerUsable = owner !== null && !owner.isBot;
 	await ctx.services.users.listWebAuthnCredentials(ownerUsable ? owner.id : UNKNOWN_PASSKEY_OWNER);
@@ -180,6 +183,7 @@ export async function identify(
 		ip: params.clientIp,
 		subnet: getSubnet(params.clientIp),
 	});
+	emitProductEvent('auth.identifier.checked', {outcome: ownerUsable ? 'existing' : 'new'});
 	await waitForFloor(startedAt);
 	let signInMethod: IdentifyResponse['sign_in_method'] = null;
 	if (ownerUsable) {
@@ -244,6 +248,7 @@ export async function sendEmailCode(
 	},
 ): Promise<{purpose: 'sign_in' | 'sign_up'; code_expires_at: string; resend_available_at: string}> {
 	const record = await readTicket(ctx, params.ticket);
+	AuthUtility.assertNetworkAllowedForEmail(ctx, record.identifier);
 	if (!(await emailCodesAvailable())) throw new EmailCodesUnavailableError();
 	const purpose = record.user_id === null ? 'sign_up' : 'sign_in';
 	await assertCodeSignInAllowed(ctx, record);
@@ -331,6 +336,11 @@ export function emitCodeSent(userId: string | null, purpose: EmailCodePurpose, e
 		purpose,
 		email_domain: extractEmailDomain(email) ?? '',
 	});
+	emitProductEvent('auth.email_code.sent', {
+		user_id: userId,
+		purpose,
+		email_domain: extractEmailDomain(email) ?? '',
+	});
 }
 
 async function recordWrongCode(
@@ -391,6 +401,7 @@ export async function verifyEmailCode(
 	},
 ): Promise<EmailCodeVerifyResult> {
 	const ticket = await readTicket(ctx, params.ticket);
+	AuthUtility.assertNetworkAllowedForEmail(ctx, ticket.identifier);
 	const steps = await codeVerifyCaptchaSteps(budgetEnvFor(ctx.services, params.request), {
 		emailKey: normalizeEmailKey(ticket.identifier),
 		requester: ticket.known_requester ? 'known' : 'unknown',

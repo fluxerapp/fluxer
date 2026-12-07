@@ -11,6 +11,7 @@ use crate::normalize::{
     apply_text_presentation_node, combine_adjacent_text, compact_empty_text_nodes,
     flatten_top_level_formatting, normalize_nodes,
 };
+use crate::outer::OuterSpan;
 use crate::text::{self, Line, trim, trim_start};
 
 #[derive(Debug)]
@@ -107,6 +108,24 @@ impl RuntimeState<'_> {
     }
 
     fn parse(&mut self) -> Result<Vec<Node>, ParseError> {
+        let Some(span) = OuterSpan::find(&self.lines) else {
+            return self.parse_blocks();
+        };
+        let stripped = span.strip(&self.lines);
+        let node_count = self.parser.node_count;
+        let nodes = self.parse_blocks()?;
+        if !span.left_open(&nodes) {
+            return Ok(nodes);
+        }
+        self.parser.node_count = node_count;
+        self.lines = stripped;
+        self.current_line = 0;
+        self.fences = ClosingFenceLines::default();
+        let inner = self.parse_blocks()?;
+        Ok(span.apply(inner, &mut self.parser.node_count))
+    }
+
+    fn parse_blocks(&mut self) -> Result<Vec<Node>, ParseError> {
         let mut ast = Vec::new();
         if self.lines.is_empty() {
             return Ok(ast);
@@ -114,7 +133,7 @@ impl RuntimeState<'_> {
 
         while self.current_line < self.lines.len() && self.parser.node_count <= MAX_AST_NODES {
             if trim(&self.lines[self.current_line].text).is_empty() {
-                let blank_count = self.count_blank_lines();
+                let blank_count = self.blank_lines_from(self.current_line);
                 if !ast.is_empty() && self.current_line + blank_count < self.lines.len() {
                     let next_trimmed =
                         trim_start(&self.lines[self.current_line + blank_count].text);
@@ -155,41 +174,32 @@ impl RuntimeState<'_> {
         Ok(ast)
     }
 
-    fn count_blank_lines(&self) -> usize {
-        let mut count = 0usize;
-        let mut index = self.current_line;
-        while index < self.lines.len() && trim(&self.lines[index].text).is_empty() {
-            count += 1;
-            index += 1;
-        }
-        count
-    }
-
     fn parse_inline_line(&mut self, ast: &mut Vec<Node>) -> Result<(), ParseError> {
         let mut text = self.lines[self.current_line].text.clone();
         let base_offset = self.lines[self.current_line].offset;
+        let mut removed = Vec::new();
         let mut consumed = 1usize;
         while self.current_line + consumed < self.lines.len() {
-            let next_line = &self.lines[self.current_line + consumed].text;
-            let trimmed_next = trim_start(next_line);
-            if crate::block::is_block_start(trimmed_next, self.parser.flags())
-                || crate::block::is_table_start(
-                    &self.lines,
-                    self.current_line + consumed,
-                    self.parser.flags(),
-                )
-                || crate::block::opens_code_block_midline(
-                    &self.lines,
-                    self.current_line + consumed,
-                    self.parser.flags(),
-                    &mut self.fences,
-                )
-                || trimmed_next.is_empty()
-            {
+            let index = self.current_line + consumed;
+            let blank_count = self.blank_lines_from(index);
+            if blank_count > 0 {
+                if index + blank_count >= self.lines.len()
+                    || self.breaks_paragraph(index + blank_count)
+                {
+                    break;
+                }
+                for line in &self.lines[index..index + blank_count] {
+                    removed.extend(line.offset..line.offset + line.text.len());
+                    text.push('\n');
+                }
+                consumed += blank_count;
+                continue;
+            }
+            if self.breaks_paragraph(index) {
                 break;
             }
             text.push('\n');
-            text.push_str(next_line);
+            text.push_str(&self.lines[index].text);
             consumed += 1;
         }
         if self.current_line + consumed < self.lines.len() {
@@ -202,8 +212,13 @@ impl RuntimeState<'_> {
                 text.push('\n');
             }
         }
-        let inline_nodes = crate::inline::parse_inline(self.parser, &text, base_offset)?;
-        for node in inline_nodes {
+        let original = Arc::clone(&self.parser.emoji_context);
+        if !removed.is_empty() {
+            self.parser.emoji_context = Arc::new(original.without_bytes_at(&removed));
+        }
+        let inline_nodes = crate::inline::parse_inline(self.parser, &text, base_offset);
+        self.parser.emoji_context = original;
+        for node in inline_nodes? {
             ast.push(node);
             self.parser.node_count += 1;
             if self.parser.node_count > MAX_AST_NODES {
@@ -212,5 +227,19 @@ impl RuntimeState<'_> {
         }
         self.current_line += consumed - 1;
         Ok(())
+    }
+
+    fn blank_lines_from(&self, start: usize) -> usize {
+        self.lines[start..]
+            .iter()
+            .take_while(|line| trim(&line.text).is_empty())
+            .count()
+    }
+
+    fn breaks_paragraph(&mut self, index: usize) -> bool {
+        let flags = self.parser.flags();
+        crate::block::is_block_start(trim_start(&self.lines[index].text), flags)
+            || crate::block::is_table_start(&self.lines, index, flags)
+            || crate::block::opens_code_block_midline(&self.lines, index, flags, &mut self.fences)
     }
 }

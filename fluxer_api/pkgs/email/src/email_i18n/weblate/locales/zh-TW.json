@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "金額",
 		"amount_value": "{interval, select, month {每月 {amount}} year {每年 {amount}} other {{amount}}}",
+		"cancel_note": "{interval, select, year {如需停止年度捐款，請<cancel>在此取消</cancel>。} other {如需停止每月捐款，請<cancel>在此取消</cancel>。}}此連結 7 天內有效。",
 		"cta": "{interval, select, month {管理或取消} year {管理或取消} other {管理捐款}}",
 		"currency_label": "幣別",
 		"date_label": "付款日期",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {請確認您的 {product_name} 捐款扣款} other {您的 {product_name} 捐款扣款未成功}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {如需停止年度捐款，請<cancel>在此取消</cancel>。} other {如需停止每月捐款，請<cancel>在此取消</cancel>。}}此連結 7 天內有效。",
 		"date_label": "付款日期",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "您的捐款收據 {documentNumber} 已以 PDF 檔附在此電子郵件中。",

@@ -75,8 +75,8 @@ type SecurityScheme = 'botToken' | 'oauth2Token' | 'bearerToken' | 'sessionToken
 
 export interface OpenAPIRouteMetadata {
 	operationId: string;
-	summary: string;
-	description: string;
+	summary?: string;
+	description?: string;
 	responseSchema: ZodType | null;
 	acceptedResponseSchema?: ZodType;
 	responseContentType?: string;

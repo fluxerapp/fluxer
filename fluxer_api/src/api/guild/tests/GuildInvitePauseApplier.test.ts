@@ -5,45 +5,29 @@ import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {GuildRow} from '@app/api/database/types/GuildTypes';
 import {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import {
-	applyPauseGuildInvites,
 	endExpiredPlannedJoinWaves,
 	GUILD_INVITE_PAUSE_SCHEDULE_KEY,
-	GUILD_PLANNED_JOIN_WAVES_KEY,
 	GUILD_PLANNED_JOIN_WAVES_SCHEDULE_KEY,
 	type GuildInvitePauseDeps,
+	type InvitePauseRequest,
 	liftExpiredGuildInvitePauses,
-	restatePlannedJoinWaves,
+	pauseGuildInvites,
 } from '@app/api/guild/services/GuildInvitePauseApplier';
-import {resetActivityEventsForTests, startActivityEvents} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {ActivityPublisher} from '@app/api/infrastructure/activity/ActivitySpool';
-import type {ActionEnvelope, Event} from '@app/api/infrastructure/activity/Contract.generated';
 import {Guild} from '@app/api/models/Guild';
-import {applyAction} from '@app/api/worker/AccountActionConsumer';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {MockKVProvider} from '@pkgs/kv_client/src/testing/MockKVProvider';
-import {afterEach, beforeEach, describe, expect, it} from 'vitest';
+import {beforeEach, describe, expect, it} from 'vitest';
 
 const GUILD_ID = '1472623911696138261';
 const NOW = 1_760_000_000_000;
 const HOUR_MS = 3_600_000;
 const BASE_FEATURES = [GuildFeatures.BANNER];
 
-type PauseEnvelope = Extract<ActionEnvelope, {type: 'pause_guild_invites'}>;
+const PAUSED_GUILD_ID = createGuildID(BigInt(GUILD_ID));
 
-function pauseEnvelope(overrides: Partial<PauseEnvelope> = {}): PauseEnvelope {
-	return {
-		v: 1,
-		id: 'a:11:guild:0',
-		key: `guild:${GUILD_ID}`,
-		issued_at_ms: NOW,
-		expires_at_ms: NOW + 60_000,
-		type: 'pause_guild_invites',
-		guild_id: GUILD_ID,
-		on: true,
-		until_ms: NOW + 2 * HOUR_MS,
-		...overrides,
-	};
+function pauseRequest(overrides: Partial<InvitePauseRequest> = {}): InvitePauseRequest {
+	return {on: true, until_ms: NOW + 2 * HOUR_MS, ...overrides};
 }
 
 function guildRow(
@@ -108,18 +92,6 @@ class FakeGuilds {
 	}
 }
 
-class CapturingPublisher implements ActivityPublisher {
-	readonly events: Array<Event> = [];
-
-	async publish(_subject: string, payload: string): Promise<void> {
-		this.events.push(JSON.parse(payload) as Event);
-	}
-
-	featureChanges() {
-		return this.events.flatMap((event) => (event.kind === 'guild_features_changed' ? [event] : []));
-	}
-}
-
 interface Harness {
 	guilds: FakeGuilds;
 	schedule: MockKVProvider;
@@ -160,41 +132,26 @@ async function scheduled(h: Harness): Promise<Array<string>> {
 
 describe('guild invite pause', () => {
 	let h: Harness;
-	let publisher: CapturingPublisher;
 
 	beforeEach(async () => {
 		h = harness();
-		publisher = new CapturingPublisher();
-		await startActivityEvents({publisher, kv: new MockKVProvider()});
-	});
-
-	afterEach(() => {
-		resetActivityEventsForTests();
 	});
 
 	it('leaves a pause the guild set itself alone and reports it as already paused', async () => {
 		h.guilds.row = guildRow([...BASE_FEATURES, GuildFeatures.INVITES_DISABLED]);
-		const outcome = await applyPauseGuildInvites(h.deps, pauseEnvelope());
-		expect(outcome).toEqual({
-			action_id: 'a:11:guild:0',
-			action_type: 'pause_guild_invites',
-			status: 'noop',
-			detail: 'already_paused',
-			observed: null,
-			guild_id: GUILD_ID,
-		});
+		const outcome = await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest());
+		expect(outcome).toEqual({status: 'noop', detail: 'already_paused', until_ms: null});
 		expect(h.guilds.writes).toBe(0);
 		expect(await scheduled(h)).toEqual([]);
-		expect(publisher.events).toEqual([]);
-		const lifted = await applyPauseGuildInvites(h.deps, pauseEnvelope({on: false}));
+		const lifted = await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest({on: false}));
 		expect(lifted.status).toBe('noop');
 		expect(h.guilds.current().features.has(GuildFeatures.INVITES_DISABLED)).toBe(true);
 	});
 
 	it('pauses invites, records it as the system user and schedules the lift', async () => {
 		h.guilds.row = guildRow(BASE_FEATURES);
-		const outcome = await applyPauseGuildInvites(h.deps, pauseEnvelope());
-		expect(outcome).toMatchObject({status: 'applied', detail: `until_ms=${NOW + 2 * HOUR_MS}`, guild_id: GUILD_ID});
+		const outcome = await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest());
+		expect(outcome).toMatchObject({status: 'applied', detail: `until_ms=${NOW + 2 * HOUR_MS}`});
 		const guild = h.guilds.current();
 		expect([...guild.features].sort()).toEqual(
 			[...BASE_FEATURES, GuildFeatures.INVITES_DISABLED, GuildFeatures.RAID_DETECTED].sort(),
@@ -215,75 +172,51 @@ describe('guild invite pause', () => {
 			},
 		]);
 		expect(await scheduled(h)).toEqual([GUILD_ID]);
-		const [event] = publisher.featureChanges();
-		expect(event?.key).toBe(`guild:${GUILD_ID}`);
-		expect(event?.meta.channel).toBe('worker');
-		expect(event?.data).toEqual({
-			guild_id: GUILD_ID,
-			actor_id: null,
-			source: 'action',
-			added: [GuildFeatures.INVITES_DISABLED, GuildFeatures.RAID_DETECTED],
-			removed: [],
-			invites_paused_until_ms: NOW + 2 * HOUR_MS,
-		});
 	});
 
 	it('extends its own pause but never shortens it', async () => {
 		h.guilds.row = guildRow(BASE_FEATURES);
-		await applyPauseGuildInvites(h.deps, pauseEnvelope());
-		const extended = await applyPauseGuildInvites(
-			h.deps,
-			pauseEnvelope({id: 'a:11:guild:1', until_ms: NOW + 3 * HOUR_MS}),
-		);
+		await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest());
+		const extended = await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest({until_ms: NOW + 3 * HOUR_MS}));
 		expect(extended.status).toBe('applied');
 		expect(h.guilds.current().invitesPausedUntil?.getTime()).toBe(NOW + 3 * HOUR_MS);
 		expect(
 			await h.schedule.zrangebyscore(GUILD_INVITE_PAUSE_SCHEDULE_KEY, NOW + 3 * HOUR_MS, NOW + 3 * HOUR_MS),
 		).toEqual([GUILD_ID]);
-		const shorter = await applyPauseGuildInvites(h.deps, pauseEnvelope({id: 'a:11:guild:2', until_ms: NOW + HOUR_MS}));
+		const shorter = await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest({until_ms: NOW + HOUR_MS}));
 		expect(shorter).toMatchObject({status: 'noop', detail: `until_ms=${NOW + 3 * HOUR_MS}`});
 		expect(h.guilds.current().invitesPausedUntil?.getTime()).toBe(NOW + 3 * HOUR_MS);
-		expect(publisher.featureChanges().map((event) => event.data.invites_paused_until_ms)).toEqual([
-			NOW + 2 * HOUR_MS,
-			NOW + 3 * HOUR_MS,
-		]);
 	});
 
 	it('lifts only its own pause and removes both features', async () => {
 		h.guilds.row = guildRow(BASE_FEATURES);
-		await applyPauseGuildInvites(h.deps, pauseEnvelope());
-		const outcome = await applyAction(
-			{js: {} as never, state: {} as never, guildInvites: h.deps, now: () => NOW},
-			pauseEnvelope({id: 'a:11:guild:3', on: false}),
-		);
-		expect(outcome).toMatchObject({status: 'applied', guild_id: GUILD_ID});
+		await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest());
+		const outcome = await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest({on: false}));
+		expect(outcome).toMatchObject({status: 'applied'});
 		const guild = h.guilds.current();
 		expect([...guild.features]).toEqual(BASE_FEATURES);
 		expect(guild.invitesPausedUntil).toBeNull();
 		expect(await scheduled(h)).toEqual([]);
-		expect(publisher.featureChanges().at(-1)?.data).toMatchObject({
-			source: 'action',
-			removed: [GuildFeatures.INVITES_DISABLED, GuildFeatures.RAID_DETECTED],
-			invites_paused_until_ms: null,
-		});
-		const again = await applyPauseGuildInvites(h.deps, pauseEnvelope({id: 'a:11:guild:4', on: false}));
+		const again = await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest({on: false}));
 		expect(again.status).toBe('noop');
 	});
 
 	it('ignores a late lift for an earlier window once the pause was extended', async () => {
 		h.guilds.row = guildRow(BASE_FEATURES);
-		await applyPauseGuildInvites(h.deps, pauseEnvelope());
-		await applyPauseGuildInvites(h.deps, pauseEnvelope({id: 'a:11:guild:5', until_ms: NOW + 3 * HOUR_MS}));
-		const late = await applyPauseGuildInvites(
+		await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest());
+		await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest({until_ms: NOW + 3 * HOUR_MS}));
+		const late = await pauseGuildInvites(
 			h.deps,
-			pauseEnvelope({id: 'a:11:guild:6', on: false, until_ms: NOW + 2 * HOUR_MS}),
+			PAUSED_GUILD_ID,
+			pauseRequest({on: false, until_ms: NOW + 2 * HOUR_MS}),
 		);
 		expect(late).toMatchObject({status: 'noop', detail: `until_ms=${NOW + 3 * HOUR_MS}`});
 		expect(h.guilds.current().features.has(GuildFeatures.INVITES_DISABLED)).toBe(true);
 		expect(h.guilds.current().invitesPausedUntil?.getTime()).toBe(NOW + 3 * HOUR_MS);
-		const current = await applyPauseGuildInvites(
+		const current = await pauseGuildInvites(
 			h.deps,
-			pauseEnvelope({id: 'a:11:guild:7', on: false, until_ms: NOW + 3 * HOUR_MS}),
+			PAUSED_GUILD_ID,
+			pauseRequest({on: false, until_ms: NOW + 3 * HOUR_MS}),
 		);
 		expect(current.status).toBe('applied');
 		expect(h.guilds.current().invitesPausedUntil).toBeNull();
@@ -299,11 +232,10 @@ describe('guild invite pause', () => {
 				await dispatch(params);
 			},
 		};
-		const first = await applyPauseGuildInvites(h.deps, pauseEnvelope());
-		expect(first).toMatchObject({status: 'applied', guild_id: GUILD_ID});
+		const first = await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest());
+		expect(first).toMatchObject({status: 'applied'});
 		expect(h.audits).toHaveLength(1);
-		expect(publisher.featureChanges()).toHaveLength(1);
-		const redelivered = await applyPauseGuildInvites(h.deps, pauseEnvelope());
+		const redelivered = await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest());
 		expect(redelivered).toMatchObject({status: 'noop', detail: `until_ms=${NOW + 2 * HOUR_MS}`});
 		expect(h.guilds.writes).toBe(1);
 		expect(await scheduled(h)).toEqual([GUILD_ID]);
@@ -317,7 +249,7 @@ describe('guild invite pause', () => {
 			[...BASE_FEATURES, GuildFeatures.INVITES_DISABLED, GuildFeatures.RAID_DETECTED],
 			new Date(NOW + 2 * HOUR_MS),
 		);
-		const outcome = await applyPauseGuildInvites(h.deps, pauseEnvelope());
+		const outcome = await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest());
 		expect(outcome.status).toBe('noop');
 		expect(h.guilds.writes).toBe(0);
 		expect(await scheduled(h)).toEqual([GUILD_ID]);
@@ -338,55 +270,34 @@ describe('guild invite pause', () => {
 			srem: h.schedule.srem.bind(h.schedule),
 			smembers: h.schedule.smembers.bind(h.schedule),
 		};
-		await expect(applyPauseGuildInvites(h.deps, pauseEnvelope())).rejects.toThrow('kv unavailable');
+		await expect(pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest())).rejects.toThrow('kv unavailable');
 		expect(h.guilds.writes).toBe(0);
-		expect((await applyPauseGuildInvites(h.deps, pauseEnvelope())).status).toBe('applied');
+		expect((await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest())).status).toBe('applied');
 		expect(await scheduled(h)).toEqual([GUILD_ID]);
-	});
-
-	it('routes the action through the consumer and answers every outcome with the guild', async () => {
-		h.guilds.row = guildRow(BASE_FEATURES);
-		const consumer = {js: {} as never, state: {} as never, guildInvites: h.deps, now: () => NOW};
-		expect(await applyAction(consumer, pauseEnvelope())).toMatchObject({status: 'applied', guild_id: GUILD_ID});
-		expect(await applyAction(consumer, pauseEnvelope({expires_at_ms: NOW}))).toMatchObject({
-			status: 'expired',
-			guild_id: GUILD_ID,
-		});
-		expect(await applyAction(consumer, {...pauseEnvelope(), v: 2})).toMatchObject({
-			status: 'unsupported',
-			guild_id: GUILD_ID,
-		});
-		h.guilds.row = guildRow([...BASE_FEATURES, GuildFeatures.INVITES_DISABLED]);
-		expect(await applyAction(consumer, pauseEnvelope({id: 'a:11:guild:5'}))).toMatchObject({
-			status: 'noop',
-			detail: 'already_paused',
-			guild_id: GUILD_ID,
-		});
-		expect(h.guilds.writes).toBe(1);
 	});
 
 	it('removes a notice staff set before the pause when the pause ends', async () => {
 		h.guilds.row = guildRow([...BASE_FEATURES, GuildFeatures.RAID_DETECTED]);
-		expect((await applyPauseGuildInvites(h.deps, pauseEnvelope())).status).toBe('applied');
+		expect((await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest())).status).toBe('applied');
 		h.clock.now = NOW + 2 * HOUR_MS;
 		expect(await liftExpiredGuildInvitePauses(h.deps, 100)).toBe(1);
 		expect([...h.guilds.current().features]).toEqual(BASE_FEATURES);
 	});
 
 	it('reports a missing guild as ineligible', async () => {
-		expect((await applyPauseGuildInvites(h.deps, pauseEnvelope())).status).toBe('ineligible');
+		expect((await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest())).status).toBe('ineligible');
 	});
 
 	it('never pauses a guild that expects planned join waves', async () => {
 		h.guilds.row = guildRow([...BASE_FEATURES, GuildFeatures.PLANNED_JOIN_WAVES]);
-		expect((await applyPauseGuildInvites(h.deps, pauseEnvelope())).status).toBe('ineligible');
+		expect((await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest())).status).toBe('ineligible');
 		expect(h.guilds.writes).toBe(0);
 		expect(await scheduled(h)).toEqual([]);
 	});
 
 	it('lifts an expired pause on the sweep without any action', async () => {
 		h.guilds.row = guildRow(BASE_FEATURES);
-		await applyPauseGuildInvites(h.deps, pauseEnvelope());
+		await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest());
 		expect(await liftExpiredGuildInvitePauses(h.deps, 100)).toBe(0);
 		expect(h.guilds.current().features.has(GuildFeatures.INVITES_DISABLED)).toBe(true);
 		h.clock.now = NOW + 2 * HOUR_MS;
@@ -395,11 +306,6 @@ describe('guild invite pause', () => {
 		expect([...guild.features]).toEqual(BASE_FEATURES);
 		expect(guild.invitesPausedUntil).toBeNull();
 		expect(await scheduled(h)).toEqual([]);
-		expect(publisher.featureChanges().at(-1)?.data).toMatchObject({
-			source: 'system',
-			actor_id: null,
-			removed: [GuildFeatures.INVITES_DISABLED, GuildFeatures.RAID_DETECTED],
-		});
 	});
 
 	it('drops a sweep entry once the pause is no longer ours and reschedules an extended one', async () => {
@@ -436,7 +342,6 @@ describe('guild invite pause', () => {
 		it('ends planned join waves on the sweep once the end date passes and not before', async () => {
 			h.guilds.row = guildRow([...BASE_FEATURES, GuildFeatures.PLANNED_JOIN_WAVES], null, new Date(NOW + 2 * HOUR_MS));
 			await h.schedule.zadd(GUILD_PLANNED_JOIN_WAVES_SCHEDULE_KEY, NOW + 2 * HOUR_MS, GUILD_ID);
-			await h.schedule.sadd(GUILD_PLANNED_JOIN_WAVES_KEY, GUILD_ID);
 			h.clock.now = NOW + 2 * HOUR_MS - 1;
 			expect(await endExpiredPlannedJoinWaves(h.deps, 100)).toBe(0);
 			expect(h.guilds.current().features.has(GuildFeatures.PLANNED_JOIN_WAVES)).toBe(true);
@@ -447,7 +352,6 @@ describe('guild invite pause', () => {
 			expect([...guild.features]).toEqual(BASE_FEATURES);
 			expect(guild.plannedJoinWavesUntil).toBeNull();
 			expect(await wavesScheduled()).toEqual([]);
-			expect(await h.schedule.smembers(GUILD_PLANNED_JOIN_WAVES_KEY)).toEqual([]);
 			expect(h.dispatched).toHaveLength(1);
 			expect(h.audits).toEqual([
 				{
@@ -462,21 +366,8 @@ describe('guild invite pause', () => {
 					],
 				},
 			]);
-			expect(publisher.featureChanges().at(-1)?.data).toEqual({
-				guild_id: GUILD_ID,
-				actor_id: null,
-				source: 'system',
-				added: [],
-				removed: [GuildFeatures.PLANNED_JOIN_WAVES],
-				invites_paused_until_ms: null,
-			});
 			expect(
-				(
-					await applyPauseGuildInvites(
-						h.deps,
-						pauseEnvelope({issued_at_ms: h.clock.now, until_ms: h.clock.now + HOUR_MS}),
-					)
-				).status,
+				(await pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest({until_ms: h.clock.now + HOUR_MS}))).status,
 			).toBe('applied');
 		});
 
@@ -499,58 +390,6 @@ describe('guild invite pause', () => {
 			expect(await wavesScheduled()).toEqual([]);
 			expect(h.guilds.current().features.has(GuildFeatures.PLANNED_JOIN_WAVES)).toBe(true);
 			expect(h.guilds.writes).toBe(0);
-		});
-	});
-
-	describe('planned join waves restatement', () => {
-		const DAY_MS = 86_400_000;
-
-		it('restates every tracked guild once a day with a fresh event id and the current pause', async () => {
-			h.guilds.row = guildRow(
-				[...BASE_FEATURES, GuildFeatures.PLANNED_JOIN_WAVES, GuildFeatures.INVITES_DISABLED],
-				new Date(NOW + HOUR_MS),
-			);
-			await h.schedule.sadd(GUILD_PLANNED_JOIN_WAVES_KEY, GUILD_ID);
-			expect(await restatePlannedJoinWaves(h.deps)).toBe(1);
-			h.clock.now = NOW + DAY_MS;
-			expect(await restatePlannedJoinWaves(h.deps)).toBe(1);
-			const events = publisher.featureChanges();
-			expect(events.map((event) => event.data)).toEqual([
-				{
-					guild_id: GUILD_ID,
-					actor_id: null,
-					source: 'staff',
-					added: [GuildFeatures.PLANNED_JOIN_WAVES],
-					removed: [],
-					invites_paused_until_ms: NOW + HOUR_MS,
-				},
-				expect.objectContaining({source: 'staff', added: [GuildFeatures.PLANNED_JOIN_WAVES]}),
-			]);
-			const ids = events.map((event) => event.id);
-			expect(new Set(ids).size).toBe(2);
-			expect(ids).not.toContain(`guild_features_changed:${GUILD_ID}:${h.guilds.row.version}`);
-			expect(events[0]?.meta.channel).toBe('worker');
-			expect(h.guilds.writes).toBe(0);
-			expect(h.dispatched).toEqual([]);
-			expect(h.audits).toEqual([]);
-		});
-
-		it('keeps restating a guild whose end date is still ahead and skips one that is about to end', async () => {
-			h.guilds.row = guildRow([...BASE_FEATURES, GuildFeatures.PLANNED_JOIN_WAVES], null, new Date(NOW + HOUR_MS));
-			await h.schedule.sadd(GUILD_PLANNED_JOIN_WAVES_KEY, GUILD_ID);
-			expect(await restatePlannedJoinWaves(h.deps)).toBe(1);
-			h.clock.now = NOW + HOUR_MS;
-			expect(await restatePlannedJoinWaves(h.deps)).toBe(0);
-			expect(publisher.featureChanges()).toHaveLength(1);
-			expect(await h.schedule.smembers(GUILD_PLANNED_JOIN_WAVES_KEY)).toEqual([GUILD_ID]);
-		});
-
-		it('stops tracking a guild that no longer has planned join waves', async () => {
-			h.guilds.row = guildRow(BASE_FEATURES);
-			await h.schedule.sadd(GUILD_PLANNED_JOIN_WAVES_KEY, GUILD_ID);
-			expect(await restatePlannedJoinWaves(h.deps)).toBe(0);
-			expect(await h.schedule.smembers(GUILD_PLANNED_JOIN_WAVES_KEY)).toEqual([]);
-			expect(publisher.featureChanges()).toEqual([]);
 		});
 	});
 });

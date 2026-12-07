@@ -103,7 +103,7 @@ Registration returns this object when an admin has to approve the account first.
 
 ## Network block response
 
-A request from a blocked network returns 403 `GLOBAL_IP_BANNED` or `GLOBAL_IP_TEMPORARILY_BANNED`, and the [error response](/http-api/#error-response) has these extra fields.
+A request from a blocked network returns 403 `GLOBAL_IP_BANNED` or `GLOBAL_IP_TEMPORARILY_BANNED`, or `GLOBAL_NETWORK_NOT_ALLOWED` when the address is on an automated network list, and the [error response](/http-api/#error-response) has these extra fields.
 
 | Field | Description |
 | --- | --- |
@@ -115,7 +115,7 @@ A request from a blocked network returns 403 `GLOBAL_IP_BANNED` or `GLOBAL_IP_TE
 | `reason` | The rule behind the block as `title` and `url`, or `null` |
 | `product_name` | The instance name used in `message` |
 
-A blocked network can still load `GET /.well-known/fluxer`, which the app uses to show the block message. Password, passkey, MFA and SSO sign-in still respond from a blocked network, and a suspended or closed account sees its [enforcement notice](#enforcement-notice-object). Every other result is the same network block error.
+A blocked network can still load `GET /.well-known/fluxer`, which the app uses to show the block message. Password, passkey, MFA and SSO sign-in still respond from a blocked network, and a suspended or closed account sees its [enforcement notice](#enforcement-notice-object). An account the instance [exempted](/admin-api/blocklists/#ip-block-exemptions) can sign up, sign in and connect from an address on an automated network list. Every other result is the same network block error.
 
 ## Enforcement notice object
 

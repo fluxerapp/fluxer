@@ -242,6 +242,7 @@ export const ReplyPreview = observer(
 					<button
 						type="button"
 						className={clsx(styles.repliedTextPreview, styles.unstyled)}
+						dir="auto"
 						onClick={jumpToRepliedMessage}
 						tabIndex={0}
 						onKeyDown={(e) => {

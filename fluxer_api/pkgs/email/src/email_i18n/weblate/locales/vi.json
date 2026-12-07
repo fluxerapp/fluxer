@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Số tiền",
 		"amount_value": "{interval, select, month {{amount} mỗi tháng} year {{amount} mỗi năm} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Để dừng khoản ủng hộ hằng năm, <cancel>hãy hủy tại đây</cancel>.} other {Để dừng khoản ủng hộ hằng tháng, <cancel>hãy hủy tại đây</cancel>.}} Liên kết này có hiệu lực trong 7 ngày.",
 		"cta": "{interval, select, month {Quản lý hoặc hủy} year {Quản lý hoặc hủy} other {Quản lý khoản ủng hộ}}",
 		"currency_label": "Đơn vị tiền tệ",
 		"date_label": "Ngày thanh toán",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Hãy xác nhận khoản thanh toán ủng hộ {product_name} của bạn} other {Khoản thanh toán ủng hộ {product_name} của bạn không thành công}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Để dừng khoản ủng hộ hằng năm, <cancel>hãy hủy tại đây</cancel>.} other {Để dừng khoản ủng hộ hằng tháng, <cancel>hãy hủy tại đây</cancel>.}} Liên kết này có hiệu lực trong 7 ngày.",
 		"date_label": "Ngày thanh toán",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Biên lai ủng hộ {documentNumber} của bạn được đính kèm trong email này dưới dạng PDF.",

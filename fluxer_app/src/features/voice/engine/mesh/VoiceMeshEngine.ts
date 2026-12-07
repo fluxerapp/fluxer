@@ -3,12 +3,6 @@
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import {VoiceSignalSendResult} from '@app/features/gateway/transport/GatewaySocket';
 import {Logger} from '@app/features/platform/utils/AppLogger';
-import {
-	flushVoiceMeshConnectionReports,
-	queueVoiceMeshConnectionReport,
-	readVoiceMeshConnectionPath,
-	UNKNOWN_VOICE_MESH_CONNECTION_PATH,
-} from '@app/features/voice/engine/mesh/VoiceMeshConnectionReports';
 import {VoiceMeshPeer} from '@app/features/voice/engine/mesh/VoiceMeshPeer';
 import VoiceMeshPeers from '@app/features/voice/engine/mesh/VoiceMeshPeers';
 import {
@@ -129,7 +123,6 @@ export class VoiceMeshEngine extends RTCEngine {
 	private readonly senders: Readonly<Record<VoiceMeshSource, VoiceMeshSender>>;
 	private readonly peers = new Map<string, VoiceMeshPeer>();
 	private readonly inbox = new Map<string, Array<VoiceMeshIncomingSignal>>();
-	private readonly reportedPeers = new Set<string>();
 	private lifecycle: 'new' | 'joined' | 'closed' = 'new';
 	private room: Room | null = null;
 	private disposers: Array<() => void> = [];
@@ -300,31 +293,8 @@ export class VoiceMeshEngine extends RTCEngine {
 		const {status} = peer;
 		if (status === 'failed' && this.ownP2p() === false) return;
 		VoiceMeshPeers.setStatus(peer.connectionId, status);
-		if (status === 'connecting') return;
-		this.reportPeer(peer, status);
 		if (status !== 'connected') return;
 		for (const src of VOICE_MESH_SOURCES) void peer.requestSenderSync(src);
-	}
-
-	private reportPeer(peer: VoiceMeshPeer, outcome: 'connected' | 'failed'): void {
-		if (this.reportedPeers.has(peer.connectionId)) return;
-		this.reportedPeers.add(peer.connectionId);
-		const report = {
-			channel_id: this.target.channelId,
-			guild_id: this.target.guildId,
-			participant_count: this.peers.size + 1,
-			outcome,
-			setup_ms: peer.setupMs,
-			ice_restarted: peer.iceRestarted,
-		};
-		const stats = peer.getStats();
-		if (!stats) {
-			queueVoiceMeshConnectionReport({...report, ...UNKNOWN_VOICE_MESH_CONNECTION_PATH});
-			return;
-		}
-		void stats
-			.then(readVoiceMeshConnectionPath, () => UNKNOWN_VOICE_MESH_CONNECTION_PATH)
-			.then((path) => queueVoiceMeshConnectionReport({...report, ...path}));
 	}
 
 	handlePeerTransport(peer: VoiceMeshPeer): void {
@@ -575,7 +545,6 @@ export class VoiceMeshEngine extends RTCEngine {
 		}
 		this.peers.clear();
 		this.inbox.clear();
-		flushVoiceMeshConnectionReports();
 	}
 
 	private sourceOf(source: Track.Source): VoiceMeshSource {

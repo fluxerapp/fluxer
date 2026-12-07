@@ -74,6 +74,16 @@ const NETWORK_BLOCK_ENDS_DESCRIPTOR = msg({
 	message: 'The block ends on {date}.',
 	comment: 'Line on the network blocked screen for a block with an end. date is a date and time.',
 });
+const LISTED_NETWORK_LEAD_DESCRIPTOR = msg({
+	message: "{productName} doesn't allow sign-ups or sign-ins from this network.",
+	comment:
+		'First sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name. Must read the same as the error message for this block.',
+});
+const LISTED_NETWORK_SWITCH_DESCRIPTOR = msg({
+	message: 'To use {productName}, connect from another network.',
+	comment:
+		'Second sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name.',
+});
 const MARKDOWN_LINK = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
 
 function resolveNoticeTitle(notice: EnforcementNotice) {
@@ -299,8 +309,45 @@ function NoticeView({
 	);
 }
 
-export function NetworkBlockDetails({block}: {block: NetworkBlock}) {
+function ListedNetworkDetails({block}: {block: NetworkBlock}) {
 	const {i18n} = useLingui();
+	const {appeal_email: email, product_name: productName} = block;
+	return (
+		<>
+			<p className={styles.text} data-flx="auth.flow.account-restriction-screen.listed-network-details.lead">
+				{i18n._(LISTED_NETWORK_LEAD_DESCRIPTOR, {productName})}
+			</p>
+			<p className={styles.text} data-flx="auth.flow.account-restriction-screen.listed-network-details.switch">
+				{i18n._(LISTED_NETWORK_SWITCH_DESCRIPTOR, {productName})}
+			</p>
+			{email == null ? null : (
+				<p className={styles.text} data-flx="auth.flow.account-restriction-screen.listed-network-details.help">
+					<Trans comment="Line on the network blocked screen when the network is on a list of networks the instance does not accept. The link is the support email address.">
+						If you need help, email{' '}
+						<ExternalLink
+							href={mailtoHref(email)}
+							data-flx="auth.flow.account-restriction-screen.listed-network-details.external-link"
+						>
+							{email}
+						</ExternalLink>
+						.
+					</Trans>
+				</p>
+			)}
+		</>
+	);
+}
+
+export function NetworkBlockDetails({block, listed}: {block: NetworkBlock; listed: boolean}) {
+	const {i18n} = useLingui();
+	if (listed) {
+		return (
+			<ListedNetworkDetails
+				block={block}
+				data-flx="auth.flow.account-restriction-screen.network-block-details.listed-network-details"
+			/>
+		);
+	}
 	const {appeal_email: email, ip_address: ip, reason, expires_at: expiresAt, product_name: productName} = block;
 	return (
 		<>
@@ -390,6 +437,7 @@ export function AccountRestrictionScreen({
 			) : null}
 			<NetworkBlockDetails
 				block={restriction.block}
+				listed={restriction.listed}
 				data-flx="auth.flow.account-restriction-screen.network-block-details"
 			/>
 		</ScreenRoot>

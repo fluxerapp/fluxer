@@ -14,7 +14,6 @@ import {
 	type WebhookID,
 	type WebhookToken,
 } from '@app/api/BrandedTypes';
-import {Config} from '@app/api/Config';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {MessageRequest, MessageUpdateRequest} from '@app/api/channel/MessageTypes';
 import {withChannelFollowLock} from '@app/api/channel/services/ChannelFollowers';
@@ -34,6 +33,7 @@ import {contentModerationService} from '@app/api/infrastructure/ContentModeratio
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {IMediaService} from '@app/api/infrastructure/IMediaService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
+import {hostedMediaBaseUrl} from '@app/api/instance/HostedMedia';
 import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
@@ -162,9 +162,9 @@ const WEBHOOK_AUDIT_ACTIONS = {
 } as const;
 
 const WEBHOOK_AVATAR_MISSING_CACHE_VALUE = '__fluxer_webhook_avatar_missing__';
-const HOSTED_WEBHOOK_AVATAR_URLS = {
-	github: 'https://fluxer.app/static/img/app-webhook-github.2d0319169a3aee33.webp',
-	instatus: 'https://fluxer.app/static/img/app-webhook-instatus.22ad5aee16da872c.webp',
+const HOSTED_WEBHOOK_AVATAR_FILES = {
+	github: 'app-webhook-github.2d0319169a3aee33.webp',
+	instatus: 'app-webhook-instatus.22ad5aee16da872c.webp',
 } as const;
 
 export class WebhookService {
@@ -247,12 +247,12 @@ export class WebhookService {
 	}): Promise<Array<Webhook>> {
 		const channel = await this.channelService.channelData.operations.getChannel({userId, viewer, channelId});
 		this.assertWebhookTargetChannel(channel);
-		const {checkPermission} = await this.guildService.getGuildAuthenticated({
+		const {enforceGuildMfa} = await this.guildService.getGuildAuthenticated({
 			userId,
 			guildId: channel.guildId,
 		});
-		await checkPermission(Permissions.MANAGE_WEBHOOKS);
 		await this.assertChannelWebhookPermission({userId, guildId: channel.guildId, channelId});
+		enforceGuildMfa(Permissions.MANAGE_WEBHOOKS);
 		return await this.repository.listByChannel(channelId);
 	}
 
@@ -268,12 +268,12 @@ export class WebhookService {
 		const {userId, viewer, channelId, data} = params;
 		const channel = await this.channelService.channelData.operations.getChannel({userId, viewer, channelId});
 		this.assertWebhookTargetChannel(channel);
-		const {checkPermission, guildData} = await this.guildService.getGuildAuthenticated({
+		const {enforceGuildMfa, guildData} = await this.guildService.getGuildAuthenticated({
 			userId,
 			guildId: channel.guildId,
 		});
-		await checkPermission(Permissions.MANAGE_WEBHOOKS);
 		await this.assertChannelWebhookPermission({userId, guildId: channel.guildId, channelId});
+		enforceGuildMfa(Permissions.MANAGE_WEBHOOKS);
 		await this.assertWebhookCapacity({guildId: channel.guildId, channelId, guildFeatures: guildData.features});
 		contentModerationService.scanText(data.name, {
 			userId,
@@ -662,11 +662,11 @@ export class WebhookService {
 	}: WebhookUserParams): Promise<{webhook: Webhook; guildData: GuildResponse}> {
 		const webhook = await this.repository.findUnique(webhookId);
 		if (!webhook) throw new UnknownWebhookError();
-		const {checkPermission, guildData} = await this.guildService.getGuildAuthenticated({
+		const {checkPermission, enforceGuildMfa, guildData} = await this.guildService.getGuildAuthenticated({
 			userId,
 			guildId: webhook.guildId!,
 		});
-		await checkPermission(Permissions.MANAGE_WEBHOOKS);
+		if (!webhook.guildId || !webhook.channelId) await checkPermission(Permissions.MANAGE_WEBHOOKS);
 		if (webhook.guildId && (await this.withoutHiddenForumWebhooks(webhook.guildId, viewer, [webhook])).length === 0) {
 			throw new UnknownWebhookError();
 		}
@@ -676,6 +676,7 @@ export class WebhookService {
 				guildId: webhook.guildId,
 				channelId: webhook.channelId,
 			});
+			enforceGuildMfa(Permissions.MANAGE_WEBHOOKS);
 		}
 		return {webhook, guildData};
 	}
@@ -957,10 +958,11 @@ export class WebhookService {
 		provider,
 	}: {
 		webhookId: WebhookID;
-		provider: keyof typeof HOSTED_WEBHOOK_AVATAR_URLS;
+		provider: keyof typeof HOSTED_WEBHOOK_AVATAR_FILES;
 	}): Promise<string | null> {
-		if (Config.instance.selfHosted) return null;
-		return this.getWebhookAvatar({webhookId, avatarUrl: HOSTED_WEBHOOK_AVATAR_URLS[provider]});
+		const base = hostedMediaBaseUrl();
+		if (base === null) return null;
+		return this.getWebhookAvatar({webhookId, avatarUrl: `${base}/${HOSTED_WEBHOOK_AVATAR_FILES[provider]}`});
 	}
 
 	private getWebhookMetadata(webhook: Webhook): Record<string, string> | undefined {

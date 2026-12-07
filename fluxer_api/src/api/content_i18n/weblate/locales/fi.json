@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "profiilikuva",
 	"enforcement.profile_field.banner": "banneri",
 	"enforcement.profile_field.bio": "kuvaus",
+	"enforcement.profile_field.custom_status": "mukautettu tila",
 	"enforcement.profile_field.global_name": "näyttönimi",
 	"enforcement.profile_field.guild_avatar": "yhteisön profiilikuva",
 	"enforcement.profile_field.guild_banner": "yhteisön banneri",

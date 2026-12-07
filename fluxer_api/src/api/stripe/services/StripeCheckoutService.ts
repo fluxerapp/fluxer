@@ -114,10 +114,6 @@ export interface CreateCheckoutSessionParams {
 
 const PIX_UPI_MANDATE_HEADROOM_MULTIPLIER = 1.25;
 
-const LOCAL_PAYMENT_METHOD_BY_CURRENCY: Partial<Record<Currency, CheckoutPaymentMethod>> = {
-	BRL: 'pix',
-};
-
 interface EuWithdrawalWaiverContext {
 	accepted: boolean;
 	acceptedAt: Date | null;
@@ -248,10 +244,8 @@ export class StripeCheckoutService {
 		const priceId = distributionSale?.priceId ?? basePriceId;
 		const isRecurringSubscription = this.productRegistry.isRecurringSubscription(productInfo);
 		const checkoutMode: CheckoutSessionMode = isRecurringSubscription ? 'subscription' : 'payment';
-		const effectivePaymentMethod =
-			this.resolveRequiredLocalPaymentMethod({productInfo, isGift, isRecurringSubscription}) ?? paymentMethod;
 		this.assertPaymentMethodCompatibility({
-			paymentMethod: effectivePaymentMethod,
+			paymentMethod,
 			productInfo,
 			isGift,
 			userId,
@@ -268,10 +262,10 @@ export class StripeCheckoutService {
 			: await this.buildPaymentMethodOptions({
 					productInfo,
 					checkoutMode,
-					paymentMethod: effectivePaymentMethod,
+					paymentMethod,
 					priceId,
 				});
-		const paymentMethodTypes = this.resolvePaymentMethodTypes(effectivePaymentMethod);
+		const paymentMethodTypes = this.resolvePaymentMethodTypes(paymentMethod);
 		const branding = await getBillingBranding();
 		const billing = getEffectiveBillingConfig();
 		const brazil = waiverContext.effectiveCountryCode === 'BR' || productInfo.currency === 'BRL';
@@ -292,7 +286,7 @@ export class StripeCheckoutService {
 			...(brazil ? {withdrawal_country: 'BR'} : {}),
 			...(brazilBusiness ? {cnpj} : {}),
 			...(billing.termsConsentRequired && !brazil && waiverContext.required ? {withdrawal_pro_rata: 'true'} : {}),
-			payment_method: effectivePaymentMethod,
+			payment_method: paymentMethod,
 			...(distributionSale ? distributionMetadata(distributionSale.sale) : {}),
 			...(giftQuantity > 1 ? {[GIFT_QUANTITY_METADATA_KEY]: giftQuantity.toString()} : {}),
 			...(isGift && giftLinks ? {[GIFT_LINKS_METADATA_KEY]: 'true'} : {}),
@@ -777,24 +771,6 @@ export class StripeCheckoutService {
 
 	private async getStripePriceSummary(priceId: string | null): Promise<StripePriceSummary | null> {
 		return getCachedStripePriceSummary({stripe: this.stripe, cacheService: this.cacheService, priceId});
-	}
-
-	private resolveRequiredLocalPaymentMethod({
-		productInfo,
-		isGift,
-		isRecurringSubscription,
-	}: {
-		productInfo: ProductInfo;
-		isGift: boolean;
-		isRecurringSubscription: boolean;
-	}): CheckoutPaymentMethod | null {
-		if (isGift || !isRecurringSubscription) {
-			return null;
-		}
-		if (getEffectiveBillingConfig().catalogMode === 'operator') {
-			return null;
-		}
-		return LOCAL_PAYMENT_METHOD_BY_CURRENCY[productInfo.currency] ?? null;
 	}
 
 	private assertPaymentMethodCompatibility({

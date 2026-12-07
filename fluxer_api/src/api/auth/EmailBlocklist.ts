@@ -18,6 +18,12 @@ export async function assertEmailNotBlocklisted(email: string, field: string): P
 	}
 }
 
+export async function assertEmailTopLevelDomainAllowed(email: string, field: string): Promise<void> {
+	if (await adminRepository.isEmailTopLevelDomainBanned(email.trim())) {
+		throw InputValidationError.fromCode(field, ValidationErrorCodes.INVALID_EMAIL_ADDRESS);
+	}
+}
+
 export async function assertMailHostsNotBlocklisted(
 	email: string,
 	field: string,

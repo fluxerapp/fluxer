@@ -29,10 +29,11 @@ import type {GuildMemberValidationService} from '@app/api/guild/services/member/
 import {endGuildVisit} from '@app/api/guild/visits/GuildVisitLifecycle';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {JoinSource} from '@app/api/infrastructure/activity/Contract.generated';
-import {emitGuildMemberRemoved} from '@app/api/infrastructure/activity/GuildEvents';
+import {emitGuildMemberRemoved as emitGuildMemberRemovedActivity} from '@app/api/infrastructure/activity/GuildEvents';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import type {EntityAssetService, PreparedAssetUpload} from '@app/api/infrastructure/EntityAssetService';
+import {emitGuildMemberRemoved} from '@app/api/infrastructure/events/DomainEvents';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {Logger} from '@app/api/Logger';
@@ -90,6 +91,8 @@ import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMe
 import type {GuildMemberUpdateRequest} from '@fluxer/schema/src/domains/guild/GuildRequestSchemas';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
 import {ms} from 'itty-time';
+
+type JoinSource = 'creator' | 'invite' | 'vanity' | 'bot_invite' | 'admin_force_add' | 'discovery' | 'other';
 
 const MEMBERSHIP_METADATA_TTL_SECONDS = 365 * 24 * 60 * 60;
 
@@ -467,7 +470,8 @@ export class GuildMemberOperationsService {
 		await this.guildRepository.deleteMember(guildId, targetId);
 		await this.guildRepository.syncMemberCount(guildId);
 		await this.gatewayService.leaveGuild({userId: targetId, guildId});
-		await emitGuildMemberRemoved({guildId, userId: targetId, actorId, kind: 'kicked'});
+		await emitGuildMemberRemovedActivity({guildId, userId: targetId, actorId, kind: 'kicked'});
+		emitGuildMemberRemoved({guildId, userId: targetId, actorId, kind: 'kicked'});
 	}
 
 	async addUserToGuild(
@@ -577,14 +581,24 @@ export class GuildMemberOperationsService {
 		if (sendJoinMessage && !(guild.systemChannelFlags & SystemChannelFlags.SUPPRESS_JOIN_NOTIFICATIONS)) {
 			await this.channelService.messages.system.sendJoinSystemMessage({guildId, userId});
 		}
+		const memberCount = syncedGuild?.memberCount ?? guild.memberCount + 1;
 		void emitActivity('guild_joined', userId.toString(), {
 			user_id: userId.toString(),
 			guild_id: guildId.toString(),
-			member_count: syncedGuild?.memberCount ?? guild.memberCount + 1,
+			member_count: memberCount,
 			discoverable: guild.features.has(GuildFeatures.DISCOVERABLE),
 			invite_code: sourceInviteCode,
 			inviter_id: inviterId ? inviterId.toString() : null,
 			join_source: joinSourceName(joinSourceType),
+			from_visit: visit !== null,
+		});
+		emitProductEvent('guild.member.joined', {
+			user_id: userId.toString(),
+			guild_id: guildId.toString(),
+			member_count: memberCount,
+			source: joinSourceName(joinSourceType),
+			invite_code: sourceInviteCode,
+			inviter_id: inviterId ? inviterId.toString() : null,
 			from_visit: visit !== null,
 		});
 		if (user.isBot) {
@@ -624,7 +638,8 @@ export class GuildMemberOperationsService {
 			});
 		}
 		await this.gatewayService.leaveGuild({userId, guildId});
-		await emitGuildMemberRemoved({guildId, userId, actorId: null, kind: 'left'});
+		await emitGuildMemberRemovedActivity({guildId, userId, actorId: null, kind: 'left'});
+		emitGuildMemberRemoved({guildId, userId, actorId: null, kind: 'left'});
 	}
 
 	private async validateTimeout(params: {

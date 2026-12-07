@@ -5,6 +5,7 @@ import {openAttachmentMediaToken} from '@app/api/attachment/AttachmentMediaToken
 import {isAttachmentMediaRequest} from '@app/api/attachment/AttachmentPublicUrl';
 import * as AuthSession from '@app/api/auth/AuthSession';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
+import {recordRefusedCredential} from '@app/api/infrastructure/events/RequestOutcomeCounts';
 import {Logger} from '@app/api/Logger';
 import {hashRequestToken, recordAuthFailure} from '@app/api/middleware/RequestErrorTelemetry';
 import {getApplicationRepository} from '@app/api/middleware/ServiceSingletons';
@@ -36,7 +37,7 @@ const SKIP_PATHS = new Set([
 ]);
 const SESSION_TOKEN_PATTERN = /^flx_[A-Za-z0-9]{36}$/;
 
-function parseAuthHeader(authHeader?: string | null): ParsedAuthHeader | null {
+export function parseAuthHeader(authHeader?: string | null): ParsedAuthHeader | null {
 	if (!authHeader) return null;
 	if (authHeader !== authHeader.trim()) return null;
 	const normalized = authHeader;
@@ -130,6 +131,7 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 	if (!parsed) {
 		if (rawAuthHeader) {
 			recordAuthFailure(resolvedClientIp, hashRequestToken(rawAuthHeader));
+			recordRefusedCredential(ctx, rawAuthHeader);
 		} else if (isAttachmentMediaRequest(ctx.req.method, ctx.req.path)) {
 			await authenticateAttachmentMediaToken(ctx);
 		}
@@ -150,6 +152,7 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 				setUserInContext(ctx, user, true);
 			} else {
 				recordAuthFailure(resolvedClientIp, tokenHash);
+				recordRefusedCredential(ctx, token);
 				if (user) {
 					void AuthSession.revokeToken(apiContext, token).catch((error: unknown) => {
 						Logger.warn({error, userId: user.id}, 'Failed to revoke a refused session');
@@ -158,6 +161,7 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 			}
 		} else {
 			recordAuthFailure(resolvedClientIp, tokenHash);
+			recordRefusedCredential(ctx, token);
 		}
 		await next();
 		return;
@@ -182,6 +186,7 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 			return;
 		}
 		recordAuthFailure(resolvedClientIp, tokenHash);
+		recordRefusedCredential(ctx, token);
 		await next();
 		return;
 	}
@@ -196,6 +201,7 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 			}
 		} else {
 			recordAuthFailure(resolvedClientIp, tokenHash);
+			recordRefusedCredential(ctx, token);
 		}
 		await next();
 		return;
@@ -217,9 +223,11 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 				setUserInContext(ctx, user, false);
 			} else if (user) {
 				recordAuthFailure(resolvedClientIp, tokenHash);
+				recordRefusedCredential(ctx, token);
 			}
 		} else {
 			recordAuthFailure(resolvedClientIp, tokenHash);
+			recordRefusedCredential(ctx, token);
 		}
 		await next();
 		return;

@@ -44,9 +44,6 @@ const InstatusIncident = z.object({
 	updated_at: createStringType(0, 64).nullish(),
 	resolved_at: createStringType(0, 64).nullish(),
 	incident_updates: z.array(InstatusIncidentIncidentUpdate).max(1000).nullish(),
-	/**
-	 * @remarks Undocumented.
-	 */
 	affected_components: z.array(InstatusAffectedComponent).max(1000).nullish(),
 });
 

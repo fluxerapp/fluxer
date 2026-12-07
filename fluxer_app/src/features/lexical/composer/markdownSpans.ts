@@ -74,6 +74,7 @@ interface AlignContext {
 	failed: boolean;
 	listIndentLevel: number | null;
 	closers: Array<string>;
+	implicit: MarkdownHlFormat;
 }
 
 type AlignAttempt = {type: 'aligned'; spans: Array<MarkdownSpan>} | {type: 'desynced'; pos: number};
@@ -98,6 +99,28 @@ export function computeMarkdownHighlightSpans(
 		highlightCache.set(key, spans);
 	}
 	return spans;
+}
+
+export function isCoveredByCode(spans: ReadonlyArray<MarkdownSpan>, start: number, end: number): boolean {
+	return spans.some(
+		(span) =>
+			span.role === 'content' && (span.format & MarkdownHl.code) !== 0 && span.start <= start && span.end >= end,
+	);
+}
+
+function closeOpenCodeFence(source: string): string {
+	let fenceLength = 3;
+	for (const [run] of source.matchAll(/`{3,}/g)) {
+		fenceLength = Math.max(fenceLength, run.length);
+	}
+	return `${source}\n${'`'.repeat(fenceLength)}`;
+}
+
+export function isInsideMarkdownCode(source: string, start: number, end: number, parserFlags?: number): boolean {
+	if (!source.includes('`')) {
+		return false;
+	}
+	return isCoveredByCode(computeMarkdownHighlightSpans(closeOpenCodeFence(source), parserFlags), start, end);
 }
 
 export function splitSpansByLine(
@@ -227,15 +250,45 @@ function segmentEndFrom(source: string, offset: number): number {
 }
 
 function alignSegment(source: string, parserFlags: number): AlignAttempt {
-	const ctx: AlignContext = {source, pos: 0, spans: [], failed: false, listIndentLevel: null, closers: []};
+	let nodes: Array<Node>;
 	try {
-		const nodes = parseMarkdownAstWithWasm(source, parserFlags & DEFAULT_COMPOSER_MARKDOWN_FLAGS).nodes;
+		nodes = parseMarkdownAstWithWasm(source, parserFlags & DEFAULT_COMPOSER_MARKDOWN_FLAGS).nodes;
+	} catch {
+		return {type: 'desynced', pos: 0};
+	}
+	const attempt = alignNodes(source, nodes, null);
+	if (attempt.type === 'aligned') {
+		return attempt;
+	}
+	const outer = findOuterMarker(source);
+	if (outer == null) {
+		return attempt;
+	}
+	const retry = alignNodes(source, nodes, outer);
+	return retry.type === 'aligned' ? retry : attempt;
+}
+
+function alignNodes(source: string, nodes: Array<Node>, outer: OuterMarker | null): AlignAttempt {
+	const ctx: AlignContext = {
+		source,
+		pos: 0,
+		spans: [],
+		failed: false,
+		listIndentLevel: null,
+		closers: [],
+		implicit: outer?.bits ?? MarkdownHl.none,
+	};
+	try {
 		while (ctx.pos < source.length) {
 			const blank = /^[ \t\r]*\n/.exec(source.slice(ctx.pos));
 			if (blank == null) {
 				break;
 			}
 			pushContent(ctx, ctx.pos + blank[0].length, MarkdownHl.none);
+		}
+		if (outer != null) {
+			pushContent(ctx, ctx.pos + (LINE_WHITESPACE_RE.exec(source.slice(ctx.pos))?.[0].length ?? 0), MarkdownHl.none);
+			pushMarker(ctx, outer.marker.length, outer.bits);
 		}
 		for (let index = 0; index < nodes.length; index += 1) {
 			if (ctx.failed) {
@@ -245,6 +298,9 @@ function alignSegment(source: string, parserFlags: number): AlignAttempt {
 				advanceSequenceGap(nodes, index, MarkdownHl.none, ctx);
 			}
 			alignNode(nodes[index]!, MarkdownHl.none, ctx);
+		}
+		if (outer != null && !ctx.failed) {
+			expectMarker(ctx, outer.closer, outer.bits);
 		}
 	} catch {
 		return {type: 'desynced', pos: ctx.pos};
@@ -259,6 +315,50 @@ function alignSegment(source: string, parserFlags: number): AlignAttempt {
 		pushContent(ctx, source.length, MarkdownHl.none);
 	}
 	return {type: 'aligned', spans: ctx.spans};
+}
+
+interface OuterMarker {
+	marker: string;
+	closer: string;
+	bits: number;
+}
+
+const OUTER_RUN_BITS: Readonly<Record<string, number>> = {
+	'*': MarkdownHl.italic,
+	'**': MarkdownHl.bold,
+	'***': MarkdownHl.italic | MarkdownHl.bold,
+	_: MarkdownHl.italic,
+	__: MarkdownHl.underline,
+	___: MarkdownHl.italic | MarkdownHl.bold,
+	'~~': MarkdownHl.strike,
+};
+
+function findOuterMarker(source: string): OuterMarker | null {
+	const lines = source.split('\n');
+	const first = lines.findIndex((line) => line.trim() !== '');
+	const last = lines.findLastIndex((line) => line.trim() !== '');
+	if (first < 0 || first === last) {
+		return null;
+	}
+	const opening = lines[first]!.replace(LINE_WHITESPACE_RE, '');
+	const marker = /^[*_~|]+/.exec(opening)?.[0];
+	if (marker == null || marker.includes('|') || /^[ \t\r\0]/.test(opening.slice(marker.length))) {
+		return null;
+	}
+	let bits = MarkdownHl.none;
+	for (const run of marker.match(/\*+|_+|~+/g) ?? []) {
+		const runBits = OUTER_RUN_BITS[run];
+		if (runBits == null || (bits & runBits) !== 0) {
+			return null;
+		}
+		bits |= runBits;
+	}
+	const closer = [...marker].reverse().join('');
+	const closing = lines[last]!.replace(/[ \t\r]+$/, '');
+	if (!closing.endsWith(closer) || /[ \t\r\0\\]$/.test(closing.slice(0, -closer.length))) {
+		return null;
+	}
+	return {marker, closer, bits};
 }
 
 function pushMarker(ctx: AlignContext, length: number, format: MarkdownHlFormat): void {
@@ -305,7 +405,29 @@ function alignEnclosed(children: Array<Node>, closer: string, format: MarkdownHl
 	ctx.closers.pop();
 }
 
+const IMPLICIT_WRAPPERS: Partial<Record<Node['type'], {markers: ReadonlyArray<string>; bit: number}>> = {
+	Strong: {markers: ['**', '__'], bit: MarkdownHl.bold},
+	Emphasis: {markers: ['*', '_'], bit: MarkdownHl.italic},
+	Underline: {markers: ['__'], bit: MarkdownHl.underline},
+	Strikethrough: {markers: ['~~'], bit: MarkdownHl.strike},
+};
+
+function alignImplicit(node: Node, format: MarkdownHlFormat, ctx: AlignContext): boolean {
+	const implicit = IMPLICIT_WRAPPERS[node.type];
+	if (implicit == null || (ctx.implicit & implicit.bit) === 0 || !('children' in node)) {
+		return false;
+	}
+	if (implicit.markers.some((marker) => ctx.source.startsWith(marker, ctx.pos))) {
+		return false;
+	}
+	alignChildren(node.children, format | implicit.bit, ctx);
+	return true;
+}
+
 function alignNode(node: Node, format: MarkdownHlFormat, ctx: AlignContext): void {
+	if (alignImplicit(node, format, ctx)) {
+		return;
+	}
 	const wrapper = WRAPPERS[node.type];
 	if (wrapper != null && 'children' in node) {
 		const next = format | wrapper.bit;
@@ -925,6 +1047,7 @@ function alignBlockquote(children: Array<Node>, format: MarkdownHlFormat, ctx: A
 		failed: false,
 		listIndentLevel: null,
 		closers: [],
+		implicit: ctx.implicit,
 	};
 	if (children.length === 0) {
 		pushContent(virtualContext, virtualSource.length, format);

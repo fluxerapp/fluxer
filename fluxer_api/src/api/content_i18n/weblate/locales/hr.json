@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "avatar",
 	"enforcement.profile_field.banner": "naslovna slika",
 	"enforcement.profile_field.bio": "biografija",
+	"enforcement.profile_field.custom_status": "prilagođeni status",
 	"enforcement.profile_field.global_name": "ime za prikaz",
 	"enforcement.profile_field.guild_avatar": "avatar u zajednici",
 	"enforcement.profile_field.guild_banner": "naslovna slika u zajednici",

@@ -47,7 +47,7 @@ rexctl can't add the timers for [automatic upgrades](/operator/upgrades/) and [s
 
 TrueNAS keeps `/usr` read-only, and each TrueNAS update replaces `/etc` and `/var/lib`, which removes systemd units and a systemd install of Fluxer. Install rexctl in a folder on a pool, move with `rexctl migrate --to compose` and run Fluxer as a custom app. [TrueNAS](/operator/platforms/truenas/#moving-from-the-older-install) has the steps.
 
-## What the move does
+## <span id="move"></span>What the move does
 
 `rexctl migrate` moves an instance in one go and checks that it works:
 
@@ -231,7 +231,7 @@ When the old containers kept data in folders, or in volumes that bind a folder, 
 
 The old folders stay on the machine after the move. `rexctl migrate --clean-up` lists them and never deletes them. Delete them yourself once the new instance has your data.
 
-## Installs you set up by hand
+## <span id="installs-from-before-rexctl"></span>Installs you set up by hand
 
 The same commands work in a folder where you set up the older layout yourself from `fluxer-compose-<version>.tar.gz` and started it with `docker compose up -d`. Run them in that folder, or pass `--dir`. rexctl can also run straight from the install script there.
 

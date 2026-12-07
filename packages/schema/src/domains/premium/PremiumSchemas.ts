@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isCountryCode} from '@fluxer/constants/src/CountryCodes';
 import {BillingDocumentResponse} from '@fluxer/schema/src/domains/billing_documents/BillingDocumentSchemas';
 import {
 	DistributionQueryParam,
@@ -400,9 +401,26 @@ const PremiumBillingState = z.object({
 	refund_eligibility: SelfServeRefundEligibilityResponse,
 });
 
+export const PremiumPriceAnnouncement = z.object({
+	id: z.string(),
+	country: z
+		.string()
+		.regex(/^[A-Z]{2}$/u)
+		.refine(isCountryCode)
+		.describe('ISO 3166-1 alpha-2 code of the country where the price was lowered'),
+	currency: createStringType(3, 3),
+	monthly_ceiling_minor: z.number().int(),
+	yearly_ceiling_minor: z.number().int(),
+});
+
+export type PremiumPriceAnnouncement = z.infer<typeof PremiumPriceAnnouncement>;
+
 export const PremiumPricingState = z.object({
 	country_code: createStringType(2, 2).nullable().describe('Country code used to resolve localized prices'),
 	localized: PriceIdsResponse.nullable().describe('Localized checkout prices resolved from mirrored billing data'),
+	announcement: PremiumPriceAnnouncement.nullable().describe(
+		'A price change the apps announce to people in its country whose localized prices are in its currency and at or under its ceilings, or null',
+	),
 });
 
 export type PremiumPricingState = z.infer<typeof PremiumPricingState>;

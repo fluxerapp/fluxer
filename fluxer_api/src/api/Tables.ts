@@ -25,6 +25,10 @@ import {
 	type BannedProfileSubstringRow,
 	type BannedUrlDomainRow,
 	type BannedUrlRow,
+	BLOCKLIST_ENTRY_COLUMNS,
+	type BlocklistEntryRow,
+	IP_BLOCK_EXEMPT_EMAIL_COLUMNS,
+	type IpBlockExemptEmailRow,
 } from '@app/api/database/types/AdminArchiveTypes';
 import {
 	ADMIN_API_KEY_BY_CREATOR_COLUMNS,
@@ -351,10 +355,6 @@ import {
 	type UserRow,
 	type UserSettingsRow,
 } from '@app/api/database/types/UserTypes';
-import {
-	VOICE_P2P_CONNECTION_REPORT_COLUMNS,
-	type VoiceP2pConnectionReportRow,
-} from '@app/api/database/types/VoiceTypes';
 import {ATTACHMENT_DECAY_COLUMNS, type AttachmentDecayRow} from '@app/api/types/AttachmentDecayTypes';
 import {GUILD_VISIT_TTL_SECONDS} from '@fluxer/constants/src/GuildVisitConstants';
 import {seconds} from 'itty-time';
@@ -1061,6 +1061,17 @@ export const BannedEmails = defineTable<BannedEmailRow, 'email_lower'>({
 	columns: BANNED_EMAIL_COLUMNS,
 	primaryKey: ['email_lower'],
 });
+export const BlocklistEntries = defineTable<BlocklistEntryRow, 'list_type' | 'value' | 'source', 'list_type'>({
+	name: 'blocklist_entries',
+	columns: BLOCKLIST_ENTRY_COLUMNS,
+	primaryKey: ['list_type', 'value', 'source'],
+	partitionKey: ['list_type'],
+});
+export const IpBlockExemptEmails = defineTable<IpBlockExemptEmailRow, 'email_lower'>({
+	name: 'ip_block_exempt_emails',
+	columns: IP_BLOCK_EXEMPT_EMAIL_COLUMNS,
+	primaryKey: ['email_lower'],
+});
 export const BannedPhrases = defineTable<BannedPhraseRow, 'phrase'>({
 	name: 'banned_phrases',
 	columns: BANNED_PHRASE_COLUMNS,
@@ -1234,34 +1245,6 @@ export const WebAuthnCredentialLookup = defineTable<
 	name: 'webauthn_credential_lookup',
 	columns: ['credential_id', 'user_id'],
 	primaryKey: ['credential_id'],
-});
-export const AppAttestKeys = defineTable<
-	{
-		user_id: UserID;
-		key_id: string;
-		public_key: Buffer;
-		environment: string;
-		app_id: string;
-		counter: bigint;
-		created_at: Date;
-		last_used_at: Date | null;
-	},
-	'user_id' | 'key_id'
->({
-	name: 'app_attest_keys',
-	columns: ['user_id', 'key_id', 'public_key', 'environment', 'app_id', 'counter', 'created_at', 'last_used_at'],
-	primaryKey: ['user_id', 'key_id'],
-});
-export const AppAttestKeyLookup = defineTable<
-	{
-		key_id: string;
-		user_id: UserID;
-	},
-	'key_id'
->({
-	name: 'app_attest_key_lookup',
-	columns: ['key_id', 'user_id'],
-	primaryKey: ['key_id'],
 });
 export const IpAuthorizationTokens = defineTable<IpAuthorizationTokenRow, 'token_' | 'user_id'>({
 	name: 'ip_authorization_tokens',
@@ -1657,12 +1640,6 @@ export const PaymentDisputeReviewsByPurchaser = defineTable<
 	columns: PAYMENT_DISPUTE_REVIEW_BY_PURCHASER_COLUMNS,
 	primaryKey: ['purchaser_id', 'dispute_id'],
 	partitionKey: ['purchaser_id'],
-});
-export const VoiceP2pConnectionReports = defineTable<VoiceP2pConnectionReportRow, 'user_id' | 'report_id'>({
-	name: 'voice_p2p_connection_reports',
-	columns: VOICE_P2P_CONNECTION_REPORT_COLUMNS,
-	primaryKey: ['user_id', 'report_id'],
-	defaultTtlSeconds: seconds('180 days'),
 });
 export const StageInstances = defineTable<StageInstanceRow, 'guild_id' | 'channel_id', 'guild_id'>({
 	name: 'stage_instances',

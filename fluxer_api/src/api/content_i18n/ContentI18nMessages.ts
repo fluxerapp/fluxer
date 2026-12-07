@@ -127,6 +127,7 @@ export const CONTENT_I18N_MESSAGES = {
 	'enforcement.profile_field.avatar': 'avatar',
 	'enforcement.profile_field.banner': 'banner',
 	'enforcement.profile_field.bio': 'bio',
+	'enforcement.profile_field.custom_status': 'custom status',
 	'enforcement.profile_field.global_name': 'display name',
 	'enforcement.profile_field.guild_avatar': 'community avatar',
 	'enforcement.profile_field.guild_banner': 'community banner',

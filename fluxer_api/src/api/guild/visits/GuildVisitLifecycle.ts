@@ -9,6 +9,7 @@ import {guildVisitEndedTotal} from '@app/api/guild/visits/GuildVisitMetrics';
 import {forgetGuildVisitRow, guildVisitRepository, markGuildVisitEnded} from '@app/api/guild/visits/GuildVisitorAccess';
 import {bumpGuildVisitorViewGeneration} from '@app/api/guild/visits/GuildVisitorViewGeneration';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
 import {getGatewayService, getKVClient, getWorkerService} from '@app/api/middleware/ServiceRegistry';
@@ -56,6 +57,11 @@ export async function endGuildVisit(params: {
 	}
 	guildVisitEndedTotal.inc(`reason="${reason}"`);
 	void emitActivity('guild_visit_ended', userId.toString(), {
+		user_id: userId.toString(),
+		guild_id: guildId.toString(),
+		cause: reason,
+	});
+	emitProductEvent('guild.visit.ended', {
 		user_id: userId.toString(),
 		guild_id: guildId.toString(),
 		cause: reason,

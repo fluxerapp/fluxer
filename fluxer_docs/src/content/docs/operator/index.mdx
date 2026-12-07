@@ -22,7 +22,7 @@ When you host Fluxer yourself, it runs as one container, one systemd service on 
 	<PathCard href="/operator/security/" title="Security and support" description="Trust boundaries, secrets, signed releases, security fixes and support." />
 </PathGrid>
 
-## Which setup fits you
+## <span id="install"></span>Which setup fits you
 
 <SetupPicker />
 
@@ -32,7 +32,7 @@ Fluxer also runs on [other platforms](/operator/platforms/), such as a Raspberry
 
 After the setup wizard, [invite people](/operator/running/#invite-people) by link.
 
-## What you look after
+## <span id="after-you-install"></span>What you look after
 
 - [Keep backups off the machine](/operator/backups/#copy-backups-off-the-machine). Fluxer backs up its database to the same disk before every upgrade, and on a schedule when you [set `FLUXER_BACKUP_SCHEDULE`](/operator/backups/#back-up-on-a-schedule).
 - [Install new releases](/operator/upgrades/) when they come out. They fix bugs and security problems.

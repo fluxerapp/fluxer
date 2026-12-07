@@ -95,6 +95,31 @@ export interface BannedEmailRow {
 
 export const BANNED_EMAIL_COLUMNS = ['email_lower'] as const satisfies ReadonlyArray<keyof BannedEmailRow>;
 
+export interface BlocklistEntryRow {
+	list_type: string;
+	value: string;
+	source: string;
+	created_at: Date | null;
+}
+
+export const BLOCKLIST_ENTRY_COLUMNS = ['list_type', 'value', 'source', 'created_at'] as const satisfies ReadonlyArray<
+	keyof BlocklistEntryRow
+>;
+
+export interface IpBlockExemptEmailRow {
+	email_lower: string;
+	expires_at: Date | null;
+	created_at: Date | null;
+	created_by: bigint | null;
+}
+
+export const IP_BLOCK_EXEMPT_EMAIL_COLUMNS = [
+	'email_lower',
+	'expires_at',
+	'created_at',
+	'created_by',
+] as const satisfies ReadonlyArray<keyof IpBlockExemptEmailRow>;
+
 export interface BannedPhraseRow {
 	phrase: string;
 }

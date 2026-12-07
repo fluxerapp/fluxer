@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Iznos",
 		"amount_value": "{interval, select, month {{amount} mjesečno} year {{amount} godišnje} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Ako želite zaustaviti godišnju donaciju, <cancel>otkažite je ovdje</cancel>.} other {Ako želite zaustaviti mjesečnu donaciju, <cancel>otkažite je ovdje</cancel>.}} Ova poveznica vrijedi 7 dana.",
 		"cta": "{interval, select, month {Upravljaj ili otkaži} year {Upravljaj ili otkaži} other {Upravljaj donacijama}}",
 		"currency_label": "Valuta",
 		"date_label": "Datum plaćanja",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Potvrdite plaćanje donacije za {product_name}} other {Plaćanje donacije za {product_name} nije uspjelo}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Ako želite zaustaviti godišnju donaciju, <cancel>otkažite je ovdje</cancel>.} other {Ako želite zaustaviti mjesečnu donaciju, <cancel>otkažite je ovdje</cancel>.}} Ova poveznica vrijedi 7 dana.",
 		"date_label": "Datum plaćanja",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Potvrda o vašoj donaciji {documentNumber} priložena je ovoj e-poruci kao PDF.",

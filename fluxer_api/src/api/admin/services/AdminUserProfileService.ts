@@ -15,12 +15,14 @@ import type {EntityAssetService, PreparedAssetUpload} from '@app/api/infrastruct
 import {getEmailDeliveryState} from '@app/api/instance/AccountsConfigCache';
 import {getInstanceConfigRepository, getKVAccountDeletionQueue} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
+import type {UserCustomStatus} from '@app/api/models/UserCustomStatus';
 import {enqueueStripeCustomerEmailSync} from '@app/api/stripe/StripeCustomer';
 import {
 	type PartialUserChangePropagationDeps,
 	propagateUserUpdate,
 } from '@app/api/user/services/PartialUserChangePropagation';
 import {clearPendingDeletion, resetTiedBulkMessageDeletion} from '@app/api/user/services/PendingDeletionCoordinator';
+import type {UserAccountSettingsService} from '@app/api/user/services/UserAccountSettingsService';
 import {assertNoDiscriminatorChange} from '@app/api/user/UniqueUsernames';
 import {renameUser} from '@app/api/user/UserRename';
 import {BELOW_MINIMUM_AGE_TRAIT, DOB_DEFERRED_TRAIT} from '@app/api/user/UserTraits';
@@ -31,8 +33,12 @@ import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {AccessDeniedError} from '@fluxer/errors/src/domains/core/AccessDeniedError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
+import {UnknownUserError} from '@fluxer/errors/src/domains/user/UnknownUserError';
 import type {
 	AdminUserClearFieldsRequest,
+	AdminUserCustomStatusClearRequest,
+	AdminUserCustomStatusClearResponse,
+	AdminUserCustomStatusResponse,
 	ChangeDobRequest,
 	ChangeEmailRequest,
 	ChangeUsernameRequest,
@@ -61,6 +67,27 @@ function profileValues(user: User, fields: ReadonlyArray<UserProfileField>): Map
 		global_name: user.globalName,
 	};
 	return new Map(fields.flatMap((field) => (current[field] ? [[field, current[field]] as const] : [])));
+}
+
+function customStatusResponse(status: UserCustomStatus | null): AdminUserCustomStatusResponse {
+	if (!status) return {custom_status: null, expired: false};
+	return {
+		custom_status: {
+			text: status.text,
+			expires_at: status.expiresAt?.toISOString() ?? null,
+			emoji_id: status.emojiId?.toString() ?? null,
+			emoji_name: status.emojiName,
+			emoji_animated: status.emojiAnimated,
+		},
+		expired: status.isExpired(),
+	};
+}
+
+function customStatusValue(status: UserCustomStatus): string {
+	const emoji = status.emojiId
+		? `<${status.emojiAnimated ? 'a' : ''}:${status.emojiName ?? ''}:${status.emojiId}>`
+		: status.emojiName;
+	return [emoji, status.text].filter(Boolean).join(' ');
 }
 
 function isPlausibleAdminDateOfBirth(value: string): boolean {
@@ -113,6 +140,55 @@ export class AdminUserProfileService {
 		return {
 			user: await mapUserToAdminResponse(updatedUser, cacheService, actor.acls),
 		};
+	}
+
+	async getCustomStatus(userId: UserID): Promise<AdminUserCustomStatusResponse> {
+		const settings = await this.deps.apiContext.services.users.findSettings(userId);
+		if (!settings) throw new UnknownUserError();
+		return customStatusResponse(settings.customStatus);
+	}
+
+	async clearCustomStatus(
+		userId: UserID,
+		{basis}: AdminUserCustomStatusClearRequest,
+		actor: EnforcementActor,
+		settingsService: UserAccountSettingsService,
+	): Promise<AdminUserCustomStatusClearResponse> {
+		const user = await this.deps.apiContext.services.users.findUniqueAssert(userId);
+		const current = (await settingsService.findSettings(userId)).customStatus;
+		if (!current || current.isExpired()) return {...customStatusResponse(current), cleared: false};
+		const value = customStatusValue(current);
+		const clear = async () => {
+			await settingsService.updateSettings({userId, data: {custom_status: null}, ageUser: user, flags: user.flags});
+		};
+		let decision: EnforcementDecisionRow | null = null;
+		if (basis.type === 'enforcement') {
+			({decision} = await this.deps.enforcement.record(
+				{
+					subject: {type: 'user', user},
+					kind: 'profile_reset',
+					input: basis.decision,
+					profileReset: {fields: ['custom_status'], values: new Map([['custom_status', value]])},
+					actor,
+				},
+				clear,
+			));
+		} else {
+			await clear();
+		}
+		await this.deps.auditService.createAuditLog({
+			adminUserId: actor.adminUserId,
+			targetType: 'user',
+			targetId: BigInt(userId),
+			action: 'clear_custom_status',
+			auditLogReason: actor.internalNote,
+			metadata: new Map([
+				['custom_status', value],
+				['basis', basis.type],
+				...(decision ? decisionAuditMetadata(decision) : []),
+			]),
+		});
+		return {...customStatusResponse(current), cleared: true};
 	}
 
 	private async clearFields(user: User, fields: ReadonlyArray<UserProfileField>): Promise<User> {

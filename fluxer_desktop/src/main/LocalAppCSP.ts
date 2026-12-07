@@ -5,6 +5,7 @@ const DESKTOP_CEILING_IMAGE_SOURCES: ReadonlyArray<string> = Object.freeze(['htt
 const DESKTOP_CEILING_MEDIA_SOURCES: ReadonlyArray<string> = Object.freeze(['https:', 'blob:', 'data:']);
 
 const FRAME_SOURCES: ReadonlyArray<string> = Object.freeze([
+	'https://www.youtube-nocookie.com/embed/',
 	'https://www.youtube.com/embed/',
 	'https://www.youtube.com/s/player/',
 ]);

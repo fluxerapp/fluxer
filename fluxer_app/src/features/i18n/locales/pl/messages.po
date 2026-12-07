@@ -2331,6 +2331,11 @@ msgstr "Aplikacja {productName} wykryła potencjalny nalot na tę społeczność
 msgid "{productName} detected a potential raid, so new users can't join right now."
 msgstr "Aplikacja {productName} wykryła potencjalny nalot, więc nowi użytkownicy nie mogą teraz dołączyć."
 
+#. First sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name. Must read the same as the error message for this block.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "{productName} doesn't allow sign-ups or sign-ins from this network."
+msgstr "Aplikacja {productName} nie pozwala na rejestrację ani logowanie z tej sieci."
+
 #: src/features/app/components/BootstrapErrorScreen.tsx
 msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
 msgstr "Aplikacja {productName} nie uruchomiła się poprawnie. Może to być spowodowane uszkodzonymi danymi lub tymczasowym problemem."
@@ -12091,8 +12096,10 @@ msgstr "Nie udało się zaktualizować pominięcia wyciszenia wzmianek"
 msgid "Couldn't update passkey two-factor authentication"
 msgstr "Nie udało się zaktualizować uwierzytelniania dwuskładnikowego opartego na kluczach dostępu"
 
+#. Error modal title shown when adding or removing a role on a community member fails.
 #. Error modal title shown when saving role changes fails.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
+#: src/features/member/commands/GuildMemberCommands.ts
 msgid "Couldn't update roles"
 msgstr "Nie udało się zaktualizować ról"
 
@@ -20172,6 +20179,11 @@ msgstr "Jeśli zostawisz to pole puste, karta użyje ikony aplikacji, a jeśli o
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "If you leave it empty, those places show the Fluxer icon."
 msgstr "Jeśli zostawisz to pole puste, w tych miejscach będzie wyświetlana ikona Fluxer."
+
+#. Line on the network blocked screen when the network is on a list of networks the instance does not accept. The link is the support email address.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "If you need help, email <0>{email}</0>."
+msgstr "Jeśli potrzebujesz pomocy, napisz na adres <0>{email}</0>."
 
 #. Help on the setup token screen for someone who installed Fluxer without rexctl. FLUXER_SETUP_TOKEN and rexctl must not be translated.
 #: src/features/app/components/setup/SetupTokenStep.tsx
@@ -40355,6 +40367,11 @@ msgstr "Aby logować się na to konto przez {providerName}, połącz je w aplika
 msgid "To transfer ownership, go to {generalSettingsPath} and use the transfer ownership option."
 msgstr "Aby przenieść własność, przejdź do {generalSettingsPath} i użyj opcji przeniesienia własności."
 
+#. Second sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "To use {productName}, connect from another network."
+msgstr "Aby korzystać z aplikacji {productName}, połącz się z innej sieci."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
 msgid "Toast"
@@ -44160,10 +44177,10 @@ msgstr ""
 msgid "We found an existing {premiumProductFullName} subscription for this account. Manage it in the secure billing portal to update payment details or check renewal status. If you just paid, wait a minute and reopen this page."
 msgstr "Znaleźliśmy istniejącą subskrypcję {premiumProductFullName} dla tego konta. Zarządzaj nią w bezpiecznym portalu płatności, aby zaktualizować dane płatności lub sprawdzić status odnowienia. Jeśli płatność została przed chwilą zrealizowana, poczekaj minutę i ponownie otwórz tę stronę."
 
-#. Nagbar body announcing a price cut to people in Brazil who do not have a paid subscription. {premiumProductName} is the short paid product name. {monthlyPrice} and {yearlyPrice} are currency amounts already formatted and localized by code; never write an amount into the translation. Keep the tone calm and plain.
+#. Nagbar body announcing a price cut to people in one country who do not have a paid subscription. {premiumProductName} is the short paid product name. {country} is a country name already localized by code in the reader's language, so never translate it or write a country into the translation. The name comes in its basic form, so if your language changes country names after a word like in, phrase the sentence so the name can stay as it is. {monthlyPrice} and {yearlyPrice} are currency amounts already formatted and localized by code, so never write an amount into the translation. Keep the tone calm and plain.
 #: src/features/premium/config/PriceAnnouncementCampaign.ts
-msgid "We lowered the price of {premiumProductName} in Brazil. It is now {monthlyPrice} a month or {yearlyPrice} a year."
-msgstr "Obniżyliśmy cenę {premiumProductName} w Brazylii. Teraz kosztuje {monthlyPrice} miesięcznie lub {yearlyPrice} rocznie."
+msgid "We lowered the price of {premiumProductName} in {country}. It is now {monthlyPrice} a month or {yearlyPrice} a year."
+msgstr "Obniżyliśmy cenę {premiumProductName} w Twoim kraju ({country}). Teraz kosztuje {monthlyPrice} miesięcznie lub {yearlyPrice} rocznie."
 
 #. Text in the Operator Pass checkout dialog while the app waits for the payment. The payment page opened in the web browser, and the dialog changes by itself when the payment is done. This window means the checkout dialog in the app.
 #: src/features/premium/components/operator_pass/checkout/CheckoutWaitingStage.tsx

@@ -28,6 +28,9 @@ func SettingsReference(t mdx.Terms) map[string]SettingRef {
 	out := map[string]SettingRef{}
 	for _, d := range envDocs() {
 		section := envTopSection(d.section)
+		if d.section == "hosted" {
+			section = d.section
+		}
 		older := olderServices.MatchString(d.name)
 		if older {
 			section = "bundled"

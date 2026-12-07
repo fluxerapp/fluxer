@@ -15,25 +15,16 @@ import {
 	isGuildVoiceLikeChannelType,
 	Permissions,
 } from '@fluxer/constants/src/ChannelConstants';
+import {OFFICIAL_LINK_ALIASES} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {compareChannelOrdering} from '@fluxer/schema/src/domains/channel/GuildChannelOrdering';
 
-const OFFICIAL_INVITE_URL_BASES = Object.freeze([
-	'https://fluxer.app/invite',
-	'https://canary.fluxer.app/invite',
-	'https://web.fluxer.app/invite',
-	'https://web.canary.fluxer.app/invite',
-	'https://fluxer.com/invite',
-	'https://canary.fluxer.com/invite',
-	'https://fluxer.gg',
-	'https://fluxer.gg/invite',
-]);
 const INVITE_CONFIG: CodeLinkUtils.CodeLinkConfig = {
 	path: 'invite',
 	get urlBases() {
 		if (RuntimeConfig.isSelfHosted()) {
 			return [RuntimeConfig.inviteUrlBase];
 		}
-		return [RuntimeConfig.inviteUrlBase, ...OFFICIAL_INVITE_URL_BASES];
+		return [RuntimeConfig.inviteUrlBase, ...OFFICIAL_LINK_ALIASES.invite];
 	},
 };
 const isLayoutTextChannel = (channel: Channel): boolean =>

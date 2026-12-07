@@ -187,6 +187,7 @@ export class TestEmailService implements IEmailService {
 				currency: params.currency.toUpperCase(),
 				interval: params.interval,
 				manage_url: params.manageUrl,
+				cancel_url: params.cancelUrl ?? '',
 				paid_at: params.paidAt?.toISOString() ?? '',
 				reference: params.reference ?? '',
 				document: params.document?.number ?? '',
@@ -196,6 +197,7 @@ export class TestEmailService implements IEmailService {
 		donation_receipt: async (email, params, locale) => {
 			return this.record(email, 'donation_receipt', {
 				interval: params.interval,
+				cancel_url: params.cancelUrl ?? '',
 				document: params.document?.number ?? '',
 				document_pdf: params.document?.pdf.filename ?? '',
 				...totalsMetadata(params.totals),

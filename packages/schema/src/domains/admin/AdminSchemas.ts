@@ -426,6 +426,37 @@ export const BanEmailRequest = z.object({
 
 export type BanEmailRequest = z.infer<typeof BanEmailRequest>;
 
+export const TrustedEmailDomainType = z
+	.string()
+	.trim()
+	.toLowerCase()
+	.min(1)
+	.max(253)
+	.regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/, 'Must be a domain without the @');
+
+export const TrustedEmailDomainRequest = z.object({
+	domain: TrustedEmailDomainType.describe(
+		'Email domain whose signed-in accounts skip the captcha, written without the @. Subdomains are not included',
+	),
+});
+
+export type TrustedEmailDomainRequest = z.infer<typeof TrustedEmailDomainRequest>;
+
+export const IpBlockExemptEmailRequest = z.object({
+	exempt_email: EmailType.describe(
+		'Email address whose account may sign up, sign in and connect from networks on an automated network list. Staff blocks of an address or range still apply.',
+	),
+	duration_hours: z
+		.number()
+		.int()
+		.min(0)
+		.max(8760)
+		.optional()
+		.describe('Hours until the exemption expires and its entry is removed. Omit it or use 0 for no expiry.'),
+});
+
+export type IpBlockExemptEmailRequest = z.infer<typeof IpBlockExemptEmailRequest>;
+
 export const BanPhraseRequest = z.object({
 	phrase: createStringType(1, 500).describe(
 		'Phrase to ban. Matching is case-insensitive and also normalizes common bypass tricks such as inserted whitespace, punctuation, invisible characters, and compatibility glyphs.',
@@ -1824,7 +1855,7 @@ export const BanCheckResponseSchema = z.object({
 		.string()
 		.nullable()
 		.describe(
-			'ISO 8601 timestamp when the matching ban expires. Null when the ban is permanent, when nothing matches, and on every blocklist other than ip.',
+			'ISO 8601 timestamp when the matching entry expires. Null when the entry has no expiry, when nothing matches, and on every blocklist other than ip and ip-block-exempt-email.',
 		),
 	decision_id: SnowflakeStringType.nullable().describe(
 		'Enforcement decision the matching ip block belongs to. Null for a block added through the blocklist, when nothing matches, and on every blocklist other than ip.',

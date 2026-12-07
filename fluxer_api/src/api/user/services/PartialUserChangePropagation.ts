@@ -22,7 +22,7 @@ export interface PartialUserChangePropagationDeps {
 	guildRepository: Pick<GuildRepository, 'getMember'>;
 }
 
-export async function propagatePartialUserChange(deps: PartialUserChangePropagationDeps, user: User): Promise<void> {
+async function propagatePartialUserChange(deps: PartialUserChangePropagationDeps, user: User): Promise<void> {
 	const {userCacheService, gatewayService, userRepository, guildRepository} = deps;
 	await userCacheService.setUserPartialResponseFromUser(user);
 	const guildIds = await userRepository.getUserGuildIds(user.id);

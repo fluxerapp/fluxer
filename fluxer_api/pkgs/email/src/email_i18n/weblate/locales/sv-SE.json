@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Belopp",
 		"amount_value": "{interval, select, month {{amount} i månaden} year {{amount} om året} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Om du vill avsluta din årliga donation kan du <cancel>säga upp den här</cancel>.} other {Om du vill avsluta din månatliga donation kan du <cancel>säga upp den här</cancel>.}} Länken fungerar i 7 dagar.",
 		"cta": "{interval, select, month {Hantera eller avsluta} year {Hantera eller avsluta} other {Hantera donationer}}",
 		"currency_label": "Valuta",
 		"date_label": "Betalningsdatum",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Bekräfta betalningen av din donation till {product_name}} other {Betalningen av din donation till {product_name} gick inte igenom}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Om du vill avsluta din årliga donation kan du <cancel>säga upp den här</cancel>.} other {Om du vill avsluta din månatliga donation kan du <cancel>säga upp den här</cancel>.}} Länken fungerar i 7 dagar.",
 		"date_label": "Betalningsdatum",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Ditt gåvokvitto {documentNumber} finns bifogat som PDF i det här mejlet.",

@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "จำนวนเงิน",
 		"amount_value": "{interval, select, month {{amount} ต่อเดือน} year {{amount} ต่อปี} other {{amount}}}",
+		"cancel_note": "{interval, select, year {หากต้องการหยุดการบริจาครายปี <cancel>ยกเลิกได้ที่นี่</cancel>} other {หากต้องการหยุดการบริจาครายเดือน <cancel>ยกเลิกได้ที่นี่</cancel>}} ลิงก์นี้ใช้ได้ 7 วัน",
 		"cta": "{interval, select, month {จัดการหรือยกเลิก} year {จัดการหรือยกเลิก} other {จัดการการบริจาค}}",
 		"currency_label": "สกุลเงิน",
 		"date_label": "วันที่ชำระเงิน",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {โปรดยืนยันการชำระเงินบริจาคให้ {product_name}} other {การชำระเงินบริจาคให้ {product_name} ของคุณไม่สำเร็จ}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {หากต้องการหยุดการบริจาครายปี <cancel>ยกเลิกได้ที่นี่</cancel>} other {หากต้องการหยุดการบริจาครายเดือน <cancel>ยกเลิกได้ที่นี่</cancel>}} ลิงก์นี้ใช้ได้ 7 วัน",
 		"date_label": "วันที่ชำระเงิน",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "ใบเสร็จสำหรับการบริจาคของคุณ {documentNumber} แนบมากับอีเมลนี้เป็นไฟล์ PDF",

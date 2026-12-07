@@ -46,12 +46,45 @@ pub struct ProxyConfig {
     pub client_ip_header_name: String,
 }
 
+fn instance_origin(env: &EnvMap) -> Option<String> {
+    let non_empty = |key: &str| {
+        env.value(key)
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+    };
+    if let Some(origin) = non_empty("FLUXER_PUBLIC_ORIGIN") {
+        return Some(trim_trailing_slash(&origin));
+    }
+    let domain = non_empty("FLUXER_DOMAIN").or_else(|| non_empty("FLUXER_BASE_DOMAIN"))?;
+    let scheme = non_empty("FLUXER_PUBLIC_SCHEME").unwrap_or_else(|| "https".to_owned());
+    Some(format!("{scheme}://{domain}"))
+}
+
+fn endpoint_or_derived(env: &EnvMap, key: &str, path: &str) -> anyhow::Result<String> {
+    if let Some(value) = env.value(key).filter(|value| !value.trim().is_empty()) {
+        return Ok(trim_trailing_slash(value.trim()));
+    }
+    let origin = instance_origin(env).ok_or_else(|| {
+        anyhow::anyhow!(
+            "{key} is required when FLUXER_DOMAIN and FLUXER_PUBLIC_ORIGIN are both empty"
+        )
+    })?;
+    Ok(format!("{origin}{path}"))
+}
+
 impl AdminConfig {
     pub fn from_env(env: &EnvMap) -> anyhow::Result<Self> {
         let base_path = normalize_base_path(&env.read("FLUXER_ADMIN_BASE_PATH", ""));
-        let admin_endpoint = env.normalize_public_endpoint(&trim_trailing_slash(
-            &env.read("FLUXER_ADMIN_ENDPOINT", "https://admin.fluxer.app"),
-        ))?;
+        let admin_path = if base_path.is_empty() {
+            "/admin"
+        } else {
+            base_path.as_str()
+        };
+        let admin_endpoint = env.normalize_public_endpoint(&endpoint_or_derived(
+            env,
+            "FLUXER_ADMIN_ENDPOINT",
+            admin_path,
+        )?)?;
         let oauth_redirect_uri = env.normalize_public_endpoint(&env.read(
             "FLUXER_ADMIN_OAUTH_REDIRECT_URI",
             &format!("{admin_endpoint}/oauth2_callback"),
@@ -71,24 +104,26 @@ impl AdminConfig {
                 .unwrap_or(3020),
             secret_key_base,
             base_path,
-            api_endpoint: trim_trailing_slash(
-                &env.read("FLUXER_API_ENDPOINT", "https://api.fluxer.app"),
-            ),
+            api_endpoint: endpoint_or_derived(env, "FLUXER_API_ENDPOINT", "/api")?,
             api_public_endpoint: env.normalize_public_endpoint(&trim_trailing_slash(
                 &env.read("FLUXER_API_PUBLIC_ENDPOINT", ""),
             ))?,
-            media_endpoint: env.normalize_public_endpoint(&trim_trailing_slash(
-                &env.read("FLUXER_MEDIA_ENDPOINT", "https://media.fluxer.app"),
-            ))?,
+            media_endpoint: env.normalize_public_endpoint(&endpoint_or_derived(
+                env,
+                "FLUXER_MEDIA_ENDPOINT",
+                "/media",
+            )?)?,
             static_cdn_endpoint: env.normalize_public_endpoint(&trim_trailing_slash(
                 &env.read("FLUXER_STATIC_CDN_ENDPOINT", ""),
             ))?,
             reports_bucket_origins: reports_bucket_origins_from_env(env)?,
 
             admin_endpoint,
-            web_app_endpoint: env.normalize_public_endpoint(&trim_trailing_slash(
-                &env.read("FLUXER_APP_ENDPOINT", "https://app.fluxer.app"),
-            ))?,
+            web_app_endpoint: env.normalize_public_endpoint(&endpoint_or_derived(
+                env,
+                "FLUXER_APP_ENDPOINT",
+                "",
+            )?)?,
             oauth_client_id: env.read(
                 "FLUXER_ADMIN_OAUTH_CLIENT_ID",
                 DEFAULT_ADMIN_OAUTH_CLIENT_ID,
@@ -319,9 +354,12 @@ mod tests {
 
     fn config_with(pairs: &[(&str, &str)]) -> anyhow::Result<AdminConfig> {
         AdminConfig::from_env(&EnvMap::from_pairs(
-            [("FLUXER_ADMIN_SECRET_KEY_BASE", "secret")]
-                .into_iter()
-                .chain(pairs.iter().copied()),
+            [
+                ("FLUXER_ADMIN_SECRET_KEY_BASE", "secret"),
+                ("FLUXER_DOMAIN", "chat.example.test"),
+            ]
+            .into_iter()
+            .chain(pairs.iter().copied()),
         ))
     }
 

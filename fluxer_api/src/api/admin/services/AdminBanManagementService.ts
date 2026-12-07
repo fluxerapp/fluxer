@@ -1,10 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ApiContext} from '@app/api/ApiContext';
-import type {AdminRepository, BannedIpEntry} from '@app/api/admin/AdminRepository';
+import {
+	type AdminRepository,
+	type BannedIpEntry,
+	type SourceBlocklistType,
+	STAFF_BLOCKLIST_SOURCE,
+} from '@app/api/admin/AdminRepository';
 import type {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {isIpBanExempt} from '@app/api/ban/IpBanExemptions';
+import {
+	deleteIpBlockExemptEmail,
+	findIpBlockExemptEmail,
+	IP_BLOCK_EXEMPT_EMAILS_REFRESH_CHANNEL,
+	ipBlockExemptEmailCache,
+	loadIpBlockExemptEmails,
+	writeIpBlockExemptEmail,
+} from '@app/api/ban/IpBlockExemptEmails';
 import {
 	BANNED_AVATAR_HASHES_REFRESH_CHANNEL,
 	BANNED_FILE_SHAS_REFRESH_CHANNEL,
@@ -24,6 +37,8 @@ import {ipBanCache} from '@app/api/middleware/IpBanMiddleware';
 import {phraseBlocklistCache} from '@app/api/middleware/PhraseBlocklistCache';
 import {profileSubstringBlocklistCache} from '@app/api/middleware/ProfileSubstringBlocklistCache';
 import {urlBlocklistCache} from '@app/api/middleware/UrlBlocklistCache';
+import type {User} from '@app/api/models/User';
+import {parseIpBanEntry} from '@app/api/utils/IpRangeUtils';
 import {canonicalizeStoredPhrase} from '@app/api/utils/PhraseBlocklistNormalization';
 import {compareText} from '@app/api/utils/StringComparison';
 import {parseUrlDomainEntry} from '@app/api/utils/UrlHostRules';
@@ -34,8 +49,11 @@ import {toIsoOrNull} from '@fluxer/date_utils/src/DateSerialization';
 import {BadRequestError} from '@fluxer/errors/src/domains/core/BadRequestError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {NotFoundError} from '@fluxer/errors/src/domains/core/NotFoundError';
+import {ResourceLockedError} from '@fluxer/errors/src/domains/core/ResourceLockedError';
 import {IpBanLinkedToDecisionError} from '@fluxer/errors/src/domains/moderation/IpBanLinkedToDecisionError';
 import type {AdminBlocklistListType} from '@fluxer/schema/src/domains/admin/AdminBlocklistSchemas';
+import {BanEmailRequest, BanIpRequest, TrustedEmailDomainType} from '@fluxer/schema/src/domains/admin/AdminSchemas';
+import type {ZodType} from 'zod';
 
 interface AdminBanManagementServiceDeps {
 	apiContext: ApiContext;
@@ -57,6 +75,60 @@ interface AdminBlocklistEntry {
 	expires_at: string | null;
 	created_at: string | null;
 	created_by_user_id: string | null;
+	source: string;
+}
+
+const SOURCE_BLOCKLIST_TYPES: ReadonlySet<AdminBlocklistListType> = new Set<SourceBlocklistType>([
+	'ip',
+	'email',
+	'trusted-email-domain',
+]);
+
+export function isSourceBlocklistType(listType: AdminBlocklistListType): listType is SourceBlocklistType {
+	return SOURCE_BLOCKLIST_TYPES.has(listType);
+}
+
+export interface BlocklistSourceReplaceResult {
+	added: number;
+	removed: number;
+	kept: number;
+	skipped: number;
+	reloaded: boolean;
+}
+
+const BLOCKLIST_WRITE_LOCK_TTL_SECONDS = 60;
+const BLOCKLIST_WRITE_LOCK_WAIT_MS = 15_000;
+const BLOCKLIST_WRITE_LOCK_RETRY_MS = 50;
+
+const SOURCE_VALUE_SCHEMAS: Record<SourceBlocklistType, ZodType<string>> = {
+	ip: BanIpRequest.shape.ip,
+	email: BanEmailRequest.shape.email,
+	'trusted-email-domain': TrustedEmailDomainType,
+};
+
+function canonicalSourceValue(listType: SourceBlocklistType, value: string): string {
+	switch (listType) {
+		case 'ip':
+			return parseIpBanEntry(value)?.canonical ?? value;
+		case 'email':
+		case 'trusted-email-domain':
+			return value.toLowerCase();
+	}
+}
+
+async function canonicalSourceValues(
+	listType: SourceBlocklistType,
+	values: ReadonlyArray<string>,
+): Promise<Array<string>> {
+	const canonical = new Set<string>();
+	for (const [index, value] of values.entries()) {
+		const result = await SOURCE_VALUE_SCHEMAS[listType].safeParseAsync(value);
+		if (!result.success) {
+			throw InputValidationError.create(`entries.${index}`, result.error.issues[0]?.message ?? 'Invalid value');
+		}
+		canonical.add(canonicalSourceValue(listType, result.data));
+	}
+	return [...canonical];
 }
 
 interface AdminBlocklistEntryPage {
@@ -84,6 +156,7 @@ function createBlocklistEntry(
 		expires_at: null,
 		created_at: null,
 		created_by_user_id: null,
+		source: STAFF_BLOCKLIST_SOURCE,
 		...overrides,
 	};
 }
@@ -140,17 +213,19 @@ export class AdminBanManagementService {
 				message: 'This IP address is on the instance exemption list',
 			});
 		}
-		await this.assertIpBanNotLinked(data.ip);
 		const durationHours = data.duration_hours ?? 0;
 		const metadata = new Map([['ip', data.ip]]);
-		if (durationHours > 0) {
-			const ttlSeconds = durationHours * 3600;
-			await adminRepository.banIp(data.ip, ttlSeconds);
-			metadata.set('duration_hours', durationHours.toString());
-			metadata.set('expires_at', new Date(Date.now() + ttlSeconds * 1000).toISOString());
-		} else {
-			await adminRepository.banIp(data.ip);
-		}
+		await this.withBlocklistWriteLock('ip', async () => {
+			await this.assertIpBanNotLinked(data.ip);
+			if (durationHours > 0) {
+				const ttlSeconds = durationHours * 3600;
+				await adminRepository.banIp(data.ip, ttlSeconds);
+				metadata.set('duration_hours', durationHours.toString());
+				metadata.set('expires_at', new Date(Date.now() + ttlSeconds * 1000).toISOString());
+			} else {
+				await adminRepository.banIp(data.ip);
+			}
+		});
 		await this.refreshIpBans();
 		await this.deps.auditService.createAuditLog({
 			targetId: 0n,
@@ -171,8 +246,10 @@ export class AdminBanManagementService {
 	) {
 		const {adminRepository} = this.deps;
 		const {cache: cacheService} = this.deps.apiContext.services;
-		await this.assertIpBanNotLinked(data.ip);
-		await adminRepository.unbanIp(data.ip);
+		await this.withBlocklistWriteLock('ip', async () => {
+			await this.assertIpBanNotLinked(data.ip);
+			await adminRepository.unbanIp(data.ip);
+		});
 		ipBanCache.unban(data.ip);
 		await cacheService.publish(IP_BAN_REFRESH_CHANNEL, 'refresh');
 		await this.deps.auditService.createAuditLog({
@@ -205,14 +282,16 @@ export class AdminBanManagementService {
 	): Promise<{blocked: Array<BannedIpEntry>; alreadyBlocked: Array<string>}> {
 		const blocked: Array<BannedIpEntry> = [];
 		const alreadyBlocked: Array<string> = [];
-		for (const ip of ips) {
-			const entry = await this.deps.adminRepository.banIpForDecision(ip, decisionId, expiresAt);
-			if (entry) {
-				blocked.push(entry);
-			} else {
-				alreadyBlocked.push(ip);
+		await this.withBlocklistWriteLock('ip', async () => {
+			for (const ip of ips) {
+				const entry = await this.deps.adminRepository.banIpForDecision(ip, decisionId, expiresAt);
+				if (entry) {
+					blocked.push(entry);
+				} else {
+					alreadyBlocked.push(ip);
+				}
 			}
-		}
+		});
 		if (blocked.length > 0) {
 			await this.refreshIpBans();
 		}
@@ -224,7 +303,9 @@ export class AdminBanManagementService {
 	}
 
 	async removeDecisionNetworkBlocks(decisionIds: ReadonlyArray<bigint>): Promise<Array<BannedIpEntry>> {
-		const removed = await this.deps.adminRepository.removeDecisionIpBans(decisionIds);
+		const removed = await this.withBlocklistWriteLock('ip', () =>
+			this.deps.adminRepository.removeDecisionIpBans(decisionIds),
+		);
 		if (removed.length > 0) {
 			await this.refreshIpBans();
 		}
@@ -232,11 +313,66 @@ export class AdminBanManagementService {
 	}
 
 	async relinkDecisionNetworkBlocks(fromDecisionId: bigint, toDecisionId: bigint): Promise<Array<BannedIpEntry>> {
-		const relinked = await this.deps.adminRepository.relinkDecisionIpBans(fromDecisionId, toDecisionId);
+		const relinked = await this.withBlocklistWriteLock('ip', () =>
+			this.deps.adminRepository.relinkDecisionIpBans(fromDecisionId, toDecisionId),
+		);
 		if (relinked.length > 0) {
 			await this.refreshIpBans();
 		}
 		return relinked;
+	}
+
+	async replaceSourceEntries(
+		listType: SourceBlocklistType,
+		source: string,
+		values: ReadonlyArray<string>,
+	): Promise<BlocklistSourceReplaceResult> {
+		const wanted = await canonicalSourceValues(listType, values);
+		const outcome = await this.withBlocklistWriteLock(listType, async () => {
+			const owned = new Set(
+				(await this.deps.adminRepository.loadBlocklistEntries(listType))
+					.filter((entry) => entry.source === source)
+					.map((entry) => entry.value),
+			);
+			const added: Array<string> = [];
+			const kept = new Set<string>();
+			let skipped = 0;
+			for (const value of wanted) {
+				if (listType === 'ip' && isIpBanExempt(value)) {
+					skipped++;
+				} else if (owned.has(value)) {
+					kept.add(value);
+				} else {
+					added.push(value);
+				}
+			}
+			const removed = [...owned].filter((value) => !kept.has(value));
+			await this.deps.adminRepository.insertBlocklistEntries(listType, added, source);
+			await this.deps.adminRepository.deleteBlocklistEntries(listType, removed, source);
+			return {added: added.length, removed: removed.length, kept: kept.size, skipped};
+		});
+		const reloaded = listType === 'ip' && outcome.added + outcome.removed > 0;
+		if (reloaded) {
+			await this.refreshIpBans();
+		}
+		return {...outcome, reloaded};
+	}
+
+	private async withBlocklistWriteLock<T>(listType: SourceBlocklistType, run: () => Promise<T>): Promise<T> {
+		const {cache} = this.deps.apiContext.services;
+		const key = `blocklist:write:${listType}`;
+		const deadline = Date.now() + BLOCKLIST_WRITE_LOCK_WAIT_MS;
+		let token = await cache.acquireLock(key, BLOCKLIST_WRITE_LOCK_TTL_SECONDS);
+		while (token === null) {
+			if (Date.now() >= deadline) throw new ResourceLockedError();
+			await new Promise((resolve) => setTimeout(resolve, BLOCKLIST_WRITE_LOCK_RETRY_MS));
+			token = await cache.acquireLock(key, BLOCKLIST_WRITE_LOCK_TTL_SECONDS);
+		}
+		try {
+			return await run();
+		} finally {
+			await cache.releaseLock(key, token);
+		}
 	}
 
 	private async refreshIpBans(): Promise<void> {
@@ -251,6 +387,82 @@ export class AdminBanManagementService {
 		}
 	}
 
+	async addIpBlockExemptEmail(
+		data: {
+			email: string;
+			duration_hours?: number;
+		},
+		adminUserId: UserID,
+		auditLogReason: string | null,
+	) {
+		const durationHours = data.duration_hours ?? 0;
+		const entry = await writeIpBlockExemptEmail(
+			data.email,
+			adminUserId,
+			durationHours > 0 ? durationHours * 3600 : null,
+		);
+		await this.refreshIpBlockExemptEmails();
+		const metadata = new Map([['email', entry.email]]);
+		if (entry.expiresAt) {
+			metadata.set('duration_hours', durationHours.toString());
+			metadata.set('expires_at', entry.expiresAt.toISOString());
+		}
+		await this.deps.auditService.createAuditLog({
+			targetId: 0n,
+			adminUserId,
+			targetType: 'ip_block_exempt_email',
+			action: 'add_ip_block_exempt_email',
+			auditLogReason,
+			metadata,
+		});
+	}
+
+	async removeIpBlockExemptEmail(
+		data: {
+			email: string;
+		},
+		adminUserId: UserID,
+		auditLogReason: string | null,
+	) {
+		await deleteIpBlockExemptEmail(data.email);
+		await this.refreshIpBlockExemptEmails();
+		await this.deps.auditService.createAuditLog({
+			targetId: 0n,
+			adminUserId,
+			targetType: 'ip_block_exempt_email',
+			action: 'remove_ip_block_exempt_email',
+			auditLogReason,
+			metadata: new Map([['email', data.email.trim().toLowerCase()]]),
+		});
+	}
+
+	async checkIpBlockExemptEmail(data: {email: string}): Promise<{banned: boolean; expires_at: string | null}> {
+		const entry = await findIpBlockExemptEmail(data.email);
+		return {banned: entry !== null, expires_at: toIsoOrNull(entry?.expiresAt)};
+	}
+
+	async dropIpBlockExemptEmailForDecision(user: User, decisionId: bigint, adminUserId: UserID): Promise<void> {
+		if (!user.email || !(await findIpBlockExemptEmail(user.email))) return;
+		await deleteIpBlockExemptEmail(user.email);
+		await this.refreshIpBlockExemptEmails();
+		await this.deps.auditService.createAuditLog({
+			targetId: user.id,
+			adminUserId,
+			targetType: 'user',
+			action: 'remove_ip_block_exempt_email',
+			auditLogReason: null,
+			metadata: new Map([
+				['email', user.email.trim().toLowerCase()],
+				['decision_id', decisionId.toString()],
+			]),
+		});
+	}
+
+	private async refreshIpBlockExemptEmails(): Promise<void> {
+		await ipBlockExemptEmailCache.refresh();
+		await this.deps.apiContext.services.cache.publish(IP_BLOCK_EXEMPT_EMAILS_REFRESH_CHANNEL, 'refresh');
+	}
+
 	async banEmail(
 		data: {
 			email: string;
@@ -259,7 +471,7 @@ export class AdminBanManagementService {
 		auditLogReason: string | null,
 	) {
 		const {adminRepository} = this.deps;
-		await adminRepository.banEmail(data.email);
+		await this.withBlocklistWriteLock('email', () => adminRepository.banEmail(data.email));
 		await this.deps.auditService.createAuditLog({
 			targetId: 0n,
 			adminUserId,
@@ -278,7 +490,7 @@ export class AdminBanManagementService {
 		auditLogReason: string | null,
 	) {
 		const {adminRepository} = this.deps;
-		await adminRepository.unbanEmail(data.email);
+		await this.withBlocklistWriteLock('email', () => adminRepository.unbanEmail(data.email));
 		await this.deps.auditService.createAuditLog({
 			targetId: 0n,
 			adminUserId,
@@ -295,6 +507,38 @@ export class AdminBanManagementService {
 		const {adminRepository} = this.deps;
 		const banned = await adminRepository.isEmailBanned(data.email);
 		return {banned};
+	}
+
+	async addTrustedEmailDomain(data: {domain: string}, adminUserId: UserID, auditLogReason: string | null) {
+		await this.withBlocklistWriteLock('trusted-email-domain', () =>
+			this.deps.adminRepository.addTrustedEmailDomain(data.domain),
+		);
+		await this.deps.auditService.createAuditLog({
+			targetId: 0n,
+			adminUserId,
+			targetType: 'trusted_email_domain',
+			action: 'add_trusted_email_domain',
+			auditLogReason,
+			metadata: new Map(),
+		});
+	}
+
+	async removeTrustedEmailDomain(data: {domain: string}, adminUserId: UserID, auditLogReason: string | null) {
+		await this.withBlocklistWriteLock('trusted-email-domain', () =>
+			this.deps.adminRepository.removeTrustedEmailDomain(data.domain),
+		);
+		await this.deps.auditService.createAuditLog({
+			targetId: 0n,
+			adminUserId,
+			targetType: 'trusted_email_domain',
+			action: 'remove_trusted_email_domain',
+			auditLogReason,
+			metadata: new Map(),
+		});
+	}
+
+	async checkTrustedEmailDomain(data: {domain: string}): Promise<{banned: boolean}> {
+		return {banned: await this.deps.adminRepository.isTrustedEmailDomain(data.domain)};
 	}
 
 	async banPhrase(
@@ -756,12 +1000,22 @@ export class AdminBanManagementService {
 		limit: number;
 		after: string | null;
 		scope: BannedProfileSubstringScope | null;
+		source: string | null;
 	}): Promise<AdminBlocklistEntryPage> {
-		const entries = await this.loadBlocklistEntries(params.listType, params.scope);
-		entries.sort((left, right) => compareText(left.value, right.value));
+		const loaded = await this.loadBlocklistEntries(params.listType, params.scope);
+		const entries = params.source === null ? loaded : loaded.filter((entry) => entry.source === params.source);
+		entries.sort((left, right) => compareText(left.value, right.value) || compareText(left.source, right.source));
 		const after = params.after;
 		const remaining = after == null ? entries : entries.filter((entry) => entry.value > after);
-		const page = remaining.slice(0, params.limit);
+		let pageSize = Math.min(params.limit, remaining.length);
+		while (
+			pageSize > 0 &&
+			pageSize < remaining.length &&
+			remaining[pageSize]!.value === remaining[pageSize - 1]!.value
+		) {
+			pageSize++;
+		}
+		const page = remaining.slice(0, pageSize);
 		const hasMore = remaining.length > page.length;
 		const lastEntry = page.at(-1);
 		return {
@@ -771,6 +1025,13 @@ export class AdminBanManagementService {
 		};
 	}
 
+	private async loadSourceEntries(listType: SourceBlocklistType): Promise<Array<AdminBlocklistEntry>> {
+		const rows = await this.deps.adminRepository.loadBlocklistEntries(listType);
+		return rows.map((row) =>
+			createBlocklistEntry(listType, row.value, {created_at: toIsoOrNull(row.createdAt), source: row.source}),
+		);
+	}
+
 	private async loadBlocklistEntries(
 		listType: AdminBlocklistListType,
 		scope: BannedProfileSubstringScope | null,
@@ -778,18 +1039,34 @@ export class AdminBanManagementService {
 		const {adminRepository} = this.deps;
 		switch (listType) {
 			case 'ip': {
-				const rows = await adminRepository.loadAllBannedIpEntries();
-				return rows.map((row) =>
+				const staff = await adminRepository.loadAllBannedIpEntries();
+				const rows = staff.map((row) =>
 					createBlocklistEntry(listType, row.ip, {
 						reason: row.reason,
 						expires_at: toIsoOrNull(row.expiresAt),
 						created_at: toIsoOrNull(row.createdAt),
 					}),
 				);
+				return [...rows, ...(await this.loadSourceEntries(listType))];
 			}
 			case 'email': {
 				const rows = await adminRepository.loadAllBannedEmails();
-				return rows.map((value) => createBlocklistEntry(listType, value));
+				return [
+					...rows.map((value) => createBlocklistEntry(listType, value)),
+					...(await this.loadSourceEntries(listType)),
+				];
+			}
+			case 'trusted-email-domain':
+				return this.loadSourceEntries(listType);
+			case 'ip-block-exempt-email': {
+				const entries = await loadIpBlockExemptEmails();
+				return entries.map((entry) =>
+					createBlocklistEntry(listType, entry.email, {
+						expires_at: toIsoOrNull(entry.expiresAt),
+						created_at: toIsoOrNull(entry.createdAt),
+						created_by_user_id: toSnowflakeString(entry.createdBy),
+					}),
+				);
 			}
 			case 'phrase': {
 				const rows = await adminRepository.loadAllBannedPhrases();

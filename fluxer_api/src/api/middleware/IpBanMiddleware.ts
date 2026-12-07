@@ -19,6 +19,8 @@ import {createMiddleware} from 'hono/factory';
 
 type FamilyMap<T> = Record<IpAddressFamily, Map<string, T>>;
 
+type CheckedIp = NonNullable<ReturnType<typeof tryParseSingleIp>>;
+
 interface IpBanDecision {
 	decisionId: bigint;
 	reasonCode: number | null;
@@ -54,6 +56,7 @@ interface IpBanMatch {
 	kind: BannedIpKind;
 	expiresAt: Date | null;
 	decision: IpBanDecision | null;
+	listed: boolean;
 }
 
 interface IpBanCacheState {
@@ -74,6 +77,7 @@ class IpBanCache extends RefreshedCache {
 	private singleIpBans: FamilyMap<SingleCacheEntry>;
 	private rangeIpBans: FamilyMap<RangeCacheEntry>;
 	private sameIpDecisionBans: Map<string, IpBanCount>;
+	private sourceBans: IpBanCacheState;
 	private adminRepository = new AdminRepository();
 	private decisionRepository = new EnforcementDecisionRepository();
 	constructor() {
@@ -94,57 +98,86 @@ class IpBanCache extends RefreshedCache {
 		this.singleIpBans = state.singleIpBans;
 		this.rangeIpBans = state.rangeIpBans;
 		this.sameIpDecisionBans = state.sameIpDecisionBans;
+		this.sourceBans = this.createEmptyState();
 	}
 
 	protected async load(): Promise<void> {
-		const entries = await this.adminRepository.loadAllBannedIpEntries();
+		const [entries, sourceEntries] = await Promise.all([
+			this.adminRepository.loadAllBannedIpEntries(),
+			this.adminRepository.loadBlocklistEntries('ip'),
+		]);
 		const decisionIds = [...new Set(entries.flatMap((entry) => (entry.decisionId === null ? [] : [entry.decisionId])))];
 		const decisions = decisionIds.length > 0 ? await this.decisionRepository.getMany(decisionIds) : [];
 		const reasonCodes = new Map(decisions.map((decision) => [decision.decision_id, decision.reason_code]));
 		const state = this.createEmptyState();
 		for (const entry of entries) {
-			this.addEntryToState(entry.ip, this.metadataFromEntry(entry, reasonCodes), state);
+			this.addEntryToState(entry.ip, this.metadataFromEntry(entry, reasonCodes), state, true);
+		}
+		const sourceState = this.createEmptyState();
+		for (const entry of sourceEntries) {
+			this.addEntryToState(entry.value, PERMANENT_BAN_METADATA, sourceState, false);
 		}
 		this.singleIpBans = state.singleIpBans;
 		this.rangeIpBans = state.rangeIpBans;
 		this.sameIpDecisionBans = state.sameIpDecisionBans;
+		this.sourceBans = sourceState;
 	}
 
 	isBanned(ip: string): boolean {
-		return this.getMatch(ip) !== null;
+		const parsed = this.parseCheckedIp(ip);
+		return parsed !== null && this.findMatch(this.staffBans(), parsed, false) !== null;
 	}
 
 	getMatch(ip: string): IpBanMatch | null {
-		if (isIpBanExempt(ip)) return null;
-		const parsed = tryParseSingleIp(ip);
+		const parsed = this.parseCheckedIp(ip);
 		if (!parsed) return null;
+		return this.findMatch(this.staffBans(), parsed, false) ?? this.findMatch(this.sourceBans, parsed, true);
+	}
+
+	private parseCheckedIp(ip: string): CheckedIp | null {
+		if (isIpBanExempt(ip)) return null;
+		return tryParseSingleIp(ip);
+	}
+
+	private staffBans(): IpBanCacheState {
+		return {
+			singleIpBans: this.singleIpBans,
+			rangeIpBans: this.rangeIpBans,
+			sameIpDecisionBans: this.sameIpDecisionBans,
+		};
+	}
+
+	private findMatch(state: IpBanCacheState, parsed: CheckedIp, listed: boolean): IpBanMatch | null {
 		const sameIpDecisionKey = getSameIpDecisionKey(parsed.canonical);
 		if (sameIpDecisionKey) {
-			const decisionCount = this.sameIpDecisionBans.get(sameIpDecisionKey);
+			const decisionCount = state.sameIpDecisionBans.get(sameIpDecisionKey);
 			if (decisionCount && this.isActive(decisionCount)) {
 				return {
 					ipAddress: parsed.canonical,
 					matchedEntry: sameIpDecisionKey,
 					...this.resolveCount(decisionCount),
+					listed,
 				};
 			}
 		}
-		const singleMap = this.singleIpBans[parsed.family];
+		const singleMap = state.singleIpBans[parsed.family];
 		const single = singleMap.get(parsed.canonical);
 		if (single && this.isActive(single.count)) {
 			return {
 				ipAddress: parsed.canonical,
 				matchedEntry: parsed.canonical,
 				...this.resolveCount(single.count),
+				listed,
 			};
 		}
-		const rangeMap = this.rangeIpBans[parsed.family];
+		const rangeMap = state.rangeIpBans[parsed.family];
 		for (const [canonical, range] of rangeMap.entries()) {
 			if (parsed.value >= range.start && parsed.value <= range.end && this.isActive(range.count)) {
 				return {
 					ipAddress: parsed.canonical,
 					matchedEntry: canonical,
 					...this.resolveCount(range.count),
+					listed,
 				};
 			}
 		}
@@ -163,7 +196,8 @@ class IpBanCache extends RefreshedCache {
 	}
 
 	unban(ip: string): void {
-		this.removeEntry(ip);
+		this.removeEntry(ip, this.staffBans());
+		this.removeEntry(ip, this.sourceBans);
 	}
 
 	resetCaches(): void {
@@ -171,6 +205,7 @@ class IpBanCache extends RefreshedCache {
 		this.singleIpBans = state.singleIpBans;
 		this.rangeIpBans = state.rangeIpBans;
 		this.sameIpDecisionBans = state.sameIpDecisionBans;
+		this.sourceBans = this.createEmptyState();
 	}
 
 	private createEmptyState(): IpBanCacheState {
@@ -247,14 +282,10 @@ class IpBanCache extends RefreshedCache {
 	}
 
 	private addEntry(value: string, metadata: IpBanMetadata): void {
-		this.addEntryToState(value, metadata, {
-			singleIpBans: this.singleIpBans,
-			rangeIpBans: this.rangeIpBans,
-			sameIpDecisionBans: this.sameIpDecisionBans,
-		});
+		this.addEntryToState(value, metadata, this.staffBans(), true);
 	}
 
-	private addEntryToState(value: string, metadata: IpBanMetadata, state: IpBanCacheState): void {
+	private addEntryToState(value: string, metadata: IpBanMetadata, state: IpBanCacheState, groupSameIp: boolean): void {
 		const parsed = parseIpBanEntry(value);
 		if (!parsed) {
 			Logger.warn({value}, 'Skipping invalid IP ban entry');
@@ -268,7 +299,7 @@ class IpBanCache extends RefreshedCache {
 			} else {
 				map.set(parsed.canonical, {value: parsed.value, count: this.createCount(metadata)});
 			}
-			const sameIpDecisionKey = getSameIpDecisionKey(parsed.canonical);
+			const sameIpDecisionKey = groupSameIp ? getSameIpDecisionKey(parsed.canonical) : null;
 			if (sameIpDecisionKey) {
 				const decisionCount = state.sameIpDecisionBans.get(sameIpDecisionKey);
 				if (decisionCount) {
@@ -288,11 +319,11 @@ class IpBanCache extends RefreshedCache {
 		}
 	}
 
-	private removeEntry(value: string): void {
+	private removeEntry(value: string, state: IpBanCacheState): void {
 		const parsed = parseIpBanEntry(value);
 		if (!parsed) return;
 		if (parsed.type === 'single') {
-			const map = this.singleIpBans[parsed.family];
+			const map = state.singleIpBans[parsed.family];
 			const existing = map.get(parsed.canonical);
 			if (!existing) return;
 			if (this.decrementCount(existing.count)) {
@@ -300,16 +331,16 @@ class IpBanCache extends RefreshedCache {
 			}
 			const sameIpDecisionKey = getSameIpDecisionKey(parsed.canonical);
 			if (sameIpDecisionKey) {
-				const decisionCount = this.sameIpDecisionBans.get(sameIpDecisionKey);
+				const decisionCount = state.sameIpDecisionBans.get(sameIpDecisionKey);
 				if (!decisionCount) {
 					return;
 				}
 				if (this.decrementCount(decisionCount)) {
-					this.sameIpDecisionBans.delete(sameIpDecisionKey);
+					state.sameIpDecisionBans.delete(sameIpDecisionKey);
 				}
 			}
 		} else {
-			const map = this.rangeIpBans[parsed.family];
+			const map = state.rangeIpBans[parsed.family];
 			const existing = map.get(parsed.canonical);
 			if (!existing) return;
 			if (this.decrementCount(existing.count)) {
@@ -332,6 +363,15 @@ const SIGN_IN_ROUTES: ReadonlySet<string> = new Set([
 	'/auth/sso/complete',
 ]);
 
+const EXEMPT_EMAIL_ROUTES: ReadonlySet<string> = new Set([
+	'/auth/register',
+	'/auth/identify',
+	'/auth/email-code/send',
+	'/auth/email-code/verify',
+	'/auth/verify',
+	'/internal/rpc',
+]);
+
 function findNetworkBlock(clientIp: string | null): NetworkBlock | null {
 	if (!clientIp) return null;
 	const match = ipBanCache.getMatch(clientIp);
@@ -341,12 +381,18 @@ function findNetworkBlock(clientIp: string | null): NetworkBlock | null {
 			kind: match.kind,
 			expiresAt: match.expiresAt,
 			reasonCode: match.decision?.reasonCode ?? null,
+			listed: match.listed,
 		};
 	}
 	if (!isIpBanExempt(clientIp) && sharedListHas('ip_blocked', clientIp)) {
-		return {ipAddress: clientIp, kind: 'permanent', expiresAt: null, reasonCode: null};
+		return {ipAddress: clientIp, kind: 'permanent', expiresAt: null, reasonCode: null, listed: true};
 	}
 	return null;
+}
+
+function isDeferredToRoute(method: string, path: string, block: NetworkBlock): boolean {
+	if (method !== 'POST') return false;
+	return SIGN_IN_ROUTES.has(path) || (block.listed && EXEMPT_EMAIL_ROUTES.has(path));
 }
 
 export const IpBanMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
@@ -356,10 +402,13 @@ export const IpBanMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 	}
 	const block = findNetworkBlock(getRequestClientIp(ctx));
 	if (block) {
-		if (ctx.req.method !== 'POST' || !SIGN_IN_ROUTES.has(stripApiPrefix(ctx.req.path))) {
+		if (isDeferredToRoute(ctx.req.method, stripApiPrefix(ctx.req.path), block)) {
+			ctx.set('blockedNetworkSignIn', block);
+		} else if (block.listed && ctx.req.header('Authorization')) {
+			ctx.set('pendingNetworkBlock', block);
+		} else {
 			throw createNetworkBlockError(block, parseAcceptLanguage(ctx.req.header('accept-language')));
 		}
-		ctx.set('blockedNetworkSignIn', block);
 	}
 	await next();
 });

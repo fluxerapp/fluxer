@@ -80,6 +80,7 @@
 	"enforcement.profile_field.avatar": "الصورة الرمزية",
 	"enforcement.profile_field.banner": "اللافتة",
 	"enforcement.profile_field.bio": "النبذة الشخصية",
+	"enforcement.profile_field.custom_status": "الحالة المخصصة",
 	"enforcement.profile_field.global_name": "اسم العرض",
 	"enforcement.profile_field.guild_avatar": "الصورة الرمزية في المجتمع",
 	"enforcement.profile_field.guild_banner": "اللافتة في المجتمع",

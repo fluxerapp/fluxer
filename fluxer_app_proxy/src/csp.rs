@@ -98,64 +98,20 @@ pub struct RuntimeCspSources {
     pub s3_fallback_uploads_endpoint: Option<HttpEndpoint>,
 }
 
-const FRAME_SOURCES: &[&str] = &[
-    "https://www.youtube.com/embed/",
-    "https://www.youtube.com/s/player/",
-];
+const FRAME_SOURCES: &[&str] = &["https://www.youtube-nocookie.com/embed/"];
 
-const IMAGE_SOURCES: &[&str] = &[
-    "https://*.fluxer.app",
-    "https://*.fluxer.com",
-    "https://fluxer.app",
-    "https://fluxer.com",
-    "https://i.ytimg.com",
-    "https://*.youtube.com",
-    "https://*.fluxer.media",
-    "https://fluxer.media",
-];
+const IMAGE_SOURCES: &[&str] = &["https://i.ytimg.com", "https://*.youtube.com"];
 
-const MEDIA_SOURCES: &[&str] = &[
-    "https://*.fluxer.app",
-    "https://*.fluxer.com",
-    "https://fluxer.app",
-    "https://fluxer.com",
-    "https://*.youtube.com",
-    "https://*.fluxer.media",
-    "https://fluxer.media",
-];
-
-const SCRIPT_SOURCES: &[&str] = &["https://*.fluxer.app"];
+const MEDIA_SOURCES: &[&str] = &["https://*.youtube.com"];
 
 const STYLE_SOURCES: &[&str] = &[
-    "https://*.fluxer.app",
-    "https://*.fluxer.com",
-    "https://fluxer.com",
     "https://fonts.googleapis.com",
     "https://api.fonts.coollabs.io",
 ];
 
-const FONT_SOURCES: &[&str] = &[
-    "https://*.fluxer.app",
-    "https://*.fluxer.com",
-    "https://fluxer.com",
-    "https://fonts.gstatic.com",
-    "https://cdn.fonts.coollabs.io",
-];
+const FONT_SOURCES: &[&str] = &["https://fonts.gstatic.com", "https://cdn.fonts.coollabs.io"];
 
-const CONNECT_SOURCES: &[&str] = &[
-    "https://*.fluxer.app",
-    "https://*.fluxer.com",
-    "wss://*.fluxer.app",
-    "wss://*.fluxer.com",
-    "https://*.fluxer.media",
-    "wss://*.fluxer.media",
-    "https://fluxerstatus.com",
-    "https://fluxer.media",
-];
-
-const WORKER_SOURCES: &[&str] = &["https://*.fluxer.app", "blob:"];
-
-const MANIFEST_SOURCES: &[&str] = &["https://*.fluxer.app"];
+const WORKER_SOURCES: &[&str] = &["blob:"];
 
 #[derive(Debug, thiserror::Error)]
 pub enum CspCompileError {
@@ -295,7 +251,7 @@ fn build_csp_directives(
     if let Some(hashes) = script_hashes {
         script.splice(1..1, hashes.iter().map(|hash| hash.as_source().to_owned()));
     }
-    extend_from(&mut script, &config.extra_script_src, SCRIPT_SOURCES);
+    extend_from(&mut script, &config.extra_script_src, &[]);
     extend_runtime_sources(&mut script, runtime_sources, instance_sources, true, false);
     directives.push(format!("script-src {}", script.join(" ")));
 
@@ -328,7 +284,7 @@ fn build_csp_directives(
     directives.push(format!("font-src {}", font.join(" ")));
 
     let mut connect = vec!["'self'".to_owned(), "blob:".to_owned(), "data:".to_owned()];
-    extend_from(&mut connect, &config.extra_connect_src, CONNECT_SOURCES);
+    extend_from(&mut connect, &config.extra_connect_src, &[]);
     extend_from(&mut connect, &config.voice_connect_src, &[]);
     for source in &config.extra_connect_src {
         if let Some(twin) = http_twin_of_websocket_source(source.as_str())
@@ -356,7 +312,7 @@ fn build_csp_directives(
     directives.push(format!("worker-src {}", worker.join(" ")));
 
     let mut manifest = vec!["'self'".to_owned()];
-    extend_from(&mut manifest, &config.extra_manifest_src, MANIFEST_SOURCES);
+    extend_from(&mut manifest, &config.extra_manifest_src, &[]);
     extend_runtime_sources(
         &mut manifest,
         runtime_sources,

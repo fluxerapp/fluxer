@@ -1289,6 +1289,10 @@ export function getDesktopOutboundHTTP(): DesktopOutboundHTTP {
 	return sharedOutboundHTTP;
 }
 
+export function registeredDesktopInstanceOrigins(): Array<string> {
+	return sharedOutboundHTTP?.registeredInstanceOrigins() ?? [];
+}
+
 export function cleanupDesktopOutboundHTTP(): void {
 	sharedOutboundHTTP?.cleanup();
 	sharedOutboundHTTP = null;

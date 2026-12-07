@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {webOriginKind} from '@app/api/instance/LegacyWebOrigins';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 import {seconds} from 'itty-time';
 import {uint8ArrayToBase64} from 'uint8array-extras';
@@ -7,13 +8,6 @@ import {uint8ArrayToBase64} from 'uint8array-extras';
 export type WebPushOriginKind = 'legacy' | 'target';
 
 export type WebPushOriginReplacement = 'installed' | 'browser';
-
-const WEB_PUSH_ORIGIN_KINDS: ReadonlyMap<string, WebPushOriginKind> = new Map([
-	['https://web.fluxer.app', 'legacy'],
-	['https://web.canary.fluxer.app', 'legacy'],
-	['https://fluxer.com', 'target'],
-	['https://canary.fluxer.com', 'target'],
-]);
 
 const PUSH_ORIGIN_REPLACED_PREFIX = 'push_origin_replaced:';
 const PUSH_SESSION_PREDECESSOR_PREFIX = 'push_session_predecessor:';
@@ -28,7 +22,7 @@ export function classifyWebPushOrigin(
 	selfHosted: boolean,
 ): WebPushOriginKind | null {
 	if (selfHosted || !origin) return null;
-	return WEB_PUSH_ORIGIN_KINDS.get(origin) ?? null;
+	return webOriginKind(origin);
 }
 
 export function encodePushSessionIdHash(sessionIdHash: Uint8Array): string {

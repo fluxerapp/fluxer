@@ -8,7 +8,6 @@ import {
 	type AccountScopedWorkTicket,
 	accountScopedWorkAbortError,
 } from '@app/features/platform/state/AccountScopedWork';
-import {ClientInstallationId} from '@app/features/platform/state/ClientInstallationId';
 import {HttpError, type HttpErrorDetail} from '@app/features/platform/types/EndpointError';
 import type {
 	HttpMethod,
@@ -605,7 +604,6 @@ function assembleHeaders(input: AssembleHeadersInput): Record<string, string> {
 	if (input.sameOrigin) {
 		accumulator[Headers.X_FLUXER_FEATURES] = 'view_channel_members_permission,channel_threads,stage_channels';
 		accumulator[Headers.X_FLUXER_CAPABILITIES] = 'guild_visits,gift_links';
-		accumulator[Headers.X_FLUXER_CLIENT_INSTALLATION_ID] = ClientInstallationId.get();
 	}
 	const contentType = inferContentType(input.body);
 	if (contentType) accumulator[Headers.CONTENT_TYPE] = contentType;
@@ -884,7 +882,7 @@ async function reactToOutcome(
 			: null;
 	if (restriction?.type === 'network_blocked') {
 		void import('@app/features/auth/components/NetworkBlockedHandler').then((m) =>
-			m.showNetworkBlockedModal(restriction.block),
+			m.showNetworkBlockedModal(restriction.block, restriction.listed),
 		);
 	}
 	if (plan.mode === 'silent') {
