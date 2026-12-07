@@ -120,7 +120,6 @@ import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from
 const SPEAKER_HEADING_PREVIEW_LIMIT = 10;
 const NOTICE_HEIGHT = 56;
 const MOBILE_NOTICE_HEIGHT = 96;
-const START_PROMPT_RESERVE = 96;
 
 type I18n = ReturnType<typeof useLingui>['i18n'];
 
@@ -313,7 +312,10 @@ const StageWaitingLine = observer(function StageWaitingLine({channel}: {channel:
 		StageChannels.setAudienceRanges(channel.id, buildStageAudienceRanges(0, 1));
 	}, [channel.id]);
 	const selfId = Authentication.currentUserId;
-	const selfListening = VoiceRuntime.channelId === channel.id && !speakers.some((entry) => entry.userId === selfId);
+	const selfListening =
+		VoiceRuntime.channelId === channel.id &&
+		StageStartDraft.heldListeners?.channelId !== channel.id &&
+		!speakers.some((entry) => entry.userId === selfId);
 	const people: Array<WaitingPerson> = [];
 	const seen = new Set<string>();
 	if (selfId) seen.add(selfId);
@@ -1138,6 +1140,7 @@ const StageBody = observer(function StageBody({
 	useVoiceRuntimeVersion();
 	const scrollerRef = useRef<ScrollerHandle>(null);
 	const frameRef = useRef<HTMLDivElement>(null);
+	const viewportRef = useRef<HTMLDivElement>(null);
 	const frameSize = useElementSize(frameRef);
 	const [scrollOffset, setScrollOffset] = useState(0);
 	const zoomLevel = Accessibility.zoomLevel;
@@ -1183,22 +1186,12 @@ const StageBody = observer(function StageBody({
 	let noticeHeight = 0;
 	if (invited) noticeHeight = mobile ? MOBILE_NOTICE_HEIGHT : NOTICE_HEIGHT;
 	const startPrompt = !instance && moderator && connected;
-	const bottomReserve = startPrompt ? START_PROMPT_RESERVE : 0;
 	const focusHeight = focused ? focusHeightFor(metrics, viewportHeight, noticeHeight) : 0;
 	const speakersOpen = !StagePanel.isCollapsed(channel.id, 'speakers');
 	const audienceOpen = !StagePanel.isCollapsed(channel.id, 'audience');
 	const {rows, height} = useMemo(
-		() =>
-			buildStageRows(
-				metrics,
-				focusHeight,
-				gridTiles.length,
-				count,
-				{speakersOpen, audienceOpen},
-				noticeHeight,
-				bottomReserve,
-			),
-		[metrics, focusHeight, gridTiles.length, count, speakersOpen, audienceOpen, noticeHeight, bottomReserve],
+		() => buildStageRows(metrics, focusHeight, gridTiles.length, count, {speakersOpen, audienceOpen}, noticeHeight),
+		[metrics, focusHeight, gridTiles.length, count, speakersOpen, audienceOpen, noticeHeight],
 	);
 	const speakerTop = rows.find((row) => row.kind === 'speaker-row' || row.kind === 'speaker-empty')?.top ?? 0;
 	const audienceRow = rows.find((row) => row.kind === 'audience-row');
@@ -1217,8 +1210,8 @@ const StageBody = observer(function StageBody({
 		const node = scrollerRef.current?.getViewportElement();
 		if (!node) return;
 		const next = node.scrollTop;
-		frameRef.current?.toggleAttribute('data-fade-top', next > 0);
-		frameRef.current?.toggleAttribute('data-fade-bottom', next + node.clientHeight < node.scrollHeight - 1);
+		viewportRef.current?.toggleAttribute('data-fade-top', next > 0);
+		viewportRef.current?.toggleAttribute('data-fade-bottom', next + node.clientHeight < node.scrollHeight - 1);
 		setScrollOffset((previous) => {
 			const [previousFirst, previousLast] = rangeForOffsetRef.current(previous);
 			const [nextFirst, nextLast] = rangeForOffsetRef.current(next);
@@ -1277,130 +1270,132 @@ const StageBody = observer(function StageBody({
 			style={contentStyle}
 			data-flx="voice.stage.stage-view.stage-body.body-frame"
 		>
-			<Scroller
-				ref={scrollerRef}
-				className={styles.body}
-				onScroll={handleScroll}
-				fade={false}
-				data-flx="voice.stage.stage-view.stage-body.body"
-			>
-				<div
-					className={styles.canvas}
-					style={{height: remFromPx(height)}}
-					data-flx="voice.stage.stage-view.stage-body.canvas"
+			<div ref={viewportRef} className={styles.bodyViewport} data-flx="voice.stage.stage-view.stage-body.body-viewport">
+				<Scroller
+					ref={scrollerRef}
+					className={styles.body}
+					onScroll={handleScroll}
+					fade={false}
+					data-flx="voice.stage.stage-view.stage-body.body"
 				>
-					{rows.map((row) => {
-						const style = {transform: `translateY(${remFromPx(row.top)})`, height: remFromPx(row.height)};
-						if (row.kind === 'title') {
-							return (
-								<StageTitle
-									key={row.key}
+					<div
+						className={styles.canvas}
+						style={{height: remFromPx(height)}}
+						data-flx="voice.stage.stage-view.stage-body.canvas"
+					>
+						{rows.map((row) => {
+							const style = {transform: `translateY(${remFromPx(row.top)})`, height: remFromPx(row.height)};
+							if (row.kind === 'title') {
+								return (
+									<StageTitle
+										key={row.key}
+										channel={channel}
+										className={styles.titleRow}
+										style={{transform: style.transform}}
+										containerRef={titleRef}
+										data-flx="voice.stage.stage-view.stage-body.stage-title"
+									/>
+								);
+							}
+							if (row.kind === 'speakers-heading') {
+								return (
+									<SectionHeading
+										key={row.key}
+										channel={channel}
+										section="speakers"
+										label={i18n._(STAGE_SPEAKERS_HEADING_DESCRIPTOR)}
+										count={formatCount(i18n, stageCounts.speakers)}
+										preview={
+											<SpeakerPreview
+												channel={channel}
+												speakers={speakers}
+												data-flx="voice.stage.stage-view.stage-body.speaker-preview"
+											/>
+										}
+										style={style}
+										data-flx="voice.stage.stage-view.stage-body.speakers-heading"
+									/>
+								);
+							}
+							if (row.kind === 'audience-heading') {
+								return (
+									<SectionHeading
+										key={row.key}
+										channel={channel}
+										section="audience"
+										label={i18n._(STAGE_AUDIENCE_HEADING_DESCRIPTOR)}
+										count={formatCount(i18n, stageCounts.listeners)}
+										style={style}
+										data-flx="voice.stage.stage-view.stage-body.audience-heading"
+									/>
+								);
+							}
+							if (row.kind === 'notice') {
+								return (
+									<StageInviteStrip
+										key={row.key}
+										channelId={channel.id}
+										style={style}
+										className={mobile ? inviteStyles.stripMobile : undefined}
+										data-flx="voice.stage.stage-view.stage-body.stage-invite-strip"
+									/>
+								);
+							}
+							if (row.kind === 'speaker-empty') {
+								return (
+									<p
+										key={row.key}
+										className={styles.emptyRow}
+										style={style}
+										data-flx="voice.stage.stage-view.stage-body.empty-row"
+									>
+										{speakerEmptyText}
+									</p>
+								);
+							}
+							if (row.kind === 'audience-row' && loaded && count === 0) {
+								return (
+									<p
+										key={row.key}
+										className={clsx(styles.emptyRow, styles.emptyRowStart)}
+										style={style}
+										data-flx="voice.stage.stage-view.stage-body.empty-row--2"
+									>
+										{i18n._(NOBODY_LISTENING_DESCRIPTOR)}
+									</p>
+								);
+							}
+							return null;
+						})}
+						{placedTiles.map(({item, style, focused: isFocused}) =>
+							item.track ? (
+								<StageMediaTile
+									key={item.key}
 									channel={channel}
-									className={styles.titleRow}
-									style={{transform: style.transform}}
-									containerRef={titleRef}
-									data-flx="voice.stage.stage-view.stage-body.stage-title"
+									track={item.track}
+									style={style}
+									moderatorBadge={!item.stream && moderators.has(item.entry.userId)}
+									focused={isFocused}
+									data-flx="voice.stage.stage-view.stage-body.stage-media-tile"
 								/>
-							);
-						}
-						if (row.kind === 'speakers-heading') {
-							return (
-								<SectionHeading
-									key={row.key}
+							) : (
+								<SpeakerTile
+									key={item.key}
 									channel={channel}
-									section="speakers"
-									label={i18n._(STAGE_SPEAKERS_HEADING_DESCRIPTOR)}
-									count={formatCount(i18n, stageCounts.speakers)}
-									preview={
-										<SpeakerPreview
-											channel={channel}
-											speakers={speakers}
-											data-flx="voice.stage.stage-view.stage-body.speaker-preview"
-										/>
-									}
+									entry={item.entry}
+									moderatorBadge={moderators.has(item.entry.userId)}
+									moderatorMuted={serverMuted.has(item.entry.connectionId)}
+									avatarSize={metrics.compact ? COMPACT_SPEAKER_AVATAR : speakerAvatarSize(metrics.speakerHeight)}
+									compact={metrics.compact}
 									style={style}
-									data-flx="voice.stage.stage-view.stage-body.speakers-heading"
+									data-flx="voice.stage.stage-view.stage-body.speaker-tile"
 								/>
-							);
-						}
-						if (row.kind === 'audience-heading') {
-							return (
-								<SectionHeading
-									key={row.key}
-									channel={channel}
-									section="audience"
-									label={i18n._(STAGE_AUDIENCE_HEADING_DESCRIPTOR)}
-									count={formatCount(i18n, stageCounts.listeners)}
-									style={style}
-									data-flx="voice.stage.stage-view.stage-body.audience-heading"
-								/>
-							);
-						}
-						if (row.kind === 'notice') {
-							return (
-								<StageInviteStrip
-									key={row.key}
-									channelId={channel.id}
-									style={style}
-									className={mobile ? inviteStyles.stripMobile : undefined}
-									data-flx="voice.stage.stage-view.stage-body.stage-invite-strip"
-								/>
-							);
-						}
-						if (row.kind === 'speaker-empty') {
-							return (
-								<p
-									key={row.key}
-									className={styles.emptyRow}
-									style={style}
-									data-flx="voice.stage.stage-view.stage-body.empty-row"
-								>
-									{speakerEmptyText}
-								</p>
-							);
-						}
-						if (row.kind === 'audience-row' && loaded && count === 0) {
-							return (
-								<p
-									key={row.key}
-									className={clsx(styles.emptyRow, styles.emptyRowStart)}
-									style={style}
-									data-flx="voice.stage.stage-view.stage-body.empty-row--2"
-								>
-									{i18n._(NOBODY_LISTENING_DESCRIPTOR)}
-								</p>
-							);
-						}
-						return null;
-					})}
-					{placedTiles.map(({item, style, focused: isFocused}) =>
-						item.track ? (
-							<StageMediaTile
-								key={item.key}
-								channel={channel}
-								track={item.track}
-								style={style}
-								moderatorBadge={!item.stream && moderators.has(item.entry.userId)}
-								focused={isFocused}
-								data-flx="voice.stage.stage-view.stage-body.stage-media-tile"
-							/>
-						) : (
-							<SpeakerTile
-								key={item.key}
-								channel={channel}
-								entry={item.entry}
-								moderatorBadge={moderators.has(item.entry.userId)}
-								moderatorMuted={serverMuted.has(item.entry.connectionId)}
-								avatarSize={metrics.compact ? COMPACT_SPEAKER_AVATAR : speakerAvatarSize(metrics.speakerHeight)}
-								compact={metrics.compact}
-								style={style}
-								data-flx="voice.stage.stage-view.stage-body.speaker-tile"
-							/>
-						),
-					)}
-					{cells}
-				</div>
-			</Scroller>
+							),
+						)}
+						{cells}
+					</div>
+				</Scroller>
+			</div>
 			{startPrompt && <StartPrompt channel={channel} data-flx="voice.stage.stage-view.stage-body.start-prompt" />}
 		</div>
 	);

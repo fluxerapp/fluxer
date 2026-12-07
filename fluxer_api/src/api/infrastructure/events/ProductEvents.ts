@@ -39,7 +39,7 @@ export interface ProductEventData {
 		duration_h: number | null;
 	};
 	'report.created': {report_id: Id};
-	'report.resolved': {report_id: Id};
+	'report.resolved': {report_id: Id; outcome: string; resolved_by: string};
 	'email.bounced': {address: string; bucket: string; permanent: boolean};
 	'auth.sign_in': {
 		user_id: Id | null;

@@ -16,27 +16,24 @@
 	<mj-style>
 		:root { color-scheme: light dark; supported-color-schemes: light dark; }
 		body { margin: 0; padding: 0; word-spacing: normal; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+		.x-page { background-color: #ffffff; }
 		a { text-decoration: underline; }
 		.x-btn { text-decoration: none !important; }
 		@media only screen and (max-width: 480px) {
-			.x-pad > table > tbody > tr > td { padding-left: 16px !important; padding-right: 16px !important; }
+			.x-gut { padding-left: 16px !important; padding-right: 16px !important; }
 		}
 		@media (prefers-color-scheme: dark) {
-			.x-page, .x-page > [role="article"] { background-color: #121218 !important; }
+			.x-page, .x-bg { background-color: #121218 !important; }
 			.x-ink { color: #ececf3 !important; }
 			.x-muted { color: #a9a8bd !important; }
 			.x-link { color: #b8b5ff !important; }
 			.x-rule { border-color: #34334a !important; }
 			.x-box { background-color: #1f1e33 !important; border-color: #4a47a8 !important; }
-			.x-light { display: none !important; }
-			.x-dark { display: block !important; max-height: none !important; overflow: visible !important; }
 		}
-		[data-ogsb] .x-page, [data-ogsb] .x-page > [role="article"] { background-color: #121218 !important; }
+		[data-ogsb] .x-bg { background-color: #121218 !important; }
 		[data-ogsc] .x-ink { color: #ececf3 !important; }
 		[data-ogsc] .x-muted { color: #a9a8bd !important; }
 		[data-ogsc] .x-link { color: #b8b5ff !important; }
 		[data-ogsb] .x-box { background-color: #1f1e33 !important; border-color: #4a47a8 !important; }
-		[data-ogsc] .x-light { display: none !important; }
-		[data-ogsc] .x-dark { display: block !important; max-height: none !important; overflow: visible !important; }
 	</mj-style>
 </mj-head>

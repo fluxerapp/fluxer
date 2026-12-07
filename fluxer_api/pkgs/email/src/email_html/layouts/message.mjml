@@ -1,23 +1,23 @@
 <mjml lang="%%lang%%" dir="[[dir]]">
 	<mj-include path="./partials/head.mjml" />
-	<mj-body width="600px" background-color="#ffffff" css-class="x-page">
-		<mj-section padding="32px 24px 0" css-class="x-pad">
+	<mj-body width="600px" css-class="x-page">
+		<mj-section full-width="full-width" background-color="#ffffff" padding="32px 0 0" css-class="x-bg">
 			<mj-column>
 				<mj-raw>
 					<tr>
-						<td dir="[[dir]]" style="padding:0;font-family:[[font]];text-align:[[start]];direction:[[dir]]">
-							%%?logo_url%%<a href="%%home_url%%" target="_blank" class="x-light" style="display:inline-block;text-decoration:none"><img src="%%logo_url%%" width="92" height="24" alt="%%product_name%%" style="display:block;width:92px;height:24px;border:0;font-size:18px;line-height:24px;font-weight:700;color:#4641d9"></a><!--[if !mso]><!--><div class="x-dark" style="display:none;max-height:0;overflow:hidden;mso-hide:all"><a href="%%home_url%%" target="_blank" style="display:inline-block;text-decoration:none"><img src="%%logo_dark_url%%" width="92" height="24" alt="%%product_name%%" style="display:block;width:92px;height:24px;border:0;font-size:18px;line-height:24px;font-weight:700;color:#ffffff"></a></div><!--<![endif]-->%%/logo_url%%
+						<td dir="[[dir]]" class="x-gut" style="padding:0 24px;font-family:[[font]];text-align:[[start]];direction:[[dir]]">
+							%%?logo_url%%<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="[[start]]" style="border-collapse:separate"><tr><td bgcolor="#4641d9" style="padding:8px 12px;border-radius:6px;background-color:#4641d9"><a href="%%home_url%%" target="_blank" style="display:block;text-decoration:none"><img src="%%logo_url%%" width="92" height="24" alt="%%product_name%%" style="display:block;width:92px;height:24px;border:0;font-size:18px;line-height:24px;font-weight:700;color:#ffffff"></a></td></tr></table>%%/logo_url%%
 							%%?wordmark%%<a href="%%home_url%%" target="_blank" class="x-ink" style="font-size:18px;line-height:24px;font-weight:700;color:#1b1a2e;text-decoration:none">%%wordmark%%</a>%%/wordmark%%
 						</td>
 					</tr>
 				</mj-raw>
 			</mj-column>
 		</mj-section>
-		<mj-section padding="20px 24px 0" css-class="x-pad">
+		<mj-section full-width="full-width" background-color="#ffffff" padding="20px 0 0" css-class="x-bg">
 			<mj-column>
 				<mj-raw>
 					<tr>
-						<td style="padding:0">
+						<td class="x-gut" style="padding:0 24px">
 							<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="[[dir]]" style="width:100%;border-collapse:collapse;direction:[[dir]];text-align:[[start]]">
 								%%?heading%%<tr>
 									<td dir="[[dir]]" class="x-ink" style="padding:0 0 12px;font-family:[[font]];text-align:[[start]];direction:[[dir]]"><h1 class="x-ink" style="margin:0;font-family:[[font]];font-size:22px;line-height:28px;font-weight:700;color:#1b1a2e;overflow-wrap:anywhere;word-break:break-word">%%heading%%</h1></td>
@@ -74,13 +74,19 @@
 				</mj-raw>
 			</mj-column>
 		</mj-section>
-		<mj-section padding="32px 24px 40px" css-class="x-pad">
+		<mj-section full-width="full-width" background-color="#ffffff" padding="32px 0 40px" css-class="x-bg">
 			<mj-column>
 				<mj-raw>
 					<tr>
-						<td dir="[[dir]]" class="x-muted x-rule" style="padding:16px 0 0;border-top:1px solid #e4e3ec;font-family:[[font]];font-size:13px;line-height:20px;color:#5b5a70;text-align:[[start]];direction:[[dir]]">
-							<div style="margin:0">%%footer_reason%%</div>
-							%%?legal_address%%<p dir="ltr" style="margin:8px 0 0;text-align:[[start]]">%%legal_address%%</p>%%/legal_address%%
+						<td class="x-gut" style="padding:0 24px">
+							<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="[[dir]]" style="width:100%;border-collapse:collapse;direction:[[dir]]">
+								<tr>
+									<td dir="[[dir]]" class="x-muted x-rule" style="padding:16px 0 0;border-top:1px solid #e4e3ec;font-family:[[font]];font-size:13px;line-height:20px;color:#5b5a70;text-align:[[start]];direction:[[dir]]">
+										<div style="margin:0">%%footer_reason%%</div>
+										%%?legal_address%%<p dir="ltr" style="margin:8px 0 0;text-align:[[start]]">%%legal_address%%</p>%%/legal_address%%
+									</td>
+								</tr>
+							</table>
 						</td>
 					</tr>
 				</mj-raw>

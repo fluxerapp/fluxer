@@ -5,7 +5,10 @@ import {z} from 'zod';
 
 export const VoiceStateUpdateSelfRequest = z.object({
 	channel_id: SnowflakeType.describe('The ID of the stage channel the user is in'),
-	suppress: z.boolean().optional().describe('Whether the user is in the audience. Setting false needs MUTE_MEMBERS'),
+	suppress: z
+		.boolean()
+		.optional()
+		.describe('Whether the user is in the audience. Setting false needs MUTE_MEMBERS or MODERATE_STAGE'),
 	request_to_speak_timestamp: z.iso
 		.datetime({offset: true})
 		.nullish()

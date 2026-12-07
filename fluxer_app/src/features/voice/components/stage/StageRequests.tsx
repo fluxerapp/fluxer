@@ -24,6 +24,7 @@ import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles
 import StagePanel from '@app/features/voice/state/StagePanel';
 import {
 	ALLOW_REQUESTS_DESCRIPTOR,
+	CANCEL_REQUEST_DESCRIPTOR,
 	DISMISS_REQUEST_DESCRIPTOR,
 	HIDE_REQUESTS_DESCRIPTOR,
 	INVITE_SENT_DESCRIPTOR,
@@ -32,6 +33,7 @@ import {
 	NO_REQUESTS_DESCRIPTOR,
 	REQUESTS_TO_SPEAK_DESCRIPTOR,
 	SHOW_REQUESTS_DESCRIPTOR,
+	SPEAK_ON_STAGE_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {useLingui} from '@lingui/react/macro';
@@ -212,8 +214,18 @@ const RequestRow = observer(function RequestRow({channel, request}: {channel: Ch
 	};
 	const member = GuildMembers.getMember(guildId, request.user.id);
 	const topRole = member?.getDisplayRoles()[0] ?? null;
-	const inviteLabel = i18n._(request.invited ? INVITE_SENT_DESCRIPTOR : INVITE_TO_SPEAK_DESCRIPTOR);
-	const dismissLabel = i18n._(DISMISS_REQUEST_DESCRIPTOR);
+	const own = request.user.id === Users.getCurrentUser()?.id;
+	let inviteLabel = i18n._(request.invited ? INVITE_SENT_DESCRIPTOR : INVITE_TO_SPEAK_DESCRIPTOR);
+	if (own && !request.invited) inviteLabel = i18n._(SPEAK_ON_STAGE_DESCRIPTOR);
+	const dismissLabel = i18n._(own && !request.invited ? CANCEL_REQUEST_DESCRIPTOR : DISMISS_REQUEST_DESCRIPTOR);
+	const invite = () =>
+		own
+			? StageCommands.speakOnStage(guildId, channel.id)
+			: StageCommands.bringToStage(guildId, channel.id, request.user.id);
+	const dismiss = () =>
+		own
+			? StageCommands.lowerHand(guildId, channel.id)
+			: StageCommands.moveToAudience(guildId, channel.id, request.user.id);
 	const locked = pending || !armed;
 	return (
 		<li className={styles.row} data-flx="voice.stage.stage-requests.request-row.row">
@@ -249,7 +261,7 @@ const RequestRow = observer(function RequestRow({channel, request}: {channel: Ch
 					className={clsx(styles.action, styles.invite)}
 					disabled={locked || request.invited}
 					aria-label={inviteLabel}
-					onClick={() => run(() => StageCommands.bringToStage(guildId, channel.id, request.user.id))}
+					onClick={() => run(invite)}
 					data-flx="voice.stage.stage-requests.request-row.invite.run"
 				>
 					<MicrophoneIcon
@@ -265,7 +277,7 @@ const RequestRow = observer(function RequestRow({channel, request}: {channel: Ch
 					className={clsx(styles.action, styles.dismiss)}
 					disabled={locked}
 					aria-label={dismissLabel}
-					onClick={() => run(() => StageCommands.moveToAudience(guildId, channel.id, request.user.id))}
+					onClick={() => run(dismiss)}
 					data-flx="voice.stage.stage-requests.request-row.dismiss.run"
 				>
 					<XIcon size={remFromPx(16)} weight="bold" data-flx="voice.stage.stage-requests.request-row.x-icon" />

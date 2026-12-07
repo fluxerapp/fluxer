@@ -2,6 +2,7 @@
 
 import {useElectronScreenSharePicker} from '@app/features/voice/hooks/useElectronScreenSharePicker';
 import {startScreenSharePiPController} from '@app/features/voice/state/ScreenSharePiPController';
+import {startScreenSharePreviewUploader} from '@app/features/voice/state/ScreenSharePreviewUploader';
 import type {RoomAudioRendererProps} from '@livekit/components-react';
 import type {Room} from 'livekit-client';
 import type React from 'react';
@@ -37,5 +38,6 @@ export function VoiceRoomAudio({room}: {room: Room}): React.ReactElement | null 
 export function VoiceRuntimeEffects(): null {
 	useElectronScreenSharePicker();
 	useEffect(() => startScreenSharePiPController(), []);
+	useEffect(() => startScreenSharePreviewUploader(), []);
 	return null;
 }

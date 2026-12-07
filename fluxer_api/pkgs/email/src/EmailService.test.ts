@@ -46,7 +46,7 @@ describe('EmailService', () => {
 		await service.send('password_reset', 'user@example.com', {resetToken: 'tok.abc'}, 'en-US');
 		const html = sent[0].html ?? '';
 		expect(html).toContain('href="http://chat.example.org/reset#token=tok.abc"');
-		expect(html).toContain('src="http://static.chat.example.org:8080/email/brand/v1/logo-color.png"');
+		expect(html).toContain('src="http://static.chat.example.org:8080/email/brand/v1/logo-white.png"');
 		expect(html).not.toContain('%%');
 	});
 

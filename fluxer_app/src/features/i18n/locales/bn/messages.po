@@ -4885,11 +4885,6 @@ msgstr "মাইক্রোফোনের অনুমতি দিন"
 msgid "Allow people to preview this community before joining"
 msgstr "যোগ দেওয়ার আগে মানুষকে এই কমিউনিটির প্রিভিউ দেখার অনুমতি দিন"
 
-#. Settings search entry description. One-line summary of what the settings search entry controls.
-#: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
-msgid "Allow pressing Escape to exit keyboard navigation mode"
-msgstr "কিবোর্ড নেভিগেশন মোড থেকে বের হতে Escape চাপার অনুমতি দিন"
-
 #. Toggle label that allows role mentions in notifications.
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Allow role mentions"
@@ -16475,28 +16470,11 @@ msgstr "LaTeX দেখাতে সমস্যা হয়েছে: {errorAs
 
 #. Keyboard key label for canceling a mass-mention warning.
 #. Keyboard shortcut keycap label for Escape. Keep the abbreviation compact.
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/MentionEveryonePopout.tsx
 #: src/features/input/utils/KeybindUtils.ts
 #: src/features/ui/keybind_hint/KeybindHint.tsx
-#: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Esc"
 msgstr "Esc"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Escape"
-msgstr "Escape"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Escape key"
-msgstr "Escape কী"
-
-#. Settings search entry label. Names the settings search entry in the settings UI.
-#: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Escape key exits keyboard mode"
-msgstr "Escape কী চাপলে কিবোর্ড মোড বন্ধ হয়"
 
 #: src/features/channel/components/EditingMessageInput.tsx
 msgid "Escape to <0><1>cancel</1></0>"
@@ -16637,11 +16615,6 @@ msgstr "বের হন"
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Exit fullscreen"
 msgstr "ফুলস্ক্রিন থেকে বের হন"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
-msgid "Exit keyboard mode"
-msgstr "কিবোর্ড মোড থেকে বের হন"
 
 #. Tooltip / aria label on the picture-in-picture toggle in the media player (currently in PiP).
 #: src/features/voice/components/media_player/components/MediaPipButton.tsx
@@ -22245,6 +22218,16 @@ msgstr "{productName}-কে সরাসরি আপনার কিবোর�
 msgid "Lets custom CSS reveal transparent window regions after restarting the desktop app."
 msgstr "ডেস্কটপ অ্যাপ রিস্টার্ট করার পরে কাস্টম CSS-কে উইন্ডোর স্বচ্ছ অংশ দেখাতে দেয়।"
 
+#. Permission description in the role/permission editor for the Moderate stage permission at community scope.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end the stage in stage channels. Does not let them edit or delete channels."
+msgstr "স্টেজ চ্যানেলে বক্তাদের স্টেজে ডাকতে, বক্তাদের আবার শ্রোতাদের মধ্যে সরাতে, টপিক বদলাতে এবং স্টেজ শুরু বা শেষ করতে পারবেন। চ্যানেল এডিট বা মুছে ফেলতে পারবেন না।"
+
+#. Permission description in the channel-scoped permissions editor for the Moderate stage permission.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end this stage. Does not let them edit or delete the channel."
+msgstr "এই স্টেজে বক্তাদের ডাকতে, বক্তাদের আবার শ্রোতাদের মধ্যে সরাতে, টপিক বদলাতে এবং এই স্টেজ শুরু বা শেষ করতে পারবেন। চ্যানেলটি এডিট বা মুছে ফেলতে পারবেন না।"
+
 #. Description under the Announcement channel switch in channel settings. Turning it on converts a text channel into an announcement channel. Publishing a message sends a copy of it to every channel in other communities that follows this one.
 #: src/features/channel/components/modals/channel_tabs/ChannelOverviewTab.tsx
 msgid "Lets other communities follow this channel and get copies of what you publish."
@@ -24297,6 +24280,11 @@ msgstr "নকল প্রোডাক্ট ফ্লো"
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Mod"
 msgstr "মড"
+
+#. Permission name: makes a member a stage moderator, who decides who speaks in a stage channel and can start or end the stage. A stage channel is a voice channel where a few speakers talk and everyone else listens.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Moderate stage"
+msgstr "স্টেজ মডারেট করা"
 
 #. Permission category for moderation actions against members or messages.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts

@@ -17,7 +17,6 @@ import {
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import StageChannels, {useStageCounts} from '@app/features/voice/state/StageChannels';
 import StageLiveCardDismissals from '@app/features/voice/state/StageLiveCardDismissals';
-import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import {
 	STAGE_AUDIENCE_COUNT_DESCRIPTOR,
@@ -25,24 +24,12 @@ import {
 	STAGE_SPEAKER_AND_OTHERS_DESCRIPTOR,
 	STAGE_TWO_SPEAKERS_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
-import {canModerateStage} from '@app/features/voice/utils/StageUtils';
 import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {HeadphonesIcon, type Icon, MicrophoneIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useRef} from 'react';
-
-export function stageListenerCount(channel: Channel, count: number): number {
-	const guildId = channel.guildId ?? null;
-	if (StageStartDraft.heldListeners?.channelId === channel.id || StageChannels.isLive(channel.id)) {
-		return StageStartDraft.listeners(channel.id, count);
-	}
-	if (guildId == null || VoiceRuntime.guildId !== guildId || VoiceRuntime.channelId !== channel.id) return count;
-	if (!canModerateStage(channel)) return count;
-	const role = StageOptimisticRoles.roleOf(VoiceRuntime.getCurrentUserVoiceState(guildId));
-	return role === 'speaker' ? count : Math.max(0, count - 1);
-}
 
 export function stageSpeakerLine(
 	i18n: I18n,
@@ -210,7 +197,7 @@ export const StageSidebarGroup = observer(function StageSidebarGroup({channel}: 
 	const live = StageChannels.isLive(channel.id);
 	const inThisStage = guildId !== null && VoiceRuntime.guildId === guildId && VoiceRuntime.channelId === channel.id;
 	const speakers = entries.filter((entry) => entry.connectionId !== hidden);
-	const listening = stageListenerCount(channel, counts.listeners);
+	const listening = counts.listeners;
 	const nobodyOnStage = live && speakers.length === 0 && !StageLiveCardDismissals.isOnCard(channel.id);
 	const listeningHere = inThisStage && !speakers.some((entry) => entry.isLocal);
 	const visible = guildId !== null && (speakers.length > 0 || listening > 0 || nobodyOnStage);

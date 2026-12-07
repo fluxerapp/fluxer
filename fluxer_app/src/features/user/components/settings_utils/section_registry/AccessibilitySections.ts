@@ -21,8 +21,6 @@ import {
 	DIM_STRIKETHROUGH_TEXT_DESCRIPTOR,
 	EMOJI_DESCRIPTOR,
 	ENABLE_TEXT_SELECTION_DESCRIPTOR,
-	ESCAPE_DESCRIPTOR,
-	ESCAPE_KEY_DESCRIPTOR,
 	FOCUS_RING_DESCRIPTOR,
 	GIF_DESCRIPTOR,
 	GRAY_TEXT_DESCRIPTOR,
@@ -187,11 +185,6 @@ const CALLS_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 
-const ESC_DESCRIPTOR = msg({
-	message: 'Esc',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-
 const COMPOSER_DESCRIPTOR = msg({
 	message: 'Composer',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
@@ -341,9 +334,6 @@ export const accessibilitySections = [
 			VIDEO_CALL_DESCRIPTOR,
 			CONFIRM_CALLS_DESCRIPTOR,
 			CALL_CONFIRMATION_DESCRIPTOR,
-			ESCAPE_DESCRIPTOR,
-			ESCAPE_KEY_DESCRIPTOR,
-			ESC_DESCRIPTOR,
 			KEYBOARD_MODE_DESCRIPTOR,
 			CONTEXT_MENU_DESCRIPTOR,
 			CONTEXT_MENU_SHORTCUTS_DESCRIPTOR,

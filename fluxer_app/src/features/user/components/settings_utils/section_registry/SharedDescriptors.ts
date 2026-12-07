@@ -247,16 +247,6 @@ export const LIVE_REGION_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 
-export const ESCAPE_DESCRIPTOR = msg({
-	message: 'Escape',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-
-export const ESCAPE_KEY_DESCRIPTOR = msg({
-	message: 'Escape key',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-
 export const KEYBOARD_MODE_DESCRIPTOR = msg({
 	message: 'Keyboard mode',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
