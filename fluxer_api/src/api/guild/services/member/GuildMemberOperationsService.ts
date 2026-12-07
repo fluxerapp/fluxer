@@ -581,10 +581,11 @@ export class GuildMemberOperationsService {
 		if (sendJoinMessage && !(guild.systemChannelFlags & SystemChannelFlags.SUPPRESS_JOIN_NOTIFICATIONS)) {
 			await this.channelService.messages.system.sendJoinSystemMessage({guildId, userId});
 		}
+		const memberCount = syncedGuild?.memberCount ?? guild.memberCount + 1;
 		void emitActivity('guild_joined', userId.toString(), {
 			user_id: userId.toString(),
 			guild_id: guildId.toString(),
-			member_count: syncedGuild?.memberCount ?? guild.memberCount + 1,
+			member_count: memberCount,
 			discoverable: guild.features.has(GuildFeatures.DISCOVERABLE),
 			invite_code: sourceInviteCode,
 			inviter_id: inviterId ? inviterId.toString() : null,
@@ -594,6 +595,7 @@ export class GuildMemberOperationsService {
 		emitProductEvent('guild.member.joined', {
 			user_id: userId.toString(),
 			guild_id: guildId.toString(),
+			member_count: memberCount,
 			source: joinSourceName(joinSourceType),
 			invite_code: sourceInviteCode,
 			inviter_id: inviterId ? inviterId.toString() : null,

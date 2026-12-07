@@ -118,16 +118,6 @@ function profileFieldsChanged(before: User, after: User): boolean {
 	);
 }
 
-function changedProfileFields(before: User, after: User): Array<string> {
-	const fields: Array<string> = [];
-	if (before.username !== after.username) fields.push('username');
-	if (before.globalName !== after.globalName) fields.push('global_name');
-	if (before.bio !== after.bio) fields.push('bio');
-	if (before.avatarHash !== after.avatarHash) fields.push('avatar');
-	if (before.pronouns !== after.pronouns) fields.push('pronouns');
-	return fields;
-}
-
 interface UserProfileParams {
 	currentUserId: UserID;
 	targetUserId: UserID;
@@ -282,7 +272,7 @@ export class UserAccountRequestService {
 				has_ever_purchased: updatedUser.hasEverPurchased,
 				origin: 'user',
 			});
-			emitProductEvent('user.email.changed', {user_id: updatedUser.id.toString()});
+			emitProductEvent('user.email.changed', {user_id: updatedUser.id.toString(), was_unclaimed: isUnclaimed});
 		}
 		if (profileFieldsChanged(user, updatedUser)) {
 			await emitActivity('profile_updated', updatedUser.id.toString(), {
@@ -293,10 +283,7 @@ export class UserAccountRequestService {
 				avatar_hash: updatedUser.avatarHash,
 				pronouns: updatedUser.pronouns,
 			});
-		}
-		const profileFields = changedProfileFields(user, updatedUser);
-		if (profileFields.length > 0) {
-			emitProductEvent('user.profile.updated', {user_id: updatedUser.id.toString(), fields: profileFields});
+			emitProductEvent('user.profile.updated', {user_id: updatedUser.id.toString()});
 		}
 		if (emailActuallyChanged && oldEmail) {
 			try {

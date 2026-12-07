@@ -214,7 +214,7 @@ function emitClaimed(before: User, user: User, withPassword: boolean): void {
 		has_ever_purchased: user.hasEverPurchased,
 		origin: 'user',
 	});
-	emitProductEvent('user.email.changed', {user_id: user.id.toString()});
+	emitProductEvent('user.email.changed', {user_id: user.id.toString(), was_unclaimed: true});
 }
 
 export async function sendEmailVerificationCode(

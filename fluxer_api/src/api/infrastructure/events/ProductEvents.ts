@@ -17,9 +17,9 @@ import {createMiddleware} from 'hono/factory';
 type Id = string;
 
 export interface ProductEventData {
-	'user.registered': {user_id: Id; method: string; invite_code: string | null};
-	'user.email.changed': {user_id: Id};
-	'user.profile.updated': {user_id: Id; fields: Array<string>};
+	'user.registered': {user_id: Id; method: string; invite_code: string | null; username_user_chosen: boolean};
+	'user.email.changed': {user_id: Id; was_unclaimed: boolean};
+	'user.profile.updated': {user_id: Id};
 	'user.state.changed': {
 		user_id: Id;
 		flags: string;
@@ -51,7 +51,7 @@ export interface ProductEventData {
 	};
 	'auth.identifier.checked': {outcome: 'existing' | 'new'};
 	'auth.email_code.sent': {user_id: Id | null; purpose: string; email_domain: string};
-	'session.started': {user_id: Id};
+	'session.started': {user_id: Id; flags: string};
 	'http.request.outcomes': RequestOutcomesData;
 	'guild.created': {guild_id: Id; owner_id: Id};
 	'guild.updated': {
@@ -63,6 +63,7 @@ export interface ProductEventData {
 	'guild.member.joined': {
 		user_id: Id;
 		guild_id: Id;
+		member_count: number;
 		source: string;
 		invite_code: string | null;
 		inviter_id: Id | null;

@@ -1056,7 +1056,7 @@ export class SsoService {
 			);
 			emitProductEvent(
 				'user.registered',
-				{user_id: user.id.toString(), method: 'oauth', invite_code: null},
+				{user_id: user.id.toString(), method: 'oauth', invite_code: null, username_user_chosen: false},
 				{naturalId: user.id.toString()},
 			);
 			return user;
