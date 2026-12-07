@@ -6,6 +6,7 @@ import {configureMiddleware} from '@app/api/app/MiddlewarePipeline';
 import type {APIConfig} from '@app/api/config/APIConfig';
 import {recordRequestOutcome} from '@app/api/infrastructure/events/RequestOutcomeCounts';
 import {StorageFullError, StorageReadOnlyError} from '@app/api/infrastructure/IStorageService';
+import {BotLibraryMetricsMiddleware} from '@app/api/middleware/BotLibraryMetricsMiddleware';
 import {recordRequestStatus} from '@app/api/middleware/RequestErrorTelemetry';
 import type {ServiceSingletonDependencies} from '@app/api/middleware/ServiceSingletons';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
@@ -76,6 +77,7 @@ export async function createAPIApp(options: CreateAPIAppOptions): Promise<APIApp
 	const app = new Hono<HonoEnv>({strict: true});
 	const {middleware: metricsMiddleware, metricsHandler, renderMetrics} = createMetricsMiddleware('api');
 	app.use('*', metricsMiddleware);
+	app.use('*', BotLibraryMetricsMiddleware);
 	app.get('/_metrics', metricsHandler);
 	app.use(
 		'*',
