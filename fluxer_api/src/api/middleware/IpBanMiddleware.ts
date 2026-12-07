@@ -372,6 +372,12 @@ const EXEMPT_EMAIL_ROUTES: ReadonlySet<string> = new Set([
 	'/internal/rpc',
 ]);
 
+const IP_AUTHORIZATION_ROUTES: ReadonlySet<string> = new Set([
+	'POST /auth/authorize-ip',
+	'POST /auth/ip-authorization/resend',
+	'GET /auth/ip-authorization/poll',
+]);
+
 function findNetworkBlock(clientIp: string | null): NetworkBlock | null {
 	if (!clientIp) return null;
 	const match = ipBanCache.getMatch(clientIp);
@@ -391,6 +397,7 @@ function findNetworkBlock(clientIp: string | null): NetworkBlock | null {
 }
 
 function isDeferredToRoute(method: string, path: string, block: NetworkBlock): boolean {
+	if (block.listed && IP_AUTHORIZATION_ROUTES.has(`${method} ${path}`)) return true;
 	if (method !== 'POST') return false;
 	return SIGN_IN_ROUTES.has(path) || (block.listed && EXEMPT_EMAIL_ROUTES.has(path));
 }
