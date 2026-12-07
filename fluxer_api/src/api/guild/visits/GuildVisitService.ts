@@ -27,7 +27,7 @@ import {
 	toVisitorChannelModel,
 } from '@app/api/guild/visits/GuildVisitorAccess';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {VisitSource} from '@app/api/infrastructure/activity/Contract.generated';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
@@ -67,6 +67,8 @@ import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
 import type {ChannelResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type {GuildVisitResponse, GuildVisitStartResponse} from '@fluxer/schema/src/domains/guild/GuildVisitSchemas';
+
+type VisitSource = 'invite' | 'vanity' | 'discovery' | 'operator';
 
 interface VisitStartContext {
 	user: User;
@@ -217,6 +219,11 @@ export class GuildVisitService {
 			guild_id: guildId.toString(),
 			source: activitySource(source),
 			tier,
+		});
+		emitProductEvent('guild.visit.started', {
+			user_id: user.id.toString(),
+			guild_id: guildId.toString(),
+			source: activitySource(source),
 		});
 		return {guild_id: guildId.toString(), member: false, visit: mapGuildVisitToResponse(row)};
 	}

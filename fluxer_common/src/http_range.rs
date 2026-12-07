@@ -19,9 +19,6 @@ pub fn parse_range(header: Option<&str>, file_size: usize) -> RangeSelection {
         return RangeSelection::Full;
     };
     let trimmed = raw.trim_matches([' ', '\t']);
-    // The unit is matched the way classify_request_range matches it, which is what decides
-    // whether a GET forwards the Range upstream at all. Accepting more units here alone would
-    // answer 206 on a HEAD whose GET serves the whole body.
     let Some(spec) = trimmed.strip_prefix("bytes=") else {
         return RangeSelection::Full;
     };
@@ -39,9 +36,6 @@ pub fn parse_range(header: Option<&str>, file_size: usize) -> RangeSelection {
     if start_part.is_empty() && end_part.is_empty() {
         return RangeSelection::Full;
     }
-    // A range-spec that does not parse is ignored outright and the full resource is served
-    // (RFC 9110 s14.2). That check has to happen before the zero-length shortcut below, or a
-    // malformed spec against an empty object reports 416 instead of 200.
     if !start_part.is_empty() {
         let Some(start) = parse_decimal_usize(start_part) else {
             return RangeSelection::Full;

@@ -5,7 +5,6 @@
 		"title": "Fluxer API",
 		"version": "1.0.0",
 		"description": "API for Fluxer, a free and open source instant messaging and VoIP chat app built for friends, groups, and communities.",
-		"contact": {"name": "Fluxer Platform AB", "email": "support@fluxer.com"},
 		"license": {"name": "AGPL-3.0", "url": "https://www.gnu.org/licenses/agpl-3.0.html"}
 	},
 	"servers": [{"url": "https://api.fluxer.app/v1", "description": "Production API"}],
@@ -13,7 +12,6 @@
 		"/admin/acls": {
 			"get": {
 				"operationId": "list_admin_acls",
-				"summary": "List admin permissions",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -59,6 +57,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List admin permissions",
 				"description": "Returns every access control permission the admin API recognises. This is the registry admin accounts and admin API keys draw their permissions from. Requires AUTHENTICATE permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -66,7 +65,6 @@
 		"/admin/api-keys": {
 			"post": {
 				"operationId": "create_admin_api_key",
-				"summary": "Create admin API key",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -112,6 +110,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create admin API key",
 				"description": "Generates a new API key for administrative operations. The key is returned only once at creation time. Includes expiration settings and access control lists (ACLs) to limit the key's permissions.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -121,7 +120,6 @@
 			},
 			"get": {
 				"operationId": "list_admin_api_keys",
-				"summary": "List admin API keys",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -167,6 +165,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List admin API keys",
 				"description": "Retrieve all API keys created by the authenticated admin. Returns metadata including creation time, last used time, and assigned permissions. The actual key material is not returned.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -174,7 +173,6 @@
 		"/admin/api-keys/{key_id}": {
 			"get": {
 				"operationId": "get_admin_api_key",
-				"summary": "Get admin API key",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -220,6 +218,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get admin API key",
 				"description": "Retrieves a single API key created by the authenticated admin. Returns metadata including creation time, last used time, and assigned permissions. The actual key material is never returned.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -234,7 +233,6 @@
 			},
 			"patch": {
 				"operationId": "update_admin_api_key",
-				"summary": "Update admin API key",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -280,6 +278,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update admin API key",
 				"description": "Renames an API key or replaces the access control lists (ACLs) it has. The key may only hold permissions the acting admin already holds. Omitted fields are left unchanged and the key material is never rotated or returned.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -298,7 +297,6 @@
 			},
 			"delete": {
 				"operationId": "delete_admin_api_key",
-				"summary": "Revoke admin API key",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -344,6 +342,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Revoke admin API key",
 				"description": "Revokes an API key, immediately invalidating it for all future operations. This action cannot be undone.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -360,7 +359,6 @@
 		"/admin/app-sessions": {
 			"get": {
 				"operationId": "list_admin_app_sessions",
-				"summary": "List native app sessions by platform and release channel",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -406,6 +404,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List native app sessions by platform and release channel",
 				"description": "Lists active sessions whose native app last reported the given platform and release channel, with the app version, build number and beta number it reported. Pages hold up to 200 sessions and can hold fewer while next_cursor is still set. Requires USER_LIST_SESSIONS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -447,7 +446,6 @@
 		"/admin/applications": {
 			"get": {
 				"operationId": "list_admin_applications",
-				"summary": "List applications",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -493,6 +491,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List applications",
 				"description": "Lists OAuth2 applications and bots. Pass owner_id to list the applications a user owns, or guild_id to list the applications whose bot users are members of a guild. Exactly one of the two is required. owner_id requires APPLICATION_LIST_BY_OWNER permission, guild_id requires APPLICATION_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -522,7 +521,6 @@
 		"/admin/applications/{application_id}": {
 			"get": {
 				"operationId": "get_admin_application",
-				"summary": "Get application",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -568,6 +566,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get application",
 				"description": "Retrieves complete application details including ownership, bot user, OAuth2 redirect URIs, and credential status. Requires APPLICATION_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -585,7 +584,6 @@
 			},
 			"patch": {
 				"operationId": "update_admin_application",
-				"summary": "Update application",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -631,6 +629,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update application",
 				"description": "Updates an application. Transfers ownership to the user given by new_owner_id, which is used when the owner is inactive or for administrative recovery. Logged to audit log. Requires APPLICATION_TRANSFER_OWNERSHIP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -656,7 +655,6 @@
 		"/admin/archives": {
 			"get": {
 				"operationId": "list_admin_archives",
-				"summary": "List archives",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -702,6 +700,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List archives",
 				"description": "Query and filter created archives by type (user or guild), subject ID, requestor, and expiration status. Admins with limited ACLs see only archives matching their permissions.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -767,7 +766,6 @@
 		"/admin/archives/{subject_type}/{subject_id}/{archive_id}": {
 			"get": {
 				"operationId": "get_admin_archive",
-				"summary": "Get archive details",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -813,6 +811,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get archive details",
 				"description": "Retrieve metadata for a specific archive including its status, creation time, expiration, and file location. Does not return the archive contents themselves.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -852,7 +851,6 @@
 		"/admin/archives/{subject_type}/{subject_id}/{archive_id}/download": {
 			"get": {
 				"operationId": "get_admin_archive_download",
-				"summary": "Get archive download URL",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -898,6 +896,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get archive download URL",
 				"description": "Generate a time-limited download link to the archive file. The URL provides direct access to download the compressed archive contents.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -937,7 +936,6 @@
 		"/admin/audit-logs": {
 			"get": {
 				"operationId": "list_admin_audit_logs",
-				"summary": "List admin audit logs",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -983,6 +981,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List admin audit logs",
 				"description": "Retrieve a paginated page of audit logs with optional filtering by acting admin, target type, or target ID. Passing q runs a full-text search across the audit log index instead of paging through the log in order, and sort_by with sort_order then order the matches. Used for tracking administrative operations, compliance auditing, and incident response.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -1084,7 +1083,6 @@
 		"/admin/audit-logs/{log_id}": {
 			"get": {
 				"operationId": "get_admin_audit_log",
-				"summary": "Get admin audit log entry",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1130,6 +1128,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get admin audit log entry",
 				"description": "Retrieve a single admin audit log entry by ID, with the same resolved user, guild, and channel summaries the listing returns. Used to inspect one administrative operation during compliance investigations or incident response.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -1149,7 +1148,6 @@
 		"/admin/badges": {
 			"get": {
 				"operationId": "list_admin_badges",
-				"summary": "List custom badges",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1195,6 +1193,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List custom badges",
 				"description": "Lists one page of the user and guild badges defined on this instance, in display order, with the badge settings and the built-in badge images. Pass next as after to get the following page. With query, it lists badges whose ID is the query or whose name holds it, and looks at up to 5,000 badges for each page. Requires BADGE_LIST permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -1247,7 +1246,6 @@
 			},
 			"post": {
 				"operationId": "create_admin_badge",
-				"summary": "Create custom badge",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1293,6 +1291,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create custom badge",
 				"description": "Creates a user or guild badge and uploads its image to the media proxy. The new badge is shown after every other badge of its type. Creates audit log entry. Requires BADGE_CREATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -1304,7 +1303,6 @@
 		"/admin/badges/built-in/{kind}": {
 			"put": {
 				"operationId": "replace_admin_built_in_badge_image",
-				"summary": "Replace built-in badge image",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1350,6 +1348,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Replace built-in badge image",
 				"description": "Shows an uploaded image everywhere a built-in profile or community badge appears. The name, tooltip and meaning of the badge stay the same. Creates audit log entry. Requires BADGE_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -1368,7 +1367,6 @@
 			},
 			"delete": {
 				"operationId": "reset_admin_built_in_badge_image",
-				"summary": "Use built-in badge image",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1414,6 +1412,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Use built-in badge image",
 				"description": "Goes back to the built-in artwork for a built-in profile or community badge and deletes the uploaded image. Creates audit log entry. Requires BADGE_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -1430,7 +1429,6 @@
 		"/admin/badges/built-in/{kind}/hidden": {
 			"put": {
 				"operationId": "hide_admin_built_in_badge",
-				"summary": "Hide built-in community badge",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1476,6 +1474,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Hide built-in community badge",
 				"description": "Stops clients on this instance from showing a built-in community badge. Communities keep the feature behind it, so a discoverable community stays listed in discovery. Creates audit log entry. Requires BADGE_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -1490,7 +1489,6 @@
 			},
 			"delete": {
 				"operationId": "show_admin_built_in_badge",
-				"summary": "Show built-in community badge",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1536,6 +1534,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Show built-in community badge",
 				"description": "Shows a hidden built-in community badge again. Creates audit log entry. Requires BADGE_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -1552,7 +1551,6 @@
 		"/admin/badges/order": {
 			"put": {
 				"operationId": "reorder_admin_badges",
-				"summary": "Reorder custom badges",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1598,6 +1596,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Reorder custom badges",
 				"description": "Sets the display order of the custom badges. The body lists every user and guild badge on this instance exactly once, in the new order. It works on instances with up to 1,000 badges. Larger instances move badges one at a time with PATCH /admin/badges/order. The badges are written in groups. A failed request can leave part of the new order. Sending the same request again finishes it. Responds with the first page of badges. Creates audit log entry. Requires BADGE_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -1607,7 +1606,6 @@
 			},
 			"patch": {
 				"operationId": "move_admin_badge",
-				"summary": "Move custom badge",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1653,6 +1651,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Move custom badge",
 				"description": "Moves one badge within the badges of its type. Send direction to move it up or down one place or to the first or last place, or send after_id to show it right after another badge of the same type. Creates audit log entry. Requires BADGE_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -1664,7 +1663,6 @@
 		"/admin/badges/settings": {
 			"patch": {
 				"operationId": "update_admin_badge_settings",
-				"summary": "Update custom badge settings",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1712,6 +1710,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update custom badge settings",
 				"description": "Sets how many custom badges one user or one community can be given. Users can have up to 1,000 and communities up to 200. Lowering a limit keeps badges already given. A change that adds a badge to a user or community over the limit fails with MAX_BADGES. Creates audit log entry. Requires BADGE_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -1723,7 +1722,6 @@
 		"/admin/badges/{badge_id}": {
 			"patch": {
 				"operationId": "update_admin_badge",
-				"summary": "Update custom badge",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1769,6 +1767,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update custom badge",
 				"description": "Replaces the name, description and link of a badge, and its image when one is sent. The type cannot change. Creates audit log entry. Requires BADGE_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -1787,7 +1786,6 @@
 			},
 			"delete": {
 				"operationId": "delete_admin_badge",
-				"summary": "Delete custom badge",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -1830,6 +1828,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Delete custom badge",
 				"description": "Deletes a badge and its image. Users and guilds it was assigned to stop showing it. Creates audit log entry. Requires BADGE_DELETE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -1846,7 +1845,6 @@
 		"/admin/billing-documents/export": {
 			"get": {
 				"operationId": "get_admin_billing_document_export",
-				"summary": "Download the billing documents of a month for the books",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1894,6 +1892,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Download the billing documents of a month for the books",
 				"description": "Returns fluxer-dokument-YYYY-MM.zip with fluxer-dokument-YYYY-MM.csv and pdf/<number>.pdf for every invoice, receipt, credit note and refund note issued in the month (Stockholm time). Fails with 409 when any series has a claimed number without a document. The PDFs show buyer names, email addresses and postal addresses. Records the first export of each document as its archive time. Creates audit log entry. Only available on hosted instances. Requires USER_LOOKUP and USER_VIEW_EMAIL permissions.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -1914,7 +1913,6 @@
 		"/admin/billing-documents/reissue": {
 			"post": {
 				"operationId": "reissue_admin_billing_document",
-				"summary": "Issue the billing document for a Stripe source",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -1960,6 +1958,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Issue the billing document for a Stripe source",
 				"description": "Issues the Fluxer invoice, receipt or credit note for a checkout session (cs:), invoice (in:), refund (re:) or lost dispute (du:), or returns it when it already exists. A number claimed by an issue that failed gets its document under that same number, which clears the 409 from the export. Use it for a refund made outside Fluxer, or when staff accept the outcome of a lost dispute whose reason is not fraudulent or unrecognized, so the books can reduce the VAT on the credit note. A lost fraudulent or unrecognized dispute gets no credit note, and du: fails for one. Fails with 409 for a checkout session that has a Stripe invoice or is not a one-time payment, because its sale is documented under its in: invoice. Sends no email. Creates audit log entry. Only available on hosted instances. Requires USER_UPDATE_FLAGS permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -1973,7 +1972,6 @@
 		"/admin/billing-documents/{document_id}/pdf": {
 			"get": {
 				"operationId": "get_admin_billing_document_pdf",
-				"summary": "Download a billing document",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -2019,6 +2017,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Download a billing document",
 				"description": "Returns the stored PDF of any billing document, byte for byte as it was issued. The PDF shows the buyer's name, email address and postal address. Creates audit log entry. Only available on hosted instances. Requires USER_LOOKUP and USER_VIEW_EMAIL permissions.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -2035,7 +2034,6 @@
 		"/admin/blocklists": {
 			"get": {
 				"operationId": "list_admin_blocklist_types",
-				"summary": "List blocklists",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -2081,6 +2079,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List blocklists",
 				"description": "List every blocklist this instance maintains, the request field that holds an entry value, the extra fields its entries accept, and which of the bulk and update operations it supports.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -2088,7 +2087,6 @@
 		"/admin/blocklists/{list_type}/entries": {
 			"get": {
 				"operationId": "list_admin_blocklist_entries",
-				"summary": "List blocklist entries",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -2136,6 +2134,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List blocklist entries",
 				"description": "Page through the entries of a blocklist, ordered by value. Pass the next_after cursor of the previous page as after to fetch the next page. The profile-substring blocklist requires a scope.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -2176,12 +2175,17 @@
 							"enum": ["username", "global_name", "nickname", "bio", "pronouns"]
 						},
 						"description": "Profile field to list. Required on the profile-substring blocklist and rejected on every other blocklist."
+					},
+					{
+						"name": "source",
+						"in": "query",
+						"required": false,
+						"schema": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"}
 					}
 				]
 			},
 			"post": {
 				"operationId": "create_admin_blocklist_entry",
-				"summary": "Add blocklist entry",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -2224,6 +2228,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Add blocklist entry",
 				"description": "Add a value to a blocklist. The request body is the shape the blocklist named by list_type accepts, and the value is validated and canonicalized for that blocklist. Adding an IP address that is on the instance exemption list is refused with 400 IP_BAN_DECLINED and recorded in the audit log. An IP address blocked by an enforcement decision returns 409 IP_BAN_LINKED_TO_DECISION with the decision ID, because only an account decision creates or changes such a block.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -2245,7 +2250,6 @@
 			},
 			"put": {
 				"operationId": "bulk_create_admin_blocklist_entries",
-				"summary": "Bulk-add blocklist entries",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -2291,6 +2295,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Bulk-add blocklist entries",
 				"description": "Enqueue a background job that adds many entries to a blocklist at once. Returns a job_id immediately; observe progress at /admin/jobs/:job_id. Only the file-sha blocklist accepts this operation, reported as supports_bulk_create by GET /admin/blocklists.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -2312,7 +2317,6 @@
 			},
 			"delete": {
 				"operationId": "bulk_delete_admin_blocklist_entries",
-				"summary": "Bulk-remove blocklist entries",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -2355,6 +2359,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Bulk-remove blocklist entries",
 				"description": "Remove several entries from a blocklist in one request. The request body is the shape the blocklist named by list_type accepts. Only the avatar-hash and profile-substring blocklists accept this operation, reported as supports_bulk_delete by GET /admin/blocklists.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -2378,7 +2383,6 @@
 		"/admin/blocklists/{list_type}/entries/{entry_value}": {
 			"get": {
 				"operationId": "get_admin_blocklist_entry",
-				"summary": "Check blocklist entry",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -2424,6 +2428,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Check blocklist entry",
 				"description": "Report whether a value is currently blocked by a blocklist. The value is percent-encoded in the path. An IP address can still match a broader stored CIDR entry, and a url-domain value can be a hostname or an http(s) URL that a stored domain or pattern covers. The profile-substring blocklist requires a scope.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -2459,7 +2464,6 @@
 			},
 			"patch": {
 				"operationId": "update_admin_blocklist_entry",
-				"summary": "Update blocklist entry",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -2502,6 +2506,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update blocklist entry",
 				"description": "Rewrite the stored fields of a blocklist entry without removing and re-adding it. The stored metadata is replaced by the supplied fields, so fields left out fall back to their defaults. Only blocklists whose entries have fields accept this operation, reported as supports_update by GET /admin/blocklists.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -2530,7 +2535,6 @@
 			},
 			"delete": {
 				"operationId": "delete_admin_blocklist_entry",
-				"summary": "Remove blocklist entry",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -2573,6 +2577,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Remove blocklist entry",
 				"description": "Remove an entry from a blocklist. The value is percent-encoded in the path and is canonicalized the same way it was on add, so an IP covered only by a broader CIDR entry cannot be removed through the narrower address. An IP block that belongs to an enforcement decision returns 409 IP_BAN_LINKED_TO_DECISION with the decision ID, and is removed by ending that decision. The profile-substring blocklist requires a scope.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -2610,7 +2615,6 @@
 		"/admin/bulk-jobs": {
 			"post": {
 				"operationId": "create_admin_bulk_job",
-				"summary": "Queue a bulk job",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -2656,6 +2660,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Queue a bulk job",
 				"description": "Enqueue one background administrative job. The `task` discriminator selects both the body variant and the ACL evaluated for the request: `update_user_flags` needs bulk:update:user_flags, `update_guild_features` needs bulk:update:guild_features, `add_guild_members` needs bulk:add:guild_members, `schedule_user_deletion` needs bulk:delete:users, and `delete_user_messages` needs bulk:delete:user_messages. Returns a job_id immediately; observe progress at /admin/jobs/:job_id.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -2667,7 +2672,6 @@
 		"/admin/channels/{channel_id}": {
 			"delete": {
 				"operationId": "delete_admin_thread_channel",
-				"summary": "Delete a thread",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -2710,6 +2714,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Delete a thread",
 				"description": "Deletes a thread channel with its messages and memberships. Only public and private threads can be deleted here. Requires MESSAGE_DELETE_ALL permission.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"adminApiKey": []}],
@@ -2730,7 +2735,6 @@
 		"/admin/channels/{channel_id}/messages": {
 			"get": {
 				"operationId": "list_admin_channel_messages",
-				"summary": "List channel messages",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -2776,6 +2780,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List channel messages",
 				"description": "Pages through the messages of a channel, newest first, with cursor-based pagination. Requires MESSAGE_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -2826,7 +2831,6 @@
 		"/admin/channels/{channel_id}/messages/{message_id}": {
 			"get": {
 				"operationId": "get_admin_message",
-				"summary": "Get message",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -2872,6 +2876,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get message",
 				"description": "Retrieves complete message details including content, attachments, edits, and metadata, together with the messages surrounding it. Requires MESSAGE_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -2910,7 +2915,6 @@
 			},
 			"delete": {
 				"operationId": "delete_admin_message",
-				"summary": "Delete message",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -2956,6 +2960,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Delete message",
 				"description": "Deletes a single message permanently and purges its attachments. The basis is holder_request or housekeeping, such as cleanup of webhook or system messages. To remove a message for breaking a rule, shred it with an enforcement basis so a decision records it. Logged to audit log with the basis. Requires MESSAGE_DELETE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -2989,7 +2994,6 @@
 		"/admin/discovery/applications": {
 			"get": {
 				"operationId": "list_admin_discovery_applications",
-				"summary": "List discovery applications",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3039,6 +3043,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List discovery applications",
 				"description": "Returns every pending discovery application, enriched with guild metadata. No pagination. Requires DISCOVERY_REVIEW permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -3046,7 +3051,6 @@
 		"/admin/discovery/applications/{guild_id}": {
 			"patch": {
 				"operationId": "update_admin_discovery_application",
-				"summary": "Review discovery application",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3092,6 +3096,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Review discovery application",
 				"description": "Approve or reject a pending discovery application. Requires DISCOVERY_REVIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -3114,7 +3119,6 @@
 		"/admin/discovery/categories": {
 			"get": {
 				"operationId": "list_admin_discovery_categories",
-				"summary": "List discovery categories",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3160,6 +3164,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List discovery categories",
 				"description": "Returns every discovery category a listing can be filed under. Requires DISCOVERY_REVIEW permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -3167,7 +3172,6 @@
 		"/admin/discovery/categories/{category_id}/listings": {
 			"get": {
 				"operationId": "list_admin_discovery_category_listings",
-				"summary": "List guilds in a discovery category",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3215,6 +3219,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List guilds in a discovery category",
 				"description": "Returns an offset page of the guilds listed under one discovery category, most members first, enriched with guild metadata. Requires DISCOVERY_REVIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -3262,7 +3267,6 @@
 		"/admin/discovery/listings": {
 			"get": {
 				"operationId": "list_admin_discovery_listings",
-				"summary": "List discovery listings",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3310,12 +3314,12 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List discovery listings",
 				"description": "Returns every approved/listed discovery guild, enriched with guild metadata. No pagination. Requires DISCOVERY_REVIEW permission.",
 				"security": [{"adminApiKey": []}]
 			},
 			"patch": {
 				"operationId": "bulk_update_admin_discovery_listing_category",
-				"summary": "Move discovery listings to a category",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3363,6 +3367,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Move discovery listings to a category",
 				"description": "Files every named discovery listing under one category. Every guild is attempted and the ones that could not be moved are reported. Requires DISCOVERY_REVIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -3376,7 +3381,6 @@
 		"/admin/discovery/listings/{guild_id}": {
 			"patch": {
 				"operationId": "update_admin_discovery_listing",
-				"summary": "Update discovery listing",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3422,6 +3426,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update discovery listing",
 				"description": "Edit the description, category, language, or tags of a discovery listing without delisting the guild. Requires DISCOVERY_REVIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -3440,7 +3445,6 @@
 			},
 			"delete": {
 				"operationId": "delete_admin_discovery_listing",
-				"summary": "Remove discovery listing",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3486,6 +3490,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Remove discovery listing",
 				"description": "Remove an approved guild from discovery. Requires DISCOVERY_REMOVE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -3506,7 +3511,6 @@
 		"/admin/enforcement-decisions": {
 			"get": {
 				"operationId": "list_admin_enforcement_decisions",
-				"summary": "List enforcement decisions",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3554,6 +3558,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List enforcement decisions",
 				"description": "Lists the enforcement decisions about one user or community, newest first, without notes or evidence. With review_queue=true it lists the automated decisions waiting for a person instead, such as purchase limits after a chargeback. A person takes one out of the queue by ending it or by recording a warning, suspension or closure on the same account. Report IDs are empty without REPORT_VIEW. Requires ENFORCEMENT_VIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -3612,7 +3617,6 @@
 		"/admin/enforcement-decisions/{decision_id}": {
 			"get": {
 				"operationId": "get_admin_enforcement_decision",
-				"summary": "Get enforcement decision",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3658,6 +3662,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get enforcement decision",
 				"description": "Returns one enforcement decision with its notes, evidence and the notice the holder sees now. Evidence content and profile values are null without MESSAGE_LOOKUP, and report IDs are empty without REPORT_VIEW. Requires ENFORCEMENT_VIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -3677,7 +3682,6 @@
 		"/admin/enforcement-decisions/{decision_id}/end": {
 			"post": {
 				"operationId": "end_admin_enforcement_decision",
-				"summary": "End an enforcement decision",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3723,6 +3727,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "End an enforcement decision",
 				"description": "Ends an active decision as lifted or reversed, undoes what can be undone and emails the holder. Ending a suspension lifts it, and returns 409 when a later decision replaced it. Warnings, removals and suspensions that ended as expired can only be reversed. Creates audit log entry. Requires ENFORCEMENT_VIEW permission plus the permission of the route that made the decision, such as USER_TEMP_BAN for a suspension or USER_UPDATE_FLAGS for a warning.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -3746,7 +3751,6 @@
 		"/admin/enforcement-decisions/{decision_id}/notes": {
 			"post": {
 				"operationId": "annotate_admin_enforcement_decision",
-				"summary": "Add a note to an enforcement decision",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3794,6 +3798,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Add a note to an enforcement decision",
 				"description": "Appends an internal note to an enforcement decision. Notes are staff only, never change and expire with the evidence after a year. Creates audit log entry. Requires ENFORCEMENT_ANNOTATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -3817,7 +3822,6 @@
 		"/admin/enforcement-decisions/{decision_id}/supersede": {
 			"post": {
 				"operationId": "supersede_admin_enforcement_decision",
-				"summary": "Change the reason for an enforcement decision",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3863,6 +3867,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Change the reason for an enforcement decision",
 				"description": "Replaces an active decision about a user with a new decision that has a new reason, and returns the new decision. The new reason is checked like a new decision of the same kind. The restriction never lapses. The new decision keeps the suspension end, deletion date, limit and network blocks of the old one, and the old decision ends as superseded. The holder gets one notice with the new reason and a new appeal deadline, and no notice that the old decision ended. Decisions from a payment dispute, about a community, or replaced by a later decision cannot be changed. Creates audit log entry. Requires ENFORCEMENT_VIEW permission plus the permission of the route that made the decision, such as USER_TEMP_BAN for a suspension or USER_DELETE for a closure.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -3888,7 +3893,6 @@
 		"/admin/gateway/memory-stats": {
 			"get": {
 				"operationId": "get_admin_gateway_memory_stats",
-				"summary": "Get guild memory statistics",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -3934,6 +3938,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get guild memory statistics",
 				"description": "Returns heap and resident memory usage per guild. Requires GATEWAY_MEMORY_STATS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -3954,7 +3959,6 @@
 		"/admin/gateway/reloads": {
 			"post": {
 				"operationId": "create_admin_gateway_reload",
-				"summary": "Reload gateway guilds",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4000,6 +4004,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Reload gateway guilds",
 				"description": "Reconnects to the database and re-syncs guild state. Used for recovery after data inconsistencies. Requires GATEWAY_RELOAD_ALL permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -4011,7 +4016,6 @@
 		"/admin/gateway/stats": {
 			"get": {
 				"operationId": "get_admin_gateway_stats",
-				"summary": "Get gateway node statistics",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4057,6 +4061,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get gateway node statistics",
 				"description": "Returns uptime, process memory, and guild count. Used to monitor gateway health and performance. Requires GATEWAY_MEMORY_STATS permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -4064,7 +4069,6 @@
 		"/admin/gateway/voice-state-counts": {
 			"get": {
 				"operationId": "get_admin_gateway_voice_state_counts",
-				"summary": "Get gateway voice state counts",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4112,6 +4116,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get gateway voice state counts",
 				"description": "Returns active voice state counts grouped by voice region and voice server. Requires GATEWAY_MEMORY_STATS permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -4119,7 +4124,6 @@
 		"/admin/gift-codes": {
 			"post": {
 				"operationId": "create_admin_gift_codes",
-				"summary": "Issue gift codes",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4165,6 +4169,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Issue gift codes",
 				"description": "Create one-use premium gift codes and return their complete redemption links. Use a positive duration, or on a self-hosted instance the duration type lifetime for premium that never ends. On self-hosted instances the premium mode must be mirror. Requires GIFT_CODES_GENERATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -4176,7 +4181,6 @@
 		"/admin/gift-codes/{code}": {
 			"delete": {
 				"operationId": "revoke_admin_gift_code",
-				"summary": "Revoke gift code",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -4219,6 +4223,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Revoke gift code",
 				"description": "Revoke a gift code that nobody has redeemed, so it can no longer be redeemed. Pass the code, which is the last part of the redemption link. Returns 404 when the code is unknown or already revoked, and 400 when it was redeemed, in which case Remove user premium ends the premium it gave, or when a customer bought it. Creates audit log entry. Requires GIFT_CODES_GENERATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -4233,7 +4238,6 @@
 			},
 			"get": {
 				"operationId": "get_admin_gift_code",
-				"summary": "Look up gift code",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4279,6 +4283,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Look up gift code",
 				"description": "Returns one gift code with its state, claim rules, link state, payment intent, redeemer and the countries stored at redemption. Pass the gift code or the code from its link. Creates audit log entry. Requires GIFT_CODES_GENERATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -4295,7 +4300,6 @@
 		"/admin/gift-codes/{code}/link": {
 			"delete": {
 				"operationId": "stop_admin_gift_code_link",
-				"summary": "Stop gift link",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4341,6 +4345,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Stop gift link",
 				"description": "Stops the link of a gift nobody has redeemed. The gift goes back to its owner as ready to send, and the owner can make a new link. Pass the gift code or the code from its link. Returns 404 when the code is unknown or revoked and 400 when it was redeemed. Creates audit log entry. Requires GIFT_CODES_GENERATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -4357,7 +4362,6 @@
 		"/admin/guilds": {
 			"get": {
 				"operationId": "list_admin_guilds",
-				"summary": "List guilds",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4403,6 +4407,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List guilds",
 				"description": "Searches guilds by name, ID, and other criteria. Supports full-text search and pagination through limit and offset. Requires GUILD_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -4444,7 +4449,6 @@
 		"/admin/guilds/{guild_id}": {
 			"get": {
 				"operationId": "get_admin_guild",
-				"summary": "Get guild",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4490,6 +4494,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get guild",
 				"description": "Retrieves complete guild details including metadata, settings, channels, roles, and statistics. Requires GUILD_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -4504,7 +4509,6 @@
 			},
 			"patch": {
 				"operationId": "update_admin_guild",
-				"summary": "Update guild",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4550,6 +4554,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update guild",
 				"description": "Partially updates a guild. The permissions required are selected by the fields present in the body and are evaluated with all-of semantics: name requires GUILD_UPDATE_NAME, vanity_url_code requires GUILD_UPDATE_VANITY, new_owner_id requires GUILD_TRANSFER_OWNERSHIP, add_features and remove_features require GUILD_UPDATE_FEATURES, badge_ids requires GUILD_UPDATE_BADGES, and fields together with every other setting requires GUILD_UPDATE_SETTINGS. A body with no fields applies no change. Every applied change is logged to the audit log.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -4568,7 +4573,6 @@
 			},
 			"delete": {
 				"operationId": "delete_admin_guild",
-				"summary": "Delete guild",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4614,6 +4618,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Delete guild",
 				"description": "Permanently deletes a guild. The guild becomes unavailable at once, and a background job deletes all channels, messages, and settings. Irreversible operation with no recovery window. The basis is enforcement or holder_request. An enforcement basis records a community removal decision and sends its notice to the owner, and is refused for child safety and violent extremism reasons. Logged to audit log. Requires GUILD_DELETE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -4634,7 +4639,6 @@
 		"/admin/guilds/{guild_id}/archives": {
 			"post": {
 				"operationId": "create_admin_guild_archive",
-				"summary": "Create guild archive",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4680,6 +4684,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create guild archive",
 				"description": "Initiates a data export for a guild (server). Creates an archive containing all guild data including channels, messages, members, roles, and settings.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -4700,7 +4705,6 @@
 		"/admin/guilds/{guild_id}/assets": {
 			"delete": {
 				"operationId": "purge_admin_guild_assets",
-				"summary": "Purge guild assets",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4746,6 +4750,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Purge guild assets",
 				"description": "Delete and clean up emoji and sticker assets belonging to a guild, including their stored media. An ID owned by another guild is reported in errors and left untouched, and an ID with no record still queues its media for removal. This is a destructive operation used for cleanup during guild management or compliance actions.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -4766,7 +4771,6 @@
 		"/admin/guilds/{guild_id}/audit-logs": {
 			"get": {
 				"operationId": "list_admin_guild_audit_logs",
-				"summary": "List guild audit logs",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -4812,6 +4816,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List guild audit logs",
 				"description": "Returns in-app guild audit log entries for a guild without requiring VIEW_AUDIT_LOG membership permission. Supports pagination via before/after log IDs and filtering by user_id or action_type. Requires GUILD_AUDIT_LOG_VIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -4879,7 +4884,6 @@
 		"/admin/guilds/{guild_id}/bans/{user_id}": {
 			"put": {
 				"operationId": "ban_admin_guild_member",
-				"summary": "Ban guild member",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -4922,6 +4926,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Ban guild member",
 				"description": "Bans a user from a guild as the Fluxer system user, without guild membership or guild permissions, optionally deleting their recent messages. Prevents the user from joining until the ban expires or is removed. Refuses the guild owner. Logged to audit log. Requires GUILD_BAN_MEMBER permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -4947,7 +4952,6 @@
 			},
 			"delete": {
 				"operationId": "unban_admin_guild_member",
-				"summary": "Unban guild member",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -4990,6 +4994,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Unban guild member",
 				"description": "Removes a guild ban as the Fluxer system user, without guild membership or guild permissions. Logged to audit log. Requires GUILD_BAN_MEMBER permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -5013,7 +5018,6 @@
 		"/admin/guilds/{guild_id}/emojis": {
 			"get": {
 				"operationId": "list_admin_guild_emojis",
-				"summary": "List guild emojis",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5059,6 +5063,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List guild emojis",
 				"description": "Lists all custom emojis in a guild. Returns ID, name, and creation date. Used for asset inventory and purge operations. Requires ASSET_PURGE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -5075,7 +5080,6 @@
 		"/admin/guilds/{guild_id}/members": {
 			"get": {
 				"operationId": "list_admin_guild_members",
-				"summary": "List guild members",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5121,6 +5125,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List guild members",
 				"description": "Lists all guild members with pagination. Returns member IDs, join dates, and roles. Requires GUILD_LIST_MEMBERS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -5159,7 +5164,6 @@
 		"/admin/guilds/{guild_id}/members/{user_id}": {
 			"put": {
 				"operationId": "add_admin_guild_member",
-				"summary": "Add guild member",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5205,6 +5209,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Add guild member",
 				"description": "Forcefully adds a user to a guild. Bypasses normal invite flow for administrative account recovery. Logged to audit log. Requires GUILD_FORCE_ADD_MEMBER permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -5226,7 +5231,6 @@
 			},
 			"delete": {
 				"operationId": "kick_admin_guild_member",
-				"summary": "Remove guild member",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -5269,6 +5273,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Remove guild member",
 				"description": "Removes a user from a guild as the Fluxer system user, without guild membership or guild permissions. User can rejoin. Refuses the guild owner. Logged to audit log. Requires GUILD_KICK_MEMBER permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -5292,7 +5297,6 @@
 		"/admin/guilds/{guild_id}/members/{user_id}/profile-fields": {
 			"delete": {
 				"operationId": "clear_admin_guild_member_profile_fields",
-				"summary": "Clear guild member profile fields",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -5335,6 +5339,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Clear guild member profile fields",
 				"description": "Clears the per-guild profile of a member, such as the nickname, avatar or bio. Applies the change as a normal member update, so the guild receives the member update. An enforcement basis saves the old values as evidence, records a profile reset decision and sends its notice by system DM and email, leaving out the system DM when the instance has direct messages turned off. Creates audit log entry. Requires USER_UPDATE_PROFILE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -5364,7 +5369,6 @@
 		"/admin/guilds/{guild_id}/reloads": {
 			"post": {
 				"operationId": "create_admin_guild_reload",
-				"summary": "Reload guild",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5410,6 +5414,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Reload guild",
 				"description": "Reloads a single guild state from database. Used to recover from corruption or sync issues. Logged to audit log. Requires GUILD_RELOAD permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -5426,7 +5431,6 @@
 		"/admin/guilds/{guild_id}/roles/{role_id}/icon": {
 			"delete": {
 				"operationId": "clear_admin_guild_role_icon",
-				"summary": "Clear guild role icon",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -5469,6 +5473,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Clear guild role icon",
 				"description": "Removes the image icon and Unicode emoji from a guild role and queues the old image for deletion. Members see the change at once. Logged to audit log. Requires GUILD_UPDATE_SETTINGS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -5492,7 +5497,6 @@
 		"/admin/guilds/{guild_id}/shutdowns": {
 			"post": {
 				"operationId": "create_admin_guild_shutdown",
-				"summary": "Shut down guild",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5538,6 +5542,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Shut down guild",
 				"description": "Shuts down and unloads a guild from the gateway. Guild data remains in database. Used for emergency resource cleanup. Logged to audit log. Requires GUILD_SHUTDOWN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -5554,7 +5559,6 @@
 		"/admin/guilds/{guild_id}/stickers": {
 			"get": {
 				"operationId": "list_admin_guild_stickers",
-				"summary": "List guild stickers",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5600,6 +5604,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List guild stickers",
 				"description": "Lists all stickers in a guild. Returns ID, name, and asset information. Used for asset inventory and purge operations. Requires ASSET_PURGE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -5616,7 +5621,6 @@
 		"/admin/guilds/{guild_id}/threads": {
 			"get": {
 				"operationId": "list_admin_guild_threads",
-				"summary": "List guild threads",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5662,6 +5666,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List guild threads",
 				"description": "Lists every thread of a guild, active and archived, whether or not the channel threads experiment is active for it. Requires GUILD_LOOKUP permission.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"adminApiKey": []}],
@@ -5679,7 +5684,6 @@
 		"/admin/instance/config": {
 			"get": {
 				"operationId": "get_admin_instance_config",
-				"summary": "Get instance configuration",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5725,12 +5729,12 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get instance configuration",
 				"description": "Retrieves instance-wide configuration including webhooks and SSO configuration. Requires INSTANCE_CONFIG_VIEW permission.",
 				"security": [{"adminApiKey": []}]
 			},
 			"patch": {
 				"operationId": "update_admin_instance_config",
-				"summary": "Update instance configuration",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5776,6 +5780,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update instance configuration",
 				"description": "Updates instance configuration settings including webhook URLs and SSO parameters. Changes apply immediately. Requires INSTANCE_CONFIG_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -5787,7 +5792,6 @@
 		"/admin/instance/config/branding-assets": {
 			"post": {
 				"operationId": "create_admin_instance_branding_asset",
-				"summary": "Upload an instance branding asset",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5833,6 +5837,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Upload an instance branding asset",
 				"description": "Uploads a branding image served by the media proxy and stores its URL, or clears it when no image is provided. The favicon_dark, sign_in_backdrop and premium_showcase_* kinds are only available on self-hosted instances. Requires INSTANCE_CONFIG_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -5844,7 +5849,6 @@
 		"/admin/instance/config/smtp-tests": {
 			"post": {
 				"operationId": "create_admin_instance_smtp_test",
-				"summary": "Run an SMTP configuration test",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5890,6 +5894,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Run an SMTP configuration test",
 				"description": "Validates that an SMTP configuration can authenticate and accept a connection. Fields left out of the body come from the saved configuration, and the saved password is reused only for the saved host and username. An empty body tests what outgoing email uses and fails when email is off or incomplete. With send_to, it also sends a short test message from the configured from address and returns what the server answered, or the error it gave. Requires INSTANCE_CONFIG_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -5901,7 +5906,6 @@
 		"/admin/instance/pending-registrations": {
 			"get": {
 				"operationId": "list_admin_pending_registrations",
-				"summary": "List pending registrations",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -5949,6 +5953,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List pending registrations",
 				"description": "Lists every registration waiting for manual review, oldest first. Requires REGISTRATION_REVIEW permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -5956,7 +5961,6 @@
 		"/admin/instance/pending-registrations/{user_id}": {
 			"patch": {
 				"operationId": "update_admin_pending_registration",
-				"summary": "Approve or reject a pending registration",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6004,6 +6008,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Approve or reject a pending registration",
 				"description": "Decides a registration waiting for manual review and returns the registrations still waiting. Approving removes its pending registration trait and joins the account to the community it was invited to and the single community. Rejecting stops the account from signing in and queues it for deletion right away without sending a notice, unless a deletion is already scheduled. Once the account is deleted, its email address can register again. Requires REGISTRATION_REVIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -6024,7 +6029,6 @@
 		"/admin/instance/registration-urls": {
 			"post": {
 				"operationId": "create_admin_registration_url",
-				"summary": "Create an admin-issued registration URL",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6070,6 +6074,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create an admin-issued registration URL",
 				"description": "Creates a one-time-display registration URL that can be sent manually by an administrator. Requires INSTANCE_CONFIG_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -6081,7 +6086,6 @@
 		"/admin/instance/registration-urls/{registration_url_id}": {
 			"delete": {
 				"operationId": "revoke_admin_registration_url",
-				"summary": "Revoke or remove an admin-issued registration URL",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6127,6 +6131,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Revoke or remove an admin-issued registration URL",
 				"description": "Revokes an admin-issued registration URL so it can no longer be used. Calling it again on a revoked URL removes it from the list. Requires INSTANCE_CONFIG_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -6141,7 +6146,6 @@
 			},
 			"patch": {
 				"operationId": "update_admin_registration_url",
-				"summary": "Rename an admin-issued registration URL",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6187,6 +6191,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Rename an admin-issued registration URL",
 				"description": "Changes the label of an admin-issued registration URL. Returns 404 when no URL has this ID. Requires INSTANCE_CONFIG_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -6207,7 +6212,6 @@
 		"/admin/jobs": {
 			"get": {
 				"operationId": "list_admin_jobs",
-				"summary": "List jobs",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6253,6 +6257,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List jobs",
 				"description": "Paginated, filterable list of background jobs from the human-facing ledger. Walks back through day-buckets and applies status / task-type / requester filters in-process. The three cursor query parameters come from the previous page `next_cursor` and must be supplied together.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -6342,7 +6347,6 @@
 		"/admin/jobs/active": {
 			"get": {
 				"operationId": "list_admin_active_jobs",
-				"summary": "List active jobs",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6388,6 +6392,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List active jobs",
 				"description": "Polling endpoint for the Jobs page. Returns only currently-active jobs (queued or running) from their own index, so the UI can refresh progress without scanning historical day-buckets.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -6395,7 +6400,6 @@
 		"/admin/jobs/{job_id}": {
 			"get": {
 				"operationId": "get_admin_job",
-				"summary": "Get job detail",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6441,6 +6445,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get job detail",
 				"description": "Fetch a single job ledger entry with full payload, result, and progress.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -6457,7 +6462,6 @@
 		"/admin/jobs/{job_id}/cancellation": {
 			"put": {
 				"operationId": "create_admin_job_cancellation",
-				"summary": "Request cancellation of a running job",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6503,6 +6507,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Request cancellation of a running job",
 				"description": "Mark a job as cancel-requested. The handler must be cooperatively cancellable — it will see the flag at its next `helpers.shouldCancel()` check. Returns `{cancelled: false}` for already-terminal jobs.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -6519,7 +6524,6 @@
 		"/admin/limit-config": {
 			"get": {
 				"operationId": "get_admin_limit_config",
-				"summary": "Get limit configuration",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6565,12 +6569,12 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get limit configuration",
 				"description": "Retrieves rate limit configuration including message limits, upload limits, and request throttles. Shows defaults, metadata, and any modifications from defaults. Requires INSTANCE_LIMIT_CONFIG_VIEW permission.",
 				"security": [{"adminApiKey": []}]
 			},
 			"put": {
 				"operationId": "replace_admin_limit_config",
-				"summary": "Replace limit configuration",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6616,6 +6620,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Replace limit configuration",
 				"description": "Replaces the stored limit configuration, which covers message throughput, upload sizes, and request throttles, with the supplied document. Changes apply immediately to all new operations. Requires INSTANCE_LIMIT_CONFIG_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -6627,7 +6632,6 @@
 		"/admin/messages": {
 			"get": {
 				"operationId": "search_admin_messages",
-				"summary": "Search messages",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6673,6 +6677,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Search messages",
 				"description": "Searches the messages of a channel by content, or resolves a single message by its ID or by one of its attachments. Passing message_id returns that message with the messages surrounding it; passing attachment_id together with filename returns the message with that attachment with its surrounding context. Requires MESSAGE_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -6753,7 +6758,6 @@
 		"/admin/messages/shreds/{job_id}": {
 			"get": {
 				"operationId": "get_admin_message_shred",
-				"summary": "Get message shred job",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6799,6 +6803,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get message shred job",
 				"description": "Returns the progress of a queued message shred job, including whether it is complete. Requires MESSAGE_SHRED permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -6818,7 +6823,6 @@
 		"/admin/operator-pass/certificates/{pass_id}/reissue": {
 			"post": {
 				"operationId": "reissue_admin_operator_pass_certificate",
-				"summary": "Issue a new copy of an Operator certificate page",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6868,6 +6872,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Issue a new copy of an Operator certificate page",
 				"description": "Issues a new copy of one Operator certificate page with the given name and the same number, payment date and terms version, for a name change under section 3 or a correction under section 6 of the Operator Pass terms, or with a name the buyer gives after the person named on the page objected successfully under section 5 of the Operator Pass privacy notice. Runs the same name checks as checkout. Earlier copies stay in the records, except after an objection, when the name and the PDF file of every earlier copy are erased and only the number, the fingerprint and the issue time stay. For a page that is cancelled after a withdrawal, a refund or a payment dispute, an objection issues no new copy. It erases the name and the PDF file of every copy and the name of that page on the purchase, keeps the number, the fingerprint, the issue times and the cancellation, and ignores holder_name. The page keeps its link, which opens the newest copy, and the purchase lists the new name for that page. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -6895,7 +6900,6 @@
 		"/admin/operator-pass/deliveries.csv": {
 			"get": {
 				"operationId": "get_admin_operator_pass_deliveries",
-				"summary": "Download Operator Pass deliveries for the books",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -6941,6 +6945,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Download Operator Pass deliveries for the books",
 				"description": "Returns operator-pass-leveranser-YYYY-MM.csv for one calendar month of delivered_at in UTC, with one row per pass of every purchase delivered in that month. The columns bokfor reads are pass_id, source, charge_id, payment_intent_id, delivered_at, holder_had_pass, is_business, withdrawal_country and confirmation_sent_at, followed by the purchase, consent, withdrawal and after-sale columns of the full export. Columns with no stored source yet are empty. Leaves out names, IP addresses and browser details. Creates audit log entry. Only available on hosted instances. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -6961,7 +6966,6 @@
 		"/admin/operator-pass/purchases/{purchase_id}/withdraw": {
 			"post": {
 				"operationId": "withdraw_admin_operator_pass_purchase",
-				"summary": "Record Operator Pass withdrawal",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7007,6 +7011,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Record Operator Pass withdrawal",
 				"description": "Records a withdrawal under section 7.1 of the Operator Pass terms that the buyer sent by the form, by email or in another clear way. Uses the time Fluxer received it, refunds the passes in full unless the payment was already refunded, ends them and emails the timestamped receipt to the account email. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -7027,7 +7032,6 @@
 		"/admin/operator-pass/releases/{year}": {
 			"get": {
 				"operationId": "get_admin_operator_pass_release",
-				"summary": "Get The Operators of list",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7075,6 +7079,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get The Operators of list",
 				"description": "Previews the The Operators of list for a year: the cut-off, the publish deadline and the names that go in, or the published list. Only available on hosted instances. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -7091,7 +7096,6 @@
 		"/admin/operator-pass/releases/{year}/erase/{user_id}": {
 			"post": {
 				"operationId": "erase_admin_operator_pass_release_name",
-				"summary": "Erase name from published list",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7139,6 +7143,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Erase name from published list",
 				"description": "Erases the name of an account from a published The Operators of list. The homepage feature and future exports leave it out, a history event records it, and the response lists the release notes and OPERATORS file edits to make in the next commit. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -7165,7 +7170,6 @@
 		"/admin/operator-pass/releases/{year}/publish": {
 			"post": {
 				"operationId": "publish_admin_operator_pass_release",
-				"summary": "Publish The Operators of list",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7213,6 +7217,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Publish The Operators of list",
 				"description": "Marks the The Operators of list for a year as published in a release, stamps a release event on every name in it and returns the OPERATORS file to commit. Works only after the cut-off. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -7235,7 +7240,6 @@
 		"/admin/operator-pass/visionary/activations.csv": {
 			"get": {
 				"operationId": "get_admin_operator_pass_visionary_activations",
-				"summary": "Download Visionary Operator Pass turn-ons",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7283,6 +7287,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Download Visionary Operator Pass turn-ons",
 				"description": "Returns a CSV with one row for each account that turned on the Operator Pass that comes with Visionary, for the books: user_id, visionary_sequence, visionary_since, activated_at, terms_version, certificate_number, issued_at of the first certificate copy, ended_at and end_reason. Leaves out names, IP addresses and browser details. Creates audit log entry. Only available on hosted instances. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -7290,7 +7295,6 @@
 		"/admin/operator-pass/wall/as-of": {
 			"get": {
 				"operationId": "get_admin_operator_pass_wall_as_of",
-				"summary": "Render Operators' wall at a time",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7338,6 +7342,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Render Operators' wall at a time",
 				"description": "Rebuilds the wall as it was at a timestamp from the revisions, decisions and pass count history. A deleted holder shows as a neutral placeholder and never from deleted copies. Only available on hosted instances. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -7359,7 +7364,6 @@
 		"/admin/operator-pass/wall/avatars/{sha256}": {
 			"get": {
 				"operationId": "get_admin_operator_pass_wall_avatar",
-				"summary": "Get private Operators' wall avatar",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {"description": "Success"},
@@ -7402,6 +7406,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get private Operators' wall avatar",
 				"description": "Returns the private copy of a wall avatar snapshot, including ones the public wall no longer serves. Only available on hosted instances. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -7418,7 +7423,6 @@
 		"/admin/operator-pass/wall/freeze": {
 			"post": {
 				"operationId": "freeze_admin_operator_pass_wall",
-				"summary": "Freeze or unfreeze Operators' wall",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7466,6 +7470,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Freeze or unfreeze Operators' wall",
 				"description": "Freezing stops publishing and keeps serving the current snapshot. Unfreezing publishes again with a resync. No manual reordering or resizing exists. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -7479,7 +7484,6 @@
 		"/admin/operator-pass/wall/republish": {
 			"post": {
 				"operationId": "republish_admin_operator_pass_wall",
-				"summary": "Re-publish Operators' wall",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7527,6 +7531,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Re-publish Operators' wall",
 				"description": "Publishes a new wall version with a resync so every consumer fetches the full snapshot again. Does nothing while frozen. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -7534,7 +7539,6 @@
 		"/admin/operator-pass/wall/state": {
 			"get": {
 				"operationId": "get_admin_operator_pass_wall_state",
-				"summary": "Get Operators' wall publishing state",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7582,6 +7586,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get Operators' wall publishing state",
 				"description": "Returns the published wall version and whether publishing is frozen. Only available on hosted instances. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -7589,7 +7594,6 @@
 		"/admin/payment-dispute-reviews": {
 			"get": {
 				"operationId": "list_admin_payment_dispute_reviews",
-				"summary": "List payment dispute reviews",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7637,6 +7641,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List payment dispute reviews",
 				"description": "Lists the Operator Pass and Plutonium payment disputes, newest first. A review opens when the dispute opens, and the account that made the payment cannot buy anything while any of its disputes is open. Each review shows the grounds that rule out finding it unjustified, the date a warning would name, and the other closure decision a pending closure waits for. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -7644,7 +7649,6 @@
 		"/admin/payment-dispute-reviews/{dispute_id}/decision": {
 			"post": {
 				"operationId": "decide_admin_payment_dispute_review",
-				"summary": "Decide payment dispute review",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7692,6 +7696,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Decide payment dispute review",
 				"description": "Records whether an open payment dispute is justified. Unjustified is refused when the terms rule it out, after the dispute closed, or when the warning date, 3 days before the evidence deadline, is less than 2 days away. Unjustified emails the account and sends it a system message naming that date: if the dispute is not withdrawn by then and ends with the money returned, an enforcement decision closes the account and sends the enforcement notice for Plutonium, and for the Operator Pass the bonus is removed permanently under section 8, which bars the account from buying or receiving a pass and emails the statement of reasons. The warning counts only once both went out. When the instance has direct messages turned off, no system message is sent and the email alone counts. Deciding unjustified again on a review whose warning is incomplete sends only what is missing, with the same date. A justified dispute never leads to action against the account. A decision is final, only an appeal reverses an unjustified one. Creates audit log entry. Requires USER_DELETE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -7714,7 +7719,6 @@
 		"/admin/payment-dispute-reviews/{dispute_id}/reversal": {
 			"post": {
 				"operationId": "reverse_admin_payment_dispute_review",
-				"summary": "Reverse payment dispute decision",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7762,6 +7766,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Reverse payment dispute decision",
 				"description": "Reverses an unjustified finding when an appeal under section 6.2 of the terms shows the dispute was justified. The review becomes justified, a permanent Operator Pass bonus removal made for this dispute is lifted, and the enforcement decision that closed the account is reversed, which restores the account and sends the enforcement ended notice, unless the deletion already started or another unreversed unjustified dispute is linked to the same decision. Creates audit log entry. Requires USER_DELETE permission, and BAN_IP_REMOVE when the decision blocked networks.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -7784,7 +7789,6 @@
 		"/admin/report-groups": {
 			"get": {
 				"operationId": "list_admin_report_groups",
-				"summary": "List reports grouped by target",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -7830,6 +7834,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List reports grouped by target",
 				"description": "Lists reports from the report search index in groups, one group per reported target: an account together with the messages it sent, a webhook, a community, or a message whose author is unknown. Takes the same filters as GET /admin/reports, and each group counts only the reports that match them. asc puts the group with the oldest report first. Each group has its report and reporter counts, its categories and reasons, its most reported messages and a sample report. Pass target_key to GET /admin/reports to list the reports of a group. Requires REPORT_VIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -8006,7 +8011,6 @@
 		"/admin/report-reasons": {
 			"get": {
 				"operationId": "list_admin_report_reasons",
-				"summary": "List report reasons",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -8052,6 +8056,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List report reasons",
 				"description": "Lists every reason key a report filed through a report flow can carry, with its English label, whether it is a highest-priority reason, and the legacy category it maps to for message, user and community reports. Requires REPORT_VIEW permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -8059,7 +8064,6 @@
 		"/admin/reports": {
 			"get": {
 				"operationId": "list_admin_reports",
-				"summary": "List reports",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -8105,6 +8109,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List reports",
 				"description": "Lists user and content reports from the report search index with pagination. Without a status filter the list covers reports of every status. A free-text query and the entity, category, reason and resolver filters narrow the results. Every response includes the total, offset and limit of the page. Reporter contact details are redacted unless the caller also holds REPORT_VIEW_REPORTER_PII. Requires REPORT_VIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -8299,7 +8304,6 @@
 		"/admin/reports/resolve": {
 			"post": {
 				"operationId": "resolve_admin_reports",
-				"summary": "Resolve several reports",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -8345,6 +8349,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Resolve several reports",
 				"description": "Resolves up to 100 reports with the same resolution, outcome and public comment, one after another, exactly as PATCH /admin/reports/{report_id} resolves one: each report gets its own audit log entry and each reporter their own notice. A report that is already resolved is left as it was. The result lists what happened to each report. Requires REPORT_RESOLVE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -8356,7 +8361,6 @@
 		"/admin/reports/{report_id}": {
 			"get": {
 				"operationId": "get_admin_report",
-				"summary": "Get report",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -8402,6 +8406,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get report",
 				"description": "Retrieves detailed information about a specific report including content, reporter, reason, the message context and profile snapshot captured when it was filed, and its internal notes. Requires REPORT_VIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -8419,7 +8424,6 @@
 			},
 			"patch": {
 				"operationId": "update_admin_report",
-				"summary": "Update report",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -8465,6 +8469,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update report",
 				"description": "Moves a report to the resolved status. resolution is required. actioned also needs the outcome for the reported item, and no_violation sets the outcome no_violation. duplicate needs duplicate_of and takes the outcome stored on that report. The reporter is told the outcome: an account reporter by system DM and email, a Digital Services Act notifier by email. The system DM is left out when the instance has direct messages turned off. A duplicate of a report with no outcome yet is resolved without telling the reporter. notify_reporter false leaves the public comment out of that notice. Nothing is sent when the reporter account is deleted, or barred from reporting when the report was filed. Creates an audit log entry. Requires REPORT_RESOLVE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -8486,7 +8491,6 @@
 			},
 			"delete": {
 				"operationId": "delete_admin_report",
-				"summary": "Delete report",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -8529,6 +8533,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Delete report",
 				"description": "Deletes a report now: its record with the captured message context and profile snapshot, its notes, its stored evidence copies, its search index entry, and the duplicate-report reservation it holds for the reporter. An evidence copy that another report also uses is kept. A report under a legal hold that has not ended is refused with REPORT_UNDER_LEGAL_HOLD. This cannot be undone. Creates an audit log entry. Requires REPORT_DELETE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -8548,7 +8553,6 @@
 		"/admin/reports/{report_id}/legal-hold": {
 			"post": {
 				"operationId": "set_admin_report_legal_hold",
-				"summary": "Set report legal hold",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -8594,6 +8598,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Set report legal hold",
 				"description": "Places or clears a legal hold on a report. A report is deleted together with its stored evidence when its retention period ends, unless a hold that ends later is in place, and a held report cannot be deleted through DELETE /admin/reports/{report_id} either. A hold needs an end time in the future and a reason. A null legal_hold_until clears the hold. Creates an audit log entry. Requires REPORT_RESOLVE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -8617,7 +8622,6 @@
 		"/admin/reports/{report_id}/notes": {
 			"get": {
 				"operationId": "list_admin_report_notes",
-				"summary": "List report notes",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -8663,6 +8667,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List report notes",
 				"description": "Lists the internal notes on a report, oldest first. Notes are staff only and are deleted with the report. Requires REPORT_VIEW permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -8680,7 +8685,6 @@
 			},
 			"post": {
 				"operationId": "annotate_admin_report",
-				"summary": "Add a note to a report",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -8726,6 +8730,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Add a note to a report",
 				"description": "Appends an internal note to a report. Notes are staff only, never change and are deleted with the report. Creates audit log entry. Requires REPORT_RESOLVE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -8749,7 +8754,6 @@
 		"/admin/search/index-refreshes/{job_id}": {
 			"get": {
 				"operationId": "get_admin_search_index_refresh",
-				"summary": "Get search index refresh",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -8795,6 +8799,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get search index refresh",
 				"description": "Reads the progress of a queued search index refresh. Returns the completion counts and current phase, or a not_found status once the record has expired. Requires GUILD_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -8811,7 +8816,6 @@
 		"/admin/search/indexes/{index_name}/refreshes": {
 			"post": {
 				"operationId": "create_admin_search_index_refresh",
-				"summary": "Refresh a search index",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -8857,6 +8861,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Refresh a search index",
 				"description": "Trigger a full or partial rebuild of the named search index. Creates a background job and returns its refresh ID for status tracking. The channel_messages, guild_members and threads indexes are rebuilt one guild at a time and require guild_id, and all rebuilds every index, one at a time. Queueing all while one is running returns the running refresh ID. Requires GUILD_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -8913,7 +8918,6 @@
 		"/admin/sso-identities": {
 			"get": {
 				"operationId": "lookup_admin_sso_identity",
-				"summary": "Look up an SSO identity",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -8959,6 +8963,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Look up an SSO identity",
 				"description": "Find the user a single sign-on provider subject is bound to. Returns null when no account holds the subject. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -8992,7 +8997,6 @@
 		"/admin/sso-identities/migrate": {
 			"post": {
 				"operationId": "migrate_admin_sso_identities",
-				"summary": "Move SSO subjects to the provider in use",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9040,6 +9044,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Move SSO subjects to the provider in use",
 				"description": "Move every subject bound under from_provider_id to the provider in use, keeping each on its account. Use it after the issuer changed while the provider still sends the same subjects, so people keep their accounts. A subject that another account already holds under the provider in use is left where it was and counted in skipped_count. Reads every subject of the old provider, so run it once after the change. Creates audit log entry. Requires INSTANCE_CONFIG_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -9051,7 +9056,6 @@
 		"/admin/sso/sign-in": {
 			"post": {
 				"operationId": "exchange_admin_sso_token",
-				"summary": "Exchange admin SSO ID token",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9089,6 +9093,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Exchange admin SSO ID token",
 				"description": "Verifies an ID token from the admin sign-on provider and returns an admin panel access token for the Fluxer account in its fluxer_id claim. Only the admin panel calls it, with its OAuth2 client ID and secret as HTTP Basic auth. The account must already have admin:authenticate.",
 				"requestBody": {
 					"required": true,
@@ -9099,7 +9104,6 @@
 		"/admin/system-dms": {
 			"post": {
 				"operationId": "create_admin_system_dm",
-				"summary": "Send a system direct message",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9145,6 +9149,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Send a system direct message",
 				"description": "Queue a worker job that delivers the same content to every listed user, or to every user when all_users is set, as a direct message from the system account. Progress is observable through the Jobs admin resource (task_type=sendSystemDm), and an in-flight broadcast is stopped by cancelling that job. Returns 400 DIRECT_MESSAGES_DISABLED when the instance has direct messages turned off, because nobody would see the message. Requires SYSTEM_DM_SEND permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -9156,7 +9161,6 @@
 		"/admin/users": {
 			"get": {
 				"operationId": "list_admin_users",
-				"summary": "List users",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9202,6 +9206,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List users",
 				"description": "Lists and searches users. Exactly one selector is honoured, in this precedence order: user_id, resolve, email, last_active_ip, acl, then the indexed q search. The acl selector lists the users granted one admin permission, ordered by user ID. The resolve selector takes one exact identifier, which may be a username#discriminator tag, a user ID, an email address, or a Stripe subscription ID. The email and user_id selectors ignore limit and offset. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -9290,7 +9295,6 @@
 			},
 			"post": {
 				"operationId": "create_admin_user",
-				"summary": "Create user",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9336,6 +9340,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create user",
 				"description": "Create an account with no password and return a one-time password reset link for it. Hand the link to the new user, who opens it to choose a password. It works once and expires after an hour. On an instance where people sign in with email, an email address is required, and it is verified like a new registration when the instance sends email. Set admin to give the account full admin access. Creates audit log entries. Requires the * permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -9347,7 +9352,6 @@
 		"/admin/users/@me": {
 			"get": {
 				"operationId": "get_current_admin_user",
-				"summary": "Get current admin",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9393,6 +9397,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get current admin",
 				"description": "Return the admin the request was authenticated as, with the admin permissions, roles, and metadata of the account, plus the number of pending registrations when the admin holds REGISTRATION_REVIEW. Requires AUTHENTICATE permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -9400,7 +9405,6 @@
 		"/admin/users/{user_id}": {
 			"get": {
 				"operationId": "get_admin_user",
-				"summary": "Get user",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9446,6 +9450,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get user",
 				"description": "Look up one detailed user profile by ID. Returns account status, permissions, and metadata. The email address, date of birth, and IP address are redacted without the matching view permissions. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -9462,7 +9467,6 @@
 		"/admin/users/{user_id}/acls": {
 			"put": {
 				"operationId": "set_admin_user_acls",
-				"summary": "Set user admin permissions",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9508,6 +9512,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Set user admin permissions",
 				"description": "Replace the admin ACL permissions granted to a user. Controls admin capabilities and panel access. The permissions accepted are the ones listed by GET /admin/acls. Creates audit log entry. Requires ACL_SET_USER permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -9528,7 +9533,6 @@
 		"/admin/users/{user_id}/applications": {
 			"get": {
 				"operationId": "list_admin_user_applications",
-				"summary": "List user applications",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9574,6 +9578,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List user applications",
 				"description": "Lists the OAuth2 applications and bots a user owns. Requires APPLICATION_LIST_BY_OWNER permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -9590,7 +9595,6 @@
 		"/admin/users/{user_id}/archives": {
 			"post": {
 				"operationId": "create_admin_user_archive",
-				"summary": "Create user archive",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9636,6 +9640,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create user archive",
 				"description": "Initiates a data export for a user. Creates an archive containing all the user's data (messages, server memberships, preferences, etc.) for export or compliance purposes.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -9656,7 +9661,6 @@
 		"/admin/users/{user_id}/avatar-block": {
 			"post": {
 				"operationId": "ban_admin_user_avatar",
-				"summary": "Ban this user's current avatar",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9702,6 +9706,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Ban this user's current avatar",
 				"description": "Reads the user's current avatar_hash, strips any animation prefix, and adds the 8-char hash to the avatar-hash blocklist. Returns the banned hash.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -9722,7 +9727,6 @@
 		"/admin/users/{user_id}/badges": {
 			"patch": {
 				"operationId": "update_admin_user_badges",
-				"summary": "Update user custom badges",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9768,6 +9772,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update user custom badges",
 				"description": "Replaces the custom badges assigned to a user. Every ID must be a user badge. A change that adds a badge fails with MAX_BADGES when the user would have more than the max_per_user badge setting allows. Creates audit log entry. Requires USER_UPDATE_BADGES permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -9788,7 +9793,6 @@
 		"/admin/users/{user_id}/ban": {
 			"put": {
 				"operationId": "ban_admin_user",
-				"summary": "Suspend user",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9834,6 +9838,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Suspend user",
 				"description": "Suspend the account for duration_hours, or permanently with a duration of zero, and record the enforcement decision behind it. The decision is written first, then the suspension, then linked reports are resolved and the notice is sent. The X-Audit-Log-Reason header is required and becomes the first note. remove_evidence queues removal of the reported messages and the evidence you listed after they are snapshotted, and keeps the other messages from the reports. block_networks blocks addresses the account used in the last 30 days, for 90 days unless days says otherwise, and only with a permanent suspension. Exempt and special-purpose addresses, and addresses already blocked permanently or by another decision, are skipped and listed in skipped_ips. An address on which another account that is not suspended or closed was last active is refused with ENFORCEMENT_NETWORK_SHARED. Returns 409 when the account is closed. Requires USER_TEMP_BAN permission, plus MESSAGE_LOOKUP for evidence, REPORT_VIEW and REPORT_RESOLVE for reports, MESSAGE_SHRED for remove_evidence, and BAN_IP_ADD and USER_VIEW_IP for block_networks.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -9852,7 +9857,6 @@
 			},
 			"delete": {
 				"operationId": "unban_admin_user",
-				"summary": "Lift a suspension without a decision",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9898,6 +9902,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Lift a suspension without a decision",
 				"description": "Lift a suspension that no enforcement decision owns, such as one from before decisions existed. Returns 409 with the decision ID when a decision owns the suspension, which is then ended through its end route. Emails the user that the restriction ended when the suspension was still in force. Creates audit log entry. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -9914,7 +9919,6 @@
 		"/admin/users/{user_id}/billing-documents": {
 			"get": {
 				"operationId": "list_admin_user_billing_documents",
-				"summary": "List the billing documents of a user",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -9960,6 +9964,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List the billing documents of a user",
 				"description": "Lists the invoices, receipts, credit notes and refund notes Fluxer issued to a user, newest first. Creates audit log entry. Only available on hosted instances. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -9976,7 +9981,6 @@
 		"/admin/users/{user_id}/bot-status": {
 			"put": {
 				"operationId": "set_admin_user_bot_status",
-				"summary": "Set user bot status",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10022,6 +10026,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Set user bot status",
 				"description": "Mark or unmark a user account as a bot. Controls bot badge visibility and API permissions. Creates audit log entry. Requires USER_UPDATE_BOT_STATUS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10042,7 +10047,6 @@
 		"/admin/users/{user_id}/change-log": {
 			"get": {
 				"operationId": "list_admin_user_change_log",
-				"summary": "List user contact change log",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10090,6 +10094,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List user contact change log",
 				"description": "Retrieve the identity and contact change log history for a user. Shows all profile modifications, admin actions, and account changes with timestamps. Email values are redacted without USER_VIEW_EMAIL. Requires USER_VIEW_CONTACT_LOG permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10120,7 +10125,6 @@
 		"/admin/users/{user_id}/custom-status": {
 			"get": {
 				"operationId": "get_admin_user_custom_status",
-				"summary": "Get user custom status",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10166,6 +10170,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get user custom status",
 				"description": "Returns the custom status stored for the user right now, with its text, emoji and expiry time, and whether it has expired. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10180,7 +10185,6 @@
 			},
 			"delete": {
 				"operationId": "clear_admin_user_custom_status",
-				"summary": "Clear user custom status",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10228,6 +10232,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Clear user custom status",
 				"description": "Clears the user's custom status as a normal settings update, so the user's sessions receive the settings update and other users see the presence change. Returns the custom status as it was before the request. When no custom status is set, or the stored one has expired, nothing changes, no decision is recorded and cleared is false. An enforcement basis saves the old status as evidence, records a profile reset decision and sends its notice by system DM and email, leaving out the system DM when the instance has direct messages turned off. Creates audit log entry. Requires USER_UPDATE_PROFILE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10250,7 +10255,6 @@
 		"/admin/users/{user_id}/date-of-birth": {
 			"patch": {
 				"operationId": "update_admin_user_date_of_birth",
-				"summary": "Change user date of birth",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10296,6 +10300,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Change user date of birth",
 				"description": "Update user date of birth. May change which mature content the user can see. Creates audit log entry. Requires USER_UPDATE_DOB permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10316,7 +10321,6 @@
 		"/admin/users/{user_id}/deletion": {
 			"put": {
 				"operationId": "schedule_admin_user_deletion",
-				"summary": "Schedule user deletion",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10362,6 +10366,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Schedule user deletion",
 				"description": "Close the account and schedule its deletion. The basis says why. A broken rule records an enforcement decision kind closure, keeps the account for at least 74 days so an appeal can be reviewed first (14 days on a self-hosted instance, which has no appeals), sends the notice and, when the rule bars new accounts, bans the account email. The X-Audit-Log-Reason header is then required and becomes the first note. A holder request or housekeeping keeps the account for at least 14 days, sends a neutral email, and is cancelled when the holder signs in. Those two return 409 while an enforcement decision owns the account state. When a deletion is already scheduled, the request must name it in replace_pending_deletion_at or it returns 409. block_networks works as on the suspend route and is refused for the other bases. Executing the deletion removes the blocks. Creates audit log entry. Requires USER_DELETE permission, plus MESSAGE_LOOKUP for evidence, REPORT_VIEW and REPORT_RESOLVE for reports, MESSAGE_SHRED for remove_evidence, and BAN_IP_ADD and USER_VIEW_IP for block_networks.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10380,7 +10385,6 @@
 			},
 			"delete": {
 				"operationId": "cancel_admin_user_deletion",
-				"summary": "Cancel user deletion",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10426,6 +10430,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Cancel user deletion",
 				"description": "Cancel a scheduled deletion that no enforcement decision owns, named by expected_pending_deletion_at, such as one the holder asked for, an inactivity deletion or a closure from before decisions existed. Returns 409 with the decision ID when a decision owns the deletion, which is then ended through its end route, 409 when a different deletion is pending and 400 when none is. Emails the user that the deletion was cancelled, or that the restriction ended for a closure from before decisions existed. Creates audit log entry recording the cancelled deletion. Requires USER_DELETE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10446,7 +10451,6 @@
 		"/admin/users/{user_id}/dm-channels": {
 			"get": {
 				"operationId": "list_admin_user_dm_channels",
-				"summary": "List user direct message channels",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10492,6 +10496,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List user direct message channels",
 				"description": "List the historical one-to-one direct message channels of a user with cursor pagination, or the group direct message channels they are a recipient of when type is group_dm. Requires USER_LIST_DM_CHANNELS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10546,7 +10551,6 @@
 		"/admin/users/{user_id}/email": {
 			"patch": {
 				"operationId": "update_admin_user_email",
-				"summary": "Change user email",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10592,6 +10596,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Change user email",
 				"description": "Change user email address. New email must be valid and unique. Marks email as verified. Creates audit log entry. Requires USER_UPDATE_EMAIL permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10612,7 +10617,6 @@
 		"/admin/users/{user_id}/email-verification": {
 			"put": {
 				"operationId": "verify_admin_user_email",
-				"summary": "Verify user email",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10658,6 +10662,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Verify user email",
 				"description": "Manually verify user email address without requiring confirmation link. Bypasses email verification requirement. Creates audit log entry. Requires USER_UPDATE_EMAIL permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10674,7 +10679,6 @@
 		"/admin/users/{user_id}/feature-limits": {
 			"put": {
 				"operationId": "limit_admin_user_features",
-				"summary": "Limit user features",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10720,6 +10724,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Limit user features",
 				"description": "Record an enforcement decision that limits one feature and send its notice by email and system DM, leaving out the system DM when the instance has direct messages turned off. Direct messages set SPAMMER and are allowed for spam, automation, fraud and malware reasons only. Reports set REPORT_BANNED until ends_at, 90 days by default and at most 365, and expire on their own. Purchases set PURCHASE_DISABLED for payment reasons. The X-Audit-Log-Reason header is required and becomes the first note. Requires USER_UPDATE_FLAGS permission, plus MESSAGE_LOOKUP for evidence and REPORT_VIEW and REPORT_RESOLVE for reports.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10740,7 +10745,6 @@
 		"/admin/users/{user_id}/flags": {
 			"patch": {
 				"operationId": "update_admin_user_flags",
-				"summary": "Update user flags",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10786,6 +10790,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update user flags",
 				"description": "Add or remove user flags. Flags that record a restriction go through their own routes: adding DISABLED, DELETED, SPAMMER or REPORT_BANNED and removing DELETED return 400, removing DISABLED while a suspension is set returns 400, and removing SPAMMER or REPORT_BANNED while an enforcement decision holds it returns 409 with the decision ID. A self-disabled account can still have DISABLED removed. Creates audit log entry. Requires USER_UPDATE_FLAGS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10806,7 +10811,6 @@
 		"/admin/users/{user_id}/guilds": {
 			"get": {
 				"operationId": "list_admin_user_guilds",
-				"summary": "List user communities",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10852,6 +10856,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List user communities",
 				"description": "List all guilds a user is a member of, optionally with approximate member and presence counts. Shows roles and join dates. Requires USER_LIST_GUILDS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10906,7 +10911,6 @@
 		"/admin/users/{user_id}/message-deletion": {
 			"delete": {
 				"operationId": "cancel_admin_user_message_deletion",
-				"summary": "Cancel bulk message deletion",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -10952,6 +10956,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Cancel bulk message deletion",
 				"description": "Cancel a scheduled bulk message deletion job for a user. Prevents deletion of user messages across guilds. Creates audit log entry. Requires USER_CANCEL_BULK_MESSAGE_DELETION permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -10968,7 +10973,6 @@
 		"/admin/users/{user_id}/message-shreds": {
 			"post": {
 				"operationId": "shred_admin_user_messages",
-				"summary": "Shred user messages",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11014,6 +11018,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Shred user messages",
 				"description": "Queues bulk shredding of the given messages of a user, with attachment deletion. Only messages the user sent in the named channel are removed. With preview_token from the preview route, exactly the previewed messages are removed, and the request is refused with MESSAGE_SHRED_PREVIEW_CHANGED when they changed since. Returns a job ID to track progress asynchronously. With an enforcement basis the first 50 entries are snapshotted as the evidence of a content removal decision before the job is queued, every entry for child safety and violent extremism reasons, and the user is sent its notice. Requires MESSAGE_SHRED permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11034,7 +11039,6 @@
 		"/admin/users/{user_id}/message-shreds/preview": {
 			"post": {
 				"operationId": "preview_admin_user_message_shred",
-				"summary": "Preview a message shred",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11080,6 +11084,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Preview a message shred",
 				"description": "Lists exactly the messages a shred of these entries removes: entries the user sent in that channel. Entries that are missing, sent by someone else or listed twice are returned in skipped and are never removed. Pass preview_token with the shred to remove exactly these messages. Nothing is removed and no decision is recorded. Requires MESSAGE_SHRED permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11102,7 +11107,6 @@
 		"/admin/users/{user_id}/messages": {
 			"delete": {
 				"operationId": "delete_admin_user_messages",
-				"summary": "Delete all user messages",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11148,6 +11152,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Delete all user messages",
 				"description": "Deletes all messages from a specific user across all channels. Pass dry_run=false to delete, with a basis in the body. The default counts without deleting and records nothing. An enforcement basis records a content removal decision and sends its notice, and is refused for child safety and violent extremism reasons, which must shred explicit entries instead. Requires MESSAGE_DELETE_ALL permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11179,7 +11184,6 @@
 		"/admin/users/{user_id}/mfa": {
 			"delete": {
 				"operationId": "disable_admin_user_mfa",
-				"summary": "Disable user MFA",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -11222,6 +11226,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Disable user MFA",
 				"description": "Disable two-factor authentication for user account. Removes all authenticators. Creates audit log entry. Requires USER_UPDATE_MFA permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11238,7 +11243,6 @@
 		"/admin/users/{user_id}/network-block-candidates": {
 			"get": {
 				"operationId": "list_admin_user_network_block_candidates",
-				"summary": "List networks a suspension or closure can block",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11284,6 +11288,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List networks a suspension or closure can block",
 				"description": "Lists the addresses the account used in the last 30 days, most recent first, with how many other accounts that are not suspended or closed were last active on each. These are the addresses block_networks accepts on the suspend and close routes. Requires USER_VIEW_IP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11300,7 +11305,6 @@
 		"/admin/users/{user_id}/operator-pass": {
 			"get": {
 				"operationId": "get_admin_user_operator_pass",
-				"summary": "Get user Operator Pass",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11346,6 +11350,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get user Operator Pass",
 				"description": "Returns the Operator Pass of a user with any section 8 removal and the removal history, and the purchases the user paid for. The consent IP address and browser details are null unless the admin also has USER_VIEW_IP. Only available on hosted instances. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11362,7 +11367,6 @@
 		"/admin/users/{user_id}/operator-pass/removal": {
 			"post": {
 				"operationId": "remove_admin_operator_pass_perks",
-				"summary": "Remove the Operator Pass bonus",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11410,6 +11414,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Remove the Operator Pass bonus",
 				"description": "Removes the bonus that comes with the Operator Pass of a user under section 8 of the Operator Pass terms, for a number of days or permanently, and emails the statement of reasons with the appeal route. A limited removal ends on its own. A permanent removal for a breach that is not serious needs an earlier limited removal and a removal notice sent after it and at least 7 days earlier. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11428,7 +11433,6 @@
 			},
 			"delete": {
 				"operationId": "restore_admin_operator_pass_perks",
-				"summary": "Restore the Operator Pass bonus",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -11471,6 +11475,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Restore the Operator Pass bonus",
 				"description": "Ends a removal or a pending notice, for example after an appeal under section 6.2 of the terms of service. The bonus comes back with the original date on the badge. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11487,7 +11492,6 @@
 		"/admin/users/{user_id}/operator-pass/removal-notice": {
 			"post": {
 				"operationId": "send_admin_operator_pass_removal_notice",
-				"summary": "Send Operator Pass removal notice",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11535,6 +11539,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Send Operator Pass removal notice",
 				"description": "Emails the holder that the pass will be removed permanently under section 8 of the Operator Pass terms, with the rule, the facts and 7 days to reply. A permanent removal for a breach that is not serious needs this notice first. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11555,7 +11560,6 @@
 		"/admin/users/{user_id}/operator-pass/wall/business": {
 			"put": {
 				"operationId": "set_admin_operator_pass_wall_business_listing",
-				"summary": "Set Operators' wall business listing",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11603,6 +11607,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Set Operators' wall business listing",
 				"description": "Lists a business on the wall with its company name and logo under section 3.2 of the Operator Pass terms, or replaces its logo. The account must hold a pass and have a purchase with a tax ID, verified when it is an EU VAT number from outside Sweden, paid at least 7 days ago with no refund, open dispute or fraud warning. The logo must be a square PNG, JPEG or WebP image of at least 256 pixels, under 2 MB and not animated. The listing goes live at once, does not follow profile changes, and shows at one fixed size after the listings of people. A settings change, a revert or a forced fallback takes it back to a personal listing, and so does a refund, dispute or withdrawal that leaves no qualifying purchase, a section 8 removal, or losing the last pass. Records a decision. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11625,7 +11630,6 @@
 		"/admin/users/{user_id}/operator-pass/wall/clear-quote": {
 			"post": {
 				"operationId": "clear_admin_operator_pass_wall_quote",
-				"summary": "Clear Operators' wall quote",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11673,6 +11677,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Clear Operators' wall quote",
 				"description": "Deletes the quote on a listing because of its content. The rest of the listing stays as it is, and the holder can set a new quote. Fails when the listing has no quote or a quote other than the one staff reviewed. Fluxer emails a statement of reasons. Records a decision. Creates audit log entry with the reason, the facts and the cleared quote. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11695,7 +11700,6 @@
 		"/admin/users/{user_id}/operator-pass/wall/force-fallback": {
 			"post": {
 				"operationId": "force_admin_operator_pass_wall_fallback",
-				"summary": "Force Operators' wall fallback",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11743,6 +11747,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Force Operators' wall fallback",
 				"description": "Takes the live name and avatar off the wall because of their content and shows the fallback: the word Operator with the default avatar. A business listing instead goes back to the last personal name and avatar when there is one. The listing keeps its tier, place and badge. Fluxer emails a statement of reasons. Records a decision. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11765,7 +11770,6 @@
 		"/admin/users/{user_id}/operator-pass/wall/hide": {
 			"post": {
 				"operationId": "hide_admin_operator_pass_wall_entry",
-				"summary": "Hide or show Operators' wall listing",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11813,6 +11817,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Hide or show Operators' wall listing",
 				"description": "Hides a listing from the wall under section 3.1 of the Operator Pass terms while a report or possible breach is looked into, or shows it again. Hiding needs a reason and the facts, sends a statement of reasons, stops serving the avatar and purges it from the CDN. Removal from the wall for good is a section 8 removal. Records a decision. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11833,7 +11838,6 @@
 		"/admin/users/{user_id}/operator-pass/wall/legal-hold": {
 			"post": {
 				"operationId": "set_admin_operator_pass_wall_legal_hold",
-				"summary": "Set Operators' wall legal hold",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11881,6 +11885,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Set Operators' wall legal hold",
 				"description": "Keeps the name and avatar copies of a holder past the retention periods while an appeal or a legal hold is open, or releases them again. An open payment dispute holds them on its own. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11903,7 +11908,6 @@
 		"/admin/users/{user_id}/operator-pass/wall/revisions/{revision_id}/revert": {
 			"post": {
 				"operationId": "revert_admin_operator_pass_wall_revision",
-				"summary": "Revert Operators' wall to revision",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -11951,6 +11955,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Revert Operators' wall to revision",
 				"description": "Puts an earlier revision back on the wall. A business revision cannot be put back this way, so the purchase is checked again whenever a business listing returns. Records a decision. Creates audit log entry. Only available on hosted instances. Requires USER_TEMP_BAN permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -11972,7 +11977,6 @@
 		"/admin/users/{user_id}/operator-pass/wall/timeline": {
 			"get": {
 				"operationId": "get_admin_operator_pass_wall_timeline",
-				"summary": "Get Operators' wall timeline",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12020,6 +12024,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get Operators' wall timeline",
 				"description": "Returns every wall revision of a holder with its status, every decision and the wall history, including pass count changes. Only available on hosted instances. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12036,7 +12041,6 @@
 		"/admin/users/{user_id}/password-reset": {
 			"post": {
 				"operationId": "send_admin_user_password_reset",
-				"summary": "Send user password reset",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -12079,6 +12083,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Send user password reset",
 				"description": "Send password reset email to user with reset link. User must use link within expiry window. Creates audit log entry. Requires USER_UPDATE_EMAIL permission. Fails with EMAIL_DELIVERY_OFF while the instance does not send email.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12095,7 +12100,6 @@
 		"/admin/users/{user_id}/password-reset-link": {
 			"post": {
 				"operationId": "create_admin_user_password_reset_link",
-				"summary": "Create user password reset link",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12141,6 +12145,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create user password reset link",
 				"description": "Create a one-time password reset link on an instance where people sign in with a username, or on an email instance that does not send email. Hand the link to the user yourself. It works once and expires after an hour. Deletes the recovery kit of the account. Creates audit log entry. Requires USER_CREATE_PASSWORD_RESET_LINK permission and every ACL the target account holds. Fails with USERNAME_SIGN_IN_ONLY on an email instance that sends email, where people reset their password themselves.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12157,7 +12162,6 @@
 		"/admin/users/{user_id}/premium": {
 			"delete": {
 				"operationId": "remove_admin_user_premium",
-				"summary": "Remove user premium",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12203,6 +12207,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Remove user premium",
 				"description": "End the premium of an account right away, the same way premium ends when it expires. The premium fields are cleared, ENABLED_OVERRIDE is removed, the guild profile perks of the account are sanitized and PERKS_SANITIZED is set. Returns 400 with a message that says what to do instead when the account has a Stripe subscription, an App Store or Google Play subscription, Visionary lifetime premium on the hosted instance, or no premium, when it is a bot, and when the premium mode is everyone. The X-Audit-Log-Reason header is required. Creates audit log entry. Requires USER_UPDATE_FLAGS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12219,7 +12224,6 @@
 		"/admin/users/{user_id}/premium-flags": {
 			"patch": {
 				"operationId": "update_admin_user_premium_flags",
-				"summary": "Update user premium flags",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12265,6 +12269,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update user premium flags",
 				"description": "Add or remove premium-related flags on a user account (badge visibility, override, purchase block, etc). Adding PURCHASE_DISABLED returns 400, because a purchase limit is recorded through the feature limits route, and removing it while an enforcement decision holds it returns 409 with the decision ID. Creates audit log entry. Requires USER_UPDATE_FLAGS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12287,7 +12292,6 @@
 		"/admin/users/{user_id}/profile-fields": {
 			"delete": {
 				"operationId": "clear_admin_user_profile_fields",
-				"summary": "Clear user profile fields",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12333,6 +12337,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Clear user profile fields",
 				"description": "Clears profile fields such as the bio, avatar or display name. An enforcement basis saves the old values as evidence, records a profile reset decision and sends its notice by system DM and email, leaving out the system DM when the instance has direct messages turned off. Creates audit log entry. Requires USER_UPDATE_PROFILE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12353,7 +12358,6 @@
 		"/admin/users/{user_id}/recovery-kit": {
 			"delete": {
 				"operationId": "revoke_admin_user_recovery_kit",
-				"summary": "Revoke user recovery kit",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -12396,6 +12400,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Revoke user recovery kit",
 				"description": "Deletes the recovery kit of an account on an instance where people sign in with a username, so its key stops working. Creates audit log entry. Requires USER_DELETE_RECOVERY_KIT permission and every ACL the target account holds. Fails with USERNAME_SIGN_IN_ONLY on email instances.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12412,7 +12417,6 @@
 		"/admin/users/{user_id}/relationships": {
 			"get": {
 				"operationId": "list_admin_user_relationships",
-				"summary": "List user relationships",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12458,6 +12462,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List user relationships",
 				"description": "List a user's friends, incoming and outgoing friend requests, and blocked users. Requires USER_LIST_RELATIONSHIPS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12472,7 +12477,6 @@
 			},
 			"delete": {
 				"operationId": "clear_admin_user_relationships",
-				"summary": "Clear user relationships",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12520,6 +12524,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Clear user relationships",
 				"description": "Bulk-remove every relationship of the chosen category (friend, incoming_request, outgoing_request, blocked) for a user. Mirror entries on the other party are removed for friend, incoming_request, and outgoing_request. Requires USER_REMOVE_RELATIONSHIP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12546,7 +12551,6 @@
 		"/admin/users/{user_id}/relationships/{target_user_id}": {
 			"delete": {
 				"operationId": "remove_admin_user_relationship",
-				"summary": "Remove user relationship",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -12589,6 +12593,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Remove user relationship",
 				"description": "Remove a single relationship row for a user. For friend and outgoing_request, the mirror entry on the other user is also removed. Dispatches RELATIONSHIP_REMOVE gateway events. Requires USER_REMOVE_RELATIONSHIP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12625,7 +12630,6 @@
 		"/admin/users/{user_id}/sessions": {
 			"get": {
 				"operationId": "list_admin_user_sessions",
-				"summary": "List user sessions",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12671,6 +12675,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List user sessions",
 				"description": "List all active user sessions across devices. Shows device info, IP, last activity, and creation time. Requires USER_LIST_SESSIONS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12685,7 +12690,6 @@
 			},
 			"delete": {
 				"operationId": "terminate_admin_user_sessions",
-				"summary": "Terminate user sessions",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12731,6 +12735,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Terminate user sessions",
 				"description": "Terminate all active user sessions across devices. Forces user to re-authenticate on next connection. Creates audit log entry. Requires USER_UPDATE_FLAGS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12747,7 +12752,6 @@
 		"/admin/users/{user_id}/sign-in-link": {
 			"post": {
 				"operationId": "create_admin_user_sign_in_link",
-				"summary": "Create admin sign-in link",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12793,6 +12797,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create admin sign-in link",
 				"description": "Create a one-time sign-in link for an account that holds `*`. Opening the link signs that account in and authorizes the IP address of the browser, without a password or an email. It works once and expires after 15 minutes. Only served on the operator socket. Creates audit log entry, and using the link creates another.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12809,7 +12814,6 @@
 		"/admin/users/{user_id}/sso-identities": {
 			"get": {
 				"operationId": "list_admin_user_sso_identities",
-				"summary": "List user SSO identities",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12857,6 +12861,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List user SSO identities",
 				"description": "List the single sign-on provider subjects bound to a user, with the provider each belongs to and when it was bound. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12871,7 +12876,6 @@
 			},
 			"put": {
 				"operationId": "link_admin_user_sso_identity",
-				"summary": "Bind an SSO subject to a user",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12919,6 +12923,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Bind an SSO subject to a user",
 				"description": "Bind a provider subject under the provider in use to the account, replacing every subject bound to it before. Use it when the provider started sending another subject for the same person. Refused with SSO_IDENTITY_LINKED_TO_ANOTHER_ACCOUNT when another account that is not deleted holds the subject. Creates audit log entry. Requires USER_UPDATE_EMAIL permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -12937,7 +12942,6 @@
 			},
 			"delete": {
 				"operationId": "unlink_admin_user_sso_identities",
-				"summary": "Unbind the SSO subjects of a user",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -12985,6 +12989,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Unbind the SSO subjects of a user",
 				"description": "Release every provider subject bound to the account and sign it out on every device. On an instance that stores email addresses, the next single sign-on with the same verified email binds the account again. A released subject of a deleted account can sign in to a new account. Creates audit log entry. Requires USER_UPDATE_EMAIL permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13001,7 +13006,6 @@
 		"/admin/users/{user_id}/store-purchases": {
 			"get": {
 				"operationId": "list_admin_user_store_purchases",
-				"summary": "List user store purchases",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13047,6 +13051,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List user store purchases",
 				"description": "Lists the App Store and Google Play purchases bound to a user, newest first, with their store state. Only available on hosted instances. Requires USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13063,7 +13068,6 @@
 		"/admin/users/{user_id}/store-purchases/refresh": {
 			"post": {
 				"operationId": "refresh_admin_user_store_purchases",
-				"summary": "Refresh user store purchases",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13109,6 +13113,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Refresh user store purchases",
 				"description": "Reads every store purchase bound to a user again from the App Store or Google Play, applies the result to the account and returns the updated purchases. Creates audit log entry. Only available on hosted instances. Requires USER_UPDATE_FLAGS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13125,7 +13130,6 @@
 		"/admin/users/{user_id}/system-status": {
 			"put": {
 				"operationId": "set_admin_user_system_status",
-				"summary": "Set user system status",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13171,6 +13175,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Set user system status",
 				"description": "Mark or unmark a user as a system account. System accounts have special permissions for automated operations. Creates audit log entry. Requires USER_UPDATE_BOT_STATUS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13191,7 +13196,6 @@
 		"/admin/users/{user_id}/traits": {
 			"put": {
 				"operationId": "set_admin_user_traits",
-				"summary": "Set user traits",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13237,6 +13241,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Set user traits",
 				"description": "Set or update user trait attributes and profile metadata. Traits customize user display and features. Trait names are stored in lowercase, and limit rules match them without regard to case. Creates audit log entry. Requires USER_UPDATE_TRAITS permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13257,7 +13262,6 @@
 		"/admin/users/{user_id}/username": {
 			"patch": {
 				"operationId": "update_admin_user_username",
-				"summary": "Change user username",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13303,6 +13307,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Change user username",
 				"description": "Change user username. New username must meet requirements and be unique. Creates audit log entry. Requires USER_UPDATE_USERNAME permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13323,7 +13328,6 @@
 		"/admin/users/{user_id}/verification-email": {
 			"post": {
 				"operationId": "resend_admin_user_verification_email",
-				"summary": "Resend user verification email",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -13366,6 +13370,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Resend user verification email",
 				"description": "Resend the account verification email for a user. Creates audit log entry and honours email verification resend limits. Requires USER_UPDATE_EMAIL permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13382,7 +13387,6 @@
 		"/admin/users/{user_id}/warnings": {
 			"post": {
 				"operationId": "warn_admin_user",
-				"summary": "Warn user",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13428,6 +13432,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Warn user",
 				"description": "Record a warning decision and send its notice by email and system DM, leaving out the system DM when the instance has direct messages turned off. Nothing about the account changes. The X-Audit-Log-Reason header is required and becomes the first note. Refused for reasons that only allow a suspension or content removal. Requires USER_UPDATE_FLAGS permission, plus MESSAGE_LOOKUP for evidence and REPORT_VIEW and REPORT_RESOLVE for reports.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13448,7 +13453,6 @@
 		"/admin/users/{user_id}/webauthn-credentials": {
 			"get": {
 				"operationId": "list_admin_user_webauthn_credentials",
-				"summary": "List user WebAuthn credentials",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13494,6 +13498,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List user WebAuthn credentials",
 				"description": "List all WebAuthn credentials (passkeys/security keys) registered for a user. Returns credential names, creation dates, and last usage. Creates audit log entry. Requires USER_UPDATE_MFA permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13510,7 +13515,6 @@
 		"/admin/users/{user_id}/webauthn-credentials/{credential_id}": {
 			"delete": {
 				"operationId": "delete_admin_user_webauthn_credential",
-				"summary": "Delete user WebAuthn credential",
 				"tags": ["Admin"],
 				"responses": {
 					"204": {"description": "No Content"},
@@ -13553,6 +13557,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Delete user WebAuthn credential",
 				"description": "Delete a specific WebAuthn credential (passkey/security key) from a user account. Creates audit log entry. Requires USER_UPDATE_MFA permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13576,7 +13581,6 @@
 		"/admin/voice/join-tokens": {
 			"post": {
 				"operationId": "create_admin_voice_join_token",
-				"summary": "Create a voice join token",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13622,6 +13626,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create a voice join token",
 				"description": "Creates a single use token that lets one machine register one voice server. The token appears in this response only. Creates audit log entry. Requires VOICE_JOIN_TOKEN_CREATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -13631,7 +13636,6 @@
 			},
 			"get": {
 				"operationId": "list_admin_voice_join_tokens",
-				"summary": "List voice join tokens",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13677,6 +13681,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List voice join tokens",
 				"description": "Lists voice join tokens from the last 7 days with their status, without the token values. Requires VOICE_JOIN_TOKEN_LIST permission.",
 				"security": [{"adminApiKey": []}]
 			}
@@ -13684,7 +13689,6 @@
 		"/admin/voice/join-tokens/{token_id}": {
 			"delete": {
 				"operationId": "revoke_admin_voice_join_token",
-				"summary": "Revoke a voice join token",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13730,6 +13734,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Revoke a voice join token",
 				"description": "Stops a pending voice join token from working. Creates audit log entry. Requires VOICE_JOIN_TOKEN_REVOKE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13749,7 +13754,6 @@
 		"/admin/voice/regions": {
 			"get": {
 				"operationId": "list_admin_voice_regions",
-				"summary": "List voice regions",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13795,6 +13799,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List voice regions",
 				"description": "Lists all configured voice server regions with status and server count. Shows region names, latency info, and availability. Requires VOICE_REGION_LIST permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13813,7 +13818,6 @@
 			},
 			"post": {
 				"operationId": "create_admin_voice_region",
-				"summary": "Create voice region",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13859,6 +13863,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create voice region",
 				"description": "Creates a new voice server region. Defines geographic location and performance characteristics for voice routing. Creates audit log entry. Requires VOICE_REGION_CREATE permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
@@ -13870,7 +13875,6 @@
 		"/admin/voice/regions/{region_id}": {
 			"get": {
 				"operationId": "get_admin_voice_region",
-				"summary": "Get voice region",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13916,6 +13920,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get voice region",
 				"description": "Gets detailed information about a voice region including assigned servers, capacity, and server details. Requires VOICE_REGION_LIST permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -13941,7 +13946,6 @@
 			},
 			"patch": {
 				"operationId": "update_admin_voice_region",
-				"summary": "Update voice region",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -13987,6 +13991,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update voice region",
 				"description": "Updates voice region settings such as latency thresholds or priority. Changes affect voice routing for new sessions. Creates audit log entry. Requires VOICE_REGION_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -14005,7 +14010,6 @@
 			},
 			"delete": {
 				"operationId": "delete_admin_voice_region",
-				"summary": "Delete voice region",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -14051,6 +14055,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Delete voice region",
 				"description": "Deletes a voice region. Removes region from routing and reassigns active connections. Creates audit log entry. Requires VOICE_REGION_DELETE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -14067,7 +14072,6 @@
 		"/admin/voice/regions/{region_id}/servers": {
 			"get": {
 				"operationId": "list_admin_voice_servers",
-				"summary": "List voice servers",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -14113,6 +14117,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "List voice servers",
 				"description": "Lists all voice servers in a region with connection counts and capacity. Shows server status, region assignment, and load information. Requires VOICE_SERVER_LIST permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -14127,7 +14132,6 @@
 			},
 			"post": {
 				"operationId": "create_admin_voice_server",
-				"summary": "Create voice server",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -14173,6 +14177,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create voice server",
 				"description": "Creates and provisions a new voice server instance in a region. Configures capacity, codecs, and encryption. Creates audit log entry. Requires VOICE_SERVER_CREATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -14193,7 +14198,6 @@
 		"/admin/voice/regions/{region_id}/servers/{server_id}": {
 			"get": {
 				"operationId": "get_admin_voice_server",
-				"summary": "Get voice server",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -14239,6 +14243,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Get voice server",
 				"description": "Gets detailed voice server information including active connections and configuration. Requires VOICE_SERVER_LIST permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -14260,7 +14265,6 @@
 			},
 			"patch": {
 				"operationId": "update_admin_voice_server",
-				"summary": "Update voice server",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -14306,6 +14310,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Update voice server",
 				"description": "Updates voice server configuration including capacity, region assignment, and quality settings. Changes apply to new connections. Creates audit log entry. Requires VOICE_SERVER_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -14331,7 +14336,6 @@
 			},
 			"delete": {
 				"operationId": "delete_admin_voice_server",
-				"summary": "Delete voice server",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -14377,6 +14381,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Delete voice server",
 				"description": "Decommissions and removes a voice server instance. Disconnects active sessions and migrates to other servers. Creates audit log entry. Requires VOICE_SERVER_DELETE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -14400,7 +14405,6 @@
 		"/admin/voice/regions/{region_id}/servers/{server_id}/test-token": {
 			"post": {
 				"operationId": "create_admin_voice_server_test_token",
-				"summary": "Create a voice server test token",
 				"tags": ["Admin"],
 				"responses": {
 					"200": {
@@ -14448,6 +14452,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
+				"summary": "Create a voice server test token",
 				"description": "Signs a 60 second LiveKit token for a hidden, audio only participant in a throwaway room on one server, for a connection test from outside its network. Fluxer ignores webhooks for these rooms. Creates audit log entry. Requires VOICE_SERVER_UPDATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
@@ -21708,7 +21713,17 @@
 			},
 			"AdminBlocklistListType": {
 				"type": "string",
-				"enum": ["ip", "email", "phrase", "url", "url-domain", "file-sha", "avatar-hash", "profile-substring"],
+				"enum": [
+					"ip",
+					"email",
+					"trusted-email-domain",
+					"phrase",
+					"url",
+					"url-domain",
+					"file-sha",
+					"avatar-hash",
+					"profile-substring"
+				],
 				"description": "The blocklist an entry belongs to"
 			},
 			"AdminBlocklistEntryUpdateRequest": {
@@ -21842,7 +21857,8 @@
 									"nullable": true,
 									"description": "The admin who added the entry, or null when unknown",
 									"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
-								}
+								},
+								"source": {"type": "string"}
 							},
 							"required": [
 								"list_type",
@@ -21857,7 +21873,8 @@
 								"reason",
 								"expires_at",
 								"created_at",
-								"created_by_user_id"
+								"created_by_user_id",
+								"source"
 							],
 							"additionalProperties": false
 						},
@@ -21912,7 +21929,8 @@
 									"type": "boolean",
 									"description": "Whether DELETE on the entry collection is accepted"
 								},
-								"supports_update": {"type": "boolean", "description": "Whether PATCH on a single entry is accepted"}
+								"supports_update": {"type": "boolean", "description": "Whether PATCH on a single entry is accepted"},
+								"supports_source_replace": {"type": "boolean"}
 							},
 							"required": [
 								"list_type",
@@ -21922,7 +21940,8 @@
 								"scoped",
 								"supports_bulk_create",
 								"supports_bulk_delete",
-								"supports_update"
+								"supports_update",
+								"supports_source_replace"
 							],
 							"additionalProperties": false
 						},
@@ -29067,23 +29086,7 @@
 					"ACLS_MUST_BE_NON_EMPTY",
 					"ADMIN_API_KEY_NOT_FOUND",
 					"ALREADY_FRIENDS",
-					"AGE_RANGE_NOT_ADULT",
-					"AGE_RANGE_NOT_NEEDED",
-					"AGE_RANGE_SOURCE_NOT_VERIFIED",
-					"APP_ATTEST_NOT_AVAILABLE",
-					"APP_ATTEST_KEY_NOT_REGISTERED",
-					"APP_ATTEST_KEY_IN_USE",
-					"APP_ATTEST_CHALLENGE_INVALID",
-					"APP_ATTEST_ATTESTATION_INVALID",
-					"APP_ATTEST_ASSERTION_INVALID",
-					"APP_ATTEST_REQUEST_INVALID",
-					"PLAY_INTEGRITY_NOT_AVAILABLE",
-					"PLAY_INTEGRITY_REQUEST_INVALID",
-					"PLAY_INTEGRITY_CHALLENGE_INVALID",
-					"PLAY_INTEGRITY_TOKEN_INVALID",
 					"PLAY_INTEGRITY_APP_NOT_RECOGNIZED",
-					"PLAY_INTEGRITY_DEVICE_NOT_TRUSTED",
-					"PLAY_INTEGRITY_UNAVAILABLE",
 					"BOTS_CANNOT_CREATE_GUILDS",
 					"BOTS_CANNOT_SEND_FRIEND_REQUESTS",
 					"BOT_ALREADY_IN_GUILD",
@@ -29483,23 +29486,7 @@
 					"ACLs must be non-empty.",
 					"Admin API key wasn't found.",
 					"You're already friends with this user.",
-					"Mature content stays locked because your Apple or Google account doesn't show that you're an adult.",
-					"You don't need to unlock mature content where you are.",
-					"A birthday you only typed into your Google account can't unlock mature content. It can once Google has confirmed it, for example with a card or an ID.",
-					"This instance can't unlock mature content from the app.",
-					"This device key isn't registered with your account.",
-					"This device key is already registered to another account.",
-					"This request has expired or was already used. Try again.",
-					"We couldn't confirm this device key.",
-					"We couldn't confirm the unlock request your device sent.",
-					"This unlock request isn't valid.",
-					"This instance can't unlock mature content from the Android app.",
-					"This unlock request isn't valid.",
-					"This request has expired or was already used. Try again.",
-					"We couldn't confirm the unlock request your device sent. Try again.",
 					"Install the app from Google Play and sign in to Google Play to unlock mature content.",
-					"This device didn't pass the Google Play device check, so you can't unlock mature content from it.",
-					"We couldn't connect to Google Play to unlock mature content. Try again later.",
 					"Bots can't create communities.",
 					"Bots can't send friend requests.",
 					"This bot is already in the community.",

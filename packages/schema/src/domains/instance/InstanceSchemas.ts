@@ -124,7 +124,7 @@ export const InstanceBrandingSchema = z
 		trusted_domains: z
 			.array(z.string())
 			.describe(
-				'Extra domains a self-hosted instance trusts, so links to them open without a warning. Each entry is a hostname, or a hostname with a *. prefix that also covers its subdomains',
+				'Extra domains the instance trusts, so links to them open without a warning. Each entry is a hostname, or a hostname with a *. prefix that also matches its subdomains',
 			),
 	})
 	.describe('Branding values safe to expose to clients');

@@ -6,7 +6,7 @@ description: The safety blocklists, their value forms, and the operations that m
 
 import RouteHeader from '@/components/RouteHeader.astro';
 
-Fluxer has eight blocklists, and each one blocks one kind of value, such as an IP address, a link or a file hash.
+Fluxer has nine blocklists. Eight of them block one kind of value, such as an IP address, a link or a file hash. The `trusted-email-domain` list works the other way and lets signed-in accounts at a domain skip the captcha.
 
 ## Permissions
 
@@ -18,6 +18,8 @@ Each list has three [Admin ACLs](/admin-api/#acl-registry) in the form `ban:<lis
 | add | Add or update entries |
 | remove | Remove entries |
 
+The `trusted-email-domain` list uses the `ban:email` ACLs.
+
 ## Blocklist types
 
 Fluxer normalises each value when you add or check it and stores the normalised form. The `url`, `url-domain`, `file-sha` and `avatar-hash` lists are content blocklists, and each of their entries has a category and a severity.
@@ -26,6 +28,7 @@ Fluxer normalises each value when you add or check it and stores the normalised 
 | --- | --- |
 | ip | IPv4 addresses, IPv6 addresses and CIDR ranges denied service. An email address whose mail server is on one can't be used to sign up or be set on an account |
 | email | Email addresses, or `@example.com` for a domain and its subdomains, that can't be used to sign up or be set on an account. A domain entry also refuses every address whose mail server is at that domain |
+| trusted-email-domain | Email domains, written without the `@`, whose signed-in accounts skip the captcha. An entry matches only that exact domain, not its subdomains |
 | phrase<sup>1</sup> | Phrases blocked from content |
 | url | Absolute `http` and `https` URLs blocked from being posted |
 | url-domain | Domains or [domain patterns](#domain-patterns) blocked from being linked |
@@ -181,6 +184,7 @@ The body of [Add blocklist entry](#add-blocklist-entry) has the value field for 
 | --- | --- | --- |
 | ip | ip | IPv4 address, IPv6 address or CIDR range (1-45 characters) |
 | email | email | Email address or `@domain` (1-254 characters) |
+| trusted-email-domain | domain | Domain without the `@` (1-253 characters) |
 | phrase | phrase | Phrase (1-500 characters) |
 | url | url | Absolute `http` or `https` URL (1-2048 characters) |
 | url-domain | domain | Domain or [domain pattern](#domain-patterns) (1-253 characters) |
@@ -216,7 +220,7 @@ Returns a [blocklist object](#blocklist-object) for each blocklist. You need the
 
 | Field | Type | Description |
 | --- | --- | --- |
-| items | array[[blocklist](#blocklist-object) object] | All eight blocklists |
+| items | array[[blocklist](#blocklist-object) object] | All nine blocklists |
 
 ### Response
 

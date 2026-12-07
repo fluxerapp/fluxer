@@ -8,13 +8,13 @@ import {Nagbar} from '@app/features/app/components/layout/Nagbar';
 import {NagbarButton} from '@app/features/app/components/layout/NagbarButton';
 import {NagbarContent} from '@app/features/app/components/layout/NagbarContent';
 import {NAGBAR_TONES, NagbarToneKind} from '@app/features/app/components/layout/NagbarTones';
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {getCachedNumberFormat} from '@app/features/i18n/utils/IntlCache';
 import {openInAppOrExternalUrl} from '@app/features/messaging/utils/InAppLinkUtils';
 import NagbarState from '@app/features/ui/state/Nagbar';
 import StatusPage, {type MaintenanceStatus, type StatusPageMaintenance} from '@app/features/user/state/StatusPage';
 import {getFormattedDateTime} from '@app/features/user/utils/DateFormatting';
 import * as LocaleUtils from '@app/features/user/utils/LocaleUtils';
-import {ExternalUrls} from '@fluxer/constants/src/ExternalUrls';
 import {HOURS_PER_DAY, MINUTES_PER_HOUR, MS_PER_HOUR} from '@fluxer/date_utils/src/DateConstants';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -86,7 +86,7 @@ function getDeveloperScheduledMaintenance(): StatusPageMaintenance {
 		status: 'scheduled',
 		start: new Date(Date.now() + MS_PER_HOUR).toISOString(),
 		durationMinutes: MINUTES_PER_HOUR,
-		url: ExternalUrls.SERVICE_STATUS,
+		url: RuntimeConfig.statusPageUrl,
 	};
 }
 

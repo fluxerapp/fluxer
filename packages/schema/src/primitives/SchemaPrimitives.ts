@@ -257,7 +257,8 @@ function createNamedUnion<T extends string | number>(pairs: NamedLiteralPairs<T>
 	if (pairs.length < 2) {
 		throw new Error('Named literal unions require at least two values');
 	}
-	return withSchemaMetadata(z.union(pairs.map(([value]) => z.literal(value))).describe(description ?? ''), {
+	const union = z.union(pairs.map(([value]) => z.literal(value)));
+	return withSchemaMetadata(description ? union.describe(description) : union, {
 		enumEntries: getEnumEntries(pairs),
 	});
 }

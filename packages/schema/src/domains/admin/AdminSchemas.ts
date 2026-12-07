@@ -426,6 +426,22 @@ export const BanEmailRequest = z.object({
 
 export type BanEmailRequest = z.infer<typeof BanEmailRequest>;
 
+export const TrustedEmailDomainType = z
+	.string()
+	.trim()
+	.toLowerCase()
+	.min(1)
+	.max(253)
+	.regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/, 'Must be a domain without the @');
+
+export const TrustedEmailDomainRequest = z.object({
+	domain: TrustedEmailDomainType.describe(
+		'Email domain whose signed-in accounts skip the captcha, written without the @. Subdomains are not included',
+	),
+});
+
+export type TrustedEmailDomainRequest = z.infer<typeof TrustedEmailDomainRequest>;
+
 export const BanPhraseRequest = z.object({
 	phrase: createStringType(1, 500).describe(
 		'Phrase to ban. Matching is case-insensitive and also normalizes common bypass tricks such as inserted whitespace, punctuation, invisible characters, and compatibility glyphs.',

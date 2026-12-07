@@ -243,9 +243,6 @@ pub(super) fn resize_animated_gif_with_ffmpeg(
             dims.height,
             options.deadline_ms.unwrap_or(0),
             native_animated_frame_limit(media_limits),
-            // The GIF fast path resizes without re-timing, so the encode budget must never bind
-            // tighter than the decode budget. Capping it here silently dropped the tail of any
-            // animation longer than FLUXER_MEDIA_PROXY_MAX_ENCODE_DURATION_MS.
             native_animated_frame_limit(media_limits),
             c_int::MAX,
             media_limits.animated_total_pixels(),

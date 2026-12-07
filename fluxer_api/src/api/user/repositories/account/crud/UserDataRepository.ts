@@ -8,6 +8,7 @@ import {applyPatchToRow, buildPatchFromData, executeVersionedUpdate} from '@app/
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import {EMPTY_USER_ROW, USER_COLUMNS} from '@app/api/database/types/UserTypes';
 import {emitAccountChangedIfRelevant} from '@app/api/infrastructure/activity/AccountChangeEvents';
+import {emitUserStateChanged} from '@app/api/infrastructure/events/DomainEvents';
 import {getInstanceProductName} from '@app/api/instance/ProductName';
 import {User} from '@app/api/models/User';
 import {Users} from '@app/api/Tables';
@@ -147,6 +148,7 @@ export class UserDataRepository {
 		);
 		const updatedData = {...data, version: result.finalVersion ?? data.version};
 		await emitAccountChangedIfRelevant(result.previousData, updatedData);
+		emitUserStateChanged(result.previousData, updatedData);
 		return {finalVersion: result.finalVersion, previousData: result.previousData, updatedData};
 	}
 
@@ -180,6 +182,7 @@ export class UserDataRepository {
 			version: result.finalVersion ?? nextVersion(previousData?.version),
 		};
 		await emitAccountChangedIfRelevant(previousData, updatedData);
+		emitUserStateChanged(previousData, updatedData);
 		return {finalVersion: result.finalVersion, previousData, updatedData};
 	}
 
@@ -222,6 +225,7 @@ export class UserDataRepository {
 		}
 		const updatedData = {...previousData, ...applyPatchToRow(previousData, patch), version: finalVersion};
 		await emitAccountChangedIfRelevant(previousData, updatedData, 'deletion');
+		emitUserStateChanged(previousData, updatedData, 'deletion');
 		return {finalVersion, previousData, updatedData};
 	}
 
@@ -241,6 +245,7 @@ export class UserDataRepository {
 			if (!applied) continue;
 			const updatedData = {...previousData, flags, version};
 			await emitAccountChangedIfRelevant(previousData, updatedData);
+			emitUserStateChanged(previousData, updatedData);
 			return {previousData, updatedData};
 		}
 		return null;
@@ -278,6 +283,7 @@ export class UserDataRepository {
 			if (!applied) continue;
 			const updatedData = {...previousData, flags, temp_banned_until: null, enforcement_decision_id: null, version};
 			await emitAccountChangedIfRelevant(previousData, updatedData);
+			emitUserStateChanged(previousData, updatedData);
 			return {previousData, updatedData};
 		}
 		return null;

@@ -33,9 +33,13 @@ import {
 } from '@app/api/guild/services/data/TemplateChannelImport';
 import {memberEndsInvitePause} from '@app/api/guild/services/GuildInvitePauseApplier';
 import {enqueuePruneGuildVisits, onGuildVisitSettingsChanged} from '@app/api/guild/visits/GuildVisitLifecycle';
-import {emitGuildCreated, emitGuildFeaturesChanged} from '@app/api/infrastructure/activity/GuildEvents';
+import {
+	emitGuildCreated as emitGuildCreatedActivity,
+	emitGuildFeaturesChanged,
+} from '@app/api/infrastructure/activity/GuildEvents';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import type {EntityAssetService, PreparedAssetUpload} from '@app/api/infrastructure/EntityAssetService';
+import {emitGuildCreated, emitGuildUpdated} from '@app/api/infrastructure/events/DomainEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {InviteRepository} from '@app/api/invite/InviteRepository';
@@ -467,7 +471,8 @@ export class GuildOperationsService {
 		await batch.execute();
 		await this.channelRepository.threads.ensureGuildMarker(guildId, {permsSeededAt: new Date()});
 		const guild = new Guild(guildData);
-		await emitGuildCreated(guild);
+		await emitGuildCreatedActivity(guild);
+		emitGuildCreated(guild);
 		await this.gatewayService.startGuild(guildId);
 		await this.gatewayService.joinGuild({userId: user.id, guildId});
 		if (!user.isBot) {
@@ -693,6 +698,7 @@ export class GuildOperationsService {
 				actorId: userId,
 				source: 'member',
 			});
+			emitGuildUpdated({previous: currentGuild, updated: updatedGuild, actorId: userId});
 		}
 		if (updatedGuild !== currentGuild) {
 			await onGuildVisitSettingsChanged({guildId, before: currentGuild, after: updatedGuild});

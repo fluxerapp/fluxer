@@ -4,6 +4,7 @@ import {createInitializer, createShutdown} from '@app/api/app/APILifecycle';
 import {registerControllers} from '@app/api/app/ControllerRegistry';
 import {configureMiddleware} from '@app/api/app/MiddlewarePipeline';
 import type {APIConfig} from '@app/api/config/APIConfig';
+import {recordRequestOutcome} from '@app/api/infrastructure/events/RequestOutcomeCounts';
 import {StorageFullError, StorageReadOnlyError} from '@app/api/infrastructure/IStorageService';
 import {recordRequestStatus} from '@app/api/middleware/RequestErrorTelemetry';
 import type {ServiceSingletonDependencies} from '@app/api/middleware/ServiceSingletons';
@@ -47,6 +48,9 @@ function TelemetryAwareAppErrorHandler(error: Error, ctx: Context<HonoEnv>): Res
 		const status = resolveErrorStatus(err);
 		if (status !== null && !ctx.get('user')) {
 			recordRequestStatus(ctx.req.raw, status);
+		}
+		if (status !== null) {
+			recordRequestOutcome(ctx, status);
 		}
 	}
 	return AppErrorHandler(err, ctx);

@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {createHash} from 'node:crypto';
+import type {GuildID, UserID} from '@app/api/BrandedTypes';
+import type {UserRow} from '@app/api/database/types/UserTypes';
+import {emitProductEvent, type ProductEventCause} from '@app/api/infrastructure/events/ProductEvents';
+import type {Guild} from '@app/api/models/Guild';
+import type {Invite} from '@app/api/models/Invite';
+
+function timeMs(value: Date | null | undefined): number | null {
+	return value ? value.getTime() : null;
+}
+
+export function emitUserStateChanged(previous: UserRow | null, updated: UserRow, cause?: ProductEventCause): void {
+	if (!previous) return;
+	const data = {
+		user_id: updated.user_id.toString(),
+		flags: (updated.flags ?? 0n).toString(),
+		flags_before: (previous.flags ?? 0n).toString(),
+		temp_banned_until_ms: timeMs(updated.temp_banned_until),
+		pending_deletion_at_ms: timeMs(updated.pending_deletion_at),
+		deletion_reason_code: updated.deletion_reason_code ?? null,
+	};
+	if (
+		data.flags === data.flags_before &&
+		data.temp_banned_until_ms === timeMs(previous.temp_banned_until) &&
+		data.pending_deletion_at_ms === timeMs(previous.pending_deletion_at) &&
+		data.deletion_reason_code === (previous.deletion_reason_code ?? null)
+	) {
+		return;
+	}
+	const digest = createHash('sha256').update(JSON.stringify(data)).digest('base64url').slice(0, 16);
+	emitProductEvent('user.state.changed', data, {naturalId: `${data.user_id}:${updated.version}:${digest}`, cause});
+}
+
+export function emitAdminAction(
+	adminId: bigint,
+	targetId: bigint,
+	action: string,
+	details: {reasonCode?: number | null; durationHours?: number | null} = {},
+): void {
+	emitProductEvent('admin.action', {
+		admin_id: adminId.toString(),
+		target_id: targetId.toString(),
+		action,
+		reason_code: details.reasonCode ?? null,
+		duration_h: details.durationHours ?? null,
+	});
+}
+
+export function emitGuildCreated(guild: Guild): void {
+	emitProductEvent(
+		'guild.created',
+		{guild_id: guild.id.toString(), owner_id: guild.ownerId.toString()},
+		{naturalId: guild.id.toString()},
+	);
+}
+
+export function emitGuildUpdated(params: {previous: Guild; updated: Guild; actorId: UserID | null}): void {
+	const before = [...params.previous.features].sort();
+	const after = [...params.updated.features].sort();
+	if (before.join('\n') === after.join('\n')) return;
+	const guildId = params.updated.id.toString();
+	emitProductEvent(
+		'guild.updated',
+		{guild_id: guildId, actor_id: params.actorId?.toString() ?? null, features_before: before, features_after: after},
+		{naturalId: `${guildId}:${params.updated.version}`},
+	);
+}
+
+export function emitInviteCreated(invite: Invite): void {
+	if (!invite.guildId) return;
+	emitProductEvent(
+		'invite.created',
+		{code: invite.code, guild_id: invite.guildId.toString(), inviter_id: invite.inviterId?.toString() ?? null},
+		{naturalId: invite.code},
+	);
+}
+
+export function emitInviteDeleted(invite: Invite): void {
+	if (!invite.guildId) return;
+	emitProductEvent(
+		'invite.deleted',
+		{code: invite.code, guild_id: invite.guildId.toString(), inviter_id: invite.inviterId?.toString() ?? null},
+		{naturalId: invite.code},
+	);
+}
+
+export function emitGuildMemberRemoved(params: {
+	guildId: GuildID;
+	userId: UserID;
+	actorId: UserID | null;
+	kind: 'left' | 'kicked';
+}): void {
+	emitProductEvent('guild.member.removed', {
+		user_id: params.userId.toString(),
+		guild_id: params.guildId.toString(),
+		moderator_id: params.actorId?.toString() ?? null,
+		reason: params.kind,
+	});
+}
+
+export function emitGuildJoinRefused(params: {guildId: GuildID; userId: UserID; joinSource: string}): void {
+	emitProductEvent('guild.member.join_refused', {
+		user_id: params.userId.toString(),
+		guild_id: params.guildId.toString(),
+		source: params.joinSource,
+		reason: 'invites_paused',
+	});
+}
+
+export function emitGuildMemberBanned(params: {
+	guildId: GuildID;
+	userId: UserID;
+	moderatorId: UserID;
+	bannedAt: Date;
+	expiresAt: Date | null;
+}): void {
+	const userId = params.userId.toString();
+	emitProductEvent(
+		'guild.member.banned',
+		{
+			user_id: userId,
+			guild_id: params.guildId.toString(),
+			moderator_id: params.moderatorId.toString(),
+			expires_at_ms: params.expiresAt?.getTime() ?? null,
+		},
+		{naturalId: `${params.guildId}:${userId}:${params.bannedAt.getTime()}`},
+	);
+}
+
+export function emitGuildMemberUnbanned(params: {guildId: GuildID; userId: UserID; moderatorId: UserID}): void {
+	emitProductEvent('guild.member.unbanned', {
+		user_id: params.userId.toString(),
+		guild_id: params.guildId.toString(),
+		moderator_id: params.moderatorId.toString(),
+	});
+}

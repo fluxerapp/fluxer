@@ -39,8 +39,6 @@ allow = [
 ]
 exceptions = []
 
-# ring uses a custom BSD-ish + OpenSSL license combo that cargo-deny can't
-# auto-classify; clarify it as the ISC/OpenSSL/MIT triple it actually is.
 [[licenses.clarify]]
 crate = "ring"
 expression = "ISC AND MIT AND OpenSSL"
@@ -55,8 +53,6 @@ allow-wildcard-paths = true
 highlight = "all"
 workspace-default-features = "allow"
 external-default-features = "allow"
-# Keep workspace artifacts away from the obsolete libfuse2 stack.
-# AppImage packaging must use the static electron-builder runtime instead.
 deny = [
     { crate = "fuse", reason = "libfuse2-based Rust wrapper; use a maintained FUSE3-native crate only if Fluxer ever needs FUSE directly" },
     { crate = "fuse-sys", reason = "libfuse2 FFI crate; Fluxer AppImages must not reintroduce libfuse2 through native Rust dependencies" },

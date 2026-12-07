@@ -271,9 +271,6 @@ async fn read_own_object(
     }
 }
 
-// The shared external buffer budget accounts for resident bytes, not for the fetch alone. The
-// internal metadata and frame routes keep the whole input alive across extraction, so the
-// reservation has to travel with the bytes instead of being dropped when the fetch returns.
 pub(super) fn retained_input_bytes(data: BudgetedBytes) -> Bytes {
     Bytes::from_owner(data)
 }

@@ -27,6 +27,7 @@ pub struct ResolveContext<'mp> {
     pub nsfw_mode: NsfwMode,
     pub media_proxy: &'mp MediaProxyClient,
     pub self_hosted: bool,
+    pub hosted_media_base: Option<String>,
     pub youtube_api_key: Option<String>,
     pub klipy_api_key: Option<String>,
     pub activity_pub_signer: Option<RequestSigner>,

@@ -104,7 +104,7 @@ impl AdminApiClient {
         let list_type = blocklist_list_type("url-domain")?;
         let response = self
             .generated()
-            .list_admin_blocklist_entries(list_type, after, Some(BLOCKLIST_PAGE_SIZE), None)
+            .list_admin_blocklist_entries(list_type, after, Some(BLOCKLIST_PAGE_SIZE), None, None)
             .await
             .map_err(|e| self.generated_error(e))?;
         self.generated_value(response.into_inner())

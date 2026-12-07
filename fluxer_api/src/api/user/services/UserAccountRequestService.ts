@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as AuthEmailRevert from '@app/api/auth/AuthEmailRevert';
+import {assertEmailTopLevelDomainAllowed} from '@app/api/auth/EmailBlocklist';
 import {requireSudoMode, type SudoVerificationResult} from '@app/api/auth/services/SudoVerificationService';
 import {createChannelID, createGuildID, type UserID} from '@app/api/BrandedTypes';
 import {mapConnectionsToResponse} from '@app/api/connection/ConnectionMappers';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import {isBlockedEmailDomain} from '@app/api/infrastructure/activity/SharedLists';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {usesUsernameSignIn} from '@app/api/instance/AccountIdentityModeCache';
@@ -114,6 +116,16 @@ function profileFieldsChanged(before: User, after: User): boolean {
 		before.avatarHash !== after.avatarHash ||
 		before.pronouns !== after.pronouns
 	);
+}
+
+function changedProfileFields(before: User, after: User): Array<string> {
+	const fields: Array<string> = [];
+	if (before.username !== after.username) fields.push('username');
+	if (before.globalName !== after.globalName) fields.push('global_name');
+	if (before.bio !== after.bio) fields.push('bio');
+	if (before.avatarHash !== after.avatarHash) fields.push('avatar');
+	if (before.pronouns !== after.pronouns) fields.push('pronouns');
+	return fields;
 }
 
 interface UserProfileParams {
@@ -245,6 +257,7 @@ export class UserAccountRequestService {
 			if (isBlockedEmailDomain(extractEmailDomain(emailFromToken))) {
 				throw InputValidationError.fromCode('email', ValidationErrorCodes.INVALID_EMAIL_ADDRESS);
 			}
+			await assertEmailTopLevelDomainAllowed(emailFromToken, 'email');
 		}
 		const {user: updatedUser, authSessionReplacement} = await this.userAccountService.update({
 			user,
@@ -269,6 +282,7 @@ export class UserAccountRequestService {
 				has_ever_purchased: updatedUser.hasEverPurchased,
 				origin: 'user',
 			});
+			emitProductEvent('user.email.changed', {user_id: updatedUser.id.toString()});
 		}
 		if (profileFieldsChanged(user, updatedUser)) {
 			await emitActivity('profile_updated', updatedUser.id.toString(), {
@@ -279,6 +293,10 @@ export class UserAccountRequestService {
 				avatar_hash: updatedUser.avatarHash,
 				pronouns: updatedUser.pronouns,
 			});
+		}
+		const profileFields = changedProfileFields(user, updatedUser);
+		if (profileFields.length > 0) {
+			emitProductEvent('user.profile.updated', {user_id: updatedUser.id.toString(), fields: profileFields});
 		}
 		if (emailActuallyChanged && oldEmail) {
 			try {

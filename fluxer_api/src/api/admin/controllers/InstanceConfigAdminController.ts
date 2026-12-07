@@ -417,7 +417,6 @@ function assertSelfHostedBillingSections(data: InstanceConfigUpdateRequest): voi
 		'favicon_dark_url',
 		'custom_css',
 		'upload_limit_message',
-		'trusted_domains',
 	] as const) {
 		if (readOptionalField(branding, field) !== undefined) {
 			throw InputValidationError.create(

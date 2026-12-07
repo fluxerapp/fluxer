@@ -18,7 +18,7 @@ import {
 } from '@app/api/BrandedTypes';
 import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {LoginMethod} from '@app/api/infrastructure/activity/Contract.generated';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {
 	REGISTRATION_PENDING_APPROVAL_TRAIT,
 	REGISTRATION_REJECTED_TRAIT,
@@ -54,6 +54,8 @@ import {EmailType} from '@fluxer/schema/src/primitives/UserValidators';
 import {formatGeoipLocation} from '@pkgs/geoip/src/GeoipLookup';
 import type {AuthenticationResponseJSON} from '@simplewebauthn/server';
 import {ms, seconds} from 'itty-time';
+
+type LoginMethod = 'password' | 'email_code' | 'passkey' | 'other';
 
 const DUMMY_ARGON2_HASH =
 	'$argon2id$v=19$m=65536,t=3,p=4$fT6tGpAyxFiz+n1RbkRqWQ$v05UT17QGeqhsgRjcVjIWcGw6gUDYeCcAA8FiZ63MtA';
@@ -191,6 +193,14 @@ export function emitLogin(
 		failure: details.failure ?? null,
 		mfa: details.mfa ?? false,
 		new_ip: details.newIp ?? false,
+	});
+	emitProductEvent('auth.sign_in', {
+		user_id: user.id.toString(),
+		ok,
+		method: details.method ?? 'password',
+		failure: details.failure ?? null,
+		mfa: details.mfa ?? false,
+		new_location: details.newIp ?? false,
 	});
 }
 

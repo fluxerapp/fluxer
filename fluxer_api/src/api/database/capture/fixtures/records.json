@@ -119,12 +119,5 @@
 		"state": "closed",
 		"last_seq": 9,
 		"dropped": 5
-	},
-	{
-		"kind": "l",
-		"producer": "users-0:00000000-0000-0000-0000-000000000001",
-		"seq": 1,
-		"ts": 1763750000000000,
-		"rows": [{"t": "app_attest_keys", "c": {"user_id": {"$t": "i64", "v": "1309547563201765376"}, "key_id": "a2V5"}}]
 	}
 ]

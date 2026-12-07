@@ -48,6 +48,7 @@ import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {MessageAttachment, MessageReference} from '@app/api/database/types/MessageTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {GatewayChannelMention, IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
@@ -985,6 +986,16 @@ export class MessageSendService {
 						delivered: !suppressDelivery,
 						userRepository: this.deps.userRepository,
 					});
+					emitProductEvent(
+						'message.created',
+						{
+							message_id: message.id.toString(),
+							channel_id: channel.id.toString(),
+							guild_id: guild?.id ?? null,
+							author_id: user.id.toString(),
+						},
+						{naturalId: message.id.toString()},
+					);
 					void enqueueDeferredEmbeds().catch((error) => {
 						Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction');
 					});

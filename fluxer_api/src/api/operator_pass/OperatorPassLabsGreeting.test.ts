@@ -42,7 +42,6 @@ import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHa
 import {RecordingWorkerService} from '@app/api/test/RecordingWorkerService';
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
-import {type AccountStateDeps, applyHideProfile} from '@app/api/user/services/AccountStateApplier';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {
@@ -488,13 +487,12 @@ test('hiding a profile removes the Operator role and showing it again gives the 
 	const operator = await createOperator(repository);
 	const roleIds = async () => (await getMember(harness, owner.token, labs.id, operator.account.userId)).roles;
 	await deliver(roles, operator.userId, null);
-	const deps = {
-		users: getUserRepository(),
-		dispatch: {userUpdated: async () => {}, profileChanged: async () => {}},
-		labsRoles: roles,
-	} as unknown as AccountStateDeps;
-	const hide = (on: boolean) =>
-		applyHideProfile(deps, {id: `hide-${on}`, type: 'hide_profile', user_id: operator.userId.toString(), on} as never);
+	const hide = async (on: boolean) => {
+		await getUserRepository().updateFlags(operator.userId, (flags) =>
+			on ? flags | UserFlags.PROFILE_HIDDEN : flags & ~UserFlags.PROFILE_HIDDEN,
+		);
+		await roles.resyncLabsRoles(operator.userId);
+	};
 
 	await hide(true);
 	expect(await roleIds()).toEqual([]);

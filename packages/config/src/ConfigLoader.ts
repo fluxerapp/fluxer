@@ -56,15 +56,6 @@ const OFFICIAL_ANDROID_PASSKEY_ORIGINS = [
 	'android:apk-key-hash:Ld4qnT0TfBeHMT3Yu2H0WTwqlxgFs-32uDmwqtLndsk',
 ];
 
-const DEFAULT_PASSKEY_ORIGINS = [
-	'https://fluxer.app',
-	'https://web.fluxer.app',
-	'https://web.canary.fluxer.app',
-	'https://fluxer.com',
-	'https://canary.fluxer.com',
-	...OFFICIAL_ANDROID_PASSKEY_ORIGINS,
-];
-
 function defaultConfig(): MasterConfig {
 	return {
 		env: 'development',
@@ -213,7 +204,7 @@ function defaultConfig(): MasterConfig {
 			passkeys: {
 				rp_name: 'Fluxer',
 				rp_id: '',
-				additional_allowed_origins: DEFAULT_PASSKEY_ORIGINS,
+				additional_allowed_origins: [],
 			},
 			vapid: {
 				public_key: '',

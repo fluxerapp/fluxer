@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {ActivityContextMiddleware} from '@app/api/infrastructure/activity/ActivityMeta';
+import {activityStreamEnabled} from '@app/api/infrastructure/activity/ActivityStreamSetting';
+import {ProductEventContextMiddleware} from '@app/api/infrastructure/events/ProductEvents';
+import {RequestOutcomeMiddleware} from '@app/api/infrastructure/events/RequestOutcomeCounts';
+import {allowedOriginsForLegacyHost} from '@app/api/instance/LegacyWebOrigins';
 import {AuditLogMiddleware} from '@app/api/middleware/AuditLogMiddleware';
 import {ClientFeaturesMiddleware} from '@app/api/middleware/ClientFeaturesMiddleware';
 import {ConcurrencyLimitMiddleware} from '@app/api/middleware/ConcurrencyLimitMiddleware';
@@ -27,11 +31,6 @@ import {applyMiddlewareStack} from '@fluxer/hono/src/middleware/MiddlewareStack'
 import {createInfoRequestLogger, requestLogger} from '@fluxer/hono/src/middleware/RequestLogger';
 import {resolveClientIpHeaderName} from '@fluxer/ip_utils/src/ClientIp';
 import type {LoggerInterface} from '@fluxer/logger/src/LoggerInterface';
-
-const WEB_HOST_ALLOWED_ORIGINS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
-	['web.fluxer.app', new Set(['https://web.fluxer.app', 'https://fluxer.com'])],
-	['web.canary.fluxer.app', new Set(['https://web.canary.fluxer.app', 'https://canary.fluxer.com'])],
-]);
 
 interface MiddlewarePipelineOptions {
 	logger: LoggerInterface;
@@ -78,7 +77,6 @@ export function configureMiddleware(routes: HonoApp, options: MiddlewarePipeline
 				HttpHeaders.X_CAPTCHA_ID,
 				HttpHeaders.X_CAPTCHA_TOKEN,
 				HttpHeaders.X_FLUXER_CAPABILITIES,
-				HttpHeaders.X_FLUXER_CLIENT_INSTALLATION_ID,
 				HttpHeaders.X_FLUXER_FEATURES,
 				HttpHeaders.X_FLUXER_PLATFORM,
 				HttpHeaders.X_FLUXER_SUDO_MODE_JWT,
@@ -97,14 +95,18 @@ export function configureMiddleware(routes: HonoApp, options: MiddlewarePipeline
 			skip: ['/_health'],
 		}),
 	);
-	routes.use(RequestErrorTelemetry);
+	if (activityStreamEnabled()) {
+		routes.use(RequestErrorTelemetry);
+	}
+	routes.use(ProductEventContextMiddleware);
+	routes.use(RequestOutcomeMiddleware);
 	routes.use(RequestBodyLimitMiddleware);
 	routes.use(RequestCacheMiddleware);
 	routes.use(ClientFeaturesMiddleware);
 	if (nodeEnv === 'production') {
 		routes.use('*', async (ctx, next) => {
-			const allowedOrigins = WEB_HOST_ALLOWED_ORIGINS.get(ctx.req.header('host') ?? '');
-			if (ctx.req.method !== 'GET' && allowedOrigins !== undefined) {
+			const allowedOrigins = allowedOriginsForLegacyHost(ctx.req.header('host') ?? '');
+			if (ctx.req.method !== 'GET' && allowedOrigins !== null) {
 				const origin = ctx.req.header('origin');
 				if (!origin || !allowedOrigins.has(origin)) {
 					throw new InvalidApiOriginError();
@@ -125,7 +127,9 @@ export function configureMiddleware(routes: HonoApp, options: MiddlewarePipeline
 	}
 	routes.use(AuditLogMiddleware);
 	routes.use(RequireClientIpMiddleware());
-	routes.use(ActivityContextMiddleware);
+	if (activityStreamEnabled()) {
+		routes.use(ActivityContextMiddleware);
+	}
 	routes.use(ServiceMiddleware);
 	routes.use(UserMiddleware);
 	routes.use(DateOfBirthGateMiddleware);

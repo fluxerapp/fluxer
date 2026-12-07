@@ -107,6 +107,7 @@ async fn resolve_html(ctx: &ResolveContext<'_>) -> anyhow::Result<ResolverResult
         nsfw_mode: ctx.nsfw_mode,
         media_proxy: ctx.media_proxy,
         self_hosted: ctx.self_hosted,
+        hosted_media_base: ctx.hosted_media_base.clone(),
         youtube_api_key: ctx.youtube_api_key.clone(),
         klipy_api_key: ctx.klipy_api_key.clone(),
         activity_pub_signer: ctx.activity_pub_signer.clone(),

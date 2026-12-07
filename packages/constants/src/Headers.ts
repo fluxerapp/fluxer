@@ -18,7 +18,6 @@ export const Headers = {
 	X_CONTENT_TYPE_OPTIONS: 'X-Content-Type-Options',
 	X_FRAME_OPTIONS: 'X-Frame-Options',
 	X_FLUXER_CAPABILITIES: 'X-Fluxer-Capabilities',
-	X_FLUXER_CLIENT_INSTALLATION_ID: 'X-Fluxer-Client-Installation-ID',
 	X_FLUXER_FEATURES: 'X-Fluxer-Features',
 	X_FLUXER_PLATFORM: 'X-Fluxer-Platform',
 	X_FLUXER_SUDO_MODE_JWT: 'X-Fluxer-Sudo-Mode-JWT',

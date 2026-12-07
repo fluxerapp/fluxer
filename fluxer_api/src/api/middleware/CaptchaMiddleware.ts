@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createHmac} from 'node:crypto';
+import {AdminRepository} from '@app/api/admin/AdminRepository';
 import {Config} from '@app/api/Config';
 import {sharedListHas} from '@app/api/infrastructure/activity/SharedLists';
 import {usesUsernameSignIn} from '@app/api/instance/AccountIdentityModeCache';
@@ -18,6 +19,13 @@ import {type CaptchaConfig, isCaptchaActive} from '@fluxer/schema/src/domains/ad
 import {AltchaProvider} from '@pkgs/captcha/src/providers/AltchaProvider';
 import type {Context} from 'hono';
 import {createMiddleware} from 'hono/factory';
+
+const adminRepository = new AdminRepository();
+
+async function isTrustedEmailDomain(email: string | null | undefined): Promise<boolean> {
+	const domain = extractEmailDomain(email);
+	return domain !== null && (await adminRepository.isTrustedEmailDomain(domain));
+}
 
 const ALTCHA_SPENT_CHALLENGE_KEY_PREFIX = 'captcha:altcha:spent:';
 const TEST_ENABLE_CAPTCHA_HEADER = 'x-fluxer-test-enable-captcha';
@@ -93,6 +101,7 @@ export async function verifyCaptchaToken(ctx: Context<HonoEnv>, escalationSteps 
 	if (!isCaptchaActive(config)) return false;
 	const user = ctx.get('user') as User | undefined;
 	if (sharedListHas('email_domain_exempt', extractEmailDomain(user?.email))) return false;
+	if (await isTrustedEmailDomain(user?.email)) return false;
 	if (userHasCaptchaExemptFlag(user)) return false;
 	if (await requestUserHasCaptchaExemptFlag(ctx)) return false;
 	const altcha = createAltchaProvider(config);

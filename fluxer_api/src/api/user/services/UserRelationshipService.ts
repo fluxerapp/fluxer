@@ -4,6 +4,7 @@ import type {ApiContext} from '@app/api/ApiContext';
 import type {UserID} from '@app/api/BrandedTypes';
 import {isSyntheticUserId} from '@app/api/constants/Core';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {usesUniqueUsernames} from '@app/api/instance/AccountIdentityModeCache';
@@ -51,6 +52,7 @@ function emitUserBlocked(userId: UserID, targetId: UserID): void {
 		blocker_id: userId.toString(),
 		blocked_id: targetId.toString(),
 	});
+	emitProductEvent('relationship.blocked', {user_id: userId.toString(), target_id: targetId.toString()});
 }
 
 function emitFriendRequest(userId: UserID, targetId: UserID, delivered: boolean): void {
@@ -59,6 +61,7 @@ function emitFriendRequest(userId: UserID, targetId: UserID, delivered: boolean)
 		target_id: targetId.toString(),
 		delivered,
 	});
+	emitProductEvent('relationship.requested', {user_id: userId.toString(), target_id: targetId.toString()});
 }
 
 export class UserRelationshipService {

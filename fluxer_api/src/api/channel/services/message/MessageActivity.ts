@@ -2,6 +2,7 @@
 
 import {createInviteCode, type GuildID, type UserID} from '@app/api/BrandedTypes';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
+import {activityStreamEnabled} from '@app/api/infrastructure/activity/ActivityStreamSetting';
 import type {AttachmentMeta} from '@app/api/infrastructure/activity/Contract.generated';
 import {Logger} from '@app/api/Logger';
 import {getGuildRepository, getInviteRepository} from '@app/api/middleware/ServiceSingletons';
@@ -142,12 +143,14 @@ async function buildAndEmit(
 }
 
 export function emitMessageCreated(params: MessageCreatedActivity): void {
+	if (!activityStreamEnabled()) return;
 	void buildAndEmit('message_created', params).catch((error: unknown) => {
 		Logger.debug({error}, 'Message activity event could not be built');
 	});
 }
 
 export function emitMessageUpdated(params: MessageCreatedActivity): void {
+	if (!activityStreamEnabled()) return;
 	void buildAndEmit('message_updated', params).catch((error: unknown) => {
 		Logger.debug({error}, 'Message activity event could not be built');
 	});

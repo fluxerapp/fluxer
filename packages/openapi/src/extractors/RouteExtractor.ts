@@ -38,8 +38,8 @@ const MetadataStatusCode = z.int().min(100).max(599);
 const MetadataSecurityScheme = z.enum(['botToken', 'oauth2Token', 'bearerToken', 'sessionToken', 'adminApiKey']);
 const RouteMetadata = z.strictObject({
 	operationId: z.string().regex(/^[a-z][a-z0-9_]*$/),
-	summary: z.string().min(1),
-	description: z.string(),
+	summary: z.string().min(1).optional(),
+	description: z.string().optional(),
 	responseSchema: z.string().min(1).nullable(),
 	acceptedResponseSchema: z.string().min(1).optional(),
 	responseContentType: z.string().optional(),

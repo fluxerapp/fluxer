@@ -342,6 +342,7 @@ export interface MasterConfig {
 		};
 		blocklist_feeds: {
 			enabled?: boolean;
+			bucket?: string;
 		};
 		breached_password_check: {
 			enabled?: boolean;

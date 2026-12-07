@@ -2,14 +2,12 @@
 
 import type {StoredAccount} from '@app/features/auth/state/AccountStorageContract';
 import {isIOSMobileOrTabletUserAgent} from '@app/features/platform/notifications/NotificationAlertOptions';
+import {OFFICIAL_LEGACY_WEB_ORIGINS} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import type {DomainMigrationDiscoveryResponse} from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
 import {experimentBucket} from '@fluxer/schema/src/domains/experiment/ExperimentBucket';
 
-export const DOMAIN_MIGRATION_SOURCE_TO_TARGET: Readonly<Record<string, string>> = {
-	'https://web.fluxer.app': 'https://fluxer.com',
-	'https://web.canary.fluxer.app': 'https://canary.fluxer.com',
-};
+export const DOMAIN_MIGRATION_SOURCE_TO_TARGET: Readonly<Record<string, string>> = OFFICIAL_LEGACY_WEB_ORIGINS;
 
 const DOMAIN_MIGRATION_TARGET_TO_SOURCE: Readonly<Record<string, string>> = Object.fromEntries(
 	Object.entries(DOMAIN_MIGRATION_SOURCE_TO_TARGET).map(([source, target]) => [target, source]),

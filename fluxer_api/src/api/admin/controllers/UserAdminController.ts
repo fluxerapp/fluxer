@@ -6,6 +6,7 @@ import {mapUserToAdminResponse} from '@app/api/admin/models/UserTypes';
 import {createSignInLink} from '@app/api/auth/SignInLinks';
 import {createUserID} from '@app/api/BrandedTypes';
 import {enforcementActor} from '@app/api/enforcement/EnforcementActor';
+import {withAccountChangeSource} from '@app/api/infrastructure/activity/ActivityMeta';
 import {
 	RequireEmailAccountIdentity,
 	RequireUsernameAccountIdentity,
@@ -49,9 +50,11 @@ import {
 	AdminUserFlagsUpdateRequest,
 	AdminUserGuildListQuery,
 	AdminUserListQuery,
+	AdminUserMessageDeletionRequest,
 	AdminUserPremiumFlagsUpdateRequest,
 	AdminUserRelationshipCategoryQuery,
 	AdminUserRelationshipParam,
+	AdminUserRestrictionsRequest,
 	AdminUserSystemStatusRequest,
 	AdminUsersMeResponse,
 	AdminUserTraitsRequest,
@@ -1230,6 +1233,46 @@ export function UserAdminController(app: HonoApp) {
 						ctx.req.valid('json'),
 						enforcementActor(ctx),
 					),
+			);
+		},
+	);
+	app.post(
+		'/admin/users/:user_id/message-deletion',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
+		requireAdminACL(AdminACLs.MESSAGE_SHRED),
+		Validator('param', UserIdParam),
+		Validator('json', AdminUserMessageDeletionRequest),
+		async (ctx) => {
+			const {user_id: userId} = ctx.req.valid('param');
+			return ctx.json(
+				await withAccountChangeSource('action', () =>
+					ctx
+						.get('adminService')
+						.restrictionService.scheduleMessageDeletion(createUserID(userId), ctx.req.valid('json'), {
+							adminUserId: ctx.get('adminUserId'),
+							auditLogReason: ctx.get('auditLogReason'),
+							acls: ctx.get('adminUserAcls'),
+						}),
+				),
+			);
+		},
+	);
+	app.patch(
+		'/admin/users/:user_id/restrictions',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
+		requireAdminACL(AdminACLs.USER_UPDATE_FLAGS),
+		Validator('param', UserIdParam),
+		Validator('json', AdminUserRestrictionsRequest),
+		async (ctx) => {
+			const {user_id: userId} = ctx.req.valid('param');
+			return ctx.json(
+				await withAccountChangeSource('action', () =>
+					ctx.get('adminService').restrictionService.updateRestrictions(createUserID(userId), ctx.req.valid('json'), {
+						adminUserId: ctx.get('adminUserId'),
+						auditLogReason: ctx.get('auditLogReason'),
+						acls: ctx.get('adminUserAcls'),
+					}),
+				),
 			);
 		},
 	);
