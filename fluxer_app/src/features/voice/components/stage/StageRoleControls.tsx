@@ -2,6 +2,7 @@
 
 import type {Channel} from '@app/features/channel/models/Channel';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import * as StageCommands from '@app/features/voice/commands/StageCommands';
@@ -12,6 +13,7 @@ import {
 	CANCEL_REQUEST_DESCRIPTOR,
 	LEAVE_THE_STAGE_DESCRIPTOR,
 	RAISE_HAND_DISABLED_DESCRIPTOR,
+	RAISE_HAND_NOT_LIVE_DESCRIPTOR,
 	REQUEST_TO_SPEAK_DESCRIPTOR,
 	SPEAK_ON_STAGE_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
@@ -47,13 +49,12 @@ function RoleButton({
 			<FocusRing offset={-2} data-flx="voice.stage.stage-role-controls.role-button.focus-ring">
 				<button
 					type="button"
-					className={clsx(className, active && activeClassName, disabled && 'disabled')}
-					disabled={pending}
+					className={clsx(className, active && activeClassName)}
 					aria-disabled={disabled || undefined}
 					aria-busy={pending || undefined}
 					aria-label={label}
 					aria-pressed={active}
-					onClick={disabled ? undefined : onClick}
+					onClick={pending ? undefined : onClick}
 					data-flx="voice.stage.stage-role-controls.role-button.click"
 				>
 					{icon}
@@ -156,20 +157,20 @@ export const StageHandButton = observer(function StageHandButton({
 	}
 	const live = StageChannels.getShownInstance(channel.id) !== null;
 	const allowed = live && canRequestToSpeak(channel);
+	let label = i18n._(REQUEST_TO_SPEAK_DESCRIPTOR);
+	if (!live) label = i18n._(RAISE_HAND_NOT_LIVE_DESCRIPTOR);
+	else if (!allowed) label = i18n._(RAISE_HAND_DISABLED_DESCRIPTOR);
 	return (
 		<RoleButton
 			{...shared}
 			icon={
 				<HandPalmIcon weight="fill" className={iconClassName} data-flx="voice.stage.stage-role-controls.hand-icon--2" />
 			}
-			label={
-				live && !canRequestToSpeak(channel)
-					? i18n._(RAISE_HAND_DISABLED_DESCRIPTOR)
-					: i18n._(REQUEST_TO_SPEAK_DESCRIPTOR)
-			}
+			label={label}
 			disabled={!allowed}
 			onClick={() => {
-				if (StageChannels.isLive(channel.id)) run(() => StageCommands.raiseHand(guildId, channel.id));
+				if (!allowed) ToastCommands.createToast({type: 'info', children: label});
+				else if (StageChannels.isLive(channel.id)) run(() => StageCommands.raiseHand(guildId, channel.id));
 			}}
 			data-flx="voice.stage.stage-role-controls.raise-hand"
 		/>

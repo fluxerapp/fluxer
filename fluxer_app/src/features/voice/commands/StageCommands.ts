@@ -54,12 +54,24 @@ const STAGE_REQUEST_CLOCK_DESCRIPTOR = msg({
 		'Toast shown when raising a hand in a stage fails because the time sent from the device is far in the future.',
 });
 
+const HAND_RAISED_DESCRIPTOR = msg({
+	message: 'Hand raised. A stage moderator can invite you to speak.',
+	comment: 'Toast shown right after a stage listener raises their hand while a stage moderator is in the stage.',
+});
+const HAND_RAISED_NO_MODERATOR_DESCRIPTOR = msg({
+	message: 'Hand raised. No stage moderator is here right now.',
+	comment:
+		'Toast shown right after a stage listener raises their hand while nobody who can invite them to speak is in the stage.',
+});
+
+const HAND_RAISED_TOAST_MS = 5000;
 const SELF_ACTION_WINDOW_MS = 10_000;
 const STAGE_START_CONNECT_TIMEOUT_MS = 15_000;
 const STAGE_START_PROMOTE_TIMEOUT_MS = 2_000;
 const STAGE_START_LISTED_TIMEOUT_MS = 2_000;
 const STAGE_START_COUNT_SETTLE_MS = 4_000;
 let expectedSelfRole: {role: StageRole; at: number} | null = null;
+let raisedHandToast: string | null = null;
 
 function resolveStageErrorMessage(code: string | undefined): MessageDescriptor {
 	switch (code) {
@@ -287,11 +299,22 @@ function patchMemberVoiceState(guildId: string, userId: string, body: Record<str
 }
 
 export function raiseHand(guildId: string, channelId: string): Promise<boolean> {
-	return runStageAction(
+	const result = runStageAction(
 		'raise',
 		() => patchOwnVoiceState(guildId, {channel_id: channelId, request_to_speak_timestamp: new Date().toISOString()}),
 		ownMove(guildId, channelId, 'requesting'),
 	);
+	const message = StageChannels.hasModeratorHere(guildId, channelId)
+		? HAND_RAISED_DESCRIPTOR
+		: HAND_RAISED_NO_MODERATOR_DESCRIPTOR;
+	raisedHandToast = ToastCommands.createToast({type: 'info', timeout: HAND_RAISED_TOAST_MS, children: i18n._(message)});
+	return result;
+}
+
+export function clearRaisedHandToast(): void {
+	if (raisedHandToast === null) return;
+	ToastCommands.destroyToast(raisedHandToast);
+	raisedHandToast = null;
 }
 
 export function lowerHand(guildId: string, channelId: string): Promise<boolean> {

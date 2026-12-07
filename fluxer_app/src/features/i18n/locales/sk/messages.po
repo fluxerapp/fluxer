@@ -19287,6 +19287,16 @@ msgstr "Zoskupovanie"
 msgid "H.265 (requires opt-in)"
 msgstr "H.265 (treba zapnúť)"
 
+#. Toast shown right after a stage listener raises their hand while a stage moderator is in the stage.
+#: src/features/voice/commands/StageCommands.ts
+msgid "Hand raised. A stage moderator can invite you to speak."
+msgstr "Ruka je zdvihnutá. Moderátor pódia ťa môže pozvať, aby si prehovoril."
+
+#. Toast shown right after a stage listener raises their hand while nobody who can invite them to speak is in the stage.
+#: src/features/voice/commands/StageCommands.ts
+msgid "Hand raised. No stage moderator is here right now."
+msgstr "Ruka je zdvihnutá. Momentálne tu nie je žiadny moderátor pódia."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
@@ -45330,6 +45340,11 @@ msgstr "Tmavý alebo svetlý motív si môžeš vybrať a farby aj rýchle CSS z
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "You can pick up to {count} tags."
 msgstr "Môžeš vybrať najviac {count} štítkov."
+
+#. Tooltip and toast for the hand button of a stage listener while nobody has started the stage yet. Hands can only be raised in a live stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You can raise your hand once the stage is live."
+msgstr "Ruku môžeš zdvihnúť, keď bude pódium naživo."
 
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "You can refund again after {cooldownEndsOn}. Contact support for billing issues."

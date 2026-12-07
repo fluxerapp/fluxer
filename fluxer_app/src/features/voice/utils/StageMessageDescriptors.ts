@@ -241,6 +241,11 @@ export const RAISE_HAND_DISABLED_DESCRIPTOR = msg({
 	comment:
 		'Tooltip of the disabled hand button for a stage listener when the moderators do not allow requests to speak.',
 });
+export const RAISE_HAND_NOT_LIVE_DESCRIPTOR = msg({
+	message: 'You can raise your hand once the stage is live.',
+	comment:
+		'Tooltip and toast for the hand button of a stage listener while nobody has started the stage yet. Hands can only be raised in a live stage.',
+});
 export const LEAVE_THE_STAGE_DESCRIPTOR = msg({
 	message: 'Leave the stage',
 	comment:

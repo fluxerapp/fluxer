@@ -1032,7 +1032,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 				<StageRoleControls
 					channel={stageChannel}
 					role={stageRole}
-					className={clsx(styles.button, styles.buttonMoreOptions)}
+					className={styles.button}
 					activeClassName={styles.buttonCameraOn}
 					iconClassName={styles.icon}
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-role-controls"
@@ -1046,7 +1046,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					<StageHandButton
 						channel={stageChannel}
 						role={stageRole}
-						className={clsx(styles.button, styles.buttonMoreOptions)}
+						className={styles.button}
 						activeClassName={styles.buttonCameraOn}
 						iconClassName={styles.icon}
 						data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-hand-button"

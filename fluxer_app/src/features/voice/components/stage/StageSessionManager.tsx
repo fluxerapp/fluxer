@@ -14,6 +14,7 @@ import {useVoiceParticipantAvatarEntries} from '@app/features/voice/components/V
 import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import StageChannels from '@app/features/voice/state/StageChannels';
+import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import {postRaiseHandLine, retireRaiseHandLines} from '@app/features/voice/state/StageRaiseHandLines';
 import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import StageWaitingMusic, {type StageMusicSilence} from '@app/features/voice/state/StageWaitingMusic';
@@ -72,6 +73,7 @@ export const StageSessionManager = observer(function StageSessionManager() {
 	const stage = channel?.isStage() && guildId ? channel : null;
 	const localState = stage ? VoiceRuntime.getCurrentUserVoiceState(guildId) : null;
 	const role = stage && localState?.channel_id === stage.id ? resolveStageRole(localState) : null;
+	const handRaised = role !== null && StageOptimisticRoles.roleOf(localState) === 'requesting';
 	const previous = useRef<{channelId: string; role: StageRole} | null>(null);
 	const inviteShown = useRef<string | null>(null);
 	const seenHands = useRef<{channelId: string; users: Set<string>} | null>(null);
@@ -133,6 +135,9 @@ export const StageSessionManager = observer(function StageSessionManager() {
 			if (!last.users.has(userId)) postRaiseHandLine(stage.id, userId);
 		}
 	}, [moderating, raisedKey, stage]);
+	useEffect(() => {
+		if (!handRaised) StageCommands.clearRaisedHandToast();
+	}, [handRaised]);
 	useEffect(() => {
 		StageChannels.setJoinedStage(stage ? guildId : null, stage?.id ?? null);
 	}, [guildId, stage]);

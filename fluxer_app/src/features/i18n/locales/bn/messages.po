@@ -19287,6 +19287,16 @@ msgstr "গ্রুপিং"
 msgid "H.265 (requires opt-in)"
 msgstr "H.265 (চালু করে নিতে হবে)"
 
+#. Toast shown right after a stage listener raises their hand while a stage moderator is in the stage.
+#: src/features/voice/commands/StageCommands.ts
+msgid "Hand raised. A stage moderator can invite you to speak."
+msgstr "হাত তোলা হয়েছে। একজন স্টেজ মডারেটর আপনাকে কথা বলার আমন্ত্রণ জানাতে পারেন।"
+
+#. Toast shown right after a stage listener raises their hand while nobody who can invite them to speak is in the stage.
+#: src/features/voice/commands/StageCommands.ts
+msgid "Hand raised. No stage moderator is here right now."
+msgstr "হাত তোলা হয়েছে। এই মুহূর্তে এখানে কোনো স্টেজ মডারেটর নেই।"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
@@ -45330,6 +45340,11 @@ msgstr "<0><1>“থিম”</1></0>-এ ডার্ক বা লাইট �
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "You can pick up to {count} tags."
 msgstr "সর্বোচ্চ {count}টি ট্যাগ বেছে নিতে পারবেন।"
+
+#. Tooltip and toast for the hand button of a stage listener while nobody has started the stage yet. Hands can only be raised in a live stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You can raise your hand once the stage is live."
+msgstr "স্টেজ লাইভ হলে আপনি হাত তুলতে পারবেন।"
 
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "You can refund again after {cooldownEndsOn}. Contact support for billing issues."
