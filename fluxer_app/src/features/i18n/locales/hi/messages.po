@@ -4892,11 +4892,6 @@ msgstr "माइक्रोफ़ोन का एक्सेस दें"
 msgid "Allow people to preview this community before joining"
 msgstr "लोगों को जुड़ने से पहले इस कम्युनिटी का प्रीव्यू देखने दें"
 
-#. Settings search entry description. One-line summary of what the settings search entry controls.
-#: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
-msgid "Allow pressing Escape to exit keyboard navigation mode"
-msgstr "कीबोर्ड नेविगेशन मोड से बाहर निकलने के लिए Escape दबाने की अनुमति दें"
-
 #. Toggle label that allows role mentions in notifications.
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Allow role mentions"
@@ -16482,28 +16477,11 @@ msgstr "LaTeX रेंडर करने में गड़बड़ी: {err
 
 #. Keyboard key label for canceling a mass-mention warning.
 #. Keyboard shortcut keycap label for Escape. Keep the abbreviation compact.
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/MentionEveryonePopout.tsx
 #: src/features/input/utils/KeybindUtils.ts
 #: src/features/ui/keybind_hint/KeybindHint.tsx
-#: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Esc"
 msgstr "Esc"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Escape"
-msgstr "एस्केप"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Escape key"
-msgstr "एस्केप कुंजी"
-
-#. Settings search entry label. Names the settings search entry in the settings UI.
-#: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Escape key exits keyboard mode"
-msgstr "एस्केप कुंजी कीबोर्ड मोड से बाहर निकालती है"
 
 #: src/features/channel/components/EditingMessageInput.tsx
 msgid "Escape to <0><1>cancel</1></0>"
@@ -16644,11 +16622,6 @@ msgstr "बाहर निकलें"
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Exit fullscreen"
 msgstr "फ़ुलस्क्रीन से बाहर निकलें"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
-msgid "Exit keyboard mode"
-msgstr "कीबोर्ड मोड से बाहर निकलें"
 
 #. Tooltip / aria label on the picture-in-picture toggle in the media player (currently in PiP).
 #: src/features/voice/components/media_player/components/MediaPipButton.tsx
