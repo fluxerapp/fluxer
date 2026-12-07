@@ -69,7 +69,6 @@ import {
 	useIntersection,
 	useScreenShareAudioPublication,
 	useScreenShareViewerDemand,
-	useScreensharePreviewUploader,
 	useScreenshareWatchSubscription,
 	useTileContextMenuActive,
 } from '@app/features/voice/components/voice_participant_tile/hooks';
@@ -358,8 +357,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	});
 	const callId = MediaEngine.connectionId ?? '';
 	const streamKey = useMemo(() => getStreamKey(guildId, channelId, connectionId), [guildId, channelId, connectionId]);
-	const {viewerIds, viewerUsers, spectatorEntries} = useStreamSpectators(isScreenShare ? streamKey : '', userId);
-	const hasSpectatorDemand = viewerIds.length > 0;
+	const {viewerUsers, spectatorEntries} = useStreamSpectators(isScreenShare ? streamKey : '', userId);
 	const isCameraTile = isCameraSource(trackRef.source);
 	const isMirroredOwnCamera = isCameraTile && isLocalParticipant && VoiceSettings.mirrorCamera;
 	const cameraLocallyDisabled = callId !== '' && isCameraTile && CallMediaPrefs.isVideoDisabled(callId, identity);
@@ -893,11 +891,6 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		!isFocusedPlaceholderTile && isActuallySpeaking && !isScreenShare && !isAvatarOnlyTile;
 	const isActiveLocalScreenShareConnection =
 		MediaEngine.connected && MediaEngine.connectionId === connectionId && MediaEngine.channelId === channelId;
-	const shouldUploadOwnScreenSharePreview =
-		isOwnScreenShare &&
-		!isFocusedPlaceholderTile &&
-		isActiveLocalScreenShareConnection &&
-		LocalVoiceState.getSelfStream();
 	const showOwnScreenShareCapturePaused =
 		isOwnScreenShare &&
 		!isFocusedPlaceholderTile &&
@@ -905,14 +898,6 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		isActiveLocalScreenShareConnection &&
 		LocalVoiceState.getSelfStream() &&
 		MediaEngine.isScreenShareCapturePaused;
-	useScreensharePreviewUploader(
-		shouldUploadOwnScreenSharePreview,
-		streamKey,
-		channelId,
-		videoRef,
-		frozenFrameUrl,
-		hasSpectatorDemand,
-	);
 	const mediaNode = useMemo(() => {
 		if (isFocusedPlaceholderTile) {
 			if (isScreenShare) {
