@@ -11,11 +11,14 @@ const SUB_FRAME_RESOURCE_TYPE = 'subFrame';
 
 const REFERER_REQUEST_HEADER = 'Referer';
 const REFERER_HEADER_NAME_LOWERCASE = 'referer';
-const YOUTUBE_EMBED_FRAME_ORIGIN = 'https://www.youtube.com';
+const YOUTUBE_EMBED_FRAME_ORIGINS: ReadonlyArray<string> = [
+	'https://www.youtube-nocookie.com',
+	'https://www.youtube.com',
+];
 const YOUTUBE_EMBED_FRAME_PATH_PREFIX = '/embed/';
 const DESKTOP_RUNTIME_SECURITY_REQUEST_URL_PATTERNS = [
 	`${DESKTOP_APP_SCHEME}://*/*`,
-	`${YOUTUBE_EMBED_FRAME_ORIGIN}${YOUTUBE_EMBED_FRAME_PATH_PREFIX}*`,
+	...YOUTUBE_EMBED_FRAME_ORIGINS.map((origin) => `${origin}${YOUTUBE_EMBED_FRAME_PATH_PREFIX}*`),
 ];
 
 interface DesktopRuntimeSecurityLogger {
@@ -197,7 +200,8 @@ function embedFrameReferrer(): string {
 
 function isYouTubeEmbedFrameURL(value: string): boolean {
 	const url = parseURL(value);
-	if (url == null || originOf(value) !== YOUTUBE_EMBED_FRAME_ORIGIN) {
+	const origin = originOf(value);
+	if (url == null || origin === null || !YOUTUBE_EMBED_FRAME_ORIGINS.includes(origin)) {
 		return false;
 	}
 	return url.pathname.startsWith(YOUTUBE_EMBED_FRAME_PATH_PREFIX);

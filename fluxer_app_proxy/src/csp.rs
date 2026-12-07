@@ -98,10 +98,7 @@ pub struct RuntimeCspSources {
     pub s3_fallback_uploads_endpoint: Option<HttpEndpoint>,
 }
 
-const FRAME_SOURCES: &[&str] = &[
-    "https://www.youtube.com/embed/",
-    "https://www.youtube.com/s/player/",
-];
+const FRAME_SOURCES: &[&str] = &["https://www.youtube-nocookie.com/embed/"];
 
 const IMAGE_SOURCES: &[&str] = &["https://i.ytimg.com", "https://*.youtube.com"];
 
