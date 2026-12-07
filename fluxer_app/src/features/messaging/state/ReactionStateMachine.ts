@@ -163,19 +163,6 @@ function removeAllFromMap(map: ReactionMap): ReactionMap {
 	return emptyMap();
 }
 
-function countHydrationTombstones(
-	removedReactors: ReadonlySet<string>,
-	wireMe: boolean,
-	currentUserId?: string | null,
-): number {
-	if (removedReactors.size === 0) return 0;
-	let count = removedReactors.size;
-	if (currentUserId != null && removedReactors.has(currentUserId) && !wireMe) {
-		count -= 1;
-	}
-	return count;
-}
-
 function hydrateMap(
 	map: ReactionMap,
 	wire: ReadonlyArray<MessageReaction> | null | undefined,
@@ -205,9 +192,9 @@ function hydrateMap(
 		for (const userId of prev.knownReactors) {
 			if (!prev.removedReactors.has(userId)) reactors.add(userId);
 		}
-		const hydrationTombstones = countHydrationTombstones(prev.removedReactors, wireMe, currentUserId);
-		const count = Math.max(clamp(wireCount - hydrationTombstones), reactors.size);
 		const currentUserWasRemoved = currentUserId != null && prev.removedReactors.has(currentUserId);
+		const pendingCurrentUserRemoval = currentUserWasRemoved && wireMe ? 1 : 0;
+		const count = Math.max(clamp(wireCount - pendingCurrentUserRemoval), reactors.size);
 		next.set(key, {
 			emoji: reaction.emoji,
 			count,
