@@ -30,7 +30,7 @@ fn has_ghost(user: Int) -> Bool {
 }
 
 pub fn remote_interest_survives_owned_presence_stop_test() {
-  let user = 7_600_000_000_000_001
+  let user = 7_601_000_000_000_001
   to_registry(user, registry.InterestAdd(ghost(), [user], None))
   scn.wait_until(fn() { has_ghost(user) }, 1000) |> should.be_true
   let session = scn.fake_session(user, 1)
@@ -47,8 +47,8 @@ pub fn remote_interest_survives_owned_presence_stop_test() {
 }
 
 pub fn unreachable_interest_does_not_block_local_delivery_test() {
-  let user = 7_600_000_000_000_002
-  let guild = 7_600_000_000_000_902
+  let user = 7_601_000_000_000_002
+  let guild = 7_601_000_000_000_902
   to_registry(user, registry.InterestAdd(ghost(), [user], None))
   scn.wait_until(fn() { has_ghost(user) }, 1000) |> should.be_true
   let observer = scn.observe(guild, [user])
@@ -64,7 +64,7 @@ pub fn unreachable_interest_does_not_block_local_delivery_test() {
 }
 
 pub fn topology_rebuild_forgets_interest_from_departed_node_test() {
-  let user = 7_600_000_000_000_003
+  let user = 7_601_000_000_000_003
   to_registry(user, registry.InterestAdd(ghost(), [user], None))
   scn.wait_until(fn() { has_ghost(user) }, 1000) |> should.be_true
   to_registry(user, registry.RouteBuilt)
