@@ -591,14 +591,7 @@ export class BillingEmailService {
 			return;
 		}
 		const recipient = invoice && isDonationInvoice(invoice) ? await this.resolveDonor(invoice) : null;
-		const oneTimeDonor =
-			!invoice && intent?.metadata?.is_donation === 'true' && intent.metadata.donation_email
-				? {
-						email: intent.metadata.donation_email,
-						locale: intent.metadata.donation_locale ?? null,
-						timeZone: null,
-					}
-				: null;
+		const oneTimeDonor = !invoice && intent?.metadata?.is_donation === 'true' ? await this.oneTimeDonor(intent) : null;
 		const donor = recipient ?? oneTimeDonor;
 		if (donor) {
 			const creditNote = await this.documents?.issueForRefund(refund, {
@@ -980,6 +973,16 @@ export class BillingEmailService {
 			},
 			`cs:${session.id}`,
 		);
+	}
+
+	private async oneTimeDonor(intent: Stripe.PaymentIntent): Promise<Recipient | null> {
+		const email = intent.metadata.donation_email || (await this.checkoutEmail(intent.id));
+		return email ? {email, locale: intent.metadata.donation_locale ?? null, timeZone: null} : null;
+	}
+
+	private async checkoutEmail(paymentIntentId: string): Promise<string | null> {
+		const sessions = await this.stripe.checkout.sessions.list({payment_intent: paymentIntentId, limit: 1});
+		return sessions.data[0]?.customer_details?.email?.trim().toLowerCase() || null;
 	}
 
 	private async findGiftSession(paymentIntentId: string): Promise<Stripe.Checkout.Session | null> {
