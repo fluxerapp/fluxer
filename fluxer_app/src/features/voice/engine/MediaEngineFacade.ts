@@ -167,7 +167,11 @@ import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {setNativeAudioCaptureBridgeLifecycleBridge} from '@app/features/voice/utils/NativeAudioCaptureBridge';
 import {resolveDisplayShareEnvironment} from '@app/features/voice/utils/ScreenShareEnvironment';
 import {executeScreenShareOperation} from '@app/features/voice/utils/ScreenShareUtils';
-import {isStageSpeakerState, toStoredStageVoiceState} from '@app/features/voice/utils/StageUtils';
+import {
+	isStageSpeakerState,
+	serverKeepsViewerStreamKeys,
+	toStoredStageVoiceState,
+} from '@app/features/voice/utils/StageUtils';
 import {areOrderedStringArraysEqual} from '@app/features/voice/utils/StringArrayUtils';
 import {
 	VOICE_P2P_CONSENT_REQUIRED_DESCRIPTOR,
@@ -1824,17 +1828,23 @@ class MediaEngineFacade extends Store {
 						this.voiceEngineV2Snapshot,
 						this.toEngineGatewayVoiceState(voiceState, guildId),
 					);
-		const projectedVoiceState =
-			isLocalConnection && !shouldApplyIncomingLocalState
-				? {
-						...voiceState,
-						self_mute: LocalVoiceState.getSelfMute(),
-						self_deaf: LocalVoiceState.getSelfDeaf(),
-						self_video: LocalVoiceState.getSelfVideo(),
-						self_stream: LocalVoiceState.getSelfStream(),
-						viewer_stream_keys: LocalVoiceState.getViewerStreamKeys(),
-					}
-				: voiceState;
+		const serverKeepsViewerKeys = serverKeepsViewerStreamKeys(voiceState);
+		const serverKeptViewerKeys =
+			previousConnectionState === null || serverKeepsViewerStreamKeys(previousConnectionState);
+		const adoptServerViewerKeys = shouldApplyIncomingLocalState && serverKeepsViewerKeys && serverKeptViewerKeys;
+		let projectedVoiceState = voiceState;
+		if (isLocalConnection && !shouldApplyIncomingLocalState) {
+			projectedVoiceState = {
+				...voiceState,
+				self_mute: LocalVoiceState.getSelfMute(),
+				self_deaf: LocalVoiceState.getSelfDeaf(),
+				self_video: LocalVoiceState.getSelfVideo(),
+				self_stream: LocalVoiceState.getSelfStream(),
+				viewer_stream_keys: LocalVoiceState.getViewerStreamKeys(),
+			};
+		} else if (isLocalConnection && !adoptServerViewerKeys) {
+			projectedVoiceState = {...voiceState, viewer_stream_keys: LocalVoiceState.getViewerStreamKeys()};
+		}
 		voiceEngineV2AppVoiceStateAdapter.handleGatewayVoiceStateUpdate(guildId, projectedVoiceState);
 		if (!isLocalConnection && voiceEngineV2AppConnectionHostAdapter.connected && voiceState.channel_id) {
 			if (!areOrderedStringArraysEqual(previousViewerStreamKeys, incomingViewerStreamKeys)) {
@@ -1887,13 +1897,20 @@ class MediaEngineFacade extends Store {
 						selfDeaf: applyServerState ? voiceState.self_deaf : undefined,
 						selfVideo: applyServerState ? voiceState.self_video : undefined,
 						selfStream: applyServerState ? voiceState.self_stream : undefined,
-						viewerStreamKeys: applyServerState ? incomingViewerStreamKeys : undefined,
+						viewerStreamKeys: adoptServerViewerKeys ? incomingViewerStreamKeys : undefined,
 					});
 				} finally {
 					this.applyingGatewayVoiceStateEcho = false;
 				}
-				if (applyServerState) {
+				const localViewerStreamKeys = LocalVoiceState.getViewerStreamKeys();
+				if (adoptServerViewerKeys) {
 					replaceWatchedStreamKeys([...incomingViewerStreamKeys], {sync: false});
+				} else if (
+					serverKeepsViewerKeys &&
+					!serverKeptViewerKeys &&
+					!areOrderedStringArraysEqual(localViewerStreamKeys, incomingViewerStreamKeys)
+				) {
+					this.syncLocalVoiceStateWithServer({viewer_stream_keys: localViewerStreamKeys});
 				}
 			}
 			this.applyEngineGatewayEcho(serverPayload ? this.toEngineGatewayVoiceState(voiceState, guildId) : null);
