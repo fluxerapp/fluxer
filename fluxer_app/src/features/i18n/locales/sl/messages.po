@@ -6,7 +6,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Weblate 2026.11.2\n"
 "Language: sl\n"
-"PO-Revision-Date: 2026-12-07 16:05+0000\n"
+"PO-Revision-Date: 2026-12-07 16:42+0000\n"
 "Last-Translator: Revenant <anze.herman2@gmail.com>\n"
 "Language-Team: Slovenian <https://weblate.fluxer.tools/projects/fluxer/app/sl/>\n"
 "Plural-Forms: nplurals=4; plural=n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3;\n"
@@ -13711,32 +13711,32 @@ msgstr "Izbriše hitri CSS teme namizne aplikacije ter vse shranjene teme, sreds
 #. Required checkbox in the Operator Pass checkout dialog when buying one pass. The buyer asks for the certificate PDF to be delivered right after payment, before the statutory withdrawal period ends, and confirms that the right of withdrawal is lost on delivery. Consumer law text, translate faithfully and keep every condition. Withdraw means the consumer right of withdrawal, never taking money out.
 #: src/features/premium/components/operator_pass/checkout/CheckoutAgreeStage.tsx
 msgid "Deliver my certificate now, before the 14-day withdrawal period ends. I understand that I lose my right to withdraw once it's delivered."
-msgstr "Certifikat mi izdajte takoj, še preden se izteče 14-dnevni rok za odstop od pogodbe. Razumem, da z izdajo certifikata izgubim pravico do odstopa od pogodbe."
+msgstr "Potrdilo mi izdajte takoj, še preden se izteče 14-dnevni rok za odstop od pogodbe. Razumem, da z dostavo potrdila izgubim pravico do odstopa od pogodbe."
 
 #. Required checkbox in the Operator Pass checkout dialog when buying one pass from Brazil or in Brazilian reais for a company whose CNPJ the buyer entered. The buyer asks for the certificate PDF to be delivered right after payment and confirms that a purchase for a company with a CNPJ has no right of withdrawal under the Brazilian Consumer Defense Code, unless Brazilian law treats the company as a consumer. CNPJ is the Brazilian company registration number, keep it as is. Consumer law text, translate faithfully and keep every condition. Withdrawal means the consumer right of withdrawal (pt-BR: direito de arrependimento), never taking money out.
 #: src/features/premium/components/operator_pass/checkout/CheckoutAgreeStage.tsx
 msgid "Deliver my certificate now. I'm buying for the company with the CNPJ I entered, and I understand that this purchase has no right of withdrawal, unless Brazilian law treats the company as a consumer."
-msgstr "Certifikat mi izdajte takoj. Nakup opravljam za podjetje z vneseno številko CNPJ in razumem, da pri tem nakupu nimam pravice do odstopa od pogodbe, razen če brazilska zakonodaja podjetje obravnava kot potrošnika."
+msgstr "Potrdilo mi izdajte takoj. Nakup opravljam za podjetje z vneseno številko CNPJ in razumem, da pri tem nakupu nimam pravice do odstopa od pogodbe, razen če brazilska zakonodaja podjetje obravnava kot potrošnika."
 
 #. Required checkbox in the Operator Pass checkout dialog when buying one pass from Brazil or in Brazilian reais. The buyer asks for the certificate PDF to be delivered right after payment. A buyer who has a billing address in Brazil or pays in reais (the Brazilian currency) keeps the right to withdraw for {days} days after delivery. A buyer who enters the CNPJ of a company sees a different text, so this one never needs a business exception. The billing address is not where the buyer happens to be. Nothing in this text takes the right away from anyone, so never add a sentence about losing it. Consumer law text, translate faithfully and keep every condition. Withdraw means the consumer right of withdrawal (pt-BR: desistir), never taking money out.
 #: src/features/premium/components/operator_pass/checkout/CheckoutAgreeStage.tsx
 msgid "Deliver my certificate now. If I have a billing address in Brazil or pay in reais, I can still withdraw within {days, plural, one {# day} other {# days}} of delivery and get a full refund."
-msgstr "Certifikat mi izdajte takoj. Če imam naslov za izstavitev računa v Braziliji ali plačujem v realih, lahko od nakupa še vedno odstopim v {days, plural, one {# dnevu} two {# dneh} few {# dneh} other {# dneh}} od izdaje in dobim celotno kupnino nazaj."
+msgstr "Potrdilo mi izdajte takoj. Če imam naslov za izstavitev računa v Braziliji ali plačujem v realih, lahko še vedno odstopim od nakupa v roku {days, plural, one {# dneva} two {# dni} few {# dni} other {# dni}} od dostave in prejmem celotno povračilo."
 
 #. Required checkbox in the Operator Pass checkout dialog when buying more than one pass. The buyer asks for the certificate PDF pages to be delivered right after payment, before the statutory withdrawal period ends, and confirms that the right of withdrawal is lost on delivery. Consumer law text, translate faithfully and keep every condition. Withdraw means the consumer right of withdrawal, never taking money out.
 #: src/features/premium/components/operator_pass/checkout/CheckoutAgreeStage.tsx
 msgid "Deliver my certificates now, before the 14-day withdrawal period ends. I understand that I lose my right to withdraw once they're delivered."
-msgstr "Certifikate mi izdajte takoj, še preden se izteče 14-dnevni rok za odstop od pogodbe. Razumem, da z izdajo certifikatov izgubim pravico do odstopa od pogodbe."
+msgstr "Potrdila mi izdajte takoj, še preden se izteče 14-dnevni rok za odstop od pogodbe. Razumem, da z dostavo potrdil izgubim pravico do odstopa od pogodbe."
 
 #. Required checkbox in the Operator Pass checkout dialog when buying more than one pass from Brazil or in Brazilian reais for a company whose CNPJ the buyer entered. The buyer asks for the certificate PDF pages to be delivered right after payment and confirms that a purchase for a company with a CNPJ has no right of withdrawal under the Brazilian Consumer Defense Code, unless Brazilian law treats the company as a consumer. CNPJ is the Brazilian company registration number, keep it as is. Consumer law text, translate faithfully and keep every condition. Withdrawal means the consumer right of withdrawal (pt-BR: direito de arrependimento), never taking money out.
 #: src/features/premium/components/operator_pass/checkout/CheckoutAgreeStage.tsx
 msgid "Deliver my certificates now. I'm buying for the company with the CNPJ I entered, and I understand that this purchase has no right of withdrawal, unless Brazilian law treats the company as a consumer."
-msgstr "Certifikate mi izdajte takoj. Nakup opravljam za podjetje z vneseno številko CNPJ in razumem, da pri tem nakupu nimam pravice do odstopa od pogodbe, razen če brazilska zakonodaja podjetje obravnava kot potrošnika."
+msgstr "Potrdila mi izdajte takoj. Nakup opravljam za podjetje z vneseno številko CNPJ in razumem, da pri tem nakupu nimam pravice do odstopa od pogodbe, razen če brazilska zakonodaja podjetje obravnava kot potrošnika."
 
 #. Required checkbox in the Operator Pass checkout dialog when buying more than one pass from Brazil or in Brazilian reais. The buyer asks for the certificate PDF pages to be delivered right after payment. A buyer who has a billing address in Brazil or pays in reais (the Brazilian currency) keeps the right to withdraw from each pass for {days} days after delivery. A buyer who enters the CNPJ of a company sees a different text, so this one never needs a business exception. The billing address is not where the buyer happens to be. Nothing in this text takes the right away from anyone, so never add a sentence about losing it. Consumer law text, translate faithfully and keep every condition. Withdraw means the consumer right of withdrawal (pt-BR: desistir), never taking money out.
 #: src/features/premium/components/operator_pass/checkout/CheckoutAgreeStage.tsx
 msgid "Deliver my certificates now. If I have a billing address in Brazil or pay in reais, I can still withdraw from each pass within {days, plural, one {# day} other {# days}} of delivery and get a full refund."
-msgstr "Certifikate mi izdajte takoj. Če imam naslov za izstavitev računa v Braziliji ali plačujem v realih, lahko od nakupa posamezne prepustnice še vedno odstopim v {days, plural, one {# dnevu} two {# dneh} few {# dneh} other {# dneh}} od izdaje in dobim celotno kupnino nazaj."
+msgstr "Potrdila mi izdajte takoj. Če imam naslov za izstavitev računa v Braziliji ali plačujem v realih, lahko še vedno odstopim od nakupa posamezne vstopnice v roku {days, plural, one {# dneva} two {# dni} few {# dni} other {# dni}} od njene dostave in prejmem celotno povračilo."
 
 #. Group heading for followed announcement channels that post into one channel. targetChannelName is that channel, without the leading #.
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
