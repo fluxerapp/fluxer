@@ -206,6 +206,8 @@ export class GuildModerationService {
 			moderatorId: actorId,
 			bannedAt: ban.bannedAt,
 			expiresAt: ban.expiresAt,
+			memberCount: guildBeforeBan?.memberCount ?? 0,
+			targetModerator,
 		});
 		await this.gatewayService.dispatchGuild({
 			guildId,
