@@ -882,3 +882,73 @@
 	background-color: color-mix(in srgb, var(--background-secondary) 92%, var(--brand-primary) 8%);
 	outline-color: var(--brand-primary-foreground);
 }
+
+.guildsLayoutMobilePanes {
+	grid-template-rows: auto minmax(0, 1fr);
+}
+
+.guildsLayoutMobilePanes > .guildListScrollerWrapper,
+.guildsLayoutMobilePanes > .contentContainer {
+	grid-row: 2;
+}
+
+.mobileNagbars {
+	grid-row: 1;
+	grid-column: 1 / -1;
+	position: relative;
+	z-index: 102;
+	min-width: 0;
+}
+
+.mobilePager {
+	--layout-mobile-bottom-nav-reserved-height: 0px;
+	grid-row: 2;
+	grid-column: 1 / -1;
+	z-index: 101;
+	display: flex;
+	min-width: 0;
+	min-height: 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scroll-snap-type: x mandatory;
+	overscroll-behavior: none;
+	scrollbar-width: none;
+}
+
+.mobilePager::-webkit-scrollbar {
+	display: none;
+}
+
+.mobilePagerIdle,
+.mobilePagerSwipeIn {
+	overflow-x: hidden;
+	pointer-events: none;
+}
+
+.mobilePager[data-locked='true'] {
+	overflow-x: hidden;
+}
+
+.mobilePagerSpacer {
+	flex: 0 0 100%;
+	pointer-events: none;
+	scroll-snap-align: start;
+}
+
+.mobilePagerSlot {
+	flex: 0 0 100%;
+	min-width: 0;
+	height: 100%;
+	scroll-snap-align: start;
+	scroll-snap-stop: always;
+	box-shadow: 0 0 1.5rem rgb(0 0 0 / 0.35);
+}
+
+.mobilePagerIdle .mobilePagerSlot {
+	visibility: hidden;
+}
+
+.mobilePagerSwipeIn .mobilePagerSlot {
+	visibility: visible;
+	will-change: transform;
+}

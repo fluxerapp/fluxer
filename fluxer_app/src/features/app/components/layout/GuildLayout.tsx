@@ -6,6 +6,7 @@ import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSe
 import {TopNagbarContext} from '@app/features/app/components/layout/app_layout/TopNagbarContext';
 import styles from '@app/features/app/components/layout/GuildLayout.module.css';
 import {GuildNavbar} from '@app/features/app/components/layout/GuildNavbar';
+import {MobileChatPane} from '@app/features/app/components/layout/MobileChatPager';
 import {Nagbar} from '@app/features/app/components/layout/Nagbar';
 import {NagbarButton} from '@app/features/app/components/layout/NagbarButton';
 import {GuildSidebarSkeleton} from '@app/features/app/components/skeleton/GuildSidebarSkeleton';
@@ -549,33 +550,33 @@ export const GuildLayout = observer(({children}: {children: React.ReactNode}) =>
 			);
 		}
 		if (showGuildLevelGate && guild) {
+			const gate = (
+				<div
+					className={hasGuildNagbars ? styles.guildLayoutContainerWithNagbar : styles.guildLayoutContainer}
+					data-flx="app.guild-layout.guild-layout-container"
+				>
+					{guildNagbars}
+					<div className={styles.guildMainContent} data-flx="app.guild-layout.guild-main-content--2">
+						<MatureContentChannelGate
+							guildId={guild.id}
+							reason={guildLevelGateReason}
+							scope="guild"
+							data-flx="app.guild-layout.mature-content-channel-gate"
+						/>
+					</div>
+				</div>
+			);
 			return (
 				<TopNagbarContext.Provider value={nagbarContextValue}>
-					<div
-						className={hasGuildNagbars ? styles.guildLayoutContainerWithNagbar : styles.guildLayoutContainer}
-						data-flx="app.guild-layout.guild-layout-container"
-					>
-						{guildNagbars}
-						<div className={styles.guildMainContent} data-flx="app.guild-layout.guild-main-content--2">
-							<MatureContentChannelGate
-								guildId={guild.id}
-								reason={guildLevelGateReason}
-								scope="guild"
-								data-flx="app.guild-layout.mature-content-channel-gate"
-							/>
-						</div>
-					</div>
+					{channelId ? <MobileChatPane data-flx="app.guild-layout.gate-chat-pane">{gate}</MobileChatPane> : gate}
 				</TopNagbarContext.Provider>
 			);
 		}
 		return (
 			<TopNagbarContext.Provider value={nagbarContextValue}>
 				{guild && (
-					<div
-						className={channelId ? styles.mobileNavbarHidden : styles.mobileNavbarSlot}
-						data-flx="app.guild-layout.mobile-navbar"
-					>
-						{!channelId && showGuildPreviewNagbar && (
+					<div className={styles.mobileNavbarSlot} data-flx="app.guild-layout.mobile-navbar">
+						{showGuildPreviewNagbar && (
 							<GuildPreviewNagbar
 								guild={guild}
 								isMobile={true}
@@ -586,15 +587,17 @@ export const GuildLayout = observer(({children}: {children: React.ReactNode}) =>
 					</div>
 				)}
 				{channelId && (
-					<div
-						className={hasGuildNagbars ? styles.guildLayoutContainerWithNagbar : styles.guildLayoutContainer}
-						data-flx="app.guild-layout.guild-layout-container--2"
-					>
-						{guildNagbars}
-						<div className={styles.guildMainContent} data-flx="app.guild-layout.guild-main-content--3">
-							{children}
+					<MobileChatPane data-flx="app.guild-layout.chat-pane">
+						<div
+							className={hasGuildNagbars ? styles.guildLayoutContainerWithNagbar : styles.guildLayoutContainer}
+							data-flx="app.guild-layout.guild-layout-container--2"
+						>
+							{guildNagbars}
+							<div className={styles.guildMainContent} data-flx="app.guild-layout.guild-main-content--3">
+								{children}
+							</div>
 						</div>
-					</div>
+					</MobileChatPane>
 				)}
 			</TopNagbarContext.Provider>
 		);
