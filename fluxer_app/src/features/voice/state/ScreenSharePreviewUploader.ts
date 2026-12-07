@@ -8,15 +8,15 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {deferUntilModulesLoaded} from '@app/features/platform/utils/DeferUntilModulesLoaded';
 import PrivacyPreferences from '@app/features/user/state/PrivacyPreferences';
 import {getStreamKey, parseStreamKey} from '@app/features/voice/components/StreamKeys';
-import {buildPreviewBlobFromVideo} from '@app/features/voice/components/voice_participant_tile/previewEncoding';
+import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import {buildPreviewBlobFromVideo} from '@app/features/voice/utils/previewEncoding';
 import {
 	getUploadUrlExpiresAtMs,
 	isUploadUrlFresh,
 	StreamPreviewUploadScheduler,
 	type StreamPreviewUploadUrlCacheEntryLike,
-} from '@app/features/voice/components/voice_participant_tile/StreamPreviewUploadPolicy';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
-import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+} from '@app/features/voice/utils/StreamPreviewUploadPolicy';
 import {STREAM_PREVIEW_CONTENT_TYPE_JPEG} from '@fluxer/constants/src/StreamConstants';
 import type {StreamPreviewUploadUrlResponseSchema} from '@fluxer/schema/src/domains/channel/ChannelRequestSchemas';
 import {type Room, RoomEvent, Track} from 'livekit-client';
