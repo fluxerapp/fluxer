@@ -492,15 +492,15 @@ const REQUEST_TO_SPEAK_DESCRIPTOR = msg({
 });
 const REQUEST_TO_SPEAK_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
 	message:
-		'Ask to speak in stage channels. Members with the "Manage channels", "Mute members" and "Move members" permissions are stage moderators and decide who becomes a speaker.',
+		'Ask to speak in stage channels. Stage moderators decide who becomes a speaker. Members with "Moderate stage", or with "Manage channels", "Mute members" and "Move members" together, are stage moderators.',
 	comment:
-		'Permission description in the role/permission editor for the Request to Speak permission at community scope. The quoted names are the community-scope permission names, use the same translations as those permission names.',
+		'Permission description in the role/permission editor for the Request to Speak permission at community scope. The quoted names "Moderate stage", "Manage channels", "Mute members" and "Move members" are community-scope permission names. Reuse the translations of those permission names.',
 });
 const REQUEST_TO_SPEAK_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
 	message:
-		'Ask to speak in this stage. Members with the "Manage channel", "Mute members" and "Move members" permissions are stage moderators and decide who becomes a speaker.',
+		'Ask to speak in this stage. Stage moderators decide who becomes a speaker. Members with "Moderate stage", or with "Manage channel", "Mute members" and "Move members" together, are stage moderators.',
 	comment:
-		'Permission description in the channel-scoped permissions editor for the Request to Speak permission. The quoted names are the channel-scope permission names, use the same translations as those permission names.',
+		'Permission description in the channel-scoped permissions editor for the Request to Speak permission. The quoted names "Moderate stage", "Manage channel", "Mute members" and "Move members" are channel-scope permission names. Reuse the translations of those permission names.',
 });
 const MODERATE_STAGE_DESCRIPTOR = msg({
 	message: 'Moderate stage',

@@ -5865,15 +5865,15 @@ msgstr "Пытанні і адказы пра наступнае абнаўле�
 msgid "Ask to go on stage"
 msgstr "Запрасіць на сцэну"
 
-#. Permission description in the role/permission editor for the Request to Speak permission at community scope. The quoted names are the community-scope permission names, use the same translations as those permission names.
+#. Permission description in the role/permission editor for the Request to Speak permission at community scope. The quoted names "Moderate stage", "Manage channels", "Mute members" and "Move members" are community-scope permission names. Reuse the translations of those permission names.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "Ask to speak in stage channels. Members with the \"Manage channels\", \"Mute members\" and \"Move members\" permissions are stage moderators and decide who becomes a speaker."
-msgstr "Прасіць слова ў каналах-сцэнах. Удзельнікі з дазволамі «Кіраваць каналамі», «Выключаць мікрафон удзельнікам» і «Перамяшчаць удзельнікаў» з’яўляюцца мадэратарамі сцэны і вырашаюць, хто выходзіць на сцэну."
+msgid "Ask to speak in stage channels. Stage moderators decide who becomes a speaker. Members with \"Moderate stage\", or with \"Manage channels\", \"Mute members\" and \"Move members\" together, are stage moderators."
+msgstr "Прасіць слова ў каналах-сцэнах. Мадэратары сцэны вырашаюць, хто выходзіць на сцэну. Мадэратарамі сцэны з’яўляюцца ўдзельнікі з дазволам «Мадэраваць сцэну» або з усімі трыма дазволамі «Кіраваць каналамі», «Выключаць мікрафон удзельнікам» і «Перамяшчаць удзельнікаў»."
 
-#. Permission description in the channel-scoped permissions editor for the Request to Speak permission. The quoted names are the channel-scope permission names, use the same translations as those permission names.
+#. Permission description in the channel-scoped permissions editor for the Request to Speak permission. The quoted names "Moderate stage", "Manage channel", "Mute members" and "Move members" are channel-scope permission names. Reuse the translations of those permission names.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "Ask to speak in this stage. Members with the \"Manage channel\", \"Mute members\" and \"Move members\" permissions are stage moderators and decide who becomes a speaker."
-msgstr "Прасіць слова на гэтай сцэне. Удзельнікі з дазволамі «Кіраваць каналам», «Выключаць мікрафон удзельнікам» і «Перамяшчаць удзельнікаў» з’яўляюцца мадэратарамі сцэны і вырашаюць, хто выходзіць на сцэну."
+msgid "Ask to speak in this stage. Stage moderators decide who becomes a speaker. Members with \"Moderate stage\", or with \"Manage channel\", \"Mute members\" and \"Move members\" together, are stage moderators."
+msgstr "Прасіць слова на гэтай сцэне. Мадэратары сцэны вырашаюць, хто выходзіць на сцэну. Мадэратарамі сцэны з’яўляюцца ўдзельнікі з дазволам «Мадэраваць сцэну» або з усімі трыма дазволамі «Кіраваць каналам», «Выключаць мікрафон удзельнікам» і «Перамяшчаць удзельнікаў»."
 
 #. Detail next to an uploaded theme asset in the completion list of the quick CSS editor.
 #: src/features/theme_settings/editor/CssCompletions.ts
