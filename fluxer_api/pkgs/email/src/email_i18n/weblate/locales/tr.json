@@ -9,7 +9,7 @@
 	"account_deletion_completed": {
 		"footer_reason": "Bu e-postayı, {product_name} hesabınızın silinmesini istediğiniz için aldınız.",
 		"intro": "İsteğiniz üzerine {product_name} hesabınızı sildik.",
-		"note": "Mesajlarınız, seçiminize bağlı olarak silindi ya da artık sizinle ilişkilendirilmiyor. {product_name} hizmetini yeniden kullanmak isterseniz yeni bir hesap oluşturabilirsiniz.",
+		"note": "Mesajların, seçimine bağlı olarak silindi ya da artık seninle ilişkilendirilmiyor. {product_name} hizmetini yeniden kullanmak istersen yeni bir hesap oluşturabilirsin.",
 		"signoff": "{product_name} ekibi",
 		"subject": "{product_name} hesabınız silindi"
 	},
@@ -30,7 +30,7 @@
 	"bulk_message_deletion_completed": {
 		"footer_reason": "Bu e-postayı, {product_name} hesabınız için bir mesaj silme işlemi istendiği için aldınız.",
 		"intro": "Mesajlarınızı silme işlemini tamamladık. {channel_count, plural, =0 {0 yerden} one {# yerden} other {# yerden}} {message_count, plural, =0 {0 mesaj} one {# mesaj} other {# mesaj}} kaldırdık.",
-		"note": "{reply, select, yes {Bunu siz istemediyseniz şifrenizi hemen değiştirin ve bu e-postayı yanıtlayın.} other {Bunu siz istemediyseniz şifrenizi hemen değiştirin ve bu sunucunun yöneticileriyle iletişime geçin.}}",
+		"note": "{reply, select, yes {Bunu sen istemediysen şifreni hemen değiştir ve bu e-postayı yanıtla.} other {Bunu sen istemediysen şifreni hemen değiştir ve bu sunucunun yöneticileriyle iletişime geç.}}",
 		"signoff": "{product_name} ekibi",
 		"subject": "{product_name} mesajlarınızı silme işlemini tamamladık"
 	},
@@ -144,7 +144,7 @@
 		"subject": "{product_name} için yıllık bağışınız {chargeAt, date, long} tarihinde yenilenecek"
 	},
 	"dsa_report_resolved": {
-		"about": "{target, select, message_community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğundaki #{channelName} kanalında bir mesajı bildirdiniz.} message_dm {{reportedAt, date, long} tarihinde bir doğrudan mesajdaki bir mesajı bildirdiniz.} message {{reportedAt, date, long} tarihinde bir mesajı bildirdiniz.} user {{reportedAt, date, long} tarihinde \"{username}\" hesabını bildirdiniz.} community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğunu bildirdiniz.} other {{reportedAt, date, long} tarihinde bize bir rapor gönderdiniz.}}",
+		"about": "{target, select, message_community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğundaki #{channelName} kanalında bir mesajı bildirdin.} message_dm {{reportedAt, date, long} tarihinde bir direkt mesajdaki bir mesajı bildirdin.} message {{reportedAt, date, long} tarihinde bir mesajı bildirdin.} user {{reportedAt, date, long} tarihinde \"{username}\" hesabını bildirdin.} community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğunu bildirdin.} other {{reportedAt, date, long} tarihinde bize bir rapor gönderdin.}}",
 		"comment_label": "Ekibimizden not",
 		"footer_reason": "Bu e-postayı, {product_name} üzerinde bir Dijital Hizmetler Yasası raporu gönderdiğiniz için aldınız.",
 		"intro": "{outcome, select, removed {Bildirdiğiniz içerik kurallarımızı ihlal ettiği için içeriği kaldırdık.} restricted {Bildirdiğiniz hesap, kurallarımızı ihlal etti ve bu hesap hakkında işlem yaptık. Herkesin gizliliğini korumak için hangi işlemi yaptığımızı paylaşmıyoruz.} action_taken {Bildirdiğiniz içerik kurallarımızı ihlal etti ve işlem yaptık. Herkesin gizliliğini korumak için hangi işlemi yaptığımızı paylaşmıyoruz.} no_violation {{concern, select, self_harm {O kişiye göz kulak olduğunuz için teşekkürler. Ekibimiz bunu inceledi. Kendini kötü hissettiğini ya da güvende hissetmediğini anlatmak kurallarımızı ihlal etmez, bu yüzden hiçbir şeyi kaldırmadık, ancak kişiye destek kaynakları gönderebiliriz. Raporu kimin gönderdiğini asla paylaşmayız. Birinin acil tehlike altında olduğunu düşünüyorsanız yerel acil durum numarasını arayın.} other {Ekibimiz bunu inceledi ve kurallarımıza aykırı olmadığını gördü, bu yüzden herhangi bir işlem yapmadık. Bir rapor yine de kişiye destek kaynakları göndermek gibi başka adımlara yol açabilir. Raporu kimin gönderdiğini asla paylaşmayız.}}} other {Raporunuzu kapattık.}}",
@@ -174,7 +174,7 @@
 		"expiry": "Bu kodun süresi {minutes, plural, one {# dakika} other {# dakika}} içinde dolacak.",
 		"footer_reason": "Bu e-postayı, biri {product_name} hesabınızdaki e-posta adresini değiştirmek istediği için aldınız.",
 		"intro": "{product_name} hesabınızdaki e-posta adresini değiştirmek için bu kodu uygulamaya girin.",
-		"note": "Bunu siz istemediyseniz şifrenizi hemen değiştirin.",
+		"note": "Bunu sen istemediysen şifreni hemen değiştir.",
 		"signoff": "{product_name} ekibi",
 		"subject": "{product_name} e-posta değişikliğini onaylayın"
 	},
@@ -184,7 +184,7 @@
 		"intro": "{product_name} hesabınızdaki e-posta adresi değiştirildi.",
 		"lead": "Bunu siz yapmadıysanız değişikliği geri alın ve hesabınızı güvenceye alın.",
 		"new_email_label": "Yeni e-posta adresi",
-		"note": "Bu işlem önceki e-posta adresinizi geri getirir, sizi tüm cihazlardan çıkarır, iki faktörlü kimlik doğrulamayı kapatır ve yeni bir şifre belirlemenizi ister.",
+		"note": "Bu işlem önceki e-posta adresini geri getirir, seni tüm cihazlardan çıkarır, iki faktörlü kimlik doğrulamayı kapatır ve yeni bir şifre belirlemeni ister.",
 		"signoff": "{product_name} güvenlik ekibi",
 		"subject": "{product_name} e-posta adresiniz değiştirildi"
 	},
@@ -193,7 +193,7 @@
 		"expiry": "Bu bağlantının süresi 24 saat içinde dolacak.",
 		"footer_reason": "Bu e-postayı, bu adres bir {product_name} hesabı için kullanıldığı için aldınız.",
 		"intro": "{product_name} hesabınızın kurulumunu tamamlamak için bu e-posta adresini onaylayın.",
-		"note": "Bir {product_name} hesabı oluşturmadıysanız bu e-postayı yok sayabilirsiniz.",
+		"note": "Bir {product_name} hesabı oluşturmadıysan bu e-postayı yok sayabilirsin.",
 		"signoff": "{product_name} ekibi",
 		"subject": "{product_name} e-posta adresinizi onaylayın"
 	},
@@ -246,7 +246,7 @@
 		"intro": "{product_name} veri dışa aktarımınız indirilmeye hazır.",
 		"messages": "{totalMessages, number}",
 		"messages_label": "Mesajlar",
-		"note": "{reply, select, yes {Bu dışa aktarımı siz istemediyseniz şifrenizi hemen değiştirin ve bu e-postayı yanıtlayın.} other {Bu dışa aktarımı siz istemediyseniz şifrenizi hemen değiştirin ve bu sunucunun yöneticileriyle iletişime geçin.}}",
+		"note": "{reply, select, yes {Bu dışa aktarımı sen istemediysen şifreni hemen değiştir ve bu e-postayı yanıtla.} other {Bu dışa aktarımı sen istemediysen şifreni hemen değiştir ve bu sunucunun yöneticileriyle iletişime geç.}}",
 		"signoff": "{product_name} ekibi",
 		"size": "{fileSizeMB, number} MB",
 		"size_label": "Dosya boyutu",
@@ -263,7 +263,7 @@
 	"ip_authorization": {
 		"cta": "Bu IP adresini yetkilendirin",
 		"expiry": "Bu bağlantının süresi 30 dakika içinde dolacak.",
-		"footer_reason": "Bu e-postayı, biri yeni bir IP adresinden {product_name} hesabınıza giriş yapmaya çalıştığı için aldınız.",
+		"footer_reason": "Bu e-postayı, biri yeni bir IP adresinden {product_name} hesabına giriş yapmaya çalıştığı için aldın.",
 		"intro": "Biri yeni bir IP adresinden {product_name} hesabınıza giriş yapmaya çalıştı.",
 		"ip_label": "IP adresi",
 		"lead": "Bu sizseniz bu IP adresini yetkilendirin.",
@@ -276,7 +276,7 @@
 		"expiry": "Bu kodun süresi {minutes, plural, one {# dakika} other {# dakika}} içinde dolacak.",
 		"footer_reason": "Bu e-postayı, biri {product_name} hesabınızdaki yedek kodları görüntülemek istediği için aldınız.",
 		"intro": "{product_name} yedek kodlarınızı görmek için bu kodu uygulamaya girin.",
-		"note": "Bunu siz istemediyseniz başka biri hesabınıza erişiyor olabilir. Şifrenizi hemen değiştirin.",
+		"note": "Bunu sen istemediysen başka biri hesabına erişiyor olabilir. Şifreni hemen değiştir.",
 		"signoff": "{product_name} ekibi",
 		"subject": "{product_name} yedek kodlarınıza erişimi onaylayın"
 	},
@@ -491,29 +491,29 @@
 	},
 	"password_change_verification": {
 		"expiry": "Bu kodun süresi {minutes, plural, one {# dakika} other {# dakika}} içinde dolacak.",
-		"footer_reason": "Bu e-postayı, biri {product_name} hesabınızın şifresini değiştirmek istediği için aldınız.",
-		"intro": "{product_name} şifrenizi değiştirmek için bu kodu uygulamaya girin.",
-		"note": "Bunu siz istemediyseniz başka biri hesabınıza erişiyor olabilir. Şifrenizi hemen değiştirin ve iki faktörlü kimlik doğrulamayı açın.",
+		"footer_reason": "Bu e-postayı, biri {product_name} hesabının şifresini değiştirmek istediği için aldın.",
+		"intro": "{product_name} şifreni değiştirmek için bu kodu uygulamaya gir.",
+		"note": "Bunu sen istemediysen başka biri hesabına erişiyor olabilir. Şifreni hemen değiştir ve iki faktörlü kimlik doğrulamayı aç.",
 		"signoff": "{product_name} ekibi",
-		"subject": "{product_name} şifre değişikliğini onaylayın"
+		"subject": "{product_name} şifre değişikliğini onayla"
 	},
 	"password_reset": {
-		"cta": "Yeni şifre belirleyin",
+		"cta": "Yeni şifre belirle",
 		"expiry": "Bu bağlantının süresi 1 saat içinde dolacak.",
-		"footer_reason": "Bu e-postayı, {product_name} hesabınız için şifre sıfırlama istendiği için aldınız.",
-		"intro": "{product_name} şifrenizi sıfırlamak istediniz.",
+		"footer_reason": "Bu e-postayı, {product_name} hesabın için şifre sıfırlama istendiği için aldın.",
+		"intro": "{product_name} şifreni sıfırlamak istedin.",
 		"ip_label": "IP adresi",
 		"location_label": "Konum",
-		"note": "Bunu siz istemediyseniz bu e-postayı yok sayabilirsiniz.",
+		"note": "Bunu sen istemediysen bu e-postayı yok sayabilirsin.",
 		"signoff": "{product_name} ekibi",
-		"subject": "{product_name} şifrenizi sıfırlayın"
+		"subject": "{product_name} şifreni sıfırla"
 	},
 	"payment_dispute_warning": {
 		"amount_label": "İtiraz edilen tutar",
 		"appeal_body_v2": "{reply, select, yes {60 gün içinde bu e-postayı yanıtlayın ve neden katılmadığınızı bize anlatın. İtiraz ücretsizdir ve ekibimizden biri itirazınızı okuyup karar verir.} other {{appeals_email, select, null {Bu sunucunun yöneticileriyle iletişime geçin ve nedenini onlara anlatın.} other {<mail>{appeals_email}</mail> adresine yazın ve nedenini bize anlatın.}}}} İtiraz haklıysa hesabınıza karşı hiçbir işlem yapmayız.",
 		"appeal_title": "Hata yaptığımızı düşünüyorsanız",
 		"currency_label": "Para birimi",
-		"deadline_body": "İtiraz {warningDate, date, long} tarihinden önce geri çekilmezse ve paranın size iadesiyle sonuçlanırsa {product_name} hesabınızı kalıcı olarak sileriz. Silinen bir hesap geri getirilemez. Hesabınızı kapatırsak başka {product_name} hesapları da oluşturamaz veya kullanamazsınız.",
+		"deadline_body": "{warningDate, date, long} tarihinden önce geri çekilmezse ve paranın sana iadesiyle sonuçlanırsa {product_name} hesabını kalıcı olarak sileriz. Silinen bir hesap geri getirilemez. Hesabını kapatırsak başka {product_name} hesapları da oluşturamaz veya kullanamazsın.",
 		"deadline_body_operator_pass": "İtiraz {warningDate, date, long} tarihinden önce geri çekilmezse ve paranın size iadesiyle sonuçlanırsa, bu ödemeyle alınan Operator Pass'ler sona erer ve Operator Pass ile gelenler hesabınızdan kalıcı olarak kaldırılır. Hesabınız bundan sonra yeniden Operator Pass satın alamaz veya başkasından alamaz. Hesabınızda başka hiçbir şey değişmez.",
 		"deadline_label": "İtirazı şu tarihten önce geri çekin",
 		"deadline_value": "{warningDate, date, long}",
@@ -608,7 +608,7 @@
 		"form_title": "Cayma formu",
 		"gift_note": "Hediye bağlantınız ayarlarınızda \"Hediyeler\" bölümünde yer alıyor. Bağlantıyı oradan kopyalayın ve {premiumName} hediye etmek istediğiniz kişiye gönderin. Bağlantıya sahip olan herkes hediyeyi kullanabilir.",
 		"heading": "{gift, select, yes {{premiumName} hediyenizin makbuzu} other {{premiumName} makbuzu}}",
-		"held_gift_note": "",
+		"held_gift_note": "{giftCount, plural, =1 {Hediyen, ayarlarındaki \"Hediyeler\" bölümünde seni bekliyor. Hazır olduğunda oradan birine gönder.} other {# hediyen, ayarlarındaki \"Hediyeler\" bölümünde seni bekliyor. Hazır olduğunda oradan birilerine gönder.}}",
 		"intro": "{document, select, yes {{gift, select, yes {Bir {premiumName} hediyesi satın aldığınız için teşekkür ederiz.} other {Ödemeniz için teşekkür ederiz.}}} other {{gift, select, yes {Bir {premiumName} hediyesi satın aldığınız için teşekkür ederiz. Bu e-posta makbuzunuzdur.} other {Ödemeniz için teşekkür ederiz. Bu e-posta makbuzunuzdur.}}}}",
 		"invoice_label": "Fatura numarası",
 		"manage_link": "Aboneliğinizi yönetin",
@@ -620,12 +620,12 @@
 		"preheader": "{premiumName} için {amountFormatted} ödediniz",
 		"product_label": "Ürün",
 		"product_value": "{plan, select, monthly {{premiumName}, aylık} yearly {{premiumName}, yıllık} gift_1_month {{premiumName} hediyesi, 1 ay} gift_1_year {{premiumName} hediyesi, 1 yıl} other {{premiumName}}}",
-		"quantity_label": "",
-		"quantity_value": "",
+		"quantity_label": "Adet",
+		"quantity_value": "{giftCount, number}",
 		"reverse_charge": "KDV'yi alıcı beyan edeceği için KDV tahsil edilmedi. Ayrıntılar faturada yer alıyor.",
 		"seller": "Satıcı, kayıtlı merkezi Haninge'de bulunan İsveç şirketi Fluxer Platform AB'dir (sicil no. 559537-3993). Bize {sellerAddress} adresinden yazabilir veya <mail>{sellerEmail}</mail> adresine e-posta gönderebilirsiniz.",
 		"signoff": "{product_name} ekibi",
-		"six_month_gift_product_value": "",
+		"six_month_gift_product_value": "{premiumName} hediyesi, 6 ay",
 		"subject": "{gift, select, yes {{product_name} {premiumName} hediye makbuzunuz} other {{product_name} {premiumName} makbuzunuz}}",
 		"tax_added": "Fiyata {taxFormatted} vergi eklendi",
 		"tax_included": "{taxFormatted} vergi dahil",
@@ -654,7 +654,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, aylık} yearly {{premiumName}, yıllık} gift_1_month {{premiumName} hediyesi, 1 ay} gift_1_year {{premiumName} hediyesi, 1 yıl} other {{premiumName}}}",
 		"refund_label": "İade edilen tutar",
 		"signoff": "{product_name} ekibi",
-		"six_month_gift_product_value": "",
+		"six_month_gift_product_value": "{premiumName} hediyesi, 6 ay",
 		"subject": "{product_name} {premiumName} iadeniz"
 	},
 	"plutonium_renewal_notice": {
@@ -720,7 +720,7 @@
 		"subject": "{product_name} raporunuzu aldık"
 	},
 	"report_resolved": {
-		"about": "{target, select, message_community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğundaki #{channelName} kanalında bir mesajı bildirdiniz.} message_dm {{reportedAt, date, long} tarihinde bir doğrudan mesajdaki bir mesajı bildirdiniz.} message {{reportedAt, date, long} tarihinde bir mesajı bildirdiniz.} user {{reportedAt, date, long} tarihinde \"{username}\" hesabını bildirdiniz.} community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğunu bildirdiniz.} other {{reportedAt, date, long} tarihinde bize bir rapor gönderdiniz.}}",
+		"about": "{target, select, message_community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğundaki #{channelName} kanalında bir mesajı bildirdin.} message_dm {{reportedAt, date, long} tarihinde direkt mesajdaki bir mesajı bildirdin.} message {{reportedAt, date, long} tarihinde bir mesajı bildirdin.} user {{reportedAt, date, long} tarihinde \"{username}\" hesabını bildirdin.} community {{reportedAt, date, long} tarihinde \"{communityName}\" topluluğunu bildirdin.} other {{reportedAt, date, long} tarihinde bize bir rapor gönderdin.}}",
 		"comment_label": "Ekibimizden not",
 		"footer_reason": "Bu e-postayı, {product_name} üzerinde bir rapor gönderdiğiniz için aldınız.",
 		"intro": "{outcome, select, removed {Bildirdiğiniz içerik kurallarımızı ihlal ettiği için içeriği kaldırdık.} restricted {Bildirdiğiniz hesap, kurallarımızı ihlal etti ve bu hesap hakkında işlem yaptık. Herkesin gizliliğini korumak için hangi işlemi yaptığımızı paylaşmıyoruz.} action_taken {Bildirdiğiniz içerik kurallarımızı ihlal etti ve işlem yaptık. Herkesin gizliliğini korumak için hangi işlemi yaptığımızı paylaşmıyoruz.} no_violation {{concern, select, self_harm {O kişiye göz kulak olduğunuz için teşekkürler. Ekibimiz bunu inceledi. Kendini kötü hissettiğini ya da güvende hissetmediğini anlatmak kurallarımızı ihlal etmez, bu yüzden hiçbir şeyi kaldırmadık, ancak kişiye destek kaynakları gönderebiliriz. Raporu kimin gönderdiğini asla paylaşmayız. Birinin acil tehlike altında olduğunu düşünüyorsanız yerel acil durum numarasını arayın.} other {Ekibimiz bunu inceledi ve kurallarımıza aykırı olmadığını gördü, bu yüzden herhangi bir işlem yapmadık. Bir rapor yine de kişiye destek kaynakları göndermek gibi başka adımlara yol açabilir. Raporu kimin gönderdiğini asla paylaşmayız.}}} other {Raporunuzu kapattık.}}",
@@ -733,7 +733,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Bu e-postayı, {product_name} hesabınızın silinmesini istediğiniz için aldınız.",
 		"intro": "İsteğiniz üzerine {product_name} hesabınızı {deletionDate, date, long} tarihinde sileceğiz.",
-		"note": "Bunu siz istemediyseniz silmeyi iptal etmek için bu tarihten önce giriş yapın ve şifrenizi değiştirin.",
+		"note": "Bunu sen istemediysen silmeyi iptal etmek için bu tarihten önce giriş yap ve şifreni değiştir.",
 		"signoff": "{product_name} ekibi",
 		"subject": "{product_name} hesabınız {deletionDate, date, long} tarihinde silinecek"
 	},
@@ -753,7 +753,7 @@
 		"footer_reason": "Bu e-postayı, biri bu adresle bir {product_name} hesabı oluşturmak istediği için aldınız.",
 		"intro": "{product_name} hesabınızı oluşturmayı tamamlamak için bu kodu kullanın.",
 		"location_label": "İsteğin geldiği yer",
-		"note": "Bu kodu kimseyle paylaşmayın. {product_name} çalışanları bu kodu asla istemez. Hesap oluşturmaya çalışmadıysanız bu e-postayı yok sayabilirsiniz.",
+		"note": "Bu kodu kimseyle paylaşma. {product_name} çalışanları bu kodu asla istemez. Hesap oluşturmaya çalışmadıysan bu e-postayı yok sayabilirsin.",
 		"signoff": "{product_name} ekibi",
 		"subject": "{product_name} kayıt kodunuz"
 	}
