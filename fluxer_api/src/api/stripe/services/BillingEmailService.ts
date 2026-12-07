@@ -10,6 +10,7 @@ import {
 } from '@app/api/billing_documents/BillingDocumentService';
 import {Config} from '@app/api/Config';
 import type {BillingDocumentRow} from '@app/api/database/types/BillingDocumentTypes';
+import {donationCancelUrl} from '@app/api/donation/DonationCancelLink';
 import type {DonationRepository} from '@app/api/donation/DonationRepository';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
@@ -396,6 +397,7 @@ export class BillingEmailService {
 		const end = unixToDate(firstLine?.period?.end);
 		const period = start && end && end > start ? {start, end} : null;
 		const interval = period && period.end.getTime() - period.start.getTime() > YEARLY_PERIOD_MIN_MS ? 'year' : 'month';
+		const subscriptionId = extractId(invoice.parent?.subscription_details?.subscription ?? null);
 		await this.sendOnce(
 			`donation_receipt:${invoice.id}`,
 			recipient,
@@ -407,6 +409,7 @@ export class BillingEmailService {
 				totals: invoiceTotals(invoice),
 				document: document ? billingDocumentAttachment(document) : null,
 				manageUrl: donationManageUrl(recipient.email),
+				cancelUrl: subscriptionId ? donationCancelUrl(subscriptionId) : null,
 			},
 			`in:${invoice.id}`,
 		);

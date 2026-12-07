@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Betrag",
 		"amount_value": "{interval, select, month {{amount} pro Monat} year {{amount} pro Jahr} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Wenn du deine jährliche Spende beenden möchtest, <cancel>kündige sie hier</cancel>.} other {Wenn du deine monatliche Spende beenden möchtest, <cancel>kündige sie hier</cancel>.}} Dieser Link gilt 7 Tage.",
 		"cta": "{interval, select, month {Verwalten oder kündigen} year {Verwalten oder kündigen} other {Spenden verwalten}}",
 		"currency_label": "Währung",
 		"date_label": "Zahlungsdatum",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Bestätige die Zahlung für deine {product_name}-Spende} other {Die Zahlung für deine {product_name}-Spende ist fehlgeschlagen}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Wenn du deine jährliche Spende beenden möchtest, <cancel>kündige sie hier</cancel>.} other {Wenn du deine monatliche Spende beenden möchtest, <cancel>kündige sie hier</cancel>.}} Dieser Link gilt 7 Tage.",
 		"date_label": "Zahlungsdatum",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Den Beleg für deine Spende {documentNumber} findest du als PDF im Anhang.",

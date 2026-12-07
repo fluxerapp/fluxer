@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Bedrag",
 		"amount_value": "{interval, select, month {{amount} per maand} year {{amount} per jaar} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Wil je je jaarlijkse donatie stoppen? <cancel>Zeg die hier op</cancel>.} other {Wil je je maandelijkse donatie stoppen? <cancel>Zeg die hier op</cancel>.}} Deze link werkt 7 dagen.",
 		"cta": "{interval, select, month {Beheren of opzeggen} year {Beheren of opzeggen} other {Donaties beheren}}",
 		"currency_label": "Valuta",
 		"date_label": "Betaaldatum",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Bevestig de betaling van je donatie aan {product_name}} other {De betaling van je donatie aan {product_name} is niet gelukt}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Wil je je jaarlijkse donatie stoppen? <cancel>Zeg die hier op</cancel>.} other {Wil je je maandelijkse donatie stoppen? <cancel>Zeg die hier op</cancel>.}} Deze link werkt 7 dagen.",
 		"date_label": "Betaaldatum",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Het betaalbewijs voor je donatie {documentNumber} zit als pdf in de bijlage van deze e-mail.",

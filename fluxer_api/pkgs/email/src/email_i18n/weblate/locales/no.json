@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Beløp",
 		"amount_value": "{interval, select, month {{amount} i måneden} year {{amount} i året} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Hvis du vil stoppe den årlige donasjonen din, kan du <cancel>avslutte den her</cancel>.} other {Hvis du vil stoppe den månedlige donasjonen din, kan du <cancel>avslutte den her</cancel>.}} Denne lenken virker i 7 dager.",
 		"cta": "{interval, select, month {Administrer eller avslutt} year {Administrer eller avslutt} other {Administrer donasjoner}}",
 		"currency_label": "Valuta",
 		"date_label": "Betalingsdato",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Bekreft betalingen av donasjonen din til {product_name}} other {Betalingen av donasjonen din til {product_name} gikk ikke gjennom}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Hvis du vil stoppe den årlige donasjonen din, kan du <cancel>avslutte den her</cancel>.} other {Hvis du vil stoppe den månedlige donasjonen din, kan du <cancel>avslutte den her</cancel>.}} Denne lenken virker i 7 dager.",
 		"date_label": "Betalingsdato",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Kvittering {documentNumber} for donasjonen din er lagt ved denne e-posten som PDF.",

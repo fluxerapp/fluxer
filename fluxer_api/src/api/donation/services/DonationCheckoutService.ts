@@ -33,6 +33,16 @@ function isMissingCustomerError(error: unknown): boolean {
 	);
 }
 
+function donationCustomerParams(
+	reusableCustomerId: string | null,
+	email: string | null,
+): Pick<CheckoutSessionCreateParams, 'customer' | 'customer_update' | 'customer_email'> {
+	if (reusableCustomerId) {
+		return {customer: reusableCustomerId, customer_update: {name: 'auto', address: 'auto'}};
+	}
+	return email ? {customer_email: email} : {};
+}
+
 export class DonationCheckoutService {
 	constructor(
 		private readonly stripe: Stripe | null,
@@ -41,11 +51,10 @@ export class DonationCheckoutService {
 	) {}
 
 	async createCheckout(params: {
-		email: string;
+		email: string | null;
 		amountCents: number;
 		currency: DonationCurrency;
 		interval: 'month' | 'year' | null;
-		isBusiness?: boolean;
 		locale?: string | null;
 	}): Promise<string> {
 		if (!this.stripe) {
@@ -54,14 +63,14 @@ export class DonationCheckoutService {
 		if (!isDonationAmountWithinConstraints(params.amountCents, params.currency)) {
 			throw new DonationAmountInvalidError();
 		}
-		const hasValidDns = await this.emailDnsValidationService.hasValidDnsRecords(params.email);
-		if (!hasValidDns) {
+		const isRecurring = params.interval !== null;
+		const email = isRecurring ? params.email : null;
+		if (email && !(await this.emailDnsValidationService.hasValidDnsRecords(email))) {
 			throw InputValidationError.fromCode('email', ValidationErrorCodes.EMAIL_DOMAIN_CANNOT_RECEIVE_MAIL);
 		}
-		const isRecurring = params.interval !== null;
-		const existingDonor = await this.donationRepository.findDonorByEmail(params.email);
-		if (isRecurring && existingDonor?.hasActiveSubscription()) {
-			return `${Config.endpoints.marketing}/donate/manage?email=${encodeURIComponent(params.email)}&alert=active_subscription`;
+		const existingDonor = email ? await this.donationRepository.findDonorByEmail(email) : null;
+		if (email && existingDonor?.hasActiveSubscription()) {
+			return `${Config.endpoints.marketing}/donate/manage?email=${encodeURIComponent(email)}&alert=active_subscription`;
 		}
 		const locale = params.locale ?? null;
 		const donationProductData = getDonationProductData({
@@ -91,34 +100,36 @@ export class DonationCheckoutService {
 						},
 						quantity: 1,
 					};
-			const isBusiness = params.isBusiness === true;
 			const donationMetadata = {
 				is_donation: 'true',
-				donation_email: params.email,
+				...(email ? {donation_email: email} : {}),
 				...(locale ? {donation_locale: locale} : {}),
 			};
-			const reusableCustomerId = isRecurring ? (existingDonor?.stripeCustomerId ?? null) : null;
+			const reusableCustomerId = existingDonor?.stripeCustomerId ?? null;
+			const cancelQuery = new URLSearchParams({
+				currency: params.currency,
+				amount: String(params.amountCents / 100),
+				...(params.interval ? {interval: params.interval} : {}),
+			});
 			const sessionParams: CheckoutSessionCreateParams = {
 				line_items: [lineItem],
 				mode,
 				locale: getStripeCheckoutLocale(locale),
-				...(reusableCustomerId
-					? {customer: reusableCustomerId, customer_update: {name: 'auto' as const, address: 'auto' as const}}
-					: {customer_email: params.email}),
+				submit_type: 'donate',
+				...donationCustomerParams(reusableCustomerId, email),
 				metadata: {
 					...donationMetadata,
 					donation_type: isRecurring ? 'recurring' : 'one_time',
-					is_business: isBusiness ? 'true' : 'false',
 				},
 				success_url: `${Config.endpoints.marketing}/donate/success`,
-				cancel_url: `${Config.endpoints.marketing}/donate?type=${isBusiness ? 'business' : 'individual'}&currency=${params.currency}`,
+				cancel_url: `${Config.endpoints.marketing}/donate?${cancelQuery.toString()}`,
 				automatic_tax: {
 					enabled: false,
 				},
 				tax_id_collection: {
 					enabled: true,
 				},
-				billing_address_collection: isBusiness ? 'required' : 'auto',
+				billing_address_collection: 'auto',
 				...(shouldDisableAdaptivePricing() ? {adaptive_pricing: {enabled: false}} : {}),
 			};
 			if (mode === 'payment') {
@@ -151,7 +162,9 @@ export class DonationCheckoutService {
 				await this.clearStaleCustomerId(reusableCustomerId);
 				delete sessionParams.customer;
 				delete sessionParams.customer_update;
-				sessionParams.customer_email = params.email;
+				if (email) {
+					sessionParams.customer_email = email;
+				}
 				session = await this.stripe.checkout.sessions.create(sessionParams);
 			}
 			if (!session.url) {

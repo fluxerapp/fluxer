@@ -7664,6 +7664,51 @@
 				]
 			}
 		},
+		"/donations/cancel": {
+			"post": {
+				"operationId": "cancel_donation_with_link",
+				"tags": ["Donations"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Cancel a recurring donation with a receipt link",
+				"description": "Checks the signed cancel link from a recurring donation receipt and sets the donation to end at the close of the current billing period. Opening a link for a donation that already ends changes nothing.",
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/DonationCancelRequest"}}}
+				}
+			}
+		},
 		"/donations/checkout": {
 			"post": {
 				"operationId": "create_donation_checkout",
@@ -37893,11 +37938,11 @@
 				"type": "object",
 				"properties": {
 					"email": {
+						"description": "Donor email address. Required for a recurring donation. A one-time donation ignores it and Stripe Checkout asks for the email.",
 						"type": "string",
 						"maxLength": 254,
 						"format": "email",
-						"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-						"description": "Donor email address"
+						"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
 					},
 					"amount_cents": {
 						"type": "integer",
@@ -37909,13 +37954,9 @@
 					"interval": {
 						"anyOf": [{"type": "string", "enum": ["month", "year"]}, {"type": "null"}],
 						"description": "Billing interval (null for one-time donation)"
-					},
-					"is_business": {
-						"description": "Whether the donation is from a business. When true, Stripe Checkout requires a billing address for tax invoicing. When false or omitted, billing address collection is left to Stripe.",
-						"type": "boolean"
 					}
 				},
-				"required": ["email", "amount_cents", "currency", "interval"]
+				"required": ["amount_cents", "currency", "interval"]
 			},
 			"DonationCheckoutResponse": {
 				"type": "object",
@@ -37924,6 +37965,18 @@
 				},
 				"required": ["url"],
 				"additionalProperties": false
+			},
+			"DonationCancelRequest": {
+				"type": "object",
+				"properties": {
+					"token": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 512,
+						"description": "Signed cancel link token from a recurring donation receipt"
+					}
+				},
+				"required": ["token"]
 			},
 			"DiscoveryChannelPreviewResponse": {
 				"type": "object",

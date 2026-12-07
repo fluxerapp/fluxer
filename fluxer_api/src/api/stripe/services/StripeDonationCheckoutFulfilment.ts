@@ -6,6 +6,7 @@ import {
 	createBillingDocumentService,
 } from '@app/api/billing_documents/BillingDocumentService';
 import {Config} from '@app/api/Config';
+import {donationCancelUrl} from '@app/api/donation/DonationCancelLink';
 import type {DonationRepository} from '@app/api/donation/DonationRepository';
 import {Logger} from '@app/api/Logger';
 import {getPrimarySubscriptionItem, getSubscriptionItemPeriodEnd} from '@app/api/stripe/StripeSubscriptionPeriod';
@@ -132,6 +133,7 @@ export class StripeDonationCheckoutFulfilment {
 				currency: recurringCurrency,
 				interval: recurringInterval,
 				manageUrl,
+				cancelUrl: subscriptionId ? donationCancelUrl(subscriptionId) : null,
 				locale: donationLocale,
 			});
 		} else {
@@ -199,6 +201,7 @@ export class StripeDonationCheckoutFulfilment {
 		currency,
 		interval,
 		manageUrl,
+		cancelUrl,
 		locale,
 		...receipt
 	}: {
@@ -208,6 +211,7 @@ export class StripeDonationCheckoutFulfilment {
 		currency: string;
 		interval: string;
 		manageUrl: string;
+		cancelUrl?: string | null;
 		locale: string | null;
 	} & Partial<OneTimeDonationReceipt>): Promise<void> {
 		const confirmationSentKey = this.getDonationConfirmationSentKey(sessionId);
@@ -218,7 +222,7 @@ export class StripeDonationCheckoutFulfilment {
 		const sent = await this.emailService.send(
 			'donation_confirmation',
 			email,
-			{amountCents, currency, interval, manageUrl, ...receipt},
+			{amountCents, currency, interval, manageUrl, cancelUrl, ...receipt},
 			locale,
 		);
 		if (!sent) {

@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Amount",
 		"amount_value": "{interval, select, month {{amount} a month} year {{amount} a year} other {{amount}}}",
+		"cancel_note": "{interval, select, year {To stop your yearly donation, <cancel>cancel it here</cancel>.} other {To stop your monthly donation, <cancel>cancel it here</cancel>.}} This link works for 7 days.",
 		"cta": "{interval, select, month {Manage or cancel} year {Manage or cancel} other {Manage donations}}",
 		"currency_label": "Currency",
 		"date_label": "Payment date",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Confirm your {product_name} donation payment} other {Your {product_name} donation payment didn't go through}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {To stop your yearly donation, <cancel>cancel it here</cancel>.} other {To stop your monthly donation, <cancel>cancel it here</cancel>.}} This link works for 7 days.",
 		"date_label": "Payment date",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Your donation receipt {documentNumber} is attached to this email as a PDF.",

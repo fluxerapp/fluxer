@@ -249,6 +249,7 @@ interface DonationReceiptEmail {
 	totals: BillingTotals;
 	document: BillingDocumentAttachment | null;
 	manageUrl: string;
+	cancelUrl: string | null;
 }
 
 interface DonationRefundReceiptEmail {
@@ -367,6 +368,7 @@ interface DonationConfirmationEmail {
 	currency: string;
 	interval: string;
 	manageUrl: string;
+	cancelUrl?: string | null;
 	paidAt?: Date | null;
 	reference?: string | null;
 	document?: BillingDocumentAttachment | null;

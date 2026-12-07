@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Сума",
 		"amount_value": "{interval, select, month {{amount} на месец} year {{amount} на година} other {{amount}}}",
+		"cancel_note": "{interval, select, year {За да спреш годишното си дарение, <cancel>отмени го тук</cancel>.} other {За да спреш месечното си дарение, <cancel>отмени го тук</cancel>.}} Този линк работи 7 дни.",
 		"cta": "{interval, select, month {Управлявай или прекрати} year {Управлявай или прекрати} other {Управлявай даренията}}",
 		"currency_label": "Валута",
 		"date_label": "Дата на плащане",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Потвърди плащането на дарението си за {product_name}} other {Плащането на дарението ти за {product_name} не беше успешно}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {За да спреш годишното си дарение, <cancel>отмени го тук</cancel>.} other {За да спреш месечното си дарение, <cancel>отмени го тук</cancel>.}} Този линк работи 7 дни.",
 		"date_label": "Дата на плащане",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Разписката за дарението ти {documentNumber} е приложена към този имейл като PDF.",

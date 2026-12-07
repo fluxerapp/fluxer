@@ -12,6 +12,7 @@ import {DonationMagicLinkUsedError} from '@fluxer/errors/src/domains/donation/Do
 import {StripeError} from '@fluxer/errors/src/domains/payment/StripeError';
 import {StripePaymentNotAvailableError} from '@fluxer/errors/src/domains/payment/StripePaymentNotAvailableError';
 import {
+	DonationCancelRequest,
 	DonationCheckoutRequest,
 	DonationCheckoutResponse,
 	DonationManageQuery,
@@ -121,8 +122,29 @@ export function DonationController(app: HonoApp) {
 		},
 	);
 	app.post(
+		'/donations/cancel',
+		RateLimitMiddleware(DonationRateLimitConfigs.DONATION_CANCEL),
+		OpenAPI({
+			operationId: 'cancel_donation_with_link',
+			summary: 'Cancel a recurring donation with a receipt link',
+			description:
+				'Checks the signed cancel link from a recurring donation receipt and sets the donation to end at the close of the current billing period. Opening a link for a donation that already ends changes nothing.',
+			responseSchema: null,
+			statusCode: 204,
+			security: [],
+			tags: 'Donations',
+		}),
+		Validator('json', DonationCancelRequest),
+		async (ctx) => {
+			const {token} = ctx.req.valid('json');
+			await ctx.get('donationService').cancelWithLink(token);
+			return ctx.body(null, 204);
+		},
+	);
+	app.post(
 		'/donations/checkout',
 		RateLimitMiddleware(DonationRateLimitConfigs.DONATION_CHECKOUT),
+		RateLimitMiddleware(DonationRateLimitConfigs.DONATION_CHECKOUT_DAILY),
 		OpenAPI({
 			operationId: 'create_donation_checkout',
 			summary: 'Create donation checkout session',
@@ -136,11 +158,10 @@ export function DonationController(app: HonoApp) {
 		async (ctx) => {
 			const body = ctx.req.valid('json');
 			const url = await ctx.get('donationService').createDonationCheckout({
-				email: body.email,
+				email: body.email ?? null,
 				amountCents: body.amount_cents,
 				currency: body.currency,
 				interval: body.interval,
-				isBusiness: body.is_business,
 				locale: ctx.get('requestLocale') ?? null,
 			});
 			return ctx.json({url});

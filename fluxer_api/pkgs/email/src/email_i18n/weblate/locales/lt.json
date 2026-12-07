@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Suma",
 		"amount_value": "{interval, select, month {{amount} per mėnesį} year {{amount} per metus} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Jei norite sustabdyti metinę paramą, <cancel>atšaukite ją čia</cancel>.} other {Jei norite sustabdyti mėnesinę paramą, <cancel>atšaukite ją čia</cancel>.}} Ši nuoroda galioja 7 dienas.",
 		"cta": "{interval, select, month {Tvarkyti arba atšaukti} year {Tvarkyti arba atšaukti} other {Tvarkyti paramą}}",
 		"currency_label": "Valiuta",
 		"date_label": "Mokėjimo data",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Patvirtinkite savo {product_name} paramos mokėjimą} other {Jūsų {product_name} paramos mokėjimas nepavyko}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Jei norite sustabdyti metinę paramą, <cancel>atšaukite ją čia</cancel>.} other {Jei norite sustabdyti mėnesinę paramą, <cancel>atšaukite ją čia</cancel>.}} Ši nuoroda galioja 7 dienas.",
 		"date_label": "Mokėjimo data",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Jūsų paramos kvitas {documentNumber} pridėtas prie šio el. laiško PDF formatu.",

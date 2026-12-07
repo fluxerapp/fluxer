@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "المبلغ",
 		"amount_value": "{interval, select, month {{amount} شهريًا} year {{amount} سنويًا} other {{amount}}}",
+		"cancel_note": "{interval, select, year {لإيقاف تبرعك السنوي، <cancel>ألغِه من هنا</cancel>.} other {لإيقاف تبرعك الشهري، <cancel>ألغِه من هنا</cancel>.}} يعمل هذا الرابط لمدة 7 أيام.",
 		"cta": "{interval, select, month {إدارة أو إلغاء} year {إدارة أو إلغاء} other {إدارة التبرعات}}",
 		"currency_label": "العملة",
 		"date_label": "تاريخ الدفع",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {أكّد دفعة تبرعك لـ {product_name}} other {لم تتم دفعة تبرعك لـ {product_name}}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {لإيقاف تبرعك السنوي، <cancel>ألغِه من هنا</cancel>.} other {لإيقاف تبرعك الشهري، <cancel>ألغِه من هنا</cancel>.}} يعمل هذا الرابط لمدة 7 أيام.",
 		"date_label": "تاريخ الدفع",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "إيصال تبرعك {documentNumber} مرفق بهذه الرسالة كملف PDF.",

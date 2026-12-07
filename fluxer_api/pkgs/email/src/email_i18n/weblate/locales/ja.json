@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "金額",
 		"amount_value": "{interval, select, month {月額{amount}} year {年額{amount}} other {{amount}}}",
+		"cancel_note": "{interval, select, year {年額の寄付を停止するには、<cancel>こちらから解約</cancel>してください。} other {月額の寄付を停止するには、<cancel>こちらから解約</cancel>してください。}}このリンクは7日間有効です。",
 		"cta": "{interval, select, month {管理またはキャンセル} year {管理またはキャンセル} other {寄付を管理}}",
 		"currency_label": "通貨",
 		"date_label": "支払日",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {{product_name}へのご寄付のお支払いを確認してください} other {{product_name}へのご寄付のお支払いが完了しませんでした}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {年額の寄付を停止するには、<cancel>こちらから解約</cancel>してください。} other {月額の寄付を停止するには、<cancel>こちらから解約</cancel>してください。}}このリンクは7日間有効です。",
 		"date_label": "支払日",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "ご寄付の領収書（{documentNumber}）をPDFでこのメールに添付しています。",

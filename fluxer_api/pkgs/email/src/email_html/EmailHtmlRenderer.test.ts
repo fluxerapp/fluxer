@@ -405,6 +405,7 @@ const EMAILS: Array<[string, string | null, Send]> = [
 						pdf: {filename: 'Fluxer-DN-000011.pdf', content: new Uint8Array([1]), contentType: 'application/pdf'},
 					},
 					manageUrl: MANAGE_URL,
+					cancelUrl: null,
 				},
 				locale,
 			),

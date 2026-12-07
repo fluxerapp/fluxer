@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "",
 		"amount_value": "",
+		"cancel_note": "",
 		"cta": "",
 		"currency_label": "",
 		"date_label": "",
@@ -98,6 +99,7 @@
 		"subject": ""
 	},
 	"donation_receipt": {
+		"cancel_note": "",
 		"date_label": "",
 		"date_value": "",
 		"document_attached": "",
