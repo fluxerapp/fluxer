@@ -11,6 +11,7 @@ import {getActiveInstanceProductName} from '@app/features/app/state/ActiveInstan
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import Authentication from '@app/features/auth/state/Authentication';
 import {canReportMessage} from '@app/features/channel/components/MessageActionUtils';
+import ChannelChatReveal from '@app/features/channel/state/ChannelChatReveal';
 import Channels from '@app/features/channel/state/Channels';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
@@ -195,6 +196,7 @@ export interface JumpToMessageOptions {
 	returnChannelId?: string | null;
 	returnGuildId?: string | null;
 	jumpType?: JumpType;
+	throwOnError?: boolean;
 }
 
 interface FetchMessagesOptions {
@@ -439,17 +441,26 @@ export function jumpToMessage({
 	returnChannelId,
 	returnGuildId,
 	jumpType,
-}: JumpToMessageOptions): void {
+	throwOnError,
+}: JumpToMessageOptions): Promise<Array<WireMessage>> {
 	logger.debug(`Jumping to message ${messageId} in channel ${channelId}`);
-	fetchMessages(channelId, null, null, MAX_MESSAGES_PER_CHANNEL, {
-		messageId: messageId as MessageId,
-		flash,
-		offset,
-		returnToMessageId: returnToMessageId as MessageId | null | undefined,
-		returnChannelId,
-		returnGuildId,
-		jumpType,
-	});
+	ChannelChatReveal.request(channelId);
+	return fetchMessages(
+		channelId,
+		null,
+		null,
+		MAX_MESSAGES_PER_CHANNEL,
+		{
+			messageId: messageId as MessageId,
+			flash,
+			offset,
+			returnToMessageId: returnToMessageId as MessageId | null | undefined,
+			returnChannelId,
+			returnGuildId,
+			jumpType,
+		},
+		{throwOnError},
+	);
 }
 
 function getMessageFetchCacheHit(

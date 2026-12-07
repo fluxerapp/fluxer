@@ -76,7 +76,6 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {MessagePreviewContext} from '@fluxer/constants/src/ChannelConstants';
 import {MAX_MESSAGES_PER_CHANNEL} from '@fluxer/constants/src/LimitConstants';
-import type {MessageId} from '@fluxer/schema/src/branded/WireIds';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -479,14 +478,12 @@ export const ChannelSearchResults = observer(
 					const ensuredResult = await ensureSearchChannelReady(targetChannel);
 					ensuredChannel = ensuredResult.channel;
 					insertedTemporarily = ensuredResult.insertedTemporarily;
-					await MessageCommands.fetchMessages(
-						ensuredChannel.id,
-						null,
-						null,
-						MAX_MESSAGES_PER_CHANNEL,
-						{messageId: message.id as MessageId, flash: true},
-						{throwOnError: true},
-					);
+					await MessageCommands.jumpToMessage({
+						channelId: ensuredChannel.id,
+						messageId: message.id,
+						flash: true,
+						throwOnError: true,
+					});
 					navigateToSearchMessage(ensuredChannel, message.id);
 					focusMessageAfterJump(ensuredChannel.id, message.id);
 				} catch {
