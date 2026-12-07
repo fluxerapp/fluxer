@@ -82,18 +82,3 @@ export async function buildPreviewBlobFromVideo(videoEl: HTMLVideoElement): Prom
 	if (videoEl.readyState < 2 || videoEl.videoWidth === 0 || videoEl.videoHeight === 0) return null;
 	return buildPreviewBlobFromSource(videoEl, videoEl.videoWidth, videoEl.videoHeight);
 }
-
-export async function buildPreviewBlobFromDataUrl(dataUrl: string): Promise<Blob | null> {
-	const image = new Image();
-	image.decoding = 'async';
-	image.src = dataUrl;
-	try {
-		await image.decode();
-	} catch {
-		return null;
-	}
-	const width = image.naturalWidth || image.width;
-	const height = image.naturalHeight || image.height;
-	if (!width || !height) return null;
-	return buildPreviewBlobFromSource(image, width, height);
-}

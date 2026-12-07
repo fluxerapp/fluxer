@@ -69,7 +69,6 @@ import {
 	useIntersection,
 	useScreenShareAudioPublication,
 	useScreenShareViewerDemand,
-	useScreensharePreviewUploader,
 	useScreenshareWatchSubscription,
 	useTileContextMenuActive,
 } from '@app/features/voice/components/voice_participant_tile/hooks';
@@ -892,11 +891,6 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		!isFocusedPlaceholderTile && isActuallySpeaking && !isScreenShare && !isAvatarOnlyTile;
 	const isActiveLocalScreenShareConnection =
 		MediaEngine.connected && MediaEngine.connectionId === connectionId && MediaEngine.channelId === channelId;
-	const shouldUploadOwnScreenSharePreview =
-		isOwnScreenShare &&
-		!isFocusedPlaceholderTile &&
-		isActiveLocalScreenShareConnection &&
-		LocalVoiceState.getSelfStream();
 	const showOwnScreenShareCapturePaused =
 		isOwnScreenShare &&
 		!isFocusedPlaceholderTile &&
@@ -904,7 +898,6 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		isActiveLocalScreenShareConnection &&
 		LocalVoiceState.getSelfStream() &&
 		MediaEngine.isScreenShareCapturePaused;
-	useScreensharePreviewUploader(shouldUploadOwnScreenSharePreview, streamKey, channelId, videoRef, frozenFrameUrl);
 	const mediaNode = useMemo(() => {
 		if (isFocusedPlaceholderTile) {
 			if (isScreenShare) {

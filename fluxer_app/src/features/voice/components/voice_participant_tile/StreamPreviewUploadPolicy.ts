@@ -39,7 +39,7 @@ export function isUploadUrlFresh(
 	return entry !== null && entry.streamKey === streamKey && entry.expiresAtMs - now > skewMs;
 }
 
-export function isWithinBootstrap(input: StreamPreviewUploadDelayInput): boolean {
+function isWithinBootstrap(input: StreamPreviewUploadDelayInput): boolean {
 	return !input.hasUploadedOnce && input.initialAttempts < STREAM_PREVIEW_INITIAL_UPLOAD_MAX_ATTEMPTS;
 }
 
