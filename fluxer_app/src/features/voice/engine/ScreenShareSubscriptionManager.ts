@@ -59,13 +59,8 @@ export class ScreenShareSubscriptionManager extends PublicationSubscriptionManag
 			logger.warn('No room available');
 			return;
 		}
-		const participant = this.room.remoteParticipants.get(participantIdentity) ?? null;
-		if (!participant) {
-			logger.warn('Participant not found', {participantIdentity});
-			return;
-		}
 		logger.debug('Subscribing to screen share', {participantIdentity, context});
-		const screenSharePublication = this.findScreenSharePublication(participant);
+		const screenSharePublication = this.findScreenSharePublicationForIdentity(participantIdentity);
 		if (!screenSharePublication) {
 			logger.debug('No screen share publication found', {participantIdentity});
 		}
