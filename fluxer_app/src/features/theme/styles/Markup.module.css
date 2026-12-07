@@ -13,10 +13,23 @@
 	word-wrap: break-word;
 	overflow-wrap: break-word;
 	hyphens: none;
-	white-space: break-spaces;
+	white-space: pre-wrap;
 	user-select: text;
 	-webkit-user-select: text;
-	text-align: start;
+	unicode-bidi: plaintext;
+	text-align: match-parent;
+}
+
+@supports (text-align: -webkit-match-parent) {
+	.markup {
+		text-align: -webkit-match-parent;
+	}
+}
+
+.markup :is(h1, h2, h3, h4, h5, h6, li, blockquote, small):not(.inlineFormat),
+.markup .alertContent,
+.markup .blockSpoiler > .spoilerContent {
+	unicode-bidi: plaintext;
 }
 
 .bio {

@@ -177,7 +177,6 @@
 .embedLink,
 .embedProvider,
 .embedTitle {
-	text-align: start;
 	unicode-bidi: plaintext;
 }
 
