@@ -24,6 +24,7 @@ import {MatureContentChannelGate} from '@app/features/channel/components/MatureC
 import {VerificationBarrier} from '@app/features/channel/components/VerificationBarrier';
 import {useChannelPanelVisibility} from '@app/features/channel/hooks/useChannelPanelVisibility';
 import type {Channel} from '@app/features/channel/models/Channel';
+import ChannelChatReveal from '@app/features/channel/state/ChannelChatReveal';
 import Channels from '@app/features/channel/state/Channels';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import {ForumChannelView} from '@app/features/forum/components/ForumChannelView';
@@ -281,11 +282,14 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 	}, [startVoiceConnection]);
 	const voiceTextCallExpandedKey = getGuildVoiceCallExpansionKey(channelId);
 	const voiceTextUnreadCount = ReadStates.getUnreadCount(channelId);
-	const {isExpanded: isVoiceTextCallExpanded, setExpanded: setVoiceTextCallExpanded} = useCompactCallExpansionState({
-		storageKey: voiceTextCallExpandedKey,
-		defaultExpanded: true,
-		persistByDefault: !isMobileLayout,
-	});
+	const {isExpanded: isVoiceTextCallExpandedStored, setExpanded: setVoiceTextCallExpanded} =
+		useCompactCallExpansionState({
+			storageKey: voiceTextCallExpandedKey,
+			defaultExpanded: true,
+			persistByDefault: !isMobileLayout,
+		});
+	const chatRevealRequested = ChannelChatReveal.isRequested(channelId);
+	const isVoiceTextCallExpanded = isVoiceTextCallExpandedStored && !chatRevealRequested;
 	const {
 		voiceCallChromeRef,
 		isVoiceCallChromePinned,
@@ -365,6 +369,29 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 		}
 		wasVoiceCallFullscreenViewOpenRef.current = showVoiceCallFullscreenView;
 	}, [handleOpenVoiceTextChat, showVoiceCallFullscreenView]);
+	useEffect(() => {
+		if (!chatRevealRequested) return;
+		ChannelChatReveal.consume(channelId);
+		if (!isVoiceChannel) return;
+		if (showVoiceCallFullscreenView) {
+			handleCloseVoiceCallFullscreenView();
+		}
+		if (isStageChannel && !isMobileLayout) {
+			StagePanel.open(channelId, 'chat');
+		} else if (isVoiceTextCallExpandedStored) {
+			handleOpenVoiceTextChat();
+		}
+	}, [
+		channelId,
+		chatRevealRequested,
+		handleCloseVoiceCallFullscreenView,
+		handleOpenVoiceTextChat,
+		isMobileLayout,
+		isStageChannel,
+		isVoiceChannel,
+		isVoiceTextCallExpandedStored,
+		showVoiceCallFullscreenView,
+	]);
 	useChannelPanelVisibility(channelId, isSearchPanelVisible);
 	useChannelPanelVisibility(channelId, isMemberListVisible && !isMobileLayout);
 	useEffect(() => {
@@ -556,7 +583,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			);
 		}
 		if (isStageChannel && !isMobileLayout) {
-			const stagePanel = StagePanel.get(channel.id);
+			const stagePanel = chatRevealRequested ? 'chat' : StagePanel.get(channel.id);
 			return (
 				<ChannelViewScaffold
 					className={clsx(styles.channelGridVoiceCallActive, styles.channelGridVoiceCallExpanded, styles.stageGrid)}

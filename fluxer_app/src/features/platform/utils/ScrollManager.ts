@@ -1308,7 +1308,7 @@ export class ScrollManager {
 			if (nextProps.messages.jumpTicket === prevMessages.jumpTicket && this.jumpIsActiveNow()) {
 				return;
 			}
-			const animate = shouldAnimateMessageJump(nextProps.messages.jumpType);
+			const animate = this.resizeContainerHeight > 0 && shouldAnimateMessageJump(nextProps.messages.jumpType);
 			this.scrollAlignToMessage(
 				targetId,
 				animate,
