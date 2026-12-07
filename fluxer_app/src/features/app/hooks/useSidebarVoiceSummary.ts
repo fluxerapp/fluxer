@@ -324,7 +324,7 @@ export function useSidebarVoiceSummary(input: SidebarVoiceSummaryInput): Sidebar
 				channelId: stage.channelId,
 				getTieBreaker: undefined,
 			}),
-			listenerCount: StageStartDraft.listeners(stage.channelId, StageChannels.getListenerCount(stage.channelId)),
+			listenerCount: StageChannels.getStageCounts(guildId, stage.channelId).listeners,
 		};
 	});
 	const hasVoiceActivity = voiceRows.length > 0 || stageLines.length > 0;

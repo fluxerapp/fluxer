@@ -64,6 +64,20 @@
 	font-weight: 500;
 }
 
+.headerActions {
+	--channel-header-text-primary: var(--text-primary);
+	--channel-header-text-muted: var(--text-secondary);
+	--channel-header-background: var(--background-secondary);
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: var(--spacing-1);
+}
+
+:global(.theme-light) .headerActions {
+	--channel-header-background: var(--background-primary);
+}
+
 .close,
 .action {
 	display: flex;

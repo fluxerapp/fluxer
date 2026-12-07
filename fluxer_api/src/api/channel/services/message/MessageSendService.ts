@@ -993,6 +993,7 @@ export class MessageSendService {
 							channel_id: channel.id.toString(),
 							guild_id: guild?.id ?? null,
 							author_id: user.id.toString(),
+							delivered: !suppressDelivery,
 						},
 						{naturalId: message.id.toString()},
 					);

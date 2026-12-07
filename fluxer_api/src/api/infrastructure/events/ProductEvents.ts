@@ -39,7 +39,7 @@ export interface ProductEventData {
 		duration_h: number | null;
 	};
 	'report.created': {report_id: Id};
-	'report.resolved': {report_id: Id};
+	'report.resolved': {report_id: Id; outcome: string; resolved_by: string};
 	'email.bounced': {address: string; bucket: string; permanent: boolean};
 	'auth.sign_in': {
 		user_id: Id | null;
@@ -70,7 +70,14 @@ export interface ProductEventData {
 		from_visit: boolean;
 	};
 	'guild.member.removed': {user_id: Id; guild_id: Id; moderator_id: Id | null; reason: string};
-	'guild.member.banned': {user_id: Id; guild_id: Id; moderator_id: Id; expires_at_ms: number | null};
+	'guild.member.banned': {
+		user_id: Id;
+		guild_id: Id;
+		moderator_id: Id;
+		expires_at_ms: number | null;
+		guild_member_count: number;
+		target_moderator: boolean;
+	};
 	'guild.member.unbanned': {user_id: Id; guild_id: Id; moderator_id: Id};
 	'guild.member.join_refused': {user_id: Id; guild_id: Id; source: string; reason: string};
 	'guild.visit.started': {user_id: Id; guild_id: Id; source: string};
@@ -78,10 +85,10 @@ export interface ProductEventData {
 	'guild.visit.history_read': {user_id: Id; guild_id: Id; pages: number};
 	'invite.created': {code: string; guild_id: Id; inviter_id: Id | null};
 	'invite.deleted': {code: string; guild_id: Id; inviter_id: Id | null};
-	'channel.dm.opened': {user_id: Id; channel_id: Id; recipient_id: Id};
-	'message.created': {message_id: Id; channel_id: Id; guild_id: Id | null; author_id: Id};
-	'message.updated': {message_id: Id; channel_id: Id; guild_id: Id | null; author_id: Id};
-	'relationship.requested': {user_id: Id; target_id: Id};
+	'channel.dm.opened': {user_id: Id; channel_id: Id; recipient_id: Id; delivered: boolean};
+	'message.created': {message_id: Id; channel_id: Id; guild_id: Id | null; author_id: Id; delivered: boolean};
+	'message.updated': {message_id: Id; channel_id: Id; guild_id: Id | null; author_id: Id; delivered: boolean};
+	'relationship.requested': {user_id: Id; target_id: Id; delivered: boolean};
 	'relationship.blocked': {user_id: Id; target_id: Id};
 }
 

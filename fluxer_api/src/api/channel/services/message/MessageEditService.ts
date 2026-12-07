@@ -214,6 +214,7 @@ export class MessageEditService {
 		await dispatchMessageUpdateBroadcast({gatewayService: this.deps.gatewayService, channel, message: updatedMessage});
 		await this.deps.crosspostPropagation.propagateEdit(updatedMessage);
 		if (user && ((data.content !== undefined && data.content !== message.content) || hasNewAttachments)) {
+			const delivered = !(dmRecipientId !== null && isDirectDeliverySuppressed(user));
 			emitMessageUpdated({
 				user,
 				message: updatedMessage,
@@ -222,7 +223,7 @@ export class MessageEditService {
 				guildOwnerId: guild?.owner_id ? createUserID(BigInt(guild.owner_id)) : null,
 				dmRecipientId,
 				channelHadMessages: true,
-				delivered: !(dmRecipientId !== null && isDirectDeliverySuppressed(user)),
+				delivered,
 				userRepository: this.deps.userRepository,
 			});
 			emitProductEvent(
@@ -232,6 +233,7 @@ export class MessageEditService {
 					channel_id: channel.id.toString(),
 					guild_id: guild?.id ?? null,
 					author_id: user.id.toString(),
+					delivered,
 				},
 				{naturalId: `${updatedMessage.id}:${updatedMessage.editedTimestamp?.getTime() ?? Date.now()}`},
 			);

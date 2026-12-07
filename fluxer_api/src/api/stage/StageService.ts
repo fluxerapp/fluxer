@@ -23,6 +23,7 @@ import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {
+	canManageStageSpeakers,
 	isStageModerator,
 	STAGE_LIMITS,
 	StageInstancePrivacyLevel,
@@ -241,7 +242,6 @@ export class StageService {
 	}): Promise<void> {
 		const {channel, guildId, permissions} = await this.loadStageChannel(channelId, userId);
 		if (!isStageModerator(permissions)) throw new MissingPermissionsError();
-		if (disconnectAll && !hasPermission(permissions, Permissions.MOVE_MEMBERS)) throw new MissingPermissionsError();
 		const current = await this.deps.repository.get(guildId, channel.id);
 		if (!current) throw new UnknownStageInstanceError();
 		if (!(await this.deps.repository.deleteIfId(guildId, channel.id, current.id))) {
@@ -412,7 +412,7 @@ export class StageService {
 		data: VoiceStateUpdateSelfRequest;
 	}): Promise<void> {
 		const {channel, permissions} = await this.loadStageChannel(createChannelID(data.channel_id), userId, guildId);
-		const canMute = hasPermission(permissions, Permissions.MUTE_MEMBERS);
+		const canMute = canManageStageSpeakers(permissions);
 		const canRequest = hasPermission(permissions, Permissions.REQUEST_TO_SPEAK);
 		let requestTimestamp: string | null | undefined;
 		if (data.request_to_speak_timestamp !== undefined) {
@@ -453,7 +453,7 @@ export class StageService {
 		data: VoiceStateUpdateUserRequest;
 	}): Promise<void> {
 		const {channel, permissions} = await this.loadStageChannel(createChannelID(data.channel_id), userId, guildId);
-		if (!hasPermission(permissions, Permissions.MUTE_MEMBERS)) throw new MissingPermissionsError();
+		if (!canManageStageSpeakers(permissions)) throw new MissingPermissionsError();
 		const target = await this.deps.userRepository.findUnique(targetId);
 		if (!target) throw new UnknownUserError();
 		const result = await this.deps.gatewayService.voiceStageUpdate({
@@ -502,10 +502,7 @@ export class StageService {
 
 	private async assertVoiceStateLookupAllowed(guildId: GuildID, userId: UserID): Promise<void> {
 		const guildPermissions = await this.deps.gatewayService.getUserPermissions({guildId, userId});
-		if (
-			hasPermission(guildPermissions, Permissions.MUTE_MEMBERS) ||
-			hasPermission(guildPermissions, Permissions.MOVE_MEMBERS)
-		) {
+		if (canManageStageSpeakers(guildPermissions) || hasPermission(guildPermissions, Permissions.MOVE_MEMBERS)) {
 			return;
 		}
 		const result = await this.deps.kv.checkLeakyBucketLimit(

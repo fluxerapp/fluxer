@@ -177,7 +177,6 @@ export function buildStageRows(
 	audienceSlots: number,
 	sections: StageSections,
 	noticeHeight = 0,
-	bottomReserve = 0,
 ): {rows: Array<StageLayoutRow>; height: number} {
 	const rows: Array<StageLayoutRow> = [];
 	let top = topPadding(metrics);
@@ -219,7 +218,7 @@ export function buildStageRows(
 			top += metrics.audienceHeight;
 		}
 	}
-	return {rows, height: top + (metrics.mobile ? MOBILE_BOTTOM_PADDING : BOTTOM_PADDING) + bottomReserve};
+	return {rows, height: top + (metrics.mobile ? MOBILE_BOTTOM_PADDING : BOTTOM_PADDING)};
 }
 
 function topPadding(metrics: StageLayoutMetrics): number {

@@ -32,11 +32,23 @@ export function resolveStageChannelBitrate(bitrate: number | null | undefined): 
 
 export const STAGE_CHANNELS_CLIENT_FEATURE = 'stage_channels';
 
-const STAGE_MODERATOR_PERMISSIONS = Permissions.MANAGE_CHANNELS | Permissions.MUTE_MEMBERS | Permissions.MOVE_MEMBERS;
+const LEGACY_STAGE_MODERATOR_PERMISSIONS =
+	Permissions.MANAGE_CHANNELS | Permissions.MUTE_MEMBERS | Permissions.MOVE_MEMBERS;
+
+function hasAll(permissions: bigint, required: bigint): boolean {
+	return (permissions & required) === required;
+}
 
 export function isStageModerator(permissions: bigint): boolean {
-	if ((permissions & Permissions.ADMINISTRATOR) === Permissions.ADMINISTRATOR) return true;
-	return (permissions & STAGE_MODERATOR_PERMISSIONS) === STAGE_MODERATOR_PERMISSIONS;
+	return (
+		hasAll(permissions, Permissions.ADMINISTRATOR) ||
+		hasAll(permissions, Permissions.MODERATE_STAGE) ||
+		hasAll(permissions, LEGACY_STAGE_MODERATOR_PERMISSIONS)
+	);
+}
+
+export function canManageStageSpeakers(permissions: bigint): boolean {
+	return isStageModerator(permissions) || hasAll(permissions, Permissions.MUTE_MEMBERS);
 }
 
 export const StageVoiceTransitions = {

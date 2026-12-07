@@ -64,7 +64,7 @@ impl ChannelKind {
         match self {
             ChannelKind::Stage => !Permissions::STAGE_INAPPLICABLE,
             ChannelKind::Category => Permissions::all(),
-            _ => !Permissions::REQUEST_TO_SPEAK,
+            _ => !Permissions::STAGE_ONLY,
         }
     }
 }

@@ -5,7 +5,7 @@ import Channels from '@app/features/channel/state/Channels';
 import type {VoiceState} from '@app/features/gateway/types/GatewayVoiceTypes';
 import Permission from '@app/features/permissions/state/Permission';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
-import {isStageModerator} from '@fluxer/constants/src/StageConstants';
+import {canManageStageSpeakers as canManageSpeakers, isStageModerator} from '@fluxer/constants/src/StageConstants';
 
 export type StageRole = 'speaker' | 'invited' | 'requesting' | 'audience';
 
@@ -37,25 +37,24 @@ export function toStoredStageVoiceState<T extends VoiceState>(
 	return {...voiceState, channel_id: null};
 }
 
+function stagePermissions(channel: Channel | null | undefined): bigint | undefined {
+	if (!channel || channel.type !== ChannelTypes.GUILD_STAGE_VOICE) return undefined;
+	return Permission.getChannelPermissions(channel.id);
+}
+
 export function canModerateStage(channel: Channel | null | undefined): boolean {
-	if (!channel || channel.type !== ChannelTypes.GUILD_STAGE_VOICE) return false;
-	const permissions = Permission.getChannelPermissions(channel.id);
-	if (permissions === undefined) return false;
-	return isStageModerator(permissions);
+	const permissions = stagePermissions(channel);
+	return permissions !== undefined && isStageModerator(permissions);
 }
 
 export function canManageStageSpeakers(channel: Channel | null | undefined): boolean {
-	if (!channel || channel.type !== ChannelTypes.GUILD_STAGE_VOICE) return false;
-	return Permission.can(Permissions.MUTE_MEMBERS, channel);
+	const permissions = stagePermissions(channel);
+	return permissions !== undefined && canManageSpeakers(permissions);
 }
 
 export function canRequestToSpeak(channel: Channel | null | undefined): boolean {
 	if (!channel || channel.type !== ChannelTypes.GUILD_STAGE_VOICE) return false;
 	return Permission.can(Permissions.REQUEST_TO_SPEAK, channel);
-}
-
-export function canEndStageForEveryone(channel: Channel | null | undefined): boolean {
-	return canModerateStage(channel) && Permission.can(Permissions.MOVE_MEMBERS, channel as Channel);
 }
 
 export function canMentionEveryoneInStage(channel: Channel | null | undefined): boolean {

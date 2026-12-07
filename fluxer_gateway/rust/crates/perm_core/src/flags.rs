@@ -22,6 +22,7 @@ bitflags! {
         const MANAGE_THREADS = 1 << 34;
         const SEND_MESSAGES_IN_THREADS = 1 << 38;
         const VIEW_CHANNEL_MEMBERS = 1 << 54;
+        const MODERATE_STAGE = 1 << 55;
         const _ = !0;
     }
 }
@@ -31,6 +32,9 @@ impl Permissions {
         .union(Permissions::USE_VAD)
         .union(Permissions::PRIORITY_SPEAKER)
         .union(Permissions::DEAFEN_MEMBERS);
+
+    pub const STAGE_ONLY: Permissions =
+        Permissions::REQUEST_TO_SPEAK.union(Permissions::MODERATE_STAGE);
 }
 
 bitflags! {

@@ -39,7 +39,7 @@ const PERMISSION_BIT_CLIENT_FEATURES: ReadonlyArray<{
 	},
 	{bit: THREAD_PERMISSIONS, writable: threadBitsWritable},
 	{
-		bit: Permissions.REQUEST_TO_SPEAK,
+		bit: Permissions.REQUEST_TO_SPEAK | Permissions.MODERATE_STAGE,
 		writable: (actor) => actor.stageBitsWriter ?? actor.clientFeatures.has(STAGE_CHANNELS_CLIENT_FEATURE),
 	},
 ];

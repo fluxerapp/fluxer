@@ -115,6 +115,8 @@ export function emitGuildMemberBanned(params: {
 	moderatorId: UserID;
 	bannedAt: Date;
 	expiresAt: Date | null;
+	memberCount: number;
+	targetModerator: boolean;
 }): void {
 	const userId = params.userId.toString();
 	emitProductEvent(
@@ -124,6 +126,8 @@ export function emitGuildMemberBanned(params: {
 			guild_id: params.guildId.toString(),
 			moderator_id: params.moderatorId.toString(),
 			expires_at_ms: params.expiresAt?.getTime() ?? null,
+			guild_member_count: Math.max(0, Math.trunc(params.memberCount)),
+			target_moderator: params.targetModerator,
 		},
 		{naturalId: `${params.guildId}:${userId}:${params.bannedAt.getTime()}`},
 	);

@@ -37,7 +37,7 @@ import {
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import {StreamSettingsMenuContent} from '@app/features/voice/components/StreamSettingsMenuContent';
 import {StageMenuButton} from '@app/features/voice/components/stage/StageHeader';
-import {StageRoleControls} from '@app/features/voice/components/stage/StageRoleControls';
+import {StageHandButton, StageRoleControls} from '@app/features/voice/components/stage/StageRoleControls';
 import {leaveStageOrConfirm} from '@app/features/voice/components/stage/StageTopicModal';
 import styles from '@app/features/voice/components/VoiceControlBar.module.css';
 import {
@@ -73,7 +73,7 @@ import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {resolveDisplayShareEnvironment} from '@app/features/voice/utils/ScreenShareEnvironment';
-import {isStageChannelId, isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
+import {canManageStageSpeakers, isStageChannelId, isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
 import {
 	getVoiceDeafenedByModeratorsStatusLabel,
 	VOICE_CAMERA_SETTINGS_DESCRIPTOR,
@@ -1037,6 +1037,21 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					iconClassName={styles.icon}
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-role-controls"
 				/>
+			)}
+			{stageChannel && canManageStageSpeakers(stageChannel) && (
+				<StageControlSlot
+					shown={stageRole === 'audience' || stageRole === 'requesting'}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-control-slot.hand"
+				>
+					<StageHandButton
+						channel={stageChannel}
+						role={stageRole}
+						className={clsx(styles.button, styles.buttonMoreOptions)}
+						activeClassName={styles.buttonCameraOn}
+						iconClassName={styles.icon}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-hand-button"
+					/>
+				</StageControlSlot>
 			)}
 			{moreControl}
 			{separator}

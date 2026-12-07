@@ -61,7 +61,11 @@ function emitFriendRequest(userId: UserID, targetId: UserID, delivered: boolean)
 		target_id: targetId.toString(),
 		delivered,
 	});
-	emitProductEvent('relationship.requested', {user_id: userId.toString(), target_id: targetId.toString()});
+	emitProductEvent('relationship.requested', {
+		user_id: userId.toString(),
+		target_id: targetId.toString(),
+		delivered,
+	});
 }
 
 export class UserRelationshipService {

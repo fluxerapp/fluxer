@@ -569,7 +569,6 @@ export interface AccessibilitySettings {
 	showMessageSendButton: boolean;
 	showTextareaFocusRing: boolean;
 	hideKeyboardHints: boolean;
-	escapeExitsKeyboardMode: boolean;
 	syncReducedMotionWithSystem: boolean;
 	reducedMotionOverride: boolean | null;
 	enableSmoothScrolling: boolean;
@@ -674,7 +673,6 @@ class Accessibility {
 	showMessageSendButton = false;
 	showTextareaFocusRing = true;
 	hideKeyboardHints = false;
-	escapeExitsKeyboardMode = false;
 	syncReducedMotionWithSystem = true;
 	reducedMotionOverride: boolean | null = null;
 	enableSmoothScrolling = true;
@@ -788,7 +786,6 @@ class Accessibility {
 				'showMessageSendButton',
 				'showTextareaFocusRing',
 				'hideKeyboardHints',
-				'escapeExitsKeyboardMode',
 				'messageGroupSpacing',
 				'compactMessageGroupSpacing',
 				'messageGutter',
@@ -847,7 +844,6 @@ class Accessibility {
 				showMessageSendButton: s.showMessageSendButton,
 				showTextareaFocusRing: s.showTextareaFocusRing,
 				hideKeyboardHints: s.hideKeyboardHints,
-				escapeExitsKeyboardMode: s.escapeExitsKeyboardMode,
 				messageGroupSpacing: s.messageGroupSpacing,
 				compactMessageGroupSpacing: s.compactMessageGroupSpacing,
 				messageGutter: s.messageGutter,
@@ -910,7 +906,6 @@ class Accessibility {
 				if (m.showMessageSendButton !== undefined) s.showMessageSendButton = m.showMessageSendButton;
 				if (m.showTextareaFocusRing !== undefined) s.showTextareaFocusRing = m.showTextareaFocusRing;
 				s.hideKeyboardHints = m.hideKeyboardHints;
-				if (m.escapeExitsKeyboardMode !== undefined) s.escapeExitsKeyboardMode = m.escapeExitsKeyboardMode;
 				if (m.messageGroupSpacing !== undefined) {
 					const messageGroupSpacing = clampMessageGroupSpacing(m.messageGroupSpacing, s.messageGroupSpacing);
 					if (m.compactMessageGroupSpacing === undefined) {
@@ -1221,8 +1216,6 @@ class Accessibility {
 		if (validated.showMessageSendButton !== undefined) this.showMessageSendButton = validated.showMessageSendButton;
 		if (validated.showTextareaFocusRing !== undefined) this.showTextareaFocusRing = validated.showTextareaFocusRing;
 		if (validated.hideKeyboardHints !== undefined) this.hideKeyboardHints = validated.hideKeyboardHints;
-		if (validated.escapeExitsKeyboardMode !== undefined)
-			this.escapeExitsKeyboardMode = validated.escapeExitsKeyboardMode;
 		if (validated.syncReducedMotionWithSystem !== undefined)
 			this.syncReducedMotionWithSystem = validated.syncReducedMotionWithSystem;
 		if (validated.reducedMotionOverride !== undefined) this.reducedMotionOverride = validated.reducedMotionOverride;
@@ -1346,7 +1339,6 @@ class Accessibility {
 			showMessageSendButton: data.showMessageSendButton ?? this.showMessageSendButton,
 			showTextareaFocusRing: data.showTextareaFocusRing ?? this.showTextareaFocusRing,
 			hideKeyboardHints: data.hideKeyboardHints ?? this.hideKeyboardHints,
-			escapeExitsKeyboardMode: data.escapeExitsKeyboardMode ?? this.escapeExitsKeyboardMode,
 			syncReducedMotionWithSystem: data.syncReducedMotionWithSystem ?? this.syncReducedMotionWithSystem,
 			reducedMotionOverride: data.reducedMotionOverride ?? this.reducedMotionOverride,
 			enableSmoothScrolling: data.enableSmoothScrolling ?? this.enableSmoothScrolling,

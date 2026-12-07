@@ -43,12 +43,7 @@ import {
 	START_STAGE_SUBTITLE_DESCRIPTOR,
 	START_STAGE_TITLE_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
-import {
-	canEndStageForEveryone,
-	canMentionEveryoneInStage,
-	canModerateStage,
-	isStageSpeakerState,
-} from '@app/features/voice/utils/StageUtils';
+import {canMentionEveryoneInStage, canModerateStage, isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
 import {isStageModerator, STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import {useLingui} from '@lingui/react/macro';
 import {BroadcastIcon} from '@phosphor-icons/react';
@@ -257,7 +252,7 @@ const EndStageConfirm = observer(function EndStageConfirm({channel}: {channel: C
 	const end = async () => {
 		setSubmitting(true);
 		try {
-			await StageCommands.endStage(channel.id, {disconnectAll: canEndStageForEveryone(channel)});
+			await StageCommands.endStage(channel.id, {disconnectAll: canModerateStage(channel)});
 			ModalCommands.pop();
 		} catch (error) {
 			StageCommands.showStageActionError(error);
@@ -279,9 +274,7 @@ const EndStageConfirm = observer(function EndStageConfirm({channel}: {channel: C
 				<Modal.ContentLayout data-flx="voice.stage.stage-topic-modal.end-stage-confirm.modal-content-layout">
 					<Modal.Description data-flx="voice.stage.stage-topic-modal.end-stage-confirm.modal-description">
 						{i18n._(
-							canEndStageForEveryone(channel)
-								? END_STAGE_CONFIRM_DISCONNECT_DESCRIPTOR
-								: END_STAGE_CONFIRM_STAY_DESCRIPTOR,
+							canModerateStage(channel) ? END_STAGE_CONFIRM_DISCONNECT_DESCRIPTOR : END_STAGE_CONFIRM_STAY_DESCRIPTOR,
 						)}
 					</Modal.Description>
 				</Modal.ContentLayout>
@@ -355,7 +348,7 @@ const LastModeratorLeaveConfirm = observer(function LastModeratorLeaveConfirm({
 	const leaveAndEnd = async () => {
 		setSubmitting(true);
 		try {
-			await StageCommands.endStage(channel.id, {disconnectAll: canEndStageForEveryone(channel)});
+			await StageCommands.endStage(channel.id, {disconnectAll: canModerateStage(channel)});
 			ModalCommands.pop();
 			await leave();
 		} catch (error) {

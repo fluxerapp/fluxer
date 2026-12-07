@@ -24643,6 +24643,11 @@
 						"name": "VIEW_CHANNEL_MEMBERS",
 						"value": "18014398509481984",
 						"description": "Allows viewing the member list in a channel"
+					},
+					{
+						"name": "MODERATE_STAGE",
+						"value": "36028797018963968",
+						"description": "Allows inviting speakers, moving speakers to the audience, and starting, editing and ending stages"
 					}
 				]
 			},
