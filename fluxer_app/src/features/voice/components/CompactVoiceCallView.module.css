@@ -351,6 +351,11 @@
 	box-sizing: border-box;
 }
 
+:global([data-voice-text-split-view='true']) .stageControlBarSection {
+	min-height: 5rem;
+	padding-bottom: 1rem;
+}
+
 .container:has([data-stage-waiting]) .stageControlBarSection {
 	background-color: color-mix(in srgb, var(--brand-primary) 7%, var(--stage-canvas));
 }
