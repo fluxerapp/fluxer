@@ -165,6 +165,7 @@ interface LexicalComposerInputProps {
 	autocompleteListboxId: string;
 	onAutocompleteSelect: (option: AutocompleteOption) => void;
 	onChange: (display: string, segments: Array<MentionSegment>, wire: string) => void;
+	onHydrated?: (wire: string) => void;
 	onCursorMove: () => void;
 	onEnter?: () => void;
 	onArrowUp: () => boolean;
@@ -258,6 +259,7 @@ const ComposerInner = ({
 	autocompleteListboxId,
 	onAutocompleteSelect,
 	onChange,
+	onHydrated,
 	onCursorMove,
 	onEnter,
 	onArrowUp,
@@ -295,6 +297,9 @@ const ComposerInner = ({
 	const onSlashCommandStateChangeRef = useRef(onSlashCommandStateChange);
 	onSlashCommandStateChangeRef.current = onSlashCommandStateChange;
 	const previousPlainTextRef = useRef(plainText);
+	const onHydratedRef = useRef(onHydrated);
+	onHydratedRef.current = onHydrated;
+	const hydrationReportedRef = useRef(false);
 	const lastSelectionRef = useRef<ComposerSelectionRange | null>(null);
 	const pointerFocusRef = useRef(false);
 	const selectLastSelectionOrEnd = () => {
@@ -557,6 +562,10 @@ const ComposerInner = ({
 			},
 			{discrete: true, tag: HISTORY_MERGE_TAG},
 		);
+		if (!hydrationReportedRef.current) {
+			hydrationReportedRef.current = true;
+			onHydratedRef.current?.(editor.getEditorState().read(() => $projectComposer().wire));
+		}
 		return mergeRegister(...cleanups);
 	}, [editor, markdown, markdownParserFlags, maxWireLength, plainText, silentMessagePrefix]);
 
