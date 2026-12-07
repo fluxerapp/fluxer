@@ -320,9 +320,11 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 	);
 	useEffect(() => {
 		return () => {
-			if (scrollPersistRafRef.current != null) {
-				cancelAnimationFrame(scrollPersistRafRef.current);
-				scrollPersistRafRef.current = null;
+			if (scrollPersistRafRef.current == null) return;
+			cancelAnimationFrame(scrollPersistRafRef.current);
+			scrollPersistRafRef.current = null;
+			if (pendingScrollTopRef.current != null) {
+				DimensionCommands.updateChannelListScroll(guild.id, pendingScrollTopRef.current);
 			}
 		};
 	}, [guild.id]);
@@ -332,15 +334,9 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		}
 	}, []);
 	useLayoutEffect(() => {
-		const guildDimensions = Dimension.guildDimensionsFor(guild.id);
-		if (guildDimensions.scrollTo) {
-			const element = document.querySelector(`[data-channel-id="${guildDimensions.scrollTo}"]`);
-			if (element && scrollerRef.current) {
-				scrollerRef.current.revealElement({node: element as HTMLElement, preferStartEdge: false});
-			}
-			DimensionCommands.clearChannelListScrollTo(guild.id);
-		} else if (guildDimensions.scrollTop && guildDimensions.scrollTop > 0 && scrollerRef.current) {
-			scrollerRef.current.scrollTo({to: guildDimensions.scrollTop, animate: false});
+		const {scrollTop} = Dimension.guildDimensionsFor(guild.id);
+		if (scrollTop != null && scrollTop > 0) {
+			scrollerRef.current?.scrollTo({to: scrollTop, animate: false});
 		}
 		scrollY.set(scrollerRef.current?.getViewportElement()?.scrollTop ?? 0);
 	}, [guild.id, scrollY]);
@@ -558,7 +554,6 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 						)}
 						onScroll={handleScroll}
 						onResize={handleResize}
-						key={guild.id}
 						data-flx="app.channel-list-content.channel-list-scroller"
 					>
 						<div
