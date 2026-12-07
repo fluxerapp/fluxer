@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
+import {MobileChatPane} from '@app/features/app/components/layout/MobileChatPager';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {DMChannelView} from '@app/features/channel/components/channel_view/DMChannelView';
 import styles from '@app/features/channel/components/direct_message/DirectMessageLayout.module.css';
@@ -96,16 +97,27 @@ export const DMLayout = observer(({children}: DMLayoutProps) => {
 		);
 	}
 	if (mobileLayout.enabled) {
-		if (!channelId && !children) {
+		if (channelId || !children) {
 			return (
-				<nav
-					className={styles.dmListColumn}
-					aria-label={i18n._(DIRECT_MESSAGES_DESCRIPTOR)}
-					data-jump-section="channels"
-					data-flx="channel.direct-message.dm-layout.dm-list-column"
-				>
-					<DMList data-flx="channel.direct-message.dm-layout.dm-list" />
-				</nav>
+				<>
+					<nav
+						className={styles.dmListColumn}
+						aria-label={i18n._(DIRECT_MESSAGES_DESCRIPTOR)}
+						data-jump-section="channels"
+						data-flx="channel.direct-message.dm-layout.dm-list-column"
+					>
+						<DMList data-flx="channel.direct-message.dm-layout.dm-list" />
+					</nav>
+					{channelId && (
+						<MobileChatPane data-flx="channel.direct-message.dm-layout.chat-pane">
+							<div className={styles.contentColumn} data-flx="channel.direct-message.dm-layout.content-column--chat">
+								<main className={styles.contentInner} data-flx="channel.direct-message.dm-layout.content-inner--chat">
+									{renderContent()}
+								</main>
+							</div>
+						</MobileChatPane>
+					)}
+				</>
 			);
 		}
 		return (

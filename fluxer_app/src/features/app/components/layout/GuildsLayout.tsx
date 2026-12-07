@@ -29,6 +29,11 @@ import {
 	useFrameBatchedDMListRows,
 } from '@app/features/app/components/layout/guilds_layout/GuildListDMAnimation';
 import {GuildRailLayoutItem} from '@app/features/app/components/layout/guilds_layout/GuildRailLayoutAnimation';
+import {
+	MobileChatHostContext,
+	parseMobilePaneRoute,
+	useMobileChatPager,
+} from '@app/features/app/components/layout/MobileChatPager';
 import {OutlineFrame} from '@app/features/app/components/layout/OutlineFrame';
 import type {ScrollIndicatorSeverity} from '@app/features/app/components/layout/ScrollIndicatorStateMachine';
 import {AddGuildButton} from '@app/features/app/components/layout/sidebar_nav/AddGuildButton';
@@ -1524,7 +1529,7 @@ function createGuildRailSkeletonLayout({
 	});
 }
 
-const GuildList = observer(() => {
+const GuildList = observer(({inert}: {inert: boolean}) => {
 	const {i18n} = useLingui();
 	const isDragging = useDragLayer((monitor) => {
 		if (!monitor.isDragging()) return false;
@@ -2160,6 +2165,7 @@ const GuildList = observer(() => {
 	return (
 		<nav
 			className={styles.guildListScrollerWrapper}
+			inert={inert}
 			aria-label={i18n._(COMMUNITIES_SIDEBAR_DESCRIPTOR)}
 			data-jump-section="communities"
 			data-flx="app.guilds-layout.guild-list.guild-list-scroller-wrapper"
@@ -2208,12 +2214,14 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 	const layoutRef = useRef<HTMLDivElement | null>(null);
 	const userAreaWrapperRef = useRef<HTMLDivElement | null>(null);
 	const [initialOverlayHeightPx] = useState(currentUserAreaOverlayHeight);
+	const mobilePaneRoute =
+		mobileLayout.enabled && !isVoiceCallFullscreenActive ? parseMobilePaneRoute(location.pathname) : null;
+	const mobileChatPager = useMobileChatPager(layoutRef, mobilePaneRoute);
+	const mobileUnderlayInert = mobilePaneRoute?.chat === true && !mobileChatPager.swipeInActive;
 	const showGuildListOnMobile =
 		!isVoiceCallFullscreenActive &&
 		mobileLayout.enabled &&
-		(location.pathname === Routes.ME ||
-			Routes.isDiscoverRoute(location.pathname) ||
-			(Routes.isChannelRoute(location.pathname) && location.pathname.split('/').length === 3));
+		(location.pathname === Routes.ME || Routes.isDiscoverRoute(location.pathname) || mobilePaneRoute !== null);
 	const showBottomNav =
 		!isVoiceCallFullscreenActive &&
 		mobileLayout.enabled &&
@@ -2294,6 +2302,20 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 		afterBootReveal(preloadMacPermissionsModal);
 	}, []);
 	const shouldShowSidebarDivider = !mobileLayout.enabled;
+	const nagbars = isVoiceCallFullscreenActive ? null : (
+		<>
+			{activeNagbars.length > 0 && (
+				<div className={styles.nagbarStack} data-flx="app.guilds-layout.nagbar-stack">
+					<NagbarContainer nagbars={activeNagbars} data-flx="app.guilds-layout.nagbar-container" />
+				</div>
+			)}
+			{overlayNagbars.length > 0 && (
+				<div className={styles.nagbarOverlay} data-flx="app.guilds-layout.nagbar-overlay">
+					<NagbarContainer nagbars={overlayNagbars} data-flx="app.guilds-layout.nagbar-overlay-container" />
+				</div>
+			)}
+		</>
+	);
 	return (
 		<div
 			ref={layoutRef}
@@ -2301,14 +2323,20 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 				styles.guildsLayoutContainer,
 				isVoiceCallFullscreenActive && styles.guildsLayoutFullscreen,
 				mobileLayout.enabled && !showGuildListOnMobile && styles.guildsLayoutContainerMobile,
+				mobilePaneRoute && styles.guildsLayoutMobilePanes,
 				shouldReserveUserAreaSpace && styles.guildsLayoutReserveSpace,
-				showBottomNav && styles.guildsLayoutReserveMobileBottomNav,
+				(showBottomNav || mobilePaneRoute) && styles.guildsLayoutReserveMobileBottomNav,
 			)}
 			style={resolveGuildsLayoutStyle(mobileLayout.enabled, SidebarWidth.cssValue, initialOverlayHeightPx)}
 			data-flx="app.guilds-layout.guilds-layout"
 		>
+			{mobilePaneRoute && (
+				<div className={styles.mobileNagbars} data-flx="app.guilds-layout.mobile-nagbars">
+					{nagbars}
+				</div>
+			)}
 			{!isVoiceCallFullscreenActive && (!mobileLayout.enabled || showGuildListOnMobile) && (
-				<GuildList key="guild-list" data-flx="app.guilds-layout.guild-list" />
+				<GuildList key="guild-list" inert={mobileUnderlayInert} data-flx="app.guilds-layout.guild-list" />
 			)}
 			<div
 				key="content"
@@ -2317,6 +2345,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 					isVoiceCallFullscreenActive && styles.contentContainerFullscreen,
 					mobileLayout.enabled && !showGuildListOnMobile && styles.contentContainerMobile,
 				)}
+				inert={mobileUnderlayInert}
 				data-flx="app.guilds-layout.content-container"
 			>
 				<TopNagbarContext.Provider value={activeNagbars.length}>
@@ -2325,22 +2354,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 						cornerCap={!isVoiceCallFullscreenActive}
 						sidebarDivider={!isVoiceCallFullscreenActive && shouldShowSidebarDivider}
 						sidebarResizeHandle={!isVoiceCallFullscreenActive && shouldShowSidebarDivider}
-						nagbar={
-							isVoiceCallFullscreenActive ? null : (
-								<>
-									{activeNagbars.length > 0 && (
-										<div className={styles.nagbarStack} data-flx="app.guilds-layout.nagbar-stack">
-											<NagbarContainer nagbars={activeNagbars} data-flx="app.guilds-layout.nagbar-container" />
-										</div>
-									)}
-									{overlayNagbars.length > 0 && (
-										<div className={styles.nagbarOverlay} data-flx="app.guilds-layout.nagbar-overlay">
-											<NagbarContainer nagbars={overlayNagbars} data-flx="app.guilds-layout.nagbar-overlay-container" />
-										</div>
-									)}
-								</>
-							)
-						}
+						nagbar={mobilePaneRoute ? null : nagbars}
 						data-flx="app.guilds-layout.outline-frame"
 					>
 						<div
@@ -2349,11 +2363,43 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 							tabIndex={-1}
 							data-flx="app.guilds-layout.main-content"
 						>
-							{children}
+							<MobileChatHostContext.Provider value={mobileChatPager.chatHost}>
+								{children}
+							</MobileChatHostContext.Provider>
 						</div>
 					</OutlineFrame>
 				</TopNagbarContext.Provider>
 			</div>
+			{mobilePaneRoute && (
+				<div
+					ref={mobileChatPager.pagerRef}
+					className={clsx(
+						styles.mobilePager,
+						!mobilePaneRoute.chat && styles.mobilePagerIdle,
+						mobileChatPager.swipeInActive && styles.mobilePagerSwipeIn,
+					)}
+					data-flx="app.guilds-layout.mobile-pager"
+				>
+					<div className={styles.mobilePagerSpacer} data-flx="app.guilds-layout.mobile-pager.spacer" />
+					<div
+						ref={mobileChatPager.slotRef}
+						className={styles.mobilePagerSlot}
+						data-flx="app.guilds-layout.mobile-pager.slot"
+					>
+						<OutlineFrame
+							className={styles.outlineFrame}
+							cornerCap={true}
+							data-flx="app.guilds-layout.mobile-pager.outline-frame"
+						>
+							<div
+								ref={mobileChatPager.hostRef}
+								className={styles.contentInner}
+								data-flx="app.guilds-layout.mobile-pager.chat-host"
+							/>
+						</OutlineFrame>
+					</div>
+				</div>
+			)}
 			{!isVoiceCallFullscreenActive && !mobileLayout.enabled && user && (
 				<div ref={userAreaWrapperRef} className={styles.userAreaWrapper} data-flx="app.guilds-layout.user-area-wrapper">
 					<UserArea user={user} data-flx="app.guilds-layout.user-area" />

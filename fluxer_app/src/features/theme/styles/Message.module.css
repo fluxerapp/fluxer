@@ -26,7 +26,7 @@
 	position: relative;
 	user-select: text;
 	-webkit-user-select: text;
-	touch-action: pan-y;
+	touch-action: pan-x pan-y;
 	word-break: break-word;
 	-webkit-tap-highlight-color: transparent;
 	display: grid;

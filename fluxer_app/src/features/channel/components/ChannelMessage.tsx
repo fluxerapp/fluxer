@@ -612,7 +612,7 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 	);
 	const articleStyle = useMemo<React.CSSProperties>(
 		() => ({
-			touchAction: 'pan-y',
+			touchAction: 'pan-x pan-y',
 			WebkitUserSelect: 'text',
 			userSelect: 'text',
 			marginTop: shouldApplySpacing && previewContext ? `${messageGroupSpacing}px` : undefined,

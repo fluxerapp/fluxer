@@ -37,9 +37,10 @@ const DirectCallLobbyBottomSheet = createNamedLoadableComponent<Record<string, u
 
 interface MobileBottomNavProps {
 	currentUser: User;
+	inert: boolean;
 }
 
-export const MobileBottomNav = observer(({currentUser}: MobileBottomNavProps) => {
+export const MobileBottomNav = observer(({currentUser, inert}: MobileBottomNavProps) => {
 	const {i18n} = useLingui();
 	const location = useLocation();
 	const lastChannelRef = useRef<{guildId: string | null; channelId: string | null} | null>(null);
@@ -106,6 +107,7 @@ export const MobileBottomNav = observer(({currentUser}: MobileBottomNavProps) =>
 		<>
 			<nav
 				className={styles.container}
+				inert={inert}
 				aria-label={i18n._(PRIMARY_NAVIGATION_LANDMARK_DESCRIPTOR)}
 				data-flx="app.mobile-bottom-nav.container"
 			>
