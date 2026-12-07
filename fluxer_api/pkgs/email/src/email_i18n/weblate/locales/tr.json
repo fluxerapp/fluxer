@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Tutar",
 		"amount_value": "{interval, select, month {Aylık {amount}} year {Yıllık {amount}} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Yıllık bağışınızı durdurmak için <cancel>buradan iptal edin</cancel>.} other {Aylık bağışınızı durdurmak için <cancel>buradan iptal edin</cancel>.}} Bu bağlantı 7 gün geçerlidir.",
 		"cta": "{interval, select, month {Yönet veya iptal et} year {Yönet veya iptal et} other {Bağışları yönet}}",
 		"currency_label": "Para birimi",
 		"date_label": "Ödeme tarihi",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {{product_name} bağış ödemenizi onaylayın} other {{product_name} bağış ödemeniz gerçekleşmedi}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Yıllık bağışınızı durdurmak için <cancel>buradan iptal edin</cancel>.} other {Aylık bağışınızı durdurmak için <cancel>buradan iptal edin</cancel>.}} Bu bağlantı 7 gün geçerlidir.",
 		"date_label": "Ödeme tarihi",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Bağışınızın {documentNumber} numaralı makbuzu bu e-postaya PDF olarak eklenmiştir.",

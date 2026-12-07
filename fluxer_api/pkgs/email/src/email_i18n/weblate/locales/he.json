@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "סכום",
 		"amount_value": "{interval, select, month {{amount} לחודש} year {{amount} לשנה} other {{amount}}}",
+		"cancel_note": "{interval, select, year {כדי להפסיק את התרומה השנתית שלך, <cancel>אפשר לבטל אותה כאן</cancel>.} other {כדי להפסיק את התרומה החודשית שלך, <cancel>אפשר לבטל אותה כאן</cancel>.}} הקישור הזה תקף ל-7 ימים.",
 		"cta": "{interval, select, month {ניהול או ביטול} year {ניהול או ביטול} other {ניהול תרומות}}",
 		"currency_label": "מטבע",
 		"date_label": "תאריך תשלום",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {נדרש אישור לתשלום על התרומה שלך ל-{product_name}} other {התשלום על התרומה שלך ל-{product_name} לא עבר}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {כדי להפסיק את התרומה השנתית שלך, <cancel>אפשר לבטל אותה כאן</cancel>.} other {כדי להפסיק את התרומה החודשית שלך, <cancel>אפשר לבטל אותה כאן</cancel>.}} הקישור הזה תקף ל-7 ימים.",
 		"date_label": "תאריך תשלום",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "הקבלה על התרומה שלך {documentNumber} מצורפת לאימייל הזה כקובץ PDF.",

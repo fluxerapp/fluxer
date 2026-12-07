@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Jumlah",
 		"amount_value": "{interval, select, month {{amount} per bulan} year {{amount} per tahun} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Untuk menghentikan donasi tahunanmu, <cancel>batalkan di sini</cancel>.} other {Untuk menghentikan donasi bulananmu, <cancel>batalkan di sini</cancel>.}} Tautan ini berlaku selama 7 hari.",
 		"cta": "{interval, select, month {Kelola atau batalkan} year {Kelola atau batalkan} other {Kelola donasi}}",
 		"currency_label": "Mata uang",
 		"date_label": "Tanggal pembayaran",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Konfirmasi pembayaran donasimu untuk {product_name}} other {Pembayaran donasimu untuk {product_name} tidak berhasil}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Untuk menghentikan donasi tahunanmu, <cancel>batalkan di sini</cancel>.} other {Untuk menghentikan donasi bulananmu, <cancel>batalkan di sini</cancel>.}} Tautan ini berlaku selama 7 hari.",
 		"date_label": "Tanggal pembayaran",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Tanda terima donasimu {documentNumber} terlampir di email ini sebagai PDF.",

@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Importo",
 		"amount_value": "{interval, select, month {{amount} al mese} year {{amount} all'anno} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Per interrompere la tua donazione annuale, <cancel>annullala qui</cancel>.} other {Per interrompere la tua donazione mensile, <cancel>annullala qui</cancel>.}} Questo link funziona per 7 giorni.",
 		"cta": "{interval, select, month {Gestisci o annulla} year {Gestisci o annulla} other {Gestisci le donazioni}}",
 		"currency_label": "Valuta",
 		"date_label": "Data del pagamento",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Conferma il pagamento della tua donazione a {product_name}} other {Il pagamento della tua donazione a {product_name} non è andato a buon fine}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Per interrompere la tua donazione annuale, <cancel>annullala qui</cancel>.} other {Per interrompere la tua donazione mensile, <cancel>annullala qui</cancel>.}} Questo link funziona per 7 giorni.",
 		"date_label": "Data del pagamento",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "La ricevuta della tua donazione {documentNumber} è allegata a questa email in PDF.",

@@ -21,6 +21,7 @@ import {ConnectionRequestService} from '@app/api/connection/ConnectionRequestSer
 import {ConnectionService} from '@app/api/connection/ConnectionService';
 import {OAuthConnectionService} from '@app/api/connection/OAuthConnectionService';
 import {DonationService} from '@app/api/donation/DonationService';
+import {DonationCancelService} from '@app/api/donation/services/DonationCancelService';
 import {DonationCheckoutService} from '@app/api/donation/services/DonationCheckoutService';
 import {DonationMagicLinkService} from '@app/api/donation/services/DonationMagicLinkService';
 import {FavoriteMemeRequestService} from '@app/api/favorite_meme/FavoriteMemeRequestService';
@@ -913,6 +914,7 @@ class RequestServices implements RequestScopedServices {
 				getDonationRepository(),
 				getEmailDnsValidationService(),
 			),
+			new DonationCancelService(this.stripeService.getStripe()),
 		);
 		return this.cachedDonationService;
 	}

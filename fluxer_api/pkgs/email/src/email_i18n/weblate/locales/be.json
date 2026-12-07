@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Сума",
 		"amount_value": "{interval, select, month {{amount} на месяц} year {{amount} на год} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Каб спыніць штогадовае ахвяраванне, <cancel>скасуйце яго тут</cancel>.} other {Каб спыніць штомесячнае ахвяраванне, <cancel>скасуйце яго тут</cancel>.}} Спасылка дзейнічае 7 дзён.",
 		"cta": "{interval, select, month {Змяніць або скасаваць} year {Змяніць або скасаваць} other {Кіраваць ахвяраваннямі}}",
 		"currency_label": "Валюта",
 		"date_label": "Дата аплаты",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Пацвердзіце плацёж за ахвяраванне для {product_name}} other {Плацёж за ахвяраванне для {product_name} не прайшоў}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Каб спыніць штогадовае ахвяраванне, <cancel>скасуйце яго тут</cancel>.} other {Каб спыніць штомесячнае ахвяраванне, <cancel>скасуйце яго тут</cancel>.}} Спасылка дзейнічае 7 дзён.",
 		"date_label": "Дата аплаты",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Квітанцыя за ваша ахвяраванне {documentNumber} далучана да гэтага ліста ў фармаце PDF.",

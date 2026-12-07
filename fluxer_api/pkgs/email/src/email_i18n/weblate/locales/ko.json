@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "금액",
 		"amount_value": "{interval, select, month {매월 {amount}} year {매년 {amount}} other {{amount}}}",
+		"cancel_note": "{interval, select, year {연간 후원을 중단하려면 <cancel>여기에서 해지</cancel>하세요.} other {월간 후원을 중단하려면 <cancel>여기에서 해지</cancel>하세요.}} 이 링크는 7일 동안 유효합니다.",
 		"cta": "{interval, select, month {관리 또는 취소} year {관리 또는 취소} other {후원 관리}}",
 		"currency_label": "통화",
 		"date_label": "결제 날짜",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {{product_name} 후원 결제를 인증해 주세요} other {{product_name} 후원 결제가 처리되지 않았습니다}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {연간 후원을 중단하려면 <cancel>여기에서 해지</cancel>하세요.} other {월간 후원을 중단하려면 <cancel>여기에서 해지</cancel>하세요.}} 이 링크는 7일 동안 유효합니다.",
 		"date_label": "결제 날짜",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "후원 영수증 {documentNumber}을(를) PDF로 이 이메일에 첨부했습니다.",

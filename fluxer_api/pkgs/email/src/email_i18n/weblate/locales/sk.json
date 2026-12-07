@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Suma",
 		"amount_value": "{interval, select, month {{amount} mesačne} year {{amount} ročne} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Ak chceš ročný dar zastaviť, <cancel>zruš ho tu</cancel>.} other {Ak chceš mesačný dar zastaviť, <cancel>zruš ho tu</cancel>.}} Tento odkaz platí 7 dní.",
 		"cta": "{interval, select, month {Spravovať alebo zrušiť} year {Spravovať alebo zrušiť} other {Spravovať dary}}",
 		"currency_label": "Mena",
 		"date_label": "Dátum platby",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Potvrď platbu daru pre {product_name}} other {Platba tvojho daru pre {product_name} neprešla}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Ak chceš ročný dar zastaviť, <cancel>zruš ho tu</cancel>.} other {Ak chceš mesačný dar zastaviť, <cancel>zruš ho tu</cancel>.}} Tento odkaz platí 7 dní.",
 		"date_label": "Dátum platby",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Potvrdenie o dare {documentNumber} je priložené k tomuto e-mailu ako PDF.",

@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Sumă",
 		"amount_value": "{interval, select, month {{amount} pe lună} year {{amount} pe an} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Ca să oprești donația anuală, <cancel>anuleaz-o aici</cancel>.} other {Ca să oprești donația lunară, <cancel>anuleaz-o aici</cancel>.}} Acest link funcționează 7 zile.",
 		"cta": "{interval, select, month {Gestionează sau anulează} year {Gestionează sau anulează} other {Gestionează donațiile}}",
 		"currency_label": "Monedă",
 		"date_label": "Data plății",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Confirmă plata donației tale către {product_name}} other {Plata donației tale către {product_name} nu a reușit}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Ca să oprești donația anuală, <cancel>anuleaz-o aici</cancel>.} other {Ca să oprești donația lunară, <cancel>anuleaz-o aici</cancel>.}} Acest link funcționează 7 zile.",
 		"date_label": "Data plății",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Chitanța donației tale {documentNumber} este atașată la acest e-mail în format PDF.",

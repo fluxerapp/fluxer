@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Summa",
 		"amount_value": "{interval, select, month {{amount} kuukaudessa} year {{amount} vuodessa} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Jos haluat lopettaa vuosittaisen lahjoituksesi, <cancel>peru se tästä</cancel>.} other {Jos haluat lopettaa kuukausittaisen lahjoituksesi, <cancel>peru se tästä</cancel>.}} Linkki toimii 7 päivää.",
 		"cta": "{interval, select, month {Hallitse tai peru} year {Hallitse tai peru} other {Hallitse lahjoituksia}}",
 		"currency_label": "Valuutta",
 		"date_label": "Maksupäivä",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Vahvista lahjoituksesi maksu {product_name}-palvelulle} other {Lahjoituksesi maksu {product_name}-palvelulle ei mennyt läpi}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Jos haluat lopettaa vuosittaisen lahjoituksesi, <cancel>peru se tästä</cancel>.} other {Jos haluat lopettaa kuukausittaisen lahjoituksesi, <cancel>peru se tästä</cancel>.}} Linkki toimii 7 päivää.",
 		"date_label": "Maksupäivä",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Lahjoituksesi kuitti {documentNumber} on tämän sähköpostin liitteenä PDF-tiedostona.",

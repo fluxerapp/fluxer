@@ -70,7 +70,7 @@ const TRUSTED_CALLERS: Array<TrustedCallerConfig> = [
 	{
 		name: 'donation',
 		key: DONATION_KEY,
-		buckets: ['donation:request_link', 'donation:manage', 'donation:checkout'],
+		buckets: Object.values(DonationRateLimitConfigs).map((routeConfig) => routeConfig.bucket),
 	},
 ];
 

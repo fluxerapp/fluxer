@@ -306,7 +306,13 @@ const previews: Record<string, Preview> = {
 		service.send(
 			'donation_confirmation',
 			USER,
-			{amountCents: 1000, currency: 'eur', interval: 'month', manageUrl: 'https://fluxer.com/donate/manage'},
+			{
+				amountCents: 1000,
+				currency: 'eur',
+				interval: 'month',
+				manageUrl: 'https://fluxer.com/donate/manage',
+				cancelUrl: 'https://fluxer.com/donate/cancel?token=preview',
+			},
 			locale,
 		),
 	donation_confirmation_once: (locale) =>
@@ -335,6 +341,7 @@ const previews: Record<string, Preview> = {
 				totals: {totalMinor: 1000, paidMinor: 1000, currency: 'EUR', tax: null, reverseCharge: false},
 				document: sampleDocument('DN-000043'),
 				manageUrl: 'https://fluxer.com/donate/manage',
+				cancelUrl: 'https://fluxer.com/donate/cancel?token=preview',
 			},
 			locale,
 		),

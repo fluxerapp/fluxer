@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Сума",
 		"amount_value": "{interval, select, month {{amount} на місяць} year {{amount} на рік} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Щоб зупинити щорічну пожертву, <cancel>скасуйте її тут</cancel>.} other {Щоб зупинити щомісячну пожертву, <cancel>скасуйте її тут</cancel>.}} Посилання діє 7 днів.",
 		"cta": "{interval, select, month {Змінити або скасувати} year {Змінити або скасувати} other {Керувати пожертвами}}",
 		"currency_label": "Валюта",
 		"date_label": "Дата оплати",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Підтвердьте платіж пожертви для {product_name}} other {Платіж пожертви для {product_name} не пройшов}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Щоб зупинити щорічну пожертву, <cancel>скасуйте її тут</cancel>.} other {Щоб зупинити щомісячну пожертву, <cancel>скасуйте її тут</cancel>.}} Посилання діє 7 днів.",
 		"date_label": "Дата оплати",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Квитанцію {documentNumber} за вашу пожертву додано до цього листа у форматі PDF.",

@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Shuma",
 		"amount_value": "{interval, select, month {{amount} në muaj} year {{amount} në vit} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Për të ndalur dhurimin tënd vjetor, <cancel>anuloje këtu</cancel>.} other {Për të ndalur dhurimin tënd mujor, <cancel>anuloje këtu</cancel>.}} Kjo lidhje funksionon për 7 ditë.",
 		"cta": "{interval, select, month {Menaxho ose anulo} year {Menaxho ose anulo} other {Menaxho dhurimet}}",
 		"currency_label": "Monedha",
 		"date_label": "Data e pagesës",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Konfirmo pagesën e dhurimit për {product_name}} other {Pagesa e dhurimit për {product_name} nuk kaloi}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Për të ndalur dhurimin tënd vjetor, <cancel>anuloje këtu</cancel>.} other {Për të ndalur dhurimin tënd mujor, <cancel>anuloje këtu</cancel>.}} Kjo lidhje funksionon për 7 ditë.",
 		"date_label": "Data e pagesës",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Dëftesa jote e dhurimit {documentNumber} është bashkëngjitur në këtë email si PDF.",

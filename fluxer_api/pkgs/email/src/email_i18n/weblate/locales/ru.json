@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Сумма",
 		"amount_value": "{interval, select, month {{amount} в месяц} year {{amount} в год} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Чтобы остановить ежегодное пожертвование, <cancel>отмените его здесь</cancel>.} other {Чтобы остановить ежемесячное пожертвование, <cancel>отмените его здесь</cancel>.}} Ссылка действует 7 дней.",
 		"cta": "{interval, select, month {Изменить или отменить} year {Изменить или отменить} other {Управлять пожертвованиями}}",
 		"currency_label": "Валюта",
 		"date_label": "Дата оплаты",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Подтвердите платёж по пожертвованию для {product_name}} other {Платёж по пожертвованию для {product_name} не прошёл}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Чтобы остановить ежегодное пожертвование, <cancel>отмените его здесь</cancel>.} other {Чтобы остановить ежемесячное пожертвование, <cancel>отмените его здесь</cancel>.}} Ссылка действует 7 дней.",
 		"date_label": "Дата оплаты",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Чек за ваше пожертвование {documentNumber} приложен к этому письму в формате PDF.",

@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Valor",
 		"amount_value": "{interval, select, month {{amount} por mês} year {{amount} por ano} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Para interromper sua doação anual, <cancel>cancele aqui</cancel>.} other {Para interromper sua doação mensal, <cancel>cancele aqui</cancel>.}} Este link funciona por 7 dias.",
 		"cta": "{interval, select, month {Gerenciar ou cancelar} year {Gerenciar ou cancelar} other {Gerenciar doações}}",
 		"currency_label": "Moeda",
 		"date_label": "Data do pagamento",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Confirme o pagamento da sua doação ao {product_name}} other {O pagamento da sua doação ao {product_name} não foi concluído}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Para interromper sua doação anual, <cancel>cancele aqui</cancel>.} other {Para interromper sua doação mensal, <cancel>cancele aqui</cancel>.}} Este link funciona por 7 dias.",
 		"date_label": "Data do pagamento",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "O recibo da sua doação {documentNumber} está anexado a este e-mail em PDF.",

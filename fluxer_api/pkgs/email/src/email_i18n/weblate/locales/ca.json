@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Import",
 		"amount_value": "{interval, select, month {{amount} al mes} year {{amount} l'any} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Per aturar el teu donatiu anual, <cancel>cancel·la'l aquí</cancel>.} other {Per aturar el teu donatiu mensual, <cancel>cancel·la'l aquí</cancel>.}} Aquest enllaç funciona durant 7 dies.",
 		"cta": "{interval, select, month {Gestiona o cancel·la} year {Gestiona o cancel·la} other {Gestiona els donatius}}",
 		"currency_label": "Moneda",
 		"date_label": "Data del pagament",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Confirma el pagament del teu donatiu a {product_name}} other {No s'ha pogut fer el pagament del teu donatiu a {product_name}}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Per aturar el teu donatiu anual, <cancel>cancel·la'l aquí</cancel>.} other {Per aturar el teu donatiu mensual, <cancel>cancel·la'l aquí</cancel>.}} Aquest enllaç funciona durant 7 dies.",
 		"date_label": "Data del pagament",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "El rebut del teu donatiu {documentNumber} s'adjunta a aquest correu en PDF.",

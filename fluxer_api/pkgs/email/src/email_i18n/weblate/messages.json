@@ -70,6 +70,7 @@
 		"reference_label": "Reference",
 		"lead": "{interval, select, month {We email you a receipt for each payment.} year {We email you a receipt for each payment.} other {This email is your receipt.}}",
 		"cta": "{interval, select, month {Manage or cancel} year {Manage or cancel} other {Manage donations}}",
+		"cancel_note": "{interval, select, year {To stop your yearly donation, <cancel>cancel it here</cancel>.} other {To stop your monthly donation, <cancel>cancel it here</cancel>.}} This link works for 7 days.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because you donated to {product_name} with this email address."
 	},
@@ -109,6 +110,7 @@
 		"period_value": "{periodStart, date, long} to\n{periodEnd, date, long}",
 		"total_label": "Total",
 		"manage_link": "Manage your donations",
+		"cancel_note": "{interval, select, year {To stop your yearly donation, <cancel>cancel it here</cancel>.} other {To stop your monthly donation, <cancel>cancel it here</cancel>.}} This link works for 7 days.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "{interval, select, year {You received this email because you donate to {product_name} every year.} other {You received this email because you donate to {product_name} every month.}}"
 	},

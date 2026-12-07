@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Összeg",
 		"amount_value": "{interval, select, month {{amount} havonta} year {{amount} évente} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Ha le szeretnéd állítani az éves adományodat, <cancel>itt mondhatod le</cancel>.} other {Ha le szeretnéd állítani a havi adományodat, <cancel>itt mondhatod le</cancel>.}} Ez a link 7 napig működik.",
 		"cta": "{interval, select, month {Kezelés vagy lemondás} year {Kezelés vagy lemondás} other {Adományok kezelése}}",
 		"currency_label": "Pénznem",
 		"date_label": "Fizetés dátuma",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Erősítsd meg a(z) {product_name} részére szóló adományod fizetését} other {Nem sikerült a(z) {product_name} részére szóló adományod fizetése}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Ha le szeretnéd állítani az éves adományodat, <cancel>itt mondhatod le</cancel>.} other {Ha le szeretnéd állítani a havi adományodat, <cancel>itt mondhatod le</cancel>.}} Ez a link 7 napig működik.",
 		"date_label": "Fizetés dátuma",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Az adományodról szóló {documentNumber} számú nyugtát PDF formátumban csatoltuk ehhez az e-mailhez.",

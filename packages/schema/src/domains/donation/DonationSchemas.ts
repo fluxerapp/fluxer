@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {
 	DONATION_CURRENCIES,
 	getDonationAmountConstraints,
@@ -20,24 +21,33 @@ export const DonationManageQuery = z.object({
 
 export type DonationManageQuery = z.infer<typeof DonationManageQuery>;
 
+export const DonationCancelRequest = z.object({
+	token: z.string().min(1).max(512).describe('Signed cancel link token from a recurring donation receipt'),
+});
+
+export type DonationCancelRequest = z.infer<typeof DonationCancelRequest>;
+
 export const DonationCurrency = z.enum(DONATION_CURRENCIES);
 
 export type DonationCurrency = z.infer<typeof DonationCurrency>;
 
 export const DonationCheckoutRequest = z
 	.object({
-		email: DonorEmail.describe('Donor email address'),
+		email: DonorEmail.optional().describe(
+			'Donor email address. Required for a recurring donation. A one-time donation ignores it and Stripe Checkout asks for the email.',
+		),
 		amount_cents: z.number().int().describe('Donation amount in minor units for the selected currency'),
 		currency: DonationCurrency.describe('Currency for the donation'),
 		interval: z.enum(['month', 'year']).nullable().describe('Billing interval (null for one-time donation)'),
-		is_business: z
-			.boolean()
-			.optional()
-			.describe(
-				'Whether the donation is from a business. When true, Stripe Checkout requires a billing address for tax invoicing. When false or omitted, billing address collection is left to Stripe.',
-			),
 	})
 	.superRefine((value, ctx) => {
+		if (value.interval !== null && !value.email) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['email'],
+				message: ValidationErrorCodes.EMAIL_IS_REQUIRED,
+			});
+		}
 		const constraints = getDonationAmountConstraints(value.currency);
 		if (value.amount_cents < constraints.minimumAmountMinor || value.amount_cents > constraints.maximumAmountMinor) {
 			ctx.addIssue({

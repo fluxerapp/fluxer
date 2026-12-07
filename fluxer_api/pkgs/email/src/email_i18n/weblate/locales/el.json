@@ -61,6 +61,7 @@
 	"donation_confirmation": {
 		"amount_label": "Ποσό",
 		"amount_value": "{interval, select, month {{amount} τον μήνα} year {{amount} τον χρόνο} other {{amount}}}",
+		"cancel_note": "{interval, select, year {Για να σταματήσετε την ετήσια δωρεά σας, <cancel>ακυρώστε την εδώ</cancel>.} other {Για να σταματήσετε τη μηνιαία δωρεά σας, <cancel>ακυρώστε την εδώ</cancel>.}} Αυτός ο σύνδεσμος ισχύει για 7 ημέρες.",
 		"cta": "{interval, select, month {Διαχείριση ή ακύρωση} year {Διαχείριση ή ακύρωση} other {Διαχείριση δωρεών}}",
 		"currency_label": "Νόμισμα",
 		"date_label": "Ημερομηνία πληρωμής",
@@ -98,6 +99,7 @@
 		"subject": "{reason, select, action_required {Επιβεβαιώστε την πληρωμή της δωρεάς σας στο {product_name}} other {Η πληρωμή της δωρεάς σας στο {product_name} δεν ολοκληρώθηκε}}"
 	},
 	"donation_receipt": {
+		"cancel_note": "{interval, select, year {Για να σταματήσετε την ετήσια δωρεά σας, <cancel>ακυρώστε την εδώ</cancel>.} other {Για να σταματήσετε τη μηνιαία δωρεά σας, <cancel>ακυρώστε την εδώ</cancel>.}} Αυτός ο σύνδεσμος ισχύει για 7 ημέρες.",
 		"date_label": "Ημερομηνία πληρωμής",
 		"date_value": "{paidAt, date, long}",
 		"document_attached": "Η απόδειξη για τη δωρεά σας {documentNumber} επισυνάπτεται σε αυτό το email ως PDF.",
