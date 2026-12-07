@@ -4,15 +4,15 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-09-12 11:17+0200\n"
-"PO-Revision-Date: \n"
-"Last-Translator: \n"
-"Language-Team: \n"
+"PO-Revision-Date: 2026-12-07 16:05+0000\n"
+"Last-Translator: vlOd <66838724+vlOd2@users.noreply.github.com>\n"
+"Language-Team: Romanian <https://weblate.fluxer.tools/projects/fluxer/app/ro/>\n"
 "Language: ro\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: \n"
-"X-Generator: @lingui/cli\n"
+"Plural-Forms: nplurals=3; plural=n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2;\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -1597,7 +1597,7 @@ msgstr "{count, plural, one {Invitația a fost limitată la # utilizare} few {In
 #. Activity log detail under a deleted invite link. {count} is an ICU plural with how many times the invite had been used before it was deleted.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogInviteWebhookMessages.ts
 msgid "{count, plural, one {The invite was used # time} other {The invite was used # times}}"
-msgstr "{count, plural, one {Invitația a fost folosită # dată} few {Invitația a fost folosită de # ori} other {Invitația a fost folosită de # de ori}}"
+msgstr "{count, plural, one {Invitația a fost folosită # dată} few {Invitația a fost folosită de # ori} other {Invitația a fost folosită de # ori}}"
 
 #. Body text of the emoji upload progress modal. {count} is the number of emojis being uploaded.
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
@@ -1631,7 +1631,7 @@ msgstr "{count, plural, one {Folosești deja singura conexiune permisă pentru a
 
 #: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
 msgid "{count, plural, one {You're at the cap of # saved media item. Remove one to add another.} other {You're at the cap of # saved media items. Remove one to add another.}}"
-msgstr "{count, plural, one {Ai atins limita de # element media salvat. Elimină unul pentru a adăuga altul.} few {Ai atins limita de # elemente media salvate. Elimină unul pentru a adăuga altul.} other {Ai atins limita de # de elemente media salvate. Elimină unul pentru a adăuga altul.}}"
+msgstr "{count, plural, one {Ai atins limita de # element media salvat. Elimină unul pentru a adăuga altul.} few {Ai atins limita de # elemente media salvate. Elimină unul pentru a adăuga altul.} other {Ai atins limita de # elemente media salvate. Elimină unul pentru a adăuga altul.}}"
 
 #: src/features/guild/components/alerts/MaxGuildsModal.tsx
 msgid "{count, plural, one {You're in # community, the most you can join. Leave a community before joining another one.} other {You're in # communities, the most you can join. Leave a community before joining another one.}}"
@@ -2413,7 +2413,7 @@ msgstr "{productName} are nevoie de acces la înregistrarea ecranului. Permite �
 #. Text under the date of birth heading. productName is the app name. It says the app never asks for ID or a face scan, what the date is used for, and that it cannot be changed once entered.
 #: src/features/auth/components/date_of_birth/DateOfBirthGate.tsx
 msgid "{productName} only asks for your date of birth, never for ID or a face scan. It's used to apply the minimum age for your country and to decide which mature content you can see, and it isn't shown to anyone. You can't change it later, so please make sure it's right."
-msgstr ""
+msgstr "{productName} solicită doar data nașterii, niciodată un act de identitate sau o scanare a feței. Aceasta este utilizată pentru a aplica cerința privind vârsta minimă din țara ta și pentru a stabili ce conținut pentru adulți poți vizualiza, și nu este dezvăluită nimănui. Nu o vei putea modifica ulterior, așa că te rugăm să te asiguri că este corectă."
 
 #. Title of the printed or downloaded recovery kit. productName is the app name.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
@@ -13433,7 +13433,7 @@ msgstr "Șterge contul"
 #. Button or menu action label in the buttons tab. Keep it concise. Keep the tone plain and specific.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
 msgid "Delete action."
-msgstr "Șterge acțiunea"
+msgstr "Șterge acțiunea."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
@@ -15060,7 +15060,7 @@ msgstr "Din cauza legilor privind conținutul matur din {regionName}, conținutu
 #. Shown in place of a mature content channel when local law blocks it. regionName is the country or region the person is in.
 #: src/features/channel/components/MatureContentChannelGate.tsx
 msgid "Due to mature content laws in {regionName}, mature content is not available from here. <0>Learn more</0>"
-msgstr ""
+msgstr "Din cauza legislației privind conținutul pentru adulți din {regionName}, conținutul pentru adulți nu este disponibil aici. <0>Află mai multe</0>"
 
 #. Body in the channel gate modal for regions where local law blocks mature content. {regionName} is a localized place name.
 #: src/features/channel/components/modals/ChannelAccessGateModal.tsx
@@ -15073,7 +15073,7 @@ msgstr "Din cauza legilor privind conținutul matur din {regionName}, acest fiș
 
 #: src/features/moderation/components/modals/MatureMediaGateDetailsModal.tsx
 msgid "Due to mature content laws in {regionName}, this media is not available from your current region. <0>Learn more</0>"
-msgstr ""
+msgstr "Din cauza legislației privind conținutul pentru adulți din {regionName}, acest material nu este disponibil în regiunea în care vă aflați. <0>Aflați mai multe</0>"
 
 #. Menu item in Settings > Themes that makes a copy of a theme.
 #: src/features/theme_settings/components/YourThemesSection.tsx
@@ -16571,7 +16571,7 @@ msgstr "Toți cei din {channel} te vor putea auzi."
 #. Bullet point in the P2P call dialog. Plutonium is the name of the paid subscription and must not be translated. 4K and fps are video terms.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Everyone in the call gets Plutonium stream quality for free, with up to 4K source resolution and 60 fps."
-msgstr "Toți cei din apel primesc gratuit calitatea streamului Plutonium, cu rezoluție sursă de până la 4K și 60 FPS."
+msgstr "Toți cei din apel primesc gratuit calitatea streamului Plutonium, cu rezoluție sursă de până la 4K și 60 cadre pe secundă."
 
 #. Body of the confirmation dialog before a moderator ends a live stage, when ending it disconnects everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -23309,7 +23309,7 @@ msgstr "Suprascriere conținut matur"
 #. Label in the sensitive content settings, shown when mature content was unlocked in the Fluxer app for iPhone, iPad or Android, where the Apple or Google account confirmed that the person is an adult.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
 msgid "Mature content unlocked in the Fluxer app"
-msgstr ""
+msgstr "Conținut pentru adulți deblocat în aplicația Fluxer"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the mature media gate details modal. Keep it concise.
@@ -24995,7 +24995,7 @@ msgstr "Motorul meu de căutare"
 #. Button shown while messaging is paused on the current account, and the title of the help dialog it opens. The email describing the quick step asks the user to send a text message from their phone. This is for users who could not send that text, and also for users who sent it and nothing happened. The translation should cover both. Also used as the subject of the support email.
 #: src/features/user/utils/MessagingPausedHelpEmail.ts
 msgid "My text didn't go through"
-msgstr "SMS-ul meu nu a ajuns"
+msgstr "Mesajul meu nu a ajuns"
 
 #. Short label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -30790,7 +30790,7 @@ msgstr "Elimină toate reacțiile"
 #. Button in the sensitive content settings that opens a confirmation to remove the mature content unlock that came from the Fluxer app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
 msgid "Remove app unlock"
-msgstr ""
+msgstr "Elimină deblocarea aplicației"
 
 #. Button or menu action label in the channel attachment area. Keep it concise. Keep the tone plain and specific.
 #: src/features/channel/components/ChannelAttachmentArea.tsx
@@ -30969,7 +30969,7 @@ msgstr "Elimină eticheta {tag}"
 #. Title of the confirmation shown before removing the mature content unlock that came from the Fluxer app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
 msgid "Remove the app unlock?"
-msgstr ""
+msgstr "Elimini deblocarea aplicației?"
 
 #. Error under the "Quote on the wall" field when the quote has invisible characters, text direction controls or stacked accent marks.
 #: src/features/premium/components/operator_pass/OperatorPassWallQuoteField.tsx
@@ -32619,7 +32619,7 @@ msgstr "Salvări: <0>{countLabel}</0>"
 
 #: src/features/channel/components/direct_message/DMWelcomeSection.tsx
 msgid "Say hi to <0>{displayName}</0>. Your DM starts here."
-msgstr "DM-ul tău cu <0>{displayName}</0> începe aici. Salută!"
+msgstr "Spune-i \"Bună\" lui <0>{displayName}</0>. Conversația voastră începe aici."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
@@ -39079,7 +39079,7 @@ msgstr "Acest canal nu are încă linkuri de invitație. Creează unul pentru a 
 #. Warning in the follow announcement channel dialog when the followed channel has a content warning.
 #: src/features/channel/components/modals/ChannelFollowModal.tsx
 msgid "This channel has a content warning. Updates can only go to mature channels or channels with a content warning."
-msgstr ""
+msgstr "Acest canal are un avertisment privind conținutul. Actualizările pot fi trimise doar către canale destinate adulților sau către canale care au un avertisment privind conținutul."
 
 #. Error shown when enabling the camera is rejected because the channel already has the maximum number of users sharing video. {voiceChannelCameraUserLimit} is the configured cap.
 #: src/features/voice/engine/media_engine_facade/shared.ts
@@ -39533,7 +39533,7 @@ msgstr "Acesta este un sticker personalizat dintr-o comunitate."
 #. Warning in the follow announcement channel dialog when the followed channel is a mature channel.
 #: src/features/channel/components/modals/ChannelFollowModal.tsx
 msgid "This is a mature channel. Updates can only go to mature channels."
-msgstr ""
+msgstr "Acesta este un canal cu conținut explicit. Actualizările pot fi trimise doar către canalele cu conținut explicit."
 
 #. Error message in the inputs tab.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabInputsTab.tsx
@@ -40284,7 +40284,7 @@ msgstr "Timeout aplicat pentru {targetUserTag}"
 #: src/features/moderation/components/modals/TimeoutMemberModal.tsx
 #: src/features/moderation/utils/ModerationMessageDescriptors.ts
 msgid "Timeout"
-msgstr "Timeout"
+msgstr "Pune pe pauză"
 
 #. Label above the timeout duration dropdown in the timeout-member modal.
 #: src/features/moderation/components/modals/TimeoutMemberModal.tsx
@@ -44160,7 +44160,7 @@ msgstr "Nu am putut citi această temă. Poate fi coruptă sau nevalidă."
 #. Error shown when removing the mature content unlock from the Fluxer app fails.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
 msgid "We couldn't remove the app unlock. Please try again."
-msgstr ""
+msgstr "Nu am putut elimina deblocarea aplicației. Vă rugăm să încercați din nou."
 
 #. Error message after saving a theme failed in Settings > Themes or the quick CSS editor window.
 #: src/features/theme_settings/utils/ThemeSettingsErrorModal.ts
@@ -44170,7 +44170,7 @@ msgstr "Nu am putut salva tema respectivă."
 #. Body of the confirmation shown before removing the mature content unlock from the Fluxer app for iPhone, iPad or Android. App Attest is an Apple product name and stays in English.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
 msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. If this is how you unlocked mature content, 18+ content in the UK and Brazil stays locked until you unlock it again in the app. The app may unlock it again later if your Apple or Google account still shares this with Fluxer."
-msgstr ""
+msgstr "Ștergem datele partajate prin contul tău Apple sau Google, momentul în care le-am primit, precum și cheile „App Attest” pentru dispozitivele tale Apple. Dacă aceasta a fost metoda prin care ai deblocat conținutul pentru adulți, conținutul 18+ va rămâne blocat (în Regatul Unit și Brazilia) până când îl vei debloca din nou în aplicație. Este posibil ca aplicația să îl deblocheze automat ulterior, dacă contul tău Apple sau Google continuă să transmită aceste informații către Fluxer."
 
 #. Modal body for existing-subscription block. Directs the user to the billing portal and addresses the just-paid race case. Keep plain and reassuring.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
@@ -45924,7 +45924,7 @@ msgstr "Te-ai conectat la alt cont. Conectează-te cu contul pe care îl folose�
 #. Helper text under "Mature content unlocked in the Fluxer app" in the sensitive content settings.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
 msgid "You unlocked mature content in the Fluxer app for iPhone, iPad or Android, where your Apple or Google account confirmed that you're an adult. This lets you see 18+ content in the UK and Brazil. It doesn't change your date of birth."
-msgstr ""
+msgstr "Ai deblocat conținut pentru adulți în aplicația Fluxer pentru iPhone, iPad sau Android, după ce contul tău Apple sau Google a confirmat că ești adult. Acest lucru îți permite să vizualizezi conținut destinat persoanelor de peste 18 ani în Regatul Unit și Brazilia. Data ta de naștere rămâne neschimbată."
 
 #. Voice chat status tooltip for the current user. A moderator deafened them so they cannot hear voice chat.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts

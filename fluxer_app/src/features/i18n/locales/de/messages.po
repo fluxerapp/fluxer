@@ -4,15 +4,15 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-09-12 11:17+0200\n"
-"PO-Revision-Date: 2026-07-09 00:18+0000\n"
-"Last-Translator: Hampus <hampus@fluxer.com>\n"
+"PO-Revision-Date: 2026-12-07 16:05+0000\n"
+"Last-Translator: Robin Klinkert <werhas@users.noreply.weblate.fluxer.tools>\n"
 "Language-Team: German <https://weblate.fluxer.tools/projects/fluxer/app/de/>\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.7.dev0\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -4905,7 +4905,7 @@ msgstr "Rollen-Erwähnungen zulassen"
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Allow selecting text in the app"
-msgstr "Textauswahl in der App erlauben"
+msgstr "Erlaubt die Textauswahl in der App"
 
 #. Settings search entry label. Names the switch in Settings > Themes on the desktop app.
 #. Switch label in Settings > Themes on the desktop app.
@@ -6684,12 +6684,12 @@ msgstr "Ein Mitglied aus dieser Community bannen."
 #. Button or menu action label in the ban details modal. Keep it concise. Keep the tone plain and specific.
 #: src/features/moderation/components/modals/BanDetailsModal.tsx
 msgid "Ban details"
-msgstr "Details zum Bann"
+msgstr "Details zum Ban"
 
 #. Label above the ban duration dropdown in the destructive ban-member modal.
 #: src/features/moderation/components/modals/BanMemberModal.tsx
 msgid "Ban duration"
-msgstr "Dauer des Banns"
+msgstr "Dauer des Bans"
 
 #. Moderation action that bans the selected member from the community.
 #. Moderation action that bans the selected member from the community.
@@ -9568,7 +9568,7 @@ msgstr "Schließen"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Close account"
-msgstr "Account schließen"
+msgstr "Account löschen"
 
 #. Accessible label and tooltip for the close-DM button on a DM list row.
 #: src/features/channel/components/direct_message/DMListItem.tsx
@@ -11734,7 +11734,7 @@ msgstr "Autorisierte Apps konnten nicht geladen werden"
 #. Error modal title shown when loading the community ban list fails.
 #: src/features/guild/components/modals/guild_tabs/GuildBansTab.tsx
 msgid "Couldn't load bans"
-msgstr "Banns konnten nicht geladen werden"
+msgstr "Bans konnten nicht geladen werden"
 
 #. Empty-state heading in Explore shown when the request for communities failed.
 #: src/features/discovery/discovery/DiscoveryEmptyState.tsx
@@ -11885,7 +11885,7 @@ msgstr "Entfernen aus der Gruppe fehlgeschlagen"
 #. Toast error shown when removing the current account from the device fails.
 #: src/features/auth/utils/AccountSwitcherModalUtils.tsx
 msgid "Couldn't remove this account. Try again."
-msgstr "Dieser Account konnte nicht entfernt werden. Versuche es erneut."
+msgstr "Dieser Account konnte nicht entfernt werden. Bitte versuche es noch einmal."
 
 #. Body of the remove-friend error modal.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -11910,7 +11910,7 @@ msgstr "Der Link konnte nicht zurückgesetzt werden. Versuche es erneut."
 #. Error modal title shown when revoking a community ban fails.
 #: src/features/guild/components/modals/guild_tabs/GuildBansTab.tsx
 msgid "Couldn't revoke ban"
-msgstr "Bann konnte nicht aufgehoben werden"
+msgstr "Ban konnte nicht aufgehoben werden"
 
 #. Error modal title shown when revoking an invite fails.
 #. Error modal title shown when revoking an invite fails.
@@ -16148,7 +16148,7 @@ msgstr "Gib einen Port zwischen 1 und 65535 ein."
 #. Placeholder in the optional reason input in the destructive ban-member modal.
 #: src/features/moderation/components/modals/BanMemberModal.tsx
 msgid "Enter a reason for the ban"
-msgstr "Grund für den Bann eingeben"
+msgstr "Grund für den Ban eingeben"
 
 #. Label in the inputs tab. Keep the tone plain and specific.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabInputsTab.tsx
@@ -16854,7 +16854,7 @@ msgstr "Exportieren"
 #. Description for the Everything export option.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "Export every message you have ever sent, plus all of your account settings, memberships, and metadata."
-msgstr "Exportiert jede Nachricht, die du jemals gesendet hast, sowie alle deine Account-Einstellungen, Mitgliedschaften und Metadaten."
+msgstr "Exportiert jede Nachricht, die du jemals gesendet hast, sowie alle deine Accounteinstellungen, Mitgliedschaften und Metadaten."
 
 #. Short label in the channel and chat gif picker header. Downloads favorite GIF URLs as a text file.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
@@ -17567,12 +17567,12 @@ msgstr "Fingerabdruck"
 #. Report flow: button in the account notice that opens the account setup screen.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "Finish account setup"
-msgstr "Account-Einrichtung abschließen"
+msgstr "Accounteinrichtung abschließen"
 
 #. Report flow: title of the notice on the summary screen when the account cannot send reports yet.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "Finish account setup first"
-msgstr "Schließe zuerst die Account-Einrichtung ab"
+msgstr "Schließe zuerst die Accounteinrichtung ab"
 
 #. Sudo (re-auth) modal hint shown after the passkey button opened a new tab to confirm the passkey. "Continue with passkey" is the button label. Keep plain.
 #: src/features/auth/components/modals/SudoVerificationModal.tsx
@@ -19875,7 +19875,7 @@ msgstr "Wie wäre es mit:"
 #. Helper text under the ban duration dropdown in the destructive ban-member modal.
 #: src/features/moderation/components/modals/BanMemberModal.tsx
 msgid "How long they stay banned."
-msgstr "Wie lange der Bann dauern soll."
+msgstr "Wie lange der Ban dauern soll."
 
 #. Helper text under the timeout duration dropdown in the timeout-member modal.
 #: src/features/moderation/components/modals/TimeoutMemberModal.tsx
@@ -23225,7 +23225,7 @@ msgstr "Namen, private Details, Einladungen, Töne und Benachrichtigungen beim T
 #. Label for a streaming privacy settings toggle.
 #: src/features/user/components/modals/tabs/appearance_tab/StreamerModeTab.tsx
 msgid "Mask private account details like email, linked accounts, and notes"
-msgstr "Private Account-Daten wie E-Mail, verknüpfte Accounts und Notizen maskieren"
+msgstr "Private Accountdaten wie E-Mail, verknüpfte Accounts und Notizen verstecken"
 
 #. Description for the main streaming privacy settings toggle.
 #: src/features/user/components/modals/tabs/appearance_tab/StreamerModeTab.tsx
@@ -25406,7 +25406,7 @@ msgstr "Neue Threads werden nach dieser Zeit ohne Aktivität nicht mehr in der K
 #. Invite page subtext shown during raid protection. Explains that account actions still work, but joining is paused.
 #: src/features/invite/utils/InviteMessageDescriptors.ts
 msgid "New users can't join right now. You can still create an account or sign in, then try this link again later."
-msgstr "Neue Nutzer können im Moment nicht beitreten. Du kannst aber trotzdem einen Account erstellen oder dich anmelden und es später noch einmal mit diesem Link versuchen."
+msgstr "Neue Benutzer können im Moment nicht beitreten. Du kannst aber trotzdem einen Account erstellen oder dich anmelden und es später noch einmal mit diesem Link versuchen."
 
 #. US state name, shown next to the country name in the mature content gate.
 #: src/features/user/utils/UserGeo.ts
@@ -25571,7 +25571,7 @@ msgstr "Keine gebannten Nutzer"
 
 #: src/features/guild/components/modals/guild_tabs/GuildBansTab.tsx
 msgid "No bans found matching your search."
-msgstr "Keine Banns gefunden, die deiner Suche entsprechen."
+msgstr "Keine Bans gefunden, die deiner Suche entsprechen."
 
 #: src/features/user/components/modals/tabs/BlockedUsersTab.tsx
 msgid "No blocked users"
@@ -32175,7 +32175,7 @@ msgstr "Zugriff für alle Apps widerrufen"
 #: src/features/moderation/components/modals/BanDetailsModal.tsx
 #: src/features/ui/action_menu/BannedUserContextMenu.tsx
 msgid "Revoke ban"
-msgstr "Bann aufheben"
+msgstr "Ban aufheben"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -32202,7 +32202,7 @@ msgstr "Berechtigungen entzogen: {permissions}"
 #. placeholder {0}: NicknameUtils.getDisplayName(ban.user)
 #: src/features/guild/components/modals/guild_tabs/GuildBansTab.tsx
 msgid "Revoked ban for {0}"
-msgstr "Bann für {0} aufgehoben"
+msgstr "Ban für {0} aufgehoben"
 
 #. Tooltip / aria label on the rewind button in the standalone audio player. {defaultSeekAmount} is an integer second count.
 #: src/features/voice/components/media_player/components/AudioPlayer.tsx
@@ -32922,7 +32922,7 @@ msgstr "Erweiterte Einstellungen durchsuchen"
 #. Button or menu action label in the guild bans tab. Keep it concise. Keep the tone plain and specific.
 #: src/features/guild/components/modals/guild_tabs/GuildBansTab.tsx
 msgid "Search bans"
-msgstr "Banns durchsuchen"
+msgstr "Bans durchsuchen"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -39842,7 +39842,7 @@ msgstr "Dadurch wird dein gesamtes Quick CSS entfernt, einschließlich Farb- und
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/ToolsMenu.tsx
 msgid "This removes all previously authorized IP addresses on your account. The next login from any IP will require email verification."
-msgstr "Dadurch werden alle zuvor autorisierten IP-Adressen für deinen Account entfernt. Die nächste Anmeldung von einer beliebigen IP-Adresse erfordert eine Bestätigung per E-Mail."
+msgstr "Dadurch werden alle zuvor autorisierten IP-Adressen in deinem Account entfernt. Die nächste Anmeldung von einer beliebigen IP-Adresse erfordert eine E-Mail-Verifizierung."
 
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/ToolsMenu.tsx
@@ -44125,7 +44125,7 @@ msgstr "Wir konnten keine E-Mails an die Adresse deines Accounts zustellen, desh
 #. Body of the error modal shown when there is no refundable purchase on the account.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "We couldn't find a recent purchase to refund on this account."
-msgstr "Wir konnten auf diesem Account keinen kürzlich getätigten Kauf finden, der zurückerstattet werden könnte."
+msgstr "Wir konnten auf diesem Account keinen kürzlich getätigten Kauf finden, der erstattet werden könnte."
 
 #. Body of the error modal shown when an action needs an active subscription but none exists.
 #: src/features/app/components/dialogs/components/plutonium/utils/PremiumActionErrorModal.tsx
@@ -44175,7 +44175,7 @@ msgstr ""
 #. Modal body for existing-subscription block. Directs the user to the billing portal and addresses the just-paid race case. Keep plain and reassuring.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
 msgid "We found an existing {premiumProductFullName} subscription for this account. Manage it in the secure billing portal to update payment details or check renewal status. If you just paid, wait a minute and reopen this page."
-msgstr "Wir haben ein bestehendes {premiumProductFullName}-Abo für diesen Account gefunden. Verwalte es im sicheren Abrechnungsportal, um Zahlungsdetails zu aktualisieren oder den Verlängerungsstatus zu überprüfen. Wenn du gerade erst bezahlt hast, warte eine Minute und öffne diese Seite erneut."
+msgstr "Wir haben ein bestehendes {premiumProductFullName}-Abonnement für diesen Account gefunden. Verwalte es im sicheren Abrechnungsportal, um Zahlungsdetails zu aktualisieren oder den Verlängerungsstatus zu überprüfen. Wenn du gerade erst bezahlt hast, warte eine Minute und öffne diese Seite erneut."
 
 #. Nagbar body announcing a price cut to people in one country who do not have a paid subscription. {premiumProductName} is the short paid product name. {country} is a country name already localized by code in the reader's language, so never translate it or write a country into the translation. The name comes in its basic form, so if your language changes country names after a word like in, phrase the sentence so the name can stay as it is. {monthlyPrice} and {yearlyPrice} are currency amounts already formatted and localized by code, so never write an amount into the translation. Keep the tone calm and plain.
 #: src/features/premium/config/PriceAnnouncementCampaign.ts
@@ -45598,7 +45598,7 @@ msgstr "Du kannst die Mitglieder dieses Kanals in dieser Community nicht sehen"
 
 #: src/features/guild/components/modals/GuildOwnershipWarningModal.tsx
 msgid "You cannot delete your account while you own communities. Transfer ownership of the following communities first:"
-msgstr "Du kannst deinen Account nicht löschen, solange du Eigentümer von Communitys bist. Übertrage zuerst die Eigentumsrechte an den folgenden Communitys:"
+msgstr "Du kannst deinen Account nicht löschen, solange du Communitys besitzt. Übertrage zuerst den Besitz der folgenden Communitys:"
 
 #. Tooltip on the disabled permission list in the role editor when role hierarchy blocks editing.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
@@ -46515,7 +46515,7 @@ msgstr ""
 
 #: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Your email has been verified. You can now sign in to your account."
-msgstr "Deine E-Mail-Adresse wurde bestätigt. Du kannst dich jetzt bei deinem Account anmelden."
+msgstr "Deine E-Mail-Adresse wurde verifiziert. Du kannst dich jetzt bei deinem Account anmelden."
 
 #. Plutonium page perk card title about using custom emojis and stickers in every community.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
