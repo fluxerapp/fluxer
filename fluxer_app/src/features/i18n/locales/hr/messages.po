@@ -19294,6 +19294,16 @@ msgstr "Grupiranje"
 msgid "H.265 (requires opt-in)"
 msgstr "H.265 (zahtijeva uključivanje)"
 
+#. Toast shown right after a stage listener raises their hand while a stage moderator is in the stage.
+#: src/features/voice/commands/StageCommands.ts
+msgid "Hand raised. A stage moderator can invite you to speak."
+msgstr "Ruka je podignuta. Moderator pozornice vas može pozvati da govorite."
+
+#. Toast shown right after a stage listener raises their hand while nobody who can invite them to speak is in the stage.
+#: src/features/voice/commands/StageCommands.ts
+msgid "Hand raised. No stage moderator is here right now."
+msgstr "Ruka je podignuta. Trenutačno ovdje nema moderatora pozornice."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
@@ -45337,6 +45347,11 @@ msgstr "Možete odabrati tamnu ili svijetlu temu te promijeniti boje i brzi CSS 
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "You can pick up to {count} tags."
 msgstr "Možete odabrati do {count} oznaka."
+
+#. Tooltip and toast for the hand button of a stage listener while nobody has started the stage yet. Hands can only be raised in a live stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You can raise your hand once the stage is live."
+msgstr "Ruku možete podignuti kad pozornica bude uživo."
 
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "You can refund again after {cooldownEndsOn}. Contact support for billing issues."

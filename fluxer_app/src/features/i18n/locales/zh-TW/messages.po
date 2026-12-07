@@ -19294,6 +19294,16 @@ msgstr "分組"
 msgid "H.265 (requires opt-in)"
 msgstr "H.265（需手動啟用）"
 
+#. Toast shown right after a stage listener raises their hand while a stage moderator is in the stage.
+#: src/features/voice/commands/StageCommands.ts
+msgid "Hand raised. A stage moderator can invite you to speak."
+msgstr "已舉手。舞台版主可以邀請您發言。"
+
+#. Toast shown right after a stage listener raises their hand while nobody who can invite them to speak is in the stage.
+#: src/features/voice/commands/StageCommands.ts
+msgid "Hand raised. No stage moderator is here right now."
+msgstr "已舉手。目前這裡沒有舞台版主。"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
@@ -45337,6 +45347,11 @@ msgstr "您可以在「<0><1>主題</1></0>」中選擇深色或淺色主題，�
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "You can pick up to {count} tags."
 msgstr "最多可以選擇 {count} 個標籤。"
+
+#. Tooltip and toast for the hand button of a stage listener while nobody has started the stage yet. Hands can only be raised in a live stage.
+#: src/features/voice/utils/StageMessageDescriptors.ts
+msgid "You can raise your hand once the stage is live."
+msgstr "舞台開始直播後即可舉手。"
 
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "You can refund again after {cooldownEndsOn}. Contact support for billing issues."
