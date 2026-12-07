@@ -350,7 +350,6 @@ export default defineConfig({
 							items: [
 								{label: 'Overview', link: '/voice/'},
 								'http-api/calls',
-								'http-api/peer-to-peer-voice',
 								'http-api/streams',
 								'http-api/stage-instances',
 								'http-api/guild-voice-states',

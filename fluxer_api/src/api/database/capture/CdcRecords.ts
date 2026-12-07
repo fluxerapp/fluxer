@@ -176,7 +176,6 @@ export const CDC_TABLES: ReadonlySet<string> = new Set([
 	'users',
 	'visionary_slots',
 	'voice_join_tokens',
-	'voice_p2p_connection_reports',
 	'voice_regions',
 	'voice_servers',
 ]);
@@ -410,5 +409,4 @@ export const CDC_KEPT_SENSITIVE: Readonly<Record<string, Readonly<Record<string,
 		token_id: 'the partition key, an id, while the secret is in the dropped secret_hash',
 		used_by_ip: MODERATION_IP,
 	},
-	voice_p2p_connection_reports: {ip: MODERATION_IP},
 };

@@ -52,7 +52,6 @@ Use the HTTP API to read and change resources.
 | [Thread members](/http-api/thread-members/) | Joining and leaving threads, notification settings |
 | [Forums](/http-api/forums/) | Forum and media channels, tags, posts |
 | [Calls](/http-api/calls/) | Call eligibility, regions, ringing, termination |
-| [Peer-to-peer voice](/http-api/peer-to-peer-voice/) | Connection outcome reports for peer-to-peer calls |
 | [Streams](/http-api/streams/) | Stream keys, regions, previews |
 | [Stage instances](/http-api/stage-instances/) | Starting, changing and ending live stages |
 | [Guild voice states](/http-api/guild-voice-states/) | Voice state lookup, raised hands and speakers in stages |

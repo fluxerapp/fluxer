@@ -26876,12 +26876,9 @@
 					}
 				},
 				"summary": "Report peer-to-peer connection outcomes",
-				"description": "Records how peer connections of a peer-to-peer voice call settled, one report for each remote peer. Fluxer adds the request address, its country and the client platform of the session.",
-				"security": [{"sessionToken": []}],
-				"requestBody": {
-					"required": true,
-					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/VoiceP2pConnectionReportsRequest"}}}
-				}
+				"description": "Deprecated. Stores nothing. Returns 204 No Content.",
+				"deprecated": true,
+				"security": [{"sessionToken": []}]
 			}
 		},
 		"/webhooks/{webhook_id}": {
@@ -29264,123 +29261,6 @@
 				},
 				"required": ["id", "guild_id", "channel_id", "name", "type", "user"],
 				"additionalProperties": false
-			},
-			"VoiceP2pConnectionReportsRequest": {
-				"type": "object",
-				"properties": {
-					"reports": {
-						"minItems": 1,
-						"maxItems": 8,
-						"type": "array",
-						"items": {
-							"type": "object",
-							"properties": {
-								"channel_id": {
-									"description": "The voice channel or private channel of the call",
-									"$ref": "#/components/schemas/SnowflakeType"
-								},
-								"guild_id": {
-									"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}],
-									"description": "The guild of the voice channel, null for a call"
-								},
-								"participant_count": {
-									"type": "integer",
-									"minimum": 2,
-									"maximum": 4,
-									"description": "Participants in the call when the peer connection settled"
-								},
-								"outcome": {
-									"description": "How the peer connection settled",
-									"x-enumNames": ["connected", "failed"],
-									"x-enumDescriptions": ["The peer connection reached connected", "The peer connection failed"],
-									"enum": ["connected", "failed"],
-									"type": "string"
-								},
-								"local_candidate_type": {
-									"anyOf": [
-										{
-											"description": "ICE candidate type of one end of the selected candidate pair",
-											"x-enumNames": ["host", "srflx", "prflx", "relay"],
-											"x-enumDescriptions": [
-												"A local interface address",
-												"A public address a STUN server reflected",
-												"A public address learned from a peer during checks",
-												"A relayed address"
-											],
-											"enum": ["host", "srflx", "prflx", "relay"],
-											"type": "string"
-										},
-										{"type": "null"}
-									],
-									"description": "Local candidate type, null without a selected pair"
-								},
-								"remote_candidate_type": {
-									"anyOf": [
-										{
-											"description": "ICE candidate type of one end of the selected candidate pair",
-											"x-enumNames": ["host", "srflx", "prflx", "relay"],
-											"x-enumDescriptions": [
-												"A local interface address",
-												"A public address a STUN server reflected",
-												"A public address learned from a peer during checks",
-												"A relayed address"
-											],
-											"enum": ["host", "srflx", "prflx", "relay"],
-											"type": "string"
-										},
-										{"type": "null"}
-									],
-									"description": "Remote candidate type, null without a selected pair"
-								},
-								"ip_family": {
-									"anyOf": [
-										{
-											"description": "Address family of the selected pair",
-											"x-enumNames": ["ipv4", "ipv6"],
-											"x-enumDescriptions": ["IPv4", "IPv6"],
-											"enum": ["ipv4", "ipv6"],
-											"type": "string"
-										},
-										{"type": "null"}
-									],
-									"description": "Address family of the selected pair, null without one"
-								},
-								"protocol": {
-									"anyOf": [
-										{
-											"description": "Transport protocol of the selected pair",
-											"x-enumNames": ["udp", "tcp"],
-											"x-enumDescriptions": ["UDP", "TCP"],
-											"enum": ["udp", "tcp"],
-											"type": "string"
-										},
-										{"type": "null"}
-									],
-									"description": "Transport protocol of the selected pair, null without one"
-								},
-								"setup_ms": {
-									"anyOf": [{"$ref": "#/components/schemas/Int32Type"}, {"type": "null"}],
-									"description": "Milliseconds from peer connection creation to first connected"
-								},
-								"ice_restarted": {"type": "boolean", "description": "Whether the peer connection ran an ICE restart"}
-							},
-							"required": [
-								"channel_id",
-								"guild_id",
-								"participant_count",
-								"outcome",
-								"local_candidate_type",
-								"remote_candidate_type",
-								"ip_family",
-								"protocol",
-								"setup_ms",
-								"ice_restarted"
-							]
-						},
-						"description": "One report for each remote peer that settled"
-					}
-				},
-				"required": ["reports"]
 			},
 			"UpdateVoiceNodeRequest": {
 				"type": "object",
