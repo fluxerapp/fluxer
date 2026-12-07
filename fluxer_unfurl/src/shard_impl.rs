@@ -27,6 +27,7 @@ pub struct UnfurlShard {
     resolvers: Vec<Box<dyn crate::resolvers::Resolver>>,
     media_proxy: MediaProxyClient,
     self_hosted: bool,
+    hosted_media_base: Option<String>,
     youtube_api_key: Option<String>,
     klipy_api_key: Option<String>,
     activity_pub_key: Option<Arc<RsaKeyPair>>,
@@ -39,6 +40,7 @@ pub struct ShardConfig {
     media_proxy_secret: String,
     media_proxy_public_endpoint: Option<String>,
     self_hosted: bool,
+    hosted_media_base: Option<String>,
     youtube_api_key: Option<String>,
     klipy_api_key: Option<String>,
     activity_pub_key: Option<Arc<RsaKeyPair>>,
@@ -93,6 +95,10 @@ impl ShardConfig {
             media_proxy_secret,
             media_proxy_public_endpoint,
             self_hosted: env.read_bool("FLUXER_SELF_HOSTED", false),
+            hosted_media_base: env
+                .value("FLUXER_HOSTED_MEDIA_BASE_URL")
+                .map(|base| base.trim_end_matches('/').to_owned())
+                .filter(|base| !base.is_empty()),
             youtube_api_key: env
                 .value("FLUXER_YOUTUBE_API_KEY")
                 .or_else(|| env.value("YOUTUBE_API_KEY")),
@@ -146,6 +152,7 @@ impl UnfurlShard {
             resolvers,
             media_proxy,
             self_hosted: config.self_hosted,
+            hosted_media_base: config.hosted_media_base,
             youtube_api_key: config.youtube_api_key,
             klipy_api_key: config.klipy_api_key,
             activity_pub_key: config.activity_pub_key,
@@ -179,6 +186,7 @@ impl UnfurlShard {
             nsfw_mode,
             media_proxy: &self.media_proxy,
             self_hosted: self.self_hosted,
+            hosted_media_base: self.hosted_media_base.clone(),
             youtube_api_key: youtube_api_key
                 .map(str::to_owned)
                 .or_else(|| self.youtube_api_key.clone()),
@@ -296,7 +304,7 @@ fn build_l2_cache(
 
 fn base_http_client_builder() -> reqwest::ClientBuilder {
     reqwest::Client::builder()
-        .user_agent("Mozilla/5.0 (compatible; Fluxerbot/1.0; +https://fluxer.com)")
+        .user_agent(fluxer_common::bot_user_agent::bot_user_agent())
         .timeout(Duration::from_secs(10))
         .redirect(reqwest::redirect::Policy::none())
         .no_gzip()

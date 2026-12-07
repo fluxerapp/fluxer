@@ -10,6 +10,7 @@ import {guildVisitorRateLimitedTotal} from '@app/api/guild/visits/GuildVisitMetr
 import {readGuildVisitorViewGeneration} from '@app/api/guild/visits/GuildVisitorViewGeneration';
 import {GuildVisitRepository} from '@app/api/guild/visits/GuildVisitRepository';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {Logger} from '@app/api/Logger';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
 import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
@@ -466,5 +467,10 @@ export async function recordGuildVisitHistoryRead(params: {
 		guild_id: params.guildId.toString(),
 		pages: previousPages,
 		tier: params.tier,
+	});
+	emitProductEvent('guild.visit.history_read', {
+		user_id: params.userId.toString(),
+		guild_id: params.guildId.toString(),
+		pages: previousPages,
 	});
 }

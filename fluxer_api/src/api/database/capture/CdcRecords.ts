@@ -73,9 +73,6 @@ export function cdcSubject(process: CaptureProcess, kind: CdcSubjectKind): strin
 export const CDC_TABLES: ReadonlySet<string> = new Set([
 	'admin_api_keys',
 	'admin_audit_logs',
-	'app_attest_challenges',
-	'app_attest_key_lookup',
-	'app_attest_keys',
 	'applications',
 	'auth_session_tombstones',
 	'auth_sessions',
@@ -98,6 +95,7 @@ export const CDC_TABLES: ReadonlySet<string> = new Set([
 	'billing_prices',
 	'billing_refunds',
 	'billing_subscriptions',
+	'blocklist_entries',
 	'channels',
 	'crossposted_messages',
 	'custom_badges',
@@ -345,7 +343,6 @@ const MODERATION_IP = 'support and moderation look abuse up by IP';
 const BILLING_EMAIL = 'billing support looks payments up by email';
 
 export const CDC_KEPT_SENSITIVE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-	app_attest_keys: {public_key: 'an App Attest public key, which proves nothing without the device'},
 	applications: {
 		bot_token_created_at: 'the time the bot token was made, not the token',
 		client_secret_created_at: 'the time the client secret was made, not the secret',

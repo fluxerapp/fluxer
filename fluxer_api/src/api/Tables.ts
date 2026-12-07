@@ -25,6 +25,8 @@ import {
 	type BannedProfileSubstringRow,
 	type BannedUrlDomainRow,
 	type BannedUrlRow,
+	BLOCKLIST_ENTRY_COLUMNS,
+	type BlocklistEntryRow,
 } from '@app/api/database/types/AdminArchiveTypes';
 import {
 	ADMIN_API_KEY_BY_CREATOR_COLUMNS,
@@ -1061,6 +1063,12 @@ export const BannedEmails = defineTable<BannedEmailRow, 'email_lower'>({
 	columns: BANNED_EMAIL_COLUMNS,
 	primaryKey: ['email_lower'],
 });
+export const BlocklistEntries = defineTable<BlocklistEntryRow, 'list_type' | 'value' | 'source', 'list_type'>({
+	name: 'blocklist_entries',
+	columns: BLOCKLIST_ENTRY_COLUMNS,
+	primaryKey: ['list_type', 'value', 'source'],
+	partitionKey: ['list_type'],
+});
 export const BannedPhrases = defineTable<BannedPhraseRow, 'phrase'>({
 	name: 'banned_phrases',
 	columns: BANNED_PHRASE_COLUMNS,
@@ -1234,34 +1242,6 @@ export const WebAuthnCredentialLookup = defineTable<
 	name: 'webauthn_credential_lookup',
 	columns: ['credential_id', 'user_id'],
 	primaryKey: ['credential_id'],
-});
-export const AppAttestKeys = defineTable<
-	{
-		user_id: UserID;
-		key_id: string;
-		public_key: Buffer;
-		environment: string;
-		app_id: string;
-		counter: bigint;
-		created_at: Date;
-		last_used_at: Date | null;
-	},
-	'user_id' | 'key_id'
->({
-	name: 'app_attest_keys',
-	columns: ['user_id', 'key_id', 'public_key', 'environment', 'app_id', 'counter', 'created_at', 'last_used_at'],
-	primaryKey: ['user_id', 'key_id'],
-});
-export const AppAttestKeyLookup = defineTable<
-	{
-		key_id: string;
-		user_id: UserID;
-	},
-	'key_id'
->({
-	name: 'app_attest_key_lookup',
-	columns: ['key_id', 'user_id'],
-	primaryKey: ['key_id'],
 });
 export const IpAuthorizationTokens = defineTable<IpAuthorizationTokenRow, 'token_' | 'user_id'>({
 	name: 'ip_authorization_tokens',

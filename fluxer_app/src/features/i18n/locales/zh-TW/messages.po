@@ -44160,10 +44160,10 @@ msgstr ""
 msgid "We found an existing {premiumProductFullName} subscription for this account. Manage it in the secure billing portal to update payment details or check renewal status. If you just paid, wait a minute and reopen this page."
 msgstr "我們發現此帳號已有 {premiumProductFullName} 訂閱。請前往安全帳務入口網站管理訂閱，以更新付款詳細資料或查看續訂狀態。如果您剛完成付款，請稍候一分鐘再重新開啟此頁面。"
 
-#. Nagbar body announcing a price cut to people in Brazil who do not have a paid subscription. {premiumProductName} is the short paid product name. {monthlyPrice} and {yearlyPrice} are currency amounts already formatted and localized by code; never write an amount into the translation. Keep the tone calm and plain.
+#. Nagbar body announcing a price cut to people in one country who do not have a paid subscription. {premiumProductName} is the short paid product name. {country} is a country name already localized by code in the reader's language, so never translate it or write a country into the translation. The name comes in its basic form, so if your language changes country names after a word like in, phrase the sentence so the name can stay as it is. {monthlyPrice} and {yearlyPrice} are currency amounts already formatted and localized by code, so never write an amount into the translation. Keep the tone calm and plain.
 #: src/features/premium/config/PriceAnnouncementCampaign.ts
-msgid "We lowered the price of {premiumProductName} in Brazil. It is now {monthlyPrice} a month or {yearlyPrice} a year."
-msgstr "我們在巴西調降了 {premiumProductName} 的價格。現在每月是 {monthlyPrice}，每年是 {yearlyPrice}。"
+msgid "We lowered the price of {premiumProductName} in {country}. It is now {monthlyPrice} a month or {yearlyPrice} a year."
+msgstr "我們在{country}調降了 {premiumProductName} 的價格。現在每月是 {monthlyPrice}，每年是 {yearlyPrice}。"
 
 #. Text in the Operator Pass checkout dialog while the app waits for the payment. The payment page opened in the web browser, and the dialog changes by itself when the payment is done. This window means the checkout dialog in the app.
 #: src/features/premium/components/operator_pass/checkout/CheckoutWaitingStage.tsx

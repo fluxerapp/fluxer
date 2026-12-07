@@ -23,7 +23,8 @@ import {
 import type {EnforcementNoticeDelivery} from '@app/api/enforcement/EnforcementNoticeDelivery';
 import type {SkippedNetwork} from '@app/api/enforcement/NetworkBlocks';
 import {formatNoticeDate} from '@app/api/enforcement/NoticeDates';
-import {emitAdminAction} from '@app/api/infrastructure/activity/AccountChangeEvents';
+import {emitAdminAction as emitAdminActionActivity} from '@app/api/infrastructure/activity/AccountChangeEvents';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import type {KVAccountDeletionQueueService} from '@app/api/infrastructure/KVAccountDeletionQueueService';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
@@ -256,10 +257,11 @@ export class AdminUserDeletionService {
 		if (decision && reportResolvingDeletionReasons.has(decision.reason_code)) {
 			await this.resolvePendingReportsAgainstUser({user, adminUserId: actor.adminUserId});
 		}
-		await emitAdminAction(actor.adminUserId, userId, 'schedule_deletion', {
+		await emitAdminActionActivity(actor.adminUserId, userId, 'schedule_deletion', {
 			reasonCode: closed.deletionReasonCode,
 			ips: knownIps,
 		});
+		emitAdminAction(actor.adminUserId, userId, 'schedule_deletion', {reasonCode: closed.deletionReasonCode});
 		await propagateUserUpdate(this.deps.userUpdateDeps, user, closed);
 		if (immediate) {
 			await this.deps.apiContext.services.worker.addJob('userProcessPendingDeletion', {
@@ -304,7 +306,8 @@ export class AdminUserDeletionService {
 				['notice', enforcementClosure ? 'enforcement_ended' : 'account_deletion_cancelled'],
 			]),
 		});
-		await emitAdminAction(actor.adminUserId, userId, 'cancel_deletion');
+		await emitAdminActionActivity(actor.adminUserId, userId, 'cancel_deletion');
+		emitAdminAction(actor.adminUserId, userId, 'cancel_deletion');
 		return {user: await mapUserToAdminResponse(cancelled, cache, actor.acls)};
 	}
 

@@ -47,6 +47,7 @@ import type {
 } from '@app/api/infrastructure/activity/Contract.generated';
 import {emitReportResolved} from '@app/api/infrastructure/activity/ModerationEvents';
 import type {EmailDnsValidationService} from '@app/api/infrastructure/EmailDnsValidationService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
@@ -417,6 +418,11 @@ export class ReportService {
 			});
 			const report = await this.reportRepository.createReport(reportData);
 			await emitReportFiled(reportData, 'message', reporter.tier);
+			emitProductEvent(
+				'report.created',
+				{report_id: reportData.report_id.toString()},
+				{naturalId: reportData.report_id.toString()},
+			);
 			this.writeReportToSearch('Failed to index message report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
@@ -507,6 +513,11 @@ export class ReportService {
 			});
 			const report = await this.reportRepository.createReport(reportData);
 			await emitReportFiled(reportData, 'user', reporter.tier);
+			emitProductEvent(
+				'report.created',
+				{report_id: reportData.report_id.toString()},
+				{naturalId: reportData.report_id.toString()},
+			);
 			this.writeReportToSearch('Failed to index user report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
@@ -593,6 +604,11 @@ export class ReportService {
 			reportData.reported_profile_snapshot = await this.captureProfileSnapshot(reportId, {guild});
 			const report = await this.reportRepository.createReport(reportData);
 			await emitReportFiled(reportData, 'guild', reporter.tier);
+			emitProductEvent(
+				'report.created',
+				{report_id: reportData.report_id.toString()},
+				{naturalId: reportData.report_id.toString()},
+			);
 			this.writeReportToSearch('Failed to index guild report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
@@ -762,6 +778,11 @@ export class ReportService {
 		reportRow.reported_profile_snapshot = await this.captureProfileSnapshot(reportId, profileSubject);
 		const createdReport = await this.reportRepository.createReport(reportRow);
 		await emitReportFiled(reportRow, 'dsa');
+		emitProductEvent(
+			'report.created',
+			{report_id: reportRow.report_id.toString()},
+			{naturalId: reportRow.report_id.toString()},
+		);
 		this.writeReportToSearch('Failed to index DSA report in search', createdReport, 'indexReport');
 		await this.sendDsaReportReceipt(
 			ticket.email_lower,
@@ -1347,6 +1368,11 @@ export class ReportService {
 		);
 		this.writeReportToSearch('Failed to update report in search index', report, 'updateReport');
 		await emitReportResolved(report, resolution.outcome, resolution.resolvedBy);
+		emitProductEvent(
+			'report.resolved',
+			{report_id: report.reportId.toString()},
+			{naturalId: report.reportId.toString()},
+		);
 		return report;
 	}
 

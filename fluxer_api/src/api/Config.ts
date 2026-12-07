@@ -510,7 +510,10 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 				: undefined,
 		},
 		blocklistFeeds: {
-			enabled: master.integrations.blocklist_feeds.enabled ?? !master.instance.self_hosted,
+			enabled:
+				Boolean(master.integrations.blocklist_feeds.bucket) &&
+				(master.integrations.blocklist_feeds.enabled ?? !master.instance.self_hosted),
+			bucket: master.integrations.blocklist_feeds.bucket ?? '',
 		},
 		breachedPasswordCheck: {
 			enabled: master.integrations.breached_password_check.enabled ?? !master.instance.self_hosted,

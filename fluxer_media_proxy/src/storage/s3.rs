@@ -226,9 +226,6 @@ impl Store {
         if let Some(error) = self.read_status_error(plan.bucket, status) {
             return Err(error);
         }
-        // An upstream 416 is an answer about the range, not a transport failure. Reporting it as
-        // a storage error would surface 502 to a client that merely asked for a span past the end
-        // of the object, which is a routine thing for a video player to do while seeking.
         if status == StatusCode::RANGE_NOT_SATISFIABLE {
             let total_length = header_str(response.headers(), header::CONTENT_RANGE)
                 .and_then(|value| range::parse_unsatisfiable_content_range(Some(&value)))

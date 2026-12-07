@@ -1125,9 +1125,7 @@ function buildAppPublicConfig(config: z.infer<typeof StoredInstanceAppPublicSche
 				branding.upload_limit_message,
 				defaults.branding.upload_limit_message,
 			),
-			trusted_domains: Config.instance.selfHosted
-				? (branding.trusted_domains ?? defaults.branding.trusted_domains)
-				: defaults.branding.trusted_domains,
+			trusted_domains: branding.trusted_domains ?? defaults.branding.trusted_domains,
 		},
 		setup: {
 			configured: setup.configured ?? defaults.setup.configured,

@@ -46,8 +46,8 @@ import {resolveWebAuthnSecondFactor} from '@app/api/auth/services/WebAuthnSecond
 import {createUserID} from '@app/api/BrandedTypes';
 import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {EmailCodePurpose} from '@app/api/infrastructure/activity/Contract.generated';
 import {isBlockedEmailDomain} from '@app/api/infrastructure/activity/SharedLists';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {
 	REGISTRATION_PENDING_APPROVAL_TRAIT,
 	REGISTRATION_REJECTED_TRAIT,
@@ -78,6 +78,8 @@ import {isCaptchaActive} from '@fluxer/schema/src/domains/admin/CaptchaSchemas';
 import type {IdentifyResponse} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import {formatGeoipLocation} from '@pkgs/geoip/src/GeoipLookup';
 import {seconds} from 'itty-time';
+
+type EmailCodePurpose = 'sign_in' | 'sign_up' | 'claim' | 'verify' | 'reauth' | 'email_change';
 
 const TICKET_TTL_SECONDS = seconds('15 minutes');
 const CODE_TTL_SECONDS = seconds('10 minutes');
@@ -180,6 +182,7 @@ export async function identify(
 		ip: params.clientIp,
 		subnet: getSubnet(params.clientIp),
 	});
+	emitProductEvent('auth.identifier.checked', {outcome: ownerUsable ? 'existing' : 'new'});
 	await waitForFloor(startedAt);
 	let signInMethod: IdentifyResponse['sign_in_method'] = null;
 	if (ownerUsable) {
@@ -327,6 +330,11 @@ async function assertCodeSignInAllowed(ctx: ApiContext, ticket: IdentifyTicket):
 
 export function emitCodeSent(userId: string | null, purpose: EmailCodePurpose, email: string): void {
 	void emitActivity('email_code_sent', userId ?? email, {
+		user_id: userId,
+		purpose,
+		email_domain: extractEmailDomain(email) ?? '',
+	});
+	emitProductEvent('auth.email_code.sent', {
 		user_id: userId,
 		purpose,
 		email_domain: extractEmailDomain(email) ?? '',

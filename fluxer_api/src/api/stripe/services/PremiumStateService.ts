@@ -47,6 +47,7 @@ import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {checkHasActivePaidPremium} from '@app/api/user/UserHelpers';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
 import {type Currency, normalizeCatalogCurrency} from '@app/api/utils/CurrencyUtils';
+import {readOptionalEnv} from '@app/api/utils/IntegerOptions';
 import {PremiumFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {toIsoOrNull} from '@fluxer/date_utils/src/DateSerialization';
 import {UnknownUserError} from '@fluxer/errors/src/domains/user/UnknownUserError';
@@ -63,6 +64,7 @@ import type {
 	PriceIdsResponse,
 	SelfServeRefundEligibilityResponse,
 } from '@fluxer/schema/src/domains/premium/PremiumSchemas';
+import {PremiumPriceAnnouncement} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 import type Stripe from 'stripe';
 
@@ -190,6 +192,26 @@ function mapPaymentMethod(row: BillingPaymentMethodRow): PremiumBillingPaymentMe
 		is_default: row.is_default ?? false,
 	};
 }
+
+function readPriceAnnouncement(): PremiumPriceAnnouncement | null {
+	const raw = readOptionalEnv('FLUXER_PRICE_ANNOUNCEMENT')?.trim();
+	if (!raw) return null;
+	let value: unknown;
+	try {
+		value = JSON.parse(raw);
+	} catch {
+		value = null;
+	}
+	const parsed = PremiumPriceAnnouncement.safeParse(value);
+	if (!parsed.success) {
+		throw new Error(
+			'FLUXER_PRICE_ANNOUNCEMENT must be a JSON object with an id, an uppercase ISO 3166-1 alpha-2 country code, a three-letter currency, monthly_ceiling_minor and yearly_ceiling_minor',
+		);
+	}
+	return parsed.data;
+}
+
+readPriceAnnouncement();
 
 export class PremiumStateService {
 	private readonly productRegistry = getProductRegistry();
@@ -757,6 +779,7 @@ export class PremiumStateService {
 		return {
 			country_code: normalizedCountryCode,
 			localized,
+			announcement: readPriceAnnouncement(),
 		};
 	}
 

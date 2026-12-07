@@ -551,6 +551,7 @@ class RequestServices implements RequestScopedServices {
 			new JobLedgerRepository(),
 			this.storeEntitlementService,
 			this.stripeService.operatorPassFulfilment,
+			Config.instance.selfHosted ? null : this.operatorPassServices.roleService,
 		);
 		return this.cachedAdminService;
 	}

@@ -14,7 +14,8 @@ import type {EnforcementNoticeDelivery} from '@app/api/enforcement/EnforcementNo
 import {setFeatureLimit} from '@app/api/enforcement/FeatureLimitState';
 import {permanentSuspensionEnd} from '@app/api/enforcement/NoticeDates';
 import {applySuspension, liftSuspension} from '@app/api/enforcement/SuspensionState';
-import {emitAdminAction} from '@app/api/infrastructure/activity/AccountChangeEvents';
+import {emitAdminAction as emitAdminActionActivity} from '@app/api/infrastructure/activity/AccountChangeEvents';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import {isAccountClosed, isTemporarilyBanned} from '@app/api/user/UserHelpers';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
@@ -94,7 +95,8 @@ export class AdminUserBanService {
 				...networkBlockAuditMetadata(recorded),
 			]),
 		});
-		await emitAdminAction(actor.adminUserId, userId, 'temp_ban', {durationHours: data.duration_hours});
+		await emitAdminActionActivity(actor.adminUserId, userId, 'temp_ban', {durationHours: data.duration_hours});
+		emitAdminAction(actor.adminUserId, userId, 'temp_ban', {durationHours: data.duration_hours});
 		return {
 			user: await mapUserToAdminResponse(suspended, this.deps.apiContext.services.cache, actor.acls),
 			skipped_ips: recorded.skippedNetworks,
@@ -162,7 +164,8 @@ export class AdminUserBanService {
 			auditLogReason: actor.internalNote,
 			metadata: new Map([['ended_notice', wasSuspended ? 'true' : 'false']]),
 		});
-		await emitAdminAction(actor.adminUserId, userId, 'unban');
+		await emitAdminActionActivity(actor.adminUserId, userId, 'unban');
+		emitAdminAction(actor.adminUserId, userId, 'unban');
 		return {user: await mapUserToAdminResponse(updated, this.deps.apiContext.services.cache, actor.acls)};
 	}
 }

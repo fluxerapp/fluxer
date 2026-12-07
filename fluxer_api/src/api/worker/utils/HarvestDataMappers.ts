@@ -36,7 +36,6 @@ import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserSettings} from '@app/api/models/UserSettings';
 import type {WebAuthnCredential} from '@app/api/models/WebAuthnCredential';
 import {mapStorePurchaseToResponse} from '@app/api/store_billing/StoreBillingMappers';
-import type {ExportedAppAttestKey} from '@app/api/user/AgeRange';
 import {resolveSessionClientInfo} from '@app/api/utils/SessionClientIdentity';
 import {getAnimatedAssetExtension} from '@app/api/worker/utils/AssetArchiveHelpers';
 import {ConnectionTypes} from '@fluxer/constants/src/ConnectionConstants';
@@ -121,7 +120,7 @@ interface UserDataJsonParams {
 	webAuthnCredentials: Array<WebAuthnCredential>;
 	mfaBackupCodes: Array<MfaBackupCode>;
 	recoveryKitCreatedAt: Date | null;
-	appAttestKeys: Array<ExportedAppAttestKey>;
+	extensionSections: Record<string, unknown>;
 	createdGiftCodes: Array<GiftCode>;
 	payments: Array<Payment>;
 	storePurchases: Array<StorePurchaseRow>;
@@ -255,7 +254,7 @@ export function buildUserDataJson(params: UserDataJsonParams) {
 		webAuthnCredentials,
 		mfaBackupCodes,
 		recoveryKitCreatedAt,
-		appAttestKeys,
+		extensionSections,
 		createdGiftCodes,
 		payments,
 		storePurchases,
@@ -276,6 +275,7 @@ export function buildUserDataJson(params: UserDataJsonParams) {
 		activityData,
 	} = params;
 	const responseFields = {
+		...extensionSections,
 		user: {
 			id: user.id.toString(),
 			username: user.username,
@@ -490,13 +490,6 @@ export function buildUserDataJson(params: UserDataJsonParams) {
 			transports: cred.transports ? Array.from(cred.transports) : [],
 			created_at: cred.createdAt.toISOString(),
 			last_used_at: cred.lastUsedAt?.toISOString() ?? null,
-		})),
-		app_attest_keys: appAttestKeys.map((key) => ({
-			key_id: key.key_id,
-			environment: key.environment,
-			counter: Number(key.counter),
-			created_at: key.created_at.toISOString(),
-			last_used_at: key.last_used_at?.toISOString() ?? null,
 		})),
 		mfa_backup_codes: {
 			total_count: mfaBackupCodes.length,

@@ -16,11 +16,18 @@ import {
 	shutdownActivityEvents,
 	startActivityEvents,
 } from '@app/api/infrastructure/activity/ActivityEvents';
+import {activityStreamEnabled} from '@app/api/infrastructure/activity/ActivityStreamSetting';
 import {
 	renderSharedListMetrics,
 	startSharedListWatch,
 	stopSharedListWatch,
 } from '@app/api/infrastructure/activity/SharedLists';
+import {
+	renderProductEventMetrics,
+	shutdownProductEvents,
+	startProductEvents,
+} from '@app/api/infrastructure/events/ProductEvents';
+import {startRequestOutcomeCounts, stopRequestOutcomeCounts} from '@app/api/infrastructure/events/RequestOutcomeCounts';
 import {filesystemObjectPath} from '@app/api/infrastructure/FilesystemStorageLayout';
 import {shutdownStorageChangeFeed} from '@app/api/infrastructure/StorageServiceFactory';
 import {JobLedgerRepository} from '@app/api/jobs/JobLedgerRepository';
@@ -295,20 +302,27 @@ export function createInitializer(
 				setInjectedWorkerService(workerService);
 				jobQueue = {jsConnectionManager, queue, workerService, jobLedger};
 				logger.info('JetStream worker service initialized');
-				const connection = jsConnectionManager;
-				await startActivityEvents({
-					publisher: jetStreamActivityPublisher(connection.getJetStreamClient()),
-					kv: kvClient,
-					jsm: await connection.getJetStreamManager(),
-					spoolWhileMissing: !config.instance.selfHosted,
-				});
-				startRequestErrorTelemetry();
-				startSharedListWatch(connection.getJetStreamClient(), {selfHosted: config.instance.selfHosted});
-				unregisterMetricsSections.push(
-					registerMetricsSection(renderActivityMetrics),
-					registerMetricsSection(renderSharedListMetrics),
-				);
-				logger.info('Activity events initialized');
+				if (activityStreamEnabled()) {
+					const connection = jsConnectionManager;
+					await startActivityEvents({
+						publisher: jetStreamActivityPublisher(connection.getJetStreamClient()),
+						kv: kvClient,
+						jsm: await connection.getJetStreamManager(),
+						spoolWhileMissing: !config.instance.selfHosted,
+					});
+					startRequestErrorTelemetry();
+					startSharedListWatch(connection.getJetStreamClient(), {selfHosted: config.instance.selfHosted});
+					unregisterMetricsSections.push(
+						registerMetricsSection(renderActivityMetrics),
+						registerMetricsSection(renderSharedListMetrics),
+					);
+					logger.info('Activity events initialized');
+				}
+				if (startProductEvents({js: jsConnectionManager.getJetStreamClient(), kv: kvClient})) {
+					unregisterMetricsSections.push(registerMetricsSection(renderProductEventMetrics));
+					startRequestOutcomeCounts();
+					logger.info('Event publishing initialized');
+				}
 			}
 			await ensureDeletionQueueState(getKVAccountDeletionQueue(), logger);
 			logger.info('Initializing search indexes...');
@@ -366,6 +380,8 @@ export function createShutdown(config: APIConfig, logger: LoggerInterface): () =
 		stopSharedListWatch();
 		for (const unregister of unregisterMetricsSections.splice(0)) unregister();
 		await shutdownActivityEvents();
+		stopRequestOutcomeCounts();
+		await shutdownProductEvents();
 		jobQueue = null;
 		if (jsConnectionManager) {
 			try {

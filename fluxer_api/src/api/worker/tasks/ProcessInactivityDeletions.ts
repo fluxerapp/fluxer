@@ -15,6 +15,7 @@ import {followOperatorPassWallStanding} from '@app/api/operator_pass/OperatorPas
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
 import {hasWayBackIn} from '@app/api/user/AccountTier';
 import {isDateOfBirthMissing} from '@app/api/user/DateOfBirth';
+import {clearExpiredLastActiveIp} from '@app/api/user/LastActiveIpRetention';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {
 	type PartialUserChangePropagationDeps,
@@ -150,7 +151,11 @@ async function processUser(
 		deletionEligibilityService,
 	} = deps;
 	if (isDeletionComplete(listedUser)) return;
-	const user = await clearSuspensionIfExpired(listedUser, deps, result);
+	const user = await clearExpiredLastActiveIp(
+		await clearSuspensionIfExpired(listedUser, deps, result),
+		userRepository,
+		new Date(),
+	);
 	const userId = user.id;
 	if (user.pendingDeletionAt) {
 		Logger.debug({userId}, 'User already pending deletion, skipping');

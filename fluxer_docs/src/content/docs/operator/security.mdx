@@ -54,6 +54,8 @@ An instance can't require two-factor authentication for every account. A communi
 
 Deleted accounts can be recovered for 14 days before Fluxer removes them, set by `FLUXER_DELETION_GRACE_PERIOD_HOURS`. [`FLUXER_REPORT_RETENTION_DAYS`](/operator/settings/#fluxer_report_retention_days) keeps resolved reports for 365 days by default. As the one running the instance, you decide what happens to the data of the people on it, and you are responsible for it under laws such as the GDPR. None of it is sent to Fluxer Platform AB, the company that runs fluxer.com. If you turn on the [push relay](/operator/how-it-works/#the-push-relay), your instance's notifications for the official mobile apps go through it, encrypted so that only your instance and the device they're for can read them. Fluxer, Apple and Google can still see that a notification was sent, when, and the device it's for, and Fluxer also sees which instance sent it.
 
+The address an account last used is kept for 90 days after its last activity and then cleared, set by [`FLUXER_LAST_ACTIVE_IP_RETENTION_DAYS`](/operator/settings/#fluxer_last_active_ip_retention_days).
+
 ## Releases
 
 Fluxer releases have a date and time as their version, such as `2026.1114.195738`. Each release on [GitHub](https://github.com/fluxerapp/fluxer/releases) has the container image, the compose file and settings file, the Helm chart, and the release tarballs for systemd and rexctl. This is how they are built, signed and tagged:

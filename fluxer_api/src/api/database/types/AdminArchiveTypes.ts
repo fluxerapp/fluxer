@@ -95,6 +95,17 @@ export interface BannedEmailRow {
 
 export const BANNED_EMAIL_COLUMNS = ['email_lower'] as const satisfies ReadonlyArray<keyof BannedEmailRow>;
 
+export interface BlocklistEntryRow {
+	list_type: string;
+	value: string;
+	source: string;
+	created_at: Date | null;
+}
+
+export const BLOCKLIST_ENTRY_COLUMNS = ['list_type', 'value', 'source', 'created_at'] as const satisfies ReadonlyArray<
+	keyof BlocklistEntryRow
+>;
+
 export interface BannedPhraseRow {
 	phrase: string;
 }

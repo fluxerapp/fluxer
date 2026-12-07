@@ -23,7 +23,13 @@ import type {PermissionOverwrite} from '@app/api/database/types/ChannelTypes';
 import {ensureActiveGuildTainted, type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {ChannelHelpers, type ChannelReorderOperation} from '@app/api/guild/services/channel/ChannelHelpers';
+import {
+	assertCategoryCapacity,
+	assertValidParentCategory,
+	type ChannelReorderOperation,
+	getNextGlobalChannelPosition,
+	validateChannelVoicePlacement,
+} from '@app/api/guild/services/channel/ChannelHelpers';
 import {resolveProtectedBitActor} from '@app/api/guild/services/ThreadPermissionBits';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
@@ -92,16 +98,16 @@ export class ChannelOperationsService {
 		await this.ensureGuildHasCapacity(params.guildId);
 		const channels = await this.channelRepository.channelData.listGuildChannels(params.guildId, 'enrolled');
 		const parentId = params.data.parent_id ? createChannelID(params.data.parent_id) : null;
-		const parentChannel = ChannelHelpers.assertValidParentCategory(parentId, params.data.type, channels);
+		const parentChannel = assertValidParentCategory(parentId, params.data.type, channels);
 		if (parentId) {
-			await ChannelHelpers.assertCategoryCapacity({
+			await assertCategoryCapacity({
 				gatewayService: this.gatewayService,
 				guildRepository: this.guildRepository,
 				limitConfigService: this.limitConfigService,
 				...{guildId: params.guildId, categoryId: parentId},
 			});
 		}
-		const newPosition = ChannelHelpers.getNextGlobalChannelPosition(params.data.type, parentId, channels);
+		const newPosition = getNextGlobalChannelPosition(params.data.type, parentId, channels);
 		let permissionOverwrites: Map<RoleID | UserID, PermissionOverwrite> | null = null;
 		const requestedOverwrites =
 			params.data.permission_overwrites?.map((overwrite) => ({
@@ -565,19 +571,14 @@ export class ChannelOperationsService {
 			parentIdsToValidate.add(desiredParentId);
 		}
 		if (desiredParentId && desiredParentId !== currentParentId) {
-			await ChannelHelpers.assertCategoryCapacity({
+			await assertCategoryCapacity({
 				gatewayService: this.gatewayService,
 				guildRepository: this.guildRepository,
 				limitConfigService: this.limitConfigService,
 				...{guildId, categoryId: desiredParentId},
 			});
 		}
-		ChannelHelpers.validateChannelVoicePlacement(
-			plan.finalChannels,
-			plan.desiredParentById,
-			parentIdsToValidate,
-			operation.channelId,
-		);
+		validateChannelVoicePlacement(plan.finalChannels, plan.desiredParentById, parentIdsToValidate, operation.channelId);
 		if (plan.orderUnchanged) {
 			return;
 		}

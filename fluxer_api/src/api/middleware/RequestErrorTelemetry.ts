@@ -34,7 +34,7 @@ export function hashRequestToken(token: string): string {
 }
 
 function countsFor(ip: string | null): IpErrorCounts | null {
-	if (!ip) return null;
+	if (!flushTimer || !ip) return null;
 	const parsed = parseIpAddress(ip);
 	if (!parsed || !isPublicIpAddress(parsed.normalized) || isIpBanExempt(parsed.normalized)) return null;
 	const key = getSameIpDecisionKey(parsed.normalized) ?? parsed.normalized;

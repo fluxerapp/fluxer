@@ -5,12 +5,12 @@ import * as AuthMfa from '@app/api/auth/AuthMfa';
 import {
 	effectiveRpId,
 	isPasskeyTargetOrigin,
+	passkeyMigrationRpId,
 	visibleWebAuthnCredentials,
 } from '@app/api/auth/services/PasskeyRelyingParty';
 import type {UserID} from '@app/api/BrandedTypes';
 import type {AuthSession} from '@app/api/models/AuthSession';
 import type {WebAuthnCredential} from '@app/api/models/WebAuthnCredential';
-import {PASSKEY_MIGRATION_RP_ID} from '@fluxer/constants/src/PasskeyConstants';
 import {UnknownPasskeyMigrationError} from '@fluxer/errors/src/domains/auth/UnknownPasskeyMigrationError';
 import type {
 	PasskeyMigrationCompleteRequest,
@@ -95,7 +95,7 @@ async function takeLivePasskeyMigration(ctx: ApiContext, userId: UserID, key: st
 
 function visibleTargetCredentials(ctx: ApiContext, credentials: Array<WebAuthnCredential>): Array<WebAuthnCredential> {
 	return visibleWebAuthnCredentials(credentials).filter(
-		(credential) => effectiveRpId(ctx, credential) === PASSKEY_MIGRATION_RP_ID,
+		(credential) => effectiveRpId(ctx, credential) === passkeyMigrationRpId(ctx),
 	);
 }
 
@@ -124,7 +124,7 @@ export async function getPasskeyMigrationRegistrationOptions(
 	const live = await requireLivePasskeyMigration(ctx, userId, authSession, origin);
 	const credentials = await ctx.services.users.listWebAuthnCredentials(userId);
 	const options = await AuthMfa.createWebAuthnRegistrationOptions(ctx, userId, {
-		rpId: PASSKEY_MIGRATION_RP_ID,
+		rpId: passkeyMigrationRpId(ctx),
 		context: 'migration_registration',
 		excludeCredentials: visibleTargetCredentials(ctx, credentials),
 	});

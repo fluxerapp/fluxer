@@ -5,6 +5,7 @@ import type {UserID} from '@app/api/BrandedTypes';
 import type {GatewayDispatchEvent} from '@app/api/constants/Gateway';
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
@@ -203,6 +204,7 @@ export class SweegoWebhookService {
 			provider_event_id: event.event_id ?? `${event.event_type}:${event.recipient}`,
 			email_domain: extractEmailDomain(event.recipient) ?? '',
 		});
+		emitProductEvent('email.bounced', {address: event.recipient, bucket: 'complaint', permanent: false});
 	}
 
 	private async handleHardBounce(event: SweegoEvent): Promise<void> {
@@ -228,6 +230,7 @@ export class SweegoWebhookService {
 			provider_event_id: event.event_id ?? `${event.event_type}:${event.recipient}`,
 			email_domain: extractEmailDomain(event.recipient) ?? '',
 		});
+		emitProductEvent('email.bounced', {address: event.recipient, bucket, permanent: true});
 		if (user.emailBounced) {
 			sweegoEventsTotal.inc(`event="hard_bounce",bucket="${bucket}",action="already_flagged"`);
 			Logger.debug({userId: user.id}, 'Email already marked as bounced');

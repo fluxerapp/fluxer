@@ -4,8 +4,6 @@ pub const MAX_MEDIA_PROXY_BYTES: usize = 500 * 1024 * 1024;
 pub const DESKTOP_APP_ORIGIN: &str = "fluxer-app://app";
 pub(crate) const OPERATOR_WALL_PATH_PREFIX: &str = "/operator-wall/";
 
-pub const OUTBOUND_USER_AGENT: &str =
-    "Mozilla/5.0 (compatible; Fluxerbot/1.0; +https://fluxer.com)";
 pub const MAX_MEDIA_IMAGE_DIMENSION_DEFAULT: u32 = 16_384;
 pub const MAX_MEDIA_IMAGE_PIXELS_DEFAULT: usize =
     MAX_MEDIA_IMAGE_DIMENSION_DEFAULT as usize * MAX_MEDIA_IMAGE_DIMENSION_DEFAULT as usize;

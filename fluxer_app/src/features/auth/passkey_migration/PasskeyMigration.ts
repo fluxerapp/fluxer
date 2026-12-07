@@ -9,7 +9,7 @@ import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import Modal from '@app/features/ui/state/Modal';
 import WebAuthnCredentials from '@app/features/user/state/WebAuthnCredentials';
-import {PASSKEY_MIGRATION_RP_ID} from '@fluxer/constants/src/PasskeyConstants';
+import {OFFICIAL_PASSKEY_MIGRATION_RP_ID} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import type {PasskeyMigrationResponse} from '@fluxer/schema/src/domains/auth/PasskeyMigrationSchemas';
 import {makeAutoObservable, runInAction, when} from 'mobx';
 
@@ -65,7 +65,7 @@ class PasskeyMigration {
 			return;
 		}
 		this.checkedUserId = userId;
-		if (WebAuthnCredentials.credentials.some((credential) => credential.rp_id !== PASSKEY_MIGRATION_RP_ID)) {
+		if (WebAuthnCredentials.credentials.some((credential) => credential.rp_id !== OFFICIAL_PASSKEY_MIGRATION_RP_ID)) {
 			void this.check();
 		}
 	}

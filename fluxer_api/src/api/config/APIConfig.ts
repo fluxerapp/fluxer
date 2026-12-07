@@ -242,6 +242,7 @@ export interface APIConfig {
 	};
 	blocklistFeeds: {
 		enabled: boolean;
+		bucket: string;
 	};
 	breachedPasswordCheck: {
 		enabled: boolean;

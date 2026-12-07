@@ -55,8 +55,11 @@ import {Platform} from '@app/features/platform/types/Platform';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
-import {PASSKEY_MIGRATION_RP_ID} from '@fluxer/constants/src/PasskeyConstants';
-import {isOfficialInstanceHost} from '@fluxer/instance_bootstrap/src/OfficialInstance';
+import {
+	isOfficialInstanceHost,
+	OFFICIAL_PASSKEY_LEGACY_RP_ID,
+	OFFICIAL_PASSKEY_MIGRATION_RP_ID,
+} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {browserSupportsWebAuthn} from '@simplewebauthn/browser';
@@ -65,8 +68,6 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 const logger = Logger.create('useLoginFlow');
 
 const LOGIN_CONNECTING_STATUS_DELAY_MS = 1500;
-
-const PASSKEY_LEGACY_RP_ID = 'fluxer.app';
 
 const PASSKEY_UNAVAILABLE_DESCRIPTOR = msg({
 	message: 'Passkey sign-in is unavailable here.',
@@ -150,12 +151,12 @@ async function performOfficialAwarePasskeyCeremony(runtimeSnapshot: RuntimeConfi
 		return performDiscoverablePasskeyCeremony(runtimeSnapshot);
 	}
 	try {
-		return await performDiscoverablePasskeyCeremony(runtimeSnapshot, PASSKEY_MIGRATION_RP_ID);
+		return await performDiscoverablePasskeyCeremony(runtimeSnapshot, OFFICIAL_PASSKEY_MIGRATION_RP_ID);
 	} catch (error) {
 		if (!(error instanceof Error) || error.name !== 'NotAllowedError') {
 			throw error;
 		}
-		return performDiscoverablePasskeyCeremony(runtimeSnapshot, PASSKEY_LEGACY_RP_ID);
+		return performDiscoverablePasskeyCeremony(runtimeSnapshot, OFFICIAL_PASSKEY_LEGACY_RP_ID);
 	}
 }
 

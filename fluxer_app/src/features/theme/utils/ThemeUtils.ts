@@ -4,15 +4,8 @@ import {type RuntimeConfigSnapshot, runtimeInstanceKey} from '@app/features/app/
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import * as CodeLinkUtils from '@app/features/messaging/utils/CodeLinkUtils';
 import {wrapDesktopLocalResourceURLForInstance} from '@app/features/messaging/utils/DesktopResourceUrl';
+import {OFFICIAL_LINK_ALIASES} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 
-const OFFICIAL_THEME_URL_BASES = Object.freeze([
-	'https://fluxer.app/theme',
-	'https://canary.fluxer.app/theme',
-	'https://web.fluxer.app/theme',
-	'https://web.canary.fluxer.app/theme',
-	'https://fluxer.com/theme',
-	'https://canary.fluxer.com/theme',
-]);
 const appendThemePath = (endpoint: string | null | undefined): string | null => {
 	if (!endpoint) return null;
 	const trimmed = endpoint.replace(/\/$/, '');
@@ -24,7 +17,7 @@ const THEME_CONFIG: CodeLinkUtils.CodeLinkConfig = {
 		return [
 			appendThemePath(RuntimeConfig.webAppBaseUrl),
 			appendThemePath(RuntimeConfig.marketingEndpoint),
-			...OFFICIAL_THEME_URL_BASES,
+			...OFFICIAL_LINK_ALIASES.theme,
 		];
 	},
 };

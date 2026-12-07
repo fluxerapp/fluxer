@@ -18,6 +18,7 @@ import {confirmEmailOwnership} from '@app/api/auth/EmailOwnership';
 import {emailCodesCanBeSent, getEmailCodeAvailability} from '@app/api/auth/services/SudoEmailCode';
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {getCachedAccountIdentityMode} from '@app/api/instance/AccountIdentityModeCache';
 import {getEffectiveVerificationBasis, getEmailDeliveryState} from '@app/api/instance/AccountsConfigCache';
 import type {User} from '@app/api/models/User';
@@ -204,6 +205,7 @@ async function completeClaim(
 
 function emitClaimed(before: User, user: User, withPassword: boolean): void {
 	void emitActivity('account_claimed', user.id.toString(), {user_id: user.id.toString(), with_password: withPassword});
+	emitProductEvent('user.claimed', {user_id: user.id.toString()});
 	if (user.email === null || before.email?.toLowerCase() === user.email.toLowerCase()) return;
 	void emitActivity('email_changed', user.id.toString(), {
 		user_id: user.id.toString(),
@@ -212,6 +214,7 @@ function emitClaimed(before: User, user: User, withPassword: boolean): void {
 		has_ever_purchased: user.hasEverPurchased,
 		origin: 'user',
 	});
+	emitProductEvent('user.email.changed', {user_id: user.id.toString()});
 }
 
 export async function sendEmailVerificationCode(

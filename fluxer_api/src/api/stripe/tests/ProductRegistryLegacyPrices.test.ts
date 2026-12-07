@@ -4,9 +4,6 @@ import {Config} from '@app/api/Config';
 import {ProductRegistry, ProductType} from '@app/api/stripe/ProductRegistry';
 import {afterAll, beforeAll, describe, expect, test} from 'vitest';
 
-// Mirrors the live BRL/TRY configuration after the repricing: the BRL slots point at the new list
-// prices, TRY is not configured at all (production has no TRY prices), and every retired price id
-// is only in the legacy map.
 const MOCK_PRICES = {
 	monthlyUsd: 'price_monthly_usd',
 	monthlyBrl: 'price_1TMbqsFPC94Os7FdfElrIIaZ',
@@ -102,7 +99,6 @@ describe('ProductRegistry - legacy prices', () => {
 
 		test('the currency comes from the slot suffix, not from the price id', () => {
 			const registry = buildRegistry(MOCK_PRICES, MOCK_LEGACY_PRICES);
-			// Same shape of id, different slot: only the slot suffix decides the currency.
 			expect(registry.getProduct(LEGACY_MONTHLY_TRY)?.currency).toBe('TRY');
 			expect(registry.getProduct(LEGACY_MONTHLY_BRL)?.currency).toBe('BRL');
 		});
@@ -163,11 +159,9 @@ describe('ProductRegistry - legacy prices', () => {
 		test('a legacy recurring price resolves through getProduct but is never the checkout price', () => {
 			const registry = buildRegistry(MOCK_PRICES, MOCK_LEGACY_PRICES);
 
-			// Direction 1: the retired price is honoured on renewal.
 			expect(registry.getProduct(LEGACY_MONTHLY_BRL)).not.toBeNull();
 			expect(registry.getProduct(LEGACY_YEARLY_BRL)).not.toBeNull();
 
-			// Direction 2: checkout only ever offers the authored list price.
 			expect(registry.getRecurringSubscriptionPriceId('monthly', 'BRL')).toBe(MOCK_PRICES.monthlyBrl);
 			expect(registry.getRecurringSubscriptionPriceId('monthly', 'BRL')).not.toBe(LEGACY_MONTHLY_BRL);
 			expect(registry.getRecurringSubscriptionPriceId('yearly', 'BRL')).toBe(MOCK_PRICES.yearlyBrl);
@@ -187,8 +181,6 @@ describe('ProductRegistry - legacy prices', () => {
 		});
 
 		test('an archived price in a currency the instance does not configure renews but cannot be bought', () => {
-			// The real production case: one live subscription sits on an archived TRY price that
-			// production never configured. getProduct must resolve it; checkout must still refuse TRY.
 			const registry = buildRegistry(MOCK_PRICES, MOCK_LEGACY_PRICES);
 
 			expect(registry.getProduct(LEGACY_MONTHLY_TRY)).toEqual({
@@ -223,7 +215,6 @@ describe('ProductRegistry - legacy prices', () => {
 
 			expect(offered.length).toBeGreaterThan(0);
 			expect(offered.filter((priceId) => legacyIds.has(priceId))).toEqual([]);
-			// And every legacy id is still honoured by the registry.
 			for (const legacyId of legacyIds) {
 				expect(registry.getProduct(legacyId)).not.toBeNull();
 			}
@@ -242,8 +233,6 @@ describe('ProductRegistry - legacy prices', () => {
 
 	describe('precedence', () => {
 		test('an authored price wins over a legacy entry claiming the same id', () => {
-			// Deliberate collision: the live monthly BRL list price is also listed as a retired yearly
-			// USD price. The authored ProductInfo must survive.
 			const registry = buildRegistry(MOCK_PRICES, {
 				yearly_usd: [MOCK_PRICES.monthlyBrl],
 			});

@@ -14,6 +14,7 @@ import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import {
 	AdminGuildDeleteRequest,
+	AdminGuildInvitePauseRequest,
 	AdminGuildMemberClearFieldsRequest,
 	BanGuildMemberBody,
 	ListGuildAuditLogsResponse,
@@ -158,6 +159,24 @@ export function GuildAdminController(app: HonoApp) {
 				metadata: {found: response.guild !== null},
 			});
 			return ctx.json(response);
+		},
+	);
+	app.post(
+		'/admin/guilds/:guild_id/invite-pause',
+		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY),
+		requireAdminACL(AdminACLs.GUILD_UPDATE_FEATURES),
+		Validator('param', GuildIdParam),
+		Validator('json', AdminGuildInvitePauseRequest),
+		async (ctx) => {
+			return ctx.json(
+				await ctx
+					.get('adminService')
+					.restrictionService.pauseGuildInvites(createGuildID(ctx.req.valid('param').guild_id), ctx.req.valid('json'), {
+						adminUserId: ctx.get('adminUserId'),
+						auditLogReason: ctx.get('auditLogReason'),
+						acls: ctx.get('adminUserAcls'),
+					}),
+			);
 		},
 	);
 	app.patch(

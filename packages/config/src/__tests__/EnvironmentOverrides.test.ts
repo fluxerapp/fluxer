@@ -42,9 +42,6 @@ describe('buildNamedFluxerEnvOverrides', () => {
 	});
 
 	test('an individual Stripe price env var wins over the blob, and the blob keys it does not name survive', () => {
-		// The deploy runbook flips one slot at a time with FLUXER_STRIPE_PRICE_* while the blob stays
-		// pinned to the previous release. The individual variable is declared after the blob, so it is
-		// merged into the blob rather than replaced by it.
 		const overrides = buildNamedFluxerEnvOverrides({
 			FLUXER_STRIPE_PRICES:
 				'{"monthly_brl":"price_blob_monthly_brl","yearly_brl":"price_blob_yearly_brl","monthly_usd":"price_blob_monthly_usd"}',

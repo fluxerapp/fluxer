@@ -79,6 +79,65 @@ export function officialClientApiEndpointForAlias(apiEndpoint: string): string |
 	return channel === undefined ? null : OFFICIAL_CLIENT_API_ENDPOINTS[channel];
 }
 
+export const OFFICIAL_LEGACY_WEB_ORIGINS: Readonly<Record<string, string>> = Object.freeze({
+	'https://web.fluxer.app': 'https://fluxer.com',
+	'https://web.canary.fluxer.app': 'https://canary.fluxer.com',
+});
+
+export const OFFICIAL_HOSTED_MEDIA_BASE_URL = 'https://fluxer.app/static/img';
+
+export const OFFICIAL_PASSKEY_LEGACY_RP_ID = 'fluxer.app';
+
+export const OFFICIAL_PASSKEY_MIGRATION_RP_ID = 'fluxer.com';
+
+export const OFFICIAL_LINK_ALIASES = Object.freeze({
+	invite: Object.freeze([
+		'https://fluxer.app/invite',
+		'https://canary.fluxer.app/invite',
+		'https://web.fluxer.app/invite',
+		'https://web.canary.fluxer.app/invite',
+		'https://fluxer.com/invite',
+		'https://canary.fluxer.com/invite',
+		'https://fluxer.gg',
+		'https://fluxer.gg/invite',
+	]),
+	gift: Object.freeze([
+		'https://fluxer.app/gift',
+		'https://canary.fluxer.app/gift',
+		'https://web.fluxer.app/gift',
+		'https://web.canary.fluxer.app/gift',
+		'https://fluxer.com/gift',
+		'https://canary.fluxer.com/gift',
+		'https://fluxer.gift',
+		'https://fluxer.gift/gift',
+	]),
+	theme: Object.freeze([
+		'https://fluxer.app/theme',
+		'https://canary.fluxer.app/theme',
+		'https://web.fluxer.app/theme',
+		'https://web.canary.fluxer.app/theme',
+		'https://fluxer.com/theme',
+		'https://canary.fluxer.com/theme',
+	]),
+});
+
+export const OFFICIAL_TRUSTED_DOMAINS: ReadonlyArray<string> = Object.freeze([
+	'fluxer.app',
+	'*.fluxer.app',
+	'fluxer.com',
+	'*.fluxer.com',
+	'fluxer.dev',
+	'*.fluxer.dev',
+	'fluxerstatus.com',
+	'*.fluxerstatus.com',
+	'fluxer.gg',
+	'fluxer.gift',
+]);
+
+export const OFFICIAL_FEEDBACK_URL = 'https://feedback.fluxer.com';
+
+export const OFFICIAL_LEGACY_APP_HOSTS: ReadonlyArray<string> = Object.freeze(['fluxer.app', 'canary.fluxer.app']);
+
 export const OFFICIAL_INSTANCE_HOSTS: ReadonlyArray<string> = Object.freeze([
 	OFFICIAL_INSTANCE_DISPLAY_HOST,
 	'fluxer.app',

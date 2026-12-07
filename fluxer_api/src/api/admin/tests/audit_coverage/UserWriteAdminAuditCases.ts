@@ -621,6 +621,42 @@ export const UserWriteAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 		},
 	},
 	{
+		method: 'POST',
+		route: '/admin/users/:user_id/message-deletion',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			return {
+				request: {path: `/admin/users/${target.userId}/message-deletion`, body: {archive: false}},
+				expected: {
+					action: 'schedule_bulk_message_deletion',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {scheduled_at: expect.any(String)},
+				},
+			};
+		},
+	},
+	{
+		method: 'PATCH',
+		route: '/admin/users/:user_id/restrictions',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			const until = new Date(Date.now() + 3_600_000).toISOString();
+			return {
+				request: {
+					path: `/admin/users/${target.userId}/restrictions`,
+					body: {new_conversations_limited_until: until},
+				},
+				expected: {
+					action: 'update_restrictions',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {new_conversations_limited_until: until},
+				},
+			};
+		},
+	},
+	{
 		method: 'DELETE',
 		route: '/admin/users/:user_id/message-deletion',
 		async prepare({harness}) {

@@ -6,7 +6,7 @@ import {NATIVE_PASSKEY_ERROR_NAME, PasskeysUnsupportedError} from '@app/features
 import {parsePasskeyPinFailure} from '@app/features/auth/utils/PasskeyPinErrors';
 import {Platform} from '@app/features/platform/types/Platform';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
-import {PASSKEY_MIGRATION_RP_ID} from '@fluxer/constants/src/PasskeyConstants';
+import {OFFICIAL_PASSKEY_MIGRATION_RP_ID} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {
 	type AuthenticationResponseJSON,
 	browserSupportsWebAuthn,
@@ -54,7 +54,7 @@ async function runNativeCeremonyWithPinSupport<T>(
 
 async function rememberMigratedPasskeyUse<T>(rpId: string | undefined, ceremony: Promise<T>): Promise<T> {
 	const result = await ceremony;
-	if (rpId === PASSKEY_MIGRATION_RP_ID) {
+	if (rpId === OFFICIAL_PASSKEY_MIGRATION_RP_ID) {
 		writePasskeyLoginRoute('native');
 	}
 	return result;

@@ -51,6 +51,25 @@ export const GuildAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 		},
 	},
 	{
+		method: 'POST',
+		route: '/admin/guilds/:guild_id/invite-pause',
+		async prepare({harness, admin}) {
+			const guild = await createGuild(harness, admin.token, 'Audit Invite Pause Guild');
+			return {
+				request: {
+					path: `/admin/guilds/${guild.id}/invite-pause`,
+					body: {until: new Date(Date.now() + 3_600_000).toISOString()},
+				},
+				expected: {
+					action: 'pause_guild_invites',
+					targetType: 'guild',
+					targetId: guild.id,
+					metadata: {status: 'applied', invites_paused_until: expect.any(String)},
+				},
+			};
+		},
+	},
+	{
 		method: 'GET',
 		route: '/admin/guilds/:guild_id',
 		name: 'found',

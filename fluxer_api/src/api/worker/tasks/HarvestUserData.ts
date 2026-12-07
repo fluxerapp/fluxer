@@ -33,6 +33,7 @@ import {
 } from '@app/api/channel/services/message/SelfMessageFilter';
 import type {OperatorPassCertificateRow, OperatorPassUnitRow} from '@app/api/database/types/OperatorPassTypes';
 import {isTainted} from '@app/api/experiment/ChannelThreadsGate';
+import {collectExtensionExportSections} from '@app/api/extension/ExtensionLifecycle';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
 import {getOperatorPassRepository} from '@app/api/middleware/ServiceSingletons';
@@ -43,7 +44,6 @@ import type {Payment} from '@app/api/models/Payment';
 import type {ThreadMember} from '@app/api/models/ThreadMember';
 import type {User} from '@app/api/models/User';
 import {getOperatorPassVisionaryPassId} from '@app/api/operator_pass/OperatorPassVisionaryService';
-import {listAppAttestKeysForExport} from '@app/api/user/AgeRange';
 import {buildHarvestDownloadUrl} from '@app/api/user/services/HarvestDownloadUrl';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {writeZipArchive} from '@app/api/worker/utils/ArchiveFile';
@@ -527,7 +527,7 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 			webAuthnCredentials,
 			mfaBackupCodes,
 			recoveryKitCreatedAt,
-			appAttestKeys,
+			extensionSections,
 			createdGiftCodes,
 			payments,
 			storePurchases,
@@ -554,7 +554,7 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 			userRepository.listWebAuthnCredentials(userId),
 			userRepository.listMfaBackupCodes(userId),
 			findRecoveryKitCreatedAt(userId),
-			listAppAttestKeysForExport(userId),
+			collectExtensionExportSections(userId),
 			userRepository.findGiftCodesByCreator(userId),
 			paymentRepository.findPaymentsByUserId(userId),
 			storeEntitlementService.listStorePurchases(userId),
@@ -627,7 +627,7 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 			webAuthnCredentials,
 			mfaBackupCodes,
 			recoveryKitCreatedAt,
-			appAttestKeys,
+			extensionSections,
 			createdGiftCodes,
 			payments,
 			storePurchases,

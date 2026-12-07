@@ -2,7 +2,7 @@
 
 import type {ApiContext} from '@app/api/ApiContext';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {AgeBand} from '@app/api/infrastructure/activity/Contract.generated';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {usesUniqueUsernames} from '@app/api/instance/AccountIdentityModeCache';
 import {getDateOfBirthPolicy} from '@app/api/instance/AccountsConfigCache';
 import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
@@ -31,6 +31,8 @@ import {DateOfBirthAlreadySetError} from '@fluxer/errors/src/domains/auth/DateOf
 import {DateOfBirthRequiredError} from '@fluxer/errors/src/domains/auth/DateOfBirthRequiredError';
 import {NotFoundError} from '@fluxer/errors/src/domains/core/NotFoundError';
 import type {DateOfBirthUpdateResponse} from '@fluxer/schema/src/domains/user/AccountSchemas';
+
+type AgeBand = 'adult' | 'teen' | 'underage';
 
 const UNDERAGE_DELETION_DELAY_MS = 72 * 3600 * 1000;
 const ADULT_AGE = 18;
@@ -132,6 +134,7 @@ function emitDateOfBirthSet(userId: User['id'], result: AgeBand, dateOfBirth: st
 		result,
 		date_of_birth_digest: dateOfBirthDigest(dateOfBirth),
 	});
+	emitProductEvent('user.date_of_birth.set', {user_id: userId.toString(), result});
 }
 
 async function handleUnderage(ctx: ApiContext, user: User): Promise<never> {

@@ -14,8 +14,6 @@ import {
 	sendChannelMessage,
 	setupTestGuildWithMembers,
 } from '@app/api/channel/tests/ChannelTestUtils';
-import {resetActivityEventsForTests, startActivityEvents} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {ActivityPublisher} from '@app/api/infrastructure/activity/ActivitySpool';
 import {phraseBlocklistCache} from '@app/api/middleware/PhraseBlocklistCache';
 import {getInstanceConfigRepository, getRateLimitService} from '@app/api/middleware/ServiceSingletons';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
@@ -39,8 +37,7 @@ import type {
 	ReportFlowSurface,
 	ReportFlowTargetType,
 } from '@fluxer/schema/src/domains/report/ReportFlowSchemas';
-import {MockKVProvider} from '@pkgs/kv_client/src/testing/MockKVProvider';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test} from 'vitest';
 
 interface ReportResponse {
 	report_id: string;
@@ -93,13 +90,6 @@ const GUILD_HARASSMENT_WALK: ReadonlyArray<ReportFlowStep> = [
 	{screen_id: 'root_guild', option_id: 'abuse'},
 	{screen_id: 'abuse_guild', option_id: 'harassment'},
 ];
-const USER_PRIVATE_INFO_WALK: ReadonlyArray<ReportFlowStep> = [
-	{screen_id: 'user_start', option_id: 'profile'},
-	{screen_id: 'profile_parts', item_ids: ['profile_text']},
-	{screen_id: 'root_user', option_id: 'something_else'},
-	{screen_id: 'something_else_user', option_id: 'private_info'},
-	{screen_id: 'profile_private_info', item_ids: ['phone', 'address']},
-];
 
 const SEXUAL_UNWANTED_WALK: ReadonlyArray<ReportFlowStep> = [
 	{screen_id: 'root_message', option_id: 'abuse'},
@@ -130,14 +120,6 @@ const TERRORISM_WALK: ReadonlyArray<ReportFlowStep> = [
 	{screen_id: 'violence_misinfo', option_id: 'terrorism'},
 ];
 const FORGED_CSAM_WALK: ReadonlyArray<ReportFlowStep> = [{screen_id: 'minor_sexual', option_id: 'csam'}];
-
-class CapturingPublisher implements ActivityPublisher {
-	readonly payloads: Array<string> = [];
-
-	async publish(_subject: string, payload: string): Promise<void> {
-		this.payloads.push(payload);
-	}
-}
 
 function currentHash(target: ReportFlowTargetType, surface: ReportFlowSurface = 'in_app'): string {
 	return getReportFlowResponse(target, surface, 'en-US').revision_hash;
@@ -253,7 +235,6 @@ describe('Report flows', () => {
 	});
 
 	afterEach(async () => {
-		resetActivityEventsForTests();
 		await harness?.shutdown();
 	});
 
@@ -1000,57 +981,6 @@ describe('Report flows', () => {
 				expect((await readReport(result.report_id)).reason).toBe('doxxing');
 			} finally {
 				for (const phrase of phrases) phraseBlocklistCache.remove(phrase);
-			}
-		});
-	});
-
-	describe('Events', () => {
-		test('report_filed keeps the legacy category and target type', async () => {
-			const publisher = new CapturingPublisher();
-			await startActivityEvents({publisher, kv: new MockKVProvider()});
-			const target = await setupMessage(harness);
-			await submitMessage(harness, target.reporter.token, messageBody(target, CSAM_WALK))
-				.expect(HTTP_STATUS.OK)
-				.execute();
-			const reporter = await createTestAccount(harness);
-			await submitUser(harness, reporter.token, userBody(target.author.userId, USER_PRIVATE_INFO_WALK))
-				.expect(HTTP_STATUS.OK)
-				.execute();
-			const filed = () =>
-				publisher.payloads
-					.map((payload) => JSON.parse(payload) as {kind: string; data: Record<string, unknown>})
-					.filter((event) => event.kind === 'report_filed');
-			await vi.waitFor(() => expect(filed()).toHaveLength(2));
-			const events = filed().map((event) => event.data);
-			expect(events).toEqual(
-				expect.arrayContaining([
-					expect.objectContaining({
-						category: 'child_safety',
-						target_type: 'message',
-						message_id: target.messageId,
-						reported_user_id: target.author.userId,
-					}),
-					expect.objectContaining({
-						category: 'inappropriate_profile',
-						target_type: 'user',
-						reported_user_id: target.author.userId,
-					}),
-				]),
-			);
-			for (const event of events) {
-				expect(Object.keys(event).sort()).toEqual(
-					[
-						'category',
-						'channel_id',
-						'guild_id',
-						'message_id',
-						'report_id',
-						'reported_user_id',
-						'reporter_id',
-						'reporter_tier',
-						'target_type',
-					].sort(),
-				);
 			}
 		});
 	});

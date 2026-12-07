@@ -321,3 +321,25 @@ export type UpdateGuildRequest = z.infer<typeof UpdateGuildRequest>;
 export const BanGuildMemberBody = BanGuildMemberRequest.omit({guild_id: true, user_id: true});
 
 export type BanGuildMemberBody = z.infer<typeof BanGuildMemberBody>;
+
+export const AdminGuildInvitePauseRequest = z.object({
+	until: z.iso
+		.datetime()
+		.nullable()
+		.describe(
+			'Pause invites to the community until this time. A later pause already set is kept. null ends a pause set through this route',
+		),
+});
+
+export type AdminGuildInvitePauseRequest = z.infer<typeof AdminGuildInvitePauseRequest>;
+
+export const AdminGuildInvitePauseResponse = z.object({
+	status: z
+		.enum(['applied', 'noop', 'ineligible'])
+		.describe(
+			'applied when the pause changed, noop when nothing changed, ineligible when the community expects planned join waves',
+		),
+	invites_paused_until: z.iso.datetime().nullable().describe('When the pause ends, or null when there is none'),
+});
+
+export type AdminGuildInvitePauseResponse = z.infer<typeof AdminGuildInvitePauseResponse>;

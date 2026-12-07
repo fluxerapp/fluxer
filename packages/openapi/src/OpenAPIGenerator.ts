@@ -88,10 +88,6 @@ export class OpenAPIGenerator {
 				title: this.settings.title,
 				version: this.settings.version,
 				description: this.settings.description,
-				contact: {
-					name: 'Fluxer Platform AB',
-					email: 'support@fluxer.com',
-				},
 				license: {
 					name: 'AGPL-3.0',
 					url: 'https://www.gnu.org/licenses/agpl-3.0.html',

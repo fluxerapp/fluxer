@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::{
-    constants,
     metrics::nsfw::NSFWMetrics,
     request_log::{Stage, timed_stage},
 };
@@ -252,7 +251,7 @@ impl NSFWClient {
         let http = reqwest::Client::builder()
             .connect_timeout(Duration::from_millis(NSFW_CONNECT_TIMEOUT_MS))
             .pool_idle_timeout(Duration::from_secs(NSFW_POOL_IDLE_TIMEOUT_SECONDS))
-            .user_agent(constants::OUTBOUND_USER_AGENT)
+            .user_agent(fluxer_common::bot_user_agent::bot_user_agent())
             .build()?;
         Ok(Self {
             transport: Some(NSFWTransport { http, endpoint }),

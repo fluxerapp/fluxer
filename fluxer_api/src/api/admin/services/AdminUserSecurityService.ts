@@ -17,13 +17,15 @@ import {
 	findHoldingFeatureLimit,
 } from '@app/api/enforcement/FeatureLimitState';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {emitAdminAction} from '@app/api/infrastructure/activity/AccountChangeEvents';
+import {emitAdminAction as emitAdminActionActivity} from '@app/api/infrastructure/activity/AccountChangeEvents';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {Logger} from '@app/api/Logger';
 import {requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import {getEnforcementDecisionRepository, getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {AuthSession} from '@app/api/models/AuthSession';
 import {User} from '@app/api/models/User';
+import type {OperatorPassLabsRoleService} from '@app/api/operator_pass/OperatorPassLabsRole';
 import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
 import {isPremiumTieringActive} from '@app/api/stripe/BillingConfigCache';
 import {clearNewConversationLimit} from '@app/api/user/NewConversationLimit';
@@ -161,6 +163,7 @@ interface AdminUserSecurityServiceDeps {
 	guildRepository: GuildRepository;
 	userCacheService: UserCacheService;
 	storeEntitlementService: StoreEntitlementService;
+	labsRoles: Pick<OperatorPassLabsRoleService, 'resyncLabsRoles'> | null;
 }
 
 function refusePremiumRemoval(message: string, path = 'user_id'): never {
@@ -260,6 +263,9 @@ export class AdminUserSecurityService {
 		}
 		const oldUser = new User({...updatedUser.toRow(), flags: previousFlags});
 		await propagateUserUpdate(userUpdateDeps, oldUser, updatedUser);
+		if (((previousFlags ^ newFlags) & UserFlags.PROFILE_HIDDEN) !== 0n) {
+			await this.deps.labsRoles?.resyncLabsRoles(userId);
+		}
 		await auditService.createAuditLog({
 			adminUserId,
 			targetType: 'user',
@@ -272,7 +278,8 @@ export class AdminUserSecurityService {
 				newFlags,
 			}),
 		});
-		await emitAdminAction(adminUserId, userId, 'update_flags');
+		await emitAdminActionActivity(adminUserId, userId, 'update_flags');
+		emitAdminAction(adminUserId, userId, 'update_flags');
 		return {
 			user: await mapUserToAdminResponse(updatedUser, cacheService, acls),
 		};
