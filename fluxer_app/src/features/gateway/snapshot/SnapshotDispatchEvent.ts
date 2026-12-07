@@ -60,7 +60,8 @@ export interface SnapshotUserConnectionsUpdatePayload {
 export type SnapshotFavoriteMemeDeletePayload = FavoriteMemeDeletePayload;
 export type SnapshotChannelUpdatePayload = ChannelUpdatePayload;
 export type SnapshotChannelDeletePayload = ChannelDeletePayload;
-export type SnapshotChannelPinsPayload = ChannelPinsAckPayload | ChannelPinsUpdatePayload;
+export type SnapshotChannelPinsUpdatePayload = ChannelPinsUpdatePayload;
+export type SnapshotChannelPinsAckPayload = ChannelPinsAckPayload;
 export type SnapshotChannelRecipientPayload = ChannelRecipientAddPayload | ChannelRecipientRemovePayload;
 export type SnapshotPassiveUpdatesPayload = PassiveUpdatesPayload;
 export type SnapshotMessageCreatePayload = Message;

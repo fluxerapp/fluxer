@@ -3,6 +3,7 @@
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {LongPressable} from '@app/features/app/components/LongPressable';
 import previewStyles from '@app/features/app/components/shared/MessagePreview.module.css';
+import Initialization from '@app/features/app/state/Initialization';
 import * as ChannelPinCommands from '@app/features/channel/commands/ChannelPinsCommands';
 import {Message as MessageComponent} from '@app/features/channel/components/ChannelMessage';
 import type {Channel} from '@app/features/channel/models/Channel';
@@ -91,9 +92,12 @@ export const ChannelPinsContent = observer(({channel, onJump}: ChannelPinsConten
 			ChannelPinCommands.fetch(channel.id);
 		}
 	}, [fetched, isLoading, channel.id]);
+	const lastPinTimestamp = ReadStates.getLastPinTimestamp(channel.id);
+	const isInitializationStale = Initialization.isStale;
 	useEffect(() => {
+		if (isInitializationStale) return;
 		ReadStates.ackPins(channel.id);
-	}, [channel.id]);
+	}, [channel.id, lastPinTimestamp, isInitializationStale]);
 	useEffect(() => {
 		if (pinnedMessages.length === 0) return;
 		void ensureMembersForMessages(pinnedMessages);
