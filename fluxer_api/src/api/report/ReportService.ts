@@ -1370,7 +1370,7 @@ export class ReportService {
 		await emitReportResolved(report, resolution.outcome, resolution.resolvedBy);
 		emitProductEvent(
 			'report.resolved',
-			{report_id: report.reportId.toString()},
+			{report_id: report.reportId.toString(), outcome: resolution.outcome, resolved_by: resolution.resolvedBy},
 			{naturalId: report.reportId.toString()},
 		);
 		return report;
