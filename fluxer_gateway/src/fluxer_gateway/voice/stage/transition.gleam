@@ -549,7 +549,7 @@ pub fn run_wave(run: Run, env: Env) -> Run {
       let aud = stage_env.audience(acc, env, leaving.channel)
       case dict.get(aud.listeners, leaving.connection) {
         Ok(found) -> #(
-          join.leave(acc, env, leaving.channel, found, False),
+          join.leave(acc, env, leaving.channel, found, False, model.Departed),
           dict.upsert(gone, leaving.channel, fn(held) {
             [found, ..option.unwrap(held, [])]
           }),

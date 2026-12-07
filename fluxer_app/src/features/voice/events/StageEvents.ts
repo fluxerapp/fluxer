@@ -3,6 +3,7 @@
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import StageChannels from '@app/features/voice/state/StageChannels';
+import {noteRaisedHandsSnapshot} from '@app/features/voice/state/StageRaiseHandLines';
 import type {
 	StageAudienceListUpdatePayload,
 	StageCountsUpdatePayload,
@@ -39,5 +40,6 @@ export function handleVoiceJoinQueued(data: VoiceJoinQueuedPayload, _context: Ga
 }
 
 export function handleStageVoiceStatesSync(data: StageVoiceStatesSyncPayload, _context: GatewayHandlerContext): void {
+	noteRaisedHandsSnapshot(data.channel_id, data.voice_states);
 	VoiceRuntime.handleStageVoiceStatesSync(data.guild_id, data.channel_id, data.voice_states);
 }

@@ -128,6 +128,11 @@ pub type Audience {
   )
 }
 
+pub type Departure {
+  Departed
+  Dropped
+}
+
 pub type Recent {
   Recent(
     request: Request,
