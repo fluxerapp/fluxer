@@ -910,11 +910,9 @@ export const LexicalChannelTextareaContent = observer(
 					event.stopPropagation();
 					return;
 				}
-				if (Accessibility.escapeExitsKeyboardMode) {
-					KeyboardMode.exitKeyboardMode();
-				}
+				KeyboardMode.exitKeyboardMode();
 			},
-			[channel.id, Accessibility.escapeExitsKeyboardMode],
+			[channel.id],
 		);
 		const slotResolvers = useMemo<SlashSlotResolvers>(() => {
 			const guildId = channel.guildId;

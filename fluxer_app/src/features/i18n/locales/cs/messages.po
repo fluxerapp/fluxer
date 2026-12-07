@@ -4892,11 +4892,6 @@ msgstr "Povolit mikrofon"
 msgid "Allow people to preview this community before joining"
 msgstr "Povolit lidem náhled této komunity před připojením"
 
-#. Settings search entry description. One-line summary of what the settings search entry controls.
-#: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
-msgid "Allow pressing Escape to exit keyboard navigation mode"
-msgstr "Povolit stisknutí klávesy Escape pro ukončení režimu navigace klávesnicí"
-
 #. Toggle label that allows role mentions in notifications.
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Allow role mentions"
@@ -16482,28 +16477,11 @@ msgstr "Chyba při vykreslování LaTeXu: {errorAsErrorMessageI18nMsgUnknownErro
 
 #. Keyboard key label for canceling a mass-mention warning.
 #. Keyboard shortcut keycap label for Escape. Keep the abbreviation compact.
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/MentionEveryonePopout.tsx
 #: src/features/input/utils/KeybindUtils.ts
 #: src/features/ui/keybind_hint/KeybindHint.tsx
-#: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Esc"
 msgstr "Esc"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Escape"
-msgstr "Escape"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Escape key"
-msgstr "Klávesa Escape"
-
-#. Settings search entry label. Names the settings search entry in the settings UI.
-#: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Escape key exits keyboard mode"
-msgstr "Klávesa Escape ukončí režim navigace klávesnicí"
 
 #: src/features/channel/components/EditingMessageInput.tsx
 msgid "Escape to <0><1>cancel</1></0>"
@@ -16644,11 +16622,6 @@ msgstr "Odejít"
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Exit fullscreen"
 msgstr "Ukončit režim celé obrazovky"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
-msgid "Exit keyboard mode"
-msgstr "Ukončit režim navigace klávesnicí"
 
 #. Tooltip / aria label on the picture-in-picture toggle in the media player (currently in PiP).
 #: src/features/voice/components/media_player/components/MediaPipButton.tsx

@@ -14,12 +14,9 @@ import {
 	DELETED_TEXT_DESCRIPTOR,
 	DIM_STRIKETHROUGH_TEXT_DESCRIPTOR,
 	ENABLE_TEXT_SELECTION_DESCRIPTOR,
-	ESCAPE_DESCRIPTOR,
-	ESCAPE_KEY_DESCRIPTOR,
 	FOCUS_RING_DESCRIPTOR,
 	GRAY_TEXT_DESCRIPTOR,
 	INBOX_PREVIEW_DESCRIPTOR,
-	KEYBOARD_MODE_DESCRIPTOR,
 	LINK_UNDERLINE_DESCRIPTOR,
 	LIVE_REGION_DESCRIPTOR,
 	MARKDOWN_DESCRIPTOR,
@@ -57,7 +54,6 @@ import {
 	ALWAYS_UNDERLINE_LINKS_DESCRIPTOR,
 	ANNOUNCE_NEW_MESSAGES_DESCRIPTOR,
 	CONFIRM_BEFORE_STARTING_CALLS_DESCRIPTOR,
-	ESCAPE_KEY_EXITS_KEYBOARD_MODE_DESCRIPTOR,
 	KEEP_ANIMATIONS_GIF_PLAYBACK_HOVER_EFFECTS_AND_TOOLTIPS_DESCRIPTOR,
 	SHOW_CONTEXT_MENU_SHORTCUTS_DESCRIPTOR,
 	SHOW_FOCUS_RING_ON_CHAT_TEXTAREA_DESCRIPTOR,
@@ -165,15 +161,6 @@ const ASSISTIVE_TECHNOLOGY_DESCRIPTOR = msg({
 });
 const LET_SCREEN_READERS_ANNOUNCE_NEW_MESSAGES_AS_THEY_DESCRIPTOR = msg({
 	message: 'Let screen readers announce new messages as they arrive in the open channel',
-	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
-});
-
-const EXIT_KEYBOARD_MODE_DESCRIPTOR = msg({
-	message: 'Exit keyboard mode',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-const ALLOW_PRESSING_ESCAPE_TO_EXIT_KEYBOARD_NAVIGATION_MODE_DESCRIPTOR = msg({
-	message: 'Allow pressing Escape to exit keyboard navigation mode',
 	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
 });
 
@@ -349,14 +336,6 @@ export const accessibilityIndex: Array<SearchableSettingDescriptor> = [
 			ASSISTIVE_TECHNOLOGY_DESCRIPTOR,
 		],
 		description: LET_SCREEN_READERS_ANNOUNCE_NEW_MESSAGES_AS_THEY_DESCRIPTOR,
-	},
-	{
-		id: 'accessibility-escape-keyboard-mode',
-		tabType: 'accessibility',
-		sectionId: 'keyboard',
-		label: ESCAPE_KEY_EXITS_KEYBOARD_MODE_DESCRIPTOR,
-		keywords: [ESCAPE_DESCRIPTOR, ESCAPE_KEY_DESCRIPTOR, KEYBOARD_MODE_DESCRIPTOR, EXIT_KEYBOARD_MODE_DESCRIPTOR],
-		description: ALLOW_PRESSING_ESCAPE_TO_EXIT_KEYBOARD_NAVIGATION_MODE_DESCRIPTOR,
 	},
 	{
 		id: 'accessibility-context-menu-shortcuts',

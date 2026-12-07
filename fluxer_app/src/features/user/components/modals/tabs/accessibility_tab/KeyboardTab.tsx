@@ -5,7 +5,6 @@ import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {
 	CONFIRM_BEFORE_STARTING_CALLS_DESCRIPTOR,
-	ESCAPE_KEY_EXITS_KEYBOARD_MODE_DESCRIPTOR,
 	SHOW_CONTEXT_MENU_SHORTCUTS_DESCRIPTOR,
 	SHOW_FOCUS_RING_ON_CHAT_TEXTAREA_DESCRIPTOR,
 } from '@app/features/user/utils/UserMessageDescriptors';
@@ -15,7 +14,6 @@ import type React from 'react';
 export const KeyboardTabContent: React.FC = observer(() => {
 	const {i18n} = useLingui();
 	const showTextareaFocusRing = Accessibility.showTextareaFocusRing;
-	const escapeExitsKeyboardMode = Accessibility.escapeExitsKeyboardMode;
 	const showContextMenuShortcuts = Accessibility.showContextMenuShortcuts;
 	const confirmBeforeStartingCalls = Accessibility.confirmBeforeStartingCalls;
 	return (
@@ -25,12 +23,6 @@ export const KeyboardTabContent: React.FC = observer(() => {
 				value={showTextareaFocusRing}
 				onChange={(value) => AccessibilityCommands.update({showTextareaFocusRing: value})}
 				data-flx="user.accessibility-tab.keyboard-tab.keyboard-tab-content.switch.update"
-			/>
-			<Switch
-				label={i18n._(ESCAPE_KEY_EXITS_KEYBOARD_MODE_DESCRIPTOR)}
-				value={escapeExitsKeyboardMode}
-				onChange={(value) => AccessibilityCommands.update({escapeExitsKeyboardMode: value})}
-				data-flx="user.accessibility-tab.keyboard-tab.keyboard-tab-content.switch.update--2"
 			/>
 			<Switch
 				label={i18n._(SHOW_CONTEXT_MENU_SHORTCUTS_DESCRIPTOR)}

@@ -309,11 +309,6 @@ export const SHOW_FOCUS_RING_ON_CHAT_TEXTAREA_DESCRIPTOR = msg({
 	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
 });
 
-export const ESCAPE_KEY_EXITS_KEYBOARD_MODE_DESCRIPTOR = msg({
-	message: 'Escape key exits keyboard mode',
-	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
-});
-
 export const SHOW_CONTEXT_MENU_SHORTCUTS_DESCRIPTOR = msg({
 	message: 'Show context menu keybinds',
 	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
