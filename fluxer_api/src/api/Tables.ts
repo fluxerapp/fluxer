@@ -355,10 +355,6 @@ import {
 	type UserRow,
 	type UserSettingsRow,
 } from '@app/api/database/types/UserTypes';
-import {
-	VOICE_P2P_CONNECTION_REPORT_COLUMNS,
-	type VoiceP2pConnectionReportRow,
-} from '@app/api/database/types/VoiceTypes';
 import {ATTACHMENT_DECAY_COLUMNS, type AttachmentDecayRow} from '@app/api/types/AttachmentDecayTypes';
 import {GUILD_VISIT_TTL_SECONDS} from '@fluxer/constants/src/GuildVisitConstants';
 import {seconds} from 'itty-time';
@@ -1644,12 +1640,6 @@ export const PaymentDisputeReviewsByPurchaser = defineTable<
 	columns: PAYMENT_DISPUTE_REVIEW_BY_PURCHASER_COLUMNS,
 	primaryKey: ['purchaser_id', 'dispute_id'],
 	partitionKey: ['purchaser_id'],
-});
-export const VoiceP2pConnectionReports = defineTable<VoiceP2pConnectionReportRow, 'user_id' | 'report_id'>({
-	name: 'voice_p2p_connection_reports',
-	columns: VOICE_P2P_CONNECTION_REPORT_COLUMNS,
-	primaryKey: ['user_id', 'report_id'],
-	defaultTtlSeconds: seconds('180 days'),
 });
 export const StageInstances = defineTable<StageInstanceRow, 'guild_id' | 'channel_id', 'guild_id'>({
 	name: 'stage_instances',
