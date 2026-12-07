@@ -247,12 +247,12 @@ export class WebhookService {
 	}): Promise<Array<Webhook>> {
 		const channel = await this.channelService.channelData.operations.getChannel({userId, viewer, channelId});
 		this.assertWebhookTargetChannel(channel);
-		const {checkPermission} = await this.guildService.getGuildAuthenticated({
+		const {enforceGuildMfa} = await this.guildService.getGuildAuthenticated({
 			userId,
 			guildId: channel.guildId,
 		});
-		await checkPermission(Permissions.MANAGE_WEBHOOKS);
 		await this.assertChannelWebhookPermission({userId, guildId: channel.guildId, channelId});
+		enforceGuildMfa(Permissions.MANAGE_WEBHOOKS);
 		return await this.repository.listByChannel(channelId);
 	}
 
@@ -268,12 +268,12 @@ export class WebhookService {
 		const {userId, viewer, channelId, data} = params;
 		const channel = await this.channelService.channelData.operations.getChannel({userId, viewer, channelId});
 		this.assertWebhookTargetChannel(channel);
-		const {checkPermission, guildData} = await this.guildService.getGuildAuthenticated({
+		const {enforceGuildMfa, guildData} = await this.guildService.getGuildAuthenticated({
 			userId,
 			guildId: channel.guildId,
 		});
-		await checkPermission(Permissions.MANAGE_WEBHOOKS);
 		await this.assertChannelWebhookPermission({userId, guildId: channel.guildId, channelId});
+		enforceGuildMfa(Permissions.MANAGE_WEBHOOKS);
 		await this.assertWebhookCapacity({guildId: channel.guildId, channelId, guildFeatures: guildData.features});
 		contentModerationService.scanText(data.name, {
 			userId,
@@ -662,11 +662,11 @@ export class WebhookService {
 	}: WebhookUserParams): Promise<{webhook: Webhook; guildData: GuildResponse}> {
 		const webhook = await this.repository.findUnique(webhookId);
 		if (!webhook) throw new UnknownWebhookError();
-		const {checkPermission, guildData} = await this.guildService.getGuildAuthenticated({
+		const {checkPermission, enforceGuildMfa, guildData} = await this.guildService.getGuildAuthenticated({
 			userId,
 			guildId: webhook.guildId!,
 		});
-		await checkPermission(Permissions.MANAGE_WEBHOOKS);
+		if (!webhook.guildId || !webhook.channelId) await checkPermission(Permissions.MANAGE_WEBHOOKS);
 		if (webhook.guildId && (await this.withoutHiddenForumWebhooks(webhook.guildId, viewer, [webhook])).length === 0) {
 			throw new UnknownWebhookError();
 		}
@@ -676,6 +676,7 @@ export class WebhookService {
 				guildId: webhook.guildId,
 				channelId: webhook.channelId,
 			});
+			enforceGuildMfa(Permissions.MANAGE_WEBHOOKS);
 		}
 		return {webhook, guildData};
 	}
