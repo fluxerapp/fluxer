@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Du skal aktivere 2FA på din konto, før du kan kræve det for moderatorer.",
 	"mfa_and_passkeys.no_passkeys_registered": "Ingen adgangsnøgler er registreret.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Godkendelse med adgangsnøgle mislykkedes.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Brug en af dine adgangsnøgler til at bekræfte, at den virker, før du slår tofaktorgodkendelse med adgangsnøgle til.",
 	"mfa_and_passkeys.totp_not_enabled": "Tofaktorgodkendelse med en godkendelsesapp er ikke aktiveret for denne konto.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Tofaktorgodkendelse er allerede slået til.",
 	"mfa_and_passkeys.two_factor_required": "Tofaktorgodkendelse er påkrævet.",

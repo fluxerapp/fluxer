@@ -24,7 +24,12 @@ import type {
 	UserPasswordUpdateResponse,
 	UserPrivate,
 } from '@fluxer/schema/src/domains/user/UserResponseSchemas';
-import type {PublicKeyCredentialCreationOptionsJSON, RegistrationResponseJSON} from '@simplewebauthn/browser';
+import type {
+	AuthenticationResponseJSON,
+	PublicKeyCredentialCreationOptionsJSON,
+	PublicKeyCredentialRequestOptionsJSON,
+	RegistrationResponseJSON,
+} from '@simplewebauthn/browser';
 
 export interface BulkDeleteMyMessagesFilter {
 	scope: 'selected' | 'inaccessible_only';
@@ -286,10 +291,24 @@ export async function registerWebAuthnCredential(
 	Sudo.clearToken();
 }
 
-export async function setWebAuthnTwoFactor(enabled: boolean): Promise<Array<BackupCode> | null> {
+export type WebAuthnTwoFactorChange =
+	| {enabled: false}
+	| {
+			enabled: true;
+			mfa_method: 'webauthn';
+			webauthn_challenge: string;
+			webauthn_response: AuthenticationResponseJSON;
+	  };
+
+export async function getPasskeyCheckOptions(): Promise<PublicKeyCredentialRequestOptionsJSON> {
+	const response = await http.post<PublicKeyCredentialRequestOptionsJSON>(Endpoints.SUDO_WEBAUTHN_OPTIONS);
+	return response.body;
+}
+
+export async function setWebAuthnTwoFactor(change: WebAuthnTwoFactorChange): Promise<Array<BackupCode> | null> {
 	logger.debug('Updating the passkey two-factor preference');
 	const response = await http.put<WebAuthnTwoFactorResponse>(Endpoints.USER_MFA_WEBAUTHN_TWO_FACTOR, {
-		body: {enabled},
+		body: change,
 	});
 	const {user, backup_codes: backupCodes} = response.body;
 	Users.handleUserUpdate(user);

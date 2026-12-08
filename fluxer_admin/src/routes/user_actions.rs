@@ -211,8 +211,8 @@ pub async fn dispatch(
         }
         "disable_mfa" => DispatchOutcome::from_result(
             client.disable_mfa(user_id).await,
-            "MFA disabled successfully",
-            "Failed to disable MFA",
+            "Two-factor disabled successfully",
+            "Failed to disable two-factor",
         ),
         "resend_verification_email" => DispatchOutcome::from_result(
             client.resend_verification_email(user_id).await,

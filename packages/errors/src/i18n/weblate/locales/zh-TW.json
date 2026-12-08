@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "您必須先在帳號上啟用雙重驗證，才能要求版主使用。",
 	"mfa_and_passkeys.no_passkeys_registered": "未註冊任何通行金鑰。",
 	"mfa_and_passkeys.passkey_authentication_failed": "通行金鑰驗證失敗。",
+	"mfa_and_passkeys.passkey_confirmation_required": "啟用通行金鑰雙重驗證前，請先使用您的任一通行金鑰確認它能正常運作。",
 	"mfa_and_passkeys.totp_not_enabled": "此帳號未啟用驗證器應用程式的雙重驗證。",
 	"mfa_and_passkeys.two_factor_already_enabled": "雙重驗證已經啟用。",
 	"mfa_and_passkeys.two_factor_required": "需要雙重驗證。",

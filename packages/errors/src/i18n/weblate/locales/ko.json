@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "모더레이터에게 2단계 인증을 요구하기 전에 계정에서 2단계 인증을 활성화해야 합니다.",
 	"mfa_and_passkeys.no_passkeys_registered": "등록된 패스키가 없습니다.",
 	"mfa_and_passkeys.passkey_authentication_failed": "패스키 인증에 실패했습니다.",
+	"mfa_and_passkeys.passkey_confirmation_required": "패스키 2단계 인증을 켜기 전에 패스키 중 하나를 사용해 제대로 작동하는지 확인하세요.",
 	"mfa_and_passkeys.totp_not_enabled": "이 계정에는 인증 앱을 통한 2단계 인증이 활성화되어 있지 않습니다.",
 	"mfa_and_passkeys.two_factor_already_enabled": "2단계 인증이 이미 활성화되어 있습니다.",
 	"mfa_and_passkeys.two_factor_required": "2단계 인증이 필요합니다.",

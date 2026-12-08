@@ -622,7 +622,7 @@ The rate limit is 10 requests per minute, on the `mfa:webauthn:delete` bucket.
 
 <RouteHeader method="PUT" path="/v1/users/@me/mfa/webauthn/two-factor" mfa />
 
-Turns passkeys on or off as a second factor at password login. You need [sudo mode](#sudo-mode), and turning it on also needs a [verified account](/http-api/users/#account-tiers). Turning it on creates 10 backup codes when the account has no unused codes, and turning it off without TOTP deletes every backup code. Sends a [User Update](/gateway/events/#user-update) Gateway event when the setting changes.
+Turns passkeys on or off as a second factor at password login. Turning it off needs [sudo mode](#sudo-mode). Turning it on needs a [verified account](/http-api/users/#account-tiers) and a passkey check in the same request: `mfa_method` set to `webauthn` with a `webauthn_response` and `webauthn_challenge` from [Create sudo WebAuthn authentication options](#create-sudo-webauthn-authentication-options). A sudo token or password alone is not enough to turn it on. Turning it on creates 10 backup codes when the account has no unused codes, and turning it off without TOTP deletes every backup code. Sends a [User Update](/gateway/events/#user-update) Gateway event when the setting changes.
 
 ### JSON body
 
@@ -638,6 +638,8 @@ The body extends the [sudo verification object](#sudo-verification-object) with 
 | --- | --- | --- |
 | 200 | [WebAuthn two-factor](#webauthn-two-factor-object) object | The setting was saved |
 | 400 | [error response](/http-api/#error-response) | `NO_PASSKEYS_REGISTERED` when turning it on with no credentials |
+| 400 | [error response](/http-api/#error-response) | `PASSKEY_CONFIRMATION_REQUIRED` when turning it on without a passkey check |
+| 400 | [error response](/http-api/#error-response) | `INVALID_FORM_BODY` with `INVALID_MFA_CODE` on `mfa_code` when the passkey check fails |
 | 403 | [error response](/http-api/#error-response) | `MFA_EMAIL_VERIFICATION_REQUIRED` or `ACCOUNT_VERIFICATION_REQUIRED` when turning it on and the account isn't verified |
 
 The rate limit is 10 requests per minute, on the `mfa:webauthn:two_factor` bucket.

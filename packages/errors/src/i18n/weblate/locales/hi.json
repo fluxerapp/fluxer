@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "मॉडरेटर के लिए 2FA ज़रूरी करने से पहले आपको अपने अकाउंट पर इसे चालू करना होगा।",
 	"mfa_and_passkeys.no_passkeys_registered": "कोई पासकी रजिस्टर नहीं है।",
 	"mfa_and_passkeys.passkey_authentication_failed": "पासकी ऑथेंटिकेशन फ़ेल हो गया।",
+	"mfa_and_passkeys.passkey_confirmation_required": "पासकी टू-फ़ैक्टर ऑथेंटिकेशन चालू करने से पहले अपनी किसी एक पासकी से पुष्टि करें कि वह काम करती है।",
 	"mfa_and_passkeys.totp_not_enabled": "इस अकाउंट पर ऑथेंटिकेटर ऐप से टू-फ़ैक्टर ऑथेंटिकेशन चालू नहीं है।",
 	"mfa_and_passkeys.two_factor_already_enabled": "टू-फ़ैक्टर ऑथेंटिकेशन पहले से चालू है।",
 	"mfa_and_passkeys.two_factor_required": "टू-फ़ैक्टर ऑथेंटिकेशन ज़रूरी है।",

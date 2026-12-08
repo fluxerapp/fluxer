@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Devi attivare l'autenticazione a due fattori sul tuo account prima di richiederla ai moderatori.",
 	"mfa_and_passkeys.no_passkeys_registered": "Nessuna passkey è registrata.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Autenticazione passkey non riuscita.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Usa una delle tue passkey per confermare che funzioni prima di attivare l'autenticazione a due fattori con passkey.",
 	"mfa_and_passkeys.totp_not_enabled": "L'autenticazione a due fattori con app di autenticazione non è attiva per questo account.",
 	"mfa_and_passkeys.two_factor_already_enabled": "L'autenticazione a due fattori è già attiva.",
 	"mfa_and_passkeys.two_factor_required": "È richiesta l'autenticazione a due fattori.",

@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "يجب عليك تفعيل المصادقة الثنائية على حسابك قبل أن تشترطها على المشرفين.",
 	"mfa_and_passkeys.no_passkeys_registered": "لم يتم تسجيل أي مفاتيح مرور.",
 	"mfa_and_passkeys.passkey_authentication_failed": "فشلت مصادقة مفتاح المرور.",
+	"mfa_and_passkeys.passkey_confirmation_required": "استخدم أحد مفاتيح المرور لديك للتأكد من أنه يعمل قبل تفعيل المصادقة الثنائية بمفاتيح المرور.",
 	"mfa_and_passkeys.totp_not_enabled": "المصادقة الثنائية عبر تطبيق المصادقة غير مفعّلة لهذا الحساب.",
 	"mfa_and_passkeys.two_factor_already_enabled": "المصادقة الثنائية مفعّلة بالفعل.",
 	"mfa_and_passkeys.two_factor_required": "المصادقة الثنائية مطلوبة.",

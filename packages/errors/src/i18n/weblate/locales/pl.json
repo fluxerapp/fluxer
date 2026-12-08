@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Musisz włączyć 2FA na swoim koncie, zanim zaczniesz wymagać tego od moderatorów.",
 	"mfa_and_passkeys.no_passkeys_registered": "Brak zarejestrowanych kluczy dostępu.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Uwierzytelnianie kluczem dostępu nie powiodło się.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Użyj jednego ze swoich kluczy dostępu, aby potwierdzić, że działa, zanim włączysz uwierzytelnianie dwuskładnikowe kluczami dostępu.",
 	"mfa_and_passkeys.totp_not_enabled": "Uwierzytelnianie dwuskładnikowe za pomocą aplikacji uwierzytelniającej nie jest włączone dla tego konta.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Uwierzytelnianie dwuskładnikowe jest już włączone.",
 	"mfa_and_passkeys.two_factor_required": "Wymagane uwierzytelnianie dwuskładnikowe.",

@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Debes activar la autenticación de dos factores en tu cuenta antes de exigirla a los moderadores.",
 	"mfa_and_passkeys.no_passkeys_registered": "No hay llaves de acceso registradas.",
 	"mfa_and_passkeys.passkey_authentication_failed": "No se pudo autenticar con la llave de acceso.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Usa una de tus llaves de acceso para confirmar que funciona antes de activar la autenticación de dos factores con llave de acceso.",
 	"mfa_and_passkeys.totp_not_enabled": "La autenticación de dos factores con una app de autenticación no está activada en esta cuenta.",
 	"mfa_and_passkeys.two_factor_already_enabled": "La autenticación de dos factores ya está activada.",
 	"mfa_and_passkeys.two_factor_required": "La autenticación de dos factores es obligatoria.",

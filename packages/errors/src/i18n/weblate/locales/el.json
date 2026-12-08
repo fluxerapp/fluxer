@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Πρέπει να ενεργοποιήσετε το 2FA στον λογαριασμό σας πριν το απαιτήσετε για τους συντονιστές.",
 	"mfa_and_passkeys.no_passkeys_registered": "Δεν έχουν καταχωριστεί κλειδιά πρόσβασης.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Η επαλήθευση κλειδιού πρόσβασης απέτυχε.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Χρησιμοποιήστε ένα από τα κλειδιά πρόσβασής σας για να επιβεβαιώσετε ότι λειτουργεί, πριν ενεργοποιήσετε τον έλεγχο ταυτότητας δύο παραγόντων με κλειδί πρόσβασης.",
 	"mfa_and_passkeys.totp_not_enabled": "Ο έλεγχος ταυτότητας δύο παραγόντων μέσω εφαρμογής ελέγχου ταυτότητας δεν είναι ενεργοποιημένος για αυτόν τον λογαριασμό.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Ο έλεγχος ταυτότητας δύο παραγόντων είναι ήδη ενεργοποιημένος.",
 	"mfa_and_passkeys.two_factor_required": "Απαιτείται έλεγχος ταυτότητας δύο παραγόντων.",

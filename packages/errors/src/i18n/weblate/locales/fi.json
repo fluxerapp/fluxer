@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Ota kaksivaiheinen todennus käyttöön tililläsi ennen kuin voit vaatia sitä moderaattoreilta.",
 	"mfa_and_passkeys.no_passkeys_registered": "Pääsyavaimia ei ole rekisteröity.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Todennus pääsyavaimella epäonnistui.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Käytä yhtä pääsyavaimistasi varmistaaksesi, että se toimii, ennen kuin otat pääsyavaimella tehtävän kaksivaiheisen todennuksen käyttöön.",
 	"mfa_and_passkeys.totp_not_enabled": "Todennussovelluksen kaksivaiheinen todennus ei ole käytössä tällä tilillä.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Kaksivaiheinen todennus on jo käytössä.",
 	"mfa_and_passkeys.two_factor_required": "Kaksivaiheinen todennus vaaditaan.",

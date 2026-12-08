@@ -572,6 +572,8 @@ export const ERROR_I18N_MESSAGES = {
 		'You must enable 2FA on your account before requiring it for moderators.',
 	'mfa_and_passkeys.no_passkeys_registered': 'No passkeys are registered.',
 	'mfa_and_passkeys.passkey_authentication_failed': 'Passkey authentication failed.',
+	'mfa_and_passkeys.passkey_confirmation_required':
+		'Use one of your passkeys to confirm it works before you turn on passkey two-factor authentication.',
 	'mfa_and_passkeys.totp_not_enabled':
 		"Two-factor authentication using an authenticator app isn't enabled for this account.",
 	'mfa_and_passkeys.two_factor_already_enabled': 'Two-factor authentication is already enabled.',

@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Vous devez activer l’authentification à deux facteurs sur votre compte avant de l’exiger pour les modérateurs.",
 	"mfa_and_passkeys.no_passkeys_registered": "Aucune clé d’accès n’est enregistrée.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Échec de l’authentification par clé d’accès.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Utilisez l’une de vos clés d’accès pour confirmer qu’elle fonctionne avant d’activer l’authentification à deux facteurs par clé d’accès.",
 	"mfa_and_passkeys.totp_not_enabled": "L’authentification à deux facteurs par application d’authentification n’est pas activée pour ce compte.",
 	"mfa_and_passkeys.two_factor_already_enabled": "L’authentification à deux facteurs est déjà activée.",
 	"mfa_and_passkeys.two_factor_required": "L’authentification à deux facteurs est requise.",

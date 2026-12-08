@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Morate omogućiti dvostruku provjeru autentičnosti na svom računu prije nego što je učinite obaveznom za moderatore.",
 	"mfa_and_passkeys.no_passkeys_registered": "Nema registriranih pristupnih ključeva.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Autentifikacija pristupnim ključem nije uspjela.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Upotrijebite jedan od svojih pristupnih ključeva kako biste potvrdili da radi prije nego što uključite dvostruku provjeru autentičnosti pristupnim ključem.",
 	"mfa_and_passkeys.totp_not_enabled": "Dvostruka provjera autentičnosti putem aplikacije za autentifikaciju nije omogućena za ovaj račun.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Dvostruka provjera autentičnosti već je omogućena.",
 	"mfa_and_passkeys.two_factor_required": "Dvostruka provjera autentičnosti je obavezna.",

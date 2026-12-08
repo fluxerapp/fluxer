@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Moderatörler için zorunlu kılmadan önce hesabınızda 2FA'yı etkinleştirmelisiniz.",
 	"mfa_and_passkeys.no_passkeys_registered": "Kayıtlı geçiş anahtarı bulunmuyor.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Geçiş anahtarı kimlik doğrulaması başarısız oldu.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Geçiş anahtarıyla iki aşamalı kimlik doğrulamayı açmadan önce, çalıştığını doğrulamak için geçiş anahtarlarınızdan birini kullanın.",
 	"mfa_and_passkeys.totp_not_enabled": "Bu hesap için kimlik doğrulama uygulamasıyla iki aşamalı kimlik doğrulama etkin değil.",
 	"mfa_and_passkeys.two_factor_already_enabled": "İki aşamalı kimlik doğrulama zaten etkin.",
 	"mfa_and_passkeys.two_factor_required": "İki aşamalı kimlik doğrulama gerekli.",

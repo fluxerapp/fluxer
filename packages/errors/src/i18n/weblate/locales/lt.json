@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Prieš reikalaudami jo iš moderatorių, įjunkite dviejų veiksnių autentifikavimą savo paskyroje.",
 	"mfa_and_passkeys.no_passkeys_registered": "Nėra registruotų prieigos raktų.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Prieigos rakto autentifikavimas nepavyko.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Prieš įjungdami dviejų veiksnių autentifikavimą prieigos raktais, naudokite vieną iš savo prieigos raktų ir patvirtinkite, kad jis veikia.",
 	"mfa_and_passkeys.totp_not_enabled": "Šioje paskyroje neįjungtas dviejų veiksnių autentifikavimas per autentifikavimo programėlę.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Dviejų veiksnių autentifikavimas jau įjungtas.",
 	"mfa_and_passkeys.two_factor_required": "Reikalingas dviejų veiksnių autentifikavimas.",

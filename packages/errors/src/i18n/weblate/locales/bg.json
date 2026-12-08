@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Трябва да активираш двуфакторно удостоверяване за акаунта си, преди да го изискваш за модератори.",
 	"mfa_and_passkeys.no_passkeys_registered": "Няма регистрирани ключове за достъп.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Удостоверяването с ключ за достъп е неуспешно.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Използвай един от ключовете си за достъп, за да потвърдиш, че работи, преди да включиш двуфакторно удостоверяване с ключ за достъп.",
 	"mfa_and_passkeys.totp_not_enabled": "Двуфакторното удостоверяване чрез приложение за удостоверяване не е активирано за този акаунт.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Двуфакторното удостоверяване вече е включено.",
 	"mfa_and_passkeys.two_factor_required": "Изисква се двуфакторно удостоверяване.",

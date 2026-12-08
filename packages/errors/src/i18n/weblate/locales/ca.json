@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Has d'activar l'autenticació en dos passos al teu compte abans d'exigir-la als moderadors.",
 	"mfa_and_passkeys.no_passkeys_registered": "No hi ha cap clau d'accés registrada.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Ha fallat l'autenticació amb la clau d'accés.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Fes servir una de les teves claus d'accés per confirmar que funciona abans d'activar l'autenticació en dos passos amb clau d'accés.",
 	"mfa_and_passkeys.totp_not_enabled": "L'autenticació en dos passos amb una aplicació d'autenticació no està activada en aquest compte.",
 	"mfa_and_passkeys.two_factor_already_enabled": "L'autenticació en dos passos ja està activada.",
 	"mfa_and_passkeys.two_factor_required": "Cal l'autenticació en dos passos.",

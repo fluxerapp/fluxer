@@ -11227,7 +11227,7 @@
 					}
 				},
 				"summary": "Disable user MFA",
-				"description": "Disable two-factor authentication for user account. Removes all authenticators. Creates audit log entry. Requires USER_UPDATE_MFA permission.",
+				"description": "Disable two-factor authentication for user account. Removes the authenticator app, passkey two-factor and backup codes. Passkeys stay for sign-in when the account has a password and are deleted when it has none. Creates audit log entry. Requires USER_UPDATE_MFA permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
 					{
@@ -29297,6 +29297,7 @@
 					"NOT_FRIENDS_WITH_USER",
 					"NSFW_CONTENT_AGE_RESTRICTED",
 					"PASSKEY_AUTHENTICATION_FAILED",
+					"PASSKEY_CONFIRMATION_REQUIRED",
 					"PREMIUM_PURCHASE_BLOCKED",
 					"PREVIEW_MUST_BE_JPEG",
 					"PROCESSING_FAILED",
@@ -29698,6 +29699,7 @@
 					"You're not friends with this user.",
 					"This mature content isn't available to your account.",
 					"Passkey authentication failed.",
+					"Use one of your passkeys to confirm it works before you turn on passkey two-factor authentication.",
 					"No active subscription.",
 					"Preview must be JPEG.",
 					"We couldn't process the request. Please try again.",

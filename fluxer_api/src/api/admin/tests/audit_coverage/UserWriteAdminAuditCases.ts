@@ -171,7 +171,7 @@ export const UserWriteAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 					action: 'disable_mfa',
 					targetType: 'user',
 					targetId: target.userId,
-					metadata: {},
+					metadata: {removed_passkeys: 'false'},
 				},
 			};
 		},

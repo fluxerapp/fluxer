@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "মডারেটরদের জন্য 2FA বাধ্যতামূলক করার আগে আপনার অ্যাকাউন্টে 2FA চালু করতে হবে।",
 	"mfa_and_passkeys.no_passkeys_registered": "কোনো পাসকি রেজিস্টার করা নেই।",
 	"mfa_and_passkeys.passkey_authentication_failed": "পাসকি দিয়ে অথেন্টিকেশন ব্যর্থ হয়েছে।",
+	"mfa_and_passkeys.passkey_confirmation_required": "পাসকি দিয়ে টু-ফ্যাক্টর অথেন্টিকেশন চালু করার আগে আপনার একটি পাসকি দিয়ে নিশ্চিত করুন যে এটি কাজ করছে।",
 	"mfa_and_passkeys.totp_not_enabled": "এই অ্যাকাউন্টে অথেন্টিকেটর অ্যাপ দিয়ে টু-ফ্যাক্টর অথেন্টিকেশন চালু নেই।",
 	"mfa_and_passkeys.two_factor_already_enabled": "টু-ফ্যাক্টর অথেন্টিকেশন আগেই চালু আছে।",
 	"mfa_and_passkeys.two_factor_required": "টু-ফ্যাক্টর অথেন্টিকেশন দরকার।",

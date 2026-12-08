@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Bạn phải bật xác thực hai yếu tố cho tài khoản của mình trước khi bắt buộc người kiểm duyệt sử dụng.",
 	"mfa_and_passkeys.no_passkeys_registered": "Chưa có khóa truy cập nào được đăng ký.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Xác thực bằng khóa truy cập không thành công.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Hãy dùng một trong các khóa truy cập của bạn để xác nhận khóa hoạt động trước khi bật xác thực hai yếu tố bằng khóa truy cập.",
 	"mfa_and_passkeys.totp_not_enabled": "Xác thực hai yếu tố bằng ứng dụng xác thực chưa được bật cho tài khoản này.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Xác thực hai yếu tố đã được bật.",
 	"mfa_and_passkeys.two_factor_required": "Cần xác thực hai yếu tố.",

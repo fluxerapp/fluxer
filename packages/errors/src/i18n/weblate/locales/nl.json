@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Je moet 2FA inschakelen voor je account voordat je dit kunt vereisen voor moderators.",
 	"mfa_and_passkeys.no_passkeys_registered": "Er zijn geen passkeys geregistreerd.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Passkey-authenticatie mislukt.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Gebruik een van je passkeys om te bevestigen dat die werkt voordat je tweefactorauthenticatie met passkey inschakelt.",
 	"mfa_and_passkeys.totp_not_enabled": "Tweefactorauthenticatie via een authenticator-app is niet ingeschakeld voor dit account.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Tweefactorauthenticatie is al ingeschakeld.",
 	"mfa_and_passkeys.two_factor_required": "Tweefactorauthenticatie is vereist.",

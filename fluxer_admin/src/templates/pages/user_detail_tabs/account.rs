@@ -450,8 +450,8 @@ fn security_actions_card(base: &str, user: &AdminUser, csrf_token: &str) -> Mark
     html! {
         (card_with_header("Security Actions", html! {
             div class="grid grid-cols-1 gap-3 md:grid-cols-2" {
-                @if user.has_totp {
-                    (action_form(base, &user.id, "disable_mfa", "account", "Disable MFA/TOTP", csrf_token))
+                @if user.has_totp || !user.authenticator_types.is_empty() {
+                    (action_form(base, &user.id, "disable_mfa", "account", "Disable two-factor", csrf_token))
                 }
                 (action_form(base, &user.id, "terminate_sessions", "account",
                     "Terminate All Sessions", csrf_token))

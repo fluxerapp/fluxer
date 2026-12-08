@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Trebuie să activezi autentificarea în doi pași în contul tău înainte de a o solicita pentru moderatori.",
 	"mfa_and_passkeys.no_passkeys_registered": "Nicio cheie de acces nu este înregistrată.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Autentificarea cu cheia de acces nu a reușit.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Folosește una dintre cheile tale de acces ca să confirmi că funcționează înainte să activezi autentificarea în doi pași cu cheie de acces.",
 	"mfa_and_passkeys.totp_not_enabled": "Autentificarea în doi pași prin aplicație nu este activată pentru acest cont.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Autentificarea în doi pași este deja activată.",
 	"mfa_and_passkeys.two_factor_required": "Autentificarea în doi pași este obligatorie.",

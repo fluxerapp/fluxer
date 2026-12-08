@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "你必须先为自己的账号开启双重认证，才能要求版主开启。",
 	"mfa_and_passkeys.no_passkeys_registered": "未注册通行密钥。",
 	"mfa_and_passkeys.passkey_authentication_failed": "通行密钥认证失败。",
+	"mfa_and_passkeys.passkey_confirmation_required": "开启通行密钥双重认证前，请先使用你的任一通行密钥确认它能正常使用。",
 	"mfa_and_passkeys.totp_not_enabled": "此账号未启用身份验证器应用的双重认证。",
 	"mfa_and_passkeys.two_factor_already_enabled": "双重认证已开启。",
 	"mfa_and_passkeys.two_factor_required": "需要双重认证。",

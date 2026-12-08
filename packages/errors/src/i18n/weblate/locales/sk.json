@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Skôr ako ho začneš vyžadovať od moderátorov, musíš si dvojfaktorové overenie zapnúť vo svojom účte.",
 	"mfa_and_passkeys.no_passkeys_registered": "Nie sú zaregistrované žiadne prístupové kľúče.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Overenie prístupovým kľúčom zlyhalo.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Skôr ako zapneš dvojfaktorové overenie prístupovým kľúčom, použi jeden zo svojich prístupových kľúčov a over, že funguje.",
 	"mfa_and_passkeys.totp_not_enabled": "Dvojfaktorové overenie cez overovaciu aplikáciu nie je pre tento účet zapnuté.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Dvojfaktorové overenie je už zapnuté.",
 	"mfa_and_passkeys.two_factor_required": "Vyžaduje sa dvojfaktorové overenie.",
