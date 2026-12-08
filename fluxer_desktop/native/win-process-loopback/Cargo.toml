@@ -10,11 +10,11 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 fluxer_sample_pool = {path = "../sample-pool"}
-fluxer_rt_thread = {path = "../rt-thread"}
 napi = {version = "3.16.0", default-features = false, features = ["dyn-symbols", "napi8"]}
 napi-derive = "3.7.0"
 
 [target.'cfg(target_os = "windows")'.dependencies]
+fluxer_rt_thread = {path = "../rt-thread"}
 windows = {version = "0.62.2", features = [
 	"Win32_Devices_FunctionDiscovery",
 	"Win32_Foundation",

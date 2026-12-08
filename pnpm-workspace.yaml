@@ -195,7 +195,6 @@ overrides:
   hunspell-asm@4.0.2>nanoid: 3.3.19
   semver: 7.8.5
   typed-css-modules@0.9.1>glob: 13.0.6
-  zod@^4: 'catalog:'
 
 patchedDependencies:
   '@astrojs/starlight@0.42.7': patches/@astrojs__starlight@0.42.7.patch

@@ -59,7 +59,7 @@ jobs:
       - name: Set up Rust toolchain (CI helpers)
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
 
       - name: Create token
         id: create-token
@@ -108,7 +108,7 @@ jobs:
       - name: Set up Rust toolchain (renderer wasm)
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
           targets: wasm32-unknown-unknown
 
       - name: Set workdir (Unix)
@@ -232,7 +232,7 @@ jobs:
       - name: Set up Rust toolchain (CI helpers)
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
 
       - name: Download desktop module packages
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -299,7 +299,7 @@ jobs:
       - name: Set up Rust toolchain (CI helpers)
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
 
       - name: Download GitHub release assets
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
