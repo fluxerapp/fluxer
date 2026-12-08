@@ -33,7 +33,7 @@ function getAdminTokenType(ctx: Context<HonoEnv>): AdminAuthTokenType {
 	if (tokenType === 'bearer' || tokenType === 'session' || tokenType === 'admin_api_key') {
 		return tokenType;
 	}
-	if (tokenType === 'operator' && isOperatorRequest(ctx.req.raw)) {
+	if (tokenType === 'operator' && isOperatorRequest(ctx)) {
 		return tokenType;
 	}
 	throw new UnauthorizedError();

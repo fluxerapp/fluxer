@@ -2,7 +2,7 @@
 
 import {getAdminAuditAccess} from '@app/api/admin/AdminAuditActions';
 import type {AdminAuditLog} from '@app/api/admin/AdminRepository';
-import {markOperatorRequest} from '@app/api/admin/operator/OperatorRequests';
+import {markOperatorMessage} from '@app/api/admin/operator/OperatorRequests';
 import {createTestAccount, setUserACLs, type TestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {getAdminRepository} from '@app/api/middleware/ServiceSingletons';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
@@ -89,8 +89,9 @@ async function operatorRequest(
 		},
 		body: request.body === undefined ? undefined : JSON.stringify(request.body),
 	});
-	markOperatorRequest(raw);
-	return harness.app.fetch(raw);
+	const incoming = {};
+	markOperatorMessage(incoming);
+	return harness.app.fetch(raw, {incoming});
 }
 
 export function describeAdminAuditCoverage(area: string, cases: ReadonlyArray<AdminAuditCoverageCase>): void {
