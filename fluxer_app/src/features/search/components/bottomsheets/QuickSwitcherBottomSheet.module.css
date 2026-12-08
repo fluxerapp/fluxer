@@ -196,19 +196,38 @@
 }
 
 .emptyState {
-	padding: 2rem 1rem;
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+	min-height: 0;
+	padding: 0 1.5rem 3rem;
 	text-align: center;
 	font-size: 0.875rem;
 	line-height: 1.25rem;
 	color: var(--text-tertiary);
 }
 
+.emptyStateIcon {
+	box-sizing: content-box;
+	flex-shrink: 0;
+	margin-bottom: 0.5rem;
+	padding: 0.75rem;
+	border-radius: 50%;
+	background-color: var(--background-modifier-hover);
+	color: var(--text-primary-muted);
+}
+
 .emptyStateTitle {
-	font-weight: 500;
+	font-weight: 600;
+	color: var(--text-secondary);
 }
 
 .emptyStateHint {
-	margin-top: 0.25rem;
+	max-width: 24rem;
+	text-wrap: balance;
 	color: var(--text-primary-muted);
 	font-size: 0.75rem;
 	line-height: 1rem;

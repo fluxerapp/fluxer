@@ -46670,6 +46670,13 @@ msgstr "您已購買的禮物"
 msgid "Your quick CSS and themes can load images from these sites."
 msgstr "您的快速 CSS 和主題可以從這些網站載入圖片。"
 
+#. Empty state title in the quick switcher before typing, when there are no recent channels to list yet.
+#. Empty state title in the quick switcher before typing, when there are no recent channels to list yet.
+#: src/features/search/components/bottomsheets/QuickSwitcherBottomSheet.tsx
+#: src/features/search/components/quick_switcher/QuickSwitcherModal.tsx
+msgid "Your recent channels show up here"
+msgstr "您最近使用的頻道會顯示在這裡"
+
 #. Title of the modal that shows a newly created account recovery kit.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
 msgid "Your recovery kit"
