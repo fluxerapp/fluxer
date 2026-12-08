@@ -184,7 +184,7 @@ require_native() {
 
 check_admin_assets() {
     local out_dir
-    for out_dir in "$target_dir"/build/fluxer_admin-*/out/static; do
+    for out_dir in "$target_dir"/build/fluxer_admin/*/out/static; do
         [ -s "$out_dir/app.css" ] || continue
         [ "$(find "$out_dir/fonts" -maxdepth 1 -name '*.woff2' | wc -l)" -eq 16 ] || continue
         compgen -G "$out_dir/fonts/fonts.*.css" >/dev/null || continue
