@@ -16,14 +16,15 @@ import {useCallback} from 'react';
 const logger = new Logger('AgeRangeSection');
 
 const AGE_RANGE_LABEL_DESCRIPTOR = msg({
-	message: 'Media in 18+ channels shows without blur',
+	message: 'Images and videos in 18+ channels show without the blur',
 	comment:
 		'Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android sent the age on the Apple or Google account and it says the person is an adult.',
 });
 const AGE_RANGE_DESCRIPTION_DESCRIPTOR = msg({
 	message:
-		"The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult. This doesn't change your date of birth.",
-	comment: 'Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.',
+		"The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult, so you don't have to click each image or video to show it. This doesn't change your date of birth.",
+	comment:
+		'Helper text under "Images and videos in 18+ channels show without the blur" in the sensitive content settings.',
 });
 const REMOVE_AGE_RANGE_TITLE_DESCRIPTOR = msg({
 	message: 'Remove the age we got from Apple or Google?',
@@ -32,7 +33,7 @@ const REMOVE_AGE_RANGE_TITLE_DESCRIPTOR = msg({
 });
 const REMOVE_AGE_RANGE_BODY_DESCRIPTOR = msg({
 	message:
-		'We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer.',
+		'We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Images and videos in 18+ channels may start blurred again, and you can still click one to show it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer.',
 	comment:
 		'Body of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account. App Attest is an Apple product name and stays in English.',
 });

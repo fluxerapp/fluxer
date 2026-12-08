@@ -20251,6 +20251,21 @@ msgstr "Качване на изображение"
 msgid "Images"
 msgstr "Изображения"
 
+#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android sent the age on the Apple or Google account and it says the person is an adult.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
+msgid "Images and videos in 18+ channels show without the blur"
+msgstr "Изображенията и видеоклиповете в канали 18+ се показват без замъгляване"
+
+#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
+msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur."
+msgstr "Изображенията и видеоклиповете в канали 18+ първоначално са замъглени. Кликни върху някое от тях, за да го покажеш. Ако Apple или Google вече знаят, че си пълнолетен, можеш веднъж да споделиш това в настройките на приложението Fluxer за iPhone, iPad или Android, за да ги виждаш без замъгляване."
+
+#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
+msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur. <0>Learn more</0>"
+msgstr "Изображенията и видеоклиповете в канали 18+ първоначално са замъглени. Кликни върху някое от тях, за да го покажеш. Ако Apple или Google вече знаят, че си пълнолетен, можеш веднъж да споделиш това в настройките на приложението Fluxer за iPhone, iPad или Android, за да ги виждаш без замъгляване. <0>Научи повече</0>"
+
 #: src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."
 msgstr "Изображенията, поставени от клипборда ти, се изпращат като прикачени файлове, а ти нямаш разрешение да прикачваш файлове в този канал."
@@ -23245,21 +23260,6 @@ msgstr "Показване на медия"
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Media filter"
 msgstr "Филтър за медия"
-
-#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without blur."
-msgstr "Мултимедията в канали 18+ е замъглена, докато не я натиснеш. Ако Apple или Google вече знаят, че си пълнолетен, можеш веднъж да споделиш това в настройките на приложението Fluxer за iPhone, iPad или Android, за да виждаш мултимедията без замъгляване."
-
-#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without blur. <0>Learn more</0>"
-msgstr "Мултимедията в канали 18+ е замъглена, докато не я натиснеш. Ако Apple или Google вече знаят, че си пълнолетен, можеш веднъж да споделиш това в настройките на приложението Fluxer за iPhone, iPad или Android, за да виждаш мултимедията без замъгляване. <0>Научи повече</0>"
-
-#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android sent the age on the Apple or Google account and it says the person is an adult.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Media in 18+ channels shows without blur"
-msgstr "Мултимедията в канали 18+ се показва без замъгляване"
 
 #. Helper text under "Messages in community channels" in the sensitive content settings.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
@@ -38042,10 +38042,10 @@ msgstr "Файлът е преместен или изтрит."
 msgid "The file you're trying to upload exceeds the maximum size limit of {maxSizeFormatted}."
 msgstr "Файлът, който се опитваш да качиш, надвишава максималния размер от {maxSizeFormatted}."
 
-#. Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.
+#. Helper text under "Images and videos in 18+ channels show without the blur" in the sensitive content settings.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult. This doesn't change your date of birth."
-msgstr "Приложението Fluxer ни изпрати възрастта от акаунта ти в Apple или Google и според нея си пълнолетен. Това не променя датата ти на раждане."
+msgid "The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult, so you don't have to click each image or video to show it. This doesn't change your date of birth."
+msgstr "Приложението Fluxer ни изпрати възрастта от акаунта ти в Apple или Google и според нея си пълнолетен, така че не е нужно да кликваш върху всяко изображение или видеоклип, за да го покажеш. Това не променя датата ти на раждане."
 
 #. Setup wizard body explaining the push relay.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -43871,8 +43871,8 @@ msgstr "Не успяхме да запазим тази тема."
 
 #. Body of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account. App Attest is an Apple product name and stays in English.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer."
-msgstr "Изтриваме споделеното от акаунта ти в Apple или Google, времето, когато го получихме, и ключовете App Attest за устройствата ти на Apple. Мултимедията в канали 18+ може отново да е замъглена, докато не я натиснеш. Приложението Fluxer може пак да изпрати възрастта по-късно, ако акаунтът ти в Apple или Google все още я споделя с Fluxer."
+msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Images and videos in 18+ channels may start blurred again, and you can still click one to show it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer."
+msgstr "Изтриваме споделеното от акаунта ти в Apple или Google, времето, когато го получихме, и ключовете App Attest за устройствата ти на Apple. Изображенията и видеоклиповете в канали 18+ може отново да са замъглени, но пак ще можеш да кликнеш върху всяко от тях, за да го покажеш. Приложението Fluxer може пак да изпрати възрастта по-късно, ако акаунтът ти в Apple или Google все още я споделя с Fluxer."
 
 #. Modal body for existing-subscription block. Directs the user to the billing portal and addresses the just-paid race case. Keep plain and reassuring.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx

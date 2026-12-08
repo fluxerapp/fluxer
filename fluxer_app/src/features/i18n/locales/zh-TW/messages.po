@@ -20251,6 +20251,21 @@ msgstr "上傳圖片"
 msgid "Images"
 msgstr "圖片"
 
+#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android sent the age on the Apple or Google account and it says the person is an adult.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
+msgid "Images and videos in 18+ channels show without the blur"
+msgstr "18+ 頻道中的圖片和影片不再模糊顯示"
+
+#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
+msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur."
+msgstr "18+ 頻道中的圖片和影片一開始會模糊顯示，點擊任一項即可顯示。如果 Apple 或 Google 已經知道你已成年，你可以在 iPhone、iPad 或 Android 版 Fluxer 應用程式的設定中分享一次這項資訊，之後就不會先模糊顯示。"
+
+#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
+msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur. <0>Learn more</0>"
+msgstr "18+ 頻道中的圖片和影片一開始會模糊顯示，點擊任一項即可顯示。如果 Apple 或 Google 已經知道你已成年，你可以在 iPhone、iPad 或 Android 版 Fluxer 應用程式的設定中分享一次這項資訊，之後就不會先模糊顯示。 <0>了解詳情</0>"
+
 #: src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."
 msgstr "從剪貼簿貼上的圖片會以附件形式傳送，但您沒有權限在此頻道中附加檔案。"
@@ -23245,21 +23260,6 @@ msgstr "媒體顯示"
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Media filter"
 msgstr "媒體篩選"
-
-#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without blur."
-msgstr "18+ 頻道中的媒體會模糊顯示，直到你點擊它。如果 Apple 或 Google 已經知道你已成年，你可以在 iPhone、iPad 或 Android 版 Fluxer 應用程式的設定中分享一次這項資訊，之後媒體就不會模糊顯示。"
-
-#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without blur. <0>Learn more</0>"
-msgstr "18+ 頻道中的媒體會模糊顯示，直到你點擊它。如果 Apple 或 Google 已經知道你已成年，你可以在 iPhone、iPad 或 Android 版 Fluxer 應用程式的設定中分享一次這項資訊，之後媒體就不會模糊顯示。 <0>了解詳情</0>"
-
-#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android sent the age on the Apple or Google account and it says the person is an adult.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Media in 18+ channels shows without blur"
-msgstr "18+ 頻道中的媒體不再模糊顯示"
 
 #. Helper text under "Messages in community channels" in the sensitive content settings.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
@@ -38042,10 +38042,10 @@ msgstr "檔案已被移動或刪除。"
 msgid "The file you're trying to upload exceeds the maximum size limit of {maxSizeFormatted}."
 msgstr "您嘗試上傳的檔案大小超過 {maxSizeFormatted} 的上限。"
 
-#. Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.
+#. Helper text under "Images and videos in 18+ channels show without the blur" in the sensitive content settings.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult. This doesn't change your date of birth."
-msgstr "Fluxer 應用程式已將你 Apple 或 Google 帳號上的年齡傳送給我們，顯示你已成年。這不會變更你的出生日期。"
+msgid "The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult, so you don't have to click each image or video to show it. This doesn't change your date of birth."
+msgstr "Fluxer 應用程式已將你 Apple 或 Google 帳號上的年齡傳送給我們，顯示你已成年，因此你不必逐一點擊圖片或影片來顯示。這不會變更你的出生日期。"
 
 #. Setup wizard body explaining the push relay.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -43871,8 +43871,8 @@ msgstr "我們無法儲存該主題。"
 
 #. Body of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account. App Attest is an Apple product name and stays in English.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer."
-msgstr "我們會刪除你的 Apple 或 Google 帳號分享的資訊、我們收到這些資訊的時間，以及你的 Apple 裝置的 App Attest 金鑰。18+ 頻道中的媒體可能會再次模糊顯示，直到你點擊它。如果你的 Apple 或 Google 帳號仍與 Fluxer 分享這項資訊，Fluxer 應用程式之後可能會再次傳送年齡。"
+msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Images and videos in 18+ channels may start blurred again, and you can still click one to show it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer."
+msgstr "我們會刪除你的 Apple 或 Google 帳號分享的資訊、我們收到這些資訊的時間，以及你的 Apple 裝置的 App Attest 金鑰。18+ 頻道中的圖片和影片可能會再次模糊顯示，但你仍可點擊任一項來顯示。如果你的 Apple 或 Google 帳號仍與 Fluxer 分享這項資訊，Fluxer 應用程式之後可能會再次傳送年齡。"
 
 #. Modal body for existing-subscription block. Directs the user to the billing portal and addresses the just-paid race case. Keep plain and reassuring.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
