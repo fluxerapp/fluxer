@@ -72,7 +72,7 @@ export function CallController(app: HonoApp) {
 			operationId: 'ring_call_recipients',
 			summary: 'Ring call recipients',
 			description:
-				'Sends ringing notifications to specified users in a call. If no recipients are specified, rings all channel members.',
+				'Sends ringing notifications to specified users in a call. If no recipients are specified, rings all channel members. An empty recipients array starts the call without ringing anyone and without a notification for its call message.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],

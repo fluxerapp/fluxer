@@ -7502,6 +7502,11 @@ msgstr "Quyền gọi"
 msgid "Call privacy"
 msgstr "Quyền riêng tư cuộc gọi"
 
+#. Toast after the user Shift-clicked a DM call button. The call started but nobody was rung. The others can still join it from the DM.
+#: src/features/voice/utils/CallUtils.tsx
+msgid "Call started without ringing"
+msgstr "Đã bắt đầu cuộc gọi mà không đổ chuông"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Calls"
@@ -19689,6 +19694,11 @@ msgstr "Giữ phím Shift và nhấn X để đánh dấu các thiết bị đ�
 #: src/features/user/components/modals/tabs/AuthorizedAppsTab.tsx
 msgid "Hold Shift and press X to select apps. Press {selectAllShortcutLabel} to select all."
 msgstr "Giữ phím Shift và nhấn X để chọn ứng dụng. Nhấn {selectAllShortcutLabel} để chọn tất cả."
+
+#. Second line of the confirm dialog before starting a DM call. Holding Shift while clicking the call button skips this dialog and starts the call without ringing the other people.
+#: src/features/voice/utils/CallUtils.tsx
+msgid "Hold Shift when you click to skip this and call without ringing."
+msgstr "Giữ phím Shift khi nhấp để bỏ qua bước này và gọi mà không đổ chuông."
 
 #. Hint text shown next to the hold-to-record button explaining the gesture.
 #: src/features/channel/components/VoiceMessageRecorder.tsx
@@ -34381,6 +34391,11 @@ msgstr "Shift"
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Shift expand"
 msgstr "Shift mở rộng"
+
+#. Second line of the tooltip on the DM voice and video call buttons when no call is running yet. Holding Shift while clicking starts the call without ringing the other people.
+#: src/features/channel/components/channel_header_components/CallButtons.tsx
+msgid "Shift-click to call without ringing"
+msgstr "Shift + nhấp để gọi mà không đổ chuông"
 
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx

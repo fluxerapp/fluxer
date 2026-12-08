@@ -16,6 +16,7 @@ interface ChannelHeaderIconProps extends Omit<React.ButtonHTMLAttributes<HTMLBut
 	icon: Icon;
 	iconWeight?: IconWeight;
 	label: string;
+	tooltipHint?: string;
 	isSelected?: boolean;
 	onClick?: React.MouseEventHandler<HTMLButtonElement>;
 	onContextMenu?: React.MouseEventHandler<HTMLButtonElement>;
@@ -29,6 +30,7 @@ export const ChannelHeaderIcon = observer(
 			icon: Icon,
 			iconWeight,
 			label,
+			tooltipHint,
 			isSelected = false,
 			onClick,
 			disabled = false,
@@ -45,11 +47,12 @@ export const ChannelHeaderIcon = observer(
 			() => (
 				<TooltipWithKeybind
 					label={label}
+					hint={tooltipHint}
 					action={keybindAction}
 					data-flx="channel.channel-header-components.channel-header-icon.tooltip-text.tooltip-with-keybind"
 				/>
 			),
-			[label, keybindAction],
+			[label, tooltipHint, keybindAction],
 		);
 		const button = (
 			<FocusRing
@@ -68,6 +71,7 @@ export const ChannelHeaderIcon = observer(
 						className,
 					)}
 					aria-label={label}
+					aria-description={tooltipHint}
 					aria-pressed={ariaPressed}
 					onClick={disabled ? undefined : onClick}
 					disabled={disabled}
