@@ -839,7 +839,7 @@ function normalizeAgePolicyRegions(regions: Array<string> | undefined, envName: 
 	for (const region of normalized) {
 		if (!AGE_POLICY_REGION_PATTERN.test(region)) {
 			throw new Error(
-				`${envName} entry ${JSON.stringify(region)} must be a country code such as GB or a country and region code such as US-MS`,
+				`${envName} entry ${JSON.stringify(region)} must be a country code such as GB or a country and region code such as US-CA`,
 			);
 		}
 	}

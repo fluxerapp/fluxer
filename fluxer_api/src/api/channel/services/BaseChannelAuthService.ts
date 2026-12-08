@@ -370,11 +370,10 @@ export abstract class BaseChannelAuthService {
 			channel,
 			parentChannel: authContextResult.parentChannel,
 		});
-		const isAgeRestricted = computeEffectiveChannelNsfw(
-			channelToContentWarningView(channel),
-			parentCategory,
-			guildResponseToContentWarningView(guildDataResult),
-		);
+		const guildContentWarningView = guildResponseToContentWarningView(guildDataResult);
+		const isAgeRestricted =
+			guildContentWarningView.nsfw ||
+			computeEffectiveChannelNsfw(channelToContentWarningView(channel), parentCategory, guildContentWarningView);
 		if (
 			this.options.validateNsfw &&
 			!skipNsfwValidation &&
@@ -490,11 +489,14 @@ export abstract class BaseChannelAuthService {
 				channel: thread.parent,
 				parentChannel: context.parentCategory,
 			});
-			const isAgeRestricted = computeEffectiveChannelNsfw(
-				channelToContentWarningView(thread.parent),
-				parentCategory,
-				guildResponseToContentWarningView(guild),
-			);
+			const guildContentWarningView = guildResponseToContentWarningView(guild);
+			const isAgeRestricted =
+				guildContentWarningView.nsfw ||
+				computeEffectiveChannelNsfw(
+					channelToContentWarningView(thread.parent),
+					parentCategory,
+					guildContentWarningView,
+				);
 			if (isAgeRestricted) {
 				const user = await this.userRepository.findUnique(userId);
 				if (!user) throw new UnknownUserError();

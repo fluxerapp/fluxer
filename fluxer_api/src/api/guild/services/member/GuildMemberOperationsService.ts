@@ -57,6 +57,7 @@ import {dispatchUserGuildSettingsUpdate} from '@app/api/user/UserGuildSettingsTh
 import {isProfileSubstringExempt} from '@app/api/user/UserHelpers';
 import {mapUserSettingsToResponse} from '@app/api/user/UserMappers';
 import {addGuildToUncategorizedFolder, removeGuildFromUserFolders} from '@app/api/user/utils/GuildFolderUtils';
+import {canUserAccessNsfwContent} from '@app/api/utils/AgeUtils';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -76,6 +77,7 @@ import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
+import {GuildVisitAgeRestrictedError} from '@fluxer/errors/src/domains/guild/GuildVisitAgeRestrictedError';
 import {MaxGuildMembersError} from '@fluxer/errors/src/domains/guild/MaxGuildMembersError';
 import {MaxGuildsError} from '@fluxer/errors/src/domains/guild/MaxGuildsError';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
@@ -516,6 +518,7 @@ export class GuildMemberOperationsService {
 		assertMutableUserId(userId);
 		const user = await this.userRepository.findUnique(userId);
 		if (!user) throw new UnknownGuildError();
+		if (guild.nsfw && !canUserAccessNsfwContent(user)) throw new GuildVisitAgeRestrictedError();
 		if (!skipAccountLimitCheck) {
 			assertAccountNotLimited(user);
 		}

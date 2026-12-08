@@ -8,7 +8,7 @@ import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import type {User} from '@app/api/models/User';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
-import {applyAdultAgeRange, isAgePolicyRestrictedRegion, removeAgeRange} from '@app/api/user/AgeRange';
+import {applyAdultAgeRange, removeAgeRange} from '@app/api/user/AgeRange';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {getRequestClientIp} from '@app/api/utils/RequestClientIp';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
@@ -62,7 +62,6 @@ async function buildRequestContext(ctx: Context<HonoEnv>) {
 		ip,
 		country: geoip?.countryCode ?? null,
 		region: geoip?.regionCode ?? null,
-		age_policy_restricted: geoip ? isAgePolicyRestrictedRegion(geoip) : false,
 		request_id: ctx.get('requestId') ?? null,
 		ua: ctx.req.header('user-agent') ?? null,
 		locale: ctx.get('requestLocale') ?? null,

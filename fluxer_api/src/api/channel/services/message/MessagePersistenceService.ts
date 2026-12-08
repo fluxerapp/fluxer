@@ -23,6 +23,11 @@ import {
 	ownedEmbedAttachmentKeys,
 } from '@app/api/channel/services/message/MessageHelpers';
 import {MessageStickerService} from '@app/api/channel/services/message/MessageStickerService';
+import {
+	channelToContentWarningView,
+	computeEffectiveChannelNsfw,
+	guildResponseToContentWarningView,
+} from '@app/api/channel/utils/EffectiveContentWarning';
 import {resolveNsfwScopeChannel} from '@app/api/channel/utils/ThreadNsfwScope';
 import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
 import type {
@@ -205,11 +210,13 @@ export class MessagePersistenceService {
 		return {channel: scopeChannel, parentCategory: needsCategory ? await this.parentCategory(scopeChannel) : null};
 	}
 
-	async isNsfwThroughCategory(channel: Channel): Promise<boolean> {
-		if (channel.nsfwOverride !== null) {
-			return false;
-		}
-		return (await this.parentCategory(channel))?.nsfwOverride === true;
+	async isEffectivelyNsfw(channel: Channel, guild: GuildResponse): Promise<boolean> {
+		const parentCategory = channel.nsfwOverride === null ? await this.parentCategory(channel) : null;
+		return computeEffectiveChannelNsfw(
+			channelToContentWarningView(channel),
+			parentCategory ? channelToContentWarningView(parentCategory) : null,
+			guildResponseToContentWarningView(guild),
+		);
 	}
 
 	async screenForwardSnapshots(params: {

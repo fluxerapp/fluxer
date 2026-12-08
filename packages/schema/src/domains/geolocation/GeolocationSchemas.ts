@@ -23,10 +23,11 @@ export const GeolocationResponse = z.object({
 		.describe('ISO 3166-2 subdivision code resolved for the client, or null when it cannot be resolved'),
 	latitude: z.string().nullable().describe('Approximate latitude of the client, or null when it cannot be resolved'),
 	longitude: z.string().nullable().describe('Approximate longitude of the client, or null when it cannot be resolved'),
-	ageRestrictedGeos: z
+	ageRestrictedGeos: z.array(GeoEntry).describe('Always empty. Kept for older apps'),
+	ageBlockedGeos: z.array(GeoEntry).describe('Always empty. Kept for older apps'),
+	ageBlurGeos: z
 		.array(GeoEntry)
-		.describe('Locations where a date of birth typed in is not enough for mature content'),
-	ageBlockedGeos: z.array(GeoEntry).describe('Locations where mature content is unavailable'),
+		.describe('Locations where 18+ media is blurred by default for people who have not confirmed their age'),
 });
 
 export type GeolocationResponse = z.infer<typeof GeolocationResponse>;

@@ -130,7 +130,7 @@ pub const USER_FLAGS: &[U64Flag] = &[
     U64Flag {
         name: "MATURE_CONTENT_UNLOCKED",
         value: user_flag_bits::MATURE_CONTENT_UNLOCKED,
-        help: "Unlocks mature content in regions where a date of birth typed in is not enough. Staff can set it, and accounts that already had mature content unlocked before keep it. Self-hosted instances never set it on their own.",
+        help: "Shows media in 18+ channels without blur in regions where it is blurred by default. Staff can set it, and accounts that already had it before keep it. Self-hosted instances never set it on their own.",
     },
     U64Flag {
         name: "LIMIT_EXEMPT",

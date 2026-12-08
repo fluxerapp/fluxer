@@ -1328,11 +1328,11 @@ Fluxer uses the product name, images, theme colour and status page links set her
 </div>
 <div class="flx-setting" id="fluxer_age_policy_enabled">
 <dt>`FLUXER_AGE_POLICY_ENABLED`</dt>
-<dd>Whether a date of birth typed in is not enough for mature content in the regions in `FLUXER_AGE_POLICY_RESTRICTED_REGIONS`. Use `true` or `false`. When it's empty, this is on only while `FLUXER_AGE_POLICY_RESTRICTED_REGIONS` lists at least one region, and off when that list is empty.</dd>
+<dd>Whether media in 18+ channels is blurred by default in the regions in `FLUXER_AGE_POLICY_RESTRICTED_REGIONS` until an account's age is confirmed. Use `true` or `false`. When it's empty, this is on only while `FLUXER_AGE_POLICY_RESTRICTED_REGIONS` has at least one region, and off when that setting is empty.</dd>
 </div>
 <div class="flx-setting" id="fluxer_age_policy_restricted_regions">
 <dt>`FLUXER_AGE_POLICY_RESTRICTED_REGIONS`</dt>
-<dd>The regions where a date of birth typed in is not enough for mature content, separated by commas. Use a country code such as `GB` or a country and region code such as `US-MS`. When it's empty and `FLUXER_AGE_POLICY_ENABLED` is `true`, Fluxer uses `GB` and `BR`.</dd>
+<dd>The regions where media in 18+ channels is blurred by default until an account's age is confirmed, separated by commas. Use a country code such as `GB` or a country and region code such as `US-CA`. When it's empty and `FLUXER_AGE_POLICY_ENABLED` is `true`, Fluxer uses `GB` and `BR`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_app_favicon_dark_url">
 <dt>`FLUXER_APP_FAVICON_DARK_URL`</dt>

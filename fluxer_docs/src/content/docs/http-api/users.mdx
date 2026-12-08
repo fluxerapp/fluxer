@@ -123,8 +123,8 @@ The current account as its owner sees it, returned by [Get current user](/http-a
 | has_unread_gift_inventory<sup>1</sup> | boolean | Whether the gift inventory has unread items |
 | unread_gift_inventory_count<sup>1</sup> | integer | The number of unread gift inventory items |
 | pending_bulk_message_deletion<sup>1</sup> | ?[pending bulk message deletion](#pending-bulk-message-deletion-object) object | The scheduled deletion of all the account's messages, or null |
-| mature_content_unlocked?<sup>1</sup> <sup>5</sup> | boolean | Whether the account can see mature content in places where a date of birth typed in is not enough |
-| has_age_range?<sup>1</sup> <sup>5</sup> | boolean | Whether the account unlocked mature content in the iOS or Android app. What the Apple or Google account shared is not included |
+| mature_content_unlocked?<sup>1</sup> <sup>5</sup> | boolean | Whether media in 18+ channels shows without blur in places where it is blurred by default |
+| has_age_range?<sup>1</sup> <sup>5</sup> | boolean | Whether the iOS or Android app confirmed the account's age. What the Apple or Google account shared is not included |
 | terms_agreed_at<sup>1</sup> | ?ISO8601 timestamp | When the account last accepted the terms, or null |
 | privacy_agreed_at<sup>1</sup> | ?ISO8601 timestamp | When the account was last shown the current privacy policy, or null |
 | claimed?<sup>1</sup> | boolean | Whether the account can sign in on another device with an email, a password or a passkey |
@@ -143,7 +143,7 @@ The current account as its owner sees it, returned by [Get current user](/http-a
 
 <sup>4</sup> After premium ends, a `random` tag-style instance gives the account a new discriminator at its next Gateway session
 
-<sup>5</sup> The iOS and Android apps can unlock mature content when the Apple or Google account confirms that the person is an adult. `has_age_range` is true after such an unlock, and `mature_content_unlocked` is true after it, when staff set it, or when the account had mature content unlocked before. A self-hosted instance never unlocks mature content this way
+<sup>5</sup> The iOS and Android apps can confirm the account's age when the Apple or Google account confirms that the person is an adult. `has_age_range` is true after that, and `mature_content_unlocked` is true after it, when staff set it, or when the account had it before. A self-hosted instance never confirms an age this way
 
 ## Pending bulk message deletion object
 
