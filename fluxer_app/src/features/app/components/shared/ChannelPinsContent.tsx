@@ -6,6 +6,7 @@ import previewStyles from '@app/features/app/components/shared/MessagePreview.mo
 import Initialization from '@app/features/app/state/Initialization';
 import * as ChannelPinCommands from '@app/features/channel/commands/ChannelPinsCommands';
 import {Message as MessageComponent} from '@app/features/channel/components/ChannelMessage';
+import {SearchResultMessageList} from '@app/features/channel/components/SearchResultMessageList';
 import type {Channel} from '@app/features/channel/models/Channel';
 import ChannelPins from '@app/features/channel/state/ChannelPins';
 import Channels from '@app/features/channel/state/Channels';
@@ -17,6 +18,7 @@ import {useMessageSelectionCopyForMessages} from '@app/features/messaging/hooks/
 import {NearViewportSurfaceContext} from '@app/features/messaging/hooks/useNearViewport';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {focusMessageAfterJump} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
+import {getCollapsedGroupVersion} from '@app/features/messaging/utils/MessageGroupingUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import Permission from '@app/features/permissions/state/Permission';
 import {formatPermissionLabel} from '@app/features/permissions/utils/PermissionUtils';
@@ -84,6 +86,17 @@ export const ChannelPinsContent = observer(({channel, onJump}: ChannelPinsConten
 	const resolvePinnedScrollSurface = useMemo(() => () => scrollerRef.current?.getViewportElement() ?? null, []);
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
+	const [revealedGroupKeys, setRevealedGroupKeys] = useState<ReadonlySet<string>>(new Set());
+	const handleGroupRevealChange = useCallback(
+		(groupKey: string, revealed: boolean) =>
+			setRevealedGroupKeys((current) => {
+				const next = new Set(current);
+				if (revealed) next.add(groupKey);
+				else next.delete(groupKey);
+				return next;
+			}),
+		[],
+	);
 	const pinMessagesPermissionLabel = formatPermissionLabel(i18n, Permissions.PIN_MESSAGES);
 	const pinnedMessages = useMemo(() => pinnedPins.map(({message}) => message), [pinnedPins]);
 	const onCopySelectedMessages = useMessageSelectionCopyForMessages<HTMLDivElement>(pinnedMessages);
@@ -164,6 +177,78 @@ export const ChannelPinsContent = observer(({channel, onJump}: ChannelPinsConten
 			handleJump(message.channelId, message.id);
 		}
 	};
+	const cardClasses = clsx(previewStyles.previewCard, mobileLayout.enabled && previewStyles.previewCardMobile);
+	const renderPinActions = (message: Message) => (
+		<>
+			<FocusRing offset={-2} data-flx="app.channel-pins-content.focus-ring">
+				<button
+					type="button"
+					className={previewStyles.actionButton}
+					onClick={() => handleJump(message.channelId, message.id)}
+					data-flx="app.channel-pins-content.button.jump"
+				>
+					{i18n._(JUMP_DESCRIPTOR)}
+				</button>
+			</FocusRing>
+			{renderUnpinButton(message)}
+		</>
+	);
+	const renderPin = (message: Message) => {
+		const messageChannel =
+			Channels.getChannel(message.channelId) ?? (message.channelId === channel.id ? channel : null);
+		if (!messageChannel) return null;
+		if (mobileLayout.enabled) {
+			return (
+				<LongPressable
+					key={message.id}
+					className={cardClasses}
+					data-message-id={message.id}
+					data-is-group-start="true"
+					role="button"
+					tabIndex={0}
+					onClick={() => handleTap(message)}
+					onKeyDown={(e) => {
+						if (isKeyboardActivationKey(e.key)) {
+							e.preventDefault();
+							handleTap(message);
+						}
+					}}
+					onLongPress={() => {
+						if (!canUnpin) return;
+						setSelectedMessage(message);
+						setMenuOpen(true);
+					}}
+					data-flx="app.channel-pins-content.button.tap"
+				>
+					<MessageComponent
+						message={message}
+						channel={messageChannel}
+						previewContext={MessagePreviewContext.LIST_POPOUT}
+						data-flx="app.channel-pins-content.message-component"
+					/>
+				</LongPressable>
+			);
+		}
+		return (
+			<div
+				key={message.id}
+				className={cardClasses}
+				data-message-id={message.id}
+				data-is-group-start="true"
+				data-flx="app.channel-pins-content.div--6"
+			>
+				<MessageComponent
+					message={message}
+					channel={messageChannel}
+					previewContext={MessagePreviewContext.LIST_POPOUT}
+					data-flx="app.channel-pins-content.message-component--2"
+				/>
+				<div className={previewStyles.actionButtons} data-flx="app.channel-pins-content.div--7">
+					{renderPinActions(message)}
+				</div>
+			</div>
+		);
+	};
 	const endStateDescription = channel.guildId
 		? i18n._(MEMBERS_WITH_THE_PERMISSION_CAN_PIN_MESSAGES_FOR_DESCRIPTOR, {pinMessagesPermissionLabel})
 		: i18n._(YOU_CAN_PIN_MESSAGES_IN_THIS_CONVERSATION_FOR_DESCRIPTOR);
@@ -206,76 +291,18 @@ export const ChannelPinsContent = observer(({channel, onJump}: ChannelPinsConten
 					{mobileLayout.enabled && (
 						<div className={previewStyles.topSpacer} data-flx="app.channel-pins-content.div--5" />
 					)}
-					{pinnedPins.slice().map(({message}) => {
-						const cardClasses = clsx(
-							previewStyles.previewCard,
-							mobileLayout.enabled && previewStyles.previewCardMobile,
-						);
-						const messageChannel =
-							Channels.getChannel(message.channelId) ?? (message.channelId === channel.id ? channel : null);
-						if (!messageChannel) return null;
-						if (mobileLayout.enabled) {
-							return (
-								<LongPressable
-									key={message.id}
-									className={cardClasses}
-									data-message-id={message.id}
-									data-is-group-start="true"
-									role="button"
-									tabIndex={0}
-									onClick={() => handleTap(message)}
-									onKeyDown={(e) => {
-										if (isKeyboardActivationKey(e.key)) {
-											e.preventDefault();
-											handleTap(message);
-										}
-									}}
-									onLongPress={() => {
-										if (!canUnpin) return;
-										setSelectedMessage(message);
-										setMenuOpen(true);
-									}}
-									data-flx="app.channel-pins-content.button.tap"
-								>
-									<MessageComponent
-										message={message}
-										channel={messageChannel}
-										previewContext={MessagePreviewContext.LIST_POPOUT}
-										data-flx="app.channel-pins-content.message-component"
-									/>
-								</LongPressable>
-							);
-						}
-						return (
-							<div
-								key={message.id}
-								className={cardClasses}
-								data-message-id={message.id}
-								data-is-group-start="true"
-								data-flx="app.channel-pins-content.div--6"
-							>
-								<MessageComponent
-									message={message}
-									channel={messageChannel}
-									previewContext={MessagePreviewContext.LIST_POPOUT}
-									data-flx="app.channel-pins-content.message-component--2"
-								/>
-								<div className={previewStyles.actionButtons} data-flx="app.channel-pins-content.div--7">
-									<FocusRing offset={-2} data-flx="app.channel-pins-content.focus-ring">
-										<button
-											type="button"
-											className={previewStyles.actionButton}
-											onClick={() => handleJump(message.channelId, message.id)}
-											data-flx="app.channel-pins-content.button.jump"
-										>
-											{i18n._(JUMP_DESCRIPTOR)}
-										</button>
-									</FocusRing>
-									{renderUnpinButton(message)}
-								</div>
-							</div>
-						);
-					})}
+					<SearchResultMessageList
+						channel={channel}
+						messages={pinnedMessages}
+						revealedGroupKeys={revealedGroupKeys}
+						onGroupRevealChange={handleGroupRevealChange}
+						collapsedGroupClassName={clsx(cardClasses, previewStyles.collapsedGroup)}
+						messagePreviewContext={MessagePreviewContext.LIST_POPOUT}
+						messageActionsClassName={previewStyles.actionButtons}
+						renderMessageActions={renderPinActions}
+						collapsedGroupVersion={getCollapsedGroupVersion()}
+						renderMessage={renderPin}
+					/>
 					{isLoading && (
 						<div className={previewStyles.loadingState} data-flx="app.channel-pins-content.div--8">
 							<Spinner data-flx="app.channel-pins-content.spinner--2" />
