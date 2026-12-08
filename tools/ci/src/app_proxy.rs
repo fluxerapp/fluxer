@@ -568,7 +568,7 @@ mod tests {
     fn dockerfile_guards_the_trim_on_an_absolute_asset_base_url() {
         let dockerfile = include_str!("../../../fluxer_app_proxy/Dockerfile");
         let trim = dockerfile
-            .split("FROM alpine:3.24 AS app-assets")
+            .split("FROM alpine:3.25 AS app-assets")
             .nth(1)
             .expect("app-assets stage");
         assert!(
