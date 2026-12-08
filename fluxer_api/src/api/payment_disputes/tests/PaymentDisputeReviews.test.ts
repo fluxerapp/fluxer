@@ -121,8 +121,10 @@ function lostDispute(): Stripe.Dispute {
 		is_charge_refundable: false,
 		livemode: false,
 		metadata: {},
+		intended_submission_method: null,
 		evidence: {
 			access_activity_log: null,
+			appeal: null,
 			billing_address: null,
 			cancellation_policy: null,
 			cancellation_policy_disclosure: null,
@@ -157,6 +159,7 @@ function lostDispute(): Stripe.Dispute {
 			has_evidence: false,
 			past_due: false,
 			submission_count: 0,
+			submission_method: 'not_submitted',
 		},
 	};
 }

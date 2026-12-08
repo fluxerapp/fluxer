@@ -156,7 +156,7 @@ catalog:
   rxjs: 7.8.2
   send: 1.2.1
   sharp: 0.35.6
-  stripe: 22.6.2
+  stripe: 23.2.0
   tailwindcss: 4.3.5
   tempy: 3.2.0
   three: 0.187.0
