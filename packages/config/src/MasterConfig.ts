@@ -160,6 +160,8 @@ export interface MasterConfig {
 			discovery_transport_endpoint: string;
 			admin_access: {
 				session_tokens: AdminAccessMode;
+				api_key_max_days: number;
+				service_api_key_ids: Array<string>;
 			};
 			worker?: {
 				mode?: 'all_lanes' | 'single_lane' | 'single_task';

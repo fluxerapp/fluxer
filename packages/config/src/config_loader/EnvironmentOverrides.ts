@@ -90,6 +90,8 @@ const NAMED_FLUXER_ENV_OVERRIDES: Record<string, NamedEnvOverride> = {
 	FLUXER_API_PORT: {path: ['services', 'api', 'port'], parse: parseInteger},
 	FLUXER_API_METRICS_PORT: {path: ['services', 'api', 'metrics_port'], parse: parseInteger},
 	FLUXER_API_ADMIN_SESSION_TOKENS: {path: ['services', 'api', 'admin_access', 'session_tokens']},
+	FLUXER_API_ADMIN_KEY_MAX_DAYS: {path: ['services', 'api', 'admin_access', 'api_key_max_days'], parse: parseInteger},
+	FLUXER_API_ADMIN_SERVICE_KEY_IDS: {path: ['services', 'api', 'admin_access', 'service_api_key_ids'], parse: parseCsv},
 	FLUXER_API_HOST: {path: ['services', 'api', 'host']},
 	FLUXER_API_HEADERS_TIMEOUT_MS: {path: ['services', 'api', 'headers_timeout_ms'], parse: parseInteger},
 	FLUXER_API_REQUEST_TIMEOUT_MS: {path: ['services', 'api', 'request_timeout_ms'], parse: parseInteger},

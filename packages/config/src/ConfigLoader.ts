@@ -153,6 +153,8 @@ function defaultConfig(): MasterConfig {
 				discovery_transport_endpoint: '',
 				admin_access: {
 					session_tokens: 'allow',
+					api_key_max_days: 0,
+					service_api_key_ids: [],
 				},
 				storage_change_feed: {
 					enabled: false,
@@ -538,6 +540,14 @@ function assertIntegerInRange(value: unknown, envName: string, min: number, max:
 	}
 }
 
+function validateAdminApiKeyLimits(config: MasterConfig): void {
+	const {api_key_max_days, service_api_key_ids} = config.services.api.admin_access;
+	assertIntegerInRange(api_key_max_days, 'FLUXER_API_ADMIN_KEY_MAX_DAYS', 0, 365);
+	if (!Array.isArray(service_api_key_ids) || service_api_key_ids.some((id) => !/^[1-9][0-9]{0,19}$/.test(id))) {
+		throw new Error('FLUXER_API_ADMIN_SERVICE_KEY_IDS must be admin API key IDs separated by commas');
+	}
+}
+
 function validateApiMetricsPort(config: MasterConfig): void {
 	const metricsPort = config.services.api.metrics_port;
 	if (metricsPort === undefined) {
@@ -910,6 +920,7 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 		ADMIN_ACCESS_MODE_NAMES,
 		'FLUXER_API_ADMIN_SESSION_TOKENS',
 	);
+	validateAdminApiKeyLimits(config);
 	if (config.instance.tag_style !== null) {
 		assertOneOf(config.instance.tag_style, TAG_STYLE_NAMES, 'FLUXER_TAG_STYLE');
 	}
