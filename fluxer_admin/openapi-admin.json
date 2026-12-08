@@ -15418,7 +15418,13 @@
 									"type": "string",
 									"description": "ISO timestamp of the session last usage (approximate)"
 								},
-								"client_ip": {"description": "Client IP address", "type": "string", "minLength": 1, "maxLength": 64},
+								"client_ip": {
+									"nullable": true,
+									"description": "Client IP address, or null once it was cleared after the session went unused",
+									"type": "string",
+									"minLength": 1,
+									"maxLength": 64
+								},
 								"client_ip_reverse": {
 									"nullable": true,
 									"description": "Reverse DNS hostname for the client IP (PTR), if available",
@@ -22875,7 +22881,7 @@
 						"type": "string"
 					},
 					"duration_hours": {
-						"description": "Hours until the ban expires and its entry is removed. Omit it or use 0 for a permanent ban.",
+						"description": "Hours until the ban expires and its entry is removed, at most 8760 (one year). Omit it or use 0 for the longest ban, one year.",
 						"type": "integer",
 						"minimum": 0,
 						"maximum": 8760
@@ -23118,6 +23124,11 @@
 						"name": "MATURE_CONTENT_UNLOCKED",
 						"value": "1152921504606846976",
 						"description": "User can see mature content in regions where a date of birth is not enough. Staff can set it, and accounts that already had mature content unlocked before keep it"
+					},
+					{
+						"name": "LEGAL_HOLD",
+						"value": "2305843009213693952",
+						"description": "Records about the account are kept past their normal retention periods while a legal hold is in place"
 					},
 					{
 						"name": "LIMIT_EXEMPT",

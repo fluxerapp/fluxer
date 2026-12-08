@@ -14,7 +14,7 @@ export interface AuthSessionRow {
 	session_id_hash: Buffer;
 	created_at: Date;
 	approx_last_used_at: Date;
-	client_ip: string;
+	client_ip: string | null;
 	client_user_agent: string | null;
 	client_os: string | null;
 	client_country: string | null;
@@ -39,7 +39,7 @@ export interface AuthSessionTombstoneRow {
 	session_id_hash: Buffer;
 	created_at: Date;
 	approx_last_used_at: Date;
-	client_ip: string;
+	client_ip: string | null;
 	client_user_agent: string | null;
 	client_os: string | null;
 	client_country: string | null;

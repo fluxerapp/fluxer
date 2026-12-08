@@ -17,6 +17,7 @@ function shouldUseFallbackAuthSessionLocation(): boolean {
 }
 
 async function resolveAuthSessionLocation(session: AuthSession): Promise<string | null> {
+	if (session.clientIp === null) return null;
 	try {
 		const location = await getLocationLabelFromIp(session.clientIp);
 		return location ?? (shouldUseFallbackAuthSessionLocation() ? DEV_FALLBACK_AUTH_SESSION_LOCATION : null);

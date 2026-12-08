@@ -630,6 +630,7 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			sudoModeSecret: master.auth.sudo_mode_secret,
 			connectionInitiationSecret: master.auth.connection_initiation_secret,
 			profilePseudonymSecret: master.auth.profile_pseudonym_secret,
+			addressHashSecret: master.auth.address_hash_secret,
 			ssoAllowPrivateAddresses: master.auth.sso_allow_private_addresses,
 			sso: {
 				enabled: master.auth.sso.enabled,

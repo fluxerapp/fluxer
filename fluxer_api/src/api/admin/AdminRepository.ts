@@ -202,7 +202,7 @@ export class AdminRepository {
 		return rows.map((row) => this.mapRowToAuditLog(row));
 	}
 
-	async banIp(ip: string, ttlSeconds: number | null = null): Promise<void> {
+	async banIp(ip: string, ttlSeconds: number): Promise<void> {
 		await this.writeIpBan(ip, 'platform_admin_enforcement', ttlSeconds);
 	}
 
@@ -220,7 +220,10 @@ export class AdminRepository {
 		if (existing && (existing.decision_id ?? decisionId) !== decisionId) {
 			return null;
 		}
-		if (existing && !existing.expires_at) {
+		if (
+			existing &&
+			(!existing.expires_at || (existing.decision_id == null && existing.expires_at.getTime() >= expiresAt.getTime()))
+		) {
 			return null;
 		}
 		const createdAt = new Date();
@@ -287,8 +290,8 @@ export class AdminRepository {
 		return row;
 	}
 
-	private async writeIpBan(ip: string, reason: string, ttlSeconds: number | null): Promise<void> {
-		if (ttlSeconds !== null && (!Number.isInteger(ttlSeconds) || ttlSeconds <= 0)) {
+	private async writeIpBan(ip: string, reason: string, ttlSeconds: number): Promise<void> {
+		if (!Number.isInteger(ttlSeconds) || ttlSeconds <= 0) {
 			throw new RangeError('Temporary IP ban TTL must be a positive integer');
 		}
 		if (isIpBanExempt(ip)) {
@@ -299,19 +302,6 @@ export class AdminRepository {
 			return;
 		}
 		const createdAt = new Date();
-		if (ttlSeconds === null) {
-			await upsertOne(
-				BannedIps.insert({
-					ip: canonicalIp,
-					ban_kind: 'permanent',
-					reason,
-					expires_at: null,
-					created_at: createdAt,
-					decision_id: null,
-				}),
-			);
-			return;
-		}
 		await upsertOne(
 			BannedIps.insertWithTtl(
 				{

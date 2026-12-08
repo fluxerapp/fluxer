@@ -8,7 +8,7 @@ pub struct UserSession {
     pub session_id_hash: String,
     pub created_at: String,
     pub approx_last_used_at: String,
-    pub client_ip: String,
+    pub client_ip: Option<String>,
     pub client_ip_reverse: Option<String>,
     pub client_os: Option<String>,
     pub client_platform: Option<String>,

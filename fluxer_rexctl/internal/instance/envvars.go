@@ -4,7 +4,7 @@ package instance
 
 var envSecretVars = []string{
 	"FLUXER_SETUP_TOKEN", "POSTGRES_PASSWORD", "MEILI_MASTER_KEY", "FLUXER_S3_SECRET_KEY", "LIVEKIT_API_SECRET",
-	"FLUXER_SUDO_MODE_SECRET", "FLUXER_CONNECTION_INITIATION_SECRET", "FLUXER_PROFILE_PSEUDONYM_SECRET", "FLUXER_VAPID_PRIVATE_KEY",
+	"FLUXER_SUDO_MODE_SECRET", "FLUXER_CONNECTION_INITIATION_SECRET", "FLUXER_PROFILE_PSEUDONYM_SECRET", "FLUXER_ADDRESS_HASH_SECRET", "FLUXER_VAPID_PRIVATE_KEY",
 	"FLUXER_GATEWAY_RPC_AUTH_TOKEN", "FLUXER_MEDIA_PROXY_SECRET_KEY", "FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64",
 	"FLUXER_ADMIN_SECRET_KEY_BASE", "FLUXER_ADMIN_OAUTH_CLIENT_SECRET", "FLUXER_ADMIN_SSO_CLIENT_SECRET", "FLUXER_SSO_CLIENT_SECRET", "FLUXER_ERLANG_COOKIE", "FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64",
 	"FLUXER_API_DONATION_PROXY_KEY", "FLUXER_API_TRUSTED_CALLERS", "FLUXER_CACHE_PURGE_HTTP_TOKEN", "FLUXER_CACHE_PURGE_CONTROLLER_TOKEN",
@@ -28,6 +28,7 @@ var envVars = []envVar{
 	{"FLUXER_SUDO_MODE_SECRET", "secrets", "The key Fluxer signs sudo mode tokens with and derives a few other internal signing keys from. Changing it ends every active sudo mode session, voids codes already emailed and makes every remembered device count as new."},
 	{"FLUXER_CONNECTION_INITIATION_SECRET", "secrets", "The key that signs connection initiation tokens, data export links and admin download links. Changing it breaks tokens not yet verified and download links already sent."},
 	{"FLUXER_PROFILE_PSEUDONYM_SECRET", "secrets", "The key Fluxer uses to derive the placeholder name and tag that others see while an account's profile is hidden. Changing it gives every hidden profile a new placeholder."},
+	{"FLUXER_ADDRESS_HASH_SECRET", "secrets", "The key Fluxer hashes the email and IP addresses kept for community bans and the networks people approve for sign-in with. Changing it makes every community ban match by account only and asks everyone to approve their networks again."},
 	{"FLUXER_VAPID_PUBLIC_KEY", "secrets", "The public half of the VAPID key pair for browser push notifications, as unpadded base64url of the 65-byte uncompressed P-256 point. The value is 87 characters long."},
 	{"FLUXER_VAPID_PRIVATE_KEY", "secrets", "The private half of the VAPID key pair for browser push notifications, as unpadded base64url of the 32-byte P-256 private key. The value is 43 characters long. It must match FLUXER_VAPID_PUBLIC_KEY."},
 	{"FLUXER_GATEWAY_RPC_AUTH_TOKEN", "secrets", "The token the api, worker, gateway and push services use to authenticate internal calls to each other."},
@@ -342,6 +343,7 @@ var envVars = []envVar{
 	{"FLUXER_DELETION_GRACE_PERIOD_HOURS", "instance", "How many hours a deleted account can still be recovered before Fluxer removes it. When it's empty, Fluxer uses `336`, which is 14 days."},
 	{"FLUXER_REPORT_RETENTION_DAYS", "instance", "How many days the daily retention job keeps a resolved report, from 1 to 36500. It then deletes the report, its evidence copies and its search entry. A child safety report is kept for at least 365 days after it's resolved, and a report with an enforcement decision for at least 365 days after the decision. The job never deletes a pending report or a report under a legal hold. When it's empty, the worker uses `365`."},
 	{"FLUXER_LAST_ACTIVE_IP_RETENTION_DAYS", "instance", "How many days after an account was last active Fluxer keeps the address it last used. The inactivity check that runs every six hours then clears the address and its search index entries. Use a whole number of days, or `0` to keep the address until the account is deleted. Defaults to `90`."},
+	{"FLUXER_SESSION_IP_RETENTION_DAYS", "instance", "How many days after a signed-in session was last used Fluxer keeps the address and country it signed in from. The inactivity check then clears them once a day, and the session stays signed in. Use a whole number of days. When it's empty or `0`, Fluxer keeps them for as long as the session exists."},
 	{"FLUXER_REPORT_RETENTION_DRY_RUN", "instance", "Whether the report retention job only counts what it would delete and changes nothing. Use `true` or `false`. When it's empty, the worker uses `false`."},
 	{"FLUXER_AGE_POLICY_ENABLED", "instance", "Whether media in 18+ channels is blurred by default in the regions in FLUXER_AGE_POLICY_RESTRICTED_REGIONS until an account's age is confirmed. Use `true` or `false`. When it's empty, this is on only while FLUXER_AGE_POLICY_RESTRICTED_REGIONS has at least one region, and off when that setting is empty."},
 	{"FLUXER_AGE_POLICY_RESTRICTED_REGIONS", "instance", "The regions where media in 18+ channels is blurred by default until an account's age is confirmed, separated by commas. Use a country code such as `GB` or a country and region code such as `US-CA`. When it's empty and FLUXER_AGE_POLICY_ENABLED is `true`, Fluxer uses `GB` and `BR`."},

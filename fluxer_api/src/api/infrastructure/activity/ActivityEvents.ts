@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {currentActivityMeta} from '@app/api/infrastructure/activity/ActivityMeta';
+import {currentActivityMeta, workerMeta} from '@app/api/infrastructure/activity/ActivityMeta';
 import {
 	ACTIVITY_SPOOL_KEY,
 	type ActivityDrainResult,
@@ -170,14 +170,64 @@ function pump(): void {
 	}
 }
 
-async function buildEntry<K extends EventKind>(
+const NET_CONTEXT_TTL = EVENT_TTL.net_context;
+const NET_CONTEXT_ABUSE_TTL = String(180 * 86_400);
+
+function splitNetContext(
+	event: {id: string; at_ms: number; key: string; meta: Meta; kind: EventKind; data: unknown},
+	subject: string,
+): Array<ActivitySpoolEntry> {
+	const entry = (kind: EventKind, id: string, ttl: string, body: object, subjectOf: string): ActivitySpoolEntry => ({
+		kind,
+		subject: subjectOf,
+		id,
+		ttl,
+		at_ms: event.at_ms,
+		data: JSON.stringify(body),
+	});
+	if (EVENT_TTL[event.kind] !== 'never') {
+		return [entry(event.kind, event.id, EVENT_TTL[event.kind], event, subject)];
+	}
+	const {ip, country, ua} = event.meta;
+	const ips = event.kind === 'admin_action' ? (event.data as ActivityData<'admin_action'>).ips : [];
+	if (ip === null && country === null && ua === null && ips.length === 0) {
+		return [entry(event.kind, event.id, EVENT_TTL[event.kind], event, subject)];
+	}
+	const companionId = `net_context:${event.id}`;
+	const companion = {
+		v: EVENT_MAJOR.net_context,
+		id: companionId,
+		at_ms: event.at_ms,
+		key: event.key,
+		meta: {...workerMeta(), channel: event.meta.channel, request_id: event.meta.request_id},
+		kind: 'net_context',
+		data: {for_id: event.id, key: event.key, ip, country, ua, ips},
+	};
+	const stripped = {
+		...event,
+		meta: {...event.meta, ip: null, country: null, ua: null},
+		data: ips.length > 0 ? {...(event.data as object), ips: []} : event.data,
+	};
+	return [
+		entry(
+			'net_context',
+			companionId,
+			ips.length > 0 ? NET_CONTEXT_ABUSE_TTL : NET_CONTEXT_TTL,
+			companion,
+			eventSubject('net_context', event.key),
+		),
+		entry(event.kind, event.id, EVENT_TTL[event.kind], stripped, subject),
+	];
+}
+
+async function buildEntries<K extends EventKind>(
 	kind: K,
 	key: string,
 	data: ActivityData<K>,
 	meta: Meta | null,
 	naturalId: string | null,
 	atMs: number,
-): Promise<ActivitySpoolEntry> {
+): Promise<Array<ActivitySpoolEntry>> {
 	const id = `${kind}:${naturalId ?? freshActivityId(atMs)}`;
 	const event = {
 		v: EVENT_MAJOR[kind],
@@ -188,7 +238,26 @@ async function buildEntry<K extends EventKind>(
 		kind,
 		data,
 	};
-	return {kind, subject: eventSubject(kind, key), id, ttl: EVENT_TTL[kind], at_ms: atMs, data: JSON.stringify(event)};
+	return splitNetContext(event, eventSubject(kind, key));
+}
+
+async function deliverPair(companion: ActivitySpoolEntry, event: ActivitySpoolEntry): Promise<void> {
+	const active = runtime;
+	if (!active) {
+		count(companion.kind, 'dropped');
+		count(event.kind, 'dropped');
+		return;
+	}
+	const result = await publishWithRetry(active.publisher, companion);
+	if (result === 'published') {
+		count(companion.kind, 'published');
+		await deliver({entry: event, always: true});
+		return;
+	}
+	for (const entry of [companion, event]) {
+		if (result === 'rejected') count(entry.kind, 'rejected');
+		if ((await spool(active.kv, entry, true)) && result === 'spooled') count(entry.kind, 'spooled');
+	}
 }
 
 export async function emitActivity<K extends EventKind>(
@@ -207,11 +276,19 @@ export async function emitActivity<K extends EventKind>(
 	}
 	const fact = EVENT_CLASS[kind] === 'fact';
 	try {
-		const entry = await buildEntry(kind, key, data, meta, naturalId, Date.now());
+		const entries = await buildEntries(kind, key, data, meta, naturalId, Date.now());
 		if (mode === 'spool') {
-			if (await spool(active.kv, entry, fact)) count(kind, 'rejected');
+			for (const entry of entries) {
+				if (await spool(active.kv, entry, fact)) count(entry.kind, 'rejected');
+			}
 			return;
 		}
+		const [first, second] = entries;
+		if (second) {
+			await deliverPair(first!, second);
+			return;
+		}
+		const entry = first!;
 		if (fact) {
 			await deliver({entry, always: true});
 			return;

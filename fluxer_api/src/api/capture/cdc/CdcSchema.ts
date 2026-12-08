@@ -4,7 +4,7 @@ import type {TableLayout} from '@app/api/capture/CaptureTables';
 import {CDC_DERIVED, type DerivedSpec} from '@app/api/capture/cdc/CdcDerived';
 import {type CdcColumn, clickHouseType} from '@app/api/capture/cdc/CdcRows';
 import {quoteIdentifier} from '@app/api/capture/cdc/ClickHouseHttp';
-import {CDC_DROPPED_COLUMNS, CDC_EMITTED_COLUMNS} from '@app/api/database/capture/CdcRecords';
+import {CDC_DROPPED_COLUMNS, CDC_EMITTED_COLUMNS, CDC_PURGED} from '@app/api/database/capture/CdcRecords';
 import type cassandra from 'cassandra-driver';
 
 export const CDC_DATABASE = 'fluxer_cdc';
@@ -164,6 +164,11 @@ export function schemaPlan(options: {
 		}
 	}
 	for (const name of options.existing.keys()) {
+		if (CDC_PURGED.has(name)) {
+			plan.statements.push(`DROP VIEW IF EXISTS ${quoteIdentifier(options.viewDatabase)}.${quoteIdentifier(name)}`);
+			plan.statements.push(`DROP TABLE IF EXISTS ${cdcTableName(name)} SYNC`);
+			continue;
+		}
 		if (options.desired.has(name) || options.cassandraTables.has(name)) continue;
 		plan.statements.push(`DROP VIEW IF EXISTS ${quoteIdentifier(options.viewDatabase)}.${quoteIdentifier(name)}`);
 		plan.statements.push(`RENAME TABLE ${cdcTableName(name)} TO ${cdcTableName(`${name}__dropped_${options.today}`)}`);

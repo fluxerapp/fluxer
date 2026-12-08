@@ -205,8 +205,7 @@ export interface GuildBanRow {
 	banned_at: Date;
 	expires_at: Date | null;
 	reason: string | null;
-	ip: string | null;
-	email: string | null;
+	email_hash: string | null;
 }
 
 export const GUILD_BAN_COLUMNS = [
@@ -216,28 +215,40 @@ export const GUILD_BAN_COLUMNS = [
 	'banned_at',
 	'expires_at',
 	'reason',
-	'ip',
-	'email',
+	'email_hash',
 ] as const satisfies ReadonlyArray<keyof GuildBanRow>;
 
-export interface GuildBanByEmailRow {
+export interface GuildBanByEmailHashRow {
 	guild_id: GuildID;
-	email: string;
+	email_hash: string;
 	user_id: UserID;
 }
 
-export const GUILD_BAN_BY_EMAIL_COLUMNS = ['guild_id', 'email', 'user_id'] as const satisfies ReadonlyArray<
-	keyof GuildBanByEmailRow
+export const GUILD_BAN_BY_EMAIL_HASH_COLUMNS = ['guild_id', 'email_hash', 'user_id'] as const satisfies ReadonlyArray<
+	keyof GuildBanByEmailHashRow
 >;
 
 export interface GuildBanByUserIdRow {
 	user_id: UserID;
 	guild_id: GuildID;
-	email: string | null;
+	email_hash: string | null;
 }
 
-export const GUILD_BAN_BY_USER_ID_COLUMNS = ['user_id', 'guild_id', 'email'] as const satisfies ReadonlyArray<
+export const GUILD_BAN_BY_USER_ID_COLUMNS = ['user_id', 'guild_id', 'email_hash'] as const satisfies ReadonlyArray<
 	keyof GuildBanByUserIdRow
+>;
+
+export const GUILD_BAN_IP_TTL_SECONDS = 90 * 86_400;
+
+export interface GuildBanIpRow {
+	guild_id: GuildID;
+	user_id: UserID;
+	ip_hash: string;
+	expires_at: Date | null;
+}
+
+export const GUILD_BAN_IP_COLUMNS = ['guild_id', 'user_id', 'ip_hash', 'expires_at'] as const satisfies ReadonlyArray<
+	keyof GuildBanIpRow
 >;
 
 export interface GuildEmojiRow {

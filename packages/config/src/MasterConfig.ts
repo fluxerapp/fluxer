@@ -226,6 +226,7 @@ export interface MasterConfig {
 		sudo_mode_secret: string;
 		connection_initiation_secret: string;
 		profile_pseudonym_secret: string;
+		address_hash_secret: string;
 		sso_allow_private_addresses: boolean;
 		sso: {
 			enabled: boolean | null;

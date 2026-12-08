@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
+import {clearIdleSessionIps} from '@app/api/auth/SessionIpRetention';
 import type {UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
@@ -16,6 +17,7 @@ import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
 import {hasWayBackIn} from '@app/api/user/AccountTier';
 import {isDateOfBirthMissing} from '@app/api/user/DateOfBirth';
 import {clearExpiredLastActiveIp} from '@app/api/user/LastActiveIpRetention';
+import {AuthSessionRepository} from '@app/api/user/repositories/auth/AuthSessionRepository';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {
 	type PartialUserChangePropagationDeps,
@@ -43,6 +45,8 @@ import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 import {ms} from 'itty-time';
 
 const BATCH_SIZE = 100;
+const IDLE_SESSION_IP_PASS_KEY = 'session_ip_retention:pass';
+const IDLE_SESSION_IP_PASS_SECONDS = 23 * 60 * 60;
 const USER_PROCESSING_CONCURRENCY = 8;
 
 interface InactivityCheckResult {
@@ -390,6 +394,9 @@ const processInactivityDeletions: WorkerTaskHandler = async (_payload, helpers) 
 		deletionEligibilityService,
 		userUpdateDeps: {userCacheService, gatewayService, userRepository, guildRepository},
 	});
+	if (await kvClient.setnx(IDLE_SESSION_IP_PASS_KEY, '1', IDLE_SESSION_IP_PASS_SECONDS)) {
+		await clearIdleSessionIps({sessions: new AuthSessionRepository(), users: userRepository}, new Date());
+	}
 };
 
 export default processInactivityDeletions;

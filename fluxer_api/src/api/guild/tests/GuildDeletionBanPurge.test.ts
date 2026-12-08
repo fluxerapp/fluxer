@@ -2,7 +2,12 @@
 
 import {createGuildID, createUserID} from '@app/api/BrandedTypes';
 import {fetchMany} from '@app/api/database/CassandraQueryExecution';
-import type {GuildBanByEmailRow, GuildBanByUserIdRow, GuildBanRow} from '@app/api/database/types/GuildTypes';
+import type {
+	GuildBanByEmailHashRow,
+	GuildBanByUserIdRow,
+	GuildBanIpRow,
+	GuildBanRow,
+} from '@app/api/database/types/GuildTypes';
 import {processRecordedGuildDeletions, recordGuildDeletions} from '@app/api/guild/tests/GuildDeletionTestUtils';
 import {
 	acceptInvite,
@@ -10,7 +15,7 @@ import {
 	createGuild,
 	setupTestGuildWithMembers,
 } from '@app/api/guild/tests/GuildTestUtils';
-import {GuildBans, GuildBansByEmail, GuildBansByUserId} from '@app/api/Tables';
+import {GuildBanIps, GuildBans, GuildBansByEmailHash, GuildBansByUserId} from '@app/api/Tables';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
@@ -30,11 +35,19 @@ async function userBanGuildIds(userId: string): Promise<Array<string>> {
 	return rows.map((row) => row.guild_id.toString());
 }
 
-async function emailBanRows(guildId: string, email: string): Promise<Array<GuildBanByEmailRow>> {
-	return fetchMany<GuildBanByEmailRow>(
-		GuildBansByEmail.selectCql({where: [GuildBansByEmail.where.eq('guild_id'), GuildBansByEmail.where.eq('email')]}),
-		{guild_id: createGuildID(BigInt(guildId)), email},
+async function emailBanRows(guildId: string, emailHash: string): Promise<Array<GuildBanByEmailHashRow>> {
+	return fetchMany<GuildBanByEmailHashRow>(
+		GuildBansByEmailHash.selectCql({
+			where: [GuildBansByEmailHash.where.eq('guild_id'), GuildBansByEmailHash.where.eq('email_hash')],
+		}),
+		{guild_id: createGuildID(BigInt(guildId)), email_hash: emailHash},
 	);
+}
+
+async function ipBanRows(guildId: string): Promise<Array<GuildBanIpRow>> {
+	return fetchMany<GuildBanIpRow>(GuildBanIps.selectCql({where: GuildBanIps.where.eq('guild_id')}), {
+		guild_id: createGuildID(BigInt(guildId)),
+	});
 }
 
 describe('Guild deletion ban purge', () => {
@@ -71,7 +84,7 @@ describe('Guild deletion ban purge', () => {
 			.execute();
 		const banned = await guildBanRows(guild.id);
 		expect(banned.map((row) => row.user_id.toString()).sort()).toEqual([permanent.userId, temporary.userId].sort());
-		const emails = banned.map((row) => row.email).filter((email): email is string => email != null);
+		const emails = banned.map((row) => row.email_hash).filter((email): email is string => email != null);
 		expect(emails).toHaveLength(2);
 		for (const email of emails) {
 			expect(await emailBanRows(guild.id, email)).toHaveLength(1);
@@ -91,6 +104,7 @@ describe('Guild deletion ban purge', () => {
 		for (const email of emails) {
 			expect(await emailBanRows(guild.id, email)).toEqual([]);
 		}
+		expect(await ipBanRows(guild.id)).toEqual([]);
 		expect((await guildBanRows(other.id)).map((row) => row.user_id.toString())).toEqual([permanent.userId]);
 	});
 });

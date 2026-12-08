@@ -117,8 +117,8 @@ export function isValidIp(value: string): boolean {
 	return parseIpAddress(value) !== null;
 }
 
-export function maskIpForDisplay(ip: string): string | null {
-	const parsed = parseIpAddress(ip);
+export function maskIpForDisplay(ip: string | null): string | null {
+	const parsed = ip === null ? null : parseIpAddress(ip);
 	if (!parsed) {
 		return null;
 	}

@@ -4,6 +4,7 @@ import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {isIpBanExempt} from '@app/api/ban/IpBanExemptions';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
+import {hashGuildBanEmail, hashGuildBanIp} from '@app/api/guild/GuildBanHashes';
 import {mapGuildBansToResponse} from '@app/api/guild/GuildModel';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {assertNotBannedFromGuild} from '@app/api/guild/services/GuildBanChecks';
@@ -160,22 +161,24 @@ export class GuildModerationService {
 			});
 		}
 		const targetIp = isIpBanExempt(targetUser.moderationIp) ? null : targetUser.moderationIp || null;
-		const targetEmail = targetUser.email?.toLowerCase() || null;
+		const targetEmail = targetUser.email?.trim() || null;
 		let expiresAt: Date | null = null;
 		if (banDurationSeconds && banDurationSeconds > 0) {
 			expiresAt = new Date(Date.now() + banDurationSeconds * 1000);
 		}
 		const targetModerator = await this.isGuildModerator(guildId, targetId, guildBeforeBan, targetMember !== null);
-		const ban = await this.guildRepository.upsertBan({
-			guild_id: guildId,
-			user_id: targetId,
-			moderator_id: actorId,
-			banned_at: new Date(),
-			expires_at: expiresAt,
-			reason: reason || null,
-			ip: targetIp,
-			email: targetEmail,
-		});
+		const ban = await this.guildRepository.upsertBan(
+			{
+				guild_id: guildId,
+				user_id: targetId,
+				moderator_id: actorId,
+				banned_at: new Date(),
+				expires_at: expiresAt,
+				reason: reason || null,
+				email_hash: targetEmail ? hashGuildBanEmail(guildId, targetEmail) : null,
+			},
+			targetIp ? hashGuildBanIp(guildId, targetIp) : null,
+		);
 		await recordOperatorPassLabsDeparture(guildId, targetId, 'banned');
 		const metadata: Record<string, string> | undefined =
 			effectiveDeleteMessageSeconds && effectiveDeleteMessageSeconds > 0

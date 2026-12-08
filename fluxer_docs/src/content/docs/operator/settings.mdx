@@ -46,6 +46,10 @@ Fluxer creates these on its first start and keeps them in its data folder, so ba
 <dt>`FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64`</dt>
 <dd>The RSA private key the unfurl service signs ActivityPub requests with when it builds link previews for fediverse posts. Use base64 DER in PKCS#8 or PKCS#1 form. When it's empty, the unfurl service makes those requests unsigned. Keep it secret.</dd>
 </div>
+<div class="flx-setting" id="fluxer_address_hash_secret">
+<dt>`FLUXER_ADDRESS_HASH_SECRET`</dt>
+<dd>The key Fluxer hashes the email and IP addresses kept for community bans and the networks people approve for sign-in with. Changing it makes every community ban match by account only and asks everyone to approve their networks again. Keep it secret.</dd>
+</div>
 <div class="flx-setting" id="fluxer_admin_oauth_client_secret">
 <dt>`FLUXER_ADMIN_OAUTH_CLIENT_SECRET`</dt>
 <dd>The OAuth2 client secret the admin panel uses to sign in through the API. Keep it secret.</dd>
@@ -1409,6 +1413,10 @@ Fluxer uses the product name, images, theme colour and status page links set her
 <div class="flx-setting" id="fluxer_report_retention_dry_run">
 <dt>`FLUXER_REPORT_RETENTION_DRY_RUN`</dt>
 <dd>Whether the report retention job only counts what it would delete and changes nothing. Use `true` or `false`. When it's empty, the worker uses `false`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_session_ip_retention_days">
+<dt>`FLUXER_SESSION_IP_RETENTION_DAYS`</dt>
+<dd>How many days after a signed-in session was last used Fluxer keeps the address and country it signed in from. The inactivity check then clears them once a day, and the session stays signed in. Use a whole number of days. When it's empty or `0`, Fluxer keeps them for as long as the session exists.</dd>
 </div>
 <div class="flx-setting" id="fluxer_tag_style">
 <dt>`FLUXER_TAG_STYLE`</dt>

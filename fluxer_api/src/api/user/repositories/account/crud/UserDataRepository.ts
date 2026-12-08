@@ -314,6 +314,7 @@ export class UserDataRepository {
 
 	async updateLastActiveAt(params: {userId: UserID; lastActiveAt: Date; lastActiveIp?: string}): Promise<{
 		isBot: boolean;
+		flags: bigint;
 		previousData: {
 			last_active_at: Date | null;
 			last_active_ip: string | null;
@@ -348,6 +349,7 @@ export class UserDataRepository {
 		);
 		return {
 			isBot: current.bot ?? false,
+			flags: current.flags ?? 0n,
 			previousData,
 			updatedData: {last_active_at: lastActiveAt, last_active_ip: lastActiveIp ?? previousData.last_active_ip},
 		};

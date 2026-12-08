@@ -62,7 +62,7 @@ import {StateStore} from '@app/api/capture/cdc/CdcState';
 import {ClickHouseHttp, quoteIdentifier} from '@app/api/capture/cdc/ClickHouseHttp';
 import {CaptureCodec, type CaptureValue} from '@app/api/database/capture/CaptureCodec';
 import type {CaptureScope} from '@app/api/database/capture/CaptureRecords';
-import {CDC_SKIPPED, CDC_TABLES, type CdcRecord} from '@app/api/database/capture/CdcRecords';
+import {CDC_IP_TABLES, CDC_SKIPPED, CDC_TABLES, type CdcRecord} from '@app/api/database/capture/CdcRecords';
 import {settleWithin} from '@app/api/utils/ConcurrencyUtils';
 import {createServer, setupGracefulShutdown} from '@fluxer/hono/src/Server';
 import {createLogger} from '@fluxer/logger/src/Logger';
@@ -88,6 +88,14 @@ const CDC_SHUTDOWN_MS = 50_000;
 const WORKING_MS = 60_000;
 const IDLE_REPAIR_MS = 15_000;
 const SUMMARY_MS = 86_400_000;
+const COMPACT_AT_UTC_MINUTE = 8 * 60 + 30;
+const COMPACT_TIMEOUT_MS = 30 * 60_000;
+
+function msUntilCompaction(nowMs: number): number {
+	const day = 86_400_000;
+	const target = Math.floor(nowMs / day) * day + COMPACT_AT_UTC_MINUTE * 60_000;
+	return target > nowMs ? target - nowMs : target + day - nowMs;
+}
 
 export interface CompareOptions {
 	syncDatabase: string;
@@ -406,6 +414,23 @@ export class CdcConsumer {
 				clickhouseErrorsTotal.inc();
 				Logger.warn({error}, 'ClickHouse CDC repair failed, trying again later');
 				await pause(IDLE_REPAIR_MS, () => this.stopping);
+			}
+		}
+	}
+
+	async compactions(): Promise<void> {
+		while (!this.stopping && this.status.broken === null) {
+			await pause(msUntilCompaction(Date.now()), () => this.stopping);
+			for (const name of CDC_IP_TABLES) {
+				if (this.stopping || !this.tables.has(name)) continue;
+				try {
+					await this.runtime.clickhouse.command(`OPTIMIZE TABLE ${cdcTableName(name)} FINAL`, {
+						timeoutMs: COMPACT_TIMEOUT_MS,
+					});
+				} catch (error) {
+					clickhouseErrorsTotal.inc();
+					Logger.warn({error, table: name}, 'ClickHouse CDC compaction failed, trying again tomorrow');
+				}
 			}
 		}
 	}
@@ -830,7 +855,7 @@ export async function runCdc(config: CdcConfig): Promise<number> {
 	}, STATUS_MS);
 	const finished = (async () => {
 		await cdc.bootstrap();
-		await Promise.all([cdc.apply(consumer), cdc.repairs()]);
+		await Promise.all([cdc.apply(consumer), cdc.repairs(), cdc.compactions()]);
 	})();
 	setupGracefulShutdown(
 		async () => {
