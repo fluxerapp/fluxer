@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"slices"
@@ -451,9 +452,13 @@ func registerBundledVoiceServer(ctx context.Context, app *App, inst *instance.In
 	if err != nil {
 		return adminapi.Explain(err)
 	}
+	var same []string
 	for _, r := range regions {
 		for _, s := range r.Servers {
 			if s.ServerId != id {
+				if sameVoiceEndpoint(s.Endpoint, srv.Endpoint) {
+					same = append(same, s.ServerId)
+				}
 				continue
 			}
 			if !resync {
@@ -466,12 +471,28 @@ func registerBundledVoiceServer(ctx context.Context, app *App, inst *instance.In
 			return nil
 		}
 	}
+	if len(same) > 0 {
+		app.UI.Info("Your instance already has the bundled voice server as %s, so rexctl didn't add %s.", ui.JoinAnd(same), id)
+		return nil
+	}
 	body := adminapi.CreateVoiceServerRequestBody{ServerId: id, Endpoint: srv.Endpoint, ApiKey: srv.Key, ApiSecret: srv.Secret}
 	if _, err := api.CreateVoiceServer(ctx, region, body); err != nil {
 		return adminapi.Explain(err)
 	}
 	app.UI.OK("Added the bundled voice server %s to the region %s.", id, region)
 	return nil
+}
+
+func sameVoiceEndpoint(a, b string) bool {
+	return normalVoiceEndpoint(a) == normalVoiceEndpoint(b)
+}
+
+func normalVoiceEndpoint(endpoint string) string {
+	u, err := url.Parse(strings.TrimSpace(endpoint))
+	if err != nil || u.Host == "" {
+		return endpoint
+	}
+	return strings.ToLower(u.Scheme) + "://" + strings.ToLower(u.Host) + strings.TrimRight(u.Path, "/")
 }
 
 func saveVoiceState(inst *instance.Instance) error {
