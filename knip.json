@@ -44,8 +44,6 @@
 		},
 		"fluxer_app": {
 			"entry": [
-				"lingui.config.js",
-				"scripts/build-sw.mjs",
 				"scripts/Generate*.ts",
 				"src/features/account_engine/core/index.ts",
 				"src/features/platform/utils/BrowserAssertStrict.ts",

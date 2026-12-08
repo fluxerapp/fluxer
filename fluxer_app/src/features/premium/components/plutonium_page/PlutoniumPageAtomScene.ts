@@ -316,7 +316,12 @@ function clay(extra: MeshPhysicalMaterialParameters): MeshPhysicalMaterial {
 }
 
 function ringMaterial(): MeshPhysicalMaterial {
-	const material = clay({iridescence: 0.5, iridescenceIOR: 1.5, iridescenceThicknessRange: [250, 450]});
+	const material = clay({
+		iridescence: 0.5,
+		iridescenceIOR: 1.5,
+		iridescenceThicknessMinimum: 250,
+		iridescenceThicknessMaximum: 450,
+	});
 	const half = (129.5 * K) / 2;
 	material.onBeforeCompile = (shader) => {
 		shader.vertexShader = shader.vertexShader.replace(

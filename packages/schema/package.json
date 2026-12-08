@@ -13,7 +13,7 @@
 		"generate": "cd proto && buf generate && ../../../tools/ci/run.sh clean-schema-generated-files --root ../src/gen && cd .. && pnpm exec biome check --write --unsafe --no-errors-on-unmatched src/gen"
 	},
 	"dependencies": {
-		"@bufbuild/protobuf": "^2.16.0",
+		"@bufbuild/protobuf": "^2.17.0",
 		"@fluxer/constants": "workspace:*",
 		"@simplewebauthn/server": "catalog:",
 		"emoji-regex": "catalog:",
@@ -22,8 +22,8 @@
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@bufbuild/buf": "^1.75.0",
-		"@bufbuild/protoc-gen-es": "^2.16.0",
+		"@bufbuild/buf": "^1.76.0",
+		"@bufbuild/protoc-gen-es": "^2.17.0",
 		"@types/node": "catalog:",
 		"@types/validator": "catalog:",
 		"typescript": "catalog:ts7",

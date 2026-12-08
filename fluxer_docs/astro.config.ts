@@ -185,6 +185,11 @@ export default defineConfig({
 				replacesTitle: true,
 				src: path.join(staticDirectory, 'marketing/branding/logo-color.svg'),
 			},
+			pagefind: {
+				index: {
+					excludeSelectors: ['.tablist-wrapper'],
+				},
+			},
 			sidebar: [
 				{
 					label: 'API',
