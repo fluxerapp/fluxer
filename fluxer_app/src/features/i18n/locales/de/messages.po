@@ -20251,6 +20251,21 @@ msgstr "Bild-Upload"
 msgid "Images"
 msgstr "Bilder"
 
+#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android sent the age on the Apple or Google account and it says the person is an adult.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
+msgid "Images and videos in 18+ channels show without the blur"
+msgstr "Bilder und Videos in 18+-Kanälen werden ohne Unschärfe angezeigt"
+
+#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
+msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur."
+msgstr "Bilder und Videos in 18+-Kanälen sind zunächst unscharf. Klicke auf ein Bild oder Video, um es anzuzeigen. Wenn Apple oder Google bereits weiß, dass du volljährig bist, kannst du das einmalig in den Einstellungen der Fluxer-App für iPhone, iPad oder Android teilen, um sie direkt ohne Unschärfe zu sehen."
+
+#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
+msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur. <0>Learn more</0>"
+msgstr "Bilder und Videos in 18+-Kanälen sind zunächst unscharf. Klicke auf ein Bild oder Video, um es anzuzeigen. Wenn Apple oder Google bereits weiß, dass du volljährig bist, kannst du das einmalig in den Einstellungen der Fluxer-App für iPhone, iPad oder Android teilen, um sie direkt ohne Unschärfe zu sehen. <0>Mehr erfahren</0>"
+
 #: src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."
 msgstr "Aus deiner Zwischenablage eingefügte Bilder werden als Anhänge gesendet. Du hast in diesem Kanal keine Berechtigung, Dateien anzuhängen."
@@ -23245,21 +23260,6 @@ msgstr "Medienanzeige"
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Media filter"
 msgstr "Medienfilter"
-
-#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without blur."
-msgstr "Medien in 18+-Kanälen sind unscharf, bis du sie anklickst. Wenn Apple oder Google bereits weiß, dass du volljährig bist, kannst du das einmalig in den Einstellungen der Fluxer-App für iPhone, iPad oder Android teilen, um Medien ohne Unschärfe zu sehen."
-
-#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without blur. <0>Learn more</0>"
-msgstr "Medien in 18+-Kanälen sind unscharf, bis du sie anklickst. Wenn Apple oder Google bereits weiß, dass du volljährig bist, kannst du das einmalig in den Einstellungen der Fluxer-App für iPhone, iPad oder Android teilen, um Medien ohne Unschärfe zu sehen. <0>Mehr erfahren</0>"
-
-#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android sent the age on the Apple or Google account and it says the person is an adult.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Media in 18+ channels shows without blur"
-msgstr "Medien in 18+-Kanälen werden ohne Unschärfe angezeigt"
 
 #. Helper text under "Messages in community channels" in the sensitive content settings.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
@@ -38042,10 +38042,10 @@ msgstr "Die Datei wurde verschoben oder gelöscht."
 msgid "The file you're trying to upload exceeds the maximum size limit of {maxSizeFormatted}."
 msgstr "Die Datei, die du hochladen möchtest, überschreitet die maximale Größe von {maxSizeFormatted}."
 
-#. Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.
+#. Helper text under "Images and videos in 18+ channels show without the blur" in the sensitive content settings.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult. This doesn't change your date of birth."
-msgstr "Die Fluxer-App hat uns das in deinem Apple- oder Google-Account hinterlegte Alter gesendet, und demnach bist du volljährig. Dein Geburtsdatum ändert sich dadurch nicht."
+msgid "The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult, so you don't have to click each image or video to show it. This doesn't change your date of birth."
+msgstr "Die Fluxer-App hat uns das in deinem Apple- oder Google-Account hinterlegte Alter gesendet, und demnach bist du volljährig, sodass du nicht jedes Bild oder Video anklicken musst, um es anzuzeigen. Dein Geburtsdatum ändert sich dadurch nicht."
 
 #. Setup wizard body explaining the push relay.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -43871,8 +43871,8 @@ msgstr "Dieses Theme konnte nicht gespeichert werden."
 
 #. Body of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account. App Attest is an Apple product name and stays in English.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer."
-msgstr "Wir löschen, was dein Apple- oder Google-Account geteilt hat, den Zeitpunkt, zu dem wir es erhalten haben, und die App-Attest-Schlüssel für deine Apple-Geräte. Medien in 18+-Kanälen können wieder unscharf sein, bis du sie anklickst. Die Fluxer-App kann das Alter später erneut senden, wenn dein Apple- oder Google-Account es weiterhin mit Fluxer teilt."
+msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Images and videos in 18+ channels may start blurred again, and you can still click one to show it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer."
+msgstr "Wir löschen, was dein Apple- oder Google-Account geteilt hat, den Zeitpunkt, zu dem wir es erhalten haben, und die App-Attest-Schlüssel für deine Apple-Geräte. Bilder und Videos in 18+-Kanälen können wieder unscharf sein, du kannst sie aber weiterhin per Klick anzeigen. Die Fluxer-App kann das Alter später erneut senden, wenn dein Apple- oder Google-Account es weiterhin mit Fluxer teilt."
 
 #. Modal body for existing-subscription block. Directs the user to the billing portal and addresses the just-paid race case. Keep plain and reassuring.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
