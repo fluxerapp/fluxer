@@ -4532,6 +4532,11 @@ msgstr "Διαχειριστής"
 msgid "Admins paused invites. You can't join right now."
 msgstr "Οι διαχειριστές έχουν θέσει σε παύση τις προσκλήσεις. Δεν μπορείτε να συμμετάσχετε αυτήν τη στιγμή."
 
+#. Hint under the channel mature-content setting when it is off inside a community marked 18+. Members under 18 are kept out of the whole community.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/MatureContentSection.tsx
+msgid "Adults open this channel without the 18+ notice. Members under 18 still can't open it."
+msgstr "Οι ενήλικες ανοίγουν αυτό το κανάλι χωρίς την ειδοποίηση 18+. Τα μέλη κάτω των 18 εξακολουθούν να μην μπορούν να το ανοίξουν."
+
 #. Collapsed-by-default group at the end of the community overview tab holding less common settings.
 #. Disclosure button label in the voice connection status popout. Reveals technical bandwidth and network stats.
 #. User settings tab for power-user and experimental application preferences.
@@ -4578,18 +4583,6 @@ msgstr "Αφού συνδεθείτε, δοκιμάστε ξανά την ενέ
 #: src/features/auth/components/modals/AccountDeleteModal.tsx
 msgid "After your account is deleted, you will not be able to delete the messages you sent"
 msgstr "Αφού διαγραφεί ο λογαριασμός σας, δεν θα μπορείτε να διαγράψετε τα μηνύματα που στείλατε"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Alabama"
-msgstr "Αλαμπάμα"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Alaska"
-msgstr "Αλάσκα"
 
 #. Short label in the language and locale names. Keep it concise.
 #: src/features/user/utils/LocaleUtils.ts
@@ -5812,18 +5805,6 @@ msgstr "Είστε σίγουροι ότι θέλετε να αποκρύψετ�
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "ARIA"
 msgstr "ARIA"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Arizona"
-msgstr "Αριζόνα"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Arkansas"
-msgstr "Αρκάνσας"
 
 #. Screen-reader instructions describing keyboard navigation in the desktop quick switcher result list.
 #. Screen-reader instructions describing keyboard navigation in the quick switcher result list.
@@ -7483,12 +7464,6 @@ msgstr "Παράκαμψη καταστολής αναφορών"
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Bypass slowmode"
 msgstr "Παράκαμψη αργής λειτουργίας"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "California"
-msgstr "Καλιφόρνια"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -9815,12 +9790,6 @@ msgstr "Συνδυασμός χρωμάτων"
 msgid "Color value"
 msgstr "Τιμή χρώματος"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Colorado"
-msgstr "Κολοράντο"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Colors"
@@ -10631,12 +10600,6 @@ msgstr "Συνδεδεμένοι στην κλήση"
 #: src/features/voice/components/bottomsheets/VoiceLobbyBottomSheet.tsx
 msgid "Connected to voice"
 msgstr "Συνδεδεμένοι στο φωνητικό κανάλι"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Connecticut"
-msgstr "Κονέκτικατ"
 
 #. Heading on the SSO callback page while connecting single sign-on from account settings.
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
@@ -13352,12 +13315,6 @@ msgstr "Εκ προεπιλογής, οι κινούμενες εικόνες ε
 msgid "Defaults to off on mobile to preserve battery life and reduce data usage."
 msgstr "Είναι απενεργοποιημένο από προεπιλογή σε κινητά για εξοικονόμηση μπαταρίας και δεδομένων."
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Delaware"
-msgstr "Ντέλαγουερ"
-
 #. Button or menu action label in the channel and chat embed audio. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the channel and chat media container. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the messaging commands. Keep it concise. Keep the tone plain and specific.
@@ -14530,12 +14487,6 @@ msgstr "Όνομα εμφάνισης (προαιρετικό)"
 msgid "Display scaling"
 msgstr "Κλιμάκωση οθόνης"
 
-#. US federal district name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "District of Columbia"
-msgstr "Περιφέρεια της Κολούμπια"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "DM"
@@ -15046,29 +14997,6 @@ msgstr "Απόθεση αντικειμένου"
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Drop to upload background"
 msgstr "Αποθέστε για μεταφόρτωση φόντου"
-
-#. Shown in place of a mature content channel when local law blocks it. regionName is the country or region the person is in.
-#: src/features/channel/components/MatureContentChannelGate.tsx
-msgid "Due to mature content laws in {regionName}, mature content is not available from here."
-msgstr "Λόγω των νόμων περί περιεχομένου ενηλίκων στην περιοχή {regionName}, το περιεχόμενο ενηλίκων δεν είναι διαθέσιμο από εδώ."
-
-#. Shown in place of a mature content channel when local law blocks it. regionName is the country or region the person is in.
-#: src/features/channel/components/MatureContentChannelGate.tsx
-msgid "Due to mature content laws in {regionName}, mature content is not available from here. <0>Learn more</0>"
-msgstr ""
-
-#. Body in the channel gate modal for regions where local law blocks mature content. {regionName} is a localized place name.
-#: src/features/channel/components/modals/ChannelAccessGateModal.tsx
-msgid "Due to mature content laws in {regionName}, this content is not available from here."
-msgstr "Λόγω των νόμων περί περιεχομένου ενηλίκων στην περιοχή {regionName}, αυτό το περιεχόμενο δεν είναι διαθέσιμο από εδώ."
-
-#: src/features/moderation/components/modals/MatureMediaGateDetailsModal.tsx
-msgid "Due to mature content laws in {regionName}, this media is not available from your current region."
-msgstr "Λόγω των νόμων περί περιεχομένου ενηλίκων στην περιοχή {regionName}, αυτό το αρχείο πολυμέσων δεν είναι διαθέσιμο από την τρέχουσα περιοχή σας."
-
-#: src/features/moderation/components/modals/MatureMediaGateDetailsModal.tsx
-msgid "Due to mature content laws in {regionName}, this media is not available from your current region. <0>Learn more</0>"
-msgstr ""
 
 #. Menu item in Settings > Themes that makes a copy of a theme.
 #: src/features/theme_settings/components/YourThemesSection.tsx
@@ -17613,12 +17541,6 @@ msgstr "Σημαίες"
 msgid "Float"
 msgstr "Αποδέσμευση"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Florida"
-msgstr "Φλόριντα"
-
 #. Description of the shared usernames option in the setup wizard. Keep the example alex#4821 as it is.
 #: src/features/app/components/setup/SetupIdentitySteps.tsx
 msgid "Fluxer adds a random number to each username, like alex#4821, so many people can use the same name."
@@ -18553,17 +18475,6 @@ msgstr "Δημιουργία νέου κωδικού"
 msgid "Generating code…"
 msgstr "Δημιουργία κωδικού…"
 
-#. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
-#: src/features/channel/components/channel_header_components/developer_tools/OptionPresets.ts
-msgid "Geo restricted"
-msgstr "Γεωγραφικός περιορισμός"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Georgia"
-msgstr "Τζόρτζια"
-
 #. Short label in the language and locale names. Keep it concise.
 #: src/features/user/utils/LocaleUtils.ts
 msgid "German"
@@ -19369,12 +19280,6 @@ msgstr "Έχετε κωδικό δώρου; Εξαργυρώστε τον για
 msgid "Having fun?"
 msgstr "Περνάτε καλά;"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Hawaii"
-msgstr "Χαβάη"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgid "HD"
@@ -20043,12 +19948,6 @@ msgstr "Το αρχείο εικονιδίου είναι πολύ μεγάλο"
 msgid "Icon file is too large. Choose a file smaller than {imageMaxSizeLabel}."
 msgstr "Το αρχείο εικονιδίου είναι πολύ μεγάλο. Επιλέξτε ένα αρχείο μικρότερο από {imageMaxSizeLabel}."
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Idaho"
-msgstr "Αϊντάχο"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Identity"
@@ -20274,12 +20173,6 @@ msgstr "Παράβλεψη της αργής λειτουργίας αυτού �
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 msgid "Ignore virtual"
 msgstr "Παράβλεψη εικονικών συσκευών"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Illinois"
-msgstr "Ιλινόι"
 
 #. Media type chip shown in the media viewer info panel for static images.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -20698,12 +20591,6 @@ msgstr "Δημιουργία ευρετηρίου"
 msgid "Indexing channel"
 msgstr "Ευρετηρίαση καναλιού"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Indiana"
-msgstr "Ιντιάνα"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Indicator"
@@ -20723,10 +20610,15 @@ msgstr "Λουλακί"
 msgid "Indonesian"
 msgstr "Ινδονησιακά"
 
-#. Mature-content option that uses the parent or community setting.
+#. Mature-content option that uses the parent or community setting, which is currently off.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/MatureContentSection.tsx
-msgid "Inherit"
-msgstr "Κληρονόμηση"
+msgid "Inherit (off)"
+msgstr "Κληρονόμηση (ανενεργό)"
+
+#. Mature-content option that uses the parent or community setting, which is currently on.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/MatureContentSection.tsx
+msgid "Inherit (on)"
+msgstr "Κληρονόμηση (ενεργό)"
 
 #. Reply mention preference option in the community notification settings modal. Means use the account-wide reply mention preference instead of overriding it for this community.
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
@@ -21274,12 +21166,6 @@ msgstr "Οι προσκλήσεις στην κοινότητα {communityName} 
 msgid "Invoice"
 msgstr "Τιμολόγιο"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Iowa"
-msgstr "Αϊόβα"
-
 #: src/features/user/components/modals/tabs/DevicesTab.tsx
 msgid "IP address"
 msgstr "Διεύθυνση IP"
@@ -21667,12 +21553,6 @@ msgctxt "keyboard-key-name"
 msgid "Kana"
 msgstr "Kana"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Kansas"
-msgstr "Κάνσας"
-
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep {productName} running when the window is closed"
@@ -21780,12 +21660,6 @@ msgstr "Διατήρηση διαστάσεων και θέσης παραθύρ
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Keep your perks going"
 msgstr "Διατηρήστε τα προνόμιά σας"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Kentucky"
-msgstr "Κεντάκι"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -22813,12 +22687,6 @@ msgstr "Ξέχασα τον κωδικό μου"
 msgid "Loudness"
 msgstr "Ένταση"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Louisiana"
-msgstr "Λουιζιάνα"
-
 #. Activity log value naming the low member verification level of a community.
 #. Member verification level option in the community moderation settings tab. Short standalone severity label.
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
@@ -22869,12 +22737,6 @@ msgstr "Το κανάλι ορίστηκε να κληρονομεί τη ρύθ
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Mail"
 msgstr "Email"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Maine"
-msgstr "Μέιν"
 
 #. Maintenance banner message shown after a planned status-page maintenance finishes. Keep the tone plain.
 #: src/features/app/components/layout/app_layout/nagbars/ScheduledMaintenanceNagbar.tsx
@@ -23199,12 +23061,6 @@ msgstr "Παράμετροι μάρκετινγκ"
 msgid "Markup & mentions"
 msgstr "Σήμανση και αναφορές"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Maryland"
-msgstr "Μέριλαντ"
-
 #. Label for a streaming privacy settings toggle.
 #: src/features/user/components/modals/tabs/appearance_tab/StreamerModeTab.tsx
 msgid "Mask community invite links"
@@ -23229,12 +23085,6 @@ msgstr "Απόκρυψη προσωπικών στοιχείων πριν από
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx
 msgid "Mask Visionary as subscription"
 msgstr "Εμφάνιση του Visionary ως συνδρομής"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Massachusetts"
-msgstr "Μασαχουσέτη"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -23298,11 +23148,6 @@ msgstr "Το περιεχόμενο ενηλίκων δεν επιτρέπετα
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/MatureContentSection.tsx
 msgid "Mature content override"
 msgstr "Ειδική ρύθμιση περιεχομένου για ενήλικες"
-
-#. Label in the sensitive content settings, shown when mature content was unlocked in the Fluxer app for iPhone, iPad or Android, where the Apple or Google account confirmed that the person is an adult.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Mature content unlocked in the Fluxer app"
-msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the mature media gate details modal. Keep it concise.
@@ -23400,6 +23245,21 @@ msgstr "Εμφάνιση πολυμέσων"
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Media filter"
 msgstr "Φίλτρο πολυμέσων"
+
+#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
+msgid "Media in 18+ channels is blurred until you click it. Confirming your age once in the Fluxer app for iPhone, iPad or Android shows it without blur."
+msgstr "Τα πολυμέσα στα κανάλια 18+ είναι θολά μέχρι να κάνετε κλικ σε αυτά. Αν επιβεβαιώσετε την ηλικία σας μία φορά στην εφαρμογή Fluxer για iPhone, iPad ή Android, εμφανίζονται χωρίς θόλωση."
+
+#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
+msgid "Media in 18+ channels is blurred until you click it. Confirming your age once in the Fluxer app for iPhone, iPad or Android shows it without blur. <0>Learn more</0>"
+msgstr "Τα πολυμέσα στα κανάλια 18+ είναι θολά μέχρι να κάνετε κλικ σε αυτά. Αν επιβεβαιώσετε την ηλικία σας μία φορά στην εφαρμογή Fluxer για iPhone, iPad ή Android, εμφανίζονται χωρίς θόλωση. <0>Μάθετε περισσότερα</0>"
+
+#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android confirmed through the Apple or Google account that the person is an adult.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
+msgid "Media in 18+ channels shows without blur"
+msgstr "Τα πολυμέσα στα κανάλια 18+ εμφανίζονται χωρίς θόλωση"
 
 #. Helper text under "Messages in community channels" in the sensitive content settings.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
@@ -24082,12 +23942,6 @@ msgstr "Πρώτα έλεγχος μικροφώνου"
 msgid "Mic test"
 msgstr "Δοκιμή μικροφώνου"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Michigan"
-msgstr "Μίσιγκαν"
-
 #. Name of the macOS Microphone permission. Use the name macOS shows under System Settings, Privacy & Security in this language.
 #. Screen-share audio summary on a video device share whose audio comes from an unnamed microphone.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -24169,12 +24023,6 @@ msgstr "Ελαχιστοποίηση στην περιοχή ειδοποιήσ�
 msgid "Minimize window"
 msgstr "Ελαχιστοποίηση παραθύρου"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Minnesota"
-msgstr "Μινεσότα"
-
 #. Switch label in the camera preview modal for flipping the local camera preview horizontally.
 #. Switch label in the video tab for flipping the local camera preview horizontally.
 #: src/features/user/components/modals/tabs/UserVideoTab.tsx
@@ -24198,18 +24046,6 @@ msgstr "Λείπει το client_id"
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
 msgid "Missing SSO code. Sign in again."
 msgstr "Λείπει ο κωδικός SSO. Συνδεθείτε ξανά."
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Mississippi"
-msgstr "Μισισίπι"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Missouri"
-msgstr "Μιζούρι"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
@@ -24328,12 +24164,6 @@ msgstr "Οι ενέργειες συντονισμού στην κοινότητ
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Moderator"
 msgstr "Συντονιστής"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Montana"
-msgstr "Μοντάνα"
 
 #. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/DateOfBirthField.tsx
@@ -25145,12 +24975,6 @@ msgstr "Πλοήγηση"
 msgid "Navigation keybinds"
 msgstr "Συντομεύσεις πλοήγησης"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Nebraska"
-msgstr "Νεμπράσκα"
-
 #. Short prompt shown near links that open account registration.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Need an account?"
@@ -25200,12 +25024,6 @@ msgstr "Δικτύωση και επιδόσεις"
 #: src/features/app/components/dialogs/shared/PermissionComponents.tsx
 msgid "Neutral (inherit)"
 msgstr "Ουδέτερο (κληρονομείται)"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Nevada"
-msgstr "Νεβάδα"
 
 #. Generic short option label for "never" in time / frequency dropdowns.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -25300,18 +25118,6 @@ msgstr "Φόρμα νέου email"
 msgid "New group"
 msgstr "Νέα ομάδα"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "New Hampshire"
-msgstr "Νιου Χάμσαϊρ"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "New Jersey"
-msgstr "Νιου Τζέρσεϊ"
-
 #. Menu action on a sent gift in the gift inventory. Makes a new link and the old link stops working at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "New link"
@@ -25337,12 +25143,6 @@ msgstr "Νέο μήνυμα"
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "New messages"
 msgstr "Νέα μηνύματα"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "New Mexico"
-msgstr "Νέο Μεξικό"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
@@ -25405,12 +25205,6 @@ msgstr "Τα νέα νήματα θα σταματήσουν να εμφανίζ
 #: src/features/invite/utils/InviteMessageDescriptors.ts
 msgid "New users can't join right now. You can still create an account or sign in, then try this link again later."
 msgstr "Οι νέοι χρήστες δεν μπορούν να εγγραφούν αυτήν τη στιγμή. Μπορείτε να δημιουργήσετε έναν λογαριασμό ή να συνδεθείτε και να δοκιμάσετε ξανά αυτόν τον σύνδεσμο αργότερα."
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "New York"
-msgstr "Νέα Υόρκη"
 
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 msgid "Newest"
@@ -26241,18 +26035,6 @@ msgstr "Καμία"
 msgid "None (normal behavior)"
 msgstr "Καμία (κανονική συμπεριφορά)"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "North Carolina"
-msgstr "Βόρεια Καρολίνα"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "North Dakota"
-msgstr "Βόρεια Ντακότα"
-
 #. Short label in the language and locale names. Keep it concise.
 #: src/features/user/utils/LocaleUtils.ts
 msgid "Norwegian"
@@ -26623,12 +26405,6 @@ msgstr "Επίσημη εγκατάσταση"
 msgid "Offline"
 msgstr "Εκτός σύνδεσης"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Ohio"
-msgstr "Οχάιο"
-
 #. Native desktop dialog button that closes the dialog saying the app is up to date.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "OK"
@@ -26638,12 +26414,6 @@ msgstr "OK"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Okay"
 msgstr "OK"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Oklahoma"
-msgstr "Οκλαχόμα"
 
 #. Review row label for automatic attachment expiry.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -27791,12 +27561,6 @@ msgstr "Αριθμημένη"
 msgid "Ordered upload"
 msgstr "Σειρά μεταφόρτωσης"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Oregon"
-msgstr "Όρεγκον"
-
 #. Error message in the channel and chat reply preview.
 #: src/features/channel/components/ReplyPreview.tsx
 msgid "Original message failed to load"
@@ -28388,12 +28152,6 @@ msgstr "Σε εκκρεμότητα"
 #: src/features/channel/components/friends/views/PendingFriendsView.tsx
 msgid "Pending friend requests show up here."
 msgstr "Τα αιτήματα φιλίας σε εκκρεμότητα εμφανίζονται εδώ."
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Pennsylvania"
-msgstr "Πενσιλβάνια"
 
 #. Community settings sidebar category grouping members, invites, and bans.
 #. Quick switcher section header listing user candidates.
@@ -30711,11 +30469,11 @@ msgstr "Απομνημόνευση μεγέθους και θέσης παραθ
 #. Action label for removing the selected item from a list or relationship.
 #. Action label for removing the selected item from a list or relationship.
 #. Action label for removing the selected item from a list or relationship.
+#. Button in the sensitive content settings, and its confirmation, that removes the age confirmation from the Fluxer app.
 #. Button label for removing the current webhook avatar image.
 #. Button or menu action label in the channel and chat message reactions sheet. Keep it concise. Keep the tone plain and specific.
 #. Button that clears the default reaction or deletes a tag in forum settings.
 #. Button that removes a branding image in the setup wizard.
-#. Confirm button in the dialog that removes the mature content unlock from the Fluxer app.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the shared app saved message missing card. Keep the tone plain and specific.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
@@ -30784,11 +30542,6 @@ msgstr "Να καταργηθούν όλες οι αντιδράσεις {emojiN
 #: src/features/channel/components/MessageActionUtils.tsx
 msgid "Remove all reactions"
 msgstr "Κατάργηση όλων των αντιδράσεων"
-
-#. Button in the sensitive content settings that opens a confirmation to remove the mature content unlock that came from the Fluxer app for iPhone, iPad or Android.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Remove app unlock"
-msgstr ""
 
 #. Button or menu action label in the channel attachment area. Keep it concise. Keep the tone plain and specific.
 #: src/features/channel/components/ChannelAttachmentArea.tsx
@@ -30964,10 +30717,10 @@ msgstr "Αφαίρεση αυτοκόλλητου"
 msgid "Remove tag {tag}"
 msgstr "Κατάργηση ετικέτας {tag}"
 
-#. Title of the confirmation shown before removing the mature content unlock that came from the Fluxer app for iPhone, iPad or Android.
+#. Title of the confirmation shown before removing the age confirmation that came from the Fluxer app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Remove the app unlock?"
-msgstr ""
+msgid "Remove the age confirmation?"
+msgstr "Κατάργηση της επιβεβαίωσης ηλικίας;"
 
 #. Error under the "Quote on the wall" field when the quote has invisible characters, text direction controls or stacked accent marks.
 #: src/features/premium/components/operator_pass/OperatorPassWallQuoteField.tsx
@@ -32211,12 +31964,6 @@ msgstr "Επιστροφή κατά {defaultSeekAmount} δευτερόλεπτα
 #: src/features/app/components/setup/SetupTokenStep.tsx
 msgid "rexctl printed the token when it finished. Run this on your server to show it again."
 msgstr "Το rexctl εμφάνισε το διακριτικό όταν ολοκληρώθηκε. Εκτελέστε αυτό στον διακομιστή σας για να εμφανιστεί ξανά."
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Rhode Island"
-msgstr "Ρόουντ Άιλαντ"
 
 #. Card alignment option that aligns content to the right.
 #: src/features/ui/card_alignment_controls/CardAlignmentControls.tsx
@@ -33915,9 +33662,16 @@ msgid "Sent"
 msgstr "Στάλθηκε"
 
 #. DM list row preview text when the most recent message has only attachments.
+#. Notification body for a message with a file in an 18+ channel. The file name and caption are not shown.
 #: src/features/channel/components/direct_message/DMListItem.tsx
+#: src/features/notification/utils/MessageNotificationPreview.ts
 msgid "Sent an attachment"
 msgstr "Έστειλε ένα συνημμένο"
+
+#. Notification body for a message with an image, video, GIF or sticker in an 18+ channel. The media and its caption are not shown.
+#: src/features/notification/utils/MessageNotificationPreview.ts
+msgid "Sent an image"
+msgstr "Έστειλε μια εικόνα"
 
 #. Settings section label for gifts that were sent and not claimed yet.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
@@ -36194,18 +35948,6 @@ msgstr "Ποιότητα πηγής"
 msgid "Sourcemaps"
 msgstr "Χάρτες πηγής"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "South Carolina"
-msgstr "Νότια Καρολίνα"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "South Dakota"
-msgstr "Νότια Ντακότα"
-
 #. Keyboard shortcut keycap label for the spacebar. Use a compact key name.
 #: src/features/input/utils/KeybindUtils.ts
 #: src/features/ui/keybind_hint/KeybindHint.tsx
@@ -37947,12 +37689,6 @@ msgstr "Οι προσωρινές προσκλήσεις απαιτούν ζων
 msgid "Temporary membership"
 msgstr "Προσωρινή ιδιότητα μέλους"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Tennessee"
-msgstr "Τενεσί"
-
 #. Developer control label for the terms-acceptance banner.
 #: src/features/devtools/components/NagbarControls.ts
 msgid "Terms acceptance nagbar"
@@ -37966,12 +37702,6 @@ msgstr "Όροι παροχής υπηρεσιών"
 #: src/features/user/components/settings_utils/search_index/EmbedDebuggerIndex.ts
 msgid "Test URL unfurls and rendered embeds"
 msgstr "Δοκιμή προεπισκοπήσεων URL και αποδιδόμενων ενσωματώσεων"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Texas"
-msgstr "Τέξας"
 
 #. Channel type chip label for a text channel.
 #. Channel type option in the create channel modal.
@@ -43054,12 +42784,6 @@ msgstr "Χρήση της πραγματικής κατάστασης"
 msgid "Using actual verification state"
 msgstr "Χρήση της πραγματικής κατάστασης επαλήθευσης"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Utah"
-msgstr "Γιούτα"
-
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 msgid "Value"
@@ -43216,12 +42940,6 @@ msgstr "Επαλήθευση αρχείων…"
 #: src/features/auth/components/pages/ResetPasswordPage.tsx
 msgid "Verifying your reset link…"
 msgstr "Επαλήθευση του συνδέσμου επαναφοράς…"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Vermont"
-msgstr "Βερμόντ"
 
 #. Field label in the theme details modal in Settings > Themes.
 #: src/features/theme_settings/components/ThemeDetailsModal.tsx
@@ -43602,12 +43320,6 @@ msgstr "Βλέπετε αυτήν τη σκηνή"
 #: src/features/app/components/setup/SetupBrandingFields.tsx
 msgid "Violet"
 msgstr "Μωβ"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Virginia"
-msgstr "Βιρτζίνια"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -43990,12 +43702,6 @@ msgstr "Αφύπνιση"
 msgid "Warning"
 msgstr "Προειδοποίηση"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Washington"
-msgstr "Ουάσιγκτον"
-
 #. Compact button label on a participant tile. Joins / opens the remote screen share.
 #: src/features/voice/components/voice_participant_tile/shared.ts
 msgid "Watch"
@@ -44155,20 +43861,20 @@ msgstr "Δεν ήταν δυνατή η ανάγνωση του αρχείου C
 msgid "We couldn't read this theme. It may be corrupted or invalid."
 msgstr "Δεν μπορέσαμε να διαβάσουμε αυτό το θέμα. Ενδέχεται να είναι κατεστραμμένο ή μη έγκυρο."
 
-#. Error shown when removing the mature content unlock from the Fluxer app fails.
+#. Error shown when removing the age confirmation from the Fluxer app fails.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "We couldn't remove the app unlock. Please try again."
-msgstr ""
+msgid "We couldn't remove the age confirmation. Please try again."
+msgstr "Δεν ήταν δυνατή η κατάργηση της επιβεβαίωσης ηλικίας. Δοκιμάστε ξανά."
 
 #. Error message after saving a theme failed in Settings > Themes or the quick CSS editor window.
 #: src/features/theme_settings/utils/ThemeSettingsErrorModal.ts
 msgid "We couldn't save that theme."
 msgstr "Δεν καταφέραμε να αποθηκεύσουμε αυτό το θέμα."
 
-#. Body of the confirmation shown before removing the mature content unlock from the Fluxer app for iPhone, iPad or Android. App Attest is an Apple product name and stays in English.
+#. Body of the confirmation shown before removing the age confirmation from the Fluxer app for iPhone, iPad or Android. App Attest is an Apple product name and stays in English.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. If this is how you unlocked mature content, 18+ content in the UK and Brazil stays locked until you unlock it again in the app. The app may unlock it again later if your Apple or Google account still shares this with Fluxer."
-msgstr ""
+msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The app may confirm your age again later if your Apple or Google account still shares this with Fluxer."
+msgstr "Διαγράφουμε ό,τι κοινοποίησε ο λογαριασμός σας Apple ή Google, την ώρα που το λάβαμε και τα κλειδιά App Attest για τις συσκευές Apple σας. Τα πολυμέσα στα κανάλια 18+ μπορεί να θολώνουν ξανά μέχρι να κάνετε κλικ σε αυτά. Η εφαρμογή μπορεί να επιβεβαιώσει ξανά την ηλικία σας αργότερα, αν ο λογαριασμός σας Apple ή Google εξακολουθεί να το κοινοποιεί στο Fluxer."
 
 #. Modal body for existing-subscription block. Directs the user to the billing portal and addresses the just-paid race case. Keep plain and reassuring.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
@@ -44573,12 +44279,6 @@ msgstr "Καλώς ήρθατε, {username}. Χαιρόμαστε που σας 
 msgid "Welcome! Let's set up your profile"
 msgstr "Καλώς ήρθατε! Ας ρυθμίσουμε το προφίλ σας"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "West Virginia"
-msgstr "Δυτική Βιρτζίνια"
-
 #. Accessible name of the slideshow on the left side of the Operator Pass checkout dialog, which shows what comes with the pass one slide at a time. Operator Pass is a product name and stays untranslated. Never use a word that means bonus, perks, gift, included or free.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcase.tsx
 msgid "What comes with the {operatorPassName}"
@@ -44922,12 +44622,6 @@ msgstr ""
 msgid "Wipe every message you've sent here on the way out. Can't be undone."
 msgstr "Διαγραφή όλων των μηνυμάτων που έχετε στείλει εδώ κατά την αποχώρηση. Δεν μπορεί να αναιρεθεί."
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Wisconsin"
-msgstr "Ουισκόνσιν"
-
 #: src/features/user/components/modals/tabs/my_profile_tab/AvatarUploader.tsx
 msgid "With {PREMIUM_PRODUCT_NAME}, you can use animated avatars ({ANIMATED_AVATAR_FORMATS}) and profile banners, and unlock many other {PREMIUM_PRODUCT_NAME} perks."
 msgstr "Με το {PREMIUM_PRODUCT_NAME}, μπορείτε να χρησιμοποιείτε κινούμενες εικόνες προφίλ ({ANIMATED_AVATAR_FORMATS}) και banner προφίλ, και να ξεκλειδώσετε πολλά άλλα προνόμια του {PREMIUM_PRODUCT_NAME}."
@@ -45071,12 +44765,6 @@ msgstr "Γράψτε το περιεχόμενό σας εδώ. Αυτό το π
 #: src/features/theme_settings/components/QuickCssSection.tsx
 msgid "Write your own CSS to change anything in the app. The editor stays open while you use the app, and your CSS never applies to the editor itself, so you can always fix CSS that breaks the app."
 msgstr "Γράψτε το δικό σας CSS για να αλλάξετε οτιδήποτε στην εφαρμογή. Ο επεξεργαστής μένει ανοιχτός όσο χρησιμοποιείτε την εφαρμογή και το CSS σας δεν εφαρμόζεται ποτέ στον ίδιο τον επεξεργαστή, οπότε μπορείτε πάντα να διορθώσετε CSS που χαλάει την εφαρμογή."
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Wyoming"
-msgstr "Ουαϊόμινγκ"
 
 #. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/DateOfBirthField.tsx
@@ -45924,11 +45612,6 @@ msgstr "Συνδέεστε με αυτό το όνομα χρήστη. Επιλ�
 msgid "You signed in to a different account. Sign in with the account you're using here."
 msgstr "Συνδεθήκατε σε διαφορετικό λογαριασμό. Συνδεθείτε με τον λογαριασμό που χρησιμοποιείτε εδώ."
 
-#. Helper text under "Mature content unlocked in the Fluxer app" in the sensitive content settings.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "You unlocked mature content in the Fluxer app for iPhone, iPad or Android, where your Apple or Google account confirmed that you're an adult. This lets you see 18+ content in the UK and Brazil. It doesn't change your date of birth."
-msgstr ""
-
 #. Voice chat status tooltip for the current user. A moderator deafened them so they cannot hear voice chat.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "You were deafened by moderators"
@@ -46369,6 +46052,11 @@ msgstr "Η ενέργειά σας δεν ολοκληρώθηκε επειδή 
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "Your answers"
 msgstr "Οι απαντήσεις σας"
+
+#. Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
+msgid "Your Apple or Google account confirmed in the Fluxer app that you're an adult. This doesn't change your date of birth."
+msgstr "Ο λογαριασμός σας Apple ή Google επιβεβαίωσε στην εφαρμογή Fluxer ότι είστε ενήλικας. Αυτό δεν αλλάζει την ημερομηνία γέννησής σας."
 
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Your application is pending review. You can still update your listing details or withdraw the application."
@@ -46829,11 +46517,6 @@ msgstr "Το κιτ ανάκτησής σας"
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Your refund has been issued. It can take a few business days before you see the money."
 msgstr "Η επιστροφή χρημάτων σας εκδόθηκε. Μπορεί να χρειαστούν μερικές εργάσιμες ημέρες μέχρι να δείτε τα χρήματα."
-
-#. Short label in the region display names. Keep it concise.
-#: src/features/user/utils/UserGeo.ts
-msgid "your region"
-msgstr "η περιοχή σας"
 
 #. Plutonium subscription card text shown while a failed renewal payment is being retried. {graceDate} is a date already formatted and localized by code; never write a date into the translation.
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionDescription.tsx

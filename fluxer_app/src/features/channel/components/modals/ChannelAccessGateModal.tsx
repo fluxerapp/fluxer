@@ -15,10 +15,8 @@ import {
 	PROCEED_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {getDefaultContentWarningText} from '@app/features/messaging/utils/ContentWarningUtils';
-import {getEffectiveMatureContentGeoContext} from '@app/features/moderation/utils/MatureContentGeoUtils';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
-import {getRegionDisplayName} from '@app/features/user/utils/UserGeo';
 import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -36,11 +34,6 @@ const CATEGORY_CONTENT_WARNING_DESCRIPTOR = msg({
 const CHANNEL_CONTENT_WARNING_DESCRIPTOR = msg({
 	message: 'Channel content warning',
 	comment: 'Title in a modal shown before opening a channel with a custom content warning.',
-});
-const MATURE_CONTENT_REGION_UNAVAILABLE_DESCRIPTOR = msg({
-	message: 'Due to mature content laws in {regionName}, this content is not available from here.',
-	comment:
-		'Body in the channel gate modal for regions where local law blocks mature content. {regionName} is a localized place name.',
 });
 const MATURE_COMMUNITY_UNAVAILABLE_DESCRIPTOR = msg({
 	message: 'This mature community is not available to your account.',
@@ -116,10 +109,7 @@ export const ChannelAccessGateModal = observer(
 		const isVoiceChannel = channel != null && isGuildVoiceLikeChannelType(channel.type);
 		const isLinkChannel = channel?.type === ChannelTypes.GUILD_LINK;
 		const title = useMemo(() => {
-			if (
-				reason === MatureContentGateReason.GEO_RESTRICTED ||
-				reason === MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED
-			) {
+			if (reason === MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED) {
 				return i18n._(MATURE_CONTENT_DESCRIPTOR);
 			}
 			if (resolved.effectiveMatureContent) {
@@ -134,11 +124,6 @@ export const ChannelAccessGateModal = observer(
 			return i18n._(CHANNEL_CONTENT_WARNING_DESCRIPTOR);
 		}, [i18n.locale, reason, resolved.effectiveMatureContent, resolved.scope]);
 		const body = useMemo(() => {
-			if (reason === MatureContentGateReason.GEO_RESTRICTED) {
-				const {countryCode, regionCode} = getEffectiveMatureContentGeoContext();
-				const regionName = getRegionDisplayName(i18n, countryCode ?? undefined, regionCode ?? undefined);
-				return i18n._(MATURE_CONTENT_REGION_UNAVAILABLE_DESCRIPTOR, {regionName});
-			}
 			if (reason === MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED) {
 				if (resolved.scope === 'guild') {
 					return i18n._(MATURE_COMMUNITY_UNAVAILABLE_DESCRIPTOR);

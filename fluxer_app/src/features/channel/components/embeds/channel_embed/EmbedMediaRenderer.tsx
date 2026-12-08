@@ -36,7 +36,11 @@ const EmbedMediaRendererInner: FC<EmbedMediaRendererProps> = observer(
 					ringClassName={mediaFocusRingClass}
 					data-flx="channel.embeds.embed.embed-media-renderer-inner.focus-ring"
 				>
-					<EmbedYouTube embed={embed} data-flx="channel.embeds.embed.embed-media-renderer-inner.embed-you-tube" />
+					<EmbedYouTube
+						embed={embed}
+						channelId={message.channelId}
+						data-flx="channel.embeds.embed.embed-media-renderer-inner.embed-you-tube"
+					/>
 				</FocusRing>
 			);
 		}

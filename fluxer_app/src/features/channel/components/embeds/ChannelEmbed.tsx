@@ -208,7 +208,7 @@ export const Embed: FC<EmbedProps> = observer((props: EmbedProps) => {
 			if (getUrlHostname(embed.provider?.url) === 'www.youtube.com') {
 				return wrapMediaOnlyEmbed(
 					<FocusRing within ringClassName={mediaFocusRingClass} data-flx="channel.embeds.embed.focus-ring--2">
-						<EmbedYouTube embed={embed} data-flx="channel.embeds.embed.embed-you-tube" />
+						<EmbedYouTube embed={embed} channelId={message.channelId} data-flx="channel.embeds.embed.embed-you-tube" />
 					</FocusRing>,
 				);
 			}

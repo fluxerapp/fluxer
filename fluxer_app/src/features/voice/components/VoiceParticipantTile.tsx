@@ -5,6 +5,7 @@ import {LongPressable} from '@app/features/app/components/LongPressable';
 import Channels from '@app/features/channel/state/Channels';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import {shouldBlurMatureMediaForRegion} from '@app/features/moderation/utils/MatureMediaRegion';
 import Permission from '@app/features/permissions/state/Permission';
 import type {VoiceParticipantMenuSource} from '@app/features/ui/action_menu/items/VoiceParticipantMenuTypes';
 import {STREAM_VOLUME_DESCRIPTOR} from '@app/features/ui/action_menu/items/voice_participant_menu_data/shared';
@@ -360,7 +361,14 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	const {viewerUsers, spectatorEntries} = useStreamSpectators(isScreenShare ? streamKey : '', userId);
 	const isCameraTile = isCameraSource(trackRef.source);
 	const isMirroredOwnCamera = isCameraTile && isLocalParticipant && VoiceSettings.mirrorCamera;
-	const cameraLocallyDisabled = callId !== '' && isCameraTile && CallMediaPrefs.isVideoDisabled(callId, identity);
+	const hidesMatureCamera =
+		callId !== '' &&
+		isCameraTile &&
+		userId !== currentUser?.id &&
+		shouldBlurMatureMediaForRegion(channelId) &&
+		(CallMediaPrefs.isVideoDisabled(callId, identity) || !CallMediaPrefs.hasVideoPref(callId, identity));
+	const cameraLocallyDisabled =
+		hidesMatureCamera || (callId !== '' && isCameraTile && CallMediaPrefs.isVideoDisabled(callId, identity));
 	const screenSharePublicationMigrationVersion = ScreenSharePublicationMigration.version;
 	const publication = useMemo(() => {
 		if (isTrackReference(trackRef)) return trackRef.publication as RemoteTrackPublication | undefined;
@@ -869,9 +877,13 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 			e.stopPropagation();
 			if (isOwnCameraHidden) {
 				VoiceSettingsCommands.update({showMyOwnCamera: true});
+				return;
+			}
+			if (hidesMatureCamera) {
+				MediaEngine.setLocalVideoDisabled(identity, false);
 			}
 		},
-		[isOwnCameraHidden],
+		[hidesMatureCamera, identity, isOwnCameraHidden],
 	);
 	const handleMouseEnter = useCallback(() => {
 		if (isFocusPresentationTile || !previewEnabled) return;
@@ -1131,7 +1143,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 							</div>
 						</div>
 					)}
-					{isOwnCameraHidden && !isFocusedPlaceholderTile && (
+					{(isOwnCameraHidden || hidesMatureCamera) && !isFocusedPlaceholderTile && (
 						<FeedHiddenOverlay
 							message={i18n._(CAMERA_HIDDEN_DESCRIPTOR)}
 							buttonLabel={i18n._(SHOW_CAMERA_DESCRIPTOR)}
@@ -1244,7 +1256,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 								/>
 							</div>
 						)}
-					{cameraLocallyDisabled && !isOwnCameraHidden && !isFocusedPlaceholderTile && (
+					{cameraLocallyDisabled && !isOwnCameraHidden && !hidesMatureCamera && !isFocusedPlaceholderTile && (
 						<div
 							className={styles.videoDisabledOverlay}
 							data-flx="voice.voice-participant-tile.voice-participant-tile-inner.video-disabled-overlay"

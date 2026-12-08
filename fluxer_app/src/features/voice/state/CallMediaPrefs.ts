@@ -10,7 +10,7 @@ class CallMediaPrefs {
 	private byCall: Record<string, CallScopedPrefs> = {};
 
 	constructor() {
-		makeAutoObservable(this, {isVideoDisabled: false}, {autoBind: true});
+		makeAutoObservable(this, {isVideoDisabled: false, hasVideoPref: false}, {autoBind: true});
 	}
 
 	private ensure(callId: string): CallScopedPrefs {
@@ -19,6 +19,10 @@ class CallMediaPrefs {
 
 	isVideoDisabled(callId: string, identity: string): boolean {
 		return !!this.byCall[callId]?.disabledVideoByIdentity[identity];
+	}
+
+	hasVideoPref(callId: string, identity: string): boolean {
+		return this.byCall[callId]?.disabledVideoByIdentity[identity] !== undefined;
 	}
 
 	setVideoDisabled(callId: string, identity: string, disabled: boolean): void {

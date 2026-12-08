@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
+import {shouldBlurMatureMediaForRegion} from '@app/features/moderation/utils/MatureMediaRegion';
 import Users from '@app/features/user/state/Users';
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
 import {getStreamKey, parseStreamKey} from '@app/features/voice/components/StreamKeys';
@@ -511,6 +512,34 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds}: UseVoice
 			CallMediaPrefs.setVideoDisabled(callId, identity, disabled);
 		}
 	}, [cameraTracksAll, VoiceSettings.showMyOwnCamera, localConnectionId]);
+	const blursMatureCameras = shouldBlurMatureMediaForRegion(channel.id);
+	const autoHiddenCamerasRef = useRef({callId: '', identities: new Set<string>()});
+	useEffect(() => {
+		const callId = MediaEngine.connectionId ?? '';
+		const currentUserId = Users.currentUser?.id;
+		const autoHidden = autoHiddenCamerasRef.current;
+		if (autoHidden.callId !== callId) {
+			autoHidden.callId = callId;
+			autoHidden.identities.clear();
+		}
+		if (!callId || !currentUserId) return;
+		if (!blursMatureCameras) {
+			for (const identity of autoHidden.identities) {
+				if (CallMediaPrefs.isVideoDisabled(callId, identity)) MediaEngine.setLocalVideoDisabled(identity, false);
+			}
+			autoHidden.identities.clear();
+			return;
+		}
+		for (const tr of cameraTracksAll) {
+			if (!isTrackReference(tr)) continue;
+			if (asVoiceTrackSource(tr.source) !== VoiceTrackSource.Camera) continue;
+			const identity = tr.participant.identity || '';
+			if (!identity || identity.startsWith(`user_${currentUserId}_`)) continue;
+			if (CallMediaPrefs.hasVideoPref(callId, identity)) continue;
+			MediaEngine.setLocalVideoDisabled(identity, true);
+			autoHidden.identities.add(identity);
+		}
+	}, [blursMatureCameras, cameraTracksAll]);
 	useEffect(() => {
 		if (showMyOwnScreenShare || !localConnectionId || !pinnedParticipantIdentity) return;
 		if (pinnedParticipantSource !== VoiceTrackSource.ScreenShare) return;

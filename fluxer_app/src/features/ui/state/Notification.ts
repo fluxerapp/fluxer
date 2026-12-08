@@ -19,7 +19,10 @@ import * as MessageUtils from '@app/features/messaging/utils/MessageUtils';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {startAccountEngineNotifications} from '@app/features/notification/utils/AccountEngineNotifications';
-import {buildMessageNotificationBody} from '@app/features/notification/utils/MessageNotificationPreview';
+import {
+	buildDesktopNotificationBody,
+	buildMessageNotificationBody,
+} from '@app/features/notification/utils/MessageNotificationPreview';
 import {getNotificationIconURL} from '@app/features/notification/utils/NotificationIconURL';
 import {clearChannelNotifications, trackNotification} from '@app/features/notification/utils/NotificationTracker';
 import * as NotificationUtils from '@app/features/notification/utils/NotificationUtils';
@@ -337,7 +340,7 @@ class NotificationState {
 				break;
 			}
 		}
-		const body = buildMessageNotificationBody(data.messageRecord, i18n);
+		const body = buildDesktopNotificationBody(data.messageRecord, i18n);
 		const notificationUrl =
 			channel.guildId && channel.guildId !== ME
 				? Routes.channelMessage(channel.guildId, channel.id, message.id)

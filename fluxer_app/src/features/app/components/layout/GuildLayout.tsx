@@ -418,10 +418,7 @@ export const GuildLayout = observer(({children}: {children: React.ReactNode}) =>
 		nagbarState.forceGuildMfaRequirement,
 		nagbarState.forceHideGuildMfaRequirement,
 	]);
-	const guildLevelGateReason = guild
-		? GuildMatureContentAgree.getGuildLevelGateReason(guild.id)
-		: MatureContentGateReason.NONE;
-	const showGuildLevelGate = guildLevelGateReason !== MatureContentGateReason.NONE;
+	const showGuildLevelGate = guild ? GuildMatureContentAgree.isGuildClosedToViewer(guild.id) : false;
 	const topNagbarCount = useContext(TopNagbarContext);
 	const maxVisibleNagbars = 2;
 	const showGuildPreviewNagbar = guild?.visiting === true;
@@ -559,7 +556,7 @@ export const GuildLayout = observer(({children}: {children: React.ReactNode}) =>
 					<div className={styles.guildMainContent} data-flx="app.guild-layout.guild-main-content--2">
 						<MatureContentChannelGate
 							guildId={guild.id}
-							reason={guildLevelGateReason}
+							reason={MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED}
 							scope="guild"
 							data-flx="app.guild-layout.mature-content-channel-gate"
 						/>
@@ -683,7 +680,7 @@ export const GuildLayout = observer(({children}: {children: React.ReactNode}) =>
 						<div className={styles.guildMainContent} data-flx="app.guild-layout.guild-main-content--7">
 							<MatureContentChannelGate
 								guildId={guild.id}
-								reason={guildLevelGateReason}
+								reason={MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED}
 								scope="guild"
 								data-flx="app.guild-layout.mature-content-channel-gate--2"
 							/>
