@@ -401,8 +401,8 @@ const GuildDiscoveryTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 								className={styles.warningText}
 								data-flx="guild.guild-tabs.guild-discovery-tab.mature-content-warning-text"
 							>
-								<Trans comment="Warning in the Explore tab in community settings. 'Mature content' is the label of the setting in the Moderation tab.">
-									This community has "Mature content" turned on, so it isn't shown in Explore.
+								<Trans comment="Warning in the Explore tab in community settings. '18+ community' is the label of the switch in the Moderation tab.">
+									"18+ community" is turned on in the Moderation tab. 18+ communities aren't shown in Explore.
 								</Trans>
 							</p>
 						</div>
