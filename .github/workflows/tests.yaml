@@ -128,7 +128,7 @@ jobs:
             rust-${{ runner.os }}-${{ hashFiles('fluxer_media_proxy/tools/install-native-deps.sh') }}-
 
       - name: Install cargo-deny
-        run: cargo install cargo-deny --version 0.20.2 --locked
+        run: cargo install cargo-deny --version 0.22.3 --locked
 
       - name: Check Rust dependencies
         run: cargo deny --locked check -D warnings

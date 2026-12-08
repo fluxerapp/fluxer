@@ -597,11 +597,9 @@ export function __resetLibfluxcoreWasmForMemoryPressure() {
     wasmModule = undefined;
     wasmInstance = undefined;
     wasm = undefined;
+    __wbg_init_promise = undefined;
     cachedDataViewMemory0 = null;
     cachedUint8ArrayMemory0 = null;
-    heap = new Array(1024).fill(undefined);
-    heap.push(undefined, null, true, false);
-    heap_next = heap.length;
     numBytesDecoded = 0;
 }
 "#;
