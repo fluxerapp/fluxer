@@ -181,6 +181,17 @@ function resolveSubscriptionProvider(
 	return stripeEnd ? 'stripe' : null;
 }
 
+function subscriptionAcceptsPaymentMethod(
+	subscription: Stripe.Subscription,
+	paymentMethod: string | Stripe.PaymentMethod | null | undefined,
+): boolean {
+	const allowedTypes = subscription.payment_settings?.payment_method_types;
+	if (!allowedTypes) {
+		return true;
+	}
+	return typeof paymentMethod === 'object' && paymentMethod !== null && allowedTypes.includes(paymentMethod.type);
+}
+
 function mapPaymentMethod(row: BillingPaymentMethodRow): PremiumBillingPaymentMethodResponse {
 	return {
 		id: row.provider_id,
@@ -456,7 +467,8 @@ export class PremiumStateService {
 		if (
 			subscription &&
 			customerDefaultPaymentMethodId &&
-			customerDefaultPaymentMethodId !== subscriptionDefaultPaymentMethodId
+			customerDefaultPaymentMethodId !== subscriptionDefaultPaymentMethodId &&
+			subscriptionAcceptsPaymentMethod(subscription, customer.invoice_settings?.default_payment_method)
 		) {
 			subscription = await this.stripe.subscriptions.update(subscription.id, {
 				default_payment_method: customerDefaultPaymentMethodId,
