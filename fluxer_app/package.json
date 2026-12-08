@@ -269,5 +269,5 @@
 		"typed-css-modules": "catalog:",
 		"typescript": "catalog:ts7"
 	},
-	"packageManager": "pnpm@11.29.0"
+	"packageManager": "pnpm@11.27.0"
 }
