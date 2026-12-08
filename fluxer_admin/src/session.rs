@@ -8,11 +8,15 @@ use axum::{
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use hmac::{Hmac, KeyInit, Mac};
 use rand::RngExt;
+use ring::{aead, hkdf};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 type HmacSha256 = Hmac<Sha256>;
+
+const SESSION_COOKIE_PREFIX: &str = "v2.";
+const SESSION_KEY_INFO: &[u8] = b"fluxer-admin-session-v2";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Session {
@@ -24,7 +28,15 @@ pub struct Session {
     pub created_at: u64,
 }
 
-pub fn create_session(user_id: &str, access_token: &str, secret_key: &str) -> String {
+fn session_key(secret_key: &str) -> aead::LessSafeKey {
+    let prk = hkdf::Salt::new(hkdf::HKDF_SHA256, &[]).extract(secret_key.as_bytes());
+    let okm = prk
+        .expand(&[SESSION_KEY_INFO], &aead::AES_256_GCM)
+        .expect("HKDF-SHA256 can produce an AES-256-GCM key");
+    aead::LessSafeKey::new(aead::UnboundKey::from(okm))
+}
+
+pub fn create_session(user_id: &str, access_token: &str, config: &AdminConfig) -> String {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("system clock before Unix epoch")
@@ -34,16 +46,36 @@ pub fn create_session(user_id: &str, access_token: &str, secret_key: &str) -> St
         access_token: access_token.to_owned(),
         created_at: now,
     };
-    let json = serde_json::to_string(&session).expect("session serialization cannot fail");
-    let encoded = URL_SAFE_NO_PAD.encode(json.as_bytes());
-    sign_data(&encoded, secret_key)
+    let mut sealed = serde_json::to_vec(&session).expect("session serialization cannot fail");
+    let nonce: [u8; aead::NONCE_LEN] = rand::rng().random();
+    session_key(&config.secret_key_base)
+        .seal_in_place_append_tag(
+            aead::Nonce::assume_unique_for_key(nonce),
+            aead::Aad::from(SESSION_COOKIE_NAME.as_bytes()),
+            &mut sealed,
+        )
+        .expect("AES-256-GCM sealing of a session cannot fail");
+    let mut cookie = nonce.to_vec();
+    cookie.extend_from_slice(&sealed);
+    format!("{SESSION_COOKIE_PREFIX}{}", URL_SAFE_NO_PAD.encode(cookie))
 }
 
 pub fn parse_session(cookie_value: &str, config: &AdminConfig) -> Option<Session> {
-    let data = verify_signature(cookie_value, &config.secret_key_base)?;
-    let decoded_bytes = URL_SAFE_NO_PAD.decode(data.as_bytes()).ok()?;
-    let decoded_str = String::from_utf8(decoded_bytes).ok()?;
-    let session: Session = serde_json::from_str(&decoded_str).ok()?;
+    let encoded = cookie_value.strip_prefix(SESSION_COOKIE_PREFIX)?;
+    let decoded = URL_SAFE_NO_PAD.decode(encoded.as_bytes()).ok()?;
+    if decoded.len() < aead::NONCE_LEN {
+        return None;
+    }
+    let (nonce, sealed) = decoded.split_at(aead::NONCE_LEN);
+    let mut sealed = sealed.to_vec();
+    let plain = session_key(&config.secret_key_base)
+        .open_in_place(
+            aead::Nonce::try_assume_unique_for_key(nonce).ok()?,
+            aead::Aad::from(SESSION_COOKIE_NAME.as_bytes()),
+            &mut sealed,
+        )
+        .ok()?;
+    let session: Session = serde_json::from_slice(plain).ok()?;
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("system clock before Unix epoch")

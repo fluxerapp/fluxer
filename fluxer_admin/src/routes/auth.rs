@@ -435,8 +435,7 @@ async fn finish_admin_sign_in(state: &AppState, user_id: &str, access_token: &st
         return oauth_finish_response(status, &format!("{base}/login?error={code}"), &[]);
     }
 
-    let session_cookie_value =
-        session::create_session(user_id, access_token, &config.secret_key_base);
+    let session_cookie_value = session::create_session(user_id, access_token, config);
     let secure = if config.secure_cookies() {
         "; Secure"
     } else {
