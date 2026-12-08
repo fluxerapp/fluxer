@@ -52,6 +52,7 @@ import {
 	LazyCompactVoiceCallStreamHeaderInfo,
 	LazyVoiceCallView,
 } from '@app/features/voice/components/LazyVoiceComponents';
+import {PoppedOutBar} from '@app/features/voice/components/popout/PoppedOutBar';
 import {StageChatPanel} from '@app/features/voice/components/stage/StageChatPanel';
 import {StageHeader} from '@app/features/voice/components/stage/StageHeader';
 import {StageRequestsPanel} from '@app/features/voice/components/stage/StageRequests';
@@ -62,6 +63,7 @@ import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useCompactCallExpansionState} from '@app/features/voice/hooks/useCompactCallExpansionState';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
 import {getGuildVoiceCallExpansionKey} from '@app/features/voice/state/CompactVoiceCallHeight';
+import PopoutWindowManager from '@app/features/voice/state/PopoutWindowManager';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import StagePanel from '@app/features/voice/state/StagePanel';
 import StageStartDraft from '@app/features/voice/state/StageStartDraft';
@@ -248,6 +250,12 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			(room || channel?.isStage()) &&
 			!StageStartDraft.hidesStage(channelId),
 	);
+	const showPoppedOutChat =
+		isConnectedToThisChannel &&
+		!isMobileLayout &&
+		channel != null &&
+		Permission.can(Permissions.VIEW_CHANNEL | Permissions.READ_MESSAGE_HISTORY, channel) &&
+		PopoutWindowManager.isCallPopoutOpenForChannel(channelId);
 	const threadPanelState = useThreadPanelState(channel);
 	const threadPanelOpen = threadPanelState.thread != null || threadPanelState.createMessageId !== undefined;
 	const matureContentGateReason = GuildMatureContentAgree.getGateReason({channelId, guildId});
@@ -327,10 +335,11 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 		return ComponentBus.subscribe('COMPACT_VOICE_CALL_EXPANSION_TOGGLE', (payload?: unknown) => {
 			const {channelId: targetChannelId} = (payload ?? {}) as {channelId?: string};
 			if (targetChannelId && targetChannelId !== channelId) return false;
+			if (showPoppedOutChat) return false;
 			handleToggleVoiceTextCallExpanded();
 			return true;
 		});
-	}, [channelId, handleToggleVoiceTextCallExpanded, isVoiceChannel]);
+	}, [channelId, handleToggleVoiceTextCallExpanded, isVoiceChannel, showPoppedOutChat]);
 	useEffect(() => {
 		if (!isStageChannel || !guildId) return;
 		StageChannels.watchStage(guildId, channelId);
@@ -544,7 +553,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 				data-flx="channel.channel-view.guild-channel-view.compact-voice-call-header-supplement.compact-voice-call-stream-header-info"
 			/>
 		) : null;
-		if (showVoiceCallFullscreenView) {
+		if (showVoiceCallFullscreenView && !showPoppedOutChat) {
 			return (
 				<div
 					className={clsx(styles.voiceChannelContainer, styles.voiceChannelFullscreenShell)}
@@ -582,7 +591,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 				/>
 			);
 		}
-		if (isStageChannel && !isMobileLayout) {
+		if (isStageChannel && !isMobileLayout && !showPoppedOutChat) {
 			const stagePanel = chatRevealRequested ? 'chat' : StagePanel.get(channel.id);
 			return (
 				<ChannelViewScaffold
@@ -639,12 +648,13 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 				/>
 			);
 		}
-		const stageHeaderVisible = isStageChannel && isVoiceTextCallExpanded;
+		const isCallSurfaceExpanded = isVoiceTextCallExpanded && !showPoppedOutChat;
+		const stageHeaderVisible = isStageChannel && isCallSurfaceExpanded;
 		return (
 			<ChannelViewScaffold
 				className={clsx(
 					styles.channelGridVoiceCallActive,
-					isVoiceTextCallExpanded && styles.channelGridVoiceCallExpanded,
+					isCallSurfaceExpanded && styles.channelGridVoiceCallExpanded,
 					stageHeaderVisible && styles.stageGrid,
 				)}
 				voiceTextSplitView={isVoiceTextSplitView}
@@ -653,8 +663,8 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 						ref={voiceCallChromeRef}
 						className={clsx(
 							styles.voiceActiveHeaderWrapper,
-							isConnectedToThisChannel && styles.voiceActiveHeaderWrapperOverlay,
-							isVoiceTextCallExpanded && styles.voiceActiveHeaderWrapperExpanded,
+							isConnectedToThisChannel && !showPoppedOutChat && styles.voiceActiveHeaderWrapperOverlay,
+							isCallSurfaceExpanded && styles.voiceActiveHeaderWrapperExpanded,
 						)}
 						data-voice-call-header-pinned={isVoiceCallChromePinned ? 'true' : undefined}
 						data-voice-text-split-view={isVoiceTextSplitView ? 'true' : undefined}
@@ -675,28 +685,36 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 								onSearchSubmit={handleSearchSubmit}
 								onSearchClose={handleSearchClose}
 								isSearchResultsOpen={isSearchActive}
-								forceVoiceCallStyle={true}
+								forceVoiceCallStyle={!showPoppedOutChat}
 								memberListDefaultHiddenForChannel={memberListDefaultHiddenForChannel}
-								onBackClick={isMobileLayout && !isVoiceTextCallExpanded ? handleOpenVoiceCallFromTextChat : undefined}
+								onBackClick={isMobileLayout && !isCallSurfaceExpanded ? handleOpenVoiceCallFromTextChat : undefined}
 								voiceCallHeaderSupplement={compactVoiceCallHeaderSupplement}
 								onVoiceCallChromePinChange={setIsVoiceCallChromePinnedByHeader}
 								data-flx="channel.channel-view.guild-channel-view.channel-header--2"
 							/>
 						)}
-						<ChannelCompactCallSurface
-							channel={channel}
-							isExpanded={isVoiceTextCallExpanded}
-							onToggleExpanded={handleToggleVoiceTextCallExpanded}
-							unreadCount={voiceTextUnreadCount}
-							mediaMode={isConnectedToThisChannel ? 'live' : 'placeholder'}
-							avatarFallback={!isConnectedToThisChannel ? voiceJoinEmptyState : undefined}
-							avatarFallbackFullBleed={!isConnectedToThisChannel}
-							audioOnly={!isConnectedToThisChannel}
-							hideControlBar={!isConnectedToThisChannel}
-							onFullscreenRequest={isConnectedToThisChannel ? handleOpenVoiceCallFullscreenView : undefined}
-							reserveHeaderChrome={isConnectedToThisChannel}
-							data-flx="channel.channel-view.guild-channel-view.channel-compact-call-surface--2"
-						/>
+						{showPoppedOutChat ? (
+							<PoppedOutBar
+								channelId={channel.id}
+								stage={isStageChannel}
+								data-flx="channel.channel-view.guild-channel-view.popped-out-bar"
+							/>
+						) : (
+							<ChannelCompactCallSurface
+								channel={channel}
+								isExpanded={isCallSurfaceExpanded}
+								onToggleExpanded={handleToggleVoiceTextCallExpanded}
+								unreadCount={voiceTextUnreadCount}
+								mediaMode={isConnectedToThisChannel ? 'live' : 'placeholder'}
+								avatarFallback={!isConnectedToThisChannel ? voiceJoinEmptyState : undefined}
+								avatarFallbackFullBleed={!isConnectedToThisChannel}
+								audioOnly={!isConnectedToThisChannel}
+								hideControlBar={!isConnectedToThisChannel}
+								onFullscreenRequest={isConnectedToThisChannel ? handleOpenVoiceCallFullscreenView : undefined}
+								reserveHeaderChrome={isConnectedToThisChannel}
+								data-flx="channel.channel-view.guild-channel-view.channel-compact-call-surface--2"
+							/>
+						)}
 					</div>
 				}
 				chatArea={
@@ -705,17 +723,17 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 							<Messages
 								key={channel.id}
 								channel={channel}
-								allowAutoAck={!isVoiceTextCallExpanded}
+								allowAutoAck={!isCallSurfaceExpanded}
 								data-flx="channel.channel-view.guild-channel-view.messages"
 							/>
 						}
-						textarea={renderChatArea(isVoiceTextCallExpanded)}
+						textarea={renderChatArea(isCallSurfaceExpanded)}
 						data-flx="channel.channel-view.guild-channel-view.channel-chat-layout"
 					/>
 				}
 				sidePanel={sidePanel}
 				showMemberListDivider={shouldRenderMemberList && !isSearchActive}
-				chatAreaInert={isVoiceTextCallExpanded}
+				chatAreaInert={isCallSurfaceExpanded}
 				data-flx="channel.channel-view.guild-channel-view.channel-grid-voice-call"
 			/>
 		);
