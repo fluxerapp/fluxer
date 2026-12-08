@@ -35,6 +35,13 @@
 	gap: 0.25rem;
 }
 
+.previewCard.collapsedGroup {
+	margin-inline: 0;
+	padding: 0;
+	overflow: hidden;
+	background-color: var(--background-secondary-lighter);
+}
+
 .previewCard:hover .actionButtons,
 .previewCard:focus-within .actionButtons {
 	display: flex;
