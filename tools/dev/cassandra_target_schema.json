@@ -1564,6 +1564,21 @@
 			"options": ""
 		},
 		{
+			"name": "banned_email_hashes",
+			"columns": [
+				{
+					"name": "email_hash",
+					"type": "text"
+				},
+				{
+					"name": "expires_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "(email_hash)",
+			"options": "default_time_to_live = 31536000"
+		},
+		{
 			"name": "blocklist_entries",
 			"columns": [
 				{

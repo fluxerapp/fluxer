@@ -7,6 +7,7 @@ import {
 	type SourceBlocklistType,
 	STAFF_BLOCKLIST_SOURCE,
 } from '@app/api/admin/AdminRepository';
+import {emailBanAuditMetadata} from '@app/api/admin/BannedEmailHash';
 import type {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {isIpBanExempt} from '@app/api/ban/IpBanExemptions';
@@ -481,7 +482,7 @@ export class AdminBanManagementService {
 			targetType: 'email',
 			action: 'ban_email',
 			auditLogReason,
-			metadata: new Map([['email', data.email]]),
+			metadata: emailBanAuditMetadata(data.email),
 		});
 	}
 
@@ -500,16 +501,17 @@ export class AdminBanManagementService {
 			targetType: 'email',
 			action: 'unban_email',
 			auditLogReason,
-			metadata: new Map([['email', data.email]]),
+			metadata: emailBanAuditMetadata(data.email),
 		});
 	}
 
-	async checkEmailBan(data: {email: string}): Promise<{
-		banned: boolean;
-	}> {
+	async checkEmailBan(data: {email: string}): Promise<{banned: boolean; expires_at?: string | null}> {
 		const {adminRepository} = this.deps;
-		const banned = await adminRepository.isEmailBanned(data.email);
-		return {banned};
+		const hashed = await adminRepository.findHashedEmailBan(data.email);
+		if (hashed) {
+			return {banned: true, expires_at: toIsoOrNull(hashed.expires_at)};
+		}
+		return {banned: await adminRepository.isEmailBanned(data.email)};
 	}
 
 	async addTrustedEmailDomain(data: {domain: string}, adminUserId: UserID, auditLogReason: string | null) {

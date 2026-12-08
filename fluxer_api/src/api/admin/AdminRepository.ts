@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {hashBannedEmail, isEmailDomainBan} from '@app/api/admin/BannedEmailHash';
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {isIpBanExempt} from '@app/api/ban/IpBanExemptions';
 import {ContentBlocklistCategory} from '@app/api/constants/ContentModeration';
@@ -11,21 +12,24 @@ import {
 	fetchOne,
 	upsertOne,
 } from '@app/api/database/CassandraQueryExecution';
-import type {
-	AdminAuditLogRow,
-	BannedAvatarHashRow,
-	BannedEmailRow,
-	BannedFileShaRow,
-	BannedIpRow,
-	BannedProfileSubstringRow,
-	BannedProfileSubstringScope,
-	BannedUrlDomainRow,
-	BannedUrlRow,
-	BlocklistEntryRow,
+import {
+	type AdminAuditLogRow,
+	BANNED_EMAIL_HASH_TTL_SECONDS,
+	type BannedAvatarHashRow,
+	type BannedEmailHashRow,
+	type BannedEmailRow,
+	type BannedFileShaRow,
+	type BannedIpRow,
+	type BannedProfileSubstringRow,
+	type BannedProfileSubstringScope,
+	type BannedUrlDomainRow,
+	type BannedUrlRow,
+	type BlocklistEntryRow,
 } from '@app/api/database/types/AdminArchiveTypes';
 import {
 	AdminAuditLogs,
 	BannedAvatarHashes,
+	BannedEmailHashes,
 	BannedEmails,
 	BannedFileShas,
 	BannedIps,
@@ -87,6 +91,9 @@ const IS_EMAIL_BANNED_QUERY = BannedEmails.select({
 	where: BannedEmails.where.in('email_lower', 'email_lowers'),
 });
 const LOAD_ALL_BANNED_EMAILS_QUERY = BannedEmails.select();
+const FETCH_BANNED_EMAIL_HASH_QUERY = BannedEmailHashes.select({
+	where: BannedEmailHashes.where.eq('email_hash'),
+});
 const LOAD_BLOCKLIST_ENTRIES_QUERY = BlocklistEntries.select({
 	where: BlocklistEntries.where.eq('list_type'),
 });
@@ -384,7 +391,17 @@ export class AdminRepository {
 		);
 	}
 
+	async findHashedEmailBan(email: string): Promise<BannedEmailHashRow | null> {
+		if (isEmailDomainBan(email)) {
+			return null;
+		}
+		return fetchOne<BannedEmailHashRow>(FETCH_BANNED_EMAIL_HASH_QUERY.bind({email_hash: hashBannedEmail(email)}));
+	}
+
 	async isEmailBanned(email: string): Promise<boolean> {
+		if ((await this.findHashedEmailBan(email)) !== null) {
+			return true;
+		}
 		const keys = getEmailBlocklistKeys(email);
 		const rows = await fetchManyInChunks<{email_lower: string}, string>(IS_EMAIL_BANNED_QUERY, keys, (chunk) => ({
 			email_lowers: chunk,
@@ -415,12 +432,24 @@ export class AdminRepository {
 	}
 
 	async banEmail(email: string): Promise<void> {
-		const emailLower = email.toLowerCase();
-		await upsertOne(BannedEmails.insert({email_lower: emailLower}));
+		const emailLower = email.trim().toLowerCase();
+		if (isEmailDomainBan(emailLower)) {
+			await upsertOne(BannedEmails.insert({email_lower: emailLower}));
+			return;
+		}
+		await upsertOne(
+			BannedEmailHashes.insert({
+				email_hash: hashBannedEmail(emailLower),
+				expires_at: new Date(Date.now() + BANNED_EMAIL_HASH_TTL_SECONDS * 1000),
+			}),
+		);
 	}
 
 	async unbanEmail(email: string): Promise<void> {
-		const emailLower = email.toLowerCase();
+		const emailLower = email.trim().toLowerCase();
+		if (!isEmailDomainBan(emailLower)) {
+			await deleteOneOrMany(BannedEmailHashes.deleteByPk({email_hash: hashBannedEmail(emailLower)}));
+		}
 		await deleteOneOrMany(BannedEmails.deleteByPk({email_lower: emailLower}));
 		await this.deleteBlocklistValue('email', emailLower);
 	}

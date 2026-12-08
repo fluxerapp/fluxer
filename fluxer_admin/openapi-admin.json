@@ -21749,7 +21749,7 @@
 					"banned": {"type": "boolean"},
 					"expires_at": {
 						"nullable": true,
-						"description": "ISO 8601 timestamp when the matching entry expires. Null when the entry has no expiry, when nothing matches, and on every blocklist other than ip and ip-block-exempt-email.",
+						"description": "ISO 8601 timestamp when the matching entry expires. Null when the entry has no expiry, when nothing matches, and on every blocklist other than ip, email and ip-block-exempt-email.",
 						"type": "string"
 					},
 					"decision_id": {

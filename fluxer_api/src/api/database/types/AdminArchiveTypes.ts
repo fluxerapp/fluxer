@@ -95,6 +95,17 @@ export interface BannedEmailRow {
 
 export const BANNED_EMAIL_COLUMNS = ['email_lower'] as const satisfies ReadonlyArray<keyof BannedEmailRow>;
 
+export const BANNED_EMAIL_HASH_TTL_SECONDS = 365 * 86_400;
+
+export interface BannedEmailHashRow {
+	email_hash: string;
+	expires_at: Date | null;
+}
+
+export const BANNED_EMAIL_HASH_COLUMNS = ['email_hash', 'expires_at'] as const satisfies ReadonlyArray<
+	keyof BannedEmailHashRow
+>;
+
 export interface BlocklistEntryRow {
 	list_type: string;
 	value: string;

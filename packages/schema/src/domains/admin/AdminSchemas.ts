@@ -1859,7 +1859,7 @@ export const BanCheckResponseSchema = z.object({
 		.string()
 		.nullable()
 		.describe(
-			'ISO 8601 timestamp when the matching entry expires. Null when the entry has no expiry, when nothing matches, and on every blocklist other than ip and ip-block-exempt-email.',
+			'ISO 8601 timestamp when the matching entry expires. Null when the entry has no expiry, when nothing matches, and on every blocklist other than ip, email and ip-block-exempt-email.',
 		),
 	decision_id: SnowflakeStringType.nullable().describe(
 		'Enforcement decision the matching ip block belongs to. Null for a block added through the blocklist, when nothing matches, and on every blocklist other than ip.',
