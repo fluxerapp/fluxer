@@ -46670,6 +46670,13 @@ msgstr "구매한 선물"
 msgid "Your quick CSS and themes can load images from these sites."
 msgstr "빠른 CSS와 테마에서 이 사이트의 이미지를 불러올 수 있습니다."
 
+#. Empty state title in the quick switcher before typing, when there are no recent channels to list yet.
+#. Empty state title in the quick switcher before typing, when there are no recent channels to list yet.
+#: src/features/search/components/bottomsheets/QuickSwitcherBottomSheet.tsx
+#: src/features/search/components/quick_switcher/QuickSwitcherModal.tsx
+msgid "Your recent channels show up here"
+msgstr "최근 채널이 여기에 표시됩니다"
+
 #. Title of the modal that shows a newly created account recovery kit.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
 msgid "Your recovery kit"
