@@ -3244,8 +3244,8 @@ type ListUserSessionsResponse struct {
 		// ApproxLastUsedAt ISO timestamp of the session last usage (approximate)
 		ApproxLastUsedAt string `json:"approx_last_used_at"`
 
-		// ClientIp Client IP address
-		ClientIp string `json:"client_ip"`
+		// ClientIp Client IP address, or null once it was cleared after the session went unused
+		ClientIp *string `json:"client_ip"`
 
 		// ClientIpReverse Reverse DNS hostname for the client IP (PTR), if available
 		ClientIpReverse *string `json:"client_ip_reverse"`
