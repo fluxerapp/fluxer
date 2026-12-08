@@ -20362,13 +20362,13 @@ msgstr "18+ 채널의 이미지 및 동영상이 흐림 없이 표시됩니다"
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur."
-msgstr "18+ 채널의 이미지 및 동영상은 처음에 흐리게 표시됩니다. 클릭하면 바로 볼 수 있습니다. Apple 또는 Google이 회원님이 성인임을 이미 알고 있다면 iPhone, iPad 또는 Android용 Fluxer 앱 설정에서 이를 한 번 공유하여 흐림 없이 볼 수 있습니다."
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older."
+msgstr "18+ 채널의 이미지 및 동영상은 처음에 흐리게 표시되며, 아무 항목이나 클릭하거나 탭하면 볼 수 있습니다. 흐림 없이 보려면 iPhone, iPad 또는 Android용 Fluxer 앱 설정에서 Apple 또는 Google 계정의 나이를 한 번 공유하세요. 해당 나이가 18세 이상이면 적용됩니다."
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur. <0>Learn more</0>"
-msgstr "18+ 채널의 이미지 및 동영상은 처음에 흐리게 표시됩니다. 클릭하면 바로 볼 수 있습니다. Apple 또는 Google이 회원님이 성인임을 이미 알고 있다면 iPhone, iPad 또는 Android용 Fluxer 앱 설정에서 이를 한 번 공유하여 흐림 없이 볼 수 있습니다. <0>자세히 알아보기</0>"
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older. <0>Learn more</0>"
+msgstr "18+ 채널의 이미지 및 동영상은 처음에 흐리게 표시되며, 아무 항목이나 클릭하거나 탭하면 볼 수 있습니다. 흐림 없이 보려면 iPhone, iPad 또는 Android용 Fluxer 앱 설정에서 Apple 또는 Google 계정의 나이를 한 번 공유하세요. 해당 나이가 18세 이상이면 적용됩니다. <0>자세히 알아보기</0>"
 
 #: src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."

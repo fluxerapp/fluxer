@@ -20362,13 +20362,13 @@ msgstr "Οι εικόνες και τα βίντεο στα κανάλια 18+ �
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur."
-msgstr "Οι εικόνες και τα βίντεο στα κανάλια 18+ εμφανίζονται αρχικά θολά. Κάντε κλικ σε κάποιο για να εμφανιστεί. Αν η Apple ή η Google γνωρίζει ήδη ότι είστε ενήλικας, μπορείτε να το κοινοποιήσετε μία φορά στις ρυθμίσεις της εφαρμογής Fluxer για iPhone, iPad ή Android, ώστε να μην εμφανίζονται θολά."
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older."
+msgstr "Οι εικόνες και τα βίντεο στα κανάλια 18+ εμφανίζονται αρχικά θολά, και μπορείτε να κάνετε κλικ ή να πατήσετε σε οποιοδήποτε για να εμφανιστεί. Για να μην εμφανίζονται θολά, κοινοποιήστε μία φορά την ηλικία του λογαριασμού σας Apple ή Google στις ρυθμίσεις της εφαρμογής Fluxer για iPhone, iPad ή Android. Αυτό λειτουργεί όταν η ηλικία αυτή είναι 18 ή περισσότερα έτη."
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur. <0>Learn more</0>"
-msgstr "Οι εικόνες και τα βίντεο στα κανάλια 18+ εμφανίζονται αρχικά θολά. Κάντε κλικ σε κάποιο για να εμφανιστεί. Αν η Apple ή η Google γνωρίζει ήδη ότι είστε ενήλικας, μπορείτε να το κοινοποιήσετε μία φορά στις ρυθμίσεις της εφαρμογής Fluxer για iPhone, iPad ή Android, ώστε να μην εμφανίζονται θολά. <0>Μάθετε περισσότερα</0>"
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older. <0>Learn more</0>"
+msgstr "Οι εικόνες και τα βίντεο στα κανάλια 18+ εμφανίζονται αρχικά θολά, και μπορείτε να κάνετε κλικ ή να πατήσετε σε οποιοδήποτε για να εμφανιστεί. Για να μην εμφανίζονται θολά, κοινοποιήστε μία φορά την ηλικία του λογαριασμού σας Apple ή Google στις ρυθμίσεις της εφαρμογής Fluxer για iPhone, iPad ή Android. Αυτό λειτουργεί όταν η ηλικία αυτή είναι 18 ή περισσότερα έτη. <0>Μάθετε περισσότερα</0>"
 
 #: src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."

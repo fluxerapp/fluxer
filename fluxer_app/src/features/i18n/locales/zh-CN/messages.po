@@ -20362,13 +20362,13 @@ msgstr "18+ 频道中的图片和视频不再模糊显示"
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur."
-msgstr "18+ 频道中的图片和视频默认模糊显示，点击即可查看。如果 Apple 或 Google 已经知道你已成年，只需在 iPhone、iPad 或 Android 版 Fluxer 应用的设置中共享一次这一信息，即可直接查看，不再模糊显示。"
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older."
+msgstr "18+ 频道中的图片和视频默认模糊显示，点击或轻点任意一项即可查看。如需跳过模糊，请在 iPhone、iPad 或 Android 版 Fluxer 应用的设置中共享一次你的 Apple 或 Google 账户上的年龄。该年龄为 18 岁或以上时即可生效。"
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur. <0>Learn more</0>"
-msgstr "18+ 频道中的图片和视频默认模糊显示，点击即可查看。如果 Apple 或 Google 已经知道你已成年，只需在 iPhone、iPad 或 Android 版 Fluxer 应用的设置中共享一次这一信息，即可直接查看，不再模糊显示。 <0>了解详情</0>"
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older. <0>Learn more</0>"
+msgstr "18+ 频道中的图片和视频默认模糊显示，点击或轻点任意一项即可查看。如需跳过模糊，请在 iPhone、iPad 或 Android 版 Fluxer 应用的设置中共享一次你的 Apple 或 Google 账户上的年龄。该年龄为 18 岁或以上时即可生效。 <0>了解详情</0>"
 
 #: src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."

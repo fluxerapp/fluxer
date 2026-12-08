@@ -20362,13 +20362,13 @@ msgstr "18+ चैनलों में इमेज और वीडियो 
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur."
-msgstr "18+ चैनलों में इमेज और वीडियो शुरू में धुंधले दिखते हैं। किसी को देखने के लिए उस पर क्लिक करें। अगर Apple या Google को पहले से पता है कि आप वयस्क हैं, तो आप iPhone, iPad या Android के Fluxer ऐप की सेटिंग में एक बार यह जानकारी साझा करके उन्हें बिना धुंधलेपन के देख सकते हैं।"
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older."
+msgstr "18+ चैनलों में इमेज और वीडियो शुरू में धुंधले दिखते हैं, और किसी को भी देखने के लिए आप उस पर क्लिक या टैप कर सकते हैं। उन्हें बिना धुंधलेपन के देखने के लिए, iPhone, iPad या Android के Fluxer ऐप की सेटिंग में एक बार अपने Apple या Google खाते की उम्र साझा करें। यह तब काम करता है जब वह उम्र 18 या उससे अधिक हो।"
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur. <0>Learn more</0>"
-msgstr "18+ चैनलों में इमेज और वीडियो शुरू में धुंधले दिखते हैं। किसी को देखने के लिए उस पर क्लिक करें। अगर Apple या Google को पहले से पता है कि आप वयस्क हैं, तो आप iPhone, iPad या Android के Fluxer ऐप की सेटिंग में एक बार यह जानकारी साझा करके उन्हें बिना धुंधलेपन के देख सकते हैं। <0>और जानें</0>"
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older. <0>Learn more</0>"
+msgstr "18+ चैनलों में इमेज और वीडियो शुरू में धुंधले दिखते हैं, और किसी को भी देखने के लिए आप उस पर क्लिक या टैप कर सकते हैं। उन्हें बिना धुंधलेपन के देखने के लिए, iPhone, iPad या Android के Fluxer ऐप की सेटिंग में एक बार अपने Apple या Google खाते की उम्र साझा करें। यह तब काम करता है जब वह उम्र 18 या उससे अधिक हो। <0>और जानें</0>"
 
 #: src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."
