@@ -20356,13 +20356,13 @@ msgstr "Ipinapakita nang walang blur ang mga larawan at video sa mga 18+ channel
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur."
-msgstr "Naka-blur muna ang mga larawan at video sa mga 18+ channel. I-click ang isa para ipakita ito. Kung alam na ng Apple o Google na adult ka, puwede mo itong ibahagi nang isang beses sa settings ng Fluxer app para sa iPhone, iPad o Android para laktawan ang blur."
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older."
+msgstr "Naka-blur muna ang mga larawan at video sa mga 18+ channel, at puwede mong i-click o i-tap ang alinman sa mga ito para ipakita. Para laktawan ang blur, ibahagi nang isang beses ang edad sa iyong Apple o Google account sa settings ng Fluxer app para sa iPhone, iPad o Android. Gagana ito kapag 18 o higit pa ang edad na iyon."
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur. <0>Learn more</0>"
-msgstr "Naka-blur muna ang mga larawan at video sa mga 18+ channel. I-click ang isa para ipakita ito. Kung alam na ng Apple o Google na adult ka, puwede mo itong ibahagi nang isang beses sa settings ng Fluxer app para sa iPhone, iPad o Android para laktawan ang blur. <0>Matuto pa</0>"
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older. <0>Learn more</0>"
+msgstr "Naka-blur muna ang mga larawan at video sa mga 18+ channel, at puwede mong i-click o i-tap ang alinman sa mga ito para ipakita. Para laktawan ang blur, ibahagi nang isang beses ang edad sa iyong Apple o Google account sa settings ng Fluxer app para sa iPhone, iPad o Android. Gagana ito kapag 18 o higit pa ang edad na iyon. <0>Matuto pa</0>"
 
 #: src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."

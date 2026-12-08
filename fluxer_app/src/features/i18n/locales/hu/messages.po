@@ -20362,13 +20362,13 @@ msgstr "A 18+ csatornák képei és videói elmosás nélkül jelennek meg"
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur."
-msgstr "A 18+ csatornák képei és videói először elmosódva jelennek meg. Egy kattintással megjelenítheted őket. Ha az Apple vagy a Google már tudja, hogy nagykorú vagy, ezt egyszer megoszthatod az iPhone-ra, iPadre vagy Androidra készült Fluxer alkalmazás beállításaiban, és elmosás nélkül láthatod őket."
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older."
+msgstr "A 18+ csatornák képei és videói először elmosódva jelennek meg, és bármelyiket megjelenítheted egy kattintással vagy koppintással. Ha elmosás nélkül szeretnéd látni őket, oszd meg egyszer az Apple- vagy Google-fiókodban szereplő életkort az iPhone-ra, iPadre vagy Androidra készült Fluxer alkalmazás beállításaiban. Ez akkor működik, ha ez az életkor legalább 18 év."
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Images and videos in 18+ channels start blurred. Click one to show it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to skip the blur. <0>Learn more</0>"
-msgstr "A 18+ csatornák képei és videói először elmosódva jelennek meg. Egy kattintással megjelenítheted őket. Ha az Apple vagy a Google már tudja, hogy nagykorú vagy, ezt egyszer megoszthatod az iPhone-ra, iPadre vagy Androidra készült Fluxer alkalmazás beállításaiban, és elmosás nélkül láthatod őket. <0>További információ</0>"
+msgid "Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone, iPad or Android. This works when that age is 18 or older. <0>Learn more</0>"
+msgstr "A 18+ csatornák képei és videói először elmosódva jelennek meg, és bármelyiket megjelenítheted egy kattintással vagy koppintással. Ha elmosás nélkül szeretnéd látni őket, oszd meg egyszer az Apple- vagy Google-fiókodban szereplő életkort az iPhone-ra, iPadre vagy Androidra készült Fluxer alkalmazás beállításaiban. Ez akkor működik, ha ez az életkor legalább 18 év. <0>További információ</0>"
 
 #: src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."
