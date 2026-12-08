@@ -10,6 +10,7 @@ import {currentInstanceTarget} from '@app/features/platform/transport/InstanceHT
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as PlutoniumPageCommands from '@app/features/premium/commands/PlutoniumPageCommands';
 import {Button} from '@app/features/ui/button/Button';
+import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import Users from '@app/features/user/state/Users';
 import {getAccountGatePresentation} from '@app/features/user/utils/AccountGatePresentation';
@@ -22,7 +23,7 @@ import {AtomIcon, QuestionIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 
 const FROM_DESCRIPTOR = msg({
 	message: 'From {creatorTag}',
@@ -173,15 +174,25 @@ function GiftCard({
 	metaDetail: ReadonlyArray<string>;
 	action: React.ReactNode;
 }) {
+	const titleRef = useRef<HTMLParagraphElement>(null);
+	const metaRef = useRef<HTMLParagraphElement>(null);
+	const isTitleOverflowing = useTextOverflow(titleRef, {content: title});
+	const isMetaOverflowing = useTextOverflow(metaRef, {content: metaDetail.length > 0 ? null : meta});
 	return (
 		<div className={styles.card} data-flx="channel.gift-embed.card">
 			<div className={clsx(styles.tile, muted && styles.tileMuted)} data-flx="channel.gift-embed.tile">
 				{icon}
 			</div>
 			<div className={styles.text} data-flx="channel.gift-embed.text">
-				<p className={clsx(styles.title, muted && styles.titleMuted)} title={title} data-flx="channel.gift-embed.title">
-					{title}
-				</p>
+				<Tooltip text={isTitleOverflowing ? title : ''} data-flx="channel.gift-embed.title-tooltip">
+					<p
+						ref={titleRef}
+						className={clsx(styles.title, muted && styles.titleMuted)}
+						data-flx="channel.gift-embed.title"
+					>
+						{title}
+					</p>
+				</Tooltip>
 				{metaDetail.length > 0 ? (
 					<Tooltip
 						text={() => (
@@ -205,9 +216,11 @@ function GiftCard({
 						</p>
 					</Tooltip>
 				) : (
-					<p className={styles.meta} title={meta} data-flx="channel.gift-embed.meta">
-						{meta}
-					</p>
+					<Tooltip text={isMetaOverflowing ? meta : ''} data-flx="channel.gift-embed.meta-overflow-tooltip">
+						<p ref={metaRef} className={styles.meta} data-flx="channel.gift-embed.meta">
+							{meta}
+						</p>
+					</Tooltip>
 				)}
 			</div>
 			{action !== null && (

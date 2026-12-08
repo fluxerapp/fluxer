@@ -49,6 +49,7 @@ import ThreadMemberships from '@app/features/threads/state/ThreadMemberships';
 import * as MediaViewerCommands from '@app/features/ui/commands/MediaViewerCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {formatShortRelativeTime} from '@app/features/ui/utils/ShortRelativeTimeLabels';
 import UserSettings from '@app/features/user/state/UserSettings';
 import Users from '@app/features/user/state/Users';
@@ -395,19 +396,23 @@ export const ForumPostCard = observer(({forum, post, grid}: ForumPostCardProps) 
 										aria-hidden
 										data-flx="forum.forum-post-card.card-footer-anchor"
 									/>
-									<time
-										className={styles.cardTime}
-										dateTime={lastActivity.toISOString()}
-										title={DateUtils.getFormattedDateTime(lastActivity)}
-										data-flx="forum.forum-post-card.card-time"
+									<Tooltip
+										text={DateUtils.getFormattedDateTime(lastActivity)}
+										data-flx="forum.forum-post-card.card-time-tooltip"
 									>
-										<span aria-hidden data-flx="forum.forum-post-card.time-short">
-											{formatShortRelativeTime(i18n, lastActivity)}
-										</span>
-										<span className={styles.srOnly} data-flx="forum.forum-post-card.time-label">
-											{DateUtils.getRelativeDateString(lastActivity, i18n)}
-										</span>
-									</time>
+										<time
+											className={styles.cardTime}
+											dateTime={lastActivity.toISOString()}
+											data-flx="forum.forum-post-card.card-time"
+										>
+											<span aria-hidden data-flx="forum.forum-post-card.time-short">
+												{formatShortRelativeTime(i18n, lastActivity)}
+											</span>
+											<span className={styles.srOnly} data-flx="forum.forum-post-card.time-label">
+												{DateUtils.getRelativeDateString(lastActivity, i18n)}
+											</span>
+										</time>
+									</Tooltip>
 									{unread && (
 										<span className={styles.cardUnreadLabel} data-flx="forum.forum-post-card.card-unread-label">
 											<span aria-hidden data-flx="forum.forum-post-card.unread-short">

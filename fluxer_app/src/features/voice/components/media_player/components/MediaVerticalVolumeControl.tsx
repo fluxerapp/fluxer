@@ -258,7 +258,6 @@ export function MediaVerticalVolumeControl({
 			className={clsx(styles.container, className)}
 			role="group"
 			aria-label={ariaLabel ?? i18n._(VOLUME_CONTROL_DESCRIPTOR)}
-			title={ariaLabel}
 			data-flx="voice.media-player.media-vertical-volume-control.container"
 		>
 			{popoutElement}

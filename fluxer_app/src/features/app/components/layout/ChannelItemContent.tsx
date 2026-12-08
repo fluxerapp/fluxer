@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/app/components/layout/ChannelItem.module.css';
+import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
 import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {clsx} from 'clsx';
@@ -22,6 +23,9 @@ export const ChannelItemContent: React.FC<ChannelItemContentProps> = observer(
 	({icon, name, actions, isCategory = false, nameClassName, subtitle, subtitleRef}) => {
 		const nameRef = useRef<HTMLSpanElement>(null);
 		const isNameOverflowing = useTextOverflow(nameRef, {content: name});
+		const ownSubtitleRef = useRef<HTMLSpanElement>(null);
+		const mergedSubtitleRef = useMergeRefs([ownSubtitleRef, subtitleRef]);
+		const isSubtitleOverflowing = useTextOverflow(ownSubtitleRef, {content: subtitle});
 		if (isCategory) {
 			return (
 				<>
@@ -72,14 +76,15 @@ export const ChannelItemContent: React.FC<ChannelItemContentProps> = observer(
 				{subtitle ? (
 					<span className={styles.channelNameStack} data-flx="app.channel-item-content.channel-name-stack">
 						{nameNode}
-						<span
-							ref={subtitleRef}
-							className={styles.channelSubtitle}
-							title={subtitle}
-							data-flx="app.channel-item-content.subtitle"
-						>
-							{subtitle}
-						</span>
+						<Tooltip text={isSubtitleOverflowing ? subtitle : ''} data-flx="app.channel-item-content.subtitle-tooltip">
+							<span
+								ref={mergedSubtitleRef}
+								className={styles.channelSubtitle}
+								data-flx="app.channel-item-content.subtitle"
+							>
+								{subtitle}
+							</span>
+						</Tooltip>
 					</span>
 				) : (
 					nameNode

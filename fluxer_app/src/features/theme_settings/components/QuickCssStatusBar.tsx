@@ -5,6 +5,7 @@ import styles from '@app/features/theme_settings/components/QuickCssEditor.modul
 import {QuickCssShortcutsModal} from '@app/features/theme_settings/components/QuickCssShortcutsModal';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
+import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {openLintPanel} from '@codemirror/lint';
 import {gotoLine} from '@codemirror/search';
@@ -14,7 +15,7 @@ import {useLingui} from '@lingui/react/macro';
 import {KeyboardIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import type React from 'react';
-import {useSyncExternalStore} from 'react';
+import {useRef, useSyncExternalStore} from 'react';
 
 const LINE_COLUMN_DESCRIPTOR = msg({
 	message: 'Line {line}, column {column}',
@@ -100,6 +101,8 @@ interface QuickCssStatusBarProps {
 export const QuickCssStatusBar: React.FC<QuickCssStatusBarProps> = ({view, status, previewStatus}) => {
 	const {i18n} = useLingui();
 	const current = useSyncExternalStore(status.subscribe, status.get);
+	const previewRef = useRef<HTMLSpanElement>(null);
+	const isPreviewOverflowing = useTextOverflow(previewRef, {content: previewStatus});
 	const openProblems = () => {
 		if (view) openLintPanel(view);
 	};
@@ -144,14 +147,20 @@ export const QuickCssStatusBar: React.FC<QuickCssStatusBarProps> = ({view, statu
 			>
 				{i18n._(WARNINGS_DESCRIPTOR, {count: current.warnings})}
 			</button>
-			<span
-				className={styles.statusPreview}
-				role="status"
-				title={previewStatus ?? undefined}
-				data-flx="theme-settings.quick-css-status-bar.preview"
+			<Tooltip
+				text={isPreviewOverflowing && previewStatus ? previewStatus : ''}
+				position="top"
+				data-flx="theme-settings.quick-css-status-bar.preview-tooltip"
 			>
-				{previewStatus}
-			</span>
+				<span
+					ref={previewRef}
+					className={styles.statusPreview}
+					role="status"
+					data-flx="theme-settings.quick-css-status-bar.preview"
+				>
+					{previewStatus}
+				</span>
+			</Tooltip>
 			<Tooltip
 				text={i18n._(KEYBOARD_SHORTCUTS_DESCRIPTOR)}
 				position="top"

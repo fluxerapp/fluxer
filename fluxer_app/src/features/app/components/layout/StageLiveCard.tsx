@@ -13,6 +13,7 @@ import Permission from '@app/features/permissions/state/Permission';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {useLayoutHeldUntilInput} from '@app/features/ui/hooks/useLayoutHeldUntilInput';
+import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import * as StageCommands from '@app/features/voice/commands/StageCommands';
 import tokens from '@app/features/voice/components/stage/StageTokens.module.css';
@@ -146,6 +147,8 @@ const StageLiveCardBody = observer(function StageLiveCardBody({
 	const {isPending, startConnection} = usePendingVoiceConnection({guildId, channelId: channel.id});
 	const [rolePending, setRolePending] = useState(false);
 	const channelName = channel.name ?? '';
+	const channelNameRef = useRef<HTMLSpanElement>(null);
+	const isChannelNameOverflowing = useTextOverflow(channelNameRef, {content: channelName});
 	const dismissLabel = i18n._(STAGE_LIVE_CARD_DISMISS_DESCRIPTOR);
 	const statusId = useId();
 	const topicId = useId();
@@ -285,9 +288,14 @@ const StageLiveCardBody = observer(function StageLiveCardBody({
 					<span className={styles.iconSlot} aria-hidden={true} data-flx="app.stage-live-card.channel-icon-slot">
 						<ChannelIcon channel={channel} className={styles.metaIcon} data-flx="app.stage-live-card.channel-icon" />
 					</span>
-					<span className={styles.channelName} title={channelName} data-flx="app.stage-live-card.channel-name">
-						{channelName}
-					</span>
+					<Tooltip
+						text={isChannelNameOverflowing ? channelName : ''}
+						data-flx="app.stage-live-card.channel-name-tooltip"
+					>
+						<span ref={channelNameRef} className={styles.channelName} data-flx="app.stage-live-card.channel-name">
+							{channelName}
+						</span>
+					</Tooltip>
 					<span className={styles.separator} aria-hidden={true} data-flx="app.stage-live-card.separator" />
 					<HeadphonesIcon
 						className={styles.metaIcon}
