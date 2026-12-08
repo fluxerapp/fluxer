@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {revokeAdminAccess, revokeAdminAccessAfterLogout} from '@app/api/admin/AdminAccessRevocation';
 import {addressLookupCaptchaSteps, budgetEnvFor} from '@app/api/auth/AccountBudgets';
 import {normalizeEmailKey} from '@app/api/auth/AccountCodes';
 import * as AuthEmail from '@app/api/auth/AuthEmail';
@@ -464,6 +465,27 @@ export function AuthController(app: HonoApp) {
 			const body = ctx.req.valid('json');
 			await requireSudoMode(ctx, user, body);
 			await ctx.get('authRequestService').logoutAuthSessions({user, data: body});
+			await revokeAdminAccessAfterLogout(ctx, user);
+			return ctx.body(null, 204);
+		},
+	);
+	app.post(
+		'/auth/admin-access/revoke',
+		RateLimitMiddleware(RateLimitConfigs.AUTH_ADMIN_ACCESS_REVOKE),
+		LoginRequired,
+		DefaultUserOnly,
+		OpenAPI({
+			operationId: 'revoke_admin_access',
+			summary: 'Revoke admin access',
+			responseSchema: null,
+			statusCode: 204,
+			security: ['bearerToken', 'sessionToken'],
+			tags: ['Auth'],
+			description:
+				'Signs the current user out of the admin panel and deletes the admin API keys they created, except keys the instance marks as service keys. Admin ACLs stay as they are. Logging out every other session does the same for users with admin ACLs.',
+		}),
+		async (ctx) => {
+			await revokeAdminAccess(ctx, ctx.get('user'));
 			return ctx.body(null, 204);
 		},
 	);

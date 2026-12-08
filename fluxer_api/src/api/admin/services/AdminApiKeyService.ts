@@ -249,6 +249,15 @@ export class AdminApiKeyService {
 		return this.toView(updated);
 	}
 
+	async revokeAllKeysForUser(createdBy: UserID): Promise<void> {
+		const apiKeys = await this.adminApiKeyRepository.listByCreator(createdBy);
+		for (const apiKey of apiKeys) {
+			if (!isServiceKey(apiKey.keyId)) {
+				await this.adminApiKeyRepository.revoke(apiKey.keyId, createdBy);
+			}
+		}
+	}
+
 	async revokeKey(keyId: bigint, createdBy: UserID): Promise<void> {
 		const apiKey = await this.findOwnedKey(keyId, createdBy);
 		await this.adminApiKeyRepository.revoke(apiKey.keyId, createdBy);

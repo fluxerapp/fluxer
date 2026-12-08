@@ -1044,6 +1044,8 @@ The rate limit is 40 requests per 10 seconds, on the `auth:sessions` bucket.
 
 Signs out the sessions whose `id_hash` values you send and returns 204. It needs [sudo mode](/http-api/users/mfa/#sudo-mode), from the `X-Fluxer-Sudo-Mode-JWT` header or a password or MFA proof in the body. Leave out the `id_hash` of the current session to stay signed in.
 
+When the account has admin ACLs and no session other than the current one is left, this also [revokes admin access](#revoke-admin-access).
+
 ### JSON body
 
 | Field | Type | Description |
@@ -1065,6 +1067,20 @@ Signs out the sessions whose `id_hash` values you send and returns 204. It needs
 | 403 | [error response](/http-api/#error-response) | `SUDO_MODE_REQUIRED` when proof is missing |
 
 The rate limit is 20 requests per 10 seconds, on the `auth:sessions:logout` bucket.
+
+## Revoke admin access
+
+<RouteHeader method="POST" path="/v1/auth/admin-access/revoke" />
+
+Signs the account out of the admin panel, deletes the admin API keys it created except keys the instance runs as service keys, and returns 204. The account keeps its admin ACLs and can sign in to the admin panel again.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | Admin access was revoked |
+
+The rate limit is 5 requests per minute, on the `auth:admin_access:revoke` bucket.
 
 <a id="authorize-an-ip-address"></a>
 
