@@ -1163,6 +1163,22 @@ class KeybindManager {
 				return;
 			}
 		}
+		if (type === 'press' && this.resolvedKeybinds.some((entry) => this.claimsBrowserDefault(entry, event, isMacOS))) {
+			event.preventDefault();
+		}
+	}
+
+	private claimsBrowserDefault(entry: RuntimeKeybind, event: KeyboardEvent, isMacOS: boolean): boolean {
+		const {action, combo} = entry;
+		if (!(combo.ctrl || combo.ctrlOrMeta || combo.meta)) return false;
+		if (this.suspended || this.routeSuspended) return false;
+		if (!this.canBindLocalShortcut(entry)) return false;
+		if (!keyboardEventMatchesCombo(combo, event, {isMacOS})) return false;
+		if (Keybind.isActionMuted(action) || !this.isActionAvailableForLocalShortcut(action)) return false;
+		if (entry.requiresMessageFocus && !MessageFocus.getFocusedMessage()) return false;
+		if (entry.requiresKeyboardMode && !KeyboardMode.keyboardModeEnabled) return false;
+		if (shouldSuppressShortcutForFullscreenMedia(event)) return false;
+		return !(isEditableElement(event.target ?? null) && isTextEditingShortcutEvent(event));
 	}
 
 	private localKeyEventMatchesBinding(binding: HoldBindingRuntime, event: KeyboardEvent): boolean {
@@ -2016,6 +2032,8 @@ class KeybindManager {
 	}
 
 	private shouldPreserveEditableDefaultForShortcut(entry: RuntimeKeybind, event: KeyboardEvent): boolean {
+		const {combo} = entry;
+		if (combo.ctrl || combo.ctrlOrMeta || combo.meta) return false;
 		const target = event.target ?? null;
 		return entry.section === 'voice_and_video' && isEditableElement(target);
 	}
