@@ -400,6 +400,8 @@ export const ListArchivesQuery = z
 
 export type ListArchivesQuery = z.infer<typeof ListArchivesQuery>;
 
+export const IP_BAN_MAX_HOURS = 8760;
+
 const IpOrCidrType = z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]);
 export const BanIpRequest = z.object({
 	ip: createStringType(1, 45)
@@ -411,9 +413,11 @@ export const BanIpRequest = z.object({
 		.number()
 		.int()
 		.min(0)
-		.max(8760)
+		.max(IP_BAN_MAX_HOURS)
 		.optional()
-		.describe('Hours until the ban expires and its entry is removed. Omit it or use 0 for a permanent ban.'),
+		.describe(
+			'Hours until the ban expires and its entry is removed, at most 8760 (one year). Omit it or use 0 for the longest ban, one year.',
+		),
 });
 
 export type BanIpRequest = z.infer<typeof BanIpRequest>;

@@ -156,6 +156,7 @@ The `flags` field is a 64-bit bitfield sent as a decimal string. It has every st
 | 1 &lt;&lt; 51 | HAS_DISMISSED_PREMIUM_ONBOARDING | Account dismissed premium onboarding |
 | 1 &lt;&lt; 53 | APP_STORE_REVIEWER | Account belongs to an app store reviewer |
 | 1 &lt;&lt; 60 | MATURE_CONTENT_UNLOCKED | Media in 18+ channels shows without blur in places where it is blurred by default. Staff can set it |
+| 1 &lt;&lt; 61 | LEGAL_HOLD | Records about the account are kept past their normal retention periods while a legal hold is in place |
 | 1 &lt;&lt; 62 | LIMIT_EXEMPT | Account is never limited |
 
 ## Premium flags
@@ -287,7 +288,7 @@ One sign-in session of an account. Ended sessions stay in the list with `deleted
 | session_id_hash | string | The base64url hash of the session ID (8-256 characters) |
 | created_at | ISO8601 timestamp | When the session started |
 | approx_last_used_at | ISO8601 timestamp | About when the session was last used |
-| client_ip<sup>1</sup> | string | The IP address the session started from |
+| client_ip<sup>1</sup> | ?string | The IP address the session started from, or null once it was cleared after the session went unused |
 | client_ip_reverse<sup>1</sup> | ?string | The reverse DNS name of that address |
 | client_os | ?string | The operating system from the user agent |
 | client_platform | ?string | The platform from the user agent |

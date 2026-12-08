@@ -156,9 +156,11 @@ import {
 } from '@app/api/database/types/GuildDiscoveryTypes';
 import {
 	GUILD_AUDIT_LOG_COLUMNS,
-	GUILD_BAN_BY_EMAIL_COLUMNS,
+	GUILD_BAN_BY_EMAIL_HASH_COLUMNS,
 	GUILD_BAN_BY_USER_ID_COLUMNS,
 	GUILD_BAN_COLUMNS,
+	GUILD_BAN_IP_COLUMNS,
+	GUILD_BAN_IP_TTL_SECONDS,
 	GUILD_COLUMNS,
 	GUILD_EMOJI_BY_EMOJI_ID_COLUMNS,
 	GUILD_EMOJI_COLUMNS,
@@ -169,8 +171,9 @@ import {
 	GUILD_STICKER_BY_STICKER_ID_COLUMNS,
 	GUILD_STICKER_COLUMNS,
 	type GuildAuditLogRow,
-	type GuildBanByEmailRow,
+	type GuildBanByEmailHashRow,
 	type GuildBanByUserIdRow,
+	type GuildBanIpRow,
 	type GuildBanRow,
 	type GuildEmojiRow,
 	type GuildMemberByUserIdRow,
@@ -509,11 +512,18 @@ export const GuildBans = defineTable<GuildBanRow, 'guild_id' | 'user_id'>({
 	columns: GUILD_BAN_COLUMNS,
 	primaryKey: ['guild_id', 'user_id'],
 });
-export const GuildBansByEmail = defineTable<GuildBanByEmailRow, 'guild_id' | 'email'>({
-	name: 'guild_bans_by_email',
-	columns: GUILD_BAN_BY_EMAIL_COLUMNS,
-	primaryKey: ['guild_id', 'email'],
-	partitionKey: ['guild_id', 'email'],
+export const GuildBansByEmailHash = defineTable<GuildBanByEmailHashRow, 'guild_id' | 'email_hash'>({
+	name: 'guild_bans_by_email_hash',
+	columns: GUILD_BAN_BY_EMAIL_HASH_COLUMNS,
+	primaryKey: ['guild_id', 'email_hash'],
+	partitionKey: ['guild_id', 'email_hash'],
+});
+export const GuildBanIps = defineTable<GuildBanIpRow, 'guild_id' | 'user_id', 'guild_id'>({
+	name: 'guild_ban_ips',
+	columns: GUILD_BAN_IP_COLUMNS,
+	primaryKey: ['guild_id', 'user_id'],
+	partitionKey: ['guild_id'],
+	defaultTtlSeconds: GUILD_BAN_IP_TTL_SECONDS,
 });
 export const GuildBansByUserId = defineTable<GuildBanByUserIdRow, 'user_id' | 'guild_id'>({
 	name: 'guild_bans_by_user_id',

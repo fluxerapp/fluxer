@@ -196,6 +196,7 @@ function defaultConfig(): MasterConfig {
 			sudo_mode_secret: '',
 			connection_initiation_secret: '',
 			profile_pseudonym_secret: '',
+			address_hash_secret: '',
 			sso_allow_private_addresses: false,
 			sso: {
 				enabled: null,
@@ -388,6 +389,18 @@ function applyProfilePseudonymSecret(config: MasterConfig): void {
 		throw missingSetting('FLUXER_PROFILE_PSEUDONYM_SECRET');
 	}
 	config.auth.profile_pseudonym_secret = DEVELOPMENT_PROFILE_PSEUDONYM_SECRET;
+}
+
+const DEVELOPMENT_ADDRESS_HASH_SECRET = 'fluxer-dev-address-hash-secret';
+
+function applyAddressHashSecret(config: MasterConfig): void {
+	if (config.auth.address_hash_secret.trim().length > 0) {
+		return;
+	}
+	if (config.env === 'production') {
+		throw missingSetting('FLUXER_ADDRESS_HASH_SECRET');
+	}
+	config.auth.address_hash_secret = DEVELOPMENT_ADDRESS_HASH_SECRET;
 }
 
 function validateSingleEmail(value: string, name: string): void {
@@ -966,6 +979,7 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	requireString(config.auth.sudo_mode_secret, 'FLUXER_SUDO_MODE_SECRET');
 	requireString(config.auth.connection_initiation_secret, 'FLUXER_CONNECTION_INITIATION_SECRET');
 	applyProfilePseudonymSecret(config);
+	applyAddressHashSecret(config);
 	validateVapidConfig(config);
 	requireString(config.services.media_proxy.secret_key, 'FLUXER_MEDIA_PROXY_SECRET_KEY');
 	validateUploadRelaySecret(config.services.media_proxy.upload_relay.secret_base64);

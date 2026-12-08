@@ -176,6 +176,7 @@ const NAMED_FLUXER_ENV_OVERRIDES: Record<string, NamedEnvOverride> = {
 	FLUXER_SUDO_MODE_SECRET: {path: ['auth', 'sudo_mode_secret']},
 	FLUXER_CONNECTION_INITIATION_SECRET: {path: ['auth', 'connection_initiation_secret']},
 	FLUXER_PROFILE_PSEUDONYM_SECRET: {path: ['auth', 'profile_pseudonym_secret']},
+	FLUXER_ADDRESS_HASH_SECRET: {path: ['auth', 'address_hash_secret']},
 	FLUXER_SSO_ALLOW_PRIVATE_ADDRESSES: {path: ['auth', 'sso_allow_private_addresses'], parse: parseBoolean},
 	FLUXER_SSO_ENABLED: {path: ['auth', 'sso', 'enabled'], parse: parseBoolean},
 	FLUXER_SSO_ENFORCED: {path: ['auth', 'sso', 'enforced'], parse: parseBoolean},

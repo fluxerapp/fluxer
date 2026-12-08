@@ -83,26 +83,32 @@ describe('Admin IP bans with an expiry', () => {
 		expect(Date.parse(check.expires_at ?? '')).toBe(expiresAt);
 	});
 
-	it('keeps a ban permanent when no duration is given', async () => {
+	it('bans for one year when no duration is given', async () => {
+		const before = Date.now();
 		await addIpBan({ip: '198.51.100.9'});
 		await addIpBan({ip: '198.51.100.10', duration_hours: 0});
 
 		const entries = await listIpBans();
-		expect(entries.map((entry) => entry.expires_at)).toEqual([null, null]);
-		expect(await checkIpBan('198.51.100.9')).toEqual({banned: true, expires_at: null, decision_id: null});
+		for (const entry of entries) {
+			const expiresAt = Date.parse(entry.expires_at ?? '');
+			expect(expiresAt).toBeGreaterThanOrEqual(before + 8760 * HOUR_MS);
+			expect(expiresAt).toBeLessThanOrEqual(Date.now() + 8760 * HOUR_MS);
+		}
+		expect(entries).toHaveLength(2);
+		expect((await checkIpBan('198.51.100.9')).expires_at).not.toBeNull();
 		const [log] = await banIpAuditLogs();
-		expect(log!.metadata.has('duration_hours')).toBe(false);
+		expect(log!.metadata.get('duration_hours')).toBe('8760');
 	});
 
-	it('replaces a permanent ban with an expiring one when the address is banned again', async () => {
+	it('replaces a ban with a shorter one when the address is banned again', async () => {
 		await addIpBan({ip: '198.51.100.11'});
 		await addIpBan({ip: '198.51.100.11', duration_hours: 24});
 
 		const [entry] = await listIpBans();
-		expect(entry?.expires_at).not.toBeNull();
+		expect(Date.parse(entry?.expires_at ?? '')).toBeLessThanOrEqual(Date.now() + 24 * HOUR_MS);
 		const check = await checkIpBan('198.51.100.11');
 		expect(check.banned).toBe(true);
-		expect(check.expires_at).not.toBeNull();
+		expect(Date.parse(check.expires_at ?? '')).toBeLessThanOrEqual(Date.now() + 24 * HOUR_MS);
 	});
 
 	it('rejects a duration beyond one year', async () => {

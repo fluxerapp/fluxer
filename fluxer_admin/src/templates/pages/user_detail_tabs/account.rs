@@ -249,13 +249,17 @@ fn session_entry(base: &str, s: &UserSession) -> Markup {
                 }
                 div class="md:col-span-3" {
                     (meta_cell("IP Address", html! {
-                        span class="" { (s.client_ip) }
-                        a href={(base) "/users?ip=" (s.client_ip)}
-                            class="ml-2 text-xs text-blue-600 no-underline hover:underline" {
-                            "Find related users"
-                        }
-                        @if let Some(ref rev) = s.client_ip_reverse {
-                            span class="ml-2 text-neutral-600" { "(" (rev) ")" }
+                        @if let Some(ref ip) = s.client_ip {
+                            span class="" { (ip) }
+                            a href={(base) "/users?ip=" (ip)}
+                                class="ml-2 text-xs text-blue-600 no-underline hover:underline" {
+                                "Find related users"
+                            }
+                            @if let Some(ref rev) = s.client_ip_reverse {
+                                span class="ml-2 text-neutral-600" { "(" (rev) ")" }
+                            }
+                        } @else {
+                            span class="text-neutral-600" { "Cleared after the session went unused" }
                         }
                     }))
                 }

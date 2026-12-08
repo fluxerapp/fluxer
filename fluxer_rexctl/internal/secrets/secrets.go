@@ -42,6 +42,7 @@ var Required = []Spec{
 	{Key: "FLUXER_SUDO_MODE_SECRET", Kind: KindHex32},
 	{Key: "FLUXER_CONNECTION_INITIATION_SECRET", Kind: KindHex32},
 	{Key: "FLUXER_PROFILE_PSEUDONYM_SECRET", Kind: KindHex32},
+	{Key: "FLUXER_ADDRESS_HASH_SECRET", Kind: KindHex32},
 	{Key: "FLUXER_GATEWAY_RPC_AUTH_TOKEN", Kind: KindHex32},
 	{Key: "FLUXER_ERLANG_COOKIE", Kind: KindHex32},
 	{Key: "FLUXER_MEDIA_PROXY_SECRET_KEY", Kind: KindHex32},

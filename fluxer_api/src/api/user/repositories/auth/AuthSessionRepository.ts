@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
-import {BatchBuilder, fetchMany, fetchOne} from '@app/api/database/CassandraQueryExecution';
-import type {PreparedQuery} from '@app/api/database/CassandraTypes';
+import {BatchBuilder, fetchMany, fetchOne, fetchPage} from '@app/api/database/CassandraQueryExecution';
+import {Db, type PreparedQuery} from '@app/api/database/CassandraTypes';
 import type {AuthSessionRow, AuthSessionTombstoneRow} from '@app/api/database/types/AuthTypes';
 import {Logger} from '@app/api/Logger';
 import {getCacheService, getUserActivityBuffer} from '@app/api/middleware/ServiceSingletons';
@@ -11,6 +11,7 @@ import {AuthSessions, AuthSessionsByAppChannel, AuthSessionsByUserId, AuthSessio
 import {awaitAll} from '@app/api/utils/ConcurrencyUtils';
 import {isValidTimestamp} from '@app/api/utils/TimestampUtils';
 import {SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
+import {BACKGROUND_READ_TIMEOUT_MS} from '@pkgs/cassandra/src/Client';
 import {z} from 'zod';
 
 const AUTH_SESSION_CACHE_TTL_SECONDS = 30;
@@ -24,7 +25,7 @@ interface CachedAuthSession {
 	session_id_hash: string;
 	created_at: number;
 	approx_last_used_at: number;
-	client_ip: string;
+	client_ip: string | null;
 	client_user_agent: string | null;
 	client_os: string | null;
 	client_country: string | null;
@@ -44,7 +45,7 @@ const CachedAuthSessionSchema = z.object({
 	session_id_hash: z.string(),
 	created_at: z.custom<number>(isValidTimestamp),
 	approx_last_used_at: z.custom<number>(isValidTimestamp),
-	client_ip: z.string(),
+	client_ip: z.string().nullable(),
 	client_user_agent: z.string().nullable(),
 	client_os: z.string().nullable(),
 	client_country: z.string().nullable(),
@@ -150,6 +151,14 @@ const FETCH_APP_CHANNEL_SESSIONS_AFTER = AuthSessionsByAppChannel.select({
 const FETCH_AUTH_SESSION_TOMBSTONES_BY_USER_ID_CQL = AuthSessionTombstones.selectCql({
 	where: AuthSessionTombstones.where.eq('user_id'),
 });
+const SCAN_AUTH_SESSION_IPS_CQL = AuthSessions.selectCql({
+	columns: ['session_id_hash', 'user_id', 'approx_last_used_at', 'client_ip', 'client_country'],
+});
+
+export type AuthSessionIpRow = Pick<
+	AuthSessionRow,
+	'session_id_hash' | 'user_id' | 'approx_last_used_at' | 'client_ip' | 'client_country'
+>;
 
 export class AuthSessionRepository {
 	async createAuthSession(sessionData: AuthSessionRow): Promise<AuthSession> {
@@ -229,6 +238,28 @@ export class AuthSessionRepository {
 			user_id: userId,
 		});
 		return rows.map((row) => new AuthSessionTombstone(row));
+	}
+
+	async scanAuthSessionIpsPage(
+		limit: number,
+		pageState: string | null,
+	): Promise<{rows: Array<AuthSessionIpRow>; pageState: string | null}> {
+		const result = await fetchPage<AuthSessionIpRow>(
+			SCAN_AUTH_SESSION_IPS_CQL,
+			{},
+			{pageSize: limit, pageState, readTimeout: BACKGROUND_READ_TIMEOUT_MS},
+		);
+		return {rows: result.rows, pageState: result.pageState};
+	}
+
+	async clearAuthSessionIps(sessionIdHashes: ReadonlyArray<Buffer>): Promise<void> {
+		if (sessionIdHashes.length === 0) return;
+		await executeSessionGroups(
+			sessionIdHashes.map((sessionIdHash) => [
+				AuthSessions.patchByPk({session_id_hash: sessionIdHash}, {client_ip: Db.clear(), client_country: Db.clear()}),
+			]),
+		);
+		await invalidateAuthSessionCache(sessionIdHashes);
 	}
 
 	async deleteAuthSessions(userId: UserID, sessionIdHashes: Array<Buffer>): Promise<void> {

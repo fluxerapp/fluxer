@@ -33,12 +33,17 @@ interface MfaSubject {
 	authenticatorTypes?: Set<number> | null;
 }
 
-function networkHashKey(): Buffer {
-	return createHmac('sha256', Config.auth.sudoModeSecret).update(NETWORK_HASH_KEY_LABEL).digest();
+function networkHash(secret: string, userId: UserID, networkKey: string): string {
+	const key = createHmac('sha256', secret).update(NETWORK_HASH_KEY_LABEL).digest();
+	return createHmac('sha256', key).update(`${userId}:${networkKey}`).digest('base64url').slice(0, 22);
 }
 
 function hashAuthorizedNetwork(userId: UserID, networkKey: string): string {
-	return createHmac('sha256', networkHashKey()).update(`${userId}:${networkKey}`).digest('base64url').slice(0, 22);
+	return networkHash(Config.auth.addressHashSecret, userId, networkKey);
+}
+
+function legacyAuthorizedNetworkHash(userId: UserID, networkKey: string): string {
+	return networkHash(Config.auth.sudoModeSecret, userId, networkKey);
 }
 
 function isFresh(lastUsedAt: Date, now: number): boolean {
@@ -53,19 +58,24 @@ export class IpAuthorizationRepository {
 		if (!networkKey) {
 			return false;
 		}
-		const networkHash = hashAuthorizedNetwork(userId, networkKey);
-		const row = await fetchOne<AuthorizedNetworkRow>(GET_AUTHORIZED_NETWORK_CQL, {
+		const hash = hashAuthorizedNetwork(userId, networkKey);
+		const row = await fetchOne<AuthorizedNetworkRow>(GET_AUTHORIZED_NETWORK_CQL, {user_id: userId, network_hash: hash});
+		if (row && isFresh(row.last_used_at, now)) {
+			if (now - row.last_used_at.getTime() >= AUTHORIZED_NETWORK_REFRESH_MS) {
+				await upsertOne(AuthorizedNetworks.insert({user_id: userId, network_hash: hash, last_used_at: new Date(now)}));
+			}
+			return true;
+		}
+		const legacyHash = legacyAuthorizedNetworkHash(userId, networkKey);
+		const legacy = await fetchOne<AuthorizedNetworkRow>(GET_AUTHORIZED_NETWORK_CQL, {
 			user_id: userId,
-			network_hash: networkHash,
+			network_hash: legacyHash,
 		});
-		if (!row || !isFresh(row.last_used_at, now)) {
+		if (!legacy || !isFresh(legacy.last_used_at, now)) {
 			return false;
 		}
-		if (now - row.last_used_at.getTime() >= AUTHORIZED_NETWORK_REFRESH_MS) {
-			await upsertOne(
-				AuthorizedNetworks.insert({user_id: userId, network_hash: networkHash, last_used_at: new Date(now)}),
-			);
-		}
+		await upsertOne(AuthorizedNetworks.insert({user_id: userId, network_hash: hash, last_used_at: new Date(now)}));
+		await deleteOneOrMany(AuthorizedNetworks.deleteByPk({user_id: userId, network_hash: legacyHash}));
 		return true;
 	}
 

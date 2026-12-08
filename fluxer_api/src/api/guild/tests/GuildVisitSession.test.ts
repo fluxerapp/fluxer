@@ -2,6 +2,7 @@
 
 import {createTestAccount, type TestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createGuildID, createUserID} from '@app/api/BrandedTypes';
+import {hashGuildBanIp} from '@app/api/guild/GuildBanHashes';
 import {bumpGuildBanGeneration} from '@app/api/guild/services/GuildBanChecks';
 import {createChannelInvite, createGuild, getGuildChannels} from '@app/api/guild/tests/GuildTestUtils';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
@@ -59,16 +60,18 @@ describe('Guild visit session ban checks', () => {
 		const {owner, visitor, guildId} = await createVisit();
 		const userId = createUserID(BigInt(visitor.userId));
 		const targets = {owner: owner.userId, visitor: visitor.userId};
-		await getGuildRepository().upsertBan({
-			guild_id: guildId,
-			user_id: createUserID(BigInt(targets[target])),
-			moderator_id: createUserID(BigInt(owner.userId)),
-			banned_at: new Date(),
-			expires_at: null,
-			reason: null,
-			ip,
-			email: null,
-		});
+		await getGuildRepository().upsertBan(
+			{
+				guild_id: guildId,
+				user_id: createUserID(BigInt(targets[target])),
+				moderator_id: createUserID(BigInt(owner.userId)),
+				banned_at: new Date(),
+				expires_at: null,
+				reason: null,
+				email_hash: null,
+			},
+			ip ? hashGuildBanIp(guildId, ip) : null,
+		);
 
 		const session = await restoreSession(visitor).execute();
 

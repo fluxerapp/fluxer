@@ -45,8 +45,8 @@ A permanent suspension or an account deletion for a rule violation can block the
 
 ### Existing entries
 
-- A decision takes over a plain entry that has an expiry, and keeps the later of the two expiries. Ending the decision also removes that block, so add it again if you still want it.
-- A permanent plain entry or another decision's entry is left as it is, and the request lists the address in `skipped_ips` as `already_blocked`.
+- A decision takes over a plain entry that expires before the decision's block would, and keeps the decision's expiry. Ending the decision also removes that block, so add it again if you still want it.
+- A plain entry that lasts at least as long, a plain entry with no expiry or another decision's entry is left as it is, and the request lists the address in `skipped_ips` as `already_blocked`.
 - Ending the decision or executing the account's deletion removes its entries.
 
 ## IP block exemptions
@@ -214,7 +214,7 @@ The body of [Add blocklist entry](#add-blocklist-entry) has the value field for 
 | source_url?<sup>2</sup> | string | The list or evidence URL (1-2048 characters) |
 | reason? | string | The reason for `avatar-hash` and `profile-substring`, kept in the audit entry (1-1024 characters) |
 | notes? | string | The internal note, for every list but `ip`, `email` and `phrase` (1-1024 characters) |
-| duration_hours? | integer | Hours until an `ip` entry expires, with `0` for permanent (0-8760, default 0) |
+| duration_hours? | integer | Hours until an `ip` entry expires, with `0` for the longest ban of one year (0-8760, default 8760) |
 
 <sup>1</sup> Required for `profile-substring`
 

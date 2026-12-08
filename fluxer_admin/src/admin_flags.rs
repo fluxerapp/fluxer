@@ -33,6 +33,7 @@ pub mod user_flag_bits {
     pub const HAS_DISMISSED_PREMIUM_ONBOARDING: u64 = 1 << 51;
     pub const APP_STORE_REVIEWER: u64 = 1 << 53;
     pub const MATURE_CONTENT_UNLOCKED: u64 = 1 << 60;
+    pub const LEGAL_HOLD: u64 = 1 << 61;
     pub const LIMIT_EXEMPT: u64 = 1 << 62;
 }
 
@@ -131,6 +132,11 @@ pub const USER_FLAGS: &[U64Flag] = &[
         name: "MATURE_CONTENT_UNLOCKED",
         value: user_flag_bits::MATURE_CONTENT_UNLOCKED,
         help: "Shows media in 18+ channels without blur in regions where it is blurred by default. Staff can set it, and accounts that already had it before keep it. Self-hosted instances never set it on their own.",
+    },
+    U64Flag {
+        name: "LEGAL_HOLD",
+        value: user_flag_bits::LEGAL_HOLD,
+        help: "Keeps the account's IP addresses and other records past their normal retention periods while a legal hold is in place. Remove it when the hold ends.",
     },
     U64Flag {
         name: "LIMIT_EXEMPT",

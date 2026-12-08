@@ -356,6 +356,7 @@ export interface APIConfig {
 		sudoModeSecret: string;
 		connectionInitiationSecret: string;
 		profilePseudonymSecret: string;
+		addressHashSecret: string;
 		ssoAllowPrivateAddresses: boolean;
 		sso: {
 			enabled: boolean | null;

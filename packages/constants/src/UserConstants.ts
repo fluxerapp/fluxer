@@ -70,6 +70,7 @@ export const UserFlags = {
 	HAS_DISMISSED_PREMIUM_ONBOARDING: 1n << 51n,
 	APP_STORE_REVIEWER: 1n << 53n,
 	MATURE_CONTENT_UNLOCKED: 1n << 60n,
+	LEGAL_HOLD: 1n << 61n,
 	LIMIT_EXEMPT: 1n << 62n,
 } as const;
 export const UserFlagsDescriptions: Record<keyof typeof UserFlags, string> = {
@@ -93,6 +94,7 @@ export const UserFlagsDescriptions: Record<keyof typeof UserFlags, string> = {
 	APP_STORE_REVIEWER: 'User is an app store reviewer',
 	MATURE_CONTENT_UNLOCKED:
 		'User can see mature content in regions where a date of birth is not enough. Staff can set it, and accounts that already had mature content unlocked before keep it',
+	LEGAL_HOLD: 'Records about the account are kept past their normal retention periods while a legal hold is in place',
 	LIMIT_EXEMPT: 'User is permanently exempt from account limitation',
 };
 export const PremiumFlags = {

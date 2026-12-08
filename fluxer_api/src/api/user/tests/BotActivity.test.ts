@@ -4,6 +4,7 @@ import {collectKnownUserIps} from '@app/api/admin/services/KnownUserIps';
 import {createTestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createGuildID, createUserID} from '@app/api/BrandedTypes';
 import {authorizeBot, createTestBotAccount} from '@app/api/bot/tests/BotTestUtils';
+import {hashGuildBanIp} from '@app/api/guild/GuildBanHashes';
 import {assertNotBannedFromGuild} from '@app/api/guild/services/GuildBanChecks';
 import {createGuild} from '@app/api/guild/tests/GuildTestUtils';
 import {getGuildRepository, getUserActivityBuffer, getUserRepository} from '@app/api/middleware/ServiceSingletons';
@@ -64,9 +65,10 @@ describe('Bot activity', () => {
 		await authorizeBot(harness, owner.token, bot.appId, ['bot'], guild.id, Permissions.ADMINISTRATOR.toString());
 		await recordBotActivity(harness, bot.botToken, BOT_HOST_IP);
 		await banUser(harness, owner.token, guild.id, bot.botUserId);
-		const ban = await getGuildRepository().getBan(createGuildID(BigInt(guild.id)), createUserID(BigInt(bot.botUserId)));
+		const guildId = createGuildID(BigInt(guild.id));
+		const ban = await getGuildRepository().getBan(guildId, createUserID(BigInt(bot.botUserId)));
 		expect(ban).not.toBeNull();
-		expect(ban?.ipAddress).toBeNull();
+		expect(await getGuildRepository().listBanIps(guildId)).toEqual([]);
 	});
 
 	test('an IP ban on the host IP of a bot does not apply to the bot', async () => {
@@ -75,8 +77,8 @@ describe('Bot activity', () => {
 		const person = await createTestAccount(harness, {ipAddress: BOT_HOST_IP});
 		await banUser(harness, owner.token, guild.id, person.userId);
 		const guildId = createGuildID(BigInt(guild.id));
-		const personBan = await getGuildRepository().getBan(guildId, createUserID(BigInt(person.userId)));
-		expect(personBan?.ipAddress).toBe(BOT_HOST_IP);
+		const banIps = await getGuildRepository().listBanIps(guildId);
+		expect(banIps.map((row) => row.ip_hash)).toEqual([hashGuildBanIp(guildId, BOT_HOST_IP)]);
 		const bot = await createTestBotAccount(harness);
 		await recordBotActivity(harness, bot.botToken, BOT_HOST_IP);
 		await expect(

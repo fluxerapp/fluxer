@@ -4,6 +4,7 @@ use crate::api::client::{AdminApiClient, ApiError, ApiResult};
 use crate::api::types::{FlashLevel, FlashMessage};
 use crate::middleware::auth::AuthContext;
 use crate::templates;
+use crate::templates::pages::bans::IP_BAN_MAX_HOURS;
 use crate::utils::timestamps::format_admin_timestamp;
 use axum::response::{Html, IntoResponse, Response};
 use serde::Deserialize;
@@ -121,20 +122,16 @@ async fn execute_ip_ban(
     audit_log_reason: Option<&str>,
 ) -> (&'static str, String) {
     let duration_hours = match duration_hours.map(str::trim).filter(|v| !v.is_empty()) {
-        None => 0,
+        None => IP_BAN_MAX_HOURS,
         Some(raw) => match raw.parse::<u32>() {
-            Ok(hours) => hours,
-            Err(_) => return ("error", "Invalid ban duration".into()),
+            Ok(hours) if (1..=IP_BAN_MAX_HOURS).contains(&hours) => hours,
+            _ => return ("error", "Invalid ban duration".into()),
         },
     };
-    let success_message = if duration_hours == 0 {
-        format!("{value} banned permanently")
-    } else {
-        format!(
-            "{value} banned for {}",
-            crate::templates::pages::bans::ip_ban_duration_label(duration_hours)
-        )
-    };
+    let success_message = format!(
+        "{value} banned for {}",
+        crate::templates::pages::bans::ip_ban_duration_label(duration_hours)
+    );
     ban_action_result(
         client.ban_ip(value, duration_hours, audit_log_reason).await,
         success_message,

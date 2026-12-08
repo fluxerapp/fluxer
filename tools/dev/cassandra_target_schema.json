@@ -4384,6 +4384,10 @@
 				{
 					"name": "email",
 					"type": "text"
+				},
+				{
+					"name": "email_hash",
+					"type": "text"
 				}
 			],
 			"primary_key": "((guild_id), user_id)",
@@ -4421,6 +4425,10 @@
 				},
 				{
 					"name": "email",
+					"type": "text"
+				},
+				{
+					"name": "email_hash",
 					"type": "text"
 				}
 			],
@@ -10656,6 +10664,48 @@
 			],
 			"primary_key": "((month), document_id)",
 			"options": ""
+		},
+		{
+			"name": "guild_bans_by_email_hash",
+			"columns": [
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "email_hash",
+					"type": "text"
+				},
+				{
+					"name": "user_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((guild_id, email_hash))",
+			"options": ""
+		},
+		{
+			"name": "guild_ban_ips",
+			"columns": [
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "ip_hash",
+					"type": "text"
+				},
+				{
+					"name": "expires_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((guild_id), user_id)",
+			"options": "default_time_to_live = 7776000"
 		}
 	],
 	"indexes": []

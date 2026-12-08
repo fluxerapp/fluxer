@@ -263,6 +263,7 @@ export class UserAccountRepository {
 				activityUpdate.updatedData.last_active_ip ?? params.lastActiveIp,
 				activityUpdate.updatedData.last_active_at ?? params.lastActiveAt,
 				activityUpdate.previousData.last_active_ip,
+				activityUpdate.flags,
 			);
 		}
 	}

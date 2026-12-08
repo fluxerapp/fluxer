@@ -165,7 +165,9 @@ const UserSessionResponse = z.object({
 	session_id_hash: createStringType(8, 256).describe('Hashed session identifier (base64url)'),
 	created_at: z.string().describe('ISO timestamp when the session was created'),
 	approx_last_used_at: z.string().describe('ISO timestamp of the session last usage (approximate)'),
-	client_ip: createStringType(1, 64).describe('Client IP address'),
+	client_ip: createStringType(1, 64)
+		.nullable()
+		.describe('Client IP address, or null once it was cleared after the session went unused'),
 	client_ip_reverse: z.string().nullable().describe('Reverse DNS hostname for the client IP (PTR), if available'),
 	client_os: z.string().nullable().describe('Client operating system, if detected'),
 	client_platform: z.string().nullable().describe('Client platform, if detected'),

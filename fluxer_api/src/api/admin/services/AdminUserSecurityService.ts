@@ -701,7 +701,7 @@ export class AdminUserSecurityService {
 			sessionIdHash: Buffer;
 			createdAt: Date;
 			approximateLastUsedAt: Date;
-			clientIp: string;
+			clientIp: string | null;
 			clientUserAgent: string | null;
 			clientOs: string | null;
 			app: AdminSessionApp;
@@ -769,9 +769,14 @@ export class AdminUserSecurityService {
 				}),
 			};
 		}
-		const locationResults = await Promise.allSettled(entries.map((entry) => getLocationLabelFromIp(entry.clientIp)));
+		const withIp = entries.filter((entry) => entry.clientIp !== null);
+		const locationResults = await Promise.allSettled(
+			entries.map(async (entry) => (entry.clientIp === null ? null : getLocationLabelFromIp(entry.clientIp))),
+		);
 		const reverseDnsResults = await Promise.allSettled(
-			entries.map((entry) => getIpAddressReverse(entry.clientIp, cacheService)),
+			entries.map(async (entry) =>
+				entry.clientIp === null ? null : getIpAddressReverse(entry.clientIp, cacheService),
+			),
 		);
 		let failedCount = 0;
 		for (const result of locationResults) {
@@ -780,7 +785,7 @@ export class AdminUserSecurityService {
 				Logger.warn({error: result.reason, userId: userId.toString()}, 'IP geolocation lookup failed');
 			}
 		}
-		if (locationResults.length > 0 && failedCount === locationResults.length) {
+		if (withIp.length > 0 && failedCount === withIp.length) {
 			throw new ServiceUnavailableError({
 				code: APIErrorCodes.SERVICE_UNAVAILABLE,
 			});

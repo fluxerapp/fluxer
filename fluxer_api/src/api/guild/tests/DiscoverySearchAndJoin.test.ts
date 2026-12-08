@@ -7,6 +7,7 @@ import {Config} from '@app/api/Config';
 import {createPermissionOverwrite} from '@app/api/channel/tests/ChannelTestUtils';
 import {threadsRequest} from '@app/api/channel/tests/ThreadTestUtils';
 import {clearChannelThreadsTaintCacheForTesting} from '@app/api/experiment/ChannelThreadsGate';
+import {hashGuildBanEmail} from '@app/api/guild/GuildBanHashes';
 import {createChannel, createGuild, updateGuild} from '@app/api/guild/tests/GuildTestUtils';
 import {setInjectedGatewayService} from '@app/api/middleware/ServiceRegistry';
 import {getGuildRepository} from '@app/api/middleware/ServiceSingletons';
@@ -229,16 +230,19 @@ describe('Discovery Search and Join', () => {
 			);
 			const bannedUser = await createTestAccount(harness);
 			const joiner = await createTestAccount(harness, {ipAddress: '203.0.113.42'});
-			await getGuildRepository().upsertBan({
-				guild_id: createGuildID(BigInt(guild.id)),
-				user_id: createUserID(BigInt(bannedUser.userId)),
-				moderator_id: createUserID(BigInt(owner.userId)),
-				banned_at: new Date(),
-				expires_at: null,
-				reason: null,
-				ip: null,
-				email: joiner.email.toLowerCase(),
-			});
+			const bannedGuildId = createGuildID(BigInt(guild.id));
+			await getGuildRepository().upsertBan(
+				{
+					guild_id: bannedGuildId,
+					user_id: createUserID(BigInt(bannedUser.userId)),
+					moderator_id: createUserID(BigInt(owner.userId)),
+					banned_at: new Date(),
+					expires_at: null,
+					reason: null,
+					email_hash: hashGuildBanEmail(bannedGuildId, joiner.email),
+				},
+				null,
+			);
 			await createBuilder(harness, joiner.token)
 				.post(`/discovery/guilds/${guild.id}/join`)
 				.header('x-forwarded-for', joiner.ipAddress!)
