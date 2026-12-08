@@ -39,7 +39,7 @@
 
 .progressFill {
 	height: 100%;
-	background: var(--brand-primary, #4641d9);
+	background: var(--brand-primary, #5865f2);
 	transition: width 200ms ease;
 }
 

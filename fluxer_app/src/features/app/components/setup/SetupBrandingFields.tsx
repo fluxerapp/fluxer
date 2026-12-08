@@ -36,7 +36,7 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
-export const DEFAULT_THEME_COLOR = 0x4641d9;
+export const DEFAULT_THEME_COLOR = 0x5865f2;
 
 const THEME_COLOR_PRESETS: ReadonlyArray<{value: number; name: MessageDescriptor}> = [
 	{

@@ -33,15 +33,15 @@ function resolveStaticCdnEndpoint(staticCdnEndpoint) {
 function generateManifest(staticCdnEndpoint) {
 	const cdn = resolveStaticCdnEndpoint(staticCdnEndpoint);
 	const manifest = {
-		name: 'Fluxer',
-		short_name: 'Fluxer',
+		name: 'XUSCORD',
+		short_name: 'XUSCORD',
 		description:
-			'Fluxer is a free and open source instant messaging and VoIP platform built for friends, groups, and communities.',
+			'XUSCORD is a free and open source instant messaging and VoIP platform built for friends, groups, and communities.',
 		id: '/',
 		start_url: '/app',
 		display: 'standalone',
 		orientation: 'portrait-primary',
-		theme_color: '#1a181e',
+		theme_color: '#000000',
 		background_color: '#2b2d31',
 		categories: ['social', 'communication'],
 		lang: 'en',
@@ -88,7 +88,7 @@ function generateBrowserConfig(staticCdnEndpoint) {
   <msapplication>
     <tile>
       <square150x150logo src="${cdn}/web/mstile-150x150.png"/>
-      <TileColor>#4641D9</TileColor>
+      <TileColor>#5865F2</TileColor>
     </tile>
   </msapplication>
 </browserconfig>`;

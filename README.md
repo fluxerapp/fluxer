@@ -23,6 +23,9 @@
     <img src="https://dl.flathub.org/assets/badges/flathub-badge-en.svg" alt="Get it on Flathub" height="60" /></a>
 </p>
 
+> [!NOTE]
+> **XUSCORD** is a modified, rebranded derivative of Fluxer, licensed under AGPL-3.0-or-later. See [XUSCORD.md](./XUSCORD.md).
+
 # Fluxer
 
 > [!IMPORTANT]

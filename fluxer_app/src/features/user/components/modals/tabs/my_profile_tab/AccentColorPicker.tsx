@@ -8,7 +8,7 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 
-const DEFAULT_PROFILE_ACCENT_COLOR = 0x4641d9;
+const DEFAULT_PROFILE_ACCENT_COLOR = 0x5865f2;
 
 const CUSTOMIZES_THE_BORDER_AND_BANNER_COLOR_ON_YOUR_DESCRIPTOR = msg({
 	message: 'Customizes the border and banner color on your profile',

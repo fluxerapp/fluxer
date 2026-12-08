@@ -5,4 +5,4 @@ export const DEFAULT_API_VERSION = 1;
 export const FLUXERBOT_ID = '0';
 export const ME = '@me';
 export const FAVORITES_GUILD_ID = '@favorites';
-export const DEFAULT_ACCENT_COLOR = '#4641D9';
+export const DEFAULT_ACCENT_COLOR = '#5865F2';
