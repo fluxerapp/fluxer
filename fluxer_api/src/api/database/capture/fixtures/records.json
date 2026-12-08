@@ -73,11 +73,11 @@
 		"keys": [
 			{"t": "users", "s": "row", "c": {"user_id": {"$t": "i64", "v": "1309547563201765376"}}},
 			{
-				"t": "user_contact_change_logs",
+				"t": "user_dm_history",
 				"s": "row",
 				"c": {
 					"user_id": {"$t": "i64", "v": "1309547563201765376"},
-					"event_id": {"$t": "timeuuid", "v": "d8a2f6a0-c71f-11f0-8de9-0242ac120002"}
+					"channel_id": {"$t": "i64", "v": "1309547563201765378"}
 				}
 			},
 			{"t": "recent_mentions", "s": "partition", "c": {"user_id": {"$t": "i64", "v": "1309547563201765376"}}},

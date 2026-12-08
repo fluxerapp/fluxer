@@ -47,14 +47,12 @@ const Users = defineTable<{user_id: bigint; username: string}, 'user_id'>({
 	primaryKey: ['user_id'],
 });
 
-const ContactLogs = defineTable<{user_id: bigint; event_id: unknown; field: string}, 'user_id' | 'event_id', 'user_id'>(
-	{
-		name: 'user_contact_change_logs',
-		columns: ['user_id', 'event_id', 'field'],
-		primaryKey: ['user_id', 'event_id'],
-		partitionKey: ['user_id'],
-	},
-);
+const DmHistory = defineTable<{user_id: bigint; channel_id: bigint}, 'user_id' | 'channel_id', 'user_id'>({
+	name: 'user_dm_history',
+	columns: ['user_id', 'channel_id'],
+	primaryKey: ['user_id', 'channel_id'],
+	partitionKey: ['user_id'],
+});
 
 const Mentions = defineTable<{user_id: bigint; message_id: bigint}, 'user_id' | 'message_id', 'user_id'>({
 	name: 'recent_mentions',
@@ -129,7 +127,6 @@ describe('cdc capture in mode behind', () => {
 			producer: FIXTURE_PRODUCER,
 			timestamps: [1_763_750_000_000_000, 1_763_750_000_000_001],
 		});
-		const eventId = cassandra.types.TimeUuid.fromString('d8a2f6a0-c71f-11f0-8de9-0242ac120002');
 		const prefix = Relationships.delete({
 			where: [Relationships.where.eq('source_user_id'), Relationships.where.eq('target_user_id')],
 		}).bind({source_user_id: USER_ID, target_user_id: USER_ID + 1n});
@@ -138,7 +135,7 @@ describe('cdc capture in mode behind', () => {
 			[
 				userWrite,
 				messageWrite,
-				statement(ContactLogs.insert({user_id: USER_ID, event_id: eventId, field: 'email'})),
+				statement(DmHistory.insert({user_id: USER_ID, channel_id: USER_ID + 2n})),
 				statement(Mentions.deletePartition({user_id: USER_ID})),
 				statement(prefix),
 			],

@@ -463,6 +463,7 @@ export const UserContactChangeLogs = defineTable<UserContactChangeLogRow, 'user_
 	name: 'user_contact_change_logs',
 	columns: USER_CONTACT_CHANGE_LOG_COLUMNS,
 	primaryKey: ['user_id', 'event_id'],
+	defaultTtlSeconds: seconds('90 days'),
 });
 export const UserConnections = defineTable<UserConnectionStorageRow, 'user_id' | 'connection_type' | 'connection_id'>({
 	name: 'user_connections',
