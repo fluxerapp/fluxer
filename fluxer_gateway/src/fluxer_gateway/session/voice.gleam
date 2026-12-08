@@ -410,7 +410,7 @@ fn counts_payload(entries: List(json.Json), data: Dynamic) -> RawJson {
   let nonce =
     decode.run(data, decode.at(["nonce"], decode.string))
     |> result.try(fn(text) {
-      case string.byte_size(text) {
+      case string.code_unit_size(text) {
         size if size > 0 && size <= max_nonce_bytes -> Ok(text)
         _ -> Error([])
       }

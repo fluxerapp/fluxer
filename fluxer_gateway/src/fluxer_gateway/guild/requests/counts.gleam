@@ -117,7 +117,7 @@ fn nonce(parsed: JsonTree) -> Option(String) {
     |> result.try(json_tree.string)
     |> option.from_result,
   )
-  case string.byte_size(text) {
+  case string.code_unit_size(text) {
     size if size > 0 && size <= max_nonce_bytes -> Some(text)
     _ -> None
   }

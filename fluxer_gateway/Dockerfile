@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-FROM erlang:28.5.0.8-slim@sha256:45e0fcffac25a41ed047898a57c7913cc69b5114c1aea0db12c85ed4b1164d77 AS build
+FROM erlang:29.1.3-slim@sha256:548fb8fa9e0d627a1c58e398e949d68c46465f766ee5eac3ea406a861764f072 AS build
 
 ARG GLEAM_VERSION=1.19.2
 ARG TARGETARCH
@@ -75,7 +75,7 @@ RUN mkdir -p /out/fluxer_gateway /out/fluxer_bouncer && \
 	test -f /out/fluxer_gateway/fluxer_gateway/priv/gateway_nif.so && \
 	test -z "$(find /out -type f ! -name '*.beam' ! -name '*.app' ! -name 'gateway_nif.so')"
 
-FROM erlang:28.5.0.8-slim@sha256:45e0fcffac25a41ed047898a57c7913cc69b5114c1aea0db12c85ed4b1164d77
+FROM erlang:29.1.3-slim@sha256:548fb8fa9e0d627a1c58e398e949d68c46465f766ee5eac3ea406a861764f072
 
 ARG BUILD_VERSION=""
 ARG SOURCE_SHA=""

@@ -98,7 +98,7 @@ fn text(data: JsonTree, key: String) -> Option(String) {
 
 fn nonce(text: Option(String)) -> Option(String) {
   use found <- option.then(text)
-  case string.byte_size(found) <= max_nonce_length {
+  case string.code_unit_size(found) <= max_nonce_length {
     True -> Some(found)
     False -> None
   }

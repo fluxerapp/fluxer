@@ -11,7 +11,7 @@ pub fn encode(code: Int, reason: String) -> BitArray {
 }
 
 fn fit(reason: String) -> String {
-  case string.byte_size(reason) <= max_reason_bytes {
+  case string.code_unit_size(reason) <= max_reason_bytes {
     True -> reason
     False -> fit(string.drop_end(reason, 1))
   }

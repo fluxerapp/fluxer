@@ -13,7 +13,7 @@ livekit-server/LICENSE any license cfc7749b96f63bd31c3c42b5c471bf756814053e847c1
 ffmpeg/COPYING.LGPLv2.1 any license 246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30 https://raw.githubusercontent.com/FFmpeg/FFmpeg/n9.0.2/COPYING.LGPLv2.1
 ffmpeg/LICENSE.md any license 2e1d16c72fd74e12063776371da757322f8b77589386532f4fd8634bde7de1af https://raw.githubusercontent.com/FFmpeg/FFmpeg/n9.0.2/LICENSE.md
 libheif/COPYING any license fa81ce652315b013359d6e8e4744335f31a50c7c192907176d3632f78a3b4596 https://raw.githubusercontent.com/strukturag/libheif/v1.23.7/COPYING
-erlang-otp/LICENSE.txt any license 809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0 https://raw.githubusercontent.com/erlang/otp/OTP-28.5.0.8/LICENSE.txt
+erlang-otp/LICENSE.txt any license 809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0 https://raw.githubusercontent.com/erlang/otp/OTP-29.1.3/LICENSE.txt
 libvips/LICENSE any license dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551 https://raw.githubusercontent.com/libvips/libvips/v8.18.7/LICENSE
 dav1d/COPYING any license dd92c3c2247c5651606fc23a5e2d6a1ebc5ace9a3e49cbde0e12f05ad1cb1ee5 https://code.videolan.org/videolan/dav1d/-/raw/1.5.3/COPYING
 highway/LICENSE any license 43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1 https://raw.githubusercontent.com/google/highway/1.3.0/LICENSE
