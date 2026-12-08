@@ -112,6 +112,11 @@ export class AdminApiKeyRepository {
 		return new AdminApiKey(updatedRow);
 	}
 
+	async listAll(): Promise<Array<AdminApiKey>> {
+		const rows = await fetchMany<AdminApiKeyRow>(AdminApiKeys.select().bind({}));
+		return rows.map((row) => new AdminApiKey(row));
+	}
+
 	async listByCreator(createdBy: UserID): Promise<Array<AdminApiKey>> {
 		const query = AdminApiKeysByCreator.select({
 			where: AdminApiKeysByCreator.where.eq('created_by_user_id'),
