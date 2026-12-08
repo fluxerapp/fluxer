@@ -6,12 +6,15 @@ const DEFAULT_ADMIN_OAUTH_CLIENT_ID: &str = "1234567890123456789";
 const STORAGE_BACKEND_ENV: &str = "FLUXER_STORAGE_BACKEND";
 const STORAGE_BACKEND_S3: &str = "s3";
 const STORAGE_BACKEND_FILESYSTEM: &str = "filesystem";
+const SESSION_TTL_HOURS_ENV: &str = "FLUXER_ADMIN_SESSION_TTL_HOURS";
+const MAX_SESSION_TTL_HOURS: u64 = 168;
 
 #[derive(Clone, Debug)]
 pub struct AdminConfig {
     pub host: String,
     pub port: u16,
     pub secret_key_base: String,
+    pub session_ttl_seconds: u64,
     pub base_path: String,
     pub api_endpoint: String,
     pub api_public_endpoint: String,
@@ -103,6 +106,7 @@ impl AdminConfig {
                 .parse()
                 .unwrap_or(3020),
             secret_key_base,
+            session_ttl_seconds: session_ttl_seconds_from_env(env)?,
             base_path,
             api_endpoint: endpoint_or_derived(env, "FLUXER_API_ENDPOINT", "/api")?,
             api_public_endpoint: env.normalize_public_endpoint(&trim_trailing_slash(
@@ -194,6 +198,21 @@ impl AdminConfig {
         let origin = origin.ascii_serialization();
         self.admin_origin().as_ref() == Some(&origin) || self.image_origins().contains(&origin)
     }
+}
+
+fn session_ttl_seconds_from_env(env: &EnvMap) -> anyhow::Result<u64> {
+    let raw = env.read(SESSION_TTL_HOURS_ENV, &MAX_SESSION_TTL_HOURS.to_string());
+    let hours = raw
+        .trim()
+        .parse::<u64>()
+        .ok()
+        .filter(|hours| (1..=MAX_SESSION_TTL_HOURS).contains(hours))
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "{SESSION_TTL_HOURS_ENV} must be a whole number of hours from 1 to {MAX_SESSION_TTL_HOURS}"
+            )
+        })?;
+    Ok(hours * 3600)
 }
 
 fn sso_config_from_env(env: &EnvMap, admin_endpoint: &str) -> anyhow::Result<Option<SsoConfig>> {

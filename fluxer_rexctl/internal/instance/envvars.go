@@ -561,6 +561,7 @@ var envVars = []envVar{
 	{"FLUXER_ADMIN_HOST", "internal", "The address the admin service listens on. When it's empty, it listens on `0.0.0.0`."},
 	{"FLUXER_ADMIN_OAUTH_CLIENT_ID", "internal", "The OAuth2 client ID the admin panel signs in with. The stack uses the built-in client ID of the admin service."},
 	{"FLUXER_ADMIN_OAUTH_REDIRECT_URI", "internal", "The OAuth2 redirect URL of the admin panel. The admin service works it out from its own address."},
+	{"FLUXER_ADMIN_SESSION_TTL_HOURS", "hosted", "How many hours an admin panel sign-in lasts, from 1 to 168. The api and admin services read it. Defaults to 168."},
 	{"FLUXER_ADMIN_SSO_REDIRECT_URI", "internal", "The single sign-on redirect URL of the admin panel. The admin service works it out from its own address."},
 	{"FLUXER_API_ADMIN_SESSION_TOKENS", "hosted", "What the api does when a session token calls an admin route or starts an admin panel sign-in. Use `allow`, `log` or `refuse`. `log` lets the call through and writes a warning, `refuse` turns it away. Defaults to `allow`."},
 	{"FLUXER_API_AUTOMATED_MESSAGE_DELETION_DELAY_DAYS", "hosted", "The delay before automated account actions delete messages, in days."},

@@ -183,6 +183,7 @@ function defaultConfig(): MasterConfig {
 			admin: {
 				secret_key_base: '',
 				oauth_client_secret: '',
+				session_ttl_hours: 168,
 				sso: {
 					issuer: '',
 					client_id: '',
@@ -960,6 +961,7 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	validateAttachmentUrlSecrets(config.services.media_proxy.attachment_urls.secrets_base64);
 	requireString(config.services.admin.secret_key_base, 'FLUXER_ADMIN_SECRET_KEY_BASE');
 	requireString(config.services.admin.oauth_client_secret, 'FLUXER_ADMIN_OAUTH_CLIENT_SECRET');
+	assertIntegerInRange(config.services.admin.session_ttl_hours, 'FLUXER_ADMIN_SESSION_TTL_HOURS', 1, 168);
 	requireString(config.services.gateway.rpc_auth_token, 'FLUXER_GATEWAY_RPC_AUTH_TOKEN');
 	return config;
 }
