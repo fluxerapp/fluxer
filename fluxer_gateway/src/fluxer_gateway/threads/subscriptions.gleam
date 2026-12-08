@@ -3,7 +3,7 @@
 import fluxer_gateway/cluster/relay
 import fluxer_gateway/config/durations
 import fluxer_gateway/core/clock
-import fluxer_gateway/core/id.{type ChannelId, type UserId}
+import fluxer_gateway/core/id.{type UserId}
 import fluxer_gateway/core/json_tree.{type JsonTree}
 import fluxer_gateway/core/member
 import fluxer_gateway/core/raw_json.{type RawJson}
@@ -22,6 +22,7 @@ import fluxer_gateway/threads/thread
 import fluxer_gateway/threads/value.{type Object}
 import fluxer_gateway/threads/view
 import fluxer_gateway/threads/viewers
+import gleam/bool
 import gleam/dict.{type Dict}
 import gleam/erlang/process
 import gleam/float
@@ -323,29 +324,40 @@ fn needs_resync(threads: ThreadStore, entry: Viewer) -> Bool {
 pub fn access_gained(
   threads: ThreadStore,
   ctx: Context,
-  session_id: String,
-  added: List(ChannelId),
+  session_ids: List(String),
+  gained: view.Parents,
 ) -> Nil {
-  case viewers.get(threads, session_id) {
-    Some(entry) -> {
-      let table = store.rows(threads)
-      let parents =
-        list.filter(added, fn(parent) {
-          rows.parent_thread_ids(table, id.channel_id_to_int(parent)) != []
-        })
-      case parents {
-        [] -> Nil
-        _ -> {
-          metrics.list_sync("access")
-          send_list_sync(
-            threads,
-            ctx,
-            entry.session,
-            view.ParentThreads(parents),
-          )
-        }
+  use <- bool.guard(!view.has_parents(gained), Nil)
+  let #(shared, payload) =
+    list.fold(session_ids, #([], None), fn(acc, session_id) {
+      case viewers.get(threads, session_id) {
+        None -> acc
+        Some(entry) ->
+          case
+            view.parents_sync(
+              threads,
+              ctx,
+              entry.session.user,
+              gained,
+              sync_scope(entry),
+            )
+          {
+            view.NoSync -> acc
+            view.SharedSync(payload) -> {
+              metrics.list_sync("access")
+              #([entry.session, ..acc.0], Some(payload))
+            }
+            view.OwnSync(payload) -> {
+              metrics.list_sync("access")
+              deliver(ctx, [entry.session], "THREAD_LIST_SYNC", payload)
+              acc
+            }
+          }
       }
-    }
+    })
+  case payload {
+    Some(payload) ->
+      deliver(ctx, list.reverse(shared), "THREAD_LIST_SYNC", payload)
     None -> Nil
   }
 }

@@ -24,6 +24,7 @@ import fluxer_gateway/threads/context.{type Context, Context}
 import fluxer_gateway/threads/payload as thread_payload
 import fluxer_gateway/threads/store.{type ThreadStore}
 import fluxer_gateway/threads/subscriptions as thread_subscriptions
+import fluxer_gateway/threads/view as thread_view
 import fluxer_gateway/threads/viewers as thread_viewers
 import fluxer_gateway/voice/guild_handler
 import gleam/dict.{type Dict}
@@ -230,11 +231,21 @@ fn run(
       pass.state,
       table.set_groups(guild_state.sessions(pass.state), revision, pass.groups),
     )
-  let state =
-    list.fold(planned, state, fn(state, batch) {
-      list.fold(batch.0, state, fn(state, session) {
-        follow_up(state, shared, session, batch.1)
-      })
+  let #(state, _) =
+    list.fold(planned, #(state, dict.new()), fn(acc, batch) {
+      let #(state, prepared) = acc
+      let #(gained, prepared) = gained_threads(state, shared, prepared, batch.1)
+      thread_subscriptions.access_gained(
+        guild_state.threads(state),
+        shared.new_ctx,
+        list.map(batch.0, entry.key),
+        gained,
+      )
+      let state =
+        list.fold(batch.0, state, fn(state, session) {
+          follow_up(state, shared, session, batch.1)
+        })
+      #(state, prepared)
     })
   set.fold(pass.preserved, state, fn(acc, user) {
     model.set_virtual_access(
@@ -433,6 +444,26 @@ fn per_channel(
   Builder(..built, threads: list.append(list.reverse(rest), built.threads))
 }
 
+fn gained_threads(
+  state: GuildState,
+  shared: Shared,
+  prepared: Dict(List(ChannelId), thread_view.Parents),
+  plan: Plan,
+) -> #(thread_view.Parents, Dict(List(ChannelId), thread_view.Parents)) {
+  case dict.get(prepared, plan.threads) {
+    Ok(found) -> #(found, prepared)
+    Error(Nil) -> {
+      let found =
+        thread_view.parents(
+          guild_state.threads(state),
+          shared.new_ctx,
+          plan.threads,
+        )
+      #(found, dict.insert(prepared, plan.threads, found))
+    }
+  }
+}
+
 fn follow_up(
   state: GuildState,
   shared: Shared,
@@ -457,16 +488,6 @@ fn follow_up(
         False -> state
       }
     None -> state
-  }
-  case plan.threads {
-    [] -> Nil
-    threads ->
-      thread_subscriptions.access_gained(
-        guild_state.threads(state),
-        shared.new_ctx,
-        entry.key(session),
-        threads,
-      )
   }
   state
 }
