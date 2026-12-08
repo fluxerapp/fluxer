@@ -168,7 +168,6 @@ export class Message {
 	readonly call: TransformedMessageCall | null;
 	readonly state: string;
 	readonly nonce?: string;
-	readonly blocked: boolean;
 	readonly invites: ReadonlyArray<string>;
 	readonly gifts: ReadonlyArray<string>;
 	readonly themes: ReadonlyArray<string>;
@@ -189,7 +188,6 @@ export class Message {
 				Users.cacheUsers(authorsToCache);
 			}
 		}
-		const isBlocked = Relationships.isBlocked(message.author.id);
 		if (message.webhook_id) {
 			this.author = new User(message.author, {instanceId: this.instanceId});
 		} else {
@@ -209,7 +207,6 @@ export class Message {
 		this.editedTimestamp = message.edited_timestamp ? new Date(message.edited_timestamp) : null;
 		this.state = message.state ?? MessageStates.SENT;
 		this.nonce = message.nonce;
-		this.blocked = message.blocked ?? isBlocked;
 		this.mentions = Object.freeze((message.mentions ?? []).map((user) => new User(user)));
 		this.mentionRoles = Object.freeze(message.mention_roles ?? []);
 		this.mentionChannels = Object.freeze(message.mention_channels ?? []);
@@ -341,12 +338,15 @@ export class Message {
 				call: updates.call ?? this.call,
 				state: updates.state ?? this.state,
 				nonce: updates.nonce ?? this.nonce,
-				blocked: updates.blocked ?? this.blocked,
 				_allowedMentions: updates._allowedMentions ?? this._allowedMentions,
 				_favoriteMemeId: updates._favoriteMemeId ?? this._favoriteMemeId,
 			},
 			{skipUserCache: true, instanceId: this.instanceId},
 		);
+	}
+
+	get blocked(): boolean {
+		return Relationships.isBlocked(this.author.id);
 	}
 
 	withoutReferencedMessage(): Message {
@@ -380,7 +380,6 @@ export class Message {
 		if (this.content !== other.content) return false;
 		if (this.state !== other.state) return false;
 		if (this.nonce !== other.nonce) return false;
-		if (this.blocked !== other.blocked) return false;
 		if (this.webhookId !== other.webhookId) return false;
 		if (this.timestamp.getTime() !== other.timestamp.getTime()) return false;
 		if (this.editedTimestamp?.getTime() !== other.editedTimestamp?.getTime()) return false;
@@ -520,7 +519,6 @@ export class Message {
 			call: this.call,
 			state: this.state,
 			nonce: this.nonce,
-			blocked: this.blocked,
 			_allowedMentions: this._allowedMentions,
 			_favoriteMemeId: this._favoriteMemeId,
 		};

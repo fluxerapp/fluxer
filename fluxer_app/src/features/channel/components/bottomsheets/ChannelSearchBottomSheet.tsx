@@ -211,7 +211,7 @@ export const ChannelSearchBottomSheet: React.FC<ChannelSearchBottomSheetProps> =
 		const successChannels = machineState.status === 'success' ? machineState.channels : EMPTY_SEARCH_CHANNELS;
 		const onCopySelectedMessages = useMessageSelectionCopyForMessages<HTMLDivElement>(successResults);
 		const {
-			spammerOverrideVersion,
+			collapsedGroupVersion,
 			searchChannelsById,
 			resultGroups,
 			collapsedMessageVisibility,
@@ -633,7 +633,7 @@ export const ChannelSearchBottomSheet: React.FC<ChannelSearchBottomSheetProps> =
 														collapsedGroupClassName={styles.collapsedMessageGroup}
 														messagePreviewContext={MessagePreviewContext.LIST_POPOUT}
 														renderMessageWrapper={renderMessageWrapper}
-														spammerOverrideVersion={spammerOverrideVersion}
+														collapsedGroupVersion={collapsedGroupVersion}
 														renderMessage={(message) => (
 															<SearchResultItem
 																message={message}

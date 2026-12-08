@@ -565,36 +565,6 @@ export class ChannelMessages {
 		}, true);
 	}
 
-	patchMatching(predicate: (m: Message) => boolean, updater: (m: Message) => Message): ChannelMessages | null {
-		let firstChangedIndex = -1;
-		let updates: Array<{
-			index: number;
-			previousId: string;
-			record: Message;
-		}> | null = null;
-		for (let i = 0; i < this.messageList.length; i++) {
-			const current = this.messageList[i];
-			if (!predicate(current)) continue;
-			const next = updater(current);
-			if (next === current) continue;
-			if (updates === null) {
-				updates = [];
-				firstChangedIndex = i;
-			}
-			updates.push({index: i, previousId: current.id, record: next});
-		}
-		if (updates === null || firstChangedIndex < 0) return null;
-		return this.cloneAnd((draft) => {
-			for (const {index, previousId, record} of updates!) {
-				draft.messageList[index] = record;
-				if (record.id !== previousId) {
-					delete draft.messageIndex[previousId];
-				}
-				draft.messageIndex[record.id] = record;
-			}
-		}, true);
-	}
-
 	reset(records: Array<Message>): ChannelMessages {
 		return this.cloneAnd((draft) => {
 			draft.messageList = records;

@@ -361,7 +361,6 @@ export interface Message {
 	readonly thread?: ThreadChannelResponse;
 	readonly state?: string;
 	readonly nonce?: string;
-	readonly blocked?: boolean;
 	readonly _allowedMentions?: AllowedMentions;
 	readonly _favoriteMemeId?: string;
 }

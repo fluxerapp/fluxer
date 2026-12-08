@@ -14,7 +14,6 @@ import type {ReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
 import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork';
-import Relationships from '@app/features/relationship/state/Relationships';
 import Dimension from '@app/features/ui/state/Dimension';
 import Users from '@app/features/user/state/Users';
 import {FAVORITES_GUILD_ID, ME} from '@fluxer/constants/src/AppConstants';
@@ -1253,22 +1252,6 @@ class Messages {
 			}
 		});
 		this.notifyChange();
-		return false;
-	}
-
-	handleRelationshipUpdate(): boolean {
-		let hasChanges = false;
-		ChannelMessages.forEach((messages) => {
-			const next = messages.patchMatching(
-				(message) => message.blocked !== Relationships.isBlocked(message.author.id),
-				(message) => message.withUpdates({blocked: Relationships.isBlocked(message.author.id)}),
-			);
-			if (next !== null) {
-				this.commitMessages(next);
-				hasChanges = true;
-			}
-		});
-		if (hasChanges) this.notifyChange();
 		return false;
 	}
 

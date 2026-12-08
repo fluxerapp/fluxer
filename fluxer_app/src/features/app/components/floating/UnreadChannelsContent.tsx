@@ -30,9 +30,8 @@ import {useMessageSelectionCopyForMessages} from '@app/features/messaging/hooks/
 import {NearViewportSurfaceContext} from '@app/features/messaging/hooks/useNearViewport';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
 import {ChannelMessages} from '@app/features/messaging/state/ChannelMessages';
-import {createChannelStream} from '@app/features/messaging/utils/MessageGroupingUtils';
+import {createChannelStream, getCollapsedGroupVersion} from '@app/features/messaging/utils/MessageGroupingUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
-import LocalUserSpamOverride from '@app/features/moderation/state/LocalUserSpamOverride';
 import UnreadChannels from '@app/features/notification/state/UnreadChannels';
 import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork';
 import {http} from '@app/features/platform/transport/RestTransport';
@@ -410,7 +409,7 @@ const UnreadChannelCard = observer(function UnreadChannelCard({
 	const oldestUnreadMessageId = previewData?.oldestUnreadMessageId ?? null;
 	const hasMoreUnreadThanShown =
 		oldestUnreadMessageId != null && unreadCount > 0 && unreadCount > previewMessages.length;
-	const spammerOverrideVersion = LocalUserSpamOverride.version;
+	const collapsedGroupVersion = getCollapsedGroupVersion();
 	const hideBlocked = AdvancedSettings.hideBlockedMessages;
 	useEffect(() => {
 		if (previewMessages.length === 0) return;
@@ -429,14 +428,7 @@ const UnreadChannelCard = observer(function UnreadChannelCard({
 			treatSpam: true,
 			hideBlocked,
 		});
-	}, [
-		channel,
-		previewMessageState,
-		previewMessages.length,
-		oldestUnreadMessageId,
-		spammerOverrideVersion,
-		hideBlocked,
-	]);
+	}, [channel, previewMessageState, previewMessages.length, oldestUnreadMessageId, collapsedGroupVersion, hideBlocked]);
 	const handleJumpToMessage = useCallback(
 		(messageId: string) => {
 			goToMessage(channel.id, messageId);
