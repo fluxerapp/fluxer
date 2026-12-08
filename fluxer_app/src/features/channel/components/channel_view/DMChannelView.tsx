@@ -32,6 +32,7 @@ import {useChannelSearchState} from '@app/features/channel/components/channel_vi
 import {useVoiceCallChromePinState} from '@app/features/channel/components/channel_view/useVoiceCallChromePinState';
 import dmStyles from '@app/features/channel/components/direct_message/DMChannelView.module.css';
 import {useChannelPanelVisibility} from '@app/features/channel/hooks/useChannelPanelVisibility';
+import ChannelChatReveal from '@app/features/channel/state/ChannelChatReveal';
 import Channels from '@app/features/channel/state/Channels';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {INCOMING_CALL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -168,13 +169,15 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 		scopeKey: `dm-call:${channelId}`,
 	});
 	const {
-		isExpanded: isCompactCallExpanded,
+		isExpanded: isCompactCallExpandedStored,
 		setExpanded: setCompactCallExpanded,
 		toggleExpanded: handleToggleCompactCallExpanded,
 	} = useCompactCallExpansionState({
 		storageKey: compactCallHeightKey,
 		defaultExpanded: false,
 	});
+	const chatRevealRequested = currentChannelId != null && ChannelChatReveal.isRequested(currentChannelId);
+	const isCompactCallExpanded = isCompactCallExpandedStored && !chatRevealRequested;
 	useEffect(() => {
 		if (!showCompactVoiceView || !currentChannelId) return;
 		return ComponentBus.subscribe('COMPACT_VOICE_CALL_EXPANSION_TOGGLE', (payload?: unknown) => {
@@ -202,6 +205,23 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 		}
 		wasVoiceCallFullscreenViewOpenRef.current = showVoiceCallViewForFullscreen;
 	}, [setCompactCallExpanded, showVoiceCallViewForFullscreen]);
+	useEffect(() => {
+		if (!chatRevealRequested || currentChannelId == null) return;
+		ChannelChatReveal.consume(currentChannelId);
+		if (showVoiceCallViewForFullscreen) {
+			handleCloseVoiceCallFullscreenView();
+		}
+		if (isCompactCallExpandedStored) {
+			setCompactCallExpanded(false);
+		}
+	}, [
+		chatRevealRequested,
+		currentChannelId,
+		handleCloseVoiceCallFullscreenView,
+		isCompactCallExpandedStored,
+		setCompactCallExpanded,
+		showVoiceCallViewForFullscreen,
+	]);
 	const handleOpenCallSheet = useCallback(() => setIsCallSheetOpen(true), []);
 	const handleCloseCallSheet = useCallback(() => setIsCallSheetOpen(false), []);
 	useEffect(() => {
