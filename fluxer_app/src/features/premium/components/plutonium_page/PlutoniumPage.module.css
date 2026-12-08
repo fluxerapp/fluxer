@@ -2,11 +2,24 @@
 
 .root {
 	--pl-indigo-0: #ffffff;
+	--pl-indigo-1: #e3e2ff;
+	--pl-indigo-2: #c9c7ff;
 	--pl-indigo-3: #b0adff;
 	--pl-indigo-8: #5352df;
 	--pl-indigo-9: #4641d9;
 	--pl-indigo-10: #3d38c6;
 	--pl-indigo-12: #2e29a4;
+	--pl-indigo-13: #282394;
+	--pl-indigo-15: #1f1b76;
+	--pl-band-top: var(--pl-indigo-10);
+	--pl-band-bottom: var(--pl-indigo-15);
+	--pl-band-stars: var(--pl-indigo-2);
+	--pl-band-ink: var(--pl-indigo-0);
+	--pl-band-ink-2: var(--pl-indigo-1);
+	--pl-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2000' height='560'%3E%3Cpath transform='translate(118 128) scale(1.08)' d='M0-20C1.5-8 8-1.5 20 0C8 1.5 1.5 8 0 20C-1.5 8-8 1.5-20 0C-8-1.5-1.5-8 0-20Z'/%3E%3Ccircle opacity='0.7' cx='262' cy='404' r='5.4'/%3E%3Cpath opacity='0.6' transform='translate(236 250) scale(0.6)' d='M-4-18h8v14h14v8H4v14h-8V4h-14v-8h14z'/%3E%3Ccircle opacity='0.55' cx='386' cy='72' r='12.15' fill='none' stroke='%23000' stroke-width='4.86'/%3E%3Cpath opacity='0.85' transform='translate(468 452) scale(0.6075)' d='M0-20C1.5-8 8-1.5 20 0C8 1.5 1.5 8 0 20C-1.5 8-8 1.5-20 0C-8-1.5-1.5-8 0-20Z'/%3E%3Ccircle opacity='0.6' cx='556' cy='214' r='4.05'/%3E%3Cpath opacity='0.5' transform='translate(690 520) scale(0.525)' d='M-4-18h8v14h14v8H4v14h-8V4h-14v-8h14z'/%3E%3Cpath opacity='0.75' transform='translate(742 58) scale(0.4725)' d='M0-20C1.5-8 8-1.5 20 0C8 1.5 1.5 8 0 20C-1.5 8-8 1.5-20 0C-8-1.5-1.5-8 0-20Z'/%3E%3Ccircle opacity='0.45' cx='700' cy='300' r='9.45' fill='none' stroke='%23000' stroke-width='3.78'/%3E%3Ccircle opacity='0.65' cx='846' cy='168' r='4.73'/%3E%3Cpath opacity='0.95' transform='translate(1150 112) scale(0.81)' d='M0-20C1.5-8 8-1.5 20 0C8 1.5 1.5 8 0 20C-1.5 8-8 1.5-20 0C-8-1.5-1.5-8 0-20Z'/%3E%3Cpath opacity='0.6' transform='translate(1188 438) scale(0.675)' d='M-4-18h8v14h14v8H4v14h-8V4h-14v-8h14z'/%3E%3Ccircle opacity='0.55' cx='1296' cy='46' r='3.38'/%3E%3Ccircle opacity='0.55' cx='1352' cy='300' r='14.85' fill='none' stroke='%23000' stroke-width='5.94'/%3E%3Cpath opacity='0.75' transform='translate(1478 500) scale(0.4725)' d='M0-20C1.5-8 8-1.5 20 0C8 1.5 1.5 8 0 20C-1.5 8-8 1.5-20 0C-8-1.5-1.5-8 0-20Z'/%3E%3Cpath opacity='0.5' transform='translate(1530 150) scale(0.487778)' d='M-4-18h8v14h14v8H4v14h-8V4h-14v-8h14z'/%3E%3Ccircle opacity='0.55' cx='40' cy='340' r='4.05'/%3E%3Cpath opacity='0.85' transform='translate(1760 340) scale(0.675)' d='M0-20C1.5-8 8-1.5 20 0C8 1.5 1.5 8 0 20C-1.5 8-8 1.5-20 0C-8-1.5-1.5-8 0-20Z'/%3E%3Ccircle opacity='0.5' cx='1900' cy='80' r='10.8' fill='none' stroke='%23000' stroke-width='4.32'/%3E%3Cpath opacity='0.5' transform='translate(1640 520) scale(0.525)' d='M-4-18h8v14h14v8H4v14h-8V4h-14v-8h14z'/%3E%3Ccircle opacity='0.6' cx='1980' cy='470' r='4.05'/%3E%3C/svg%3E");
+	--pl-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60V30C100 6 200 6 300 24C400 42 500 52 600 36C700 20 800 0 900 8C1000 16 1100 40 1200 30V60Z'/%3E%3C/svg%3E");
+	--pl-wave-size: clamp(1.5rem, 4cqw, 3.5rem);
+	--pl-overlap: 3rem;
 	--pl-ledge-m: 4px;
 	--pl-lift: 1px;
 	--pl-press: 3px;
@@ -59,6 +72,8 @@
 :global(html.theme-light) .root {
 	--pl-surface: var(--background-secondary-lighter);
 	--pl-icon: var(--pl-indigo-9);
+	--pl-band-top: var(--pl-indigo-9);
+	--pl-band-bottom: var(--pl-indigo-13);
 	--pl-btn2-ledge: color-mix(in oklab, var(--background-tertiary), var(--text-primary) 18%);
 }
 
@@ -328,13 +343,13 @@
 	border: 0;
 	border-radius: var(--pl-radius-s);
 	background: transparent;
-	color: var(--pl-ink);
+	color: var(--pl-band-ink);
 	cursor: pointer;
 }
 
 @media (hover: hover) {
 	.backButton:hover {
-		background-color: var(--background-modifier-hover);
+		background-color: color-mix(in oklab, var(--pl-band-ink) 14%, transparent);
 	}
 }
 
@@ -348,12 +363,56 @@
 }
 
 .hero {
+	position: relative;
+	isolation: isolate;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	gap: 0.875rem;
-	padding: 2.75rem var(--pl-gutter) 1.75rem;
+	padding: clamp(2.75rem, 6cqh, 5rem) var(--pl-gutter) calc(var(--pl-overlap) + var(--pl-wave-size) + 1.25rem);
+	background-image: linear-gradient(to bottom, var(--pl-band-top), var(--pl-band-bottom));
+	color: var(--pl-band-ink);
 	text-align: center;
+}
+
+.hero::before,
+.hero::after {
+	position: absolute;
+	inset-inline: 0;
+	z-index: -1;
+	pointer-events: none;
+	content: '';
+}
+
+.hero::before {
+	--pl-stars-centre: 0.4;
+	inset-block: 0;
+	background-color: var(--pl-band-stars);
+	opacity: 0.6;
+	mask:
+		var(--pl-stars) top center / 2000px 560px repeat,
+		linear-gradient(
+			to right,
+			#000 calc(50% - 36rem),
+			rgb(0 0 0 / var(--pl-stars-centre)) calc(50% - 20rem),
+			rgb(0 0 0 / var(--pl-stars-centre)) calc(50% + 20rem),
+			#000 calc(50% + 36rem)
+		)
+		no-repeat;
+	mask-composite: intersect;
+}
+
+@container plutonium-page (max-width: 40rem) {
+	.hero::before {
+		--pl-stars-centre: 0.8;
+	}
+}
+
+.hero::after {
+	inset-block-end: -1px;
+	block-size: var(--pl-wave-size);
+	background-color: var(--pl-page);
+	mask: var(--pl-wave) bottom / 100% 100% no-repeat;
 }
 
 .atomWrap {
@@ -412,7 +471,7 @@
 .heroLead {
 	max-width: 36rem;
 	margin: 0;
-	color: var(--pl-ink-2);
+	color: var(--pl-band-ink-2);
 	font-size: 1.0625rem;
 	line-height: 1.55;
 	text-wrap: pretty;
@@ -421,6 +480,7 @@
 .panel {
 	position: relative;
 	max-width: var(--pl-panel);
+	margin-block-start: calc(-1 * var(--pl-overlap));
 	margin-inline: max(var(--pl-gutter), calc((100% - var(--pl-panel)) / 2));
 	border: 1px solid var(--pl-edge);
 	border-radius: var(--pl-radius-l);
@@ -1327,6 +1387,11 @@
 @media (forced-colors: active) {
 	.hero {
 		background-image: none;
+	}
+
+	.hero::before,
+	.hero::after {
+		display: none;
 	}
 
 	.panel,
