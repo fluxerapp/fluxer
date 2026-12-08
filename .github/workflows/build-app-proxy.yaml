@@ -49,7 +49,7 @@ jobs:
       - name: Set up Rust toolchain (CI helpers)
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
       - name: set variables
         id: vars
         run: >-
@@ -96,7 +96,7 @@ jobs:
       - name: Set up Rust toolchain (CI helpers)
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
       - name: prepare docker config
         run: >-
           tools/ci/run.sh build-app-proxy
@@ -160,7 +160,7 @@ jobs:
       - name: Set up Rust toolchain (CI helpers)
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
       - name: resolve source date
         id: source
         run: echo "date=$(TZ=UTC git log -1 --no-show-signature --pretty=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
@@ -249,7 +249,7 @@ jobs:
       - name: Set up Rust toolchain (CI helpers)
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f
         with:

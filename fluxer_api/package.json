@@ -101,5 +101,5 @@
 		"typescript": "catalog:ts7",
 		"vitest": "catalog:"
 	},
-	"packageManager": "pnpm@11.27.0"
+	"packageManager": "pnpm@11.29.0"
 }

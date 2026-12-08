@@ -32,7 +32,7 @@ jobs:
       - name: Set up Rust toolchain (CI helpers)
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
           targets: wasm32-unknown-unknown
 
       - name: Set up ci helper
@@ -70,7 +70,7 @@ jobs:
       - name: Set up Rust toolchain (CI helpers)
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
           targets: wasm32-unknown-unknown
 
       - name: Set up ci helper
@@ -103,7 +103,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
           components: clippy, rustfmt
           targets: x86_64-pc-windows-msvc
 
@@ -218,7 +218,7 @@ jobs:
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
           components: clippy, rustfmt
 
       - name: Cache cargo (gateway)
@@ -302,7 +302,7 @@ jobs:
       - name: Set up Rust toolchain (CI helpers)
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
           targets: wasm32-unknown-unknown
 
       - name: Set up ci helper

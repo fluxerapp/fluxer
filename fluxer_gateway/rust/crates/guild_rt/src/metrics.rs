@@ -68,13 +68,13 @@ fn counters(kind: ResourceKind) -> &'static Counters {
 }
 
 fn increment(counter: &AtomicU64, by: u64) {
-    let _ = counter.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+    let _ = counter.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
         Some(n.saturating_add(by))
     });
 }
 
 fn decrement(counter: &AtomicU64, by: u64) {
-    let _ = counter.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+    let _ = counter.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
         Some(n.saturating_sub(by))
     });
 }

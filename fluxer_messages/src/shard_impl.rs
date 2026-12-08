@@ -240,7 +240,7 @@ struct BatchedMessageReactionDbRow {
 #[cfg(feature = "scylla")]
 fn take_reaction_budget(budget: &AtomicUsize, wanted: usize) -> usize {
     budget
-        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |left| {
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |left| {
             Some(left.saturating_sub(wanted))
         })
         .map_or(0, |left| left.min(wanted))

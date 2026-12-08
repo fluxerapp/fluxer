@@ -6,7 +6,7 @@ ARG TARGETARCH
 
 ENV RUSTUP_HOME=/usr/local/rustup \
 	CARGO_HOME=/usr/local/cargo \
-	RUSTUP_TOOLCHAIN=1.98.1 \
+	RUSTUP_TOOLCHAIN=1.100.1 \
 	CARGO_PROFILE_RELEASE_STRIP=symbols \
 	RUSTFLAGS="--remap-path-prefix=/usr/local/rustup=rustup --remap-path-prefix=/usr/local/cargo=cargo --remap-path-prefix=/usr/local/cargo/registry/src=deps --remap-path-prefix=/usr/src/app/packages=packages --remap-path-prefix=/usr/src/app/fluxer_gateway/rust=." \
 	PATH="/usr/local/cargo/bin:${PATH}"
@@ -31,8 +31,8 @@ RUN case "${TARGETARCH:-amd64}" in \
 	tar -xzf "/tmp/${gleam_archive}" -C /usr/local/bin gleam && \
 	rm -f "/tmp/${gleam_archive}" "/tmp/${gleam_archive}.sha256"
 
-COPY --from=rust:1.98.1-slim-trixie@sha256:4cd829461bd5c4d511c32e269da9cb8929223b666519d8004e35fc8d1d771ab7 /usr/local/rustup /usr/local/rustup
-COPY --from=rust:1.98.1-slim-trixie@sha256:4cd829461bd5c4d511c32e269da9cb8929223b666519d8004e35fc8d1d771ab7 /usr/local/cargo /usr/local/cargo
+COPY --from=rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 /usr/local/rustup /usr/local/rustup
+COPY --from=rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 /usr/local/cargo /usr/local/cargo
 
 WORKDIR /usr/src/app
 
