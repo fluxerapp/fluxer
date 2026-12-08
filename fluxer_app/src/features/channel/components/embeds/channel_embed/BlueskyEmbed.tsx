@@ -270,6 +270,8 @@ export const BlueskyEmbed: FC<BlueskyEmbedProps> = observer(
 								<EmbedFooterComponent
 									footer={embed.footer}
 									timestamp={embed.timestamp ? new Date(embed.timestamp) : undefined}
+									messageId={message.id}
+									channelId={message.channelId}
 									data-flx="channel.embeds.channel-embed.bluesky-embed.embed-footer-component"
 								/>
 							)}

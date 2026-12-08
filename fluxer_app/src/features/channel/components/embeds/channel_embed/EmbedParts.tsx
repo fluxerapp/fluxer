@@ -24,6 +24,19 @@ const resolveEmbedIconSrc = (proxyIconUrl: string | undefined, allowMotion: bool
 
 type LinkContext = Pick<LinkComponentProps, 'messageId' | 'channelId'>;
 
+const EmbedInlineText: FC<{text: string; linked?: boolean} & LinkContext> = ({text, linked, messageId, channelId}) => (
+	<SafeMarkdown
+		content={text}
+		options={{
+			context: MarkdownContext.RESTRICTED_INLINE_REPLY,
+			messageId,
+			channelId,
+			disableEmojiInteractions: linked,
+		}}
+		data-flx="channel.embeds.channel-embed.embed-parts.embed-inline-text.safe-markdown"
+	/>
+);
+
 export const EmbedProvider: FC<{provider?: EmbedAuthor} & LinkContext> = observer(({provider, ...context}) => {
 	if (!provider) return null;
 	return (
@@ -65,14 +78,23 @@ export const EmbedAuthorComponent: FC<{author?: EmbedAuthor} & LinkContext> = ob
 					{...context}
 					data-flx="channel.embeds.channel-embed.embed-parts.embed-author-component.embed-author-name"
 				>
-					{author.name}
+					<EmbedInlineText
+						text={author.name}
+						linked
+						{...context}
+						data-flx="channel.embeds.channel-embed.embed-parts.embed-author-component.embed-inline-text"
+					/>
 				</EmbedLink>
 			) : (
 				<span
 					className={styles.embedAuthorName}
 					data-flx="channel.embeds.embed.embed-author-component.embed-author-name--2"
 				>
-					{author.name}
+					<EmbedInlineText
+						text={author.name}
+						{...context}
+						data-flx="channel.embeds.channel-embed.embed-parts.embed-author-component.embed-inline-text--2"
+					/>
 				</span>
 			)}
 		</div>
@@ -87,15 +109,12 @@ export const EmbedTitle: FC<{
 }> = observer(({title, url, markdown, messageId, channelId}) => {
 	if (title == null || title.length === 0) return null;
 	const content = markdown ? (
-		<SafeMarkdown
-			content={title}
-			options={{
-				context: MarkdownContext.RESTRICTED_INLINE_REPLY,
-				messageId,
-				channelId,
-				disableEmojiInteractions: Boolean(url),
-			}}
-			data-flx="channel.embeds.embed.embed-title.safe-markdown"
+		<EmbedInlineText
+			text={title}
+			linked={Boolean(url)}
+			messageId={messageId}
+			channelId={channelId}
+			data-flx="channel.embeds.channel-embed.embed-parts.embed-title.embed-inline-text"
 		/>
 	) : (
 		title
@@ -183,10 +202,11 @@ export const EmbedFields: FC<{fields?: ReadonlyArray<EmbedField>; messageId?: st
 								data-flx="channel.embeds.embed.embed-fields.embed-field"
 							>
 								<div className={styles.embedFieldName} data-flx="channel.embeds.embed.embed-fields.embed-field-name">
-									<SafeMarkdown
-										content={name}
-										options={{context: MarkdownContext.RESTRICTED_INLINE_REPLY, messageId, channelId}}
-										data-flx="channel.embeds.embed.embed-fields.safe-markdown"
+									<EmbedInlineText
+										text={name}
+										messageId={messageId}
+										channelId={channelId}
+										data-flx="channel.embeds.channel-embed.embed-parts.embed-fields.embed-inline-text"
 									/>
 								</div>
 								<div className={styles.embedFieldValue} data-flx="channel.embeds.embed.embed-fields.embed-field-value">
@@ -204,10 +224,12 @@ export const EmbedFields: FC<{fields?: ReadonlyArray<EmbedField>; messageId?: st
 		);
 	},
 );
-export const EmbedFooterComponent: FC<{
-	timestamp?: Date;
-	footer?: EmbedFooter;
-}> = observer(({timestamp, footer}) => {
+export const EmbedFooterComponent: FC<
+	{
+		timestamp?: Date;
+		footer?: EmbedFooter;
+	} & LinkContext
+> = observer(({timestamp, footer, ...context}) => {
 	const {i18n} = useLingui();
 	const allowIconMotion = useShouldAnimate({kind: 'gif'});
 	const formattedTimestamp = timestamp ? DateUtils.getRelativeDateString(timestamp, i18n) : undefined;
@@ -229,7 +251,13 @@ export const EmbedFooterComponent: FC<{
 				/>
 			)}
 			<div className={styles.embedFooterText} data-flx="channel.embeds.embed.embed-footer-component.embed-footer-text">
-				{footer?.text}
+				{footer?.text && (
+					<EmbedInlineText
+						text={footer.text}
+						{...context}
+						data-flx="channel.embeds.channel-embed.embed-parts.embed-footer-component.embed-inline-text"
+					/>
+				)}
 				{formattedTimestamp && (
 					<>
 						{footer?.text && (

@@ -93,13 +93,15 @@
 }
 
 .embedAuthorName {
+	display: -webkit-box;
 	font-size: 0.875em;
 	font-weight: 600;
 	color: var(--text-primary);
 	min-width: 0;
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 1;
+	line-clamp: 1;
 }
 
 .embedAuthorNameLink {
