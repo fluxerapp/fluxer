@@ -23,7 +23,12 @@ import {
 	type VoiceAvailabilityService,
 } from '@app/api/voice/VoiceAvailabilityService';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
-import {AUTOMATIC_VOICE_REGION_ID, ChannelTypes, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
+import {
+	AUTOMATIC_VOICE_REGION_ID,
+	ChannelTypes,
+	MessageFlags,
+	MessageTypes,
+} from '@fluxer/constants/src/ChannelConstants';
 import {IncomingCallFlags, RelationshipTypes} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {CallAlreadyExistsError} from '@fluxer/errors/src/domains/channel/CallAlreadyExistsError';
@@ -154,10 +159,12 @@ export class CallService {
 		userId,
 		channelId,
 		ringing,
+		suppressNotifications,
 	}: {
 		userId: UserID;
 		channelId: ChannelID;
 		ringing: Array<UserID>;
+		suppressNotifications: boolean;
 	}): Promise<CallData> {
 		const channel = await this.requireCallChannel(channelId, userId);
 		this.validateExplicitRingRecipients({
@@ -187,7 +194,7 @@ export class CallService {
 			content: null,
 			edited_timestamp: null,
 			pinned_timestamp: null,
-			flags: 0,
+			flags: suppressNotifications ? MessageFlags.SUPPRESS_NOTIFICATIONS : 0,
 			mention_everyone: false,
 			mention_users: new Set(),
 			mention_roles: null,
@@ -364,6 +371,7 @@ export class CallService {
 				userId,
 				channelId,
 				ringing: recipientsToRing,
+				suppressNotifications: callerRequestedNoRing,
 			});
 		} else {
 			const caller = await this.userCacheService.getUserPartialResponse(userId, requestCache);

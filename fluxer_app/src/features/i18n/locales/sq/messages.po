@@ -7495,6 +7495,11 @@ msgstr "Lejet e thirrjeve"
 msgid "Call privacy"
 msgstr "Privatësia e thirrjeve"
 
+#. Toast after the user Shift-clicked a DM call button. The call started but nobody was rung. The others can still join it from the DM.
+#: src/features/voice/utils/CallUtils.tsx
+msgid "Call started without ringing"
+msgstr "Thirrja nisi pa rënë zilja"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Calls"
@@ -19682,6 +19687,11 @@ msgstr "Mbaj shtypur Shift dhe shtyp X për të shënuar pajisjet që do të dal
 #: src/features/user/components/modals/tabs/AuthorizedAppsTab.tsx
 msgid "Hold Shift and press X to select apps. Press {selectAllShortcutLabel} to select all."
 msgstr "Mbaj shtypur Shift dhe shtyp X për të përzgjedhur aplikacionet. Shtyp {selectAllShortcutLabel} për t'i përzgjedhur të gjitha."
+
+#. Second line of the confirm dialog before starting a DM call. Holding Shift while clicking the call button skips this dialog and starts the call without ringing the other people.
+#: src/features/voice/utils/CallUtils.tsx
+msgid "Hold Shift when you click to skip this and call without ringing."
+msgstr "Mbaj shtypur Shift kur klikon për ta kapërcyer këtë dhe për të thirrur pa rënë zilja."
 
 #. Hint text shown next to the hold-to-record button explaining the gesture.
 #: src/features/channel/components/VoiceMessageRecorder.tsx
@@ -34374,6 +34384,11 @@ msgstr "Shift"
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Shift expand"
 msgstr "Zgjerim me Shift"
+
+#. Second line of the tooltip on the DM voice and video call buttons when no call is running yet. Holding Shift while clicking starts the call without ringing the other people.
+#: src/features/channel/components/channel_header_components/CallButtons.tsx
+msgid "Shift-click to call without ringing"
+msgstr "Shift + klik për të thirrur pa rënë zilja"
 
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx

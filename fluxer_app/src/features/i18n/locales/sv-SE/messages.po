@@ -7502,6 +7502,11 @@ msgstr "Samtalsbehörigheter"
 msgid "Call privacy"
 msgstr "Samtalsintegritet"
 
+#. Toast after the user Shift-clicked a DM call button. The call started but nobody was rung. The others can still join it from the DM.
+#: src/features/voice/utils/CallUtils.tsx
+msgid "Call started without ringing"
+msgstr "Samtalet startades utan att ringa"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Calls"
@@ -19689,6 +19694,11 @@ msgstr "Håll ned Shift och tryck på X för att markera enheter för utloggning
 #: src/features/user/components/modals/tabs/AuthorizedAppsTab.tsx
 msgid "Hold Shift and press X to select apps. Press {selectAllShortcutLabel} to select all."
 msgstr "Håll ned Shift och tryck på X för att välja appar. Tryck på {selectAllShortcutLabel} för att välja alla."
+
+#. Second line of the confirm dialog before starting a DM call. Holding Shift while clicking the call button skips this dialog and starts the call without ringing the other people.
+#: src/features/voice/utils/CallUtils.tsx
+msgid "Hold Shift when you click to skip this and call without ringing."
+msgstr "Håll ned Shift när du klickar för att hoppa över det här och starta samtalet utan att det ringer."
 
 #. Hint text shown next to the hold-to-record button explaining the gesture.
 #: src/features/channel/components/VoiceMessageRecorder.tsx
@@ -34381,6 +34391,11 @@ msgstr "Skift"
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Shift expand"
 msgstr "Fäll ut med Skift"
+
+#. Second line of the tooltip on the DM voice and video call buttons when no call is running yet. Holding Shift while clicking starts the call without ringing the other people.
+#: src/features/channel/components/channel_header_components/CallButtons.tsx
+msgid "Shift-click to call without ringing"
+msgstr "Shift-klicka för att starta samtal utan att det ringer"
 
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
