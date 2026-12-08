@@ -13,6 +13,7 @@ import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository'
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
 import type {EntityAssetService, PreparedAssetUpload} from '@app/api/infrastructure/EntityAssetService';
 import {getEmailDeliveryState} from '@app/api/instance/AccountsConfigCache';
+import {requireGrantedTargetACLs} from '@app/api/middleware/AdminMiddleware';
 import {getInstanceConfigRepository, getKVAccountDeletionQueue} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import type {UserCustomStatus} from '@app/api/models/UserCustomStatus';
@@ -290,6 +291,7 @@ export class AdminUserProfileService {
 		const {auditService, userUpdateDeps} = this.deps;
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
+		requireGrantedTargetACLs(acls, user.acls);
 		const updatedUser = await confirmEmailOwnership(this.deps.apiContext, user);
 		await propagateUserUpdate(userUpdateDeps, user, updatedUser);
 		await enqueueStripeCustomerEmailSync(this.deps.apiContext.services.worker, user, updatedUser);
@@ -356,6 +358,7 @@ export class AdminUserProfileService {
 		const {auditService, userUpdateDeps} = this.deps;
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
+		requireGrantedTargetACLs(acls, user.acls);
 		const updatedUser = await userRepository.patchUpsert(
 			userId,
 			{

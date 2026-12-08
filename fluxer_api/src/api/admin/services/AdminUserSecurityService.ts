@@ -21,7 +21,7 @@ import {emitAdminAction as emitAdminActionActivity} from '@app/api/infrastructur
 import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {Logger} from '@app/api/Logger';
-import {requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
+import {requireGrantedAdminACLs, requireGrantedTargetACLs} from '@app/api/middleware/AdminMiddleware';
 import {getEnforcementDecisionRepository, getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {AuthSession} from '@app/api/models/AuthSession';
 import {User} from '@app/api/models/User';
@@ -398,11 +398,17 @@ export class AdminUserSecurityService {
 		};
 	}
 
-	async disableMfa(data: DisableMfaRequest, adminUserId: UserID, auditLogReason: string | null) {
+	async disableMfa(
+		data: DisableMfaRequest,
+		adminUserId: UserID,
+		auditLogReason: string | null,
+		acls: ReadonlySet<string>,
+	) {
 		const {users: userRepository, botMfaMirror: botMfaMirrorService} = this.deps.apiContext.services;
 		const {apiContext, auditService, userUpdateDeps} = this.deps;
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
+		requireGrantedTargetACLs(acls, user.acls);
 		const removePasskeys = user.passwordHash === null;
 		const traits = user.traits;
 		if (removePasskeys) traits.delete(UserTraits.PASSKEY);
@@ -432,11 +438,17 @@ export class AdminUserSecurityService {
 		});
 	}
 
-	async sendPasswordReset(data: SendPasswordResetRequest, adminUserId: UserID, auditLogReason: string | null) {
+	async sendPasswordReset(
+		data: SendPasswordResetRequest,
+		adminUserId: UserID,
+		auditLogReason: string | null,
+		acls: ReadonlySet<string>,
+	) {
 		const {users: userRepository, email: emailService} = this.deps.apiContext.services;
 		const {auditService} = this.deps;
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
+		requireGrantedTargetACLs(acls, user.acls);
 		if (!user.email) {
 			throw InputValidationError.fromCode('email', ValidationErrorCodes.USER_DOES_NOT_HAVE_AN_EMAIL_ADDRESS);
 		}
@@ -468,7 +480,7 @@ export class AdminUserSecurityService {
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
 		AuthUtility.assertNonBotUser(apiContext, user);
-		requireGrantedAdminACLs(acls, user.acls);
+		requireGrantedTargetACLs(acls, user.acls);
 		const token = createPasswordResetToken(await RandomUtils.randomString(64));
 		const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_SECONDS * 1000);
 		await userRepository.deleteAllPasswordResetTokens(userId);
@@ -501,7 +513,7 @@ export class AdminUserSecurityService {
 		const {users: userRepository} = this.deps.apiContext.services;
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
-		requireGrantedAdminACLs(acls, user.acls);
+		requireGrantedTargetACLs(acls, user.acls);
 		await new RecoveryKitRepository().delete(userId);
 		await this.deps.auditService.createAuditLog({
 			adminUserId,
@@ -566,6 +578,7 @@ export class AdminUserSecurityService {
 			throw new AccessDeniedError();
 		}
 		const user = await userRepository.findUniqueAssert(userId);
+		requireGrantedTargetACLs(acls, user.acls);
 		requireGrantedAdminACLs(acls, data.acls);
 		const updatedUser = await userRepository.patchUpsert(
 			userId,
@@ -648,11 +661,13 @@ export class AdminUserSecurityService {
 		data: DeleteWebAuthnCredentialRequest,
 		adminUserId: UserID,
 		auditLogReason: string | null,
+		acls: ReadonlySet<string>,
 	) {
 		const {users: userRepository} = this.deps.apiContext.services;
 		const {apiContext, auditService} = this.deps;
 		const userId = createUserID(data.user_id);
-		await userRepository.findUniqueAssert(userId);
+		const user = await userRepository.findUniqueAssert(userId);
+		requireGrantedTargetACLs(acls, user.acls);
 		const credential = await userRepository.getWebAuthnCredential(userId, data.credential_id);
 		if (!credential) {
 			throw new UnknownUserError();

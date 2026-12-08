@@ -8,7 +8,7 @@ import {assertMutableUserId} from '@app/api/constants/Core';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
-import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
+import {AdminACLs, filterKnownAdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {ADMIN_OAUTH2_APPLICATION_ID} from '@fluxer/constants/src/Core';
 import {AccessDeniedError} from '@fluxer/errors/src/domains/core/AccessDeniedError';
 import {MissingACLError} from '@fluxer/errors/src/domains/core/MissingACLError';
@@ -57,6 +57,10 @@ export function requireGrantedAdminACLs(granted: ReadonlySet<string>, required: 
 	for (const acl of required) {
 		if (!granted.has(acl)) throw new MissingACLError(acl);
 	}
+}
+
+export function requireGrantedTargetACLs(granted: ReadonlySet<string>, targetAcls: Iterable<string>): void {
+	requireGrantedAdminACLs(granted, filterKnownAdminACLs(targetAcls));
 }
 
 function hasAnyAdminACL(acls: Set<string>, requiredACLs: ReadonlyArray<string>): boolean {
