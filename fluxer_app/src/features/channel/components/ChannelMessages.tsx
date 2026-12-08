@@ -45,10 +45,10 @@ import MessagesState from '@app/features/messaging/state/MessagingMessages';
 import {
 	type ChannelStreamItem,
 	createChannelStream,
+	getCollapsedGroupVersion,
 	getCollapsedMessageGroupKey,
 } from '@app/features/messaging/utils/MessageGroupingUtils';
 import {findMessageElement, getMessageSelector} from '@app/features/messaging/utils/MessageNodeSelectors';
-import LocalUserSpamOverride from '@app/features/moderation/state/LocalUserSpamOverride';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import Permission from '@app/features/permissions/state/Permission';
@@ -723,7 +723,7 @@ const CachedMessages = observer(function CachedMessages({channel, allowAutoAck =
 			ReadStateCommands.clearStickyUnread(channel.id);
 		};
 	}, [channel.id]);
-	const spammerOverrideVersion = LocalUserSpamOverride.version;
+	const collapsedGroupVersion = getCollapsedGroupVersion();
 	const hideBlocked = AdvancedSettings.hideBlockedMessages;
 	const reconcilingSeededWindow = MessagesState.isReconcilingSeededWindow(channel.id);
 	const dividerMessageId = useHeldWhileReconciling(state.visualUnreadMessageId, reconcilingSeededWindow);
@@ -736,7 +736,7 @@ const CachedMessages = observer(function CachedMessages({channel, allowAutoAck =
 			treatSpam: true,
 			hideBlocked,
 		});
-	}, [channel, state.messages, state.messageVersion, dividerMessageId, spammerOverrideVersion, hideBlocked]);
+	}, [channel, state.messages, state.messageVersion, dividerMessageId, collapsedGroupVersion, hideBlocked]);
 	useEffect(() => {
 		const messages = state.messages;
 		if (!messages?.ready) {
@@ -771,7 +771,7 @@ const CachedMessages = observer(function CachedMessages({channel, allowAutoAck =
 				);
 			},
 		}),
-		[channel, state.messages, state.unblurredMessageId, state.messageVersion, spammerOverrideVersion],
+		[channel, state.messages, state.unblurredMessageId, state.messageVersion, collapsedGroupVersion],
 	);
 	const {canChat, canAttachFiles} = useMemo(
 		() => checkPermissions(channel),

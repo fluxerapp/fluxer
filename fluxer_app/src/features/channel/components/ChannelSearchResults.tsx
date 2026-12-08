@@ -139,7 +139,7 @@ export const ChannelSearchResults = observer(
 		const successResults = successMachineState?.results ?? EMPTY_SEARCH_MESSAGES;
 		const successChannels = successMachineState?.channels ?? EMPTY_SEARCH_CHANNELS;
 		const {
-			spammerOverrideVersion,
+			collapsedGroupVersion,
 			searchChannelsById,
 			resultGroups,
 			collapsedMessageVisibility,
@@ -643,7 +643,7 @@ export const ChannelSearchResults = observer(
 														messageActionsClassName={styles.actionButtons}
 														renderMessageActions={renderMessageActions}
 														renderMessageWrapper={renderMessageWrapper}
-														spammerOverrideVersion={spammerOverrideVersion}
+														collapsedGroupVersion={collapsedGroupVersion}
 														renderMessage={(message) => (
 															<div
 																className={styles.messageItem}
@@ -723,7 +723,7 @@ export const ChannelSearchResults = observer(
 			searchChannelsById,
 			revealedGroupKeys,
 			handleCollapsedGroupRevealChange,
-			spammerOverrideVersion,
+			collapsedGroupVersion,
 			i18n,
 		]);
 		useEffect(() => {
