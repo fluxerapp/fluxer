@@ -654,7 +654,7 @@ export function UserAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Delete a specific WebAuthn credential (passkey/security key) from a user account. Creates audit log entry. Requires USER_UPDATE_MFA permission.',
+				'Delete a specific WebAuthn credential (passkey/security key) from a user account. Creates audit log entry. Requires USER_UPDATE_MFA permission and every ACL the target account holds.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -665,6 +665,7 @@ export function UserAdminController(app: HonoApp) {
 				{user_id: userId, credential_id: credentialId},
 				adminUserId,
 				auditLogReason,
+				ctx.get('adminUserAcls'),
 			);
 			return ctx.body(null, 204);
 		},
@@ -682,14 +683,19 @@ export function UserAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Disable two-factor authentication for user account. Removes the authenticator app, passkey two-factor and backup codes. Passkeys stay for sign-in when the account has a password and are deleted when it has none. Creates audit log entry. Requires USER_UPDATE_MFA permission.',
+				'Disable two-factor authentication for user account. Removes the authenticator app, passkey two-factor and backup codes. Passkeys stay for sign-in when the account has a password and are deleted when it has none. Creates audit log entry. Requires USER_UPDATE_MFA permission and every ACL the target account holds.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
 			const adminUserId = ctx.get('adminUserId');
 			const auditLogReason = ctx.get('auditLogReason');
 			const {user_id: userId} = ctx.req.valid('param');
-			await adminService.userService.securityService.disableMfa({user_id: userId}, adminUserId, auditLogReason);
+			await adminService.userService.securityService.disableMfa(
+				{user_id: userId},
+				adminUserId,
+				auditLogReason,
+				ctx.get('adminUserAcls'),
+			);
 			return ctx.body(null, 204);
 		},
 	);
@@ -890,7 +896,7 @@ export function UserAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Change user email address. New email must be valid and unique. Marks email as verified. Creates audit log entry. Requires USER_UPDATE_EMAIL permission.',
+				'Change user email address. New email must be valid and unique. Marks email as verified. Creates audit log entry. Requires USER_UPDATE_EMAIL permission and every ACL the target account holds.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -922,7 +928,7 @@ export function UserAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Manually verify user email address without requiring confirmation link. Bypasses email verification requirement. Creates audit log entry. Requires USER_UPDATE_EMAIL permission.',
+				'Manually verify user email address without requiring confirmation link. Bypasses email verification requirement. Creates audit log entry. Requires USER_UPDATE_EMAIL permission and every ACL the target account holds.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -984,14 +990,19 @@ export function UserAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Send password reset email to user with reset link. User must use link within expiry window. Creates audit log entry. Requires USER_UPDATE_EMAIL permission. Fails with EMAIL_DELIVERY_OFF while the instance does not send email.',
+				'Send password reset email to user with reset link. User must use link within expiry window. Creates audit log entry. Requires USER_UPDATE_EMAIL permission and every ACL the target account holds. Fails with EMAIL_DELIVERY_OFF while the instance does not send email.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
 			const adminUserId = ctx.get('adminUserId');
 			const auditLogReason = ctx.get('auditLogReason');
 			const {user_id: userId} = ctx.req.valid('param');
-			await adminService.userService.securityService.sendPasswordReset({user_id: userId}, adminUserId, auditLogReason);
+			await adminService.userService.securityService.sendPasswordReset(
+				{user_id: userId},
+				adminUserId,
+				auditLogReason,
+				ctx.get('adminUserAcls'),
+			);
 			return ctx.body(null, 204);
 		},
 	);
@@ -1321,7 +1332,7 @@ export function UserAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Replace the admin ACL permissions granted to a user. Controls admin capabilities and panel access. The permissions accepted are the ones listed by GET /admin/acls. Creates audit log entry. Requires ACL_SET_USER permission.',
+				'Replace the admin ACL permissions granted to a user. Controls admin capabilities and panel access. The permissions accepted are the ones listed by GET /admin/acls. Creates audit log entry. Requires ACL_SET_USER permission, every ACL the target account holds and every ACL in the new list.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
