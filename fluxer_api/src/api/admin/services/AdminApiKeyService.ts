@@ -238,11 +238,11 @@ export class AdminApiKeyService {
 
 	async updateKey(
 		keyId: bigint,
-		createdBy: UserID,
+		owner: AdminApiKeyOwner,
 		request: UpdateAdminApiKeyRequest,
 		creatorAcls?: Set<string>,
 	): Promise<AdminApiKeyView> {
-		const apiKey = await this.findOwnedKey(keyId, createdBy);
+		const apiKey = await this.findOwnedKey(keyId, owner);
 		if (request.acls) {
 			this.assertGrantableAcls(request.acls, creatorAcls);
 			assertKeyAclsAllowed(request.acls);
