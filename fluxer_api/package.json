@@ -20,7 +20,7 @@
 		"@aws-sdk/client-s3": "catalog:",
 		"@aws-sdk/lib-storage": "catalog:",
 		"@aws-sdk/s3-request-presigner": "catalog:",
-		"@bufbuild/protobuf": "^2.16.0",
+		"@bufbuild/protobuf": "^2.17.0",
 		"@elastic/elasticsearch": "catalog:",
 		"@fastify/busboy": "catalog:",
 		"@fluxer/config": "workspace:*",

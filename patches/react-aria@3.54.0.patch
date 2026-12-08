@@ -1,9 +1,9 @@
 diff --git a/dist/private/utils/domHelpers.cjs b/dist/private/utils/domHelpers.cjs
-index a3c1264bc62bd5fc3938dc6c175e7a1e7a81646b..2505e9cb6742f3e270cc36ddeaed4f823dc06777 100644
+index 9460c71f52919315113f40f26be2cd7c4c5b78f0..eb865b659e5ea97d5a5021c41965956560d81b39 100644
 --- a/dist/private/utils/domHelpers.cjs
 +++ b/dist/private/utils/domHelpers.cjs
-@@ -49,12 +49,12 @@ function $49582955cc364b1c$export$af51f0f06c0f328a(value) {
- }
+@@ -33,12 +33,12 @@ const $49582955cc364b1c$export$f21a1ffae260145a = (target)=>{
+ };
  function $49582955cc364b1c$export$f531f92e2a15358f(target, event, listener, options) {
      if (listener == null || target == null) return ()=>{};
 -    let eventTargets = Array.isArray(target) ? target : [
@@ -19,11 +19,11 @@ index a3c1264bc62bd5fc3938dc6c175e7a1e7a81646b..2505e9cb6742f3e270cc36ddeaed4f82
  }
  function $49582955cc364b1c$export$37a5fde709c1db82(target, property, value, priority) {
 diff --git a/dist/private/utils/domHelpers.js b/dist/private/utils/domHelpers.js
-index 24ce2d4b97cdbdd991811847d81c235ee732770d..a49c86a520d3701d629e2fbda254231941c4ff02 100644
+index e5d8235887dfbe15de87c6aa2add62e828f3e1a6..699a4d55e3ac6814785fceebd2cbe2f41388f664 100644
 --- a/dist/private/utils/domHelpers.js
 +++ b/dist/private/utils/domHelpers.js
-@@ -39,12 +39,12 @@ function $cc3c3666b64debad$export$af51f0f06c0f328a(value) {
- }
+@@ -26,12 +26,12 @@ const $cc3c3666b64debad$export$f21a1ffae260145a = (target)=>{
+ };
  function $cc3c3666b64debad$export$f531f92e2a15358f(target, event, listener, options) {
      if (listener == null || target == null) return ()=>{};
 -    let eventTargets = Array.isArray(target) ? target : [
@@ -39,11 +39,11 @@ index 24ce2d4b97cdbdd991811847d81c235ee732770d..a49c86a520d3701d629e2fbda2542319
  }
  function $cc3c3666b64debad$export$37a5fde709c1db82(target, property, value, priority) {
 diff --git a/dist/private/utils/domHelpers.mjs b/dist/private/utils/domHelpers.mjs
-index dc2ee7fcee4ab3b07a15704321e7d2b95c716554..15c39cb64f67462b153da81026140772a943fe40 100644
+index 7e1916fcb235c7845c26f7b1c4fa3861f8883e6d..c983f6fa71b8639c8ff9a3ca4b06a2b48b6cbaf8 100644
 --- a/dist/private/utils/domHelpers.mjs
 +++ b/dist/private/utils/domHelpers.mjs
-@@ -37,12 +37,12 @@ function $d447af545b77c9f1$export$af51f0f06c0f328a(value) {
- }
+@@ -24,12 +24,12 @@ const $d447af545b77c9f1$export$f21a1ffae260145a = (target)=>{
+ };
  function $d447af545b77c9f1$export$f531f92e2a15358f(target, event, listener, options) {
      if (listener == null || target == null) return ()=>{};
 -    let eventTargets = Array.isArray(target) ? target : [
