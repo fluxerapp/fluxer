@@ -481,7 +481,7 @@ export class AdminUserSecurityService {
 			metadata: new Map(),
 		});
 		return {
-			url: `${Config.email.appBaseUrl}/reset#token=${token}`,
+			url: `${Config.email.appBaseUrl}/reset/#token=${token}`,
 			expires_at: expiresAt.toISOString(),
 		};
 	}

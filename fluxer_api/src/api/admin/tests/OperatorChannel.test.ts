@@ -179,7 +179,7 @@ describe('operator channel', () => {
 		expect(response.status).toBe(HTTP_STATUS.OK);
 		const created = response.body as CreatedUser;
 		expect(created.user.acls).toEqual([AdminACLs.WILDCARD]);
-		const token = created.password_reset.url.split('/reset#token=')[1]!;
+		const token = created.password_reset.url.split('/reset/#token=')[1]!;
 		const reset = await createBuilderWithoutAuth<{user_id: string}>(harness)
 			.post('/auth/reset')
 			.body({token, password: NEW_PASSWORD})

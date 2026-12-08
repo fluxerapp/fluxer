@@ -36,7 +36,7 @@ describe('admin password reset links on an email instance', () => {
 		await getInstanceConfigRepository().setInstanceIntegrationsConfig({email: {delivery: 'off'}});
 		const target = await createTestAccount(harness);
 		const link = await createLink(target).expect(HTTP_STATUS.OK).execute();
-		const token = link.url.split('/reset#token=')[1]!;
+		const token = link.url.split('/reset/#token=')[1]!;
 		expect(
 			(await createBuilderWithoutAuth<{valid: boolean}>(harness).get(`/auth/reset/${token}`).execute()).valid,
 		).toBe(true);
@@ -71,7 +71,7 @@ describe('admin password reset links on an email instance', () => {
 	it('refuses a link token once the account email changed', async () => {
 		await getInstanceConfigRepository().setInstanceIntegrationsConfig({email: {delivery: 'off'}});
 		const target = await createTestAccount(harness);
-		const token = (await createLink(target).execute()).url.split('/reset#token=')[1]!;
+		const token = (await createLink(target).execute()).url.split('/reset/#token=')[1]!;
 		await createBuilder(harness, admin.token)
 			.patch(`/admin/users/${target.userId}/email`)
 			.body({email: `changed-${target.userId}@example.com`})

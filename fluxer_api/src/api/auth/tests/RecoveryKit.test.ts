@@ -389,7 +389,7 @@ describe('Recovery kit', () => {
 		const link = await createBuilder<{url: string}>(harness, admin.token)
 			.post(`/admin/users/${account.userId}/password-reset-link`)
 			.execute();
-		const token = link.url.split('/reset#token=')[1]!;
+		const token = link.url.split('/reset/#token=')[1]!;
 		const kit = await createKit(account);
 		await createBuilderWithoutAuth<RecoverTokenResponse>(harness)
 			.post('/auth/recover')
@@ -548,7 +548,7 @@ describe('Recovery kit', () => {
 		await createKit(account);
 		await createBuilderWithoutAuth(harness)
 			.post('/auth/reset')
-			.body({token: link.url.split('/reset#token=')[1]!, password: NEW_PASSWORD})
+			.body({token: link.url.split('/reset/#token=')[1]!, password: NEW_PASSWORD})
 			.execute();
 		expect(await hasKit(account)).toBe(false);
 	});

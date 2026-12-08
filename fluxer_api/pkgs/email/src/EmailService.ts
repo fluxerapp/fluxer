@@ -571,7 +571,7 @@ export class EmailService implements IEmailService {
 			return this.sendCode(email, 'email_change_new', locale, code, {minutes: CODE_MINUTES});
 		},
 		password_reset: async (email, {resetToken, ipAddress, location}, locale) => {
-			const resetUrl = `${this.config.appBaseUrl}/reset#token=${resetToken}`;
+			const resetUrl = `${this.config.appBaseUrl}/reset/#token=${resetToken}`;
 			return this.sendTemplatedEmail(
 				email,
 				'password_reset',

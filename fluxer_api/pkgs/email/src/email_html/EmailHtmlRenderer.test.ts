@@ -85,7 +85,7 @@ type Send = (service: EmailService, locale: string) => Promise<boolean>;
 const EMAILS: Array<[string, string | null, Send]> = [
 	[
 		'password_reset',
-		`https://web.example.com/reset#token=${TOKEN}`,
+		`https://web.example.com/reset/#token=${TOKEN}`,
 		(service, locale) => service.send('password_reset', USER, {resetToken: TOKEN}, locale),
 	],
 	[
