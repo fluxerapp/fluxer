@@ -1,11 +1,12 @@
+#
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-11-06 22:43+0100\n"
+"Language: lv\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
-"Language: lv\n"
 
 #. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -1289,6 +1290,11 @@ msgstr "{count, plural, zero {# mainīti} one {# mainīts} other {# mainīti}}"
 msgid "{count, plural, one {# channel follows} other {# channels follow}} this channel. Converting it to a text channel removes those follows."
 msgstr "{count, plural, zero {Šim kanālam seko # kanāli} one {Šim kanālam seko # kanāls} other {Šim kanālam seko # kanāli}}. Pārvēršot to par teksta kanālu, šīs sekošanas tiks noņemtas."
 
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# channel} other {# channels}}"
+msgstr "{count, plural, zero {# kanāli} one {# kanāls} other {# kanāli}}"
+
 #. Shown in the status bar of the quick CSS editor while text is selected.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
 msgid "{count, plural, one {# character selected} other {# characters selected}}"
@@ -1312,6 +1318,11 @@ msgstr "{count, plural, zero {# kopienas plūsmas kondensatora darbības traucē
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/VoiceSettings.tsx
 msgid "{count, plural, one {# connection} other {# connections}}"
 msgstr "{count, plural, zero {# savienojumi} one {# savienojums} other {# savienojumi}}"
+
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# custom emoji} other {# custom emojis}}"
+msgstr "{count, plural, zero {# pielāgotas emocijzīmes} one {# pielāgota emocijzīme} other {# pielāgotas emocijzīmes}}"
 
 #. Button in the status bar of the quick CSS editor that opens the list of problems.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
@@ -1439,6 +1450,11 @@ msgstr "{count, plural, zero {Reaģēja # lietotāji} one {Reaģēja # lietotāj
 msgid "{count, plural, one {# ready} other {# ready}}"
 msgstr ""
 
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# role} other {# roles}}"
+msgstr "{count, plural, zero {# lomas} one {# loma} other {# lomas}}"
+
 #: src/features/channel/components/channel_header_components/developer_tools/MockingMenu.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, zero {# sekundes} one {# sekunde} other {# sekundes}}"
@@ -1447,6 +1463,11 @@ msgstr "{count, plural, zero {# sekundes} one {# sekunde} other {# sekundes}}"
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "{count, plural, one {# space} other {# spaces}}"
 msgstr "{count, plural, zero {# atstarpes} one {# atstarpe} other {# atstarpes}}"
+
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# sticker} other {# stickers}}"
+msgstr "{count, plural, zero {# uzlīmes} one {# uzlīme} other {# uzlīmes}}"
 
 #. Screen reader fragment listing the stickers on a message. count is the number of stickers, stickerNames is a comma separated list of their names.
 #: src/features/messaging/utils/MessageAccessibleName.ts
@@ -2173,6 +2194,11 @@ msgstr "{premiumProductName} tagad maksā mazāk. Pārej no {currentPrice} uz {n
 msgid "{premiumProductName} gift, bought on {date}."
 msgstr "{premiumProductName} dāvana, iegādāta {date}."
 
+#. Plutonium page hero text for people without the paid tier on fluxer.com. premiumProductName is the paid tier name and productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{premiumProductName} is the main way people support {productName}. You get higher limits and a few extras on your own account in return."
+msgstr "{premiumProductName} ir galvenais veids, kā atbalstīt {productName}. Pretī tu saņem augstākus limitus un dažus papildinājumus savam kontam."
+
 #. Accessible label of the Plutonium page region. premiumProductName is the paid tier name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "{premiumProductName} page"
@@ -2537,10 +2563,17 @@ msgstr ""
 msgid "{requestedLabel} could not start. Using {effectiveLabel} instead."
 msgstr "Neizdevās palaist {requestedLabel}. Tā vietā tiek izmantots {effectiveLabel}."
 
+#. Badge on the Plutonium page screen share illustration. resolution is a technical token such as 1080p or 4K. fps is the frame rate. FPS is a technical token.
 #. Compact stream info pill label. {resolution} is a technical token such as 1080p or 4K. {fps} is the frame rate. FPS is a technical token.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/voice/components/StreamInfoPill.tsx
 msgid "{resolution} {fps} FPS"
 msgstr "{resolution} {fps} fps"
+
+#. Video quality value on the Plutonium page, such as "720p at 30 fps". resolution is a video size such as 4K or 720p, fps is a number.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{resolution} at {fps} fps"
+msgstr "{resolution} ar {fps} kadriem/s"
 
 #. Footer summary under the preset name in the web stream setup modal. {resolution} is a technical token like 1080p. {fps} is a whole number of frames per second, and FPS is a technical token.
 #: src/features/voice/components/modals/screen_share_picker_modal/WebStreamSetupModal.tsx
@@ -3359,15 +3392,15 @@ msgstr "Paziņojums, ko dalībnieki redz vienreiz pirms kanāla atvēršanas. Tu
 msgid "A number is added after your username, like {example}. You can change both later."
 msgstr "Aiz tava lietotājvārda tiek pievienots skaitlis, piemēram, {example}. Abus vēlāk varēsi mainīt."
 
+#. Short description of the Operator Pass on the Plutonium page.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "A one-time purchase that comes with a numbered certificate."
+msgstr "Vienreizējs pirkums, kam pievienots numurēts sertifikāts."
+
 #. Description for has:poll. Sentence case, no trailing punctuation.
 #: src/features/search/utils/SearchUtils.ts
 msgid "a poll"
 msgstr "aptauja"
-
-#. Plutonium page perk card title about profile customization.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "A profile that stands out"
-msgstr "Profils, kas izceļas"
 
 #. OAuth authorize page error shown when the bot scope requires a redirect_uri that is missing. Technical message; keep "redirect_uri" and "bot" untranslated.
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
@@ -3383,7 +3416,7 @@ msgstr "Atkārtoti izmantojams komponents tukšiem stāvokļiem, kļūdām un st
 msgid "a rich embed or link preview (not an uploaded file)"
 msgstr "bagātināts iegultais saturs vai saites priekšskatījums (nevis augšupielādēts fails)"
 
-#. Plutonium page comparison row label for per-community profiles.
+#. Plutonium page list item for per-community profiles.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "A separate profile for each community"
 msgstr "Atsevišķs profils katrai kopienai"
@@ -5191,6 +5224,16 @@ msgstr "Dzintara"
 msgid "Amount"
 msgstr "Summa"
 
+#. Plutonium page item in the list of what every community gets for free. Means the community icon and banner.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "An animated icon and banner"
+msgstr "Animēta ikona un reklāmkarogs"
+
+#. Plutonium page list item for the voice channel entrance sound perk.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "An entrance sound that plays when you join a voice channel"
+msgstr "Ienākšanas skaņa, kas atskan, kad pievienojies balss kanālam"
+
 #. Fallback error message shown when the channel search request fails for an unknown reason.
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 msgid "An error occurred while searching."
@@ -5245,7 +5288,7 @@ msgstr "Animēt mijiedarbojoties"
 msgid "Animated {avifFormatLabel} not supported"
 msgstr "Animēts {avifFormatLabel} netiek atbalstīts"
 
-#. Plutonium page comparison row label for animated avatars and banners.
+#. Plutonium page list item and illustration caption for animated avatars and banners.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Animated avatar and profile banner"
 msgstr "Animēts avatārs un profila baneris"
@@ -6426,11 +6469,6 @@ msgstr "AV1"
 msgid "AV1 (requires opt-in)"
 msgstr "AV1 (jāiespējo atsevišķi)"
 
-#. Screen reader text for a check mark in the Plutonium page comparison table.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Available"
-msgstr "Pieejams"
-
 #. Privacy > Active now: helper text under the disabled switch. {time} is a localized duration such as "23 hours and 45 minutes" or "12 minutes".
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ActiveNowTab.tsx
 msgid "Available again in {time}"
@@ -7230,11 +7268,6 @@ msgstr "Spilgtums"
 msgid "Bring all to front"
 msgstr "Pārvietot visus uz priekšplānu"
 
-#. Plutonium page perk card body about global emojis and stickers.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Bring custom emojis and stickers from any of your communities into every chat and community you're in."
-msgstr "Izmanto pielāgotās emocijzīmes un uzlīmes no jebkuras savas kopienas visās sarakstēs un kopienās, kurās esi."
-
 #. Title of the modal shown when the browser autoplay policy blocks voice audio until the user interacts.
 #: src/features/voice/components/modals/AudioPlaybackPermissionModal.tsx
 msgid "Browser audio required"
@@ -7624,7 +7657,9 @@ msgstr "Nepieciešama atļauja kamerai"
 msgid "Camera preview"
 msgstr "Kameras priekšskatījums"
 
+#. Plutonium page list item for camera video resolution.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Camera quality"
 msgstr "Kameras kvalitāte"
@@ -8677,7 +8712,7 @@ msgstr "Kanāli, kas seko šai kategorijai: {channelNames} un vēl {count}"
 msgid "Character limit exceeded by {remaining}"
 msgstr "Rakstzīmju limits pārsniegts par {remaining}"
 
-#. Plutonium page comparison row label for the message length limit.
+#. Plutonium page list item for the message length limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Characters in a single message"
 msgstr "Rakstzīmes vienā ziņā"
@@ -9937,7 +9972,7 @@ msgstr ""
 msgid "Communities with over 250 people are forced onto the \"mentions only\" setting. Your original setting is preserved and will be restored if the community drops below 250 members."
 msgstr "Kopienām ar vairāk nekā 250 cilvēkiem tiek piespiedu kārtā lietots iestatījums „Tikai pieminējumi“. Tavs sākotnējais iestatījums tiek saglabāts un tiks atjaunots, ja kopienā būs mazāk par 250 dalībniekiem."
 
-#. Plutonium page comparison row label for the community limit.
+#. Plutonium page list item for the community limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Communities you can join"
 msgstr "Kopienas, kurām vari pievienoties"
@@ -10192,11 +10227,6 @@ msgstr "Kompaktas pogas tikai ar ikonu, piemērotas rīkjoslām un darbību josl
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Compact mode"
 msgstr "Kompaktais režīms"
-
-#. Heading of the comparison table on the Plutonium page. premiumProductName is the paid tier name.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Compare Free and {premiumProductName}"
-msgstr "Salīdzināt bezmaksas versiju un {premiumProductName}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
@@ -12484,6 +12514,11 @@ msgstr "Izveidots:"
 msgid "Created: {0}"
 msgstr "Izveidots: {0}"
 
+#. Role shown under the name Hampus Kraft, the founder of Fluxer, below his quote on the Plutonium page. Keep Fluxer unchanged. Only shown on fluxer.com.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Creator of Fluxer"
+msgstr "Fluxer radītājs"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Credentials"
@@ -12834,7 +12869,7 @@ msgstr "Pielāgots statuss: "
 msgid "Custom tags"
 msgstr "Pielāgotas birkas"
 
-#. Plutonium page comparison row label for custom themes.
+#. Plutonium page list item for custom themes, in the list of free features.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Custom themes for the app"
 msgstr "Pielāgotas lietotnes tēmas"
@@ -14755,15 +14790,12 @@ msgstr "Nerādīt rakstīšanas indikatorus kanālu sarakstā"
 msgid "Don't suggest {deviceName} again"
 msgstr "Vairs neieteikt {deviceName}"
 
+#. Link on the Plutonium page that opens the donation page on the website.
 #. Settings menu entry that opens the donation page on the website, where people can give money to support Fluxer.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Donate"
 msgstr "Ziedot"
-
-#. Link text in the Plutonium page donation hint. Opens the donation page on the website.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Donate instead"
-msgstr "Labāk ziedot"
 
 #. Button that closes the recovery kit modal once the kit is stored.
 #. Generic action or status label indicating that the current flow is complete.
@@ -15125,11 +15157,6 @@ msgstr "Katrs lietotājvārds pieder vienam cilvēkam. Ja vārds ir aizņemts, j
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassWallSettings.tsx
 msgid "Each yearly list of Operators that we publish goes into the notes of a Fluxer release and a file in its source code. Your wall name is only on it if you turn this on. If you ask us to remove it later, we take it out of future lists, the release notes and that file, but earlier versions of the source code and copies others made can't be recalled."
 msgstr "Katrs gada Operatoru saraksts, ko publicējam, tiek iekļauts Fluxer laidiena piezīmēs un failā tā pirmkodā. Tavs sienas vārds tajā ir tikai tad, ja to ieslēdz. Ja vēlāk palūgsi to noņemt, mēs to izņemsim no turpmākajiem sarakstiem, laidiena piezīmēm un šī faila, bet iepriekšējās pirmkoda versijas un citu izveidotās kopijas atsaukt nevar."
-
-#. Plutonium page comparison row label for early access.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Early access to new features"
-msgstr "Agrīna piekļuve jaunām funkcijām"
 
 #. Heading of a slide in the Operator Pass checkout dialog about being invited to try new features before they are released. Plain, no hype. No trailing punctuation.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
@@ -16502,6 +16529,11 @@ msgstr "Katrs kanāls"
 msgid "Every channel in this category has its own 18+ setting."
 msgstr "Katram šīs kategorijas kanālam ir savs 18+ iestatījums."
 
+#. Plutonium page heading over the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Every community"
+msgstr "Katra kopiena"
+
 #. Body of the confirmation shown before publishing a message from an announcement channel to the communities that follow it.
 #: src/features/messaging/components/modals/MessageCrosspostConfirmModal.tsx
 msgid "Every community that follows this channel gets a copy. If you edit or delete it later, the copies change too."
@@ -17286,11 +17318,6 @@ msgstr "Izlasē"
 msgid "Favorites"
 msgstr "Izlase"
 
-#. Column header for perk names in the Plutonium page comparison table.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Feature"
-msgstr "Funkcija"
-
 #. Short label in the feature temporarily disabled modal.
 #: src/features/app/components/alerts/FeatureTemporarilyDisabledModal.tsx
 msgid "Feature temporarily disabled"
@@ -17660,6 +17687,11 @@ msgstr "Fluxer nevarēja izveidot savienojumu ar {instanceName}, lai pārbaudīt
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "Fluxer couldn't find a security key on this computer. Connect your security key and try again, or open Fluxer in your web browser and use your passkey there."
 msgstr "Fluxer šajā datorā neatrada drošības atslēgu. Pievieno drošības atslēgu un mēģini vēlreiz vai atver Fluxer tīmekļa pārlūkā un izmanto piekļuves atslēgu tur."
+
+#. Quote from the founder of Fluxer on the Plutonium page, shown above his photo and name. Keep Fluxer Platform AB unchanged. Only shown on fluxer.com.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Fluxer is made by Fluxer Platform AB, a small independent company in Sweden. We have no venture capital, and we won't take any. Fluxer is paid for by the people who use it and choose to support it."
+msgstr "Fluxer veido Fluxer Platform AB, neliels neatkarīgs uzņēmums Zviedrijā. Mums nav riska kapitāla, un mēs to neņemsim. Fluxer apmaksā cilvēki, kas to izmanto un izvēlas to atbalstīt."
 
 #. Name of the section in the Operator Pass settings tab about the Fluxer Labs community. Fluxer Labs is the name of a community, keep it as is.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
@@ -18120,10 +18152,15 @@ msgstr "Kadru nomaiņas ātrumam virs 30 fps nepieciešams {premiumProductName}"
 msgid "France"
 msgstr "Francija"
 
-#. Column header for the free tier in the Plutonium page comparison table.
+#. Label for the free tier value in the Plutonium page list of what the paid tier adds, shown before a number such as 2,000.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Free"
 msgstr "Bezmaksas"
+
+#. Heading of the Plutonium page section about what every account and every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Free for everyone"
+msgstr "Bez maksas visiem"
 
 #. Developer premium-state scenario label.
 #: src/features/devtools/components/PremiumScenarioOptions.ts
@@ -18560,25 +18597,10 @@ msgstr "Iegādājies {premiumProductName}, lai pielāgotu savu birku vai saglab�
 msgid "Get an {operatorPassName}"
 msgstr "Iegādāties {operatorPassName} caurlaidi"
 
-#. Plutonium page perk card body about profile perks, shown on instances where people sign in with a username and have no tag.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get an animated avatar and banner, a subscriber badge and a separate profile for each community."
-msgstr "Iegūsti animētu avatāru un baneri, abonenta nozīmīti un atsevišķu profilu katrā kopienā."
-
-#. Plutonium page perk card body about profile perks. footnote is a clickable asterisk that points to a footnote about tags. Keep it directly after the word for username.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get an animated avatar and banner, a subscriber badge, the four-digit tag you want after your username{footnote}, and a separate profile for each community."
-msgstr "Iegūsti animētu avatāru un baneri, abonenta nozīmīti, četrciparu birku pēc savas izvēles aiz lietotājvārda{footnote} un atsevišķu profilu katrā kopienā."
-
 #. Button next to the list of Operator Passes in the Operator Pass settings. It opens the Operator Pass checkout. Operator Pass is a product name.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "Get another pass"
 msgstr "Iegādāties vēl vienu caurlaidi"
-
-#. Secondary Plutonium page button that starts a monthly subscription checkout.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get monthly"
-msgstr "Abonēt uz mēnesi"
 
 #. Label in the notifications.
 #: src/features/user/components/modals/tabs/notifications_tab/Notifications.tsx
@@ -18609,11 +18631,6 @@ msgstr "Lejupielādē datora lietotni, lai izmantotu „Nospied, lai runātu“ 
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Get the new {productName} app"
 msgstr "Iegūsti jauno lietotni {productName}"
-
-#. Primary Plutonium page button that starts a yearly subscription checkout.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get yearly"
-msgstr "Abonēt uz gadu"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Type label for GIF media.
@@ -18682,7 +18699,7 @@ msgstr "Dāvana"
 msgid "Gift {premiumProductName}"
 msgstr "Dāvināt {premiumProductName}"
 
-#. Body of the closing call to action on the Plutonium page for members. premiumProductName is the paid tier name.
+#. Short description of gifts on the Plutonium page. premiumProductName is the paid tier name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Gift {premiumProductName} to a friend for a month or a whole year. Gifts never renew."
 msgstr "Uzdāvini draugam {premiumProductName} uz mēnesi vai veselu gadu. Dāvanas nekad netiek atjaunotas."
@@ -18858,6 +18875,11 @@ msgstr ""
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Gifts ready to send"
 msgstr ""
+
+#. Short description of donations on the Plutonium page.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Give any amount, once, every month or every year."
+msgstr "Ziedo jebkuru summu, vienreiz, katru mēnesi vai katru gadu."
 
 #. Error shown when the user sends a new forum post without a title.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -20038,6 +20060,11 @@ msgstr "Ja kāds konts izmanto šo adresi, uz to ir nosūtīti norādījumi paro
 msgid "If macOS asks to quit and reopen {productName}, choose Later."
 msgstr "Ja macOS piedāvā aizvērt un atkārtoti atvērt {productName}, izvēlies „Vēlāk“."
 
+#. Text under the Plutonium page heading about other ways to support the app. productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "If open source and self-hosting are the parts you care about most, the Operator Pass and donations are good ways to support {productName}."
+msgstr "Ja tev vissvarīgākais ir atvērtais pirmkods un pašmitināšana, Operator Pass un ziedojumi ir labi veidi, kā atbalstīt {productName}."
+
 #. Report flow: safety banner shown on urgent questions and on the summary of an urgent report.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "If someone is in immediate danger, contact local emergency services first."
@@ -20057,6 +20084,11 @@ msgstr "Ja saite atver citu Fluxer lietotni, izvēlies „Pierakstāties citā i
 #: src/features/moderation/components/report/ReportStepDetails.tsx
 msgid "If you believe it is illegal, say which law and why."
 msgstr "Ja uzskati, ka tas ir nelikumīgi, norādi, kurš likums tiek pārkāpts un kāpēc."
+
+#. Line above the subscribe buttons at the end of the Plutonium page. productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "If you choose to support {productName}, thank you."
+msgstr "Ja izvēlies atbalstīt {productName}, paldies."
 
 #. Confirmation modal body shown before dismissing the desktop-notification nagbar. {notificationSettingsPath} is the localized settings path.
 #: src/features/app/components/layout/app_layout/nagbars/DesktopNotificationNagbar.tsx
@@ -21446,6 +21478,11 @@ msgstr "Pievienoties šim balss kanālam?"
 msgid "Join thread"
 msgstr "Pievienoties pavedienam"
 
+#. Plutonium page item in the list of what every account gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Join up to {count, plural, one {# community} other {# communities}}"
+msgstr "Pievienojies līdz {count, plural, zero {# kopienām} one {# kopienai} other {# kopienām}}"
+
 #. Tooltip on the channel header video call button when an ongoing call exists that the user can join with video.
 #: src/features/channel/components/channel_header_components/CallButtons.tsx
 msgid "Join video call"
@@ -21608,11 +21645,6 @@ msgstr "Pāriet uz vecāko nelasīto ziņu"
 msgid "Just join (keep other connections)"
 msgstr "Tikai pievienoties (saglabāt citus savienojumus)"
 
-#. Hint under the Plutonium page hero buttons. productName is the app name. donateLink is a link whose text is "Donate instead".
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Just want to support {productName}'s open source development? {donateLink}."
-msgstr "Vienkārši vēlies atbalstīt lietotnes {productName} atvērtā pirmkoda izstrādi? {donateLink}."
-
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
 msgid "Kana"
@@ -21720,11 +21752,6 @@ msgstr "Pēc atlaišanas vēl īsu brīdi turpināt pārraidi."
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep window dimensions and placement between reloads"
 msgstr "Saglabāt loga izmērus un novietojumu starp pārlādēm"
-
-#. Heading of the closing call to action on the Plutonium page for members on gifted time who can subscribe.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Keep your perks going"
-msgstr "Saglabā savas priekšrocības"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -21871,7 +21898,7 @@ msgstr "Valodas"
 msgid "Large"
 msgstr "Liels"
 
-#. Plutonium page comparison row label for the upload size limit.
+#. Plutonium page list item for the upload size limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Largest file you can upload"
 msgstr "Lielākais augšupielādējamā faila izmērs"
@@ -23310,7 +23337,7 @@ msgstr "Multivide kanālos, kas nav atzīmēti ar 18+. Kanālos, kas atzīmēti 
 msgid "Media in group chats and in direct messages from people who aren't your friends."
 msgstr "Multivide grupu sarakstēs un privātziņās no cilvēkiem, kuri nav tavi draugi."
 
-#. Plutonium page comparison row label for the saved media limit.
+#. Plutonium page list item for the saved media limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Media items you can save for later"
 msgstr "Multivides vienumi, ko vari saglabāt vēlākam"
@@ -23972,12 +23999,17 @@ msgstr "Ziņas, kas publicētas šajos paziņojumu kanālos, tiek kopētas šeit
 msgid "Messages published in these announcement channels are copied into your channels."
 msgstr "Ziņas, kas publicētas šajos paziņojumu kanālos, tiek kopētas tavos kanālos."
 
+#. Plutonium page item in the list of what every account gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Messages up to {count, plural, one {# character} other {# characters}} long"
+msgstr "Ziņas līdz {count, plural, zero {# rakstzīmēm} one {# rakstzīmei} other {# rakstzīmēm}}"
+
 #. Screen reader label for the list of messages in a direct message or group. recipientName is the person or group name.
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages with {recipientName}"
 msgstr ""
 
-#. Plutonium page comparison row label for the bookmark limit.
+#. Plutonium page list item for the bookmark limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Messages you can bookmark"
 msgstr "Ziņas, ko vari saglabāt grāmatzīmēs"
@@ -24255,6 +24287,8 @@ msgid "Month first"
 msgstr "Vispirms mēnesis"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Title of the monthly plan in the Plutonium page plan panel, shown above the monthly price.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
 msgid "Monthly"
 msgstr "Reizi mēnesī"
@@ -26174,11 +26208,6 @@ msgstr "Vēl nav lietots"
 msgid "Not assigned"
 msgstr "Nav piešķirts"
 
-#. Screen reader text for a cross in the Plutonium page comparison table.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Not available"
-msgstr "Nav pieejams"
-
 #. Status of a gift in the downloaded spreadsheet of gift links. The link works and nobody has claimed it.
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Not claimed yet"
@@ -27521,6 +27550,11 @@ msgstr "Operētājsistēma"
 msgid "Operator certificate"
 msgstr "Operator sertifikāts"
 
+#. Product name of the Operator Pass, shown as a link on the Plutonium page that opens the Operator Pass page on the website.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Operator Pass"
+msgstr "Operator Pass"
+
 #. Heading of the list of Operator Passes other people want to pass on to this account. Operator Pass is a product name.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "Operator Pass offers"
@@ -27608,11 +27642,9 @@ msgid "Options for {themeName}"
 msgstr "Tēmas {themeName} opcijas"
 
 #. Between two keyboard shortcuts that do the same thing, in the shortcuts dialog of the quick CSS editor.
-#. Compact conjunction between the monthly and yearly price on the Plutonium page hero. On narrow screens it starts the second line, right before the yearly price.
 #. Small separator between alternative shortcut keycaps in the keyboard mode intro modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 #: src/features/input/components/modals/KeyboardModeIntroModal.tsx
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "or"
 msgstr "vai"
@@ -27732,6 +27764,11 @@ msgstr "Citi var redzēt tikai tavu pašreizējo UTC nobīdi, ja izvēlies kopī
 #: src/features/ui/action_menu/MessageContextMenu.tsx
 msgid "Other reaction…"
 msgstr "Cita reakcija…"
+
+#. Heading of the Plutonium page section about the Operator Pass, donations and gifts. productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Other ways to support {productName}"
+msgstr "Citi veidi, kā atbalstīt {productName}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccountSecuritySections.ts
@@ -28188,6 +28225,11 @@ msgstr "Maksā ar {pixPaymentMethod} Automático, lai atļautu regulārus maksā
 msgid "Pay with {upiPaymentMethod} to set up an RBI-compliant e-mandate from your Indian bank. Or choose \"Use card\" to enter a credit card on {paymentProviderName}'s next screen."
 msgstr "Maksā ar {upiPaymentMethod}, lai savā Indijas bankā iestatītu RBI prasībām atbilstošu e-pilnvaru. Vai izvēlies „Maksāt ar karti“, lai nākamajā {paymentProviderName} ekrānā ievadītu kredītkarti."
 
+#. Plain line under the prices on the Plutonium page hero. percent is a whole number such as 17. Keep it a calm statement of fact, not a sales prompt.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Paying yearly costs {percent}% less than paying monthly."
+msgstr "Maksāt par gadu ir par {percent}% lētāk nekā maksāt katru mēnesi."
+
 #: src/features/premium/components/pages/PremiumCallbackPage.tsx
 msgid "Payment canceled"
 msgstr "Maksājums atcelts"
@@ -28540,11 +28582,6 @@ msgstr "Izvēlēties pakārtoto elementu izvēles laikā"
 msgid "Pick a friend to pass it on to. They can accept or decline, and you can take it back until it moves."
 msgstr "Izvēlies draugu, kam to nodot. Viņš var pieņemt vai noraidīt, un tu vari to atsaukt, līdz tā tiek nodota."
 
-#. Body of the closing call to action on the Plutonium page for people without the paid tier.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Pick a plan and your perks switch on the moment checkout finishes."
-msgstr "Izvēlies plānu, un tavas priekšrocības ieslēgsies, tiklīdz norēķini būs pabeigti."
-
 #. Title of the picker modal when choosing a reverse image search provider.
 #: src/features/search/components/modals/SearchProviderPickerModal.tsx
 msgid "Pick a reverse image search provider"
@@ -28595,7 +28632,7 @@ msgstr "Izvēlies šim ierakstam vismaz vienu birku."
 msgid "Pick one or more dictionaries. Words from any selected dictionary are accepted, which is useful for multilingual chats."
 msgstr "Izvēlies vienu vai vairākas vārdnīcas. Tiek pieņemti vārdi no jebkuras izvēlētās vārdnīcas, kas noder daudzvalodu sarunās."
 
-#. Plutonium page comparison row label for the custom username tag perk.
+#. Plutonium page list item for the custom username tag perk.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Pick the 4-digit number after your username"
 msgstr "Izvēlies četrciparu birku aiz sava lietotājvārda"
@@ -30073,11 +30110,6 @@ msgstr "Sākam tiešraidi?"
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Ready to send"
 msgstr ""
-
-#. Heading of the closing call to action on the Plutonium page for people without the paid tier.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Ready to upgrade?"
-msgstr "Gatavs jaunināt?"
 
 #. DSA report page: step indicator label for the step where the reporter picks why they are reporting.
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
@@ -32161,6 +32193,11 @@ msgstr "Lomas ikona"
 msgid "Role icon, {roleName}"
 msgstr "Lomas ikona, {roleName}"
 
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Role icons"
+msgstr "Lomu ikonas"
+
 #. Label of the role name input in the community role editor.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
 msgid "Role name"
@@ -32356,7 +32393,7 @@ msgstr "Piesātinājums"
 msgid "Save"
 msgstr "Saglabāt"
 
-#. Short caption next to a yearly price, in the gift purchase dialog and under the yearly Plutonium price, saying how much the yearly plan saves over paying monthly. Shown as written, never uppercased, so use normal sentence case. percent is a whole number such as 17.
+#. Short caption next to a yearly price in the gift purchase dialog, saying how much the yearly plan saves over paying monthly. Shown as written, never uppercased, so use normal sentence case. percent is a whole number such as 17.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Save {percent}%"
 msgstr "Ietaupi {percent}%"
@@ -32583,6 +32620,11 @@ msgctxt "screen-share"
 msgid "Screen share ended"
 msgstr "Ekrāna kopīgošana beigusies"
 
+#. Caption under a Plutonium page illustration of a screen share. resolution is a video size such as 4K or 1080p, fps is a number such as 120.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Screen share in up to {resolution} at {fps} fps"
+msgstr "Ekrāna kopīgošana līdz {resolution} ar {fps} kadriem/s"
+
 #. Warning banner shown when a watched screen share uses a software video decoder instead of hardware-accelerated decoding. {codec} is the codec name such as H.264 or AV1.
 #: src/features/voice/components/SoftwareEncoderNagbar.tsx
 msgid "Screen share is using software decoding ({codec}). Playback may stutter and CPU usage may increase. Your GPU may not support hardware decoding for this codec."
@@ -32623,7 +32665,9 @@ msgstr "Ekrāna kopīgošanas priekšskatījumi ir iespējoti."
 msgid "Screen share privacy"
 msgstr "Ekrāna kopīgošanas privātums"
 
+#. Plutonium page list item for screen share resolution and frame rate.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Screen share quality"
 msgstr "Ekrāna kopīgošanas kvalitāte"
@@ -33572,7 +33616,7 @@ msgstr "Sūtīt DSA ziņojumu"
 msgid "Send file messages in order"
 msgstr "Sūtīt ziņas ar failiem secīgi"
 
-#. Plutonium page perk card title about upload size. size is a formatted size such as 500 MB.
+#. Caption on the Plutonium page about upload size, used under an illustration and in the list of free features. size is a formatted size such as 500 MB.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Send files up to {size}"
 msgstr "Sūti failus līdz {size}"
@@ -34378,11 +34422,6 @@ msgstr "Kopīgošana un dublēšana"
 msgid "Share audio"
 msgstr "Kopīgot audio"
 
-#. Plutonium page perk card body about upload size. freeSize is a formatted size such as 25 MB.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Share full-length videos and big files without shrinking them first. Free accounts can send up to {freeSize}."
-msgstr "Kopīgo pilna garuma video un lielus failus, tos iepriekš nesamazinot. Bezmaksas konti var sūtīt līdz {freeSize}."
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Share gift"
@@ -34397,11 +34436,6 @@ msgstr "Kopīgot ekrānu"
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 msgid "Share stream audio"
 msgstr "Kopīgot straumes audio"
-
-#. Heading of the closing call to action on the Plutonium page for members.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Share the perks"
-msgstr "Dalies ar priekšrocībām"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/theme_settings/components/ShareAndBackUpSection.tsx
@@ -34428,11 +34462,6 @@ msgstr "Kopīgo savu ekrānu"
 #: src/features/user/components/modals/tabs/UserVideoTab.tsx
 msgid "Share your screen in high definition (1080p), quad HD (1440p), or native source resolution, at up to 60 FPS."
 msgstr "Kopīgo savu ekrānu augstā izšķirtspējā (1080p), Quad HD (1440p) vai avota sākotnējā izšķirtspējā ar kadru nomaiņas ātrumu līdz 60 fps."
-
-#. Plutonium page perk card body about stream quality.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Share your screen or camera in up to 4K at 60 frames per second. Free accounts stream in up to 720p at 30."
-msgstr "Kopīgo ekrānu vai kameru līdz 4K izšķirtspējā ar 60 kadriem sekundē. Bezmaksas konti straumē līdz 720p ar 30 kadriem sekundē."
 
 #. Button or menu action label in the share theme modal. Keep it concise.
 #. Row title in the "Share and back up" section in Settings > Themes.
@@ -37008,11 +37037,6 @@ msgstr "Straume tiek buferēta"
 msgid "Stream ended"
 msgstr "Straume beigusies"
 
-#. Plutonium page perk card title about stream quality.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Stream in 4K at 60 FPS"
-msgstr "Straumē 4K ar 60 fps"
-
 #. Aria label for the small thumbnail preview on the screen-share hover card.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -37127,12 +37151,17 @@ msgstr "Iesniedz"
 msgid "Subscribe"
 msgstr "Abonēt"
 
-#. Body of the closing call to action on the Plutonium page for members on gifted time who can subscribe.
+#. Plutonium page button that starts a monthly subscription checkout.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Subscribe now. Your remaining gift time is added after your paid period."
-msgstr "Abonē tagad. Atlikušais dāvanas laiks tiks pievienots pēc apmaksātā perioda."
+msgid "Subscribe monthly"
+msgstr "Abonēt katru mēnesi"
 
-#. Plutonium page comparison row label for the subscriber badge.
+#. Plutonium page button that starts a yearly subscription checkout.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Subscribe yearly"
+msgstr "Abonēt katru gadu"
+
+#. Plutonium page list item for the subscriber badge.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Subscriber badge on your profile"
 msgstr "Abonenta nozīmīte tavā profilā"
@@ -38033,6 +38062,11 @@ msgstr "Pierakstīšanās lietotnē {PRODUCT_NAME} nenotika. Vari aizvērt šo c
 msgid "The {productName} safety team will review your report. We won't reveal that it came from you."
 msgstr "{productName} drošības komanda izskatīs tavu ziņojumu. Mēs neatklāsim, ka tas ir no tevis."
 
+#. Second part of the Plutonium page footnote about custom username tags. Keep #0000 unchanged. visionaryLink is a link whose text is "Learn more about Visionary". Only shown on fluxer.com.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "The #0000 tag is reserved for {productName} Visionary members. {visionaryLink}."
+msgstr "Birka #0000 ir rezervēta {productName} Visionary dalībniekiem. {visionaryLink}."
+
 #. Description text in the FluxerTag change modal.
 #: src/features/user/components/modals/FluxerTagChangeModal.tsx
 msgid "The #0000 tag is reserved for Visionary subscribers. Visionary is no longer available for purchase."
@@ -38623,6 +38657,11 @@ msgstr "Tēmas no šīs mapes tiks noņemtas no sadaļas „Tavas tēmas“."
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Themes you import from CSS files. The ones you turn on are added on top of the base theme in the order shown."
 msgstr "Tēmas, ko importē no CSS failiem. Ieslēgtās tiek pievienotas virs pamata tēmas parādītajā secībā."
+
+#. Note under the list of what every community gets for free on the Plutonium page. Boosts means paying to upgrade a community. premiumProductName is the paid tier name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "There are no boosts. {premiumProductName} only changes your own account."
+msgstr "Nav nekādu boostu. {premiumProductName} maina tikai tavu kontu."
 
 #: src/features/invite/components/modals/InviteModal.tsx
 msgid "There are no channels available to create an invite for."
@@ -41930,16 +41969,6 @@ msgstr "Līdz {max} vienā pirkumā."
 msgid "Up to {maxParticipants, plural, one {# person} other {# people}}."
 msgstr "Līdz {maxParticipants, plural, zero {# cilvēkiem} one {# cilvēkam} other {# cilvēkiem}}."
 
-#. Plutonium page comparison value for paid video quality. Keep 4K and FPS as written.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Up to 4K at 60 FPS"
-msgstr "Līdz 4K ar 60 fps"
-
-#. Plutonium page comparison value for free video quality. Keep 720p and FPS as written.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Up to 720p at 30 FPS"
-msgstr "Līdz 720p ar 30 fps"
-
 #. Native desktop dialog body under the headline announcing a new version, shown on a Flatpak install. {appName} is the desktop app name (typically Fluxer).
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Update {appName} from your software center."
@@ -42406,7 +42435,7 @@ msgstr "Izmantot alternatīvu maksājuma veidu"
 msgid "Use an authenticator app to generate codes for two-factor authentication"
 msgstr "Izmanto autentifikatora lietotni, lai ģenerētu divpakāpju autentifikācijas kodus"
 
-#. Plutonium page comparison row label for animated emoji use.
+#. Plutonium page list item for animated emoji use.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Use animated emojis in messages"
 msgstr "Izmantot animētas emocijzīmes ziņās"
@@ -42448,7 +42477,7 @@ msgstr "Izmantot ogļu tēmu (pilnīgi melnas virsmas)"
 msgid "Use colored tray icon"
 msgstr "Izmantot krāsainu paziņojumu apgabala ikonu"
 
-#. Plutonium page comparison row label for global emojis and stickers.
+#. Plutonium page list item and illustration caption for global emojis and stickers.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Use custom emojis and stickers in any community"
 msgstr "Izmantot pielāgotas emocijzīmes un uzlīmes jebkurā kopienā"
@@ -43125,12 +43154,7 @@ msgstr "Video"
 msgid "Video call"
 msgstr "Videozvans"
 
-#. Plutonium page comparison row label for video quality.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Video call and screen share quality"
-msgstr "Videozvanu un ekrāna kopīgošanas kvalitāte"
-
-#. Plutonium page comparison row label for saved video call backgrounds.
+#. Plutonium page list item for saved video call backgrounds.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Video call backgrounds you can save"
 msgstr "Saglabājamie videozvanu foni"
@@ -43586,6 +43610,11 @@ msgstr "Balss aktivitātes kopīgošana atjaunināta"
 #: src/features/user/components/modals/tabs/keybinds_tab/DefaultKeybindsList.tsx
 msgid "Voice and video"
 msgstr "Balss un video"
+
+#. Plutonium page item in the list of what every account gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Voice and video calls and screen sharing"
+msgstr "Balss un video zvani un ekrāna kopīgošana"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -44429,6 +44458,11 @@ msgstr "Sveiks, {username}. Priecājamies tevi šeit redzēt."
 msgid "Welcome! Let's set up your profile"
 msgstr "Laipni lūdzam! Iestatīsim tavu profilu"
 
+#. Heading of the Plutonium page list of everything the paid tier changes on your account. premiumProductName is the paid tier name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "What {premiumProductName} adds"
+msgstr "Ko pievieno {premiumProductName}"
+
 #. Accessible name of the slideshow on the left side of the Operator Pass checkout dialog, which shows what comes with the pass one slide at a time. Operator Pass is a product name and stays untranslated. Never use a word that means bonus, perks, gift, included or free.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcase.tsx
 msgid "What comes with the {operatorPassName}"
@@ -44695,6 +44729,11 @@ msgstr "Viss vārds"
 msgid "Why"
 msgstr "Kāpēc"
 
+#. Link at the end of the Plutonium page section about the company. Opens a help article on the website.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Why Fluxer has Plutonium"
+msgstr "Kāpēc Fluxer ir Plutonium"
+
 #. Link after the date of birth text that opens the help article about why the app asks for a date of birth.
 #: src/features/auth/components/date_of_birth/DateOfBirthGate.tsx
 msgid "Why we ask"
@@ -44932,6 +44971,8 @@ msgid "Year"
 msgstr "Gads"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Title of the yearly plan in the Plutonium page plan panel, shown above the yearly price.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
 msgid "Yearly"
 msgstr "Ik gadu"
@@ -45181,10 +45222,10 @@ msgstr "Caurlaidi vari nodot tikai draugam. Vispirms pievieno šo personu draugo
 msgid "You can only pass this on to one of your friends on Fluxer."
 msgstr "To vari nodot tikai kādam no saviem Fluxer draugiem."
 
-#. Footnote on the Plutonium page about custom username tags. Keep Mina#4821, mina#4821 and #0000 unchanged. visionaryLink is a link whose text is "Learn more about Visionary".
+#. Footnote on the Plutonium page about custom username tags. Keep Mina#4821 and mina#4821 unchanged.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "You can only pick a tag that nobody else with the same username already has. Usernames aren't case sensitive, so Mina#4821 and mina#4821 count as the same. The #0000 tag is reserved for {productName} Visionary members. {visionaryLink}."
-msgstr "Vari izvēlēties tikai tādu birku, kāda nav nevienam citam ar tādu pašu lietotājvārdu. Lietotājvārdos lielie un mazie burti netiek šķiroti, tāpēc Mina#4821 un mina#4821 tiek uzskatīti par vienādiem. Birka #0000 ir rezervēta {productName} Visionary dalībniekiem. {visionaryLink}."
+msgid "You can only pick a tag that nobody else with the same username already has. Usernames aren't case sensitive, so Mina#4821 and mina#4821 count as the same."
+msgstr "Vari izvēlēties tikai tādu birku, kāda nav nevienam citam ar tādu pašu lietotājvārdu. Lietotājvārdos lielie un mazie burti netiek šķiroti, tāpēc Mina#4821 un mina#4821 tiek uzskatīti par vienādiem."
 
 #. Shown in Settings > Look and feel. "Themes" is a link to the Themes settings tab.
 #: src/features/user/components/modals/tabs/appearance_tab/ThemesLinkContent.tsx
@@ -45822,6 +45863,11 @@ msgstr "Tos ievadīsi uzreiz pēc konta izveides."
 msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. Backup codes will be saved for you so you still have a way in."
 msgstr "Lai pierakstītos jaunā ierīcē, tev būs vajadzīga kāda no tavām piekļuves atslēgām. Ja pazaudēsi visas piekļuves atslēgas, vari zaudēt piekļuvi kontam. Tev tiks saglabāti rezerves kodi, lai tev joprojām būtu veids, kā piekļūt."
 
+#. Plutonium page text for members on a self-hosted instance. premiumProductName is the paid tier name set by the instance.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "You're a {premiumProductName} member."
+msgstr "Tu esi {premiumProductName} dalībnieks."
+
 #. Plutonium page hero subtitle for members. premiumProductName is the paid tier name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "You're a {premiumProductName} member. Thanks for supporting an independent communication platform."
@@ -46145,8 +46191,10 @@ msgstr "Tava {productName} sesija ir beigusies. Pieraksties vēlreiz, lai turpin
 msgid "Your {storeName} renewal payment failed but <0/> stay active until <1>{graceDate}</1>. Update your {storeName} payment method before then to keep your subscription."
 msgstr "Tavs {storeName} atjaunošanas maksājums neizdevās, bet <0/> darbojas līdz <1>{graceDate}</1>. Lai saglabātu abonementu, līdz tam atjaunini savu {storeName} maksājuma veidu."
 
+#. Plutonium page heading over the list of what every account gets for free.
 #. Review row label for the administrator account.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
 msgid "Your account"
 msgstr "Tavs konts"
@@ -46362,11 +46410,6 @@ msgstr ""
 #: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Your email has been verified. You can now sign in to your account."
 msgstr "Tava e-pasta adrese ir apstiprināta. Tagad vari pierakstīties savā kontā."
-
-#. Plutonium page perk card title about using custom emojis and stickers in every community.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Your emojis, everywhere"
-msgstr "Tavas emocijzīmes visur"
 
 #. Description text in the sounds.
 #: src/features/user/components/modals/tabs/notifications_tab/NotificationsTabSounds.tsx
@@ -46679,6 +46722,11 @@ msgstr "Tavs atkopšanas komplekts"
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Your refund has been issued. It can take a few business days before you see the money."
 msgstr "Naudas atmaksa ir veikta. Var paiet dažas darba dienas, līdz nauda būs redzama."
+
+#. Line above the subscribe buttons at the end of the Plutonium page for members on gifted time.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Your remaining gift time is added after your paid period."
+msgstr "Atlikušais dāvanas laiks tiks pievienots pēc apmaksātā perioda."
 
 #. Plutonium subscription card text shown while a failed renewal payment is being retried. {graceDate} is a date already formatted and localized by code; never write a date into the translation.
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionDescription.tsx

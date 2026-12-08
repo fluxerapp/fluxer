@@ -48,7 +48,6 @@ export interface PurchaseSurface {
 	canSubscribe: boolean;
 	billingUnavailable: boolean;
 	heroMode: HeroMode;
-	showClosing: boolean;
 }
 
 export function resolvePurchaseSurface(input: PurchaseSurfaceInput): PurchaseSurface {
@@ -70,6 +69,5 @@ export function resolvePurchaseSurface(input: PurchaseSurfaceInput): PurchaseSur
 		canSubscribe,
 		billingUnavailable,
 		heroMode,
-		showClosing: canSubscribe || (input.isMember && giftPurchasesAvailable),
 	};
 }

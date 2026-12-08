@@ -1,11 +1,12 @@
+#
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-11-06 22:43+0100\n"
+"Language: bn\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
-"Language: bn\n"
 
 #. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -1289,6 +1290,11 @@ msgstr "{count, plural, one {#টি পরিবর্তিত} other {#টি
 msgid "{count, plural, one {# channel follows} other {# channels follow}} this channel. Converting it to a text channel removes those follows."
 msgstr "{count, plural, one {#টি চ্যানেল} other {#টি চ্যানেল}} এই চ্যানেলটি ফলো করে। এটিকে টেক্সট চ্যানেলে রূপান্তর করলে সেই ফলোগুলো সরে যাবে।"
 
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# channel} other {# channels}}"
+msgstr "{count, plural, one {#টি চ্যানেল} other {#টি চ্যানেল}}"
+
 #. Shown in the status bar of the quick CSS editor while text is selected.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
 msgid "{count, plural, one {# character selected} other {# characters selected}}"
@@ -1312,6 +1318,11 @@ msgstr "{count, plural, one {ফ্লাক্স ক্যাপাসিট�
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/VoiceSettings.tsx
 msgid "{count, plural, one {# connection} other {# connections}}"
 msgstr "{count, plural, one {#টি সংযোগ} other {#টি সংযোগ}}"
+
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# custom emoji} other {# custom emojis}}"
+msgstr "{count, plural, one {#টি কাস্টম ইমোজি} other {#টি কাস্টম ইমোজি}}"
 
 #. Button in the status bar of the quick CSS editor that opens the list of problems.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
@@ -1439,6 +1450,11 @@ msgstr "{count, plural, one {#জন রিঅ্যাকশন দিয়ে
 msgid "{count, plural, one {# ready} other {# ready}}"
 msgstr ""
 
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# role} other {# roles}}"
+msgstr "{count, plural, one {#টি রোল} other {#টি রোল}}"
+
 #: src/features/channel/components/channel_header_components/developer_tools/MockingMenu.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# সেকেন্ড} other {# সেকেন্ড}}"
@@ -1447,6 +1463,11 @@ msgstr "{count, plural, one {# সেকেন্ড} other {# সেকেন�
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "{count, plural, one {# space} other {# spaces}}"
 msgstr "{count, plural, one {# স্পেস} other {# স্পেস}}"
+
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# sticker} other {# stickers}}"
+msgstr "{count, plural, one {#টি স্টিকার} other {#টি স্টিকার}}"
 
 #. Screen reader fragment listing the stickers on a message. count is the number of stickers, stickerNames is a comma separated list of their names.
 #: src/features/messaging/utils/MessageAccessibleName.ts
@@ -2173,6 +2194,11 @@ msgstr "{premiumProductName}-এর দাম এখন কমেছে। {effe
 msgid "{premiumProductName} gift, bought on {date}."
 msgstr "{premiumProductName} উপহার, {date}-এ কেনা।"
 
+#. Plutonium page hero text for people without the paid tier on fluxer.com. premiumProductName is the paid tier name and productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{premiumProductName} is the main way people support {productName}. You get higher limits and a few extras on your own account in return."
+msgstr "{premiumProductName} হলো {productName}-কে সমর্থন করার প্রধান উপায়। বিনিময়ে আপনি নিজের অ্যাকাউন্টে বেশি সীমা আর কিছু বাড়তি সুবিধা পান।"
+
 #. Accessible label of the Plutonium page region. premiumProductName is the paid tier name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "{premiumProductName} page"
@@ -2537,10 +2563,17 @@ msgstr ""
 msgid "{requestedLabel} could not start. Using {effectiveLabel} instead."
 msgstr "{requestedLabel} চালু করা যায়নি। এর বদলে {effectiveLabel} ব্যবহার করা হচ্ছে।"
 
+#. Badge on the Plutonium page screen share illustration. resolution is a technical token such as 1080p or 4K. fps is the frame rate. FPS is a technical token.
 #. Compact stream info pill label. {resolution} is a technical token such as 1080p or 4K. {fps} is the frame rate. FPS is a technical token.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/voice/components/StreamInfoPill.tsx
 msgid "{resolution} {fps} FPS"
 msgstr "{resolution} {fps} FPS"
+
+#. Video quality value on the Plutonium page, such as "720p at 30 fps". resolution is a video size such as 4K or 720p, fps is a number.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{resolution} at {fps} fps"
+msgstr "{fps} fps-এ {resolution}"
 
 #. Footer summary under the preset name in the web stream setup modal. {resolution} is a technical token like 1080p. {fps} is a whole number of frames per second, and FPS is a technical token.
 #: src/features/voice/components/modals/screen_share_picker_modal/WebStreamSetupModal.tsx
@@ -3359,15 +3392,15 @@ msgstr "একটি নোটিশ যা সদস্যরা কোনো �
 msgid "A number is added after your username, like {example}. You can change both later."
 msgstr "আপনার ইউজারনেমের পরে একটি সংখ্যা যোগ হয়, যেমন {example}। দুটোই পরে বদলাতে পারবেন।"
 
+#. Short description of the Operator Pass on the Plutonium page.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "A one-time purchase that comes with a numbered certificate."
+msgstr "এককালীন কেনাকাটা, যার সঙ্গে একটি নম্বরযুক্ত সার্টিফিকেট আসে।"
+
 #. Description for has:poll. Sentence case, no trailing punctuation.
 #: src/features/search/utils/SearchUtils.ts
 msgid "a poll"
 msgstr "একটি পোল"
-
-#. Plutonium page perk card title about profile customization.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "A profile that stands out"
-msgstr "নজরকাড়া প্রোফাইল"
 
 #. OAuth authorize page error shown when the bot scope requires a redirect_uri that is missing. Technical message; keep "redirect_uri" and "bot" untranslated.
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
@@ -3383,7 +3416,7 @@ msgstr "খালি অবস্থা, ত্রুটি ও স্ট্য�
 msgid "a rich embed or link preview (not an uploaded file)"
 msgstr "একটি রিচ এমবেড বা লিঙ্ক প্রিভিউ (আপলোড করা ফাইল নয়)"
 
-#. Plutonium page comparison row label for per-community profiles.
+#. Plutonium page list item for per-community profiles.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "A separate profile for each community"
 msgstr "প্রতিটি কমিউনিটির জন্য আলাদা প্রোফাইল"
@@ -5191,6 +5224,16 @@ msgstr "অ্যাম্বার"
 msgid "Amount"
 msgstr "পরিমাণ"
 
+#. Plutonium page item in the list of what every community gets for free. Means the community icon and banner.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "An animated icon and banner"
+msgstr "অ্যানিমেটেড আইকন ও ব্যানার"
+
+#. Plutonium page list item for the voice channel entrance sound perk.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "An entrance sound that plays when you join a voice channel"
+msgstr "একটি এন্ট্রান্স সাউন্ড, যা ভয়েস চ্যানেলে যোগ দিলে বাজে"
+
 #. Fallback error message shown when the channel search request fails for an unknown reason.
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 msgid "An error occurred while searching."
@@ -5245,7 +5288,7 @@ msgstr "ইন্টারঅ্যাকশনে অ্যানিমেট �
 msgid "Animated {avifFormatLabel} not supported"
 msgstr "অ্যানিমেটেড {avifFormatLabel} সমর্থিত নয়"
 
-#. Plutonium page comparison row label for animated avatars and banners.
+#. Plutonium page list item and illustration caption for animated avatars and banners.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Animated avatar and profile banner"
 msgstr "অ্যানিমেটেড অ্যাভাটার ও প্রোফাইল ব্যানার"
@@ -6426,11 +6469,6 @@ msgstr "AV1"
 msgid "AV1 (requires opt-in)"
 msgstr "AV1 (চালু করতে হবে)"
 
-#. Screen reader text for a check mark in the Plutonium page comparison table.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Available"
-msgstr "পাওয়া যায়"
-
 #. Privacy > Active now: helper text under the disabled switch. {time} is a localized duration such as "23 hours and 45 minutes" or "12 minutes".
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ActiveNowTab.tsx
 msgid "Available again in {time}"
@@ -7230,11 +7268,6 @@ msgstr "উজ্জ্বলতা"
 msgid "Bring all to front"
 msgstr "সব সামনে আনুন"
 
-#. Plutonium page perk card body about global emojis and stickers.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Bring custom emojis and stickers from any of your communities into every chat and community you're in."
-msgstr "আপনার যেকোনো কমিউনিটির কাস্টম ইমোজি ও স্টিকার আপনার সব চ্যাট ও কমিউনিটিতে ব্যবহার করুন।"
-
 #. Title of the modal shown when the browser autoplay policy blocks voice audio until the user interacts.
 #: src/features/voice/components/modals/AudioPlaybackPermissionModal.tsx
 msgid "Browser audio required"
@@ -7624,7 +7657,9 @@ msgstr "ক্যামেরার অনুমতি দরকার"
 msgid "Camera preview"
 msgstr "ক্যামেরার প্রিভিউ"
 
+#. Plutonium page list item for camera video resolution.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Camera quality"
 msgstr "ক্যামেরার কোয়ালিটি"
@@ -8677,7 +8712,7 @@ msgstr "যেসব চ্যানেল এই ক্যাটাগরি �
 msgid "Character limit exceeded by {remaining}"
 msgstr "অক্ষরের সীমা {remaining}টি ছাড়িয়ে গেছে"
 
-#. Plutonium page comparison row label for the message length limit.
+#. Plutonium page list item for the message length limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Characters in a single message"
 msgstr "একটি মেসেজে অক্ষর"
@@ -9937,7 +9972,7 @@ msgstr ""
 msgid "Communities with over 250 people are forced onto the \"mentions only\" setting. Your original setting is preserved and will be restored if the community drops below 250 members."
 msgstr "২৫০ জনের বেশি সদস্যের কমিউনিটিতে “শুধু মেনশন” সেটিং বাধ্যতামূলক। আপনার আগের সেটিং রেখে দেওয়া হয়েছে এবং কমিউনিটির সদস্য ২৫০ জনের নিচে নামলে সেটি ফিরিয়ে আনা হবে।"
 
-#. Plutonium page comparison row label for the community limit.
+#. Plutonium page list item for the community limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Communities you can join"
 msgstr "যতগুলো কমিউনিটিতে যোগ দিতে পারবেন"
@@ -10192,11 +10227,6 @@ msgstr "শুধু আইকনসহ ছোট বাটন, টুলবা�
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Compact mode"
 msgstr "কমপ্যাক্ট মোড"
-
-#. Heading of the comparison table on the Plutonium page. premiumProductName is the paid tier name.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Compare Free and {premiumProductName}"
-msgstr "ফ্রি ও {premiumProductName}-এর তুলনা"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
@@ -12484,6 +12514,11 @@ msgstr "তৈরি হয়েছে:"
 msgid "Created: {0}"
 msgstr "তৈরি হয়েছে: {0}"
 
+#. Role shown under the name Hampus Kraft, the founder of Fluxer, below his quote on the Plutonium page. Keep Fluxer unchanged. Only shown on fluxer.com.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Creator of Fluxer"
+msgstr "Fluxer-এর নির্মাতা"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Credentials"
@@ -12834,7 +12869,7 @@ msgstr "কাস্টম স্ট্যাটাস: "
 msgid "Custom tags"
 msgstr "কাস্টম ট্যাগ"
 
-#. Plutonium page comparison row label for custom themes.
+#. Plutonium page list item for custom themes, in the list of free features.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Custom themes for the app"
 msgstr "অ্যাপের জন্য কাস্টম থিম"
@@ -14755,15 +14790,12 @@ msgstr "চ্যানেল তালিকায় টাইপিং ইন
 msgid "Don't suggest {deviceName} again"
 msgstr "{deviceName} আর সাজেস্ট করবেন না"
 
+#. Link on the Plutonium page that opens the donation page on the website.
 #. Settings menu entry that opens the donation page on the website, where people can give money to support Fluxer.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Donate"
 msgstr "অনুদান দিন"
-
-#. Link text in the Plutonium page donation hint. Opens the donation page on the website.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Donate instead"
-msgstr "বরং অনুদান দিন"
 
 #. Button that closes the recovery kit modal once the kit is stored.
 #. Generic action or status label indicating that the current flow is complete.
@@ -15125,11 +15157,6 @@ msgstr "প্রতিটি ইউজারনেম একজন ব্যক
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassWallSettings.tsx
 msgid "Each yearly list of Operators that we publish goes into the notes of a Fluxer release and a file in its source code. Your wall name is only on it if you turn this on. If you ask us to remove it later, we take it out of future lists, the release notes and that file, but earlier versions of the source code and copies others made can't be recalled."
 msgstr "আমরা প্রতি বছর Operator-দের যে তালিকা প্রকাশ করি, তা Fluxer-এর একটি রিলিজের নোটে এবং তার সোর্স কোডের একটি ফাইলে যুক্ত হয়। এটি চালু করলে তবেই আপনার ওয়ালের নাম তাতে থাকবে। পরে সরাতে বললে আমরা ভবিষ্যতের তালিকা, রিলিজ নোট ও সেই ফাইল থেকে এটি সরিয়ে দেব, কিন্তু সোর্স কোডের আগের ভার্সন এবং অন্যদের তৈরি করা কপি ফিরিয়ে আনা যায় না।"
-
-#. Plutonium page comparison row label for early access.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Early access to new features"
-msgstr "নতুন ফিচারে আগেভাগে অ্যাক্সেস"
 
 #. Heading of a slide in the Operator Pass checkout dialog about being invited to try new features before they are released. Plain, no hype. No trailing punctuation.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
@@ -16502,6 +16529,11 @@ msgstr "সব চ্যানেল"
 msgid "Every channel in this category has its own 18+ setting."
 msgstr "এই ক্যাটাগরির প্রতিটি চ্যানেলের নিজস্ব 18+ সেটিং আছে।"
 
+#. Plutonium page heading over the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Every community"
+msgstr "প্রতিটি কমিউনিটি"
+
 #. Body of the confirmation shown before publishing a message from an announcement channel to the communities that follow it.
 #: src/features/messaging/components/modals/MessageCrosspostConfirmModal.tsx
 msgid "Every community that follows this channel gets a copy. If you edit or delete it later, the copies change too."
@@ -17286,11 +17318,6 @@ msgstr "ফেভারিটে আছে"
 msgid "Favorites"
 msgstr "ফেভারিট"
 
-#. Column header for perk names in the Plutonium page comparison table.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Feature"
-msgstr "ফিচার"
-
 #. Short label in the feature temporarily disabled modal.
 #: src/features/app/components/alerts/FeatureTemporarilyDisabledModal.tsx
 msgid "Feature temporarily disabled"
@@ -17660,6 +17687,11 @@ msgstr "আপনার ব্রাউজার এই সাইন-ইন অ�
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "Fluxer couldn't find a security key on this computer. Connect your security key and try again, or open Fluxer in your web browser and use your passkey there."
 msgstr "Fluxer এই কম্পিউটারে কোনো সিকিউরিটি কী খুঁজে পায়নি। আপনার সিকিউরিটি কী সংযুক্ত করে আবার চেষ্টা করুন, অথবা ওয়েব ব্রাউজারে Fluxer খুলে সেখানে আপনার পাসকি ব্যবহার করুন।"
+
+#. Quote from the founder of Fluxer on the Plutonium page, shown above his photo and name. Keep Fluxer Platform AB unchanged. Only shown on fluxer.com.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Fluxer is made by Fluxer Platform AB, a small independent company in Sweden. We have no venture capital, and we won't take any. Fluxer is paid for by the people who use it and choose to support it."
+msgstr "Fluxer তৈরি করে Fluxer Platform AB, সুইডেনের একটি ছোট স্বাধীন কোম্পানি। আমাদের কোনো ভেঞ্চার ক্যাপিটাল নেই, আর আমরা তা নেবও না। Fluxer-এর খরচ দেন সেই মানুষেরা যারা এটি ব্যবহার করেন এবং সমর্থন করতে বেছে নেন।"
 
 #. Name of the section in the Operator Pass settings tab about the Fluxer Labs community. Fluxer Labs is the name of a community, keep it as is.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
@@ -18120,10 +18152,15 @@ msgstr "৩০ FPS-এর বেশি ফ্রেম রেটের জন্
 msgid "France"
 msgstr "ফ্রান্স"
 
-#. Column header for the free tier in the Plutonium page comparison table.
+#. Label for the free tier value in the Plutonium page list of what the paid tier adds, shown before a number such as 2,000.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Free"
 msgstr "ফ্রি"
+
+#. Heading of the Plutonium page section about what every account and every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Free for everyone"
+msgstr "সবার জন্য ফ্রি"
 
 #. Developer premium-state scenario label.
 #: src/features/devtools/components/PremiumScenarioOptions.ts
@@ -18560,25 +18597,10 @@ msgstr "আপনার ট্যাগ কাস্টমাইজ করতে
 msgid "Get an {operatorPassName}"
 msgstr "{operatorPassName} নিন"
 
-#. Plutonium page perk card body about profile perks, shown on instances where people sign in with a username and have no tag.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get an animated avatar and banner, a subscriber badge and a separate profile for each community."
-msgstr "অ্যানিমেটেড অ্যাভাটার ও ব্যানার, একটি সাবস্ক্রাইবার ব্যাজ আর প্রতিটি কমিউনিটির জন্য আলাদা প্রোফাইল পান।"
-
-#. Plutonium page perk card body about profile perks. footnote is a clickable asterisk that points to a footnote about tags. Keep it directly after the word for username.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get an animated avatar and banner, a subscriber badge, the four-digit tag you want after your username{footnote}, and a separate profile for each community."
-msgstr "অ্যানিমেটেড অ্যাভাটার ও ব্যানার, একটি সাবস্ক্রাইবার ব্যাজ, ইউজারনেমের পরে আপনার পছন্দের চার অঙ্কের ট্যাগ{footnote} আর প্রতিটি কমিউনিটির জন্য আলাদা প্রোফাইল পান।"
-
 #. Button next to the list of Operator Passes in the Operator Pass settings. It opens the Operator Pass checkout. Operator Pass is a product name.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "Get another pass"
 msgstr "আরেকটি পাস নিন"
-
-#. Secondary Plutonium page button that starts a monthly subscription checkout.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get monthly"
-msgstr "মাসিক নিন"
 
 #. Label in the notifications.
 #: src/features/user/components/modals/tabs/notifications_tab/Notifications.tsx
@@ -18609,11 +18631,6 @@ msgstr "পুরো সিস্টেমে পুশ-টু-টক আর আ
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Get the new {productName} app"
 msgstr "নতুন {productName} অ্যাপ নিন"
-
-#. Primary Plutonium page button that starts a yearly subscription checkout.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get yearly"
-msgstr "বার্ষিক নিন"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Type label for GIF media.
@@ -18682,7 +18699,7 @@ msgstr "উপহার"
 msgid "Gift {premiumProductName}"
 msgstr "{premiumProductName} উপহার দিন"
 
-#. Body of the closing call to action on the Plutonium page for members. premiumProductName is the paid tier name.
+#. Short description of gifts on the Plutonium page. premiumProductName is the paid tier name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Gift {premiumProductName} to a friend for a month or a whole year. Gifts never renew."
 msgstr "কোনো বন্ধুকে এক মাস বা পুরো এক বছরের জন্য {premiumProductName} উপহার দিন। উপহার কখনো নিজে থেকে রিনিউ হয় না।"
@@ -18858,6 +18875,11 @@ msgstr ""
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Gifts ready to send"
 msgstr ""
+
+#. Short description of donations on the Plutonium page.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Give any amount, once, every month or every year."
+msgstr "যেকোনো পরিমাণ দিন, একবার, প্রতি মাসে বা প্রতি বছর।"
 
 #. Error shown when the user sends a new forum post without a title.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -20038,6 +20060,11 @@ msgstr "ওই ঠিকানা কোনো অ্যাকাউন্টে
 msgid "If macOS asks to quit and reopen {productName}, choose Later."
 msgstr "macOS যদি {productName} বন্ধ করে আবার খুলতে বলে, তাহলে “Later” বেছে নিন।"
 
+#. Text under the Plutonium page heading about other ways to support the app. productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "If open source and self-hosting are the parts you care about most, the Operator Pass and donations are good ways to support {productName}."
+msgstr "যদি ওপেন সোর্স আর সেলফ-হোস্টিং আপনার কাছে সবচেয়ে গুরুত্বপূর্ণ হয়, তাহলে Operator Pass আর অনুদান {productName}-কে সমর্থন করার ভালো উপায়।"
+
 #. Report flow: safety banner shown on urgent questions and on the summary of an urgent report.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "If someone is in immediate danger, contact local emergency services first."
@@ -20057,6 +20084,11 @@ msgstr "লিঙ্কটি অন্য কোনো Fluxer অ্যাপ �
 #: src/features/moderation/components/report/ReportStepDetails.tsx
 msgid "If you believe it is illegal, say which law and why."
 msgstr "এটি বেআইনি মনে করলে কোন আইন এবং কেন, তা লিখুন।"
+
+#. Line above the subscribe buttons at the end of the Plutonium page. productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "If you choose to support {productName}, thank you."
+msgstr "আপনি যদি {productName}-কে সমর্থন করতে বেছে নেন, ধন্যবাদ।"
 
 #. Confirmation modal body shown before dismissing the desktop-notification nagbar. {notificationSettingsPath} is the localized settings path.
 #: src/features/app/components/layout/app_layout/nagbars/DesktopNotificationNagbar.tsx
@@ -21446,6 +21478,11 @@ msgstr "এই ভয়েস চ্যানেলে যোগ দেবে�
 msgid "Join thread"
 msgstr "থ্রেডে যোগ দিন"
 
+#. Plutonium page item in the list of what every account gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Join up to {count, plural, one {# community} other {# communities}}"
+msgstr "সর্বোচ্চ {count, plural, one {#টি কমিউনিটিতে} other {#টি কমিউনিটিতে}} যোগ দিন"
+
 #. Tooltip on the channel header video call button when an ongoing call exists that the user can join with video.
 #: src/features/channel/components/channel_header_components/CallButtons.tsx
 msgid "Join video call"
@@ -21608,11 +21645,6 @@ msgstr "সবচেয়ে পুরোনো অপঠিত মেসেজ
 msgid "Just join (keep other connections)"
 msgstr "শুধু যোগ দিন (অন্য সংযোগ চালু রাখুন)"
 
-#. Hint under the Plutonium page hero buttons. productName is the app name. donateLink is a link whose text is "Donate instead".
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Just want to support {productName}'s open source development? {donateLink}."
-msgstr "শুধু {productName}-এর ওপেন সোর্স ডেভেলপমেন্টকে সমর্থন করতে চান? {donateLink}।"
-
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
 msgid "Kana"
@@ -21720,11 +21752,6 @@ msgstr "ছেড়ে দেওয়ার পরে অল্প কিছ�
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep window dimensions and placement between reloads"
 msgstr "রিলোডের মধ্যে উইন্ডোর মাপ ও অবস্থান একই রাখুন"
-
-#. Heading of the closing call to action on the Plutonium page for members on gifted time who can subscribe.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Keep your perks going"
-msgstr "আপনার সুবিধাগুলো চালু রাখুন"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -21871,7 +21898,7 @@ msgstr "ভাষা"
 msgid "Large"
 msgstr "বড়"
 
-#. Plutonium page comparison row label for the upload size limit.
+#. Plutonium page list item for the upload size limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Largest file you can upload"
 msgstr "সর্বোচ্চ যত বড় ফাইল আপলোড করতে পারবেন"
@@ -23310,7 +23337,7 @@ msgstr "যে চ্যানেলগুলো ১৮+ চিহ্নিত �
 msgid "Media in group chats and in direct messages from people who aren't your friends."
 msgstr "গ্রুপ চ্যাটের মিডিয়া, আর যারা আপনার বন্ধু নন তাদের পাঠানো সরাসরি মেসেজের মিডিয়া।"
 
-#. Plutonium page comparison row label for the saved media limit.
+#. Plutonium page list item for the saved media limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Media items you can save for later"
 msgstr "পরে দেখার জন্য যতগুলো মিডিয়া সেভ করতে পারবেন"
@@ -23972,12 +23999,17 @@ msgstr "এই ঘোষণা চ্যানেলগুলোতে প্র
 msgid "Messages published in these announcement channels are copied into your channels."
 msgstr "এই ঘোষণা চ্যানেলগুলোতে প্রকাশিত মেসেজ আপনার চ্যানেলে কপি হয়।"
 
+#. Plutonium page item in the list of what every account gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Messages up to {count, plural, one {# character} other {# characters}} long"
+msgstr "সর্বোচ্চ {count, plural, one {#টি অক্ষরের} other {#টি অক্ষরের}} মেসেজ"
+
 #. Screen reader label for the list of messages in a direct message or group. recipientName is the person or group name.
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages with {recipientName}"
 msgstr ""
 
-#. Plutonium page comparison row label for the bookmark limit.
+#. Plutonium page list item for the bookmark limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Messages you can bookmark"
 msgstr "যত মেসেজ বুকমার্ক করতে পারবেন"
@@ -24255,6 +24287,8 @@ msgid "Month first"
 msgstr "আগে মাস"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Title of the monthly plan in the Plutonium page plan panel, shown above the monthly price.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
 msgid "Monthly"
 msgstr "মাসিক"
@@ -26174,11 +26208,6 @@ msgstr "এখনো প্রয়োগ করা হয়নি"
 msgid "Not assigned"
 msgstr "সেট করা নেই"
 
-#. Screen reader text for a cross in the Plutonium page comparison table.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Not available"
-msgstr "পাওয়া যায় না"
-
 #. Status of a gift in the downloaded spreadsheet of gift links. The link works and nobody has claimed it.
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Not claimed yet"
@@ -27521,6 +27550,11 @@ msgstr "অপারেটিং সিস্টেম"
 msgid "Operator certificate"
 msgstr "Operator সার্টিফিকেট"
 
+#. Product name of the Operator Pass, shown as a link on the Plutonium page that opens the Operator Pass page on the website.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Operator Pass"
+msgstr "Operator Pass"
+
 #. Heading of the list of Operator Passes other people want to pass on to this account. Operator Pass is a product name.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "Operator Pass offers"
@@ -27608,11 +27642,9 @@ msgid "Options for {themeName}"
 msgstr "{themeName}-এর অপশন"
 
 #. Between two keyboard shortcuts that do the same thing, in the shortcuts dialog of the quick CSS editor.
-#. Compact conjunction between the monthly and yearly price on the Plutonium page hero. On narrow screens it starts the second line, right before the yearly price.
 #. Small separator between alternative shortcut keycaps in the keyboard mode intro modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 #: src/features/input/components/modals/KeyboardModeIntroModal.tsx
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "or"
 msgstr "বা"
@@ -27732,6 +27764,11 @@ msgstr "আপনি প্রোফাইলে স্থানীয় সম
 #: src/features/ui/action_menu/MessageContextMenu.tsx
 msgid "Other reaction…"
 msgstr "অন্য রিঅ্যাকশন…"
+
+#. Heading of the Plutonium page section about the Operator Pass, donations and gifts. productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Other ways to support {productName}"
+msgstr "{productName}-কে সমর্থন করার অন্য উপায়"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccountSecuritySections.ts
@@ -28188,6 +28225,11 @@ msgstr "আপনার ব্রাজিলীয় ব্যাংক থে
 msgid "Pay with {upiPaymentMethod} to set up an RBI-compliant e-mandate from your Indian bank. Or choose \"Use card\" to enter a credit card on {paymentProviderName}'s next screen."
 msgstr "আপনার ভারতীয় ব্যাংক থেকে RBI-নিয়ম মেনে ই-ম্যান্ডেট সেট আপ করতে {upiPaymentMethod} দিয়ে পেমেন্ট করুন। অথবা {paymentProviderName}-এর পরের স্ক্রিনে ক্রেডিট কার্ড দিতে “কার্ড ব্যবহার করুন” বেছে নিন।"
 
+#. Plain line under the prices on the Plutonium page hero. percent is a whole number such as 17. Keep it a calm statement of fact, not a sales prompt.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Paying yearly costs {percent}% less than paying monthly."
+msgstr "বার্ষিক পেমেন্টে মাসিক পেমেন্টের চেয়ে {percent}% কম খরচ হয়।"
+
 #: src/features/premium/components/pages/PremiumCallbackPage.tsx
 msgid "Payment canceled"
 msgstr "পেমেন্ট বাতিল হয়েছে"
@@ -28540,11 +28582,6 @@ msgstr "বাছাই চলাকালীন একটি চাইল্ড
 msgid "Pick a friend to pass it on to. They can accept or decline, and you can take it back until it moves."
 msgstr "যে বন্ধুকে দেবেন তাঁকে বেছে নিন। তিনি গ্রহণ বা প্রত্যাখ্যান করতে পারবেন, আর পাসটি তাঁর অ্যাকাউন্টে যাওয়ার আগ পর্যন্ত আপনি এটি ফিরিয়ে নিতে পারবেন।"
 
-#. Body of the closing call to action on the Plutonium page for people without the paid tier.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Pick a plan and your perks switch on the moment checkout finishes."
-msgstr "একটি প্ল্যান বেছে নিন, চেকআউট শেষ হওয়ার সঙ্গে সঙ্গে আপনার সুবিধাগুলো চালু হয়ে যাবে।"
-
 #. Title of the picker modal when choosing a reverse image search provider.
 #: src/features/search/components/modals/SearchProviderPickerModal.tsx
 msgid "Pick a reverse image search provider"
@@ -28595,7 +28632,7 @@ msgstr "এই পোস্টের জন্য অন্তত একটি �
 msgid "Pick one or more dictionaries. Words from any selected dictionary are accepted, which is useful for multilingual chats."
 msgstr "এক বা একাধিক অভিধান বেছে নিন। বেছে নেওয়া যেকোনো অভিধানের শব্দ গ্রহণ করা হয়, যা একাধিক ভাষার চ্যাটে কাজে আসে।"
 
-#. Plutonium page comparison row label for the custom username tag perk.
+#. Plutonium page list item for the custom username tag perk.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Pick the 4-digit number after your username"
 msgstr "আপনার ইউজারনেমের পরের ৪ অঙ্কের নম্বর বেছে নিন"
@@ -30073,11 +30110,6 @@ msgstr "লাইভ শুরু করতে প্রস্তুত?"
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Ready to send"
 msgstr ""
-
-#. Heading of the closing call to action on the Plutonium page for people without the paid tier.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Ready to upgrade?"
-msgstr "আপগ্রেড করতে তৈরি?"
 
 #. DSA report page: step indicator label for the step where the reporter picks why they are reporting.
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
@@ -32161,6 +32193,11 @@ msgstr "রোল আইকন"
 msgid "Role icon, {roleName}"
 msgstr "রোল আইকন, {roleName}"
 
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Role icons"
+msgstr "রোল আইকন"
+
 #. Label of the role name input in the community role editor.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
 msgid "Role name"
@@ -32356,7 +32393,7 @@ msgstr "স্যাচুরেশন"
 msgid "Save"
 msgstr "সেভ করুন"
 
-#. Short caption next to a yearly price, in the gift purchase dialog and under the yearly Plutonium price, saying how much the yearly plan saves over paying monthly. Shown as written, never uppercased, so use normal sentence case. percent is a whole number such as 17.
+#. Short caption next to a yearly price in the gift purchase dialog, saying how much the yearly plan saves over paying monthly. Shown as written, never uppercased, so use normal sentence case. percent is a whole number such as 17.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Save {percent}%"
 msgstr "{percent}% সাশ্রয়"
@@ -32583,6 +32620,11 @@ msgctxt "screen-share"
 msgid "Screen share ended"
 msgstr "স্ক্রিন শেয়ার বন্ধ হয়ে গেছে"
 
+#. Caption under a Plutonium page illustration of a screen share. resolution is a video size such as 4K or 1080p, fps is a number such as 120.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Screen share in up to {resolution} at {fps} fps"
+msgstr "{fps} fps-এ সর্বোচ্চ {resolution} পর্যন্ত স্ক্রিন শেয়ার"
+
 #. Warning banner shown when a watched screen share uses a software video decoder instead of hardware-accelerated decoding. {codec} is the codec name such as H.264 or AV1.
 #: src/features/voice/components/SoftwareEncoderNagbar.tsx
 msgid "Screen share is using software decoding ({codec}). Playback may stutter and CPU usage may increase. Your GPU may not support hardware decoding for this codec."
@@ -32623,7 +32665,9 @@ msgstr "স্ক্রিন শেয়ারের প্রিভিউ চ
 msgid "Screen share privacy"
 msgstr "স্ক্রিন শেয়ারের গোপনীয়তা"
 
+#. Plutonium page list item for screen share resolution and frame rate.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Screen share quality"
 msgstr "স্ক্রিন শেয়ারের কোয়ালিটি"
@@ -33572,7 +33616,7 @@ msgstr "DSA রিপোর্ট পাঠান"
 msgid "Send file messages in order"
 msgstr "ফাইল মেসেজ ক্রমানুসারে পাঠান"
 
-#. Plutonium page perk card title about upload size. size is a formatted size such as 500 MB.
+#. Caption on the Plutonium page about upload size, used under an illustration and in the list of free features. size is a formatted size such as 500 MB.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Send files up to {size}"
 msgstr "{size} পর্যন্ত ফাইল পাঠান"
@@ -34378,11 +34422,6 @@ msgstr "শেয়ার ও ব্যাকআপ"
 msgid "Share audio"
 msgstr "অডিও শেয়ার করুন"
 
-#. Plutonium page perk card body about upload size. freeSize is a formatted size such as 25 MB.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Share full-length videos and big files without shrinking them first. Free accounts can send up to {freeSize}."
-msgstr "পুরো দৈর্ঘ্যের ভিডিও ও বড় ফাইল আগে ছোট না করেই শেয়ার করুন। ফ্রি অ্যাকাউন্টে {freeSize} পর্যন্ত পাঠানো যায়।"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Share gift"
@@ -34397,11 +34436,6 @@ msgstr "স্ক্রিন শেয়ার করুন"
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 msgid "Share stream audio"
 msgstr "স্ট্রিমের অডিও শেয়ার করুন"
-
-#. Heading of the closing call to action on the Plutonium page for members.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Share the perks"
-msgstr "সুবিধাগুলো শেয়ার করুন"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/theme_settings/components/ShareAndBackUpSection.tsx
@@ -34428,11 +34462,6 @@ msgstr "আপনার স্ক্রিন শেয়ার করুন"
 #: src/features/user/components/modals/tabs/UserVideoTab.tsx
 msgid "Share your screen in high definition (1080p), quad HD (1440p), or native source resolution, at up to 60 FPS."
 msgstr "হাই ডেফিনিশন (1080p), কোয়াড HD (1440p) বা সোর্সের নিজস্ব রেজোলিউশনে, ৬০ FPS পর্যন্ত স্ক্রিন শেয়ার করুন।"
-
-#. Plutonium page perk card body about stream quality.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Share your screen or camera in up to 4K at 60 frames per second. Free accounts stream in up to 720p at 30."
-msgstr "৬০ ফ্রেম প্রতি সেকেন্ডে 4K পর্যন্ত স্ক্রিন বা ক্যামেরা শেয়ার করুন। ফ্রি অ্যাকাউন্টে 720p ও ৩০ FPS পর্যন্ত স্ট্রিম করা যায়।"
 
 #. Button or menu action label in the share theme modal. Keep it concise.
 #. Row title in the "Share and back up" section in Settings > Themes.
@@ -37008,11 +37037,6 @@ msgstr "স্ট্রিম বাফার হচ্ছে"
 msgid "Stream ended"
 msgstr "স্ট্রিম শেষ হয়েছে"
 
-#. Plutonium page perk card title about stream quality.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Stream in 4K at 60 FPS"
-msgstr "4K ও ৬০ FPS-এ স্ট্রিম করুন"
-
 #. Aria label for the small thumbnail preview on the screen-share hover card.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -37127,12 +37151,17 @@ msgstr "জমা দেওয়া হচ্ছে"
 msgid "Subscribe"
 msgstr "সাবস্ক্রাইব করুন"
 
-#. Body of the closing call to action on the Plutonium page for members on gifted time who can subscribe.
+#. Plutonium page button that starts a monthly subscription checkout.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Subscribe now. Your remaining gift time is added after your paid period."
-msgstr "এখনই সাবস্ক্রাইব করুন। আপনার বাকি উপহারের সময় পেইড সময়ের পরে যোগ হবে।"
+msgid "Subscribe monthly"
+msgstr "মাসিক সাবস্ক্রাইব করুন"
 
-#. Plutonium page comparison row label for the subscriber badge.
+#. Plutonium page button that starts a yearly subscription checkout.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Subscribe yearly"
+msgstr "বার্ষিক সাবস্ক্রাইব করুন"
+
+#. Plutonium page list item for the subscriber badge.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Subscriber badge on your profile"
 msgstr "আপনার প্রোফাইলে সাবস্ক্রাইবার ব্যাজ"
@@ -38033,6 +38062,11 @@ msgstr "{PRODUCT_NAME} অ্যাপে সাইন ইন করা হয�
 msgid "The {productName} safety team will review your report. We won't reveal that it came from you."
 msgstr "{productName}-এর নিরাপত্তা টিম আপনার রিপোর্ট দেখবে। রিপোর্টটি যে আপনার কাছ থেকে এসেছে তা আমরা কাউকে জানাব না।"
 
+#. Second part of the Plutonium page footnote about custom username tags. Keep #0000 unchanged. visionaryLink is a link whose text is "Learn more about Visionary". Only shown on fluxer.com.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "The #0000 tag is reserved for {productName} Visionary members. {visionaryLink}."
+msgstr "#0000 ট্যাগটি {productName}-এর Visionary সদস্যদের জন্য সংরক্ষিত। {visionaryLink}।"
+
 #. Description text in the FluxerTag change modal.
 #: src/features/user/components/modals/FluxerTagChangeModal.tsx
 msgid "The #0000 tag is reserved for Visionary subscribers. Visionary is no longer available for purchase."
@@ -38623,6 +38657,11 @@ msgstr "এই ফোল্ডারের থিমগুলো “আপনা
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Themes you import from CSS files. The ones you turn on are added on top of the base theme in the order shown."
 msgstr "CSS ফাইল থেকে আপনার ইমপোর্ট করা থিম। যেগুলো চালু করবেন সেগুলো দেখানো ক্রম অনুযায়ী বেস থিমের ওপর যোগ হবে।"
+
+#. Note under the list of what every community gets for free on the Plutonium page. Boosts means paying to upgrade a community. premiumProductName is the paid tier name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "There are no boosts. {premiumProductName} only changes your own account."
+msgstr "কোনো বুস্ট নেই। {premiumProductName} শুধু আপনার নিজের অ্যাকাউন্ট বদলায়।"
 
 #: src/features/invite/components/modals/InviteModal.tsx
 msgid "There are no channels available to create an invite for."
@@ -41930,16 +41969,6 @@ msgstr "প্রতি কেনাকাটায় সর্বোচ্চ 
 msgid "Up to {maxParticipants, plural, one {# person} other {# people}}."
 msgstr "সর্বোচ্চ {maxParticipants, plural, one {#জন} other {#জন}}।"
 
-#. Plutonium page comparison value for paid video quality. Keep 4K and FPS as written.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Up to 4K at 60 FPS"
-msgstr "৬০ FPS-এ সর্বোচ্চ 4K"
-
-#. Plutonium page comparison value for free video quality. Keep 720p and FPS as written.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Up to 720p at 30 FPS"
-msgstr "৩০ FPS-এ সর্বোচ্চ 720p"
-
 #. Native desktop dialog body under the headline announcing a new version, shown on a Flatpak install. {appName} is the desktop app name (typically Fluxer).
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Update {appName} from your software center."
@@ -42406,7 +42435,7 @@ msgstr "বিকল্প পদ্ধতি ব্যবহার করুন
 msgid "Use an authenticator app to generate codes for two-factor authentication"
 msgstr "টু-ফ্যাক্টর অথেন্টিকেশনের কোড তৈরি করতে একটি অথেন্টিকেটর অ্যাপ ব্যবহার করুন"
 
-#. Plutonium page comparison row label for animated emoji use.
+#. Plutonium page list item for animated emoji use.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Use animated emojis in messages"
 msgstr "মেসেজে অ্যানিমেটেড ইমোজি ব্যবহার করুন"
@@ -42448,7 +42477,7 @@ msgstr "কোল থিম ব্যবহার করুন (একদম ক
 msgid "Use colored tray icon"
 msgstr "রঙিন ট্রে আইকন ব্যবহার করুন"
 
-#. Plutonium page comparison row label for global emojis and stickers.
+#. Plutonium page list item and illustration caption for global emojis and stickers.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Use custom emojis and stickers in any community"
 msgstr "যেকোনো কমিউনিটিতে কাস্টম ইমোজি ও স্টিকার ব্যবহার করুন"
@@ -43125,12 +43154,7 @@ msgstr "ভিডিও"
 msgid "Video call"
 msgstr "ভিডিও কল"
 
-#. Plutonium page comparison row label for video quality.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Video call and screen share quality"
-msgstr "ভিডিও কল ও স্ক্রিন শেয়ারের কোয়ালিটি"
-
-#. Plutonium page comparison row label for saved video call backgrounds.
+#. Plutonium page list item for saved video call backgrounds.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Video call backgrounds you can save"
 msgstr "সেভ করে রাখা যায় এমন ভিডিও কল ব্যাকগ্রাউন্ড"
@@ -43586,6 +43610,11 @@ msgstr "ভয়েস অ্যাক্টিভিটি শেয়ার�
 #: src/features/user/components/modals/tabs/keybinds_tab/DefaultKeybindsList.tsx
 msgid "Voice and video"
 msgstr "ভয়েস ও ভিডিও"
+
+#. Plutonium page item in the list of what every account gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Voice and video calls and screen sharing"
+msgstr "ভয়েস ও ভিডিও কল এবং স্ক্রিন শেয়ারিং"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -44429,6 +44458,11 @@ msgstr "স্বাগতম, {username}। আপনাকে এখানে 
 msgid "Welcome! Let's set up your profile"
 msgstr "স্বাগতম! চলুন আপনার প্রোফাইল সেট আপ করি"
 
+#. Heading of the Plutonium page list of everything the paid tier changes on your account. premiumProductName is the paid tier name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "What {premiumProductName} adds"
+msgstr "{premiumProductName} যা যোগ করে"
+
 #. Accessible name of the slideshow on the left side of the Operator Pass checkout dialog, which shows what comes with the pass one slide at a time. Operator Pass is a product name and stays untranslated. Never use a word that means bonus, perks, gift, included or free.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcase.tsx
 msgid "What comes with the {operatorPassName}"
@@ -44695,6 +44729,11 @@ msgstr "পুরো শব্দ"
 msgid "Why"
 msgstr "কেন"
 
+#. Link at the end of the Plutonium page section about the company. Opens a help article on the website.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Why Fluxer has Plutonium"
+msgstr "Fluxer-এ কেন Plutonium আছে"
+
 #. Link after the date of birth text that opens the help article about why the app asks for a date of birth.
 #: src/features/auth/components/date_of_birth/DateOfBirthGate.tsx
 msgid "Why we ask"
@@ -44932,6 +44971,8 @@ msgid "Year"
 msgstr "বছর"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Title of the yearly plan in the Plutonium page plan panel, shown above the yearly price.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
 msgid "Yearly"
 msgstr "বার্ষিক"
@@ -45181,10 +45222,10 @@ msgstr "পাস শুধু একজন বন্ধুকে দেওয�
 msgid "You can only pass this on to one of your friends on Fluxer."
 msgstr "এটি শুধু Fluxer-এ আপনার কোনো বন্ধুকে দিতে পারবেন।"
 
-#. Footnote on the Plutonium page about custom username tags. Keep Mina#4821, mina#4821 and #0000 unchanged. visionaryLink is a link whose text is "Learn more about Visionary".
+#. Footnote on the Plutonium page about custom username tags. Keep Mina#4821 and mina#4821 unchanged.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "You can only pick a tag that nobody else with the same username already has. Usernames aren't case sensitive, so Mina#4821 and mina#4821 count as the same. The #0000 tag is reserved for {productName} Visionary members. {visionaryLink}."
-msgstr "একই ইউজারনেমে অন্য কারও নেই এমন ট্যাগই শুধু বেছে নিতে পারবেন। ইউজারনেমে বড় ও ছোট হাতের অক্ষরের পার্থক্য ধরা হয় না, তাই Mina#4821 ও mina#4821 একই ধরা হয়। #0000 ট্যাগটি {productName}-এর Visionary সদস্যদের জন্য সংরক্ষিত। {visionaryLink}।"
+msgid "You can only pick a tag that nobody else with the same username already has. Usernames aren't case sensitive, so Mina#4821 and mina#4821 count as the same."
+msgstr "একই ইউজারনেমে অন্য কারও নেই এমন ট্যাগই শুধু বেছে নিতে পারবেন। ইউজারনেমে বড় ও ছোট হাতের অক্ষরের পার্থক্য ধরা হয় না, তাই Mina#4821 ও mina#4821 একই ধরা হয়।"
 
 #. Shown in Settings > Look and feel. "Themes" is a link to the Themes settings tab.
 #: src/features/user/components/modals/tabs/appearance_tab/ThemesLinkContent.tsx
@@ -45822,6 +45863,11 @@ msgstr "অ্যাকাউন্ট তৈরির পরপরই এগু
 msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. Backup codes will be saved for you so you still have a way in."
 msgstr "নতুন ডিভাইসে সাইন ইন করতে আপনার একটি পাসকি লাগবে। সব পাসকি হারিয়ে ফেললে আপনি অ্যাকাউন্ট থেকে লক আউট হয়ে যেতে পারেন। আপনার জন্য ব্যাকআপ কোড সেভ করা থাকবে, যাতে তখনো ঢোকার একটা উপায় থাকে।"
 
+#. Plutonium page text for members on a self-hosted instance. premiumProductName is the paid tier name set by the instance.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "You're a {premiumProductName} member."
+msgstr "আপনি একজন {premiumProductName} সদস্য।"
+
 #. Plutonium page hero subtitle for members. premiumProductName is the paid tier name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "You're a {premiumProductName} member. Thanks for supporting an independent communication platform."
@@ -46145,8 +46191,10 @@ msgstr "আপনার {productName} সেশনের মেয়াদ শ�
 msgid "Your {storeName} renewal payment failed but <0/> stay active until <1>{graceDate}</1>. Update your {storeName} payment method before then to keep your subscription."
 msgstr "আপনার {storeName} রিনিউয়ের পেমেন্ট ব্যর্থ হয়েছে, কিন্তু <0/> <1>{graceDate}</1> পর্যন্ত চালু থাকবে। সাবস্ক্রিপশন রাখতে তার আগে আপনার {storeName} পেমেন্ট পদ্ধতি আপডেট করুন।"
 
+#. Plutonium page heading over the list of what every account gets for free.
 #. Review row label for the administrator account.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
 msgid "Your account"
 msgstr "আপনার অ্যাকাউন্ট"
@@ -46362,11 +46410,6 @@ msgstr ""
 #: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Your email has been verified. You can now sign in to your account."
 msgstr "আপনার ইমেইল যাচাই করা হয়েছে। এখন আপনি অ্যাকাউন্টে সাইন ইন করতে পারেন।"
-
-#. Plutonium page perk card title about using custom emojis and stickers in every community.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Your emojis, everywhere"
-msgstr "আপনার ইমোজি, সব জায়গায়"
 
 #. Description text in the sounds.
 #: src/features/user/components/modals/tabs/notifications_tab/NotificationsTabSounds.tsx
@@ -46679,6 +46722,11 @@ msgstr "আপনার রিকভারি কিট"
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Your refund has been issued. It can take a few business days before you see the money."
 msgstr "আপনার রিফান্ড দেওয়া হয়েছে। টাকা দেখতে কয়েক কর্মদিবস লাগতে পারে।"
+
+#. Line above the subscribe buttons at the end of the Plutonium page for members on gifted time.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Your remaining gift time is added after your paid period."
+msgstr "আপনার বাকি উপহারের সময় পেইড সময়ের পরে যোগ হবে।"
 
 #. Plutonium subscription card text shown while a failed renewal payment is being retried. {graceDate} is a date already formatted and localized by code; never write a date into the translation.
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionDescription.tsx

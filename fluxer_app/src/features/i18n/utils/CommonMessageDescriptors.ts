@@ -935,15 +935,10 @@ export const RETRY_SEARCH_DESCRIPTOR = msg({
 	comment: 'Button that retries a failed thread search.',
 });
 
-export const AVAILABLE_DESCRIPTOR = msg({
-	message: 'Available',
-	comment: 'Screen reader text for a check mark in the Plutonium page comparison table.',
-});
-
 export const SAVE_PERCENT_DESCRIPTOR = msg({
 	message: 'Save {percent}%',
 	comment:
-		'Short caption next to a yearly price, in the gift purchase dialog and under the yearly Plutonium price, saying how much the yearly plan saves over paying monthly. Shown as written, never uppercased, so use normal sentence case. percent is a whole number such as 17.',
+		'Short caption next to a yearly price in the gift purchase dialog, saying how much the yearly plan saves over paying monthly. Shown as written, never uppercased, so use normal sentence case. percent is a whole number such as 17.',
 });
 export const INSTANCE_WITHOUT_HTTPS_DESCRIPTOR = msg({
 	message: "This instance doesn't use HTTPS",

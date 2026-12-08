@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {BACK_DESCRIPTOR, SAVE_PERCENT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {BACK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import '@app/app/fonts/radio_canada_big/radio-canada-big.css';
 import {Routes} from '@app/app/Routes';
 import {useCheckoutActions} from '@app/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions';
@@ -8,52 +8,54 @@ import {usePremiumData} from '@app/features/app/components/dialogs/components/pl
 import GeoIP from '@app/features/app/state/GeoIP';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {getLocaleDirection} from '@app/features/i18n/utils/LocaleDirection';
-import {marketingUrl} from '@app/features/messaging/utils/MessagingUrlUtils';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import * as PlutoniumPageCommands from '@app/features/premium/commands/PlutoniumPageCommands';
 import * as PremiumCommands from '@app/features/premium/commands/PremiumCommands';
 import styles from '@app/features/premium/components/plutonium_page/PlutoniumPage.module.css';
 import {PlutoniumPageAtom} from '@app/features/premium/components/plutonium_page/PlutoniumPageAtom';
-import {PlutoniumPageButton} from '@app/features/premium/components/plutonium_page/PlutoniumPageButton';
 import {
-	PlutoniumPageComparison,
-	resolveUploadSizes,
-} from '@app/features/premium/components/plutonium_page/PlutoniumPageComparison';
-import {PlutoniumPageHeroShapes} from '@app/features/premium/components/plutonium_page/PlutoniumPageHeroShapes';
+	PlutoniumPageBanner,
+	type PlutoniumPageBannerAction,
+} from '@app/features/premium/components/plutonium_page/PlutoniumPageBanner';
+import {PlutoniumPageButton} from '@app/features/premium/components/plutonium_page/PlutoniumPageButton';
 import {heroArtFor} from '@app/features/premium/components/plutonium_page/PlutoniumPageMedia';
 import {
 	CLOSING_BODY_DESCRIPTOR,
 	CLOSING_GIFT_BODY_DESCRIPTOR,
-	CLOSING_GIFT_TITLE_DESCRIPTOR,
-	CLOSING_MEMBER_BODY_DESCRIPTOR,
-	CLOSING_MEMBER_TITLE_DESCRIPTOR,
-	CLOSING_TITLE_DESCRIPTOR,
-	DONATE_INSTEAD_DESCRIPTOR,
-	DONATION_HINT_DESCRIPTOR,
 	GIFT_GRACE_DESCRIPTOR,
 	GIFT_PLUTONIUM_DESCRIPTOR,
 	GIFTED_THANKS_DESCRIPTOR,
 	GRACE_DESCRIPTOR,
+	HERO_LEAD_DESCRIPTOR,
 	LAPSED_DESCRIPTOR,
+	MEMBER_DESCRIPTOR,
 	MEMBER_THANKS_DESCRIPTOR,
+	MONTHLY_PLAN_DESCRIPTOR,
 	MONTHLY_PRICE_DESCRIPTOR,
 	PAGE_LABEL_DESCRIPTOR,
 	PREMIUM_INFO_LINK_DESCRIPTOR,
-	PRICE_OR_DESCRIPTOR,
+	PRICE_SAVING_DESCRIPTOR,
 	REDEEM_GIFT_CODE_DESCRIPTOR,
 	REDEEM_ONLY_DESCRIPTOR,
 	SUBSCRIBE_MONTHLY_DESCRIPTOR,
 	SUBSCRIBE_YEARLY_DESCRIPTOR,
 	TAG_FOOTNOTE_DESCRIPTOR,
 	TAG_FOOTNOTE_LINK_DESCRIPTOR,
+	TAG_FOOTNOTE_VISIONARY_DESCRIPTOR,
 	VISIONARY_THANKS_DESCRIPTOR,
+	YEARLY_PLAN_DESCRIPTOR,
 	YEARLY_PRICE_DESCRIPTOR,
 } from '@app/features/premium/components/plutonium_page/PlutoniumPageMessages';
+import {PlutoniumPagePerks} from '@app/features/premium/components/plutonium_page/PlutoniumPagePerks';
 import {
 	resolvePurchaseBlockedNote,
 	resolvePurchaseSurface,
 } from '@app/features/premium/components/plutonium_page/PlutoniumPagePurchases';
-import {PlutoniumPageShowcase} from '@app/features/premium/components/plutonium_page/PlutoniumPageShowcase';
+import {
+	PlutoniumPageAbout,
+	PlutoniumPageFree,
+	PlutoniumPageOtherWays,
+} from '@app/features/premium/components/plutonium_page/PlutoniumPageSupport';
 import {usePurchaseAccountGate} from '@app/features/premium/hooks/usePurchaseAccountGate';
 import PremiumState from '@app/features/premium/state/PremiumState';
 import {forgetPurchaseIntent, type PurchasePlan, peekPurchaseIntent} from '@app/features/premium/state/PurchaseIntent';
@@ -87,8 +89,6 @@ const GIFT_INTENT_UNAVAILABLE_DESCRIPTOR = msg({
 });
 
 const FOOTNOTE_ID = 'plutonium-page-tag-footnote';
-const COMPARE_ID = 'plutonium-page-compare';
-const SUBSCRIBE_ID = 'plutonium-page-subscribe';
 const PLACEHOLDER_PRICE = '...';
 
 function splitTemplate(text: string, token: string): [string, string] {
@@ -105,6 +105,7 @@ export const PlutoniumPage = observer(function PlutoniumPage() {
 	const countryCode = GeoIP.countryCode;
 	const isMobile = MobileLayout.enabled;
 	const scrollerRef = useRef<HTMLDivElement | null>(null);
+	const heroRef = useRef<HTMLElement | null>(null);
 	const [pendingPlan, setPendingPlan] = useState<PurchasePlan | null>(null);
 	const subscriptionStatus = getSubscriptionStatus(currentUser, premiumState);
 	const {priceIds, monthlyPrice, yearlyPrice} = usePremiumData({premiumState});
@@ -124,7 +125,8 @@ export const PlutoniumPage = observer(function PlutoniumPage() {
 	const userPurchaseDisabled = premiumState?.effective.premium_purchase_disabled === true;
 	const hasBillingRelationship = subscriptionStatus.hasEverPurchased || premiumState?.billing.subscription != null;
 	const isMember = subscriptionStatus.shouldShowPremiumCard;
-	const {purchasesAvailable, giftPurchasesAvailable, canSubscribe, heroMode, showClosing} = resolvePurchaseSurface({
+	const isSelfHosted = RuntimeConfig.isSelfHosted();
+	const {purchasesAvailable, giftPurchasesAvailable, canSubscribe, heroMode} = resolvePurchaseSurface({
 		priceIds,
 		userPurchaseDisabled,
 		isMember,
@@ -132,8 +134,6 @@ export const PlutoniumPage = observer(function PlutoniumPage() {
 		hasBillingRelationship,
 	});
 	const savingsPercent = computeSavingsPercent(priceIds?.monthly_amount_minor, priceIds?.yearly_amount_minor, 12);
-	const savingsLabel = savingsPercent != null ? i18n._(SAVE_PERCENT_DESCRIPTOR, {percent: savingsPercent}) : null;
-	const uploadSizes = resolveUploadSizes(i18n.locale);
 	const purchaseBlockedNote = resolvePurchaseBlockedNote(i18n, accountGate.blockedReason, paymentDisputeOpen);
 	const startCheckout = useCallback(
 		(plan: PurchasePlan, onDismiss?: () => void) => {
@@ -184,47 +184,19 @@ export const PlutoniumPage = observer(function PlutoniumPage() {
 	}, []);
 	if (!currentUser) return null;
 	const pricesLoaded = monthlyPrice !== PLACEHOLDER_PRICE && yearlyPrice !== PLACEHOLDER_PRICE;
-	const [monthlyBefore, monthlyAfter] = splitTemplate(
-		i18n._(MONTHLY_PRICE_DESCRIPTOR, {monthlyPrice: '\u0000'}),
-		'\u0000',
-	);
-	const [yearlyBefore, yearlyAfter] = splitTemplate(i18n._(YEARLY_PRICE_DESCRIPTOR, {yearlyPrice: '\u0000'}), '\u0000');
-	const priceSavingText = pricesLoaded ? savingsLabel : i18n._(SAVE_PERCENT_DESCRIPTOR, {percent: 0});
-	const subscribeButtons = (flxSuffix: string) => (
-		<>
-			<PlutoniumPageButton
-				variant="primary"
-				onClick={() => startCheckout('yearly')}
-				disabled={purchaseDisabled}
-				loading={loadingCheckout && pendingPlan === 'yearly'}
-				directional
-				data-flx={`premium.plutonium-page.${flxSuffix}.subscribe-yearly`}
-			>
-				{i18n._(SUBSCRIBE_YEARLY_DESCRIPTOR)}
-			</PlutoniumPageButton>
-			<PlutoniumPageButton
-				variant="secondary"
-				onClick={() => startCheckout('monthly')}
-				disabled={purchaseDisabled}
-				loading={loadingCheckout && pendingPlan === 'monthly'}
-				data-flx={`premium.plutonium-page.${flxSuffix}.subscribe-monthly`}
-			>
-				{i18n._(SUBSCRIBE_MONTHLY_DESCRIPTOR)}
-			</PlutoniumPageButton>
-		</>
-	);
-	const giftButton = (variant: 'primary' | 'secondary', flxSuffix: string) =>
-		giftPurchasesAvailable ? (
-			<PlutoniumPageButton
-				variant={variant}
-				onClick={() => PlutoniumPageCommands.openGiftPlutoniumModal()}
-				data-flx={`premium.plutonium-page.${flxSuffix}.gift`}
-			>
-				{i18n._(GIFT_PLUTONIUM_DESCRIPTOR, {premiumProductName: getPremiumProductName()})}
-			</PlutoniumPageButton>
-		) : null;
+	const priceSavingText =
+		savingsPercent != null && savingsPercent > 0 ? i18n._(PRICE_SAVING_DESCRIPTOR, {percent: savingsPercent}) : null;
+	const giftButton = giftPurchasesAvailable ? (
+		<PlutoniumPageButton
+			variant="secondary"
+			onClick={() => PlutoniumPageCommands.openGiftPlutoniumModal()}
+			data-flx="premium.plutonium-page.hero.gift"
+		>
+			{i18n._(GIFT_PLUTONIUM_DESCRIPTOR, {premiumProductName: getPremiumProductName()})}
+		</PlutoniumPageButton>
+	) : null;
 	const memberLead = (() => {
-		if (subscriptionStatus.isVisionary) return i18n._(VISIONARY_THANKS_DESCRIPTOR);
+		if (subscriptionStatus.isVisionary && !isSelfHosted) return i18n._(VISIONARY_THANKS_DESCRIPTOR);
 		if (subscriptionStatus.gracePeriodInfo.showExpiredState) {
 			return i18n._(LAPSED_DESCRIPTOR, {premiumProductName: getPremiumProductName()});
 		}
@@ -238,215 +210,215 @@ export const PlutoniumPage = observer(function PlutoniumPage() {
 				date: getFormattedLongDate(subscriptionStatus.actualPremiumUntil, locale),
 			});
 		}
-		return i18n._(MEMBER_THANKS_DESCRIPTOR, {premiumProductName: getPremiumProductName()});
+		return i18n._(isSelfHosted ? MEMBER_DESCRIPTOR : MEMBER_THANKS_DESCRIPTOR, {
+			premiumProductName: getPremiumProductName(),
+		});
 	})();
-	let closingTitle: string;
-	let closingBody: string;
-	if (!canSubscribe) {
-		closingTitle = i18n._(CLOSING_MEMBER_TITLE_DESCRIPTOR);
-		closingBody = i18n._(CLOSING_MEMBER_BODY_DESCRIPTOR, {premiumProductName: getPremiumProductName()});
-	} else if (subscriptionStatus.isGiftSubscription) {
-		closingTitle = i18n._(CLOSING_GIFT_TITLE_DESCRIPTOR);
+	let closingBody: string | null = null;
+	if (subscriptionStatus.isGiftSubscription) {
 		closingBody = i18n._(CLOSING_GIFT_BODY_DESCRIPTOR);
-	} else {
-		closingTitle = i18n._(CLOSING_TITLE_DESCRIPTOR);
-		closingBody = i18n._(CLOSING_BODY_DESCRIPTOR);
+	} else if (!isSelfHosted) {
+		closingBody = i18n._(CLOSING_BODY_DESCRIPTOR, {productName: RuntimeConfig.productName});
 	}
-	let comparisonActions: React.ReactNode = null;
-	if (canSubscribe) {
-		comparisonActions = subscribeButtons('comparison');
-	} else if (isMember) {
-		comparisonActions = giftButton('primary', 'comparison');
-	}
-	const showDonationHint = !RuntimeConfig.isSelfHosted();
-	const premiumInfoUrl = RuntimeConfig.isSelfHosted() ? RuntimeConfig.appPublic.branding.premium_info_url : null;
-	const pageColors = getPremiumPageVariables(
-		RuntimeConfig.isSelfHosted() ? RuntimeConfig.appPublic.branding.premium_page_color : null,
-	);
-	const heroArt = heroArtFor(RuntimeConfig.isSelfHosted());
-	const donationTemplate = i18n._(DONATION_HINT_DESCRIPTOR, {
-		productName: RuntimeConfig.productName,
-		donateLink: '\u0000',
-	});
-	const [donationBefore, donationAfter] = splitTemplate(donationTemplate, '\u0000');
-	const footnoteTemplate = i18n._(TAG_FOOTNOTE_DESCRIPTOR, {
-		productName: RuntimeConfig.productName,
-		visionaryLink: '\u0000',
-	});
-	const [footnoteBefore, footnoteAfter] = splitTemplate(footnoteTemplate, '\u0000');
+	const premiumInfoUrl = isSelfHosted ? RuntimeConfig.appPublic.branding.premium_info_url : null;
+	const pageColors = getPremiumPageVariables(isSelfHosted ? RuntimeConfig.appPublic.branding.premium_page_color : null);
+	const heroArt = heroArtFor(isSelfHosted);
 	const visionaryHelpUrl = Routes.helpArticle('visionary');
+	const [visionaryBefore, visionaryAfter] = splitTemplate(
+		i18n._(TAG_FOOTNOTE_VISIONARY_DESCRIPTOR, {productName: RuntimeConfig.productName, visionaryLink: '\u0000'}),
+		'\u0000',
+	);
 	const footnote = RuntimeConfig.usesUniqueUsernames ? null : (
 		<p id={FOOTNOTE_ID} className={styles.footnote} data-flx="premium.plutonium-page.footnote">
-			<span data-flx="premium.plutonium-page.plutonium-page.span--5">{`* ${footnoteBefore}`}</span>
-			{visionaryHelpUrl ? (
-				<FocusRing offset={-2} data-flx="premium.plutonium-page.plutonium-page.focus-ring--5">
-					<a
-						className={styles.inlineLink}
-						href={visionaryHelpUrl}
-						target="_blank"
-						rel="noopener noreferrer"
-						data-flx="premium.plutonium-page.footnote.visionary-link"
-					>
-						{i18n._(TAG_FOOTNOTE_LINK_DESCRIPTOR)}
-					</a>
-				</FocusRing>
-			) : (
-				<span data-flx="premium.plutonium-page.footnote.visionary-text">{i18n._(TAG_FOOTNOTE_LINK_DESCRIPTOR)}</span>
+			<span data-flx="premium.plutonium-page.footnote.tags">{`* ${i18n._(TAG_FOOTNOTE_DESCRIPTOR)}`}</span>
+			{visionaryHelpUrl && (
+				<>
+					<span data-flx="premium.plutonium-page.footnote.visionary-before">{` ${visionaryBefore}`}</span>
+					<FocusRing offset={-2} data-flx="premium.plutonium-page.footnote.visionary-focus-ring">
+						<a
+							className={styles.inlineLink}
+							href={visionaryHelpUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							data-flx="premium.plutonium-page.footnote.visionary-link"
+						>
+							{i18n._(TAG_FOOTNOTE_LINK_DESCRIPTOR)}
+						</a>
+					</FocusRing>
+					<span data-flx="premium.plutonium-page.footnote.visionary-after">{visionaryAfter}</span>
+				</>
 			)}
-			<span data-flx="premium.plutonium-page.plutonium-page.span--6">{footnoteAfter}</span>
 		</p>
 	);
-	const secondaryLinks = (
-		<div className={styles.secondaryLinks} data-flx="premium.plutonium-page.hero.secondary-links">
-			{giftPurchasesAvailable && (
-				<FocusRing offset={-2} data-flx="premium.plutonium-page.plutonium-page.focus-ring">
-					<button
-						type="button"
-						className={styles.textButton}
-						onClick={() => PlutoniumPageCommands.openGiftPlutoniumModal()}
-						data-flx="premium.plutonium-page.hero.gift-link"
-					>
-						<GiftIcon
-							weight="fill"
-							className={styles.textButtonIcon}
-							aria-hidden="true"
-							data-flx="premium.plutonium-page.plutonium-page.text-button-icon"
-						/>
-						<span data-flx="premium.plutonium-page.plutonium-page.span">
-							{i18n._(GIFT_PLUTONIUM_DESCRIPTOR, {premiumProductName: getPremiumProductName()})}
-						</span>
-					</button>
-				</FocusRing>
-			)}
-			<FocusRing offset={-2} data-flx="premium.plutonium-page.plutonium-page.focus-ring--2">
-				<button
-					type="button"
-					className={styles.textButton}
-					onClick={PlutoniumPageCommands.openGiftInventorySettings}
-					data-flx="premium.plutonium-page.hero.redeem-link"
+	const renderPlan = (plan: 'yearly' | 'monthly') => {
+		const yearly = plan === 'yearly';
+		const [before, after] = yearly
+			? splitTemplate(i18n._(YEARLY_PRICE_DESCRIPTOR, {yearlyPrice: '\u0000'}), '\u0000')
+			: splitTemplate(i18n._(MONTHLY_PRICE_DESCRIPTOR, {monthlyPrice: '\u0000'}), '\u0000');
+		const note = yearly ? priceSavingText : null;
+		return (
+			<div className={clsx(styles.plan, yearly && styles.planYearly)} data-flx={`premium.plutonium-page.plan.${plan}`}>
+				<h2 className={styles.planName} data-flx="premium.plutonium-page.plan.name">
+					{i18n._(yearly ? YEARLY_PLAN_DESCRIPTOR : MONTHLY_PLAN_DESCRIPTOR)}
+				</h2>
+				<p
+					className={clsx(styles.planPrice, !pricesLoaded && styles.pending)}
+					aria-hidden={pricesLoaded ? undefined : true}
+					dir={getLocaleDirection(i18n.locale)}
+					data-flx="premium.plutonium-page.plan.price"
 				>
-					<TicketIcon
-						weight="fill"
-						className={styles.textButtonIcon}
-						aria-hidden="true"
-						data-flx="premium.plutonium-page.plutonium-page.text-button-icon--2"
-					/>
-					<span data-flx="premium.plutonium-page.plutonium-page.span--2">{i18n._(REDEEM_GIFT_CODE_DESCRIPTOR)}</span>
-				</button>
-			</FocusRing>
-		</div>
-	);
-	const renderPurchaseHero = (lead: string | null) => (
-		<>
-			{lead && (
-				<p className={styles.heroLead} data-flx="premium.plutonium-page.hero.lead">
-					{lead}
-				</p>
-			)}
-			<div
-				className={clsx(styles.priceRow, !pricesLoaded && styles.priceRowPending)}
-				aria-hidden={pricesLoaded ? undefined : true}
-				dir={getLocaleDirection(i18n.locale)}
-				data-flx="premium.plutonium-page.hero.price-line"
-			>
-				<span className={styles.priceItem} data-flx="premium.plutonium-page.hero.price-monthly">
-					{monthlyBefore && (
-						<span className={styles.pricePeriod} data-flx="premium.plutonium-page.hero.price-monthly-before">
-							{monthlyBefore}
+					{before && (
+						<span className={styles.pricePeriod} data-flx="premium.plutonium-page.plan.price-before">
+							{before}
 						</span>
 					)}
-					<span className={styles.priceAmount} data-flx="premium.plutonium-page.hero.price-monthly-amount">
-						{monthlyPrice}
+					<span className={styles.priceAmount} data-flx="premium.plutonium-page.plan.price-amount">
+						{yearly ? yearlyPrice : monthlyPrice}
 					</span>
-					{monthlyAfter && (
-						<span className={styles.pricePeriod} data-flx="premium.plutonium-page.hero.price-monthly-after">
-							{monthlyAfter}
+					{after && (
+						<span className={styles.pricePeriod} data-flx="premium.plutonium-page.plan.price-after">
+							{after}
 						</span>
 					)}
-				</span>
-				<span className={styles.priceYearly} data-flx="premium.plutonium-page.hero.price-yearly">
-					<span className={styles.priceOr} data-flx="premium.plutonium-page.hero.price-or">
-						{i18n._(PRICE_OR_DESCRIPTOR)}
-					</span>
-					<span
-						className={clsx(styles.priceItem, styles.priceItemYearly)}
-						data-flx="premium.plutonium-page.hero.price-yearly-item"
-					>
-						{yearlyBefore && (
-							<span className={styles.pricePeriod} data-flx="premium.plutonium-page.hero.price-yearly-before">
-								{yearlyBefore}
-							</span>
-						)}
-						<span className={styles.priceAmount} data-flx="premium.plutonium-page.hero.price-yearly-amount">
-							{yearlyPrice}
-						</span>
-						{yearlyAfter && (
-							<span className={styles.pricePeriod} data-flx="premium.plutonium-page.hero.price-yearly-after">
-								{yearlyAfter}
-							</span>
-						)}
-						{priceSavingText && (
-							<span className={styles.priceSaving} data-flx="premium.plutonium-page.hero.price-saving">
-								{priceSavingText}
-							</span>
-						)}
-					</span>
-				</span>
-			</div>
-			<div className={clsx(styles.actions, styles.heroActions)} data-flx="premium.plutonium-page.hero.actions">
-				{subscribeButtons('hero')}
-			</div>
-			{purchaseBlockedNote && (
-				<p className={styles.notice} role="note" data-flx="premium.plutonium-page.hero.purchase-blocked">
-					{purchaseBlockedNote}
 				</p>
-			)}
-			{secondaryLinks}
-		</>
-	);
-	const renderHeroBody = () => {
-		if (heroMode === 'member-purchase') return renderPurchaseHero(memberLead);
-		if (heroMode === 'member') {
-			return (
-				<>
-					<p className={styles.heroLead} data-flx="premium.plutonium-page.hero.lead">
-						{memberLead}
-					</p>
-					<div className={clsx(styles.actions, styles.heroActions)} data-flx="premium.plutonium-page.hero.actions">
-						<PlutoniumPageButton
-							variant="primary"
-							onClick={PlutoniumPageCommands.openSubscriptionSettings}
-							directional
-							data-flx="premium.plutonium-page.hero.manage"
-						>
-							{i18n._(MANAGE_SUBSCRIPTION_DESCRIPTOR)}
-						</PlutoniumPageButton>
-						{giftButton('secondary', 'hero')}
-					</div>
-				</>
-			);
-		}
-		if (heroMode === 'redeem-only') {
-			return (
-				<>
-					<p className={styles.heroLead} data-flx="premium.plutonium-page.hero.lead">
-						{i18n._(REDEEM_ONLY_DESCRIPTOR, {premiumProductName: getPremiumProductName()})}
-					</p>
-					<div className={clsx(styles.actions, styles.heroActions)} data-flx="premium.plutonium-page.hero.actions">
-						<PlutoniumPageButton
-							variant="primary"
-							onClick={PlutoniumPageCommands.openGiftInventorySettings}
-							directional
-							data-flx="premium.plutonium-page.hero.redeem"
-						>
-							{i18n._(REDEEM_GIFT_CODE_DESCRIPTOR)}
-						</PlutoniumPageButton>
-					</div>
-				</>
-			);
-		}
-		return renderPurchaseHero(null);
+				<p
+					className={clsx(styles.planNote, !note && styles.planNoteEmpty, !pricesLoaded && styles.pending)}
+					aria-hidden={note ? undefined : true}
+					data-flx="premium.plutonium-page.plan.note"
+				>
+					{note}
+				</p>
+				<PlutoniumPageButton
+					variant={yearly ? 'primary' : 'secondary'}
+					onClick={() => startCheckout(plan)}
+					disabled={purchaseDisabled}
+					loading={loadingCheckout && pendingPlan === plan}
+					data-flx={`premium.plutonium-page.hero.subscribe-${plan}`}
+				>
+					{i18n._(yearly ? SUBSCRIBE_YEARLY_DESCRIPTOR : SUBSCRIBE_MONTHLY_DESCRIPTOR)}
+				</PlutoniumPageButton>
+			</div>
+		);
 	};
+	const renderPanel = () => {
+		if (heroMode === 'member' || heroMode === 'redeem-only') {
+			const member = heroMode === 'member';
+			return (
+				<div className={clsx(styles.panel, styles.panelSimple)} data-flx="premium.plutonium-page.panel">
+					<p className={styles.panelLead} data-flx="premium.plutonium-page.hero.lead">
+						{member ? memberLead : i18n._(REDEEM_ONLY_DESCRIPTOR, {premiumProductName: getPremiumProductName()})}
+					</p>
+					<div className={styles.panelActions} data-flx="premium.plutonium-page.hero.actions">
+						{member ? (
+							<>
+								<PlutoniumPageButton
+									variant="primary"
+									onClick={PlutoniumPageCommands.openSubscriptionSettings}
+									directional
+									data-flx="premium.plutonium-page.hero.manage"
+								>
+									{i18n._(MANAGE_SUBSCRIPTION_DESCRIPTOR)}
+								</PlutoniumPageButton>
+								{giftButton}
+							</>
+						) : (
+							<PlutoniumPageButton
+								variant="primary"
+								onClick={PlutoniumPageCommands.openGiftInventorySettings}
+								directional
+								data-flx="premium.plutonium-page.hero.redeem"
+							>
+								{i18n._(REDEEM_GIFT_CODE_DESCRIPTOR)}
+							</PlutoniumPageButton>
+						)}
+					</div>
+				</div>
+			);
+		}
+		return (
+			<div className={styles.panel} data-flx="premium.plutonium-page.panel">
+				<div className={styles.plans} data-flx="premium.plutonium-page.plans">
+					{renderPlan('yearly')}
+					{renderPlan('monthly')}
+				</div>
+				<div className={styles.panelFoot} data-flx="premium.plutonium-page.panel.foot">
+					{purchaseBlockedNote && (
+						<p className={styles.notice} role="note" data-flx="premium.plutonium-page.hero.purchase-blocked">
+							{purchaseBlockedNote}
+						</p>
+					)}
+					<div className={styles.panelLinks} data-flx="premium.plutonium-page.panel.links">
+						<FocusRing offset={-2} data-flx="premium.plutonium-page.panel.redeem-focus-ring">
+							<button
+								type="button"
+								className={styles.textButton}
+								onClick={PlutoniumPageCommands.openGiftInventorySettings}
+								data-flx="premium.plutonium-page.hero.redeem-link"
+							>
+								<TicketIcon
+									weight="fill"
+									className={styles.textButtonIcon}
+									aria-hidden="true"
+									data-flx="premium.plutonium-page.panel.redeem-icon"
+								/>
+								<span data-flx="premium.plutonium-page.panel.redeem-text">{i18n._(REDEEM_GIFT_CODE_DESCRIPTOR)}</span>
+							</button>
+						</FocusRing>
+						{isSelfHosted && giftPurchasesAvailable && (
+							<FocusRing offset={-2} data-flx="premium.plutonium-page.panel.gift-focus-ring">
+								<button
+									type="button"
+									className={styles.textButton}
+									onClick={() => PlutoniumPageCommands.openGiftPlutoniumModal()}
+									data-flx="premium.plutonium-page.hero.gift-link"
+								>
+									<GiftIcon
+										weight="fill"
+										className={styles.textButtonIcon}
+										aria-hidden="true"
+										data-flx="premium.plutonium-page.panel.gift-icon"
+									/>
+									<span data-flx="premium.plutonium-page.panel.gift-text">
+										{i18n._(GIFT_PLUTONIUM_DESCRIPTOR, {premiumProductName: getPremiumProductName()})}
+									</span>
+								</button>
+							</FocusRing>
+						)}
+					</div>
+				</div>
+			</div>
+		);
+	};
+	let bannerAction: PlutoniumPageBannerAction | null = null;
+	let bannerStatus: string | null = null;
+	if (heroMode === 'member') {
+		bannerAction = {
+			label: i18n._(MANAGE_SUBSCRIPTION_DESCRIPTOR),
+			onClick: PlutoniumPageCommands.openSubscriptionSettings,
+			disabled: false,
+		};
+	} else if (heroMode === 'redeem-only') {
+		bannerAction = {
+			label: i18n._(REDEEM_GIFT_CODE_DESCRIPTOR),
+			onClick: PlutoniumPageCommands.openGiftInventorySettings,
+			disabled: false,
+		};
+	} else {
+		bannerAction = {
+			label: i18n._(SUBSCRIBE_YEARLY_DESCRIPTOR),
+			onClick: () => startCheckout('yearly'),
+			disabled: purchaseDisabled || loadingCheckout,
+		};
+		if (pricesLoaded) bannerStatus = i18n._(YEARLY_PRICE_DESCRIPTOR, {yearlyPrice});
+	}
+	let heroLead: string | null = null;
+	if (heroMode === 'member-purchase') heroLead = memberLead;
+	else if (heroMode === 'purchase' && !isSelfHosted) {
+		heroLead = i18n._(HERO_LEAD_DESCRIPTOR, {
+			premiumProductName: getPremiumProductName(),
+			productName: RuntimeConfig.productName,
+		});
+	}
 	return (
 		<div
 			className={styles.root}
@@ -456,6 +428,16 @@ export const PlutoniumPage = observer(function PlutoniumPage() {
 			data-flx="premium.plutonium-page.root"
 		>
 			<div ref={scrollerRef} className={styles.scroller} data-flx="premium.plutonium-page.scroller">
+				<PlutoniumPageBanner
+					scrollerRef={scrollerRef}
+					heroRef={heroRef}
+					artSrc={heroArt.src}
+					title={getPremiumProductName()}
+					status={bannerStatus}
+					action={bannerAction}
+					back={isMobile ? {label: i18n._(BACK_DESCRIPTOR), onClick: handleBack} : null}
+					data-flx="premium.plutonium-page.plutonium-page.plutonium-page-banner"
+				/>
 				{isMobile && (
 					<div className={styles.mobileBar} data-flx="premium.plutonium-page.mobile-bar">
 						<FocusRing offset={-2} data-flx="premium.plutonium-page.plutonium-page.focus-ring--3">
@@ -476,37 +458,23 @@ export const PlutoniumPage = observer(function PlutoniumPage() {
 						</FocusRing>
 					</div>
 				)}
-				<section className={clsx(styles.hero, styles.onBrand)} data-flx="premium.plutonium-page.hero">
-					<PlutoniumPageHeroShapes data-flx="premium.plutonium-page.hero.shapes" />
-					<div className={styles.heroInner} data-flx="premium.plutonium-page.plutonium-page.hero-inner">
+				<section ref={heroRef} className={styles.heroWrap} data-flx="premium.plutonium-page.hero">
+					<div className={styles.hero} data-flx="premium.plutonium-page.hero.band">
 						<PlutoniumPageAtom
 							art={heroArt}
-							live={!RuntimeConfig.isSelfHosted()}
+							live={!isSelfHosted}
 							data-flx="premium.plutonium-page.plutonium-page.plutonium-page-atom"
 						/>
 						<h1 className={styles.displayHeading} data-flx="premium.plutonium-page.hero.title">
 							{getPremiumProductFullName()}
 						</h1>
-						{renderHeroBody()}
-						{showDonationHint && (
-							<p className={styles.meta} data-flx="premium.plutonium-page.hero.donation-hint">
-								<span data-flx="premium.plutonium-page.plutonium-page.span--3">{donationBefore}</span>
-								<FocusRing offset={-2} data-flx="premium.plutonium-page.plutonium-page.focus-ring--4">
-									<a
-										className={styles.inlineLink}
-										href={marketingUrl('donate')}
-										target="_blank"
-										rel="noopener noreferrer"
-										data-flx="premium.plutonium-page.hero.donation-link"
-									>
-										{i18n._(DONATE_INSTEAD_DESCRIPTOR)}
-									</a>
-								</FocusRing>
-								<span data-flx="premium.plutonium-page.plutonium-page.span--4">{donationAfter}</span>
+						{heroLead && (
+							<p className={styles.heroLead} data-flx="premium.plutonium-page.hero.lead">
+								{heroLead}
 							</p>
 						)}
 						{premiumInfoUrl && (
-							<p className={styles.meta} data-flx="premium.plutonium-page.hero.premium-info">
+							<p className={styles.heroLead} data-flx="premium.plutonium-page.hero.premium-info">
 								<FocusRing offset={-2} data-flx="premium.plutonium-page.hero.premium-info-focus-ring">
 									<a
 										className={styles.inlineLink}
@@ -521,42 +489,27 @@ export const PlutoniumPage = observer(function PlutoniumPage() {
 							</p>
 						)}
 					</div>
+					{renderPanel()}
 				</section>
 				<div className={styles.sections} data-flx="premium.plutonium-page.sections">
-					<PlutoniumPageShowcase
-						uploadSize={uploadSizes.premium}
-						freeUploadSize={uploadSizes.free}
+					{!isSelfHosted && <PlutoniumPageAbout data-flx="premium.plutonium-page.about-section" />}
+					<PlutoniumPagePerks
 						footnoteId={FOOTNOTE_ID}
 						onFootnoteClick={handleFootnoteClick}
-						data-flx="premium.plutonium-page.plutonium-page.plutonium-page-showcase"
+						footnote={footnote}
+						data-flx="premium.plutonium-page.perks-section"
 					/>
-					<div id={COMPARE_ID} data-flx="premium.plutonium-page.compare-anchor">
-						<PlutoniumPageComparison
-							footnoteId={FOOTNOTE_ID}
-							onFootnoteClick={handleFootnoteClick}
-							footnote={footnote}
-							actions={comparisonActions}
-							data-flx="premium.plutonium-page.plutonium-page.plutonium-page-comparison"
+					{!isSelfHosted && <PlutoniumPageFree data-flx="premium.plutonium-page.free-section" />}
+					{!isSelfHosted && (
+						<PlutoniumPageOtherWays
+							giftAvailable={giftPurchasesAvailable}
+							data-flx="premium.plutonium-page.support-section"
 						/>
-					</div>
-					{showClosing && (
-						<section
-							id={SUBSCRIBE_ID}
-							className={clsx(styles.board, styles.boardFeature, styles.onBrand, styles.closing)}
-							data-flx="premium.plutonium-page.closing"
-						>
-							<div className={styles.closingInner} data-flx="premium.plutonium-page.plutonium-page.closing-inner">
-								<h2 className={styles.displayHeading} data-flx="premium.plutonium-page.closing.title">
-									{closingTitle}
-								</h2>
-								<p className={styles.closingBody} data-flx="premium.plutonium-page.closing.body">
-									{closingBody}
-								</p>
-								<div className={styles.actions} data-flx="premium.plutonium-page.closing.actions">
-									{canSubscribe ? subscribeButtons('closing') : giftButton('primary', 'closing')}
-								</div>
-							</div>
-						</section>
+					)}
+					{canSubscribe && closingBody && (
+						<p className={styles.closing} data-flx="premium.plutonium-page.closing">
+							{closingBody}
+						</p>
 					)}
 				</div>
 			</div>
