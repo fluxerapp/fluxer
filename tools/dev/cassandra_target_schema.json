@@ -8744,7 +8744,7 @@
 				}
 			],
 			"primary_key": "((user_id), event_id)",
-			"options": "CLUSTERING ORDER BY (event_id DESC)"
+			"options": "CLUSTERING ORDER BY (event_id DESC) AND default_time_to_live = 7776000"
 		},
 		{
 			"name": "user_dm_history",
