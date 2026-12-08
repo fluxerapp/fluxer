@@ -210,7 +210,7 @@ export function buildMessageEmbedCopyText(embed: MessageEmbed, options: EmbedCop
 	}
 	const blocks: Array<string> = [];
 	appendCopyBlock(blocks, embed.provider?.name);
-	appendCopyBlock(blocks, embed.author?.name);
+	appendCopyBlock(blocks, renderMarkdownCopyText(embed.author?.name, EMBED_INLINE_COPY_PARSER_FLAGS, options));
 	if (embedAllowsMarkdown(embed)) {
 		appendCopyBlock(blocks, renderMarkdownCopyText(embed.title, EMBED_INLINE_COPY_PARSER_FLAGS, options));
 		appendCopyBlock(blocks, renderMarkdownCopyText(embed.description, EMBED_DESCRIPTION_COPY_PARSER_FLAGS, options));
@@ -225,7 +225,7 @@ export function buildMessageEmbedCopyText(embed: MessageEmbed, options: EmbedCop
 			appendCopyBlock(blocks, joinCopyBlocks([fieldName, fieldValue]));
 		}
 	}
-	appendCopyBlock(blocks, embed.footer?.text);
+	appendCopyBlock(blocks, renderMarkdownCopyText(embed.footer?.text, EMBED_INLINE_COPY_PARSER_FLAGS, options));
 	appendCopyBlock(blocks, getFormattedEmbedTimestamp(embed.timestamp));
 	appendCopyBlock(blocks, embed.image?.description);
 	appendCopyBlock(blocks, embed.thumbnail?.description);
