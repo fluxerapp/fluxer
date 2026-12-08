@@ -39325,6 +39325,8 @@ msgid "This image was not saved. Press \"Continue\" to try again."
 msgstr "এই ছবিটি সেভ হয়নি। আবার চেষ্টা করতে “চালিয়ে যান” চাপুন।"
 
 #. Desktop updater modal body for managed package builds such as Flatpak. productName is the app name.
+#. Native desktop dialog headline after a manual update check on an install that a package manager such as Flatpak, Snap, deb, rpm or pacman updates. productName is the app name.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/updater/commands/UpdaterModalCommands.tsx
 msgid "This install is managed by your system. Update {productName} from your software center or package manager."
 msgstr "এই ইনস্টলেশন আপনার সিস্টেম পরিচালনা করে। আপনার সফটওয়্যার সেন্টার বা প্যাকেজ ম্যানেজার থেকে {productName} আপডেট করুন।"

@@ -90,6 +90,7 @@ export interface DesktopInfo {
 	portable: boolean;
 	flatpak: boolean;
 	flatpakAppId: string | null;
+	shellUpdates: 'app' | 'download' | 'package-manager';
 	chromiumRuntime: ChromiumRuntimeInfo;
 }
 

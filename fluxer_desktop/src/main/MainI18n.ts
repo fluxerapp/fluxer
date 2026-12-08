@@ -85,9 +85,8 @@ const FALLBACK_STRINGS: Readonly<Record<string, string>> = Object.freeze({
 	'desktop.update.download': 'Download',
 	'desktop.update.manualMessage': '{appName} {version} is available.',
 	'desktop.update.manualDetail': 'Download the new version to update {appName}.',
-	'desktop.update.managedDetail': 'Update {appName} with your package manager, or download the new version.',
-	'desktop.update.flatpakDetail': 'Update {appName} from your software center.',
-	'desktop.update.openSoftwareCenter': 'Open software center',
+	'desktop.update.packageManagerMessage':
+		'This install is managed by your system. Update {productName} from your software center or package manager.',
 	'desktop.update.upToDateMessage': '{appName} is up to date.',
 	'desktop.update.upToDateDetail': 'You have version {version}.',
 	'desktop.update.checkFailedMessage': "{appName} couldn't check for updates.",

@@ -11,7 +11,6 @@ import {
 	startDesktopUpdate,
 } from '@electron/main/DesktopUpdateGate';
 import {shouldDisableModuleUpdatesForLaunch} from '@electron/main/LaunchOptions';
-import {getFlatpakAppId, isFlatpakRuntime} from '@electron/main/LinuxSandbox';
 import {t} from '@electron/main/MainI18n';
 import {openExternalDeduped} from '@electron/main/OpenExternal';
 import {resolveShellUpdatePlan, ShellUpdateCapability} from '@electron/main/ShellUpdateCapability';
@@ -54,6 +53,10 @@ async function runUpdateCheck(): Promise<void> {
 				await offerDesktopUpdate();
 				return;
 			}
+			if (resolveShellUpdatePlan().capability === ShellUpdateCapability.MANAGED_PACKAGE) {
+				await tellUpdatesComeFromPackageManager();
+				return;
+			}
 			manualVersion = (await findNewerManualShell())?.version ?? null;
 		} catch (error) {
 			logger.warn('The update check from a native menu failed', error);
@@ -85,39 +88,27 @@ async function runUpdateCheck(): Promise<void> {
 	}
 }
 
-interface ManualUpdateOffer {
-	readonly detail: string;
-	readonly button: string;
-	readonly url: string;
-}
-
-function resolveManualUpdateOffer(): ManualUpdateOffer {
-	if (resolveShellUpdatePlan().capability !== ShellUpdateCapability.MANAGED_PACKAGE) {
-		return {detail: t('desktop.update.manualDetail'), button: t('desktop.update.download'), url: DOWNLOAD_PAGE_URL};
-	}
-	const flatpakAppId = isFlatpakRuntime() ? getFlatpakAppId() : null;
-	if (flatpakAppId != null) {
-		return {
-			detail: t('desktop.update.flatpakDetail'),
-			button: t('desktop.update.openSoftwareCenter'),
-			url: `appstream://${flatpakAppId}`,
-		};
-	}
-	return {detail: t('desktop.update.managedDetail'), button: t('desktop.update.download'), url: DOWNLOAD_PAGE_URL};
+async function tellUpdatesComeFromPackageManager(): Promise<void> {
+	await ask({
+		type: 'info',
+		message: t('desktop.update.packageManagerMessage', {productName: DESKTOP_APP_NAME}),
+		detail: t('desktop.update.upToDateDetail', {version: app.getVersion()}),
+		buttons: [t('desktop.update.ok')],
+		defaultId: UpdatePromptChoice.PRIMARY,
+	});
 }
 
 async function offerManualUpdate(version: string): Promise<void> {
-	const offer = resolveManualUpdateOffer();
 	const choice = await ask({
 		type: 'info',
 		message: t('desktop.update.manualMessage', {version}),
-		detail: offer.detail,
-		buttons: [offer.button, t('desktop.update.later')],
+		detail: t('desktop.update.manualDetail'),
+		buttons: [t('desktop.update.download'), t('desktop.update.later')],
 		defaultId: UpdatePromptChoice.PRIMARY,
 		cancelId: UpdatePromptChoice.SECONDARY,
 	});
 	if (choice === UpdatePromptChoice.PRIMARY) {
-		await openExternalDeduped(offer.url);
+		await openExternalDeduped(DOWNLOAD_PAGE_URL);
 	}
 }
 

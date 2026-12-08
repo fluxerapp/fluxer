@@ -300,6 +300,11 @@ const UPDATE_FLATPAK_DETAIL_DESCRIPTOR = msg({
 	comment:
 		'Native desktop dialog body under the headline announcing a new version, shown on a Flatpak install. {appName} is the desktop app name (typically Fluxer).',
 });
+const UPDATE_PACKAGE_MANAGER_MESSAGE_DESCRIPTOR = msg({
+	message: 'This install is managed by your system. Update {productName} from your software center or package manager.',
+	comment:
+		'Native desktop dialog headline after a manual update check on an install that a package manager such as Flatpak, Snap, deb, rpm or pacman updates. productName is the app name.',
+});
 const UPDATE_OPEN_SOFTWARE_CENTER_DESCRIPTOR = msg({
 	message: 'Open software center',
 	comment: 'Native desktop dialog button on a Flatpak install that opens the software center page for the desktop app.',
@@ -749,6 +754,7 @@ const NATIVE_MESSAGES: Record<string, NativeMessage> = {
 	'desktop.update.managedDetail': UPDATE_MANAGED_DETAIL_DESCRIPTOR,
 	'desktop.update.flatpakDetail': UPDATE_FLATPAK_DETAIL_DESCRIPTOR,
 	'desktop.update.openSoftwareCenter': UPDATE_OPEN_SOFTWARE_CENTER_DESCRIPTOR,
+	'desktop.update.packageManagerMessage': UPDATE_PACKAGE_MANAGER_MESSAGE_DESCRIPTOR,
 	'desktop.update.upToDateMessage': UPDATE_UP_TO_DATE_MESSAGE_DESCRIPTOR,
 	'desktop.update.upToDateDetail': UPDATE_UP_TO_DATE_DETAIL_DESCRIPTOR,
 	'desktop.update.checkFailedMessage': UPDATE_CHECK_FAILED_MESSAGE_DESCRIPTOR,

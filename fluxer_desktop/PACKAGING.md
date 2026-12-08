@@ -198,6 +198,8 @@ The entry needs `MimeType=x-scheme-handler/fluxer;` so `fluxer://` links open th
 
 When you repack one of our AppImage or tar.gz releases, which aren't offline builds, set `FLUXER_DISABLE_DESKTOP_FILE=1` at runtime to stop the app from writing its own `.desktop` file.
 
+A build that isn't an offline build still updates the web app inside the user's data directory, but it never offers a new desktop version when it runs in a Flatpak or a Snap, or when the user can't write to the directory of the executable, as with a package installed under `/usr` or `/opt`. A manual update check then says that updates come from the package manager. If your package installs somewhere the user can write, set `FLUXER_DISABLE_UPDATE_CHECK=1` at runtime, for example in your wrapper script, or pass `--fluxer-disable-update-check`.
+
 An offline build keeps its data in its own directory, `~/.config/fluxer-distro` for stable and `~/.config/fluxercanary-distro` for canary. Our own packages use `~/.config/fluxer` and update the web app inside it, so a distribution build that lags behind would otherwise open data written by a newer version. Users who switch from our packages to yours sign in again.
 
 If a user also runs our AppImage or tar.gz, that copy writes `~/.local/share/applications/app.fluxer.FluxerDesktop.desktop`, which hides your system entry with the same ID, and `fluxer://` links then open our copy.

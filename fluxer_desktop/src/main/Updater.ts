@@ -3,10 +3,13 @@ import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 
 import {errorMessage as getErrorMessage} from '@electron/common/ErrorMessage';
 import {checkDesktopUpdateNow} from '@electron/main/DesktopUpdateGate';
-import {getFlatpakAppId} from '@electron/main/LinuxSandbox';
 import {compareShellVersions} from '@electron/main/ModuleVersion';
 import {MANUAL_DESKTOP_FORMATS, type ManualDesktopFormat} from '@electron/main/ShellDownloadFormats';
-import {resolveShellUpdatePlan, ShellUpdateCapability} from '@electron/main/ShellUpdateCapability';
+import {
+	resolveShellUpdatePlan,
+	ShellUpdateCapability,
+	type ShellUpdatePlan,
+} from '@electron/main/ShellUpdateCapability';
 import {
 	DOWNLOAD_PAGE_URL,
 	getManualDownloadFile,
@@ -42,7 +45,7 @@ type UpdaterEvent =
 	| {
 			type: 'unsupported';
 			context: UpdaterContext;
-			reason: 'platform' | 'unpackaged';
+			reason: 'platform' | 'unpackaged' | 'managed-package';
 			downloadUrl?: string;
 	  };
 
@@ -53,7 +56,6 @@ function send(win: BrowserWindow | null, event: UpdaterEvent) {
 let manualLatestCache: {at: number; info: ManualLatestInfo} | null = null;
 
 const MANUAL_CACHE_TTL_MS = 5 * 60 * 1000;
-const FLATHUB_APPSTREAM_URL = 'https://flathub.org/api/v2/appstream';
 
 function parseManualLatestFiles(value: unknown): Partial<Record<ManualDesktopFormat, ManualLatestFile>> {
 	if (!isRecord(value)) {
@@ -96,58 +98,19 @@ async function fetchFluxerLatest(): Promise<ManualLatestInfo> {
 	};
 }
 
-function newestFlathubReleaseVersion(payload: unknown): string | null {
-	if (!isRecord(payload) || !Array.isArray(payload.releases)) {
-		return null;
-	}
-	let newest: string | null = null;
-	for (const release of payload.releases) {
-		if (!isRecord(release) || typeof release.version !== 'string') {
-			continue;
-		}
-		if (newest == null || compareShellVersions(release.version, newest) > 0) {
-			newest = release.version;
-		}
-	}
-	return newest;
-}
-
-async function fetchFlathubLatest(): Promise<ManualLatestInfo> {
-	const appId = getFlatpakAppId();
-	if (appId == null) {
-		throw new Error('The Flatpak app id is unknown, so Flathub cannot be asked for a release');
-	}
-	const response = await net.fetch(`${FLATHUB_APPSTREAM_URL}/${encodeURIComponent(appId)}?locale=en`, {
-		cache: 'no-store',
-		headers: {Accept: 'application/json'},
-	});
-	if (!response.ok) {
-		throw new Error(`Flathub release request failed: ${response.status}`);
-	}
-	const version = newestFlathubReleaseVersion(await response.json());
-	if (version == null) {
-		throw new Error('Flathub lists no release version');
-	}
-	return {version, pubDate: null, files: {}};
-}
-
 async function fetchManualLatest(options: {forceRefresh?: boolean} = {}): Promise<ManualLatestInfo> {
 	const now = Date.now();
 	if (!options.forceRefresh && manualLatestCache && now - manualLatestCache.at < MANUAL_CACHE_TTL_MS) {
 		return manualLatestCache.info;
 	}
-	const plan = resolveShellUpdatePlan();
-	const fromFlathub = plan.capability === ShellUpdateCapability.MANAGED_PACKAGE && plan.releaseFeed === 'flathub';
-	const info = fromFlathub ? await fetchFlathubLatest() : await fetchFluxerLatest();
+	const info = await fetchFluxerLatest();
 	manualLatestCache = {at: now, info};
 	return info;
 }
 
 export async function findNewerManualShell(): Promise<ManualLatestInfo | null> {
 	const plan = resolveShellUpdatePlan();
-	const managed = plan.capability === ShellUpdateCapability.MANAGED_PACKAGE;
-	const manual = plan.capability === ShellUpdateCapability.MANUAL_DOWNLOAD && plan.reason === 'platform';
-	if (!managed && !manual) {
+	if (plan.capability !== ShellUpdateCapability.MANUAL_DOWNLOAD || plan.reason !== 'platform') {
 		return null;
 	}
 	const latest = await fetchManualLatest({forceRefresh: true});
@@ -200,7 +163,9 @@ function registerSelfUpdater(getMainWindow: () => BrowserWindow | null): void {
 	});
 }
 
-function registerManualUpdater(getMainWindow: () => BrowserWindow | null, unpackaged: boolean): void {
+type ManualShellUpdatePlan = Exclude<ShellUpdatePlan, {capability: typeof ShellUpdateCapability.SELF_UPDATE}>;
+
+function registerManualUpdater(getMainWindow: () => BrowserWindow | null, plan: ManualShellUpdatePlan): void {
 	ipcMain.handle('updater-check', async (_e, context: UpdaterContext) => {
 		if (context === 'user') {
 			try {
@@ -209,7 +174,11 @@ function registerManualUpdater(getMainWindow: () => BrowserWindow | null, unpack
 				log.warn('Desktop module update check failed', error);
 			}
 		}
-		if (unpackaged) {
+		if (plan.capability === ShellUpdateCapability.MANAGED_PACKAGE) {
+			send(getMainWindow(), {type: 'unsupported', context, reason: 'managed-package'});
+			return;
+		}
+		if (plan.reason === 'unpackaged') {
 			send(getMainWindow(), {type: 'unsupported', context, reason: 'unpackaged', downloadUrl: DOWNLOAD_PAGE_URL});
 			return;
 		}
@@ -223,8 +192,8 @@ export function registerUpdater(getMainWindow: () => BrowserWindow | null) {
 		registerSelfUpdater(getMainWindow);
 		return;
 	}
-	registerManualUpdater(
-		getMainWindow,
-		plan.capability === ShellUpdateCapability.MANUAL_DOWNLOAD && plan.reason === 'unpackaged',
-	);
+	if (plan.capability === ShellUpdateCapability.MANAGED_PACKAGE) {
+		log.info('The desktop app is updated by its package manager', {manager: plan.manager});
+	}
+	registerManualUpdater(getMainWindow, plan);
 }
