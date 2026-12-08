@@ -68,7 +68,9 @@ export const EU_WITHDRAWAL_WAIVER_TEXT_VERSION = '2026-10-30-pro-rata';
 
 type CheckoutSessionCreateParams = Stripe.Checkout.SessionCreateParams;
 type CheckoutSessionMode = CheckoutSessionCreateParams['mode'];
-type CheckoutSessionPaymentMethodType = NonNullable<CheckoutSessionCreateParams['payment_method_types']>[number];
+type CheckoutSessionPaymentMethodType = NonNullable<
+	CheckoutSessionCreateParams['allowed_payment_method_types']
+>[number];
 type StripeCheckoutSessionPaymentMethodOptions = NonNullable<CheckoutSessionCreateParams['payment_method_options']>;
 type StripeCheckoutSessionPixOptions = NonNullable<StripeCheckoutSessionPaymentMethodOptions['pix']>;
 
@@ -339,7 +341,7 @@ export class StripeCheckoutService {
 							metadata: checkoutMetadata,
 						},
 					}),
-			...(paymentMethodTypes ? {payment_method_types: paymentMethodTypes} : {}),
+			...(paymentMethodTypes ? {allowed_payment_method_types: paymentMethodTypes} : {}),
 			...(paymentMethodOptions ? {payment_method_options: paymentMethodOptions} : {}),
 		};
 		return this.createCheckoutSessionWithPaymentRecord({

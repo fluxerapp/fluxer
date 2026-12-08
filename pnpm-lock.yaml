@@ -385,8 +385,8 @@ catalogs:
       specifier: 0.35.6
       version: 0.35.6
     stripe:
-      specifier: 22.6.2
-      version: 22.6.2
+      specifier: 23.2.0
+      version: 23.2.0
     tailwindcss:
       specifier: 4.3.5
       version: 4.3.5
@@ -719,7 +719,7 @@ importers:
         version: 0.35.6(@types/node@26.6.6)
       stripe:
         specifier: 'catalog:'
-        version: 22.6.2(@types/node@26.6.6)
+        version: 23.2.0(@types/node@26.6.6)
       tempy:
         specifier: 'catalog:'
         version: 3.2.0
@@ -10893,11 +10893,11 @@ packages:
     resolution: {integrity: sha512-1tB5mhVo7U+ETBKNf92xT4hrQa3pm0MZ0PQvuDnWgAAGHDsfp4lPSpiS6psrSiet87wyGPh9ft6wmhOMQ0hDiw==}
     engines: {node: '>=14.16'}
 
-  stripe@22.6.2:
-    resolution: {integrity: sha512-PwRE2scocvXqDKPiskMa5vRJEAEkq46W69XyUYmAwrNSLr675lQnfqLwnsndAWizwgihOWw/irLmoFRo3ez7ew==}
-    engines: {node: '>=18'}
+  stripe@23.2.0:
+    resolution: {integrity: sha512-0W0J4yA9qFO2rnF61v8Y62OiO2SmAR+Cv04VJaFUMpCxiq8lG5bxEYbeSMSpMDR9ofFZGd+Z/iUIgSFbOolmUw==}
+    engines: {node: '>=20'}
     peerDependencies:
-      '@types/node': '>=18'
+      '@types/node': '>=20'
     peerDependenciesMeta:
       '@types/node':
         optional: true
@@ -21501,7 +21501,7 @@ snapshots:
 
   strip-json-comments@5.0.3: {}
 
-  stripe@22.6.2(@types/node@26.6.6):
+  stripe@23.2.0(@types/node@26.6.6):
     optionalDependencies:
       '@types/node': 26.6.6
 
