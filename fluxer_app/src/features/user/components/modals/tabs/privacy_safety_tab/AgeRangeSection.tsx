@@ -18,32 +18,32 @@ const logger = new Logger('AgeRangeSection');
 const AGE_RANGE_LABEL_DESCRIPTOR = msg({
 	message: 'Media in 18+ channels shows without blur',
 	comment:
-		'Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android confirmed through the Apple or Google account that the person is an adult.',
+		'Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android sent the age on the Apple or Google account and it says the person is an adult.',
 });
 const AGE_RANGE_DESCRIPTION_DESCRIPTOR = msg({
 	message:
-		"Your Apple or Google account confirmed in the Fluxer app that you're an adult. This doesn't change your date of birth.",
+		"The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult. This doesn't change your date of birth.",
 	comment: 'Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.',
 });
 const REMOVE_AGE_RANGE_TITLE_DESCRIPTOR = msg({
-	message: 'Remove the age confirmation?',
+	message: 'Remove the age we got from Apple or Google?',
 	comment:
-		'Title of the confirmation shown before removing the age confirmation that came from the Fluxer app for iPhone, iPad or Android.',
+		'Title of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account.',
 });
 const REMOVE_AGE_RANGE_BODY_DESCRIPTOR = msg({
 	message:
-		'We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The app may confirm your age again later if your Apple or Google account still shares this with Fluxer.',
+		'We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer.',
 	comment:
-		'Body of the confirmation shown before removing the age confirmation from the Fluxer app for iPhone, iPad or Android. App Attest is an Apple product name and stays in English.',
+		'Body of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account. App Attest is an Apple product name and stays in English.',
 });
 const REMOVE_DESCRIPTOR = msg({
 	message: 'Remove',
 	comment:
-		'Button in the sensitive content settings, and its confirmation, that removes the age confirmation from the Fluxer app.',
+		'Button in the sensitive content settings, and in its dialog, that removes the age the Fluxer app sent from the Apple or Google account.',
 });
 const REMOVE_AGE_RANGE_FAILED_DESCRIPTOR = msg({
-	message: "We couldn't remove the age confirmation. Please try again.",
-	comment: 'Error shown when removing the age confirmation from the Fluxer app fails.',
+	message: "We couldn't remove the age we got from Apple or Google. Please try again.",
+	comment: 'Error shown when removing the age from the Apple or Google account fails.',
 });
 
 export const AgeRangeSection: React.FC = () => {

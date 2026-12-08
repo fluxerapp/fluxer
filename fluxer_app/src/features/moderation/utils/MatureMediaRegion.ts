@@ -22,12 +22,11 @@ export function blursMatureMediaForViewer(): boolean {
 	return isInMatureMediaBlurRegion();
 }
 
-export function isMatureMediaChannel(channelId: string | null | undefined): boolean {
+function isMatureMediaChannel(channelId: string | null | undefined): boolean {
 	if (!channelId) return false;
 	const requested = Channels.getChannel(channelId);
 	const channel = requested?.isThread() && requested.parentId ? Channels.getChannel(requested.parentId) : requested;
-	if (!channel) return false;
-	if (!channel.guildId) return getEffectiveChannelMatureContent(channel, null);
+	if (!channel?.guildId) return false;
 	const guild = Guilds.getGuild(channel.guildId);
 	if (!guild) return false;
 	return guild.nsfw || getEffectiveChannelMatureContent(channel, guild);

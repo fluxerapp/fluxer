@@ -6,7 +6,6 @@ import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {Attachment} from '@app/features/channel/components/embeds/attachments/Attachment';
 import {AttachmentMosaic} from '@app/features/channel/components/embeds/attachments/AttachmentMosaic';
 import {Embed} from '@app/features/channel/components/embeds/ChannelEmbed';
-import {MatureMediaBlurOverlay} from '@app/features/channel/components/embeds/MatureMediaBlurOverlay';
 import {GiftEmbed} from '@app/features/channel/components/GiftEmbed';
 import {InviteEmbed} from '@app/features/channel/components/InviteEmbed';
 import {getAttachmentRenderingState} from '@app/features/channel/components/MessageAttachmentStateUtils';
@@ -31,7 +30,6 @@ import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import * as InviteUtils from '@app/features/invite/utils/InviteUtils';
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
-import {useMatureMedia} from '@app/features/messaging/hooks/useMatureMedia';
 import {useMessageReactions as useMessageReactionsSnapshot} from '@app/features/messaging/hooks/useMessageReactionStore';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {extractEmbeddableCodeLinkContent} from '@app/features/messaging/utils/EmbeddableCodeLinkContent';
@@ -453,7 +451,6 @@ interface StickerItemProps {
 }
 
 const StickerItem = observer(({sticker, message, sourceChannel, handleDelete}: StickerItemProps) => {
-	const {shouldBlur, gateReason, canReveal, reveal} = useMatureMedia(false, message.channelId);
 	const {shouldAnimate, interactionHandlers} = useStickerAnimation({isAnimated: sticker.animated});
 	const {shouldAnimate: shouldAnimateInfoPreview} = useStickerAnimation({
 		isAnimated: sticker.animated,
@@ -510,22 +507,6 @@ const StickerItem = observer(({sticker, message, sourceChannel, handleDelete}: S
 	const handleCloseBottomSheet = useCallback(() => {
 		setIsBottomSheetOpen(false);
 	}, []);
-	if (shouldBlur) {
-		return (
-			<div
-				className={clsx(styles.stickerWrapper, styles.stickerHidden)}
-				data-message-sticker="true"
-				data-flx="channel.message-attachments.sticker-item.sticker-hidden"
-			>
-				<MatureMediaBlurOverlay
-					reason={gateReason}
-					canReveal={canReveal}
-					onReveal={reveal}
-					data-flx="channel.message-attachments.sticker-item.mature-media-blur-overlay"
-				/>
-			</div>
-		);
-	}
 	const stickerImage = (
 		<img
 			src={stickerUrl}

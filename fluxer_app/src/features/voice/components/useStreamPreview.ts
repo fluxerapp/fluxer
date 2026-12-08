@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Endpoints} from '@app/features/app/constants/Endpoints';
-import {shouldBlurMatureMediaForRegion} from '@app/features/moderation/utils/MatureMediaRegion';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
-import {parseStreamKey} from '@app/features/voice/components/StreamKeys';
 import {
 	STREAM_PREVIEW_CONTENT_TYPE_JPEG,
 	STREAM_PREVIEW_INITIAL_UPLOAD_INTERVAL_MS,
@@ -292,8 +290,7 @@ function startPreviewRecord(record: PreviewRecord): void {
 	scheduleNextPreviewFetch(record);
 }
 
-export function useStreamPreview(requested: boolean, streamKey: string): StreamPreviewState {
-	const enabled = requested && !shouldBlurMatureMediaForRegion(parseStreamKey(streamKey)?.channelId);
+export function useStreamPreview(enabled: boolean, streamKey: string): StreamPreviewState {
 	const [state, setState] = useState<StreamPreviewState>(() =>
 		enabled && streamKey ? getPreviewRecordState(getPreviewRecord(streamKey)) : INACTIVE_PREVIEW_STATE,
 	);

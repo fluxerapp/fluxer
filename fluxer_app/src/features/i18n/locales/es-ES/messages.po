@@ -23248,15 +23248,15 @@ msgstr "Filtro de contenido multimedia"
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Media in 18+ channels is blurred until you click it. Confirming your age once in the Fluxer app for iPhone, iPad or Android shows it without blur."
-msgstr "El contenido multimedia de los canales 18+ se ve desenfocado hasta que haces clic en él. Si confirmas tu edad una vez en la app de Fluxer para iPhone, iPad o Android, se muestra sin desenfoque."
+msgid "Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without blur."
+msgstr "El contenido multimedia de los canales 18+ se ve desenfocado hasta que haces clic en él. Si Apple o Google ya saben que eres adulto, puedes compartirlo una vez en los ajustes de la app de Fluxer para iPhone, iPad o Android y así ver el contenido multimedia sin desenfoque."
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Media in 18+ channels is blurred until you click it. Confirming your age once in the Fluxer app for iPhone, iPad or Android shows it without blur. <0>Learn more</0>"
-msgstr "El contenido multimedia de los canales 18+ se ve desenfocado hasta que haces clic en él. Si confirmas tu edad una vez en la app de Fluxer para iPhone, iPad o Android, se muestra sin desenfoque. <0>Más información</0>"
+msgid "Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without blur. <0>Learn more</0>"
+msgstr "El contenido multimedia de los canales 18+ se ve desenfocado hasta que haces clic en él. Si Apple o Google ya saben que eres adulto, puedes compartirlo una vez en los ajustes de la app de Fluxer para iPhone, iPad o Android y así ver el contenido multimedia sin desenfoque. <0>Más información</0>"
 
-#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android confirmed through the Apple or Google account that the person is an adult.
+#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android sent the age on the Apple or Google account and it says the person is an adult.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
 msgid "Media in 18+ channels shows without blur"
 msgstr "El contenido multimedia de los canales 18+ se muestra sin desenfoque"
@@ -30469,7 +30469,7 @@ msgstr "Recordar tamaño y posición de la ventana"
 #. Action label for removing the selected item from a list or relationship.
 #. Action label for removing the selected item from a list or relationship.
 #. Action label for removing the selected item from a list or relationship.
-#. Button in the sensitive content settings, and its confirmation, that removes the age confirmation from the Fluxer app.
+#. Button in the sensitive content settings, and in its dialog, that removes the age the Fluxer app sent from the Apple or Google account.
 #. Button label for removing the current webhook avatar image.
 #. Button or menu action label in the channel and chat message reactions sheet. Keep it concise. Keep the tone plain and specific.
 #. Button that clears the default reaction or deletes a tag in forum settings.
@@ -30717,10 +30717,10 @@ msgstr "Eliminar pegatina"
 msgid "Remove tag {tag}"
 msgstr "Quitar etiqueta {tag}"
 
-#. Title of the confirmation shown before removing the age confirmation that came from the Fluxer app for iPhone, iPad or Android.
+#. Title of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Remove the age confirmation?"
-msgstr "¿Quitar la confirmación de edad?"
+msgid "Remove the age we got from Apple or Google?"
+msgstr "¿Quitar la edad que hemos recibido de Apple o Google?"
 
 #. Error under the "Quote on the wall" field when the quote has invisible characters, text direction controls or stacked accent marks.
 #: src/features/premium/components/operator_pass/OperatorPassWallQuoteField.tsx
@@ -33662,16 +33662,9 @@ msgid "Sent"
 msgstr "Enviado"
 
 #. DM list row preview text when the most recent message has only attachments.
-#. Notification body for a message with a file in an 18+ channel. The file name and caption are not shown.
 #: src/features/channel/components/direct_message/DMListItem.tsx
-#: src/features/notification/utils/MessageNotificationPreview.ts
 msgid "Sent an attachment"
 msgstr "Adjunto enviado"
-
-#. Notification body for a message with an image, video, GIF or sticker in an 18+ channel. The media and its caption are not shown.
-#: src/features/notification/utils/MessageNotificationPreview.ts
-msgid "Sent an image"
-msgstr "Imagen enviada"
 
 #. Settings section label for gifts that were sent and not claimed yet.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
@@ -38048,6 +38041,11 @@ msgstr "El archivo se ha movido o eliminado."
 #: src/features/messaging/components/alerts/FileSizeTooLargeModal.tsx
 msgid "The file you're trying to upload exceeds the maximum size limit of {maxSizeFormatted}."
 msgstr "El archivo que intentas subir supera el límite de tamaño máximo de {maxSizeFormatted}."
+
+#. Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
+msgid "The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult. This doesn't change your date of birth."
+msgstr "La app de Fluxer nos ha enviado la edad que figura en tu cuenta de Apple o Google, y según ella eres adulto. Esto no cambia tu fecha de nacimiento."
 
 #. Setup wizard body explaining the push relay.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -43861,20 +43859,20 @@ msgstr "No hemos podido leer ese archivo CSS."
 msgid "We couldn't read this theme. It may be corrupted or invalid."
 msgstr "No hemos podido leer este tema. Puede que esté dañado o no sea válido."
 
-#. Error shown when removing the age confirmation from the Fluxer app fails.
+#. Error shown when removing the age from the Apple or Google account fails.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "We couldn't remove the age confirmation. Please try again."
-msgstr "No hemos podido quitar la confirmación de edad. Inténtalo de nuevo."
+msgid "We couldn't remove the age we got from Apple or Google. Please try again."
+msgstr "No hemos podido quitar la edad que hemos recibido de Apple o Google. Inténtalo de nuevo."
 
 #. Error message after saving a theme failed in Settings > Themes or the quick CSS editor window.
 #: src/features/theme_settings/utils/ThemeSettingsErrorModal.ts
 msgid "We couldn't save that theme."
 msgstr "No hemos podido guardar ese tema."
 
-#. Body of the confirmation shown before removing the age confirmation from the Fluxer app for iPhone, iPad or Android. App Attest is an Apple product name and stays in English.
+#. Body of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account. App Attest is an Apple product name and stays in English.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The app may confirm your age again later if your Apple or Google account still shares this with Fluxer."
-msgstr "Eliminamos lo que ha compartido tu cuenta de Apple o Google, el momento en que lo recibimos y las claves de App Attest de tus dispositivos Apple. El contenido multimedia de los canales 18+ puede volver a verse desenfocado hasta que hagas clic en él. La app puede volver a confirmar tu edad más adelante si tu cuenta de Apple o Google sigue compartiendo esto con Fluxer."
+msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer."
+msgstr "Eliminamos lo que ha compartido tu cuenta de Apple o Google, el momento en que lo recibimos y las claves de App Attest de tus dispositivos Apple. El contenido multimedia de los canales 18+ puede volver a verse desenfocado hasta que hagas clic en él. La app de Fluxer puede volver a enviar la edad más adelante si tu cuenta de Apple o Google sigue compartiéndola con Fluxer."
 
 #. Modal body for existing-subscription block. Directs the user to the billing portal and addresses the just-paid race case. Keep plain and reassuring.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
@@ -46052,11 +46050,6 @@ msgstr "No se ha podido completar tu acción porque ha sido marcada por nuestros
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "Your answers"
 msgstr "Tus respuestas"
-
-#. Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Your Apple or Google account confirmed in the Fluxer app that you're an adult. This doesn't change your date of birth."
-msgstr "Tu cuenta de Apple o Google ha confirmado en la app de Fluxer que eres adulto. Esto no cambia tu fecha de nacimiento."
 
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Your application is pending review. You can still update your listing details or withdraw the application."

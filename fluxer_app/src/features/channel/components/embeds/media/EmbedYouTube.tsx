@@ -3,10 +3,8 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {YOUTUBE_PROVIDER_NAME} from '@app/features/app/config/I18nDisplayConstants';
 import {forgetRestoredImageSource, wasShownBeforeRestart} from '@app/features/boot_state/BootViewport';
-import {MatureMediaBlurOverlay} from '@app/features/channel/components/embeds/MatureMediaBlurOverlay';
 import styles from '@app/features/channel/components/embeds/media/EmbedYouTube.module.css';
 import {OverlayActionButton, OverlayPlayButton} from '@app/features/channel/components/embeds/media/MediaButtons';
-import {useMatureMedia} from '@app/features/messaging/hooks/useMatureMedia';
 import {useNearViewport} from '@app/features/messaging/hooks/useNearViewport';
 import ActiveIframeEmbed from '@app/features/messaging/state/ActiveIframeEmbed';
 import {openExternalUrlWithWarning} from '@app/features/messaging/utils/ExternalLinkUtils';
@@ -115,7 +113,6 @@ const youtubeCalculator = createCalculator({
 
 interface EmbedYouTubeProps {
 	embed: MessageEmbed;
-	channelId: string;
 	width?: number;
 }
 
@@ -212,16 +209,12 @@ const Thumbnail: FC<ThumbnailProps> = observer(
 		);
 	},
 );
-export const EmbedYouTube: FC<EmbedYouTubeProps> = observer(({embed, channelId, width}) => {
+export const EmbedYouTube: FC<EmbedYouTubeProps> = observer(({embed, width = YOUTUBE_CONFIG.DEFAULT_WIDTH}) => {
 	const {i18n} = useLingui();
 	const embedId = useId();
 	const hasInteracted = ActiveIframeEmbed.isActive(embedId);
 	const posterSrc = embed.thumbnail?.proxy_url || '';
-	const {shouldBlur, gateReason, canReveal, reveal} = useMatureMedia(false, channelId);
-	const {ref: visibilityRef, isNearViewport: isNearViewportRaw} = useNearViewport<HTMLDivElement>({
-		rememberKey: posterSrc,
-	});
-	const isNearViewport = isNearViewportRaw && !shouldBlur;
+	const {ref: visibilityRef, isNearViewport} = useNearViewport<HTMLDivElement>({rememberKey: posterSrc});
 	const [posterCacheAtMount] = useState(() => ({src: posterSrc, cached: isPosterCached(posterSrc)}));
 	const posterCachedOnMount = posterCacheAtMount.src === posterSrc && posterCacheAtMount.cached;
 	const [loadedPosterSrc, setLoadedPosterSrc] = useState<string | null>(() => {
@@ -276,44 +269,11 @@ export const EmbedYouTube: FC<EmbedYouTubeProps> = observer(({embed, channelId, 
 	const {style: containerStyle, dimensions} = youtubeCalculator.calculate(
 		{width: videoWidth, height: videoHeight},
 		{
-			maxWidth: width ?? YOUTUBE_CONFIG.DEFAULT_WIDTH,
+			maxWidth: width,
 			maxHeight: videoHeight > videoWidth ? EMBED_TALL_MAX_HEIGHT : EMBED_MAX_HEIGHT,
 		},
 	);
 	const aspectRatio = mediaAspectRatioValue(dimensions);
-	if (shouldBlur) {
-		return (
-			<div
-				ref={visibilityRef}
-				className={styles.container}
-				style={{
-					...containerStyle,
-					width: remFromPx(dimensions.width),
-					aspectRatio,
-					maxWidth: '100%',
-				}}
-				data-flx="channel.embeds.media.embed-you-tube.container--blurred"
-			>
-				<div className={styles.thumbnail} data-flx="channel.embeds.media.embed-you-tube.thumbnail--blurred">
-					{thumbHashUrl && (
-						<img
-							src={thumbHashUrl}
-							alt=""
-							aria-hidden={true}
-							className={styles.thumbnailPlaceholder}
-							data-flx="channel.embeds.media.embed-you-tube.thumbnail-placeholder--blurred"
-						/>
-					)}
-					<MatureMediaBlurOverlay
-						reason={gateReason}
-						canReveal={canReveal}
-						onReveal={reveal}
-						data-flx="channel.embeds.media.embed-you-tube.mature-media-blur-overlay"
-					/>
-				</div>
-			</div>
-		);
-	}
 	if (!hasInteracted) {
 		return (
 			<div

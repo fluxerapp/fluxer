@@ -345,8 +345,9 @@ export const SensitiveContentTabContent: React.FC = observer(() => {
 				>
 					{matureContentHelpUrl ? (
 						<Trans comment="Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.">
-							Media in 18+ channels is blurred until you click it. Confirming your age once in the Fluxer app for
-							iPhone, iPad or Android shows it without blur.{' '}
+							Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you
+							can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without
+							blur.{' '}
 							<ExternalLink
 								href={matureContentHelpUrl}
 								data-flx="user.privacy-safety-tab.sensitive-content-tab.sensitive-content-tab-content.media-blur-note-link"
@@ -356,8 +357,9 @@ export const SensitiveContentTabContent: React.FC = observer(() => {
 						</Trans>
 					) : (
 						<Trans comment="Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.">
-							Media in 18+ channels is blurred until you click it. Confirming your age once in the Fluxer app for
-							iPhone, iPad or Android shows it without blur.
+							Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you
+							can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without
+							blur.
 						</Trans>
 					)}
 				</p>
