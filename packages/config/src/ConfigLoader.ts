@@ -14,6 +14,7 @@ import {
 } from '@fluxer/config/src/EndpointDerivation';
 import {
 	ACCOUNT_IDENTITY_MODE_NAMES,
+	ADMIN_ACCESS_MODE_NAMES,
 	CACHE_PURGE_ADAPTER_NAMES,
 	KV_MODE_NAMES,
 	type MasterConfig,
@@ -150,6 +151,9 @@ function defaultConfig(): MasterConfig {
 				app_origin_aliases: [],
 				discovery_public_endpoint: '',
 				discovery_transport_endpoint: '',
+				admin_access: {
+					session_tokens: 'allow',
+				},
 				storage_change_feed: {
 					enabled: false,
 					stream: 'STORAGE_CHANGES',
@@ -900,6 +904,11 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	}
 	assertOneOf(config.integrations.search.engine, ['elasticsearch', 'meilisearch', 'none'], 'FLUXER_SEARCH_ENGINE');
 	assertOneOf(config.integrations.cache_purge.adapter, CACHE_PURGE_ADAPTER_NAMES, 'FLUXER_CACHE_PURGE_ADAPTER');
+	assertOneOf(
+		config.services.api.admin_access.session_tokens,
+		ADMIN_ACCESS_MODE_NAMES,
+		'FLUXER_API_ADMIN_SESSION_TOKENS',
+	);
 	if (config.instance.tag_style !== null) {
 		assertOneOf(config.instance.tag_style, TAG_STYLE_NAMES, 'FLUXER_TAG_STYLE');
 	}

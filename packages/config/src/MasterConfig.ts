@@ -11,6 +11,8 @@ type StorageBackendName = (typeof STORAGE_BACKEND_NAMES)[number];
 type PublicScheme = 'http' | 'https';
 export const CACHE_PURGE_ADAPTER_NAMES = ['none', 'http', 'controller'] as const;
 export type CachePurgeAdapterName = (typeof CACHE_PURGE_ADAPTER_NAMES)[number];
+export const ADMIN_ACCESS_MODE_NAMES = ['allow', 'log', 'refuse'] as const;
+export type AdminAccessMode = (typeof ADMIN_ACCESS_MODE_NAMES)[number];
 export const STORE_PRODUCT_SLOT_NAMES = ['monthly', 'yearly', 'gift_1_month', 'gift_6_month', 'gift_1_year'] as const;
 export type StoreProductSlotName = (typeof STORE_PRODUCT_SLOT_NAMES)[number];
 export const ACCOUNT_IDENTITY_MODE_NAMES = ['email', 'username'] as const;
@@ -156,6 +158,9 @@ export interface MasterConfig {
 			app_origin_aliases: Array<string>;
 			discovery_public_endpoint: string;
 			discovery_transport_endpoint: string;
+			admin_access: {
+				session_tokens: AdminAccessMode;
+			};
 			worker?: {
 				mode?: 'all_lanes' | 'single_lane' | 'single_task';
 				lane?: 'realtime' | 'unfurl' | 'lifecycle' | 'batch' | 'crosspost' | 'email';

@@ -2,6 +2,7 @@
 
 import {createHash} from 'node:crypto';
 import type {ApiContext} from '@app/api/ApiContext';
+import {adminAuthorizationCodeRefused} from '@app/api/admin/AdminAccessGate';
 import {type ApplicationID, createApplicationID, type UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {
@@ -135,6 +136,9 @@ export class OAuth2Service {
 		}
 		const application = await this.applications.getApplication(parsedClientId);
 		if (!application) {
+			throw new InvalidClientError();
+		}
+		if (application.applicationId === ADMIN_APPLICATION_ID && adminAuthorizationCodeRefused(params.userId, 'consent')) {
 			throw new InvalidClientError();
 		}
 		validateCodeChallenge(params.codeChallenge, params.codeChallengeMethod);
@@ -365,6 +369,12 @@ export class OAuth2Service {
 				throw new InvalidGrantError();
 			}
 			if (!(await this.findActiveUser(authCode.userId))) {
+				throw new InvalidGrantError();
+			}
+			if (
+				authCode.applicationId === ADMIN_APPLICATION_ID &&
+				adminAuthorizationCodeRefused(authCode.userId, 'exchange')
+			) {
 				throw new InvalidGrantError();
 			}
 			const res = await this.issueTokens({
