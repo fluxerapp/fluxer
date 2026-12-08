@@ -117,7 +117,7 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 	ctx.set('oauthBearerScopes', undefined);
 	ctx.set('authToken', undefined);
 	ctx.set('adminApiKeyId', null);
-	if (isOperatorRequest(ctx.req.raw)) {
+	if (isOperatorRequest(ctx)) {
 		if (isOperatorPath(path)) {
 			const operator = await ctx.get('apiContext').services.users.findUnique(SYSTEM_USER_ID);
 			if (operator) {

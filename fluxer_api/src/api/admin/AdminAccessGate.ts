@@ -21,12 +21,12 @@ function countAdminRequest(tokenType: string, port: AdminRequestPort, outcome: A
 	adminRequestsTotal.inc(`token_type="${tokenType}",port="${port}",outcome="${outcome}"`);
 }
 
-function requestPort(request: Request): AdminRequestPort {
-	return isOperatorRequest(request) ? 'operator' : 'public';
+function requestPort(ctx: Context<HonoEnv>): AdminRequestPort {
+	return isOperatorRequest(ctx) ? 'operator' : 'public';
 }
 
 export function checkAdminSessionToken(ctx: Context<HonoEnv>, userId: UserID, tokenType: string): void {
-	const port = requestPort(ctx.req.raw);
+	const port = requestPort(ctx);
 	const mode = tokenType === 'session' ? Config.adminAccess.sessionTokens : 'allow';
 	if (mode === 'allow') {
 		countAdminRequest(tokenType, port, 'allowed');
