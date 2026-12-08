@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/core/clock
-import fluxer_gateway/core/id.{type UserId}
+import fluxer_gateway/core/id.{type ChannelId, type UserId}
 import fluxer_gateway/core/member
 import fluxer_gateway/core/permissions.{type Permissions}
 import fluxer_gateway/core/snowflake
@@ -31,6 +31,80 @@ pub fn thread_permissions(
   user: UserId,
   entry: Thread,
 ) -> Permissions {
+  case known_parent(ctx, entry) {
+    None -> permissions.none()
+    Some(parent) ->
+      granted(
+        ctx,
+        user,
+        parent,
+        thread.is_private(entry),
+        is_thread_member(threads, entry, user),
+        timed_out(ctx, user),
+      )
+  }
+}
+
+pub fn visible(
+  threads: ThreadStore,
+  ctx: Context,
+  user: UserId,
+  items: List(a),
+  thread_of: fn(a) -> Thread,
+) -> List(a) {
+  let timed_out = timed_out(ctx, user)
+  let #(kept, _) =
+    list.fold(items, #([], dict.new()), fn(acc, item) {
+      let #(kept, seen) = acc
+      let entry = thread_of(item)
+      case known_parent(ctx, entry) {
+        None -> acc
+        Some(parent) -> {
+          let key = #(
+            parent,
+            thread.is_private(entry),
+            is_thread_member(threads, entry, user),
+          )
+          let #(allowed, seen) = case dict.get(seen, key) {
+            Ok(found) -> #(found, seen)
+            Error(Nil) -> {
+              let found =
+                granted(ctx, user, key.0, key.1, key.2, timed_out)
+                |> permissions.has(permissions.ViewChannel)
+              #(found, dict.insert(seen, key, found))
+            }
+          }
+          case allowed {
+            True -> #([item, ..kept], seen)
+            False -> #(kept, seen)
+          }
+        }
+      }
+    })
+  list.reverse(kept)
+}
+
+pub fn sees_all(
+  ctx: Context,
+  user: UserId,
+  classes: List(#(Option(ChannelId), Bool)),
+) -> Bool {
+  let timed_out = timed_out(ctx, user)
+  list.all(classes, fn(class) {
+    case class.0 {
+      Some(parent) ->
+        case ctx.channel(parent) {
+          Some(_) ->
+            granted(ctx, user, parent, class.1, False, timed_out)
+            |> permissions.has(permissions.ViewChannel)
+          None -> False
+        }
+      None -> False
+    }
+  })
+}
+
+fn known_parent(ctx: Context, entry: Thread) -> Option(ChannelId) {
   let parent = case thread.parent(entry) {
     Some(parent) ->
       case ctx.channel(parent) {
@@ -40,26 +114,29 @@ pub fn thread_permissions(
     None -> None
   }
   case parent {
-    None -> {
-      metrics.unknown_parent()
-      permissions.none()
-    }
-    Some(parent) -> {
-      let timed_out = case ctx.member(user) {
-        Some(found) -> member.is_timed_out(found, now_ms: clock.system_ms())
-        None -> False
-      }
-      perms.thread_permissions(
-        ctx.reader,
-        user,
-        parent,
-        thread.is_private(entry),
-        is_thread_member(threads, entry, user),
-        timed_out,
-      )
-      |> result.unwrap(permissions.none())
-    }
+    None -> metrics.unknown_parent()
+    Some(_) -> Nil
   }
+  parent
+}
+
+fn timed_out(ctx: Context, user: UserId) -> Bool {
+  case ctx.member(user) {
+    Some(found) -> member.is_timed_out(found, now_ms: clock.system_ms())
+    None -> False
+  }
+}
+
+fn granted(
+  ctx: Context,
+  user: UserId,
+  parent: ChannelId,
+  private: Bool,
+  joined: Bool,
+  timed_out: Bool,
+) -> Permissions {
+  perms.thread_permissions(ctx.reader, user, parent, private, joined, timed_out)
+  |> result.unwrap(permissions.none())
 }
 
 fn is_thread_member(threads: ThreadStore, entry: Thread, user: UserId) -> Bool {
