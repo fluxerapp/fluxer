@@ -127,7 +127,7 @@ pub fn zstd_close_frame_is_plain_test_() {
 
 fn padded_heartbeat(size: Int) -> BitArray {
   let prefix = "{\"op\":1,\"d\":null,\"x\":\""
-  let pad = size - string.byte_size(prefix) - 2
+  let pad = size - string.code_unit_size(prefix) - 2
   bit_array.from_string(prefix <> string.repeat("a", pad) <> "\"}")
 }
 

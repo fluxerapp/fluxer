@@ -130,7 +130,7 @@ pub fn new_session_id() -> SessionId {
 }
 
 pub fn session_id_from_string(text: String) -> Result(SessionId, Nil) {
-  case string.byte_size(text) {
+  case string.code_unit_size(text) {
     32 -> Ok(SessionId(text))
     _ -> Error(Nil)
   }

@@ -47,7 +47,7 @@ pub fn size(buffer: ReplayBuffer) -> Int {
 
 fn entry_bytes(entry: Entry) -> Int {
   raw_json.byte_size(entry.payload)
-  + string.byte_size(entry.event)
+  + string.code_unit_size(entry.event)
   + entry_overhead_bytes
 }
 

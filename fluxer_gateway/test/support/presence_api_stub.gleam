@@ -110,7 +110,7 @@ fn serve(
           connection,
           bit_array.from_string(
             "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: "
-            <> int.to_string(string.byte_size(reply))
+            <> int.to_string(string.code_unit_size(reply))
             <> "\r\n\r\n"
             <> reply,
           ),
@@ -141,7 +141,7 @@ fn parse(buffer: BitArray) -> Result(#(String, BitArray), Nil) {
       }
     })
     |> result.unwrap(0)
-  case string.byte_size(rest) >= length {
+  case string.code_unit_size(rest) >= length {
     True -> {
       let body = string.slice(rest, 0, length)
       let left = string.drop_start(rest, string.length(body))

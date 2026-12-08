@@ -159,7 +159,7 @@ fn serve(
             "HTTP/1.1 "
             <> int.to_string(reply.status)
             <> " X\r\ncontent-type: application/json\r\ncontent-length: "
-            <> int.to_string(string.byte_size(reply.body))
+            <> int.to_string(string.code_unit_size(reply.body))
             <> "\r\n\r\n"
           case
             glisten.send(connection, bytes_tree.from_string(head <> reply.body))
@@ -187,7 +187,7 @@ fn complete_body(buffer: BitArray) -> Result(String, Nil) {
       }
     })
     |> result.unwrap(0)
-  case string.byte_size(body) >= length {
+  case string.code_unit_size(body) >= length {
     True -> Ok(body)
     False -> Error(Nil)
   }

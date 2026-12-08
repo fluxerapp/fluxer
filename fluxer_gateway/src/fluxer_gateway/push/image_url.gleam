@@ -21,7 +21,7 @@ pub fn extract(data: MessageData) -> Option(String) {
   first_safe(option.values(data.attachments), own)
   |> option.lazy_or(fn() { first_embed_url(option.values(data.embeds), own) })
   |> option.then(fn(text) {
-    case string.byte_size(text) <= max_image_url_bytes {
+    case string.code_unit_size(text) <= max_image_url_bytes {
       True -> Some(text)
       False -> None
     }

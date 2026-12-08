@@ -92,7 +92,7 @@ fn split_authority(rest: String) -> #(String, String) {
     }
   })
   |> list.fold(#(rest, ""), fn(best, candidate) {
-    case string.byte_size(candidate.0) < string.byte_size(best.0) {
+    case string.code_unit_size(candidate.0) < string.code_unit_size(best.0) {
       True -> candidate
       False -> best
     }

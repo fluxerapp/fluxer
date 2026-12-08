@@ -21,17 +21,17 @@ license = "AGPL-3.0-or-later"
 [workspace.dependencies]
 rustler = { version = "=0.39.0", default-features = false, features = ["nif_version_2_15"] }
 criterion = { version = "=0.8.2", default-features = false, features = ["cargo_bench_support"] }
-proptest = { version = "=1.11.0", default-features = false, features = ["std", "bit-set"] }
-zstd-safe = { version = "=8.2.0", features = ["experimental"] }
-arc-swap = "=1.9.3"
-bitflags = "=2.11.1"
+proptest = { version = "=1.12.0", default-features = false, features = ["std", "bit-set"] }
+zstd-safe = { version = "=8.4.0", features = ["experimental"] }
+arc-swap = "=1.9.5"
+bitflags = "=2.13.2"
 foldhash = { version = "=0.2.0", default-features = false, features = ["std"] }
-hashbrown = { version = "=0.16.1", default-features = false }
-smallvec = { version = "=1.15.1", features = ["union", "const_generics"] }
-serde = { version = "=1.0.228", features = ["derive"] }
+hashbrown = { version = "=0.17.2", default-features = false }
+smallvec = { version = "=1.16.6", features = ["union", "const_generics"] }
+serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.157"
-itoa = "=1.0.18"
-memchr = "=2.8.3"
+itoa = "=1.0.19"
+memchr = "=2.8.4"
 fluxer_markdown_parser = { path = "../../packages/markdown_parser/rust" }
 perm_core = { path = "crates/perm_core" }
 perm_nif = { path = "crates/perm_nif" }

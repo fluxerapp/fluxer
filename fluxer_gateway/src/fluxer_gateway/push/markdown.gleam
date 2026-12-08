@@ -33,7 +33,7 @@ fn render_nif(
 ) -> Result(String, Dynamic)
 
 pub fn preview(content: String, context: PreviewContext) -> String {
-  case string.byte_size(content) <= max_content_bytes {
+  case string.code_unit_size(content) <= max_content_bytes {
     False -> strip_to_safe(content)
     True ->
       render_nif(content, native(context))

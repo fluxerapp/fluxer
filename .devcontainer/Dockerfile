@@ -1,6 +1,6 @@
 FROM chrislusf/seaweedfs:4.47 AS seaweedfs
 
-FROM erlang:28.5.0.8
+FROM erlang:29.1.3
 
 ARG USERNAME=vscode
 ARG USER_UID=1000
