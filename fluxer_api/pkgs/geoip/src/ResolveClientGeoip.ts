@@ -13,8 +13,9 @@ export async function resolveClientGeoip(
 		regionCode: null,
 		latitude: null,
 		longitude: null,
-		ageRestrictedGeos: agePolicy.restricted,
+		ageRestrictedGeos: [],
 		ageBlockedGeos: [],
+		ageBlurGeos: agePolicy.restricted,
 	};
 	if (!ip) {
 		return response;

@@ -75,7 +75,7 @@ import {
 	Permissions,
 	SENDABLE_MESSAGE_FLAGS,
 } from '@fluxer/constants/src/ChannelConstants';
-import {GuildNSFWLevel, GuildOperations} from '@fluxer/constants/src/GuildConstants';
+import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
 import {threadWriteBlock} from '@fluxer/constants/src/ThreadPermissionUtils';
 import {DELETED_USER_ID, UserFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
@@ -761,12 +761,11 @@ export class MessageSendService {
 								})
 							: referenceContext.messageSnapshots;
 					if (isForwardMessage && messageSnapshots && this.snapshotsContainNsfwContent(messageSnapshots)) {
-						const guildNsfw = guild != null && guild.nsfw_level === GuildNSFWLevel.AGE_RESTRICTED;
 						const scopeChannel = authChannel.thread?.parent ?? channel;
 						const destAllowsNsfw =
-							guildNsfw ||
-							scopeChannel.isNsfw ||
-							(guild != null && (await this.deps.persistenceService.isNsfwThroughCategory(scopeChannel)));
+							guild != null
+								? await this.deps.persistenceService.isEffectivelyNsfw(scopeChannel, guild)
+								: scopeChannel.isNsfw;
 						if (!destAllowsNsfw) {
 							throw new NsfwContentAgeRestrictedError();
 						}

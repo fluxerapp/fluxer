@@ -18528,7 +18528,7 @@
 					}
 				},
 				"summary": "Remove the stored age range",
-				"description": "Removes the stored age range with the time it was received. After that, mature content is locked again in regions where a date of birth typed in is not enough for mature content. The date of birth and settings do not change. When no age range is stored, the request still succeeds. Returns the updated user.",
+				"description": "Removes the stored age range with the time it was received. After that, media in 18+ channels is blurred by default again in regions where that applies. The date of birth and settings do not change. When no age range is stored, the request still succeeds. Returns the updated user.",
 				"security": [{"sessionToken": []}]
 			},
 			"post": {
@@ -29929,7 +29929,7 @@
 						"description": "Information about a pending bulk message deletion request. Only populated when the legacy delayed-deletion flow is in progress; the new immediate-deletion flow does not surface a pending state here."
 					},
 					"mature_content_unlocked": {
-						"description": "Whether mature content is unlocked for the account in regions where a date of birth typed in is not enough for mature content. It is true when the account unlocked mature content in the iOS or Android app, when staff set it, or when the account already had mature content unlocked before. The app unlock never applies on a self-hosted instance",
+						"description": "Whether media in 18+ channels shows without blur for the account in regions where it is blurred by default. It is true when the iOS or Android app confirmed the account's age, when staff set it, or when the account already had it before. The app confirmation never applies on a self-hosted instance",
 						"type": "boolean"
 					},
 					"terms_agreed_at": {
@@ -29962,7 +29962,7 @@
 						"type": "boolean"
 					},
 					"has_age_range": {
-						"description": "Whether the account unlocked mature content in the iOS or Android app, where the Apple or Google account confirmed that the person is an adult. What the account shared is not included",
+						"description": "Whether the iOS or Android app confirmed through the Apple or Google account that the person is an adult. What the account shared is not included",
 						"type": "boolean"
 					},
 					"profile_restricted": {
@@ -33637,7 +33637,7 @@
 						"description": "Information about a pending bulk message deletion request. Only populated when the legacy delayed-deletion flow is in progress; the new immediate-deletion flow does not surface a pending state here."
 					},
 					"mature_content_unlocked": {
-						"description": "Whether mature content is unlocked for the account in regions where a date of birth typed in is not enough for mature content. It is true when the account unlocked mature content in the iOS or Android app, when staff set it, or when the account already had mature content unlocked before. The app unlock never applies on a self-hosted instance",
+						"description": "Whether media in 18+ channels shows without blur for the account in regions where it is blurred by default. It is true when the iOS or Android app confirmed the account's age, when staff set it, or when the account already had it before. The app confirmation never applies on a self-hosted instance",
 						"type": "boolean"
 					},
 					"terms_agreed_at": {
@@ -33670,7 +33670,7 @@
 						"type": "boolean"
 					},
 					"has_age_range": {
-						"description": "Whether the account unlocked mature content in the iOS or Android app, where the Apple or Google account confirmed that the person is an adult. What the account shared is not included",
+						"description": "Whether the iOS or Android app confirmed through the Apple or Google account that the person is an adult. What the account shared is not included",
 						"type": "boolean"
 					},
 					"profile_restricted": {
@@ -36325,15 +36325,28 @@
 					"ageRestrictedGeos": {
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/GeoEntry"},
-						"description": "Locations where a date of birth typed in is not enough for mature content"
+						"description": "Always empty. Kept for older apps"
 					},
 					"ageBlockedGeos": {
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/GeoEntry"},
-						"description": "Locations where mature content is unavailable"
+						"description": "Always empty. Kept for older apps"
+					},
+					"ageBlurGeos": {
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/GeoEntry"},
+						"description": "Locations where 18+ media is blurred by default for people who have not confirmed their age"
 					}
 				},
-				"required": ["countryCode", "regionCode", "latitude", "longitude", "ageRestrictedGeos", "ageBlockedGeos"],
+				"required": [
+					"countryCode",
+					"regionCode",
+					"latitude",
+					"longitude",
+					"ageRestrictedGeos",
+					"ageBlockedGeos",
+					"ageBlurGeos"
+				],
 				"additionalProperties": false
 			},
 			"GuildVisitStartResponse": {
@@ -41724,7 +41737,7 @@
 						"type": ["string", "null"]
 					},
 					"action": {
-						"description": "Whether the region restricts or blocks access",
+						"description": "`restrict` when media in 18+ channels is blurred by default. `block` is never sent and is kept for older apps",
 						"$ref": "#/components/schemas/InstanceAgePolicyActionSchema"
 					}
 				},
