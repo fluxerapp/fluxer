@@ -4,8 +4,9 @@ import Authentication from '@app/features/auth/state/Authentication';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
-import AppStorage from '@app/features/platform/state/PersistentStorage';
 import Sound from '@app/features/ui/state/Sound';
+import {getAppZoomViewportSize} from '@app/features/ui/utils/AppZoomUtils';
+import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
@@ -15,18 +16,16 @@ import {
 	selectIncomingCallManagerModel,
 	transitionIncomingCallManagerSnapshot,
 } from '@app/features/voice/components/IncomingCallManagerStateMachine';
-import {
-	INCOMING_CALL_OVERLAY_HEIGHT,
-	INCOMING_CALL_OVERLAY_STORAGE_KEY,
-	INCOMING_CALL_OVERLAY_WIDTH,
-} from '@app/features/voice/components/IncomingCallOverlayConstants';
+import {resolveIncomingCallMode} from '@app/features/voice/components/IncomingCallPlacement';
 import {useIncomingCallPortalRoot} from '@app/features/voice/components/IncomingCallPortal';
 import {IncomingCallUI} from '@app/features/voice/components/IncomingCallUI';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import CallInitiator from '@app/features/voice/state/CallInitiator';
 import CallState from '@app/features/voice/state/CallState';
 import MockIncomingCall from '@app/features/voice/state/MockIncomingCall';
+import PresentedIncomingCall from '@app/features/voice/state/PresentedIncomingCall';
 import {areOrderedStringArraysEqual} from '@app/features/voice/utils/StringArrayUtils';
+import {ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {AnimatePresence} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
@@ -39,43 +38,6 @@ interface PopoutModel {
 	initiatorUserId: string | null;
 	mockChannel?: Channel;
 	mockInitiator?: User;
-}
-
-interface Position {
-	x: number;
-	y: number;
-}
-
-interface WindowSize {
-	width: number;
-	height: number;
-}
-
-function clampNumber(value: number, min: number, max: number): number {
-	return Math.min(Math.max(value, min), max);
-}
-
-function getWindowSize(): WindowSize {
-	return {
-		width: window.innerWidth,
-		height: window.innerHeight,
-	};
-}
-
-function getCenterPosition(windowSize: WindowSize): Position {
-	return {
-		x: Math.max(0, windowSize.width / 2 - INCOMING_CALL_OVERLAY_WIDTH / 2),
-		y: Math.max(0, windowSize.height / 2 - INCOMING_CALL_OVERLAY_HEIGHT / 2),
-	};
-}
-
-function clampPositionToWindow(position: Position, windowSize: WindowSize): Position {
-	const maxX = Math.max(0, windowSize.width - INCOMING_CALL_OVERLAY_WIDTH);
-	const maxY = Math.max(0, windowSize.height - INCOMING_CALL_OVERLAY_HEIGHT);
-	return {
-		x: clampNumber(position.x, 0, maxX),
-		y: clampNumber(position.y, 0, maxY),
-	};
 }
 
 function useStableStringArray(value: Array<string>): Array<string> {
@@ -102,6 +64,13 @@ function resolveInitiatorUserId(
 	return null;
 }
 
+function isVideoCall(channelId: string, currentUserId: string | null): boolean {
+	const voiceStates = VoiceRuntime.getAllVoiceStatesInChannel(ME, channelId);
+	return Object.values(voiceStates).some(
+		(voiceState) => voiceState.user_id !== currentUserId && voiceState.self_video === true,
+	);
+}
+
 export const IncomingCallManager: React.FC = observer(function IncomingCallManager() {
 	useVoiceRuntimeVersion();
 	const calls = CallState.getActiveCalls();
@@ -109,12 +78,13 @@ export const IncomingCallManager: React.FC = observer(function IncomingCallManag
 	const portalRoot = useIncomingCallPortalRoot();
 	const currentUserId = Authentication.currentUserId;
 	const [managerSnapshot, setManagerSnapshot] = useState(createIncomingCallManagerSnapshot);
-	const [windowSize, setWindowSize] = useState<WindowSize>(() => getWindowSize());
-	const [basePosition, setBasePosition] = useState<Position>(() => {
-		const stored = AppStorage.getJSON<Position>(INCOMING_CALL_OVERLAY_STORAGE_KEY);
-		if (stored?.x != null && stored?.y != null) return stored;
-		return getCenterPosition(getWindowSize());
-	});
+	const [viewport, setViewport] = useState(getAppZoomViewportSize);
+	useEffect(() => {
+		const handleResize = () => setViewport(getAppZoomViewportSize());
+		window.addEventListener('resize', handleResize);
+		return () => window.removeEventListener('resize', handleResize);
+	}, []);
+	const mode = resolveIncomingCallMode(viewport, isMobileExperienceEnabled());
 	const isInCurrentCall = useCallback(
 		(channelId: string) => VoiceRuntime.connected && VoiceRuntime.channelId === channelId,
 		[],
@@ -179,17 +149,6 @@ export const IncomingCallManager: React.FC = observer(function IncomingCallManag
 		);
 	}, [hasRingingCalls, stableIncomingCallIds, isVoiceConnected, isVoiceConnecting]);
 	const managerModel = selectIncomingCallManagerModel(managerSnapshot);
-	useEffect(() => {
-		const handleResize = () => setWindowSize(getWindowSize());
-		window.addEventListener('resize', handleResize);
-		return () => window.removeEventListener('resize', handleResize);
-	}, []);
-	useEffect(() => {
-		const clamped = clampPositionToWindow(basePosition, windowSize);
-		if (clamped.x !== basePosition.x || clamped.y !== basePosition.y) {
-			setBasePosition(clamped);
-		}
-	}, [basePosition, windowSize]);
 	const incomingCallActive = Sound.isIncomingCallActive();
 	const incomingRingEnabled = Sound.isSoundTypeEnabled(SoundType.IncomingRing);
 	useEffect(() => {
@@ -205,12 +164,6 @@ export const IncomingCallManager: React.FC = observer(function IncomingCallManag
 		}
 	}, [managerModel.shouldPlayIncomingRing, incomingRingEnabled, incomingCallActive]);
 	useEffect(() => () => Sound.stopIncomingRing(), []);
-	const maxOverlayX = Math.max(0, windowSize.width - INCOMING_CALL_OVERLAY_WIDTH);
-	const maxOverlayY = Math.max(0, windowSize.height - INCOMING_CALL_OVERLAY_HEIGHT);
-	const clampedBasePosition = useMemo(
-		() => clampPositionToWindow(basePosition, windowSize),
-		[basePosition, windowSize],
-	);
 	const handleAccept = useCallback((channelId: string) => {
 		if (MockIncomingCall.isMockCall(channelId)) {
 			MockIncomingCall.clearMockCall();
@@ -218,7 +171,7 @@ export const IncomingCallManager: React.FC = observer(function IncomingCallManag
 		}
 		CallCommands.joinCall(channelId);
 	}, []);
-	const handleReject = useCallback((channelId: string) => {
+	const handleDecline = useCallback((channelId: string) => {
 		if (MockIncomingCall.isMockCall(channelId)) {
 			MockIncomingCall.clearMockCall();
 			return;
@@ -232,61 +185,43 @@ export const IncomingCallManager: React.FC = observer(function IncomingCallManag
 		}
 		CallCommands.ignoreCall(channelId);
 	}, []);
-	const handleDragEnd = useCallback(
-		(x: number, y: number) => {
-			const clamped = clampPositionToWindow({x, y}, windowSize);
-			setBasePosition(clamped);
-			AppStorage.setJSON(INCOMING_CALL_OVERLAY_STORAGE_KEY, clamped);
-		},
-		[windowSize],
-	);
-	const renderedCalls = useMemo(() => {
+	const activeModel = useMemo(() => {
 		const modelsById = new Map(popoutModels.map((m) => [m.channelId, m]));
 		const activeCallId = managerModel.callQueue.find((channelId) => modelsById.has(channelId));
-		if (!activeCallId) return [];
-		const position = {
-			x: clampNumber(clampedBasePosition.x, 0, maxOverlayX),
-			y: clampNumber(clampedBasePosition.y, 0, maxOverlayY),
-		};
-		return [activeCallId].map((channelId) => {
-			const model = modelsById.get(channelId);
-			if (!model) return null;
-			const channel = model.mockChannel ?? Channels.getChannel(channelId) ?? null;
-			const storedInitiator =
-				!model.mockInitiator && model.initiatorUserId ? (Users.getUser(model.initiatorUserId) ?? null) : null;
-			const initiator = model.mockInitiator ?? storedInitiator;
-			return (
-				<IncomingCallUI
-					key={channelId}
-					channel={channel}
-					initiator={initiator}
-					initialX={position.x}
-					initialY={position.y}
-					maxX={maxOverlayX}
-					maxY={maxOverlayY}
-					onAccept={() => handleAccept(channelId)}
-					onReject={() => handleReject(channelId)}
-					onIgnore={() => handleIgnore(channelId)}
-					onDragEnd={handleDragEnd}
-					data-flx="voice.incoming-call-manager.rendered-calls.incoming-call-ui"
-				/>
-			);
-		});
-	}, [
-		managerModel.callQueue,
-		popoutModels,
-		handleAccept,
-		handleReject,
-		handleIgnore,
-		handleDragEnd,
-		clampedBasePosition.x,
-		clampedBasePosition.y,
-		maxOverlayX,
-		maxOverlayY,
-	]);
-	if (renderedCalls.length === 0 || !portalRoot) return null;
+		return activeCallId ? (modelsById.get(activeCallId) ?? null) : null;
+	}, [managerModel.callQueue, popoutModels]);
+	const activeChannel = activeModel
+		? (activeModel.mockChannel ?? Channels.getChannel(activeModel.channelId) ?? null)
+		: null;
+	const presentedChannelId = activeChannel ? activeChannel.id : null;
+	useEffect(() => {
+		if (!presentedChannelId) return;
+		PresentedIncomingCall.present(presentedChannelId);
+		return () => PresentedIncomingCall.withdraw(presentedChannelId);
+	}, [presentedChannelId]);
+	if (!portalRoot) return null;
+	let card: React.ReactNode = null;
+	if (activeModel && activeChannel) {
+		const {channelId} = activeModel;
+		const initiator =
+			activeModel.mockInitiator ??
+			(activeModel.initiatorUserId ? (Users.getUser(activeModel.initiatorUserId) ?? null) : null);
+		card = (
+			<IncomingCallUI
+				key={channelId}
+				channel={activeChannel}
+				initiator={initiator}
+				video={isVideoCall(channelId, currentUserId)}
+				mode={mode}
+				onAccept={() => handleAccept(channelId)}
+				onDecline={() => handleDecline(channelId)}
+				onIgnore={() => handleIgnore(channelId)}
+				data-flx="voice.incoming-call-manager.incoming-call-ui"
+			/>
+		);
+	}
 	return createPortal(
-		<AnimatePresence data-flx="voice.incoming-call-manager.animate-presence">{renderedCalls}</AnimatePresence>,
+		<AnimatePresence data-flx="voice.incoming-call-manager.animate-presence">{card}</AnimatePresence>,
 		portalRoot,
 	);
 });

@@ -49,6 +49,7 @@ import UserPinnedDM from '@app/features/user/state/UserPinnedDM';
 import UserSettings from '@app/features/user/state/UserSettings';
 import Users from '@app/features/user/state/Users';
 import WebAuthnCredentials, {type WebAuthnCredential} from '@app/features/user/state/WebAuthnCredentials';
+import CallState from '@app/features/voice/state/CallState';
 import RtcRegions from '@app/features/voice/state/RtcRegions';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import {seedVoiceStatesFromReady} from '@app/features/voice/VoiceGatewayLifecycle';
@@ -192,6 +193,7 @@ function handleReadyInternal(data: ReadyPayload, context: GatewayHandlerContext,
 	Presence.handleGatewayReady(data.user, guilds, data.presences);
 	StageChannels.handleGatewayReady(data.stage_channels === true, guilds);
 	seedVoiceStatesFromReady(guilds);
+	CallState.handleGatewayReady();
 	if (!context.setReady()) return;
 	Initialization.setReady();
 	Messages.handleGatewayReady();
