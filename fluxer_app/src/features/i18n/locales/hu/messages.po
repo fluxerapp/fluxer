@@ -1296,6 +1296,11 @@ msgstr "{count, plural, one {# módosítás} other {# módosítás}}"
 msgid "{count, plural, one {# channel follows} other {# channels follow}} this channel. Converting it to a text channel removes those follows."
 msgstr "{count, plural, one {# csatorna követi} other {# csatorna követi}} ezt a csatornát. Ha szöveges csatornává alakítod, ezek a követések megszűnnek."
 
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# channel} other {# channels}}"
+msgstr "{count, plural, one {# csatorna} other {# csatorna}}"
+
 #. Shown in the status bar of the quick CSS editor while text is selected.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
 msgid "{count, plural, one {# character selected} other {# characters selected}}"
@@ -1319,6 +1324,11 @@ msgstr "{count, plural, one {# közösség átmenetileg nem elérhető egy „fl
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/VoiceSettings.tsx
 msgid "{count, plural, one {# connection} other {# connections}}"
 msgstr "{count, plural, one {# kapcsolat} other {# kapcsolat}}"
+
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# custom emoji} other {# custom emojis}}"
+msgstr "{count, plural, one {# egyéni emoji} other {# egyéni emoji}}"
 
 #. Button in the status bar of the quick CSS editor that opens the list of problems.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
@@ -1446,6 +1456,11 @@ msgstr "{count, plural, one {# reagáló felhasználó} other {# reagáló felha
 msgid "{count, plural, one {# ready} other {# ready}}"
 msgstr ""
 
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# role} other {# roles}}"
+msgstr "{count, plural, one {# szerepkör} other {# szerepkör}}"
+
 #: src/features/channel/components/channel_header_components/developer_tools/MockingMenu.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# másodperc} other {# másodperc}}"
@@ -1454,6 +1469,11 @@ msgstr "{count, plural, one {# másodperc} other {# másodperc}}"
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "{count, plural, one {# space} other {# spaces}}"
 msgstr "{count, plural, one {# szóköz} other {# szóköz}}"
+
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{count, plural, one {# sticker} other {# stickers}}"
+msgstr "{count, plural, one {# matrica} other {# matrica}}"
 
 #. Screen reader fragment listing the stickers on a message. count is the number of stickers, stickerNames is a comma separated list of their names.
 #: src/features/messaging/utils/MessageAccessibleName.ts
@@ -2180,6 +2200,11 @@ msgstr "A(z) {premiumProductName} most kevesebbe kerül. Az éves díjad {curren
 msgid "{premiumProductName} gift, bought on {date}."
 msgstr "{premiumProductName}-ajándék, vásárlás: {date}."
 
+#. Plutonium page hero text for people without the paid tier on fluxer.com. premiumProductName is the paid tier name and productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{premiumProductName} is the main way people support {productName}. You get higher limits and a few extras on your own account in return."
+msgstr "A(z) {premiumProductName} a fő módja annak, hogy támogasd a(z) {productName} alkalmazást. Cserébe magasabb korlátokat és néhány extrát kapsz a saját fiókodra."
+
 #. Accessible label of the Plutonium page region. premiumProductName is the paid tier name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "{premiumProductName} page"
@@ -2544,10 +2569,17 @@ msgstr ""
 msgid "{requestedLabel} could not start. Using {effectiveLabel} instead."
 msgstr "A(z) {requestedLabel} nem indult el. Helyette ezt használjuk: {effectiveLabel}."
 
+#. Badge on the Plutonium page screen share illustration. resolution is a technical token such as 1080p or 4K. fps is the frame rate. FPS is a technical token.
 #. Compact stream info pill label. {resolution} is a technical token such as 1080p or 4K. {fps} is the frame rate. FPS is a technical token.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/voice/components/StreamInfoPill.tsx
 msgid "{resolution} {fps} FPS"
 msgstr "{resolution} {fps} FPS"
+
+#. Video quality value on the Plutonium page, such as "720p at 30 fps". resolution is a video size such as 4K or 720p, fps is a number.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "{resolution} at {fps} fps"
+msgstr "{resolution}, {fps} fps"
 
 #. Footer summary under the preset name in the web stream setup modal. {resolution} is a technical token like 1080p. {fps} is a whole number of frames per second, and FPS is a technical token.
 #: src/features/voice/components/modals/screen_share_picker_modal/WebStreamSetupModal.tsx
@@ -3366,15 +3398,15 @@ msgstr "Egy figyelmeztetés, amelyet a tagok egyszer látnak, mielőtt megnyitna
 msgid "A number is added after your username, like {example}. You can change both later."
 msgstr "A felhasználóneved után egy szám kerül, például {example}. Később mindkettőt módosíthatod."
 
+#. Short description of the Operator Pass on the Plutonium page.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "A one-time purchase that comes with a numbered certificate."
+msgstr "Egyszeri vásárlás, amelyhez számozott tanúsítvány jár."
+
 #. Description for has:poll. Sentence case, no trailing punctuation.
 #: src/features/search/utils/SearchUtils.ts
 msgid "a poll"
 msgstr "szavazás"
-
-#. Plutonium page perk card title about profile customization.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "A profile that stands out"
-msgstr "Feltűnő profil"
 
 #. OAuth authorize page error shown when the bot scope requires a redirect_uri that is missing. Technical message; keep "redirect_uri" and "bot" untranslated.
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
@@ -3390,7 +3422,7 @@ msgstr "Újrahasználható komponens üres állapotokhoz, hibákhoz és állapot
 msgid "a rich embed or link preview (not an uploaded file)"
 msgstr "formázott beágyazott tartalom vagy linkelőnézet (nem feltöltött fájl)"
 
-#. Plutonium page comparison row label for per-community profiles.
+#. Plutonium page list item for per-community profiles.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "A separate profile for each community"
 msgstr "Külön profil minden közösséghez"
@@ -5198,6 +5230,16 @@ msgstr "Borostyánsárga"
 msgid "Amount"
 msgstr "Összeg"
 
+#. Plutonium page item in the list of what every community gets for free. Means the community icon and banner.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "An animated icon and banner"
+msgstr "Animált ikon és borítókép"
+
+#. Plutonium page list item for the voice channel entrance sound perk.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "An entrance sound that plays when you join a voice channel"
+msgstr "Belépési hang, amely akkor szól, amikor belépsz egy hangcsatornába"
+
 #. Fallback error message shown when the channel search request fails for an unknown reason.
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 msgid "An error occurred while searching."
@@ -5252,7 +5294,7 @@ msgstr "Animálás interakciókor"
 msgid "Animated {avifFormatLabel} not supported"
 msgstr "Az animált {avifFormatLabel} nem támogatott"
 
-#. Plutonium page comparison row label for animated avatars and banners.
+#. Plutonium page list item and illustration caption for animated avatars and banners.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Animated avatar and profile banner"
 msgstr "Animált profilkép és borítókép"
@@ -6433,11 +6475,6 @@ msgstr "AV1"
 msgid "AV1 (requires opt-in)"
 msgstr "AV1 (külön engedélyezést igényel)"
 
-#. Screen reader text for a check mark in the Plutonium page comparison table.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Available"
-msgstr "Elérhető"
-
 #. Privacy > Active now: helper text under the disabled switch. {time} is a localized duration such as "23 hours and 45 minutes" or "12 minutes".
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ActiveNowTab.tsx
 msgid "Available again in {time}"
@@ -7237,11 +7274,6 @@ msgstr "Fényerő"
 msgid "Bring all to front"
 msgstr "Az összes előtérbe hozása"
 
-#. Plutonium page perk card body about global emojis and stickers.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Bring custom emojis and stickers from any of your communities into every chat and community you're in."
-msgstr "Hozd el a közösségeid egyéni emojijait és matricáit minden csevegésbe és közösségbe, amelyben benne vagy."
-
 #. Title of the modal shown when the browser autoplay policy blocks voice audio until the user interacts.
 #: src/features/voice/components/modals/AudioPlaybackPermissionModal.tsx
 msgid "Browser audio required"
@@ -7631,7 +7663,9 @@ msgstr "Kameraengedély szükséges"
 msgid "Camera preview"
 msgstr "Kamera előnézete"
 
+#. Plutonium page list item for camera video resolution.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Camera quality"
 msgstr "Kamera minősége"
@@ -8684,7 +8718,7 @@ msgstr "A kategóriát követő csatornák: {channelNames} és még {count}"
 msgid "Character limit exceeded by {remaining}"
 msgstr "{remaining} karakterrel túllépted a karakterkorlátot"
 
-#. Plutonium page comparison row label for the message length limit.
+#. Plutonium page list item for the message length limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Characters in a single message"
 msgstr "Karakterek egyetlen üzenetben"
@@ -9944,7 +9978,7 @@ msgstr ""
 msgid "Communities with over 250 people are forced onto the \"mentions only\" setting. Your original setting is preserved and will be restored if the community drops below 250 members."
 msgstr "A 250 főnél nagyobb közösségekben kötelező a „Csak említések” beállítás. Az eredeti beállításod megmarad, és visszaáll, ha a közösség létszáma 250 alá csökken."
 
-#. Plutonium page comparison row label for the community limit.
+#. Plutonium page list item for the community limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Communities you can join"
 msgstr "Csatlakozható közösségek"
@@ -10199,11 +10233,6 @@ msgstr "Kompakt gombok csak ikonnal, tökéletesek eszköztárakhoz és művelet
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Compact mode"
 msgstr "Kompakt mód"
-
-#. Heading of the comparison table on the Plutonium page. premiumProductName is the paid tier name.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Compare Free and {premiumProductName}"
-msgstr "Az ingyenes csomag és a(z) {premiumProductName} összehasonlítása"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
@@ -12491,6 +12520,11 @@ msgstr "Létrehozva:"
 msgid "Created: {0}"
 msgstr "Létrehozva: {0}"
 
+#. Role shown under the name Hampus Kraft, the founder of Fluxer, below his quote on the Plutonium page. Keep Fluxer unchanged. Only shown on fluxer.com.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Creator of Fluxer"
+msgstr "A Fluxer megalkotója"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Credentials"
@@ -12841,7 +12875,7 @@ msgstr "Egyéni állapot: "
 msgid "Custom tags"
 msgstr "Egyéni címkék"
 
-#. Plutonium page comparison row label for custom themes.
+#. Plutonium page list item for custom themes, in the list of free features.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Custom themes for the app"
 msgstr "Egyéni témák az alkalmazáshoz"
@@ -14762,15 +14796,12 @@ msgstr "Ne jelenjenek meg a gépelési jelzők a csatornalistában"
 msgid "Don't suggest {deviceName} again"
 msgstr "Ne javasold újra ezt az eszközt: {deviceName}"
 
+#. Link on the Plutonium page that opens the donation page on the website.
 #. Settings menu entry that opens the donation page on the website, where people can give money to support Fluxer.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Donate"
 msgstr "Adományozás"
-
-#. Link text in the Plutonium page donation hint. Opens the donation page on the website.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Donate instead"
-msgstr "Inkább adományozás"
 
 #. Button that closes the recovery kit modal once the kit is stored.
 #. Generic action or status label indicating that the current flow is complete.
@@ -15132,11 +15163,6 @@ msgstr "Minden felhasználónév egyetlen emberé. Ha egy név foglalt, másikat
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassWallSettings.tsx
 msgid "Each yearly list of Operators that we publish goes into the notes of a Fluxer release and a file in its source code. Your wall name is only on it if you turn this on. If you ask us to remove it later, we take it out of future lists, the release notes and that file, but earlier versions of the source code and copies others made can't be recalled."
 msgstr "Minden általunk közzétett éves Operators-lista bekerül egy Fluxer-kiadás jegyzeteibe és a forráskódjának egy fájljába. A falon szereplő neved csak akkor kerül rá, ha ezt bekapcsolod. Ha később kéred az eltávolítását, kivesszük a jövőbeli listákból, a kiadási jegyzetekből és abból a fájlból, de a forráskód korábbi verzióiból és a mások által készített másolatokból nem tudjuk eltávolítani."
-
-#. Plutonium page comparison row label for early access.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Early access to new features"
-msgstr "Korai hozzáférés az új funkciókhoz"
 
 #. Heading of a slide in the Operator Pass checkout dialog about being invited to try new features before they are released. Plain, no hype. No trailing punctuation.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
@@ -16509,6 +16535,11 @@ msgstr "Minden csatorna"
 msgid "Every channel in this category has its own 18+ setting."
 msgstr "A kategória minden csatornájának saját 18+ beállítása van."
 
+#. Plutonium page heading over the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Every community"
+msgstr "Minden közösség"
+
 #. Body of the confirmation shown before publishing a message from an announcement channel to the communities that follow it.
 #: src/features/messaging/components/modals/MessageCrosspostConfirmModal.tsx
 msgid "Every community that follows this channel gets a copy. If you edit or delete it later, the copies change too."
@@ -17293,11 +17324,6 @@ msgstr "Hozzáadva a kedvencekhez"
 msgid "Favorites"
 msgstr "Kedvencek"
 
-#. Column header for perk names in the Plutonium page comparison table.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Feature"
-msgstr "Funkció"
-
 #. Short label in the feature temporarily disabled modal.
 #: src/features/app/components/alerts/FeatureTemporarilyDisabledModal.tsx
 msgid "Feature temporarily disabled"
@@ -17667,6 +17693,11 @@ msgstr "A Fluxer nem érte el a(z) {instanceName} példányt, ezért nem tudta e
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "Fluxer couldn't find a security key on this computer. Connect your security key and try again, or open Fluxer in your web browser and use your passkey there."
 msgstr "A Fluxer nem talált biztonsági kulcsot ezen a számítógépen. Csatlakoztasd a biztonsági kulcsodat, és próbáld újra, vagy nyisd meg a Fluxert a böngésződben, és ott használd a jelszókulcsodat."
+
+#. Quote from the founder of Fluxer on the Plutonium page, shown above his photo and name. Keep Fluxer Platform AB unchanged. Only shown on fluxer.com.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Fluxer is made by Fluxer Platform AB, a small independent company in Sweden. We have no venture capital, and we won't take any. Fluxer is paid for by the people who use it and choose to support it."
+msgstr "A Fluxert a Fluxer Platform AB készíti, egy kis független svéd cég. Nincs kockázati tőkénk, és nem is fogadunk el. A Fluxert azok fizetik, akik használják és úgy döntenek, hogy támogatják."
 
 #. Name of the section in the Operator Pass settings tab about the Fluxer Labs community. Fluxer Labs is the name of a community, keep it as is.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
@@ -18127,10 +18158,15 @@ msgstr "A 30 FPS feletti képkockasebességhez {premiumProductName} szükséges"
 msgid "France"
 msgstr "Franciaország"
 
-#. Column header for the free tier in the Plutonium page comparison table.
+#. Label for the free tier value in the Plutonium page list of what the paid tier adds, shown before a number such as 2,000.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Free"
 msgstr "Ingyenes"
+
+#. Heading of the Plutonium page section about what every account and every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Free for everyone"
+msgstr "Mindenkinek ingyenes"
 
 #. Developer premium-state scenario label.
 #: src/features/devtools/components/PremiumScenarioOptions.ts
@@ -18567,25 +18603,10 @@ msgstr "Szerezd be a(z) {premiumProductName} csomagot, hogy testre szabd a címk
 msgid "Get an {operatorPassName}"
 msgstr "{operatorPassName} vásárlása"
 
-#. Plutonium page perk card body about profile perks, shown on instances where people sign in with a username and have no tag.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get an animated avatar and banner, a subscriber badge and a separate profile for each community."
-msgstr "Animált profilkép és borítókép, előfizetői jelvény és külön profil minden közösséghez."
-
-#. Plutonium page perk card body about profile perks. footnote is a clickable asterisk that points to a footnote about tags. Keep it directly after the word for username.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get an animated avatar and banner, a subscriber badge, the four-digit tag you want after your username{footnote}, and a separate profile for each community."
-msgstr "Szerezz animált profilképet és borítóképet, előfizetői jelvényt, a felhasználóneved után általad választott négyjegyű címkét{footnote}, és külön profilt minden közösséghez."
-
 #. Button next to the list of Operator Passes in the Operator Pass settings. It opens the Operator Pass checkout. Operator Pass is a product name.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "Get another pass"
 msgstr "Újabb Operator Pass beszerzése"
-
-#. Secondary Plutonium page button that starts a monthly subscription checkout.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get monthly"
-msgstr "Havi előfizetés"
 
 #. Label in the notifications.
 #: src/features/user/components/modals/tabs/notifications_tab/Notifications.tsx
@@ -18616,11 +18637,6 @@ msgstr "Töltsd le az asztali alkalmazást a rendszerszintű adásgomb és néh�
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Get the new {productName} app"
 msgstr "Töltsd le az új {productName} alkalmazást"
-
-#. Primary Plutonium page button that starts a yearly subscription checkout.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Get yearly"
-msgstr "Éves előfizetés"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Type label for GIF media.
@@ -18689,7 +18705,7 @@ msgstr "Ajándék"
 msgid "Gift {premiumProductName}"
 msgstr "{premiumProductName} ajándékozása"
 
-#. Body of the closing call to action on the Plutonium page for members. premiumProductName is the paid tier name.
+#. Short description of gifts on the Plutonium page. premiumProductName is the paid tier name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Gift {premiumProductName} to a friend for a month or a whole year. Gifts never renew."
 msgstr "Ajándékozz egy ismerősödnek egy hónapnyi vagy egy egész évnyi {premiumProductName} előfizetést. Az ajándékok soha nem újulnak meg."
@@ -18865,6 +18881,11 @@ msgstr ""
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Gifts ready to send"
 msgstr ""
+
+#. Short description of donations on the Plutonium page.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Give any amount, once, every month or every year."
+msgstr "Adj bármekkora összeget, egyszer, havonta vagy évente."
 
 #. Error shown when the user sends a new forum post without a title.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -20045,6 +20066,11 @@ msgstr "Ha egy fiók használja ezt a címet, elküldtük a jelszó-visszaállí
 msgid "If macOS asks to quit and reopen {productName}, choose Later."
 msgstr "Ha a macOS azt kéri, hogy lépj ki a(z) {productName} alkalmazásból, és nyisd meg újra, válaszd a Később lehetőséget."
 
+#. Text under the Plutonium page heading about other ways to support the app. productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "If open source and self-hosting are the parts you care about most, the Operator Pass and donations are good ways to support {productName}."
+msgstr "Ha a nyílt forráskód és a saját üzemeltetés a legfontosabb neked, az Operator Pass és az adományok jó módjai a(z) {productName} támogatásának."
+
 #. Report flow: safety banner shown on urgent questions and on the summary of an urgent report.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "If someone is in immediate danger, contact local emergency services first."
@@ -20064,6 +20090,11 @@ msgstr "Ha a link egy másik Fluxer-alkalmazást nyit meg, válaszd a „Bejelen
 #: src/features/moderation/components/report/ReportStepDetails.tsx
 msgid "If you believe it is illegal, say which law and why."
 msgstr "Ha úgy gondolod, hogy jogellenes, írd meg, melyik jogszabályt sérti, és miért."
+
+#. Line above the subscribe buttons at the end of the Plutonium page. productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "If you choose to support {productName}, thank you."
+msgstr "Ha úgy döntesz, hogy támogatod a(z) {productName} alkalmazást, köszönjük."
 
 #. Confirmation modal body shown before dismissing the desktop-notification nagbar. {notificationSettingsPath} is the localized settings path.
 #: src/features/app/components/layout/app_layout/nagbars/DesktopNotificationNagbar.tsx
@@ -21453,6 +21484,11 @@ msgstr "Csatlakozol ehhez a hangcsatornához?"
 msgid "Join thread"
 msgstr "Csatlakozás a szálhoz"
 
+#. Plutonium page item in the list of what every account gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Join up to {count, plural, one {# community} other {# communities}}"
+msgstr "Legfeljebb {count, plural, one {# közösséghez} other {# közösséghez}} csatlakozhatsz"
+
 #. Tooltip on the channel header video call button when an ongoing call exists that the user can join with video.
 #: src/features/channel/components/channel_header_components/CallButtons.tsx
 msgid "Join video call"
@@ -21615,11 +21651,6 @@ msgstr "Ugrás a legrégebbi olvasatlan üzenetre"
 msgid "Just join (keep other connections)"
 msgstr "Csatlakozás (egyéb kapcsolatok megtartása)"
 
-#. Hint under the Plutonium page hero buttons. productName is the app name. donateLink is a link whose text is "Donate instead".
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Just want to support {productName}'s open source development? {donateLink}."
-msgstr "Csak a(z) {productName} nyílt forráskódú fejlesztését szeretnéd támogatni? {donateLink}."
-
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
 msgid "Kana"
@@ -21727,11 +21758,6 @@ msgstr "Elengedés után még rövid ideig továbbítja a hangot."
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep window dimensions and placement between reloads"
 msgstr "Ablakméret és -pozíció megőrzése újratöltések között"
-
-#. Heading of the closing call to action on the Plutonium page for members on gifted time who can subscribe.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Keep your perks going"
-msgstr "Tartsd meg az előnyeidet"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -21878,7 +21904,7 @@ msgstr "Nyelvek"
 msgid "Large"
 msgstr "Nagy"
 
-#. Plutonium page comparison row label for the upload size limit.
+#. Plutonium page list item for the upload size limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Largest file you can upload"
 msgstr "Legnagyobb feltölthető fájl"
@@ -23317,7 +23343,7 @@ msgstr "Média azokban a csatornákban, amelyek nincsenek 18+ jelöléssel ellá
 msgid "Media in group chats and in direct messages from people who aren't your friends."
 msgstr "Média csoportos beszélgetésekben és olyan emberektől érkező közvetlen üzenetekben, akik nem ismerőseid."
 
-#. Plutonium page comparison row label for the saved media limit.
+#. Plutonium page list item for the saved media limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Media items you can save for later"
 msgstr "Médiaelemek, amelyeket elmenthetsz későbbre"
@@ -23979,12 +24005,17 @@ msgstr "Az ezekben a közleménycsatornákban közzétett üzenetek ide lesznek 
 msgid "Messages published in these announcement channels are copied into your channels."
 msgstr "Az ezekben a közleménycsatornákban közzétett üzenetek a csatornáidba lesznek másolva."
 
+#. Plutonium page item in the list of what every account gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Messages up to {count, plural, one {# character} other {# characters}} long"
+msgstr "Legfeljebb {count, plural, one {# karakteres} other {# karakteres}} üzenetek"
+
 #. Screen reader label for the list of messages in a direct message or group. recipientName is the person or group name.
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages with {recipientName}"
 msgstr ""
 
-#. Plutonium page comparison row label for the bookmark limit.
+#. Plutonium page list item for the bookmark limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Messages you can bookmark"
 msgstr "Elmenthető üzenetek"
@@ -24262,6 +24293,8 @@ msgid "Month first"
 msgstr "Hónap elöl"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Title of the monthly plan in the Plutonium page plan panel, shown above the monthly price.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
 msgid "Monthly"
 msgstr "Havi"
@@ -26181,11 +26214,6 @@ msgstr "Még nincs alkalmazva"
 msgid "Not assigned"
 msgstr "Nincs hozzárendelve"
 
-#. Screen reader text for a cross in the Plutonium page comparison table.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Not available"
-msgstr "Nem elérhető"
-
 #. Status of a gift in the downloaded spreadsheet of gift links. The link works and nobody has claimed it.
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Not claimed yet"
@@ -27528,6 +27556,11 @@ msgstr "Operációs rendszer"
 msgid "Operator certificate"
 msgstr "Operator-tanúsítvány"
 
+#. Product name of the Operator Pass, shown as a link on the Plutonium page that opens the Operator Pass page on the website.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Operator Pass"
+msgstr "Operator Pass"
+
 #. Heading of the list of Operator Passes other people want to pass on to this account. Operator Pass is a product name.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "Operator Pass offers"
@@ -27615,11 +27648,9 @@ msgid "Options for {themeName}"
 msgstr "Opciók ehhez: {themeName}"
 
 #. Between two keyboard shortcuts that do the same thing, in the shortcuts dialog of the quick CSS editor.
-#. Compact conjunction between the monthly and yearly price on the Plutonium page hero. On narrow screens it starts the second line, right before the yearly price.
 #. Small separator between alternative shortcut keycaps in the keyboard mode intro modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 #: src/features/input/components/modals/KeyboardModeIntroModal.tsx
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "or"
 msgstr "vagy"
@@ -27739,6 +27770,11 @@ msgstr "Ha megosztod a helyi időt a profilodon, mások csak az aktuális UTC-el
 #: src/features/ui/action_menu/MessageContextMenu.tsx
 msgid "Other reaction…"
 msgstr "További reakciók…"
+
+#. Heading of the Plutonium page section about the Operator Pass, donations and gifts. productName is the app name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Other ways to support {productName}"
+msgstr "További módok a(z) {productName} támogatására"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccountSecuritySections.ts
@@ -28195,6 +28231,11 @@ msgstr "Fizess a(z) {pixPaymentMethod} Automático használatával, hogy brazil 
 msgid "Pay with {upiPaymentMethod} to set up an RBI-compliant e-mandate from your Indian bank. Or choose \"Use card\" to enter a credit card on {paymentProviderName}'s next screen."
 msgstr "Fizess a(z) {upiPaymentMethod} használatával, hogy az RBI előírásainak megfelelő elektronikus beszedési felhatalmazást adj indiai bankodon keresztül. Vagy válaszd a „Kártya használata” lehetőséget, hogy a(z) {paymentProviderName} következő képernyőjén megadd a hitelkártyád adatait."
 
+#. Plain line under the prices on the Plutonium page hero. percent is a whole number such as 17. Keep it a calm statement of fact, not a sales prompt.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Paying yearly costs {percent}% less than paying monthly."
+msgstr "Az éves fizetés {percent}%-kal kevesebbe kerül, mint a havi."
+
 #: src/features/premium/components/pages/PremiumCallbackPage.tsx
 msgid "Payment canceled"
 msgstr "Fizetés megszakítva"
@@ -28547,11 +28588,6 @@ msgstr "Gyermekelem kiválasztása kijelölés közben"
 msgid "Pick a friend to pass it on to. They can accept or decline, and you can take it back until it moves."
 msgstr "Válassz ki egy ismerőst, akinek továbbadod. Elfogadhatja vagy elutasíthatja, és amíg a pass át nem kerül hozzá, visszavonhatod a felajánlást."
 
-#. Body of the closing call to action on the Plutonium page for people without the paid tier.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Pick a plan and your perks switch on the moment checkout finishes."
-msgstr "Válassz egy csomagot, és az előnyeid a fizetés befejezésekor azonnal bekapcsolnak."
-
 #. Title of the picker modal when choosing a reverse image search provider.
 #: src/features/search/components/modals/SearchProviderPickerModal.tsx
 msgid "Pick a reverse image search provider"
@@ -28602,7 +28638,7 @@ msgstr "Válassz legalább egy címkét ehhez a bejegyzéshez."
 msgid "Pick one or more dictionaries. Words from any selected dictionary are accepted, which is useful for multilingual chats."
 msgstr "Válassz egy vagy több szótárat. A kiválasztott szótárak bármelyikében szereplő szavakat elfogadjuk, ami többnyelvű beszélgetéseknél hasznos."
 
-#. Plutonium page comparison row label for the custom username tag perk.
+#. Plutonium page list item for the custom username tag perk.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Pick the 4-digit number after your username"
 msgstr "Válaszd ki a 4 számjegyű számot a felhasználóneved után"
@@ -30080,11 +30116,6 @@ msgstr "Indulhat az élő adás?"
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Ready to send"
 msgstr ""
-
-#. Heading of the closing call to action on the Plutonium page for people without the paid tier.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Ready to upgrade?"
-msgstr "Készen állsz a csomagváltásra?"
 
 #. DSA report page: step indicator label for the step where the reporter picks why they are reporting.
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
@@ -32168,6 +32199,11 @@ msgstr "Szerepkör ikonja"
 msgid "Role icon, {roleName}"
 msgstr "Szerepkör ikonja, {roleName}"
 
+#. Plutonium page item in the list of what every community gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Role icons"
+msgstr "Szerepkör-ikonok"
+
 #. Label of the role name input in the community role editor.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
 msgid "Role name"
@@ -32363,7 +32399,7 @@ msgstr "Telítettség"
 msgid "Save"
 msgstr "Mentés"
 
-#. Short caption next to a yearly price, in the gift purchase dialog and under the yearly Plutonium price, saying how much the yearly plan saves over paying monthly. Shown as written, never uppercased, so use normal sentence case. percent is a whole number such as 17.
+#. Short caption next to a yearly price in the gift purchase dialog, saying how much the yearly plan saves over paying monthly. Shown as written, never uppercased, so use normal sentence case. percent is a whole number such as 17.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Save {percent}%"
 msgstr "{percent}% megtakarítás"
@@ -32590,6 +32626,11 @@ msgctxt "screen-share"
 msgid "Screen share ended"
 msgstr "A képernyőmegosztás befejeződött"
 
+#. Caption under a Plutonium page illustration of a screen share. resolution is a video size such as 4K or 1080p, fps is a number such as 120.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Screen share in up to {resolution} at {fps} fps"
+msgstr "Képernyőmegosztás legfeljebb {resolution}, {fps} fps minőségben"
+
 #. Warning banner shown when a watched screen share uses a software video decoder instead of hardware-accelerated decoding. {codec} is the codec name such as H.264 or AV1.
 #: src/features/voice/components/SoftwareEncoderNagbar.tsx
 msgid "Screen share is using software decoding ({codec}). Playback may stutter and CPU usage may increase. Your GPU may not support hardware decoding for this codec."
@@ -32630,7 +32671,9 @@ msgstr "A képernyőmegosztás előnézetei engedélyezve vannak."
 msgid "Screen share privacy"
 msgstr "Képernyőmegosztás adatvédelme"
 
+#. Plutonium page list item for screen share resolution and frame rate.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Screen share quality"
 msgstr "Képernyőmegosztás minősége"
@@ -33579,7 +33622,7 @@ msgstr "DSA-bejelentés küldése"
 msgid "Send file messages in order"
 msgstr "Fájlt tartalmazó üzenetek küldése sorrendben"
 
-#. Plutonium page perk card title about upload size. size is a formatted size such as 500 MB.
+#. Caption on the Plutonium page about upload size, used under an illustration and in the list of free features. size is a formatted size such as 500 MB.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Send files up to {size}"
 msgstr "Akár {size} méretű fájlok küldése"
@@ -34385,11 +34428,6 @@ msgstr "Megosztás és biztonsági mentés"
 msgid "Share audio"
 msgstr "Hang megosztása"
 
-#. Plutonium page perk card body about upload size. freeSize is a formatted size such as 25 MB.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Share full-length videos and big files without shrinking them first. Free accounts can send up to {freeSize}."
-msgstr "Ossz meg teljes hosszúságú videókat és nagy fájlokat anélkül, hogy előtte összezsugorítanád őket. Az ingyenes fiókokkal legfeljebb {freeSize} méretű fájlokat küldhetsz."
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Share gift"
@@ -34404,11 +34442,6 @@ msgstr "Képernyő megosztása"
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 msgid "Share stream audio"
 msgstr "Stream hangjának megosztása"
-
-#. Heading of the closing call to action on the Plutonium page for members.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Share the perks"
-msgstr "Oszd meg az előnyöket"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/theme_settings/components/ShareAndBackUpSection.tsx
@@ -34435,11 +34468,6 @@ msgstr "Képernyő megosztása"
 #: src/features/user/components/modals/tabs/UserVideoTab.tsx
 msgid "Share your screen in high definition (1080p), quad HD (1440p), or native source resolution, at up to 60 FPS."
 msgstr "Képernyőmegosztás nagy felbontásban (1080p), QHD (1440p) vagy natív forrásfelbontásban, akár 60 FPS-sel."
-
-#. Plutonium page perk card body about stream quality.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Share your screen or camera in up to 4K at 60 frames per second. Free accounts stream in up to 720p at 30."
-msgstr "Oszd meg a képernyődet vagy a kamerádat akár 4K felbontásban, 60 képkocka/másodperc sebességgel. Az ingyenes fiókok 720p felbontásban, 30 képkocka/másodperc sebességgel streamelnek."
 
 #. Button or menu action label in the share theme modal. Keep it concise.
 #. Row title in the "Share and back up" section in Settings > Themes.
@@ -37015,11 +37043,6 @@ msgstr "Stream pufferelése"
 msgid "Stream ended"
 msgstr "A stream véget ért"
 
-#. Plutonium page perk card title about stream quality.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Stream in 4K at 60 FPS"
-msgstr "Streamelj 4K felbontásban, 60 FPS sebességgel"
-
 #. Aria label for the small thumbnail preview on the screen-share hover card.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -37134,12 +37157,17 @@ msgstr "Küldés folyamatban"
 msgid "Subscribe"
 msgstr "Előfizetés"
 
-#. Body of the closing call to action on the Plutonium page for members on gifted time who can subscribe.
+#. Plutonium page button that starts a monthly subscription checkout.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Subscribe now. Your remaining gift time is added after your paid period."
-msgstr "Fizess elő most. A megmaradt ajándékidőd a fizetett időszak után adódik hozzá."
+msgid "Subscribe monthly"
+msgstr "Havi előfizetés"
 
-#. Plutonium page comparison row label for the subscriber badge.
+#. Plutonium page button that starts a yearly subscription checkout.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Subscribe yearly"
+msgstr "Éves előfizetés"
+
+#. Plutonium page list item for the subscriber badge.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Subscriber badge on your profile"
 msgstr "Előfizetői jelvény a profilodon"
@@ -38040,6 +38068,11 @@ msgstr "A(z) {PRODUCT_NAME} alkalmazás nem jelentkezett be. Bezárhatod ezt a l
 msgid "The {productName} safety team will review your report. We won't reveal that it came from you."
 msgstr "A(z) {productName} biztonsági csapata áttekinti a bejelentésedet. Nem fogjuk felfedni, hogy tőled érkezett."
 
+#. Second part of the Plutonium page footnote about custom username tags. Keep #0000 unchanged. visionaryLink is a link whose text is "Learn more about Visionary". Only shown on fluxer.com.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "The #0000 tag is reserved for {productName} Visionary members. {visionaryLink}."
+msgstr "A #0000 címke a(z) {productName} Visionary-tagok számára van fenntartva. {visionaryLink}."
+
 #. Description text in the FluxerTag change modal.
 #: src/features/user/components/modals/FluxerTagChangeModal.tsx
 msgid "The #0000 tag is reserved for Visionary subscribers. Visionary is no longer available for purchase."
@@ -38630,6 +38663,11 @@ msgstr "Az ebből a mappából származó témák kikerülnek „A témáid” k
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Themes you import from CSS files. The ones you turn on are added on top of the base theme in the order shown."
 msgstr "A CSS-fájlokból importált témák. A bekapcsoltak a megjelenített sorrendben az alaptémára kerülnek."
+
+#. Note under the list of what every community gets for free on the Plutonium page. Boosts means paying to upgrade a community. premiumProductName is the paid tier name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "There are no boosts. {premiumProductName} only changes your own account."
+msgstr "Nincsenek boostok. A(z) {premiumProductName} csak a saját fiókodat változtatja meg."
 
 #: src/features/invite/components/modals/InviteModal.tsx
 msgid "There are no channels available to create an invite for."
@@ -41937,16 +41975,6 @@ msgstr "Vásárlásonként legfeljebb {max}."
 msgid "Up to {maxParticipants, plural, one {# person} other {# people}}."
 msgstr "Legfeljebb {maxParticipants, plural, one {# személy} other {# személy}}."
 
-#. Plutonium page comparison value for paid video quality. Keep 4K and FPS as written.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Up to 4K at 60 FPS"
-msgstr "Akár 4K felbontás és 60 FPS"
-
-#. Plutonium page comparison value for free video quality. Keep 720p and FPS as written.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Up to 720p at 30 FPS"
-msgstr "Legfeljebb 720p felbontás és 30 FPS"
-
 #. Native desktop dialog body under the headline announcing a new version, shown on a Flatpak install. {appName} is the desktop app name (typically Fluxer).
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Update {appName} from your software center."
@@ -42413,7 +42441,7 @@ msgstr "Másik fizetési mód használata"
 msgid "Use an authenticator app to generate codes for two-factor authentication"
 msgstr "Használj hitelesítő alkalmazást a kétlépcsős azonosításhoz szükséges kódok generálásához"
 
-#. Plutonium page comparison row label for animated emoji use.
+#. Plutonium page list item for animated emoji use.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Use animated emojis in messages"
 msgstr "Animált emojik használata az üzenetekben"
@@ -42455,7 +42483,7 @@ msgstr "Szén téma használata (koromfekete felületek)"
 msgid "Use colored tray icon"
 msgstr "Színes ikon használata az értesítési területen"
 
-#. Plutonium page comparison row label for global emojis and stickers.
+#. Plutonium page list item and illustration caption for global emojis and stickers.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Use custom emojis and stickers in any community"
 msgstr "Egyéni emojik és matricák használata bármelyik közösségben"
@@ -43132,12 +43160,7 @@ msgstr "Videó"
 msgid "Video call"
 msgstr "Videóhívás"
 
-#. Plutonium page comparison row label for video quality.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Video call and screen share quality"
-msgstr "Videóhívás és képernyőmegosztás minősége"
-
-#. Plutonium page comparison row label for saved video call backgrounds.
+#. Plutonium page list item for saved video call backgrounds.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Video call backgrounds you can save"
 msgstr "Elmenthető videóhívás-hátterek"
@@ -43593,6 +43616,11 @@ msgstr "Hangtevékenység megosztása frissítve"
 #: src/features/user/components/modals/tabs/keybinds_tab/DefaultKeybindsList.tsx
 msgid "Voice and video"
 msgstr "Hang és videó"
+
+#. Plutonium page item in the list of what every account gets for free.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Voice and video calls and screen sharing"
+msgstr "Hang- és videohívások és képernyőmegosztás"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -44436,6 +44464,11 @@ msgstr "Üdvözlünk, {username}! Örülünk, hogy itt vagy."
 msgid "Welcome! Let's set up your profile"
 msgstr "Üdv! Állítsuk be a profilodat"
 
+#. Heading of the Plutonium page list of everything the paid tier changes on your account. premiumProductName is the paid tier name.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "What {premiumProductName} adds"
+msgstr "Amit a(z) {premiumProductName} hozzáad"
+
 #. Accessible name of the slideshow on the left side of the Operator Pass checkout dialog, which shows what comes with the pass one slide at a time. Operator Pass is a product name and stays untranslated. Never use a word that means bonus, perks, gift, included or free.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcase.tsx
 msgid "What comes with the {operatorPassName}"
@@ -44702,6 +44735,11 @@ msgstr "Teljes szó"
 msgid "Why"
 msgstr "Miért"
 
+#. Link at the end of the Plutonium page section about the company. Opens a help article on the website.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Why Fluxer has Plutonium"
+msgstr "Miért van a Fluxernek Plutoniuma"
+
 #. Link after the date of birth text that opens the help article about why the app asks for a date of birth.
 #: src/features/auth/components/date_of_birth/DateOfBirthGate.tsx
 msgid "Why we ask"
@@ -44939,6 +44977,8 @@ msgid "Year"
 msgstr "Év"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Title of the yearly plan in the Plutonium page plan panel, shown above the yearly price.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
 msgid "Yearly"
 msgstr "Éves"
@@ -45188,10 +45228,10 @@ msgstr "Passt csak ismerősnek adhatsz tovább. Előbb jelöld be az illetőt is
 msgid "You can only pass this on to one of your friends on Fluxer."
 msgstr "Ezt csak a Fluxer ismerőseidnek adhatod tovább."
 
-#. Footnote on the Plutonium page about custom username tags. Keep Mina#4821, mina#4821 and #0000 unchanged. visionaryLink is a link whose text is "Learn more about Visionary".
+#. Footnote on the Plutonium page about custom username tags. Keep Mina#4821 and mina#4821 unchanged.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "You can only pick a tag that nobody else with the same username already has. Usernames aren't case sensitive, so Mina#4821 and mina#4821 count as the same. The #0000 tag is reserved for {productName} Visionary members. {visionaryLink}."
-msgstr "Csak olyan címkét választhatsz, amelyet senki más nem használ már ugyanazzal a felhasználónévvel. A felhasználónevek nem különböztetik meg a kis- és nagybetűket, így a Mina#4821 és a mina#4821 ugyanannak számít. A #0000 címke a(z) {productName} Visionary-tagok számára van fenntartva. {visionaryLink}."
+msgid "You can only pick a tag that nobody else with the same username already has. Usernames aren't case sensitive, so Mina#4821 and mina#4821 count as the same."
+msgstr "Csak olyan címkét választhatsz, amelyet senki más nem használ már ugyanazzal a felhasználónévvel. A felhasználónevek nem különböztetik meg a kis- és nagybetűket, így a Mina#4821 és a mina#4821 ugyanannak számít."
 
 #. Shown in Settings > Look and feel. "Themes" is a link to the Themes settings tab.
 #: src/features/user/components/modals/tabs/appearance_tab/ThemesLinkContent.tsx
@@ -45829,6 +45869,11 @@ msgstr "Ezeket rögtön a fiókod létrehozása után adod meg."
 msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. Backup codes will be saved for you so you still have a way in."
 msgstr "Új eszközön való bejelentkezéshez szükséged lesz az egyik jelszókulcsodra. Ha az összes jelszókulcsodat elveszíted, kizárhatod magad a fiókodból. Biztonsági kódokat mentünk el neked, így akkor is be tudsz majd jutni."
 
+#. Plutonium page text for members on a self-hosted instance. premiumProductName is the paid tier name set by the instance.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "You're a {premiumProductName} member."
+msgstr "A(z) {premiumProductName} előfizetője vagy."
+
 #. Plutonium page hero subtitle for members. premiumProductName is the paid tier name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "You're a {premiumProductName} member. Thanks for supporting an independent communication platform."
@@ -46152,8 +46197,10 @@ msgstr "Lejárt a(z) {productName} munkameneted. Jelentkezz be újra, hogy folyt
 msgid "Your {storeName} renewal payment failed but <0/> stay active until <1>{graceDate}</1>. Update your {storeName} payment method before then to keep your subscription."
 msgstr "A(z) {storeName} megújítási fizetés sikertelen volt, de a(z) <0/> továbbra is aktívak eddig: <1>{graceDate}</1>. Addig frissítsd a fizetési módodat a(z) {storeName} szolgáltatásban, hogy megtartsd az előfizetésedet."
 
+#. Plutonium page heading over the list of what every account gets for free.
 #. Review row label for the administrator account.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
 msgid "Your account"
 msgstr "A fiókod"
@@ -46369,11 +46416,6 @@ msgstr ""
 #: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Your email has been verified. You can now sign in to your account."
 msgstr "Megerősítettük az e-mail-címedet. Most már bejelentkezhetsz a fiókodba."
-
-#. Plutonium page perk card title about using custom emojis and stickers in every community.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Your emojis, everywhere"
-msgstr "Az emojijaid mindenhol"
 
 #. Description text in the sounds.
 #: src/features/user/components/modals/tabs/notifications_tab/NotificationsTabSounds.tsx
@@ -46686,6 +46728,11 @@ msgstr "A helyreállítási készleted"
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Your refund has been issued. It can take a few business days before you see the money."
 msgstr "A visszatérítést elindítottuk. Néhány munkanapba telhet, mire megjelenik a pénz."
+
+#. Line above the subscribe buttons at the end of the Plutonium page for members on gifted time.
+#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
+msgid "Your remaining gift time is added after your paid period."
+msgstr "A megmaradt ajándékidőd a fizetett időszak után adódik hozzá."
 
 #. Plutonium subscription card text shown while a failed renewal payment is being retried. {graceDate} is a date already formatted and localized by code; never write a date into the translation.
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionDescription.tsx
