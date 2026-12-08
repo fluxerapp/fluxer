@@ -255,6 +255,9 @@ const RootComponent = React.forwardRef<HTMLDivElement, ModalProps>(
 							isCenteredOnMobile && styles.layerCentered,
 						)}
 						style={layerVisibilityStyle}
+						aria-labelledby={labelledBy}
+						aria-modal={true}
+						role="dialog"
 						data-flx="app.modal.layer"
 					>
 						<FloatingFocusManager
@@ -269,10 +272,8 @@ const RootComponent = React.forwardRef<HTMLDivElement, ModalProps>(
 						>
 							<div
 								ref={setFocusLockRef}
-								aria-labelledby={labelledBy}
-								aria-modal={true}
 								className={styles.focusLock}
-								role="dialog"
+								role="group"
 								tabIndex={-1}
 								data-flx="app.modal.focus-lock"
 							>

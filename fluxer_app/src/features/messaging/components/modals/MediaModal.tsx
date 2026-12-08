@@ -528,7 +528,13 @@ export const MediaModal: FC<MediaModalProps> = observer(
 		}
 		const modalContent = (
 			<AnimatePresence data-flx="messaging.media-modal.animate-presence">
-				<div className={styles.modalOverlay} data-flx="messaging.media-modal.modal-overlay">
+				<div
+					className={styles.modalOverlay}
+					role="dialog"
+					aria-modal="true"
+					aria-label={title}
+					data-flx="messaging.media-modal.modal-overlay"
+				>
 					<motion.div
 						className={styles.modalBackdrop}
 						initial={{opacity: 0}}
@@ -554,9 +560,7 @@ export const MediaModal: FC<MediaModalProps> = observer(
 							animate={{opacity: 1}}
 							exit={{opacity: 0}}
 							transition={prefersReducedMotion ? {duration: 0} : {duration: 0.2}}
-							role="dialog"
-							aria-modal="true"
-							aria-label={title}
+							role="group"
 							tabIndex={-1}
 							data-flx="messaging.media-modal.modal-content"
 						>
