@@ -13261,6 +13261,12 @@ msgstr "ID odločitve: {decisionId}"
 msgid "Decline"
 msgstr "Zavrni"
 
+#. Button label for declining an incoming direct call. The caller stops ringing you and the call goes on without you.
+#: src/features/voice/utils/VoiceMessageDescriptors.ts
+msgctxt "incoming-call-action"
+msgid "Decline"
+msgstr "Zavrni"
+
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Decline the incoming call"
@@ -20626,6 +20632,11 @@ msgstr "Z davkom, plačano enkrat."
 msgid "Incoming call"
 msgstr "Dohodni klic"
 
+#. Screen reader announcement and dialog label when a call starts ringing for you. {name} is the person or group calling.
+#: src/features/voice/utils/VoiceMessageDescriptors.ts
+msgid "Incoming call from {name}"
+msgstr "Dohodni klic: {name}"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/CommunicationTab.tsx
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
@@ -20670,6 +20681,16 @@ msgstr "Dohodne prošnje za prijateljstvo"
 #: src/features/relationship/components/modals/AddFriendSheet.tsx
 msgid "Incoming friend requests ({requestCount})"
 msgstr "Dohodne prošnje za prijateljstvo ({requestCount})"
+
+#. Status line under the caller name while a DM or group DM video call is ringing for you.
+#: src/features/voice/utils/VoiceMessageDescriptors.ts
+msgid "Incoming video call"
+msgstr "Dohodni videoklic"
+
+#. Screen reader announcement and dialog label when a video call starts ringing for you. {name} is the person or group calling.
+#: src/features/voice/utils/VoiceMessageDescriptors.ts
+msgid "Incoming video call from {name}"
+msgstr "Dohodni videoklic: {name}"
 
 #. Error under the password field when confirming identity on an instance where people sign in with a username.
 #: src/features/auth/components/modals/SudoVerificationModal.tsx
@@ -30508,11 +30529,6 @@ msgstr "Kliknjen je običajni gumb."
 msgctxt "code-editor"
 msgid "Regular expression"
 msgstr "Regularni izraz"
-
-#. Button label for rejecting an incoming direct call.
-#: src/features/voice/utils/VoiceMessageDescriptors.ts
-msgid "Reject"
-msgstr "Zavrni"
 
 #. Status badge for the application to Explore, shown in the "Explore" tab in community settings. The application was declined by staff.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx

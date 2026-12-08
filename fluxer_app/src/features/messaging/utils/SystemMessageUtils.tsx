@@ -148,6 +148,7 @@ const STARTED_A_THREAD_NAMED_DESCRIPTOR = msg({
 
 interface StringifyableMessage {
 	id: string;
+	channelId: string;
 	type: number;
 	content: string;
 	flags?: number;
@@ -242,7 +243,7 @@ export const SystemMessageUtils = {
 	stringify(message: StringifyableMessage, i18n: I18n): string | null {
 		const author = Users.getUser(message.author.id);
 		if (!author) return null;
-		const username = NicknameUtils.getDisplayName(author);
+		const username = NicknameUtils.getNickname(author, undefined, message.channelId);
 		switch (message.type) {
 			case MessageTypes.USER_JOIN: {
 				const messageList = getGuildJoinMessagesPlaintext(i18n);

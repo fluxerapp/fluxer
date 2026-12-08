@@ -404,7 +404,7 @@ function handleIncomingTtsMessage(message: Message): void {
 	}
 	const localI18n = getI18n();
 	if (!isUserMessageType(message.type)) {
-		const systemText = SystemMessageUtils.stringify(message, localI18n);
+		const systemText = SystemMessageUtils.stringify({...message, channelId: message.channel_id}, localI18n);
 		if (!systemText) {
 			return;
 		}
