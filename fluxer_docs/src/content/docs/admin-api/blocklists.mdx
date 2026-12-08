@@ -27,7 +27,7 @@ Fluxer normalises each value when you add or check it and stores the normalised 
 | Value | Description |
 | --- | --- |
 | ip | IPv4 addresses, IPv6 addresses and CIDR ranges denied service. An email address whose mail server is on one can't be used to sign up or be set on an account |
-| email | Email addresses, or `@example.com` for a domain and its subdomains, that can't be used to sign up or be set on an account. A domain entry also refuses every address whose mail server is at that domain |
+| email | Email addresses, or `@example.com` for a domain and its subdomains, that can't be used to sign up or be set on an account. An address is stored only as a keyed hash and expires one year after it was added, so you can check and remove it but it isn't listed. A domain entry also refuses every address whose mail server is at that domain |
 | trusted-email-domain | Email domains, written without the `@`, whose signed-in accounts skip the captcha. An entry matches only that exact domain, not its subdomains |
 | phrase<sup>1</sup> | Phrases blocked from content |
 | url | Absolute `http` and `https` URLs blocked from being posted |
@@ -181,7 +181,7 @@ What [Check blocklist entry](#check-blocklist-entry) returns for one value.
 | Field | Type | Description |
 | --- | --- | --- |
 | banned | boolean | Whether the list blocks the value |
-| expires_at | ?ISO8601 timestamp | When the matching `ip` block expires, or null when it is permanent |
+| expires_at | ?ISO8601 timestamp | When the matching `ip` block or `email` address expires, or null when it is permanent |
 | decision_id | ?snowflake | The [enforcement decision](/admin-api/enforcement/) the matching `ip` block belongs to |
 
 ## Blocklist entry creation object

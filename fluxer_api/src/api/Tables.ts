@@ -11,6 +11,8 @@ import {
 	type AdminAuditLogRow,
 	BANNED_AVATAR_HASH_COLUMNS,
 	BANNED_EMAIL_COLUMNS,
+	BANNED_EMAIL_HASH_COLUMNS,
+	BANNED_EMAIL_HASH_TTL_SECONDS,
 	BANNED_FILE_SHA_COLUMNS,
 	BANNED_IP_COLUMNS,
 	BANNED_PHRASE_COLUMNS,
@@ -18,6 +20,7 @@ import {
 	BANNED_URL_COLUMNS,
 	BANNED_URL_DOMAIN_COLUMNS,
 	type BannedAvatarHashRow,
+	type BannedEmailHashRow,
 	type BannedEmailRow,
 	type BannedFileShaRow,
 	type BannedIpRow,
@@ -1070,6 +1073,12 @@ export const BannedEmails = defineTable<BannedEmailRow, 'email_lower'>({
 	name: 'banned_emails',
 	columns: BANNED_EMAIL_COLUMNS,
 	primaryKey: ['email_lower'],
+});
+export const BannedEmailHashes = defineTable<BannedEmailHashRow, 'email_hash'>({
+	name: 'banned_email_hashes',
+	columns: BANNED_EMAIL_HASH_COLUMNS,
+	primaryKey: ['email_hash'],
+	defaultTtlSeconds: BANNED_EMAIL_HASH_TTL_SECONDS,
 });
 export const BlocklistEntries = defineTable<BlocklistEntryRow, 'list_type' | 'value' | 'source', 'list_type'>({
 	name: 'blocklist_entries',

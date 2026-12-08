@@ -199,6 +199,7 @@ export const CDC_SKIPPED: ReadonlySet<string> = new Set([
 	'authorized_ips_v2',
 	'authorized_networks_v1',
 	'auth_sessions_by_user_id',
+	'banned_email_hashes',
 	'billing_customers_by_user_id',
 	'billing_documents_by_month',
 	'billing_documents_by_source',

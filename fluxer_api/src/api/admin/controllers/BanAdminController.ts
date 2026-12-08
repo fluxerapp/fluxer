@@ -74,7 +74,7 @@ const BLOCKLIST_CATALOG = [
 	{
 		list_type: 'email' as const,
 		description:
-			'Email addresses that cannot be used to register or be set on an account. An entry written as @example.com covers every address at that domain and its subdomains.',
+			'Email addresses that cannot be used to register or be set on an account. An address is stored only as a keyed hash and expires one year after it was added, so it can be checked and removed but is not listed. An entry written as @example.com matches every address at that domain and its subdomains.',
 		value_field: 'email',
 		fields: [],
 		scoped: false,
