@@ -82,6 +82,8 @@ const BEAD = {r: 3.1, periods: [9.5, 11.5, 13.5], phases: [0.4, 2.6, 4.6]};
 const FADE_MS = 650;
 const PROBE_FRAMES = 30;
 const MAX_FRAME_COST_MS = 12;
+const PROBE_WINDOW_MS = 1000;
+const MAX_FRAME_GAP_MS = 28;
 
 const DOME: ReadonlyArray<[number, string]> = [
 	[-90, '#2a2a30'],
@@ -371,6 +373,7 @@ export function mountPlutoniumAtom(
 	let last = 0;
 	let sampled = 0;
 	let cost = 0;
+	let elapsed = 0;
 
 	function pose(t: number, dt: number): void {
 		const e = smooth(t, 0, 4);
@@ -458,17 +461,25 @@ export function mountPlutoniumAtom(
 	function frame(now: number): void {
 		raf = requestAnimationFrame(frame);
 		if (last && now - last < 15) return;
-		const dt = last ? Math.min((now - last) / 1000, 0.05) : 0;
+		const gap = last ? now - last : 0;
 		last = now;
+		const dt = Math.min(gap / 1000, 0.05);
 		clock += dt;
 		pose(clock, dt);
 		const start = performance.now();
 		draw();
-		if (sampled < PROBE_FRAMES) {
-			cost += performance.now() - start;
-			sampled++;
-			if (sampled === PROBE_FRAMES && cost / sampled > MAX_FRAME_COST_MS) destroy();
+		if (!gap) return;
+		cost += performance.now() - start;
+		elapsed += gap;
+		sampled++;
+		if (sampled < PROBE_FRAMES && elapsed < PROBE_WINDOW_MS) return;
+		if (cost / sampled > MAX_FRAME_COST_MS || elapsed / sampled > MAX_FRAME_GAP_MS) {
+			destroy();
+			return;
 		}
+		sampled = 0;
+		cost = 0;
+		elapsed = 0;
 	}
 
 	function run(): void {
