@@ -104,10 +104,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 	--mount=type=cache,target=/usr/local/cargo/git \
 	cd fluxer_app && pnpm build
 
-FROM alpine:3.24 AS app-dist
+FROM alpine:3.25 AS app-dist
 COPY --from=app-build /usr/src/app/fluxer_app/dist /dist
 
-FROM alpine:3.24 AS app-assets
+FROM alpine:3.25 AS app-assets
 ARG BUNDLE_LOCAL_ASSETS=true
 ARG PUBLIC_ASSET_BASE_URL=""
 COPY fluxer_app_proxy/scripts/precompress_assets.sh /usr/local/bin/precompress_assets.sh

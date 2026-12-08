@@ -84,7 +84,7 @@ COPY --from=dist ${DIST} /
 
 FROM ${SOURCE} AS release
 
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS unpack
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS unpack
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
@@ -100,7 +100,7 @@ RUN --mount=type=bind,from=release,target=/dist \
     test -x /release/bin/fluxerd; \
     rm -f /release/bin/weed /release/bin/valkey-server /release/bin/valkey-cli
 
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS runtime
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runtime
 
 ARG BUILD_VERSION=""
 ARG SOURCE_SHA=""

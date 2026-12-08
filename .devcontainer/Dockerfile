@@ -1,4 +1,4 @@
-FROM chrislusf/seaweedfs:4.47 AS seaweedfs
+FROM chrislusf/seaweedfs:4.57 AS seaweedfs
 
 FROM erlang:29.1.3
 
