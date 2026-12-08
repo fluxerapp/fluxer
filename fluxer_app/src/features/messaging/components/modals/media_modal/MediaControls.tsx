@@ -22,6 +22,7 @@ import {
 	ROTATE_ANTICLOCKWISE_DESCRIPTOR,
 	ROTATE_CLOCKWISE_DESCRIPTOR,
 } from '@app/features/messaging/components/modals/media_modal/shared';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {ArrowBendUpLeftIcon, ArrowBendUpRightIcon} from '@app/features/ui/icons/DirectionalIcons';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -44,6 +45,8 @@ import {
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {type FC, forwardRef, type MouseEventHandler, type ReactNode, type Ref} from 'react';
+
+const iconSize = remFromPx(20);
 
 interface ControlButtonProps {
 	icon: ReactNode;
@@ -186,7 +189,9 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 			>
 				<OverlayTooltipButton
 					buttonRef={closeButtonRef}
-					icon={<XIcon size={20} weight="bold" data-flx="messaging.media-modal.media-overlay-actions.close-icon" />}
+					icon={
+						<XIcon size={iconSize} weight="bold" data-flx="messaging.media-modal.media-overlay-actions.close-icon" />
+					}
 					label={i18n._(CLOSE_MODAL_DESCRIPTOR)}
 					onClick={onClose}
 					variant="danger"
@@ -201,7 +206,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 					<OverlayTooltipButton
 						icon={
 							<ArrowSquareOutIcon
-								size={20}
+								size={iconSize}
 								weight="bold"
 								data-flx="messaging.media-modal.media-overlay-actions.open-icon"
 							/>
@@ -213,7 +218,13 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 				)}
 				{onCopyLink && (
 					<OverlayTooltipButton
-						icon={<LinkIcon size={20} weight="bold" data-flx="messaging.media-modal.media-overlay-actions.link-icon" />}
+						icon={
+							<LinkIcon
+								size={iconSize}
+								weight="bold"
+								data-flx="messaging.media-modal.media-overlay-actions.link-icon"
+							/>
+						}
 						label={i18n._(COPY_LINK_DESCRIPTOR)}
 						onClick={onCopyLink}
 						data-flx="messaging.media-modal.media-controls.media-overlay-actions.overlay-tooltip-button.copy-link"
@@ -223,7 +234,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 					<OverlayTooltipButton
 						icon={
 							<CopySimpleIcon
-								size={20}
+								size={iconSize}
 								weight="bold"
 								data-flx="messaging.media-modal.media-overlay-actions.copy-icon"
 							/>
@@ -237,7 +248,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 					<OverlayTooltipButton
 						icon={
 							<StarIcon
-								size={20}
+								size={iconSize}
 								weight={isFavorited ? 'fill' : 'bold'}
 								data-flx="messaging.media-modal.media-overlay-actions.favorite-icon"
 							/>
@@ -253,7 +264,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 					<OverlayTooltipButton
 						icon={
 							<DownloadSimpleIcon
-								size={20}
+								size={iconSize}
 								weight="bold"
 								data-flx="messaging.media-modal.media-overlay-actions.download-icon"
 							/>
@@ -267,7 +278,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 					<OverlayTooltipButton
 						icon={
 							<TrashIcon
-								size={20}
+								size={iconSize}
 								weight="bold"
 								data-flx="messaging.media-modal.media-overlay-actions.delete-attachment-icon"
 							/>
@@ -288,7 +299,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 						<OverlayTooltipButton
 							icon={
 								<ArrowCounterClockwiseIcon
-									size={20}
+									size={iconSize}
 									weight="bold"
 									data-flx="messaging.media-modal.media-overlay-actions.rotate-ccw-icon"
 								/>
@@ -301,7 +312,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 						<OverlayTooltipButton
 							icon={
 								<ArrowClockwiseIcon
-									size={20}
+									size={iconSize}
 									weight="bold"
 									data-flx="messaging.media-modal.media-overlay-actions.rotate-cw-icon"
 								/>
@@ -316,7 +327,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 				<OverlayTooltipButton
 					icon={
 						<ArrowsInSimpleIcon
-							size={20}
+							size={iconSize}
 							weight="bold"
 							data-flx="messaging.media-modal.media-overlay-actions.reset-icon"
 						/>
@@ -329,7 +340,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 				<OverlayTooltipButton
 					icon={
 						<MagnifyingGlassPlusIcon
-							size={20}
+							size={iconSize}
 							weight="bold"
 							data-flx="messaging.media-modal.media-overlay-actions.zoom-in-icon"
 						/>
@@ -342,7 +353,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 				<OverlayTooltipButton
 					icon={
 						<MagnifyingGlassMinusIcon
-							size={20}
+							size={iconSize}
 							weight="bold"
 							data-flx="messaging.media-modal.media-overlay-actions.zoom-out-icon"
 						/>
@@ -363,7 +374,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 					<OverlayTooltipButton
 						icon={
 							<ChatCircleIcon
-								size={20}
+								size={iconSize}
 								weight="bold"
 								data-flx="messaging.media-modal.media-overlay-actions.view-post-icon"
 							/>
@@ -377,7 +388,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 					<OverlayTooltipButton
 						icon={
 							<ArrowBendUpLeftIcon
-								size={20}
+								size={iconSize}
 								weight="bold"
 								data-flx="messaging.media-modal.media-overlay-actions.reply-icon"
 							/>
@@ -391,7 +402,7 @@ export const MediaOverlayActions: FC<MediaOverlayActionsProps> = observer(
 					<OverlayTooltipButton
 						icon={
 							<ArrowBendUpRightIcon
-								size={20}
+								size={iconSize}
 								weight="bold"
 								data-flx="messaging.media-modal.media-overlay-actions.forward-icon"
 							/>

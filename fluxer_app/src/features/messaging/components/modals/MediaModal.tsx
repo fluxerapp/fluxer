@@ -83,6 +83,8 @@ function isSamePanZoomInfo(a: PanZoomInfo, b: PanZoomInfo): boolean {
 	);
 }
 
+const BOTTOM_HUD_GAP_PX = 12;
+
 const FITTED_PAN_ZOOM_INFO: PanZoomInfo = {
 	zoomPercent: Math.round(MIN_ZOOM_SCALE * 100),
 	isDefault: true,
@@ -171,6 +173,7 @@ export const MediaModal: FC<MediaModalProps> = observer(
 		const getFocusInsideElements = useCallback(() => getModalFocusInsideElements(document), []);
 		const [topOverlayHeight, setTopOverlayHeight] = useState(0);
 		const [bottomOverlayHeight, setBottomOverlayHeight] = useState(0);
+		const [isBottomHudStacked, setIsBottomHudStacked] = useState(false);
 		const measureOverlayHeights = useCallback(() => {
 			const nextTopOverlayHeight = Math.ceil(
 				Math.max(
@@ -178,12 +181,21 @@ export const MediaModal: FC<MediaModalProps> = observer(
 					topActionBarRef.current?.getBoundingClientRect().height ?? 0,
 				),
 			);
+			const actionBarRect = bottomActionBarRef.current?.getBoundingClientRect();
+			const infoBarRect = bottomInfoBarRef.current?.getBoundingClientRect();
+			const actionBarHeight = actionBarRect?.height ?? 0;
+			const infoBarHeight = infoBarRect?.height ?? 0;
+			const nextIsBottomHudStacked =
+				actionBarRect != null &&
+				infoBarRect != null &&
+				infoBarRect.width > 0 &&
+				actionBarRect.right + BOTTOM_HUD_GAP_PX > infoBarRect.left;
 			const nextBottomOverlayHeight = Math.ceil(
-				Math.max(
-					bottomActionBarRef.current?.getBoundingClientRect().height ?? 0,
-					bottomInfoBarRef.current?.getBoundingClientRect().height ?? 0,
-				),
+				nextIsBottomHudStacked
+					? actionBarHeight + BOTTOM_HUD_GAP_PX + infoBarHeight
+					: Math.max(actionBarHeight, infoBarHeight),
 			);
+			setIsBottomHudStacked(nextIsBottomHudStacked);
 			setTopOverlayHeight((previousHeight) =>
 				previousHeight === nextTopOverlayHeight ? previousHeight : nextTopOverlayHeight,
 			);
@@ -351,7 +363,11 @@ export const MediaModal: FC<MediaModalProps> = observer(
 			if (bottomInfoBarRef.current) {
 				observer.observe(bottomInfoBarRef.current);
 			}
-			return () => observer.disconnect();
+			window.addEventListener('resize', measureOverlayHeights);
+			return () => {
+				observer.disconnect();
+				window.removeEventListener('resize', measureOverlayHeights);
+			};
 		}, [measureOverlayHeights, hasThumbnailCarousel, currentIndex, totalAttachments, isMobile, isMobileVideo]);
 		const shouldHideHud = enablePanZoom && !panZoomInfo.isDefault && !isHudHovered;
 		useEffect(() => {
@@ -569,6 +585,7 @@ export const MediaModal: FC<MediaModalProps> = observer(
 								style={contentSizingStyle}
 								data-zoom-state={zoomState}
 								data-media-hud-hidden={shouldHideHud ? 'true' : undefined}
+								data-media-hud-stacked={isBottomHudStacked ? 'true' : undefined}
 								data-flx="messaging.media-modal.modal-content-inner"
 							>
 								<div className={styles.mediaArea} data-flx="messaging.media-modal.media-area">
