@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "",
 	"mfa_and_passkeys.no_passkeys_registered": "",
 	"mfa_and_passkeys.passkey_authentication_failed": "",
+	"mfa_and_passkeys.passkey_confirmation_required": "",
 	"mfa_and_passkeys.totp_not_enabled": "",
 	"mfa_and_passkeys.two_factor_already_enabled": "",
 	"mfa_and_passkeys.two_factor_required": "",

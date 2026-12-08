@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Прежде чем требовать 2FA от модераторов, включите её в своём аккаунте.",
 	"mfa_and_passkeys.no_passkeys_registered": "Нет зарегистрированных ключей доступа.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Не удалось пройти аутентификацию по ключу доступа.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Прежде чем включать двухфакторную аутентификацию по ключу доступа, воспользуйтесь одним из своих ключей доступа, чтобы подтвердить, что он работает.",
 	"mfa_and_passkeys.totp_not_enabled": "Двухфакторная аутентификация через приложение-аутентификатор не включена для этого аккаунта.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Двухфакторная аутентификация уже включена.",
 	"mfa_and_passkeys.two_factor_required": "Требуется двухфакторная аутентификация.",

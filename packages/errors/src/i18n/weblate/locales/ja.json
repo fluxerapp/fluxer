@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "モデレーターに2段階認証を必須にする前に、自分のアカウントで2段階認証を有効にしてください。",
 	"mfa_and_passkeys.no_passkeys_registered": "パスキーが登録されていません。",
 	"mfa_and_passkeys.passkey_authentication_failed": "パスキー認証に失敗しました。",
+	"mfa_and_passkeys.passkey_confirmation_required": "パスキーによる2段階認証を有効にする前に、いずれかのパスキーを使って正しく動作することを確認してください。",
 	"mfa_and_passkeys.totp_not_enabled": "このアカウントでは認証アプリの2段階認証が有効になっていません。",
 	"mfa_and_passkeys.two_factor_already_enabled": "2段階認証はすでに有効になっています。",
 	"mfa_and_passkeys.two_factor_required": "2段階認証が必要です。",

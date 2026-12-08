@@ -37,7 +37,7 @@ import {
 } from '@app/api/user/services/PartialUserChangePropagation';
 import {clearPerksSanitizedFlag, createPremiumClearPatch} from '@app/api/user/UserHelpers';
 import {mapWebAuthnCredentialToResponse} from '@app/api/user/UserMappers';
-import {resolveAssignedTraits} from '@app/api/user/UserTraits';
+import {resolveAssignedTraits, UserTraits} from '@app/api/user/UserTraits';
 import {getIpAddressReverse, getLocationLabelFromIp} from '@app/api/utils/IpUtils';
 import * as RandomUtils from '@app/api/utils/RandomUtils';
 import {resolveSessionClientInfo} from '@app/api/utils/SessionClientIdentity';
@@ -400,20 +400,26 @@ export class AdminUserSecurityService {
 
 	async disableMfa(data: DisableMfaRequest, adminUserId: UserID, auditLogReason: string | null) {
 		const {users: userRepository, botMfaMirror: botMfaMirrorService} = this.deps.apiContext.services;
-		const {auditService, userUpdateDeps} = this.deps;
+		const {apiContext, auditService, userUpdateDeps} = this.deps;
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
+		const removePasskeys = user.passwordHash === null;
+		const traits = user.traits;
+		if (removePasskeys) traits.delete(UserTraits.PASSKEY);
 		const updatedUser = await userRepository.patchUpsert(
 			userId,
 			{
 				totp_secret: null,
 				authenticator_types: null,
+				traits: traits.size > 0 ? traits : null,
 			},
 			user.toRow(),
 		);
-		if (updatedUser) {
-			await botMfaMirrorService.syncAuthenticatorTypesForOwner(updatedUser);
+		if (removePasskeys) {
+			await userRepository.deleteAllWebAuthnCredentials(userId);
+			await AuthMfa.dispatchWebAuthnCredentialsUpdate(apiContext, userId);
 		}
+		await botMfaMirrorService.syncAuthenticatorTypesForOwner(updatedUser);
 		await userRepository.clearMfaBackupCodes(userId);
 		await propagateUserUpdate(userUpdateDeps, user, updatedUser);
 		await auditService.createAuditLog({
@@ -422,7 +428,7 @@ export class AdminUserSecurityService {
 			targetId: BigInt(userId),
 			action: 'disable_mfa',
 			auditLogReason,
-			metadata: new Map(),
+			metadata: new Map([['removed_passkeys', String(removePasskeys)]]),
 		});
 	}
 

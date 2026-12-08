@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "יש להפעיל אימות דו-שלבי בחשבון שלך לפני שאפשר לדרוש זאת מהמנהלים.",
 	"mfa_and_passkeys.no_passkeys_registered": "אין מפתחות גישה רשומים.",
 	"mfa_and_passkeys.passkey_authentication_failed": "אימות מפתח הגישה נכשל.",
+	"mfa_and_passkeys.passkey_confirmation_required": "יש להשתמש באחד ממפתחות הגישה שלך כדי לוודא שהוא עובד לפני הפעלת אימות דו-שלבי באמצעות מפתח גישה.",
 	"mfa_and_passkeys.totp_not_enabled": "אימות דו-שלבי באמצעות אפליקציית אימות לא מופעל בחשבון זה.",
 	"mfa_and_passkeys.two_factor_already_enabled": "אימות דו-שלבי כבר מופעל.",
 	"mfa_and_passkeys.two_factor_required": "נדרש אימות דו-שלבי.",

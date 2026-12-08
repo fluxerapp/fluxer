@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Než začnete dvoufaktorové ověřování vyžadovat od moderátorů, musíte ho zapnout na svém účtu.",
 	"mfa_and_passkeys.no_passkeys_registered": "Nejsou zaregistrovány žádné přístupové klíče.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Ověření přístupovým klíčem se nezdařilo.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Než zapnete dvoufaktorové ověřování přístupovými klíči, ověřte pomocí jednoho ze svých přístupových klíčů, že funguje.",
 	"mfa_and_passkeys.totp_not_enabled": "Dvoufaktorové ověřování pomocí ověřovací aplikace není pro tento účet zapnuté.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Dvoufaktorové ověřování je už zapnuté.",
 	"mfa_and_passkeys.two_factor_required": "Je vyžadováno dvoufaktorové ověřování.",

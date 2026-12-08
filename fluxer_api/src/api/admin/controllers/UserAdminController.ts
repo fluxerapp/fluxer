@@ -682,7 +682,7 @@ export function UserAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Disable two-factor authentication for user account. Removes all authenticators. Creates audit log entry. Requires USER_UPDATE_MFA permission.',
+				'Disable two-factor authentication for user account. Removes the authenticator app, passkey two-factor and backup codes. Passkeys stay for sign-in when the account has a password and are deleted when it has none. Creates audit log entry. Requires USER_UPDATE_MFA permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');

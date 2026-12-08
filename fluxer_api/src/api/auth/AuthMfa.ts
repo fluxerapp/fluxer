@@ -399,6 +399,7 @@ export async function setWebAuthnTwoFactor(
 		await users.clearMfaBackupCodes(userId);
 	}
 	await dispatchUserUpdate(gateway, updatedUser);
+	if (enabled) await dispatchWebAuthnCredentialsUpdate(ctx, userId);
 	await botMfaMirror.syncAuthenticatorTypesForOwner(updatedUser);
 	return {user: updatedUser, backupCodes};
 }

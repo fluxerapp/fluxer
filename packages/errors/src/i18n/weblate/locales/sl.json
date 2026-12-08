@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Preden dvofaktorsko preverjanje zahtevaš od moderatorjev, ga moraš omogočiti v svojem računu.",
 	"mfa_and_passkeys.no_passkeys_registered": "Registriran ni noben ključ za dostop.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Preverjanje pristnosti s ključem za dostop ni uspelo.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Preden vklopiš dvofaktorsko preverjanje pristnosti s ključem za dostop, z enim od svojih ključev za dostop potrdi, da deluje.",
 	"mfa_and_passkeys.totp_not_enabled": "Dvofaktorsko preverjanje pristnosti z aplikacijo za preverjanje pristnosti za ta račun ni omogočeno.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Dvofaktorsko preverjanje pristnosti je že omogočeno.",
 	"mfa_and_passkeys.two_factor_required": "Potrebno je dvofaktorsko preverjanje pristnosti.",

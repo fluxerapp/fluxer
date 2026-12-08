@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Kapcsold be a kétlépcsős azonosítást a fiókodban, mielőtt kötelezővé tennéd a moderátorok számára.",
 	"mfa_and_passkeys.no_passkeys_registered": "Nincs regisztrált jelszókulcs.",
 	"mfa_and_passkeys.passkey_authentication_failed": "A jelszókulcsos hitelesítés nem sikerült.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Mielőtt bekapcsolod a jelszókulcsos kétlépcsős azonosítást, használd az egyik jelszókulcsodat, hogy megerősítsd, működik.",
 	"mfa_and_passkeys.totp_not_enabled": "Ehhez a fiókhoz nincs engedélyezve a hitelesítő alkalmazást használó kétlépcsős azonosítás.",
 	"mfa_and_passkeys.two_factor_already_enabled": "A kétlépcsős azonosítás már be van kapcsolva.",
 	"mfa_and_passkeys.two_factor_required": "Kétlépcsős azonosítás szükséges.",

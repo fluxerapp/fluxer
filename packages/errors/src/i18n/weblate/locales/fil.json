@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Kailangan mo munang i-on ang 2FA sa account mo bago ito gawing kailangan para sa mga moderator.",
 	"mfa_and_passkeys.no_passkeys_registered": "Walang naka-register na passkey.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Nabigo ang authentication gamit ang passkey.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Gamitin ang isa sa mga passkey mo para kumpirmahing gumagana ito bago mo i-on ang two-factor authentication gamit ang passkey.",
 	"mfa_and_passkeys.totp_not_enabled": "Hindi naka-on sa account na ito ang two-factor authentication gamit ang authenticator app.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Naka-on na ang two-factor authentication.",
 	"mfa_and_passkeys.two_factor_required": "Kailangan ang two-factor authentication.",

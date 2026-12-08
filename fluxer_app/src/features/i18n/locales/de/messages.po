@@ -25243,6 +25243,11 @@ msgstr "Nächste"
 msgid "Next attachment"
 msgstr "Nächster Anhang"
 
+#. Security settings: second paragraph of the confirmation modal for turning on passkey-based two-factor authentication. The button below it opens the passkey prompt of the browser or device.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Next, use one of your passkeys to check that it works. Two-factor authentication turns on only after that."
+msgstr "Verwende als Nächstes einen deiner Passkeys, um zu prüfen, ob er funktioniert. Erst danach wird die Zwei-Faktor-Authentifizierung aktiviert."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the rename channel modal. Keep it concise.
 #: src/features/channel/components/modals/RenameChannelModal.tsx
@@ -40759,10 +40764,8 @@ msgstr "Schalte das farbige Symbol im Infobereich aus, um hier eine Farbe auszuw
 
 #. Button that turns on the Operator Pass that comes with Visionary, in profile settings and at the bottom of its dialog. Nothing is bought.
 #. Nagbar button that applies quick CSS and saved themes again.
-#. Security settings: confirm button for turning on passkey-based two-factor authentication.
 #: src/features/app/components/layout/app_layout/nagbars/CustomCssOffNagbar.tsx
 #: src/features/premium/components/operator_pass/OperatorPassVisionaryModal.tsx
-#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
 msgid "Turn on"
 msgstr "Aktivieren"
 
@@ -40937,6 +40940,11 @@ msgstr "Zwei-Faktor-Authentifizierung deaktiviert"
 #: src/features/auth/components/modals/MfaTotpEnableModal.tsx
 msgid "Two-factor authentication enabled"
 msgstr "Zwei-Faktor-Authentifizierung aktiviert"
+
+#. Title of the error modal shown when the passkey check before turning on passkey-based two-factor authentication did not finish, so nothing changed.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Two-factor authentication is still off"
+msgstr "Zwei-Faktor-Authentifizierung ist noch deaktiviert"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
@@ -42431,6 +42439,11 @@ msgstr "Helles Design verwenden"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Use native title bar"
 msgstr "Native Titelleiste verwenden"
+
+#. Security settings: confirm button for turning on passkey-based two-factor authentication. It opens the passkey prompt, and two-factor turns on once the passkey works.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Use passkey"
+msgstr "Passkey verwenden"
 
 #. Security settings: confirmation modal title for turning on passkey-based two-factor authentication.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx

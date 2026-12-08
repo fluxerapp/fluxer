@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Kamu harus mengaktifkan 2FA di akunmu sebelum mewajibkannya untuk moderator.",
 	"mfa_and_passkeys.no_passkeys_registered": "Tidak ada kunci sandi yang terdaftar.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Autentikasi kunci sandi gagal.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Gunakan salah satu kunci sandimu untuk memastikan kunci itu berfungsi sebelum kamu mengaktifkan autentikasi dua faktor kunci sandi.",
 	"mfa_and_passkeys.totp_not_enabled": "Autentikasi dua faktor dengan aplikasi autentikator belum diaktifkan untuk akun ini.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Autentikasi dua faktor sudah aktif.",
 	"mfa_and_passkeys.two_factor_required": "Autentikasi dua faktor diperlukan.",

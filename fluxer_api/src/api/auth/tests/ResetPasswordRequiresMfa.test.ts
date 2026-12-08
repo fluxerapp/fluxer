@@ -16,6 +16,7 @@ import {
 } from '@app/api/auth/tests/AuthTestUtils';
 import {
 	createAuthenticationResponse,
+	createSudoWebAuthnBody,
 	createWebAuthnDevice,
 	registerWebAuthnCredential,
 	setWebAuthnTwoFactor,
@@ -142,7 +143,12 @@ describe('Auth reset password requires MFA', () => {
 		const account = await createTestAccount(harness);
 		const device = createWebAuthnDevice();
 		await registerWebAuthnCredential(harness, account.token, device, () => ({password: account.password}));
-		await setWebAuthnTwoFactor(harness, account.token, true, {password: account.password});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		await clearTestEmails(harness);
 		await createBuilderWithoutAuth(harness).post('/auth/forgot').body({email: account.email}).expect(204).execute();
 		const email = await lastEmail(harness, 'password_reset', account.email);

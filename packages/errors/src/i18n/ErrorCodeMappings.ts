@@ -263,6 +263,7 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.NOT_IMPLEMENTED]: 'http.not_implemented',
 	[APIErrorCodes.NSFW_CONTENT_AGE_RESTRICTED]: 'content_and_safety.nsfw_age_restricted',
 	[APIErrorCodes.PASSKEY_AUTHENTICATION_FAILED]: 'mfa_and_passkeys.passkey_authentication_failed',
+	[APIErrorCodes.PASSKEY_CONFIRMATION_REQUIRED]: 'mfa_and_passkeys.passkey_confirmation_required',
 	[APIErrorCodes.PREMIUM_PURCHASE_BLOCKED]: 'premium_and_plans.no_active_subscription',
 	[APIErrorCodes.PREVIEW_MUST_BE_JPEG]: 'attachments_and_uploads.preview_must_be_jpeg',
 	[APIErrorCodes.PROCESSING_FAILED]: 'admin_and_system.processing_failed',

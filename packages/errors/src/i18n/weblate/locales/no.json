@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Du må aktivere tofaktorautentisering på kontoen din før du krever det av moderatorer.",
 	"mfa_and_passkeys.no_passkeys_registered": "Ingen passnøkler er registrert.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Passnøkkelautentisering mislyktes.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Bruk én av passnøklene dine for å bekrefte at den fungerer før du slår på tofaktorautentisering med passnøkkel.",
 	"mfa_and_passkeys.totp_not_enabled": "Tofaktorautentisering med en autentiseringsapp er ikke aktivert for denne kontoen.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Tofaktorautentisering er allerede aktivert.",
 	"mfa_and_passkeys.two_factor_required": "Tofaktorautentisering er påkrevd.",

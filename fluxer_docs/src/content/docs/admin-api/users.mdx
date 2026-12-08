@@ -1674,7 +1674,7 @@ The rate limit is 100 requests per minute, on the `admin:user:modify` bucket.
 
 <RouteHeader method="DELETE" path="/v1/admin/users/{user_id}/mfa" auditReason />
 
-Removes the account's TOTP authenticator, second-factor types and backup codes. You need `user:update:mfa`. Passkeys stay registered and still sign the account in until you remove them with [Delete user WebAuthn credential](#delete-user-webauthn-credential).
+Removes the account's TOTP authenticator, passkey two-factor and backup codes. You need `user:update:mfa`. On an account with a password, passkeys stay registered and still sign the account in until you remove them with [Delete user WebAuthn credential](#delete-user-webauthn-credential). On an account without a password every passkey is deleted too. Otherwise a password reset would ask for a passkey again. The audit log entry records `removed_passkeys`.
 
 ### Response
 

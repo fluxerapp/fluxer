@@ -46,7 +46,12 @@ describe('WebAuthn two-factor toggle', () => {
 		const account = await createTestAccount(harness);
 		const device = createWebAuthnDevice();
 		await registerWebAuthnCredential(harness, account.token, device, () => ({password: account.password}));
-		const enabled = await setWebAuthnTwoFactor(harness, account.token, true, {password: account.password});
+		const enabled = await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		expect(enabled.user.authenticator_types).toEqual([UserAuthenticatorTypes.WEBAUTHN]);
 		expect(enabled.user.mfa_enabled).toBe(true);
 		const afterEnable = await createBuilder<PrivateUserResponse>(harness, account.token).get('/users/@me').execute();
@@ -62,7 +67,12 @@ describe('WebAuthn two-factor toggle', () => {
 		const account = await createTestAccount(harness);
 		const device = createWebAuthnDevice();
 		await registerWebAuthnCredential(harness, account.token, device, () => ({password: account.password}));
-		await setWebAuthnTwoFactor(harness, account.token, true, {password: account.password});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		await createBuilder(harness, account.token)
 			.put('/users/@me/mfa/webauthn/two-factor')
 			.body({enabled: false})
@@ -80,7 +90,12 @@ describe('WebAuthn two-factor toggle', () => {
 		const account = await createTestAccount(harness);
 		const device = createWebAuthnDevice();
 		await registerWebAuthnCredential(harness, account.token, device, () => ({password: account.password}));
-		await setWebAuthnTwoFactor(harness, account.token, true, {password: account.password});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		const sudoBody = await createSudoWebAuthnBody(harness, account.token, device);
 		const disabled = await createBuilder<WebAuthnTwoFactorResult>(harness, account.token)
 			.put('/users/@me/mfa/webauthn/two-factor')
@@ -92,7 +107,12 @@ describe('WebAuthn two-factor toggle', () => {
 		const account = await createTestAccount(harness);
 		const device = createWebAuthnDevice();
 		await registerWebAuthnCredential(harness, account.token, device, () => ({password: account.password}));
-		const firstEnable = await setWebAuthnTwoFactor(harness, account.token, true, {password: account.password});
+		const firstEnable = await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		expect(firstEnable.backup_codes).not.toBeNull();
 		const sudoBody = await createSudoWebAuthnBody(harness, account.token, device);
 		const secondEnable = await setWebAuthnTwoFactor(harness, account.token, true, sudoBody);
@@ -103,7 +123,12 @@ describe('WebAuthn two-factor toggle', () => {
 		const account = await createTestAccount(harness);
 		const device = createWebAuthnDevice();
 		await registerWebAuthnCredential(harness, account.token, device, () => ({password: account.password}));
-		await setWebAuthnTwoFactor(harness, account.token, true, {password: account.password});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		const credentials = await createBuilder<Array<WebAuthnCredentialMetadata>>(harness, account.token)
 			.get('/users/@me/mfa/webauthn/credentials')
 			.execute();

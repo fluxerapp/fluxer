@@ -25243,6 +25243,11 @@ msgstr "다음"
 msgid "Next attachment"
 msgstr "다음 첨부 파일"
 
+#. Security settings: second paragraph of the confirmation modal for turning on passkey-based two-factor authentication. The button below it opens the passkey prompt of the browser or device.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Next, use one of your passkeys to check that it works. Two-factor authentication turns on only after that."
+msgstr "다음으로 패스키 중 하나를 사용해 제대로 작동하는지 확인하세요. 확인이 끝나야 2단계 인증이 켜집니다."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the rename channel modal. Keep it concise.
 #: src/features/channel/components/modals/RenameChannelModal.tsx
@@ -40759,10 +40764,8 @@ msgstr "여기에서 색상을 선택하려면 컬러 트레이 아이콘을 끄
 
 #. Button that turns on the Operator Pass that comes with Visionary, in profile settings and at the bottom of its dialog. Nothing is bought.
 #. Nagbar button that applies quick CSS and saved themes again.
-#. Security settings: confirm button for turning on passkey-based two-factor authentication.
 #: src/features/app/components/layout/app_layout/nagbars/CustomCssOffNagbar.tsx
 #: src/features/premium/components/operator_pass/OperatorPassVisionaryModal.tsx
-#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
 msgid "Turn on"
 msgstr "켜기"
 
@@ -40937,6 +40940,11 @@ msgstr "2단계 인증이 해제되었습니다"
 #: src/features/auth/components/modals/MfaTotpEnableModal.tsx
 msgid "Two-factor authentication enabled"
 msgstr "2단계 인증이 설정되었습니다"
+
+#. Title of the error modal shown when the passkey check before turning on passkey-based two-factor authentication did not finish, so nothing changed.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Two-factor authentication is still off"
+msgstr "2단계 인증이 아직 꺼져 있습니다"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
@@ -42431,6 +42439,11 @@ msgstr "라이트 테마 사용"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Use native title bar"
 msgstr "기본 제목 표시줄 사용"
+
+#. Security settings: confirm button for turning on passkey-based two-factor authentication. It opens the passkey prompt, and two-factor turns on once the passkey works.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Use passkey"
+msgstr "패스키 사용"
 
 #. Security settings: confirmation modal title for turning on passkey-based two-factor authentication.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx

@@ -2,6 +2,7 @@
 
 import {createTestAccount, createTotpSecret, generateTotpCode, setUserACLs} from '@app/api/auth/tests/AuthTestUtils';
 import {
+	createSudoWebAuthnBody,
 	createWebAuthnDevice,
 	registerWebAuthnCredential,
 	setWebAuthnTwoFactor,
@@ -54,10 +55,12 @@ describe('Admin WebAuthn credential delete', () => {
 			() => ({mfa_method: 'totp', mfa_code: generateTotpCode(secret)}),
 			'Admin Delete Test Passkey',
 		);
-		await setWebAuthnTwoFactor(harness, target.token, true, {
-			mfa_method: 'totp',
-			mfa_code: generateTotpCode(secret),
-		});
+		await setWebAuthnTwoFactor(
+			harness,
+			target.token,
+			true,
+			await createSudoWebAuthnBody(harness, target.token, device),
+		);
 		await createBuilder(harness, target.token)
 			.post('/users/@me/mfa/totp/disable')
 			.body({

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {GenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModal';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {VerifyEmailButton} from '@app/features/app/components/dialogs/components/EmailVerificationAlert';
 import {SettingsTabSection} from '@app/features/app/components/dialogs/shared/SettingsTabLayout';
@@ -9,7 +10,9 @@ import {MfaTotpDisableModal} from '@app/features/auth/components/modals/MfaTotpD
 import {MfaTotpEnableModal} from '@app/features/auth/components/modals/MfaTotpEnableModal';
 import {PasskeyNameModal} from '@app/features/auth/components/modals/PasskeyNameModal';
 import {isPageOnIPAddress} from '@app/features/auth/PasskeyAvailability';
+import {describePasskeyError} from '@app/features/auth/utils/PasskeyErrorMessages';
 import {startPasskeyRegistration} from '@app/features/auth/utils/PasskeyRegistrationFlow';
+import * as WebAuthnUtils from '@app/features/auth/utils/WebAuthnUtils';
 import {
 	FEATURE_NEEDS_HTTPS_DESCRIPTOR,
 	PASSKEYS_NEED_DOMAIN_DESCRIPTOR,
@@ -65,9 +68,20 @@ const PASSKEY_TWO_FACTOR_ENABLE_DESCRIPTION_DESCRIPTOR = msg({
 		"You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. Backup codes will be saved for you so you still have a way in.",
 	comment: 'Security settings: confirmation modal body for turning on passkey-based two-factor authentication.',
 });
+const PASSKEY_TWO_FACTOR_ENABLE_CHECK_DESCRIPTOR = msg({
+	message: 'Next, use one of your passkeys to check that it works. Two-factor authentication turns on only after that.',
+	comment:
+		'Security settings: second paragraph of the confirmation modal for turning on passkey-based two-factor authentication. The button below it opens the passkey prompt of the browser or device.',
+});
 const PASSKEY_TWO_FACTOR_ENABLE_CONFIRM_DESCRIPTOR = msg({
-	message: 'Turn on',
-	comment: 'Security settings: confirm button for turning on passkey-based two-factor authentication.',
+	message: 'Use passkey',
+	comment:
+		'Security settings: confirm button for turning on passkey-based two-factor authentication. It opens the passkey prompt, and two-factor turns on once the passkey works.',
+});
+const PASSKEY_TWO_FACTOR_STILL_OFF_DESCRIPTOR = msg({
+	message: 'Two-factor authentication is still off',
+	comment:
+		'Title of the error modal shown when the passkey check before turning on passkey-based two-factor authentication did not finish, so nothing changed.',
 });
 const PASSKEY_TWO_FACTOR_DISABLE_TITLE_DESCRIPTOR = msg({
 	message: 'Stop using passkeys for two-factor authentication?',
@@ -191,9 +205,9 @@ export const SecurityTabContent: React.FC<SecurityTabProps> = observer(
 				)),
 			);
 		};
-		const applyPasskeyTwoFactor = async (enabled: boolean) => {
+		const applyPasskeyTwoFactor = async (change: UserCommands.WebAuthnTwoFactorChange) => {
 			try {
-				const backupCodes = await UserCommands.setWebAuthnTwoFactor(enabled);
+				const backupCodes = await UserCommands.setWebAuthnTwoFactor(change);
 				if (backupCodes && backupCodes.length > 0) {
 					ModalCommands.pushWithKey(
 						modal(() => (
@@ -210,6 +224,43 @@ export const SecurityTabContent: React.FC<SecurityTabProps> = observer(
 				logger.error('Failed to update passkey two-factor authentication', error);
 				pushApiErrorModal(i18n, error, i18n._(COULD_NOT_UPDATE_PASSKEY_TWO_FACTOR_DESCRIPTOR));
 			}
+		};
+		const checkPasskeyAndEnableTwoFactor = async () => {
+			let options: Awaited<ReturnType<typeof UserCommands.getPasskeyCheckOptions>>;
+			try {
+				options = await UserCommands.getPasskeyCheckOptions();
+			} catch (error) {
+				logger.error('Failed to start the passkey check', error);
+				pushApiErrorModal(i18n, error, i18n._(COULD_NOT_UPDATE_PASSKEY_TWO_FACTOR_DESCRIPTOR));
+				return;
+			}
+			let passkeyResponse: Awaited<ReturnType<typeof WebAuthnUtils.performAuthentication>>;
+			try {
+				passkeyResponse = await WebAuthnUtils.performAuthentication(options);
+			} catch (error) {
+				logger.warn('Passkey check did not finish', error);
+				const message = describePasskeyError(i18n, error, options.rpId ?? null);
+				if (message === null) {
+					pushApiErrorModal(i18n, error, i18n._(PASSKEY_TWO_FACTOR_STILL_OFF_DESCRIPTOR));
+					return;
+				}
+				ModalCommands.push(
+					modal(() => (
+						<GenericErrorModal
+							title={i18n._(PASSKEY_TWO_FACTOR_STILL_OFF_DESCRIPTOR)}
+							message={message}
+							data-flx="user.account-security-tab.security-tab.check-passkey.generic-error-modal"
+						/>
+					)),
+				);
+				return;
+			}
+			await applyPasskeyTwoFactor({
+				enabled: true,
+				mfa_method: 'webauthn',
+				webauthn_challenge: options.challenge,
+				webauthn_response: passkeyResponse,
+			});
 		};
 		const handleTogglePasskeyTwoFactor = (enabled: boolean) => {
 			ModalCommands.push(
@@ -228,12 +279,28 @@ export const SecurityTabContent: React.FC<SecurityTabProps> = observer(
 					return (
 						<ConfirmModal
 							title={title}
-							description={i18n._(descriptionDescriptor)}
+							description={
+								enabled ? (
+									<div
+										className={styles.paragraphs}
+										data-flx="user.account-security-tab.security-tab.handle-toggle-passkey-two-factor.paragraphs"
+									>
+										<p data-flx="user.account-security-tab.security-tab.handle-toggle-passkey-two-factor.description">
+											{i18n._(descriptionDescriptor)}
+										</p>
+										<p data-flx="user.account-security-tab.security-tab.handle-toggle-passkey-two-factor.check-description">
+											{i18n._(PASSKEY_TWO_FACTOR_ENABLE_CHECK_DESCRIPTOR)}
+										</p>
+									</div>
+								) : (
+									i18n._(descriptionDescriptor)
+								)
+							}
 							primaryText={i18n._(
 								enabled ? PASSKEY_TWO_FACTOR_ENABLE_CONFIRM_DESCRIPTOR : PASSKEY_TWO_FACTOR_DISABLE_CONFIRM_DESCRIPTOR,
 							)}
 							primaryVariant={enabled ? 'primary' : 'danger'}
-							onPrimary={() => applyPasskeyTwoFactor(enabled)}
+							onPrimary={() => (enabled ? checkPasskeyAndEnableTwoFactor() : applyPasskeyTwoFactor({enabled: false}))}
 							data-flx="user.account-security-tab.security-tab.handle-toggle-passkey-two-factor.confirm-modal"
 						/>
 					);

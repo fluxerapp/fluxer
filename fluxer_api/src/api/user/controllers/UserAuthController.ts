@@ -601,12 +601,12 @@ export function UserAuthController(app: HonoApp) {
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
 			description:
-				'Choose whether registered passkeys are required as a second factor when signing in with email and password. Enabling requires at least one registered credential and mints backup codes when the account has none. Requires sudo mode verification.',
+				'Choose whether registered passkeys are required as a second factor when signing in with email and password. Enabling requires a passkey check in the same request (mfa_method webauthn with webauthn_response and webauthn_challenge from the sudo WebAuthn options) and mints backup codes when the account has none. Disabling requires sudo mode verification.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
 			const body = ctx.req.valid('json');
-			await requireSudoMode(ctx, user, body);
+			await requireSudoMode(ctx, user, body, {requirePasskey: body.enabled});
 			const result = await ctx.get('userAuthRequestService').setWebAuthnTwoFactor({user, data: body});
 			await ctx.get('userAuthRequestService').authorizeNetworkAfterMfaOff(user, requireRequestClientIp(ctx));
 			return ctx.json(result);

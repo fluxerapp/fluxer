@@ -20,6 +20,7 @@ import {
 } from '@app/api/auth/tests/PasskeyTestUtils';
 import {
 	createAuthenticationResponse,
+	createSudoWebAuthnBody,
 	createTotpSecret,
 	createWebAuthnDevice,
 	generateTotpCode,
@@ -295,7 +296,12 @@ describe('Passkey bridge', () => {
 			{mfa_method: 'totp', mfa_code: generateTotpCode(secret)},
 			'Old',
 		);
-		await setWebAuthnTwoFactor(harness, account.token, true, {mfa_method: 'totp', mfa_code: generateTotpCode(secret)});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		const login = (await loginUser(harness, {email: account.email, password: account.password})) as LoginMfaResponse;
 		const started = await startLogin({purpose: 'login_mfa', ticket: login.ticket});
 		const options = await fetchOptions(started.ceremonyId);

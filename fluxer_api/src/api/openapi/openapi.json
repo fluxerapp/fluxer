@@ -23827,7 +23827,7 @@
 					}
 				},
 				"summary": "Set WebAuthn two-factor authentication",
-				"description": "Choose whether registered passkeys are required as a second factor when signing in with email and password. Enabling requires at least one registered credential and mints backup codes when the account has none. Requires sudo mode verification.",
+				"description": "Choose whether registered passkeys are required as a second factor when signing in with email and password. Enabling requires a passkey check in the same request (mfa_method webauthn with webauthn_response and webauthn_challenge from the sudo WebAuthn options) and mints backup codes when the account has none. Disabling requires sudo mode verification.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -49009,6 +49009,7 @@
 					"NOT_FRIENDS_WITH_USER",
 					"NSFW_CONTENT_AGE_RESTRICTED",
 					"PASSKEY_AUTHENTICATION_FAILED",
+					"PASSKEY_CONFIRMATION_REQUIRED",
 					"PREMIUM_PURCHASE_BLOCKED",
 					"PREVIEW_MUST_BE_JPEG",
 					"PROCESSING_FAILED",
@@ -49410,6 +49411,7 @@
 					"You're not friends with this user.",
 					"This mature content isn't available to your account.",
 					"Passkey authentication failed.",
+					"Use one of your passkeys to confirm it works before you turn on passkey two-factor authentication.",
 					"No active subscription.",
 					"Preview must be JPEG.",
 					"We couldn't process the request. Please try again.",

@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "Lai pieprasītu divpakāpju autentifikāciju moderatoriem, vispirms ieslēdz to savā kontā.",
 	"mfa_and_passkeys.no_passkeys_registered": "Nav reģistrēta neviena piekļuves atslēga.",
 	"mfa_and_passkeys.passkey_authentication_failed": "Autentifikācija ar piekļuves atslēgu neizdevās.",
+	"mfa_and_passkeys.passkey_confirmation_required": "Pirms ieslēdz divpakāpju autentifikāciju ar piekļuves atslēgu, izmanto kādu no savām piekļuves atslēgām, lai apstiprinātu, ka tā darbojas.",
 	"mfa_and_passkeys.totp_not_enabled": "Divpakāpju autentifikācija ar autentifikatora lietotni šim kontam nav ieslēgta.",
 	"mfa_and_passkeys.two_factor_already_enabled": "Divpakāpju autentifikācija jau ir ieslēgta.",
 	"mfa_and_passkeys.two_factor_required": "Nepieciešama divpakāpju autentifikācija.",

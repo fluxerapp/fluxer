@@ -441,6 +441,7 @@
 	"mfa_and_passkeys.must_enable_2fa_before_enforcing_for_mods": "คุณต้องเปิดใช้งาน 2FA ในบัญชีของคุณก่อนที่จะกำหนดให้ผู้ดูแลใช้",
 	"mfa_and_passkeys.no_passkeys_registered": "ไม่มีพาสคีย์ที่ลงทะเบียนไว้",
 	"mfa_and_passkeys.passkey_authentication_failed": "ยืนยันตัวตนด้วยพาสคีย์ไม่สำเร็จ",
+	"mfa_and_passkeys.passkey_confirmation_required": "ใช้พาสคีย์ของคุณหนึ่งรายการเพื่อยืนยันว่าใช้งานได้ก่อนเปิดการยืนยันตัวตนแบบสองชั้นด้วยพาสคีย์",
 	"mfa_and_passkeys.totp_not_enabled": "บัญชีนี้ยังไม่ได้เปิดใช้งานการยืนยันตัวตนแบบสองชั้นผ่านแอปยืนยันตัวตน",
 	"mfa_and_passkeys.two_factor_already_enabled": "เปิดใช้งานการยืนยันตัวตนแบบสองชั้นอยู่แล้ว",
 	"mfa_and_passkeys.two_factor_required": "จำเป็นต้องมีการยืนยันตัวตนแบบสองชั้น",
