@@ -117,7 +117,13 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 		const nsfw = attachment.nsfw || (attachment.flags & MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA) !== 0;
 		const shouldAnimateGif = useShouldAnimate({kind: 'gif', isAnimated: isAnimatedGif});
 		const {hidden: spoilerHidden, reveal: revealSpoiler} = useSpoilerState(isSpoiler, message?.channelId);
-		const {shouldBlur, gateReason, canReveal, reveal: revealSensitiveMedia} = useMatureMedia(nsfw, message?.channelId);
+		const {
+			shouldBlur,
+			gateReason,
+			canReveal,
+			revealPerItem,
+			reveal: revealSensitiveMedia,
+		} = useMatureMedia(nsfw, message?.channelId);
 		const wrapSpoiler = (node: ReactElement) =>
 			isSpoiler ? (
 				<SpoilerOverlay
@@ -204,7 +210,7 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 					}
 					event.preventDefault();
 				}
-				const items = attachmentsToViewerItems(mediaAttachments);
+				const items = attachmentsToViewerItems(revealPerItem ? [attachment] : mediaAttachments);
 				const currentIndex = findViewerItemIndex(items, attachment.id);
 				MediaViewerCommands.openMediaViewer(items, currentIndex, {
 					channelId: message?.channelId,
@@ -214,7 +220,16 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 					allowAttachmentDelete: !isPreview && snapshotIndex === undefined,
 				});
 			},
-			[attachment, message, messageViewContext?.channel, mediaAttachments, shouldBlur, isPreview, snapshotIndex],
+			[
+				attachment,
+				message,
+				messageViewContext?.channel,
+				mediaAttachments,
+				revealPerItem,
+				shouldBlur,
+				isPreview,
+				snapshotIndex,
+			],
 		);
 		const openInBrowser = useOpenInBrowserOnMiddleClick(attachment.url ?? attachment.proxy_url ?? '', !shouldBlur);
 		const handleFavoriteClick = useCallback(

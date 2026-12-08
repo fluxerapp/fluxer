@@ -4525,6 +4525,11 @@ msgstr "অ্যাডমিনিস্ট্রেটর"
 msgid "Admins paused invites. You can't join right now."
 msgstr "অ্যাডমিনরা আমন্ত্রণ সাময়িকভাবে বন্ধ রেখেছেন। আপনি এখন যোগ দিতে পারবেন না।"
 
+#. Hint under the channel mature-content setting when it is off inside a community marked 18+. Members under 18 are kept out of the whole community.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/MatureContentSection.tsx
+msgid "Adults open this channel without the 18+ notice. Members under 18 still can't open it."
+msgstr "প্রাপ্তবয়স্করা 18+ নোটিশ ছাড়াই এই চ্যানেল খোলেন। 18 বছরের কম বয়সী সদস্যরা এখনও এটি খুলতে পারবেন না।"
+
 #. Collapsed-by-default group at the end of the community overview tab holding less common settings.
 #. Disclosure button label in the voice connection status popout. Reveals technical bandwidth and network stats.
 #. User settings tab for power-user and experimental application preferences.
@@ -4571,18 +4576,6 @@ msgstr "সাইন ইন করার পরে কাজটি আবার 
 #: src/features/auth/components/modals/AccountDeleteModal.tsx
 msgid "After your account is deleted, you will not be able to delete the messages you sent"
 msgstr "আপনার অ্যাকাউন্ট মুছে ফেলার পরে আপনি নিজের পাঠানো মেসেজ মুছতে পারবেন না"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Alabama"
-msgstr "আলাবামা"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Alaska"
-msgstr "আলাস্কা"
 
 #. Short label in the language and locale names. Keep it concise.
 #: src/features/user/utils/LocaleUtils.ts
@@ -5805,18 +5798,6 @@ msgstr "আপনি কি নিশ্চিত যে এই মেসেজ�
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "ARIA"
 msgstr "ARIA"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Arizona"
-msgstr "অ্যারিজোনা"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Arkansas"
-msgstr "আরকানসাস"
 
 #. Screen-reader instructions describing keyboard navigation in the desktop quick switcher result list.
 #. Screen-reader instructions describing keyboard navigation in the quick switcher result list.
@@ -7476,12 +7457,6 @@ msgstr "মেনশন বন্ধ রাখা উপেক্ষা কর�
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Bypass slowmode"
 msgstr "স্লোমোড এড়িয়ে যাওয়া"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "California"
-msgstr "ক্যালিফোর্নিয়া"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -9808,12 +9783,6 @@ msgstr "কালার স্কিম"
 msgid "Color value"
 msgstr "রঙের মান"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Colorado"
-msgstr "কলোরাডো"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Colors"
@@ -10624,12 +10593,6 @@ msgstr "কলে সংযুক্ত"
 #: src/features/voice/components/bottomsheets/VoiceLobbyBottomSheet.tsx
 msgid "Connected to voice"
 msgstr "ভয়েসে সংযুক্ত"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Connecticut"
-msgstr "কানেকটিকাট"
 
 #. Heading on the SSO callback page while connecting single sign-on from account settings.
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
@@ -13345,12 +13308,6 @@ msgstr "ব্যাটারি বাঁচাতে মোবাইলে ড
 msgid "Defaults to off on mobile to preserve battery life and reduce data usage."
 msgstr "ব্যাটারি ও ডেটা বাঁচাতে মোবাইলে ডিফল্টভাবে বন্ধ থাকে।"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Delaware"
-msgstr "ডেলাওয়্যার"
-
 #. Button or menu action label in the channel and chat embed audio. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the channel and chat media container. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the messaging commands. Keep it concise. Keep the tone plain and specific.
@@ -14523,12 +14480,6 @@ msgstr "ডিসপ্লে নাম (ঐচ্ছিক)"
 msgid "Display scaling"
 msgstr "ডিসপ্লে স্কেলিং"
 
-#. US federal district name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "District of Columbia"
-msgstr "ডিস্ট্রিক্ট অব কলাম্বিয়া"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "DM"
@@ -15039,29 +14990,6 @@ msgstr "আইটেম ছেড়ে দিন"
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Drop to upload background"
 msgstr "ব্যাকগ্রাউন্ড আপলোড করতে এখানে ছেড়ে দিন"
-
-#. Shown in place of a mature content channel when local law blocks it. regionName is the country or region the person is in.
-#: src/features/channel/components/MatureContentChannelGate.tsx
-msgid "Due to mature content laws in {regionName}, mature content is not available from here."
-msgstr "{regionName}-এর প্রাপ্তবয়স্ক কনটেন্ট সংক্রান্ত আইনের কারণে এখান থেকে প্রাপ্তবয়স্ক কনটেন্ট দেখা যাবে না।"
-
-#. Shown in place of a mature content channel when local law blocks it. regionName is the country or region the person is in.
-#: src/features/channel/components/MatureContentChannelGate.tsx
-msgid "Due to mature content laws in {regionName}, mature content is not available from here. <0>Learn more</0>"
-msgstr ""
-
-#. Body in the channel gate modal for regions where local law blocks mature content. {regionName} is a localized place name.
-#: src/features/channel/components/modals/ChannelAccessGateModal.tsx
-msgid "Due to mature content laws in {regionName}, this content is not available from here."
-msgstr "{regionName}-এর প্রাপ্তবয়স্ক কনটেন্ট সংক্রান্ত আইনের কারণে এখান থেকে এই কনটেন্ট দেখা যাবে না।"
-
-#: src/features/moderation/components/modals/MatureMediaGateDetailsModal.tsx
-msgid "Due to mature content laws in {regionName}, this media is not available from your current region."
-msgstr "{regionName}-এর প্রাপ্তবয়স্ক কনটেন্ট সংক্রান্ত আইনের কারণে আপনার বর্তমান অঞ্চল থেকে এই মিডিয়া দেখা যাবে না।"
-
-#: src/features/moderation/components/modals/MatureMediaGateDetailsModal.tsx
-msgid "Due to mature content laws in {regionName}, this media is not available from your current region. <0>Learn more</0>"
-msgstr ""
 
 #. Menu item in Settings > Themes that makes a copy of a theme.
 #: src/features/theme_settings/components/YourThemesSection.tsx
@@ -17606,12 +17534,6 @@ msgstr "পতাকা"
 msgid "Float"
 msgstr "ভাসমান করুন"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Florida"
-msgstr "ফ্লোরিডা"
-
 #. Description of the shared usernames option in the setup wizard. Keep the example alex#4821 as it is.
 #: src/features/app/components/setup/SetupIdentitySteps.tsx
 msgid "Fluxer adds a random number to each username, like alex#4821, so many people can use the same name."
@@ -18546,17 +18468,6 @@ msgstr "নতুন কোড তৈরি করুন"
 msgid "Generating code…"
 msgstr "কোড তৈরি করা হচ্ছে…"
 
-#. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
-#: src/features/channel/components/channel_header_components/developer_tools/OptionPresets.ts
-msgid "Geo restricted"
-msgstr "অঞ্চলভিত্তিক সীমাবদ্ধ"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Georgia"
-msgstr "জর্জিয়া"
-
 #. Short label in the language and locale names. Keep it concise.
 #: src/features/user/utils/LocaleUtils.ts
 msgid "German"
@@ -19362,12 +19273,6 @@ msgstr "উপহার কোড আছে? {premiumProductName} আনলক �
 msgid "Having fun?"
 msgstr "মজা পাচ্ছেন?"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Hawaii"
-msgstr "হাওয়াই"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgid "HD"
@@ -20036,12 +19941,6 @@ msgstr "আইকন ফাইলটি খুব বড়"
 msgid "Icon file is too large. Choose a file smaller than {imageMaxSizeLabel}."
 msgstr "আইকন ফাইলটি খুব বড়। {imageMaxSizeLabel}-এর চেয়ে ছোট একটি ফাইল বেছে নিন।"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Idaho"
-msgstr "আইডাহো"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Identity"
@@ -20267,12 +20166,6 @@ msgstr "এই চ্যানেলের স্লোমোডের অপে
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 msgid "Ignore virtual"
 msgstr "ভার্চুয়াল উপেক্ষা করুন"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Illinois"
-msgstr "ইলিনয়"
 
 #. Media type chip shown in the media viewer info panel for static images.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -20691,12 +20584,6 @@ msgstr "ইনডেক্স করা হচ্ছে"
 msgid "Indexing channel"
 msgstr "চ্যানেল ইনডেক্স করা হচ্ছে"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Indiana"
-msgstr "ইন্ডিয়ানা"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Indicator"
@@ -20716,10 +20603,15 @@ msgstr "ইন্ডিগো"
 msgid "Indonesian"
 msgstr "ইন্দোনেশীয়"
 
-#. Mature-content option that uses the parent or community setting.
+#. Mature-content option that uses the parent or community setting, which is currently off.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/MatureContentSection.tsx
-msgid "Inherit"
-msgstr "ওপরের সেটিং অনুসরণ করুন"
+msgid "Inherit (off)"
+msgstr "ওপরের সেটিং অনুসরণ করুন (বন্ধ)"
+
+#. Mature-content option that uses the parent or community setting, which is currently on.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/MatureContentSection.tsx
+msgid "Inherit (on)"
+msgstr "ওপরের সেটিং অনুসরণ করুন (চালু)"
 
 #. Reply mention preference option in the community notification settings modal. Means use the account-wide reply mention preference instead of overriding it for this community.
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
@@ -21267,12 +21159,6 @@ msgstr "{productName} একটি সম্ভাব্য রেইড শন�
 msgid "Invoice"
 msgstr "ইনভয়েস"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Iowa"
-msgstr "আইওয়া"
-
 #: src/features/user/components/modals/tabs/DevicesTab.tsx
 msgid "IP address"
 msgstr "IP ঠিকানা"
@@ -21660,12 +21546,6 @@ msgctxt "keyboard-key-name"
 msgid "Kana"
 msgstr "Kana"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Kansas"
-msgstr "ক্যানসাস"
-
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep {productName} running when the window is closed"
@@ -21773,12 +21653,6 @@ msgstr "রিলোডের মধ্যে উইন্ডোর মাপ �
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Keep your perks going"
 msgstr "আপনার সুবিধাগুলো চালু রাখুন"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Kentucky"
-msgstr "কেন্টাকি"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -22806,12 +22680,6 @@ msgstr "পাসওয়ার্ড হারিয়েছি"
 msgid "Loudness"
 msgstr "আওয়াজের মাত্রা"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Louisiana"
-msgstr "লুইজিয়ানা"
-
 #. Activity log value naming the low member verification level of a community.
 #. Member verification level option in the community moderation settings tab. Short standalone severity label.
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
@@ -22862,12 +22730,6 @@ msgstr "চ্যানেলটির প্রাপ্তবয়স্ক�
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Mail"
 msgstr "মেইল"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Maine"
-msgstr "মেইন"
 
 #. Maintenance banner message shown after a planned status-page maintenance finishes. Keep the tone plain.
 #: src/features/app/components/layout/app_layout/nagbars/ScheduledMaintenanceNagbar.tsx
@@ -23192,12 +23054,6 @@ msgstr "মার্কেটিং প্যারামিটার"
 msgid "Markup & mentions"
 msgstr "মার্কআপ ও মেনশন"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Maryland"
-msgstr "মেরিল্যান্ড"
-
 #. Label for a streaming privacy settings toggle.
 #: src/features/user/components/modals/tabs/appearance_tab/StreamerModeTab.tsx
 msgid "Mask community invite links"
@@ -23222,12 +23078,6 @@ msgstr "স্ক্রিন বা স্ট্রিম শেয়ার �
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx
 msgid "Mask Visionary as subscription"
 msgstr "Visionary-কে সাবস্ক্রিপশন হিসেবে দেখান"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Massachusetts"
-msgstr "ম্যাসাচুসেটস"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -23291,11 +23141,6 @@ msgstr "প্রাপ্তবয়স্কদের কনটেন্ট �
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/MatureContentSection.tsx
 msgid "Mature content override"
 msgstr "প্রাপ্তবয়স্কদের কনটেন্টের ওভাররাইড"
-
-#. Label in the sensitive content settings, shown when mature content was unlocked in the Fluxer app for iPhone, iPad or Android, where the Apple or Google account confirmed that the person is an adult.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Mature content unlocked in the Fluxer app"
-msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the mature media gate details modal. Keep it concise.
@@ -23393,6 +23238,21 @@ msgstr "মিডিয়া প্রদর্শন"
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Media filter"
 msgstr "মিডিয়া ফিল্টার"
+
+#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
+msgid "Media in 18+ channels is blurred until you click it. Confirming your age once in the Fluxer app for iPhone, iPad or Android shows it without blur."
+msgstr "18+ চ্যানেলের মিডিয়া ক্লিক না করা পর্যন্ত ঝাপসা থাকে। iPhone, iPad বা Android-এর Fluxer অ্যাপে একবার বয়স নিশ্চিত করলে তা ঝাপসা ছাড়াই দেখায়।"
+
+#. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
+msgid "Media in 18+ channels is blurred until you click it. Confirming your age once in the Fluxer app for iPhone, iPad or Android shows it without blur. <0>Learn more</0>"
+msgstr "18+ চ্যানেলের মিডিয়া ক্লিক না করা পর্যন্ত ঝাপসা থাকে। iPhone, iPad বা Android-এর Fluxer অ্যাপে একবার বয়স নিশ্চিত করলে তা ঝাপসা ছাড়াই দেখায়। <0>আরও জানুন</0>"
+
+#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android confirmed through the Apple or Google account that the person is an adult.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
+msgid "Media in 18+ channels shows without blur"
+msgstr "18+ চ্যানেলের মিডিয়া ঝাপসা ছাড়াই দেখায়"
 
 #. Helper text under "Messages in community channels" in the sensitive content settings.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
@@ -24075,12 +23935,6 @@ msgstr "আগে মাইক পরীক্ষা"
 msgid "Mic test"
 msgstr "মাইক টেস্ট"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Michigan"
-msgstr "মিশিগান"
-
 #. Name of the macOS Microphone permission. Use the name macOS shows under System Settings, Privacy & Security in this language.
 #. Screen-share audio summary on a video device share whose audio comes from an unnamed microphone.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -24162,12 +24016,6 @@ msgstr "ট্রেতে মিনিমাইজ করুন"
 msgid "Minimize window"
 msgstr "উইন্ডো মিনিমাইজ করুন"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Minnesota"
-msgstr "মিনেসোটা"
-
 #. Switch label in the camera preview modal for flipping the local camera preview horizontally.
 #. Switch label in the video tab for flipping the local camera preview horizontally.
 #: src/features/user/components/modals/tabs/UserVideoTab.tsx
@@ -24191,18 +24039,6 @@ msgstr "client_id নেই"
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
 msgid "Missing SSO code. Sign in again."
 msgstr "SSO কোড পাওয়া যায়নি। আবার সাইন ইন করুন।"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Mississippi"
-msgstr "মিসিসিপি"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Missouri"
-msgstr "মিসৌরি"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
@@ -24321,12 +24157,6 @@ msgstr "{communityName}-এ মডারেশনের জন্য টু-ফ�
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Moderator"
 msgstr "মডারেটর"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Montana"
-msgstr "মন্টানা"
 
 #. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/DateOfBirthField.tsx
@@ -25138,12 +24968,6 @@ msgstr "নেভিগেশন"
 msgid "Navigation keybinds"
 msgstr "নেভিগেশনের কিবোর্ড শর্টকাট"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Nebraska"
-msgstr "নেব্রাস্কা"
-
 #. Short prompt shown near links that open account registration.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Need an account?"
@@ -25193,12 +25017,6 @@ msgstr "নেটওয়ার্কিং ও পারফরম্যান�
 #: src/features/app/components/dialogs/shared/PermissionComponents.tsx
 msgid "Neutral (inherit)"
 msgstr "নিরপেক্ষ (ওপরের সেটিং অনুসারে)"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Nevada"
-msgstr "নেভাডা"
 
 #. Generic short option label for "never" in time / frequency dropdowns.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -25293,18 +25111,6 @@ msgstr "নতুন ইমেইলের ফর্ম"
 msgid "New group"
 msgstr "নতুন গ্রুপ"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "New Hampshire"
-msgstr "নিউ হ্যাম্পশায়ার"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "New Jersey"
-msgstr "নিউ জার্সি"
-
 #. Menu action on a sent gift in the gift inventory. Makes a new link and the old link stops working at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "New link"
@@ -25330,12 +25136,6 @@ msgstr "নতুন মেসেজ"
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "New messages"
 msgstr "নতুন মেসেজ"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "New Mexico"
-msgstr "নিউ মেক্সিকো"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
@@ -25398,12 +25198,6 @@ msgstr "এই সময় ধরে কোনো কার্যকলাপ �
 #: src/features/invite/utils/InviteMessageDescriptors.ts
 msgid "New users can't join right now. You can still create an account or sign in, then try this link again later."
 msgstr "নতুন ব্যবহারকারীরা এখন যোগ দিতে পারবেন না। আপনি তবুও অ্যাকাউন্ট তৈরি বা সাইন ইন করতে পারেন, তারপর পরে আবার এই লিঙ্কটি চেষ্টা করুন।"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "New York"
-msgstr "নিউ ইয়র্ক"
 
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 msgid "Newest"
@@ -26234,18 +26028,6 @@ msgstr "কোনোটিই নয়"
 msgid "None (normal behavior)"
 msgstr "কোনোটিই নয় (স্বাভাবিক আচরণ)"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "North Carolina"
-msgstr "নর্থ ক্যারোলাইনা"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "North Dakota"
-msgstr "নর্থ ডাকোটা"
-
 #. Short label in the language and locale names. Keep it concise.
 #: src/features/user/utils/LocaleUtils.ts
 msgid "Norwegian"
@@ -26616,12 +26398,6 @@ msgstr "অফিশিয়াল ইনস্ট্যান্স"
 msgid "Offline"
 msgstr "অফলাইন"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Ohio"
-msgstr "ওহাইও"
-
 #. Native desktop dialog button that closes the dialog saying the app is up to date.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "OK"
@@ -26631,12 +26407,6 @@ msgstr "ঠিক আছে"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Okay"
 msgstr "ঠিক আছে"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Oklahoma"
-msgstr "ওকলাহোমা"
 
 #. Review row label for automatic attachment expiry.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -27784,12 +27554,6 @@ msgstr "ক্রমিক"
 msgid "Ordered upload"
 msgstr "ক্রমানুসারে আপলোড"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Oregon"
-msgstr "অরেগন"
-
 #. Error message in the channel and chat reply preview.
 #: src/features/channel/components/ReplyPreview.tsx
 msgid "Original message failed to load"
@@ -28381,12 +28145,6 @@ msgstr "অপেক্ষমাণ"
 #: src/features/channel/components/friends/views/PendingFriendsView.tsx
 msgid "Pending friend requests show up here."
 msgstr "অপেক্ষমাণ বন্ধুত্বের অনুরোধ এখানে দেখা যায়।"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Pennsylvania"
-msgstr "পেনসিলভেনিয়া"
 
 #. Community settings sidebar category grouping members, invites, and bans.
 #. Quick switcher section header listing user candidates.
@@ -30704,11 +30462,11 @@ msgstr "উইন্ডোর সাইজ ও অবস্থান মনে �
 #. Action label for removing the selected item from a list or relationship.
 #. Action label for removing the selected item from a list or relationship.
 #. Action label for removing the selected item from a list or relationship.
+#. Button in the sensitive content settings, and its confirmation, that removes the age confirmation from the Fluxer app.
 #. Button label for removing the current webhook avatar image.
 #. Button or menu action label in the channel and chat message reactions sheet. Keep it concise. Keep the tone plain and specific.
 #. Button that clears the default reaction or deletes a tag in forum settings.
 #. Button that removes a branding image in the setup wizard.
-#. Confirm button in the dialog that removes the mature content unlock from the Fluxer app.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the shared app saved message missing card. Keep the tone plain and specific.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
@@ -30777,11 +30535,6 @@ msgstr "এই মেসেজ থেকে সব {emojiNameWithColons} রি�
 #: src/features/channel/components/MessageActionUtils.tsx
 msgid "Remove all reactions"
 msgstr "সব রিঅ্যাকশন সরান"
-
-#. Button in the sensitive content settings that opens a confirmation to remove the mature content unlock that came from the Fluxer app for iPhone, iPad or Android.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Remove app unlock"
-msgstr ""
 
 #. Button or menu action label in the channel attachment area. Keep it concise. Keep the tone plain and specific.
 #: src/features/channel/components/ChannelAttachmentArea.tsx
@@ -30957,10 +30710,10 @@ msgstr "স্টিকার সরান"
 msgid "Remove tag {tag}"
 msgstr "{tag} ট্যাগ সরান"
 
-#. Title of the confirmation shown before removing the mature content unlock that came from the Fluxer app for iPhone, iPad or Android.
+#. Title of the confirmation shown before removing the age confirmation that came from the Fluxer app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Remove the app unlock?"
-msgstr ""
+msgid "Remove the age confirmation?"
+msgstr "বয়সের নিশ্চিতকরণ সরাবেন?"
 
 #. Error under the "Quote on the wall" field when the quote has invisible characters, text direction controls or stacked accent marks.
 #: src/features/premium/components/operator_pass/OperatorPassWallQuoteField.tsx
@@ -32204,12 +31957,6 @@ msgstr "{defaultSeekAmount} সেকেন্ড পিছিয়ে যা�
 #: src/features/app/components/setup/SetupTokenStep.tsx
 msgid "rexctl printed the token when it finished. Run this on your server to show it again."
 msgstr "শেষ হওয়ার সময় rexctl টোকেনটি দেখিয়েছিল। আবার দেখতে আপনার সার্ভারে এটি চালান।"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Rhode Island"
-msgstr "রোড আইল্যান্ড"
 
 #. Card alignment option that aligns content to the right.
 #: src/features/ui/card_alignment_controls/CardAlignmentControls.tsx
@@ -33908,9 +33655,16 @@ msgid "Sent"
 msgstr "পাঠানো হয়েছে"
 
 #. DM list row preview text when the most recent message has only attachments.
+#. Notification body for a message with a file in an 18+ channel. The file name and caption are not shown.
 #: src/features/channel/components/direct_message/DMListItem.tsx
+#: src/features/notification/utils/MessageNotificationPreview.ts
 msgid "Sent an attachment"
 msgstr "একটি অ্যাটাচমেন্ট পাঠিয়েছেন"
+
+#. Notification body for a message with an image, video, GIF or sticker in an 18+ channel. The media and its caption are not shown.
+#: src/features/notification/utils/MessageNotificationPreview.ts
+msgid "Sent an image"
+msgstr "একটি ছবি পাঠিয়েছেন"
 
 #. Settings section label for gifts that were sent and not claimed yet.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
@@ -36187,18 +35941,6 @@ msgstr "সোর্স কোয়ালিটি"
 msgid "Sourcemaps"
 msgstr "সোর্সম্যাপ"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "South Carolina"
-msgstr "সাউথ ক্যারোলাইনা"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "South Dakota"
-msgstr "সাউথ ডাকোটা"
-
 #. Keyboard shortcut keycap label for the spacebar. Use a compact key name.
 #: src/features/input/utils/KeybindUtils.ts
 #: src/features/ui/keybind_hint/KeybindHint.tsx
@@ -37940,12 +37682,6 @@ msgstr "অস্থায়ী আমন্ত্রণের জন্য স
 msgid "Temporary membership"
 msgstr "অস্থায়ী সদস্যপদ"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Tennessee"
-msgstr "টেনেসি"
-
 #. Developer control label for the terms-acceptance banner.
 #: src/features/devtools/components/NagbarControls.ts
 msgid "Terms acceptance nagbar"
@@ -37959,12 +37695,6 @@ msgstr "পরিষেবার শর্তাবলি"
 #: src/features/user/components/settings_utils/search_index/EmbedDebuggerIndex.ts
 msgid "Test URL unfurls and rendered embeds"
 msgstr "URL আনফার্ল ও রেন্ডার করা এমবেড পরীক্ষা করুন"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Texas"
-msgstr "টেক্সাস"
 
 #. Channel type chip label for a text channel.
 #. Channel type option in the create channel modal.
@@ -43047,12 +42777,6 @@ msgstr "আসল অবস্থা ব্যবহার হচ্ছে"
 msgid "Using actual verification state"
 msgstr "আসল যাচাইয়ের অবস্থা ব্যবহার হচ্ছে"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Utah"
-msgstr "ইউটা"
-
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 msgid "Value"
@@ -43209,12 +42933,6 @@ msgstr "ফাইল যাচাই করা হচ্ছে…"
 #: src/features/auth/components/pages/ResetPasswordPage.tsx
 msgid "Verifying your reset link…"
 msgstr "আপনার রিসেট লিঙ্ক যাচাই করা হচ্ছে…"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Vermont"
-msgstr "ভারমন্ট"
 
 #. Field label in the theme details modal in Settings > Themes.
 #: src/features/theme_settings/components/ThemeDetailsModal.tsx
@@ -43595,12 +43313,6 @@ msgstr "এই স্টেজ দেখছেন"
 #: src/features/app/components/setup/SetupBrandingFields.tsx
 msgid "Violet"
 msgstr "বেগুনি"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Virginia"
-msgstr "ভার্জিনিয়া"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -43983,12 +43695,6 @@ msgstr "ওয়েক আপ"
 msgid "Warning"
 msgstr "সতর্কতা"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Washington"
-msgstr "ওয়াশিংটন"
-
 #. Compact button label on a participant tile. Joins / opens the remote screen share.
 #: src/features/voice/components/voice_participant_tile/shared.ts
 msgid "Watch"
@@ -44148,20 +43854,20 @@ msgstr "CSS ফাইলটি পড়া যায়নি।"
 msgid "We couldn't read this theme. It may be corrupted or invalid."
 msgstr "এই থিমটি পড়া যায়নি। এটি নষ্ট বা অবৈধ হতে পারে।"
 
-#. Error shown when removing the mature content unlock from the Fluxer app fails.
+#. Error shown when removing the age confirmation from the Fluxer app fails.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "We couldn't remove the app unlock. Please try again."
-msgstr ""
+msgid "We couldn't remove the age confirmation. Please try again."
+msgstr "আমরা বয়সের নিশ্চিতকরণ সরাতে পারিনি। আবার চেষ্টা করুন।"
 
 #. Error message after saving a theme failed in Settings > Themes or the quick CSS editor window.
 #: src/features/theme_settings/utils/ThemeSettingsErrorModal.ts
 msgid "We couldn't save that theme."
 msgstr "থিমটি সেভ করা যায়নি।"
 
-#. Body of the confirmation shown before removing the mature content unlock from the Fluxer app for iPhone, iPad or Android. App Attest is an Apple product name and stays in English.
+#. Body of the confirmation shown before removing the age confirmation from the Fluxer app for iPhone, iPad or Android. App Attest is an Apple product name and stays in English.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. If this is how you unlocked mature content, 18+ content in the UK and Brazil stays locked until you unlock it again in the app. The app may unlock it again later if your Apple or Google account still shares this with Fluxer."
-msgstr ""
+msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The app may confirm your age again later if your Apple or Google account still shares this with Fluxer."
+msgstr "আপনার Apple বা Google অ্যাকাউন্ট যা শেয়ার করেছে, আমরা কখন তা পেয়েছি এবং আপনার Apple ডিভাইসের App Attest কী আমরা মুছে ফেলি। 18+ চ্যানেলের মিডিয়া আবার ঝাপসা হতে পারে যতক্ষণ না আপনি ক্লিক করেন। আপনার Apple বা Google অ্যাকাউন্ট এখনও Fluxer-এর সঙ্গে এটি শেয়ার করলে অ্যাপ পরে আবার আপনার বয়স নিশ্চিত করতে পারে।"
 
 #. Modal body for existing-subscription block. Directs the user to the billing portal and addresses the just-paid race case. Keep plain and reassuring.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
@@ -44566,12 +44272,6 @@ msgstr "স্বাগতম, {username}। আপনাকে এখানে 
 msgid "Welcome! Let's set up your profile"
 msgstr "স্বাগতম! চলুন আপনার প্রোফাইল সেট আপ করি"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "West Virginia"
-msgstr "ওয়েস্ট ভার্জিনিয়া"
-
 #. Accessible name of the slideshow on the left side of the Operator Pass checkout dialog, which shows what comes with the pass one slide at a time. Operator Pass is a product name and stays untranslated. Never use a word that means bonus, perks, gift, included or free.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcase.tsx
 msgid "What comes with the {operatorPassName}"
@@ -44915,12 +44615,6 @@ msgstr ""
 msgid "Wipe every message you've sent here on the way out. Can't be undone."
 msgstr "বের হওয়ার সময় এখানে আপনার পাঠানো সব মেসেজ মুছে ফেলুন। এটি আর ফেরানো যাবে না।"
 
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Wisconsin"
-msgstr "উইসকনসিন"
-
 #: src/features/user/components/modals/tabs/my_profile_tab/AvatarUploader.tsx
 msgid "With {PREMIUM_PRODUCT_NAME}, you can use animated avatars ({ANIMATED_AVATAR_FORMATS}) and profile banners, and unlock many other {PREMIUM_PRODUCT_NAME} perks."
 msgstr "{PREMIUM_PRODUCT_NAME} দিয়ে আপনি অ্যানিমেটেড অ্যাভাটার ({ANIMATED_AVATAR_FORMATS}) ও প্রোফাইল ব্যানার ব্যবহার করতে পারবেন, আর {PREMIUM_PRODUCT_NAME}-এর আরও অনেক সুবিধা আনলক করতে পারবেন।"
@@ -45064,12 +44758,6 @@ msgstr "এখানে আপনার কনটেন্ট লিখুন।
 #: src/features/theme_settings/components/QuickCssSection.tsx
 msgid "Write your own CSS to change anything in the app. The editor stays open while you use the app, and your CSS never applies to the editor itself, so you can always fix CSS that breaks the app."
 msgstr "অ্যাপের যেকোনো কিছু বদলাতে নিজের CSS লিখুন। অ্যাপ ব্যবহারের সময় এডিটর খোলা থাকে, আর আপনার CSS কখনো এডিটরে প্রয়োগ হয় না, তাই অ্যাপ ভেঙে দেওয়া CSS সবসময় ঠিক করতে পারবেন।"
-
-#. US state name, shown next to the country name in the mature content gate.
-#: src/features/user/utils/UserGeo.ts
-msgctxt "us-state"
-msgid "Wyoming"
-msgstr "ওয়াইওমিং"
 
 #. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/DateOfBirthField.tsx
@@ -45917,11 +45605,6 @@ msgstr "আপনি এই ইউজারনেম দিয়ে সাই�
 msgid "You signed in to a different account. Sign in with the account you're using here."
 msgstr "আপনি অন্য একটি অ্যাকাউন্টে সাইন ইন করেছেন। এখানে যে অ্যাকাউন্ট ব্যবহার করছেন সেটি দিয়ে সাইন ইন করুন।"
 
-#. Helper text under "Mature content unlocked in the Fluxer app" in the sensitive content settings.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "You unlocked mature content in the Fluxer app for iPhone, iPad or Android, where your Apple or Google account confirmed that you're an adult. This lets you see 18+ content in the UK and Brazil. It doesn't change your date of birth."
-msgstr ""
-
 #. Voice chat status tooltip for the current user. A moderator deafened them so they cannot hear voice chat.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "You were deafened by moderators"
@@ -46362,6 +46045,11 @@ msgstr "আমাদের নিরাপত্তা ব্যবস্থা 
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "Your answers"
 msgstr "আপনার উত্তর"
+
+#. Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
+msgid "Your Apple or Google account confirmed in the Fluxer app that you're an adult. This doesn't change your date of birth."
+msgstr "আপনার Apple বা Google অ্যাকাউন্ট Fluxer অ্যাপে নিশ্চিত করেছে যে আপনি প্রাপ্তবয়স্ক। এতে আপনার জন্মতারিখ বদলায় না।"
 
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Your application is pending review. You can still update your listing details or withdraw the application."
@@ -46822,11 +46510,6 @@ msgstr "আপনার রিকভারি কিট"
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Your refund has been issued. It can take a few business days before you see the money."
 msgstr "আপনার রিফান্ড দেওয়া হয়েছে। টাকা দেখতে কয়েক কর্মদিবস লাগতে পারে।"
-
-#. Short label in the region display names. Keep it concise.
-#: src/features/user/utils/UserGeo.ts
-msgid "your region"
-msgstr "আপনার অঞ্চল"
 
 #. Plutonium subscription card text shown while a failed renewal payment is being retried. {graceDate} is a date already formatted and localized by code; never write a date into the translation.
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionDescription.tsx

@@ -5,6 +5,7 @@ import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import GuildMatureContentAgree, {MatureContentGateReason} from '@app/features/guild/state/GuildMatureContentAgree';
 import Guilds from '@app/features/guild/state/Guilds';
 import {getEffectiveChannelMatureContent} from '@app/features/messaging/utils/ContentWarningUtils';
+import {shouldBlurMatureMediaForRegion} from '@app/features/moderation/utils/MatureMediaRegion';
 import Relationships from '@app/features/relationship/state/Relationships';
 import UserSettings from '@app/features/user/state/UserSettings';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
@@ -16,6 +17,7 @@ interface MatureMediaResult {
 	shouldBlock: boolean;
 	gateReason: MatureContentGateReason;
 	canReveal: boolean;
+	revealPerItem: boolean;
 	reveal: () => void;
 }
 
@@ -68,6 +70,7 @@ export function isSensitiveMediaBlocked(mature: boolean | undefined, channelId: 
 }
 
 export function isSensitiveMediaHidden(mature: boolean | undefined, channelId: string | undefined): boolean {
+	if (shouldBlurMatureMediaForRegion(channelId)) return true;
 	return (
 		isEffectiveMatureMedia(mature, channelId) && getSensitiveFilterLevel(channelId) !== SensitiveMediaFilterLevel.SHOW
 	);
@@ -81,10 +84,7 @@ export function useMatureMedia(mature: boolean | undefined, channelId: string | 
 	const gateReasonFromState = GuildMatureContentAgree.getGateReason({channelId: channelId ?? null});
 	let gateReason: MatureContentGateReason;
 	if (mockMatureMediaGateReason !== 'none') {
-		gateReason =
-			mockMatureMediaGateReason === 'geo_restricted'
-				? MatureContentGateReason.GEO_RESTRICTED
-				: MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED;
+		gateReason = MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED;
 	} else if (effectiveMatureMedia && channelId) {
 		gateReason = gateReasonFromState;
 	} else {
@@ -93,19 +93,17 @@ export function useMatureMedia(mature: boolean | undefined, channelId: string | 
 	const filterLevel = getSensitiveFilterLevel(channelId);
 	const isFilterBlur = effectiveMatureMedia && filterLevel === SensitiveMediaFilterLevel.BLUR;
 	const isFilterBlock = effectiveMatureMedia && filterLevel === SensitiveMediaFilterLevel.BLOCK;
-	const isGateBlur =
-		effectiveMatureMedia &&
-		gateReason !== MatureContentGateReason.NONE &&
-		gateReason !== MatureContentGateReason.CONSENT_REQUIRED;
-	const canReveal = isFilterBlur && !isGateBlur;
-	const shouldBlur = (isGateBlur || isFilterBlur) && !(canReveal && isRevealed);
+	const isGateBlur = effectiveMatureMedia && gateReason === MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED;
+	const isRegionBlur = shouldBlurMatureMediaForRegion(channelId);
+	const canReveal = (isFilterBlur || isRegionBlur) && !isGateBlur;
+	const shouldBlur = (isGateBlur || isFilterBlur || isRegionBlur) && !(canReveal && isRevealed);
 	const shouldBlock: boolean = isFilterBlock;
 	useEffect(() => {
 		setIsRevealed(false);
-	}, [channelId, gateReason, mockMatureMediaGateReason, forceMatureMedia, mature, filterLevel]);
+	}, [channelId, gateReason, mockMatureMediaGateReason, forceMatureMedia, mature, filterLevel, isRegionBlur]);
 	const reveal = useCallback(() => {
 		if (!canReveal) return;
 		setIsRevealed(true);
 	}, [canReveal]);
-	return {shouldBlur, gateReason, shouldBlock, canReveal, reveal};
+	return {shouldBlur, gateReason, shouldBlock, canReveal, revealPerItem: isRegionBlur, reveal};
 }

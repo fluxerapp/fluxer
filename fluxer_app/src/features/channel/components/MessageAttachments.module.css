@@ -145,6 +145,11 @@ div.urlEmbedSpoiler {
 	width: 10rem;
 }
 
+.stickerHidden {
+	border-radius: 0.5rem;
+	background: var(--background-secondary);
+}
+
 .stickerWrapperInteractive {
 	cursor: pointer;
 }

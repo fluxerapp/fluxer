@@ -10,10 +10,8 @@ import GuildMatureContentAgree, {
 } from '@app/features/guild/state/GuildMatureContentAgree';
 import {MATURE_CONTENT_DESCRIPTOR, PROCEED_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {getDefaultContentWarningText} from '@app/features/messaging/utils/ContentWarningUtils';
-import {getEffectiveMatureContentGeoContext} from '@app/features/moderation/utils/MatureContentGeoUtils';
 import {Button} from '@app/features/ui/button/Button';
 import * as HelpCenterUtils from '@app/features/ui/utils/HelpCenterUtils';
-import {getRegionDisplayName} from '@app/features/user/utils/UserGeo';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -42,7 +40,6 @@ interface Props {
 export const MatureContentChannelGate = observer(({channelId, guildId, reason, scope: scopeOverride}: Props) => {
 	const {i18n} = useLingui();
 	const learnMoreUrl = HelpCenterUtils.getURL(HelpCenterArticleSlug.ChangeDateOfBirth);
-	const unlockLearnMoreUrl = HelpCenterUtils.getURL(HelpCenterArticleSlug.UnlockMatureContent);
 	const resolved = GuildMatureContentAgree.getResolvedContext({channelId: channelId ?? null, guildId});
 	const scope: AgreementScope = scopeOverride ?? resolved.scope;
 	const effectiveMatureContent = resolved.effectiveMatureContent;
@@ -67,34 +64,6 @@ export const MatureContentChannelGate = observer(({channelId, guildId, reason, s
 	};
 	const renderContent = () => {
 		switch (reason) {
-			case MatureContentGateReason.GEO_RESTRICTED: {
-				const {countryCode, regionCode} = getEffectiveMatureContentGeoContext();
-				const regionName = getRegionDisplayName(i18n, countryCode ?? undefined, regionCode ?? undefined);
-				return (
-					<>
-						<h2 className={styles.title} data-flx="channel.mature-content-channel-gate.render-content.title">
-							{i18n._(MATURE_CONTENT_DESCRIPTOR)}
-						</h2>
-						<p className={styles.description} data-flx="channel.mature-content-channel-gate.render-content.description">
-							{unlockLearnMoreUrl ? (
-								<Trans comment="Shown in place of a mature content channel when local law blocks it. regionName is the country or region the person is in.">
-									Due to mature content laws in {regionName}, mature content is not available from here.{' '}
-									<ExternalLink
-										href={unlockLearnMoreUrl}
-										data-flx="channel.mature-content-channel-gate.render-content.external-link--4"
-									>
-										Learn more
-									</ExternalLink>
-								</Trans>
-							) : (
-								<Trans comment="Shown in place of a mature content channel when local law blocks it. regionName is the country or region the person is in.">
-									Due to mature content laws in {regionName}, mature content is not available from here.
-								</Trans>
-							)}
-						</p>
-					</>
-				);
-			}
 			case MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED:
 				if (scope === 'guild') {
 					return (

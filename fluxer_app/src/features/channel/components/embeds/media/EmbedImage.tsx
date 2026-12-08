@@ -267,7 +267,7 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 		message,
 		contentHash,
 		onDelete,
-		mediaAttachments = NO_MEDIA_ATTACHMENTS,
+		mediaAttachments: messageMediaAttachments = NO_MEDIA_ATTACHMENTS,
 		isPreview,
 		snapshotIndex,
 		animated = false,
@@ -279,8 +279,16 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 			shouldBlock,
 			gateReason,
 			canReveal,
+			revealPerItem,
 			reveal: revealSensitiveMedia,
 		} = useMatureMedia(nsfw, channelId);
+		const mediaAttachments = useMemo(
+			() =>
+				revealPerItem
+					? messageMediaAttachments.filter((candidate) => candidate.id === attachmentId)
+					: messageMediaAttachments,
+			[attachmentId, messageMediaAttachments, revealPerItem],
+		);
 		const shouldAnimateImage = useShouldAnimate({kind: 'gif', isAnimated: animated});
 		const {style: containerStyle, dimensions} = imageCalculator.calculate(
 			{width, height},

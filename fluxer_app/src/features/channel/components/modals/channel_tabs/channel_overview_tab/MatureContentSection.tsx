@@ -4,7 +4,10 @@ import type {FormInputs} from '@app/features/channel/components/modals/channel_t
 import type {Channel} from '@app/features/channel/models/Channel';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {MATURE_CONTENT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
-import {getEffectiveChannelContentWarning} from '@app/features/messaging/utils/ContentWarningUtils';
+import {
+	getEffectiveChannelContentWarning,
+	getEffectiveChannelMatureContent,
+} from '@app/features/messaging/utils/ContentWarningUtils';
 import type {ComboboxOption} from '@app/features/ui/components/form/FormCombobox';
 import {Textarea} from '@app/features/ui/components/form/FormInput';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
@@ -15,9 +18,18 @@ import {useLingui} from '@lingui/react/macro';
 import type React from 'react';
 import {Controller, type UseFormReturn} from 'react-hook-form';
 
-const INHERIT_DESCRIPTOR = msg({
-	message: 'Inherit',
-	comment: 'Mature-content option that uses the parent or community setting.',
+const INHERIT_ON_DESCRIPTOR = msg({
+	message: 'Inherit (on)',
+	comment: 'Mature-content option that uses the parent or community setting, which is currently on.',
+});
+const INHERIT_OFF_DESCRIPTOR = msg({
+	message: 'Inherit (off)',
+	comment: 'Mature-content option that uses the parent or community setting, which is currently off.',
+});
+const OFF_IN_MATURE_COMMUNITY_DESCRIPTOR = msg({
+	message: "Adults open this channel without the 18+ notice. Members under 18 still can't open it.",
+	comment:
+		'Hint under the channel mature-content setting when it is off inside a community marked 18+. Members under 18 are kept out of the whole community.',
 });
 const ON_DESCRIPTOR = msg({
 	message: 'On',
@@ -63,10 +75,11 @@ export const MatureContentSection: React.FC<MatureContentSectionProps> = ({form,
 		contentWarningText: null,
 	} as typeof channel;
 	const inheritedWarning = getEffectiveChannelContentWarning(stubForInherit, guild);
+	const inheritsMatureContent = getEffectiveChannelMatureContent(stubForInherit, guild);
 	const matureContentOptions: ReadonlyArray<ComboboxOption<string>> = [
 		{
 			value: 'inherit',
-			label: i18n._(INHERIT_DESCRIPTOR),
+			label: i18n._(inheritsMatureContent ? INHERIT_ON_DESCRIPTOR : INHERIT_OFF_DESCRIPTOR),
 		},
 		{
 			value: 'on',
@@ -95,6 +108,7 @@ export const MatureContentSection: React.FC<MatureContentSectionProps> = ({form,
 						label={i18n._(MATURE_CONTENT_DESCRIPTOR)}
 						value={overrideToKey(field.value)}
 						options={matureContentOptions}
+						description={guild?.nsfw && field.value === false ? i18n._(OFF_IN_MATURE_COMMUNITY_DESCRIPTOR) : undefined}
 						onChange={(v) => field.onChange(keyToOverride(v))}
 						isSearchable={false}
 						controlWidth="small"

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import GeoIP from '@app/features/app/state/GeoIP';
 import Channels from '@app/features/channel/state/Channels';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import Guilds from '@app/features/guild/state/Guilds';
@@ -8,7 +7,6 @@ import {
 	getEffectiveChannelContentWarning,
 	resolveEffectiveChannelMatureContent,
 } from '@app/features/messaging/utils/ContentWarningUtils';
-import {getEffectiveMatureContentGeoContext} from '@app/features/moderation/utils/MatureContentGeoUtils';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
@@ -24,7 +22,6 @@ let localPersisted = false;
 
 export enum MatureContentGateReason {
 	NONE = 0,
-	GEO_RESTRICTED = 1,
 	MATURE_CONTENT_CHECK_REQUIRED = 2,
 	CONSENT_REQUIRED = 3,
 }
@@ -255,8 +252,6 @@ class GuildMatureContentAgree {
 		const mockReason = DeveloperOptions.mockMatureContentGateReason;
 		if (mockReason !== 'none') {
 			switch (mockReason) {
-				case 'geo_restricted':
-					return MatureContentGateReason.GEO_RESTRICTED;
 				case 'mature_content_check_required':
 					return MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED;
 				case 'consent_required':
@@ -264,24 +259,15 @@ class GuildMatureContentAgree {
 			}
 		}
 		const resolved = this.resolveContext(context);
+		if (this.isGuildClosedToViewer(resolved.guildId)) {
+			return MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED;
+		}
 		const hasWarning = resolved.effectiveWarningLevel === ContentWarningLevel.CONTENT_WARNING;
 		if (!resolved.effectiveMatureContent && !hasWarning) {
 			return MatureContentGateReason.NONE;
 		}
 		if (resolved.effectiveMatureContent) {
 			const currentUser = Users.getCurrentUser();
-			const {countryCode, regionCode} = getEffectiveMatureContentGeoContext();
-			const matureContentCheckGeos = GeoIP.ageRestrictedGeos;
-			if (countryCode) {
-				const requiresMatureContentCheck = matureContentCheckGeos.some((geo) => {
-					if (geo.countryCode !== countryCode) return false;
-					if (geo.regionCode === null) return true;
-					return geo.regionCode === regionCode;
-				});
-				if (requiresMatureContentCheck && !currentUser?.matureContentUnlocked) {
-					return MatureContentGateReason.GEO_RESTRICTED;
-				}
-			}
 			if (currentUser && !currentUser.matureContentAllowed) {
 				return MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED;
 			}
@@ -296,8 +282,10 @@ class GuildMatureContentAgree {
 		return this.getGateReason(context) !== MatureContentGateReason.NONE;
 	}
 
-	getGuildLevelGateReason(guildId: string): MatureContentGateReason {
-		return this.getGateReason({guildId, channelId: null});
+	isGuildClosedToViewer(guildId: string | null | undefined): boolean {
+		if (!guildId || !Guilds.getGuild(guildId)?.nsfw) return false;
+		const currentUser = Users.getCurrentUser();
+		return currentUser != null && !currentUser.matureContentAllowed;
 	}
 }
 

@@ -11,6 +11,7 @@ import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {getParserFlagsForContext} from '@app/features/messaging/utils/markdown/MarkdownParserFlags';
 import {parseAndRenderToPlaintext} from '@app/features/messaging/utils/markdown/Plaintext';
 import {SystemMessageUtils} from '@app/features/messaging/utils/SystemMessageUtils';
+import {isMatureMediaChannel} from '@app/features/moderation/utils/MatureMediaRegion';
 import {formatNameForStreamerMode} from '@app/features/user/utils/NicknameUtils';
 import {MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {inlineMentionedUserNames} from '@fluxer/desktop_ipc/src/AccountEngineContract';
@@ -29,6 +30,15 @@ const MESSAGE_NOTIFICATION_PARSER_FLAGS = getParserFlagsForContext(MarkdownConte
 const ATTACHMENT_DESCRIPTOR = msg({
 	message: 'Attachment: {filename}',
 	comment: 'Notification body shown when a message has no text but includes an attachment. filename is the file name.',
+});
+const SENT_AN_IMAGE_DESCRIPTOR = msg({
+	message: 'Sent an image',
+	comment:
+		'Notification body for a message with an image, video, GIF or sticker in an 18+ channel. The media and its caption are not shown.',
+});
+const SENT_AN_ATTACHMENT_DESCRIPTOR = msg({
+	message: 'Sent an attachment',
+	comment: 'Notification body for a message with a file in an 18+ channel. The file name and caption are not shown.',
 });
 const FORWARDED_MESSAGE_DESCRIPTOR = msg({
 	message: 'Forwarded a message',
@@ -129,6 +139,21 @@ function buildMessageContentFallbackPreview(content: MessagePreviewContent, i18n
 	);
 }
 
+function isVisualContentType(contentType: string | null | undefined): boolean {
+	return contentType?.startsWith('image/') === true || contentType?.startsWith('video/') === true;
+}
+
+function buildMatureMediaNotificationPreview(content: MessagePreviewContent, i18n: I18n): string {
+	const attachments = content.attachments ?? [];
+	const hasVisualMedia =
+		(content.stickers?.length ?? 0) > 0 ||
+		attachments.some((attachment) => isVisualContentType(attachment.content_type)) ||
+		(content.embeds ?? []).some((embed) => embed.image != null || embed.video != null || embed.thumbnail != null);
+	if (hasVisualMedia) return i18n._(SENT_AN_IMAGE_DESCRIPTOR);
+	if (attachments.length > 0) return i18n._(SENT_AN_ATTACHMENT_DESCRIPTOR);
+	return '';
+}
+
 function buildSnapshotNotificationPreview(snapshot: MessageSnapshot, options: MarkdownPreviewOptions): string {
 	return (
 		renderMarkdownPreview(snapshot.content, {
@@ -177,6 +202,19 @@ export function buildMessageNotificationBody(message: Message, i18n: I18n, spoke
 	return '';
 }
 
+export function buildDesktopNotificationBody(message: Message, i18n: I18n): string {
+	if (isUserMessageType(message.type) && isMatureMediaChannel(message.channelId)) {
+		const snapshot = message.messageSnapshots?.[0];
+		const matureMediaBody =
+			buildMatureMediaNotificationPreview(
+				{attachments: message.attachments, embeds: message.embeds, stickers: message.stickerItems},
+				i18n,
+			) || (snapshot ? buildMatureMediaNotificationPreview(snapshot, i18n) : '');
+		if (matureMediaBody) return matureMediaBody;
+	}
+	return buildMessageNotificationBody(message, i18n);
+}
+
 export function buildWireMessageNotificationBody(message: WireMessage, i18n: I18n): string {
 	const markdownOptions: MarkdownPreviewOptions = {
 		channelId: message.channel_id,
@@ -184,6 +222,13 @@ export function buildWireMessageNotificationBody(message: WireMessage, i18n: I18
 		resolveFromStores: false,
 		i18n,
 	};
+	if (isMatureMediaChannel(message.channel_id)) {
+		const snapshot = message.message_snapshots?.[0];
+		const matureMediaBody =
+			buildMatureMediaNotificationPreview(message, i18n) ||
+			(snapshot ? buildMatureMediaNotificationPreview(snapshot, i18n) : '');
+		if (matureMediaBody) return matureMediaBody;
+	}
 	const userBody = renderMarkdownPreview(
 		inlineMentionedUserNames(message.content, message.mentions, formatNameForStreamerMode),
 		markdownOptions,

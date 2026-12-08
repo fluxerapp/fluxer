@@ -16,38 +16,34 @@ import {useCallback} from 'react';
 const logger = new Logger('AgeRangeSection');
 
 const AGE_RANGE_LABEL_DESCRIPTOR = msg({
-	message: 'Mature content unlocked in the Fluxer app',
+	message: 'Media in 18+ channels shows without blur',
 	comment:
-		'Label in the sensitive content settings, shown when mature content was unlocked in the Fluxer app for iPhone, iPad or Android, where the Apple or Google account confirmed that the person is an adult.',
+		'Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android confirmed through the Apple or Google account that the person is an adult.',
 });
 const AGE_RANGE_DESCRIPTION_DESCRIPTOR = msg({
 	message:
-		"You unlocked mature content in the Fluxer app for iPhone, iPad or Android, where your Apple or Google account confirmed that you're an adult. This lets you see 18+ content in the UK and Brazil. It doesn't change your date of birth.",
-	comment: 'Helper text under "Mature content unlocked in the Fluxer app" in the sensitive content settings.',
-});
-const REMOVE_AGE_RANGE_DESCRIPTOR = msg({
-	message: 'Remove app unlock',
-	comment:
-		'Button in the sensitive content settings that opens a confirmation to remove the mature content unlock that came from the Fluxer app for iPhone, iPad or Android.',
+		"Your Apple or Google account confirmed in the Fluxer app that you're an adult. This doesn't change your date of birth.",
+	comment: 'Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.',
 });
 const REMOVE_AGE_RANGE_TITLE_DESCRIPTOR = msg({
-	message: 'Remove the app unlock?',
+	message: 'Remove the age confirmation?',
 	comment:
-		'Title of the confirmation shown before removing the mature content unlock that came from the Fluxer app for iPhone, iPad or Android.',
+		'Title of the confirmation shown before removing the age confirmation that came from the Fluxer app for iPhone, iPad or Android.',
 });
 const REMOVE_AGE_RANGE_BODY_DESCRIPTOR = msg({
 	message:
-		'We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. If this is how you unlocked mature content, 18+ content in the UK and Brazil stays locked until you unlock it again in the app. The app may unlock it again later if your Apple or Google account still shares this with Fluxer.',
+		'We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The app may confirm your age again later if your Apple or Google account still shares this with Fluxer.',
 	comment:
-		'Body of the confirmation shown before removing the mature content unlock from the Fluxer app for iPhone, iPad or Android. App Attest is an Apple product name and stays in English.',
+		'Body of the confirmation shown before removing the age confirmation from the Fluxer app for iPhone, iPad or Android. App Attest is an Apple product name and stays in English.',
 });
 const REMOVE_DESCRIPTOR = msg({
 	message: 'Remove',
-	comment: 'Confirm button in the dialog that removes the mature content unlock from the Fluxer app.',
+	comment:
+		'Button in the sensitive content settings, and its confirmation, that removes the age confirmation from the Fluxer app.',
 });
 const REMOVE_AGE_RANGE_FAILED_DESCRIPTOR = msg({
-	message: "We couldn't remove the app unlock. Please try again.",
-	comment: 'Error shown when removing the mature content unlock from the Fluxer app fails.',
+	message: "We couldn't remove the age confirmation. Please try again.",
+	comment: 'Error shown when removing the age confirmation from the Fluxer app fails.',
 });
 
 export const AgeRangeSection: React.FC = () => {
@@ -92,7 +88,7 @@ export const AgeRangeSection: React.FC = () => {
 				onClick={handleRemove}
 				data-flx="user.privacy-safety-tab.age-range-section.button.remove"
 			>
-				{i18n._(REMOVE_AGE_RANGE_DESCRIPTOR)}
+				{i18n._(REMOVE_DESCRIPTOR)}
 			</Button>
 		</div>
 	);
