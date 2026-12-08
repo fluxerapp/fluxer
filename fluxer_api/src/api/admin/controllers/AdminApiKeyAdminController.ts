@@ -154,11 +154,10 @@ export function AdminApiKeyAdminController(app: HonoApp) {
 		}),
 		async (ctx) => {
 			const adminApiKeyService = ctx.get('adminApiKeyService');
-			const user = ctx.get('user');
 			const adminUserAcls = ctx.get('adminUserAcls');
 			const keyId = ctx.req.valid('param').key_id;
 			const request = ctx.req.valid('json');
-			const key = await adminApiKeyService.updateKey(keyId, user.id, request, adminUserAcls);
+			const key = await adminApiKeyService.updateKey(keyId, keyOwner(ctx), request, adminUserAcls);
 			const response = toApiKeyResponse(key);
 			await recordAdminWrite(ctx, {
 				targetType: 'admin_api_key',
