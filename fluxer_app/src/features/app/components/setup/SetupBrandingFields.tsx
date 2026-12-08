@@ -24,6 +24,7 @@ import {ColorPickerField} from '@app/features/ui/components/form/ColorPickerFiel
 import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {getNextTabIndex, getTabNavigationDirection} from '@app/features/ui/tabs/TabKeyboardNavigation';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {getPolicy} from '@fluxer/constants/src/AssetFormatPolicy';
 import {ThemeTypes} from '@fluxer/constants/src/UserConstants';
@@ -261,32 +262,37 @@ const ThemeColorSection = observer(({themeColor, disabled, onChange, targetHandl
 					const selected = preset === value;
 					const hex = int2hex(preset).toUpperCase();
 					return (
-						<FocusRing key={preset} offset={2} data-flx="app.setup.setup-branding-step.theme-color-section.focus-ring">
-							<button
-								type="button"
-								role="radio"
-								className={clsx(styles.preset, selected && styles.presetSelected)}
-								style={{backgroundColor: hex}}
-								aria-label={i18n._(name)}
-								title={hex}
-								aria-checked={selected}
-								tabIndex={index === focusIndex ? 0 : -1}
-								disabled={disabled}
-								onClick={() => selectPreset(index)}
-								onKeyDown={(event) => handlePresetKeyDown(event, index)}
-								data-flx="app.setup.setup-branding-step.theme-color-section.preset"
-							>
-								{selected && (
-									<CheckIcon
-										size={14}
-										weight="bold"
-										aria-hidden="true"
-										color={contrastRatio(colorChannels(preset), [255, 255, 255]) >= 3 ? '#fff' : '#000'}
-										data-flx="app.setup.setup-branding-step.theme-color-section.check-icon"
-									/>
-								)}
-							</button>
-						</FocusRing>
+						<Tooltip
+							key={preset}
+							text={hex}
+							data-flx="app.setup.setup-branding-step.theme-color-section.preset-tooltip"
+						>
+							<FocusRing offset={2} data-flx="app.setup.setup-branding-step.theme-color-section.focus-ring">
+								<button
+									type="button"
+									role="radio"
+									className={clsx(styles.preset, selected && styles.presetSelected)}
+									style={{backgroundColor: hex}}
+									aria-label={i18n._(name)}
+									aria-checked={selected}
+									tabIndex={index === focusIndex ? 0 : -1}
+									disabled={disabled}
+									onClick={() => selectPreset(index)}
+									onKeyDown={(event) => handlePresetKeyDown(event, index)}
+									data-flx="app.setup.setup-branding-step.theme-color-section.preset"
+								>
+									{selected && (
+										<CheckIcon
+											size={14}
+											weight="bold"
+											aria-hidden="true"
+											color={contrastRatio(colorChannels(preset), [255, 255, 255]) >= 3 ? '#fff' : '#000'}
+											data-flx="app.setup.setup-branding-step.theme-color-section.check-icon"
+										/>
+									)}
+								</button>
+							</FocusRing>
+						</Tooltip>
 					);
 				})}
 			</div>

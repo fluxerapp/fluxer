@@ -139,7 +139,6 @@ function SparklineRow({label, unit, samples}: SparklineRowProps) {
 						aria-label={`${label} sparkline: ${valueText}`}
 						data-flx="voice.diagnostics.voice-debug-stats-html.sparkline-row.img"
 					>
-						<title data-flx="voice.diagnostics.voice-debug-stats-html.sparkline-row.title">{`${label} sparkline`}</title>
 						<rect
 							x="0"
 							y="0"
