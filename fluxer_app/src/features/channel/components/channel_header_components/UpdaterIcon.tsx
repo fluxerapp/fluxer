@@ -48,7 +48,7 @@ type UpdaterAffordance = 'desktop' | 'updating' | 'manual' | 'web' | null;
 function resolveUpdaterAffordance(): UpdaterAffordance {
 	if (Platform.isElectron && Updater.desktopUpdateInProgress) return 'updating';
 	if (Platform.isElectron && Updater.desktopUpdateAvailable) return 'desktop';
-	if (Platform.isElectron && Updater.nativeManualUpdateAvailable) return 'manual';
+	if (Platform.isElectron && Updater.nativeManualUpdateIndicated) return 'manual';
 	if (Updater.updateInfo.web.available) return 'web';
 	return null;
 }

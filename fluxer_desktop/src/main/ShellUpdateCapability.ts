@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fs from 'node:fs';
+import path from 'node:path';
 import {BUILD_CHANNEL, type BuildChannel} from '@electron/common/BuildChannel';
 import {isPortableMode} from '@electron/common/UserDataPath';
 import {type AppImageTarget, isRunningFromAppImage, resolveAppImageTarget} from '@electron/main/AppImageUpdate';
-import {isFlatpakFromFluxerRepository, isFlatpakRuntime} from '@electron/main/LinuxSandbox';
+import {isUpdateCheckDisabledForLaunch} from '@electron/main/LaunchOptions';
+import {isFlatpakRuntime} from '@electron/main/LinuxSandbox';
 import {app} from 'electron';
 
 export const ShellUpdateCapability = Object.freeze({
@@ -22,15 +25,22 @@ export type ShellUpdatePlan =
 			readonly target: AppImageTarget;
 	  }
 	| {readonly capability: typeof ShellUpdateCapability.MANUAL_DOWNLOAD; readonly reason: 'platform' | 'unpackaged'}
-	| {readonly capability: typeof ShellUpdateCapability.MANAGED_PACKAGE; readonly releaseFeed: 'fluxer' | 'flathub'};
+	| {
+			readonly capability: typeof ShellUpdateCapability.MANAGED_PACKAGE;
+			readonly manager: 'packager' | 'flatpak' | 'snap' | 'system';
+	  };
+
+export type ShellUpdateSource = 'app' | 'download' | 'package-manager';
 
 interface ShellUpdateRuntime {
 	readonly channel: BuildChannel;
 	readonly packaged: boolean;
 	readonly portable: boolean;
+	readonly updateCheckDisabled: boolean;
 	readonly flatpak: boolean;
-	readonly flatpakFromFluxerRepository: boolean;
+	readonly snap: boolean;
 	readonly appImage: AppImageTarget | null;
+	readonly installWritable: boolean;
 	readonly platform: NodeJS.Platform;
 }
 
@@ -38,17 +48,23 @@ function decideShellUpdatePlan(runtime: ShellUpdateRuntime): ShellUpdatePlan {
 	if (!runtime.packaged || runtime.channel === 'development') {
 		return {capability: ShellUpdateCapability.MANUAL_DOWNLOAD, reason: 'unpackaged'};
 	}
+	if (runtime.updateCheckDisabled) {
+		return {capability: ShellUpdateCapability.MANAGED_PACKAGE, manager: 'packager'};
+	}
 	if (runtime.flatpak) {
-		return {
-			capability: ShellUpdateCapability.MANAGED_PACKAGE,
-			releaseFeed: runtime.flatpakFromFluxerRepository ? 'fluxer' : 'flathub',
-		};
+		return {capability: ShellUpdateCapability.MANAGED_PACKAGE, manager: 'flatpak'};
+	}
+	if (runtime.snap) {
+		return {capability: ShellUpdateCapability.MANAGED_PACKAGE, manager: 'snap'};
 	}
 	if (runtime.platform === 'linux') {
 		if (!runtime.portable && runtime.appImage != null) {
 			return {capability: ShellUpdateCapability.SELF_UPDATE, updater: 'appimage', target: runtime.appImage};
 		}
-		return {capability: ShellUpdateCapability.MANAGED_PACKAGE, releaseFeed: 'fluxer'};
+		if (!runtime.installWritable) {
+			return {capability: ShellUpdateCapability.MANAGED_PACKAGE, manager: 'system'};
+		}
+		return {capability: ShellUpdateCapability.MANUAL_DOWNLOAD, reason: 'platform'};
 	}
 	if (runtime.portable) {
 		return {capability: ShellUpdateCapability.MANUAL_DOWNLOAD, reason: 'platform'};
@@ -70,14 +86,45 @@ function resolveRunningAppImage(): AppImageTarget | null {
 	return resolved.ok ? resolved.target : null;
 }
 
+function isRunningFromSnap(): boolean {
+	const snapRoot = process.env.SNAP?.trim();
+	if (process.platform !== 'linux' || !snapRoot || !process.env.SNAP_NAME) {
+		return false;
+	}
+	const relative = path.relative(path.resolve(snapRoot), path.resolve(process.execPath));
+	return relative.length > 0 && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+function isInstallDirectoryWritable(): boolean {
+	try {
+		fs.accessSync(path.dirname(process.execPath), fs.constants.W_OK);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 export function resolveShellUpdatePlan(): ShellUpdatePlan {
 	return decideShellUpdatePlan({
 		channel: BUILD_CHANNEL,
 		packaged: app.isPackaged,
 		portable: isPortableMode(),
+		updateCheckDisabled: isUpdateCheckDisabledForLaunch(),
 		flatpak: isFlatpakRuntime(),
-		flatpakFromFluxerRepository: isFlatpakFromFluxerRepository(),
+		snap: isRunningFromSnap(),
 		appImage: resolveRunningAppImage(),
+		installWritable: process.platform !== 'linux' || isInstallDirectoryWritable(),
 		platform: process.platform,
 	});
+}
+
+export function resolveShellUpdateSource(): ShellUpdateSource {
+	switch (resolveShellUpdatePlan().capability) {
+		case ShellUpdateCapability.SELF_UPDATE:
+			return 'app';
+		case ShellUpdateCapability.MANAGED_PACKAGE:
+			return 'package-manager';
+		case ShellUpdateCapability.MANUAL_DOWNLOAD:
+			return 'download';
+	}
 }
