@@ -2,12 +2,13 @@
 
 import {AdminAuditReadActions} from '@app/api/admin/AdminAuditActions';
 import {recordAdminRead, recordAdminWrite} from '@app/api/admin/AdminAuditRecorder';
-import type {AdminApiKeyView} from '@app/api/admin/services/AdminApiKeyService';
+import {isOperatorRequest} from '@app/api/admin/operator/OperatorRequests';
+import type {AdminApiKeyOwner, AdminApiKeyView} from '@app/api/admin/services/AdminApiKeyService';
 import {requireAdminACL} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
-import type {HonoApp} from '@app/api/types/HonoEnv';
+import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {AdminACLs, filterKnownAdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {
@@ -21,6 +22,7 @@ import {
 	UpdateAdminApiKeyRequest,
 } from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import {KeyIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
+import type {Context} from 'hono';
 
 function toApiKeyResponse(key: AdminApiKeyView): ListAdminApiKeyResponseType {
 	return {
@@ -32,6 +34,10 @@ function toApiKeyResponse(key: AdminApiKeyView): ListAdminApiKeyResponseType {
 		created_by_user_id: String(key.createdById),
 		acls: filterKnownAdminACLs(key.acls),
 	};
+}
+
+function keyOwner(ctx: Context<HonoEnv>): AdminApiKeyOwner {
+	return isOperatorRequest(ctx) ? 'any' : ctx.get('user').id;
 }
 
 export function AdminApiKeyAdminController(app: HonoApp) {
@@ -92,8 +98,7 @@ export function AdminApiKeyAdminController(app: HonoApp) {
 		}),
 		async (ctx) => {
 			const adminApiKeyService = ctx.get('adminApiKeyService');
-			const user = ctx.get('user');
-			const keys = await adminApiKeyService.listKeys(user.id);
+			const keys = await adminApiKeyService.listKeys(keyOwner(ctx));
 			const response: Array<ListAdminApiKeyResponseType> = keys.map(toApiKeyResponse);
 			await recordAdminRead(ctx, {
 				targetType: 'admin_api_key',
@@ -121,9 +126,8 @@ export function AdminApiKeyAdminController(app: HonoApp) {
 		}),
 		async (ctx) => {
 			const adminApiKeyService = ctx.get('adminApiKeyService');
-			const user = ctx.get('user');
 			const keyId = ctx.req.valid('param').key_id;
-			const key = await adminApiKeyService.getKey(keyId, user.id);
+			const key = await adminApiKeyService.getKey(keyId, keyOwner(ctx));
 			await recordAdminRead(ctx, {
 				targetType: 'admin_api_key',
 				targetId: keyId,
@@ -185,9 +189,8 @@ export function AdminApiKeyAdminController(app: HonoApp) {
 		}),
 		async (ctx) => {
 			const adminApiKeyService = ctx.get('adminApiKeyService');
-			const user = ctx.get('user');
 			const keyId = ctx.req.valid('param').key_id;
-			await adminApiKeyService.revokeKey(keyId, user.id);
+			await adminApiKeyService.revokeKey(keyId, keyOwner(ctx));
 			await recordAdminWrite(ctx, {
 				targetType: 'admin_api_key',
 				targetId: keyId,

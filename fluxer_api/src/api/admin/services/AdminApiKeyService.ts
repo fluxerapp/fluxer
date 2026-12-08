@@ -91,6 +91,8 @@ export interface AdminApiKeyView {
 	acls: Set<string>;
 }
 
+export type AdminApiKeyOwner = UserID | 'any';
+
 export class AdminApiKeyService {
 	private readonly verifiedKeys = new Map<bigint, VerifiedKeyEntry>();
 
@@ -221,13 +223,16 @@ export class AdminApiKeyService {
 		return 'verified';
 	}
 
-	async listKeys(createdBy: UserID): Promise<Array<AdminApiKeyView>> {
-		const apiKeys = await this.adminApiKeyRepository.listByCreator(createdBy);
+	async listKeys(owner: AdminApiKeyOwner): Promise<Array<AdminApiKeyView>> {
+		const apiKeys =
+			owner === 'any'
+				? await this.adminApiKeyRepository.listAll()
+				: await this.adminApiKeyRepository.listByCreator(owner);
 		return apiKeys.map((key) => this.toView(key));
 	}
 
-	async getKey(keyId: bigint, createdBy: UserID): Promise<AdminApiKeyView> {
-		const apiKey = await this.findOwnedKey(keyId, createdBy);
+	async getKey(keyId: bigint, owner: AdminApiKeyOwner): Promise<AdminApiKeyView> {
+		const apiKey = await this.findOwnedKey(keyId, owner);
 		return this.toView(apiKey);
 	}
 
@@ -258,17 +263,17 @@ export class AdminApiKeyService {
 		}
 	}
 
-	async revokeKey(keyId: bigint, createdBy: UserID): Promise<void> {
-		const apiKey = await this.findOwnedKey(keyId, createdBy);
-		await this.adminApiKeyRepository.revoke(apiKey.keyId, createdBy);
+	async revokeKey(keyId: bigint, owner: AdminApiKeyOwner): Promise<void> {
+		const apiKey = await this.findOwnedKey(keyId, owner);
+		await this.adminApiKeyRepository.revoke(apiKey.keyId, apiKey.createdById);
 	}
 
-	private async findOwnedKey(keyId: bigint, createdBy: UserID): Promise<AdminApiKey> {
+	private async findOwnedKey(keyId: bigint, owner: AdminApiKeyOwner): Promise<AdminApiKey> {
 		const apiKey = await this.adminApiKeyRepository.findById(keyId);
 		if (!apiKey) {
 			throw new AdminApiKeyNotFoundError();
 		}
-		if (apiKey.createdById !== createdBy) {
+		if (owner !== 'any' && apiKey.createdById !== owner) {
 			throw new AdminApiKeyNotFoundError();
 		}
 		return apiKey;
