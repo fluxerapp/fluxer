@@ -266,54 +266,32 @@ const getAccountKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<Keybind
 	}));
 
 const WEB_BROWSER_RESERVED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Set<KeybindCommand>([
-	'nav_history_back',
-	'nav_history_forward',
 	'nav_guild_tab_prev',
 	'nav_guild_tab_next',
-	'nav_guild_slot_1',
-	'nav_guild_slot_2',
-	'nav_guild_slot_3',
-	'nav_guild_slot_4',
-	'nav_guild_slot_5',
-	'nav_guild_slot_6',
-	'nav_guild_slot_7',
-	'nav_guild_slot_8',
-	'nav_guild_slot_9',
 	'nav_add_guild',
 	'chat_new_dm',
-	'chat_toggle_pins',
-	'chat_toggle_inbox',
-	'chat_mark_inbox_read',
-	'chat_toggle_member_list',
-	'chat_toggle_emoji',
-	'chat_toggle_gif',
-	'chat_toggle_sticker',
-	'chat_toggle_saved_media',
-	'voice_toggle_soundboard',
-	'misc_help',
 	'system_zoom_in',
 	'system_zoom_out',
 	'system_zoom_reset',
-	'system_open_account_switcher',
-	'system_switch_account_recent',
-	'system_jump_account_mention',
-	'nav_quick_switcher_accounts',
 ]);
 
-const WEB_APPLE_BROWSER_RESERVED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Set<KeybindCommand>([
-	'system_switch_account_next',
-	'system_switch_account_prev',
+const WEB_APPLE_BROWSER_DEFAULT_COMBOS: ReadonlyMap<KeybindCommand, KeyCombo> = new Map<KeybindCommand, KeyCombo>([
+	['system_switch_account_next', {key: ''}],
+	['system_switch_account_prev', {key: ''}],
+	['nav_toggle_last_guild_dms', {key: 'ArrowRight', alt: true, shift: true, ctrlOrMeta: true}],
 ]);
 
 function withBrowserReservedDefaultsCleared(configs: ReadonlyArray<KeybindConfig>): ReadonlyArray<KeybindConfig> {
 	if (isElectron()) return configs;
 	const applePlatform = isApplePlatform();
-	return configs.map((config) =>
-		WEB_BROWSER_RESERVED_DEFAULT_ACTIONS.has(config.action) ||
-		(applePlatform && WEB_APPLE_BROWSER_RESERVED_DEFAULT_ACTIONS.has(config.action))
-			? {...config, combo: {key: ''}}
-			: config,
-	);
+	return configs.map((config) => {
+		if (WEB_BROWSER_RESERVED_DEFAULT_ACTIONS.has(config.action)) return {...config, combo: {key: ''}};
+		const appleCombo =
+			applePlatform && (config.combo.key || config.combo.code)
+				? WEB_APPLE_BROWSER_DEFAULT_COMBOS.get(config.action)
+				: undefined;
+		return appleCombo ? {...config, combo: {...appleCombo}} : config;
+	});
 }
 
 const getDefaultKeybinds = (
