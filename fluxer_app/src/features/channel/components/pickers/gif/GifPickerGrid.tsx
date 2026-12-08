@@ -8,7 +8,6 @@ import type {GifPickerState} from '@app/features/channel/components/pickers/gif/
 import type {GifPickerGridItemData} from '@app/features/channel/components/pickers/gif/GifPickerTypes';
 import {computeMasonryColumns} from '@app/features/channel/components/pickers/shared/ComputeColumns';
 import {MasonryVirtualGrid} from '@app/features/channel/components/pickers/shared/MasonryVirtualGrid';
-import {MASONRY_PADDING_PX} from '@app/features/channel/components/pickers/shared/PickerConstants';
 import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
 import * as GifCommands from '@app/features/expressions/commands/GifCommands';
@@ -18,6 +17,8 @@ import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
 import {FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -49,8 +50,7 @@ export const GifPickerGrid = observer(
 		onContentSizeChange?: (contentSize: number) => void;
 	}) => {
 		const {i18n} = useLingui();
-		const tileSpacing = 8;
-		const columns = computeMasonryColumns(viewportWidth, tileSpacing, {minColumns: 2});
+		const columns = computeMasonryColumns(viewportWidth, {minColumns: 2});
 		const favoriteMemes = FavoriteMemes.memes;
 		const favoriteMemesVersion = favoriteMemes.length;
 		const favoriteGifs = FavoriteGif.favoriteGifs;
@@ -98,7 +98,6 @@ export const GifPickerGrid = observer(
 		]);
 		const itemKeys = useMemo(() => data.filter((item) => item.type !== 'skeleton').map((item) => item.key), [data]);
 		const itemByKey = useMemo(() => new Map(data.map((item) => [item.key, item])), [data]);
-		const bottomPaddingPx = MASONRY_PADDING_PX * 2;
 		const handleShowFavorites = useCallback(() => {
 			if (FavoriteGif.saveGifFavoritesAsSavedMedia && FavoriteGif.favoriteGifs.length === 0) {
 				ExpressionPicker.setTab('memes');
@@ -132,18 +131,16 @@ export const GifPickerGrid = observer(
 			},
 			[itemByKey, handleShowFavorites, onClose, selectGif, store],
 		);
-		const suggestionsHeight = store.suggestions.length > 0 ? 60 : 0;
+		const suggestionsHeight = store.suggestions.length > 0 ? 60 * getAppRemScale() : 0;
 		return (
 			<MasonryVirtualGrid
 				data={data}
 				itemKeys={itemKeys}
 				columns={columns}
-				tileSpacing={tileSpacing}
 				viewportWidth={viewportWidth}
 				viewportHeight={viewportHeight}
 				scrollTop={scrollTop}
 				onContentSizeChange={onContentSizeChange}
-				bottomPaddingPx={bottomPaddingPx}
 				checkSuspension={() => QuickSwitcher.isOpen}
 				onSelectItemKey={(key) => {
 					handleSelectByKey(key);
@@ -162,7 +159,7 @@ export const GifPickerGrid = observer(
 						height: suggestionsHeight,
 						render: () =>
 							store.suggestions.length > 0 ? (
-								<div style={{padding: '10px'}} data-flx="channel.pickers.gif.gif-picker-grid.div">
+								<div style={{padding: remFromPx(10)}} data-flx="channel.pickers.gif.gif-picker-grid.div">
 									<div
 										className={styles.suggestionsContainer}
 										data-flx="channel.pickers.gif.gif-picker-grid.suggestions-container"

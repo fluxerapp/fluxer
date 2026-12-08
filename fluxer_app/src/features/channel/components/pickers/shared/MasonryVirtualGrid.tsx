@@ -5,8 +5,10 @@ import {
 	MASONRY_OVERSCAN_PX,
 	MASONRY_PADDING_PX,
 	MASONRY_SCROLL_CHUNK_PX,
+	MASONRY_TILE_SPACING_PX,
 } from '@app/features/channel/components/pickers/shared/PickerConstants';
 import {TileFlowSolver} from '@app/features/channel/components/TileFlowSolver';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import type * as React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
@@ -47,7 +49,6 @@ export function MasonryVirtualGrid<T>({
 	data,
 	itemKeys,
 	columns,
-	tileSpacing,
 	viewportWidth,
 	viewportHeight,
 	scrollTop,
@@ -58,12 +59,10 @@ export function MasonryVirtualGrid<T>({
 	renderItem,
 	onContentSizeChange,
 	extraSections,
-	bottomPaddingPx = MASONRY_PADDING_PX * 2,
 }: {
 	data: ReadonlyArray<T>;
 	itemKeys: ReadonlyArray<string>;
 	columns: number;
-	tileSpacing: number;
 	viewportWidth: number;
 	viewportHeight: number;
 	scrollTop: number;
@@ -74,12 +73,14 @@ export function MasonryVirtualGrid<T>({
 	renderItem: (args: {item: T; itemKey: string; coords: TileBox; isFocused: boolean; index: number}) => React.ReactNode;
 	onContentSizeChange?: (contentSize: number) => void;
 	extraSections?: ReadonlyArray<MasonryExtraSection>;
-	bottomPaddingPx?: number;
 }) {
 	const stableExtraSections = extraSections ?? EMPTY_EXTRA_SECTIONS;
 	const [masonrySolver] = useState(() => new TileFlowSolver());
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [version, setVersion] = useState(0);
+	const remScale = getAppRemScale();
+	const tileSpacing = MASONRY_TILE_SPACING_PX * remScale;
+	const paddingPx = MASONRY_PADDING_PX * remScale;
 	useEffect(() => {
 		setVersion((v) => v + 1);
 	}, [data, columns, tileSpacing, viewportWidth, viewportHeight, itemKeys, stableExtraSections]);
@@ -129,7 +130,7 @@ export function MasonryVirtualGrid<T>({
 			tileHeightOf: tileHeightForSolver,
 			sectionHeightOf: sectionHeightForSolver,
 			viewportSpan: viewportWidth,
-			padBox: {left: MASONRY_PADDING_PX, right: MASONRY_PADDING_PX, top: 0, bottom: 0},
+			padBox: {left: paddingPx, right: paddingPx, top: 0, bottom: 0},
 			layoutStamp: version,
 		});
 		const start = Math.max(0, windowStartChunk * scrollChunkPx - MASONRY_OVERSCAN_PX);
@@ -157,7 +158,7 @@ export function MasonryVirtualGrid<T>({
 		windowEndChunk,
 		scrollChunkPx,
 		MASONRY_OVERSCAN_PX,
-		MASONRY_PADDING_PX,
+		paddingPx,
 		version,
 	]);
 	const {focusedItemKey} = useMasonryGridNavigation({
@@ -168,8 +169,7 @@ export function MasonryVirtualGrid<T>({
 		containerRef: containerRef as React.RefObject<HTMLElement>,
 		checkSuspension,
 	});
-	const topPadding = MASONRY_PADDING_PX;
-	const contentSize = masonryState.contentHeight + topPadding + bottomPaddingPx;
+	const contentSize = masonryState.contentHeight + paddingPx * 3;
 	useEffect(() => {
 		onContentSizeChange?.(contentSize);
 	}, [contentSize, onContentSizeChange]);
@@ -196,7 +196,7 @@ export function MasonryVirtualGrid<T>({
 			{visibleEntries.flatMap(([sectionKey, items]): Array<React.ReactNode> => {
 				const sectionCoords = masonryState.tileBoxes[sectionKey];
 				if (!sectionCoords) return [];
-				const sectionTop = (sectionCoords.top ?? 0) + topPadding;
+				const sectionTop = (sectionCoords.top ?? 0) + paddingPx;
 				const sectionIndex = parseSectionIndex(sectionKey);
 				if (sectionIndex != null && sectionIndex > 0) {
 					const extra = stableExtraSections.find((s) => s.sectionIndex === sectionIndex);

@@ -24,8 +24,7 @@ export const MemesGrid = observer(
 		scrollTop: number;
 		onContentSizeChange?: (contentSize: number) => void;
 	}) => {
-		const tileSpacing = 8;
-		const columns = computeMasonryColumns(viewportWidth, tileSpacing);
+		const columns = computeMasonryColumns(viewportWidth);
 		const data = useMemo(
 			() =>
 				memes.map((meme) => ({
@@ -42,7 +41,6 @@ export const MemesGrid = observer(
 				data={data}
 				itemKeys={itemKeys}
 				columns={columns}
-				tileSpacing={tileSpacing}
 				viewportWidth={viewportWidth}
 				viewportHeight={viewportHeight}
 				scrollTop={scrollTop}

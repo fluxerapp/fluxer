@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {computeMasonryColumns} from '@app/features/channel/components/pickers/shared/ComputeColumns';
-import {MASONRY_PADDING_PX} from '@app/features/channel/components/pickers/shared/PickerConstants';
+import {
+	MASONRY_PADDING_PX,
+	MASONRY_TILE_SPACING_PX,
+} from '@app/features/channel/components/pickers/shared/PickerConstants';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 
 interface GifPickerLoadingSkeletonGifSpec {
 	key: string;
@@ -22,9 +26,6 @@ export interface GifPickerLoadingSkeletonLayoutItem extends GifPickerLoadingSkel
 export interface GifPickerLoadingSkeletonLayoutInput {
 	viewportWidth: number;
 	viewportHeight: number;
-	tileSpacing?: number;
-	paddingPx?: number;
-	overscanPx?: number;
 }
 
 const GIF_PICKER_LOADING_SKELETON_GIF_SPECS: ReadonlyArray<GifPickerLoadingSkeletonGifSpec> = [
@@ -61,20 +62,20 @@ const GIF_PICKER_LOADING_SKELETON_GIF_SPECS: ReadonlyArray<GifPickerLoadingSkele
 export function buildGifPickerLoadingSkeletonLayout({
 	viewportWidth,
 	viewportHeight,
-	tileSpacing = 8,
-	paddingPx = MASONRY_PADDING_PX,
-	overscanPx = MASONRY_PADDING_PX * 2,
 }: GifPickerLoadingSkeletonLayoutInput): Array<GifPickerLoadingSkeletonLayoutItem> {
 	if (viewportWidth <= 0 || viewportHeight <= 0) {
 		return [];
 	}
-	const columns = computeMasonryColumns(viewportWidth, tileSpacing, {minColumns: 2});
+	const remScale = getAppRemScale();
+	const tileSpacing = MASONRY_TILE_SPACING_PX * remScale;
+	const paddingPx = MASONRY_PADDING_PX * remScale;
+	const columns = computeMasonryColumns(viewportWidth, {minColumns: 2});
 	const laneWidth = (viewportWidth - paddingPx * 2 - tileSpacing * Math.max(0, columns - 1)) / Math.max(1, columns);
 	if (laneWidth <= 0) {
 		return [];
 	}
 	const laneFill = Array.from({length: columns}, () => paddingPx);
-	const visibleBottom = viewportHeight + overscanPx;
+	const visibleBottom = viewportHeight + paddingPx * 2;
 	const layout: Array<GifPickerLoadingSkeletonLayoutItem> = [];
 	for (let index = 0; index < GIF_PICKER_LOADING_SKELETON_GIF_SPECS.length; index += 1) {
 		const spec = GIF_PICKER_LOADING_SKELETON_GIF_SPECS[index];
