@@ -120,6 +120,7 @@ export const ThreadStarterMessage = observer(({message}: {message: Message}) => 
 							data-flx="threads.thread-starter-message.message-component"
 						/>
 					)}
+					data-flx="threads.thread-system-messages.thread-starter-message.search-result-message-list"
 				/>
 			</div>
 		);

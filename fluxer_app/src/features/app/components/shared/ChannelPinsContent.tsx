@@ -302,6 +302,7 @@ export const ChannelPinsContent = observer(({channel, onJump}: ChannelPinsConten
 						renderMessageActions={renderPinActions}
 						collapsedGroupVersion={getCollapsedGroupVersion()}
 						renderMessage={renderPin}
+						data-flx="app.channel-pins-content.search-result-message-list"
 					/>
 					{isLoading && (
 						<div className={previewStyles.loadingState} data-flx="app.channel-pins-content.div--8">
