@@ -117,34 +117,28 @@ pub(crate) fn parse_block(state: &mut RuntimeState<'_>) -> Result<BlockParseResu
         return parse_blockquote(state.parser, &state.lines, current, state.parser.node_count);
     }
 
-    if let Some(list_match) = match_list_item(&line) {
-        if ParserFlags::has(state.parser.flags(), ParserFlags::ALLOW_LISTS) {
-            let node_count = state.parser.node_count;
-            let list = ListContext {
-                parser: state.parser,
-                lines: &state.lines,
-                fences: &mut state.fences,
-            }
-            .parse_list(
-                current,
-                ListLevel {
-                    ordered: list_match.ordered,
-                    indent_level: list_match.indent_level,
-                    depth: 1,
-                },
-                node_count,
-            )?;
-            return Ok(BlockParseResult {
-                node: Some(list.node),
-                new_line_index: list.new_line_index,
-                new_node_count: list.new_node_count,
-                extra_nodes: None,
-            });
+    if ParserFlags::has(state.parser.flags(), ParserFlags::ALLOW_LISTS)
+        && let Some(list_match) = match_list_item(&line)
+    {
+        let node_count = state.parser.node_count;
+        let list = ListContext {
+            parser: state.parser,
+            lines: &state.lines,
+            fences: &mut state.fences,
         }
+        .parse_list(
+            current,
+            ListLevel {
+                ordered: list_match.ordered,
+                indent_level: list_match.indent_level,
+                depth: 1,
+            },
+            node_count,
+        )?;
         return Ok(BlockParseResult {
-            node: Some(Node::Text { content: line }),
-            new_line_index: current + 1,
-            new_node_count: state.parser.node_count + 1,
+            node: Some(list.node),
+            new_line_index: list.new_line_index,
+            new_node_count: list.new_node_count,
             extra_nodes: None,
         });
     }
