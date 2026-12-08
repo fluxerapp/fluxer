@@ -153,11 +153,12 @@ async fn execute_single_ban(
         "avatar-hash-bans" => client.ban_avatar_hash(value, audit_log_reason).await,
         _ => return ("error", "Unknown ban type".into()),
     };
-    ban_action_result(
-        result,
-        format!("{value} banned successfully"),
-        format!("Failed to ban {value}"),
-    )
+    let success_message = if ban_type == "email-bans" && !value.trim_start().starts_with('@') {
+        format!("{value} banned for 1 year")
+    } else {
+        format!("{value} banned successfully")
+    };
+    ban_action_result(result, success_message, format!("Failed to ban {value}"))
 }
 
 fn blocklist_type(ban_type: &str) -> Option<&'static str> {

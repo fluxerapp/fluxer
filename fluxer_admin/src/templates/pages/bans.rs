@@ -72,7 +72,9 @@ pub const BAN_CONFIGS: &[BanConfig] = &[
         show_bulk_tools: false,
         show_duration: false,
         add_title: None,
-        add_help: None,
+        add_help: Some(
+            "An address stays banned for 1 year from when it is added. A domain entry has no end date.",
+        ),
     },
     BanConfig {
         title: "Phrase Bans",
