@@ -415,56 +415,57 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 			event.stopPropagation();
 		}, []);
 		return (
-			<FloatingFocusManager
-				context={focusContext}
-				disabled={!isTopmost}
-				returnFocus={resolvePopoutReturnFocus({
-					restoreFocusPolicy: returnFocusOnClose,
-					isKeyboardModeEnabled,
-					returnFocusRef,
-					keyboardDismissRef: keyboardDismissReturnRef,
-					isTargetInDOM: targetInDOM,
-				})}
-				initialFocus={focusRefs.floating}
-				getInsideElements={getFocusManagerInsideElements}
-				data-flx="ui.popover.popouts.popout-item.floating-focus-manager"
-			>
-				<PopoutKeyContext.Provider value={popoutKey}>
-					<PopoutResizePositionContext.Provider value={resizePositionController}>
-						<motion.div
-							id={popoutKey}
-							ref={mergedPopoutRef}
-							role="dialog"
-							aria-label={popoutLabel}
-							className={clsx(styles.popout, containerClass)}
-							tabIndex={-1}
-							data-popout-key={popoutKey}
-							onMouseEnter={handleMouseEnter}
-							onMouseLeave={handleMouseLeave}
-							onKeyDown={handlePopoutShellKeyDown}
-							onMouseMoveCapture={handleHoverEventCapture}
-							onMouseOverCapture={handleHoverEventCapture}
-							onPointerMoveCapture={handleHoverEventCapture}
-							onPointerOverCapture={handleHoverEventCapture}
-							style={{
-								...style,
-								zIndex: zIndexBoost != null ? 1000 + zIndexBoost : undefined,
-								...transitionStyles,
-								visibility: state.isReady && hasUsableReference ? 'visible' : 'hidden',
-							}}
-							initial={popoutMotion.initial}
-							animate={popoutMotion.animate}
-							transition={popoutMotion.transition}
-							data-flx="ui.popover.popouts.popout-item.popout"
-						>
-							{render({
-								popoutKey,
-								onClose: closeSelf,
-							})}
-						</motion.div>
-					</PopoutResizePositionContext.Provider>
-				</PopoutKeyContext.Provider>
-			</FloatingFocusManager>
+			<div role="dialog" aria-label={popoutLabel} data-flx="ui.popover.popouts.popout-item.dialog">
+				<FloatingFocusManager
+					context={focusContext}
+					disabled={!isTopmost}
+					returnFocus={resolvePopoutReturnFocus({
+						restoreFocusPolicy: returnFocusOnClose,
+						isKeyboardModeEnabled,
+						returnFocusRef,
+						keyboardDismissRef: keyboardDismissReturnRef,
+						isTargetInDOM: targetInDOM,
+					})}
+					initialFocus={focusRefs.floating}
+					getInsideElements={getFocusManagerInsideElements}
+					data-flx="ui.popover.popouts.popout-item.floating-focus-manager"
+				>
+					<PopoutKeyContext.Provider value={popoutKey}>
+						<PopoutResizePositionContext.Provider value={resizePositionController}>
+							<motion.div
+								id={popoutKey}
+								ref={mergedPopoutRef}
+								role="group"
+								className={clsx(styles.popout, containerClass)}
+								tabIndex={-1}
+								data-popout-key={popoutKey}
+								onMouseEnter={handleMouseEnter}
+								onMouseLeave={handleMouseLeave}
+								onKeyDown={handlePopoutShellKeyDown}
+								onMouseMoveCapture={handleHoverEventCapture}
+								onMouseOverCapture={handleHoverEventCapture}
+								onPointerMoveCapture={handleHoverEventCapture}
+								onPointerOverCapture={handleHoverEventCapture}
+								style={{
+									...style,
+									zIndex: zIndexBoost != null ? 1000 + zIndexBoost : undefined,
+									...transitionStyles,
+									visibility: state.isReady && hasUsableReference ? 'visible' : 'hidden',
+								}}
+								initial={popoutMotion.initial}
+								animate={popoutMotion.animate}
+								transition={popoutMotion.transition}
+								data-flx="ui.popover.popouts.popout-item.popout"
+							>
+								{render({
+									popoutKey,
+									onClose: closeSelf,
+								})}
+							</motion.div>
+						</PopoutResizePositionContext.Provider>
+					</PopoutKeyContext.Provider>
+				</FloatingFocusManager>
+			</div>
 		);
 	},
 );

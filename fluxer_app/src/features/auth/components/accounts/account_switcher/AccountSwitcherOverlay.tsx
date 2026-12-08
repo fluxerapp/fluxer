@@ -117,6 +117,10 @@ export function AccountSwitcherOverlay({
 			<motion.div
 				ref={rootRef}
 				className={styles.root}
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby={labelledBy}
+				aria-busy={isBusy}
 				style={{
 					zIndex: zIndex ?? OverlayStack.peek(),
 					pointerEvents: isInteractive ? 'auto' : 'none',
@@ -153,10 +157,7 @@ export function AccountSwitcherOverlay({
 					<div
 						ref={setDialogRef}
 						className={styles.dialog}
-						role="dialog"
-						aria-modal="true"
-						aria-labelledby={labelledBy}
-						aria-busy={isBusy}
+						role="group"
 						tabIndex={-1}
 						onKeyDown={onKeyDown}
 						data-account-switcher-overlay="true"
