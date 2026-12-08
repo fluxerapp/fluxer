@@ -15,6 +15,7 @@ import {Limits} from '@app/features/app/utils/UserLimits';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
 import {MessageCharacterCounter} from '@app/features/channel/components/MessageCharacterCounter';
 import type {Channel} from '@app/features/channel/models/Channel';
+import ChannelChatReveal from '@app/features/channel/state/ChannelChatReveal';
 import Channels from '@app/features/channel/state/Channels';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {ExpressionPickerSheet} from '@app/features/expressions/components/modals/ExpressionPickerSheet';
@@ -338,6 +339,7 @@ export const ForwardModal = observer(
 						if (forwardedChannel.guildId != null) {
 							forwardedGuildId = forwardedChannel.guildId;
 						}
+						ChannelChatReveal.request(forwardedChannelId);
 						NavigationCommands.selectChannel(forwardedGuildId, forwardedChannelId);
 						focusChannelTextareaAfterNavigation(forwardedChannelId);
 					}
