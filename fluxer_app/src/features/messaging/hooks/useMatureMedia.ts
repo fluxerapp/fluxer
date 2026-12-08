@@ -53,12 +53,14 @@ function getSensitiveFilterLevel(channelId: string | undefined): number {
 }
 
 function isEffectiveMatureMedia(mature: boolean | undefined, channelId: string | undefined): boolean {
-	const hasGateableContext = channelId ? GuildMatureContentAgree.isGatedContent({channelId}) : false;
+	const inMatureContentChannel = channelId
+		? GuildMatureContentAgree.getResolvedContext({channelId}).effectiveMatureContent
+		: false;
 	return (
 		DeveloperOptions.forceMatureMedia ||
 		DeveloperOptions.mockMatureMediaGateReason !== 'none' ||
 		!!mature ||
-		hasGateableContext
+		inMatureContentChannel
 	);
 }
 
