@@ -226,7 +226,7 @@ Point the proxy at this machine's own address, such as `192.168.1.20:7880`, not 
 
 ## The built-in voice server
 
-The built-in voice server is the LiveKit server inside Fluxer. Settings and rexctl call it the bundled voice server. Each time Fluxer starts, it adds the server as `default-server-1` in the region `default`, and creates that region first when it's missing. Regions and servers you added stay as they are. When `FLUXER_LIVEKIT_DEFAULT_REGION` has another region ID, Fluxer uses that ID in place of `default`.
+The built-in voice server is the LiveKit server inside Fluxer. Settings and rexctl call it the bundled voice server. Each time Fluxer starts, it adds the server as `default-server-1` in the region `default`, and creates that region first when it's missing. Regions and servers you added stay as they are. When one of your servers already has the address or the API key of the built-in voice server, Fluxer adds nothing. When `FLUXER_LIVEKIT_DEFAULT_REGION` has another region ID, Fluxer uses that ID in place of `default`.
 
 `rexctl voice list` shows the server with the ID `default-server-1`, the region `default` and the endpoint `wss://<your domain>/livekit`. After a move from the older layout, the regions and servers you had before the move stay in the list next to it.
 
