@@ -10,11 +10,12 @@ import * as ChannelCommands from '@app/features/channel/commands/ChannelCommands
 import {showChannelErrorModal} from '@app/features/channel/components/alerts/ChannelErrorModalUtils';
 import {VoiceRegionsLoadFailedModal} from '@app/features/channel/components/alerts/VoiceRegionsLoadFailedModal';
 import styles from '@app/features/channel/components/modals/channel_tabs/ChannelOverviewTab.module.css';
+import {AgeRestrictionSection} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/AgeRestrictionSection';
 import {
 	ChannelOverviewTopicEditor,
 	type ChannelOverviewTopicEditorHandle,
 } from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/ChannelOverviewTopicEditor';
-import {MatureContentSection} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/MatureContentSection';
+import {ContentWarningSection} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/ContentWarningSection';
 import {RtcRegionSelect} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/RtcRegionSelect';
 import {SlowmodeControl} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/SlowmodeControl';
 import {
@@ -542,14 +543,30 @@ const ChannelOverviewTab: React.FC<{channelId: string}> = observer(({channelId})
 					</div>
 				)}
 				{showSafetySection && (
-					<div className={styles.settingsGroup} data-flx="channel.channel-tabs.channel-overview-tab.settings-group--4">
-						<MatureContentSection
-							form={form}
-							channel={channel}
-							guild={guild}
-							data-flx="channel.channel-tabs.channel-overview-tab.mature-content-section"
-						/>
-					</div>
+					<>
+						<div
+							className={styles.settingsGroup}
+							data-flx="channel.channel-tabs.channel-overview-tab.settings-group--4"
+						>
+							<AgeRestrictionSection
+								form={form}
+								channel={channel}
+								guild={guild}
+								data-flx="channel.channel-tabs.channel-overview-tab.age-restriction-section"
+							/>
+						</div>
+						<div
+							className={styles.settingsGroup}
+							data-flx="channel.channel-tabs.channel-overview-tab.settings-group--content-warning"
+						>
+							<ContentWarningSection
+								form={form}
+								channel={channel}
+								guild={guild}
+								data-flx="channel.channel-tabs.channel-overview-tab.content-warning-section"
+							/>
+						</div>
+					</>
 				)}
 				{showAdvancedSection && (
 					<SettingsSection
