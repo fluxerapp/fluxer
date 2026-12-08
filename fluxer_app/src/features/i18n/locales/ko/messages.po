@@ -23248,15 +23248,15 @@ msgstr "미디어 필터"
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Media in 18+ channels is blurred until you click it. Confirming your age once in the Fluxer app for iPhone, iPad or Android shows it without blur."
-msgstr "18+ 채널의 미디어는 클릭하기 전까지 흐리게 표시됩니다. iPhone, iPad 또는 Android용 Fluxer 앱에서 연령을 한 번 확인하면 흐림 없이 표시됩니다."
+msgid "Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without blur."
+msgstr "18+ 채널의 미디어는 클릭하기 전까지 흐리게 표시됩니다. Apple 또는 Google이 회원님이 성인임을 이미 알고 있다면 iPhone, iPad 또는 Android용 Fluxer 앱 설정에서 이를 한 번 공유하여 미디어를 흐림 없이 볼 수 있습니다."
 
 #. Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
-msgid "Media in 18+ channels is blurred until you click it. Confirming your age once in the Fluxer app for iPhone, iPad or Android shows it without blur. <0>Learn more</0>"
-msgstr "18+ 채널의 미디어는 클릭하기 전까지 흐리게 표시됩니다. iPhone, iPad 또는 Android용 Fluxer 앱에서 연령을 한 번 확인하면 흐림 없이 표시됩니다. <0>자세히 알아보기</0>"
+msgid "Media in 18+ channels is blurred until you click it. If Apple or Google already knows you're an adult, you can share that once in the settings of the Fluxer app for iPhone, iPad or Android to see media without blur. <0>Learn more</0>"
+msgstr "18+ 채널의 미디어는 클릭하기 전까지 흐리게 표시됩니다. Apple 또는 Google이 회원님이 성인임을 이미 알고 있다면 iPhone, iPad 또는 Android용 Fluxer 앱 설정에서 이를 한 번 공유하여 미디어를 흐림 없이 볼 수 있습니다. <0>자세히 알아보기</0>"
 
-#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android confirmed through the Apple or Google account that the person is an adult.
+#. Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android sent the age on the Apple or Google account and it says the person is an adult.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
 msgid "Media in 18+ channels shows without blur"
 msgstr "18+ 채널의 미디어가 흐림 없이 표시됩니다"
@@ -30469,7 +30469,7 @@ msgstr "창 크기 및 위치 기억"
 #. Action label for removing the selected item from a list or relationship.
 #. Action label for removing the selected item from a list or relationship.
 #. Action label for removing the selected item from a list or relationship.
-#. Button in the sensitive content settings, and its confirmation, that removes the age confirmation from the Fluxer app.
+#. Button in the sensitive content settings, and in its dialog, that removes the age the Fluxer app sent from the Apple or Google account.
 #. Button label for removing the current webhook avatar image.
 #. Button or menu action label in the channel and chat message reactions sheet. Keep it concise. Keep the tone plain and specific.
 #. Button that clears the default reaction or deletes a tag in forum settings.
@@ -30717,10 +30717,10 @@ msgstr "스티커 삭제"
 msgid "Remove tag {tag}"
 msgstr "{tag} 태그 삭제"
 
-#. Title of the confirmation shown before removing the age confirmation that came from the Fluxer app for iPhone, iPad or Android.
+#. Title of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Remove the age confirmation?"
-msgstr "연령 확인을 삭제할까요?"
+msgid "Remove the age we got from Apple or Google?"
+msgstr "Apple 또는 Google에서 받은 연령을 삭제할까요?"
 
 #. Error under the "Quote on the wall" field when the quote has invisible characters, text direction controls or stacked accent marks.
 #: src/features/premium/components/operator_pass/OperatorPassWallQuoteField.tsx
@@ -33662,16 +33662,9 @@ msgid "Sent"
 msgstr "보냄"
 
 #. DM list row preview text when the most recent message has only attachments.
-#. Notification body for a message with a file in an 18+ channel. The file name and caption are not shown.
 #: src/features/channel/components/direct_message/DMListItem.tsx
-#: src/features/notification/utils/MessageNotificationPreview.ts
 msgid "Sent an attachment"
 msgstr "첨부 파일 보냄"
-
-#. Notification body for a message with an image, video, GIF or sticker in an 18+ channel. The media and its caption are not shown.
-#: src/features/notification/utils/MessageNotificationPreview.ts
-msgid "Sent an image"
-msgstr "이미지 보냄"
 
 #. Settings section label for gifts that were sent and not claimed yet.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
@@ -38048,6 +38041,11 @@ msgstr "파일이 이동되었거나 삭제되었습니다."
 #: src/features/messaging/components/alerts/FileSizeTooLargeModal.tsx
 msgid "The file you're trying to upload exceeds the maximum size limit of {maxSizeFormatted}."
 msgstr "업로드하려는 파일이 최대 크기 {maxSizeFormatted}을(를) 초과합니다."
+
+#. Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.
+#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
+msgid "The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult. This doesn't change your date of birth."
+msgstr "Fluxer 앱에서 Apple 또는 Google 계정에 등록된 연령을 전송했으며, 해당 연령에 따르면 회원님은 성인입니다. 생년월일은 바뀌지 않습니다."
 
 #. Setup wizard body explaining the push relay.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -43861,20 +43859,20 @@ msgstr "CSS 파일을 읽을 수 없습니다."
 msgid "We couldn't read this theme. It may be corrupted or invalid."
 msgstr "테마를 읽을 수 없습니다. 파일이 손상되었거나 유효하지 않을 수 있습니다."
 
-#. Error shown when removing the age confirmation from the Fluxer app fails.
+#. Error shown when removing the age from the Apple or Google account fails.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "We couldn't remove the age confirmation. Please try again."
-msgstr "연령 확인을 삭제하지 못했습니다. 다시 시도해 주세요."
+msgid "We couldn't remove the age we got from Apple or Google. Please try again."
+msgstr "Apple 또는 Google에서 받은 연령을 삭제하지 못했습니다. 다시 시도해 주세요."
 
 #. Error message after saving a theme failed in Settings > Themes or the quick CSS editor window.
 #: src/features/theme_settings/utils/ThemeSettingsErrorModal.ts
 msgid "We couldn't save that theme."
 msgstr "테마를 저장하지 못했습니다."
 
-#. Body of the confirmation shown before removing the age confirmation from the Fluxer app for iPhone, iPad or Android. App Attest is an Apple product name and stays in English.
+#. Body of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account. App Attest is an Apple product name and stays in English.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The app may confirm your age again later if your Apple or Google account still shares this with Fluxer."
-msgstr "Apple 또는 Google 계정이 공유한 정보, 이를 받은 시간, Apple 기기의 App Attest 키를 삭제합니다. 18+ 채널의 미디어는 클릭하기 전까지 다시 흐리게 표시될 수 있습니다. Apple 또는 Google 계정이 계속 Fluxer와 이 정보를 공유하면 앱이 나중에 다시 연령을 확인할 수 있습니다."
+msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Media in 18+ channels may be blurred again until you click it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer."
+msgstr "Apple 또는 Google 계정이 공유한 정보, 이를 받은 시간, Apple 기기의 App Attest 키를 삭제합니다. 18+ 채널의 미디어는 클릭하기 전까지 다시 흐리게 표시될 수 있습니다. Apple 또는 Google 계정이 계속 Fluxer와 연령을 공유하면 Fluxer 앱이 나중에 다시 연령을 전송할 수 있습니다."
 
 #. Modal body for existing-subscription block. Directs the user to the billing portal and addresses the just-paid race case. Keep plain and reassuring.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
@@ -46052,11 +46050,6 @@ msgstr "요청하신 작업이 안전 시스템에 감지되어 완료되지 않
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "Your answers"
 msgstr "회원님의 답변"
-
-#. Helper text under "Media in 18+ channels shows without blur" in the sensitive content settings.
-#: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
-msgid "Your Apple or Google account confirmed in the Fluxer app that you're an adult. This doesn't change your date of birth."
-msgstr "Apple 또는 Google 계정이 Fluxer 앱에서 회원님이 성인임을 확인했습니다. 생년월일은 바뀌지 않습니다."
 
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Your application is pending review. You can still update your listing details or withdraw the application."

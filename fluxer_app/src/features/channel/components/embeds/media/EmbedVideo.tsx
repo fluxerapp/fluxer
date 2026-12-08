@@ -51,7 +51,6 @@ import {observer} from 'mobx-react-lite';
 import type {FC} from 'react';
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
-const NO_MEDIA_ATTACHMENTS: ReadonlyArray<MessageAttachment> = Object.freeze([]);
 const OPEN_VIDEO_DESCRIPTOR = msg({
 	message: 'Open video',
 	comment: 'Button or menu action label in the channel and chat embed video. Keep it concise.',
@@ -212,7 +211,7 @@ const EmbedVideo: FC<EmbedVideoProps> = observer(
 		contentHash,
 		onDelete,
 		fillContainer = false,
-		mediaAttachments: messageMediaAttachments = NO_MEDIA_ATTACHMENTS,
+		mediaAttachments = [],
 		isPreview,
 		snapshotIndex,
 	}) => {
@@ -263,16 +262,8 @@ const EmbedVideo: FC<EmbedVideoProps> = observer(
 			shouldBlock,
 			gateReason,
 			canReveal,
-			revealPerItem,
 			reveal: revealSensitiveMedia,
 		} = useMatureMedia(nsfw, channelId);
-		const mediaAttachments = useMemo(
-			() =>
-				revealPerItem
-					? messageMediaAttachments.filter((candidate) => candidate.id === attachmentId)
-					: messageMediaAttachments,
-			[attachmentId, messageMediaAttachments, revealPerItem],
-		);
 		const shouldLoadMedia = isNearViewport && !shouldBlur;
 		const playbackSrc = useApiAttachmentPlaybackSrc(
 			(metadataProbeArmed && shouldLoadMedia) || isPlayingInline ? effectiveSrc : undefined,

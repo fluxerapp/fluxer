@@ -17,7 +17,6 @@ interface MatureMediaResult {
 	shouldBlock: boolean;
 	gateReason: MatureContentGateReason;
 	canReveal: boolean;
-	revealPerItem: boolean;
 	reveal: () => void;
 }
 
@@ -70,7 +69,6 @@ export function isSensitiveMediaBlocked(mature: boolean | undefined, channelId: 
 }
 
 export function isSensitiveMediaHidden(mature: boolean | undefined, channelId: string | undefined): boolean {
-	if (shouldBlurMatureMediaForRegion(channelId)) return true;
 	return (
 		isEffectiveMatureMedia(mature, channelId) && getSensitiveFilterLevel(channelId) !== SensitiveMediaFilterLevel.SHOW
 	);
@@ -105,5 +103,5 @@ export function useMatureMedia(mature: boolean | undefined, channelId: string | 
 		if (!canReveal) return;
 		setIsRevealed(true);
 	}, [canReveal]);
-	return {shouldBlur, gateReason, shouldBlock, canReveal, revealPerItem: isRegionBlur, reveal};
+	return {shouldBlur, gateReason, shouldBlock, canReveal, reveal};
 }
