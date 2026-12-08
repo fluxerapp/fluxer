@@ -10,10 +10,10 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 async-io = "2.6.0"
-futures-lite = "2.6.1"
-napi = {version = "3.16.0", default-features = false, features = ["dyn-symbols", "napi8"]}
-napi-derive = "3.7.0"
+futures-lite = "2.7.0"
+napi = {version = "3.17.0", default-features = false, features = ["dyn-symbols", "napi8"]}
+napi-derive = "3.8.0"
 zbus = "5.19.0"
 
 [build-dependencies]
-napi-build = "2.6.0"
+napi-build = "2.7.0"

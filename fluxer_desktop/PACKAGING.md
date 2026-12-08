@@ -27,7 +27,7 @@ The version isn't stored in the source tree, and you pass it to the build as `BU
 | Node.js | 26 | Everything in JavaScript |
 | pnpm | 11, ideally the version in `packageManager` in the root `package.json` | Installing JavaScript dependencies |
 | Rust | 1.100.1 in our CI, with the `wasm32-unknown-unknown` target | The native modules, `fluxer-ci` and the WebAssembly crates |
-| wasm-bindgen-cli | The `wasm-bindgen` version in the root `Cargo.lock` (0.2.128 at the time of writing) | Generating JavaScript bindings for the WebAssembly crates |
+| wasm-bindgen-cli | The `wasm-bindgen` version in the root `Cargo.lock` (0.2.130 at the time of writing) | Generating JavaScript bindings for the WebAssembly crates |
 | clang that can target wasm32, plus llvm-ar | Any recent LLVM | The C code inside the WebAssembly crates (zstd and libwebp) |
 | libclang | Any recent LLVM | bindgen in the PipeWire, libfido2 and hunspell crates |
 | C and C++ compiler | GCC or clang | Bundled SQLite and hunspell, and ring |

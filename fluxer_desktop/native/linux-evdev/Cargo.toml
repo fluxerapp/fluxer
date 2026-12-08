@@ -9,18 +9,18 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-napi = {version = "3.16.0", default-features = false, features = ["dyn-symbols", "napi8"]}
-napi-derive = "3.7.0"
+napi = {version = "3.17.0", default-features = false, features = ["dyn-symbols", "napi8"]}
+napi-derive = "3.8.0"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 async-io = "2.6.0"
 event-listener = "5.4.2"
 evdev = "0.13.2"
-futures-lite = "2.6.1"
-nix = {version = "0.31.3", default-features = false, features = ["event", "fs", "inotify"]}
+futures-lite = "2.7.0"
+nix = {version = "0.32.0", default-features = false, features = ["event", "fs", "inotify"]}
 udev = "0.9.3"
-polling = "3.11.0"
+polling = "3.12.0"
 zbus = "5.19.0"
 
 [build-dependencies]
-napi-build = "2.6.0"
+napi-build = "2.7.0"

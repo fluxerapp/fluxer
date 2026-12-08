@@ -10,7 +10,7 @@ name = "fluxer-server"
 path = "src/main.rs"
 
 [dependencies]
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 fluxer_admin = { path = "../fluxer_admin" }
 fluxer_app_proxy = { path = "../fluxer_app_proxy" }
 fluxer_common = { path = "../fluxer_common", features = ["healthcheck"] }

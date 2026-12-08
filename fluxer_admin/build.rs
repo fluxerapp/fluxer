@@ -52,10 +52,10 @@ fn generate_admin_api(manifest_dir: &Path, out_dir: &Path) {
             .expect("valid generated client header type"),
     );
 
-    let mut generator = progenitor::Generator::new(&settings);
-    let tokens = generator
-        .generate_tokens(&spec)
-        .expect("failed to generate admin API client");
+    let tokens = progenitor::Generator::build(&settings, &spec)
+        .expect("failed to generate admin API client")
+        .generate_sdk()
+        .into_stream();
 
     let content = relax_required_nullable_fields(&prettyplease::unparse(
         &syn::parse2::<syn::File>(tokens).expect("failed to parse generated tokens"),
@@ -362,6 +362,15 @@ fn relax_schema(schema: &mut openapiv3::Schema, registry: &openapiv3::Components
     if flattens_objects_beside_scalars(&schema.schema_kind, registry) {
         schema.schema_kind = openapiv3::SchemaKind::Any(openapiv3::AnySchema::default());
         return;
+    }
+    if let openapiv3::SchemaKind::AnyOf { any_of } = &mut schema.schema_kind
+        && !any_of
+            .iter()
+            .any(|subschema| resolves_to_object(subschema, registry, MAX_SCHEMA_REFERENCE_DEPTH))
+    {
+        schema.schema_kind = openapiv3::SchemaKind::OneOf {
+            one_of: std::mem::take(any_of),
+        };
     }
     match &mut schema.schema_kind {
         openapiv3::SchemaKind::Type(openapiv3::Type::Object(object)) => {
