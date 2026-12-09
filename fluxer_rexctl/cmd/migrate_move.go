@@ -302,7 +302,7 @@ func runMove(ctx context.Context, app *App, inst *instance.Instance, f *migrateF
 	err = app.Locked(ctx, inst, func() error {
 		var err error
 		_, during := moveModesOf(inst)
-		r, _, err = executeMigrate(ctx, app, inst, []migrate.Step{migrate.NewDockerStep(target, recorded, during)}, []migrate.Option{migrate.OptDocker})
+		r, _, err = executeMigrate(ctx, app, inst, []migrate.Step{migrate.NewDockerStep(target, recorded, during, customOnlyVars(inst))}, []migrate.Option{migrate.OptDocker})
 		return err
 	})
 	if err != nil {
@@ -373,7 +373,7 @@ func unchanged(err error) error {
 
 func movePreflight(ctx context.Context, inst *instance.Instance, target migrate.MoveTarget) error {
 	_, during := moveModesOf(inst)
-	c, err := migrate.ForNative(migrate.WithModes(inst.State.Settings, during))
+	c, err := migrate.ForNative(migrate.WithModes(inst.State.Settings, during), customOnlyVars(inst))
 	if err == nil {
 		err = target.Preflight(ctx, c.Settings)
 	}

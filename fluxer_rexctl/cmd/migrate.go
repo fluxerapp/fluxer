@@ -419,7 +419,7 @@ func executeMigrate(ctx context.Context, app *App, inst *instance.Instance, step
 		return nil, migrate.State{}, ui.Wrap(err, "Couldn't read what rexctl migrate changed before.", "Check that you can read "+inst.Dir+", then try again.")
 	}
 	if ch, ok := host.(*composeHost); ok {
-		if err := checkMountDrift(ctx, ch.p); err != nil {
+		if err := checkMountDrift(ctx, inst, ch.p); err != nil {
 			return nil, migrate.State{}, err
 		}
 	}
@@ -1131,7 +1131,7 @@ func combinedDiff(ctx context.Context, app *App, inst *instance.Instance, m migr
 func migrateInventory(ctx context.Context, app *App, inst *instance.Instance, runtime migrate.Runtime, done []migrate.Option, chosen map[string]string) (migrate.Inventory, error) {
 	if runtime == migrate.Native {
 		if runtimeOf(inst) == migrate.Compose {
-			c, _ := migrate.ForNative(chosen)
+			c, _ := migrate.ForNative(chosen, customOnlyVars(inst))
 			chosen = c.Settings
 		}
 		return migrate.NativeInventory(migrate.NativeChildren(done, chosen)), nil
