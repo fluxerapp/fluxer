@@ -19,6 +19,7 @@ import * as MessageUtils from '@app/features/messaging/utils/MessageUtils';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {startAccountEngineNotifications} from '@app/features/notification/utils/AccountEngineNotifications';
+import {shouldNotifyAtLevel} from '@app/features/notification/utils/MessageNotificationLevel';
 import {buildMessageNotificationBody} from '@app/features/notification/utils/MessageNotificationPreview';
 import {getNotificationIconURL} from '@app/features/notification/utils/NotificationIconURL';
 import {clearChannelNotifications, trackNotification} from '@app/features/notification/utils/NotificationTracker';
@@ -199,26 +200,24 @@ class NotificationState {
 	private shouldNotifyBasedOnSettings(channel: Channel, messageRecord: Message, currentUser: User): boolean {
 		if (channel.isThread()) {
 			const isMember = ThreadMemberships.isMember(channel.id);
-			const threadLevel = isMember
-				? resolveThreadNotificationLevel(channel)
-				: (resolveNewPostNotificationLevel(channel, messageRecord.id) ?? MessageNotifications.ONLY_MENTIONS);
-			if (threadLevel === MessageNotifications.NO_MESSAGES) return false;
-			if (threadLevel === MessageNotifications.ALL_MESSAGES) return true;
-			return this.isMessageMentionLike(channel, messageRecord, currentUser, !isMember);
+			return shouldNotifyAtLevel({
+				level: isMember
+					? resolveThreadNotificationLevel(channel)
+					: (resolveNewPostNotificationLevel(channel, messageRecord.id) ?? MessageNotifications.ONLY_MENTIONS),
+				muted: isThreadMuted(channel),
+				mentioned: this.isMessageMentionLike(channel, messageRecord, currentUser, !isMember),
+			});
 		}
-		const level = UserGuildSettings.resolveEffectiveMessageNotifications({
-			id: channel.id,
-			guildId: channel.guildId,
-			parentId: channel.parentId ?? undefined,
-			type: channel.type,
+		return shouldNotifyAtLevel({
+			level: UserGuildSettings.resolveEffectiveMessageNotifications({
+				id: channel.id,
+				guildId: channel.guildId,
+				parentId: channel.parentId ?? undefined,
+				type: channel.type,
+			}),
+			muted: UserGuildSettings.isGuildOrChannelMuted(channel.guildId ?? null, channel.id),
+			mentioned: this.isMessageMentionLike(channel, messageRecord, currentUser),
 		});
-		if (level === MessageNotifications.NO_MESSAGES) {
-			return false;
-		}
-		if (level === MessageNotifications.ALL_MESSAGES) {
-			return true;
-		}
-		return this.isMessageMentionLike(channel, messageRecord, currentUser);
 	}
 
 	private isFocusedForNotifications(): boolean {
@@ -242,18 +241,6 @@ class NotificationState {
 		if (Relationships.isBlocked(message.author.id)) return null;
 		if (LocalPresence.getStatus() === StatusTypes.DND) return null;
 		if ((message.flags & MessageFlags.SUPPRESS_NOTIFICATIONS) === MessageFlags.SUPPRESS_NOTIFICATIONS) {
-			return null;
-		}
-		if (channel.isThread()) {
-			if (isThreadMuted(channel)) return null;
-		} else if (
-			UserGuildSettings.resolvesToNoMessages({
-				id: channel.id,
-				guildId: channel.guildId,
-				parentId: channel.parentId ?? undefined,
-				type: channel.type,
-			})
-		) {
 			return null;
 		}
 		if (this.notifiedMessageIds.has(message.id)) {

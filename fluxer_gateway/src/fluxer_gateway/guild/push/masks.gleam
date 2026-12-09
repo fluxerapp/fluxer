@@ -108,8 +108,9 @@ pub fn class_of(found: Settings, canonical: rule.Shape) -> Class {
     False ->
       case rule.profile_verdict(canonical, found) {
         rule.Never(rule.MobilePushOff)
-        | rule.Never(rule.GuildMuted)
-        | rule.Never(rule.LevelNone) -> ClassMuted
+        | rule.Never(rule.LevelNone)
+        | rule.IfMentioned(otherwise: rule.Ineligible(rule.GuildMuted), ..) ->
+          ClassMuted
         rule.IfMentioned(otherwise: rule.Eligible(rule.LevelAll), ..) ->
           ClassAllMessages
         rule.IfMentioned(otherwise: rule.Ineligible(rule.NotMentioned), ..) ->
