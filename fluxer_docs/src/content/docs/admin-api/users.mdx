@@ -155,6 +155,7 @@ The `flags` field is a 64-bit bitfield sent as a decimal string. It has every st
 | 1 &lt;&lt; 50 | ACCOUNT_LIMITED | Account is [limited](/http-api/users/#account-limitation) |
 | 1 &lt;&lt; 51 | HAS_DISMISSED_PREMIUM_ONBOARDING | Account dismissed premium onboarding |
 | 1 &lt;&lt; 53 | APP_STORE_REVIEWER | Account belongs to an app store reviewer |
+| 1 &lt;&lt; 54 | SUPPRESS_UNPRIVILEGED_MENTIONS | Direct and reply mentions from accounts that aren't staff or bots don't notify the account |
 | 1 &lt;&lt; 60 | MATURE_CONTENT_UNLOCKED | Media in 18+ channels shows without blur in places where it is blurred by default. Staff can set it |
 | 1 &lt;&lt; 61 | LEGAL_HOLD | Records about the account are kept past their normal retention periods while a legal hold is in place |
 | 1 &lt;&lt; 62 | LIMIT_EXEMPT | Account is never limited |

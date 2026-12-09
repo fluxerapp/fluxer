@@ -7524,11 +7524,6 @@ msgstr "Sa paggamit ng {productName}, pumapayag ka sa mga na-update na tuntunin.
 msgid "Bypass loading skeleton"
 msgstr "Laktawan ang loading skeleton"
 
-#. Setting label that bypasses mention suppression for the current user.
-#: src/features/ui/action_menu/items/StaffUserControlsMenuItems.tsx
-msgid "Bypass mention suppression"
-msgstr "Laktawan ang mention suppression"
-
 #. Permission name: allows ignoring per-channel message rate limits.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Bypass slowmode"
@@ -12130,11 +12125,6 @@ msgstr "Hindi ma-update ang pag-clone ng emoji"
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Couldn't update gift"
 msgstr ""
-
-#. Title of the error modal shown when toggling mention suppression bypass fails.
-#: src/features/ui/action_menu/items/StaffUserControlsMenuItems.tsx
-msgid "Couldn't update mention suppression bypass"
-msgstr "Hindi ma-update ang bypass sa mention suppression"
 
 #. Title of the error modal shown when the passkey two-factor setting could not be saved.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -23635,11 +23625,6 @@ msgstr "I-mention ang {roleLabel}?"
 #: src/features/user/components/modals/tabs/component_gallery_tab/IndicatorsTab.tsx
 msgid "Mention badges"
 msgstr "Mga badge ng mention"
-
-#. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
-#: src/features/channel/components/channel_header_components/developer_tools/GeneralOptionsMenu.tsx
-msgid "Mention controls"
-msgstr "Mga kontrol sa mention"
 
 #. Checkbox in the go live dialog. When on, everyone in the community gets a mention when the stage goes live.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -35958,7 +35943,6 @@ msgstr "Nagkaproblema habang ina-activate ulit ang subscription mo. Pakisubukan 
 msgid "Something went wrong while rejoining. Please try again in a moment."
 msgstr "Nagkaproblema habang sumasali ulit. Pakisubukan ulit maya-maya."
 
-#. Body of the error modal shown when toggling mention suppression bypass fails.
 #. Body of the error modal shown when toggling staff DM access fails.
 #: src/features/ui/action_menu/items/StaffUserControlsMenuItems.tsx
 msgid "Something went wrong while saving this setting. Please try again in a moment."
@@ -37278,10 +37262,6 @@ msgstr "Itago ang mga embed"
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Suppress role mentions"
 msgstr "I-suppress ang mga mention ng role"
-
-#: src/features/channel/components/channel_header_components/developer_tools/GeneralOptionsMenu.tsx
-msgid "Suppress unprivileged self-mentions"
-msgstr "I-suppress ang mga self-mention na walang pribilehiyo"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts

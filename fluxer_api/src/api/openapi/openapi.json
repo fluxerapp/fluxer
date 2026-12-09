@@ -30277,17 +30277,6 @@
 						"type": "boolean",
 						"description": "Whether 18+ communities, channels and the \"Show\" sensitive media option are allowed in the iOS app. Only adults can turn this on. The iOS app never offers this setting."
 					},
-					"suppress_unprivileged_self_mentions": {
-						"type": "boolean",
-						"description": "Suppress direct mentions and reply mentions from unprivileged users"
-					},
-					"suppress_unprivileged_self_mentions_bypass_user_ids": {
-						"description": "User IDs that bypass self-mention suppression",
-						"anyOf": [
-							{"maxItems": 1000, "type": "array", "items": {"$ref": "#/components/schemas/SnowflakeType"}},
-							{"type": "null"}
-						]
-					},
 					"staff_dm_access_user_ids": {
 						"description": "User IDs with Staff DM Access enabled",
 						"anyOf": [
@@ -30454,15 +30443,6 @@
 						"type": "boolean",
 						"description": "Whether 18+ communities, channels and the \"Show\" sensitive media option are allowed in the iOS app. Only adults can turn this on. The iOS app never offers this setting."
 					},
-					"suppress_unprivileged_self_mentions": {
-						"type": "boolean",
-						"description": "Whether direct mentions and reply mentions from unprivileged users are suppressed"
-					},
-					"suppress_unprivileged_self_mentions_bypass_user_ids": {
-						"type": "array",
-						"items": {"$ref": "#/components/schemas/SnowflakeStringType"},
-						"description": "User IDs that bypass self-mention suppression"
-					},
 					"staff_dm_access_user_ids": {
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/SnowflakeStringType"},
@@ -30531,8 +30511,6 @@
 					"sensitive_content_non_friend_dm_filter",
 					"sensitive_content_guild_filter",
 					"allow_mature_content_on_ios",
-					"suppress_unprivileged_self_mentions",
-					"suppress_unprivileged_self_mentions_bypass_user_ids",
 					"staff_dm_access_user_ids",
 					"synced_preferences",
 					"profile_privacy",

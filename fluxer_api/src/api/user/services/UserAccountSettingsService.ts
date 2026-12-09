@@ -276,20 +276,10 @@ export class UserAccountSettingsService {
 			}
 		}
 		if (isStaffUser) {
-			if (data.suppress_unprivileged_self_mentions !== undefined) {
-				updatedRowData.suppress_unprivileged_self_mentions = data.suppress_unprivileged_self_mentions;
-			}
-			if (data.suppress_unprivileged_self_mentions_bypass_user_ids !== undefined) {
-				updatedRowData.suppress_unprivileged_self_mentions_bypass_user_ids = this.normalizeUserIdSet(
-					data.suppress_unprivileged_self_mentions_bypass_user_ids,
-				);
-			}
 			if (data.staff_dm_access_user_ids !== undefined) {
 				updatedRowData.staff_dm_access_user_ids = this.normalizeUserIdSet(data.staff_dm_access_user_ids);
 			}
 		} else {
-			updatedRowData.suppress_unprivileged_self_mentions = false;
-			updatedRowData.suppress_unprivileged_self_mentions_bypass_user_ids = null;
 			updatedRowData.staff_dm_access_user_ids = null;
 		}
 		if (data.synced_preferences !== undefined) {

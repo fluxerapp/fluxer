@@ -7528,11 +7528,6 @@ msgstr "Ao usares o {productName}, aceitas os termos atualizados."
 msgid "Bypass loading skeleton"
 msgstr "Ignorar esqueleto de carregamento"
 
-#. Setting label that bypasses mention suppression for the current user.
-#: src/features/ui/action_menu/items/StaffUserControlsMenuItems.tsx
-msgid "Bypass mention suppression"
-msgstr "Ignorar supressão de menções"
-
 #. Permission name: allows ignoring per-channel message rate limits.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Bypass slowmode"
@@ -12134,11 +12129,6 @@ msgstr "Não foi possível atualizar a clonagem de emojis"
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Couldn't update gift"
 msgstr ""
-
-#. Title of the error modal shown when toggling mention suppression bypass fails.
-#: src/features/ui/action_menu/items/StaffUserControlsMenuItems.tsx
-msgid "Couldn't update mention suppression bypass"
-msgstr "Não foi possível atualizar a exceção à supressão de menções"
 
 #. Title of the error modal shown when the passkey two-factor setting could not be saved.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -23639,11 +23629,6 @@ msgstr "Mencionar {roleLabel}?"
 #: src/features/user/components/modals/tabs/component_gallery_tab/IndicatorsTab.tsx
 msgid "Mention badges"
 msgstr "Indicadores de menções"
-
-#. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
-#: src/features/channel/components/channel_header_components/developer_tools/GeneralOptionsMenu.tsx
-msgid "Mention controls"
-msgstr "Controlos de menções"
 
 #. Checkbox in the go live dialog. When on, everyone in the community gets a mention when the stage goes live.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -35962,7 +35947,6 @@ msgstr "Algo correu mal ao reativar a tua subscrição. Tenta novamente daqui a 
 msgid "Something went wrong while rejoining. Please try again in a moment."
 msgstr "Algo correu mal ao voltar a entrar. Tenta novamente daqui a pouco."
 
-#. Body of the error modal shown when toggling mention suppression bypass fails.
 #. Body of the error modal shown when toggling staff DM access fails.
 #: src/features/ui/action_menu/items/StaffUserControlsMenuItems.tsx
 msgid "Something went wrong while saving this setting. Please try again in a moment."
@@ -37282,10 +37266,6 @@ msgstr "Ocultar pré-visualizações"
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Suppress role mentions"
 msgstr "Suprimir menções de cargos"
-
-#: src/features/channel/components/channel_header_components/developer_tools/GeneralOptionsMenu.tsx
-msgid "Suppress unprivileged self-mentions"
-msgstr "Suprimir automenções sem privilégios"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts

@@ -93,8 +93,6 @@ interface ArchivedUserSettings {
 	time_format: UserSettings['timeFormat'];
 	regional_format: UserSettings['regionalFormat'];
 	timestamp_format: UserSettings['timestampFormat'];
-	suppress_unprivileged_self_mentions: boolean;
-	suppress_unprivileged_self_mentions_bypass_user_ids: Array<string>;
 	staff_dm_access_user_ids: Array<string>;
 	synced_preferences: unknown;
 	profile_privacy: UserSettings['profilePrivacy'];
@@ -396,10 +394,6 @@ export function buildUserDataJson(params: UserDataJsonParams) {
 			time_format: userSettings.timeFormat,
 			regional_format: userSettings.regionalFormat,
 			timestamp_format: userSettings.timestampFormat,
-			suppress_unprivileged_self_mentions: userSettings.suppressUnprivilegedSelfMentions,
-			suppress_unprivileged_self_mentions_bypass_user_ids: Array.from(
-				userSettings.suppressUnprivilegedSelfMentionBypassUserIds,
-			).map((id) => id.toString()),
 			staff_dm_access_user_ids: Array.from(userSettings.staffDmAccessUserIds).map((id) => id.toString()),
 			synced_preferences: syncedPreferencesToJson(decodeSyncedPreferencesLenient(userSettings.syncedPreferences)),
 			profile_privacy: userSettings.profilePrivacy,

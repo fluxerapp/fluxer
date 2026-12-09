@@ -7530,11 +7530,6 @@ msgstr "Χρησιμοποιώντας το {productName}, συμφωνείτε 
 msgid "Bypass loading skeleton"
 msgstr "Παράκαμψη σκελετού φόρτωσης"
 
-#. Setting label that bypasses mention suppression for the current user.
-#: src/features/ui/action_menu/items/StaffUserControlsMenuItems.tsx
-msgid "Bypass mention suppression"
-msgstr "Παράκαμψη καταστολής αναφορών"
-
 #. Permission name: allows ignoring per-channel message rate limits.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Bypass slowmode"
@@ -12136,11 +12131,6 @@ msgstr "Δεν ήταν δυνατή η ενημέρωση της κλωνοπο
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Couldn't update gift"
 msgstr ""
-
-#. Title of the error modal shown when toggling mention suppression bypass fails.
-#: src/features/ui/action_menu/items/StaffUserControlsMenuItems.tsx
-msgid "Couldn't update mention suppression bypass"
-msgstr "Δεν ήταν δυνατή η ενημέρωση της παράκαμψης καταστολής @αναφορών"
 
 #. Title of the error modal shown when the passkey two-factor setting could not be saved.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -23641,11 +23631,6 @@ msgstr "Να γίνει αναφορά σε {roleLabel};"
 #: src/features/user/components/modals/tabs/component_gallery_tab/IndicatorsTab.tsx
 msgid "Mention badges"
 msgstr "Σήματα αναφορών"
-
-#. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
-#: src/features/channel/components/channel_header_components/developer_tools/GeneralOptionsMenu.tsx
-msgid "Mention controls"
-msgstr "Ρυθμίσεις αναφορών"
 
 #. Checkbox in the go live dialog. When on, everyone in the community gets a mention when the stage goes live.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -35964,7 +35949,6 @@ msgstr "Κάτι πήγε στραβά κατά την επανενεργοπο�
 msgid "Something went wrong while rejoining. Please try again in a moment."
 msgstr "Κάτι πήγε στραβά κατά την εκ νέου συμμετοχή. Δοκιμάστε ξανά σε λίγο."
 
-#. Body of the error modal shown when toggling mention suppression bypass fails.
 #. Body of the error modal shown when toggling staff DM access fails.
 #: src/features/ui/action_menu/items/StaffUserControlsMenuItems.tsx
 msgid "Something went wrong while saving this setting. Please try again in a moment."
@@ -37284,10 +37268,6 @@ msgstr "Απόκρυψη ενσωματώσεων"
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Suppress role mentions"
 msgstr "Απενεργοποίηση αναφορών ρόλων"
-
-#: src/features/channel/components/channel_header_components/developer_tools/GeneralOptionsMenu.tsx
-msgid "Suppress unprivileged self-mentions"
-msgstr "Να μην εμφανίζονται οι αναφορές στον εαυτό μου χωρίς δικαιώματα"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts

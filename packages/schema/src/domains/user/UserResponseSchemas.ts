@@ -442,12 +442,6 @@ export const UserSettingsResponse = z.object({
 		.describe(
 			'Whether 18+ communities, channels and the "Show" sensitive media option are allowed in the iOS app. Only adults can turn this on. The iOS app never offers this setting.',
 		),
-	suppress_unprivileged_self_mentions: z
-		.boolean()
-		.describe('Whether direct mentions and reply mentions from unprivileged users are suppressed'),
-	suppress_unprivileged_self_mentions_bypass_user_ids: z
-		.array(SnowflakeStringType)
-		.describe('User IDs that bypass self-mention suppression'),
 	staff_dm_access_user_ids: z.array(SnowflakeStringType).describe('User IDs with Staff DM Access enabled'),
 	synced_preferences: z
 		.string()
