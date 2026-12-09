@@ -21,6 +21,7 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/migrate"
 	rt "github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/secrets"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
@@ -223,9 +224,16 @@ func runMove(ctx context.Context, app *App, inst *instance.Instance, f *migrateF
 			return err
 		}
 	}
+	withSecrets, added, err := moveSecrets(inst)
+	if err != nil {
+		return err
+	}
 	target := newMoveTarget(app, inst, f)
 	modes := minimalModes(inst)
 	items := movePlan(inst, to, target.Dir(), modes, target.OneWay())
+	if len(added) > 0 {
+		items = slices.Insert(items, 1, secretsPlanItem(added))
+	}
 	if f.DryRun && st.Docker != nil {
 		app.UI.Plan("Then it would do this", items...)
 		app.UI.Info("rexctl checks the move once the half-made instance is removed.")
@@ -254,6 +262,13 @@ func runMove(ctx context.Context, app *App, inst *instance.Instance, f *migrateF
 	}
 	if to == runtimeSystemd {
 		defer os.RemoveAll(downloadDir(target.Dir()))
+	}
+	if len(added) > 0 {
+		inst.State.Secrets = withSecrets
+		if err := saveInstance(inst); err != nil {
+			return err
+		}
+		app.UI.OK("Created %s, which Fluxer %s needs. The old containers don't use %s.", ui.JoinAnd(added), stack.EmbeddedRelease(), oneOrMany(len(added), "it", "them"))
 	}
 	if err := target.Prepare(ctx); err != nil {
 		return unchanged(err)
@@ -313,6 +328,24 @@ func runMove(ctx context.Context, app *App, inst *instance.Instance, f *migrateF
 	}
 	app.UI.Info("The old containers are stopped and stay until rexctl migrate --clean-up. To go back, run rexctl migrate --undo. If you undo, anything posted after the move is lost.")
 	return nil
+}
+
+func moveSecrets(inst *instance.Instance) (map[string]string, []string, error) {
+	next := maps.Clone(inst.State.Secrets)
+	if next == nil {
+		next = map[string]string{}
+	}
+	added, err := secrets.Mint(next, true)
+	var missing *secrets.StatefulMissingError
+	if err != nil && !errors.As(err, &missing) {
+		return nil, nil, ui.Wrap(err, fmt.Sprintf("Couldn't create the secrets Fluxer %s needs. Nothing changed.", stack.EmbeddedRelease()), "Run "+migrateCommand+" --verbose to see why.")
+	}
+	return next, added, nil
+}
+
+func secretsPlanItem(added []string) ui.PlanItem {
+	it := oneOrMany(len(added), "it", "them")
+	return ui.PlanItem{Verb: ui.PlanCreate, Text: "Create " + ui.JoinAnd(added), Detail: fmt.Sprintf("Fluxer %s needs %s, and the old containers don't use %s", stack.EmbeddedRelease(), it, it)}
 }
 
 func unchanged(err error) error {

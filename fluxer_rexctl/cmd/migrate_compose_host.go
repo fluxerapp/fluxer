@@ -19,6 +19,7 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/migrate"
 	rt "github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/secrets"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
@@ -364,7 +365,17 @@ func (c composeImporter) Run(ctx context.Context, j migrate.Job) error {
 		if err != nil {
 			return err
 		}
-		imp.Image, imp.Root = image, rt.ImageRoot
+		imp.Image, imp.Root, imp.Env = image, rt.ImageRoot, c.h.secretEnv()
 	}
 	return imp.Run(ctx, j)
+}
+
+func (h *composeHost) secretEnv() []string {
+	var out []string
+	for _, s := range secrets.Required {
+		if v := h.inst.State.Secrets[s.Key]; !secrets.IsUnset(v) {
+			out = append(out, s.Key+"="+v)
+		}
+	}
+	return out
 }
