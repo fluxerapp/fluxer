@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
-import {clearIdleSessionIps} from '@app/api/auth/SessionIpRetention';
+import {clearIdleSessionIps, isSessionIpRetentionEnabled} from '@app/api/auth/SessionIpRetention';
 import type {UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
@@ -394,8 +394,13 @@ const processInactivityDeletions: WorkerTaskHandler = async (_payload, helpers) 
 		deletionEligibilityService,
 		userUpdateDeps: {userCacheService, gatewayService, userRepository, guildRepository},
 	});
-	if (await kvClient.setnx(IDLE_SESSION_IP_PASS_KEY, '1', IDLE_SESSION_IP_PASS_SECONDS)) {
+	if (!isSessionIpRetentionEnabled()) return;
+	if (!(await kvClient.setnx(IDLE_SESSION_IP_PASS_KEY, '1', IDLE_SESSION_IP_PASS_SECONDS))) return;
+	try {
 		await clearIdleSessionIps({sessions: new AuthSessionRepository(), users: userRepository}, new Date());
+	} catch (error) {
+		await kvClient.del(IDLE_SESSION_IP_PASS_KEY);
+		Logger.error({error}, 'Idle session IP pass failed, retrying on the next run');
 	}
 };
 
