@@ -10087,11 +10087,6 @@ msgstr "Registro de miembro de la comunidad"
 msgid "Community members"
 msgstr "Miembros de la comunidad"
 
-#. Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the community-membership CTA banner.
-#: src/features/devtools/components/NagbarControls.ts
-msgid "Community membership CTA nagbar"
-msgstr "Barra de aviso para unirse a la comunidad"
-
 #. Notification sound setting label. Controls sounds for incoming messages in communities/servers.
 #: src/features/notification/utils/SoundLabels.ts
 msgid "Community message notifications"
@@ -21396,16 +21391,9 @@ msgid "Join {channel}"
 msgstr "Unirse a {channel}"
 
 #. Accessible label of a button that joins a community. {communityName} is the community name.
-#. Nagbar button label that opens the official product community invite. communityName is the community name.
-#: src/features/app/components/layout/app_layout/nagbars/GuildMembershipCtaNagbar.tsx
 #: src/features/expressions/components/ExpressionInfoCard.tsx
 msgid "Join {communityName}"
 msgstr "Unirse a {communityName}"
-
-#. Nagbar body inviting users to join the official product community. communityName is the community name.
-#: src/features/app/components/layout/app_layout/nagbars/GuildMembershipCtaNagbar.tsx
-msgid "Join {communityName} to chat with the team and stay up to date."
-msgstr "Únete a {communityName} para chatear con el equipo y mantenerte al día."
 
 #. Button in the Fluxer Labs section of the Operator Pass settings when the account is not a member of the community. It adds the account to the community and opens #operators. {labsName} is the name of the community, such as Fluxer Labs.
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassLabsGreetingSetting.tsx
