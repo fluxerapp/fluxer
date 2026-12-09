@@ -146,23 +146,36 @@ pub fn verify_csrf_token(token: &str, user_id: &str, secret_key: &str) -> bool {
 
 pub const SESSION_COOKIE_NAME: &str = "admin_session";
 
+pub(crate) fn cookie_name(name: &str, secure: bool) -> String {
+    if secure {
+        format!("__Host-{name}")
+    } else {
+        name.to_owned()
+    }
+}
+
 pub(crate) fn admin_cookie_path(config: &AdminConfig) -> &str {
-    if config.base_path.is_empty() {
+    if config.secure_cookies() || config.base_path.is_empty() {
         "/"
     } else {
         config.base_path.as_str()
     }
 }
 
-pub(crate) fn clear_cookie_value(name: &str, path: &str) -> String {
-    format!("{name}=; Path={path}; HttpOnly; SameSite=Lax; Max-Age=0")
+fn clear_cookie_value(name: &str, path: &str, secure: bool) -> String {
+    let secure_flag = if secure { "; Secure" } else { "" };
+    format!(
+        "{}=; Path={path}; HttpOnly; SameSite=Lax; Max-Age=0{secure_flag}",
+        cookie_name(name, secure)
+    )
 }
 
 pub(crate) fn clear_cookie_values(name: &str, config: &AdminConfig) -> Vec<String> {
+    let secure = config.secure_cookies();
     let admin_path = admin_cookie_path(config);
-    let mut cookies = vec![clear_cookie_value(name, admin_path)];
+    let mut cookies = vec![clear_cookie_value(name, admin_path, secure)];
     if admin_path != "/" {
-        cookies.push(clear_cookie_value(name, "/"));
+        cookies.push(clear_cookie_value(name, "/", secure));
     }
     cookies
 }

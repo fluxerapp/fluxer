@@ -67,7 +67,7 @@ pub async fn require_auth(
         branding: state.self_hosted_branding().await,
     });
 
-    let had_flash = flash::extract_flash(&request);
+    let had_flash = flash::extract_flash(&request, config.secure_cookies());
     if let Some(ref fd) = had_flash {
         request.extensions_mut().insert(fd.clone());
     }
@@ -75,7 +75,7 @@ pub async fn require_auth(
     let mut response = next.run(request).await;
 
     if had_flash.is_some() {
-        flash::clear_flash_cookie(&mut response);
+        flash::clear_flash_cookie(&mut response, config.secure_cookies());
     }
 
     response
@@ -96,9 +96,12 @@ fn extract_session(request: &Request, config: &crate::config::AdminConfig) -> Op
         .get(axum::http::header::COOKIE)?
         .to_str()
         .ok()?;
+    let prefix = format!(
+        "{}=",
+        session::cookie_name(session::SESSION_COOKIE_NAME, config.secure_cookies())
+    );
     for pair in cookie_header.split(';') {
         let pair = pair.trim();
-        let prefix = format!("{}=", crate::session::SESSION_COOKIE_NAME);
         if let Some(value) = pair.strip_prefix(&prefix) {
             return session::parse_session(value.trim(), config);
         }

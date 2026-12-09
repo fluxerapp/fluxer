@@ -7,7 +7,7 @@ use crate::{
     oauth2,
     session::{
         self, SESSION_COOKIE_NAME, admin_cookie_path, append_cookie, append_cookies,
-        clear_cookie_values,
+        clear_cookie_values, cookie_name,
     },
     sso,
     state::{AppState, SIGN_IN_FLOW_TTL},
@@ -91,7 +91,8 @@ async fn login_page(
     Query(query): Query<LoginQuery>,
 ) -> Response {
     let config = state.config();
-    if let Some(session_value) = extract_cookie(&headers, SESSION_COOKIE_NAME)
+    if let Some(session_value) =
+        extract_cookie(&headers, SESSION_COOKIE_NAME, config.secure_cookies())
         && session::parse_session(&session_value, config).is_some()
     {
         return Redirect::to(&format!("{}/dashboard", config.base_path)).into_response();
@@ -393,7 +394,8 @@ fn flow_cookie(config: &AdminConfig, name: &str, purpose: &str, verifier: &str) 
     };
     let value = flow_cookie_value(&config.secret_key_base, purpose, verifier);
     format!(
-        "{name}={value}; Path={}; HttpOnly; SameSite=Lax; Max-Age={}{secure}",
+        "{}={value}; Path={}; HttpOnly; SameSite=Lax; Max-Age={}{secure}",
+        cookie_name(name, config.secure_cookies()),
         admin_cookie_path(config),
         SIGN_IN_FLOW_TTL.as_secs()
     )
@@ -402,13 +404,14 @@ fn flow_cookie(config: &AdminConfig, name: &str, purpose: &str, verifier: &str) 
 fn claim_sign_in_flow(
     state: &AppState,
     headers: &HeaderMap,
-    cookie_name: &str,
+    flow_cookie_name: &str,
     purpose: &str,
     oauth_state: &str,
 ) -> Option<String> {
-    let secret_key = &state.config().secret_key_base;
-    let verifier =
-        issued_flow_verifier(secret_key, purpose, &extract_cookie(headers, cookie_name)?)?;
+    let config = state.config();
+    let secret_key = &config.secret_key_base;
+    let flow_cookie = extract_cookie(headers, flow_cookie_name, config.secure_cookies())?;
+    let verifier = issued_flow_verifier(secret_key, purpose, &flow_cookie)?;
     (verify_oauth_state(secret_key, purpose, oauth_state, &verifier)
         && state.claim_sign_in_flow(&verifier))
     .then_some(verifier)
@@ -443,7 +446,7 @@ async fn finish_admin_sign_in(state: &AppState, user_id: &str, access_token: &st
     };
     let session_cookie = format!(
         "{}={}; Path={}; HttpOnly; SameSite=Lax; Max-Age={}{}",
-        SESSION_COOKIE_NAME,
+        cookie_name(SESSION_COOKIE_NAME, config.secure_cookies()),
         session_cookie_value,
         admin_cookie_path(config),
         config.session_ttl_seconds,
@@ -460,7 +463,8 @@ async fn logout(State(state): State<AppState>, headers: axum::http::HeaderMap) -
     if !csrf::is_same_site_request(&headers, config.admin_origin().as_deref()) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    if let Some(session_value) = extract_cookie(&headers, SESSION_COOKIE_NAME)
+    if let Some(session_value) =
+        extract_cookie(&headers, SESSION_COOKIE_NAME, config.secure_cookies())
         && let Some(session) = session::parse_session(&session_value, config)
     {
         let _ = oauth2::revoke_token(state.http_client(), config, &session.access_token).await;
@@ -473,7 +477,8 @@ async fn logout(State(state): State<AppState>, headers: axum::http::HeaderMap) -
 
 async fn logout_get(State(state): State<AppState>, headers: axum::http::HeaderMap) -> Response {
     let config = state.config();
-    if let Some(session_value) = extract_cookie(&headers, SESSION_COOKIE_NAME)
+    if let Some(session_value) =
+        extract_cookie(&headers, SESSION_COOKIE_NAME, config.secure_cookies())
         && session::parse_session(&session_value, config).is_some()
     {
         return Redirect::to(&format!("{}/dashboard", config.base_path)).into_response();
@@ -481,9 +486,13 @@ async fn logout_get(State(state): State<AppState>, headers: axum::http::HeaderMa
     Redirect::to(&format!("{}/login", config.base_path)).into_response()
 }
 
-pub(crate) fn extract_cookie(headers: &axum::http::HeaderMap, name: &str) -> Option<String> {
+pub(crate) fn extract_cookie(
+    headers: &axum::http::HeaderMap,
+    name: &str,
+    secure: bool,
+) -> Option<String> {
     let cookie_header = headers.get(header::COOKIE)?.to_str().ok()?;
-    let prefix = format!("{name}=");
+    let prefix = format!("{}=", cookie_name(name, secure));
     for pair in cookie_header.split(';') {
         let pair = pair.trim();
         if let Some(value) = pair.strip_prefix(&prefix) {
