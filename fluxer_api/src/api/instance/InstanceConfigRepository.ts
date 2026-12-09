@@ -2499,6 +2499,7 @@ export class InstanceConfigRepository {
 							}),
 					...omitUndefined({
 						date_of_birth: fields.date_of_birth,
+						minimum_age: fields.minimum_age,
 						interaction_tier: fields.interaction_tier,
 						verification_basis: fields.verification_basis,
 						guild_join_gate: fields.guild_join_gate,

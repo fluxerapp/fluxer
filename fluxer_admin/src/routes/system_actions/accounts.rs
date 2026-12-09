@@ -6,7 +6,7 @@ use crate::{
         AccountsConfigUpdateRequest, AuthConfigUpdateRequest, CLEANUP_INACTIVE_DAYS_RANGE,
         DobMissingCleanupUpdateRequest, INACTIVITY_WARNING_LEAD_DAYS_RANGE,
         INSTANT_ACCOUNTS_ESCALATION_RANGE, InactivityDeletionUpdateRequest,
-        InstanceConfigUpdateRequest, InstantAccountsConfigUpdateRequest,
+        InstanceConfigUpdateRequest, InstantAccountsConfigUpdateRequest, MINIMUM_AGE_RANGE,
         UnclaimedAccountCleanupUpdateRequest,
     },
     utils::forms::MultiValueForm,
@@ -94,6 +94,14 @@ pub(super) fn build_accounts_update(
         }),
         accounts: Some(AccountsConfigUpdateRequest {
             date_of_birth: parse_choice(form, "accounts_date_of_birth", "Date of birth")?,
+            minimum_age: parse_form_number(
+                form,
+                "accounts_minimum_age",
+                "Minimum age",
+                *MINIMUM_AGE_RANGE.start(),
+                *MINIMUM_AGE_RANGE.end(),
+            )?
+            .map(i64::from),
             interaction_tier: parse_choice(form, "accounts_interaction_tier", "Account limits")?,
             verification_basis: parse_choice(
                 form,

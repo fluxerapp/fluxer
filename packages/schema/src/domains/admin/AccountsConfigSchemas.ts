@@ -2,6 +2,7 @@
 
 import {
 	AccountCleanupDefaults,
+	InstanceMinimumAgeLimits,
 	InstantAccountLimits,
 	LegacyDateOfBirthEnforcements,
 } from '@fluxer/constants/src/AccountConfigConstants';
@@ -72,8 +73,13 @@ const InactivityDeletionSchema = z.object({
 	warning_lead_days: z.number().int().min(1).max(365).describe('Days between the warning email and the deletion'),
 });
 
+const MinimumAgeSchema = z.number().int().min(InstanceMinimumAgeLimits.MIN).max(InstanceMinimumAgeLimits.MAX);
+
 export const AccountsConfigSchema = z.object({
 	date_of_birth: DateOfBirthPolicySchema,
+	minimum_age: MinimumAgeSchema.describe(
+		'Lowest age to have an account in any region. Regions with a higher minimum keep theirs',
+	),
 	interaction_tier: InteractionTierModeSchema,
 	verification_basis: VerificationBasisSchema,
 	guild_join_gate: GuildJoinGateSchema,
@@ -95,6 +101,9 @@ export type AuthConfigUpdateRequest = z.infer<typeof AuthConfigUpdateRequest>;
 
 export const AccountsConfigUpdateRequest = z.object({
 	date_of_birth: DateOfBirthPolicySchema.optional(),
+	minimum_age: MinimumAgeSchema.optional().describe(
+		'Lowest age to have an account in any region. Regions with a higher minimum keep theirs',
+	),
 	interaction_tier: InteractionTierModeSchema.optional(),
 	verification_basis: VerificationBasisSchema.optional(),
 	guild_join_gate: GuildJoinGateSchema.optional(),

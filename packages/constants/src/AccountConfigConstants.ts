@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {DEFAULT_MINIMUM_AGE} from '@fluxer/constants/src/RegionalMinimumAge';
 import type {ValueOf} from '@fluxer/constants/src/ValueOf';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -145,6 +146,11 @@ export const AccountCleanupDefaults = {
 	INACTIVITY_WARNING_LEAD_DAYS: 30,
 	MIN_INACTIVE_DAYS: 1,
 	MAX_INACTIVE_DAYS: 3650,
+} as const;
+
+export const InstanceMinimumAgeLimits = {
+	MIN: DEFAULT_MINIMUM_AGE,
+	MAX: 99,
 } as const;
 
 export const InstantAccountLimits = {

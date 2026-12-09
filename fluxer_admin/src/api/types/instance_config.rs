@@ -1402,6 +1402,7 @@ pub struct CreateRegistrationUrlResponse {
 pub const INSTANT_ACCOUNTS_ESCALATION_RANGE: std::ops::RangeInclusive<u32> = 10..=1_000_000;
 pub const CLEANUP_INACTIVE_DAYS_RANGE: std::ops::RangeInclusive<u32> = 1..=3_650;
 pub const INACTIVITY_WARNING_LEAD_DAYS_RANGE: std::ops::RangeInclusive<u32> = 1..=365;
+pub const MINIMUM_AGE_RANGE: std::ops::RangeInclusive<u32> = 13..=99;
 pub const SCHEDULED_DELETION_GRACE_HOURS: u32 = 24;
 
 #[derive(Clone, Debug, Default, Serialize)]
