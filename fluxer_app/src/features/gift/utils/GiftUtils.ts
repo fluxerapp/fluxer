@@ -198,18 +198,19 @@ export function getGiftClaimErrorText(i18n: I18n, code: string | undefined, gift
 }
 
 export type GiftClaimStatus =
+	| {kind: 'redeemed'}
 	| {kind: 'claimable'}
 	| {kind: 'sender'}
-	| {kind: 'blocked'; reason: string; short: string; expired: boolean};
+	| {kind: 'blocked'; reason: string; short: string};
 
 export function getGiftClaimStatus(i18n: I18n, gift: Gift, viewer: User | null | undefined): GiftClaimStatus {
+	if (gift.redeemed) return {kind: 'redeemed'};
 	if (viewer && gift.created_by?.id === viewer.id) return {kind: 'sender'};
 	if (gift.expired) {
 		return {
 			kind: 'blocked',
 			reason: i18n._(GIFT_LINK_EXPIRED_DESCRIPTOR),
 			short: i18n._(GIFT_LINK_EXPIRED_SHORT_DESCRIPTOR),
-			expired: true,
 		};
 	}
 	const {rules} = gift;
@@ -218,7 +219,6 @@ export function getGiftClaimStatus(i18n: I18n, gift: Gift, viewer: User | null |
 			kind: 'blocked',
 			reason: i18n._(GIFT_FOR_SOMEONE_ELSE_DESCRIPTOR),
 			short: i18n._(GIFT_FOR_USER_DESCRIPTOR, {userTag: NicknameUtils.getDisplayName(rules.recipient)}),
-			expired: false,
 		};
 	}
 	if (rules.guild && Guilds.getGuild(rules.guild.id) === undefined) {
@@ -226,7 +226,6 @@ export function getGiftClaimStatus(i18n: I18n, gift: Gift, viewer: User | null |
 			kind: 'blocked',
 			reason: i18n._(GIFT_COMMUNITY_MEMBERS_ONLY_DESCRIPTOR, {communityName: rules.guild.name}),
 			short: i18n._(GIFT_FOR_COMMUNITY_MEMBERS_DESCRIPTOR, {communityName: rules.guild.name}),
-			expired: false,
 		};
 	}
 	if (rules.non_premium_only && viewer?.hasPremiumEntitlement()) {
@@ -235,7 +234,6 @@ export function getGiftClaimStatus(i18n: I18n, gift: Gift, viewer: User | null |
 			kind: 'blocked',
 			reason: i18n._(GIFT_NON_PREMIUM_ONLY_DESCRIPTOR, {premiumProductName}),
 			short: i18n._(GIFT_ONLY_WITHOUT_PREMIUM_DESCRIPTOR, {premiumProductName}),
-			expired: false,
 		};
 	}
 	return {kind: 'claimable'};
