@@ -292,16 +292,14 @@ func (s *StorageStep) Rollback(ctx context.Context, _ *Run) error {
 }
 
 func dropObjects(ctx context.Context, h Host, prev map[string]string, switched bool) error {
-	if err := h.Remove(ctx, storageUsers); err != nil {
-		return err
-	}
-	if err := h.DropData(ctx, stack.ObjectsVolume); err != nil {
-		return err
+	err := h.Remove(ctx, storageUsers)
+	if err == nil {
+		err = h.DropData(ctx, stack.ObjectsVolume)
 	}
 	if !switched {
-		return nil
+		return err
 	}
-	return h.Apply(ctx, prev)
+	return errors.Join(err, h.Apply(ctx, prev))
 }
 
 func OpenWrites(ctx context.Context, h Host, st *State, at time.Time) error {

@@ -201,6 +201,7 @@ func (s *DockerStep) Migrate(ctx context.Context, r *Run) error {
 	if err != nil {
 		return err
 	}
+	r.Moved = archive
 	s.installed = true
 	r.State.Docker = &Moving{At: r.now(), Dir: s.target.Dir(), Runtime: s.target.Runtime(), Mounts: s.target.Mounts()}
 	if err := r.record(); err != nil {

@@ -138,7 +138,7 @@ func movePlanTo(inst *instance.Instance, to, dir string, modes []migrate.Option,
 		items = append(items, item)
 	}
 	items = append(items,
-		ui.PlanItem{Verb: ui.PlanCreate, Text: "Back up your instance", Detail: inst.BackupDir()},
+		backupWithoutUploads(inst),
 		ui.PlanItem{Verb: ui.PlanChange, Text: "Stop Fluxer's containers", Detail: "they and their volumes stay"},
 	)
 	_, during := moveModesOf(inst)
@@ -152,7 +152,10 @@ func movePlanTo(inst *instance.Instance, to, dir string, modes []migrate.Option,
 		}
 		items = append(items, ui.PlanItem{Verb: ui.PlanChange, Text: o.Title(), Detail: detail})
 	}
-	items = append(items, ui.PlanItem{Verb: ui.PlanCreate, Text: "Create " + dir + " with " + where})
+	items = append(items,
+		ui.PlanItem{Verb: ui.PlanCreate, Text: stoppedBackupText(inst), Detail: inst.BackupDir()},
+		ui.PlanItem{Verb: ui.PlanCreate, Text: "Create " + dir + " with " + where},
+	)
 	if files := ownFiles(inst.Dir); len(files) > 0 {
 		items = append(items, ui.PlanItem{Verb: ui.PlanCreate, Text: "Copy your own files to " + dir, Detail: ui.JoinAnd(files) + ", and the old folder keeps them"})
 	}
@@ -310,7 +313,7 @@ func runMove(ctx context.Context, app *App, inst *instance.Instance, f *migrateF
 		return err
 	}
 	if moved.State.MovedFrom.HandsOver() {
-		app.UI.OK("Fluxer %s runs from %s. The backup from before the move is %s.", moved.State.Release, moved.Dir, r.Backup)
+		app.UI.OK("Fluxer %s runs from %s. The backup from before the move is %s.", moved.State.Release, moved.Dir, r.Moved)
 		finishShared(ctx, app, inst, moved)
 		return finishHandOver(ctx, app, inst, moved, readSchedules(ctx, app, inst))
 	}
@@ -320,7 +323,7 @@ func runMove(ctx context.Context, app *App, inst *instance.Instance, f *migrateF
 			return err
 		}
 	}
-	app.UI.OK("Fluxer %s runs from %s. The backup from before the move is %s.", moved.State.Release, moved.Dir, r.Backup)
+	app.UI.OK("Fluxer %s runs from %s. The backup from before the move is %s.", moved.State.Release, moved.Dir, r.Moved)
 	finishShared(ctx, app, inst, moved)
 	if len(folders) > 0 {
 		app.UI.Info("The old containers kept their data in %s on this machine. rexctl leaves these folders as they are, also after rexctl migrate --clean-up, so delete them yourself once you no longer need them.", ui.JoinAnd(folders))
@@ -331,6 +334,13 @@ func runMove(ctx context.Context, app *App, inst *instance.Instance, f *migrateF
 	}
 	app.UI.Info("The old containers are stopped and stay until rexctl migrate --clean-up. To go back, run rexctl migrate --undo. If you undo, anything posted after the move is lost.")
 	return nil
+}
+
+func stoppedBackupText(inst *instance.Instance) string {
+	if strings.TrimSpace(inst.State.Settings[settings.StorageEndpoint]) != "" {
+		return "Back up the stopped instance"
+	}
+	return "Back up the stopped instance with its uploads"
 }
 
 func moveSecrets(inst *instance.Instance) (map[string]string, []string, error) {

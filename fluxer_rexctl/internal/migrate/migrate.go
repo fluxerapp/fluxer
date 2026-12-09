@@ -191,10 +191,22 @@ type Host interface {
 	Importer() Importer
 }
 
+type withoutUploads interface {
+	BackupWithoutUploads(ctx context.Context) (string, error)
+}
+
+func backupBefore(ctx context.Context, h Host) (string, error) {
+	if w, ok := h.(withoutUploads); ok {
+		return w.BackupWithoutUploads(ctx)
+	}
+	return h.Backup(ctx)
+}
+
 type Run struct {
 	Journal  func(State) error
 	Host     Host
 	Backup   string
+	Moved    string
 	Done     []Option
 	Started  bool
 	State    State
@@ -259,7 +271,7 @@ func Execute(ctx context.Context, r *Run, steps []Step) error {
 		}
 	}
 	r.phase(PhaseBackup, "")
-	path, err := r.Host.Backup(ctx)
+	path, err := backupBefore(ctx, r.Host)
 	if err != nil {
 		return &Failure{Phase: PhaseBackup, Err: err}
 	}

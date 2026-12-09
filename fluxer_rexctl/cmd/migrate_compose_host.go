@@ -53,9 +53,23 @@ func (h *composeHost) RetireValkey(context.Context, string) (string, error) { re
 func (h *composeHost) ReviveValkey(context.Context, string) error           { return nil }
 
 func (h *composeHost) Backup(ctx context.Context) (string, error) {
-	info, err := backup.Create(ctx, h.inst, h.p, backup.CreateOptions{Reason: "migrate"})
+	return h.backup(ctx, backup.ScopeFull)
+}
+
+func (h *composeHost) BackupWithoutUploads(ctx context.Context) (string, error) {
+	return h.backup(ctx, backup.ScopeWithoutUploads)
+}
+
+func (h *composeHost) backup(ctx context.Context, scope string) (string, error) {
+	info, err := backup.Create(ctx, h.inst, h.p, backup.CreateOptions{Reason: "migrate", Scope: scope})
 	if err != nil {
 		return "", err
+	}
+	if info.WithoutUploads() {
+		if _, err := backup.Verify(info.Path); err != nil {
+			os.Remove(info.Path)
+			return "", err
+		}
 	}
 	return info.Path, nil
 }

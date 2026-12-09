@@ -364,6 +364,9 @@ func movedNotCleaned(inst *instance.Instance) bool {
 
 func migratePlan(inst *instance.Instance, steps []migrate.Step) []ui.PlanItem {
 	items := []ui.PlanItem{{Verb: ui.PlanCreate, Text: "Back up your instance", Detail: inst.BackupDir()}}
+	if rt.KindOf(inst) != rt.Native {
+		items[0] = backupWithoutUploads(inst)
+	}
 	for _, s := range steps {
 		item := ui.PlanItem{Verb: ui.PlanChange, Text: s.Option().Title()}
 		switch w := s.Writers(); {
@@ -375,6 +378,10 @@ func migratePlan(inst *instance.Instance, steps []migrate.Step) []ui.PlanItem {
 		items = append(items, item)
 	}
 	return append(items, ui.PlanItem{Verb: ui.PlanRun, Text: "Start Fluxer and check that it works", Detail: "if it doesn't, rexctl puts everything back"})
+}
+
+func backupWithoutUploads(inst *instance.Instance) ui.PlanItem {
+	return ui.PlanItem{Verb: ui.PlanCreate, Text: "Back up your instance without uploads", Detail: "to " + inst.BackupDir() + ", and rexctl migrate doesn't change the uploads"}
 }
 
 func keepMigrateBackup(inst *instance.Instance, path string) error {
