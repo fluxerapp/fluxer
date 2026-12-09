@@ -227,6 +227,9 @@ func runMigrate(ctx context.Context, app *App, f *migrateFlags) error {
 	if err := managed(inst); err != nil {
 		return err
 	}
+	if err := migrateDrift(app, inst); err != nil {
+		return err
+	}
 	switch {
 	case f.OpenWrites:
 		return runOpenWrites(ctx, app, inst)
@@ -341,6 +344,17 @@ func runMigrate(ctx context.Context, app *App, f *migrateFlags) error {
 		noticeReadOnly(ctx, app, inst)
 	}
 	return err
+}
+
+func migrateDrift(app *App, inst *instance.Instance) error {
+	if !legacyCompose(inst) {
+		return nil
+	}
+	r, err := instance.Drift(inst)
+	if err != nil {
+		return ui.Wrap(err, "rexctl can't check Fluxer's files.", "Check that you can read "+inst.Dir+", then try again.")
+	}
+	return driftRefusal(r.Err())
 }
 
 func movedNotCleaned(inst *instance.Instance) bool {

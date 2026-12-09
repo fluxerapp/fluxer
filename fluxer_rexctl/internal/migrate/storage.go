@@ -236,6 +236,11 @@ func copyStorage(ctx context.Context, imp Importer, args []string, log io.Writer
 	return rep, nil
 }
 
+func CheckImport(ctx context.Context, imp Importer, root string, log io.Writer) error {
+	_, err := copyStorage(ctx, imp, []string{importStorage, "--root", root, "--check"}, log)
+	return err
+}
+
 func (s *StorageStep) Switch(ctx context.Context, r *Run) error {
 	s.prev = previous(r.Host.Settings(), storageOn)
 	r.State.Storage = &Switched{At: r.now(), Runtime: r.Host.Runtime(), Previous: s.prev}

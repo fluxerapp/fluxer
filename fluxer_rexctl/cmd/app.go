@@ -787,17 +787,19 @@ func (a *App) drift(inst *instance.Instance, clean, withEnv bool) error {
 		}
 		r.Env = nil
 	}
+	return driftRefusal(r.Err())
+}
+
+func driftRefusal(err error) error {
 	var de *instance.DriftError
-	if err := r.Err(); errors.As(err, &de) {
-		fix := de.Fix
-		if len(de.Lines) > 0 {
-			fix += "\n    " + strings.Join(de.Lines, "\n    ")
-		}
-		return &ui.ExitError{Code: ui.ExitRefused, Msg: de.Msg, Fix: fix, Err: err}
-	} else if err != nil {
+	if !errors.As(err, &de) {
 		return err
 	}
-	return nil
+	fix := de.Fix
+	if len(de.Lines) > 0 {
+		fix += "\n    " + strings.Join(de.Lines, "\n    ")
+	}
+	return &ui.ExitError{Code: ui.ExitRefused, Msg: de.Msg, Fix: fix, Err: err}
 }
 
 func (a *App) showEdit(ed instance.Edit) {
