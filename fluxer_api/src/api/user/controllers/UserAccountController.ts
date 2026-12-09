@@ -2,6 +2,7 @@
 
 import {deleteRecoveryKit} from '@app/api/auth/AuthRecoveryKit';
 import * as AuthSession from '@app/api/auth/AuthSession';
+import {revokeAppGrants} from '@app/api/auth/AuthSessionRevocation';
 import {userHasMfa} from '@app/api/auth/services/SudoMethods';
 import {requireSudoMode} from '@app/api/auth/services/SudoVerificationService';
 import {createGuildID, createUserID} from '@app/api/BrandedTypes';
@@ -536,6 +537,7 @@ export function UserAccountController(app: HonoApp) {
 			const apiContext = ctx.get('apiContext');
 			const authSession = ctx.get('authSession');
 			await ctx.get('userRepository').deleteAllPasswordResetTokens(user.id);
+			await revokeAppGrants(user.id);
 			const replacement = await AuthSession.replaceCurrentAuthSession(apiContext, {
 				user,
 				currentAuthSession: authSession,
@@ -575,6 +577,7 @@ export function UserAccountController(app: HonoApp) {
 			const updatedUser = await ctx.get('passwordChangeService').setPassword(user, body.new_password);
 			await ctx.get('userRepository').deleteAllPasswordResetTokens(user.id);
 			await deleteRecoveryKit(user.id);
+			await revokeAppGrants(user.id);
 			const replacement = await AuthSession.replaceCurrentAuthSession(ctx.get('apiContext'), {
 				user: updatedUser,
 				currentAuthSession: ctx.get('authSession'),

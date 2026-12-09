@@ -39,7 +39,7 @@ import {
 	resolveRegistrationAccess,
 } from '@app/api/auth/AuthRegistration';
 import * as AuthSession from '@app/api/auth/AuthSession';
-import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
+import {revokeAllAuthSessions, revokeAppGrants} from '@app/api/auth/AuthSessionRevocation';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
 import {checkEmailCode, storeEmailCode} from '@app/api/auth/EmailCodeStore';
 import {RecoveryKitRepository} from '@app/api/auth/services/RecoveryKitRepository';
@@ -55,7 +55,7 @@ import {
 } from '@app/api/instance/InstanceConfigRepository';
 import {getInstanceProductName} from '@app/api/instance/ProductName';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
-import {getInstanceConfigRepository, getOAuth2TokenRepository} from '@app/api/middleware/ServiceSingletons';
+import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import type {TierContext} from '@app/api/user/AccountTier';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
@@ -456,9 +456,7 @@ async function takeOverUnconfirmedAccount(ctx: ApiContext, user: User): Promise<
 	await new SsoIdentityRepository().releaseIdentitiesForUser(user.id);
 	await new RecoveryKitRepository().delete(user.id);
 	await users.deleteAllAuthorizedIps(user.id);
-	const oauth2Tokens = getOAuth2TokenRepository();
-	await oauth2Tokens.deleteAllAccessTokensForUser(user.id);
-	await oauth2Tokens.deleteAllRefreshTokensForUser(user.id);
+	await revokeAppGrants(user.id);
 	await revokeAllAuthSessions(ctx.services, user.id);
 	await dispatchUserUpdate(gateway, updated);
 	await dispatchWebAuthnCredentialsUpdate(ctx, user.id);

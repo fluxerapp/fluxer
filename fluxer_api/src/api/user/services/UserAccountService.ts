@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ApiContext} from '@app/api/ApiContext';
+import {revokeAppGrants} from '@app/api/auth/AuthSessionRevocation';
 import type {SudoVerificationResult} from '@app/api/auth/services/SudoVerificationService';
 import type {ConnectionRepository} from '@app/api/connection/ConnectionRepository';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -206,6 +207,7 @@ export class UserAccountService {
 					});
 				},
 				() => this.userAccountRepository.deleteAllPasswordResetTokens(user.id),
+				() => revokeAppGrants(user.id),
 			);
 		}
 		await runAllInOrder(finalizationSteps, 'Failed to finalize user update');
