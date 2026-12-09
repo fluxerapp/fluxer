@@ -32,6 +32,7 @@ import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorSe
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {KVActivityTracker} from '@app/api/infrastructure/KVActivityTracker';
 import {withAccountIdentitySetupLock} from '@app/api/instance/AccountIdentitySetupLock';
+import {getMinimumAge} from '@app/api/instance/AccountsConfigCache';
 import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
 import {
 	type InstanceConfigRepository,
@@ -79,7 +80,6 @@ import {
 import {AccountIdentityModes, TagStyles} from '@fluxer/constants/src/AccountIdentityConstants';
 import {requiresLocalCredential} from '@fluxer/constants/src/AccountTierRules';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
-import {getRegionalMinimumAge} from '@fluxer/constants/src/RegionalMinimumAge';
 import {ProfileFieldPrivacyFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InstantAccountsDisabledError} from '@fluxer/errors/src/domains/auth/InstantAccountsDisabledError';
@@ -574,7 +574,7 @@ function resolveRegistrationDateOfBirth(params: {
 	const dateOfBirthInput = params.dateOfBirth?.trim();
 	if (!dateOfBirthInput) return {date: null, adult: false, deferred: true};
 	const date = AgeUtils.parseDateOfBirth(dateOfBirthInput);
-	const minAge = getRegionalMinimumAge(params.countryCode);
+	const minAge = getMinimumAge(params.countryCode);
 	if (!AuthUtility.validateAge({dateOfBirth: dateOfBirthInput, minAge})) {
 		throw InputValidationError.fromCode('date_of_birth', ValidationErrorCodes.MUST_BE_MINIMUM_AGE, {minAge});
 	}

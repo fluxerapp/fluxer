@@ -36,7 +36,7 @@ The full runtime configuration. A setting that was never saved uses the default 
 | billing | [instance billing](#instance-billing-object) object | Premium billing settings |
 | distribution_pricing | [distribution pricing](#distribution-pricing-object) object | Channel prices for app builds sold through a store |
 | auth | [auth configuration](#auth-configuration-object) object | Email-first sign-in and instant accounts |
-| accounts | [accounts configuration](#accounts-configuration-object) object | Date of birth step, account tiers and cleanup |
+| accounts | [accounts configuration](#accounts-configuration-object) object | Date of birth step, minimum age, account tiers and cleanup |
 | guild_visits | [guild visits configuration](#guild-visits-configuration-object) object | Rollout of visiting communities before joining |
 | notice | ?[instance notice](/http-api/instance/#instance-notice-object) object | Notice shown to everyone, or null |
 | warnings | array[string] | Problems that didn't stop the last save. Empty except in the response to [update instance configuration](#update-instance-configuration) |
@@ -192,24 +192,27 @@ What accounts have to do before they can interact with other people, and which a
 | Field | Type | Description |
 | --- | --- | --- |
 | date_of_birth<sup>1</sup> | string | `off`, `ask`, `require_new_accounts` or `require_all` |
-| interaction_tier<sup>2</sup> | string | `legacy` or `enforced` |
-| verification_basis<sup>3</sup> | string | `auto`, `confirmed_email` or `local_credential` (default `auto`) |
-| guild_join_gate<sup>4</sup> | string | `off`, `visits_capable` or `always` (default `always`) |
-| unclaimed_account_cleanup<sup>5</sup> | [unclaimed account cleanup](#unclaimed-account-cleanup-object) object | Deleting accounts nobody can sign in to again |
+| minimum_age<sup>2</sup> | integer | Lowest age to have an account in any region (13-99, default 13) |
+| interaction_tier<sup>3</sup> | string | `legacy` or `enforced` |
+| verification_basis<sup>4</sup> | string | `auto`, `confirmed_email` or `local_credential` (default `auto`) |
+| guild_join_gate<sup>5</sup> | string | `off`, `visits_capable` or `always` (default `always`) |
+| unclaimed_account_cleanup<sup>6</sup> | [unclaimed account cleanup](#unclaimed-account-cleanup-object) object | Deleting accounts nobody can sign in to again |
 | dob_missing_cleanup | [date of birth cleanup](#date-of-birth-cleanup-object) object | Deleting accounts created without a date of birth, while `date_of_birth` isn't `off` |
-| inactivity_deletion<sup>6</sup> | [inactivity deletion](#inactivity-deletion-object) object | Deleting accounts nobody has used for a long time |
+| inactivity_deletion<sup>7</sup> | [inactivity deletion](#inactivity-deletion-object) object | Deleting accounts nobody has used for a long time |
 
 <sup>1</sup> `ask` asks accounts without one, lets them [skip it](/http-api/users/current-user/#skip-date-of-birth) and refuses nothing. An account that skips is treated as an adult. `require_new_accounts` refuses most operations to new accounts until they [set one](/http-api/users/current-user/#set-date-of-birth), and `require_all` does the same for every account without one
 
-<sup>2</sup> How the [account tiers](/http-api/users/#account-tiers) apply. `enforced` lets an account that hasn't finished setting up do only things that don't involve other people
+<sup>2</sup> Regions with a higher minimum, such as 16 in some countries, keep theirs. It applies at sign-up and when an account [sets its date of birth](/http-api/users/current-user/#set-date-of-birth) later, so it needs `date_of_birth` other than `off`. Dates of birth already saved aren't checked again
 
-<sup>3</sup> `confirmed_email` needs a confirmed email and `local_credential` needs a password or a passkey. `auto` uses `confirmed_email` while the instance sends email, and a `username` instance always uses `local_credential`
+<sup>3</sup> How the [account tiers](/http-api/users/#account-tiers) apply. `enforced` lets an account that hasn't finished setting up do only things that don't involve other people
 
-<sup>4</sup> Whether joining a community needs a verified account. It applies to people assigned [guild visits](#guild-visits-configuration-object) while `interaction_tier` is `enforced`, and `visits_capable` checks only clients that send `X-Fluxer-Capabilities: guild_visits`
+<sup>4</sup> `confirmed_email` needs a confirmed email and `local_credential` needs a password or a passkey. `auto` uses `confirmed_email` while the instance sends email, and a `username` instance always uses `local_credential`
 
-<sup>5</sup> Bot, system and single sign-on accounts are never deleted this way. `on_last_session_end` set to `after_grace` also schedules the deletion when the account signs out of its last session. Each deletion is scheduled 24 hours ahead, and signing in cancels it
+<sup>5</sup> Whether joining a community needs a verified account. It applies to people assigned [guild visits](#guild-visits-configuration-object) while `interaction_tier` is `enforced`, and `visits_capable` checks only clients that send `X-Fluxer-Capabilities: guild_visits`
 
-<sup>6</sup> Fluxer emails a warning first and deletes the account `warning_lead_days` later unless it is used. This never deletes an account that didn't get the warning, such as one with no email address
+<sup>6</sup> Bot, system and single sign-on accounts are never deleted this way. `on_last_session_end` set to `after_grace` also schedules the deletion when the account signs out of its last session. Each deletion is scheduled 24 hours ahead, and signing in cancels it
+
+<sup>7</sup> Fluxer emails a warning first and deletes the account `warning_lead_days` later unless it is used. This never deletes an account that didn't get the warning, such as one with no email address
 
 #### Unclaimed account cleanup object
 

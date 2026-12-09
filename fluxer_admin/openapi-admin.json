@@ -25955,6 +25955,12 @@
 				"type": "object",
 				"properties": {
 					"date_of_birth": {"allOf": [{"$ref": "#/components/schemas/DateOfBirthPolicySchema"}]},
+					"minimum_age": {
+						"description": "Lowest age to have an account in any region. Regions with a higher minimum keep theirs",
+						"type": "integer",
+						"minimum": 13,
+						"maximum": 99
+					},
 					"interaction_tier": {"allOf": [{"$ref": "#/components/schemas/InteractionTierModeSchema"}]},
 					"verification_basis": {"allOf": [{"$ref": "#/components/schemas/VerificationBasisSchema"}]},
 					"guild_join_gate": {"allOf": [{"$ref": "#/components/schemas/GuildJoinGateSchema"}]},
@@ -26872,6 +26878,12 @@
 				"type": "object",
 				"properties": {
 					"date_of_birth": {"allOf": [{"$ref": "#/components/schemas/DateOfBirthPolicySchema"}]},
+					"minimum_age": {
+						"type": "integer",
+						"minimum": 13,
+						"maximum": 99,
+						"description": "Lowest age to have an account in any region. Regions with a higher minimum keep theirs"
+					},
 					"interaction_tier": {"allOf": [{"$ref": "#/components/schemas/InteractionTierModeSchema"}]},
 					"verification_basis": {"allOf": [{"$ref": "#/components/schemas/VerificationBasisSchema"}]},
 					"guild_join_gate": {"allOf": [{"$ref": "#/components/schemas/GuildJoinGateSchema"}]},
@@ -26936,6 +26948,7 @@
 				},
 				"required": [
 					"date_of_birth",
+					"minimum_age",
 					"interaction_tier",
 					"verification_basis",
 					"guild_join_gate",

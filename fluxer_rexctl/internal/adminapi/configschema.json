@@ -63,6 +63,11 @@
     ]
   },
   {
+    "key": "accounts.minimum_age",
+    "type": "integer",
+    "help": "Lowest age to have an account in any region. Regions with a higher minimum keep theirs"
+  },
+  {
     "key": "accounts.unclaimed_account_cleanup.inactive_days",
     "type": "integer",
     "help": "Days without use before such an account is deleted"

@@ -4,7 +4,7 @@ import type {ApiContext} from '@app/api/ApiContext';
 import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {usesUniqueUsernames} from '@app/api/instance/AccountIdentityModeCache';
-import {getDateOfBirthPolicy} from '@app/api/instance/AccountsConfigCache';
+import {getDateOfBirthPolicy, getMinimumAge} from '@app/api/instance/AccountsConfigCache';
 import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {getDiscriminatorService, getKVAccountDeletionQueue} from '@app/api/middleware/ServiceSingletons';
@@ -24,7 +24,6 @@ import {generateRandomUsername} from '@app/api/utils/UsernameGenerator';
 import {DateOfBirthPolicies} from '@fluxer/constants/src/AccountConfigConstants';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
-import {getRegionalMinimumAge} from '@fluxer/constants/src/RegionalMinimumAge';
 import {SensitiveMediaFilterLevel} from '@fluxer/constants/src/UserConstants';
 import {AccountBelowMinimumAgeError} from '@fluxer/errors/src/domains/auth/AccountBelowMinimumAgeError';
 import {DateOfBirthAlreadySetError} from '@fluxer/errors/src/domains/auth/DateOfBirthAlreadySetError';
@@ -185,7 +184,7 @@ export async function setDateOfBirth(
 	const dateOfBirth = parseDateOfBirth(params.dateOfBirth);
 	const geoip = await lookupGeoip(params.clientIp);
 	const age = calculateAge(params.dateOfBirth);
-	if (age < getRegionalMinimumAge(geoip.countryCode)) {
+	if (age < getMinimumAge(geoip.countryCode)) {
 		return await handleUnderage(ctx, user);
 	}
 	const traits = user.traits;

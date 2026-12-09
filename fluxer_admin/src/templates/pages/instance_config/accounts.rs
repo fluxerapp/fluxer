@@ -13,7 +13,7 @@ use crate::{
         CLEANUP_INACTIVE_DAYS_RANGE, CaptchaProvider, CleanupMode, DateOfBirthPolicy,
         EmailDeliveryState, GuildJoinGate, INACTIVITY_WARNING_LEAD_DAYS_RANGE,
         INSTANT_ACCOUNTS_ESCALATION_RANGE, InstantAccountAvailability, InteractionTierMode,
-        SCHEDULED_DELETION_GRACE_HOURS, TagStyle, VerificationBasis,
+        MINIMUM_AGE_RANGE, SCHEDULED_DELETION_GRACE_HOURS, TagStyle, VerificationBasis,
     },
     templates::components::{
         badge::{BadgeVariant, badge},
@@ -296,6 +296,21 @@ pub(super) fn accounts_section(
                         "With \u{201c}Don't ask\u{201d}, new accounts do not store a date of birth and \
                          are treated as adults. Accounts that gave a date of birth under 18 still \
                          cannot see mature content."
+                    }
+                    div class="flex flex-col gap-2" {
+                        (NumberField {
+                            name: "accounts_minimum_age",
+                            label: "Minimum age",
+                            value: &accounts.minimum_age.to_string(),
+                            min: Some(*MINIMUM_AGE_RANGE.start()),
+                            max: Some(*MINIMUM_AGE_RANGE.end()),
+                            step: "1",
+                            helper: Some("People younger than this cannot sign up, in any region. Regions with a higher legal minimum, such as 16 in parts of Europe, keep theirs. It needs the date of birth to be asked for. An account that enters a date of birth under it later is closed and deleted after 72 hours. Dates of birth already saved are not checked again."),
+                            placeholder: None,
+                        }.render())
+                        @if accounts.minimum_age > i64::from(*MINIMUM_AGE_RANGE.start()) && accounts.date_of_birth == DateOfBirthPolicy::Off {
+                            div { (badge("Inactive: the date of birth is not asked for", BadgeVariant::Warning)) }
+                        }
                     }
                     @if !identity.mode.is_username() {
                         (choice_select(
