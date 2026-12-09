@@ -198,23 +198,26 @@ pub fn lookup(state: GuildState) -> member_list.Lookup {
         None -> Error(Nil)
         Some(owner) -> {
           let key = id.user_id_to_int(user)
-          let presence_json = case table.is_connected(sessions, key) {
-            True ->
-              table.presence_row(sessions, key)
-              |> option.then(fn(found) {
-                case row.is_online(found) {
-                  True -> Some(row.to_raw(found))
-                  False -> None
-                }
-              })
-            False -> None
-          }
           let #(list_bytes, page_bytes) =
-            list_item.encode_raw(owner, presence_json)
+            list_item.encode_raw(owner, online_presence(sessions, key))
           Ok(#(user, list_bytes, page_bytes))
         }
       }
     })
+  }
+}
+
+fn online_presence(sessions: table.Sessions, key: Int) -> Option(RawJson) {
+  case table.is_connected(sessions, key) {
+    True -> option.then(table.presence_row(sessions, key), online_raw)
+    False -> None
+  }
+}
+
+fn online_raw(found: Row) -> Option(RawJson) {
+  case row.is_online(found) {
+    True -> Some(row.to_raw(found))
+    False -> None
   }
 }
 

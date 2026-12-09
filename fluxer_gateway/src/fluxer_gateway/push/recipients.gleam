@@ -13,6 +13,7 @@ import fluxer_gateway/push/settings_cache
 import fluxer_gateway/push/throttle
 import fluxer_gateway/util/decode as edge
 import gleam/dict.{type Dict}
+import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
 import gleam/int
 import gleam/json
@@ -212,50 +213,50 @@ fn fetch_blocked_chunk(
   deadline: Deadline,
 ) -> Result(Dict(Int, List(Int)), Nil) {
   case throttle.offer(throttle.BlockedIds) {
-    throttle.Rejected -> {
-      metrics.count("push_blocked_ids_fetch_failures", 1)
-      Error(Nil)
-    }
+    throttle.Rejected -> blocked_fetch_failed()
     throttle.Admitted -> {
       metrics.count("push_blocked_ids_fetch_attempts", 1)
-      case
+      let fetched =
         api.call(
           "get_user_blocked_ids",
           [#("user_ids", id_strings(users))],
           clock.earliest(deadline, clock.deadline_in(blocked_timeout_ms())),
         )
-      {
-        Ok(data) ->
-          case decode.run(data, decode.dict(decode.string, decode.dynamic)) {
-            Ok(raw_rows) -> {
-              let rows = by_user(raw_rows)
-              throttle.record_accept(throttle.BlockedIds)
-              Ok(
-                list.fold(users, dict.new(), fn(acc, user) {
-                  let blocked =
-                    dict.get(rows, user)
-                    |> result.try(fn(raw) {
-                      decode.run(raw, lenient_snowflakes())
-                      |> result.replace_error(Nil)
-                    })
-                    |> result.unwrap([])
-                  settings_cache.fill_blocked(fill, user, blocked)
-                  dict.insert(acc, user, blocked)
-                }),
-              )
-            }
-            Error(_) -> {
-              metrics.count("push_blocked_ids_fetch_failures", 1)
-              Error(Nil)
-            }
-          }
-        Error(_) -> {
-          metrics.count("push_blocked_ids_fetch_failures", 1)
-          Error(Nil)
+        |> result.replace_error(Nil)
+        |> result.try(fn(data) {
+          decode.run(data, decode.dict(decode.string, decode.dynamic))
+          |> result.replace_error(Nil)
+        })
+      case fetched {
+        Ok(raw_rows) -> {
+          let rows = by_user(raw_rows)
+          throttle.record_accept(throttle.BlockedIds)
+          Ok(
+            list.fold(users, dict.new(), fn(acc, user) {
+              let blocked = blocked_of(rows, user)
+              settings_cache.fill_blocked(fill, user, blocked)
+              dict.insert(acc, user, blocked)
+            }),
+          )
         }
+        Error(Nil) -> blocked_fetch_failed()
       }
     }
   }
+}
+
+fn blocked_of(rows: Dict(Int, Dynamic), user: Int) -> List(Int) {
+  dict.get(rows, user)
+  |> result.try(fn(raw) {
+    decode.run(raw, lenient_snowflakes())
+    |> result.replace_error(Nil)
+  })
+  |> result.unwrap([])
+}
+
+fn blocked_fetch_failed() -> Result(a, Nil) {
+  metrics.count("push_blocked_ids_fetch_failures", 1)
+  Error(Nil)
 }
 
 fn adult_recipients(recipients: List(Recipient)) -> List(Recipient) {
@@ -268,27 +269,29 @@ fn adult_chunk(recipients: List(Recipient)) -> List(Recipient) {
   let users = list.map(recipients, fn(recipient) { recipient.user })
   case throttle.offer(throttle.AdultContent) {
     throttle.Rejected -> []
-    throttle.Admitted ->
-      case
+    throttle.Admitted -> {
+      let fetched =
         api.call(
           "get_users_adult_content_allowed",
           [#("user_ids", id_strings(users))],
           clock.deadline_in(blocked_timeout_ms()),
         )
-      {
-        Ok(data) ->
-          case decode.run(data, decode.at(["user_ids"], lenient_snowflakes())) {
-            Ok(allowed) -> {
-              throttle.record_accept(throttle.AdultContent)
-              let allowed = set.from_list(allowed)
-              list.filter(recipients, fn(recipient) {
-                set.contains(allowed, recipient.user)
-              })
-            }
-            Error(_) -> []
-          }
-        Error(_) -> []
+        |> result.replace_error(Nil)
+        |> result.try(fn(data) {
+          decode.run(data, decode.at(["user_ids"], lenient_snowflakes()))
+          |> result.replace_error(Nil)
+        })
+      case fetched {
+        Ok(allowed) -> {
+          throttle.record_accept(throttle.AdultContent)
+          let allowed = set.from_list(allowed)
+          list.filter(recipients, fn(recipient) {
+            set.contains(allowed, recipient.user)
+          })
+        }
+        Error(Nil) -> []
       }
+    }
   }
 }
 

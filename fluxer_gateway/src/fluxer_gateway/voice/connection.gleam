@@ -939,13 +939,13 @@ fn restore_pending(
     guild_state.pending_of(step.state, conn)
     |> result.replace_error(error.VoiceConnectionNotFound),
   )
-  case pending.user == user && pending.channel == channel {
-    False -> Error(error.VoiceConnectionNotFound)
-    True ->
-      case ctx.now_ms >= pending.expires_at {
-        True -> Error(error.VoicePendingExpired)
-        False -> Ok(#(activate_pending(step, pending), pending.entry))
-      }
+  case
+    pending.user == user && pending.channel == channel,
+    ctx.now_ms >= pending.expires_at
+  {
+    False, _ -> Error(error.VoiceConnectionNotFound)
+    True, True -> Error(error.VoicePendingExpired)
+    True, False -> Ok(#(activate_pending(step, pending), pending.entry))
   }
 }
 

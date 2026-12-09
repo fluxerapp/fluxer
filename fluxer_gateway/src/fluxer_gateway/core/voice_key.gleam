@@ -21,6 +21,10 @@ pub fn connection_id(text: String) -> Result(ConnectionId, Nil) {
   }
 }
 
+pub fn stage_connection_id(suffix: String) -> ConnectionId {
+  ConnectionId("s" <> suffix)
+}
+
 pub fn decoder() -> Decoder(ConnectionId) {
   use text <- decode.then(decode.string)
   case text {

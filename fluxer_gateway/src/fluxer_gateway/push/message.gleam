@@ -161,14 +161,12 @@ fn pushable(data: MessageData) -> Result(Nil, ParamsError) {
   case
     data.kind == message_type_default
     || data.kind == message_type_reply
-    || is_stage_start_mentioning_everyone(data)
+    || is_stage_start_mentioning_everyone(data),
+    suppresses_notifications(data)
   {
-    False -> Error(UnpushableMessageType(data.kind))
-    True ->
-      case suppresses_notifications(data) {
-        True -> Error(SuppressedNotifications)
-        False -> Ok(Nil)
-      }
+    False, _ -> Error(UnpushableMessageType(data.kind))
+    True, True -> Error(SuppressedNotifications)
+    True, False -> Ok(Nil)
   }
 }
 

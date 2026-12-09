@@ -245,9 +245,11 @@ jobs:
             fluxer_gateway/build/packages
             fluxer_gateway/bouncer/build/packages
             fluxer_gateway/bouncer_proto/build/packages
+            fluxer_gateway/lint/build/packages
           key: >-
             gleam-${{ runner.os }}-1.19.2-${{ hashFiles('fluxer_gateway/manifest.toml',
-            'fluxer_gateway/bouncer/manifest.toml', 'fluxer_gateway/bouncer_proto/manifest.toml') }}
+            'fluxer_gateway/bouncer/manifest.toml', 'fluxer_gateway/bouncer_proto/manifest.toml',
+            'fluxer_gateway/lint/manifest.toml') }}
           restore-keys: |
             gleam-${{ runner.os }}-1.19.2-
 
@@ -266,6 +268,10 @@ jobs:
       - name: Compile (warnings as errors)
         run: |
           "$FLUXER_CI_BIN" ci --step gateway_compile
+
+      - name: Lint Gleam code
+        run: |
+          "$FLUXER_CI_BIN" ci --step gateway_lint
 
       - name: Run Rust tests
         run: |
@@ -288,6 +294,7 @@ jobs:
             fluxer_gateway/build/packages
             fluxer_gateway/bouncer/build/packages
             fluxer_gateway/bouncer_proto/build/packages
+            fluxer_gateway/lint/build/packages
           key: ${{ steps.gleam-cache.outputs.cache-primary-key }}
 
   knip:

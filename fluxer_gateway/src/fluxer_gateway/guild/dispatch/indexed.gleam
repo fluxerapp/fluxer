@@ -423,36 +423,49 @@ fn mentioned(
       }
       case set.is_empty(mentions.roles) {
         True -> #(state, [Listed(of_set(state, pool, users))])
-        False -> {
-          let #(sessions, holders, picks) =
-            table.passive_picks(
-              guild_state.sessions(state),
-              channel,
-              mentions.roles,
-              filter.roles_of(state, _),
-            )
-          let state = guild_state.set_sessions(state, sessions)
-          case picks {
-            Some(picks) -> #(state, [
-              Cached(picks.entries, picks.inboxes),
-              Listed(
-                set.fold(users, dict.new(), fn(acc, user) {
-                  case set.contains(holders, user) {
-                    True -> acc
-                    False -> pick(state, pool.passive, user, acc)
-                  }
-                })
-                |> dict.values,
-              ),
-            ])
-            None -> #(state, [
-              Listed(of_set(state, pool, set.union(users, holders))),
-            ])
-          }
-        }
+        False -> role_mentioned(state, pool, channel, mentions.roles, users)
       }
     }
   }
+}
+
+fn role_mentioned(
+  state: GuildState,
+  pool: Pool,
+  channel: Option(Int),
+  roles: Set(Int),
+  users: Set(Int),
+) -> #(GuildState, List(Part)) {
+  let #(sessions, holders, picks) =
+    table.passive_picks(
+      guild_state.sessions(state),
+      channel,
+      roles,
+      filter.roles_of(state, _),
+    )
+  let state = guild_state.set_sessions(state, sessions)
+  case picks {
+    Some(picks) -> #(state, [
+      Cached(picks.entries, picks.inboxes),
+      Listed(of_set_without(state, pool, users, holders)),
+    ])
+    None -> #(state, [Listed(of_set(state, pool, set.union(users, holders)))])
+  }
+}
+
+fn of_set_without(
+  state: GuildState,
+  pool: Pool,
+  users: Set(Int),
+  holders: Set(Int),
+) -> List(Entry) {
+  set.fold(users, dict.new(), fn(acc, user) {
+    case set.contains(holders, user) {
+      True -> acc
+      False -> pick(state, pool.passive, user, acc)
+    }
+  })
+  |> dict.values
 }
 
 fn of_set(state: GuildState, pool: Pool, users: Set(Int)) -> List(Entry) {

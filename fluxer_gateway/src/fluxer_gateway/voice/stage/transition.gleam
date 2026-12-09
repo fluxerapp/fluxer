@@ -163,23 +163,7 @@ fn decide(run: Run, env: Env, ask: Ask) -> Result(#(Run, Transition), Refusal) {
           case found.request, timed_out {
             Invited(_), _ -> Ok(#(run, NoChange))
             _, True -> Error(TimedOut)
-            request, False ->
-              case
-                stage_env.speaker_slots_used(run, env, ask.channel)
-                >= settings.max_speakers()
-              {
-                True -> Error(SpeakersFull)
-                False -> {
-                  let at = case request {
-                    Raised(at) -> at
-                    _ -> env.now_ms
-                  }
-                  Ok(#(
-                    set_request(run, env, ask.channel, found, Invited(at)),
-                    Invite,
-                  ))
-                }
-              }
+            request, False -> invite(run, env, ask, found, request)
           }
         Some(False), _, True ->
           case found.request {
@@ -200,6 +184,28 @@ fn decide(run: Run, env: Env, ask: Ask) -> Result(#(Run, Transition), Refusal) {
           }
         None, _, _ -> Ok(#(run, NoChange))
       }
+  }
+}
+
+fn invite(
+  run: Run,
+  env: Env,
+  ask: Ask,
+  found: Listener,
+  request: model.Request,
+) -> Result(#(Run, Transition), Refusal) {
+  case
+    stage_env.speaker_slots_used(run, env, ask.channel)
+    >= settings.max_speakers()
+  {
+    True -> Error(SpeakersFull)
+    False -> {
+      let at = case request {
+        Raised(at) -> at
+        _ -> env.now_ms
+      }
+      Ok(#(set_request(run, env, ask.channel, found, Invited(at)), Invite))
+    }
   }
 }
 

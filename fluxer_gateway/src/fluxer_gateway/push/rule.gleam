@@ -104,19 +104,17 @@ pub fn reads_connected(shape: Shape) -> Bool {
 }
 
 pub fn evaluate(shape: Shape, facts: Facts, now_ms now_ms: Int) -> Verdict {
-  case facts.user == shape.author {
-    True -> Ineligible(IsAuthor)
-    False ->
-      case shape.guild != 0 && !settings.mobile_push(facts.settings) {
-        True -> Ineligible(MobilePushOff)
-        False ->
-          case shape.data.thread {
-            Some(thread) if thread.forum_thread_created ->
-              forum(shape, facts.settings, thread, now_ms)
-            Some(thread) -> in_thread(shape, facts, thread, now_ms)
-            None -> in_channel(shape, facts, now_ms)
-          }
-      }
+  case
+    facts.user == shape.author,
+    shape.guild != 0 && !settings.mobile_push(facts.settings),
+    shape.data.thread
+  {
+    True, _, _ -> Ineligible(IsAuthor)
+    False, True, _ -> Ineligible(MobilePushOff)
+    False, False, Some(thread) if thread.forum_thread_created ->
+      forum(shape, facts.settings, thread, now_ms)
+    False, False, Some(thread) -> in_thread(shape, facts, thread, now_ms)
+    False, False, None -> in_channel(shape, facts, now_ms)
   }
 }
 
