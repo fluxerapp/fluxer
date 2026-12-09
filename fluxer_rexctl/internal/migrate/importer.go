@@ -68,6 +68,7 @@ type ComposeImporter struct {
 	ObjectsVolume string
 	Image         string
 	Root          string
+	Env           []string
 }
 
 var errNoImporterNetwork = errors.New("migrate: the api service has no network to run the importer on")
@@ -89,10 +90,26 @@ func (c ComposeImporter) Run(ctx context.Context, j Job) error {
 	o.Command = j.argv("node", importerScript)
 	if c.Image != "" {
 		o.Image = c.Image
+		o.Env = withEnv(o.Env, c.Env)
 		o.Command = j.argv(path.Join(c.Root, "bin", "node"), path.Join(c.Root, importerService, importerScript))
 	}
 	o.Stdout, o.Stderr = j.Stdout, j.Stderr
 	return p.Helper(ctx, o)
+}
+
+func withEnv(env, extra []string) []string {
+	out := slices.Clone(env)
+	for _, kv := range extra {
+		key, _, _ := strings.Cut(kv, "=")
+		i := slices.IndexFunc(out, func(e string) bool { return strings.HasPrefix(e, key+"=") })
+		switch {
+		case i < 0:
+			out = append(out, kv)
+		case out[i] == key+"=":
+			out[i] = kv
+		}
+	}
+	return out
 }
 
 func network(p *engine.Project) string {
