@@ -397,6 +397,10 @@ Fluxer backs up its database before every upgrade. These add regular backups, wh
 <dd class="flx-setting-default">Default `off`</dd>
 <dd>How often Fluxer backs itself up into its own data folder, as `daily`, `weekly` or `off`. Fluxer shows a maintenance page while it copies uploads and the search index. On Linux, `rexctl backup schedule` uses a timer on the machine instead, and it sets this one only where the machine has no timer, such as Docker Desktop. `rexctl backup list` copies these backups into rexctl's backup folder, from Fluxer's volume for a container and from Fluxer's data folder for systemd.</dd>
 </div>
+<div class="flx-setting" id="fluxer_backup_skip">
+<dt>`FLUXER_BACKUP_SKIP`</dt>
+<dd>The parts Fluxer leaves out of its own scheduled backups, with commas between them, from `database`, `uploads`, `search`, `valkey`, `nats` and `certificates`. A restore keeps what the instance has for each part a backup leaves out. When Fluxer deletes older scheduled backups, it keeps the newest one that has each part. When it's empty, every scheduled backup has every part.</dd>
+</div>
 </dl>
 
 ## Updates

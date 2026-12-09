@@ -103,10 +103,11 @@ FLUXER_BACKUP_HOUR=3
 | `FLUXER_BACKUP_SCHEDULE` | `backup.schedule` | How often to back up, as `daily`, `weekly` or `off` | `off` |
 | `FLUXER_BACKUP_HOUR` | `backup.hour` | The hour it starts, from 0 to 23 | `3` |
 | `FLUXER_BACKUP_KEEP` | `backup.keep` | How many scheduled backups to keep before deleting the oldest | `7` |
+| `FLUXER_BACKUP_SKIP` | `config.FLUXER_BACKUP_SKIP` | The parts each scheduled backup leaves out, with commas between them, such as `uploads,search` | |
 
 The hour is in the machine's time zone, which is UTC in the container image.
 
-With rexctl, `rexctl backup schedule daily` sets up the schedule.
+With rexctl, `rexctl backup schedule daily` sets up the schedule, and `rexctl backup schedule daily --skip uploads` leaves uploads out of every scheduled backup.
 
 With rexctl on Linux, a systemd timer or cron job runs the backup at about 03:00. On Docker Desktop, rexctl sets `FLUXER_BACKUP_SCHEDULE` and Fluxer backs itself up.
 

@@ -137,6 +137,7 @@ var plainEnvValue = regexp.MustCompile(`^[A-Za-z0-9_.,:/@+=%-]*$`)
 const (
 	backupScheduleVar = "FLUXER_BACKUP_SCHEDULE"
 	backupKeepVar     = "FLUXER_BACKUP_KEEP"
+	backupSkipVar     = "FLUXER_BACKUP_SKIP"
 )
 
 func envQuote(v string) (string, error) {
@@ -247,6 +248,7 @@ type DetachOptions struct {
 	Rexctl   string
 	Schedule string
 	Keep     int
+	Skip     []string
 }
 
 func Detach(ctx context.Context, r Runtime, o DetachOptions) (Detached, error) {
@@ -279,6 +281,9 @@ func (r *containerRT) detach(ctx context.Context, o DetachOptions) (Detached, er
 		env[backupScheduleVar] = o.Schedule
 		if o.Keep > 0 {
 			env[backupKeepVar] = strconv.Itoa(o.Keep)
+		}
+		if len(o.Skip) > 0 {
+			env[backupSkipVar] = strings.Join(o.Skip, ",")
 		}
 	}
 	envData, err := detachedEnv(env, set)

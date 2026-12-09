@@ -504,6 +504,7 @@ func (t *moveBase) open(chosen map[string]string) (*instance.Instance, error) {
 	t.keepHosts(target)
 	target.State.BackupDir = cmpDir(t.inst.State.BackupDir, t.inst.BackupDir())
 	target.State.KeepBackups = t.inst.State.KeepBackups
+	target.State.BackupSkip = slices.Clone(t.inst.State.BackupSkip)
 	target.State.AdminImport = t.inst.State.AdminImport
 	target.State.NotifyURL = t.inst.State.NotifyURL
 	target.State.MovedFrom = &instance.MovedFrom{Dir: t.inst.Dir, At: time.Now().UTC().Truncate(time.Second), Firewall: slices.Clone(t.inst.State.Firewall), Backup: cmp.Or(t.archive, t.inst.State.MigrateBackup)}

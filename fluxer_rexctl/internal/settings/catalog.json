@@ -885,6 +885,12 @@
     ]
   },
   {
+    "name": "FLUXER_BACKUP_SKIP",
+    "readers": [
+      "backups"
+    ]
+  },
+  {
     "name": "FLUXER_BLOCKLIST_FEEDS_ENABLED",
     "readers": [
       "admin",
