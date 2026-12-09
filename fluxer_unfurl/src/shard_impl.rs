@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::activity_pub::signature::{self, HostKey, RequestSigner};
+use crate::allowed_hosts::AllowedHosts;
 use crate::cache_policy::{
     UnfurlEntryExpiry, default_empty_entry_lifetime, provider_capability, unfurl_cache_key,
 };
@@ -33,6 +34,7 @@ pub struct UnfurlShard {
     activity_pub_key: Option<Arc<RsaKeyPair>>,
     activity_pub_host_key: Option<HostKey>,
     host_rewrites: HostRewrites,
+    allowed_hosts: AllowedHosts,
 }
 
 pub struct ShardConfig {
@@ -45,6 +47,7 @@ pub struct ShardConfig {
     klipy_api_key: Option<String>,
     activity_pub_key: Option<Arc<RsaKeyPair>>,
     activity_pub_host_key: Option<HostKey>,
+    allowed_hosts: AllowedHosts,
 }
 
 impl ShardConfig {
@@ -107,6 +110,7 @@ impl ShardConfig {
                 .or_else(|| env.value("KLIPY_API_KEY")),
             activity_pub_key,
             activity_pub_host_key,
+            allowed_hosts: AllowedHosts::from_env(env)?,
         })
     }
 }
@@ -158,6 +162,7 @@ impl UnfurlShard {
             activity_pub_key: config.activity_pub_key,
             activity_pub_host_key: config.activity_pub_host_key,
             host_rewrites,
+            allowed_hosts: config.allowed_hosts,
         })
     }
 
@@ -175,16 +180,25 @@ impl UnfurlShard {
             return Ok(self.resolve_own_media(&posted, nsfw_mode).await);
         }
 
+        if !self.allowed_hosts.allows(&posted) {
+            return Ok(UnfurlResult {
+                embeds: Vec::new(),
+                cache_ttl_seconds: None,
+            });
+        }
+
         let rewritten = self.host_rewrites.rewrite(&posted);
         let parsed = rewritten.clone().unwrap_or_else(|| posted.clone());
         let (fetch_url, matched_resolver_idx) = self.find_transform(&parsed);
 
+        let allowed_hosts = self.allowed_hosts.with_start(&fetch_url);
         let ctx = ResolveContext {
             url: fetch_url.clone(),
             original_url: parsed.clone(),
             http_client: self.http_client.clone(),
             nsfw_mode,
             media_proxy: &self.media_proxy,
+            allowed_hosts: &allowed_hosts,
             self_hosted: self.self_hosted,
             hosted_media_base: self.hosted_media_base.clone(),
             youtube_api_key: youtube_api_key

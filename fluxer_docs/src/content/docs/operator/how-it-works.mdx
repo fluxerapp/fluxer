@@ -189,7 +189,7 @@ These are the outgoing connections in the current release. Inside the instance, 
 
 - The edge connects to Let's Encrypt (`acme-v02.api.letsencrypt.org`) on TCP 443 in bundled mode to get and renew the certificate. Proxy and tunnel mode don't.
 - The voice server connects to `stun.l.google.com` and `stun1.l.google.com` on UDP 19302 while voice is on, to find the machine's public address. To use your own STUN server, point `FLUXER_LIVEKIT_STUN_PRIMARY` and `FLUXER_LIVEKIT_STUN_SECONDARY` at it.
-- Link previews and the media proxy connect to the pages and media people link to, on TCP 80 and 443. List hosts to skip in `FLUXER_API_UNFURL_IGNORED_HOSTS`.
+- Link previews and the media proxy connect to the pages and media people link to, on TCP 80 and 443. List hosts to skip in `FLUXER_API_UNFURL_IGNORED_HOSTS`, or the only hosts to make previews for in [`FLUXER_UNFURL_ALLOWED_HOSTS`](/operator/settings/#fluxer_unfurl_allowed_hosts).
 Every part looks up host addresses through the machine's DNS resolver on port 53.
 
 ### Only when you set them up

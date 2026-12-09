@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{ResolveContext, Resolver, ResolverResult};
+use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::text_limits;
 use crate::types::{EmbedAuthor, EmbedFooter, MessageEmbed};
@@ -61,6 +62,7 @@ impl Resolver for HackerNewsResolver {
             let result = http_fetch::fetch_url(
                 &ctx.http_client,
                 &api_url,
+                &ANY_HOST,
                 128 * 1024,
                 Duration::from_secs(5),
             )

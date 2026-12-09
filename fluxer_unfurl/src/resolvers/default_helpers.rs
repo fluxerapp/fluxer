@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::ResolveContext;
+use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::oembed;
 use std::borrow::Cow;
@@ -117,13 +118,15 @@ pub async fn fetch_oembed_data(
             .join(&ep.url)
             .map(|url| url.to_string())
             .unwrap_or_else(|_| ep.url.clone());
-        if let Ok(data) = oembed::fetch_oembed(&ctx.http_client, &endpoint, ep.format).await {
+        if let Ok(data) =
+            oembed::fetch_oembed(&ctx.http_client, &endpoint, ctx.allowed_hosts, ep.format).await
+        {
             return Some(data);
         }
     }
     let hostname = ctx.url.host_str()?;
     let known = oembed::known_oembed_endpoint(hostname, ctx.url.as_str())?;
-    oembed::fetch_oembed(&ctx.http_client, &known.url, known.format)
+    oembed::fetch_oembed(&ctx.http_client, &known.url, &ANY_HOST, known.format)
         .await
         .ok()
 }
@@ -142,6 +145,7 @@ pub async fn fetch_mediawiki_article(
     let result = http_fetch::fetch_url(
         &ctx.http_client,
         &query_url,
+        ctx.allowed_hosts,
         MEDIAWIKI_MAX_BYTES,
         MEDIAWIKI_TIMEOUT,
     )

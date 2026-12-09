@@ -210,6 +210,53 @@ To move the uploads from the store to plain files, run `rexctl migrate --migrate
 
 Don't copy the `objects` folder to the buckets by hand, or the buckets to the folder, with tools such as `aws s3 sync`, `rclone` or `mc mirror`. In the folder, Fluxer shortens file names longer than 255 bytes and keeps the full key and the content type of a file in the `.meta` folder. A copy by hand gives those files the wrong keys and many files the wrong content type. Fluxer then can't find them, or serves them as the wrong kind of file.
 
+## Keep temporary files in memory
+
+Fluxer keeps its temporary files in the `tmp` folder of its data folder and empties that folder every time it starts. To keep them in memory, mount a tmpfs there. The media proxy keeps uploads from the desktop app and copies of large audio and video files in it, up to [`FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SPOOL_MAX_TOTAL_BYTES`](/operator/settings/#fluxer_media_proxy_upload_relay_spool_max_total_bytes), which is 2 GiB by default. Give the tmpfs more than that, or lower the setting. `fluxerd import` builds its copy of an old instance in this folder too. Move an old instance before you add the mount.
+
+<Tabs syncKey="runtime">
+<TabItem label="Docker">
+
+In `compose.yaml`, add a tmpfs at `/var/lib/fluxer/tmp` with a size and the user Fluxer runs as, which is user ID 65532 unless you [run as another user](/operator/docker/#run-as-another-user).
+
+```yaml title="compose.yaml"
+services:
+  fluxer:
+    tmpfs:
+      - /var/lib/fluxer/tmp:size=3g,mode=0700,uid=65532,gid=65532
+```
+
+With `docker run`, pass `--tmpfs /var/lib/fluxer/tmp:size=3g,mode=0700,uid=65532,gid=65532`.
+
+</TabItem>
+<TabItem label="Linux by hand">
+
+Add the tmpfs to `/etc/fstab` for the `fluxer` account, mount it and restart Fluxer.
+
+```sh
+echo "tmpfs /var/lib/fluxer/tmp tmpfs size=3g,mode=0700,uid=$(id -u fluxer),gid=$(id -g fluxer) 0 0" | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload
+sudo mkdir -p /var/lib/fluxer/tmp
+sudo mount /var/lib/fluxer/tmp
+sudo systemctl restart fluxerd
+```
+
+</TabItem>
+<TabItem label="With rexctl">
+
+In one container on Docker or Podman, set the most memory the temporary files can use.
+
+```sh
+rexctl config set temp.memory=3g
+```
+
+rexctl creates the container again with a tmpfs of that size at its temporary folder, and `rexctl detach` writes the tmpfs into `compose.yaml`. `rexctl config unset temp.memory` puts the temporary files back on disk.
+
+Under systemd, add the tmpfs as in Linux by hand, at the `tmp` folder of the instance's data folder.
+
+</TabItem>
+</Tabs>
+
 ## Put the container on your own network
 
 Fluxer's container can join a Docker or Podman network you already made, such as a macvlan or ipvlan network that gives it its own address on your LAN, or a bridge network that your reverse proxy is on.

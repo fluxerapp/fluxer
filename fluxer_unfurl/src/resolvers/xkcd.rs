@@ -30,6 +30,7 @@ impl Resolver for XkcdResolver {
             let result = http_fetch::fetch_url(
                 &ctx.http_client,
                 ctx.url.as_str(),
+                ctx.allowed_hosts,
                 http_fetch::DEFAULT_HTML_MAX_BYTES,
                 Duration::from_secs(10),
             )

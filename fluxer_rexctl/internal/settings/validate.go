@@ -85,6 +85,15 @@ var networkName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
 
 var aliasName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$`)
 
+var sizeValue = regexp.MustCompile(`^[1-9][0-9]*[kKmMgG]$`)
+
+func validSize(v string) error {
+	if v != "" && !sizeValue.MatchString(v) {
+		return errors.New("Use a size with k, m or g at the end, like 512m or 2g.")
+	}
+	return nil
+}
+
 func validNetwork(v string) error {
 	switch {
 	case v == "":

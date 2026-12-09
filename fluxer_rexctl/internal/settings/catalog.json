@@ -4493,6 +4493,12 @@
     ]
   },
   {
+    "name": "FLUXER_UNFURL_ALLOWED_HOSTS",
+    "readers": [
+      "unfurl"
+    ]
+  },
+  {
     "name": "FLUXER_UNFURL_ENABLED",
     "default": "true",
     "readers": [

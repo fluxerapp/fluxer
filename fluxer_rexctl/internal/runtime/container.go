@@ -151,7 +151,7 @@ func restartPolicy(inst *instance.Instance) string {
 	return restartUnlessStopped
 }
 
-func ContainerSpec(inst *instance.Instance, version string, env map[string]string) engine.SingleSpec {
+func ContainerSpec(inst *instance.Instance, set *stack.Set, version string, env map[string]string) engine.SingleSpec {
 	s := engine.SingleSpec{
 		Name:        ContainerName(inst),
 		Image:       ImageRef(inst, version),
@@ -174,6 +174,10 @@ func ContainerSpec(inst *instance.Instance, version string, env map[string]strin
 		s.Restart = restartNever
 	}
 	mountData(inst, &s, DataFolder(inst), ContainerData)
+	if size := strings.TrimSpace(inst.State.Settings[settings.TempMemory]); size != "" && settings.ReleaseReads(set, settings.TempMemory) {
+		id := strconv.Itoa(ContainerUID)
+		s.Tmpfs = map[string]string{ContainerData + "/tmp": "size=" + size + ",mode=0700,uid=" + id + ",gid=" + id}
+	}
 	s.Labels[labelSpec] = specHash(s)
 	return s
 }
@@ -192,6 +196,9 @@ func specHash(s engine.SingleSpec) string {
 	}
 	if len(s.ExtraHosts) > 0 {
 		fmt.Fprintf(h, "%q\x00", s.ExtraHosts)
+	}
+	for _, k := range slices.Sorted(maps.Keys(s.Tmpfs)) {
+		fmt.Fprintf(h, "tmpfs %s=%s\x00", k, s.Tmpfs[k])
 	}
 	if s.Network != "" {
 		fmt.Fprintf(h, "%s\x00%s\x00%t\x00", s.Network, s.Address, s.KeepDefault)
@@ -419,7 +426,7 @@ func (r *containerRT) spec(set *stack.Set, version string) (engine.SingleSpec, e
 	if err != nil {
 		return engine.SingleSpec{}, err
 	}
-	return ContainerSpec(r.inst, version, env), nil
+	return ContainerSpec(r.inst, set, version, env), nil
 }
 
 func (r *containerRT) writeHostCopy(envData []byte) error {

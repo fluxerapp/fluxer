@@ -1512,6 +1512,10 @@ The admin panel can also save the Bluesky settings and keys, and its values win.
 <dt>`FLUXER_KLIPY_API_KEY`</dt>
 <dd>The Klipy API key for GIF search and Klipy link previews. A key saved in the admin panel is used first. GIF search is off when neither is set. Keep it secret.</dd>
 </div>
+<div class="flx-setting" id="fluxer_unfurl_allowed_hosts">
+<dt>`FLUXER_UNFURL_ALLOWED_HOSTS`</dt>
+<dd>Hostnames, separated by commas, that Fluxer makes link previews for, such as `youtube.com,wikipedia.org`. A link matches when its host is one of these or a subdomain of one. `youtube.com` also allows `www.youtube.com` and `m.youtube.com`, and not `youtu.be`. For any other link Fluxer makes no preview and doesn't connect to its host. Redirects, and the oEmbed, ActivityPub and MediaWiki links of an allowed page, have to go to one of these hosts too, or Fluxer doesn't follow them. With `FLUXER_UNFURL_HOST_REWRITES`, the posted host is the one that needs to be here, and the host Fluxer fetches the link from is allowed for that preview. For sites with a built-in preview, such as YouTube, Bluesky and Hacker News, Fluxer still calls the APIs it uses for them. The media proxy still fetches the images and videos of an allowed page from wherever the page has them. When it's empty, Fluxer makes previews for every link. A change takes effect when the unfurl service restarts.</dd>
+</div>
 <div class="flx-setting" id="fluxer_unfurl_enabled">
 <dt>`FLUXER_UNFURL_ENABLED`</dt>
 <dd class="flx-setting-default">Default `true`</dd>
