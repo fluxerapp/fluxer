@@ -595,6 +595,7 @@ var directSettings = map[string]direct{
 	"FLUXER_BACKUP_SCHEDULE":     {"off", []string{BackupReader}},
 	"FLUXER_BACKUP_KEEP":         {"7", []string{BackupReader}},
 	"FLUXER_BACKUP_HOUR":         {"3", []string{BackupReader}},
+	"FLUXER_BACKUP_SKIP":         {"", []string{BackupReader}},
 	"FLUXER_BACKUP_ON_UPGRADE":   {"true", []string{BackupReader}},
 	spec.UpdateCheckEnv:          {"false", []string{UpdateReader}},
 	spec.UpdateCheckURLEnv:       {updates.DefaultURL, []string{UpdateReader}},

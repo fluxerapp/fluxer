@@ -48,7 +48,19 @@ func Prune(dir, reason string, keep int) error {
 	if len(archives) <= keep {
 		return nil
 	}
+	newest := map[string]bool{}
+	for _, part := range Parts {
+		for _, a := range archives {
+			if !a.Manifest.Lacks(part) {
+				newest[a.Path] = true
+				break
+			}
+		}
+	}
 	for _, a := range archives[keep:] {
+		if newest[a.Path] {
+			continue
+		}
 		if err := os.Remove(a.Path); err != nil {
 			return err
 		}

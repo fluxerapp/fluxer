@@ -56,6 +56,7 @@ type State struct {
 	MovedTo         string            `json:"moved_to,omitempty"`
 	BackupDir       string            `json:"backup_dir,omitempty"`
 	KeepBackups     int               `json:"keep_backups,omitempty"`
+	BackupSkip      []string          `json:"backup_skip,omitempty"`
 	NotifyURL       string            `json:"notify_url,omitempty"`
 	MoveNotice      string            `json:"move_notice,omitempty"`
 	MovedFrom       *MovedFrom        `json:"moved_from,omitempty"`

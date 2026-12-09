@@ -248,7 +248,7 @@ Run `rexctl backup location [folder]`
 
 ### rexctl backup schedule
 
-Show or change when rexctl backs up your instance by itself. With daily it backs up every night at about `03:00`, with weekly every Sunday at about `03:00`, and off stops it. Each run works like `rexctl backup`. rexctl keeps as many as `rexctl backup keep` says.
+Show or change when rexctl backs up your instance by itself. With daily it backs up every night at about `03:00`, with weekly every Sunday at about `03:00`, and off stops it. Each run works like `rexctl backup`. Pass `--skip` to leave parts out of every scheduled backup, such as uploads. rexctl keeps as many as `rexctl backup keep` says.
 
 Run `rexctl backup schedule [daily|weekly|off]`
 
@@ -257,12 +257,15 @@ rexctl backup schedule
 
 rexctl backup schedule daily
 
+rexctl backup schedule daily --skip uploads
+
 rexctl backup schedule off
 ```
 
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `--json` |  | Print JSON. |
+| `--skip stringArray` |  | Leave a part out of every scheduled backup: database, uploads, search, valkey, nats or certificates. Repeat it or pass a list with commas. |
 
 ### rexctl backup verify
 
