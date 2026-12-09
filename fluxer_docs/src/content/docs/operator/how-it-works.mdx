@@ -207,7 +207,7 @@ These use TCP 443 unless it says otherwise:
 - The GIF service connects to Klipy's API for GIF search when you set a Klipy API key.
 - Link previews connect to the YouTube Data API (`www.googleapis.com`) when you set a YouTube API key for YouTube links.
 - When you turn on `FLUXER_BREACHED_PASSWORD_CHECK_ENABLED`, the API connects to `api.pwnedpasswords.com` to refuse passwords from known breaches.
-- The worker connects to URLhaus, PhishTank and MalwareBazaar to check posted links and uploads against block lists when you turn on `FLUXER_BLOCKLIST_FEEDS_ENABLED`.
+- The worker connects to MalwareBazaar to check uploads against a block list when you turn on `FLUXER_BLOCKLIST_FEEDS_ENABLED`.
 
 Getting Fluxer is a separate step from running it.
 
@@ -229,7 +229,7 @@ The edge gets its certificate through `HTTPS_PROXY`, but Let's Encrypt still has
 
 If those ports can't be opened to the internet, use proxy or tunnel mode.
 
-Where everything has to go through a proxy, set `FLUXER_LIVEKIT_NODE_IP` and point both STUN settings at a STUN server on your network, and allow the API and worker to connect directly to your SMTP server, SSO provider and S3 store, and to `api.pwnedpasswords.com`, URLhaus, PhishTank and MalwareBazaar when you turn those checks on. With no internet access at all, Fluxer runs, but link previews, images from other sites, GIF search and notifications to the official mobile apps don't work.
+Where everything has to go through a proxy, set `FLUXER_LIVEKIT_NODE_IP` and point both STUN settings at a STUN server on your network, and allow the API and worker to connect directly to your SMTP server, SSO provider and S3 store, and to `api.pwnedpasswords.com` and MalwareBazaar when you turn those checks on. With no internet access at all, Fluxer runs, but link previews, images from other sites, GIF search and notifications to the official mobile apps don't work.
 
 When your network inspects TLS or your SSO provider or mail server uses a certificate from your own authority, give Fluxer that CA certificate. The API and worker load it from `FLUXER_NODE_EXTRA_CA_CERTS`, and the other parts from `SSL_CERT_FILE`.
 

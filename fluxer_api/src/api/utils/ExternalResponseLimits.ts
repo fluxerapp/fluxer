@@ -8,5 +8,4 @@ export const EXTERNAL_RESPONSE_LIMITS = {
 	pwnedPasswordsBytes: 1024 * 1024,
 	statusPageSummaryBytes: 1024 * 1024,
 	fileBlocklistBytes: 25 * 1024 * 1024,
-	urlBlocklistBytes: 25 * 1024 * 1024,
 } as const;

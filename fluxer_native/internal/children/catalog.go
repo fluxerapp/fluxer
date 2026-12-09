@@ -58,7 +58,6 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_APP_ORIGIN_ALIASES":                             "${FLUXER_APP_ORIGIN_ALIASES:-}",
 	"FLUXER_BREACHED_PASSWORD_CHECK_ENABLED":                "${FLUXER_BREACHED_PASSWORD_CHECK_ENABLED:-}",
 	"FLUXER_BLOCKLIST_FEEDS_ENABLED":                        "${FLUXER_BLOCKLIST_FEEDS_ENABLED:-}",
-	"FLUXER_BLOCKLIST_FEEDS_BUCKET":                         "${FLUXER_BLOCKLIST_FEEDS_BUCKET:-}",
 	"FLUXER_PRICE_ANNOUNCEMENT":                             "${FLUXER_PRICE_ANNOUNCEMENT:-}",
 	"FLUXER_DOWNLOADS_BASE_URL":                             "${FLUXER_DOWNLOADS_BASE_URL:-}",
 	"FLUXER_HOSTED_MEDIA_BASE_URL":                          "${FLUXER_HOSTED_MEDIA_BASE_URL:-}",

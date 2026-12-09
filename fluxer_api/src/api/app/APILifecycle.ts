@@ -272,8 +272,6 @@ export function createInitializer(
 			await initializeRefreshCache(ipBlockExemptEmailCache, 'IP block exempt email cache', logger);
 			const {urlBlocklistCache} = await import('@app/api/middleware/UrlBlocklistCache');
 			urlBlocklistCache.setRefreshSubscriber(kvClient);
-			const {getStorageService} = await import('@app/api/middleware/ServiceSingletons');
-			urlBlocklistCache.setStorageService(getStorageService());
 			await initializeRefreshCache(urlBlocklistCache, 'URL blocklist cache', logger);
 			const {fileShaCache} = await import('@app/api/middleware/FileShaCache');
 			fileShaCache.setRefreshSubscriber(kvClient);

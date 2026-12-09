@@ -82,8 +82,6 @@ A category says where an entry came from. The values below are the ones Fluxer u
 | Value | Description |
 | --- | --- |
 | manual | Added by an Admin |
-| urlhaus | Imported from URLhaus |
-| phishtank | Imported from PhishTank |
 | google_safe_browsing | Imported from Google Safe Browsing |
 | malware_bazaar | Imported from MalwareBazaar |
 | ncmec | Imported from an NCMEC hash set |
@@ -159,9 +157,9 @@ An entry stored in a blocklist. Every field is present, and a field the list doe
   "list_type": "url-domain",
   "value": "malicious.example.com",
   "scope": null,
-  "category": "urlhaus",
+  "category": "manual",
   "severity": 2,
-  "source_url": "https://urlhaus.example.com/entry/912",
+  "source_url": null,
   "notes": null,
   "content_type": null,
   "match_subdomains": true,

@@ -1496,13 +1496,9 @@ The admin panel can also save the Bluesky settings and keys, and its values win.
 <dt>`FLUXER_AUTH_BLUESKY_TOS_URI`</dt>
 <dd>The terms of service URL Bluesky shows for your instance.</dd>
 </div>
-<div class="flx-setting" id="fluxer_blocklist_feeds_bucket">
-<dt>`FLUXER_BLOCKLIST_FEEDS_BUCKET`</dt>
-<dd>The object store bucket the worker keeps the downloaded link lists and file hashes in. When it's empty, the lists aren't downloaded.</dd>
-</div>
 <div class="flx-setting" id="fluxer_blocklist_feeds_enabled">
 <dt>`FLUXER_BLOCKLIST_FEEDS_ENABLED`</dt>
-<dd>Whether the worker downloads the URLhaus and PhishTank link lists every six hours and the MalwareBazaar file hashes every twelve hours, and checks posted links and uploads against them. Use `true` or `false`. It needs `FLUXER_BLOCKLIST_FEEDS_BUCKET`. When it's empty, this is off on a self-hosted instance.</dd>
+<dd>Whether the worker downloads the MalwareBazaar file hashes every twelve hours and checks uploads against them. Use `true` or `false`. When it's empty, this is off on a self-hosted instance.</dd>
 </div>
 <div class="flx-setting" id="fluxer_breached_password_check_enabled">
 <dt>`FLUXER_BREACHED_PASSWORD_CHECK_ENABLED`</dt>

@@ -88,7 +88,6 @@ import syncDiscoveryIndex from '@app/api/worker/tasks/SyncDiscoveryIndex';
 import syncFileShaBlocklists from '@app/api/worker/tasks/SyncFileShaBlocklists';
 import syncStageRelays from '@app/api/worker/tasks/SyncStageRelays';
 import syncStripeCustomerEmail from '@app/api/worker/tasks/SyncStripeCustomerEmail';
-import syncUrlBlocklists from '@app/api/worker/tasks/SyncUrlBlocklists';
 import {
 	archiveInactiveThreads,
 	deleteChannelThreads,
@@ -190,7 +189,6 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	recordOperatorPassDelivery,
 	syncStripeCustomerEmail,
 	syncFileShaBlocklists,
-	syncUrlBlocklists,
 	syncDiscoveryIndex,
 	syncCrosspostCopies,
 	syncCrosspostedMessage,
