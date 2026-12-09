@@ -23,6 +23,7 @@ enum CiStep {
     Knip,
     GatewayFmt,
     GatewayCompile,
+    GatewayLint,
     GatewayTest,
     GatewayBouncerTest,
     GatewayRustFmt,
@@ -73,6 +74,7 @@ pub async fn run_ci(args: CiArgs) -> Result<()> {
         }
         CiStep::GatewayFmt => run_gateway_ci_step(&root, GatewayStep::FmtCheck),
         CiStep::GatewayCompile => run_gateway_ci_step(&root, GatewayStep::Compile),
+        CiStep::GatewayLint => run_gateway_ci_step(&root, GatewayStep::Lint),
         CiStep::GatewayTest => run_gateway_ci_step(&root, GatewayStep::Test),
         CiStep::GatewayBouncerTest => run_gateway_ci_step(&root, GatewayStep::BouncerTest),
         CiStep::GatewayRustFmt => run_gateway_ci_step(&root, GatewayStep::RustFmtCheck),

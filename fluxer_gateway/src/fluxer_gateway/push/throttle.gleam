@@ -158,23 +158,34 @@ fn claim_bucket(
   spins: Int,
 ) -> Nil {
   let stamp = atomics_get(ref, stamp_index)
-  case stamp == current, stamp == rotating_stamp && spins > 0 {
-    True, _ -> Nil
-    False, True -> claim_bucket(ref, stamp_index, current, spins - 1)
-    False, False ->
-      case stamp > current && stamp != rotating_stamp {
-        True -> Nil
-        False ->
-          case swapped(ref, stamp_index, stamp, rotating_stamp) {
-            False -> claim_bucket(ref, stamp_index, current, spins)
-            True -> {
-              let _ = atomics_put(ref, stamp_index + 1, 0)
-              let _ = atomics_put(ref, stamp_index + 2, 0)
-              let _ = atomics_put(ref, stamp_index, current)
-              Nil
-            }
-          }
-      }
+  case
+    stamp == current,
+    stamp == rotating_stamp && spins > 0,
+    stamp > current && stamp != rotating_stamp
+  {
+    True, _, _ -> Nil
+    False, True, _ -> claim_bucket(ref, stamp_index, current, spins - 1)
+    False, False, True -> Nil
+    False, False, False ->
+      rotate_bucket(ref, stamp_index, stamp, current, spins)
+  }
+}
+
+fn rotate_bucket(
+  ref: AtomicsRef,
+  stamp_index: Int,
+  stamp: Int,
+  current: Int,
+  spins: Int,
+) -> Nil {
+  case swapped(ref, stamp_index, stamp, rotating_stamp) {
+    False -> claim_bucket(ref, stamp_index, current, spins)
+    True -> {
+      let _ = atomics_put(ref, stamp_index + 1, 0)
+      let _ = atomics_put(ref, stamp_index + 2, 0)
+      let _ = atomics_put(ref, stamp_index, current)
+      Nil
+    }
   }
 }
 

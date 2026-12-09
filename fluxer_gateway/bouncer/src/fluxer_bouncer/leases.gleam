@@ -262,17 +262,33 @@ pub fn apply_write(
           Error(Superseded(slot.record.epoch, slot.record.written_by)),
         )
         False, True ->
-          case is_regrant(slot.record, record) {
-            False -> #(put(leases, record, False), Ok(Nil))
-            True ->
-              case
-                regrant_allowed(holder, regrant_silence_ms, isolation_cap_ms)
-              {
-                Ok(Nil) -> #(put(leases, record, False), Ok(Nil))
-                Error(refusal) -> #(leases, Error(refusal))
-              }
-          }
+          overwrite(
+            leases,
+            slot.record,
+            record,
+            holder,
+            regrant_silence_ms,
+            isolation_cap_ms,
+          )
       }
+  }
+}
+
+fn overwrite(
+  leases: Leases,
+  current: BucketRecord,
+  record: BucketRecord,
+  holder: HolderView,
+  regrant_silence_ms: Int,
+  isolation_cap_ms: Int,
+) -> #(Leases, Result(Nil, WriteRefusal)) {
+  let allowed = case is_regrant(current, record) {
+    False -> Ok(Nil)
+    True -> regrant_allowed(holder, regrant_silence_ms, isolation_cap_ms)
+  }
+  case allowed {
+    Ok(Nil) -> #(put(leases, record, False), Ok(Nil))
+    Error(refusal) -> #(leases, Error(refusal))
   }
 }
 

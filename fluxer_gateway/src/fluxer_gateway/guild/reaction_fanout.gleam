@@ -175,13 +175,13 @@ fn release(
         list.fold(viewers, #([], [], []), fn(acc, found) {
           let #(special, batching, plain) = acc
           let key = entry.key(found)
-          case set.contains(actors, key) || dict.has_key(marks, key) {
-            True -> #([found, ..special], batching, plain)
-            False ->
-              case batches(found) {
-                True -> #(special, [inbox(found), ..batching], plain)
-                False -> #(special, batching, [inbox(found), ..plain])
-              }
+          case
+            set.contains(actors, key) || dict.has_key(marks, key),
+            batches(found)
+          {
+            True, _ -> #([found, ..special], batching, plain)
+            False, True -> #(special, [inbox(found), ..batching], plain)
+            False, False -> #(special, batching, [inbox(found), ..plain])
           }
         })
       let state = case list.length(viewers) >= broadcast_fan_out {

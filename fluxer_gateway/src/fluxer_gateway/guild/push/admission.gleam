@@ -80,18 +80,26 @@ fn prune(
           Counts(..counts, slot_deduped: counts.slot_deduped + 1),
         )
         False, False -> #(kept, seen, counts)
-        False, True ->
-          case now_ms - item.admitted_at_ms < max_age_ms() {
-            True -> #([item, ..kept], set.insert(seen, item.plan), counts)
-            False -> #(
-              kept,
-              seen,
-              Counts(..counts, slot_reclaimed: counts.slot_reclaimed + 1),
-            )
-          }
+        False, True -> keep_fresh(acc, item, now_ms)
       }
     })
   #(list.reverse(kept), counts)
+}
+
+fn keep_fresh(
+  acc: #(List(Tracked(p)), set.Set(p), Counts),
+  item: Tracked(p),
+  now_ms: Int,
+) -> #(List(Tracked(p)), set.Set(p), Counts) {
+  let #(kept, seen, counts) = acc
+  case now_ms - item.admitted_at_ms < max_age_ms() {
+    True -> #([item, ..kept], set.insert(seen, item.plan), counts)
+    False -> #(
+      kept,
+      seen,
+      Counts(..counts, slot_reclaimed: counts.slot_reclaimed + 1),
+    )
+  }
 }
 
 pub fn admit(

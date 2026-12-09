@@ -30,6 +30,7 @@
 /fluxer_gateway/build/
 /fluxer_gateway/bouncer/build/
 /fluxer_gateway/bouncer_proto/build/
+/fluxer_gateway/lint/build/
 /fluxer_gateway/priv/
 /fluxer_static/desktop/spellcheck/dictionaries/*/*
 !/fluxer_static/desktop/spellcheck/dictionaries/dictionary-et@2.0.0/LICENSE

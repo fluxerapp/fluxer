@@ -38,6 +38,7 @@
 /fluxer_gateway/build/
 /fluxer_gateway/bouncer/build/
 /fluxer_gateway/bouncer_proto/build/
+/fluxer_gateway/lint/build/
 /fluxer_gateway/priv/
 
 /fluxer_media_proxy/fuzz/artifacts/

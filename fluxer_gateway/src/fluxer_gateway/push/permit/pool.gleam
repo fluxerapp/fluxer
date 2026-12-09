@@ -67,23 +67,23 @@ pub fn claim(
   holder: h,
   now_ms: Int,
 ) -> #(Pool(h), Effect(h)) {
-  case in_use(pool) < pool.config.capacity && pool.waiters == [] {
-    True -> #(
+  case
+    in_use(pool) < pool.config.capacity && pool.waiters == [],
+    pool.waiting < pool.config.max_waiters
+  {
+    True, _ -> #(
       Pool(..pool, holders: dict.insert(pool.holders, token, holder)),
       Granted(token, holder),
     )
-    False ->
-      case pool.waiting < pool.config.max_waiters {
-        True -> #(
-          Pool(
-            ..pool,
-            waiters: list.append(pool.waiters, [Waiter(token, holder, now_ms)]),
-            waiting: pool.waiting + 1,
-          ),
-          Queued(token, holder),
-        )
-        False -> #(pool, Dropped(token, holder, QueueFull))
-      }
+    False, True -> #(
+      Pool(
+        ..pool,
+        waiters: list.append(pool.waiters, [Waiter(token, holder, now_ms)]),
+        waiting: pool.waiting + 1,
+      ),
+      Queued(token, holder),
+    )
+    False, False -> #(pool, Dropped(token, holder, QueueFull))
   }
 }
 

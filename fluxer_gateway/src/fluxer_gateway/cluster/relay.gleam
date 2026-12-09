@@ -379,17 +379,26 @@ fn enqueue_blocking(
 ) -> Nil {
   case claim(shards, slot, max_queue) {
     True -> enqueue(shards, slot, message)
-    False ->
-      case clock.monotonic_ms() >= deadline {
-        True -> {
-          atomics_add(shards.credits, slot, 1)
-          enqueue(shards, slot, message)
-        }
-        False -> {
-          process.sleep(claim_backoff_ms())
-          enqueue_blocking(shards, slot, message, max_queue, deadline)
-        }
-      }
+    False -> wait_for_credit(shards, slot, message, max_queue, deadline)
+  }
+}
+
+fn wait_for_credit(
+  shards: Shards,
+  slot: Int,
+  message: WorkerMessage,
+  max_queue: Int,
+  deadline: Int,
+) -> Nil {
+  case clock.monotonic_ms() >= deadline {
+    True -> {
+      atomics_add(shards.credits, slot, 1)
+      enqueue(shards, slot, message)
+    }
+    False -> {
+      process.sleep(claim_backoff_ms())
+      enqueue_blocking(shards, slot, message, max_queue, deadline)
+    }
   }
 }
 

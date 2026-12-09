@@ -101,15 +101,7 @@ pub fn bulk(guilds: List(GuildId)) -> List(#(Int, Int, Int)) {
         )
         Error(Nil) ->
           case router.owner(router.GuildKey(guild), node.Guilds) {
-            router.Remote(owner) -> #(
-              found,
-              dict.upsert(groups, node.to_string(owner), fn(existing) {
-                case existing {
-                  option.Some(#(target, ids)) -> #(target, [guild, ..ids])
-                  option.None -> #(owner, [guild])
-                }
-              }),
-            )
+            router.Remote(owner) -> #(found, group_remote(groups, owner, guild))
             _ -> acc
           }
       }
@@ -118,6 +110,19 @@ pub fn bulk(guilds: List(GuildId)) -> List(#(Int, Int, Int)) {
   |> dict.values
   |> list.flat_map(fn(group) { remote_counts(group.0, group.1) })
   |> list.append(list.reverse(local), _)
+}
+
+fn group_remote(
+  groups: dict.Dict(String, #(node.Node, List(GuildId))),
+  owner: node.Node,
+  guild: GuildId,
+) -> dict.Dict(String, #(node.Node, List(GuildId))) {
+  dict.upsert(groups, node.to_string(owner), fn(existing) {
+    case existing {
+      option.Some(#(target, ids)) -> #(target, [guild, ..ids])
+      option.None -> #(owner, [guild])
+    }
+  })
 }
 
 fn remote_counts(

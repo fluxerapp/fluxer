@@ -791,20 +791,13 @@ fn respond(reply: guild_state.Replier, result: Result(Json, RpcError)) -> Nil {
 }
 
 fn register(voice: GuildVoice, ctx: VoiceContext) -> GuildVoice {
-  case voice.registered == Some(ctx.self_voice) {
-    True -> voice
-    False ->
-      case registry.exists(registry.guilds_table()) {
-        True -> {
-          ets_insert(registry.guilds_table(), #(
-            id.guild_id_to_int(voice.state.guild),
-            ctx.self_voice,
-          ))
-          GuildVoice(..voice, registered: Some(ctx.self_voice))
-        }
-        False -> voice
-      }
-  }
+  use <- bool.guard(voice.registered == Some(ctx.self_voice), voice)
+  use <- bool.guard(!registry.exists(registry.guilds_table()), voice)
+  ets_insert(registry.guilds_table(), #(
+    id.guild_id_to_int(voice.state.guild),
+    ctx.self_voice,
+  ))
+  GuildVoice(..voice, registered: Some(ctx.self_voice))
 }
 
 @external(erlang, "ets", "insert")

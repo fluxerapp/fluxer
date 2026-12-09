@@ -845,13 +845,12 @@ pub fn passive_picks(
         Some(inboxes) -> inboxes
         None -> inboxes_of(picks.entries)
       }
-      let kept = case dict.has_key(view.picks, roles) {
-        True -> view.picks
-        False ->
-          case dict.size(view.picks) >= max_picks {
-            True -> dict.new()
-            False -> view.picks
-          }
+      let kept = case
+        dict.has_key(view.picks, roles),
+        dict.size(view.picks) >= max_picks
+      {
+        False, True -> dict.new()
+        _, _ -> view.picks
       }
       let view =
         View(
@@ -877,35 +876,52 @@ fn repick(index: Index, user: Int, old: List(Int), new: List(Int)) -> Index {
   Index(
     ..index,
     views: dict.map_values(index.views, fn(_, view) {
-      case dict.is_empty(view.picks) {
-        True -> view
-        False ->
-          View(
-            ..view,
-            picks: dict.map_values(view.picks, fn(wanted, found) {
-              case holds(old, wanted), holds(new, wanted) {
-                False, True ->
-                  Picks(
-                    entries: list.fold(keys, found.entries, fn(acc, key) {
-                      case dict.get(view.pool.passive, key) {
-                        Ok(item) -> dict.insert(acc, key, item)
-                        Error(Nil) -> acc
-                      }
-                    }),
-                    inboxes: None,
-                  )
-                True, False ->
-                  Picks(
-                    entries: list.fold(keys, found.entries, dict.delete),
-                    inboxes: None,
-                  )
-                _, _ -> found
-              }
-            }),
-          )
-      }
+      repick_view(view, keys, old, new)
     }),
   )
+}
+
+fn repick_view(
+  view: View,
+  keys: List(String),
+  old: List(Int),
+  new: List(Int),
+) -> View {
+  case dict.is_empty(view.picks) {
+    True -> view
+    False ->
+      View(
+        ..view,
+        picks: dict.map_values(view.picks, fn(wanted, found) {
+          case holds(old, wanted), holds(new, wanted) {
+            False, True ->
+              Picks(
+                entries: add_passive(found.entries, keys, view.pool.passive),
+                inboxes: None,
+              )
+            True, False ->
+              Picks(
+                entries: list.fold(keys, found.entries, dict.delete),
+                inboxes: None,
+              )
+            _, _ -> found
+          }
+        }),
+      )
+  }
+}
+
+fn add_passive(
+  entries: Dict(String, Entry),
+  keys: List(String),
+  passive: Dict(String, Entry),
+) -> Dict(String, Entry) {
+  list.fold(keys, entries, fn(acc, key) {
+    case dict.get(passive, key) {
+      Ok(item) -> dict.insert(acc, key, item)
+      Error(Nil) -> acc
+    }
+  })
 }
 
 fn held_pending(found: Holders, user: Int) -> Holders {

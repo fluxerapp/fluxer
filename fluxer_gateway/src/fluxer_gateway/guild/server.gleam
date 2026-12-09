@@ -2903,17 +2903,7 @@ fn tick(server: Server, timer: Timer) -> Step {
         is_empty(server.state) && !server.drain_scheduled
       {
         False, _ -> Continue(server)
-        True, True ->
-          case
-            mailbox_empty() && !push_busy(server.state, clock.monotonic_ms())
-          {
-            True -> {
-              guild_metrics.stopped("idle")
-              Stop(server)
-            }
-            False ->
-              Continue(maybe_auto_stop(Server(..server, auto_stop: None)))
-          }
+        True, True -> stop_if_idle(server)
         True, False -> Continue(Server(..server, auto_stop: None))
       }
     ReplayWindowClosed -> Continue(end_replay_wait(server))
@@ -2969,6 +2959,16 @@ fn settle_auto_stop(server: Server) -> Server {
   case is_empty(server.state) {
     True -> maybe_auto_stop(server)
     False -> Server(..server, auto_stop: None)
+  }
+}
+
+fn stop_if_idle(server: Server) -> Step {
+  case mailbox_empty() && !push_busy(server.state, clock.monotonic_ms()) {
+    True -> {
+      guild_metrics.stopped("idle")
+      Stop(server)
+    }
+    False -> Continue(maybe_auto_stop(Server(..server, auto_stop: None)))
   }
 }
 
