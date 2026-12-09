@@ -22,6 +22,7 @@ import {
 	TransferOwnershipIcon,
 	ViewDetailsIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {OpenUserInAdminPanelMenuItem} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import {RingUserMenuItem, StartVoiceCallMenuItem} from '@app/features/ui/action_menu/items/CallMenuItems';
 import {
 	CopyChannelIdMenuItem,
@@ -367,6 +368,11 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 						data-flx="ui.action-menu.user-context-menu.render-advanced-menu-group.copy-channel-id-menu-item"
 					/>
 				)}
+				<OpenUserInAdminPanelMenuItem
+					user={user}
+					onClose={onClose}
+					data-flx="ui.action-menu.user-context-menu.render-advanced-menu-group.open-user-in-admin-panel-menu-item"
+				/>
 			</MenuGroup>
 		);
 		const renderStaffDeveloperControlsMenuGroup = (restricted: boolean) => {

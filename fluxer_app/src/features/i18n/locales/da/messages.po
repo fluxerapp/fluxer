@@ -27268,6 +27268,11 @@ msgstr "Åbn i {productName} til computer"
 msgid "Open in a new window"
 msgstr "Åbn i et nyt vindue"
 
+#. Action for instance admins that opens the selected user in the admin panel.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "Open in admin panel"
+msgstr "Åbn i administrationspanelet"
+
 #. Media viewer action that opens the current media in the system default browser.
 #: src/features/messaging/components/modals/media_modal/shared.ts
 msgid "Open in browser"

@@ -567,6 +567,7 @@ export interface UserPartial {
 
 export interface UserPrivate extends UserPartial, UserProfile {
 	readonly is_staff: boolean;
+	readonly acls: ReadonlyArray<string>;
 	readonly email: string | null;
 	readonly email_bounced?: boolean;
 	readonly mfa_enabled: boolean;
