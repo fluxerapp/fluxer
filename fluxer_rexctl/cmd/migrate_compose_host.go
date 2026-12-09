@@ -199,8 +199,25 @@ func (h *composeHost) CheckObjects(ctx context.Context) error {
 			}
 		}
 	}
-	_, err = h.importerImage(ctx)
-	return err
+	if _, err := h.importerImage(ctx); err != nil {
+		return err
+	}
+	return h.checkImport(ctx)
+}
+
+func (h *composeHost) checkImport(ctx context.Context) error {
+	if h.dataFolder(stack.ObjectsVolume) != "" {
+		return nil
+	}
+	had, err := h.dataVolume(ctx, stack.ObjectsVolume)
+	if err != nil || had != "" {
+		return err
+	}
+	err = h.PrepareObjects(ctx)
+	if err == nil {
+		err = migrate.CheckImport(ctx, h.Importer(), h.ObjectsRoot(), migrateOutput(h.app))
+	}
+	return errors.Join(err, h.DropData(context.WithoutCancel(ctx), stack.ObjectsVolume))
 }
 
 func (h *composeHost) importerImage(ctx context.Context) (string, error) {

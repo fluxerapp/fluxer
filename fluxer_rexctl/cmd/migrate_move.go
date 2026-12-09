@@ -219,6 +219,9 @@ func runMove(ctx context.Context, app *App, inst *instance.Instance, f *migrateF
 	if err := managed(inst); err != nil {
 		return err
 	}
+	if err := migrateDrift(app, inst); err != nil {
+		return err
+	}
 	if to == runtimeSystemd {
 		if err := dockerMoveAllowed(app, inst, f.NewDir, f.DryRun); err != nil {
 			return err
