@@ -185,6 +185,10 @@ export const COPY_USER_ID_DESCRIPTOR = msg({
 	message: 'Copy user ID',
 	comment: 'Developer-mode action that copies a user snowflake/ID to the clipboard.',
 });
+export const OPEN_IN_ADMIN_PANEL_DESCRIPTOR = msg({
+	message: 'Open in admin panel',
+	comment: 'Action for instance admins that opens the selected user in the admin panel.',
+});
 export const OPEN_DM_DESCRIPTOR = msg({
 	message: 'Open DM',
 	comment: 'Action label that opens or switches to a direct-message channel with the selected user.',

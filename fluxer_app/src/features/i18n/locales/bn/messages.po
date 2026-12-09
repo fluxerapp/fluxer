@@ -27262,6 +27262,11 @@ msgstr "ডেস্কটপের জন্য {productName}-এ খুলু�
 msgid "Open in a new window"
 msgstr "নতুন উইন্ডোতে খুলুন"
 
+#. Action for instance admins that opens the selected user in the admin panel.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "Open in admin panel"
+msgstr "অ্যাডমিন প্যানেলে খুলুন"
+
 #. Media viewer action that opens the current media in the system default browser.
 #: src/features/messaging/components/modals/media_modal/shared.ts
 msgid "Open in browser"
