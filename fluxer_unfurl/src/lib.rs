@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod activity_pub;
+mod allowed_hosts;
 mod cache_policy;
 mod charset;
 mod direct_media;

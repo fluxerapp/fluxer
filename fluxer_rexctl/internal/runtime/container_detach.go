@@ -91,6 +91,12 @@ func ComposeYAML(spec engine.SingleSpec, project string, podman bool) []byte {
 			}
 		}
 	}
+	if len(spec.Tmpfs) > 0 {
+		b.WriteString("    tmpfs:\n")
+		for _, k := range slices.Sorted(maps.Keys(spec.Tmpfs)) {
+			fmt.Fprintf(&b, "      - %q\n", k+":"+spec.Tmpfs[k])
+		}
+	}
 	b.WriteString("    volumes:\n")
 	for _, bind := range spec.Binds {
 		fmt.Fprintf(&b, "      - %q\n", bind)
@@ -181,6 +187,9 @@ func releaseDiffers(spec engine.SingleSpec, project string, podman bool) []strin
 	}
 	if spec.Volume == "" {
 		out = append(out, "the data folder")
+	}
+	if len(spec.Tmpfs) > 0 {
+		out = append(out, "the temporary files in memory")
 	}
 	return out
 }
@@ -283,7 +292,7 @@ func (r *containerRT) detach(ctx context.Context, o DetachOptions) (Detached, er
 		}
 		envData = append(envData, []byte(upgradeCommandVar+"="+q+"\n")...)
 	}
-	spec := ContainerSpec(r.inst, r.inst.State.Release, env)
+	spec := ContainerSpec(r.inst, set, r.inst.State.Release, env)
 	compose := ComposeYAML(spec, r.inst.Project(), r.kind == engine.Podman)
 	out.Differs = releaseDiffers(spec, r.inst.Project(), r.kind == engine.Podman)
 	if _, err := r.push(ctx, e, set); err != nil {
@@ -307,7 +316,7 @@ func (r *containerRT) detach(ctx context.Context, o DetachOptions) (Detached, er
 		_, ferr := written(nil)
 		var serr error
 		if recreate {
-			serr = r.create(bg, e, ContainerSpec(r.inst, r.inst.State.Release, env), set)
+			serr = r.create(bg, e, ContainerSpec(r.inst, set, r.inst.State.Release, env), set)
 		}
 		if serr == nil {
 			serr = e.StartSingle(bg, r.name())

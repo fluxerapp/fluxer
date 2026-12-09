@@ -487,6 +487,7 @@ var childEnv = map[string]map[string]string{
 		"FLUXER_SVC_MODE":                       "combined",
 		"FLUXER_MEDIA_PROXY_ENDPOINT":           "http://media-proxy:8080",
 		"FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64": "${FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64:-}",
+		"FLUXER_UNFURL_ALLOWED_HOSTS":           "${FLUXER_UNFURL_ALLOWED_HOSTS:-}",
 		"FLUXER_UNFURL_HOST_REWRITES":           "${FLUXER_UNFURL_HOST_REWRITES:-}",
 	}),
 
