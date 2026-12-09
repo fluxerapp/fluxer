@@ -209,7 +209,7 @@ func (t *moveBase) checkOldLayout(ctx context.Context) error {
 		return err
 	}
 	t.hosts = r.hosts
-	if t.mounts, err = checkedMounts(ctx, t.live); err != nil {
+	if t.mounts, err = checkedMounts(ctx, t.inst, t.live); err != nil {
 		return err
 	}
 	if storage {
