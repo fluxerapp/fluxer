@@ -64,7 +64,7 @@ export const GiftEmbed = observer(function GiftEmbed({code}: GiftEmbedProps) {
 	const giftRedeemGate = canPerform(Users.currentUser, TierGatedActions.GIFT_REDEEM);
 	const [redeeming, setRedeeming] = useState(false);
 	useEffect(() => {
-		if (!giftState) {
+		if (!giftState || Gifts.isStale(giftState)) {
 			void GiftCommands.fetchWithCoalescing(code, target).catch(() => {});
 		}
 	}, [code, giftState, target]);
@@ -101,13 +101,14 @@ export const GiftEmbed = observer(function GiftEmbed({code}: GiftEmbedProps) {
 		}
 	};
 	const claimStatus = getGiftClaimStatus(i18n, gift, Users.currentUser);
-	const blocked = claimStatus.kind === 'blocked';
-	const ruleLines = gift.redeemed
-		? []
-		: getGiftRuleLines(i18n, gift.rules, {includeAnyone: claimStatus.kind === 'sender'});
+	const inactive = claimStatus.kind === 'redeemed' || claimStatus.kind === 'blocked';
+	const ruleLines =
+		claimStatus.kind === 'redeemed'
+			? []
+			: getGiftRuleLines(i18n, gift.rules, {includeAnyone: claimStatus.kind === 'sender'});
 	let meta: string;
 	let metaDetail: ReadonlyArray<string> = [];
-	if (gift.redeemed) meta = i18n._(ALREADY_REDEEMED_DESCRIPTOR);
+	if (claimStatus.kind === 'redeemed') meta = i18n._(ALREADY_REDEEMED_DESCRIPTOR);
 	else if (claimStatus.kind === 'blocked') {
 		meta = claimStatus.short;
 		metaDetail = [claimStatus.reason];
@@ -124,7 +125,7 @@ export const GiftEmbed = observer(function GiftEmbed({code}: GiftEmbedProps) {
 		PlutoniumPageCommands.openGiftInventorySettings();
 	};
 	let action: React.ReactNode = null;
-	if (gift.redeemed || blocked) {
+	if (inactive) {
 		action = null;
 	} else if (claimStatus.kind === 'sender') {
 		action = (
@@ -148,7 +149,7 @@ export const GiftEmbed = observer(function GiftEmbed({code}: GiftEmbedProps) {
 	}
 	return (
 		<GiftCard
-			muted={gift.redeemed || blocked}
+			muted={inactive}
 			icon={<AtomIcon weight="fill" className={styles.icon} data-flx="channel.gift-embed.plutonium-icon" />}
 			title={getGiftDurationText(i18n, gift)}
 			meta={meta}

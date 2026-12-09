@@ -5,6 +5,7 @@ import * as GiftCommands from '@app/features/gift/commands/GiftCommands';
 import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork';
 import {type InstanceHTTPTarget, instanceTargetIdentity} from '@app/features/platform/transport/InstanceHTTP';
 import {HttpError} from '@app/features/platform/types/EndpointError';
+import {MS_PER_MINUTE} from '@fluxer/date_utils/src/DateConstants';
 import {makeAutoObservable, observable, runInAction} from 'mobx';
 
 interface GiftState {
@@ -12,6 +13,7 @@ interface GiftState {
 	error: Error | null;
 	data: Gift | null;
 	invalid?: boolean;
+	fetchedAt: number;
 }
 
 function giftResourceKey(code: string, target: InstanceHTTPTarget): string {
@@ -19,6 +21,7 @@ function giftResourceKey(code: string, target: InstanceHTTPTarget): string {
 }
 
 const MAX_CACHED_GIFTS = 4096;
+const GIFT_STALE_AFTER_MS = MS_PER_MINUTE;
 
 class Gifts {
 	gifts: Map<string, GiftState> = observable.map();
@@ -38,6 +41,10 @@ class Gifts {
 
 	getGift(code: string, target: InstanceHTTPTarget): GiftState | null {
 		return this.gifts.get(giftResourceKey(code, target)) ?? null;
+	}
+
+	isStale(state: GiftState): boolean {
+		return state.data !== null && Date.now() - state.fetchedAt >= GIFT_STALE_AFTER_MS;
 	}
 
 	markAsRedeemed(code: string, target: InstanceHTTPTarget): void {
@@ -61,6 +68,7 @@ class Gifts {
 			error: new Error('Gift code not found'),
 			data: null,
 			invalid: true,
+			fetchedAt: Date.now(),
 		});
 	}
 
@@ -85,27 +93,39 @@ class Gifts {
 		if (existingRequest) {
 			return existingRequest;
 		}
-		if (existingGift?.data) {
+		if (existingGift?.data && !this.isStale(existingGift)) {
 			return existingGift.data;
 		}
-		this.storeGift(resourceKey, {loading: true, error: null, data: null});
+		const cachedGift = existingGift?.data ?? null;
+		if (!cachedGift) {
+			this.storeGift(resourceKey, {loading: true, error: null, data: null, fetchedAt: 0});
+		}
 		const promise = GiftCommands.fetch(code, target);
 		this.pendingRequests.set(resourceKey, promise);
 		try {
 			const gift = await promise;
 			runInAction(() => {
 				this.pendingRequests.delete(resourceKey);
-				this.storeGift(resourceKey, {loading: false, error: null, data: gift});
+				const redeemedMeanwhile = this.gifts.get(resourceKey)?.data?.redeemed === true;
+				this.storeGift(resourceKey, {
+					loading: false,
+					error: null,
+					data: redeemedMeanwhile ? {...gift, redeemed: true} : gift,
+					fetchedAt: Date.now(),
+				});
 			});
 			return gift;
 		} catch (error) {
+			const invalid = error instanceof HttpError && error.status === 404;
 			runInAction(() => {
 				this.pendingRequests.delete(resourceKey);
+				if (cachedGift && !invalid) return;
 				this.storeGift(resourceKey, {
 					loading: false,
 					error: error as Error,
 					data: null,
-					invalid: error instanceof HttpError && error.status === 404,
+					invalid,
+					fetchedAt: Date.now(),
 				});
 			});
 			throw error;
