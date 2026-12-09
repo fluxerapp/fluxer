@@ -84,7 +84,7 @@ Without rexctl, `fluxerd backup --skip uploads,search` does the same.
 
 `rexctl backup --without-uploads` is the same as `--skip uploads`. rexctl refuses a part that the way your instance runs doesn't have, and lists the parts it does have.
 
-`rexctl backup list` and `rexctl backup verify` show what each backup leaves out. When rexctl deletes older backups, it keeps the newest backup that has each part. `rexctl rollback` only uses backups with every part, and upgrades and `rexctl migrate` always make full backups.
+`rexctl backup list` and `rexctl backup verify` show what each backup leaves out. When rexctl deletes older backups, it keeps the newest backup that has each part. `rexctl rollback` only uses backups with every part. On the older layout, the backup that `rexctl migrate` makes before a change has everything except the uploads. `rexctl migrate` doesn't change the uploads, and SeaweedFS keeps its data until `rexctl migrate --clean-up`.
 
 A restore keeps what the instance has for each part a backup leaves out, and on a new machine those parts start empty. Before it changes anything, `rexctl restore` says which parts the backup lacks. A backup without the database restores only the other parts. The database stays as it is, or starts empty on a new machine. After you restore a backup without search data on a new machine, run `rexctl search reindex`.
 

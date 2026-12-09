@@ -51,11 +51,11 @@ TrueNAS keeps `/usr` read-only, and each TrueNAS update replaces `/etc` and `/va
 
 `rexctl migrate` moves an instance in one go and checks that it works:
 
-1. Backs up your instance.
+1. Backs up your instance without the uploads. The move doesn't change them.
 2. Stops Fluxer's containers and leaves them in place with their volumes.
 3. Downloads the newest Fluxer.
-4. Creates the new Fluxer, in one container or as the systemd service.
-5. Restores the backup, copies the edge's certificates and starts Fluxer.
+4. Makes a full backup of the stopped instance and creates the new Fluxer, in one container or as the systemd service.
+5. Restores that backup, copies the edge's certificates and starts Fluxer.
 6. Checks that it works. If not, removes the new one and starts the old containers again.
 
 With `--to compose`, rexctl then writes `compose.yaml` and `fluxer.env` into the new folder, starts Fluxer from them with docker compose and checks it again.
