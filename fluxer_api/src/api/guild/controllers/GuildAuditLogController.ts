@@ -39,8 +39,7 @@ export function GuildAuditLogController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'List guild audit logs. Requires view_audit_logs permission. Returns guild activity history with pagination and action filtering.',
+			description: 'Lists audit log entries for the guild. Requires the VIEW_AUDIT_LOG permission.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;

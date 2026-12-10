@@ -166,7 +166,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'process_stripe_webhook',
 			summary: 'Process Stripe webhook',
-			description: 'Handles incoming Stripe webhook events for payment processing and subscription management.',
+			description: 'Handles incoming Stripe webhook events.',
 			responseSchema: WebhookReceivedResponse,
 			statusCode: 200,
 			security: [],
@@ -202,7 +202,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_checkout_session',
 			summary: 'Create checkout session',
-			description: 'Initiates a Stripe checkout session for user subscription purchases.',
+			description: 'Starts a Stripe checkout session for a premium subscription.',
 			responseSchema: UrlResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -250,7 +250,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_gift_checkout_session',
 			summary: 'Create gift checkout session',
-			description: 'Creates a checkout session for purchasing premium gifts to send to other users.',
+			description: 'Starts a checkout session for buying premium gifts.',
 			responseSchema: UrlResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -296,7 +296,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_gift_code',
 			summary: 'Get gift code',
-			description: 'Retrieves information about a gift code, including sender details and premium entitlements.',
+			description: 'Returns details about a gift code.',
 			responseSchema: GiftCodeResponse,
 			statusCode: 200,
 			security: [],
@@ -328,7 +328,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'redeem_gift_code',
 			summary: 'Redeem gift code',
-			description: 'Redeems a gift code for the authenticated user, applying premium benefits.',
+			description: 'Redeems a gift code for the current user.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
@@ -354,8 +354,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_user_gifts',
 			summary: 'List user gifts',
-			description:
-				'Lists all gift codes created by the authenticated user. Send gift_links in the X-Fluxer-Capabilities header to get each gift as it is. Without it, every unredeemed gift that has no working link gets a link that never expires and keeps its claim rules, and code holds the link code instead of the gift ID, so a client made before gift links shares a link that works.',
+			description: 'Lists the gift codes created by the current user.',
 			responseSchema: GiftCodeMetadataListResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -391,8 +390,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_user_gift_claim_rules',
 			summary: 'Update gift claim rules',
-			description:
-				'Sets who can claim one of your unredeemed gifts. A gift can be for one user (recipient_user_id) or for members of one community you are in (guild_id), and non_premium_only refuses people who already have premium. Fields left out keep their value and null clears them. Setting a user clears the community and setting a community clears the user. The rules apply to anyone but you, and you can change them until the gift is redeemed.',
+			description: 'Sets who can claim an unredeemed gift of the current user.',
 			responseSchema: GiftCodeMetadataResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -428,8 +426,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_user_gift_link',
 			summary: 'Create gift link',
-			description:
-				'Creates a new link for one of your unredeemed gifts and stops the previous one. After this the gift code itself works only for you, and other people claim the gift through share_code. expires_in sets when the link stops working, and the gift then waits in your inventory again.',
+			description: 'Creates a new link for an unredeemed gift and stops the previous one.',
 			responseSchema: GiftCodeMetadataResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -461,8 +458,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_user_gift_link',
 			summary: 'Stop gift link',
-			description:
-				'Stops the link of one of your unredeemed gifts. The gift waits in your inventory with no working link until you create a new one, and its claim rules stay as they are.',
+			description: 'Stops the link of an unredeemed gift.',
 			responseSchema: GiftCodeMetadataResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -492,8 +488,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_user_gift_links',
 			summary: 'Create gift links in bulk',
-			description:
-				'Makes links for up to 99 of your gifts that are ready to send, with the same claim rules and link expiry for each. A bulk send can be for one user (recipient_user_id), for members of one community (guild_id) or for anyone with the link, and it can refuse people who already have premium. Pick the gifts by length (duration_type, duration_quantity and count, oldest first) or by ID (codes). Gifts that were sent, redeemed or are being changed at the same moment are left out, so the response can have fewer gifts than requested. Send an idempotency_key to make a retry return the same gifts.',
+			description: 'Creates links for up to 99 gifts at once.',
 			responseSchema: CreateGiftLinksResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -548,7 +543,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_price_ids',
 			summary: 'Get Stripe price IDs',
-			description: 'Retrieves Stripe price IDs for premium subscriptions based on geographic location.',
+			description: 'Returns the Stripe price IDs for premium based on location.',
 			responseSchema: PriceIdsResponse,
 			statusCode: 200,
 			security: [],
@@ -572,8 +567,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_current_subscription_price',
 			summary: 'Get current subscription price',
-			description:
-				'Returns the exact price the authenticated user is being billed for their active Stripe subscription, including whether they are on a grandfathered legacy rate.',
+			description: 'Returns the price the current user pays for their subscription.',
 			responseSchema: CurrentSubscriptionPriceResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -594,8 +588,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_customer_portal',
 			summary: 'Create customer portal',
-			description:
-				'Creates a session URL for the authenticated user to manage their Stripe subscription via the customer portal.',
+			description: 'Creates a Stripe customer portal session for managing the subscription.',
 			responseSchema: UrlResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -616,8 +609,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'end_premium_grace_period',
 			summary: 'End premium grace period now',
-			description:
-				'Ends the post-cancel grace period immediately, downgrading the user from premium and clearing premium_since. Idempotent and safe to call when not in grace; returns success in either case. Use this when the user explicitly opts out of the 3-day recovery window.',
+			description: 'Ends the grace period after cancellation and removes premium right away.',
 			responseSchema: SuccessResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -638,7 +630,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'cancel_subscription',
 			summary: 'Cancel subscription',
-			description: "Cancels the authenticated user's premium subscription at the end of the current billing period.",
+			description: 'Cancels the premium subscription at the end of the billing period.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
@@ -659,7 +651,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'reactivate_subscription',
 			summary: 'Reactivate subscription',
-			description: 'Reactivates a previously cancelled premium subscription for the authenticated user.',
+			description: 'Reactivates a cancelled premium subscription.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
@@ -680,8 +672,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'change_subscription_billing_cycle',
 			summary: 'Change subscription billing cycle',
-			description:
-				'Switches the authenticated user between monthly and yearly billing for their active premium subscription.',
+			description: 'Switches the subscription between monthly and yearly billing.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
@@ -704,8 +695,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'switch_subscription_to_list_price',
 			summary: 'Switch subscription to the current list price',
-			description:
-				"Moves the authenticated user's grandfathered premium subscription down to the current list price for the same currency and billing cycle, effective at the end of the current billing period. The target price is resolved on the server and the switch is refused unless it lowers the amount charged.",
+			description: 'Moves a grandfathered subscription to the current list price from the next billing period.',
 			responseSchema: SwitchToListPriceResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -726,8 +716,7 @@ export function StripeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'cancel_pending_subscription_change',
 			summary: 'Cancel pending subscription billing cycle change',
-			description:
-				"Cancels the authenticated user's pending premium billing cycle change without cancelling the active subscription.",
+			description: 'Cancels a pending billing cycle change.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],

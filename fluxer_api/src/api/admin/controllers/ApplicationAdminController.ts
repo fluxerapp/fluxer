@@ -30,8 +30,7 @@ export function ApplicationAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_applications',
 			summary: 'List applications',
-			description:
-				'Lists OAuth2 applications and bots. Pass owner_id to list the applications a user owns, or guild_id to list the applications whose bot users are members of a guild. Exactly one of the two is required. owner_id requires APPLICATION_LIST_BY_OWNER permission, guild_id requires APPLICATION_LOOKUP permission.',
+			description: 'Lists applications by owner or by guild.',
 			responseSchema: ListApplicationsResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -76,7 +75,7 @@ export function ApplicationAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_user_applications',
 			summary: 'List user applications',
-			description: 'Lists the OAuth2 applications and bots a user owns. Requires APPLICATION_LIST_BY_OWNER permission.',
+			description: 'Lists the applications a user owns. Requires the APPLICATION_LIST_BY_OWNER permission.',
 			responseSchema: ListApplicationsResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -103,8 +102,7 @@ export function ApplicationAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_admin_application',
 			summary: 'Get application',
-			description:
-				'Retrieves complete application details including ownership, bot user, OAuth2 redirect URIs, and credential status. Requires APPLICATION_LOOKUP permission.',
+			description: 'Returns the full details of an application. Requires the APPLICATION_LOOKUP permission.',
 			responseSchema: LookupApplicationResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -136,8 +134,7 @@ export function ApplicationAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_admin_application',
 			summary: 'Update application',
-			description:
-				'Updates an application. Transfers ownership to the user given by new_owner_id, which is used when the owner is inactive or for administrative recovery. Logged to audit log. Requires APPLICATION_TRANSFER_OWNERSHIP permission.',
+			description: 'Transfers an application to a new owner. Requires the APPLICATION_TRANSFER_OWNERSHIP permission.',
 			responseSchema: ApplicationUpdateResponse,
 			statusCode: 200,
 			security: 'adminApiKey',

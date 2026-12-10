@@ -26,8 +26,7 @@ export function InviteController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_invite',
 			summary: 'Get invite information',
-			description:
-				'Fetches detailed information about an invite using its code, including the guild or channel it belongs to and metadata such as expiration and usage limits. This endpoint does not require authentication and does not consume the invite.',
+			description: 'Returns the details of an invite without using it.',
 			responseSchema: InviteResponseSchema,
 			statusCode: 200,
 			security: [],
@@ -49,8 +48,7 @@ export function InviteController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'accept_invite',
 			summary: 'Accept invite',
-			description:
-				'Accepts an invite using its code, adding the authenticated user to the corresponding guild or other entity. The invite usage count is incremented, and if it reaches its maximum usage limit or expiration, the invite is automatically revoked. Returns the accepted invite details.',
+			description: 'Accepts an invite and joins the guild or channel it points to.',
 			responseSchema: InviteResponseSchema,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -79,8 +77,7 @@ export function InviteController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_invite',
 			summary: 'Delete invite',
-			description:
-				'Permanently deletes an invite by its code, preventing any further usage. The authenticated user must have permission to manage invites for the guild or channel associated with the invite. This action can be logged in the audit log if an X-Audit-Log-Reason header is provided.',
+			description: 'Deletes an invite.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -104,8 +101,7 @@ export function InviteController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_channel_invite',
 			summary: 'Create channel invite',
-			description:
-				'Creates a new invite for the specified channel with optional parameters such as maximum age, maximum uses, and temporary membership settings. The authenticated user must have permission to create invites for the channel. Returns the created invite with full metadata including usage statistics.',
+			description: 'Creates an invite for a channel.',
 			responseSchema: InviteMetadataResponseSchema,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -137,8 +133,7 @@ export function InviteController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_channel_invites',
 			summary: 'List channel invites',
-			description:
-				'Retrieves all currently active invites for the specified channel, including invite codes, creators, expiration times, and usage statistics. The authenticated user must have permission to manage invites for the channel. Returns an array of invite metadata objects.',
+			description: 'Lists the active invites for a channel.',
 			responseSchema: InviteMetadataListResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -162,8 +157,7 @@ export function InviteController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_guild_invites',
 			summary: 'List guild invites',
-			description:
-				'Retrieves all currently active invites across all channels in the specified guild, including invite codes, creators, expiration times, and usage statistics. The authenticated user must have permission to manage invites for the guild. Returns an array of invite metadata objects.',
+			description: 'Lists the active invites in a guild. Requires the MANAGE_GUILD permission.',
 			responseSchema: InviteMetadataListResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],

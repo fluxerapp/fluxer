@@ -52,8 +52,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Lists all configured voice server regions with status and server count. Shows region names, latency info, and availability. Requires VOICE_REGION_LIST permission.',
+			description: 'Lists all configured voice regions. Requires the VOICE_REGION_LIST permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -80,8 +79,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Creates a new voice server region. Defines geographic location and performance characteristics for voice routing. Creates audit log entry. Requires VOICE_REGION_CREATE permission.',
+			description: 'Creates a new voice region. Requires the VOICE_REGION_CREATE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -105,8 +103,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Gets detailed information about a voice region including assigned servers, capacity, and server details. Requires VOICE_REGION_LIST permission.',
+			description: 'Returns a voice region and its servers. Requires the VOICE_REGION_LIST permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -141,8 +138,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Updates voice region settings such as latency thresholds or priority. Changes affect voice routing for new sessions. Creates audit log entry. Requires VOICE_REGION_UPDATE permission.',
+			description: 'Updates the settings of a voice region. Requires the VOICE_REGION_UPDATE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -165,8 +161,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Deletes a voice region. Removes region from routing and reassigns active connections. Creates audit log entry. Requires VOICE_REGION_DELETE permission.',
+			description: 'Deletes a voice region and removes it from routing. Requires the VOICE_REGION_DELETE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -193,8 +188,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Lists all voice servers in a region with connection counts and capacity. Shows server status, region assignment, and load information. Requires VOICE_SERVER_LIST permission.',
+			description: 'Lists the voice servers in a region. Requires the VOICE_SERVER_LIST permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -228,8 +222,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Creates and provisions a new voice server instance in a region. Configures capacity, codecs, and encryption. Creates audit log entry. Requires VOICE_SERVER_CREATE permission.',
+			description: 'Creates a new voice server in a region. Requires the VOICE_SERVER_CREATE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -252,8 +245,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Gets detailed voice server information including active connections and configuration. Requires VOICE_SERVER_LIST permission.',
+			description: 'Returns the details of a voice server. Requires the VOICE_SERVER_LIST permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -288,8 +280,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Updates voice server configuration including capacity, region assignment, and quality settings. Changes apply to new connections. Creates audit log entry. Requires VOICE_SERVER_UPDATE permission.',
+			description: 'Updates the configuration of a voice server. Requires the VOICE_SERVER_UPDATE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -312,8 +303,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Decommissions and removes a voice server instance. Disconnects active sessions and migrates to other servers. Creates audit log entry. Requires VOICE_SERVER_DELETE permission.',
+			description: 'Removes a voice server from its region. Requires the VOICE_SERVER_DELETE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -338,7 +328,7 @@ export function VoiceAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Signs a 60 second LiveKit token for a hidden, audio only participant in a throwaway room on one server, for a connection test from outside its network. Fluxer ignores webhooks for these rooms. Creates audit log entry. Requires VOICE_SERVER_UPDATE permission.',
+				'Creates a short-lived token for testing a connection to a voice server. Requires the VOICE_SERVER_UPDATE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -366,7 +356,7 @@ export function VoiceAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Creates a single use token that lets one machine register one voice server. The token appears in this response only. Creates audit log entry. Requires VOICE_JOIN_TOKEN_CREATE permission.',
+				'Creates a single-use token for registering a voice server. Requires the VOICE_JOIN_TOKEN_CREATE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -390,8 +380,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Lists voice join tokens from the last 7 days with their status, without the token values. Requires VOICE_JOIN_TOKEN_LIST permission.',
+			description: 'Lists voice join tokens from the last 7 days. Requires the VOICE_JOIN_TOKEN_LIST permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -417,8 +406,7 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Stops a pending voice join token from working. Creates audit log entry. Requires VOICE_JOIN_TOKEN_REVOKE permission.',
+			description: 'Revokes a pending voice join token. Requires the VOICE_JOIN_TOKEN_REVOKE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');

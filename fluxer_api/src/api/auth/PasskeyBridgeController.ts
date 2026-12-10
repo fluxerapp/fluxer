@@ -42,8 +42,7 @@ export function PasskeyBridgeController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Start a sign in or two-factor ceremony for a passkey that belongs to the paired first-party origin. Only available on the official instance from the new origin.',
+			description: 'Starts a passkey bridge ceremony for sign in or two-factor.',
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -64,8 +63,7 @@ export function PasskeyBridgeController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Start a sudo verification ceremony for a passkey that belongs to the paired first-party origin. Only available on the official instance from the new origin.',
+			description: 'Starts a passkey bridge ceremony for sudo verification.',
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -89,8 +87,7 @@ export function PasskeyBridgeController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Issue WebAuthn authentication options for a pending passkey bridge ceremony. The request must come from the origin that runs the ceremony.',
+			description: 'Returns WebAuthn options for a pending passkey bridge ceremony.',
 		}),
 		async (ctx) => {
 			const {ceremony_id} = ctx.req.valid('param');
@@ -109,8 +106,7 @@ export function PasskeyBridgeController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Verify the WebAuthn response for a pending passkey bridge ceremony. A failed verification leaves the ceremony pending so it can be retried.',
+			description: 'Verifies the WebAuthn response for a passkey bridge ceremony.',
 		}),
 		async (ctx) => {
 			const {ceremony_id} = ctx.req.valid('param');
@@ -135,7 +131,7 @@ export function PasskeyBridgeController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description: 'Cancel a passkey bridge ceremony that has not completed.',
+			description: 'Cancels a pending passkey bridge ceremony.',
 		}),
 		async (ctx) => {
 			const {ceremony_id} = ctx.req.valid('param');
@@ -155,8 +151,7 @@ export function PasskeyBridgeController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Redeem a finished sign in or two-factor passkey bridge ceremony once. Requires the nonce kept by the starting page and the completion code handed back when the ceremony finished.',
+			description: 'Redeems a finished passkey bridge ceremony for sign in or two-factor.',
 		}),
 		async (ctx) => {
 			const {ceremony_id} = ctx.req.valid('param');
@@ -186,8 +181,7 @@ export function PasskeyBridgeController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Redeem a finished sudo passkey bridge ceremony once for a sudo mode token. Requires the nonce kept by the starting page and the completion code handed back when the ceremony finished.',
+			description: 'Redeems a finished passkey bridge ceremony for a sudo mode token.',
 		}),
 		async (ctx) => {
 			const {ceremony_id} = ctx.req.valid('param');

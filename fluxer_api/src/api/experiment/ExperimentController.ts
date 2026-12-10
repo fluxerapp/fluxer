@@ -23,8 +23,7 @@ export function ExperimentController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_experiments',
 			summary: 'Get the experiment assignments',
-			description:
-				'Returns the polling cadence and every experiment assignment resolved for the authenticated user from the instance configuration. Clients revalidate with If-None-Match and receive 304 when nothing changed.',
+			description: 'Returns the experiment assignments for the current user.',
 			responseSchema: ExperimentAssignmentsResponse,
 			statusCode: [200, 304],
 			security: ['bearerToken', 'sessionToken', 'botToken'],

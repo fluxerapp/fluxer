@@ -53,8 +53,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_channel',
 			summary: 'Fetch a channel',
-			description:
-				'Retrieves the channel object including metadata, member list, and settings. Requires the user to be a member of the channel with view permissions.',
+			description: 'Returns a channel the current user can view.',
 			responseSchema: ChannelResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -78,8 +77,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_channel_slowmode_state',
 			summary: 'Fetch slowmode state',
-			description:
-				'Returns the current slowmode rate-limit state for the calling user in this channel, including the configured interval and the time at which they are next allowed to send a message. Lets clients restore slowmode countdowns across devices without relying on local persistence.',
+			description: 'Returns the slowmode state of the current user in a channel.',
 			responseSchema: ChannelSlowmodeStateResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -101,8 +99,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_rtc_regions',
 			summary: 'List RTC regions',
-			description:
-				'Returns available voice and video calling regions for the channel, used to optimise connection quality. Requires membership with call permissions.',
+			description: 'Lists the voice and video regions available for a channel.',
 			responseSchema: RtcRegionListResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -184,8 +181,7 @@ export function ChannelController(app: HonoApp) {
 			operationId: 'update_channel',
 			requestSchema: ChannelUpdateRequestBody,
 			summary: 'Update channel settings',
-			description:
-				'Modifies channel properties such as name, description, topic, nsfw flag, and slowmode. Requires management permissions in the channel.',
+			description: 'Updates the settings of a channel.',
 			responseSchema: ChannelResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -229,8 +225,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_channel',
 			summary: 'Delete a channel',
-			description:
-				"Permanently removes a channel and all its content. Only server administrators or the channel owner can delete channels. When `delete_messages` is set on a group DM, the caller's authored messages in the group are deleted in the background and sudo mode verification is required.",
+			description: 'Deletes a channel and its content.',
 			requestSchema: SudoVerificationSchema,
 			requestBodyRequired: false,
 			responseSchema: null,
@@ -276,8 +271,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'add_group_dm_recipient',
 			summary: 'Add recipient to group DM',
-			description:
-				'Adds a user to a group direct message channel. The requesting user must be a member of the group DM. Requires a solved captcha challenge (X-Captcha-Token).',
+			description: 'Adds a user to a group direct message.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -308,8 +302,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'remove_group_dm_recipient',
 			summary: 'Remove recipient from group DM',
-			description:
-				'Removes a user from a group direct message channel. The requesting user must be a member with appropriate permissions. When the caller removes themself with `delete_messages`, their authored messages in the group are deleted in the background and sudo mode verification is required.',
+			description: 'Removes a user from a group direct message.',
 			requestSchema: SudoVerificationSchema,
 			requestBodyRequired: false,
 			responseSchema: null,
@@ -348,8 +341,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'set_channel_permission_overwrite',
 			summary: 'Set permission overwrite for channel',
-			description:
-				'Creates or updates permission overrides for a role or user in the channel. Allows fine-grained control over who can view, send messages, or manage the channel.',
+			description: 'Creates or updates a permission overwrite for a role or user in a channel.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -388,8 +380,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_channel_permission_overwrite',
 			summary: 'Delete permission overwrite',
-			description:
-				'Removes a permission override from a role or user in the channel, restoring default permissions. Requires channel management rights.',
+			description: 'Deletes a permission overwrite from a channel.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],

@@ -21,8 +21,7 @@ export function SearchController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'search_messages',
 			summary: 'Search messages',
-			description:
-				'Searches for messages across guilds and channels accessible to the authenticated user. Bots must supply a context guild or channel and may only use the current scope.',
+			description: 'Searches messages across the guilds and channels the user can access.',
 			responseSchema: MessageSearchResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],

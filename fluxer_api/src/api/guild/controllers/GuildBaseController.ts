@@ -52,8 +52,7 @@ export function GuildBaseController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_guild',
 			summary: 'Create guild',
-			description:
-				'Only verified accounts that are not bots can create guilds. A self-hosted instance can restrict creation to admins and users granted the feature_guild_create limit.',
+			description: 'Creates a new guild owned by the current user.',
 			responseSchema: GuildResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -94,7 +93,7 @@ export function GuildBaseController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_guilds',
 			summary: 'List current user guilds',
-			description: 'Requires guilds OAuth scope if using bearer token. Returns all guilds the user is a member of.',
+			description: 'Lists the guilds the current user is a member of. Bearer tokens require the guilds scope.',
 			responseSchema: GuildListResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -124,8 +123,7 @@ export function GuildBaseController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'leave_guild',
 			summary: 'Leave guild',
-			description:
-				"Removes the current user from the specified guild membership. When `delete_messages` is true, the caller's authored messages in the guild are deleted in the background, and that path requires sudo mode verification.",
+			description: 'Removes the current user from a guild.',
 			requestSchema: SudoVerificationSchema,
 			requestBodyRequired: false,
 			responseSchema: null,
@@ -163,8 +161,7 @@ export function GuildBaseController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'bulk_delete_my_messages_in_guild',
 			summary: 'Bulk delete my messages in guild',
-			description:
-				'Deletes every message the caller has authored across all channels of the specified guild. Caller must be a member of the guild and pass sudo mode verification. Returns 202 Accepted and deletes the messages in the background.',
+			description: "Deletes all of the current user's messages in a guild. Requires sudo mode.",
 			responseSchema: null,
 			statusCode: 202,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -191,7 +188,7 @@ export function GuildBaseController(app: HonoApp) {
 			operationId: 'get_guild',
 			summary: 'Get guild information',
 			description:
-				'User must be a member of the guild, or visiting it, to access this endpoint. Someone visiting gets channels that @everyone can see, without members, and visiting set to true. Requires guilds OAuth scope if using bearer token.',
+				'Returns a guild the current user is a member of or visiting. Bearer tokens require the guilds scope.',
 			responseSchema: GuildResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -219,8 +216,7 @@ export function GuildBaseController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_guild',
 			summary: 'Update guild settings',
-			description:
-				'Requires manage_guild permission. Updates guild name, description, icon, banner, and other configuration options.',
+			description: 'Updates the settings of a guild. Requires the MANAGE_GUILD permission.',
 			responseSchema: GuildResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -255,8 +251,7 @@ export function GuildBaseController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_guild',
 			summary: 'Delete guild',
-			description:
-				'Only guild owner can delete. Requires sudo mode verification (MFA). Permanently deletes the guild and all associated data.',
+			description: 'Permanently deletes a guild. Requires guild ownership and sudo mode.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -284,7 +279,7 @@ export function GuildBaseController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_guild_vanity_url',
 			summary: 'Get guild vanity URL',
-			description: 'Returns the custom invite code for the guild if configured.',
+			description: 'Returns the custom invite code of a guild.',
 			responseSchema: GuildVanityURLResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -305,7 +300,7 @@ export function GuildBaseController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_guild_vanity_url',
 			summary: 'Update guild vanity URL',
-			description: 'Requires manage_guild permission. Sets or removes a custom invite code.',
+			description: 'Sets or removes the custom invite code of a guild. Requires the MANAGE_GUILD permission.',
 			responseSchema: GuildVanityURLUpdateResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],

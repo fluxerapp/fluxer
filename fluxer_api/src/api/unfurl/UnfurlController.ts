@@ -64,7 +64,7 @@ export function UnfurlController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Debug'],
-			description: 'Resolves a single URL through the unfurler without reading from the unfurl cache.',
+			description: 'Unfurls a URL without using the unfurl cache.',
 		}),
 		Validator('json', UnfurlRequest),
 		async (ctx) => {

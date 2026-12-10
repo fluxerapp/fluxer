@@ -55,8 +55,7 @@ export function CodesAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_admin_gift_codes',
 			summary: 'Issue gift codes',
-			description:
-				'Create one-use premium gift codes and return their complete redemption links. Use a positive duration, or the duration type lifetime for premium that never ends when the billing setting lifetime_gift_codes allows it. On self-hosted instances the premium mode must be mirror. Requires GIFT_CODES_GENERATE permission.',
+			description: 'Creates single-use premium gift codes. Requires the GIFT_CODES_GENERATE permission.',
 			responseSchema: CodesResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -101,8 +100,7 @@ export function CodesAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'revoke_admin_gift_code',
 			summary: 'Revoke gift code',
-			description:
-				'Revoke a gift code that nobody has redeemed, so it can no longer be redeemed. Pass the code, which is the last part of the redemption link. Returns 404 when the code is unknown or already revoked, and 400 when it was redeemed, in which case Remove user premium ends the premium it gave, or when a customer bought it. Creates audit log entry. Requires GIFT_CODES_GENERATE permission.',
+			description: 'Revokes an unredeemed gift code. Requires the GIFT_CODES_GENERATE permission.',
 			responseSchema: null,
 			statusCode: 204,
 			security: 'adminApiKey',
@@ -132,7 +130,7 @@ export function CodesAdminController(app: HonoApp) {
 			operationId: 'get_admin_gift_code',
 			summary: 'Look up gift code',
 			description:
-				'Returns one gift code with its state, claim rules, link state, payment intent, redeemer and the countries stored at redemption. Pass the gift code or the code from its link. Creates audit log entry. Requires GIFT_CODES_GENERATE permission.',
+				'Returns a gift code with its state and redemption details. Requires the GIFT_CODES_GENERATE permission.',
 			responseSchema: AdminGiftCodeResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -157,8 +155,7 @@ export function CodesAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'stop_admin_gift_code_link',
 			summary: 'Stop gift link',
-			description:
-				'Stops the link of a gift nobody has redeemed. The gift goes back to its owner as ready to send, and the owner can make a new link. Pass the gift code or the code from its link. Returns 404 when the code is unknown or revoked and 400 when it was redeemed. Creates audit log entry. Requires GIFT_CODES_GENERATE permission.',
+			description: 'Stops the link of an unredeemed gift. Requires the GIFT_CODES_GENERATE permission.',
 			responseSchema: AdminGiftCodeResponse,
 			statusCode: 200,
 			security: 'adminApiKey',

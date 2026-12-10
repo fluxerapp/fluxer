@@ -23,8 +23,7 @@ export function PremiumController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_premium_state',
 			summary: 'Get premium state',
-			description:
-				'Returns the authenticated user actual premium entitlement, effective perk state, and mirrored billing data. When Stripe is enabled, missing payment-method mirror data may be repaired lazily.',
+			description: 'Returns the premium entitlement, perk state and billing data of the current user.',
 			responseSchema: PremiumStateResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -48,8 +47,7 @@ export function PremiumController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'set_premium_perks_disabled',
 			summary: 'Set premium perks disabled',
-			description:
-				'Temporarily disables or restores premium perks for the authenticated user while preserving actual subscription and billing state.',
+			description: 'Turns premium perks off or back on without changing the subscription.',
 			responseSchema: PremiumStateResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],

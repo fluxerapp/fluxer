@@ -49,8 +49,7 @@ export function OAuth2ApplicationsController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'Lists all OAuth2 applications owned by the authenticated user. Includes application credentials, metadata, and configuration.',
+			description: 'Lists the OAuth2 applications owned by the current user.',
 		}),
 		listApplicationsHandler,
 	);
@@ -65,8 +64,7 @@ export function OAuth2ApplicationsController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'For user tokens, lists all OAuth2 applications owned by the authenticated user. For bot tokens, returns the bot application object.',
+			description: 'Returns the applications of the current user, or the bot application for bot tokens.',
 		}),
 		applicationsMeHandler,
 	);
@@ -84,8 +82,7 @@ export function OAuth2ApplicationsController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'Creates a new bot-backed OAuth2 application (client). Requires a solved captcha challenge (X-Captcha-Token). Returns client credentials including ID and secret. Application can be used for authorization flows and API access.',
+			description: 'Creates a new OAuth2 application with a bot user.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -107,8 +104,7 @@ export function OAuth2ApplicationsController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'Retrieves details of a specific OAuth2 application owned by the user. Returns full application configuration and credentials.',
+			description: 'Returns an OAuth2 application owned by the current user.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -132,8 +128,7 @@ export function OAuth2ApplicationsController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'Modifies OAuth2 application configuration such as name, description, and redirect URIs. Does not rotate credentials.',
+			description: 'Updates the settings of an OAuth2 application.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -159,8 +154,7 @@ export function OAuth2ApplicationsController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'Permanently deletes an OAuth2 application. Requires sudo mode authentication. Invalidates all issued tokens and revokes all user authorizations.',
+			description: 'Permanently deletes an OAuth2 application. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -189,8 +183,7 @@ export function OAuth2ApplicationsController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'Modifies bot profile information such as name, avatar, and status. Changes apply to the bot account associated with this OAuth2 application.',
+			description: 'Updates the profile of the bot user for an application.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;

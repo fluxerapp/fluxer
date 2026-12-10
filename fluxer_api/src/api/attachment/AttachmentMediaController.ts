@@ -157,8 +157,7 @@ export function AttachmentMediaController(app: HonoApp) {
 			statusCode: [200, 206],
 			security: ['botToken', 'sessionToken'],
 			tags: ['Messages'],
-			description:
-				'Streams an attachment file after checking that the requester can read the message it belongs to. Only active when the instance serves attachments through the API. Takes the same width, height, format, quality, animated and download query parameters as the media proxy, and supports range requests. A link opened where no header can be sent, such as a video player or a download, can add the mt query parameter with a token for that one file from the attachment token endpoint.',
+			description: 'Returns an attachment file the current user can read.',
 		}),
 		async (ctx) => {
 			const location = requestedLocation(ctx);
@@ -229,8 +228,7 @@ export function AttachmentMediaController(app: HonoApp) {
 			statusCode: 200,
 			security: ['sessionToken'],
 			tags: ['Messages'],
-			description:
-				'Creates a token for the one attachment in the given link, for places that cannot send a header, such as a video player, a download or a link opened in the browser. The token works for five minutes, only for that file and only while the session that asked for it stays signed in and can still read the message. Only active when the instance serves attachments through the API.',
+			description: 'Creates a short-lived token for opening one attachment without a header.',
 		}),
 		async (ctx) => {
 			const session = ctx.get('authSession');

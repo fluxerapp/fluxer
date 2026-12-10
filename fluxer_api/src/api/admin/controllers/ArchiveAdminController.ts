@@ -62,8 +62,7 @@ export function ArchiveAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				"Initiates a data export for a user. Creates an archive containing all the user's data (messages, server memberships, preferences, etc.) for export or compliance purposes.",
+			description: 'Starts a data export archive for a user.',
 		}),
 		async (ctx) => {
 			const adminArchiveService = ctx.get('adminArchiveService');
@@ -93,8 +92,7 @@ export function ArchiveAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Initiates a data export for a guild (server). Creates an archive containing all guild data including channels, messages, members, roles, and settings.',
+			description: 'Starts a data export archive for a guild.',
 		}),
 		async (ctx) => {
 			const adminArchiveService = ctx.get('adminArchiveService');
@@ -123,8 +121,7 @@ export function ArchiveAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Query and filter created archives by type (user or guild), subject ID, requestor, and expiration status. Admins with limited ACLs see only archives matching their permissions.',
+			description: 'Lists data export archives.',
 		}),
 		async (ctx) => {
 			const adminArchiveService = ctx.get('adminArchiveService');
@@ -167,8 +164,7 @@ export function ArchiveAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Retrieve metadata for a specific archive including its status, creation time, expiration, and file location. Does not return the archive contents themselves.',
+			description: 'Returns the metadata of an archive.',
 		}),
 		async (ctx) => {
 			const adminArchiveService = ctx.get('adminArchiveService');
@@ -197,8 +193,7 @@ export function ArchiveAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Generate a time-limited download link to the archive file. The URL provides direct access to download the compressed archive contents.',
+			description: 'Returns a time-limited download URL for an archive.',
 		}),
 		async (ctx) => {
 			const adminArchiveService = ctx.get('adminArchiveService');

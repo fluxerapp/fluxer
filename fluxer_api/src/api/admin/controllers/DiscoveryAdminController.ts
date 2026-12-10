@@ -127,8 +127,7 @@ export function DiscoveryAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_discovery_applications',
 			summary: 'List discovery applications',
-			description:
-				'Returns every pending discovery application, enriched with guild metadata. No pagination. Requires DISCOVERY_REVIEW permission.',
+			description: 'Lists pending discovery applications. Requires the DISCOVERY_REVIEW permission.',
 			responseSchema: DiscoveryAdminPendingApplicationListResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -158,7 +157,7 @@ export function DiscoveryAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_admin_discovery_application',
 			summary: 'Review discovery application',
-			description: 'Approve or reject a pending discovery application. Requires DISCOVERY_REVIEW permission.',
+			description: 'Approves or rejects a discovery application. Requires the DISCOVERY_REVIEW permission.',
 			responseSchema: DiscoveryApplicationResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -190,8 +189,7 @@ export function DiscoveryAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_discovery_categories',
 			summary: 'List discovery categories',
-			description:
-				'Returns every discovery category a listing can be filed under. Requires DISCOVERY_REVIEW permission.',
+			description: 'Lists the discovery categories. Requires the DISCOVERY_REVIEW permission.',
 			responseSchema: DiscoveryCategoryListResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -220,8 +218,7 @@ export function DiscoveryAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_discovery_category_listings',
 			summary: 'List guilds in a discovery category',
-			description:
-				'Returns an offset page of the guilds listed under one discovery category, most members first, enriched with guild metadata. Requires DISCOVERY_REVIEW permission.',
+			description: 'Lists the guilds in one discovery category. Requires the DISCOVERY_REVIEW permission.',
 			responseSchema: DiscoveryAdminListedGuildListResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -264,8 +261,7 @@ export function DiscoveryAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_discovery_listings',
 			summary: 'List discovery listings',
-			description:
-				'Returns every approved/listed discovery guild, enriched with guild metadata. No pagination. Requires DISCOVERY_REVIEW permission.',
+			description: 'Lists the guilds listed in discovery. Requires the DISCOVERY_REVIEW permission.',
 			responseSchema: DiscoveryAdminListedGuildListResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -294,8 +290,7 @@ export function DiscoveryAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'bulk_update_admin_discovery_listing_category',
 			summary: 'Move discovery listings to a category',
-			description:
-				'Files every named discovery listing under one category. Every guild is attempted and the ones that could not be moved are reported. Requires DISCOVERY_REVIEW permission.',
+			description: 'Moves several discovery listings into one category. Requires the DISCOVERY_REVIEW permission.',
 			responseSchema: DiscoveryAdminListingBulkCategoryResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -347,8 +342,7 @@ export function DiscoveryAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_admin_discovery_listing',
 			summary: 'Update discovery listing',
-			description:
-				'Edit the description, category, language, or tags of a discovery listing without delisting the guild. Requires DISCOVERY_REVIEW permission.',
+			description: 'Updates the details of a discovery listing. Requires the DISCOVERY_REVIEW permission.',
 			responseSchema: DiscoveryApplicationResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -385,7 +379,7 @@ export function DiscoveryAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_admin_discovery_listing',
 			summary: 'Remove discovery listing',
-			description: 'Remove an approved guild from discovery. Requires DISCOVERY_REMOVE permission.',
+			description: 'Removes a guild from discovery. Requires the DISCOVERY_REMOVE permission.',
 			responseSchema: DiscoveryApplicationResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
