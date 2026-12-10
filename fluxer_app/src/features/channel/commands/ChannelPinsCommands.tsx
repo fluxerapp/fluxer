@@ -5,6 +5,7 @@ import ChannelPins from '@app/features/channel/state/ChannelPins';
 import Channels from '@app/features/channel/state/Channels';
 import GuildMatureContentAgree from '@app/features/guild/state/GuildMatureContentAgree';
 import {PinFailedModal, type PinFailureReason} from '@app/features/messaging/components/alerts/PinFailedModal';
+import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import {http} from '@app/features/platform/transport/RestTransport';
 import type {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -63,8 +64,10 @@ async function requestChannelPins(channelId: string, before?: string): Promise<C
 }
 
 function handlePinsFetchSuccess(channelId: string, payload: ChannelPinsPayload): Array<Message> {
+	const messages = pinMessages(payload);
+	MessageReferences.handleMessagesFetchSuccess(channelId, messages);
 	ChannelPins.handleChannelPinsFetchSuccess(channelId, payload.items, payload.has_more);
-	return pinMessages(payload);
+	return messages;
 }
 
 async function fetchPinsPage(channelId: string, before?: string): Promise<Array<Message>> {
