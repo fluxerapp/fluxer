@@ -16,20 +16,23 @@ export function SidePanelResizeHandle({width, onResize, 'data-flx': dataFlx}: Si
 			event.preventDefault();
 			const startX = event.clientX;
 			const panel = event.currentTarget.parentElement;
-			const rootFontSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+			const ownerDocument = event.currentTarget.ownerDocument;
+			const ownerWindow = ownerDocument.defaultView ?? window;
+			const rootFontSize =
+				Number.parseFloat(ownerWindow.getComputedStyle(ownerDocument.documentElement).fontSize) || 16;
 			const renderedWidth = panel ? (panel.getBoundingClientRect().width * 16) / rootFontSize : width;
 			const startWidth = Math.min(width, renderedWidth);
 			const handleMove = (moveEvent: PointerEvent) => {
 				onResize(startWidth + (startX - moveEvent.clientX));
 			};
 			const handleUp = () => {
-				window.removeEventListener('pointermove', handleMove);
-				window.removeEventListener('pointerup', handleUp);
-				window.removeEventListener('pointercancel', handleUp);
+				ownerWindow.removeEventListener('pointermove', handleMove);
+				ownerWindow.removeEventListener('pointerup', handleUp);
+				ownerWindow.removeEventListener('pointercancel', handleUp);
 			};
-			window.addEventListener('pointermove', handleMove);
-			window.addEventListener('pointerup', handleUp);
-			window.addEventListener('pointercancel', handleUp);
+			ownerWindow.addEventListener('pointermove', handleMove);
+			ownerWindow.addEventListener('pointerup', handleUp);
+			ownerWindow.addEventListener('pointercancel', handleUp);
 		},
 		[width, onResize],
 	);
