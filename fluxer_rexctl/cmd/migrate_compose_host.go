@@ -45,6 +45,7 @@ type composeHost struct {
 
 func (h *composeHost) Runtime() migrate.Runtime                             { return migrate.Compose }
 func (h *composeHost) Dir() string                                          { return h.inst.Dir }
+func (h *composeHost) HandRun() bool                                        { return h.inst.State.HandRun != nil }
 func (h *composeHost) Settings() map[string]string                          { return maps.Clone(h.inst.State.Settings) }
 func (h *composeHost) AppProxyURL() string                                  { return composeAppProxyURL }
 func (h *composeHost) ObjectsRoot() string                                  { return stack.ObjectsRoot }

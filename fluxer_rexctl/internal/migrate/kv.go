@@ -11,6 +11,7 @@ import (
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
 
 const (
@@ -25,10 +26,9 @@ const (
 var (
 	kvWriters = []string{"api", "worker", "gateway"}
 
-	errKVCluster   = errors.New("migrate: a Redis-compatible cluster isn't moved by this change")
-	errKVDatabase  = errors.New("migrate: Postgres KV needs the postgres database backend")
-	errConnections = errors.New("migrate: Postgres allows too few connections")
-	ErrCleanedUp   = errors.New("migrate: the old data is already removed")
+	errKVCluster  = errors.New("migrate: a Redis-compatible cluster isn't moved by this change")
+	errKVDatabase = errors.New("migrate: Postgres KV needs the postgres database backend")
+	ErrCleanedUp  = errors.New("migrate: the old data is already removed")
 )
 
 type kvDigest struct {
@@ -84,10 +84,10 @@ func (r kvReport) problems() string {
 	return strings.Join(out, ", ")
 }
 
-func connectionBudget(env map[string]string) (need, limit int, ok bool) {
+func connectionBudget(env map[string]string) (need, limit, workers int, ok bool) {
 	limit, err := strconv.Atoi(strings.TrimSpace(env[serverMaxConnsVar]))
 	if err != nil || limit <= 0 {
-		return 0, 0, false
+		return 0, 0, 0, false
 	}
 	num := func(k string, fallback int) int {
 		if n, err := strconv.Atoi(strings.TrimSpace(env[k])); err == nil && n > 0 {
@@ -97,13 +97,29 @@ func connectionBudget(env map[string]string) (need, limit int, ok bool) {
 	}
 	need = num("FLUXER_API_POSTGRES_MAX_CONNECTIONS", 25) +
 		num("FLUXER_USERS_POSTGRES_MAX_CONNECTIONS", 20) + num("FLUXER_MESSAGES_POSTGRES_MAX_CONNECTIONS", 20)
-	workers := 0
 	if !strings.EqualFold(strings.TrimSpace(env[stack.EmbeddedWorkerVar]), "true") {
 		workers = num(stack.WorkerReplicasVar, 1)
 		need += workers * num("FLUXER_WORKER_POSTGRES_MAX_CONNECTIONS", 25)
 	}
 	need += (1 + workers) * (num(stack.KVPoolVar, 25) + 1)
-	return need, limit, true
+	return need, limit, workers, true
+}
+
+type handRunHost interface {
+	HandRun() bool
+}
+
+func connectionsRefusal(h Host, need, limit, workers int) error {
+	msg := fmt.Sprintf("Postgres accepts %d connections, and Fluxer needs %d once it keeps its key-value data in Postgres. Nothing changed.", limit, need)
+	set := fmt.Sprintf("%s=%d", serverMaxConnsVar, need+stack.SpareConnections)
+	pools := []string{stack.KVPoolVar}
+	if workers > 0 {
+		pools = []string{stack.WorkerReplicasVar, stack.KVPoolVar}
+	}
+	if hr, ok := h.(handRunHost); ok && hr.HandRun() {
+		return ui.Refused(msg, fmt.Sprintf("Set %s in .env and run docker compose up -d in %s, which restarts Postgres with the new limit, then run this again. Or lower %s in .env.", set, h.Dir(), ui.JoinOr(pools)))
+	}
+	return ui.Refused(msg, fmt.Sprintf("Run rexctl config set %s, which restarts Postgres with the new limit, then run this again. Or lower %s with rexctl config set.", set, ui.JoinOr(pools)))
 }
 
 func kvChanges(current map[string]string) map[string]string {
@@ -140,8 +156,8 @@ func (s *KVStep) Preflight(ctx context.Context, r *Run) error {
 	if err != nil {
 		return err
 	}
-	if need, limit, ok := connectionBudget(target); ok && need > limit && h.Runtime() == Compose {
-		return fmt.Errorf("%w: the services and their replicas need %d with the KV pools, and max_connections is %d", errConnections, need, limit)
+	if need, limit, workers, ok := connectionBudget(target); ok && need > limit && h.Runtime() == Compose {
+		return connectionsRefusal(h, need, limit, workers)
 	}
 	if err := h.CheckTarget(ctx, changes); err != nil {
 		return err
