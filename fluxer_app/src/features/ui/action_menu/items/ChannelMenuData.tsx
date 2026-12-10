@@ -31,8 +31,10 @@ import GuildMatureContentAgree from '@app/features/guild/state/GuildMatureConten
 import {
 	ADD_TO_FAVORITES_DESCRIPTOR,
 	ADDED_TO_FAVORITES_TOAST_DESCRIPTOR,
+	CATEGORY_DEFAULT_DESCRIPTOR,
 	CHANNEL_DEBUG_DESCRIPTOR,
 	CHANNEL_DELETED_DESCRIPTOR,
+	COMMUNITY_DEFAULT_DESCRIPTOR,
 	COPY_CHANNEL_ID_DESCRIPTOR,
 	COPY_LINK_DESCRIPTOR,
 	DEBUG_CHANNEL_DESCRIPTOR,
@@ -71,11 +73,19 @@ import {
 	SettingsIcon,
 	VoiceCallIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {unreadBadgesSubmenu} from '@app/features/ui/action_menu/items/UnreadBadgesMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
-import type {MenuActionEvent, MenuGroupType, MenuItemType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
+import type {
+	MenuActionEvent,
+	MenuGroupType,
+	MenuItemType,
+	MenuSheetItem,
+} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
+import * as UserGuildSettingsCommands from '@app/features/user/commands/UserGuildSettingsCommands';
+import AdvancedSettings from '@app/features/user/state/AdvancedSettings';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import UserSettings from '@app/features/user/state/UserSettings';
 import {VoiceP2pConsentModal} from '@app/features/voice/components/alerts/VoiceP2pConsentModal';
@@ -88,6 +98,7 @@ import {VOICE_P2P_START_CALL_DESCRIPTOR} from '@app/features/voice/utils/VoiceMe
 import {getMutedText} from '@app/lib/overlay/OverlayContextMenu';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {useMemo} from 'react';
@@ -521,7 +532,7 @@ export function useChannelMenuData(
 				onClick: handlers.handleCopyChannelLink,
 			});
 			menuGroups.push({items: inviteItems});
-			const notificationItems: Array<MenuItemType> = [];
+			const notificationItems: Array<MenuSheetItem> = [];
 			if (!state.isLinkChannel && !previewing) {
 				notificationItems.push({
 					icon: state.isMuted ? (
@@ -547,6 +558,19 @@ export function useChannelMenuData(
 					label: i18n._(NOTIFICATION_SETTINGS_DESCRIPTOR),
 					onClick: handlers.handleNotificationSettings,
 				});
+			}
+			if (!state.isLinkChannel && !previewing && AdvancedSettings.unreadBadgeCustomizationEnabled) {
+				notificationItems.push(
+					unreadBadgesSubmenu(
+						i18n,
+						UserGuildSettings.getChannelOverride(guild.id, channel.id)?.unread_badges ?? MessageNotifications.INHERIT,
+						i18n._(channel.parentId ? CATEGORY_DEFAULT_DESCRIPTOR : COMMUNITY_DEFAULT_DESCRIPTOR),
+						(level) =>
+							UserGuildSettingsCommands.updateUnreadBadgesLevel(guild.id, level, channel.id, {
+								persistImmediately: true,
+							}),
+					),
+				);
 			}
 			if (notificationItems.length > 0) menuGroups.push({items: notificationItems});
 			if (channel.isThreadOnly()) {

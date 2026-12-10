@@ -349,6 +349,19 @@ export const NOTIFICATION_SETTINGS_DESCRIPTOR = msg({
 	message: 'Notification settings',
 	comment: 'Submenu / section header that groups per-channel or per-community notification preferences.',
 });
+export const UNREAD_BADGES_DESCRIPTOR = msg({
+	message: 'Unread badges',
+	comment: 'Submenu label for choosing when a channel or community shows an unread badge. Keep it concise.',
+});
+export const DEFAULT_UNREAD_BADGES_OPTION_DESCRIPTOR = msg({
+	message: 'Default',
+	comment:
+		'Unread badges option for a community. Means inherit from the community notification level. Short standalone label.',
+});
+export const CATEGORY_DEFAULT_DESCRIPTOR = msg({
+	message: 'Category default',
+	comment: 'Notification level option indicating the channel inherits its parent category setting.',
+});
 export const COMMUNITY_NOTIFICATION_SETTINGS_DESCRIPTOR = msg({
 	message: 'Community notification settings',
 	comment: 'Shared label or heading for per-community notification settings.',
