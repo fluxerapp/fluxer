@@ -3,6 +3,7 @@
 import {createTestCustomBadge} from '@app/api/admin/tests/AdminTestUtils';
 import type {AdminAuditCoverageCase} from '@app/api/admin/tests/audit_coverage/AdminAuditCoverage';
 import {createTestAccount, type TestAccount} from '@app/api/auth/tests/AuthTestUtils';
+import {createChannelInvite} from '@app/api/guild/tests/GuildTestUtils';
 import {createGuild} from '@app/api/message/tests/MessageTestUtils';
 import type {ApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
@@ -65,6 +66,27 @@ export const GuildAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 					targetType: 'guild',
 					targetId: guild.id,
 					metadata: {status: 'applied', invites_paused_until: expect.any(String)},
+				},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: '/admin/invites/:invite_code',
+		async prepare({harness, admin}) {
+			const guild = await createGuild(harness, admin.token, 'Audit Invite Delete Guild');
+			const invite = await createChannelInvite(harness, admin.token, guild.system_channel_id!);
+			return {
+				request: {path: `/admin/invites/${invite.code}`, expectStatus: 204},
+				expected: {
+					action: 'delete_invite',
+					targetType: 'guild',
+					targetId: guild.id,
+					metadata: {
+						invite_code: invite.code,
+						channel_id: guild.system_channel_id,
+						inviter_id: admin.userId,
+					},
 				},
 			};
 		},
