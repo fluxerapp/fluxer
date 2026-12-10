@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, MessageID} from '@app/api/BrandedTypes';
+import {type ChannelID, createMessageID, type MessageID} from '@app/api/BrandedTypes';
 import {BucketScanDirection, scanBucketsWithIndex} from '@app/api/channel/repositories/message/BucketScanEngine';
 import {
 	advanceRow,
@@ -12,7 +12,12 @@ import {
 } from '@app/api/database/CassandraQueryExecution';
 import {Db, type QueryTemplate} from '@app/api/database/CassandraTypes';
 import {buildPatchFromData, executeVersionedUpdate} from '@app/api/database/CassandraVersionedUpdate';
-import type {ChannelMessageBucketRow, ChannelStateRow, MessageRow} from '@app/api/database/types/MessageTypes';
+import type {
+	ChannelMessageBucketRow,
+	ChannelStateRow,
+	MessageRow,
+	ReplyByReferencedMessageRow,
+} from '@app/api/database/types/MessageTypes';
 import {MESSAGE_COLUMNS} from '@app/api/database/types/MessageTypes';
 import {Logger} from '@app/api/Logger';
 import {Message} from '@app/api/models/Message';
@@ -24,8 +29,10 @@ import {
 	ChannelState,
 	Messages,
 	MessagesByAuthorV2,
+	RepliesByReferencedMessage,
 } from '@app/api/Tables';
 import {startEarly} from '@app/api/utils/ConcurrencyUtils';
+import {MessageReferenceTypes, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {generateSnowflake} from '@fluxer/snowflake/src/Snowflake';
 import * as BucketUtils from '@fluxer/snowflake/src/SnowflakeBuckets';
 
@@ -115,6 +122,28 @@ const fetchMessagesOldestAscQuery = memoizeQueryByLimit((limit) =>
 		limit,
 	}),
 );
+
+const listReplyIdsQuery = memoizeQueryByLimit((limit) =>
+	RepliesByReferencedMessage.select({
+		columns: ['reply_id'],
+		where: [
+			RepliesByReferencedMessage.where.eq('channel_id'),
+			RepliesByReferencedMessage.where.eq('referenced_message_id'),
+			RepliesByReferencedMessage.where.gt('reply_id', 'after_reply_id'),
+		],
+		orderBy: {col: 'reply_id', direction: 'ASC'},
+		limit,
+	}),
+);
+
+export function replyIndexRow(
+	message: Pick<MessageRow, 'channel_id' | 'message_id' | 'type' | 'message_reference'>,
+): ReplyByReferencedMessageRow | null {
+	const reference = message.message_reference;
+	if (message.type !== MessageTypes.REPLY || reference?.type !== MessageReferenceTypes.DEFAULT) return null;
+	if (reference.message_id == null || reference.channel_id !== message.channel_id) return null;
+	return {channel_id: message.channel_id, referenced_message_id: reference.message_id, reply_id: message.message_id};
+}
 
 export class MessageDataRepository {
 	async listMessages(
@@ -715,6 +744,10 @@ export class MessageDataRepository {
 				}),
 			);
 		}
+		const replyIndex = oldData ? null : replyIndexRow(data);
+		if (replyIndex) {
+			batch.addPrepared(RepliesByReferencedMessage.upsertAll(replyIndex));
+		}
 		if (data.pinned_timestamp) {
 			batch.addPrepared(
 				ChannelPins.upsertAll({
@@ -771,6 +804,28 @@ export class MessageDataRepository {
 		await channelStateTask;
 		await alongsideTask;
 		return new Message({...data, version: finalVersion});
+	}
+
+	async listReplyIds(
+		channelId: ChannelID,
+		referencedMessageId: MessageID,
+		afterReplyId: MessageID | undefined,
+		limit: number,
+	): Promise<Array<MessageID>> {
+		const rows = await fetchMany<Pick<ReplyByReferencedMessageRow, 'reply_id'>>(
+			listReplyIdsQuery(limit).bind({
+				channel_id: channelId,
+				referenced_message_id: referencedMessageId,
+				after_reply_id: afterReplyId ?? createMessageID(0n),
+			}),
+		);
+		return rows.map((row) => row.reply_id);
+	}
+
+	async deleteReplyIndex(channelId: ChannelID, referencedMessageId: MessageID): Promise<void> {
+		await deleteOneOrMany(
+			RepliesByReferencedMessage.deletePartition({channel_id: channelId, referenced_message_id: referencedMessageId}),
+		);
 	}
 
 	async updateEmbeds(message: Message): Promise<void> {

@@ -287,6 +287,7 @@ export const CDC_SKIPPED: ReadonlySet<string> = new Set([
 	'read_states',
 	'recent_mentions_by_guild',
 	'relationships_by_target',
+	'replies_by_referenced_message',
 	'stage_instances',
 	'store_account_tokens',
 	'store_account_tokens_by_user',

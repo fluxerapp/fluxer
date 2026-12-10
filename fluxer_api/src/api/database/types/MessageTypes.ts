@@ -292,6 +292,18 @@ export const MESSAGE_BY_AUTHOR_COLUMNS = ['author_id', 'channel_id', 'message_id
 	keyof MessageByAuthorRow
 >;
 
+export interface ReplyByReferencedMessageRow {
+	channel_id: ChannelID;
+	referenced_message_id: MessageID;
+	reply_id: MessageID;
+}
+
+export const REPLY_BY_REFERENCED_MESSAGE_COLUMNS = [
+	'channel_id',
+	'referenced_message_id',
+	'reply_id',
+] as const satisfies ReadonlyArray<keyof ReplyByReferencedMessageRow>;
+
 export interface ChannelStateRow {
 	channel_id: ChannelID;
 	created_bucket: number;
