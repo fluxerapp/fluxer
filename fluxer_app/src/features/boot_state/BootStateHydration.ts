@@ -223,7 +223,7 @@ export async function hydrateBootState(accountKey: string, userId: string, paylo
 						tops === undefined ? null : new Map(Object.entries(tops)),
 					);
 				}
-				MessageReferences.handleMessagesFetchSuccess(window.channelId, [...window.messages]);
+				MessageReferences.handleMessagesFetchSuccess(window.messages);
 				ReadStates.handleRestoredMessages([window.channelId]);
 			}
 			ReadStates.restoreUnreadViews(restoredUnreadViews(payload, routeChannels));
@@ -235,7 +235,7 @@ export async function hydrateBootState(accountKey: string, userId: string, paylo
 			for (const pending of pendingWindows) {
 				const window = parseMessageWindow(payload, pending);
 				Messages.seedFromBootState([window]);
-				MessageReferences.handleMessagesFetchSuccess(window.channelId, [...window.messages]);
+				MessageReferences.handleMessagesFetchSuccess(window.messages);
 				ReadStates.handleRestoredMessages([window.channelId]);
 				yield;
 			}

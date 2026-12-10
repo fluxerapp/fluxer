@@ -30,6 +30,7 @@ import {useMessageSelectionCopyForMessages} from '@app/features/messaging/hooks/
 import {NearViewportSurfaceContext} from '@app/features/messaging/hooks/useNearViewport';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
 import {ChannelMessages} from '@app/features/messaging/state/ChannelMessages';
+import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import {createChannelStream, getCollapsedGroupVersion} from '@app/features/messaging/utils/MessageGroupingUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import UnreadChannels from '@app/features/notification/state/UnreadChannels';
@@ -283,6 +284,7 @@ async function fetchPreviewBatch(plans: Array<PreviewFetchPlan>): Promise<void> 
 	const response = await http.post<BulkPreviewResponse>(Endpoints.CHANNEL_MESSAGES_BULK, {
 		body: {requests: plans.map((plan) => plan.request)},
 	});
+	MessageReferences.handleMessagesFetchSuccess((response.body?.channels ?? []).flatMap((entry) => entry.messages));
 	const responseChannels = new Map((response.body?.channels ?? []).map((entry) => [entry.channel_id, entry.messages]));
 	const retryPlans: Array<PreviewFetchPlan> = [];
 	for (const plan of plans) {
@@ -306,6 +308,7 @@ async function fetchPreviewBatch(plans: Array<PreviewFetchPlan>): Promise<void> 
 	const retryResponse = await http.post<BulkPreviewResponse>(Endpoints.CHANNEL_MESSAGES_BULK, {
 		body: {requests: retryPlans.map((plan) => plan.request)},
 	});
+	MessageReferences.handleMessagesFetchSuccess((retryResponse.body?.channels ?? []).flatMap((entry) => entry.messages));
 	const retryChannels = new Map(
 		(retryResponse.body?.channels ?? []).map((entry) => [entry.channel_id, entry.messages]),
 	);

@@ -4,6 +4,7 @@ import {MaxBookmarksModal} from '@app/features/app/components/alerts/MaxBookmark
 import {Endpoints} from '@app/features/app/constants/Endpoints';
 import * as InboxCommands from '@app/features/inbox/commands/InboxCommands';
 import {SavedMessageEntry, type SavedMessageEntryWire} from '@app/features/messaging/models/SavedMessageEntry';
+import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -96,9 +97,11 @@ async function runSavedMessagesFetch(
 	try {
 		logger.debug(label);
 		const data = await requestSavedMessages(options);
+		const messages = data.flatMap((entry) => entry.message ?? []);
 		if (ThreadGuilds.anyActive) {
-			await loadThreadsForMessages(data.flatMap((entry) => entry.message ?? []));
+			await loadThreadsForMessages(messages);
 		}
+		MessageReferences.handleMessagesFetchSuccess(messages);
 		const entries = savedMessageEntries(data);
 		SavedMessages.fetchSuccess(requestId, entries, append);
 		logger.debug(`Successfully fetched ${entries.length} saved messages`);

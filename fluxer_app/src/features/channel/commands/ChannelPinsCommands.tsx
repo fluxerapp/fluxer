@@ -65,7 +65,7 @@ async function requestChannelPins(channelId: string, before?: string): Promise<C
 
 function handlePinsFetchSuccess(channelId: string, payload: ChannelPinsPayload): Array<Message> {
 	const messages = pinMessages(payload);
-	MessageReferences.handleMessagesFetchSuccess(channelId, messages);
+	MessageReferences.handleMessagesFetchSuccess(messages);
 	ChannelPins.handleChannelPinsFetchSuccess(channelId, payload.items, payload.has_more);
 	return messages;
 }

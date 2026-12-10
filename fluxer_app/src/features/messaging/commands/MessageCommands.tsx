@@ -382,7 +382,7 @@ function handleMessageFetchSuccess(
 		isAfter: pageState.isAfter,
 		messages,
 	});
-	MessageReferences.handleMessagesFetchSuccess(channelId, messages);
+	MessageReferences.handleMessagesFetchSuccess(messages);
 	void requestMissingGuildMembers(channelId, messages);
 }
 

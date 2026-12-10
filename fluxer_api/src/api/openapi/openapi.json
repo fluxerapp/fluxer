@@ -47372,190 +47372,7 @@
 				"properties": {
 					"messages": {
 						"type": "array",
-						"items": {
-							"type": "object",
-							"properties": {
-								"id": {
-									"description": "The unique identifier (snowflake) for this message",
-									"$ref": "#/components/schemas/SnowflakeStringType"
-								},
-								"channel_id": {
-									"description": "The ID of the channel this message was sent in",
-									"$ref": "#/components/schemas/SnowflakeStringType"
-								},
-								"author": {
-									"description": "The author of the message",
-									"$ref": "#/components/schemas/UserPartialResponse"
-								},
-								"webhook_id": {
-									"description": "The ID of the webhook that sent this message",
-									"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]
-								},
-								"type": {"$ref": "#/components/schemas/MessageType"},
-								"flags": {
-									"$ref": "#/components/schemas/MessageFlags",
-									"description": "The bitwise flags for this message"
-								},
-								"content": {"type": "string", "description": "The text content of the message"},
-								"timestamp": {
-									"type": "string",
-									"format": "date-time",
-									"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-									"description": "The ISO 8601 timestamp of when the message was created"
-								},
-								"edited_timestamp": {
-									"description": "The ISO 8601 timestamp of when the message was last edited",
-									"anyOf": [
-										{
-											"type": "string",
-											"format": "date-time",
-											"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-										},
-										{"type": "null"}
-									]
-								},
-								"pinned": {"type": "boolean", "description": "Whether the message is pinned"},
-								"mention_everyone": {"type": "boolean", "description": "Whether the message mentions @everyone"},
-								"tts": {"type": "boolean", "description": "Whether the message was sent as text-to-speech"},
-								"mentions": {
-									"type": "array",
-									"items": {"$ref": "#/components/schemas/UserPartialResponse"},
-									"description": "The users mentioned in the message"
-								},
-								"mention_roles": {
-									"type": "array",
-									"items": {"type": "string"},
-									"description": "The role IDs mentioned in the message"
-								},
-								"mention_channels": {
-									"description": "Channels mentioned in the message that are visible to @everyone",
-									"anyOf": [
-										{"type": "array", "items": {"$ref": "#/components/schemas/MessageChannelMentionResponse"}},
-										{"type": "null"}
-									]
-								},
-								"users": {
-									"description": "Users referenced from non-notifying content, embed, and snapshot text, included for client-side resolution",
-									"anyOf": [
-										{"type": "array", "items": {"$ref": "#/components/schemas/UserPartialResponse"}},
-										{"type": "null"}
-									]
-								},
-								"embeds": {
-									"description": "The embeds attached to the message",
-									"anyOf": [
-										{"type": "array", "items": {"$ref": "#/components/schemas/MessageEmbedResponse"}},
-										{"type": "null"}
-									]
-								},
-								"attachments": {
-									"description": "The files attached to the message",
-									"anyOf": [
-										{"type": "array", "items": {"$ref": "#/components/schemas/MessageAttachmentResponse"}},
-										{"type": "null"}
-									]
-								},
-								"stickers": {
-									"description": "The stickers sent with the message",
-									"anyOf": [
-										{"type": "array", "items": {"$ref": "#/components/schemas/MessageStickerResponse"}},
-										{"type": "null"}
-									]
-								},
-								"reactions": {
-									"description": "The reactions on the message",
-									"anyOf": [
-										{"type": "array", "items": {"$ref": "#/components/schemas/MessageReactionResponse"}},
-										{"type": "null"}
-									]
-								},
-								"message_reference": {
-									"description": "Reference data for replies or forwards",
-									"anyOf": [
-										{
-											"type": "object",
-											"properties": {
-												"channel_id": {
-													"description": "The ID of the channel containing the referenced message",
-													"$ref": "#/components/schemas/SnowflakeStringType"
-												},
-												"message_id": {
-													"description": "The ID of the referenced message, absent on a channel follow system message and on thread created messages that reference only a thread",
-													"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]
-												},
-												"guild_id": {
-													"description": "The ID of the guild containing the referenced message",
-													"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]
-												},
-												"type": {"$ref": "#/components/schemas/MessageReferenceType"}
-											},
-											"required": ["channel_id", "type"],
-											"additionalProperties": false
-										},
-										{"type": "null"}
-									]
-								},
-								"message_snapshots": {
-									"description": "Snapshots of forwarded messages",
-									"anyOf": [
-										{"type": "array", "items": {"$ref": "#/components/schemas/MessageSnapshotResponse"}},
-										{"type": "null"}
-									]
-								},
-								"nonce": {
-									"description": "A client-provided value for message deduplication",
-									"type": ["string", "null"]
-								},
-								"call": {
-									"description": "Call information if this message represents a call",
-									"anyOf": [
-										{
-											"type": "object",
-											"properties": {
-												"participants": {
-													"type": "array",
-													"items": {"type": "string"},
-													"description": "The user IDs of participants in the call"
-												},
-												"ended_timestamp": {
-													"description": "The ISO 8601 timestamp of when the call ended",
-													"anyOf": [
-														{
-															"type": "string",
-															"format": "date-time",
-															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-														},
-														{"type": "null"}
-													]
-												}
-											},
-											"required": ["participants"],
-											"additionalProperties": false
-										},
-										{"type": "null"}
-									]
-								},
-								"thread": {
-									"description": "The thread started from this message, when the viewer can see threads",
-									"$ref": "#/components/schemas/ThreadChannelResponse"
-								}
-							},
-							"required": [
-								"id",
-								"channel_id",
-								"author",
-								"type",
-								"flags",
-								"content",
-								"timestamp",
-								"pinned",
-								"mention_everyone",
-								"tts",
-								"mentions",
-								"mention_roles"
-							],
-							"additionalProperties": false
-						},
+						"items": {"$ref": "#/components/schemas/MessageResponseSchema"},
 						"description": "The messages matching the search query"
 					},
 					"channels": {
@@ -47589,35 +47406,6 @@
 					}
 				},
 				"required": ["messages", "channels", "total", "hits_per_page", "page"],
-				"additionalProperties": false
-			},
-			"MessageReactionResponse": {
-				"type": "object",
-				"properties": {
-					"emoji": {
-						"type": "object",
-						"properties": {
-							"id": {
-								"description": "The ID of the custom emoji (null for Unicode emojis)",
-								"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]
-							},
-							"name": {
-								"type": "string",
-								"description": "The name of the emoji (or Unicode character for standard emojis)"
-							},
-							"animated": {"description": "Whether the emoji is animated", "type": ["boolean", "null"]}
-						},
-						"required": ["name"],
-						"additionalProperties": false,
-						"description": "The emoji used for the reaction"
-					},
-					"count": {
-						"description": "The total number of times this reaction has been used",
-						"$ref": "#/components/schemas/Int32Type"
-					},
-					"me": {"type": "boolean", "description": "Whether the current user has reacted with this emoji"}
-				},
-				"required": ["emoji", "count", "me"],
 				"additionalProperties": false
 			},
 			"MessageSearchScope": {
@@ -48781,6 +48569,35 @@
 			"Int64Type": {
 				"anyOf": [{"type": "string"}, {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}],
 				"format": "int64"
+			},
+			"MessageReactionResponse": {
+				"type": "object",
+				"properties": {
+					"emoji": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"description": "The ID of the custom emoji (null for Unicode emojis)",
+								"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]
+							},
+							"name": {
+								"type": "string",
+								"description": "The name of the emoji (or Unicode character for standard emojis)"
+							},
+							"animated": {"description": "Whether the emoji is animated", "type": ["boolean", "null"]}
+						},
+						"required": ["name"],
+						"additionalProperties": false,
+						"description": "The emoji used for the reaction"
+					},
+					"count": {
+						"description": "The total number of times this reaction has been used",
+						"$ref": "#/components/schemas/Int32Type"
+					},
+					"me": {"type": "boolean", "description": "Whether the current user has reacted with this emoji"}
+				},
+				"required": ["emoji", "count", "me"],
+				"additionalProperties": false
 			},
 			"APIErrorCode": {
 				"type": "string",
