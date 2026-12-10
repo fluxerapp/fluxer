@@ -1,13 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-	AccountGateBarrier,
-	AccountLimitedBarrier,
-	AccountTooNewBarrier,
-	AnnouncementFollowBarrier,
-	NotMemberLongEnoughBarrier,
-	SendMessageDisabledBarrier,
-} from '@app/features/channel/components/barriers/BarrierComponents';
 import {ChannelChatLayout} from '@app/features/channel/components/ChannelChatLayout';
 import {ChannelHeader} from '@app/features/channel/components/ChannelHeader';
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
@@ -15,13 +7,12 @@ import styles from '@app/features/channel/components/ChannelIndexPage.module.css
 import {ChannelMembers} from '@app/features/channel/components/ChannelMembers';
 import {Messages} from '@app/features/channel/components/ChannelMessages';
 import {ChannelSearchResults} from '@app/features/channel/components/ChannelSearchResults';
-import {ChannelTextarea} from '@app/features/channel/components/ChannelTextarea';
 import {ChannelCompactCallSurface} from '@app/features/channel/components/channel_view/ChannelCompactCallSurface';
 import {ChannelViewScaffold} from '@app/features/channel/components/channel_view/ChannelViewScaffold';
+import {GuildChannelChatArea} from '@app/features/channel/components/channel_view/GuildChannelChatArea';
 import {useChannelSearchState} from '@app/features/channel/components/channel_view/useChannelSearchState';
 import {useVoiceCallChromePinState} from '@app/features/channel/components/channel_view/useVoiceCallChromePinState';
 import {MatureContentChannelGate} from '@app/features/channel/components/MatureContentChannelGate';
-import {VerificationBarrier} from '@app/features/channel/components/VerificationBarrier';
 import {useChannelPanelVisibility} from '@app/features/channel/hooks/useChannelPanelVisibility';
 import type {Channel} from '@app/features/channel/models/Channel';
 import ChannelChatReveal from '@app/features/channel/state/ChannelChatReveal';
@@ -36,26 +27,20 @@ import * as NavigationCommands from '@app/features/navigation/commands/Navigatio
 import Permission from '@app/features/permissions/state/Permission';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import ReadStates from '@app/features/read_state/state/ReadStates';
-import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {ThreadComposerArea} from '@app/features/threads/components/ThreadComposerArea';
 import {ThreadMembersPanel} from '@app/features/threads/components/ThreadMembersPanel';
 import {ThreadSplitView, useThreadPanelState} from '@app/features/threads/components/ThreadSidePanel';
-import ThreadPanelWidth from '@app/features/threads/state/ThreadPanelWidth';
 import {Button} from '@app/features/ui/button/Button';
-import {SidePanelResizeHandle} from '@app/features/ui/resizable_pane/SidePanelResizeHandle';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {isPwaOnMobileOrTablet} from '@app/features/ui/utils/PwaUtils';
-import Users from '@app/features/user/state/Users';
-import {canPerform} from '@app/features/user/utils/AccountGates';
 import {
 	LazyCompactVoiceCallStreamHeaderInfo,
 	LazyVoiceCallView,
 } from '@app/features/voice/components/LazyVoiceComponents';
 import {PoppedOutBar} from '@app/features/voice/components/popout/PoppedOutBar';
-import {StageChatPanel} from '@app/features/voice/components/stage/StageChatPanel';
 import {StageHeader} from '@app/features/voice/components/stage/StageHeader';
-import {StageRequestsPanel} from '@app/features/voice/components/stage/StageRequests';
+import {StageSidePanel} from '@app/features/voice/components/stage/StageSidePanel';
 import {StageView} from '@app/features/voice/components/stage/StageView';
 import {useVoiceCallFullscreenViewState} from '@app/features/voice/components/useVoiceCallAppFullscreen';
 import {VoiceE2EEIndicator} from '@app/features/voice/components/VoiceE2EEIndicator';
@@ -74,8 +59,7 @@ import {
 } from '@app/features/voice/utils/MobileVoiceTextChatHistory';
 import {useFluxerDocumentTitle} from '@app/features/window/hooks/useFluxerDocumentTitle';
 import Window from '@app/features/window/state/Window';
-import {AccountVerificationNeeds, TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
@@ -199,31 +183,6 @@ const StageChannelJoinEmptyState = observer(function StageChannelJoinEmptyState(
 			prejoin={{onJoin, submitting}}
 			data-flx="channel.channel-view.guild-channel-view.stage-channel-join-empty-state.stage-view"
 		/>
-	);
-});
-
-const StageSidePanel = observer(function StageSidePanel({
-	resizable,
-	children,
-}: {
-	resizable: boolean;
-	children: React.ReactNode;
-}) {
-	return (
-		<aside
-			className={clsx(styles.stagePanel, !resizable && styles.stagePanelFixed)}
-			style={resizable ? {width: remFromPx(ThreadPanelWidth.width)} : undefined}
-			data-flx="channel.channel-view.guild-channel-view.stage-panel"
-		>
-			{resizable && (
-				<SidePanelResizeHandle
-					width={ThreadPanelWidth.width}
-					onResize={ThreadPanelWidth.setWidth}
-					data-flx="channel.channel-view.guild-channel-view.stage-panel-resize-handle"
-				/>
-			)}
-			{children}
-		</aside>
 	);
 });
 
@@ -458,90 +417,6 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 		/>
 	) : null;
 	const passesVerification = channel.isPrivate() || GuildVerification.canAccessGuild(channel.guildId || '');
-	const renderComposer = (inputSuppressed: boolean) => {
-		if (channel.type === ChannelTypes.GUILD_ANNOUNCEMENT && !Permission.can(Permissions.SEND_MESSAGES, channel)) {
-			return (
-				<AnnouncementFollowBarrier
-					channel={channel}
-					data-flx="channel.channel-view.guild-channel-view.render-composer.announcement-follow-barrier"
-				/>
-			);
-		}
-		return (
-			<ChannelTextarea
-				channel={channel}
-				inputSuppressed={inputSuppressed}
-				data-flx="channel.channel-view.guild-channel-view.render-composer.channel-textarea"
-			/>
-		);
-	};
-	const renderChatArea = (inputSuppressed = false) => {
-		if (guild?.visiting) return null;
-		if (DeveloperOptions.mockVerificationBarrier !== 'none' && !channel.isPrivate()) {
-			switch (DeveloperOptions.mockVerificationBarrier) {
-				case 'unclaimed_account': {
-					const gate = canPerform(null, TierGatedActions.MESSAGE);
-					return gate.allowed ? null : (
-						<AccountGateBarrier
-							gate={gate}
-							data-flx="channel.channel-view.guild-channel-view.render-chat-area.unclaimed-account-barrier"
-						/>
-					);
-				}
-				case 'unverified_email':
-					return (
-						<AccountGateBarrier
-							gate={{action: TierGatedActions.GUILD_VERIFICATION, need: AccountVerificationNeeds.CONFIRM_EMAIL}}
-							data-flx="channel.channel-view.guild-channel-view.render-chat-area.unverified-email-barrier"
-						/>
-					);
-				case 'account_too_new':
-					return (
-						<AccountTooNewBarrier
-							initialTimeRemaining={DeveloperOptions.mockBarrierTimeRemaining || 300000}
-							data-flx="channel.channel-view.guild-channel-view.render-chat-area.account-too-new-barrier"
-						/>
-					);
-				case 'not_member_long':
-					return (
-						<NotMemberLongEnoughBarrier
-							initialTimeRemaining={DeveloperOptions.mockBarrierTimeRemaining || 600000}
-							data-flx="channel.channel-view.guild-channel-view.render-chat-area.not-member-long-enough-barrier"
-						/>
-					);
-				case 'account_limited':
-					return (
-						<AccountLimitedBarrier data-flx="channel.channel-view.guild-channel-view.render-chat-area.account-limited-barrier" />
-					);
-				case 'send_message_disabled':
-					return (
-						<SendMessageDisabledBarrier data-flx="channel.channel-view.guild-channel-view.render-chat-area.send-message-disabled-barrier" />
-					);
-				default:
-					return passesVerification ? (
-						renderComposer(inputSuppressed)
-					) : (
-						<VerificationBarrier
-							channel={channel}
-							data-flx="channel.channel-view.guild-channel-view.render-chat-area.verification-barrier"
-						/>
-					);
-			}
-		}
-		if (Users.currentUser?.accountLimited) {
-			return (
-				<AccountLimitedBarrier data-flx="channel.channel-view.guild-channel-view.render-chat-area.account-limited-barrier--2" />
-			);
-		}
-		return passesVerification ? (
-			renderComposer(inputSuppressed)
-		) : (
-			<VerificationBarrier
-				channel={channel}
-				data-flx="channel.channel-view.guild-channel-view.render-chat-area.verification-barrier--2"
-			/>
-		);
-	};
 	if (isVoiceChannel) {
 		const isVoiceTextSplitView = isPwaVoiceTextSplitLayout && !isVoiceTextCallExpanded;
 		const shouldRenderMemberList = isMemberListVisible && !isMobileLayout && !isSearchActive;
@@ -616,29 +491,10 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 							</div>
 							{stagePanel && (
 								<StageSidePanel
-									resizable={stagePanel === 'chat'}
+									channel={channel}
+									kind={stagePanel}
 									data-flx="channel.channel-view.guild-channel-view.stage-side-panel"
-								>
-									{stagePanel === 'requests' ? (
-										<StageRequestsPanel
-											channel={channel}
-											data-flx="channel.channel-view.guild-channel-view.stage-requests-panel"
-										/>
-									) : (
-										<StageChatPanel
-											channel={channel}
-											messages={
-												<Messages
-													key={channel.id}
-													channel={channel}
-													data-flx="channel.channel-view.guild-channel-view.stage-messages"
-												/>
-											}
-											textarea={renderChatArea(false)}
-											data-flx="channel.channel-view.guild-channel-view.stage-chat-panel"
-										/>
-									)}
-								</StageSidePanel>
+								/>
 							)}
 						</div>
 					}
@@ -727,7 +583,13 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 								data-flx="channel.channel-view.guild-channel-view.messages"
 							/>
 						}
-						textarea={renderChatArea(isCallSurfaceExpanded)}
+						textarea={
+							<GuildChannelChatArea
+								channel={channel}
+								inputSuppressed={isCallSurfaceExpanded}
+								data-flx="channel.channel-view.guild-channel-view.guild-channel-chat-area"
+							/>
+						}
 						data-flx="channel.channel-view.guild-channel-view.channel-chat-layout"
 					/>
 				}
@@ -796,7 +658,10 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 								data-flx="channel.channel-view.guild-channel-view.thread-composer-area"
 							/>
 						) : (
-							renderChatArea()
+							<GuildChannelChatArea
+								channel={channel}
+								data-flx="channel.channel-view.guild-channel-view.guild-channel-chat-area--2"
+							/>
 						)
 					}
 					data-flx="channel.channel-view.guild-channel-view.channel-chat-layout--2"

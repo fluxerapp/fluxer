@@ -691,6 +691,7 @@ export const Tooltip = observer(
 		}, [beginVisibilityDriver, dismissTooltip, endVisibilityDriver, hasChild, isDisabled, mobileLayout.enabled]);
 		useEffect(() => {
 			if (!tooltipModel.hovered || tooltipModel.dismissed || mobileLayout.enabled) return;
+			if (getTooltipOwnerDocument() !== document) return;
 			const ownerWindow = getTooltipOwnerWindow();
 			const intervalId = ownerWindow.setInterval(() => {
 				if (!targetRef.current?.matches(':hover')) {
@@ -702,6 +703,7 @@ export const Tooltip = observer(
 			};
 		}, [
 			endVisibilityDriver,
+			getTooltipOwnerDocument,
 			getTooltipOwnerWindow,
 			mobileLayout.enabled,
 			tooltipModel.dismissed,
