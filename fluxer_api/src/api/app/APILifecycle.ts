@@ -2,6 +2,7 @@
 
 import {randomUUID} from 'node:crypto';
 import {ensureDeletionQueueState} from '@app/api/app/DeletionQueueStartup';
+import {removeStoredSyntheticUsers} from '@app/api/app/SyntheticUserStartup';
 import {ipBlockExemptEmailCache} from '@app/api/ban/IpBlockExemptEmails';
 import type {APIConfig} from '@app/api/config/APIConfig';
 import {hasDatabaseQueryExecutor, setDatabaseQueryExecutor} from '@app/api/database/CassandraQueryExecution';
@@ -333,6 +334,9 @@ export function createInitializer(
 			} catch (error) {
 				logger.error({error}, 'Search initialisation failed, retrying in the background');
 				scheduleSearchInitRetry(kvClient, logger, 0);
+			}
+			if (config.instance.selfHosted) {
+				await removeStoredSyntheticUsers(getUserRepository(), logger);
 			}
 			if (config.voice.enabled && config.voice.defaultRegion) {
 				const voiceDataInitializer = new VoiceDataInitializer();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ChannelID, GuildID, MessageID, UserID} from '@app/api/BrandedTypes';
+import {isSyntheticUserId} from '@app/api/constants/Core';
 import type {
 	AuthSessionRow,
 	EmailRevertTokenRow,
@@ -92,7 +93,8 @@ export class UserRepository {
 	constructor(kv: IKVProvider = getKVClient()) {
 		this.accountRepo = new UserAccountRepository(kv);
 		const findUnique = this.accountRepo.findUnique.bind(this.accountRepo);
-		this.lookupRepo = new UserLookupRepository(findUnique, new UserEmailOwnershipRepository(findUnique, kv));
+		const findStoredUser = async (userId: UserID) => (isSyntheticUserId(userId) ? null : findUnique(userId));
+		this.lookupRepo = new UserLookupRepository(findStoredUser, new UserEmailOwnershipRepository(findUnique, kv));
 		this.ipAuthorizationRepository = new IpAuthorizationRepository(this.accountRepo);
 	}
 
@@ -134,6 +136,10 @@ export class UserRepository {
 
 	async findUnique(userId: UserID): Promise<User | null> {
 		return this.accountRepo.findUnique(userId);
+	}
+
+	async removeStoredSyntheticUser(userId: UserID): Promise<UserRow | null> {
+		return this.accountRepo.removeStoredSyntheticUser(userId);
 	}
 
 	async findUniqueAssert(userId: UserID): Promise<User> {

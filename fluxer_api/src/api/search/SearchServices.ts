@@ -2,6 +2,7 @@
 
 import type {AdminAuditLog} from '@app/api/admin/AdminRepository';
 import type {ChannelID, GuildID, MessageID, ReportID, UserID} from '@app/api/BrandedTypes';
+import {isSyntheticUserId} from '@app/api/constants/Core';
 import type {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
 import type {Guild} from '@app/api/models/Guild';
 import type {GuildMember} from '@app/api/models/GuildMember';
@@ -176,12 +177,16 @@ export class GuildSearchService
 	}
 }
 
+function isSearchableUser(user: User): boolean {
+	return !isSyntheticUserId(user.id) && !isDeletionComplete(user);
+}
+
 export class UserSearchService
 	extends SearchAdapterServiceBase<UserSearchFilters, SearchableUser, ISearchAdapter<UserSearchFilters, SearchableUser>>
 	implements IUserSearchService
 {
 	async indexUser(user: User): Promise<void> {
-		if (isDeletionComplete(user)) {
+		if (!isSearchableUser(user)) {
 			await this.deleteDocument(user.id.toString());
 			return;
 		}
@@ -189,13 +194,13 @@ export class UserSearchService
 	}
 
 	async indexUsers(users: Array<User>): Promise<void> {
-		const listed = users.filter((user) => !isDeletionComplete(user));
+		const listed = users.filter(isSearchableUser);
 		if (listed.length === 0) return;
 		await this.indexDocuments(listed.map(convertToSearchableUser));
 	}
 
 	async updateUser(user: User): Promise<void> {
-		if (isDeletionComplete(user)) {
+		if (!isSearchableUser(user)) {
 			await this.deleteDocument(user.id.toString());
 			return;
 		}

@@ -2,7 +2,7 @@
 
 import type {UserID} from '@app/api/BrandedTypes';
 import {Db, type DbOp} from '@app/api/database/CassandraTypes';
-import type {UserRow} from '@app/api/database/types/UserTypes';
+import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
 import {Logger} from '@app/api/Logger';
 import {User} from '@app/api/models/User';
 import {
@@ -74,6 +74,15 @@ export class UserAccountRepository {
 
 	async listUsers(userIds: Array<UserID>): Promise<Array<User>> {
 		return this.dataRepo.listUsers(userIds);
+	}
+
+	async removeStoredSyntheticUser(userId: UserID): Promise<UserRow | null> {
+		const row = await this.dataRepo.removeStoredSyntheticRow(userId);
+		if (!row) return null;
+		await this.indexRepo.syncIndices({...EMPTY_USER_ROW, user_id: userId}, row);
+		if (row.email) await this.emailOwnershipRepo.releaseEmail(row.email, userId);
+		this.searchRepo.updateUser(new User(row));
+		return row;
 	}
 
 	async upsert(data: UserRow, oldData?: UserRow | null): Promise<User> {
