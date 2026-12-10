@@ -135,12 +135,12 @@ export class OAuth2TokenRepository {
 	}
 
 	async createRefreshToken(data: OAuth2RefreshTokenRow): Promise<OAuth2RefreshToken> {
-		await upsertOne(
-			OAuth2RefreshTokensByUser.insertWithTtl({user_id: data.user_id, token_: data.token_}, REFRESH_TOKEN_TTL_SECONDS),
-		);
 		if (!(await executeConditional(OAuth2RefreshTokens.insertIfNotExistsWithTtl(data, REFRESH_TOKEN_TTL_SECONDS)))) {
 			throw new Error('OAuth2 refresh token already exists');
 		}
+		await upsertOne(
+			OAuth2RefreshTokensByUser.insertWithTtl({user_id: data.user_id, token_: data.token_}, REFRESH_TOKEN_TTL_SECONDS),
+		);
 		return new OAuth2RefreshToken(data);
 	}
 
