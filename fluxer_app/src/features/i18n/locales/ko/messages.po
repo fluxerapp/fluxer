@@ -27309,7 +27309,7 @@ msgid "Open on {instanceName}"
 msgstr "{instanceName}에서 열기"
 
 #. Button in the Operator Pass checkout dialog while the app waits for the payment. It opens the same payment page again in the web browser.
-#: src/features/premium/components/operator_pass/checkout/CheckoutWaitingStage.tsx
+#: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Open payment page again"
 msgstr "결제 페이지 다시 열기"
 
@@ -36524,7 +36524,7 @@ msgstr "최소화하여 시작"
 #: src/features/moderation/components/report/ReportStepEmail.tsx
 #: src/features/moderation/components/report/ReportStepReason.tsx
 #: src/features/moderation/components/report/ReportStepVerification.tsx
-#: src/features/premium/components/operator_pass/checkout/CheckoutWaitingStage.tsx
+#: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Start over"
 msgstr "다시 시작"
 
