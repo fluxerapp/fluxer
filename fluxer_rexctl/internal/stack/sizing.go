@@ -74,7 +74,7 @@ func Sizing(hw Hardware, memory bool, fixed map[string]string) map[string]string
 	if kv {
 		clients += (1 + workers) * (num(KVPoolVar, 25) + 1)
 	}
-	setInt(out, "FLUXER_POSTGRES_SERVER_MAX_CONNECTIONS", clients+10)
+	setInt(out, "FLUXER_POSTGRES_SERVER_MAX_CONNECTIONS", clients+SpareConnections)
 	setInt(out, "FLUXER_POSTGRES_AUTOVACUUM_MAX_WORKERS", clamp(c, 1, 3))
 	gather := 0
 	if c > 2 {
@@ -156,6 +156,7 @@ const (
 	KVPoolVar            = "FLUXER_KV_POSTGRES_MAX_CONNECTIONS"
 	KVMaxBytesVar        = "FLUXER_KV_POSTGRES_MAX_BYTES"
 	kvRowOverhead        = 4
+	SpareConnections     = 10
 )
 
 func kvPostgres(fixed map[string]string) bool {
