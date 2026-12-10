@@ -810,6 +810,9 @@ func (t *containerTarget) Preflight(ctx context.Context, chosen map[string]strin
 	if err := t.preflight(ctx, chosen); err != nil {
 		return err
 	}
+	if err := t.checkSpace(ctx); err != nil {
+		return err
+	}
 	if t.compose {
 		if err := handOverRefusal(t.inst); err != nil {
 			return err

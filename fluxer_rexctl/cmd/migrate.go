@@ -972,15 +972,9 @@ func runCleanUp(ctx context.Context, app *App, inst *instance.Instance, confirm 
 	if err != nil {
 		return err
 	}
-	list, err := backup.List(inst.BackupDir())
+	newest, err := newestFullBackup(inst)
 	if err != nil {
 		return err
-	}
-	var newest time.Time
-	for _, b := range list {
-		if b.CreatedAt.After(newest) && !b.WithoutUploads() && !b.Partial() {
-			newest = b.CreatedAt
-		}
 	}
 	old := migrate.OldDataOf(st, newest)
 	if len(old) == 0 {
@@ -988,6 +982,20 @@ func runCleanUp(ctx context.Context, app *App, inst *instance.Instance, confirm 
 		return nil
 	}
 	return app.Locked(ctx, inst, func() error { return cleanUpOld(ctx, app, inst, &st, old, newest, confirm) })
+}
+
+func newestFullBackup(inst *instance.Instance) (time.Time, error) {
+	list, err := backup.List(inst.BackupDir())
+	if err != nil {
+		return time.Time{}, err
+	}
+	var newest time.Time
+	for _, b := range list {
+		if b.CreatedAt.After(newest) && !b.WithoutUploads() && !b.Partial() {
+			newest = b.CreatedAt
+		}
+	}
+	return newest, nil
 }
 
 func cleanUpOld(ctx context.Context, app *App, inst *instance.Instance, st *migrate.State, old []migrate.OldData, newest time.Time, confirm string) error {
