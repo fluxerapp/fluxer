@@ -21651,6 +21651,11 @@ msgstr "Lompat ke sebutan terbaru di akun lain"
 msgid "Jump to the oldest unread message"
 msgstr "Lompat ke pesan terlama yang belum dibaca"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "Lompat ke postingan asli"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "Gabung saja (pertahankan koneksi lain)"

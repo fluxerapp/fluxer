@@ -21645,6 +21645,11 @@ msgstr "Pumunta sa pinakabagong mention sa ibang account"
 msgid "Jump to the oldest unread message"
 msgstr "Pumunta sa pinakalumang hindi pa nababasang mensahe"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "Pumunta sa orihinal na post"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "Sumali lang (panatilihin ang ibang koneksyon)"

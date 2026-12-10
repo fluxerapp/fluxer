@@ -412,3 +412,7 @@ export const POST_LINK_COPIED_DESCRIPTOR = msg({
 	message: 'Post link copied',
 	comment: 'Toast after the forum post link was copied.',
 });
+export const JUMP_TO_ORIGINAL_POST_DESCRIPTOR = msg({
+	message: 'Jump to the original post',
+	comment: 'Button in the header of an open forum post that scrolls to the first message of the post.',
+});

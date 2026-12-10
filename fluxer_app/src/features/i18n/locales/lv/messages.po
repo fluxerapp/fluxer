@@ -21645,6 +21645,11 @@ msgstr "Pāriet uz jaunāko pieminējumu citā kontā"
 msgid "Jump to the oldest unread message"
 msgstr "Pāriet uz vecāko nelasīto ziņu"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "Pāriet uz sākotnējo ierakstu"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "Tikai pievienoties (saglabāt citus savienojumus)"

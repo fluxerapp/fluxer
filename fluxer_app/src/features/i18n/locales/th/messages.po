@@ -21651,6 +21651,11 @@ msgstr "ไปยังการกล่าวถึงล่าสุดใน
 msgid "Jump to the oldest unread message"
 msgstr "ข้ามไปยังข้อความที่ยังไม่ได้อ่านเก่าสุด"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "ไปยังโพสต์ต้นฉบับ"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "เข้าร่วมเลย (คงการเชื่อมต่ออื่นไว้)"

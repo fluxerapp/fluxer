@@ -21645,6 +21645,11 @@ msgstr "Vés a la menció més recent d'un altre compte"
 msgid "Jump to the oldest unread message"
 msgstr "Vés al missatge no llegit més antic"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "Vés a la publicació original"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "Només uneix-te (mantén les altres connexions)"

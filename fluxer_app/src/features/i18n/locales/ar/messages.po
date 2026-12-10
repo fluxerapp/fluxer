@@ -21651,6 +21651,11 @@ msgstr "الانتقال إلى أحدث إشارة في حساب آخر"
 msgid "Jump to the oldest unread message"
 msgstr "الانتقال إلى أقدم رسالة غير مقروءة"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "الانتقال إلى المنشور الأصلي"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "انضمام فقط (مع الاحتفاظ بالاتصالات الأخرى)"

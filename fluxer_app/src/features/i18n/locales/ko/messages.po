@@ -21651,6 +21651,11 @@ msgstr "다른 계정의 최신 멘션으로 이동"
 msgid "Jump to the oldest unread message"
 msgstr "가장 오래된 읽지 않은 메시지로 이동"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "원래 게시물로 이동"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "참여하기(다른 연결 유지)"
