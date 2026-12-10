@@ -215,6 +215,7 @@ export const CreateGiftLinksRequest = z
 			.describe(
 				'How many links to make, from 1 to 99. Required with a gift length. With codes it defaults to the number of codes.',
 			),
+		recipient_user_id: SnowflakeType.nullish().describe('The only user who can claim each gift'),
 		guild_id: SnowflakeType.nullish().describe('The community whose members can claim each gift'),
 		non_premium_only: z.boolean().nullish().describe('Whether people who already have premium are refused'),
 		expires_in: GiftLinkExpiresInSchema.nullish().describe(
@@ -246,6 +247,13 @@ export const CreateGiftLinksRequest = z
 		}
 		if (value.codes !== undefined && value.count !== undefined && value.count > value.codes.length) {
 			ctx.addIssue({code: 'custom', message: ValidationErrorCodes.INVALID_FORMAT, path: ['count']});
+		}
+		if (value.recipient_user_id != null && value.guild_id != null) {
+			ctx.addIssue({
+				code: 'custom',
+				message: ValidationErrorCodes.GIFT_RECIPIENT_AND_COMMUNITY_EXCLUSIVE,
+				path: ['guild_id'],
+			});
 		}
 	});
 

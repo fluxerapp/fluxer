@@ -772,6 +772,10 @@ export function reserveSend(channelId: string, nonce: string): boolean {
 	return MessageQueue.reserveLocalSend(channelId, nonce);
 }
 
+export function localSendWaitMs(channelId: string): number {
+	return MessageQueue.localSendWaitMs(channelId);
+}
+
 function showDeleteFailureModal(error: unknown, messageId: string): void {
 	if (error instanceof HttpError) {
 		const {status} = error;

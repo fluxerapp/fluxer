@@ -493,7 +493,7 @@ export function StripeController(app: HonoApp) {
 			operationId: 'create_user_gift_links',
 			summary: 'Create gift links in bulk',
 			description:
-				'Makes links for up to 99 of your gifts that are ready to send, with the same claim rules and link expiry for each. A bulk send can be for members of one community or anyone with the link,, and it can refuse people who already have premium. It is never for one person, so recipient_user_id is refused. Pick the gifts by length (duration_type, duration_quantity and count, oldest first) or by ID (codes). Gifts that were sent, redeemed or are being changed at the same moment are left out, so the response can have fewer gifts than requested. Send an idempotency_key to make a retry return the same gifts.',
+				'Makes links for up to 99 of your gifts that are ready to send, with the same claim rules and link expiry for each. A bulk send can be for one user (recipient_user_id), for members of one community (guild_id) or for anyone with the link, and it can refuse people who already have premium. Pick the gifts by length (duration_type, duration_quantity and count, oldest first) or by ID (codes). Gifts that were sent, redeemed or are being changed at the same moment are left out, so the response can have fewer gifts than requested. Send an idempotency_key to make a retry return the same gifts.',
 			responseSchema: CreateGiftLinksResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -511,6 +511,7 @@ export function StripeController(app: HonoApp) {
 				codes: body.codes ?? null,
 				count: body.count ?? body.codes?.length ?? 0,
 				rules: {
+					recipientUserId: body.recipient_user_id == null ? null : createUserID(body.recipient_user_id),
 					guildId: body.guild_id == null ? null : createGuildID(body.guild_id),
 					nonPremiumOnly: body.non_premium_only ?? false,
 				},
