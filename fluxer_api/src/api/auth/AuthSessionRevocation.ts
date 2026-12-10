@@ -1,5 +1,6 @@
 import type {UserID} from '@app/api/BrandedTypes';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
+import {getAdminApiKeyService, getOAuth2TokenRepository} from '@app/api/middleware/ServiceSingletons';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {runAllInOrder} from '@app/api/utils/ConcurrencyUtils';
 
@@ -11,6 +12,18 @@ interface SessionRevocationDependencies {
 interface SessionRevocationTarget {
 	sessionIdHash: Buffer;
 	encodedIdHash: string;
+}
+
+export async function revokeAppGrants(userId: UserID): Promise<void> {
+	const oauth2Tokens = getOAuth2TokenRepository();
+	await runAllInOrder(
+		[
+			() => oauth2Tokens.deleteAllRefreshTokensForUser(userId),
+			() => oauth2Tokens.deleteAllAccessTokensForUser(userId),
+			() => getAdminApiKeyService().revokeAllKeysForUser(userId),
+		],
+		'Failed to revoke app grants',
+	);
 }
 
 export async function revokeAuthSessions(

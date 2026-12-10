@@ -119,6 +119,13 @@ export class OAuth2TokenRepository {
 		return new OAuth2AccessToken(row);
 	}
 
+	async deleteAccessToken(token: string, userId: UserID): Promise<void> {
+		const batch = new BatchBuilder();
+		batch.addPrepared(OAuth2AccessTokens.deleteByPk({token_: token}));
+		batch.addPrepared(OAuth2AccessTokensByUser.deleteByPk({user_id: userId, token_: token}));
+		await batch.execute();
+	}
+
 	async deleteAllAccessTokensForUser(userId: UserID): Promise<void> {
 		const tokens = await fetchMany<OAuth2AccessTokenByUserRow>(SELECT_ACCESS_TOKENS_BY_USER, {
 			user_id: userId,
