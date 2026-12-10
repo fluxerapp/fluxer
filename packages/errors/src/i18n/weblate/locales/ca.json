@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "No s'ha pogut suprimir el recurs. Torna-ho a provar.",
 	"admin_and_system.email_delivery_requires_email_identity": "L'enviament de correus només funciona quan la gent inicia la sessió amb una adreça electrònica.",
 	"admin_and_system.enforcement_account_closed": "Aquest compte està tancat i no es pot suspendre.",
+	"admin_and_system.enforcement_automation_not_allowed": "Les decisions automàtiques només poden ser tancaments o límits de funcions.",
 	"admin_and_system.enforcement_confirmations_required": "Confirma que les proves s'han conservat i que s'ha presentat qualsevol informe obligatori.",
 	"admin_and_system.enforcement_decision_ended": "Aquesta decisió ja ha acabat.",
 	"admin_and_system.enforcement_decision_owns_state": "Aquesta restricció depèn d'una decisió d'aplicació de normes. Finalitza la decisió.",

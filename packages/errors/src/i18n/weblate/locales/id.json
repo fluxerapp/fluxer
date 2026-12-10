@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Tidak dapat menghapus sumber daya. Coba lagi.",
 	"admin_and_system.email_delivery_requires_email_identity": "Pengiriman email hanya berfungsi jika orang masuk dengan email.",
 	"admin_and_system.enforcement_account_closed": "Akun ini sudah ditutup, jadi tidak bisa ditangguhkan.",
+	"admin_and_system.enforcement_automation_not_allowed": "Keputusan otomatis hanya bisa berupa penutupan atau pembatasan fitur.",
 	"admin_and_system.enforcement_confirmations_required": "Konfirmasikan bahwa bukti sudah disimpan dan setiap laporan yang diwajibkan sudah diajukan.",
 	"admin_and_system.enforcement_decision_ended": "Keputusan ini sudah berakhir.",
 	"admin_and_system.enforcement_decision_owns_state": "Pembatasan ini dikendalikan oleh keputusan penegakan. Akhiri keputusan tersebut sebagai gantinya.",

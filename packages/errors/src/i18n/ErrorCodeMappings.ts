@@ -672,6 +672,7 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.ENFORCEMENT_DECISION_REPLACED]: 'admin_and_system.enforcement_decision_replaced',
 	[APIErrorCodes.ENFORCEMENT_DELETION_STARTED]: 'admin_and_system.enforcement_deletion_started',
 	[APIErrorCodes.UNKNOWN_ENFORCEMENT_DECISION]: 'moderation_and_reports.unknown_enforcement_decision',
+	[ValidationErrorCodes.ENFORCEMENT_AUTOMATION_NOT_ALLOWED]: 'admin_and_system.enforcement_automation_not_allowed',
 	[ValidationErrorCodes.ENFORCEMENT_CONFIRMATIONS_REQUIRED]: 'admin_and_system.enforcement_confirmations_required',
 	[ValidationErrorCodes.ENFORCEMENT_EVIDENCE_DM_UNREPORTED]: 'admin_and_system.enforcement_evidence_dm_unreported',
 	[ValidationErrorCodes.ENFORCEMENT_EVIDENCE_NOT_ALLOWED]: 'admin_and_system.enforcement_evidence_not_allowed',

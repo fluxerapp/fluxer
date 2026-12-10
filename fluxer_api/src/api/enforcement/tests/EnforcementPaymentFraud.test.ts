@@ -154,7 +154,7 @@ describe('Enforcement for payment fraud signals', () => {
 		});
 		expect(decision.notes[0]?.body).toContain('Stripe early fraud warning');
 		expect(decision.notice_text).toContain(
-			'Our automated tools applied this temporary limit, and a person on our team is reviewing it.',
+			'Our payment protection limited your account, and a person on our team is reviewing it.',
 		);
 		expect(decision.notice_text).toContain('A payment on your account on ');
 		expect(decision.notice_text).not.toContain('fraud');
@@ -177,6 +177,29 @@ describe('Enforcement for payment fraud signals', () => {
 			(decision) => decision.kind === 'feature_limit',
 		);
 		expect(limits.map((decision) => decision.status)).toEqual(['active']);
+	});
+
+	test('an automated closure joins the review queue and leaves the automated limit in it', async () => {
+		const target = await createTestAccount(harness);
+		await purchase(target, 'pi_queue_automated_closure');
+		await fraudWarning('pi_queue_automated_closure');
+		const closureId = await close(harness, staff, target.userId, decisionBody({automation: 'automated'}));
+		expect((await reviewQueue()).map((queued) => queued.kind).sort()).toEqual(['closure', 'feature_limit']);
+		await endDecision(harness, staff, closureId, 'reversed').expect(HTTP_STATUS.OK).execute();
+		expect((await reviewQueue()).map((queued) => queued.kind)).toEqual(['feature_limit']);
+	});
+
+	test('a person changing the reason of an automated closure takes it out of the review queue', async () => {
+		const target = await createTestAccount(harness);
+		const closureId = await close(harness, staff, target.userId, decisionBody({automation: 'automated'}));
+		expect((await reviewQueue()).map((queued) => queued.decision_id)).toEqual([closureId]);
+		await createBuilder(harness, staff.token)
+			.post(`/admin/enforcement-decisions/${closureId}/supersede`)
+			.header('X-Audit-Log-Reason', 'Checked the account')
+			.body({decision: decisionBody({reason_code: DeletionReasons.BAN_EVASION, automation: 'flagged'})})
+			.expect(HTTP_STATUS.OK)
+			.execute();
+		expect(await reviewQueue()).toEqual([]);
 	});
 
 	test('a person ending the limit clears the flag and the review queue', async () => {

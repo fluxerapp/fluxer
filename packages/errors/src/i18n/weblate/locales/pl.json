@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Nie udało się usunąć zasobu. Spróbuj jeszcze raz.",
 	"admin_and_system.email_delivery_requires_email_identity": "Wysyłanie e-maili działa tylko wtedy, gdy ludzie logują się adresem e-mail.",
 	"admin_and_system.enforcement_account_closed": "To konto jest zamknięte, więc nie można go zawiesić.",
+	"admin_and_system.enforcement_automation_not_allowed": "Decyzje automatyczne mogą dotyczyć tylko zamknięć kont lub ograniczeń funkcji.",
 	"admin_and_system.enforcement_confirmations_required": "Potwierdź, że dowody zostały zabezpieczone, a wszystkie wymagane zgłoszenia zostały złożone.",
 	"admin_and_system.enforcement_decision_ended": "Ta decyzja już przestała obowiązywać.",
 	"admin_and_system.enforcement_decision_owns_state": "To ograniczenie wynika z decyzji moderacyjnej. Zamiast tego zakończ decyzję.",

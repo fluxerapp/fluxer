@@ -157,6 +157,7 @@ const UNDOABLE_KINDS: ReadonlySet<EnforcementKind> = new Set(['suspension', 'clo
 const REVIEWING_KINDS: ReadonlySet<EnforcementKind> = new Set(['warning', 'suspension', 'closure']);
 const CONFIRMATIONS = ['evidence_preserved', 'reports_filed_or_not_required'] as const;
 const RESTRICTING_KINDS: ReadonlySet<EnforcementKind> = new Set(['suspension', 'closure', 'feature_limit']);
+const AUTOMATED_KINDS: ReadonlySet<EnforcementKind> = new Set(['closure', 'feature_limit']);
 
 function kindAcls(decision: EnforcementDecisionRow): Array<string> {
 	switch (decision.kind) {
@@ -333,7 +334,7 @@ export class EnforcementDecisionService {
 				actor.adminUserId,
 			);
 		}
-		if (subject.type === 'user' && REVIEWING_KINDS.has(kind)) {
+		if (subject.type === 'user' && REVIEWING_KINDS.has(kind) && input.automation !== 'automated') {
 			await this.clearReviewQueueFor(subject.user.id);
 		}
 		if (params.removeEvidence) {
@@ -502,6 +503,12 @@ export class EnforcementDecisionService {
 		if (previous.kind === 'closure' && user.deletionStartedAt) {
 			throw new EnforcementDeletionStartedError();
 		}
+		if (input.automation === 'automated') {
+			throw InputValidationError.fromCode(
+				'decision.automation',
+				ValidationErrorCodes.ENFORCEMENT_AUTOMATION_NOT_ALLOWED,
+			);
+		}
 		const params: RecordDecisionParams = {
 			subject: {type: 'user', user},
 			kind: previous.kind,
@@ -552,6 +559,9 @@ export class EnforcementDecisionService {
 				);
 			},
 		);
+		if (previous.automation === 'automated') {
+			await this.deps.repository.removeFromReviewQueue([previous.decision_id]);
+		}
 		if (
 			previous.kind === 'closure' &&
 			user.email &&
@@ -1030,6 +1040,12 @@ export class EnforcementDecisionService {
 			(removal?.type === 'all_messages' && reason.handling === 'restricted')
 		) {
 			throw InputValidationError.fromCode('decision.reason_code', ValidationErrorCodes.ENFORCEMENT_KIND_NOT_ALLOWED);
+		}
+		if (input.automation === 'automated' && !AUTOMATED_KINDS.has(kind)) {
+			throw InputValidationError.fromCode(
+				'decision.automation',
+				ValidationErrorCodes.ENFORCEMENT_AUTOMATION_NOT_ALLOWED,
+			);
 		}
 		if (kind === 'feature_limit' && (!limit || !isEnforcementLimitAllowed(input.reason_code, limit))) {
 			throw InputValidationError.fromCode('limit', ValidationErrorCodes.ENFORCEMENT_LIMIT_NOT_ALLOWED);

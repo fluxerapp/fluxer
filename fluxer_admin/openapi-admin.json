@@ -22371,8 +22371,8 @@
 					},
 					"automation": {
 						"type": "string",
-						"enum": ["none", "flagged"],
-						"description": "Whether automated tools flagged this before a person on the team decided"
+						"enum": ["none", "flagged", "automated"],
+						"description": "Whether automated tools flagged this before a person on the team decided, or decided it on their own. Automated is accepted for new closures and feature limits only, and puts the decision in the review queue"
 					},
 					"report_ids": {
 						"description": "Reports about the subject that this decision resolves. Required when the source is a report",

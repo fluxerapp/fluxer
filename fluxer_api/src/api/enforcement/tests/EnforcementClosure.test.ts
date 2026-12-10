@@ -226,6 +226,17 @@ describe('Enforcement closures', () => {
 			expect(await emailsTo(harness, target, 'enforcement_ended')).toEqual([]);
 		});
 
+		test('automated tools can close an account, and the notice says so', async () => {
+			const target = await createTestAccount(harness);
+			const decisionId = await close(harness, staff, target.userId, decisionBody({automation: 'automated'}));
+			const decision = await getDecision(harness, staff, decisionId);
+			expect(decision).toMatchObject({kind: 'closure', automation: 'automated', status: 'active'});
+			expect(decision.notice_text).toContain(
+				'Our spam protection closed this account, and a person on our team is reviewing it.',
+			);
+			expect(decision.notice_text).not.toContain('temporary limit');
+		});
+
 		test('restricted reasons cannot close an account', async () => {
 			const target = await createTestAccount(harness);
 			await closeRequest(harness, staff, target.userId, {

@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Não foi possível excluir o recurso. Tente novamente.",
 	"admin_and_system.email_delivery_requires_email_identity": "O envio de e-mails só funciona quando as pessoas entram com um e-mail.",
 	"admin_and_system.enforcement_account_closed": "Esta conta está encerrada, então não pode ser suspensa.",
+	"admin_and_system.enforcement_automation_not_allowed": "Decisões automáticas só podem ser encerramentos ou limites de recursos.",
 	"admin_and_system.enforcement_confirmations_required": "Confirme que as provas foram preservadas e que qualquer comunicação obrigatória foi feita.",
 	"admin_and_system.enforcement_decision_ended": "Esta decisão já terminou.",
 	"admin_and_system.enforcement_decision_owns_state": "Uma decisão de moderação controla esta restrição. Encerre essa decisão.",

@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Hindi namin ma-delete ang resource. Pakisubukan ulit.",
 	"admin_and_system.email_delivery_requires_email_identity": "Gumagana lang ang pagpapadala ng email kapag nagsa-sign in ang mga tao gamit ang email.",
 	"admin_and_system.enforcement_account_closed": "Sarado na ang account na ito, kaya hindi na ito masususpinde.",
+	"admin_and_system.enforcement_automation_not_allowed": "Mga pagsasara o limit sa feature lang ang puwedeng maging automated na desisyon.",
 	"admin_and_system.enforcement_confirmations_required": "Kumpirmahin na naka-preserve ang ebidensya at na naisampa na ang anumang kinakailangang ulat.",
 	"admin_and_system.enforcement_decision_ended": "Natapos na ang desisyong ito.",
 	"admin_and_system.enforcement_decision_owns_state": "May enforcement decision na may hawak sa restriksyong ito. Tapusin na lang ang desisyon.",

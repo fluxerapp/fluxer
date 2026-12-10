@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "আমরা রিসোর্সটি মুছে ফেলতে পারিনি। আবার চেষ্টা করুন।",
 	"admin_and_system.email_delivery_requires_email_identity": "ইমেইল পাঠানো তখনই কাজ করে, যখন সবাই ইমেইল দিয়ে সাইন ইন করেন।",
 	"admin_and_system.enforcement_account_closed": "এই অ্যাকাউন্টটি বন্ধ করা হয়েছে, তাই এটি স্থগিত করা যাবে না।",
+	"admin_and_system.enforcement_automation_not_allowed": "স্বয়ংক্রিয় সিদ্ধান্ত শুধু অ্যাকাউন্ট বন্ধ করা বা ফিচারের সীমা হতে পারে।",
 	"admin_and_system.enforcement_confirmations_required": "নিশ্চিত করুন যে প্রমাণ সংরক্ষণ করা হয়েছে এবং দরকারি সব রিপোর্ট জমা দেওয়া হয়েছে।",
 	"admin_and_system.enforcement_decision_ended": "এই সিদ্ধান্তের মেয়াদ আগেই শেষ হয়েছে।",
 	"admin_and_system.enforcement_decision_owns_state": "এই বিধিনিষেধটি একটি এনফোর্সমেন্ট সিদ্ধান্তের অধীনে আছে। এর বদলে সিদ্ধান্তটি শেষ করুন।",

@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Не вдалося видалити ресурс. Спробуйте ще раз.",
 	"admin_and_system.email_delivery_requires_email_identity": "Надсилання листів працює, лише коли люди входять за адресою електронної пошти.",
 	"admin_and_system.enforcement_account_closed": "Цей обліковий запис закрито, тому його не можна призупинити.",
+	"admin_and_system.enforcement_automation_not_allowed": "Автоматизованими рішеннями можуть бути лише закриття облікових записів або обмеження функцій.",
 	"admin_and_system.enforcement_confirmations_required": "Підтвердьте, що докази збережено і всі обов'язкові повідомлення подано.",
 	"admin_and_system.enforcement_decision_ended": "Це рішення вже припинило дію.",
 	"admin_and_system.enforcement_decision_owns_state": "Це обмеження встановлено рішенням про застосування заходів. Завершіть рішення.",

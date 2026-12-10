@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "ไม่สามารถลบทรัพยากรได้ โปรดลองอีกครั้ง",
 	"admin_and_system.email_delivery_requires_email_identity": "การส่งอีเมลใช้ได้เฉพาะเมื่อผู้ใช้ลงชื่อเข้าใช้ด้วยอีเมล",
 	"admin_and_system.enforcement_account_closed": "บัญชีนี้ถูกปิดแล้ว จึงไม่สามารถระงับได้",
+	"admin_and_system.enforcement_automation_not_allowed": "การตัดสินแบบอัตโนมัติทำได้เฉพาะการปิดบัญชีหรือการจำกัดฟีเจอร์เท่านั้น",
 	"admin_and_system.enforcement_confirmations_required": "โปรดยืนยันว่าได้เก็บรักษาหลักฐานไว้แล้ว และได้ยื่นรายงานที่จำเป็นทั้งหมดแล้ว",
 	"admin_and_system.enforcement_decision_ended": "คำตัดสินนี้สิ้นสุดไปแล้ว",
 	"admin_and_system.enforcement_decision_owns_state": "ข้อจำกัดนี้เป็นของคำตัดสินการบังคับใช้ โปรดสิ้นสุดคำตัดสินแทน",

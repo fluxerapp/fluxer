@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "לא הצלחנו למחוק את המשאב. יש לנסות שוב.",
 	"admin_and_system.email_delivery_requires_email_identity": "שליחת אימיילים עובדת רק כשאנשים מתחברים עם כתובת אימייל.",
 	"admin_and_system.enforcement_account_closed": "החשבון הזה סגור, ולכן אי אפשר להשעות אותו.",
+	"admin_and_system.enforcement_automation_not_allowed": "החלטות אוטומטיות יכולות להיות רק סגירות או הגבלות על תכונות.",
 	"admin_and_system.enforcement_confirmations_required": "יש לאשר שהראיות נשמרו ושכל דיווח נדרש הוגש.",
 	"admin_and_system.enforcement_decision_ended": "ההחלטה הזו כבר הסתיימה.",
 	"admin_and_system.enforcement_decision_owns_state": "ההגבלה הזו שייכת להחלטת אכיפה. יש לסיים את ההחלטה במקום זאת.",

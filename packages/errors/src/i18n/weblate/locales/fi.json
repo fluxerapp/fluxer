@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Resurssia ei voitu poistaa. Yritä uudelleen.",
 	"admin_and_system.email_delivery_requires_email_identity": "Sähköpostien lähetys toimii vain, kun ihmiset kirjautuvat sähköpostiosoitteella.",
 	"admin_and_system.enforcement_account_closed": "Tämä tili on suljettu, joten sitä ei voi jäädyttää.",
+	"admin_and_system.enforcement_automation_not_allowed": "Automaattiset päätökset voivat olla vain sulkemisia tai ominaisuusrajoituksia.",
 	"admin_and_system.enforcement_confirmations_required": "Vahvista, että todisteet on säilytetty ja että mahdollinen vaadittu ilmoitus on tehty.",
 	"admin_and_system.enforcement_decision_ended": "Tämä päätös on jo päättynyt.",
 	"admin_and_system.enforcement_decision_owns_state": "Tämä rajoitus kuuluu valvontapäätökseen. Lopeta sen sijaan päätöksen voimassaolo.",

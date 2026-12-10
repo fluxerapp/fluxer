@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "リソースを削除できませんでした。もう一度お試しください。",
 	"admin_and_system.email_delivery_requires_email_identity": "メール送信は、メールアドレスでサインインする場合にのみ使えます。",
 	"admin_and_system.enforcement_account_closed": "このアカウントは閉鎖済みのため、一時停止できません。",
+	"admin_and_system.enforcement_automation_not_allowed": "自動化された決定にできるのは、閉鎖または機能の制限のみです。",
 	"admin_and_system.enforcement_confirmations_required": "証拠が保全されていること、および必要な報告が提出済みであることを確認してください。",
 	"admin_and_system.enforcement_decision_ended": "この決定はすでに終了しています。",
 	"admin_and_system.enforcement_decision_owns_state": "この制限は措置決定によって管理されています。代わりに決定を終了してください。",

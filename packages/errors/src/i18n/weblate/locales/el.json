@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Δεν μπορέσαμε να διαγράψουμε τον πόρο. Δοκιμάστε ξανά.",
 	"admin_and_system.email_delivery_requires_email_identity": "Η αποστολή email λειτουργεί μόνο όταν οι χρήστες συνδέονται με email.",
 	"admin_and_system.enforcement_account_closed": "Αυτός ο λογαριασμός έχει κλείσει, οπότε δεν μπορεί να τεθεί σε αναστολή.",
+	"admin_and_system.enforcement_automation_not_allowed": "Οι αυτοματοποιημένες αποφάσεις μπορούν να είναι μόνο κλεισίματα ή περιορισμοί λειτουργιών.",
 	"admin_and_system.enforcement_confirmations_required": "Επιβεβαιώστε ότι τα αποδεικτικά στοιχεία έχουν διατηρηθεί και ότι έχει υποβληθεί κάθε απαιτούμενη αναφορά.",
 	"admin_and_system.enforcement_decision_ended": "Αυτή η απόφαση έχει ήδη λήξει.",
 	"admin_and_system.enforcement_decision_owns_state": "Αυτός ο περιορισμός ανήκει σε απόφαση επιβολής κανόνων. Τερματίστε αντί γι' αυτό την απόφαση.",

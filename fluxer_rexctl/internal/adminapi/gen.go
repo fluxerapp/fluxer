@@ -803,13 +803,16 @@ func (e EmailDeliveryStateSchema) Valid() bool {
 
 // Defines values for EnforcementDecisionInputAutomation.
 const (
-	EnforcementDecisionInputAutomationFlagged EnforcementDecisionInputAutomation = "flagged"
-	EnforcementDecisionInputAutomationNone    EnforcementDecisionInputAutomation = "none"
+	EnforcementDecisionInputAutomationAutomated EnforcementDecisionInputAutomation = "automated"
+	EnforcementDecisionInputAutomationFlagged   EnforcementDecisionInputAutomation = "flagged"
+	EnforcementDecisionInputAutomationNone      EnforcementDecisionInputAutomation = "none"
 )
 
 // Valid indicates whether the value is a known member of the EnforcementDecisionInputAutomation enum.
 func (e EnforcementDecisionInputAutomation) Valid() bool {
 	switch e {
+	case EnforcementDecisionInputAutomationAutomated:
+		return true
 	case EnforcementDecisionInputAutomationFlagged:
 		return true
 	case EnforcementDecisionInputAutomationNone:
@@ -2290,7 +2293,7 @@ type EmailType = string
 
 // EnforcementDecisionInput Why the restriction is applied. The X-Audit-Log-Reason header is required and becomes the first note
 type EnforcementDecisionInput struct {
-	// Automation Whether automated tools flagged this before a person on the team decided
+	// Automation Whether automated tools flagged this before a person on the team decided, or decided it on their own. Automated is accepted for new closures and feature limits only, and puts the decision in the review queue
 	Automation EnforcementDecisionInputAutomation `json:"automation"`
 
 	// Confirmations Required for child safety and violent extremism decisions
@@ -2316,7 +2319,7 @@ type EnforcementDecisionInput struct {
 	Statement *string `json:"statement,omitempty"`
 }
 
-// EnforcementDecisionInputAutomation Whether automated tools flagged this before a person on the team decided
+// EnforcementDecisionInputAutomation Whether automated tools flagged this before a person on the team decided, or decided it on their own. Automated is accepted for new closures and feature limits only, and puts the decision in the review queue
 type EnforcementDecisionInputAutomation string
 
 // EnforcementDecisionInputConfirmations defines model for EnforcementDecisionInput.Confirmations.

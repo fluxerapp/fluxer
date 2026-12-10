@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "无法删除资源。请重试。",
 	"admin_and_system.email_delivery_requires_email_identity": "只有在用户使用邮箱登录时，才能发送邮件。",
 	"admin_and_system.enforcement_account_closed": "此账号已关闭，因此无法封禁。",
+	"admin_and_system.enforcement_automation_not_allowed": "自动化决定只能是关闭或功能限制。",
 	"admin_and_system.enforcement_confirmations_required": "请确认证据已保全，且所有必要的报告均已提交。",
 	"admin_and_system.enforcement_decision_ended": "此决定已结束。",
 	"admin_and_system.enforcement_decision_owns_state": "此限制由一项处置决定管理。请改为结束该决定。",

@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Kaynağı silemedik. Lütfen tekrar deneyin.",
 	"admin_and_system.email_delivery_requires_email_identity": "E-posta gönderimi yalnızca kişiler e-postayla giriş yaptığında çalışır.",
 	"admin_and_system.enforcement_account_closed": "Bu hesap kapatıldı, bu nedenle askıya alınamaz.",
+	"admin_and_system.enforcement_automation_not_allowed": "Otomatik kararlar yalnızca kapatma veya özellik kısıtlaması olabilir.",
 	"admin_and_system.enforcement_confirmations_required": "Kanıtların saklandığını ve gerekli tüm bildirimlerin yapıldığını onaylayın.",
 	"admin_and_system.enforcement_decision_ended": "Bu karar zaten sona erdi.",
 	"admin_and_system.enforcement_decision_owns_state": "Bu kısıtlama bir yaptırım kararına bağlı. Bunun yerine kararı sonlandırın.",

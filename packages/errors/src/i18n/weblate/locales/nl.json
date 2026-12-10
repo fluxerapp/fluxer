@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "We konden het item niet verwijderen. Probeer het opnieuw.",
 	"admin_and_system.email_delivery_requires_email_identity": "E-mail versturen werkt alleen als mensen inloggen met een e-mailadres.",
 	"admin_and_system.enforcement_account_closed": "Dit account is gesloten en kan daarom niet worden geschorst.",
+	"admin_and_system.enforcement_automation_not_allowed": "Geautomatiseerde beslissingen kunnen alleen sluitingen of functiebeperkingen zijn.",
 	"admin_and_system.enforcement_confirmations_required": "Bevestig dat het bewijs is bewaard en dat elke verplichte melding is gedaan.",
 	"admin_and_system.enforcement_decision_ended": "Deze beslissing is al beëindigd.",
 	"admin_and_system.enforcement_decision_owns_state": "Deze beperking hoort bij een handhavingsbeslissing. Beëindig in plaats daarvan de beslissing.",

@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Wir konnten die Ressource nicht löschen. Bitte versuche es erneut.",
 	"admin_and_system.email_delivery_requires_email_identity": "Der E-Mail-Versand funktioniert nur, wenn man sich mit einer E-Mail-Adresse anmeldet.",
 	"admin_and_system.enforcement_account_closed": "Dieser Account ist geschlossen und kann daher nicht gesperrt werden.",
+	"admin_and_system.enforcement_automation_not_allowed": "Automatisierte Entscheidungen können nur Schließungen oder Funktionseinschränkungen sein.",
 	"admin_and_system.enforcement_confirmations_required": "Bestätige, dass die Beweise gesichert sind und alle erforderlichen Meldungen eingereicht wurden.",
 	"admin_and_system.enforcement_decision_ended": "Diese Entscheidung ist bereits beendet.",
 	"admin_and_system.enforcement_decision_owns_state": "Diese Einschränkung gehört zu einer Durchsetzungsentscheidung. Beende stattdessen die Entscheidung.",

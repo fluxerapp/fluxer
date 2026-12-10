@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Vi kunne ikke slette ressursen. Prøv igjen.",
 	"admin_and_system.email_delivery_requires_email_identity": "Utsending av e-post fungerer bare når folk logger inn med en e-postadresse.",
 	"admin_and_system.enforcement_account_closed": "Denne kontoen er stengt, så den kan ikke suspenderes.",
+	"admin_and_system.enforcement_automation_not_allowed": "Automatiske avgjørelser kan bare være stenginger eller funksjonsbegrensninger.",
 	"admin_and_system.enforcement_confirmations_required": "Bekreft at bevisene er sikret, og at eventuelle pålagte innrapporteringer er sendt inn.",
 	"admin_and_system.enforcement_decision_ended": "Denne avgjørelsen er allerede avsluttet.",
 	"admin_and_system.enforcement_decision_owns_state": "Denne begrensningen hører til en håndhevingsavgjørelse. Avslutt avgjørelsen i stedet.",

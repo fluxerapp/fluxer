@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Impossible de supprimer la ressource. Réessayez.",
 	"admin_and_system.email_delivery_requires_email_identity": "L’envoi d’e-mails ne fonctionne que si les gens se connectent avec une adresse e-mail.",
 	"admin_and_system.enforcement_account_closed": "Ce compte est fermé, il ne peut donc pas être suspendu.",
+	"admin_and_system.enforcement_automation_not_allowed": "Les décisions automatisées ne peuvent être que des fermetures ou des limitations de fonctionnalités.",
 	"admin_and_system.enforcement_confirmations_required": "Confirmez que les preuves sont conservées et que tout signalement obligatoire a été transmis.",
 	"admin_and_system.enforcement_decision_ended": "Cette décision a déjà pris fin.",
 	"admin_and_system.enforcement_decision_owns_state": "Cette restriction relève d’une décision de modération. Mettez plutôt fin à la décision.",

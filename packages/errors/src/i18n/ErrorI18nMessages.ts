@@ -52,6 +52,7 @@ export const ERROR_I18N_MESSAGES = {
 	'admin_and_system.admin_api_key_not_found': "Admin API key wasn't found.",
 	'admin_and_system.deletion_failed': "We couldn't delete the resource. Please try again.",
 	'admin_and_system.enforcement_account_closed': "This account is closed, so it can't be suspended.",
+	'admin_and_system.enforcement_automation_not_allowed': 'Automated decisions can only be closures or feature limits.',
 	'admin_and_system.enforcement_confirmations_required':
 		'Confirm that the evidence is preserved and that any required report is filed.',
 	'admin_and_system.enforcement_decision_ended': 'This decision has already ended.',
