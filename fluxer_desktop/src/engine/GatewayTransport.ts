@@ -4,7 +4,7 @@ import type {LookupAddress} from 'node:dns';
 import {createRequire} from 'node:module';
 import {isIP, type LookupFunction, type Socket} from 'node:net';
 import {errorMessage} from '@electron/common/ErrorMessage';
-import {Agent, type buildConnector, Client, type Dispatcher, Pool, ProxyAgent, WebSocket} from 'undici';
+import {Agent, buildConnector, Client, type Dispatcher, Pool, ProxyAgent, Socks5ProxyAgent, WebSocket} from 'undici';
 
 const GATEWAY_CLOSE_GRACE_MS = 5_000;
 
@@ -108,6 +108,18 @@ function pinnedLookup(address: string): LookupFunction {
 	};
 }
 
+function socketTrackingConnector(sockets: Set<Socket>, connect: buildConnector.connector): buildConnector.connector {
+	return (connectOpts, callback) =>
+		connect(connectOpts, (...args) => {
+			const socket = args[1];
+			if (socket != null) {
+				sockets.add(socket);
+				socket.once('close', () => sockets.delete(socket));
+			}
+			callback(...args);
+		});
+}
+
 function socketTrackingFactory(sockets: Set<Socket>): (origin: string | URL, opts: object) => Dispatcher {
 	return (origin, opts) =>
 		new Pool(origin, {
@@ -116,18 +128,41 @@ function socketTrackingFactory(sockets: Set<Socket>): (origin: string | URL, opt
 				const {connect} = clientOpts as {connect: buildConnector.connector};
 				return new Client(clientOrigin, {
 					...clientOpts,
-					connect: (connectOpts, callback) =>
-						connect(connectOpts, (...args) => {
-							const socket = args[1];
-							if (socket != null) {
-								sockets.add(socket);
-								socket.once('close', () => sockets.delete(socket));
-							}
-							callback(...args);
-						}),
+					connect: socketTrackingConnector(sockets, connect),
 				});
 			},
 		});
+}
+
+function isSocksProxy(proxy: string): boolean {
+	return new URL(proxy).protocol === 'socks5:';
+}
+
+interface GatewayDispatcherOptions {
+	readonly proxy: string | null;
+	readonly address: string | null;
+	readonly trust: {readonly ca?: Array<string>};
+	readonly sockets: Set<Socket>;
+	readonly factory: (origin: string | URL, opts: object) => Dispatcher;
+}
+
+function gatewayDispatcher({proxy, address, trust, sockets, factory}: GatewayDispatcherOptions): Dispatcher {
+	if (proxy === null) {
+		return new Agent({
+			factory,
+			connect: {
+				...(address === null ? {} : {lookup: pinnedLookup(address)}),
+				...trust,
+			},
+		});
+	}
+	if (isSocksProxy(proxy)) {
+		return new Socks5ProxyAgent(proxy, {
+			requestTls: trust,
+			connect: socketTrackingConnector(sockets, buildConnector({})),
+		});
+	}
+	return new ProxyAgent({uri: proxy, proxyTunnel: true, requestTls: trust, proxyTls: trust, factory});
 }
 
 interface WebSocketGatewayTransportOptions {
@@ -140,16 +175,7 @@ function createWebSocketGatewayTransport(options: WebSocketGatewayTransportOptio
 	return ({url, address, proxy, onEvent}) => {
 		const sockets = new Set<Socket>();
 		const factory = socketTrackingFactory(sockets);
-		const dispatcher: Dispatcher =
-			proxy === null
-				? new Agent({
-						factory,
-						connect: {
-							...(address === null ? {} : {lookup: pinnedLookup(address)}),
-							...trust,
-						},
-					})
-				: new ProxyAgent({uri: proxy, proxyTunnel: true, requestTls: trust, proxyTls: trust, factory});
+		const dispatcher = gatewayDispatcher({proxy, address, trust, sockets, factory});
 		let terminated = false;
 		let closeGraceTimer: ReturnType<typeof setTimeout> | null = null;
 		const finish = (event: GatewayTransportEvent): void => {
