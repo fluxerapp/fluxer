@@ -18,6 +18,7 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/backup"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/native"
 	rt "github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
@@ -196,6 +197,11 @@ func startAgainFix(ctx context.Context, app *App, inst *instance.Instance, err e
 	var nr *engine.NotReadyError
 	if !errors.As(err, &nr) {
 		return "Run rexctl doctor to find out why."
+	}
+	if inst.State.IsNative() {
+		if c, cerr := native.New(inst).CheckConfig(context.WithoutCancel(ctx)); cerr == nil && c != nil && !c.Starts {
+			return c.Advice()
+		}
 	}
 	if p, perr := app.Named(ctx, inst); perr == nil {
 		if path := keepStartLog(ctx, inst, p, err, nr); path != "" {

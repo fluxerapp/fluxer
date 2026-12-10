@@ -318,6 +318,9 @@ func worse(a, b ui.State) bool {
 
 func notReadyHint(waiting []string) string {
 	minutes := int(readyHintAfter.Minutes())
+	if len(waiting) == 1 && !slices.Contains(PartNames(), waiting[0]) {
+		return fmt.Sprintf("%s isn't ready after %d minutes. Run rexctl logs in another terminal to see why.", waiting[0], minutes)
+	}
 	if len(waiting) == 1 {
 		return fmt.Sprintf("%s isn't ready after %d minutes. Run rexctl logs %s in another terminal to see why.", waiting[0], minutes, waiting[0])
 	}
