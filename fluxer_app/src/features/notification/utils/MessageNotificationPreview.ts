@@ -8,12 +8,13 @@ import {
 import {formatList} from '@app/features/i18n/utils/IntlCache';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import {getParserFlagsForContext} from '@app/features/messaging/utils/markdown/MarkdownParserFlags';
-import {parseAndRenderToPlaintext} from '@app/features/messaging/utils/markdown/Plaintext';
+import {parseMarkdownContent} from '@app/features/messaging/utils/markdown/MarkdownParseCache';
+import {type PlaintextRenderOptions, renderAstToPlaintext} from '@app/features/messaging/utils/markdown/Plaintext';
+import type {Node, TableCellNode, TableRowNode} from '@app/features/messaging/utils/markdown/parser/Nodes';
 import {SystemMessageUtils} from '@app/features/messaging/utils/SystemMessageUtils';
 import {formatNameForStreamerMode} from '@app/features/user/utils/NicknameUtils';
 import {MessageTypes} from '@fluxer/constants/src/ChannelConstants';
-import {inlineMentionedUserNames} from '@fluxer/desktop_ipc/src/AccountEngineContract';
+import {mentionedUserNames} from '@fluxer/desktop_ipc/src/AccountEngineContract';
 import type {MessageEmbed} from '@fluxer/schema/src/domains/message/EmbedSchemas';
 import type {
 	ChannelMention,
@@ -25,7 +26,6 @@ import type {
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
-const MESSAGE_NOTIFICATION_PARSER_FLAGS = getParserFlagsForContext(MarkdownContext.STANDARD_WITHOUT_JUMBO);
 const ATTACHMENT_DESCRIPTOR = msg({
 	message: 'Attachment: {filename}',
 	comment: 'Notification body shown when a message has no text but includes an attachment. filename is the file name.',
@@ -49,6 +49,7 @@ interface MarkdownPreviewOptions {
 	channelId: string;
 	mentionChannels?: ReadonlyArray<ChannelMention>;
 	resolveFromStores?: boolean;
+	userNames?: Readonly<Record<string, string>>;
 	spoken?: boolean;
 	i18n: I18n;
 }
@@ -63,9 +64,54 @@ function isUserMessageType(type: number): boolean {
 	return type === MessageTypes.DEFAULT || type === MessageTypes.REPLY || type === MessageTypes.CLIENT_SYSTEM;
 }
 
+function withUserNames(node: Node, userNames: Readonly<Record<string, string>>): Node {
+	switch (node.type) {
+		case 'Mention': {
+			const name = node.kind.kind === 'User' ? userNames[node.kind.id] : undefined;
+			return name === undefined ? node : {type: 'Text', content: `@${name}`};
+		}
+		case 'List':
+			return {
+				...node,
+				items: node.items.map((item) => ({
+					...item,
+					children: item.children.map((child) => withUserNames(child, userNames)),
+				})),
+			};
+		case 'Table':
+			return {
+				...node,
+				header: withUserNames(node.header, userNames) as TableRowNode,
+				rows: node.rows.map((row) => withUserNames(row, userNames) as TableRowNode),
+			};
+		case 'TableRow':
+			return {...node, cells: node.cells.map((cell) => withUserNames(cell, userNames) as TableCellNode)};
+		case 'Link':
+			return node.text ? {...node, text: withUserNames(node.text, userNames)} : node;
+		default:
+			return 'children' in node
+				? ({...node, children: node.children.map((child) => withUserNames(child, userNames))} as Node)
+				: node;
+	}
+}
+
+export function renderPlaintextWithUserNames(
+	content: string,
+	context: MarkdownContext,
+	userNames: Readonly<Record<string, string>> | undefined,
+	options: PlaintextRenderOptions,
+): string {
+	try {
+		const {nodes} = parseMarkdownContent({content, context});
+		return renderAstToPlaintext(userNames ? nodes.map((node) => withUserNames(node, userNames)) : nodes, options);
+	} catch {
+		return content;
+	}
+}
+
 function renderMarkdownPreview(content: string | null | undefined, options: MarkdownPreviewOptions): string {
 	if (!content) return '';
-	return parseAndRenderToPlaintext(content, MESSAGE_NOTIFICATION_PARSER_FLAGS, {
+	return renderPlaintextWithUserNames(content, MarkdownContext.STANDARD_WITHOUT_JUMBO, options.userNames, {
 		channelId: options.channelId,
 		preserveMarkdown: !options.spoken,
 		hideSpoilers: true,
@@ -178,16 +224,18 @@ export function buildMessageNotificationBody(message: Message, i18n: I18n, spoke
 }
 
 export function buildWireMessageNotificationBody(message: WireMessage, i18n: I18n): string {
+	const userNames = mentionedUserNames(message.mentions);
+	for (const [id, name] of Object.entries(userNames)) {
+		userNames[id] = formatNameForStreamerMode(name);
+	}
 	const markdownOptions: MarkdownPreviewOptions = {
 		channelId: message.channel_id,
 		mentionChannels: message.mention_channels,
 		resolveFromStores: false,
+		userNames,
 		i18n,
 	};
-	const userBody = renderMarkdownPreview(
-		inlineMentionedUserNames(message.content, message.mentions, formatNameForStreamerMode),
-		markdownOptions,
-	);
+	const userBody = renderMarkdownPreview(message.content, markdownOptions);
 	if (userBody) return userBody;
 	const contentFallback = buildMessageContentFallbackPreview(
 		{

@@ -4,25 +4,30 @@ import {convertToCodePoints} from '@app/features/expressions/utils/EmojiCodepoin
 import {flattenAST} from '@app/features/messaging/utils/markdown/parser/AstUtils';
 import {getEmojiParserConfig} from '@app/features/messaging/utils/markdown/parser/EmojiParsers';
 import type {Node} from '@app/features/messaging/utils/markdown/parser/Nodes';
-import * as StringUtils from '@app/features/messaging/utils/markdown/parser/StringUtils';
-import * as URLUtils from '@app/features/messaging/utils/markdown/parser/UrlUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {LRUMap} from '@app/lib/list/ListLruMap';
+import type {ContentRefs} from '@fluxer/markdown_parser/ts/ContentRefs';
+import {resolveLinkUrl} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
 import markdownParserWasmUrl from '@pkgs/markdown_parser/markdown_parser.wasm';
 import {observable, runInAction} from 'mobx';
+
+type ParseExport = (
+	inputPtr: number,
+	inputLen: number,
+	flags: number,
+	emojiContextPtr: number,
+	emojiContextLen: number,
+	outPtr: number,
+) => number;
 
 interface WasmExports {
 	memory: {buffer: ArrayBuffer};
 	markdown_alloc(len: number): number;
 	markdown_free(ptr: number, len: number): void;
-	parse_markdown_ast(
-		inputPtr: number,
-		inputLen: number,
-		flags: number,
-		emojiContextPtr: number,
-		emojiContextLen: number,
-		outPtr: number,
-	): number;
+	parse_markdown_ast: ParseExport;
+	parse_markdown_ast_with_spans: ParseExport;
+	analyze_markdown: ParseExport;
+	parse_markdown_single_token(inputPtr: number, inputLen: number, flags: number, outPtr: number): number;
 }
 
 type WasmFunctionExportName = Exclude<keyof WasmExports, 'memory'>;
@@ -84,6 +89,9 @@ function createWasmExports(exports: Record<string, unknown>): WasmExports {
 		markdown_alloc: getWasmFunctionExport(exports, 'markdown_alloc'),
 		markdown_free: getWasmFunctionExport(exports, 'markdown_free'),
 		parse_markdown_ast: getWasmFunctionExport(exports, 'parse_markdown_ast'),
+		parse_markdown_ast_with_spans: getWasmFunctionExport(exports, 'parse_markdown_ast_with_spans'),
+		analyze_markdown: getWasmFunctionExport(exports, 'analyze_markdown'),
+		parse_markdown_single_token: getWasmFunctionExport(exports, 'parse_markdown_single_token'),
 	};
 }
 
@@ -254,10 +262,28 @@ function appendContextLine(parts: Array<string>): string {
 	return `${parts.join('\t')}\n`;
 }
 
+let bareLinkBaseSource: () => ReadonlyArray<string> = () => [];
+let bareLinkBaseKey = '';
+let bareLinkContext = '';
+
+export function setBareLinkBaseSource(source: () => ReadonlyArray<string>): void {
+	bareLinkBaseSource = source;
+}
+
+function buildBareLinkContext(): string {
+	const bases = bareLinkBaseSource();
+	const key = bases.join('\n');
+	if (key !== bareLinkBaseKey) {
+		bareLinkBaseKey = key;
+		bareLinkContext = bases.map((base) => appendContextLine(['L', base])).join('');
+	}
+	return bareLinkContext;
+}
+
 function buildEmojiContext(input: string): string {
 	const config = getEmojiParserConfig();
 	const provider = config?.emojiProvider;
-	let context = '';
+	let context = buildBareLinkContext();
 	if (!provider) return context;
 	const offsetTracker = new Utf8OffsetTracker();
 	for (const match of provider.matchEmojiSurrogates(input)) {
@@ -277,7 +303,7 @@ function buildEmojiContext(input: string): string {
 		]);
 		offsetTracker.advance(candidate.length, candidateBytes);
 	}
-	const shortcodeRegex = /:([\p{L}\p{N}_-]+):/gu;
+	const shortcodeRegex = /:([\p{L}\p{N}_+-]+):/gu;
 	const seen = new Set<string>();
 	let shortcodeMatch: RegExpExecArray | null;
 	while ((shortcodeMatch = shortcodeRegex.exec(input)) !== null) {
@@ -319,22 +345,6 @@ function textFromNode(node: Node | undefined): string {
 	return '';
 }
 
-function shouldTreatAsMaskedLink(trimmedLinkText: string, url: string): boolean {
-	try {
-		const normalizedUrl = URLUtils.normalizeUrl(url);
-		const urlObj = new URL(normalizedUrl);
-		const textUrl = new URL(trimmedLinkText.trim());
-		return !(
-			urlObj.origin === textUrl.origin &&
-			urlObj.pathname === textUrl.pathname &&
-			urlObj.search === textUrl.search &&
-			urlObj.hash === textUrl.hash
-		);
-	} catch {
-		return true;
-	}
-}
-
 const linkUrlCache = new LRUMap<string, string | null>(LINK_URL_CACHE_CAPACITY);
 
 function cleanLinkUrl(rawUrl: string, linkText: string): string | null {
@@ -344,27 +354,6 @@ function cleanLinkUrl(rawUrl: string, linkText: string): string | null {
 	const url = resolveLinkUrl(rawUrl, linkText);
 	linkUrlCache.set(key, url);
 	return url;
-}
-
-function resolveLinkUrl(rawUrl: string, linkText: string): string | null {
-	try {
-		const normalizedUrl = URLUtils.normalizeUrl(rawUrl);
-		if (
-			!URLUtils.isValidUrl(normalizedUrl) ||
-			(rawUrl.startsWith('/') && !rawUrl.startsWith('//')) ||
-			(StringUtils.startsWithUrl(linkText.trim()) && shouldTreatAsMaskedLink(linkText, rawUrl))
-		) {
-			return null;
-		}
-		if (normalizedUrl.startsWith('tel:') || normalizedUrl.startsWith('sms:')) {
-			const protocol = normalizedUrl.substring(0, normalizedUrl.indexOf(':') + 1);
-			const phoneNumber = normalizedUrl.substring(normalizedUrl.indexOf(':') + 1);
-			return phoneNumber.startsWith('+') ? protocol + URLUtils.normalizePhoneNumber(phoneNumber) : normalizedUrl;
-		}
-		return URLUtils.convertToAsciiUrl(normalizedUrl);
-	} catch {
-		return null;
-	}
 }
 
 function makeCleanedTextNode(content: string): CleanedTextNode {
@@ -391,6 +380,8 @@ function cleanNode(node: CleanableNode): Node {
 			url,
 			escaped: Boolean(node.escaped),
 			text: node.text ? cleanNode(node.text) : undefined,
+			...(node.span ? {span: node.span} : {}),
+			...(node.inner ? {inner: node.inner} : {}),
 		};
 	}
 	if (node.type === 'CodeBlock' && !('language' in node)) {
@@ -481,36 +472,105 @@ function mergeCleanedTextNodes(nodes: Array<Node>): void {
 	nodes.push(...merged);
 }
 
-export function parseMarkdownAstWithWasm(input: string, parserFlags: number): {nodes: Array<Node>} {
-	if (wasm == null) {
-		void loadMarkdownParserWasm();
-		return {nodes: input ? [{type: 'Text', content: input}] : []};
-	}
-	const inputBytes = passString(input);
-	const emojiContext = passString(buildEmojiContext(input));
+type PassedString = {ptr: number; len: number};
+type PassedStrings<Inputs extends ReadonlyArray<string>> = {[Index in keyof Inputs]: PassedString};
+
+function withWasmCall<const Inputs extends ReadonlyArray<string>, T>(
+	inputs: Inputs,
+	call: (passed: PassedStrings<Inputs>, outPtr: number) => number,
+	read: (value: string) => T,
+): T {
+	const passed = inputs.map((value) => passString(value)) as unknown as PassedStrings<Inputs>;
 	const outPtr = alloc(RESULT_HEADER_BYTES);
 	try {
-		const status = getWasm().parse_markdown_ast(
-			inputBytes.ptr,
-			inputBytes.len,
-			parserFlags >>> 0,
-			emojiContext.ptr,
-			emojiContext.len,
-			outPtr,
-		);
-		const result = JSON.parse(readStringResult(outPtr)) as {nodes: Array<CleanableNode>};
+		const status = call(passed, outPtr);
+		const value = readStringResult(outPtr);
 		if (status !== 0) throw new Error('markdown parser wasm call failed');
-		const nodes = result.nodes.map((node) => cleanNode(node));
-		mergeCleanedTextNodes(nodes);
-		flattenAST(nodes);
-		return {nodes};
+		return read(value);
 	} finally {
 		try {
-			free(inputBytes.ptr, inputBytes.len);
-			free(emojiContext.ptr, emojiContext.len);
+			for (const {ptr, len} of passed as ReadonlyArray<PassedString>) free(ptr, len);
 			free(outPtr, RESULT_HEADER_BYTES);
 		} finally {
 			releaseOversizedWasmMemory();
 		}
 	}
+}
+
+function parseWithExport(input: string, parserFlags: number, parse: ParseExport): {nodes: Array<Node>} {
+	return withWasmCall(
+		[input, buildEmojiContext(input)],
+		([text, context], outPtr) => parse(text.ptr, text.len, parserFlags >>> 0, context.ptr, context.len, outPtr),
+		(json) => {
+			const result = JSON.parse(json) as {nodes: Array<CleanableNode>};
+			const nodes = result.nodes.map((node) => cleanNode(node));
+			mergeCleanedTextNodes(nodes);
+			flattenAST(nodes);
+			return {nodes};
+		},
+	);
+}
+
+export function parseMarkdownAstWithWasm(input: string, parserFlags: number): {nodes: Array<Node>} {
+	if (wasm == null) {
+		void loadMarkdownParserWasm();
+		return {nodes: input ? [{type: 'Text', content: input}] : []};
+	}
+	return parseWithExport(input, parserFlags, getWasm().parse_markdown_ast);
+}
+
+export function parseMarkdownAstWithSpans(input: string, parserFlags: number): {nodes: Array<Node>} {
+	if (wasm == null) {
+		void loadMarkdownParserWasm();
+		return {nodes: input ? [{type: 'Text', content: input}] : []};
+	}
+	return parseWithExport(input, parserFlags, getWasm().parse_markdown_ast_with_spans);
+}
+
+function emptyContentRefs(): ContentRefs {
+	return {
+		mentions: {users: [], roles: [], channels: [], everyone: false, here: false},
+		mention_tokens: [],
+		links: [],
+		custom_emoji: [],
+		standard_emoji: [],
+		timestamps: [],
+	};
+}
+
+export function analyzeMarkdown(input: string, parserFlags: number): ContentRefs {
+	if (wasm == null) {
+		void loadMarkdownParserWasm();
+		return emptyContentRefs();
+	}
+	if (!input) return emptyContentRefs();
+	const analyze = getWasm().analyze_markdown;
+	return withWasmCall(
+		[input, buildEmojiContext(input)],
+		([text, context], outPtr) => analyze(text.ptr, text.len, parserFlags >>> 0, context.ptr, context.len, outPtr),
+		(json) => {
+			const refs = JSON.parse(json) as ContentRefs;
+			refs.links = refs.links.flatMap((link) => {
+				const url = cleanLinkUrl(link.raw_url, link.text_plain ?? '');
+				return url == null ? [] : [{...link, url}];
+			});
+			return refs;
+		},
+	);
+}
+
+export function parseSingleToken(input: string, parserFlags: number): Node | null {
+	if (wasm == null) {
+		void loadMarkdownParserWasm();
+		return null;
+	}
+	const parse = getWasm().parse_markdown_single_token;
+	return withWasmCall(
+		[input],
+		([text], outPtr) => parse(text.ptr, text.len, parserFlags >>> 0, outPtr),
+		(json) => {
+			const [node] = (JSON.parse(json) as {nodes: Array<CleanableNode>}).nodes;
+			return node ? cleanNode(node) : null;
+		},
+	);
 }

@@ -85,21 +85,21 @@ export class MessageSearchService
 	implements IMessageSearchService
 {
 	async indexMessage(message: Message, authorIsBot?: boolean): Promise<void> {
-		await this.indexDocument(convertToSearchableMessage(message, authorIsBot));
+		await this.indexDocument(await convertToSearchableMessage(message, authorIsBot));
 	}
 
 	async indexMessages(messages: Array<Message>, authorBotMap?: Map<UserID, boolean>): Promise<void> {
 		if (messages.length === 0) return;
-		await this.indexDocuments(convertMessagesToSearchableMessages(messages, authorBotMap));
+		await this.indexDocuments(await convertMessagesToSearchableMessages(messages, authorBotMap));
 	}
 
 	async bulkIndexMessages(messages: Array<Message>, authorBotMap?: Map<UserID, boolean>): Promise<void> {
 		if (messages.length === 0) return;
-		await this.bulkIndexDocuments(convertMessagesToSearchableMessages(messages, authorBotMap));
+		await this.bulkIndexDocuments(await convertMessagesToSearchableMessages(messages, authorBotMap));
 	}
 
 	async updateMessage(message: Message, authorIsBot?: boolean): Promise<void> {
-		await this.updateDocument(convertToSearchableMessage(message, authorIsBot));
+		await this.updateDocument(await convertToSearchableMessage(message, authorIsBot));
 	}
 
 	async deleteMessages(messageIds: Array<MessageID>): Promise<void> {

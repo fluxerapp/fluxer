@@ -4,6 +4,7 @@ import {type RuntimeConfigSnapshot, runtimeInstanceKey} from '@app/features/app/
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import * as CodeLinkUtils from '@app/features/messaging/utils/CodeLinkUtils';
 import {wrapDesktopLocalResourceURLForInstance} from '@app/features/messaging/utils/DesktopResourceUrl';
+import type {MarkdownLinkRef} from '@app/features/messaging/utils/markdown/MarkdownRefs';
 import {OFFICIAL_LINK_ALIASES} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 
 const appendThemePath = (endpoint: string | null | undefined): string | null => {
@@ -22,16 +23,20 @@ const THEME_CONFIG: CodeLinkUtils.CodeLinkConfig = {
 	},
 };
 
-export function findThemes(content: string | null): Array<string> {
-	return CodeLinkUtils.findCodes(content, THEME_CONFIG);
+export function themeLinkBases(): ReadonlyArray<string> {
+	return CodeLinkUtils.codeLinkBases(THEME_CONFIG);
+}
+
+export function findThemes(links: ReadonlyArray<MarkdownLinkRef>): Array<string> {
+	return CodeLinkUtils.findCodes(links, THEME_CONFIG);
 }
 
 export function findThemeUrl(url: string | null): string | null {
 	return CodeLinkUtils.findCodeAtUrlStart(url, THEME_CONFIG);
 }
 
-export function findSpoileredThemes(content: string | null): Array<CodeLinkUtils.CodeLinkMatch> {
-	return CodeLinkUtils.findSpoileredCodeMatches(content, THEME_CONFIG);
+export function findSpoileredThemes(links: ReadonlyArray<MarkdownLinkRef>): Array<CodeLinkUtils.CodeLinkMatch> {
+	return CodeLinkUtils.findSpoileredCodeMatches(links, THEME_CONFIG);
 }
 
 function buildThemeCssUrl(endpoint: string | null | undefined, themeId: string): string | null {

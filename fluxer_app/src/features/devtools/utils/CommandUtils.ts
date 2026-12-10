@@ -6,7 +6,11 @@ import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
 import * as GuildMemberCommands from '@app/features/member/commands/GuildMemberCommands';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
+import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
+import {parseMarkdownContent} from '@app/features/messaging/utils/markdown/MarkdownParseCache';
+import {ParserFlags} from '@app/features/messaging/utils/markdown/parser/Enums';
+import {parseMarkdownAstWithWasm} from '@app/features/messaging/utils/markdown/parser/MarkdownParserWasm';
 import {
 	BAN_DELETE_MESSAGE_SECONDS_CHOICE_VALUES,
 	DEFAULT_BAN_DELETE_MESSAGE_SECONDS,
@@ -21,7 +25,6 @@ import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
-const USER_MENTION_REGEX = /<@!?(\d+)>/;
 const logger = new Logger('CommandUtils');
 const localCurrentUserNicknames = new Map<string, string | null>();
 const UNKNOWN_USER_DESCRIPTOR = msg({
@@ -76,6 +79,16 @@ export type ParsedCommand =
 			type: 'unknown';
 	  };
 
+function parseLeadingUserMention(rest: string): {userId: string; remainder: string} | null {
+	const token = rest.split(/\s/, 1)[0] ?? '';
+	const nodes = token ? parseMarkdownAstWithWasm(token, ParserFlags.ALLOW_USER_MENTIONS).nodes : [];
+	const node = nodes.length === 1 ? nodes[0] : undefined;
+	if (node?.type !== 'Mention' || node.kind.kind !== 'User') {
+		return null;
+	}
+	return {userId: node.kind.id, remainder: rest.slice(token.length).trim()};
+}
+
 export function parseCommand(content: string): ParsedCommand {
 	const trimmed = content.trim();
 	if (trimmed === '/nick') {
@@ -86,24 +99,18 @@ export function parseCommand(content: string): ParsedCommand {
 		return {type: 'nick', nickname};
 	}
 	if (trimmed.startsWith('/kick ')) {
-		const rest = trimmed.slice(6).trim();
-		const userMatch = rest.match(USER_MENTION_REGEX);
-		if (!userMatch) {
+		const mention = parseLeadingUserMention(trimmed.slice(6).trim());
+		if (!mention) {
 			return {type: 'unknown'};
 		}
-		const userId = userMatch[1];
-		const afterMention = rest.slice(userMatch[0].length).trim();
-		const reason = afterMention || undefined;
-		return {type: 'kick', userId, reason};
+		return {type: 'kick', userId: mention.userId, reason: mention.remainder || undefined};
 	}
 	if (trimmed.startsWith('/ban ')) {
-		const rest = trimmed.slice(5).trim();
-		const userMatch = rest.match(USER_MENTION_REGEX);
-		if (!userMatch) {
+		const mention = parseLeadingUserMention(trimmed.slice(5).trim());
+		if (!mention) {
 			return {type: 'unknown'};
 		}
-		const userId = userMatch[1];
-		const afterMention = rest.slice(userMatch[0].length).trim();
+		const {userId, remainder: afterMention} = mention;
 		const parts = afterMention.length === 0 ? [] : afterMention.split(/\s+/);
 		let deleteMessageSeconds = DEFAULT_BAN_DELETE_MESSAGE_SECONDS;
 		let reasonStart = 0;
@@ -121,17 +128,11 @@ export function parseCommand(content: string): ParsedCommand {
 		return {type: 'ban', userId, deleteMessageSeconds, duration, reason};
 	}
 	if (trimmed.startsWith('/msg ')) {
-		const rest = trimmed.slice(5).trim();
-		const userMatch = rest.match(USER_MENTION_REGEX);
-		if (!userMatch) {
+		const mention = parseLeadingUserMention(trimmed.slice(5).trim());
+		if (!mention?.remainder) {
 			return {type: 'unknown'};
 		}
-		const userId = userMatch[1];
-		const message = rest.slice(userMatch[0].length).trim();
-		if (!message) {
-			return {type: 'unknown'};
-		}
-		return {type: 'msg', userId, message};
+		return {type: 'msg', userId: mention.userId, message: mention.remainder};
 	}
 	if (trimmed.startsWith('/me ')) {
 		const content = trimmed.slice(4).trim();
@@ -181,6 +182,11 @@ export function transformWrappingCommands(content: string): string {
 	return content;
 }
 
+function isSingleEmphasis(content: string): boolean {
+	const {nodes} = parseMarkdownContent({content, context: MarkdownContext.STANDARD_WITH_JUMBO});
+	return nodes.length === 1 && nodes[0].type === 'Emphasis';
+}
+
 export function isCommand(content: string): boolean {
 	const trimmed = content.trim();
 	return (
@@ -198,7 +204,7 @@ export function isCommand(content: string): boolean {
 		trimmed.startsWith('/sticker ') ||
 		trimmed === '/gif' ||
 		trimmed.startsWith('/gif ') ||
-		(trimmed.startsWith('_') && trimmed.endsWith('_') && trimmed.length > 2)
+		isSingleEmphasis(trimmed)
 	);
 }
 

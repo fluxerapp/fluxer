@@ -2820,15 +2820,40 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 Ok(MessageResponse::FoundApiMany(responses))
             }
             MessageRequest::ExtractMentions { contents } => {
-                let mentions = contents
-                    .iter()
-                    .map(|content| {
-                        crate::types::ExtractedMentionsResponse::from(
-                            extract_mentions_from_markdown(Some(content)),
-                        )
-                    })
-                    .collect();
+                let mentions = tokio::task::spawn_blocking(move || {
+                    contents
+                        .iter()
+                        .map(|content| {
+                            crate::types::ExtractedMentionsResponse::from(
+                                extract_mentions_from_markdown(Some(content)),
+                            )
+                        })
+                        .collect()
+                })
+                .await?;
                 Ok(MessageResponse::FoundMentions(mentions))
+            }
+            MessageRequest::AnalyzeContents {
+                contents,
+                flags,
+                spans,
+                link_bases,
+            } => {
+                let refs = tokio::task::spawn_blocking(move || {
+                    contents
+                        .iter()
+                        .map(|content| {
+                            crate::mention_extractor::analyze_content(
+                                content,
+                                flags,
+                                spans,
+                                &link_bases,
+                            )
+                        })
+                        .collect()
+                })
+                .await?;
+                Ok(MessageResponse::FoundContentRefs(refs))
             }
         }
     }

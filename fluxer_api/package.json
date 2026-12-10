@@ -33,6 +33,7 @@
 		"@fluxer/ip_utils": "workspace:*",
 		"@fluxer/limits": "workspace:*",
 		"@fluxer/logger": "workspace:*",
+		"@fluxer/markdown_parser": "workspace:*",
 		"@fluxer/number_utils": "workspace:*",
 		"@fluxer/record_utils": "workspace:*",
 		"@fluxer/schema": "workspace:*",

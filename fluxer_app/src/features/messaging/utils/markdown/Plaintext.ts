@@ -38,6 +38,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {isBareLink} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
 import type {ChannelMention} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -206,6 +207,9 @@ function renderNodeToPlaintext(node: Node, options: PlaintextRenderOptions): str
 			const linkNode = node as LinkNode;
 			if (linkNode.text) {
 				const linkText = renderNodeToPlaintext(linkNode.text, options);
+				if (isBareLink(linkText, linkNode.url)) {
+					return linkText;
+				}
 				if (options.preserveMarkdown) {
 					return `[${linkText}](${linkNode.url})`;
 				}

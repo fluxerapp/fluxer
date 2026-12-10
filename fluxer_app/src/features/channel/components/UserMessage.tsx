@@ -38,6 +38,7 @@ import {
 	isAttachmentOnlyMessage,
 } from '@app/features/messaging/utils/MessageEditContentUtils';
 import {retryFailedMessage} from '@app/features/messaging/utils/MessageRetryUtils';
+import {parseMessageMarkdownRefs} from '@app/features/messaging/utils/markdown/MarkdownRefs';
 import {NodeType} from '@app/features/messaging/utils/markdown/parser/Enums';
 import {isMarkdownParserReady} from '@app/features/messaging/utils/markdown/parser/MarkdownParserWasm';
 import {SpoilerSyncProvider} from '@app/features/messaging/utils/SpoilerUtils';
@@ -96,7 +97,6 @@ const MessageStateToClassName: Record<string, string> = {
 	[MessageStates.SENDING]: styles.messageSending,
 	[MessageStates.FAILED]: styles.messageFailed,
 };
-const CUSTOM_EMOJI_MARKDOWN_PATTERN = /<a?:[a-zA-Z0-9_+-]{2,}:([0-9]+)>/g;
 function messageContentCopyBlockProps(content: string): {
 	'data-message-copy-block'?: 'true';
 	'data-message-copy-text'?: string;
@@ -192,11 +192,11 @@ export const UserMessage = observer(() => {
 	}
 	const checkCustomEmojiAvailability = useCallback(
 		(content: string): boolean => {
-			CUSTOM_EMOJI_MARKDOWN_PATTERN.lastIndex = 0;
-			let match: RegExpExecArray | null = null;
-			while ((match = CUSTOM_EMOJI_MARKDOWN_PATTERN.exec(content))) {
-				const emojiId = match[1];
-				const emoji = Emoji.getEmojiById(emojiId);
+			for (const kind of parseMessageMarkdownRefs(content).emojis) {
+				if (kind.kind !== 'Custom') {
+					continue;
+				}
+				const emoji = Emoji.getEmojiById(kind.id);
 				if (!emoji) {
 					continue;
 				}

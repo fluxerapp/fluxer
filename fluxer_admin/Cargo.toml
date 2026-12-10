@@ -12,6 +12,7 @@ axum = { version = "0.8.9", features = ["macros", "multipart"] }
 base64 = "0.23.1"
 chrono = { version = "0.4", default-features = false, features = ["serde"] }
 fluxer_common = { path = "../fluxer_common" }
+fluxer_markdown_parser = { path = "../packages/markdown_parser/rust" }
 hmac = "0.13.0"
 maud = { version = "0.27.0", features = ["axum"] }
 rand = "0.10"

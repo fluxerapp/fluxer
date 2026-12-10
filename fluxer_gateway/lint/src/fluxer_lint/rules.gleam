@@ -5,6 +5,7 @@ import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/set
+import gleam/string
 
 pub type Finding {
   Finding(offset: Int, rule: String, message: String)
@@ -333,6 +334,7 @@ fn node_findings(expression: Expression) -> List(Finding) {
     single_clause_case(expression),
     panic_used(expression),
     todo_used(expression),
+    message_syntax_scan(expression),
   ])
 }
 
@@ -470,6 +472,37 @@ fn panic_used(expression: Expression) -> List(Finding) {
       ),
     ]
     _ -> []
+  }
+}
+
+const message_syntax_markers = ["<@", "<#", "<:", "<a:", "<t:", "||", "```"]
+
+fn message_syntax_scan(expression: Expression) -> List(Finding) {
+  case scans_message_syntax(expression) {
+    True -> [
+      Finding(
+        expression.location.start,
+        "no_message_syntax_scan",
+        "message syntax literal passed to a call, read message text through the markdown parser NIF",
+      ),
+    ]
+    False -> []
+  }
+}
+
+fn scans_message_syntax(expression: Expression) -> Bool {
+  case expression {
+    glance.Call(arguments:, ..) ->
+      list.any(fields(arguments), is_message_syntax_literal)
+    _ -> False
+  }
+}
+
+fn is_message_syntax_literal(child: Child) -> Bool {
+  case child.expression {
+    glance.String(value:, ..) ->
+      list.any(message_syntax_markers, string.contains(value, _))
+    _ -> False
   }
 }
 

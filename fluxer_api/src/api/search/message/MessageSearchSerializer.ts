@@ -1,38 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {UserID} from '@app/api/BrandedTypes';
+import {createMessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
 import type {Attachment} from '@app/api/models/Attachment';
 import type {Embed} from '@app/api/models/Embed';
 import type {Message} from '@app/api/models/Message';
-import type {MessageSnapshot} from '@app/api/models/MessageSnapshot';
+import type {ContentRefs} from '@fluxer/markdown_parser/ts/ContentRefs';
+import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
+import {resolveLinkUrl} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
 import type {SearchableMessage} from '@fluxer/schema/src/contracts/search/SearchDocumentTypes';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 
-const LINK_URL_MATCHER = /https?:\/\/[^\s<>"']+/gi;
-const HAS_LINK_REGEX = /https?:\/\/[^\s/]+/i;
-const TRAILING_URL_PUNCTUATION = new Set([
-	'.',
-	',',
-	';',
-	':',
-	'!',
-	'?',
-	')',
-	']',
-	'}',
-	'"',
-	"'",
-	'\u00bb',
-	'\u201c',
-	'\u201d',
-]);
-
-function stripTrailingUrlPunctuation(url: string): string {
-	let end = url.length;
-	while (end > 0 && TRAILING_URL_PUNCTUATION.has(url[end - 1]!)) {
-		end--;
+function webLinkHostnames(refs: ContentRefs | undefined): Array<string> {
+	const hostnames: Array<string> = [];
+	for (const link of refs?.links ?? []) {
+		const resolved = resolveLinkUrl(link.raw_url, link.text_plain ?? '');
+		if (resolved === null) continue;
+		try {
+			const url = new URL(resolved);
+			if ((url.protocol === 'http:' || url.protocol === 'https:') && url.hostname) {
+				pushUnique(hostnames, url.hostname);
+			}
+		} catch {}
 	}
-	return url.slice(0, end);
+	return hostnames;
 }
 
 function getAuthorType(message: Message, authorIsBot?: boolean): 'user' | 'bot' | 'webhook' {
@@ -62,23 +53,6 @@ function collectEmbedText(embed: Embed, sink: Array<string>): void {
 	}
 	for (const child of embed.children) {
 		collectEmbedText(child, sink);
-	}
-}
-
-function extractTextLinkHostnames(content: string | null, sink: Array<string>): void {
-	if (!content) {
-		return;
-	}
-	const matches = content.matchAll(LINK_URL_MATCHER);
-	for (const match of matches) {
-		const rawUrl = stripTrailingUrlPunctuation(match[0]);
-		if (!rawUrl) continue;
-		try {
-			const {hostname} = new URL(rawUrl);
-			if (hostname && !sink.includes(hostname)) {
-				sink.push(hostname);
-			}
-		} catch {}
 	}
 }
 
@@ -154,6 +128,7 @@ function emptyAccumulator(): IndexAccumulator {
 function accumulateContent(
 	acc: IndexAccumulator,
 	content: string | null,
+	contentLinkHostnames: ReadonlyArray<string>,
 	embeds: Array<Embed>,
 	attachments: Array<Attachment>,
 	mentionedUserIds: Iterable<UserID>,
@@ -161,9 +136,9 @@ function accumulateContent(
 ): void {
 	if (content) {
 		acc.contentChunks.push(content);
-		if (HAS_LINK_REGEX.test(content)) {
-			acc.hasLink = true;
-		}
+	}
+	if (contentLinkHostnames.length > 0) {
+		acc.hasLink = true;
 	}
 	if (embeds.length > 0) {
 		acc.hasEmbed = true;
@@ -190,27 +165,29 @@ function accumulateContent(
 	if (stickerCount > 0) {
 		acc.hasSticker = true;
 	}
-	extractTextLinkHostnames(content, acc.linkHostnames);
+	for (const hostname of contentLinkHostnames) {
+		pushUnique(acc.linkHostnames, hostname);
+	}
 	extractEmbedLinkHostnames(embeds, acc.linkHostnames);
 	for (const userId of mentionedUserIds) {
 		pushUnique(acc.mentionedUserIds, userId.toString());
 	}
 }
 
-function mergeSnapshotsIntoAccumulator(acc: IndexAccumulator, snapshots: Array<MessageSnapshot>): void {
-	for (const snapshot of snapshots) {
-		accumulateContent(
-			acc,
-			snapshot.content,
-			snapshot.embeds,
-			snapshot.attachments,
-			snapshot.mentionedUserIds,
-			snapshot.stickers.length,
-		);
-	}
+function isForward(message: Message): boolean {
+	return message.reference?.type === 1;
 }
 
-export function convertToSearchableMessage(message: Message, authorIsBot?: boolean): SearchableMessage {
+function indexedContents(message: Message): Array<string> {
+	const snapshots = isForward(message) ? message.messageSnapshots : [];
+	return [message.content ?? '', ...snapshots.map((snapshot) => snapshot.content ?? '')];
+}
+
+function buildSearchableMessage(
+	message: Message,
+	authorIsBot: boolean | undefined,
+	linkHostnames: ReadonlyArray<ReadonlyArray<string>>,
+): SearchableMessage {
 	const createdAt = Math.floor(snowflakeToDate(BigInt(message.id)).getTime() / 1000);
 	const editedAt = message.editedTimestamp ? Math.floor(message.editedTimestamp.getTime() / 1000) : null;
 	const authorType = getAuthorType(message, authorIsBot);
@@ -218,14 +195,25 @@ export function convertToSearchableMessage(message: Message, authorIsBot?: boole
 	accumulateContent(
 		acc,
 		message.content,
+		linkHostnames[0] ?? [],
 		message.embeds,
 		message.attachments,
 		message.mentionedUserIds,
 		message.stickers.length,
 	);
-	const isForward = message.reference?.type === 1;
-	if (isForward) {
-		mergeSnapshotsIntoAccumulator(acc, message.messageSnapshots);
+	const forward = isForward(message);
+	if (forward) {
+		message.messageSnapshots.forEach((snapshot, index) => {
+			accumulateContent(
+				acc,
+				snapshot.content,
+				linkHostnames[index + 1] ?? [],
+				snapshot.embeds,
+				snapshot.attachments,
+				snapshot.mentionedUserIds,
+				snapshot.stickers.length,
+			);
+		});
 	}
 	const content = acc.contentChunks.length > 0 ? acc.contentChunks.join('\n') : null;
 	return {
@@ -248,7 +236,7 @@ export function convertToSearchableMessage(message: Message, authorIsBot?: boole
 		hasImage: acc.hasImage,
 		hasSound: acc.hasSound,
 		hasSticker: acc.hasSticker,
-		hasForward: isForward,
+		hasForward: forward,
 		embedTypes: acc.embedTypes,
 		embedProviders: acc.embedProviders,
 		embedContent: acc.embedContent,
@@ -258,11 +246,37 @@ export function convertToSearchableMessage(message: Message, authorIsBot?: boole
 	};
 }
 
-export function convertMessagesToSearchableMessages(
+async function contentLinkHostnames(contents: Array<string>): Promise<Array<Array<string>>> {
+	const hostnames: Array<Array<string>> = contents.map(() => []);
+	const linked = contents.flatMap((content, index) => (content.includes(':') || content.includes('/') ? [index] : []));
+	if (linked.length === 0) return hostnames;
+	const refs = await createMessageResponseDataService().analyzeContents(
+		linked.map((index) => contents[index]!),
+		MESSAGE_MARKDOWN_PARSER_FLAGS,
+		{spans: false},
+	);
+	linked.forEach((contentIndex, refIndex) => {
+		hostnames[contentIndex] = webLinkHostnames(refs[refIndex]);
+	});
+	return hostnames;
+}
+
+export async function convertMessagesToSearchableMessages(
 	messages: Array<Message>,
 	authorBotMap?: Map<UserID, boolean>,
-): Array<SearchableMessage> {
-	return messages.map((message) =>
-		convertToSearchableMessage(message, message.authorId ? (authorBotMap?.get(message.authorId) ?? false) : false),
-	);
+): Promise<Array<SearchableMessage>> {
+	const contents = messages.map(indexedContents);
+	const hostnames = await contentLinkHostnames(contents.flat());
+	let offset = 0;
+	return messages.map((message, index) => {
+		const count = contents[index]!.length;
+		const messageHostnames = hostnames.slice(offset, offset + count);
+		offset += count;
+		const authorIsBot = message.authorId ? (authorBotMap?.get(message.authorId) ?? false) : false;
+		return buildSearchableMessage(message, authorIsBot, messageHostnames);
+	});
+}
+
+export async function convertToSearchableMessage(message: Message, authorIsBot?: boolean): Promise<SearchableMessage> {
+	return buildSearchableMessage(message, authorIsBot, await contentLinkHostnames(indexedContents(message)));
 }

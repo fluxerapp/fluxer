@@ -87,6 +87,7 @@ export interface AccountEngineMention {
 	readonly guildName: string | null;
 	readonly author: AccountEngineUser;
 	readonly content: string;
+	readonly mentionedUserNames?: Readonly<Record<string, string>>;
 	readonly gated: boolean;
 	readonly timestamp: string;
 }
@@ -249,8 +250,6 @@ export function accountEngineInstanceKey(accountKey: string): string | null {
 	return index <= 0 ? null : accountKey.slice(0, index);
 }
 
-const USER_MENTION_PATTERN = /<@!?(\d+)>/g;
-
 function mentionedUserName(value: unknown): string | null {
 	if (typeof value !== 'object' || value === null) return null;
 	const user = value as {member?: {nick?: unknown} | null; global_name?: unknown; username?: unknown};
@@ -260,20 +259,13 @@ function mentionedUserName(value: unknown): string | null {
 	return null;
 }
 
-export function inlineMentionedUserNames(
-	content: string,
-	mentions: unknown,
-	formatName: (name: string) => string = (name) => name,
-): string {
-	if (!content || !Array.isArray(mentions) || mentions.length === 0) return content;
-	const names = new Map<string, string>();
+export function mentionedUserNames(mentions: unknown): Record<string, string> {
+	const names: Record<string, string> = {};
+	if (!Array.isArray(mentions)) return names;
 	for (const mention of mentions) {
 		const id = (mention as {id?: unknown} | null)?.id;
 		const name = mentionedUserName(mention);
-		if (typeof id === 'string' && name !== null) names.set(id, name);
+		if (typeof id === 'string' && name !== null) names[id] = name;
 	}
-	return content.replace(USER_MENTION_PATTERN, (token, userId: string) => {
-		const name = names.get(userId);
-		return name === undefined ? token : `@${formatName(name)}`;
-	});
+	return names;
 }

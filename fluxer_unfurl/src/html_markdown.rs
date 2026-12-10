@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use fluxer_markdown_parser::escape_markdown;
 use regex::{Captures, Regex};
 use std::sync::LazyLock;
 
@@ -51,11 +52,56 @@ static LINK_RE: LazyLock<Regex> = LazyLock::new(|| {
 
 static TAG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)<[^>]*>").expect("valid regex"));
 
+static CODE_TAG_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^<(/?)(?:code|pre)\b").expect("valid regex"));
+
 static EXCESS_NEWLINES_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\n{3,}").expect("valid regex"));
 
+fn push_escaped_text(out: &mut String, text: &str, decode_entities: &impl Fn(&str) -> String) {
+    for ch in escape_markdown(&decode_entities(text)).chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            _ => out.push(ch),
+        }
+    }
+}
+
+fn escape_text_outside_code(html: &str, decode_entities: &impl Fn(&str) -> String) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut code_depth = 0usize;
+    let mut cursor = 0usize;
+    for tag in TAG_RE.find_iter(html) {
+        let text = &html[cursor..tag.start()];
+        if code_depth == 0 {
+            push_escaped_text(&mut out, text, decode_entities);
+        } else {
+            out.push_str(text);
+        }
+        if let Some(captures) = CODE_TAG_RE.captures(tag.as_str()) {
+            code_depth = if captures[1].is_empty() {
+                code_depth + 1
+            } else {
+                code_depth.saturating_sub(1)
+            };
+        }
+        out.push_str(tag.as_str());
+        cursor = tag.end();
+    }
+    let rest = &html[cursor..];
+    if code_depth == 0 {
+        push_escaped_text(&mut out, rest, decode_entities);
+    } else {
+        out.push_str(rest);
+    }
+    out
+}
+
 pub fn to_markdown(html: &str, decode_entities: impl Fn(&str) -> String) -> String {
-    let mut md = html.to_owned();
+    let mut md = escape_text_outside_code(html, &decode_entities);
     for (re, replacement) in SIMPLE_REPLACEMENTS.iter() {
         md = re.replace_all(&md, *replacement).into_owned();
     }

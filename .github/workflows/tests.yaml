@@ -366,7 +366,7 @@ jobs:
       - name: Check formatting and lint
         run: pnpm exec biome ci .
 
-      - name: Lint JSX for browser-translation safety
+      - name: Lint with ESLint
         run: pnpm exec eslint . --max-warnings 0
 
       - name: Check data-flx attributes

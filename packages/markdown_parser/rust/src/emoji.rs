@@ -5,6 +5,7 @@ pub struct EmojiContext {
     standard: Vec<StandardEmoji>,
     shortcodes: Vec<ShortcodeEmoji>,
     skins: Vec<SkinEmoji>,
+    link_bases: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -102,6 +103,11 @@ impl EmojiContext {
                         codepoints: codepoints.to_owned(),
                     });
                 }
+                Some("L") => {
+                    if let Some(base) = parts.next() {
+                        context.add_link_base(base);
+                    }
+                }
                 _ => {}
             }
         }
@@ -128,6 +134,27 @@ impl EmojiContext {
             emojis: &self.standard,
             index: 0,
         }
+    }
+
+    pub fn with_link_bases<'a>(bases: impl IntoIterator<Item = &'a str>) -> Self {
+        let mut context = Self::default();
+        for base in bases {
+            context.add_link_base(base);
+        }
+        context
+    }
+
+    fn add_link_base(&mut self, base: &str) {
+        if let Some(base) = crate::links::normalize_bare_link_base(base)
+            && !crate::links::is_official_bare_link_base(&base)
+            && !self.link_bases.contains(&base)
+        {
+            self.link_bases.push(base);
+        }
+    }
+
+    pub fn link_bases(&self) -> &[String] {
+        &self.link_bases
     }
 
     pub fn shortcode(&self, name: &str) -> Option<&ShortcodeEmoji> {

@@ -48,6 +48,65 @@ pub unsafe extern "C" fn parse_markdown_ast(
     }
 }
 
+#[allow(clippy::missing_safety_doc)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn parse_markdown_ast_with_spans(
+    input_ptr: u32,
+    input_len: u32,
+    flags: u32,
+    emoji_context_ptr: u32,
+    emoji_context_len: u32,
+    out_ptr: u32,
+) -> u32 {
+    let Some(input) = (unsafe { read_utf8(input_ptr, input_len) }) else {
+        return unsafe { set_error_result(out_ptr, "invalid markdown input") };
+    };
+    let Some(emoji_context) = (unsafe { read_utf8(emoji_context_ptr, emoji_context_len) }) else {
+        return unsafe { set_error_result(out_ptr, "invalid emoji context") };
+    };
+    match crate::parse_markdown_json_with_spans(input, flags, emoji_context) {
+        Ok(json) => unsafe { set_bytes_result(out_ptr, json.into_bytes()) },
+        Err(_) => unsafe { set_error_result(out_ptr, "markdown parse failed") },
+    }
+}
+
+#[allow(clippy::missing_safety_doc)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyze_markdown(
+    input_ptr: u32,
+    input_len: u32,
+    flags: u32,
+    emoji_context_ptr: u32,
+    emoji_context_len: u32,
+    out_ptr: u32,
+) -> u32 {
+    let Some(input) = (unsafe { read_utf8(input_ptr, input_len) }) else {
+        return unsafe { set_error_result(out_ptr, "invalid markdown input") };
+    };
+    let Some(emoji_context) = (unsafe { read_utf8(emoji_context_ptr, emoji_context_len) }) else {
+        return unsafe { set_error_result(out_ptr, "invalid emoji context") };
+    };
+    match crate::analyze_markdown_json(input, flags, emoji_context) {
+        Ok(json) => unsafe { set_bytes_result(out_ptr, json.into_bytes()) },
+        Err(_) => unsafe { set_error_result(out_ptr, "markdown analysis failed") },
+    }
+}
+
+#[allow(clippy::missing_safety_doc)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn parse_markdown_single_token(
+    input_ptr: u32,
+    input_len: u32,
+    flags: u32,
+    out_ptr: u32,
+) -> u32 {
+    let Some(input) = (unsafe { read_utf8(input_ptr, input_len) }) else {
+        return unsafe { set_error_result(out_ptr, "invalid markdown input") };
+    };
+    let json = crate::parse_single_token_json(input, flags);
+    unsafe { set_bytes_result(out_ptr, json.into_bytes()) }
+}
+
 unsafe fn free(ptr: u32, len: u32) {
     if ptr == 0 || len == 0 {
         return;

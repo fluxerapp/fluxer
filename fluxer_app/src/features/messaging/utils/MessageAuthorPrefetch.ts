@@ -6,6 +6,7 @@ import {buildCustomEmojiURL} from '@app/features/expressions/utils/CustomEmojiIm
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as ImageCacheUtils from '@app/features/messaging/utils/ImageCacheUtils';
 import {collectWireMessageGuildMemberUserIds} from '@app/features/messaging/utils/MessageMemberLoadUtils';
+import {parseMessageMarkdownRefs} from '@app/features/messaging/utils/markdown/MarkdownRefs';
 import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import UserSettings from '@app/features/user/state/UserSettings';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
@@ -16,7 +17,6 @@ const COZY_AVATAR_SIZE = 40;
 const COMPACT_AVATAR_SIZE = 16;
 const ROLE_ICON_SIZE = 20;
 const MAX_PREFETCHED_IMAGES = 64;
-const CUSTOM_EMOJI_PATTERN = /<(a?):[\w~-]+:(\d+)>/g;
 
 function deadline(budgetMs: number): {readonly remaining: () => number} {
 	const endsAt = performance.now() + budgetMs;
@@ -79,8 +79,8 @@ function authorImageUrls(guildId: string | null, message: WireMessage, size: num
 	if (iconRole?.icon) {
 		urls.push(AvatarUtils.getRoleIconURL({id: iconRole.id, icon: iconRole.icon}, ROLE_ICON_SIZE));
 	}
-	for (const match of message.content.matchAll(CUSTOM_EMOJI_PATTERN)) {
-		urls.push(buildCustomEmojiURL({id: match[2], animated: match[1] === 'a'}));
+	for (const emoji of parseMessageMarkdownRefs(message.content).emojis) {
+		if (emoji.kind === 'Custom') urls.push(buildCustomEmojiURL({id: emoji.id, animated: emoji.animated}));
 	}
 	return urls;
 }

@@ -2282,7 +2282,6 @@ dependencies = [
  "fluxer_common",
  "fluxer_markdown_parser",
  "futures",
- "linkify",
  "mime_guess",
  "redis",
  "rmp-serde",
@@ -2398,6 +2397,7 @@ dependencies = [
  "entities",
  "fluxer-svc",
  "fluxer_common",
+ "fluxer_markdown_parser",
  "hickory-resolver",
  "html5ever",
  "infer",
@@ -2445,6 +2445,7 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "fluxer_common",
+ "fluxer_markdown_parser",
  "hmac",
  "maud",
  "openapiv3",
@@ -3896,15 +3897,6 @@ name = "link-section"
 version = "0.19.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4d9aae57673c1a235149777a74d152f3210ebd3e3b13346d2cdb6809e566bd3c"
-
-[[package]]
-name = "linkify"
-version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19ddb16a872aaef460efdefe77da5f20e12226d220580952710c4a9d60e1aa7c"
-dependencies = [
- "memchr",
-]
 
 [[package]]
 name = "linux-raw-sys"

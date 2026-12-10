@@ -14,6 +14,7 @@ import type {Channel} from '@app/api/models/Channel';
 import type {Message} from '@app/api/models/Message';
 import {isJsonRecord} from '@app/api/utils/JsonBoundaryUtils';
 import {MessageTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import type {ContentRefs} from '@fluxer/markdown_parser/ts/ContentRefs';
 import type {MessageResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import type {INatsConnectionManager} from '@pkgs/nats/src/INatsConnectionManager';
 import {NatsConnectionManager} from '@pkgs/nats/src/NatsConnectionManager';
@@ -22,6 +23,34 @@ const MESSAGE_RESPONSE_SERVICE_SUBJECT = 'svc.messages';
 const MESSAGE_RESPONSE_SERVICE_TIMEOUT_MS = 6000;
 export const MESSAGE_BUILD_BATCH_MAX_BYTES = 262_144;
 let messageResponseDataService: MessageResponseDataService | undefined;
+let instanceLinkBases: Array<string> | undefined;
+
+function endpointLinkBase(endpoint: string, path = ''): string | null {
+	try {
+		const url = new URL(endpoint);
+		return `${url.host}${url.pathname.replace(/\/+$/, '')}${path}`;
+	} catch {
+		return null;
+	}
+}
+
+export function getInstanceLinkBases(): Array<string> {
+	instanceLinkBases ??= [
+		...new Set(
+			[
+				endpointLinkBase(Config.endpoints.invite),
+				endpointLinkBase(Config.endpoints.gift),
+				endpointLinkBase(Config.endpoints.marketing, '/theme'),
+				...Config.endpoints.webAppOrigins.flatMap((origin) => [
+					endpointLinkBase(origin, '/invite'),
+					endpointLinkBase(origin, '/gift'),
+					endpointLinkBase(origin, '/theme'),
+				]),
+			].filter((base): base is string => base !== null),
+		),
+	];
+	return instanceLinkBases;
+}
 let injectedMessageResponseDataService: MessageResponseDataService | undefined;
 
 export interface MessageResponseAccessContext {
@@ -49,6 +78,9 @@ type MessageServiceResponse =
 	| {
 			FoundMentions: Array<ExtractedMentions>;
 	  }
+	| {
+			FoundContentRefs: Array<ContentRefs>;
+	  }
 	| 'NotFound';
 
 async function attachmentDecayEnabled(): Promise<boolean> {
@@ -73,6 +105,40 @@ function isExtractedMentions(value: unknown): value is ExtractedMentions {
 	);
 }
 
+const ANALYZE_CACHE_CAPACITY = 256;
+const ANALYZE_CHUNK_MAX_CONTENTS = 500;
+const ANALYZE_CHUNK_MAX_BYTES = 256 * 1024;
+
+function chunkContents(contents: Array<string>): Array<Array<string>> {
+	const chunks: Array<Array<string>> = [];
+	let chunk: Array<string> = [];
+	let bytes = 0;
+	for (const content of contents) {
+		const size = Buffer.byteLength(content);
+		if (chunk.length > 0 && (chunk.length >= ANALYZE_CHUNK_MAX_CONTENTS || bytes + size > ANALYZE_CHUNK_MAX_BYTES)) {
+			chunks.push(chunk);
+			chunk = [];
+			bytes = 0;
+		}
+		chunk.push(content);
+		bytes += size;
+	}
+	if (chunk.length > 0) chunks.push(chunk);
+	return chunks;
+}
+
+function isContentRefs(value: unknown): value is ContentRefs {
+	if (!isJsonRecord(value)) return false;
+	return (
+		isExtractedMentions(value.mentions) &&
+		Array.isArray(value.mention_tokens) &&
+		Array.isArray(value.links) &&
+		Array.isArray(value.custom_emoji) &&
+		Array.isArray(value.standard_emoji) &&
+		Array.isArray(value.timestamps)
+	);
+}
+
 function isMessageServiceResponse(value: unknown): value is MessageServiceResponse {
 	if (value === 'NotFound') return true;
 	if (!isJsonRecord(value)) return false;
@@ -84,6 +150,9 @@ function isMessageServiceResponse(value: unknown): value is MessageServiceRespon
 	}
 	if ('FoundMentions' in value) {
 		return Array.isArray(value.FoundMentions) && value.FoundMentions.every(isExtractedMentions);
+	}
+	if ('FoundContentRefs' in value) {
+		return Array.isArray(value.FoundContentRefs) && value.FoundContentRefs.every(isContentRefs);
 	}
 	return false;
 }
@@ -105,6 +174,8 @@ export class MessageResponseDataService {
 				: {}),
 		};
 	}
+	private readonly analyzeCache = new Map<string, Promise<ContentRefs>>();
+
 	constructor(private readonly connectionManager: INatsConnectionManager) {}
 
 	async listMessages(params: {
@@ -145,6 +216,64 @@ export class MessageResponseDataService {
 			return response.FoundMentions;
 		}
 		throw new Error(`[message-response-service] unexpected ExtractMentions response: ${JSON.stringify(response)}`);
+	}
+
+	async analyzeContents(
+		contents: Array<string>,
+		flags: number,
+		options: {spans?: boolean} = {},
+	): Promise<Array<ContentRefs>> {
+		const spans = options.spans ?? true;
+		if (contents.length === 0) return [];
+		if (contents.length === 1) return [await this.analyzeCached(contents[0]!, flags, spans)];
+		const refs: Array<ContentRefs> = [];
+		for (const chunk of chunkContents(contents)) {
+			refs.push(...(await this.requestContentRefs(chunk, flags, spans)));
+		}
+		return refs;
+	}
+
+	private analyzeCached(content: string, flags: number, spans: boolean): Promise<ContentRefs> {
+		const key = `${flags}:${spans ? 1 : 0}:${content}`;
+		const spannedKey = `${flags}:1:${content}`;
+		const cachedKey = [key, spannedKey].find((candidate) => this.analyzeCache.has(candidate)) ?? null;
+		const cached = cachedKey === null ? undefined : this.analyzeCache.get(cachedKey);
+		if (cachedKey !== null && cached !== undefined) {
+			this.analyzeCache.delete(cachedKey);
+			this.analyzeCache.set(cachedKey, cached);
+			return cached;
+		}
+		const pending = this.requestContentRefs([content], flags, spans).then(([refs]) => {
+			if (refs === undefined) throw new Error('[message-response-service] AnalyzeContents returned no result');
+			return refs;
+		});
+		pending.catch(() => {
+			if (this.analyzeCache.get(key) === pending) this.analyzeCache.delete(key);
+		});
+		this.analyzeCache.set(key, pending);
+		if (this.analyzeCache.size > ANALYZE_CACHE_CAPACITY) {
+			const oldest = this.analyzeCache.keys().next().value;
+			if (oldest !== undefined) this.analyzeCache.delete(oldest);
+		}
+		return pending;
+	}
+
+	protected async requestContentRefs(
+		contents: Array<string>,
+		flags: number,
+		spans: boolean,
+	): Promise<Array<ContentRefs>> {
+		const response = await this.request({
+			op: 'AnalyzeContents',
+			contents,
+			flags,
+			spans,
+			link_bases: getInstanceLinkBases(),
+		});
+		if (typeof response === 'object' && 'FoundContentRefs' in response) {
+			return response.FoundContentRefs;
+		}
+		throw new Error(`[message-response-service] unexpected AnalyzeContents response: ${JSON.stringify(response)}`);
 	}
 
 	async getMessage(params: {

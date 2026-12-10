@@ -2,6 +2,7 @@
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import * as CodeLinkUtils from '@app/features/messaging/utils/CodeLinkUtils';
+import type {MarkdownLinkRef} from '@app/features/messaging/utils/markdown/MarkdownRefs';
 import {OFFICIAL_LINK_ALIASES} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 
 const GIFT_CONFIG: CodeLinkUtils.CodeLinkConfig = {
@@ -14,10 +15,14 @@ const GIFT_CONFIG: CodeLinkUtils.CodeLinkConfig = {
 	},
 };
 
-export function findGifts(content: string | null): Array<string> {
-	return CodeLinkUtils.findCodes(content, GIFT_CONFIG);
+export function giftLinkBases(): ReadonlyArray<string> {
+	return CodeLinkUtils.codeLinkBases(GIFT_CONFIG);
 }
 
-export function findSpoileredGifts(content: string | null): Array<CodeLinkUtils.CodeLinkMatch> {
-	return CodeLinkUtils.findSpoileredCodeMatches(content, GIFT_CONFIG);
+export function findGifts(links: ReadonlyArray<MarkdownLinkRef>): Array<string> {
+	return CodeLinkUtils.findCodes(links, GIFT_CONFIG);
+}
+
+export function findSpoileredGifts(links: ReadonlyArray<MarkdownLinkRef>): Array<CodeLinkUtils.CodeLinkMatch> {
+	return CodeLinkUtils.findSpoileredCodeMatches(links, GIFT_CONFIG);
 }

@@ -24,6 +24,7 @@ import {
 	purgeMessageAttachments,
 } from '@app/api/channel/services/message/MessageHelpers';
 import type {MessagePersistenceService} from '@app/api/channel/services/message/MessagePersistenceService';
+import {createMessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
 import type {MessageSearchService} from '@app/api/channel/services/message/MessageSearchService';
 import {MessageWriteLock} from '@app/api/channel/services/message/MessageWriteLock';
 import {checkCrosspostContentRules} from '@app/api/channel/utils/CrosspostContentRules';
@@ -74,6 +75,7 @@ import {GuildFeatures, GuildOperations} from '@fluxer/constants/src/GuildConstan
 import {THREAD_MESSAGE_FLAG_MASK} from '@fluxer/constants/src/ThreadConstants';
 import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
+import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 
@@ -192,7 +194,6 @@ function crosspostSourceFingerprint(source: Message): string {
 		.digest('hex');
 }
 
-const ROLE_MENTION_PATTERN = /<@&(\d+)>/g;
 const MARKDOWN_ESCAPABLE_PATTERN = /[[\]()\\*_~`@#|:<>-]/g;
 
 function plainRoleMention(name: string): string {
@@ -804,18 +805,26 @@ export class CrosspostDeliveryService {
 
 	private async contentWithPlainRoleMentions(source: CrosspostSourceContext): Promise<string | null> {
 		const content = source.message.content;
-		if (!content || !source.channel.guildId) return content;
-		const roleIds = new Set(Array.from(content.matchAll(ROLE_MENTION_PATTERN), (match) => match[1]!));
-		if (roleIds.size === 0) return content;
+		if (!content?.includes('<') || !source.channel.guildId) return content;
+		const [refs] = await createMessageResponseDataService().analyzeContents([content], MESSAGE_MARKDOWN_PARSER_FLAGS);
+		const roleMentions = (refs?.mention_tokens ?? []).flatMap((mention) =>
+			mention.kind === 'Role' && mention.id !== null && mention.span !== null
+				? [{id: mention.id, span: mention.span}]
+				: [],
+		);
+		if (roleMentions.length === 0) return content;
 		const roles = await this.deps.guildRepository.listRolesByIds(
-			Array.from(roleIds, (id) => createRoleID(BigInt(id))),
+			Array.from(new Set(roleMentions.map((mention) => mention.id)), (id) => createRoleID(BigInt(id))),
 			source.channel.guildId,
 		);
 		const names = new Map(roles.map((role) => [role.id.toString(), role.name]));
-		return content.replace(ROLE_MENTION_PATTERN, (token, id: string) => {
+		let result = content;
+		for (const {id, span} of roleMentions.sort((a, b) => b.span[0] - a.span[0])) {
 			const name = names.get(id);
-			return name === undefined ? token : plainRoleMention(name);
-		});
+			if (name === undefined) continue;
+			result = result.slice(0, span[0]) + plainRoleMention(name) + result.slice(span[1]);
+		}
+		return result;
 	}
 
 	private isBlocked(source: CrosspostSourceContext): boolean {

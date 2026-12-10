@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ParserFlags} from '@app/features/messaging/utils/markdown/parser/Enums';
+import {parseSingleToken} from '@app/features/messaging/utils/markdown/parser/MarkdownParserWasm';
+
 export type SlashSlotType = 'string' | 'user' | 'channel' | 'role' | 'integer' | 'number' | 'boolean' | 'choice';
 
 export interface SlashSlotResolvers {
@@ -26,12 +29,44 @@ interface SlashSlotValidationResult {
 	error?: SlashSlotValidationError;
 }
 
-const USER_WIRE_RE = /^<@!?(\d+)>$/;
-const ROLE_WIRE_RE = /^<@&(\d+)>$/;
-const CHANNEL_WIRE_RE = /^<#(\d+)>$/;
+type ComposerWireToken =
+	| {kind: 'user' | 'role' | 'channel'; id: string}
+	| {kind: 'emoji'; id: string; animated: boolean};
+
+const WIRE_TOKEN_FLAGS =
+	ParserFlags.ALLOW_USER_MENTIONS | ParserFlags.ALLOW_ROLE_MENTIONS | ParserFlags.ALLOW_CHANNEL_MENTIONS;
+
 const BARE_ID_RE = /^\d+$/;
 const INTEGER_RE = /^-?\d+$/;
 const NUMBER_RE = /^-?\d+(\.\d+)?$/;
+
+export function parseComposerWireToken(wire: string): ComposerWireToken | null {
+	if (wire.length === 0 || wire.trim() !== wire) {
+		return null;
+	}
+	const node = parseSingleToken(wire, WIRE_TOKEN_FLAGS);
+	if (node?.type === 'Emoji') {
+		return node.kind.kind === 'Custom' ? {kind: 'emoji', id: node.kind.id, animated: node.kind.animated} : null;
+	}
+	if (node?.type !== 'Mention') {
+		return null;
+	}
+	switch (node.kind.kind) {
+		case 'User':
+			return {kind: 'user', id: node.kind.id};
+		case 'Role':
+			return {kind: 'role', id: node.kind.id};
+		case 'Channel':
+			return {kind: 'channel', id: node.kind.id};
+		default:
+			return null;
+	}
+}
+
+export function parseComposerWireId(wire: string, kind: 'user' | 'role' | 'channel'): string | null {
+	const token = parseComposerWireToken(wire);
+	return token?.kind === kind ? token.id : null;
+}
 
 function stripLeadingSigil(text: string, sigil: string): string {
 	return text.startsWith(sigil) ? text.slice(sigil.length) : text;
@@ -52,9 +87,9 @@ export function validateSlot(
 
 	switch (optionType) {
 		case 'user': {
-			const wireMatch = USER_WIRE_RE.exec(text);
-			if (wireMatch) {
-				return {valid: true, resolvedWire: `<@${wireMatch[1]}>`};
+			const wireId = parseComposerWireId(text, 'user');
+			if (wireId != null) {
+				return {valid: true, resolvedWire: `<@${wireId}>`};
 			}
 			if (BARE_ID_RE.test(text)) {
 				return {valid: true, resolvedWire: `<@${text}>`};
@@ -66,9 +101,9 @@ export function validateSlot(
 			return {valid: false, error: 'unknown-user'};
 		}
 		case 'role': {
-			const wireMatch = ROLE_WIRE_RE.exec(text);
-			if (wireMatch) {
-				return {valid: true, resolvedWire: `<@&${wireMatch[1]}>`};
+			const wireId = parseComposerWireId(text, 'role');
+			if (wireId != null) {
+				return {valid: true, resolvedWire: `<@&${wireId}>`};
 			}
 			if (BARE_ID_RE.test(text)) {
 				return {valid: true, resolvedWire: `<@&${text}>`};
@@ -80,9 +115,9 @@ export function validateSlot(
 			return {valid: false, error: 'unknown-role'};
 		}
 		case 'channel': {
-			const wireMatch = CHANNEL_WIRE_RE.exec(text);
-			if (wireMatch) {
-				return {valid: true, resolvedWire: `<#${wireMatch[1]}>`};
+			const wireId = parseComposerWireId(text, 'channel');
+			if (wireId != null) {
+				return {valid: true, resolvedWire: `<#${wireId}>`};
 			}
 			if (BARE_ID_RE.test(text)) {
 				return {valid: true, resolvedWire: `<#${text}>`};
