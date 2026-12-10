@@ -522,7 +522,10 @@ const AccountEmailFlowModal = observer(function AccountEmailFlowModal({
 	const codeInputRef = useRef<HTMLInputElement | null>(null);
 	const sentRef = useRef(false);
 	const emailsEnabled = RuntimeConfig.emailsEnabled;
-	const asksPassword = existingEmail !== null || RuntimeConfig.verificationBasis === VerificationBases.LOCAL_CREDENTIAL;
+	const asksPassword =
+		existingEmail !== null ||
+		RuntimeConfig.verificationBasis === VerificationBases.LOCAL_CREDENTIAL ||
+		RuntimeConfig.features.email_codes !== true;
 	const passwordRequired = asksPassword && !hasRegisteredPasskey();
 	const sentTo = user?.email ?? form.getValues('email');
 	const close = () => {
