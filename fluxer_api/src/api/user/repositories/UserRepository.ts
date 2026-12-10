@@ -48,7 +48,10 @@ import {
 
 import {UserGuildRepository} from '@app/api/user/repositories/account/UserGuildRepository';
 import {UserLookupRepository} from '@app/api/user/repositories/account/UserLookupRepository';
-import {AuthSessionRepository} from '@app/api/user/repositories/auth/AuthSessionRepository';
+import {
+	AuthSessionRepository,
+	type DeleteAllAuthSessionsOptions,
+} from '@app/api/user/repositories/auth/AuthSessionRepository';
 import {IpAuthorizationRepository} from '@app/api/user/repositories/auth/IpAuthorizationRepository';
 import {MfaBackupCodeRepository} from '@app/api/user/repositories/auth/MfaBackupCodeRepository';
 import {TokenRepository} from '@app/api/user/repositories/auth/TokenRepository';
@@ -289,8 +292,8 @@ export class UserRepository {
 		return this.authSessionRepository.deleteAuthSessions(userId, sessionIdHashes);
 	}
 
-	async deleteAllAuthSessions(userId: UserID): Promise<void> {
-		return this.authSessionRepository.deleteAllAuthSessions(userId);
+	async deleteAllAuthSessions(userId: UserID, options: DeleteAllAuthSessionsOptions): Promise<void> {
+		return this.authSessionRepository.deleteAllAuthSessions(userId, options);
 	}
 
 	async listMfaBackupCodes(userId: UserID): Promise<Array<MfaBackupCode>> {
