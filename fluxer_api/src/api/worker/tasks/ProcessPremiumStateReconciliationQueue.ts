@@ -6,6 +6,7 @@ import type {UserRow} from '@app/api/database/types/UserTypes';
 import {Logger} from '@app/api/Logger';
 import {getBillingRepository} from '@app/api/middleware/ServiceRegistry';
 import type {User} from '@app/api/models/User';
+import {findActiveSubscriptionSource, reapplyPremiumSources} from '@app/api/premium/PremiumSources';
 import {isBillingActive} from '@app/api/stripe/BillingConfigCache';
 import {canProvisionPremiumFromSubscriptionStatus} from '@app/api/stripe/StripeSubscriptionAccessPolicy';
 import {
@@ -32,7 +33,7 @@ interface ReconcileResult {
 		| 'skipped'
 		| 'no_active_subscription'
 		| 'stripped_no_subscription'
-		| 'store_entitled'
+		| 'source_entitled'
 		| 'missing_user';
 	patchedFields: Array<string>;
 }
@@ -309,10 +310,9 @@ async function reconcileUserPremiumStateFromStripe(params: {userId: UserID; stri
 		user,
 	);
 	if (!subscription) {
-		const {storeEntitlementService} = getWorkerDependencies();
-		if (await storeEntitlementService.getActiveStoreEntitlement(user.id)) {
-			await storeEntitlementService.applyStoreEntitlementToUser(user.id);
-			return {status: 'store_entitled', patchedFields: []};
+		if (await findActiveSubscriptionSource(user.id)) {
+			await reapplyPremiumSources(user.id);
+			return {status: 'source_entitled', patchedFields: []};
 		}
 		const hasStalePremium = user.premiumType === UserPremiumTypes.SUBSCRIPTION;
 		const hasNonStripePremium =
@@ -400,7 +400,7 @@ const processPremiumStateReconciliationQueue: WorkerTaskHandler = async (_payloa
 	let skippedCount = 0;
 	let noActiveSubscriptionCount = 0;
 	let strippedNoSubscriptionCount = 0;
-	let storeEntitledCount = 0;
+	let sourceEntitledCount = 0;
 	let failedCount = 0;
 	let requeuedCount = 0;
 	let claimedElsewhereCount = 0;
@@ -439,8 +439,8 @@ const processPremiumStateReconciliationQueue: WorkerTaskHandler = async (_payloa
 					},
 					'Stripped expired premium with no active Stripe subscription via worker queue',
 				);
-			} else if (result.status === 'store_entitled') {
-				storeEntitledCount += 1;
+			} else if (result.status === 'source_entitled') {
+				sourceEntitledCount += 1;
 			} else if (result.status === 'no_change') {
 				noChangeCount += 1;
 			} else if (result.status === 'no_active_subscription') {
@@ -474,7 +474,7 @@ const processPremiumStateReconciliationQueue: WorkerTaskHandler = async (_payloa
 			skippedCount,
 			noActiveSubscriptionCount,
 			strippedNoSubscriptionCount,
-			storeEntitledCount,
+			sourceEntitledCount,
 			failedCount,
 			requeuedCount,
 			claimedElsewhereCount,

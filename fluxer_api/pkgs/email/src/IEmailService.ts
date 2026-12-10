@@ -12,118 +12,11 @@ import type {
 
 export type {EmailAttachment};
 
-interface OperatorPassWelcomeEmail {
-	labsInviteUrl: string;
-	labsMember: boolean;
-	invoiceNumber: string | null;
-	deliveredAt: Date;
-	wallName: string | null;
-	passCount: number;
-	certificate: EmailAttachment | null;
-	timeZone?: string | null;
-	visionary: boolean;
-}
-
-interface OperatorPassPurchaseConfirmationEmail {
-	invoiceNumber: string | null;
-	orderDate: Date;
-	quantity: number;
-	totals: BillingTotals;
-	document: BillingDocumentAttachment | null;
-	business: boolean;
-	consentAt: Date | null;
-	withdrawalEndsOn: string | null;
-	withdrawalCountry: string | null;
-	wallName: string | null;
-	unitAmountMinor: number;
-	paymentMethod: string | null;
-	deliveryBoxText: string | null;
-	termsVersion: string;
-	timeZone?: string | null;
-}
-
-interface OperatorPassWithdrawalReceiptEmail {
-	name: string;
-	receivedAt: Date;
-	invoiceNumber: string | null;
-	orderDate: Date;
-	amountMinor: number;
-	currency: string;
-	delivered: boolean;
-	passCount: number;
-	lastPass: boolean;
-	visionary: boolean;
-	refund: OperatorPassWithdrawalRefund;
-	creditNote: BillingDocumentAttachment | null;
-	timeZone?: string | null;
-}
-
-export type OperatorPassWithdrawalRefund = 'started' | 'dispute' | 'already';
-
-export type OperatorPassOfferEnd = 'withdrawn' | 'declined' | 'cancelled' | 'unavailable';
-
-interface OperatorPassOfferReceivedEmail {
-	senderName: string;
-}
-
-interface OperatorPassOfferAcceptedEmail {
-	recipientName: string;
-	remainingCount: number;
-	visionary: boolean;
-}
-
-interface OperatorPassOfferEndedEmail {
-	otherName: string;
-	ended: OperatorPassOfferEnd;
-}
-
-interface OperatorPassVisionaryTurnedOnEmail {
-	badgeShown: boolean;
-	wallName: string | null;
-	labsMember: boolean;
-	labsInviteUrl: string;
-	termsVersion: string;
-	certificate: EmailAttachment;
-	timeZone?: string | null;
-}
-
-interface OperatorPassRevokedEmail {
-	cause: 'refund' | 'dispute' | 'withdrawal' | 'visionary';
-	lastPass: boolean;
-	visionary: boolean;
-}
-
-interface OperatorPassRemovalNoticeEmail {
-	rule: string;
-	facts: string;
-	replyBy: Date;
-	visionary: boolean;
-}
-
-interface OperatorPassPerksRemovedEmail {
-	until: Date | null;
-	rule: string;
-	facts: string;
-	automated: boolean;
-	visionary: boolean;
-	dispute: {id: string; deadline: Date} | null;
-}
-
-interface OperatorPassWallHiddenEmail {
-	reason: 'guidelines' | 'impersonation' | 'rights' | 'age_suitability';
-	note: string;
-}
-
-interface OperatorPassWallNameReplacedEmail {
-	target: 'name' | 'avatar' | 'both';
-	shown: 'previous' | 'operator';
-	reason: 'guidelines' | 'impersonation' | 'rights' | 'age_suitability';
-	note: string;
-}
-
-interface OperatorPassWallQuoteClearedEmail {
-	reason: 'guidelines' | 'impersonation' | 'rights' | 'age_suitability';
-	note: string;
+export interface BillingSeller {
+	line: Readonly<Record<string, string>>;
+	address: Readonly<Record<string, string>>;
+	details: Readonly<Record<string, string>>;
+	email: string;
 }
 
 export interface PaymentDisputeWarningEmail {
@@ -179,7 +72,8 @@ export interface PlutoniumPurchaseTerms {
 	withdrawalEndsOn: string | null;
 	withdrawalRule: 'eu' | 'uk' | 'brazil' | null;
 	withdrawalProRata: boolean;
-	seller: boolean;
+	withdrawalTerms: boolean;
+	seller: BillingSeller | null;
 }
 
 interface PlutoniumPaymentReceiptEmail {
@@ -215,21 +109,6 @@ interface PlutoniumRefundReceiptEmail {
 	timeZone?: string | null;
 }
 
-interface PlutoniumWithdrawalReceiptEmail {
-	premiumName: string;
-	name: string;
-	receivedAt: Date;
-	purchasedAt: Date;
-	gift: boolean;
-	amountMinor: number;
-	currency: string;
-	refund: 'started' | 'manual';
-	brazil: boolean;
-	proRata: boolean;
-	reference: string;
-	timeZone?: string | null;
-}
-
 interface PlutoniumPaymentFailedEmail {
 	premiumName: string;
 	reason: BillingPaymentProblem;
@@ -240,33 +119,6 @@ interface PlutoniumPaymentFailedEmail {
 	reminder?: boolean;
 	planChange?: boolean;
 	timeZone?: string | null;
-}
-
-interface DonationReceiptEmail {
-	interval: 'month' | 'year';
-	paidAt: Date;
-	period: {start: Date; end: Date} | null;
-	totals: BillingTotals;
-	document: BillingDocumentAttachment | null;
-	manageUrl: string;
-	cancelUrl: string | null;
-}
-
-interface DonationRefundReceiptEmail {
-	reference: string | null;
-	refundedAt: Date;
-	amountMinor: number;
-	currency: string;
-	creditNote: BillingDocumentAttachment | null;
-}
-
-interface DonationPaymentFailedEmail {
-	reason: BillingPaymentProblem;
-	attemptedAt: Date;
-	amountMinor: number;
-	currency: string;
-	manageUrl: string;
-	reminder?: boolean;
 }
 
 export type BillingPaymentMethod =
@@ -284,7 +136,7 @@ interface UpcomingCharge {
 	regular: BillingTotals;
 	taxIncluded: boolean;
 	paymentMethod: BillingPaymentMethod;
-	seller: boolean;
+	seller: BillingSeller | null;
 	timeZone?: string | null;
 }
 
@@ -296,10 +148,6 @@ interface PlutoniumRenewalNoticeEmail extends UpcomingCharge {
 	yearStartsAt: Date | null;
 }
 
-interface DonationRenewalNoticeEmail extends UpcomingCharge {
-	manageUrl: string;
-}
-
 interface CardExpiringEmail {
 	brand: string;
 	last4: string;
@@ -308,7 +156,7 @@ interface CardExpiringEmail {
 	chargeAt: Date;
 	amount: BillingTotals;
 	taxIncluded: boolean;
-	seller: boolean;
+	seller: BillingSeller | null;
 	timeZone?: string | null;
 }
 
@@ -316,15 +164,11 @@ interface PlutoniumCardExpiringEmail extends CardExpiringEmail {
 	premiumName: string;
 }
 
-interface DonationCardExpiringEmail extends CardExpiringEmail {
-	manageUrl: string;
-}
-
 interface CancellationConfirmation {
 	receivedAt: Date;
 	endsAt: Date;
 	reference: string;
-	seller: boolean;
+	seller: BillingSeller | null;
 	timeZone?: string | null;
 }
 
@@ -334,10 +178,6 @@ interface PlutoniumCancellationConfirmationEmail extends CancellationConfirmatio
 	unpaid: BillingTotals | null;
 }
 
-interface DonationCancellationConfirmationEmail extends CancellationConfirmation {
-	manageUrl: string;
-}
-
 export type BillingEndedInvoiceStatus = 'void' | 'uncollectible' | 'open' | 'paid' | 'other';
 
 interface PlutoniumEndedUnpaidEmail {
@@ -345,7 +185,7 @@ interface PlutoniumEndedUnpaidEmail {
 	invoiceStatus: BillingEndedInvoiceStatus;
 	amountMinor: number;
 	currency: string;
-	seller: boolean;
+	seller: BillingSeller | null;
 }
 
 interface PlutoniumGiftAppliedEmail {
@@ -355,37 +195,12 @@ interface PlutoniumGiftAppliedEmail {
 	amount: BillingTotals;
 	taxIncluded: boolean;
 	paymentMethod: BillingPaymentMethod;
-	seller: boolean;
+	seller: BillingSeller | null;
 	timeZone?: string | null;
 }
 
 interface GiftChargebackNotificationEmail {
 	billingResumed?: {premiumName: string; plan: BillingRecurringPlan} | null;
-}
-
-interface DonationConfirmationEmail {
-	amountCents: number;
-	currency: string;
-	interval: string;
-	manageUrl: string;
-	cancelUrl?: string | null;
-	paidAt?: Date | null;
-	reference?: string | null;
-	document?: BillingDocumentAttachment | null;
-}
-
-interface OperatorPassRefundReceiptEmail {
-	invoiceNumber: string | null;
-	orderDate: Date;
-	refundedAt: Date;
-	amountMinor: number;
-	currency: string;
-	delivered: boolean;
-	passCount: number;
-	lastPass: boolean;
-	visionary: boolean;
-	creditNote: BillingDocumentAttachment | null;
-	timeZone?: string | null;
 }
 
 interface EmailCodeRequester {
@@ -420,42 +235,18 @@ export interface EmailSendParams {
 	dsa_report_resolved: {reportId: string; publicComment: string; outcome: ReporterOutcome; reference: ReportReference};
 	report_received: {reportId: string; targetKind: ReportReceivedTargetKind};
 	dsa_report_verification: {code: string; expiresAt: Date};
-	donation_magic_link: {manageUrl: string; expiresAt: Date};
-	donation_confirmation: DonationConfirmationEmail;
-	donation_receipt: DonationReceiptEmail;
-	donation_refund_receipt: DonationRefundReceiptEmail;
-	donation_payment_failed: DonationPaymentFailedEmail;
 	harvest_completed: {downloadUrl: string; totalMessages: number; fileSize: number; expiresAt: Date};
 	bulk_message_deletion_completed: EmailTemplateVariables['bulk_message_deletion_completed'];
 	gift_chargeback_notification: GiftChargebackNotificationEmail;
-	operator_pass_welcome: OperatorPassWelcomeEmail;
-	operator_pass_purchase_confirmation: OperatorPassPurchaseConfirmationEmail;
-	operator_pass_withdrawal_receipt: OperatorPassWithdrawalReceiptEmail;
-	operator_pass_refund_receipt: OperatorPassRefundReceiptEmail;
-	operator_pass_offer_received: OperatorPassOfferReceivedEmail;
-	operator_pass_offer_accepted: OperatorPassOfferAcceptedEmail;
-	operator_pass_offer_ended: OperatorPassOfferEndedEmail;
-	operator_pass_revoked: OperatorPassRevokedEmail;
-	operator_pass_visionary_turned_on: OperatorPassVisionaryTurnedOnEmail;
-	operator_pass_purchase_refused: {creditNote: BillingDocumentAttachment | null};
-	operator_pass_removal_notice: OperatorPassRemovalNoticeEmail;
-	operator_pass_wall_hidden: OperatorPassWallHiddenEmail;
-	operator_pass_wall_name_replaced: OperatorPassWallNameReplacedEmail;
-	operator_pass_wall_quote_cleared: OperatorPassWallQuoteClearedEmail;
-	operator_pass_perks_removed: OperatorPassPerksRemovedEmail;
 	payment_dispute_warning: PaymentDisputeWarningEmail;
 	payment_dispute_review_alert: PaymentDisputeReviewAlertEmail;
 	billing_support_alert: BillingSupportAlertEmail;
 	plutonium_payment_receipt: PlutoniumPaymentReceiptEmail;
 	plutonium_refund_receipt: PlutoniumRefundReceiptEmail;
-	plutonium_withdrawal_receipt: PlutoniumWithdrawalReceiptEmail;
 	plutonium_payment_failed: PlutoniumPaymentFailedEmail;
 	plutonium_renewal_notice: PlutoniumRenewalNoticeEmail;
-	donation_renewal_notice: DonationRenewalNoticeEmail;
 	plutonium_card_expiring: PlutoniumCardExpiringEmail;
-	donation_card_expiring: DonationCardExpiringEmail;
 	plutonium_cancellation_confirmation: PlutoniumCancellationConfirmationEmail;
-	donation_cancellation_confirmation: DonationCancellationConfirmationEmail;
 	plutonium_ended_unpaid: PlutoniumEndedUnpaidEmail;
 	plutonium_gift_applied: PlutoniumGiftAppliedEmail;
 }

@@ -5,6 +5,7 @@ import {isGuardedAttachmentUrl} from '@app/api/attachment/AttachmentPublicUrl';
 import {stripOwnAttachmentSignature} from '@app/api/attachment/AttachmentUrls';
 import {Config} from '@app/api/Config';
 import {createMessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
+import {movedWebOriginHostnames} from '@app/api/instance/LegacyWebOrigins';
 import {Logger} from '@app/api/Logger';
 import * as InviteUtils from '@app/api/utils/InviteUtils';
 import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
@@ -22,13 +23,14 @@ function normalizeHostname(hostname: string | undefined) {
 }
 
 function getWebAppHostnames(): Array<string> {
-	return Config.endpoints.webAppOrigins.flatMap((origin) => {
+	const hostnames = Config.endpoints.webAppOrigins.flatMap((origin) => {
 		try {
 			return [new URL(origin).hostname];
 		} catch {
 			return [];
 		}
 	});
+	return [...hostnames, ...movedWebOriginHostnames()];
 }
 
 function endpointLinkBase(endpoint: string): ExcludedLinkBase | null {

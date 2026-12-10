@@ -5,8 +5,8 @@ import * as AuthSession from '@app/api/auth/AuthSession';
 import {userHasMfa} from '@app/api/auth/services/SudoMethods';
 import {requireSudoMode} from '@app/api/auth/services/SudoVerificationService';
 import {createGuildID, createUserID} from '@app/api/BrandedTypes';
-import {Config} from '@app/api/Config';
 import {viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import {
 	RequireEmailAccountIdentity,
 	RequireEmailCodesAvailable,
@@ -24,6 +24,7 @@ import {
 	SsoManagedCredentialsMiddleware,
 } from '@app/api/middleware/SsoManagedCredentialsMiddleware';
 import {SudoModeMiddleware} from '@app/api/middleware/SudoModeMiddleware';
+import {deletePremiumSources} from '@app/api/premium/PremiumSources';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {classifyWebPushOrigin} from '@app/api/user/services/WebPushOriginReplacement';
@@ -1006,7 +1007,7 @@ export function UserAccountController(app: HonoApp) {
 				endpoint,
 				keys,
 				userAgent: user_agent,
-				originKind: classifyWebPushOrigin(ctx.req.header('origin'), Config.instance.selfHosted),
+				originKind: classifyWebPushOrigin(ctx.req.header('origin')),
 				installedApp: installed_app,
 				threadChannels: ctx.get('clientFeatures').has(CHANNEL_THREADS_CLIENT_FEATURE),
 			});
@@ -1039,7 +1040,7 @@ export function UserAccountController(app: HonoApp) {
 				endpoint,
 				keys,
 				userAgent: user_agent,
-				originKind: classifyWebPushOrigin(ctx.req.header('origin'), Config.instance.selfHosted),
+				originKind: classifyWebPushOrigin(ctx.req.header('origin')),
 				installedApp: installed_app,
 				threadChannels: ctx.get('clientFeatures').has(CHANNEL_THREADS_CLIENT_FEATURE),
 			});
@@ -1378,8 +1379,9 @@ export function UserAccountController(app: HonoApp) {
 			if (!(user.flags & UserFlags.STAFF)) {
 				throw new MissingAccessError();
 			}
-			await ctx.get('storeEntitlementService').unbindAllForUser(user.id);
+			await deletePremiumSources(user.id);
 			await ctx.get('userService').accountService.resetCurrentUserPremiumState(user);
+			emitAdminAction(user.id, user.id, 'reset_premium_state');
 			return ctx.body(null, 204);
 		},
 	);

@@ -20,15 +20,15 @@ import type Stripe from 'stripe';
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, test} from 'vitest';
 
 const MOCK_PRICES = {
-	monthlyUsd: 'price_email_sync_monthly_usd',
-	yearlyUsd: 'price_email_sync_yearly_usd',
-	gift1MonthUsd: 'price_email_sync_gift_1_month_usd',
-	gift1YearUsd: 'price_email_sync_gift_1_year_usd',
+	monthly_usd: 'price_email_sync_monthly_usd',
+	yearly_usd: 'price_email_sync_yearly_usd',
+	gift_1_month_usd: 'price_email_sync_gift_1_month_usd',
+	gift_1_year_usd: 'price_email_sync_gift_1_year_usd',
 };
 
 const MOCK_PRICE_SEEDS = {
-	[MOCK_PRICES.monthlyUsd]: {unit_amount: 499, currency: 'usd', interval: 'month' as const},
-	[MOCK_PRICES.yearlyUsd]: {unit_amount: 4999, currency: 'usd', interval: 'year' as const},
+	[MOCK_PRICES.monthly_usd]: {unit_amount: 499, currency: 'usd', interval: 'month' as const},
+	[MOCK_PRICES.yearly_usd]: {unit_amount: 4999, currency: 'usd', interval: 'year' as const},
 };
 
 const STALE_EMAIL = 'previous-address@example.com';
@@ -184,7 +184,7 @@ describe('Stripe customer email sync', () => {
 			await mirrorCustomer('cus_checkout_stale', account, STALE_EMAIL);
 			await createBuilder(harness, account.token)
 				.post('/stripe/checkout/subscription')
-				.body({price_id: MOCK_PRICES.monthlyUsd})
+				.body({price_id: MOCK_PRICES.monthly_usd})
 				.expect(HTTP_STATUS.OK)
 				.execute();
 			expect(emailUpdatesFor('cus_checkout_stale')).toEqual([await currentEmail(account)]);
@@ -197,7 +197,7 @@ describe('Stripe customer email sync', () => {
 			await mirrorCustomer('cus_checkout_current', account, await currentEmail(account));
 			await createBuilder(harness, account.token)
 				.post('/stripe/checkout/subscription')
-				.body({price_id: MOCK_PRICES.monthlyUsd})
+				.body({price_id: MOCK_PRICES.monthly_usd})
 				.expect(HTTP_STATUS.OK)
 				.execute();
 			expect(emailUpdatesFor('cus_checkout_current')).toHaveLength(0);
@@ -213,7 +213,7 @@ describe('Stripe customer email sync', () => {
 			await mirrorCustomer('cus_checkout_update_fails', account, STALE_EMAIL);
 			await createBuilder(harness, account.token)
 				.post('/stripe/checkout/subscription')
-				.body({price_id: MOCK_PRICES.monthlyUsd})
+				.body({price_id: MOCK_PRICES.monthly_usd})
 				.expect(HTTP_STATUS.OK)
 				.execute();
 		});

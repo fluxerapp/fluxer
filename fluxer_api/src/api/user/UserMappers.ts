@@ -2,6 +2,7 @@
 
 import {createGuildID, type UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
+import {withExtensionUserData} from '@app/api/extension/ExtensionUserData';
 import {stripAvatarForUser, stripBannerForUser} from '@app/api/infrastructure/AssetEntitlementUtils';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {resolveEffectiveUserTraits} from '@app/api/limits/EffectiveUserTraits';
@@ -483,5 +484,9 @@ export async function dispatchUserUpdate(
 	gateway: Pick<IGatewayService, 'dispatchPresence'>,
 	user: User,
 ): Promise<void> {
-	await gateway.dispatchPresence({userId: user.id, event: 'USER_UPDATE', data: mapUserToPrivateResponse(user)});
+	await gateway.dispatchPresence({
+		userId: user.id,
+		event: 'USER_UPDATE',
+		data: await withExtensionUserData(user.id, mapUserToPrivateResponse(user)),
+	});
 }

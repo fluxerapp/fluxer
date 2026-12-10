@@ -28,7 +28,6 @@ import {
 } from '@fluxer/constants/src/EnforcementReasons';
 import {toIsoOrNull} from '@fluxer/date_utils/src/DateSerialization';
 import type {EnforcementNotice} from '@fluxer/schema/src/domains/auth/EnforcementNoticeSchemas';
-import {getOperatorPassTermsUrl} from '@pkgs/email/src/operator_pass_terms/OperatorPassTerms';
 import {ms} from 'itty-time';
 
 type EnforcementContentKey = Extract<ContentI18nKey, `enforcement.${string}`>;
@@ -89,9 +88,6 @@ function text<K extends EnforcementContentKey>(ctx: NoticeContext, key: K, ...ar
 
 function ruleUrl(ctx: NoticeContext, rule: EnforcementRuleKey): string | null {
 	const {policy, anchor} = ENFORCEMENT_RULES[rule];
-	if (policy === 'operator_pass_terms') {
-		return ctx.hosted ? `${getOperatorPassTermsUrl(Config.endpoints.marketing)}#${anchor}` : null;
-	}
 	const legal = getLegalUrls();
 	const base = policy === 'terms' ? legal.termsUrl : legal.guidelinesUrl;
 	if (!base) {

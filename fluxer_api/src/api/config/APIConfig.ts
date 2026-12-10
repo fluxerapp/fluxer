@@ -1,30 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {
-	OperatorPassReleaseListTable,
-	OperatorPassWithdrawalCountryTable,
-} from '@app/api/operator_pass/OperatorPassPrices';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
-import type {
-	AdminAccessMode,
-	CachePurgeAdapterName,
-	StoreProductSlotName,
-	VoiceTurnServerConfig,
-} from '@fluxer/config/src/MasterConfig';
+import type {AdminAccessMode, CachePurgeAdapterName, VoiceTurnServerConfig} from '@fluxer/config/src/MasterConfig';
 import type {AccountIdentityMode, TagStyle} from '@fluxer/constants/src/AccountIdentityConstants';
 import type {SmtpTlsMode} from '@fluxer/constants/src/SmtpConstants';
 import type {GeoEntry} from '@fluxer/schema/src/domains/geolocation/GeolocationSchemas';
 import type {InstallMethod} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
-import type {OperatorPassCurrency} from '@fluxer/schema/src/domains/operator_pass/OperatorPassSchemas';
 import type {CassandraConsistencyName, CassandraSerialConsistencyName} from '@pkgs/cassandra/src/Client';
 
 export type APIWorkerMode = 'all_lanes' | 'single_lane' | 'single_task';
 export type APIWorkerLaneName = 'realtime' | 'unfurl' | 'lifecycle' | 'batch' | 'crosspost' | 'email';
-
-export interface AppStoreAppConfig {
-	bundleId: string;
-	appAppleId: number;
-}
 
 export interface AgePolicyConfig {
 	restricted: Array<GeoEntry>;
@@ -48,19 +33,6 @@ interface APICachePurgeTarget {
 	endpoint: string;
 	token: string;
 	timeoutMs: number;
-}
-
-export interface OperatorPassConfig {
-	clockOffsetMs: number;
-	labsGuildId: bigint | null;
-	labsOperatorRoleId: bigint | null;
-	labsVisionaryRoleId: bigint | null;
-	labsOperatorsChannelId: bigint | null;
-	releaseLists: OperatorPassReleaseListTable;
-	withdrawalCountries: OperatorPassWithdrawalCountryTable;
-	disabledCurrencies: ReadonlySet<OperatorPassCurrency>;
-	wallTierMinimums: ReadonlyArray<number>;
-	maxQuantity: number;
 }
 
 export interface APICachePurgeConfig {
@@ -281,55 +253,23 @@ export interface APIConfig {
 		enabled: boolean;
 		secretKey?: string;
 		webhookSecret?: string;
-		prices?: {
-			monthlyUsd?: string;
-			monthlyEur?: string;
-			monthlyBrl?: string;
-			monthlyDkk?: string;
-			monthlyInr?: string;
-			monthlyIsk?: string;
-			monthlyNok?: string;
-			monthlyPln?: string;
-			monthlySek?: string;
-			monthlyTry?: string;
-			yearlyUsd?: string;
-			yearlyEur?: string;
-			yearlyBrl?: string;
-			yearlyDkk?: string;
-			yearlyInr?: string;
-			yearlyIsk?: string;
-			yearlyNok?: string;
-			yearlyPln?: string;
-			yearlySek?: string;
-			yearlyTry?: string;
-			gift1MonthUsd?: string;
-			gift1MonthEur?: string;
-			gift1MonthSek?: string;
-			gift1YearSek?: string;
-			gift1MonthDkk?: string;
-			gift1YearDkk?: string;
-			gift1MonthNok?: string;
-			gift1YearNok?: string;
-			gift1MonthIsk?: string;
-			gift1YearIsk?: string;
-			gift1MonthBrl?: string;
-			gift1MonthInr?: string;
-			gift1MonthPln?: string;
-			gift1MonthTry?: string;
-			gift1YearUsd?: string;
-			gift1YearEur?: string;
-			gift1YearBrl?: string;
-			gift1YearInr?: string;
-			gift1YearPln?: string;
-			gift1YearTry?: string;
-			gift6MonthUsd?: string;
-			gift6MonthEur?: string;
-			gift6MonthDkk?: string;
-			gift6MonthNok?: string;
-			gift6MonthSek?: string;
-		};
+		prices?: Record<string, string | undefined>;
 		legacyPrices?: Record<string, Array<string> | undefined>;
 		giftMaxQuantity?: number;
+		defaultCurrency?: string;
+		countryCurrencies?: Record<string, string | undefined>;
+		paymentMethods?: Record<string, Array<string> | undefined>;
+		automaticTax?: boolean;
+		taxIdCollection?: boolean;
+		termsConsentRequired?: boolean;
+		adaptivePricing?: boolean;
+		checkoutNotices?: Record<string, string | undefined>;
+		billingEmails?: boolean;
+		sellerLine?: string | Record<string, string | undefined>;
+		sellerAddress?: string | Record<string, string | undefined>;
+		sellerDetails?: string | Record<string, string | undefined>;
+		sellerEmail?: string;
+		lifetimeGiftCodes?: boolean;
 	};
 	cachePurge: APICachePurgeConfig;
 	clamav: {
@@ -385,10 +325,11 @@ export interface APIConfig {
 		selfHosted: boolean;
 		baseDomain: string;
 		autoJoinInviteCode?: string;
-		visionariesGuildId?: string;
-		visionariesGuildVisionaryRoleId?: string;
 		branding: {
 			productName: string;
+			premiumProductName?: string;
+			premiumInfoUrl?: string;
+			premiumUpiMandateDescription?: string;
 			iconUrl?: string;
 			symbolUrl?: string;
 			logoUrl?: string;
@@ -414,7 +355,6 @@ export interface APIConfig {
 		enabled: boolean;
 		minMemberCount: number;
 	};
-	operatorPass: OperatorPassConfig;
 	paymentDisputes: {
 		closureEffectiveAt: Date | null;
 	};
@@ -436,33 +376,6 @@ export interface APIConfig {
 	inactivityDeletionThresholdDays?: number;
 	push: {
 		publicVapidKey?: string;
-	};
-	appStore: {
-		enabled: boolean;
-		issuerId?: string;
-		keyId?: string;
-		privateKey?: string;
-		privateKeyPath?: string;
-		apps: Array<AppStoreAppConfig>;
-		products: Record<string, StoreProductSlotName>;
-	};
-	googlePlay: {
-		enabled: boolean;
-		packages: Array<string>;
-		clientEmail?: string;
-		privateKey?: string;
-		privateKeyPath?: string;
-		serviceAccountJsonPath?: string;
-		tokenUri: string;
-		products: Record<string, StoreProductSlotName>;
-		pushAudience?: string;
-		pushServiceAccountEmail?: string;
-		selfServiceRefunds: boolean;
-	};
-	storeBilling: {
-		sandboxUserIds: Array<string>;
-		sandboxEntitlesAll: boolean;
-		sandboxSubscriptions: boolean;
 	};
 	worker: {
 		mode: APIWorkerMode;

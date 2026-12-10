@@ -145,7 +145,7 @@
   {
     "key": "app_public.branding.premium_product_name",
     "type": "string",
-    "help": "Name of the paid tier in the apps, which is Plutonium while unset",
+    "help": "Name of the paid tier in the apps, which is Premium while unset",
     "nullable": true
   },
   {
@@ -240,6 +240,12 @@
     "help": "The captcha gets twice as hard for each batch of this many accounts created from a display name in the past hour"
   },
   {
+    "key": "billing.adaptive_pricing",
+    "type": "boolean",
+    "help": "Whether Stripe may show prices converted to the buyer's local currency. When unset, your Stripe account setting applies",
+    "nullable": true
+  },
+  {
     "key": "billing.automatic_tax",
     "type": "boolean",
     "help": "Whether Stripe works out and adds tax at checkout",
@@ -249,6 +255,12 @@
     "key": "billing.billing_emails",
     "type": "boolean",
     "help": "Whether your instance sends its own billing emails, such as receipts, renewal reminders and refund notices",
+    "nullable": true
+  },
+  {
+    "key": "billing.checkout_notices",
+    "type": "json",
+    "help": "Short text shown above the pay button, by two-letter country code or * for every country. Add .subscription or .payment to a key to show it only for subscriptions or one-time purchases",
     "nullable": true
   },
   {
@@ -282,9 +294,27 @@
     "nullable": true
   },
   {
+    "key": "billing.lifetime_gift_codes",
+    "type": "boolean",
+    "help": "Whether staff can create gift codes that give the paid tier for life",
+    "nullable": true
+  },
+  {
+    "key": "billing.payment_methods",
+    "type": "json",
+    "help": "Stripe payment method types for subscription checkout by currency, such as {\"BRL\":[\"pix\"]}. Currencies without an entry use the methods Stripe picks",
+    "nullable": true
+  },
+  {
     "key": "billing.prices",
     "type": "json",
     "help": "Stripe price IDs by currency for the monthly and yearly plans and the one-month, six-month and one-year gifts",
+    "nullable": true
+  },
+  {
+    "key": "billing.seller_line",
+    "type": "string",
+    "help": "Seller details shown in billing emails and next to the purchase button, such as your company name and number",
     "nullable": true
   },
   {
@@ -346,7 +376,7 @@
   {
     "key": "domain_migration.enabled",
     "type": "boolean",
-    "help": "Whether fluxer.com moves people from its old web app domain to the new one, which does nothing on a self-hosted instance"
+    "help": "Whether people move from the old web app origins in FLUXER_LEGACY_WEB_ORIGINS to the new ones, which does nothing while that setting is empty"
   },
   {
     "key": "domain_migration.excluded_user_ids",

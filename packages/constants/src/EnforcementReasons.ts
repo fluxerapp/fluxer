@@ -14,7 +14,6 @@ export type EnforcementRuleKey =
 	| 'privacy'
 	| 'harassment'
 	| 'payments'
-	| 'operator_pass_payments'
 	| 'unwanted_sexual_content'
 	| 'violent_content'
 	| 'ban_evasion'
@@ -55,7 +54,7 @@ export type EnforcementReasonCode = Exclude<
 >;
 
 interface EnforcementRule {
-	policy: 'guidelines' | 'terms' | 'operator_pass_terms';
+	policy: 'guidelines' | 'terms';
 	anchor: string;
 	barsNewAccounts: boolean;
 	showOnNetworkScreen: boolean;
@@ -94,12 +93,6 @@ export const ENFORCEMENT_RULES: Readonly<Record<EnforcementRuleKey, EnforcementR
 	payments: {
 		policy: 'terms',
 		anchor: '4-4-failed-payments-and-disputes',
-		barsNewAccounts: true,
-		showOnNetworkScreen: false,
-	},
-	operator_pass_payments: {
-		policy: 'operator_pass_terms',
-		anchor: '9-payment-disputes',
 		barsNewAccounts: true,
 		showOnNetworkScreen: false,
 	},
@@ -178,11 +171,7 @@ export const ENFORCEMENT_REASONS: Readonly<Record<EnforcementReasonCode, Enforce
 		handling: 'standard',
 		kinds: ['warning', 'content_removal', 'profile_reset', 'community_removal'],
 	},
-	[DeletionReasons.OPERATOR_PASS_PAYMENT_DISPUTE]: {
-		rule: 'operator_pass_payments',
-		handling: 'standard',
-		kinds: PAYMENT_KINDS,
-	},
+	[DeletionReasons.LEGACY_BILLING_DISPUTE]: {rule: 'payments', handling: 'standard', kinds: PAYMENT_KINDS},
 	[DeletionReasons.FICTIONAL_MINOR_SEXUAL_CONTENT]: {
 		rule: 'fictional_minor_sexual_content',
 		handling: 'standard',
@@ -200,7 +189,7 @@ const ENFORCEMENT_SPAMMER_LIMIT_RULES: ReadonlySet<EnforcementRuleKey> = new Set
 const ENFORCEMENT_LIMIT_RULES: Readonly<Record<EnforcementLimit, ReadonlySet<EnforcementRuleKey>>> = {
 	direct_messages: ENFORCEMENT_SPAMMER_LIMIT_RULES,
 	reports: new Set(['report_abuse']),
-	purchases: new Set(['payments', 'operator_pass_payments']),
+	purchases: new Set(['payments']),
 };
 
 const ACCOUNT_KINDS: ReadonlySet<EnforcementKind> = new Set(['suspension', 'closure']);

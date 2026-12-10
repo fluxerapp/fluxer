@@ -2,11 +2,13 @@
 
 import {
 	buildTargetUrl,
+	cacheMovedWebOrigins,
 	classifyDomainMigrationInstallKind,
 	type DomainMigrationDisplayMode,
 	type DomainMigrationEnvironment,
 	type DomainMigrationGateInput,
 	type DomainMigrationInstallKind,
+	type DomainMigrationMovedWebOrigins,
 	type DomainMigrationSide,
 	domainMovedBrowserMigrationUrl,
 	domainMovedInstallUrl,
@@ -15,12 +17,14 @@ import {
 	isDomainMigrationOneShotRoute,
 	isForwardableOneShotRoute,
 	markDomainMigrationFailed,
+	readCachedMovedWebOrigins,
 	readDomainMigrationMarker,
 	resolveDomainMigrationSide,
 	writeDomainMigrationIntent,
 } from '@app/features/app/domain_migration/DomainMigrationCore';
 import InstanceSnapshotStore, {resolveDiscoveryApiEndpoint} from '@app/features/app/state/InstanceSnapshotStore';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import {isDesktopLocalAppDocument} from '@app/features/platform/DesktopLocalAppRuntime';
 import {
 	AuthSessionStorageKey,
 	parseStoredSessionValue,
@@ -41,12 +45,17 @@ const DISPLAY_MODES: ReadonlyArray<DomainMigrationDisplayMode> = [
 	'minimal-ui',
 ];
 
+function domainMigrationDocumentOrigin(): string | null {
+	return typeof window === 'undefined' || isDesktopLocalAppDocument() ? null : window.location.origin;
+}
+
 function domainMigrationDiscoveryApiEndpoint(): string | null {
-	if (typeof window === 'undefined' || resolveDomainMigrationSide(window.location.origin) === null) {
+	const origin = domainMigrationDocumentOrigin();
+	if (origin === null) {
 		return null;
 	}
 	try {
-		return resolveDiscoveryApiEndpoint(window.location.origin);
+		return resolveDiscoveryApiEndpoint(origin);
 	} catch {
 		return null;
 	}
@@ -56,10 +65,11 @@ export async function loadDomainMigrationDiscovery(timeoutMs = DOMAIN_MIGRATION_
 	if (domainMigrationDiscoveryApiEndpoint() === null) {
 		return;
 	}
-	await InstanceSnapshotStore.resolve({
+	const {snapshot} = await InstanceSnapshotStore.resolve({
 		input: window.location.origin,
 		signal: AbortSignal.timeout(timeoutMs),
 	});
+	cacheMovedWebOrigins(getProtectedLocalStorage(), snapshot.domainMigration?.moved_web_origins ?? []);
 }
 
 export function readDomainMigrationDiscovery(): DomainMigrationDiscoveryResponse | null {
@@ -73,6 +83,34 @@ export function readDomainMigrationDiscovery(): DomainMigrationDiscoveryResponse
 	}
 	const active = RuntimeConfig.getSnapshotOrNull();
 	return active?.apiEndpoint === apiEndpoint ? active.domainMigration : null;
+}
+
+export function readPasskeyMigrationRpId(): string | null {
+	return readDomainMigrationDiscovery()?.passkey_migration_rp_id ?? null;
+}
+
+function readMovedWebOrigins(): DomainMigrationMovedWebOrigins {
+	return (
+		readDomainMigrationDiscovery()?.moved_web_origins ?? readCachedMovedWebOrigins(getProtectedLocalStorage()) ?? []
+	);
+}
+
+export function readDomainMigrationSide(): DomainMigrationSide | null {
+	const origin = domainMigrationDocumentOrigin();
+	return origin === null ? null : resolveDomainMigrationSide(origin, readMovedWebOrigins());
+}
+
+export function domainMigrationDiscoveryIsNeeded(): boolean {
+	const origin = domainMigrationDocumentOrigin();
+	if (origin === null) {
+		return false;
+	}
+	const cached = readCachedMovedWebOrigins(getProtectedLocalStorage());
+	return (
+		cached === null ||
+		window.location.pathname.startsWith('/migrate/') ||
+		resolveDomainMigrationSide(origin, cached) !== null
+	);
 }
 
 function readDisplayMode(): DomainMigrationDisplayMode {
@@ -133,7 +171,7 @@ export function startDomainMigrationFromSource(side: DomainMigrationSide): true 
 }
 
 export function forwardOneShotRouteToTarget(): boolean {
-	const side = resolveDomainMigrationSide(window.location.origin);
+	const side = readDomainMigrationSide();
 	const {pathname, search, hash} = window.location;
 	if (
 		side?.role !== 'source' ||

@@ -169,6 +169,10 @@ Every address comes from `FLUXER_DOMAIN`. Set these only for a part on another a
 <dt>`FLUXER_INVITE_ENDPOINT`</dt>
 <dd>The base URL of invite links. When it's empty, Fluxer uses `FLUXER_INVITE_DOMAIN`, or the public host when that is empty, followed by `/invite`.</dd>
 </div>
+<div class="flx-setting" id="fluxer_legacy_web_origins">
+<dt>`FLUXER_LEGACY_WEB_ORIGINS`</dt>
+<dd>Old web app origins that moved to a new origin, as old=new pairs separated by commas, such as `https://old.example.com=https://new.example.com`. Both origins of a pair count as the same web app during the move. The web app on the old origin moves people over once the domain migration is on in the instance config, passkeys registered on the old origin sign in on the new one and push subscriptions of the old origin are replaced. When it's empty, no origin moved.</dd>
+</div>
 <div class="flx-setting" id="fluxer_marketing_endpoint">
 <dt>`FLUXER_MARKETING_ENDPOINT`</dt>
 <dd>The address of the marketing site, which Fluxer allows through CORS and uses in some links. When it's empty, Fluxer uses the public origin.</dd>
@@ -712,7 +716,7 @@ The admin panel can also save the single sign-on settings, and a value saved the
 </div>
 <div class="flx-setting" id="fluxer_admin_sso_display_name">
 <dt>`FLUXER_ADMIN_SSO_DISPLAY_NAME`</dt>
-<dd>The provider name on the single sign-on button of the admin panel. With `Ferret`, the button says `Sign in with Ferret`. When it's empty, the button says `Sign in with single sign-on`.</dd>
+<dd>The provider name on the single sign-on button of the admin panel. With `Keycloak`, the button says `Sign in with Keycloak`. When it's empty, the button says `Sign in with single sign-on`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_admin_sso_issuer">
 <dt>`FLUXER_ADMIN_SSO_ISSUER`</dt>
@@ -725,6 +729,10 @@ The admin panel can also save the single sign-on settings, and a value saved the
 <div class="flx-setting" id="fluxer_passkey_additional_allowed_origins">
 <dt>`FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS`</dt>
 <dd>Every origin where passkeys work, separated by commas. A list you set replaces it and must include the web app origin. Set a list when `FLUXER_APP_ENDPOINT` is on another origin. Each entry is an http or https origin or an Android app, written as `android:apk-key-hash:` followed by its signing certificate's SHA-256 hash in unpadded base64url.</dd>
+</div>
+<div class="flx-setting" id="fluxer_passkey_migration_rp_id">
+<dt>`FLUXER_PASSKEY_MIGRATION_RP_ID`</dt>
+<dd>The passkey relying party ID on the new origins in `FLUXER_LEGACY_WEB_ORIGINS`, such as `new.example.com`. Set `FLUXER_PASSKEY_RP_ID` to the old domain before the move, so passkeys registered there keep working. When it's empty, `FLUXER_PASSKEY_RP_ID` is used.</dd>
 </div>
 <div class="flx-setting" id="fluxer_passkey_rp_id">
 <dt>`FLUXER_PASSKEY_RP_ID`</dt>
@@ -1278,10 +1286,6 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 ## API and worker
 
 <dl class="flx-settings">
-<div class="flx-setting" id="fluxer_api_donation_proxy_key">
-<dt>`FLUXER_API_DONATION_PROXY_KEY`</dt>
-<dd>An older way to add one trusted caller that may pass the client address for the donation and purchase rate limits. Fluxer's marketing site uses it. It must be at least 32 characters. Your own instance can leave it empty. Keep it secret.</dd>
-</div>
 <div class="flx-setting" id="fluxer_api_headers_timeout_ms">
 <dt>`FLUXER_API_HEADERS_TIMEOUT_MS`</dt>
 <dd>How long a client may take to send the request line and headers to the API, in milliseconds from 1000 to 3600000. When it's empty, the API uses `30000`. It is capped at `FLUXER_API_REQUEST_TIMEOUT_MS`.</dd>
@@ -1430,36 +1434,100 @@ Fluxer uses the product name, images, theme colour and status page links set her
 
 ## Billing
 
-The admin panel can also save whether billing is on, the Stripe keys and the prices. A value saved there is used first, and a saved price list replaces all of `FLUXER_STRIPE_PRICES`.
+The admin panel can also save every billing setting. A value saved there is used first, and a saved price list replaces all of `FLUXER_STRIPE_PRICES`. [Sell a paid tier](/operator/premium/) has the steps.
 
 <dl class="flx-settings">
+<div class="flx-setting" id="fluxer_billing_emails">
+<dt>`FLUXER_BILLING_EMAILS`</dt>
+<dd>Whether Fluxer sends its own billing emails, such as receipts, renewal reminders and failed payment notices. Use `true` or `false`. When it's empty, Fluxer uses `false`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_billing_seller_address">
+<dt>`FLUXER_BILLING_SELLER_ADDRESS`</dt>
+<dd>Your postal address in the seller note of billing emails. Use plain text, or a JSON object of addresses by language or locale with `*` for every other language.</dd>
+</div>
+<div class="flx-setting" id="fluxer_billing_seller_details">
+<dt>`FLUXER_BILLING_SELLER_DETAILS`</dt>
+<dd>A sentence that introduces you as the seller in payment receipts, such as your company name, registration number and registered seat. Use plain text, or a JSON object of sentences by language or locale with `*` for every other language. When it's empty, receipts use the short seller note.</dd>
+</div>
+<div class="flx-setting" id="fluxer_billing_seller_email">
+<dt>`FLUXER_BILLING_SELLER_EMAIL`</dt>
+<dd>The email address that the seller note in billing emails gives for questions about a purchase.</dd>
+</div>
+<div class="flx-setting" id="fluxer_billing_seller_line">
+<dt>`FLUXER_BILLING_SELLER_LINE`</dt>
+<dd>Your seller name, such as your company name and number. Billing emails show a seller note when this, `FLUXER_BILLING_SELLER_ADDRESS` and `FLUXER_BILLING_SELLER_EMAIL` are set. Use plain text, or a JSON object by language or locale with `*` for every other language.</dd>
+</div>
+<div class="flx-setting" id="fluxer_premium_info_url">
+<dt>`FLUXER_PREMIUM_INFO_URL`</dt>
+<dd>A page about your paid tier that the apps link to.</dd>
+</div>
+<div class="flx-setting" id="fluxer_premium_lifetime_gift_codes">
+<dt>`FLUXER_PREMIUM_LIFETIME_GIFT_CODES`</dt>
+<dd>Whether staff can create gift codes that give the paid tier for life. While it's `false`, Remove premium in the admin panel can't end lifetime premium either. Use `true` or `false`. When it's empty, Fluxer uses `true`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_premium_product_name">
+<dt>`FLUXER_PREMIUM_PRODUCT_NAME`</dt>
+<dd>The name of your paid tier in the apps and in emails. When it's empty, Fluxer uses `Premium`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_premium_upi_mandate_description">
+<dt>`FLUXER_PREMIUM_UPI_MANDATE_DESCRIPTION`</dt>
+<dd>The text a buyer sees when they set up a UPI mandate for a subscription in INR. When it's empty, Fluxer uses the product name and the tier name.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_adaptive_pricing">
+<dt>`FLUXER_STRIPE_ADAPTIVE_PRICING`</dt>
+<dd>Whether Stripe may show prices converted to the buyer's local currency. Use `true` or `false`. When it's empty, your Stripe account setting applies.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_automatic_tax">
+<dt>`FLUXER_STRIPE_AUTOMATIC_TAX`</dt>
+<dd>Whether Stripe Tax works out and adds tax at checkout. Use `true` or `false`. When it's empty, Fluxer uses `false`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_checkout_notices">
+<dt>`FLUXER_STRIPE_CHECKOUT_NOTICES`</dt>
+<dd>Short texts shown above the pay button, as a JSON object. Each key is a two-letter country code or `*` for every country. Add `.subscription` or `.payment` to a key to show the text only for subscriptions or only for one-time purchases.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_country_currencies">
+<dt>`FLUXER_STRIPE_COUNTRY_CURRENCIES`</dt>
+<dd>The currency buyers in each country pay in, as a JSON object of two-letter country codes and currencies, such as `{"SE":"SEK"}`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_default_currency">
+<dt>`FLUXER_STRIPE_DEFAULT_CURRENCY`</dt>
+<dd>The currency for buyers whose country has no entry in `FLUXER_STRIPE_COUNTRY_CURRENCIES`, such as `USD`. When it's empty, Fluxer uses the first currency in `FLUXER_STRIPE_PRICES` that has a monthly and a yearly price.</dd>
+</div>
 <div class="flx-setting" id="fluxer_stripe_enabled">
 <dt>`FLUXER_STRIPE_ENABLED`</dt>
 <dd>Whether Fluxer sells subscriptions through Stripe. Use `true` or `false`. When it's empty, Fluxer uses `false`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_gift_max_quantity">
+<dt>`FLUXER_STRIPE_GIFT_MAX_QUANTITY`</dt>
+<dd>The most gifts of one length a buyer can get in one Stripe checkout, from 1 to 99. When it's empty, Fluxer uses 1, which hides the quantity choice.</dd>
 </div>
 <div class="flx-setting" id="fluxer_stripe_legacy_prices">
 <dt>`FLUXER_STRIPE_LEGACY_PRICES`</dt>
 <dd>Stripe price IDs you have retired, as a JSON object with the same keys as `FLUXER_STRIPE_PRICES` and a list of IDs for each. Subscriptions on these prices keep renewing.</dd>
 </div>
+<div class="flx-setting" id="fluxer_stripe_payment_methods">
+<dt>`FLUXER_STRIPE_PAYMENT_METHODS`</dt>
+<dd>The Stripe payment method types for subscription checkout in each currency, as a JSON object such as `{"BRL":["pix"]}`. When a currency has no entry, Stripe picks the methods.</dd>
+</div>
 <div class="flx-setting" id="fluxer_stripe_prices">
 <dt>`FLUXER_STRIPE_PRICES`</dt>
-<dd>Your Stripe price IDs as one JSON object, keyed by plan and currency such as `monthly_usd`.</dd>
+<dd>Your Stripe price IDs as one JSON object. Each key is a plan and a three-letter currency, such as `monthly_usd`. The plans are `monthly`, `yearly`, `gift_1_month`, `gift_6_month` and `gift_1_year`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_stripe_secret_key">
 <dt>`FLUXER_STRIPE_SECRET_KEY`</dt>
 <dd>Your Stripe secret API key. Keep it secret.</dd>
 </div>
+<div class="flx-setting" id="fluxer_stripe_tax_id_collection">
+<dt>`FLUXER_STRIPE_TAX_ID_COLLECTION`</dt>
+<dd>Whether checkout asks buyers for a tax ID, such as a VAT number. Use `true` or `false`. When it's empty, Fluxer uses `false`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_terms_consent_required">
+<dt>`FLUXER_STRIPE_TERMS_CONSENT_REQUIRED`</dt>
+<dd>Whether buyers have to agree to your terms at checkout. Use `true` or `false`. When it's empty, Fluxer uses `false`.</dd>
+</div>
 <div class="flx-setting" id="fluxer_stripe_webhook_secret">
 <dt>`FLUXER_STRIPE_WEBHOOK_SECRET`</dt>
 <dd>The signing secret of your Stripe webhook. Keep it secret.</dd>
-</div>
-<div class="flx-setting" id="fluxer_visionaries_guild_id">
-<dt>`FLUXER_VISIONARIES_GUILD_ID`</dt>
-<dd>The ID of the community that people who buy Visionary are added to. When it's empty on a self-hosted instance, nobody is added.</dd>
-</div>
-<div class="flx-setting" id="fluxer_visionaries_guild_visionary_role_id">
-<dt>`FLUXER_VISIONARIES_GUILD_VISIONARY_ROLE_ID`</dt>
-<dd>The ID of the role Fluxer gives Visionary buyers in the community set by `FLUXER_VISIONARIES_GUILD_ID`. Set it whenever `FLUXER_VISIONARIES_GUILD_ID` is set.</dd>
 </div>
 </dl>
 

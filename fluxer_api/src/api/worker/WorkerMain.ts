@@ -9,15 +9,6 @@ import {
 import {ensurePostgresKvSchema, PostgresKvQueryExecutor} from '@app/api/database/PostgresKvQueryExecutor';
 import {startEmailOutboxSampler} from '@app/api/email/EmailOutboxSampler';
 import {
-	activityEventsPublishing,
-	jetStreamActivityPublisher,
-	shutdownActivityEvents,
-	startActivityEvents,
-} from '@app/api/infrastructure/activity/ActivityEvents';
-import {setActivityProcessChannel} from '@app/api/infrastructure/activity/ActivityMeta';
-import {activityStreamEnabled} from '@app/api/infrastructure/activity/ActivityStreamSetting';
-import {startSharedListWatch, stopSharedListWatch} from '@app/api/infrastructure/activity/SharedLists';
-import {
 	productEventSpoolEnabled,
 	shutdownProductEvents,
 	startProductEvents,
@@ -43,7 +34,6 @@ import {
 	getInstanceConfigRepository,
 	getLimitConfigService,
 } from '@app/api/middleware/ServiceSingletons';
-import {getLabsOperatorsChannelId, isLabsAutoJoinConfigured} from '@app/api/operator_pass/OperatorPassLabsRole';
 import {initializeSearch, shutdownSearch} from '@app/api/SearchFactory';
 import {getStripeClient} from '@app/api/stripe/StripeClient';
 import {awaitAll} from '@app/api/utils/ConcurrencyUtils';
@@ -100,36 +90,6 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 	});
 	cron.upsert('processExpiredPremiumSweep', 'processExpiredPremiumSweep', {}, '0 0 * * * *', {ledger: false});
 	cron.upsert('closePaymentDisputeAccounts', 'closePaymentDisputeAccounts', {}, '0 40 * * * *', {ledger: false});
-	if (!Config.instance.selfHosted) {
-		cron.upsert('processStorePurchaseRefreshQueue', 'processStorePurchaseRefreshQueue', {}, '0 */5 * * * *', {
-			ledger: false,
-		});
-		cron.upsert('pollGooglePlayVoidedPurchases', 'pollGooglePlayVoidedPurchases', {}, '0 30 4 * * *', {ledger: false});
-		cron.upsert('pollAppStoreNotificationHistory', 'pollAppStoreNotificationHistory', {}, '0 45 4 * * *', {
-			ledger: false,
-		});
-		cron.upsert('operatorPassWaitlistCleanup', 'operatorPassWaitlistCleanup', {}, '0 20 * * * *', {ledger: false});
-		cron.upsert('operatorPassRemovalExpiry', 'operatorPassRemovalExpiry', {}, '0 */5 * * * *', {ledger: false});
-		cron.upsert('operatorPassWallRetention', 'operatorPassWallRetention', {}, '0 40 3 * * *', {ledger: false});
-		cron.upsert('operatorPassConsentRetention', 'operatorPassConsentRetention', {}, '0 50 3 * * *', {ledger: false});
-		cron.upsert('operatorPassLabsVisionaryRoleSync', 'operatorPassLabsVisionaryRoleSync', {}, '0 55 3 * * *', {
-			ledger: false,
-			enabled: () => Config.operatorPass.labsVisionaryRoleId !== null,
-		});
-		cron.upsert('operatorPassLabsGreeting', 'operatorPassLabsGreeting', {}, '15 */5 * * * *', {
-			ledger: false,
-			enabled: () => getLabsOperatorsChannelId() !== null,
-		});
-		cron.upsert('operatorPassLabsDelivery', 'operatorPassLabsDelivery', {}, '0 10 4 * * *', {
-			ledger: false,
-			enabled: isLabsAutoJoinConfigured,
-		});
-		cron.upsert('operatorPassOfferCompletion', 'operatorPassOfferCompletion', {}, '30 */5 * * * *', {ledger: false});
-		cron.upsert('operatorPassFulfilmentSweep', 'operatorPassFulfilmentSweep', {}, '45 */15 * * * *', {
-			ledger: false,
-			enabled: () => getStripeClient() !== null,
-		});
-	}
 	cron.upsert('processInactivityDeletions', 'processInactivityDeletions', {}, '0 0 */6 * * *', {ledger: false});
 	cron.upsert('expireAttachments', 'expireAttachments', {}, '0 0 */12 * * *', {ledger: false});
 	cron.upsert('expireReportSnapshots', 'expireReportSnapshots', {}, '0 15 5 * * *', {ledger: false});
@@ -166,10 +126,6 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 		Config.instance.selfHosted ? '0 * * * * *' : '*/10 * * * * *',
 		{ledger: false},
 	);
-	cron.upsert('drainActivitySpool', 'drainActivitySpool', {}, '*/5 * * * * *', {
-		ledger: false,
-		enabled: activityEventsPublishing,
-	});
 	cron.upsert('drainProductEventSpool', 'drainProductEventSpool', {}, '*/5 * * * * *', {
 		ledger: false,
 		enabled: productEventSpoolEnabled,
@@ -180,10 +136,6 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 	});
 	cron.upsert('liftExpiredGuildInvitePauses', 'liftExpiredGuildInvitePauses', {}, '0 * * * * *', {ledger: false});
 	cron.upsert('endExpiredPlannedJoinWaves', 'endExpiredPlannedJoinWaves', {}, '0 * * * * *', {ledger: false});
-	cron.upsert('restatePlannedJoinWaves', 'restatePlannedJoinWaves', {}, '0 20 4 * * *', {
-		ledger: false,
-		enabled: activityStreamEnabled,
-	});
 	cron.upsert('mentionFanoutReaper', 'mentionFanoutReaper', {}, '20 * * * * *', {ledger: false});
 	cron.upsert('archiveInactiveThreads', 'archiveInactiveThreads', {}, '0 * * * * *', {
 		ledger: false,
@@ -364,8 +316,6 @@ export async function startWorkerMain(): Promise<void> {
 		});
 		await voiceShutdown;
 		await cleanupStep('storage change feed', shutdownStorageChangeFeed);
-		await cleanupStep('shared lists', stopSharedListWatch);
-		await cleanupStep('activity events', () => shutdownActivityEvents());
 		await cleanupStep('event publishing', () => shutdownProductEvents());
 		await cleanupStep('jetstream', async () => {
 			await jsConnectionManager?.drain();
@@ -499,16 +449,6 @@ export async function startWorkerMain(): Promise<void> {
 		setWorkerDependencies(dependencies);
 		await startContentBlocklistCaches({kvClient: dependencies.kvClient});
 		Logger.info('Content blocklist caches initialised for worker backend');
-		if (activityStreamEnabled()) {
-			setActivityProcessChannel('worker');
-			await startActivityEvents({
-				publisher: jetStreamActivityPublisher(jsConnectionManager.getJetStreamClient()),
-				kv: dependencies.kvClient,
-				jsm: await jsConnectionManager.getJetStreamManager(),
-				spoolWhileMissing: !Config.instance.selfHosted,
-			});
-			startSharedListWatch(jsConnectionManager.getJetStreamClient(), {selfHosted: Config.instance.selfHosted});
-		}
 		startProductEvents({js: jsConnectionManager.getJetStreamClient(), kv: dependencies.kvClient});
 		runtime = await startWorkerRuntime({
 			queue,

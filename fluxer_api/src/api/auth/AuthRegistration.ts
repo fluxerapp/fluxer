@@ -26,8 +26,6 @@ import {createInviteCode, createUserID, type UserID} from '@app/api/BrandedTypes
 import type {APIConfig} from '@app/api/config/APIConfig';
 import type {LocalDate} from '@app/api/database/LocalDate';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import {isBlockedEmailDomain} from '@app/api/infrastructure/activity/SharedLists';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {KVActivityTracker} from '@app/api/infrastructure/KVActivityTracker';
@@ -49,7 +47,6 @@ import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons
 import type {User} from '@app/api/models/User';
 import {UserSettings} from '@app/api/models/UserSettings';
 import {NO_TIER_CONTEXT, type TierContext} from '@app/api/user/AccountTier';
-import {dateOfBirthDigest} from '@app/api/user/DateOfBirthDigest';
 import {buildPendingEntries, executeEntries, type GuildEntryDeps, storePendingEntries} from '@app/api/user/GuildEntry';
 import {
 	deriveAvailableUsername,
@@ -60,7 +57,7 @@ import {
 import {USERNAME_MODE_DISCRIMINATOR} from '@app/api/user/UserTag';
 import {DOB_DEFERRED_TRAIT} from '@app/api/user/UserTraits';
 import * as AgeUtils from '@app/api/utils/AgeUtils';
-import {assertEmailDomainAllowed, extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
+import {assertEmailDomainAllowed} from '@app/api/utils/EmailDomainUtils';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {hashPassword} from '@app/api/utils/PasswordUtils';
 import {createRateLimitError} from '@app/api/utils/RateLimitUtils';
@@ -113,8 +110,6 @@ export interface RegistrationDependencies extends GuildEntryDeps {
 	kvActivityTracker: KVActivityTracker;
 }
 
-type RegistrationSource = 'app' | 'marketing';
-
 interface RegistrationAccess {
 	pendingApproval: boolean;
 	registrationUrl: InstanceRegistrationUrl | null;
@@ -141,7 +136,6 @@ interface AccountCreationParams {
 	request: Request;
 	clientIp: string;
 	requestCache: RequestCache;
-	source: RegistrationSource;
 	tierContext: TierContext;
 }
 
@@ -235,7 +229,6 @@ export async function register(
 		request,
 		clientIp,
 		requestCache,
-		source: 'app',
 		tierContext,
 	});
 }
@@ -278,7 +271,7 @@ export async function createAccount(
 async function createAccountUnlocked(
 	ctx: ApiContext,
 	deps: RegistrationDependencies,
-	{input, request, clientIp, requestCache, source, tierContext}: AccountCreationParams,
+	{input, request, clientIp, requestCache, tierContext}: AccountCreationParams,
 	{setupTokenPassed}: {setupTokenPassed: boolean},
 ): Promise<AccountCreationResult> {
 	const {users, snowflake, emailDnsValidation, config} = ctx.services;
@@ -502,27 +495,6 @@ async function createAccountUnlocked(
 		registrationMethod = 'other';
 	}
 	const usernameUserChosen = input.username != null || input.globalName != null;
-	await emitActivity(
-		'registration',
-		user.id.toString(),
-		{
-			user_id: user.id.toString(),
-			method: registrationMethod,
-			source,
-			email: rawEmail,
-			username,
-			username_user_chosen: usernameUserChosen,
-			global_name: input.globalName ?? null,
-			locale: userLocale,
-			timezone: null,
-			invite_code: input.inviteCode?.trim() || null,
-			flags: user.flags.toString(),
-			date_of_birth: user.dateOfBirth,
-			date_of_birth_digest: dateOfBirthDigest(user.dateOfBirth),
-		},
-		null,
-		user.id.toString(),
-	);
 	emitProductEvent(
 		'user.registered',
 		{
@@ -582,9 +554,6 @@ function resolveRegistrationDateOfBirth(params: {
 }
 
 async function assertRegistrationEmailNotBlocked(email: string): Promise<void> {
-	if (isBlockedEmailDomain(extractEmailDomain(email))) {
-		throw InputValidationError.fromCode('email', ValidationErrorCodes.INVALID_EMAIL_ADDRESS);
-	}
 	await assertEmailTopLevelDomainAllowed(email, 'email');
 	await assertEmailNotBlocklisted(email, 'email');
 }

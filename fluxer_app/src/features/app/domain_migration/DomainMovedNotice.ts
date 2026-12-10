@@ -3,23 +3,20 @@
 import {
 	detectDomainMigrationInstallKind,
 	readDomainMigrationDiscovery,
+	readDomainMigrationSide,
 } from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import {
 	DOMAIN_MIGRATION_MARKER_KEY,
 	DOMAIN_MIGRATION_MOVED_DISMISSED_KEY,
-	DOMAIN_MIGRATION_SOURCE_TO_TARGET,
 	type DomainMigrationInstallKind,
 	type DomainMigrationMarker,
 	type DomainMigrationSide,
 	readDomainMigrationMarker,
-	resolveDomainMigrationSide,
 	shouldShowDomainMovedNotice,
 } from '@app/features/app/domain_migration/DomainMigrationCore';
 import DomainMigrationRollout from '@app/features/app/domain_migration/DomainMigrationRollout';
 import {getProtectedLocalStorage} from '@app/features/platform/state/ProtectedWebStorage';
 import {makeAutoObservable} from 'mobx';
-
-const FALLBACK_TARGET = Object.values(DOMAIN_MIGRATION_SOURCE_TO_TARGET)[0];
 
 function readDismissedAt(): number | null {
 	try {
@@ -37,8 +34,7 @@ class DomainMovedNotice {
 	dismissedAt: number | null;
 
 	constructor() {
-		const origin = typeof window === 'undefined' ? '' : window.location.origin;
-		this.side = resolveDomainMigrationSide(origin);
+		this.side = readDomainMigrationSide();
 		this.installKind = detectDomainMigrationInstallKind();
 		this.marker = readDomainMigrationMarker(getProtectedLocalStorage());
 		this.dismissedAt = readDismissedAt();
@@ -48,12 +44,8 @@ class DomainMovedNotice {
 		}
 	}
 
-	get target(): string {
-		return this.side?.target ?? FALLBACK_TARGET;
-	}
-
-	get targetHost(): string {
-		return new URL(this.target).host;
+	get target(): string | null {
+		return this.side?.role === 'source' ? this.side.target : null;
 	}
 
 	shouldShow(now: number): boolean {

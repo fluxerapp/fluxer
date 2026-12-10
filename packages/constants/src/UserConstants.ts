@@ -111,6 +111,7 @@ export const PremiumFlags = {
 	OPERATOR_PASS_BADGE_TIMESTAMP_HIDDEN: 1 << 11,
 	OPERATOR_PASS_BADGE_COUNT_HIDDEN: 1 << 12,
 	OPERATORS_CHANNEL_HIDDEN: 1 << 13,
+	PURCHASE_HELD: 1 << 14,
 } as const;
 export const PremiumFlagsDescriptions: Record<keyof typeof PremiumFlags, string> = {
 	DISCRIMINATOR: 'User has a premium discriminator',
@@ -123,6 +124,7 @@ export const PremiumFlagsDescriptions: Record<keyof typeof PremiumFlags, string>
 	OPERATOR_PASS_BADGE_TIMESTAMP_HIDDEN: 'User has hidden when they first got the Operator Pass',
 	OPERATOR_PASS_BADGE_COUNT_HIDDEN: 'User has hidden how many Operator Passes they hold',
 	OPERATORS_CHANNEL_HIDDEN: 'User turned off the Fluxer Labs roles that open #operators',
+	PURCHASE_HELD: 'Purchases are held while a payment of this user is disputed',
 };
 export const PUBLIC_USER_FLAGS =
 	UserFlags.STAFF |

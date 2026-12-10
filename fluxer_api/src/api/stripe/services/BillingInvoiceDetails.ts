@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Config} from '@app/api/Config';
+import {isExtensionBillingObject} from '@app/api/extension/Extensions';
+import {getEffectiveBillingConfig} from '@app/api/stripe/BillingConfigCache';
 import type {ProductInfo, ProductRegistry} from '@app/api/stripe/ProductRegistry';
 import {getPrimarySubscriptionItem} from '@app/api/stripe/StripeSubscriptionPeriod';
 import {extractId} from '@app/api/stripe/StripeUtils';
 import {isProRataWithdrawal, plutoniumWithdrawalPeriod} from '@app/api/stripe/services/PlutoniumWithdrawal';
-import type {BillingTotals, PlutoniumPurchaseTerms} from '@pkgs/email/src/IEmailService';
+import type {BillingSeller, BillingTotals, PlutoniumPurchaseTerms} from '@pkgs/email/src/IEmailService';
 import type Stripe from 'stripe';
 
 export interface ChargedLine {
@@ -52,7 +54,15 @@ export function findChargedLine(invoice: Stripe.Invoice, productRegistry: Produc
 	};
 }
 
-export function billingSellerShown(): boolean {
+export function billingSeller(): BillingSeller | null {
+	const {sellerLine, sellerAddress, sellerDetails, sellerEmail} = getEffectiveBillingConfig();
+	if (!sellerLine || !sellerAddress || !sellerEmail) {
+		return null;
+	}
+	return {line: sellerLine, address: sellerAddress, details: sellerDetails ?? {}, email: sellerEmail};
+}
+
+function withdrawalTermsShown(): boolean {
 	return !Config.instance.selfHosted;
 }
 
@@ -79,16 +89,16 @@ export function invoiceTotals(invoice: Stripe.Invoice): BillingTotals {
 	};
 }
 
-export function isDonationSubscription(subscription: Stripe.Subscription): boolean {
-	return subscription.metadata?.is_donation === 'true';
+export function isExtensionSubscription(subscription: Stripe.Subscription): boolean {
+	return isExtensionBillingObject(subscription.metadata);
 }
 
 export function subscriptionBillingProduct(
 	subscription: Stripe.Subscription,
 	productRegistry: ProductRegistry,
-): 'plutonium' | 'donation' | null {
-	if (isDonationSubscription(subscription)) {
-		return 'donation';
+): 'plutonium' | null {
+	if (isExtensionSubscription(subscription)) {
+		return null;
 	}
 	const priceId = getPrimarySubscriptionItem(subscription)?.price?.id;
 	const product = priceId ? productRegistry.getProduct(priceId) : null;
@@ -101,8 +111,8 @@ export function primaryInvoiceLine(invoice: Stripe.Invoice): Stripe.InvoiceLineI
 		.reduce<Stripe.InvoiceLineItem | null>((best, line) => (best && best.amount >= line.amount ? best : line), null);
 }
 
-export function isDonationInvoice(invoice: Stripe.Invoice): boolean {
-	return invoice.parent?.subscription_details?.metadata?.is_donation === 'true';
+export function isExtensionInvoice(invoice: Stripe.Invoice): boolean {
+	return isExtensionBillingObject(invoice.parent?.subscription_details?.metadata);
 }
 
 function checkoutMetadata(invoice: Stripe.Invoice): Record<string, string> {
@@ -134,7 +144,8 @@ export function purchaseTermsFromMetadata(
 		withdrawalEndsOn: period?.endsOn ?? null,
 		withdrawalRule: period?.rule ?? null,
 		withdrawalProRata: proRata,
-		seller: billingSellerShown(),
+		withdrawalTerms: withdrawalTermsShown(),
+		seller: billingSeller(),
 	};
 }
 

@@ -175,52 +175,6 @@ export class TestEmailService implements IEmailService {
 		dsa_report_verification: async (email, {code, expiresAt}) => {
 			return this.record(email, 'dsa_report_verification', {code, expires_at: expiresAt.toISOString()});
 		},
-		donation_magic_link: async (email, {manageUrl, expiresAt}) => {
-			return this.record(email, 'donation_magic_link', {
-				manage_url: manageUrl,
-				expires_at: expiresAt.toISOString(),
-			});
-		},
-		donation_confirmation: async (email, params) => {
-			return this.record(email, 'donation_confirmation', {
-				amount: (params.amountCents / 100).toString(),
-				currency: params.currency.toUpperCase(),
-				interval: params.interval,
-				manage_url: params.manageUrl,
-				cancel_url: params.cancelUrl ?? '',
-				paid_at: params.paidAt?.toISOString() ?? '',
-				reference: params.reference ?? '',
-				document: params.document?.number ?? '',
-				document_pdf: params.document?.pdf.filename ?? '',
-			});
-		},
-		donation_receipt: async (email, params, locale) => {
-			return this.record(email, 'donation_receipt', {
-				interval: params.interval,
-				cancel_url: params.cancelUrl ?? '',
-				document: params.document?.number ?? '',
-				document_pdf: params.document?.pdf.filename ?? '',
-				...totalsMetadata(params.totals),
-				locale: locale ?? '',
-			});
-		},
-		donation_refund_receipt: async (email, params, locale) => {
-			return this.record(email, 'donation_refund_receipt', {
-				reference: params.reference ?? '',
-				amount_minor: String(params.amountMinor),
-				currency: params.currency,
-				credit_note: params.creditNote?.number ?? '',
-				locale: locale ?? '',
-			});
-		},
-		donation_payment_failed: async (email, params, locale) => {
-			return this.record(email, 'donation_payment_failed', {
-				reason: params.reason,
-				amount_minor: String(params.amountMinor),
-				reminder: params.reminder ? 'true' : 'false',
-				locale: locale ?? '',
-			});
-		},
 		harvest_completed: async (email, {downloadUrl, totalMessages, fileSize, expiresAt}) => {
 			return this.record(email, 'harvest_completed', {
 				download_url: downloadUrl,
@@ -239,128 +193,6 @@ export class TestEmailService implements IEmailService {
 			return this.record(email, 'gift_chargeback_notification', {
 				billing_resumed: params.billingResumed ? 'true' : 'false',
 				plan: params.billingResumed?.plan ?? '',
-			});
-		},
-		operator_pass_welcome: async (email, params) => {
-			return this.record(email, 'operator_pass_welcome', {
-				labs_invite_url: params.labsInviteUrl,
-				invoice_number: params.invoiceNumber ?? '',
-				delivered_at: params.deliveredAt.toISOString(),
-				wall_name: params.wallName ?? '',
-				pass_count: String(params.passCount),
-				certificate: params.certificate?.filename ?? '',
-				visionary: params.visionary ? 'yes' : 'no',
-				labs_member: params.labsMember ? 'yes' : 'no',
-			});
-		},
-		operator_pass_purchase_confirmation: async (email, params) => {
-			return this.record(email, 'operator_pass_purchase_confirmation', {
-				invoice_number: params.invoiceNumber ?? '',
-				order_date: params.orderDate.toISOString(),
-				quantity: String(params.quantity),
-				...totalsMetadata(params.totals),
-				document: params.document?.number ?? '',
-				document_pdf: params.document?.pdf.filename ?? '',
-				withdrawal_ends_on: params.withdrawalEndsOn ?? '',
-				withdrawal_country: params.withdrawalCountry ?? '',
-				consent_at: params.consentAt?.toISOString() ?? '',
-				wall_name: params.wallName ?? '',
-				unit_amount_minor: String(params.unitAmountMinor),
-				payment_method: params.paymentMethod ?? '',
-				delivery_box_text: params.deliveryBoxText ?? '',
-				terms_version: params.termsVersion,
-				attachment: 'application/pdf',
-			});
-		},
-		operator_pass_withdrawal_receipt: async (email, params) => {
-			return this.record(email, 'operator_pass_withdrawal_receipt', {
-				name: params.name,
-				received_at: params.receivedAt.toISOString(),
-				invoice_number: params.invoiceNumber ?? '',
-				order_date: params.orderDate.toISOString(),
-				amount_minor: String(params.amountMinor),
-				currency: params.currency,
-				delivered: String(params.delivered),
-				pass_count: String(params.passCount),
-				last_pass: String(params.lastPass),
-				visionary: String(params.visionary),
-				refund: params.refund,
-				credit_note: params.creditNote?.number ?? '',
-				credit_note_pdf: params.creditNote?.pdf.filename ?? '',
-			});
-		},
-		operator_pass_offer_received: async (email, params) => {
-			return this.record(email, 'operator_pass_offer_received', {
-				sender_name: params.senderName,
-			});
-		},
-		operator_pass_offer_accepted: async (email, params) => {
-			return this.record(email, 'operator_pass_offer_accepted', {
-				recipient_name: params.recipientName,
-				remaining_count: String(params.remainingCount),
-				visionary: params.visionary ? 'yes' : 'no',
-			});
-		},
-		operator_pass_offer_ended: async (email, params) => {
-			return this.record(email, 'operator_pass_offer_ended', {other_name: params.otherName, ended: params.ended});
-		},
-		operator_pass_revoked: async (email, params) => {
-			return this.record(email, 'operator_pass_revoked', {
-				cause: params.cause,
-				last_pass: params.lastPass ? 'yes' : 'no',
-				visionary: params.visionary ? 'yes' : 'no',
-			});
-		},
-		operator_pass_visionary_turned_on: async (email, params) => {
-			return this.record(email, 'operator_pass_visionary_turned_on', {
-				badge_shown: params.badgeShown ? 'yes' : 'no',
-				wall_name: params.wallName ?? '',
-				labs_member: params.labsMember ? 'yes' : 'no',
-				terms_version: params.termsVersion,
-				certificate: params.certificate.filename,
-			});
-		},
-		operator_pass_purchase_refused: async (email, params) => {
-			return this.record(email, 'operator_pass_purchase_refused', {
-				...(params.creditNote ? {credit_note: params.creditNote.number} : {}),
-			});
-		},
-		operator_pass_removal_notice: async (email, params) => {
-			return this.record(email, 'operator_pass_removal_notice', {
-				rule: params.rule,
-				facts: params.facts,
-				reply_by: params.replyBy.toISOString(),
-				visionary: params.visionary ? 'yes' : 'no',
-			});
-		},
-		operator_pass_wall_hidden: async (email, params) => {
-			return this.record(email, 'operator_pass_wall_hidden', {
-				reason: params.reason,
-				note: params.note,
-			});
-		},
-		operator_pass_wall_name_replaced: async (email, params) => {
-			return this.record(email, 'operator_pass_wall_name_replaced', {
-				target: params.target,
-				shown: params.shown,
-				reason: params.reason,
-				note: params.note,
-			});
-		},
-		operator_pass_wall_quote_cleared: async (email, params) => {
-			return this.record(email, 'operator_pass_wall_quote_cleared', {
-				reason: params.reason,
-				note: params.note,
-			});
-		},
-		operator_pass_perks_removed: async (email, params) => {
-			return this.record(email, 'operator_pass_perks_removed', {
-				rule: params.rule,
-				facts: params.facts,
-				automated: String(params.automated),
-				until: params.until?.toISOString() ?? '',
-				visionary: params.visionary ? 'yes' : 'no',
-				dispute: params.dispute?.id ?? '',
 			});
 		},
 		payment_dispute_warning: async (email, params) => {
@@ -417,21 +249,6 @@ export class TestEmailService implements IEmailService {
 				locale: locale ?? '',
 			});
 		},
-		plutonium_withdrawal_receipt: async (email, params, locale) => {
-			return this.record(email, 'plutonium_withdrawal_receipt', {
-				premium_name: params.premiumName,
-				name: params.name,
-				received_at: params.receivedAt.toISOString(),
-				purchased_at: params.purchasedAt.toISOString(),
-				gift: String(params.gift),
-				amount_minor: String(params.amountMinor),
-				currency: params.currency,
-				refund: params.refund,
-				brazil: String(params.brazil),
-				reference: params.reference,
-				locale: locale ?? '',
-			});
-		},
 		plutonium_payment_failed: async (email, params, locale) => {
 			return this.record(email, 'plutonium_payment_failed', {
 				premium_name: params.premiumName,
@@ -455,23 +272,9 @@ export class TestEmailService implements IEmailService {
 				locale: locale ?? '',
 			});
 		},
-		donation_renewal_notice: async (email, params, locale) => {
-			return this.record(email, 'donation_renewal_notice', {
-				...this.upcomingChargeMetadata(params),
-				manage_url: params.manageUrl,
-				locale: locale ?? '',
-			});
-		},
 		plutonium_card_expiring: async (email, params, locale) => {
 			return this.record(email, 'plutonium_card_expiring', {
 				...this.cardExpiringMetadata(params),
-				locale: locale ?? '',
-			});
-		},
-		donation_card_expiring: async (email, params, locale) => {
-			return this.record(email, 'donation_card_expiring', {
-				...this.cardExpiringMetadata(params),
-				manage_url: params.manageUrl,
 				locale: locale ?? '',
 			});
 		},
@@ -480,13 +283,6 @@ export class TestEmailService implements IEmailService {
 				plan: params.plan,
 				...this.cancellationMetadata(params),
 				unpaid_minor: params.unpaid ? String(params.unpaid.totalMinor) : '',
-				locale: locale ?? '',
-			});
-		},
-		donation_cancellation_confirmation: async (email, params, locale) => {
-			return this.record(email, 'donation_cancellation_confirmation', {
-				...this.cancellationMetadata(params),
-				manage_url: params.manageUrl,
 				locale: locale ?? '',
 			});
 		},
@@ -507,24 +303,9 @@ export class TestEmailService implements IEmailService {
 				locale: locale ?? '',
 			});
 		},
-		operator_pass_refund_receipt: async (email, params) => {
-			return this.record(email, 'operator_pass_refund_receipt', {
-				invoice_number: params.invoiceNumber ?? '',
-				amount_minor: String(params.amountMinor),
-				currency: params.currency,
-				delivered: String(params.delivered),
-				pass_count: String(params.passCount),
-				last_pass: String(params.lastPass),
-				visionary: String(params.visionary),
-				credit_note: params.creditNote?.number ?? '',
-				credit_note_pdf: params.creditNote?.pdf.filename ?? '',
-			});
-		},
 	};
 
-	private upcomingChargeMetadata(
-		params: EmailSendParams['donation_renewal_notice'] | EmailSendParams['plutonium_renewal_notice'],
-	): Record<string, string> {
+	private upcomingChargeMetadata(params: EmailSendParams['plutonium_renewal_notice']): Record<string, string> {
 		return {
 			charge_at: params.chargeAt.toISOString(),
 			...prefixed('next', params.next ? totalsMetadata(params.next) : {total_minor: ''}),
@@ -535,9 +316,7 @@ export class TestEmailService implements IEmailService {
 		};
 	}
 
-	private cardExpiringMetadata(
-		params: EmailSendParams['donation_card_expiring'] | EmailSendParams['plutonium_card_expiring'],
-	): Record<string, string> {
+	private cardExpiringMetadata(params: EmailSendParams['plutonium_card_expiring']): Record<string, string> {
 		return {
 			card_brand: params.brand,
 			card_last4: params.last4,
@@ -547,11 +326,7 @@ export class TestEmailService implements IEmailService {
 		};
 	}
 
-	private cancellationMetadata(
-		params:
-			| EmailSendParams['donation_cancellation_confirmation']
-			| EmailSendParams['plutonium_cancellation_confirmation'],
-	): Record<string, string> {
+	private cancellationMetadata(params: EmailSendParams['plutonium_cancellation_confirmation']): Record<string, string> {
 		return {
 			received_at: params.receivedAt.toISOString(),
 			ends_at: params.endsAt.toISOString(),

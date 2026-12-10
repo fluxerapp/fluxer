@@ -22,7 +22,7 @@ import {
 	GuildVerificationLevelInputSchema,
 	NSFWLevelSchema,
 } from '@fluxer/schema/src/primitives/GuildValidators';
-import {createQueryIntegerType} from '@fluxer/schema/src/primitives/QueryValidators';
+import {createQueryIntegerType, QueryBooleanType} from '@fluxer/schema/src/primitives/QueryValidators';
 import {
 	createBitflagInt32Type,
 	createNamedStringLiteralUnion,
@@ -152,6 +152,12 @@ export const ForceAddUserToGuildRequest = z.object({
 });
 
 export type ForceAddUserToGuildRequest = z.infer<typeof ForceAddUserToGuildRequest>;
+
+export const AddGuildMemberQuery = z.object({
+	respect_bans: QueryBooleanType.describe(
+		'When true, the add fails like a normal join would for a banned user, a user at their community limit or a full community',
+	),
+});
 
 const GuildImageFieldEnum = createNamedStringLiteralUnion(
 	[

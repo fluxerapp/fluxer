@@ -257,6 +257,19 @@ Under systemd, add the tmpfs as in Linux by hand, at the `tmp` folder of the ins
 </TabItem>
 </Tabs>
 
+## Move to a new domain
+
+Fluxer can move people from the old address of the web app to a new one. Their sign-in and settings move with them, passkeys made on the old domain keep working on the new one, and gift and invite links that point at the old domain still open as gifts and invites. Keep the old domain online until people have moved.
+
+1. Set [`FLUXER_PASSKEY_RP_ID`](/operator/settings/#fluxer_passkey_rp_id) to the old domain, such as `old.example.com`, before anything else. When it's empty it follows `FLUXER_DOMAIN`, and every passkey people already have would stop working. Then set `FLUXER_DOMAIN` to the new domain.
+2. Set [`FLUXER_PASSKEY_MIGRATION_RP_ID`](/operator/settings/#fluxer_passkey_migration_rp_id) to the new domain. Passkeys made on the new domain belong to it.
+3. Set [`FLUXER_LEGACY_WEB_ORIGINS`](/operator/settings/#fluxer_legacy_web_origins) to the old and the new origin joined by `=`, such as `https://old.example.com=https://new.example.com`.
+4. List both origins in [`FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS`](/operator/settings/#fluxer_passkey_additional_allowed_origins).
+5. Serve the web app on both domains. With the bundled edge, set [`FLUXER_EDGE_SITE_ADDRESS`](/operator/settings/#fluxer_edge_site_address) to both addresses, such as `https://new.example.com, https://old.example.com`. Behind your own proxy, send both domains to Fluxer. Set [`FLUXER_APP_PROXY_SAME_ORIGIN_HOSTS`](/operator/settings/#fluxer_app_proxy_same_origin_hosts) to the old domain, so the web app there uses the API on the same domain.
+6. Turn on the domain migration in the admin panel under Domain Migration, and set how many accounts and signed-out devices move, where 10000 is everyone. With rexctl, run `rexctl config set domain_migration.enabled=true domain_migration.rollout_basis_points=10000 domain_migration.anonymous_rollout_basis_points=10000`.
+
+People who open the old domain then move to the new one. Turning the domain migration off stops new moves at once. Web apps installed on a computer move too once you turn on standalone forwarding there, which needs the new origin in [`FLUXER_APP_PROXY_MANIFEST_SCOPE_EXTENSIONS`](/operator/settings/#fluxer_app_proxy_manifest_scope_extensions) and a `/.well-known/web-app-origin-association` file on the new domain.
+
 ## Put the container on your own network
 
 Fluxer's container can join a Docker or Podman network you already made, such as a macvlan or ipvlan network that gives it its own address on your LAN, or a bridge network that your reverse proxy is on.

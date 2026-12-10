@@ -158,7 +158,6 @@ import {
 	type GuildVisitsConfigUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/GuildVisitsSchemas';
 import {
-	type BillingCatalogMode,
 	type StoredBillingConfig,
 	StoredBillingConfigSchema,
 } from '@fluxer/schema/src/domains/admin/InstanceBillingSchemas';
@@ -287,6 +286,11 @@ export interface InstanceBillingConfigPatch {
 	country_currencies?: Record<string, string> | null;
 	legacy_prices?: Record<string, Array<string>> | null;
 	gift_max_quantity?: number | null;
+	payment_methods?: Record<string, Array<string>> | null;
+	checkout_notices?: Record<string, string> | null;
+	adaptive_pricing?: boolean | null;
+	seller_line?: string | null;
+	lifetime_gift_codes?: boolean | null;
 }
 
 export interface InstanceBillingAdminConfig {
@@ -310,9 +314,17 @@ export interface InstanceBillingAdminConfig {
 	legacy_prices: StoredBillingConfig['legacy_prices'];
 	gift_max_quantity: number | null;
 	effective_gift_max_quantity: number;
+	payment_methods: StoredBillingConfig['payment_methods'];
+	checkout_notices: StoredBillingConfig['checkout_notices'];
+	adaptive_pricing: boolean | null;
+	seller_line: string | null;
+	lifetime_gift_codes: boolean | null;
+	effective_default_currency: string | null;
+	effective_adaptive_pricing: boolean | null;
+	effective_seller_line: string | null;
+	effective_lifetime_gift_codes: boolean;
 	billing_active: boolean;
 	stripe_serviceable: boolean;
-	catalog_mode: BillingCatalogMode;
 	webhook_url: string;
 }
 
@@ -551,7 +563,7 @@ function normalizePremiumShowcaseAsset(value: string | null | undefined): string
 }
 
 function getDefaultPremiumProductName(): string {
-	return Config.instance.selfHosted ? 'Premium' : 'Plutonium';
+	return normalizeOptionalString(Config.instance.branding.premiumProductName) ?? 'Premium';
 }
 
 function getDefaultAppPublicConfig(): InstanceAppPublicConfig {
@@ -570,7 +582,7 @@ function getDefaultAppPublicConfig(): InstanceAppPublicConfig {
 			status_page_url: normalizeOptionalString(Config.instance.branding.statusPageUrl),
 			status_page_incident_history_url: normalizeOptionalString(Config.instance.branding.statusPageIncidentHistoryUrl),
 			premium_product_name: getDefaultPremiumProductName(),
-			premium_info_url: null,
+			premium_info_url: normalizeOptionalString(Config.instance.branding.premiumInfoUrl),
 			sign_in_backdrop_url: normalizeOptionalString(Config.instance.branding.signInBackdropUrl),
 			premium_page_color: null,
 			premium_showcase_expressions_url: null,
@@ -3191,6 +3203,12 @@ export class InstanceConfigRepository {
 					patch.country_currencies === undefined ? current.country_currencies : patch.country_currencies,
 				legacy_prices: patch.legacy_prices === undefined ? current.legacy_prices : patch.legacy_prices,
 				gift_max_quantity: patch.gift_max_quantity === undefined ? current.gift_max_quantity : patch.gift_max_quantity,
+				payment_methods: patch.payment_methods === undefined ? current.payment_methods : patch.payment_methods,
+				checkout_notices: patch.checkout_notices === undefined ? current.checkout_notices : patch.checkout_notices,
+				adaptive_pricing: patch.adaptive_pricing === undefined ? current.adaptive_pricing : patch.adaptive_pricing,
+				seller_line: patch.seller_line === undefined ? current.seller_line : patch.seller_line,
+				lifetime_gift_codes:
+					patch.lifetime_gift_codes === undefined ? current.lifetime_gift_codes : patch.lifetime_gift_codes,
 			});
 		});
 		setStoredBillingConfig(next);
@@ -3221,9 +3239,17 @@ export class InstanceConfigRepository {
 			legacy_prices: stored.legacy_prices,
 			gift_max_quantity: stored.gift_max_quantity,
 			effective_gift_max_quantity: effective.giftMaxQuantity,
+			payment_methods: stored.payment_methods,
+			checkout_notices: stored.checkout_notices,
+			adaptive_pricing: stored.adaptive_pricing,
+			seller_line: stored.seller_line,
+			lifetime_gift_codes: stored.lifetime_gift_codes,
+			effective_default_currency: effective.defaultCurrency,
+			effective_adaptive_pricing: effective.adaptivePricing,
+			effective_seller_line: effective.sellerLine?.['*'] ?? null,
+			effective_lifetime_gift_codes: effective.lifetimeGiftCodes,
 			billing_active: isBillingActive(effective),
 			stripe_serviceable: isStripeServiceable(effective),
-			catalog_mode: effective.catalogMode,
 			webhook_url: `${Config.endpoints.apiPublic.replace(/\/+$/, '')}/stripe/webhook`,
 		};
 	}

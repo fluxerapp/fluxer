@@ -182,7 +182,7 @@ func buildNamed() []Key {
 	keys := []Key{
 		{Name: Domain, Type: "hostname", Vars: []string{"FLUXER_DOMAIN"}, Validate: validHostname, Takes: "a domain name or IP address, like chat.example.com",
 			Help:    "The domain or IP address Fluxer runs on",
-			Confirm: "Fluxer gets a new certificate for the new domain. Passkeys made for the old domain stop working."},
+			Confirm: "Fluxer gets a new certificate for the new domain. Passkeys made for the old domain stop working unless FLUXER_PASSKEY_RP_ID is set to the old domain first, because an empty value follows the domain. To move people over, set FLUXER_LEGACY_WEB_ORIGINS and FLUXER_PASSKEY_MIGRATION_RP_ID and turn on domain_migration.enabled, as https://docs.fluxer.com/operator/configuration/#move-to-a-new-domain shows."},
 		{Name: EdgeMode, Type: "choice", Options: []string{EdgeBundled, EdgeProxy, EdgeTunnel}, Validate: oneOf(EdgeBundled, EdgeProxy, EdgeTunnel),
 			Help: "Whether Fluxer serves HTTPS itself or runs behind your reverse proxy or a tunnel"},
 		{Name: EdgeBind, Type: "address", Vars: []string{"FLUXER_EDGE_BIND"}, Validate: validBind,

@@ -79,11 +79,6 @@ export function officialClientApiEndpointForAlias(apiEndpoint: string): string |
 	return channel === undefined ? null : OFFICIAL_CLIENT_API_ENDPOINTS[channel];
 }
 
-export const OFFICIAL_LEGACY_WEB_ORIGINS: Readonly<Record<string, string>> = Object.freeze({
-	'https://web.fluxer.app': 'https://fluxer.com',
-	'https://web.canary.fluxer.app': 'https://canary.fluxer.com',
-});
-
 export const OFFICIAL_HOSTED_MEDIA_BASE_URL = 'https://fluxer.app/static/img';
 
 export const OFFICIAL_PASSKEY_LEGACY_RP_ID = 'fluxer.app';

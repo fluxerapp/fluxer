@@ -17,12 +17,8 @@ const USER_AGENT_VERSION_PATTERN = /\d+(?:[._]\d+)*/g;
 
 const WEB_PUSH_ORIGIN_RECORD_TTL_SECONDS = seconds('400 days');
 
-export function classifyWebPushOrigin(
-	origin: string | null | undefined,
-	selfHosted: boolean,
-): WebPushOriginKind | null {
-	if (selfHosted || !origin) return null;
-	return webOriginKind(origin);
+export function classifyWebPushOrigin(origin: string | null | undefined): WebPushOriginKind | null {
+	return origin ? webOriginKind(origin) : null;
 }
 
 export function encodePushSessionIdHash(sessionIdHash: Uint8Array): string {

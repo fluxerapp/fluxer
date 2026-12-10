@@ -49,7 +49,7 @@ import type {LimitConfigSnapshot, LimitFilter, LimitRule} from '@fluxer/limits/s
 import {INSTALL_METHODS, type InstallMethod} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
 
 const LIMIT_KEYS_SET = new Set<string>(LIMIT_KEYS);
-const DEFAULT_PREMIUM_PRODUCT_NAME = 'Plutonium';
+const DEFAULT_PREMIUM_PRODUCT_NAME = 'Premium';
 
 export interface RuntimeConfigIdentity {
 	readonly apiEndpoint: string;

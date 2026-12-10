@@ -485,12 +485,8 @@ export class AuthRequestService {
 		initiatorOrigin: string | null,
 		approverOrigin: string | null | undefined,
 	): Promise<void> {
-		const {config, kv} = this.apiContext.services;
-		const {selfHosted} = config.instance;
-		if (
-			classifyWebPushOrigin(initiatorOrigin, selfHosted) !== 'target' ||
-			classifyWebPushOrigin(approverOrigin, selfHosted) !== 'legacy'
-		) {
+		const {kv} = this.apiContext.services;
+		if (classifyWebPushOrigin(initiatorOrigin) !== 'target' || classifyWebPushOrigin(approverOrigin) !== 'legacy') {
 			return;
 		}
 		try {

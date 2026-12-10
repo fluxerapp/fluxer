@@ -9,6 +9,12 @@ import {EMAIL_I18N_LOCALE_MESSAGES} from '@pkgs/email/src/email_i18n/EmailI18nLo
 import type {EmailTemplateVariables} from '@pkgs/email/src/email_i18n/EmailI18nTypes';
 import type {BillingPaymentMethod, BillingTotals, EmailSendParams} from '@pkgs/email/src/IEmailService';
 
+const PREVIEW_SELLER = {
+	line: {'*': 'Example Ltd, 12345678'},
+	address: {'*': '1 Example Street, 12345 Example City'},
+	details: {},
+	email: 'billing@example.com',
+};
 const PREVIEW_WITHDRAWAL_RULES: Readonly<Record<string, 'uk' | 'brazil'>> = {'en-GB': 'uk', 'pt-BR': 'brazil'};
 
 const DEFAULT_LOCALES = ['en-US', 'sv-SE', 'de', 'ar', 'ja'];
@@ -59,20 +65,7 @@ const PIX: BillingPaymentMethod = {kind: 'named', name: 'Pix'};
 const NO_METHOD: BillingPaymentMethod = {kind: 'none'};
 const CHARGE_AT = new Date('2026-11-12T08:00:00Z');
 const TIME_ZONE = 'Europe/Stockholm';
-const DONATION_MANAGE_URL = 'https://fluxer.com/donate/manage?email=operator%40example.com';
-const SUBSCRIPTION_ID = 'sub_1SJHDHFPC94Os7Fd';
-
-function passTotals(locale: string, quantity: number): BillingTotals {
-	const price = PRICES[locale] ?? USD;
-	const totalMinor = price.unitMinor * quantity;
-	return {
-		totalMinor,
-		paidMinor: totalMinor,
-		currency: price.currency,
-		tax: price.currency === 'USD' ? null : {amountMinor: Math.round(totalMinor / 5), behavior: 'inclusive'},
-		reverseCharge: false,
-	};
-}
+const SUBSCRIPTION_ID = 'sub_example0001';
 
 class CaptureEmailProvider implements IEmailProvider {
 	last: EmailMessage | null = null;
@@ -115,8 +108,7 @@ const config: EmailConfig = {
 	productName: 'Fluxer',
 	marketingBaseUrl: 'https://fluxer.com',
 	staticCdnBaseUrl: values['static-base'],
-	legalAddress:
-		'Fluxer Platform AB (reg. no. 559537-3993), a Swedish company with its registered seat in Haninge. Office at Östgötagatan 12, 116 25 Stockholm, Sweden. Post to Fluxer Platform AB, c/o Embassy House, at that address.',
+	legalAddress: 'Example Company Ltd (reg. no. 000000-0000), 1 Example Street, 100 00 Example City, Exampleland.',
 	brandLogo: true,
 };
 const provider = new CaptureEmailProvider();
@@ -144,7 +136,7 @@ function renewalNotice(
 			regular,
 			taxIncluded: true,
 			paymentMethod: CARD,
-			seller: true,
+			seller: PREVIEW_SELLER,
 			timeZone: TIME_ZONE,
 			...patch,
 		},
@@ -166,7 +158,7 @@ function cancellation(
 			endsAt: CHARGE_AT,
 			reference: SUBSCRIPTION_ID,
 			unpaid: null,
-			seller: true,
+			seller: PREVIEW_SELLER,
 			timeZone: TIME_ZONE,
 			...patch,
 		},
@@ -184,7 +176,7 @@ function endedUnpaid(locale: string, invoiceStatus: 'void' | 'open' | 'uncollect
 			invoiceStatus,
 			amountMinor: price.monthly,
 			currency: price.currency,
-			seller: true,
+			seller: PREVIEW_SELLER,
 		},
 		locale,
 	);
@@ -234,38 +226,6 @@ function noticeDate(date: Date, locale: string): string {
 }
 
 const previews: Record<string, Preview> = {
-	welcome: (locale) =>
-		service.send(
-			'operator_pass_welcome',
-			USER,
-			{
-				labsInviteUrl: 'https://fluxer.gg/fluxer-labs',
-				labsMember: true,
-				invoiceNumber: 'B1Q2W3E4-0001',
-				deliveredAt: DATE,
-				wallName: 'Maja Lind',
-				passCount: 1,
-				certificate: null,
-				visionary: false,
-			},
-			locale,
-		),
-	welcome_multiple: (locale) =>
-		service.send(
-			'operator_pass_welcome',
-			USER,
-			{
-				labsInviteUrl: 'https://fluxer.gg/fluxer-labs',
-				labsMember: false,
-				invoiceNumber: 'E1Q2W3E4-0002',
-				deliveredAt: DATE,
-				wallName: null,
-				passCount: 3,
-				certificate: null,
-				visionary: false,
-			},
-			locale,
-		),
 	password_reset: (locale) =>
 		service.send(
 			'password_reset',
@@ -290,87 +250,11 @@ const previews: Record<string, Preview> = {
 	mfa_backup_codes_view: (locale) => service.send('mfa_backup_codes_view', USER, {code: 'K7QD-M2XP'}, locale),
 	dsa_report_verification: (locale) =>
 		service.send('dsa_report_verification', USER, {code: 'H4WN-9TRC', expiresAt: DATE}, locale),
-	donation_magic_link: (locale) =>
-		service.send(
-			'donation_magic_link',
-			USER,
-			{manageUrl: `https://fluxer.com/donate/manage#token=${token}`, expiresAt: DATE},
-			locale,
-		),
 	registration_approved: (locale) => service.send('registration_approved', USER, {}, locale),
 	registration_pending: (locale) =>
 		service.send('registration_pending', USER, {reviewUrl: 'https://admin.fluxer.app/pending-registrations'}, locale),
 	bulk_message_deletion_completed: (locale) =>
 		service.send('bulk_message_deletion_completed', USER, {message_count: 1240, channel_count: 18}, locale),
-	donation_confirmation: (locale) =>
-		service.send(
-			'donation_confirmation',
-			USER,
-			{
-				amountCents: 1000,
-				currency: 'eur',
-				interval: 'month',
-				manageUrl: 'https://fluxer.com/donate/manage',
-				cancelUrl: 'https://fluxer.com/donate/cancel?token=preview',
-			},
-			locale,
-		),
-	donation_confirmation_once: (locale) =>
-		service.send(
-			'donation_confirmation',
-			USER,
-			{
-				amountCents: 2500,
-				currency: 'eur',
-				interval: 'once',
-				manageUrl: 'https://fluxer.com/donate/manage',
-				paidAt: DATE,
-				reference: '1234-5678',
-				document: sampleDocument('DN-000042'),
-			},
-			locale,
-		),
-	donation_receipt: (locale) =>
-		service.send(
-			'donation_receipt',
-			USER,
-			{
-				interval: 'month',
-				paidAt: DATE,
-				period: {start: DATE, end: new Date('2026-11-09T14:30:00Z')},
-				totals: {totalMinor: 1000, paidMinor: 1000, currency: 'EUR', tax: null, reverseCharge: false},
-				document: sampleDocument('DN-000043'),
-				manageUrl: 'https://fluxer.com/donate/manage',
-				cancelUrl: 'https://fluxer.com/donate/cancel?token=preview',
-			},
-			locale,
-		),
-	donation_refund_receipt: (locale) =>
-		service.send(
-			'donation_refund_receipt',
-			USER,
-			{
-				reference: 'DN-000043',
-				refundedAt: DATE,
-				amountMinor: 1000,
-				currency: 'EUR',
-				creditNote: sampleDocument('KG-000002'),
-			},
-			locale,
-		),
-	donation_payment_failed: (locale) =>
-		service.send(
-			'donation_payment_failed',
-			USER,
-			{
-				reason: 'declined',
-				attemptedAt: DATE,
-				amountMinor: 1000,
-				currency: 'EUR',
-				manageUrl: 'https://fluxer.com/donate/manage',
-			},
-			locale,
-		),
 	harvest_completed: (locale) =>
 		service.send(
 			'harvest_completed',
@@ -528,146 +412,6 @@ const previews: Record<string, Preview> = {
 			locale,
 		),
 	gift_chargeback_notification: (locale) => service.send('gift_chargeback_notification', USER, {}, locale),
-	purchase_confirmation: (locale) => {
-		const price = PRICES[locale] ?? USD;
-		return service.send(
-			'operator_pass_purchase_confirmation',
-			USER,
-			{
-				invoiceNumber: 'B1Q2W3E4-0001',
-				orderDate: DATE,
-				quantity: 1,
-				totals: passTotals(locale, 1),
-				document: sampleDocument('OP-000123'),
-				business: false,
-				consentAt: DATE,
-				withdrawalEndsOn: null,
-				withdrawalCountry: null,
-				wallName: 'Maja Lind',
-				unitAmountMinor: price.unitMinor,
-				paymentMethod: 'Visa ···· 4242',
-				deliveryBoxText:
-					"Deliver my certificate now. I understand that I lose my right to withdraw once it's delivered.",
-				termsVersion: '2026-11-01',
-			},
-			locale,
-		);
-	},
-	purchase_confirmation_multiple: (locale) => {
-		const price = PRICES[locale] ?? USD;
-		return service.send(
-			'operator_pass_purchase_confirmation',
-			USER,
-			{
-				invoiceNumber: 'E1Q2W3E4-0002',
-				orderDate: DATE,
-				quantity: 3,
-				totals: passTotals(locale, 3),
-				document: sampleDocument('OP-000123'),
-				business: false,
-				consentAt: DATE,
-				withdrawalEndsOn: new Date(DATE.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-				withdrawalCountry: 'BR',
-				wallName: null,
-				unitAmountMinor: price.unitMinor,
-				paymentMethod: 'Visa ···· 4242',
-				deliveryBoxText:
-					'Deliver my certificates now. I can still withdraw within 7 days of delivery and get a full refund.',
-				termsVersion: '2026-11-01',
-			},
-			locale,
-		);
-	},
-	withdrawal_receipt: (locale) => {
-		const price = PRICES[locale] ?? USD;
-		return service.send(
-			'operator_pass_withdrawal_receipt',
-			USER,
-			{
-				name: 'Alex Lindqvist',
-				receivedAt: DATE,
-				invoiceNumber: 'C1Q2W3E4-0003',
-				orderDate: DATE,
-				amountMinor: price.unitMinor,
-				currency: price.currency,
-				delivered: true,
-				passCount: 1,
-				lastPass: true,
-				visionary: false,
-				refund: 'started',
-				creditNote: sampleDocument('KR-000007'),
-			},
-			locale,
-		);
-	},
-	offer_received: (locale) => service.send('operator_pass_offer_received', USER, {senderName: 'Maja Lind'}, locale),
-	offer_accepted: (locale) =>
-		service.send(
-			'operator_pass_offer_accepted',
-			USER,
-			{recipientName: 'Tomas Varga', remainingCount: 2, visionary: false},
-			locale,
-		),
-	offer_declined: (locale) =>
-		service.send('operator_pass_offer_ended', USER, {otherName: 'Tomas Varga', ended: 'declined'}, locale),
-	offer_taken_back: (locale) =>
-		service.send('operator_pass_offer_ended', USER, {otherName: 'Maja Lind', ended: 'withdrawn'}, locale),
-	offer_canceled: (locale) =>
-		service.send('operator_pass_offer_ended', USER, {otherName: 'Maja Lind', ended: 'cancelled'}, locale),
-	revoked: (locale) =>
-		service.send('operator_pass_revoked', USER, {cause: 'refund', lastPass: false, visionary: false}, locale),
-	removal_notice: (locale) =>
-		service.send(
-			'operator_pass_removal_notice',
-			USER,
-			{
-				rule: 'Community guidelines section 2, threats',
-				facts: 'Sent threats to another Operator in #operators on two days.',
-				replyBy: DATE,
-				visionary: false,
-			},
-			locale,
-		),
-	wall_hidden: (locale) =>
-		service.send(
-			'operator_pass_wall_hidden',
-			USER,
-			{reason: 'impersonation', note: 'The listing poses as a member of the Fluxer team.'},
-			locale,
-		),
-	wall_name_replaced: (locale) =>
-		service.send(
-			'operator_pass_wall_name_replaced',
-			USER,
-			{
-				target: 'name',
-				shown: 'operator',
-				reason: 'impersonation',
-				note: 'The name copies the name of another open source project.',
-			},
-			locale,
-		),
-	wall_quote_cleared: (locale) =>
-		service.send(
-			'operator_pass_wall_quote_cleared',
-			USER,
-			{reason: 'guidelines', note: 'The quote insults another Operator by name.'},
-			locale,
-		),
-	perks_removed: (locale) =>
-		service.send(
-			'operator_pass_perks_removed',
-			USER,
-			{
-				until: DATE,
-				rule: 'Community guidelines section 4, advertising',
-				facts: 'Posted ads for a hosting company in #operators three times.',
-				automated: false,
-				visionary: false,
-				dispute: null,
-			},
-			locale,
-		),
 	plutonium_payment_receipt: (locale) =>
 		service.send(
 			'plutonium_payment_receipt',
@@ -705,7 +449,8 @@ const previews: Record<string, Preview> = {
 					withdrawalEndsOn: '2026-10-23',
 					withdrawalRule: PREVIEW_WITHDRAWAL_RULES[locale] ?? 'eu',
 					withdrawalProRata: PREVIEW_WITHDRAWAL_RULES[locale] !== 'brazil',
-					seller: true,
+					withdrawalTerms: true,
+					seller: PREVIEW_SELLER,
 				},
 			},
 			locale,
@@ -743,27 +488,6 @@ const previews: Record<string, Preview> = {
 				paidAt: new Date('2026-10-08T14:30:00Z'),
 				currency: price.currency,
 				creditNote: sampleDocument('KR-000007'),
-			},
-			locale,
-		);
-	},
-	plutonium_withdrawal_receipt: (locale) => {
-		const price = PLUTONIUM_PRICES[locale] ?? PLUTONIUM_USD;
-		return service.send(
-			'plutonium_withdrawal_receipt',
-			USER,
-			{
-				premiumName: 'Plutonium',
-				name: 'Alex Lindqvist',
-				receivedAt: DATE,
-				purchasedAt: new Date('2026-10-08T14:30:00Z'),
-				gift: false,
-				amountMinor: price.monthly,
-				currency: price.currency,
-				refund: 'started',
-				brazil: locale === 'pt-BR',
-				proRata: locale !== 'pt-BR',
-				reference: 'sub_1Q2W3E4R5T6Y',
 			},
 			locale,
 		);
@@ -823,21 +547,6 @@ const previews: Record<string, Preview> = {
 	plutonium_renewal_notice_price_differs: (locale) => renewalNotice(locale, {next: plutoniumTotals(locale, 5)}),
 	plutonium_renewal_notice_no_preview: (locale) =>
 		renewalNotice(locale, {next: null, regular: {...yearlyTotals(locale), tax: null}, taxIncluded: false}),
-	donation_renewal_notice: (locale) =>
-		service.send(
-			'donation_renewal_notice',
-			USER,
-			{
-				chargeAt: CHARGE_AT,
-				next: null,
-				regular: {totalMinor: 5000, paidMinor: 5000, currency: 'USD', tax: null, reverseCharge: false},
-				taxIncluded: true,
-				paymentMethod: CARD,
-				seller: true,
-				manageUrl: DONATION_MANAGE_URL,
-			},
-			locale,
-		),
 	plutonium_card_expiring: (locale) =>
 		service.send(
 			'plutonium_card_expiring',
@@ -851,43 +560,13 @@ const previews: Record<string, Preview> = {
 				chargeAt: CHARGE_AT,
 				amount: plutoniumTotals(locale),
 				taxIncluded: true,
-				seller: true,
+				seller: PREVIEW_SELLER,
 				timeZone: TIME_ZONE,
-			},
-			locale,
-		),
-	donation_card_expiring: (locale) =>
-		service.send(
-			'donation_card_expiring',
-			USER,
-			{
-				brand: 'visa',
-				last4: '4242',
-				expMonth: 10,
-				expYear: 2026,
-				chargeAt: CHARGE_AT,
-				amount: {totalMinor: 1000, paidMinor: 1000, currency: 'USD', tax: null, reverseCharge: false},
-				taxIncluded: true,
-				seller: true,
-				manageUrl: DONATION_MANAGE_URL,
 			},
 			locale,
 		),
 	plutonium_cancellation_confirmation: (locale) => cancellation(locale),
 	plutonium_cancellation_confirmation_unpaid: (locale) => cancellation(locale, {unpaid: plutoniumTotals(locale)}),
-	donation_cancellation_confirmation: (locale) =>
-		service.send(
-			'donation_cancellation_confirmation',
-			USER,
-			{
-				receivedAt: DATE,
-				endsAt: CHARGE_AT,
-				reference: SUBSCRIPTION_ID,
-				seller: true,
-				manageUrl: DONATION_MANAGE_URL,
-			},
-			locale,
-		),
 	plutonium_ended_unpaid_void: (locale) => endedUnpaid(locale, 'void'),
 	plutonium_ended_unpaid_open: (locale) => endedUnpaid(locale, 'open'),
 	plutonium_ended_unpaid_uncollectible: (locale) => endedUnpaid(locale, 'uncollectible'),
@@ -902,7 +581,7 @@ const previews: Record<string, Preview> = {
 				amount: plutoniumTotals(locale),
 				taxIncluded: true,
 				paymentMethod: CARD,
-				seller: true,
+				seller: PREVIEW_SELLER,
 				timeZone: TIME_ZONE,
 			},
 			locale,
@@ -968,24 +647,6 @@ const previews: Record<string, Preview> = {
 			'gift_chargeback_notification',
 			USER,
 			{billingResumed: {premiumName: 'Plutonium', plan: 'monthly'}},
-			locale,
-		),
-	operator_pass_refund_receipt: (locale) =>
-		service.send(
-			'operator_pass_refund_receipt',
-			USER,
-			{
-				invoiceNumber: 'B1Q2W3E4-0002',
-				orderDate: DATE,
-				refundedAt: new Date('2026-10-12T09:00:00Z'),
-				amountMinor: 19900,
-				currency: 'USD',
-				delivered: true,
-				passCount: 1,
-				lastPass: true,
-				visionary: false,
-				creditNote: sampleDocument('KR-000008'),
-			},
 			locale,
 		),
 	payment_dispute_warning: (locale) => {

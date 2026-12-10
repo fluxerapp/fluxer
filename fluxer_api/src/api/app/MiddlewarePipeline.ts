@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {ActivityContextMiddleware} from '@app/api/infrastructure/activity/ActivityMeta';
-import {activityStreamEnabled} from '@app/api/infrastructure/activity/ActivityStreamSetting';
 import {ProductEventContextMiddleware} from '@app/api/infrastructure/events/ProductEvents';
 import {RequestOutcomeMiddleware} from '@app/api/infrastructure/events/RequestOutcomeCounts';
 import {allowedOriginsForLegacyHost} from '@app/api/instance/LegacyWebOrigins';
@@ -17,7 +15,6 @@ import {LocaleMiddleware} from '@app/api/middleware/LocaleMiddleware';
 import {NetworkBlockExemptionMiddleware} from '@app/api/middleware/NetworkBlockExemptionMiddleware';
 import {RequestBodyLimitMiddleware} from '@app/api/middleware/RequestBodyLimitMiddleware';
 import {RequestCacheMiddleware} from '@app/api/middleware/RequestCacheMiddleware';
-import {RequestErrorTelemetry} from '@app/api/middleware/RequestErrorTelemetry';
 import {RequireClientIpMiddleware} from '@app/api/middleware/RequireClientIpMiddleware';
 import {ServiceMiddleware} from '@app/api/middleware/ServiceMiddleware';
 import {TrustedClientIpHeaderMiddleware} from '@app/api/middleware/TrustedClientIpHeaderMiddleware';
@@ -96,9 +93,6 @@ export function configureMiddleware(routes: HonoApp, options: MiddlewarePipeline
 			skip: ['/_health'],
 		}),
 	);
-	if (activityStreamEnabled()) {
-		routes.use(RequestErrorTelemetry);
-	}
 	routes.use(ProductEventContextMiddleware);
 	routes.use(RequestOutcomeMiddleware);
 	routes.use(RequestBodyLimitMiddleware);
@@ -128,9 +122,6 @@ export function configureMiddleware(routes: HonoApp, options: MiddlewarePipeline
 	}
 	routes.use(AuditLogMiddleware);
 	routes.use(RequireClientIpMiddleware());
-	if (activityStreamEnabled()) {
-		routes.use(ActivityContextMiddleware);
-	}
 	routes.use(ServiceMiddleware);
 	routes.use(NetworkBlockExemptionMiddleware);
 	routes.use(UserMiddleware);

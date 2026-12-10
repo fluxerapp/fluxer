@@ -38,14 +38,6 @@ import {listActiveFeatureLimits} from '@app/api/enforcement/FeatureLimitState';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {channelToVisitorInput} from '@app/api/guild/visits/GuildVisitorAccess';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {
-	ReporterTier,
-	ReportOutcome,
-	ReportTarget,
-	ResolvedBy,
-} from '@app/api/infrastructure/activity/Contract.generated';
-import {emitReportResolved} from '@app/api/infrastructure/activity/ModerationEvents';
 import type {EmailDnsValidationService} from '@app/api/infrastructure/EmailDnsValidationService';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
@@ -107,7 +99,7 @@ import {InvalidDsaVerificationCodeError} from '@fluxer/errors/src/domains/modera
 import {ReportBannedError} from '@fluxer/errors/src/domains/moderation/ReportBannedError';
 import {UnknownReportError} from '@fluxer/errors/src/domains/moderation/UnknownReportError';
 import {UnknownUserError} from '@fluxer/errors/src/domains/user/UnknownUserError';
-import type {ReportItemOutcome} from '@fluxer/schema/src/domains/admin/AdminSchemas';
+import type {ReportItemOutcome, UpdateReportRequest} from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import type {ReportFlowSurface} from '@fluxer/schema/src/domains/report/ReportFlowSchemas';
 import {
 	type ReportProfileAssetSnapshot,
@@ -128,7 +120,6 @@ interface ReporterMetadata {
 	email: string | null;
 	fullLegalName: string | null;
 	countryOfResidence: string | null;
-	tier?: ReporterTier;
 	urgent?: boolean;
 }
 
@@ -261,31 +252,6 @@ const DSA_EMAIL_RESEND_COOLDOWN = ms('1 minute');
 const DSA_EMAIL_VERIFY_ADDRESS_MAX = 5;
 const DSA_EMAIL_VERIFY_ADDRESS_WINDOW = ms('10 minutes');
 
-async function emitReportFiled(
-	row: IARSubmissionRow,
-	target: ReportTarget,
-	reporterTier: ReporterTier = 'verified',
-): Promise<void> {
-	const key = row.reported_user_id ?? row.reporter_id ?? 0n;
-	await emitActivity(
-		'report_filed',
-		key.toString(),
-		{
-			report_id: row.report_id.toString(),
-			reporter_id: (row.reporter_id ?? 0n).toString(),
-			reporter_tier: reporterTier,
-			category: row.category,
-			target_type: target,
-			reported_user_id: row.reported_user_id?.toString() ?? null,
-			guild_id: row.reported_guild_id?.toString() ?? null,
-			message_id: row.reported_message_id?.toString() ?? null,
-			channel_id: row.reported_channel_id?.toString() ?? null,
-		},
-		null,
-		row.report_id.toString(),
-	);
-}
-
 export class ReportService {
 	private readonly messageChannelAuthService: MessageChannelAuthService;
 
@@ -417,7 +383,6 @@ export class ReportService {
 				memberGuildId: channel.guildId,
 			});
 			const report = await this.reportRepository.createReport(reportData);
-			await emitReportFiled(reportData, 'message', reporter.tier);
 			emitProductEvent(
 				'report.created',
 				{report_id: reportData.report_id.toString()},
@@ -512,7 +477,6 @@ export class ReportService {
 				memberGuildId: guildId,
 			});
 			const report = await this.reportRepository.createReport(reportData);
-			await emitReportFiled(reportData, 'user', reporter.tier);
 			emitProductEvent(
 				'report.created',
 				{report_id: reportData.report_id.toString()},
@@ -603,7 +567,6 @@ export class ReportService {
 			await this.ensureReporterAllowance(reporter, true);
 			reportData.reported_profile_snapshot = await this.captureProfileSnapshot(reportId, {guild});
 			const report = await this.reportRepository.createReport(reportData);
-			await emitReportFiled(reportData, 'guild', reporter.tier);
 			emitProductEvent(
 				'report.created',
 				{report_id: reportData.report_id.toString()},
@@ -777,7 +740,6 @@ export class ReportService {
 		}
 		reportRow.reported_profile_snapshot = await this.captureProfileSnapshot(reportId, profileSubject);
 		const createdReport = await this.reportRepository.createReport(reportRow);
-		await emitReportFiled(reportRow, 'dsa');
 		emitProductEvent(
 			'report.created',
 			{report_id: reportRow.report_id.toString()},
@@ -1357,7 +1319,11 @@ export class ReportService {
 		adminUserId: UserID,
 		publicComment: string | null,
 		auditLogReason: string | null,
-		resolution: {outcome: ReportOutcome; resolvedBy: ResolvedBy; reporterOutcome: ReportItemOutcome | null},
+		resolution: {
+			outcome: UpdateReportRequest['resolution'];
+			resolvedBy: 'staff' | 'system';
+			reporterOutcome: ReportItemOutcome | null;
+		},
 	): Promise<IARSubmission> {
 		const report = await this.reportRepository.resolveReport(
 			reportId,
@@ -1367,7 +1333,6 @@ export class ReportService {
 			resolution.reporterOutcome,
 		);
 		this.writeReportToSearch('Failed to update report in search index', report, 'updateReport');
-		await emitReportResolved(report, resolution.outcome, resolution.resolvedBy);
 		emitProductEvent(
 			'report.resolved',
 			{report_id: report.reportId.toString(), outcome: resolution.outcome, resolved_by: resolution.resolvedBy},

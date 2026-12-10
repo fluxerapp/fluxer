@@ -6,7 +6,6 @@ import {mapUserToAdminResponse} from '@app/api/admin/models/UserTypes';
 import {createSignInLink} from '@app/api/auth/SignInLinks';
 import {createUserID} from '@app/api/BrandedTypes';
 import {enforcementActor} from '@app/api/enforcement/EnforcementActor';
-import {withAccountChangeSource} from '@app/api/infrastructure/activity/ActivityMeta';
 import {
 	RequireEmailAccountIdentity,
 	RequireUsernameAccountIdentity,
@@ -1256,15 +1255,13 @@ export function UserAdminController(app: HonoApp) {
 		async (ctx) => {
 			const {user_id: userId} = ctx.req.valid('param');
 			return ctx.json(
-				await withAccountChangeSource('action', () =>
-					ctx
-						.get('adminService')
-						.restrictionService.scheduleMessageDeletion(createUserID(userId), ctx.req.valid('json'), {
-							adminUserId: ctx.get('adminUserId'),
-							auditLogReason: ctx.get('auditLogReason'),
-							acls: ctx.get('adminUserAcls'),
-						}),
-				),
+				await ctx
+					.get('adminService')
+					.restrictionService.scheduleMessageDeletion(createUserID(userId), ctx.req.valid('json'), {
+						adminUserId: ctx.get('adminUserId'),
+						auditLogReason: ctx.get('auditLogReason'),
+						acls: ctx.get('adminUserAcls'),
+					}),
 			);
 		},
 	);
@@ -1277,13 +1274,13 @@ export function UserAdminController(app: HonoApp) {
 		async (ctx) => {
 			const {user_id: userId} = ctx.req.valid('param');
 			return ctx.json(
-				await withAccountChangeSource('action', () =>
-					ctx.get('adminService').restrictionService.updateRestrictions(createUserID(userId), ctx.req.valid('json'), {
+				await ctx
+					.get('adminService')
+					.restrictionService.updateRestrictions(createUserID(userId), ctx.req.valid('json'), {
 						adminUserId: ctx.get('adminUserId'),
 						auditLogReason: ctx.get('auditLogReason'),
 						acls: ctx.get('adminUserAcls'),
 					}),
-				),
 			);
 		},
 	);
@@ -1466,7 +1463,7 @@ export function UserAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'End the premium of an account right away, the same way premium ends when it expires. The premium fields are cleared, ENABLED_OVERRIDE is removed, the guild profile perks of the account are sanitized and PERKS_SANITIZED is set. Returns 400 with a message that says what to do instead when the account has a Stripe subscription, an App Store or Google Play subscription, Visionary lifetime premium on the hosted instance, or no premium, when it is a bot, and when the premium mode is everyone. The X-Audit-Log-Reason header is required. Creates audit log entry. Requires USER_UPDATE_FLAGS permission.',
+				'End the premium of an account right away, the same way premium ends when it expires. The premium fields are cleared, ENABLED_OVERRIDE is removed, the guild profile perks of the account are sanitized and PERKS_SANITIZED is set. Returns 400 with a message that says what to do instead when the account has a Stripe subscription, a subscription from a premium source such as an app store, lifetime premium while the billing setting lifetime_gift_codes is off, or no premium, when it is a bot, and when the premium mode is everyone. The X-Audit-Log-Reason header is required. Creates audit log entry. Requires USER_UPDATE_FLAGS permission.',
 		}),
 		async (ctx) => {
 			const auditLogReason = ctx.get('auditLogReason');

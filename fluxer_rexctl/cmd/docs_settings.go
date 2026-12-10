@@ -59,7 +59,7 @@ var settingsSections = []settingsSection{
 	{"app", "Web app", ""},
 	{"api", "API and worker", ""},
 	{"instance", "Instance and branding", "Fluxer uses the product name, images, theme colour and status page links set here only until the setup wizard finishes or someone saves branding in the admin panel. After that it uses the values saved in the admin panel."},
-	{"billing", "Billing", "The admin panel can also save whether billing is on, the Stripe keys and the prices. A value saved there is used first, and a saved price list replaces all of `FLUXER_STRIPE_PRICES`."},
+	{"billing", "Billing", "The admin panel can also save every billing setting. A value saved there is used first, and a saved price list replaces all of `FLUXER_STRIPE_PRICES`. [Sell a paid tier](/operator/premium/) has the steps."},
 	{"integrations", "Integrations", "The admin panel can also save the Bluesky settings and keys, and its values win."},
 	{"tuning", "Memory and performance", "rexctl sizes most of these from the memory and CPUs of the machine. Without rexctl, Fluxer sizes its threads from the CPUs it can use each time it starts and uses the defaults below for the rest. A value you set here replaces the size they work out."},
 	{"bundled", "Older storage and cache services", "Only installs with Valkey or SeaweedFS read these."},

@@ -94,8 +94,18 @@ function stepsPlatform(presentation: DomainMovedPresentation): DomainMovedStepsP
 }
 
 export const DomainMovedNagbar = observer(({isMobile}: {isMobile: boolean}) => {
-	const {i18n} = useLingui();
 	const target = DomainMovedNotice.target;
+	return target === null ? null : (
+		<DomainMovedNagbarContent
+			isMobile={isMobile}
+			target={target}
+			data-flx="app.app-layout.nagbars.domain-moved-nagbar.domain-moved-nagbar-content"
+		/>
+	);
+});
+
+const DomainMovedNagbarContent = observer(({isMobile, target}: {isMobile: boolean; target: string}) => {
+	const {i18n} = useLingui();
 	const presentation = presentationFor(DomainMovedNotice.installKind);
 	const handleDismiss = useCallback(() => {
 		DomainMovedNotice.dismiss(Date.now());
@@ -113,7 +123,7 @@ export const DomainMovedNagbar = observer(({isMobile}: {isMobile: boolean}) => {
 		RouterUtils.transitionTo(`${Routes.LOGIN}?handoff=1`);
 	}, []);
 	const tone = NAGBAR_TONES[NagbarToneKind.BRAND];
-	const values = {productName: RuntimeConfig.productName, host: DomainMovedNotice.targetHost};
+	const values = {productName: RuntimeConfig.productName, host: new URL(target).host};
 	const linkDeviceButton = (
 		<NagbarButton
 			isMobile={isMobile}

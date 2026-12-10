@@ -11,11 +11,6 @@ import {assertNotBannedFromGuild} from '@app/api/guild/services/GuildBanChecks';
 import {requireGuildPermission} from '@app/api/guild/services/GuildMfaEnforcement';
 import {GuildMemberSearchIndexService} from '@app/api/guild/services/member/GuildMemberSearchIndexService';
 import {onGuildBanAdded} from '@app/api/guild/visits/GuildVisitLifecycle';
-import type {BanBy} from '@app/api/infrastructure/activity/Contract.generated';
-import {
-	emitGuildMemberBanned as emitGuildMemberBannedActivity,
-	emitGuildMemberUnbanned as emitGuildMemberUnbannedActivity,
-} from '@app/api/infrastructure/activity/ModerationEvents';
 import {emitGuildMemberBanned, emitGuildMemberUnbanned} from '@app/api/infrastructure/events/DomainEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
@@ -25,7 +20,6 @@ import type {Guild} from '@app/api/models/Guild';
 import type {GuildBan} from '@app/api/models/GuildBan';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import type {User} from '@app/api/models/User';
-import {recordOperatorPassLabsDeparture} from '@app/api/operator_pass/OperatorPassLabsRole';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
@@ -96,7 +90,6 @@ export class GuildModerationService {
 		await this.applyBan({
 			...params,
 			actorId: userId,
-			by: 'moderator',
 			targetUser,
 			targetMember,
 			guild: await this.guildRepository.findUnique(guildId),
@@ -117,7 +110,6 @@ export class GuildModerationService {
 		await this.applyBan({
 			...params,
 			actorId: SYSTEM_USER_ID,
-			by: 'staff',
 			targetUser,
 			targetMember: await this.guildRepository.getMember(guildId, targetId),
 			guild,
@@ -130,7 +122,6 @@ export class GuildModerationService {
 			targetId: UserID;
 			guildId: GuildID;
 			actorId: UserID;
-			by: BanBy;
 			targetUser: User;
 			targetMember: GuildMember | null;
 			guild: Guild | null;
@@ -145,7 +136,6 @@ export class GuildModerationService {
 			deleteMessageSeconds,
 			reason,
 			banDurationSeconds,
-			by,
 			targetUser,
 			targetMember,
 			guild: guildBeforeBan,
@@ -179,7 +169,6 @@ export class GuildModerationService {
 			},
 			targetIp ? hashGuildBanIp(guildId, targetIp) : null,
 		);
-		await recordOperatorPassLabsDeparture(guildId, targetId, 'banned');
 		const metadata: Record<string, string> | undefined =
 			effectiveDeleteMessageSeconds && effectiveDeleteMessageSeconds > 0
 				? {delete_message_seconds: String(effectiveDeleteMessageSeconds)}
@@ -192,16 +181,6 @@ export class GuildModerationService {
 			auditLogReason: guildAuditLogReason,
 			metadata,
 			changes: this.guildAuditLogService.computeChanges(null, this.serializeBanForAudit(ban)),
-		});
-		await emitGuildMemberBannedActivity({
-			guildId,
-			userId: targetId,
-			moderatorId: actorId,
-			by,
-			memberCount: guildBeforeBan?.memberCount ?? 0,
-			targetModerator,
-			bannedAt: ban.bannedAt,
-			expiresAt: ban.expiresAt,
 		});
 		emitGuildMemberBanned({
 			guildId,
@@ -272,17 +251,17 @@ export class GuildModerationService {
 	): Promise<void> {
 		const {userId, guildId, targetId} = params;
 		await this.checkModerationPermission({guildId, userId, permission: Permissions.BAN_MEMBERS});
-		await this.removeBan({guildId, targetId, actorId: userId, by: 'moderator'}, auditLogReason ?? null);
+		await this.removeBan({guildId, targetId, actorId: userId}, auditLogReason ?? null);
 	}
 
 	async unbanMemberAsSystem(params: {targetId: UserID; guildId: GuildID}): Promise<void> {
 		const guild = await this.guildRepository.findUnique(params.guildId);
 		if (!guild) throw new UnknownGuildError();
-		await this.removeBan({...params, actorId: SYSTEM_USER_ID, by: 'staff'}, null);
+		await this.removeBan({...params, actorId: SYSTEM_USER_ID}, null);
 	}
 
 	private async removeBan(
-		{guildId, targetId, actorId, by}: {guildId: GuildID; targetId: UserID; actorId: UserID; by: BanBy},
+		{guildId, targetId, actorId}: {guildId: GuildID; targetId: UserID; actorId: UserID},
 		auditLogReason: string | null,
 	): Promise<void> {
 		const ban = await this.guildRepository.getBan(guildId, targetId);
@@ -290,7 +269,6 @@ export class GuildModerationService {
 			throw InputValidationError.fromCode('user_id', ValidationErrorCodes.USER_IS_NOT_BANNED);
 		}
 		await this.guildRepository.deleteBan(guildId, targetId);
-		await emitGuildMemberUnbannedActivity({guildId, userId: targetId, moderatorId: actorId, by});
 		emitGuildMemberUnbanned({guildId, userId: targetId, moderatorId: actorId});
 		await this.guildAuditLogService.record({
 			guildId,

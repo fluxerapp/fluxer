@@ -65,7 +65,7 @@ describe('Stripe webhook manual gift orders', () => {
 	});
 	beforeEach(async () => {
 		await harness.resetData();
-		Config.stripe.prices = {...originalPrices, gift1MonthUsd: MONTH_PRICE, gift1YearUsd: YEAR_PRICE};
+		Config.stripe.prices = {...originalPrices, gift_1_month_usd: MONTH_PRICE, gift_1_year_usd: YEAR_PRICE};
 		stripe = createStripeApiHandlers();
 		server.use(...stripe.handlers);
 	});

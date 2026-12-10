@@ -23,7 +23,6 @@ import {
 import type {EnforcementNoticeDelivery} from '@app/api/enforcement/EnforcementNoticeDelivery';
 import type {SkippedNetwork} from '@app/api/enforcement/NetworkBlocks';
 import {formatNoticeDate} from '@app/api/enforcement/NoticeDates';
-import {emitAdminAction as emitAdminActionActivity} from '@app/api/infrastructure/activity/AccountChangeEvents';
 import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import type {KVAccountDeletionQueueService} from '@app/api/infrastructure/KVAccountDeletionQueueService';
 import {Logger} from '@app/api/Logger';
@@ -32,7 +31,6 @@ import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2Toke
 import {type IARSubmission, ReportStatus} from '@app/api/report/ReportModels';
 import type {ReportService} from '@app/api/report/ReportService';
 import {getReportSearchService} from '@app/api/SearchFactory';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
 import {distributionRefundMetadata} from '@app/api/stripe/DistributionStripeMetadata';
 import {isEnforcementDeletionReason} from '@app/api/user/ProfileVisibility';
 import {
@@ -72,7 +70,6 @@ interface AdminUserDeletionServiceDeps {
 	stripe: Stripe | null;
 	billingRepository: BillingRepository;
 	oauth2Tokens: Pick<OAuth2TokenRepository, 'deleteAllAccessTokensForUser' | 'deleteAllRefreshTokensForUser'>;
-	storeEntitlementService: StoreEntitlementService;
 	reporterResolutionNotifier: ReporterResolutionNotifier;
 	enforcement: EnforcementDecisionService;
 	delivery: EnforcementNoticeDelivery;
@@ -228,7 +225,6 @@ export class AdminUserDeletionService {
 			});
 		}
 		await this.cancelSubscription(user, actor.adminUserId, basis.type === 'enforcement');
-		await this.deps.storeEntitlementService.revokeForBannedUser(userId);
 		const notificationSent =
 			basis.type === 'enforcement' || immediate
 				? null
@@ -253,14 +249,10 @@ export class AdminUserDeletionService {
 			]),
 		});
 		const decision = recorded?.decision ?? null;
-		const knownIps = decision ? await this.banIdentifiers(user, decision, actor) : new Set<string>();
+		if (decision) await this.banIdentifiers(user, decision, actor);
 		if (decision && reportResolvingDeletionReasons.has(decision.reason_code)) {
 			await this.resolvePendingReportsAgainstUser({user, adminUserId: actor.adminUserId});
 		}
-		await emitAdminActionActivity(actor.adminUserId, userId, 'schedule_deletion', {
-			reasonCode: closed.deletionReasonCode,
-			ips: knownIps,
-		});
 		emitAdminAction(actor.adminUserId, userId, 'schedule_deletion', {reasonCode: closed.deletionReasonCode});
 		await propagateUserUpdate(this.deps.userUpdateDeps, user, closed);
 		if (immediate) {
@@ -306,7 +298,6 @@ export class AdminUserDeletionService {
 				['notice', enforcementClosure ? 'enforcement_ended' : 'account_deletion_cancelled'],
 			]),
 		});
-		await emitAdminActionActivity(actor.adminUserId, userId, 'cancel_deletion');
 		emitAdminAction(actor.adminUserId, userId, 'cancel_deletion');
 		return {user: await mapUserToAdminResponse(cancelled, cache, actor.acls)};
 	}

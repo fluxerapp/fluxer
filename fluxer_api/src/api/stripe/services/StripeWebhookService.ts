@@ -2,9 +2,7 @@
 
 import type {AdminRepository} from '@app/api/admin/AdminRepository';
 import {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
-import {alertSupport} from '@app/api/billing/BillingSupportAlert';
 import type {BillingRepository} from '@app/api/billing/repositories/BillingRepository';
-import type {DonationRepository} from '@app/api/donation/DonationRepository';
 import type {EnforcementDecisionService} from '@app/api/enforcement/EnforcementDecisionService';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
@@ -14,18 +12,16 @@ import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {Logger} from '@app/api/Logger';
 import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
 import {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
-import type {OperatorPassFulfilmentService} from '@app/api/operator_pass/OperatorPassFulfilmentService';
 import {PaymentDisputeEnforcementService} from '@app/api/payment_disputes/PaymentDisputeEnforcement';
 import {PaymentDisputeRepository} from '@app/api/payment_disputes/PaymentDisputeRepository';
 import {PaymentDisputeReviewService} from '@app/api/payment_disputes/PaymentDisputeReviews';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
 import {getAcceptedWebhookSecrets} from '@app/api/stripe/BillingConfigCache';
 import {tagChargeDistribution, tagInvoiceDistribution} from '@app/api/stripe/DistributionStripeMetadata';
 import type {ProductRegistry} from '@app/api/stripe/ProductRegistry';
 import {mirrorBestEffort} from '@app/api/stripe/StripeMirror';
 import {extractId} from '@app/api/stripe/StripeUtils';
 import {type BillingEmailJob, enqueueBillingEmail, isRecentRefund} from '@app/api/stripe/services/BillingEmailService';
-import {isDonationSubscription, subscriptionBillingProduct} from '@app/api/stripe/services/BillingInvoiceDetails';
+import {subscriptionBillingProduct} from '@app/api/stripe/services/BillingInvoiceDetails';
 import {
 	CLEARED_CANCEL_METADATA,
 	freshCancelSource,
@@ -37,7 +33,6 @@ import {StripeGiftReversalHandler} from '@app/api/stripe/services/StripeGiftReve
 import type {StripeGiftService} from '@app/api/stripe/services/StripeGiftService';
 import {StripePaymentFraudService} from '@app/api/stripe/services/StripePaymentFraudService';
 import type {StripePremiumService} from '@app/api/stripe/services/StripePremiumService';
-import type {StripeRefundService} from '@app/api/stripe/services/StripeRefundService';
 import {StripeSubscriptionReconciler} from '@app/api/stripe/services/StripeSubscriptionReconciler';
 import type {StripeSubscriptionService} from '@app/api/stripe/services/StripeSubscriptionService';
 import {StripeSubscriptionWebhookHandler} from '@app/api/stripe/services/StripeSubscriptionWebhookHandler';
@@ -52,6 +47,15 @@ import type Stripe from 'stripe';
 interface HandleWebhookParams {
 	body: string;
 	signature: string;
+}
+
+function refundNowRevokesEntitlement(refund: Stripe.Refund, previous: Partial<Stripe.Refund> | undefined): boolean {
+	if (refund.status !== 'succeeded' || refund.metadata?.revoke_entitlement !== 'true') {
+		return false;
+	}
+	const justSucceeded = previous?.status !== undefined && previous.status !== 'succeeded';
+	const revokeJustAdded = previous?.metadata !== undefined && previous.metadata?.revoke_entitlement !== 'true';
+	return justSucceeded || revokeJustAdded;
 }
 
 export class StripeWebhookService {
@@ -71,16 +75,12 @@ export class StripeWebhookService {
 		cacheService: ICacheService,
 		giftService: StripeGiftService,
 		premiumService: StripePremiumService,
-		private donationRepository: DonationRepository,
 		kvDeletionQueue: KVAccountDeletionQueueService,
 		premiumStateReconciliationQueueService: PremiumStateReconciliationQueueService,
 		adminRepository: AdminRepository,
 		snowflakeService: ISnowflakeService,
 		private billingRepository: BillingRepository,
-		private refundService: StripeRefundService,
 		enforcementService: EnforcementDecisionService,
-		storeEntitlementService: StoreEntitlementService | null = null,
-		private operatorPassFulfilment: OperatorPassFulfilmentService | null = null,
 	) {
 		const auditService = new AdminAuditService(adminRepository, snowflakeService);
 		const oauth2Tokens = new OAuth2TokenRepository();
@@ -97,51 +97,41 @@ export class StripeWebhookService {
 			oauth2Tokens,
 			systemDm: null,
 			enforcement: enforcementService,
-			operatorPass: operatorPassFulfilment,
 		});
 		this.checkoutHandler = new StripeCheckoutWebhookHandler(
 			stripe,
 			userRepository,
-			emailService,
 			gatewayService,
 			productRegistry,
 			cacheService,
 			giftService,
 			premiumService,
-			donationRepository,
-			operatorPassFulfilment,
 		);
 		const reconciler = new StripeSubscriptionReconciler(stripe, userRepository, productRegistry);
 		const giftReversalHandler = new StripeGiftReversalHandler(
 			userRepository,
 			gatewayService,
 			premiumStateReconciliationQueueService,
-			storeEntitlementService,
 		);
 		this.paymentFraudService = new StripePaymentFraudService({
 			stripe,
 			userRepository,
-			donationRepository,
 			cacheService,
 			auditService,
 			enforcement: enforcementService,
-			operatorPassFulfilment,
 		});
 		this.subscriptionHandler = new StripeSubscriptionWebhookHandler(
 			userRepository,
 			gatewayService,
 			premiumService,
-			donationRepository,
 			premiumStateReconciliationQueueService,
 			reconciler,
 			billingRepository,
-			storeEntitlementService,
 		);
 		this.disputeHandler = new StripeDisputeWebhookHandler(
 			userRepository,
 			userCacheService,
 			emailService,
-			donationRepository,
 			kvDeletionQueue,
 			giftReversalHandler,
 			this.paymentFraudService,
@@ -149,7 +139,6 @@ export class StripeWebhookService {
 			subscriptionService,
 			new PaymentDisputeReviewService(disputeRepository, auditService, emailService),
 			disputeEnforcement,
-			operatorPassFulfilment,
 		);
 	}
 
@@ -206,11 +195,7 @@ export class StripeWebhookService {
 			}
 			case 'checkout.session.async_payment_succeeded': {
 				const cs = event.data.object as Stripe.Checkout.Session;
-				await this.checkoutHandler.handleAsyncPaymentSucceeded(cs, new Date(event.created * 1000));
-				break;
-			}
-			case 'checkout.session.expired': {
-				await this.checkoutHandler.handleCheckoutSessionExpired(event.data.object as Stripe.Checkout.Session);
+				await this.checkoutHandler.handleAsyncPaymentSucceeded(cs);
 				break;
 			}
 			case 'checkout.session.async_payment_failed': {
@@ -283,7 +268,6 @@ export class StripeWebhookService {
 					}),
 				);
 				await this.subscriptionHandler.handleSubscriptionDeleted(sub);
-				await this.voidUnpaidDonationInvoices(sub);
 				await this.queueEndedUnpaid(sub);
 				break;
 			}
@@ -313,7 +297,7 @@ export class StripeWebhookService {
 						}),
 					);
 				}
-				await this.disputeHandler.handleRefund(c);
+				await this.disputeHandler.handleRefund(c, refunds);
 				for (const r of refunds.filter((refund) => isRecentRefund(refund, event.created))) {
 					await this.queueBillingEmail({kind: 'refund', id: r.id});
 				}
@@ -329,7 +313,6 @@ export class StripeWebhookService {
 				const cust = event.data.object as Stripe.Customer | Stripe.DeletedCustomer;
 				await this.safeMirrorUpsert(event, () => this.billingRepository.customers.upsertFromStripe(cust));
 				await this.safeMirrorUpsert(event, () => this.billingRepository.customers.markDeleted(cust.id, new Date()));
-				await this.donationRepository.clearDonorStripeCustomer(cust.id);
 				break;
 			}
 			case 'price.created':
@@ -385,9 +368,10 @@ export class StripeWebhookService {
 						livemode: event.livemode,
 					}),
 				);
-				await this.refundService.handleRefundWebhookEvent(r, event.type);
+				if (event.type === 'refund.updated' && refundNowRevokesEntitlement(r, event.data.previous_attributes)) {
+					await this.endWhatALateRefundBought(r);
+				}
 				await this.queueBillingEmail({kind: 'refund', id: r.id});
-				await this.operatorPassFulfilment?.handleRefundFailed(r, event.type);
 				break;
 			}
 			case 'invoice.created':
@@ -396,27 +380,6 @@ export class StripeWebhookService {
 			case 'invoice.marked_uncollectible': {
 				const inv = event.data.object as Stripe.Invoice;
 				await this.mirrorInvoice(event, inv);
-				break;
-			}
-			case 'credit_note.created': {
-				const note = event.data.object as Stripe.CreditNote;
-				Logger.error(
-					{billingDocumentAlert: true, creditNoteId: note.id, invoiceId: note.invoice, amount: note.total},
-					'A Stripe credit note was created outside Fluxer; issue the Fluxer credit note for the refund with POST /admin/billing-documents/reissue (re:); a lost dispute needs no credit note',
-				);
-				await alertSupport({
-					dedupeKey: `stripe-credit-note:${note.id}`,
-					subject: `Stripe credit note ${note.id} created outside Fluxer`,
-					summary:
-						'Someone created a credit note in the Stripe Dashboard. If it is for a refund, issue the Fluxer credit note with POST /admin/billing-documents/reissue and the re: source. A lost dispute needs no credit note.',
-					facts: {
-						creditNoteId: note.id,
-						invoiceId: extractId(note.invoice),
-						refundId: extractId(note.refunds[0]?.refund ?? null),
-						amountMinor: note.total,
-						currency: note.currency,
-					},
-				});
 				break;
 			}
 			case 'charge.dispute.updated': {
@@ -444,7 +407,6 @@ export class StripeWebhookService {
 		if (!scheduled || !subscriptionBillingProduct(subscription, this.productRegistry)) {
 			return;
 		}
-		await this.voidUnpaidDonationInvoices(subscription);
 		if (freshCancelSource(subscription, event.created)) {
 			return;
 		}
@@ -453,28 +415,6 @@ export class StripeWebhookService {
 			id: subscription.id,
 			requestedAt: event.created,
 		});
-	}
-
-	private async voidUnpaidDonationInvoices(subscription: Stripe.Subscription): Promise<void> {
-		if (!this.stripe || !isDonationSubscription(subscription)) {
-			return;
-		}
-		for (const status of ['draft', 'open'] as const) {
-			const invoices = await this.stripe.invoices.list({subscription: subscription.id, status, limit: 100});
-			for (const invoice of invoices.data) {
-				if (!invoice.id || invoice.amount_due <= 0) {
-					continue;
-				}
-				if (status === 'draft') {
-					await this.stripe.invoices.finalizeInvoice(invoice.id, {auto_advance: false});
-				}
-				await this.stripe.invoices.voidInvoice(invoice.id);
-				Logger.info(
-					{subscriptionId: subscription.id, invoiceId: invoice.id, status},
-					'Voided an unpaid invoice of a canceled recurring donation',
-				);
-			}
-		}
 	}
 
 	private async clearWithdrawnCancelSource(event: Stripe.Event, subscription: Stripe.Subscription): Promise<void> {
@@ -526,6 +466,15 @@ export class StripeWebhookService {
 			{mandateId: mandate.id, paymentMethodId, status: mandate.status},
 			'Stripe mandate is no longer active; recurring payments on this payment method will fail',
 		);
+	}
+
+	private async endWhatALateRefundBought(refund: Stripe.Refund): Promise<void> {
+		const chargeId = extractId(refund.charge ?? null);
+		if (!this.stripe || !chargeId || refund.metadata?.revoke_entitlement !== 'true') {
+			return;
+		}
+		const charge = await this.stripe.charges.retrieve(chargeId);
+		await this.disputeHandler.handleRefund(charge, [refund]);
 	}
 
 	private async resolveRefundCustomerId(refund: Stripe.Refund): Promise<string | null> {

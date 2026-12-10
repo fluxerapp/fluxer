@@ -36,13 +36,7 @@ export function readGiftLinks(metadata: Stripe.Metadata | null | undefined): boo
 	return metadata?.[GIFT_LINKS_METADATA_KEY] === 'true';
 }
 
-export function splitGiftOrderAmount(amountMinor: number, count: number): Array<number> {
-	const base = Math.floor(amountMinor / count);
-	const remainder = amountMinor - base * count;
-	return Array.from({length: count}, (_, index) => base + (index < remainder ? 1 : 0));
-}
-
-export function sortGiftCodesByCreation(codes: Array<GiftCode>): Array<GiftCode> {
+function sortGiftCodesByCreation(codes: Array<GiftCode>): Array<GiftCode> {
 	return [...codes].sort(
 		(left, right) => left.createdAt.getTime() - right.createdAt.getTime() || left.code.localeCompare(right.code),
 	);

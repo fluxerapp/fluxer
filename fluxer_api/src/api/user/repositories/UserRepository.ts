@@ -39,7 +39,6 @@ import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserNote} from '@app/api/models/UserNote';
 import type {UserSettings} from '@app/api/models/UserSettings';
-import type {VisionarySlot} from '@app/api/models/VisionarySlot';
 import type {WebAuthnCredential} from '@app/api/models/WebAuthnCredential';
 import {UserEmailOwnershipRepository} from '@app/api/user/repositories/account/crud/UserEmailOwnershipRepository';
 import {
@@ -67,7 +66,6 @@ import {
 } from '@app/api/user/repositories/UserChannelRepository';
 import {type RelationshipKey, UserRelationshipRepository} from '@app/api/user/repositories/UserRelationshipRepository';
 import {UserSettingsRepository} from '@app/api/user/repositories/UserSettingsRepository';
-import {VisionarySlotRepository} from '@app/api/user/repositories/VisionarySlotRepository';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 
 export class UserRepository {
@@ -88,7 +86,6 @@ export class UserRepository {
 	private pushSubscriptionRepository = new PushSubscriptionRepository();
 	private recentMentionRepository = new RecentMentionRepository();
 	private savedMessageRepository = new SavedMessageRepository();
-	private visionarySlotRepository = new VisionarySlotRepository();
 
 	constructor(kv: IKVProvider = getKVClient()) {
 		this.accountRepo = new UserAccountRepository(kv);
@@ -760,21 +757,5 @@ export class UserRepository {
 
 	async getSubscriptionInfo(subscriptionId: string): Promise<PaymentBySubscriptionRow | null> {
 		return this.paymentRepository.getSubscriptionInfo(subscriptionId);
-	}
-
-	async listVisionarySlots(): Promise<Array<VisionarySlot>> {
-		return this.visionarySlotRepository.listVisionarySlots();
-	}
-
-	async expandVisionarySlots(byCount: number): Promise<void> {
-		return this.visionarySlotRepository.expandVisionarySlots(byCount);
-	}
-
-	async reserveVisionarySlot(slotIndex: number, userId: UserID): Promise<boolean> {
-		return this.visionarySlotRepository.reserveVisionarySlot(slotIndex, userId);
-	}
-
-	async unreserveVisionarySlot(slotIndex: number, userId: UserID): Promise<void> {
-		return this.visionarySlotRepository.unreserveVisionarySlot(slotIndex, userId);
 	}
 }

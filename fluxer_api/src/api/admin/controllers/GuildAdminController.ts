@@ -13,6 +13,7 @@ import {Validator} from '@app/api/Validator';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import {
+	AddGuildMemberQuery,
 	AdminGuildDeleteRequest,
 	AdminGuildInvitePauseRequest,
 	AdminGuildMemberClearFieldsRequest,
@@ -397,11 +398,12 @@ export function GuildAdminController(app: HonoApp) {
 		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY),
 		requireAdminACL(AdminACLs.GUILD_FORCE_ADD_MEMBER),
 		Validator('param', GuildIdUserIdParam),
+		Validator('query', AddGuildMemberQuery),
 		OpenAPI({
 			operationId: 'add_admin_guild_member',
 			summary: 'Add guild member',
 			description:
-				'Forcefully adds a user to a guild. Bypasses normal invite flow for administrative account recovery. Logged to audit log. Requires GUILD_FORCE_ADD_MEMBER permission.',
+				'Forcefully adds a user to a guild. Bypasses normal invite flow for administrative account recovery, and bypasses bans and limits unless respect_bans is true. Logged to audit log. Requires GUILD_FORCE_ADD_MEMBER permission.',
 			responseSchema: SuccessResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -413,12 +415,14 @@ export function GuildAdminController(app: HonoApp) {
 			const auditLogReason = ctx.get('auditLogReason');
 			const requestCache = ctx.get('requestCache');
 			const params = ctx.req.valid('param');
+			const {respect_bans: respectBans} = ctx.req.valid('query');
 			return ctx.json(
 				await adminService.guildServiceAggregate.membershipService.forceAddUserToGuild({
 					data: {guild_id: params.guild_id, user_id: params.user_id},
 					requestCache,
 					adminUserId,
 					auditLogReason,
+					respectBans,
 				}),
 			);
 		},

@@ -74,7 +74,7 @@ async function requireLivePasskeyMigration(
 	authSession: AuthSession | undefined,
 	origin: string | undefined,
 ): Promise<LivePasskeyMigration> {
-	const live = isPasskeyTargetOrigin(ctx, origin) ? await loadLivePasskeyMigration(ctx, userId, authSession) : null;
+	const live = isPasskeyTargetOrigin(origin) ? await loadLivePasskeyMigration(ctx, userId, authSession) : null;
 	if (!live) {
 		throw new UnknownPasskeyMigrationError();
 	}

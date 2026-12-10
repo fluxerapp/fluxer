@@ -7,7 +7,6 @@ import type {AdminBanManagementService} from '@app/api/admin/services/AdminBanMa
 import {queueMessageShredJob} from '@app/api/admin/services/AdminMessageShredService';
 import type {AdminReportService} from '@app/api/admin/services/AdminReportService';
 import {createChannelID, createMessageID, createReportID, createUserID, type UserID} from '@app/api/BrandedTypes';
-import {Config} from '@app/api/Config';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {
@@ -50,7 +49,6 @@ import {
 } from '@app/api/enforcement/NetworkBlocks';
 import {hasHolderDeletionPending, liftSuspension} from '@app/api/enforcement/SuspensionState';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {emitAdminAction as emitAdminActionActivity} from '@app/api/infrastructure/activity/AccountChangeEvents';
 import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import {Logger} from '@app/api/Logger';
 import {requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
@@ -59,7 +57,7 @@ import type {User} from '@app/api/models/User';
 import {type IARSubmission, ReportStatus} from '@app/api/report/ReportModels';
 import type {ReportService} from '@app/api/report/ReportService';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
-import type {DeletionReasons} from '@fluxer/constants/src/Core';
+import {DeletionReasons} from '@fluxer/constants/src/Core';
 import {
 	ENFORCEMENT_REASONS,
 	ENFORCEMENT_RULES,
@@ -130,9 +128,7 @@ interface AutomatedPurchaseLimitParams {
 	internalNote: string;
 }
 
-export type PaymentDisputeClosureReason =
-	| typeof DeletionReasons.BILLING_DISPUTE_OR_ABUSE
-	| typeof DeletionReasons.OPERATOR_PASS_PAYMENT_DISPUTE;
+export type PaymentDisputeClosureReason = typeof DeletionReasons.BILLING_DISPUTE_OR_ABUSE;
 
 interface PaymentDisputeClosureParams {
 	subject: User;
@@ -882,7 +878,6 @@ export class EnforcementDecisionService {
 				if (decision.kind === 'suspension') {
 					await liftSuspension(this.deps, user);
 					await this.deps.banManagementService.removeDecisionNetworkBlocks([decision.decision_id]);
-					await emitAdminActionActivity(actorId, subjectId, 'unban');
 					emitAdminAction(actorId, subjectId, 'unban');
 					return true;
 				}
@@ -894,7 +889,6 @@ export class EnforcementDecisionService {
 				if (barsNewAccounts(decision.reason_code) && user.email) {
 					await this.deps.banManagementService.unbanEmail({email: user.email}, actorId, internalNote);
 				}
-				await emitAdminActionActivity(actorId, subjectId, 'cancel_deletion');
 				emitAdminAction(actorId, subjectId, 'cancel_deletion');
 				return true;
 			}
@@ -1031,7 +1025,7 @@ export class EnforcementDecisionService {
 		const reason = ENFORCEMENT_REASONS[input.reason_code];
 		if (
 			!isEnforcementKindAllowed(input.reason_code, kind) ||
-			(Config.instance.selfHosted && ENFORCEMENT_RULES[reason.rule].policy === 'operator_pass_terms') ||
+			input.reason_code === DeletionReasons.LEGACY_BILLING_DISPUTE ||
 			(subject.type === 'user' && subject.user.isBot && !isAccountKind(kind)) ||
 			(removal?.type === 'all_messages' && reason.handling === 'restricted')
 		) {

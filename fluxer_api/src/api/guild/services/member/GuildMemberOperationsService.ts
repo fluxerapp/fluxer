@@ -28,8 +28,6 @@ import type {GuildMemberSearchIndexService} from '@app/api/guild/services/member
 import type {GuildMemberValidationService} from '@app/api/guild/services/member/GuildMemberValidationService';
 import {endGuildVisit} from '@app/api/guild/visits/GuildVisitLifecycle';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import {emitGuildMemberRemoved as emitGuildMemberRemovedActivity} from '@app/api/infrastructure/activity/GuildEvents';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import type {EntityAssetService, PreparedAssetUpload} from '@app/api/infrastructure/EntityAssetService';
 import {emitGuildMemberRemoved} from '@app/api/infrastructure/events/DomainEvents';
@@ -47,7 +45,6 @@ import type {GuildMember} from '@app/api/models/GuildMember';
 import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserSettings} from '@app/api/models/UserSettings';
-import {finishOperatorPassJoin, resolveOperatorPassJoin} from '@app/api/operator_pass/OperatorPassLabsRole';
 import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import type {TierContext} from '@app/api/user/AccountTier';
@@ -61,12 +58,7 @@ import {canUserAccessNsfwContent} from '@app/api/utils/AgeUtils';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
-import {
-	GuildFeatures,
-	type JoinSourceType,
-	JoinSourceTypes,
-	SystemChannelFlags,
-} from '@fluxer/constants/src/GuildConstants';
+import {type JoinSourceType, JoinSourceTypes, SystemChannelFlags} from '@fluxer/constants/src/GuildConstants';
 import {GuildVisitEndReasons} from '@fluxer/constants/src/GuildVisitConstants';
 import {
 	DEFAULT_GUILD_FOLDER_ICON,
@@ -472,7 +464,6 @@ export class GuildMemberOperationsService {
 		await this.guildRepository.deleteMember(guildId, targetId);
 		await this.guildRepository.syncMemberCount(guildId);
 		await this.gatewayService.leaveGuild({userId: targetId, guildId});
-		await emitGuildMemberRemovedActivity({guildId, userId: targetId, actorId, kind: 'kicked'});
 		emitGuildMemberRemoved({guildId, userId: targetId, actorId, kind: 'kicked'});
 	}
 
@@ -545,7 +536,6 @@ export class GuildMemberOperationsService {
 			metadata?.communication_disabled_until && metadata.communication_disabled_until.getTime() > Date.now()
 				? metadata.communication_disabled_until
 				: null;
-		const labsJoin = await resolveOperatorPassJoin(guildId, user, this.guildRepository, this.userRepository);
 		const guildMember = await this.guildRepository.upsertMember({
 			guild_id: guildId,
 			user_id: userId,
@@ -562,7 +552,7 @@ export class GuildMemberOperationsService {
 			deaf: false,
 			mute: false,
 			communication_disabled_until: restoredTimeout,
-			role_ids: labsJoin?.roleIds ?? null,
+			role_ids: null,
 			is_premium_sanitized: null,
 			temporary: isTemporary,
 			profile_flags: null,
@@ -576,7 +566,6 @@ export class GuildMemberOperationsService {
 		await this.applyJoinUserSettings({userId, guildId, user, mentionsOnlyNotifications});
 		await eventService.dispatchGuildMemberAdd({member: guildMember, requestCache});
 		await this.gatewayService.joinGuild({userId, guildId});
-		await finishOperatorPassJoin(userId, labsJoin);
 		const includeDefault = guild.membersIndexedAt != null;
 		if (includeDefault) {
 			this.searchIndexService.indexMember(guildMember, user, {includeDefault});
@@ -585,16 +574,6 @@ export class GuildMemberOperationsService {
 			await this.channelService.messages.system.sendJoinSystemMessage({guildId, userId});
 		}
 		const memberCount = syncedGuild?.memberCount ?? guild.memberCount + 1;
-		void emitActivity('guild_joined', userId.toString(), {
-			user_id: userId.toString(),
-			guild_id: guildId.toString(),
-			member_count: memberCount,
-			discoverable: guild.features.has(GuildFeatures.DISCOVERABLE),
-			invite_code: sourceInviteCode,
-			inviter_id: inviterId ? inviterId.toString() : null,
-			join_source: joinSourceName(joinSourceType),
-			from_visit: visit !== null,
-		});
 		emitProductEvent('guild.member.joined', {
 			user_id: userId.toString(),
 			guild_id: guildId.toString(),
@@ -641,7 +620,6 @@ export class GuildMemberOperationsService {
 			});
 		}
 		await this.gatewayService.leaveGuild({userId, guildId});
-		await emitGuildMemberRemovedActivity({guildId, userId, actorId: null, kind: 'left'});
 		emitGuildMemberRemoved({guildId, userId, actorId: null, kind: 'left'});
 	}
 

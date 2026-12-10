@@ -147,9 +147,9 @@ Each forum unread request object has `thread_id` and an optional `ack_message_id
 {
   "op": 28,
   "d": {
-    "guild_id": "1189375284394692608",
-    "channel_id": "1189375284394692700",
-    "threads": [{"thread_id": "1189375284394692800", "ack_message_id": "1189375284394692900"}]
+    "guild_id": "1189375200000092608",
+    "channel_id": "1189375200000092700",
+    "threads": [{"thread_id": "1189375200000092800", "ack_message_id": "1189375200000092900"}]
   }
 }
 ```

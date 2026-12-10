@@ -468,24 +468,6 @@ func (e AdminAclType) Valid() bool {
 	}
 }
 
-// Defines values for BillingCatalogModeSchema.
-const (
-	Env      BillingCatalogModeSchema = "env"
-	Operator BillingCatalogModeSchema = "operator"
-)
-
-// Valid indicates whether the value is a known member of the BillingCatalogModeSchema enum.
-func (e BillingCatalogModeSchema) Valid() bool {
-	switch e {
-	case Env:
-		return true
-	case Operator:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for BrandingAssetUploadRequestKind.
 const (
 	Favicon                    BrandingAssetUploadRequestKind = "favicon"
@@ -661,9 +643,9 @@ const (
 	DeletionReasonCodeILLEGALGOODSORACTIVITY       DeletionReasonCode = 27
 	DeletionReasonCodeIMPERSONATIONORFAKEIDENTITY  DeletionReasonCode = 22
 	DeletionReasonCodeINACTIVITY                   DeletionReasonCode = 19
+	DeletionReasonCodeLEGACYBILLINGDISPUTE         DeletionReasonCode = 34
 	DeletionReasonCodeMALICIOUSLINKSORMALWARE      DeletionReasonCode = 21
 	DeletionReasonCodeNONCONSENSUALSEXUALCONTENT   DeletionReasonCode = 7
-	DeletionReasonCodeOPERATORPASSPAYMENTDISPUTE   DeletionReasonCode = 34
 	DeletionReasonCodeOTHER                        DeletionReasonCode = 2
 	DeletionReasonCodePAYMENTFRAUD                 DeletionReasonCode = 12
 	DeletionReasonCodePRIVACYVIOLATIONORDOXXING    DeletionReasonCode = 10
@@ -718,11 +700,11 @@ func (e DeletionReasonCode) Valid() bool {
 		return true
 	case DeletionReasonCodeINACTIVITY:
 		return true
+	case DeletionReasonCodeLEGACYBILLINGDISPUTE:
+		return true
 	case DeletionReasonCodeMALICIOUSLINKSORMALWARE:
 		return true
 	case DeletionReasonCodeNONCONSENSUALSEXUALCONTENT:
-		return true
-	case DeletionReasonCodeOPERATORPASSPAYMENTDISPUTE:
 		return true
 	case DeletionReasonCodeOTHER:
 		return true
@@ -890,9 +872,9 @@ const (
 	EnforcementReasonCodeTypeHATESPEECHOREXTREMISTCONTENT EnforcementReasonCodeType = 20
 	EnforcementReasonCodeTypeILLEGALGOODSORACTIVITY       EnforcementReasonCodeType = 27
 	EnforcementReasonCodeTypeIMPERSONATIONORFAKEIDENTITY  EnforcementReasonCodeType = 22
+	EnforcementReasonCodeTypeLEGACYBILLINGDISPUTE         EnforcementReasonCodeType = 34
 	EnforcementReasonCodeTypeMALICIOUSLINKSORMALWARE      EnforcementReasonCodeType = 21
 	EnforcementReasonCodeTypeNONCONSENSUALSEXUALCONTENT   EnforcementReasonCodeType = 7
-	EnforcementReasonCodeTypeOPERATORPASSPAYMENTDISPUTE   EnforcementReasonCodeType = 34
 	EnforcementReasonCodeTypePAYMENTFRAUD                 EnforcementReasonCodeType = 12
 	EnforcementReasonCodeTypePRIVACYVIOLATIONORDOXXING    EnforcementReasonCodeType = 10
 	EnforcementReasonCodeTypeREPORTINGABUSE               EnforcementReasonCodeType = 29
@@ -940,11 +922,11 @@ func (e EnforcementReasonCodeType) Valid() bool {
 		return true
 	case EnforcementReasonCodeTypeIMPERSONATIONORFAKEIDENTITY:
 		return true
+	case EnforcementReasonCodeTypeLEGACYBILLINGDISPUTE:
+		return true
 	case EnforcementReasonCodeTypeMALICIOUSLINKSORMALWARE:
 		return true
 	case EnforcementReasonCodeTypeNONCONSENSUALSEXUALCONTENT:
-		return true
-	case EnforcementReasonCodeTypeOPERATORPASSPAYMENTDISPUTE:
 		return true
 	case EnforcementReasonCodeTypePAYMENTFRAUD:
 		return true
@@ -1790,14 +1772,17 @@ type AuthConfigUpdateRequest_IdentifierFirst struct {
 	union json.RawMessage
 }
 
-// BillingCatalogModeSchema defines model for BillingCatalogModeSchema.
-type BillingCatalogModeSchema string
+// BillingCheckoutNoticesSchema defines model for BillingCheckoutNoticesSchema.
+type BillingCheckoutNoticesSchema map[string]string
 
 // BillingCountryCurrenciesSchema defines model for BillingCountryCurrenciesSchema.
 type BillingCountryCurrenciesSchema map[string]PremiumCurrency
 
 // BillingLegacyPricesSchema defines model for BillingLegacyPricesSchema.
 type BillingLegacyPricesSchema map[string][]StripePriceIdSchema
+
+// BillingPaymentMethodsSchema defines model for BillingPaymentMethodsSchema.
+type BillingPaymentMethodsSchema map[string][]string
 
 // BillingPriceSetResponse defines model for BillingPriceSetResponse.
 type BillingPriceSetResponse struct {
@@ -2233,7 +2218,7 @@ type DomainMigrationConfigResponse struct {
 	AnonymousRolloutBasisPoints int `json:"anonymous_rollout_basis_points"`
 	ConfigVersion               int `json:"config_version"`
 
-	// Enabled Whether fluxer.com moves people from its old web app domain to the new one, which does nothing on a self-hosted instance
+	// Enabled Whether people move from the old web app origins in FLUXER_LEGACY_WEB_ORIGINS to the new ones, which does nothing while that setting is empty
 	Enabled bool `json:"enabled"`
 
 	// ExcludedUserIds Accounts that never move to the new domain, checked before every other rule
@@ -2266,7 +2251,7 @@ type DomainMigrationConfigUpdateRequest struct {
 	// AnonymousRolloutBasisPoints Share of signed-out devices that move to the new domain, in basis points where 10000 is everyone
 	AnonymousRolloutBasisPoints *int `json:"anonymous_rollout_basis_points,omitempty"`
 
-	// Enabled Whether fluxer.com moves people from its old web app domain to the new one, which does nothing on a self-hosted instance
+	// Enabled Whether people move from the old web app origins in FLUXER_LEGACY_WEB_ORIGINS to the new ones, which does nothing while that setting is empty
 	Enabled *bool `json:"enabled,omitempty"`
 
 	// ExcludedUserIds Accounts that never move to the new domain, checked before every other rule
@@ -2505,22 +2490,30 @@ type IdentifierFirstModeSchema string
 
 // InstanceBillingResponse defines model for InstanceBillingResponse.
 type InstanceBillingResponse struct {
+	AdaptivePricing               *bool                               `json:"adaptive_pricing"`
 	AutomaticTax                  *bool                               `json:"automatic_tax"`
 	BillingActive                 bool                                `json:"billing_active"`
 	BillingEmails                 *bool                               `json:"billing_emails"`
-	CatalogMode                   BillingCatalogModeSchema            `json:"catalog_mode"`
+	CheckoutNotices               *map[string]string                  `json:"checkout_notices"`
 	CountryCurrencies             *map[string]string                  `json:"country_currencies"`
 	DefaultCurrency               *PremiumCurrency                    `json:"default_currency"`
+	EffectiveAdaptivePricing      *bool                               `json:"effective_adaptive_pricing"`
 	EffectiveAutomaticTax         bool                                `json:"effective_automatic_tax"`
 	EffectiveBillingEmails        bool                                `json:"effective_billing_emails"`
+	EffectiveDefaultCurrency      *string                             `json:"effective_default_currency"`
 	EffectiveEnabled              bool                                `json:"effective_enabled"`
 	EffectiveGiftMaxQuantity      int                                 `json:"effective_gift_max_quantity"`
+	EffectiveLifetimeGiftCodes    bool                                `json:"effective_lifetime_gift_codes"`
+	EffectiveSellerLine           *string                             `json:"effective_seller_line"`
 	EffectiveTaxIdCollection      bool                                `json:"effective_tax_id_collection"`
 	EffectiveTermsConsentRequired bool                                `json:"effective_terms_consent_required"`
 	Enabled                       *bool                               `json:"enabled"`
 	GiftMaxQuantity               *int                                `json:"gift_max_quantity"`
 	LegacyPrices                  *map[string][]string                `json:"legacy_prices"`
+	LifetimeGiftCodes             *bool                               `json:"lifetime_gift_codes"`
+	PaymentMethods                *map[string][]string                `json:"payment_methods"`
 	Prices                        *map[string]BillingPriceSetResponse `json:"prices"`
+	SellerLine                    *string                             `json:"seller_line"`
 	StripeSecretKeySet            bool                                `json:"stripe_secret_key_set"`
 	StripeSecretKeyStored         bool                                `json:"stripe_secret_key_stored"`
 	StripeServiceable             bool                                `json:"stripe_serviceable"`
@@ -2533,11 +2526,17 @@ type InstanceBillingResponse struct {
 
 // InstanceBillingUpdateRequest defines model for InstanceBillingUpdateRequest.
 type InstanceBillingUpdateRequest struct {
+	// AdaptivePricing Whether Stripe may show prices converted to the buyer's local currency. When unset, your Stripe account setting applies.
+	AdaptivePricing *bool `json:"adaptive_pricing,omitempty"`
+
 	// AutomaticTax Whether Stripe works out and adds tax at checkout
 	AutomaticTax *bool `json:"automatic_tax,omitempty"`
 
 	// BillingEmails Whether your instance sends its own billing emails, such as receipts, renewal reminders and refund notices
 	BillingEmails *bool `json:"billing_emails,omitempty"`
+
+	// CheckoutNotices Short text shown above the pay button, by two-letter country code or * for every country. Add .subscription or .payment to a key to show it only for subscriptions or one-time purchases.
+	CheckoutNotices *BillingCheckoutNoticesSchema `json:"checkout_notices,omitempty"`
 
 	// CountryCurrencies Currency that buyers in each country pay in, by two-letter country code
 	CountryCurrencies *BillingCountryCurrenciesSchema `json:"country_currencies,omitempty"`
@@ -2554,8 +2553,17 @@ type InstanceBillingUpdateRequest struct {
 	// LegacyPrices Older Stripe price IDs whose subscriptions keep renewing, by slot such as monthly_GBP
 	LegacyPrices *BillingLegacyPricesSchema `json:"legacy_prices,omitempty"`
 
+	// LifetimeGiftCodes Whether staff can create gift codes that give the paid tier for life
+	LifetimeGiftCodes *bool `json:"lifetime_gift_codes,omitempty"`
+
+	// PaymentMethods Stripe payment method types for subscription checkout by currency, such as {"BRL":["pix"]}. Currencies without an entry use the methods Stripe picks.
+	PaymentMethods *BillingPaymentMethodsSchema `json:"payment_methods,omitempty"`
+
 	// Prices Stripe price IDs by currency for the monthly and yearly plans and the one-month, six-month and one-year gifts
 	Prices *map[string]BillingPriceSetUpdateRequest `json:"prices,omitempty"`
+
+	// SellerLine Seller details shown in billing emails and next to the purchase button, such as your company name and number
+	SellerLine *string `json:"seller_line,omitempty"`
 
 	// StripeSecretKey Secret key of your Stripe account
 	StripeSecretKey *string `json:"stripe_secret_key,omitempty"`
@@ -2859,7 +2867,7 @@ type InstanceConfigUpdateRequest struct {
 			// PremiumPageColor Hex colour for the premium page, or empty for its usual colours
 			PremiumPageColor *string `json:"premium_page_color,omitempty"`
 
-			// PremiumProductName Name of the paid tier in the apps, which is Plutonium while unset
+			// PremiumProductName Name of the paid tier in the apps, which is Premium while unset
 			PremiumProductName *string `json:"premium_product_name,omitempty"`
 
 			// ProductName Name of your instance in the apps, on the sign-in page and in the browser tab

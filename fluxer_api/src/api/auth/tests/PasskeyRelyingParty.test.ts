@@ -8,6 +8,7 @@ import {
 	registerPasskey,
 	TARGET_ORIGIN,
 	TARGET_RP_ID,
+	withoutMovedWebOrigins,
 } from '@app/api/auth/tests/PasskeyTestUtils';
 import {
 	createAuthenticationResponse,
@@ -17,13 +18,12 @@ import {
 	type WebAuthnRegistrationOptions,
 } from '@app/api/auth/tests/WebAuthnTestUtils';
 import {createUserID} from '@app/api/BrandedTypes';
-import {getConfig} from '@app/api/Config';
 import {getUserRepository} from '@app/api/middleware/ServiceSingletons';
 import type {ApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder, createBuilderWithoutAuth} from '@app/api/test/TestRequestBuilder';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
-import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it} from 'vitest';
+import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
 
 function credentialIdOf(device: WebAuthnDevice): string {
 	return device.credentialId.toString('base64url');
@@ -38,10 +38,6 @@ describe('Passkey relying party selection', () => {
 
 	beforeEach(async () => {
 		await harness.reset();
-	});
-
-	afterEach(() => {
-		getConfig().instance.selfHosted = false;
 	});
 
 	afterAll(async () => {
@@ -91,11 +87,12 @@ describe('Passkey relying party selection', () => {
 		expect((await discoverableOptions(TARGET_ORIGIN)).rpId).toBe(TARGET_RP_ID);
 	});
 
-	it('keeps the legacy relying party everywhere on a self-hosted instance', async () => {
-		getConfig().instance.selfHosted = true;
+	it('keeps the legacy relying party everywhere when no web origin moved', async () => {
 		const account = await createTestAccount(harness);
-		expect(await registrationRpId(account, TARGET_ORIGIN)).toBe(LEGACY_RP_ID);
-		expect((await discoverableOptions(TARGET_ORIGIN)).rpId).toBe(LEGACY_RP_ID);
+		await withoutMovedWebOrigins(async () => {
+			expect(await registrationRpId(account, TARGET_ORIGIN)).toBe(LEGACY_RP_ID);
+			expect((await discoverableOptions(TARGET_ORIGIN)).rpId).toBe(LEGACY_RP_ID);
+		});
 	});
 
 	it('stores and exposes the relying party of each passkey', async () => {

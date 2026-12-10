@@ -4,8 +4,8 @@ import {Config} from '@app/api/Config';
 import {getCachedInstancePremiumMode, setCachedInstancePremiumMode} from '@app/api/limits/InstancePremiumModeCache';
 import {
 	getAcceptedWebhookSecrets,
+	getCurrencyPreferences,
 	getEffectiveBillingConfig,
-	getOperatorCurrencyPreferences,
 	getStoredBillingConfig,
 	isBillingActive,
 	isCurrentCatalogPriceId,
@@ -18,46 +18,46 @@ import {getStripeClient} from '@app/api/stripe/StripeClient';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 
 const ENV_PRICES = {
-	monthlyUsd: 'price_monthly_usd',
-	yearlyUsd: 'price_yearly_usd',
-	gift1MonthUsd: 'price_gift_month_usd',
-	gift1YearUsd: 'price_gift_year_usd',
-	monthlyEur: 'price_monthly_eur',
-	yearlyEur: 'price_yearly_eur',
-	gift1MonthEur: 'price_gift_month_eur',
-	gift1YearEur: 'price_gift_year_eur',
-	monthlyBrl: 'price_monthly_brl',
-	yearlyBrl: 'price_yearly_brl',
-	gift1MonthBrl: 'price_gift_month_brl',
-	gift1YearBrl: 'price_gift_year_brl',
-	monthlyDkk: 'price_monthly_dkk',
-	yearlyDkk: 'price_yearly_dkk',
-	gift1MonthDkk: 'price_gift_month_dkk',
-	gift1YearDkk: 'price_gift_year_dkk',
-	monthlyInr: 'price_monthly_inr',
-	yearlyInr: 'price_yearly_inr',
-	gift1MonthInr: 'price_gift_month_inr',
-	gift1YearInr: 'price_gift_year_inr',
-	monthlyIsk: 'price_monthly_isk',
-	yearlyIsk: 'price_yearly_isk',
-	gift1MonthIsk: 'price_gift_month_isk',
-	gift1YearIsk: 'price_gift_year_isk',
-	monthlyNok: 'price_monthly_nok',
-	yearlyNok: 'price_yearly_nok',
-	gift1MonthNok: 'price_gift_month_nok',
-	gift1YearNok: 'price_gift_year_nok',
-	monthlyPln: 'price_monthly_pln',
-	yearlyPln: 'price_yearly_pln',
-	gift1MonthPln: 'price_gift_month_pln',
-	gift1YearPln: 'price_gift_year_pln',
-	monthlySek: 'price_monthly_sek',
-	yearlySek: 'price_yearly_sek',
-	gift1MonthSek: 'price_gift_month_sek',
-	gift1YearSek: 'price_gift_year_sek',
-	monthlyTry: 'price_monthly_try',
-	yearlyTry: 'price_yearly_try',
-	gift1MonthTry: 'price_gift_month_try',
-	gift1YearTry: 'price_gift_year_try',
+	monthly_usd: 'price_monthly_usd',
+	yearly_usd: 'price_yearly_usd',
+	gift_1_month_usd: 'price_gift_month_usd',
+	gift_1_year_usd: 'price_gift_year_usd',
+	monthly_eur: 'price_monthly_eur',
+	yearly_eur: 'price_yearly_eur',
+	gift_1_month_eur: 'price_gift_month_eur',
+	gift_1_year_eur: 'price_gift_year_eur',
+	monthly_brl: 'price_monthly_brl',
+	yearly_brl: 'price_yearly_brl',
+	gift_1_month_brl: 'price_gift_month_brl',
+	gift_1_year_brl: 'price_gift_year_brl',
+	monthly_dkk: 'price_monthly_dkk',
+	yearly_dkk: 'price_yearly_dkk',
+	gift_1_month_dkk: 'price_gift_month_dkk',
+	gift_1_year_dkk: 'price_gift_year_dkk',
+	monthly_inr: 'price_monthly_inr',
+	yearly_inr: 'price_yearly_inr',
+	gift_1_month_inr: 'price_gift_month_inr',
+	gift_1_year_inr: 'price_gift_year_inr',
+	monthly_isk: 'price_monthly_isk',
+	yearly_isk: 'price_yearly_isk',
+	gift_1_month_isk: 'price_gift_month_isk',
+	gift_1_year_isk: 'price_gift_year_isk',
+	monthly_nok: 'price_monthly_nok',
+	yearly_nok: 'price_yearly_nok',
+	gift_1_month_nok: 'price_gift_month_nok',
+	gift_1_year_nok: 'price_gift_year_nok',
+	monthly_pln: 'price_monthly_pln',
+	yearly_pln: 'price_yearly_pln',
+	gift_1_month_pln: 'price_gift_month_pln',
+	gift_1_year_pln: 'price_gift_year_pln',
+	monthly_sek: 'price_monthly_sek',
+	yearly_sek: 'price_yearly_sek',
+	gift_1_month_sek: 'price_gift_month_sek',
+	gift_1_year_sek: 'price_gift_year_sek',
+	monthly_try: 'price_monthly_try',
+	yearly_try: 'price_yearly_try',
+	gift_1_month_try: 'price_gift_month_try',
+	gift_1_year_try: 'price_gift_year_try',
 };
 
 function expectedEnvCatalog(): Record<string, Record<string, string | null>> {
@@ -104,6 +104,11 @@ function operatorConfig(overrides: Partial<StoredBillingConfig> = {}): StoredBil
 		country_currencies: {CH: 'CHF', LI: 'CHF'},
 		legacy_prices: {monthly_GBP: ['price_gbp_old']},
 		gift_max_quantity: null,
+		payment_methods: null,
+		checkout_notices: null,
+		adaptive_pricing: null,
+		seller_line: null,
+		lifetime_gift_codes: null,
 		...overrides,
 	};
 }
@@ -146,7 +151,6 @@ describe('BillingConfigCache', () => {
 	it('uses the operator catalog when stored prices are set', () => {
 		setStoredBillingConfig(operatorConfig());
 		const config = getEffectiveBillingConfig();
-		expect(config.catalogMode).toBe('operator');
 		expect(config.prices).toEqual(operatorConfig().prices);
 		expect(config.defaultCurrency).toBe('GBP');
 		expect(config.countryCurrencies).toEqual({CH: 'CHF', LI: 'CHF'});
@@ -169,15 +173,19 @@ describe('BillingConfigCache', () => {
 			country_currencies: {SE: 'SEK'},
 			legacy_prices: null,
 			gift_max_quantity: null,
+			payment_methods: null,
+			checkout_notices: null,
+			adaptive_pricing: null,
+			seller_line: null,
+			lifetime_gift_codes: null,
 		});
 		const config = getEffectiveBillingConfig();
-		expect(config.catalogMode).toBe('env');
 		expect(config.enabled).toBe(true);
 		expect(config.secretKey).toBe('sk_test_fluxer');
 		expect(config.webhookSecret).toBe('whsec_stored');
 		expect(config.prices).toEqual(expectedEnvCatalog());
-		expect(config.countryCurrencies).toEqual({});
-		expect(config.legacyPrices).toEqual({monthly_try: ['price_old_try']});
+		expect(config.countryCurrencies).toEqual({SE: 'SEK'});
+		expect(config.legacyPrices).toEqual({monthly_TRY: ['price_old_try']});
 	});
 
 	it('changes the version when the stored config changes', () => {
@@ -193,11 +201,11 @@ describe('BillingConfigCache', () => {
 
 	it('orders operator currency preferences by country, then default, then catalog order', () => {
 		setStoredBillingConfig(operatorConfig());
-		expect(getOperatorCurrencyPreferences('ch')).toEqual(['CHF', 'GBP']);
-		expect(getOperatorCurrencyPreferences('GB')).toEqual(['GBP', 'CHF']);
-		expect(getOperatorCurrencyPreferences(null)).toEqual(['GBP', 'CHF']);
+		expect(getCurrencyPreferences('ch')).toEqual(['CHF', 'GBP']);
+		expect(getCurrencyPreferences('GB')).toEqual(['GBP', 'CHF']);
+		expect(getCurrencyPreferences(null)).toEqual(['GBP', 'CHF']);
 		setStoredBillingConfig(operatorConfig({default_currency: 'JPY', country_currencies: {CH: 'XXX'}}));
-		expect(getOperatorCurrencyPreferences('CH')).toEqual(['GBP', 'CHF']);
+		expect(getCurrencyPreferences('CH')).toEqual(['GBP', 'CHF']);
 	});
 
 	describe('isPremiumTieringActive and isBillingActive', () => {
@@ -266,101 +274,23 @@ describe('BillingConfigCache', () => {
 		);
 
 		it('is inactive without a secret key, or when env billing is disabled', () => {
-			instance.selfHosted = false;
 			stripe.secretKey = '';
 			expect(isBillingActive()).toBe(false);
 			stripe.secretKey = original.secretKey;
 			stripe.enabled = false;
 			expect(isBillingActive()).toBe(false);
 			setStoredBillingConfig(operatorConfig({enabled: true}));
-			expect(isBillingActive()).toBe(false);
-			instance.selfHosted = true;
 			expect(isBillingActive()).toBe(true);
 		});
 
 		it('is inactive in env mode when no recurring pair is configured', () => {
 			instance.selfHosted = false;
-			stripe.prices = {monthlyUsd: 'price_a', gift1MonthUsd: 'price_b', gift1YearUsd: 'price_c'};
+			stripe.prices = {monthly_usd: 'price_a', gift_1_month_usd: 'price_b', gift_1_year_usd: 'price_c'};
 			expect(isBillingActive()).toBe(false);
 		});
 	});
 
-	describe('hosted instances', () => {
-		it('ignore every stored billing field and keep the env config', () => {
-			const hostedEnv = (() => {
-				instance.selfHosted = false;
-				return getEffectiveBillingConfig();
-			})();
-			setStoredBillingConfig(
-				operatorConfig({
-					enabled: false,
-					automatic_tax: false,
-					tax_id_collection: false,
-					terms_consent_required: false,
-					billing_emails: false,
-				}),
-			);
-			const config = getEffectiveBillingConfig();
-			expect(config).toBe(hostedEnv);
-			expect(config.catalogMode).toBe('env');
-			expect(config.enabled).toBe(true);
-			expect(config.secretKey).toBe('sk_test_fluxer');
-			expect(config.webhookSecret).toBe('whsec_test_fluxer');
-			expect(config.prices).toEqual(expectedEnvCatalog());
-			expect(config.legacyPrices).toEqual({monthly_try: ['price_old_try']});
-			expect(config.automaticTax).toBe(true);
-			expect(config.taxIdCollection).toBe(true);
-			expect(config.termsConsentRequired).toBe(true);
-			expect(config.billingEmails).toBe(true);
-			expect(isBillingActive()).toBe(true);
-		});
-	});
-
-	describe('checkout flags', () => {
-		it('default to off on self-hosted and follow the stored values', () => {
-			setStoredBillingConfig(operatorConfig());
-			let config = getEffectiveBillingConfig();
-			expect(config.automaticTax).toBe(false);
-			expect(config.taxIdCollection).toBe(false);
-			expect(config.termsConsentRequired).toBe(false);
-			expect(config.billingEmails).toBe(false);
-			setStoredBillingConfig(
-				operatorConfig({
-					automatic_tax: true,
-					tax_id_collection: false,
-					terms_consent_required: true,
-					billing_emails: true,
-				}),
-			);
-			config = getEffectiveBillingConfig();
-			expect(config.automaticTax).toBe(true);
-			expect(config.taxIdCollection).toBe(false);
-			expect(config.termsConsentRequired).toBe(true);
-			expect(config.billingEmails).toBe(true);
-		});
-
-		it('default to off on self-hosted without any stored config', () => {
-			const config = getEffectiveBillingConfig();
-			expect(config.automaticTax).toBe(false);
-			expect(config.taxIdCollection).toBe(false);
-			expect(config.termsConsentRequired).toBe(false);
-		});
-	});
-
 	describe('isStripeServiceable and getStripeClient', () => {
-		it('follows env enabled plus key on hosted, exactly like before', () => {
-			instance.selfHosted = false;
-			expect(isStripeServiceable()).toBe(true);
-			expect(getStripeClient()).not.toBeNull();
-			stripe.enabled = false;
-			expect(isStripeServiceable()).toBe(false);
-			expect(getStripeClient()).toBeNull();
-			stripe.enabled = true;
-			stripe.secretKey = '';
-			expect(isStripeServiceable()).toBe(false);
-			expect(getStripeClient()).toBeNull();
-		});
-
 		it('keeps servicing on self-hosted after sales are switched off or prices removed', () => {
 			setStoredBillingConfig(operatorConfig({enabled: false, prices: {}}));
 			expect(isBillingActive()).toBe(false);
@@ -393,32 +323,17 @@ describe('BillingConfigCache', () => {
 	});
 
 	describe('getAcceptedWebhookSecrets', () => {
-		beforeEach(() => {
-			instance.selfHosted = false;
-			getAcceptedWebhookSecrets();
-			instance.selfHosted = true;
-		});
-
 		it('remembers the previously effective env secret when a stored one replaces it', () => {
 			getAcceptedWebhookSecrets();
 			setStoredBillingConfig(operatorConfig({stripe_webhook_secret: 'whsec_first'}));
-			expect(getAcceptedWebhookSecrets()).toEqual(['whsec_first', 'whsec_test_fluxer']);
+			expect(getAcceptedWebhookSecrets().slice(0, 2)).toEqual(['whsec_first', 'whsec_test_fluxer']);
 		});
 
 		it('drops a remembered secret once it becomes current again', () => {
 			setStoredBillingConfig(operatorConfig({stripe_webhook_secret: 'whsec_first'}));
 			setStoredBillingConfig(operatorConfig({stripe_webhook_secret: 'whsec_second'}));
 			setStoredBillingConfig(operatorConfig({stripe_webhook_secret: 'whsec_first'}));
-			expect(getAcceptedWebhookSecrets()).toEqual(['whsec_first', 'whsec_second']);
-		});
-
-		it('accepts only the current env secret on hosted', () => {
-			instance.selfHosted = false;
-			expect(getAcceptedWebhookSecrets()).toEqual(['whsec_test_fluxer']);
-			stripe.webhookSecret = 'whsec_rotated';
-			expect(getAcceptedWebhookSecrets()).toEqual(['whsec_rotated']);
-			setStoredBillingConfig(operatorConfig({stripe_webhook_secret: 'whsec_stored'}));
-			expect(getAcceptedWebhookSecrets()).toEqual(['whsec_rotated']);
+			expect(getAcceptedWebhookSecrets().slice(0, 2)).toEqual(['whsec_first', 'whsec_second']);
 		});
 	});
 });

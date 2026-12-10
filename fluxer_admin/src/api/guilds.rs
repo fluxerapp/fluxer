@@ -291,7 +291,7 @@ impl AdminApiClient {
     ) -> ApiResult<SuccessResponse> {
         let response = self
             .generated()
-            .add_admin_guild_member(&snowflake(guild_id), &snowflake(user_id))
+            .add_admin_guild_member(&snowflake(guild_id), &snowflake(user_id), None)
             .await
             .map_err(|e| self.generated_error(e))?;
         self.generated_value(response.into_inner())

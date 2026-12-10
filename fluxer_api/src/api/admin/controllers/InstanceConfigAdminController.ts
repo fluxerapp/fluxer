@@ -410,8 +410,6 @@ function assertSelfHostedBillingSections(data: InstanceConfigUpdateRequest): voi
 		return;
 	}
 	for (const field of [
-		'premium_product_name',
-		'premium_info_url',
 		'sign_in_backdrop_url',
 		'premium_page_color',
 		'favicon_dark_url',
@@ -431,7 +429,7 @@ async function assertBillingCompatibleWithStoredPremiumMode(
 	billing: NonNullable<InstanceConfigUpdateRequest['billing']>,
 ): Promise<void> {
 	const requestedEnabled = readOptionalField(billing, 'enabled');
-	if (requestedEnabled !== true) {
+	if (requestedEnabled !== true || !Config.instance.selfHosted) {
 		return;
 	}
 	const policy = await getInstanceConfigRepository().readStoredInstancePolicyConfig();
@@ -953,6 +951,11 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 					terms_consent_required: readOptionalField(billing, 'terms_consent_required'),
 					billing_emails: readOptionalField(billing, 'billing_emails'),
 					gift_max_quantity: readOptionalField(billing, 'gift_max_quantity'),
+					payment_methods: readOptionalField(billing, 'payment_methods'),
+					checkout_notices: readOptionalField(billing, 'checkout_notices'),
+					adaptive_pricing: readOptionalField(billing, 'adaptive_pricing'),
+					seller_line: readOptionalField(billing, 'seller_line'),
+					lifetime_gift_codes: readOptionalField(billing, 'lifetime_gift_codes'),
 				}),
 			);
 		},

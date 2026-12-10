@@ -19,8 +19,6 @@ import scanBillingNotices from '@app/api/worker/tasks/ScanBillingNotices';
 import sendBillingEmail from '@app/api/worker/tasks/SendBillingEmail';
 import {describe, expect, test} from 'vitest';
 
-const DONOR = 'donor@example.com';
-
 function cardExpiringBefore(chargeAt: number) {
 	const charge = new Date(chargeAt * 1000);
 	const january = charge.getUTCMonth() === 0;
@@ -42,7 +40,7 @@ describe('billing notices', () => {
 
 	function monthly(daysAway: number, patch: SubscriptionPatch = {}): SubscriptionPatch {
 		return {
-			price_id: BILLING_EMAIL_PRICES.monthlyUsd,
+			price_id: BILLING_EMAIL_PRICES.monthly_usd,
 			unit_amount: 499,
 			interval: 'month',
 			current_period_end: unixNow() + daysAway * DAY_SECONDS,
@@ -275,26 +273,13 @@ describe('billing notices', () => {
 		});
 	});
 
-	test('a donor gets the donation notice with a link to manage the donation', async () => {
-		context.stripe.put.subscription(
-			'sub_donor',
-			plutoniumSubscription('cus_donor', {
-				price_id: 'price_donation_yearly',
-				metadata: {is_donation: 'true', donation_email: DONOR},
-			}),
-		);
-		await scan();
-		const [notice] = await emailsOfType(DONOR, 'donation_renewal_notice');
-		expect(notice!.metadata.manage_url).toContain('/donate/manage?email=donor%40example.com');
-	});
-
 	test('sends nothing when billing emails are turned off', async () => {
 		const account = await subscriber('cus_self_hosted');
-		Config.instance.selfHosted = true;
+		Config.stripe.billingEmails = false;
 		try {
 			await scan();
 		} finally {
-			Config.instance.selfHosted = false;
+			Config.stripe.billingEmails = true;
 		}
 		expect(await emailsOfType(account.email, 'plutonium_renewal_notice')).toHaveLength(0);
 	});

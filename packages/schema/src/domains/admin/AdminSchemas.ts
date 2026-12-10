@@ -814,7 +814,7 @@ const AppPublicConfigUpdateRequest = z.object({
 				.max(40)
 				.nullable()
 				.optional()
-				.describe('Name of the paid tier in the apps, which is Plutonium while unset'),
+				.describe('Name of the paid tier in the apps, which is Premium while unset'),
 			premium_info_url: z
 				.string()
 				.trim()

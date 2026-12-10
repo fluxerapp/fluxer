@@ -8,7 +8,7 @@ use crate::{
         GUILD_VISITS_DEFAULT_SALT, GatewayRolloutConfigResponse, GuildJoinGate,
         GuildVisitsConfigResponse, IdentifierFirstMode, InstanceConfigResponse,
         InstanceNoticeResponse, InteractionTierMode, LastSessionCleanupMode, LimitConfigResponse,
-        PushRelayConfigResponse, VerificationBasis,
+        PremiumMode, PushRelayConfigResponse, VerificationBasis,
     },
     config::AdminConfig,
     middleware::auth::AuthContext,
@@ -25,8 +25,7 @@ use crate::{
         },
         layout::admin_layout,
         pages::{
-            instance_billing::{distribution_pricing_section, premium_billing_section},
-            instance_branding::branding_section,
+            instance_billing::premium_billing_section, instance_branding::branding_section,
             instance_registration::registration_config_section,
         },
     },
@@ -227,22 +226,21 @@ pub fn instance_config_page(
                                 instance_config.billing.enabled == Some(true),
                             ),
                     ))
-                    (config_group(
-                        "Premium & billing",
-                        "The premium tier's name, Stripe credentials and the prices members pay.",
-                        premium_billing_section(
-                                base,
-                                config_form,
-                                &instance_config.app_public.branding,
-                                &instance_config.billing,
-                                instance_config.policy.premium_mode,
-                            ),
-                    ))
                 }
                 (config_group(
-                    "Distribution pricing",
-                    "Channel prices for app builds sold through a store that takes a share of each sale.",
-                    distribution_pricing_section(base, config_form, &instance_config.distribution_pricing),
+                    "Premium & billing",
+                    "The premium tier's name, Stripe credentials and the prices members pay.",
+                    premium_billing_section(
+                            base,
+                            config_form,
+                            &instance_config.app_public.branding,
+                            &instance_config.billing,
+                            if instance_config.self_hosted {
+                                instance_config.policy.premium_mode
+                            } else {
+                                PremiumMode::Mirror
+                            },
+                        ),
                 ))
                 (config_group(
                     "Runtime integrations",

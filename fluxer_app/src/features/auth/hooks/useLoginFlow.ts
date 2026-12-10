@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
-import {resolveDomainMigrationSide} from '@app/features/app/domain_migration/DomainMigrationCore';
+import {readDomainMigrationSide} from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import {type RuntimeConfigSnapshot, runtimeInstanceKey} from '@app/features/app/state/InstanceSnapshotStore';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {resolveSnapshotInstanceDomain} from '@app/features/auth/AccountDisplayUtils';
@@ -161,7 +161,7 @@ async function performOfficialAwarePasskeyCeremony(runtimeSnapshot: RuntimeConfi
 }
 
 function resolveLegacyPasskeyHost(): string | null {
-	const side = resolveDomainMigrationSide(window.location.origin);
+	const side = readDomainMigrationSide();
 	return side?.role === 'target' ? new URL(side.source).host : null;
 }
 

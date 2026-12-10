@@ -27,11 +27,10 @@ pub struct GiftCodesPremium {
 
 impl GiftCodesPremium {
     pub fn from_branding(self_hosted: bool, branding: Option<&PremiumBranding>) -> Self {
-        let default_name = if self_hosted { "Premium" } else { "Plutonium" };
         Self {
             name: branding
                 .and_then(|branding| branding.name.as_deref())
-                .unwrap_or(default_name)
+                .unwrap_or("Premium")
                 .to_owned(),
             needs_mirror_mode: self_hosted
                 && branding.is_some_and(|branding| !branding.premium_enabled),

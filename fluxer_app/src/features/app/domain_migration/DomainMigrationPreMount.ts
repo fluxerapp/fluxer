@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+	domainMigrationDiscoveryIsNeeded,
 	hasStoredAccount,
 	hasUsableStoredAccount,
 	loadDomainMigrationDiscovery,
@@ -8,6 +9,7 @@ import {
 	readDomainMigrationDiscovery,
 	readDomainMigrationEnvironment,
 	readDomainMigrationGateInput,
+	readDomainMigrationSide,
 	startDomainMigrationFromSource,
 } from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import {
@@ -49,7 +51,6 @@ import {
 	readDomainMigrationImport,
 	readDomainMigrationIntent,
 	readDomainMigrationMarker,
-	resolveDomainMigrationSide,
 	type StorageLike,
 	sanitizeNextPath,
 	shouldForwardCompletedSource,
@@ -907,15 +908,21 @@ async function loadDiscovery(): Promise<void> {
 	}
 }
 
+export async function loadDocumentDomainMigrationSide(): Promise<DomainMigrationSide | null> {
+	if (domainMigrationDiscoveryIsNeeded()) {
+		await loadDiscovery();
+	}
+	return readDomainMigrationSide();
+}
+
 export async function runDomainMigrationPreMount(): Promise<boolean> {
 	if (typeof window === 'undefined') {
 		return false;
 	}
-	const side = resolveDomainMigrationSide(window.location.origin);
+	const side = await loadDocumentDomainMigrationSide();
 	if (side === null) {
 		return false;
 	}
-	await loadDiscovery();
 	try {
 		return side.role === 'source' ? await handleSource(side) : await handleTarget(side);
 	} catch (err) {

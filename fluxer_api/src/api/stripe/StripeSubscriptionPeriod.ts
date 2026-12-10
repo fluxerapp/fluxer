@@ -35,11 +35,6 @@ export function getSubscriptionItemPeriodEndUnix(item: Stripe.SubscriptionItem |
 	return item?.current_period_end ?? null;
 }
 
-export function getSubscriptionItemPeriodEnd(item: Stripe.SubscriptionItem | null): Date | null {
-	const periodEnd = getSubscriptionItemPeriodEndUnix(item);
-	return periodEnd == null ? null : new Date(periodEnd * 1000);
-}
-
 export function getSubscriptionEntitlementPeriodEndUnix(
 	subscription: Stripe.Subscription,
 	item: Stripe.SubscriptionItem | null,

@@ -119,7 +119,7 @@ export const UserPrivateResponse = UserPartialResponse.extend({
 		.string()
 		.nullable()
 		.describe(
-			'ISO8601 timestamp at which grace access ends after premium_until passes: after a failed renewal payment (7 days from the renewal for monthly plans, 14 for yearly), after a subscription ends (3 days), or during an App Store or Google Play grace period. Perks stay active and the original premium_since is kept on resubscribe until this timestamp passes. Null when no grace is recorded, in which case access lasts 3 days after premium_until.',
+			'ISO8601 timestamp at which grace access ends after premium_until passes: after a failed renewal payment (7 days from the renewal for monthly plans, 14 for yearly), after a subscription ends (3 days), or during an app store grace period. Perks stay active and the original premium_since is kept on resubscribe until this timestamp passes. Null when no grace is recorded, in which case access lasts 3 days after premium_until.',
 		),
 	premium_discriminator: z
 		.boolean()
@@ -204,6 +204,7 @@ export const UserPrivateResponse = UserPartialResponse.extend({
 		.describe(
 			'ISO8601 timestamp of when the user was last shown the current privacy policy. People are informed of it, they do not agree to it',
 		),
+	extensions: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
 	claimed: z
 		.boolean()
 		.optional()
@@ -612,6 +613,7 @@ export interface UserPrivate extends UserPartial, UserProfile {
 	readonly date_of_birth_skippable?: boolean;
 	readonly has_age_range?: boolean;
 	readonly profile_restricted?: boolean;
+	readonly extensions?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 }
 
 export type User = UserPartial & Partial<UserPrivate>;

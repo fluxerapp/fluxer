@@ -33,10 +33,6 @@ import {
 } from '@app/api/guild/services/data/TemplateChannelImport';
 import {memberEndsInvitePause} from '@app/api/guild/services/GuildInvitePauseApplier';
 import {enqueuePruneGuildVisits, onGuildVisitSettingsChanged} from '@app/api/guild/visits/GuildVisitLifecycle';
-import {
-	emitGuildCreated as emitGuildCreatedActivity,
-	emitGuildFeaturesChanged,
-} from '@app/api/infrastructure/activity/GuildEvents';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import type {EntityAssetService, PreparedAssetUpload} from '@app/api/infrastructure/EntityAssetService';
 import {emitGuildCreated, emitGuildUpdated} from '@app/api/infrastructure/events/DomainEvents';
@@ -471,7 +467,6 @@ export class GuildOperationsService {
 		await batch.execute();
 		await this.channelRepository.threads.ensureGuildMarker(guildId, {permsSeededAt: new Date()});
 		const guild = new Guild(guildData);
-		await emitGuildCreatedActivity(guild);
 		emitGuildCreated(guild);
 		await this.gatewayService.startGuild(guildId);
 		await this.gatewayService.joinGuild({userId: user.id, guildId});
@@ -692,12 +687,6 @@ export class GuildOperationsService {
 		}
 		await this.helpers.dispatchGuildUpdate(updatedGuild);
 		if (featuresChanged) {
-			await emitGuildFeaturesChanged({
-				previous: currentGuild,
-				updated: updatedGuild,
-				actorId: userId,
-				source: 'member',
-			});
 			emitGuildUpdated({previous: currentGuild, updated: updatedGuild, actorId: userId});
 		}
 		if (updatedGuild !== currentGuild) {

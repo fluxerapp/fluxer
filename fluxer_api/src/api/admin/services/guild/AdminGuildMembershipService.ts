@@ -58,12 +58,14 @@ export class AdminGuildMembershipService {
 		adminUserId,
 		auditLogReason,
 		sendJoinMessage = true,
+		respectBans = false,
 	}: {
 		data: ForceAddUserToGuildRequest;
 		requestCache: RequestCache;
 		adminUserId: UserID;
 		auditLogReason: string | null;
 		sendJoinMessage?: boolean;
+		respectBans?: boolean;
 	}): Promise<SuccessResponse> {
 		const {userRepository, guildService, auditService} = this.deps;
 		const userId = createUserID(data.user_id);
@@ -73,8 +75,8 @@ export class AdminGuildMembershipService {
 			userId,
 			guildId,
 			sendJoinMessage,
-			skipBanCheck: true,
-			skipAccountLimitCheck: true,
+			skipBanCheck: !respectBans,
+			skipAccountLimitCheck: !respectBans,
 			joinSourceType: JoinSourceTypes.ADMIN_FORCE_ADD,
 			requestCache,
 			initiatorId: adminUserId,

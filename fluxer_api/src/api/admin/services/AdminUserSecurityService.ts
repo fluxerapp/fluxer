@@ -17,7 +17,6 @@ import {
 	findHoldingFeatureLimit,
 } from '@app/api/enforcement/FeatureLimitState';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {emitAdminAction as emitAdminActionActivity} from '@app/api/infrastructure/activity/AccountChangeEvents';
 import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {Logger} from '@app/api/Logger';
@@ -25,9 +24,8 @@ import {requireGrantedAdminACLs, requireGrantedTargetACLs} from '@app/api/middle
 import {getEnforcementDecisionRepository, getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {AuthSession} from '@app/api/models/AuthSession';
 import {User} from '@app/api/models/User';
-import type {OperatorPassLabsRoleService} from '@app/api/operator_pass/OperatorPassLabsRole';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
-import {isPremiumTieringActive} from '@app/api/stripe/BillingConfigCache';
+import {findActiveSubscriptionSource} from '@app/api/premium/PremiumSources';
+import {getEffectiveBillingConfig, isPremiumTieringActive} from '@app/api/stripe/BillingConfigCache';
 import {clearNewConversationLimit} from '@app/api/user/NewConversationLimit';
 import {endPremium} from '@app/api/user/PremiumEnd';
 import {PASSWORD_RESET_TOKEN_TTL_SECONDS} from '@app/api/user/repositories/auth/TokenRepository';
@@ -162,8 +160,6 @@ interface AdminUserSecurityServiceDeps {
 	userUpdateDeps: PartialUserChangePropagationDeps;
 	guildRepository: GuildRepository;
 	userCacheService: UserCacheService;
-	storeEntitlementService: StoreEntitlementService;
-	labsRoles: Pick<OperatorPassLabsRoleService, 'resyncLabsRoles'> | null;
 }
 
 function refusePremiumRemoval(message: string, path = 'user_id'): never {
@@ -263,9 +259,6 @@ export class AdminUserSecurityService {
 		}
 		const oldUser = new User({...updatedUser.toRow(), flags: previousFlags});
 		await propagateUserUpdate(userUpdateDeps, oldUser, updatedUser);
-		if (((previousFlags ^ newFlags) & UserFlags.PROFILE_HIDDEN) !== 0n) {
-			await this.deps.labsRoles?.resyncLabsRoles(userId);
-		}
 		await auditService.createAuditLog({
 			adminUserId,
 			targetType: 'user',
@@ -278,7 +271,6 @@ export class AdminUserSecurityService {
 				newFlags,
 			}),
 		});
-		await emitAdminActionActivity(adminUserId, userId, 'update_flags');
 		emitAdminAction(adminUserId, userId, 'update_flags');
 		return {
 			user: await mapUserToAdminResponse(updatedUser, cacheService, acls),
@@ -343,7 +335,7 @@ export class AdminUserSecurityService {
 		acls: ReadonlySet<string>;
 	}) {
 		const {users: userRepository, cache: cacheService, gateway: gatewayService} = this.deps.apiContext.services;
-		const {auditService, guildRepository, userCacheService, storeEntitlementService} = this.deps;
+		const {auditService, guildRepository, userCacheService} = this.deps;
 		if (!isPremiumTieringActive()) {
 			refusePremiumRemoval(
 				'Every account on this instance has premium because the premium mode is everyone. Switch the premium mode to mirror to remove premium from one account.',
@@ -358,9 +350,9 @@ export class AdminUserSecurityService {
 		if ((user.premiumType ?? 0) <= 0 && !hasOverride) {
 			refusePremiumRemoval('This account has no premium to remove.');
 		}
-		if (user.premiumType === UserPremiumTypes.LIFETIME && !Config.instance.selfHosted) {
+		if (user.premiumType === UserPremiumTypes.LIFETIME && !getEffectiveBillingConfig().lifetimeGiftCodes) {
 			refusePremiumRemoval(
-				'This account has Visionary lifetime premium. Visionary is a paid purchase, so Remove premium does not end it.',
+				'This account has lifetime premium, and lifetime gift codes are turned off on this instance, so Remove premium does not end it. Turn lifetime gift codes on in the billing settings to remove it.',
 			);
 		}
 		if (user.stripeSubscriptionId) {
@@ -368,9 +360,9 @@ export class AdminUserSecurityService {
 				'This account has a Stripe subscription. Cancel the subscription in Stripe first, then remove premium.',
 			);
 		}
-		if (await storeEntitlementService.getActiveStoreEntitlement(userId)) {
+		if (await findActiveSubscriptionSource(userId)) {
 			refusePremiumRemoval(
-				'This account has an App Store or Google Play subscription. Remove premium after the store subscription ends.',
+				'This account has a subscription from a premium source, such as an app store. Remove premium after that subscription ends.',
 			);
 		}
 		const {user: updatedUser} = await endPremium(

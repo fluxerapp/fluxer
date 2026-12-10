@@ -157,7 +157,6 @@ const RESTRICTION_USER_FLAGS: u64 = user_flag_bits::DISABLED
     | user_flag_bits::REPORT_BANNED;
 const PURCHASE_DISABLED: i32 = 1 << 6;
 pub const PREMIUM_ENABLED_OVERRIDE: i32 = 1 << 7;
-const OPERATORS_CHANNEL_HIDDEN: i32 = 1 << 13;
 
 pub fn user_flag_is_editable(flag: u64, current_flags: u64, suspended: bool) -> bool {
     let self_disabled = flag == user_flag_bits::DISABLED && current_flags & flag != 0 && !suspended;
@@ -165,7 +164,7 @@ pub fn user_flag_is_editable(flag: u64, current_flags: u64, suspended: bool) -> 
 }
 
 pub fn premium_flag_is_editable(flag: i32) -> bool {
-    flag & (PURCHASE_DISABLED | OPERATORS_CHANNEL_HIDDEN) == 0
+    flag & PURCHASE_DISABLED == 0
 }
 
 pub const PREMIUM_FLAGS: &[I32Flag] = &[
@@ -196,18 +195,6 @@ pub const PREMIUM_FLAGS: &[I32Flag] = &[
     I32Flag {
         name: "PERKS_DISABLED",
         value: 1 << 8,
-    },
-    I32Flag {
-        name: "OPERATOR_PASS_BADGE_TIMESTAMP_HIDDEN",
-        value: 1 << 11,
-    },
-    I32Flag {
-        name: "OPERATOR_PASS_BADGE_COUNT_HIDDEN",
-        value: 1 << 12,
-    },
-    I32Flag {
-        name: "OPERATORS_CHANNEL_HIDDEN",
-        value: OPERATORS_CHANNEL_HIDDEN,
     },
 ];
 
@@ -245,7 +232,7 @@ const DELETION_REASONS: &[(i32, &str)] = &[
     (31, "Copyright"),
     (32, "Below minimum age"),
     (33, "Unclaimed account abandoned"),
-    (34, "Operator Pass payment dispute"),
+    (34, "Billing dispute or abuse"),
     (35, "Sexual content involving minors in fiction"),
 ];
 
@@ -379,7 +366,6 @@ pub const ENFORCEMENT_REASONS: &[EnforcementReason] = {
             Standard,
             Some(&[Warning, ContentRemoval, ProfileReset, CommunityRemoval]),
         ),
-        reason(34, Standard, Some(PAYMENT_KINDS)),
         reason(35, Standard, None),
     ]
 };
@@ -421,7 +407,6 @@ pub const GUILD_FEATURES: &[&str] = &[
     "UNAVAILABLE_FOR_EVERYONE",
     "UNAVAILABLE_FOR_EVERYONE_BUT_STAFF",
     "UNAVAILABLE_HIDDEN",
-    "VISIONARY",
     "LARGE_GUILD_OVERRIDE",
     "VERY_LARGE_GUILD",
     "ANNOUNCEMENT_CHANNELS_DISABLED",
