@@ -171,6 +171,7 @@ The session's initial state, sent once after a successful [Identify](/gateway/co
 | auth_session_id_hash? | string | Base64url hash identifying the authentication session |
 | shard? | array[integer] | The accepted `[shard_id, shard_count]` pair, when Identify sent one |
 | stage_channels? | boolean | `true` when the Gateway supports [stage channels](/voice/#stage-channels) |
+| stage_channels_everyone? | boolean | `true` when stage channels are on for every guild without `STAGE_CHANNELS_DISABLED`, not only guilds with `STAGE_CHANNELS` |
 | _timings? | object | HTTP-side timing breakdown, only for a staff account |
 | _timings_gw? | object | Gateway-side timing breakdown, only for a staff account |
 

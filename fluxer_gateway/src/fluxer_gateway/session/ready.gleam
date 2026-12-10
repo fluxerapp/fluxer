@@ -47,6 +47,7 @@ pub type Built {
 const replaced_fields = [
   "guilds", "sessions", "presences", "users", "version", "session_id",
   "relationships", "shard", "_timings_gw", "stage_channels",
+  "stage_channels_everyone",
 ]
 
 pub fn empty() -> ReadyData {
@@ -126,10 +127,7 @@ pub fn assemble(build: Build) -> Built {
         ]
         None -> []
       },
-      case stage_settings.enabled() {
-        True -> [#("stage_channels", raw_json.from_json(json.bool(True)))]
-        False -> []
-      },
+      stage_fields(),
       case build.staff, build.timings {
         True, Some(timings) -> [#("_timings_gw", raw_json.from_json(timings))]
         _, _ -> []
@@ -195,5 +193,16 @@ pub fn user_decoder() -> Decoder(#(Int, RawJson)) {
   case guild_create.partial_user(dict.to_list(fields)) {
     Ok(found) -> decode.success(found)
     Error(Nil) -> decode.failure(#(0, raw_json.null()), "user id")
+  }
+}
+
+fn stage_fields() -> List(#(String, RawJson)) {
+  case stage_settings.enabled(), stage_settings.everyone() {
+    False, _ -> []
+    True, False -> [#("stage_channels", raw_json.from_json(json.bool(True)))]
+    True, True -> [
+      #("stage_channels", raw_json.from_json(json.bool(True))),
+      #("stage_channels_everyone", raw_json.from_json(json.bool(True))),
+    ]
   }
 }
