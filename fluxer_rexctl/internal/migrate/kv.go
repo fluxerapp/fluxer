@@ -37,12 +37,14 @@ type kvDigest struct {
 }
 
 type kvReport struct {
-	Verified      bool       `json:"verified"`
-	Copied        int        `json:"copied"`
-	Kinds         []kvDigest `json:"kinds"`
-	TargetKinds   []kvDigest `json:"targetKinds"`
-	Skipped       int        `json:"skipped"`
-	TTLMismatches []string   `json:"ttlMismatches"`
+	Verified       bool       `json:"verified"`
+	Copied         int        `json:"copied"`
+	Kinds          []kvDigest `json:"kinds"`
+	TargetKinds    []kvDigest `json:"targetKinds"`
+	Skipped        int        `json:"skipped"`
+	Mismatched     int        `json:"mismatched"`
+	MismatchedKeys []string   `json:"mismatchedKeys"`
+	TTLMismatches  []string   `json:"ttlMismatches"`
 }
 
 func keys(d []kvDigest) int {
@@ -55,6 +57,18 @@ func keys(d []kvDigest) int {
 
 func (r kvReport) problems() string {
 	var out []string
+	switch {
+	case r.Mismatched == 1 && len(r.MismatchedKeys) > 0:
+		out = append(out, fmt.Sprintf("the key %s is missing or differs", r.MismatchedKeys[0]))
+	case r.Mismatched > 1 && len(r.MismatchedKeys) > 0:
+		out = append(out, fmt.Sprintf("%d keys are missing or differ, such as %s", r.Mismatched, r.MismatchedKeys[0]))
+	}
+	if n := len(r.TTLMismatches); n > 0 {
+		out = append(out, fmt.Sprintf("%d keys expire at different times, such as %s", n, r.TTLMismatches[0]))
+	}
+	if len(out) > 0 {
+		return strings.Join(out, ", ")
+	}
 	src := map[string]int{}
 	for _, k := range r.Kinds {
 		src[k.Kind] = k.Keys
@@ -63,9 +77,6 @@ func (r kvReport) problems() string {
 		if src[k.Kind] != k.Keys {
 			out = append(out, fmt.Sprintf("%s: %d keys in the source, %d in the target", k.Kind, src[k.Kind], k.Keys))
 		}
-	}
-	if n := len(r.TTLMismatches); n > 0 {
-		out = append(out, fmt.Sprintf("%d keys expire at different times, such as %s", n, r.TTLMismatches[0]))
 	}
 	if len(out) == 0 {
 		out = append(out, "the sha256 of a kind differs")
