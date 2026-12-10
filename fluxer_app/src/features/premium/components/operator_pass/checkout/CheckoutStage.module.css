@@ -79,17 +79,14 @@
 	font-variant-numeric: tabular-nums;
 }
 
-.actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem;
-}
-
 .waitingRow {
 	display: flex;
 	align-items: center;
 	gap: 0.75rem;
+}
+
+.spinner {
+	display: flex;
 }
 
 .inlineLink {

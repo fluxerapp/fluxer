@@ -27298,7 +27298,7 @@ msgid "Open on {instanceName}"
 msgstr "Obre a {instanceName}"
 
 #. Button in the Operator Pass checkout dialog while the app waits for the payment. It opens the same payment page again in the web browser.
-#: src/features/premium/components/operator_pass/checkout/CheckoutWaitingStage.tsx
+#: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Open payment page again"
 msgstr "Torna a obrir la pàgina de pagament"
 
@@ -36513,7 +36513,7 @@ msgstr "Inicia minimitzat"
 #: src/features/moderation/components/report/ReportStepEmail.tsx
 #: src/features/moderation/components/report/ReportStepReason.tsx
 #: src/features/moderation/components/report/ReportStepVerification.tsx
-#: src/features/premium/components/operator_pass/checkout/CheckoutWaitingStage.tsx
+#: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Start over"
 msgstr "Torna a començar"
 
