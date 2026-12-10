@@ -503,17 +503,16 @@ export class OAuth2Service {
 		if (!(await this.clientSecretMatches(application, auth.clientSecret))) {
 			throw new InvalidClientSecretError();
 		}
+		const lookups = [() => this.tokens.getAccessToken(tokenStr), () => this.tokens.getRefreshToken(tokenStr)];
 		if (tokenTypeHint === 'refresh_token') {
-			const refresh = await this.tokens.getRefreshToken(tokenStr);
-			if (refresh && refresh.applicationId === application.applicationId) {
-				await this.tokens.deleteAllTokensForUserAndApplication(refresh.userId, application.applicationId);
+			lookups.reverse();
+		}
+		for (const lookup of lookups) {
+			const token = await lookup();
+			if (token && token.applicationId === application.applicationId) {
+				await this.tokens.deleteAllTokensForUserAndApplication(token.userId, application.applicationId);
 				return;
 			}
-		}
-		const access = await this.tokens.getAccessToken(tokenStr);
-		if (access && access.applicationId === application.applicationId) {
-			await this.tokens.deleteAllTokensForUserAndApplication(access.userId, application.applicationId);
-			return;
 		}
 	}
 }
