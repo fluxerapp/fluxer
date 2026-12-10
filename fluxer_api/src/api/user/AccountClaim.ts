@@ -17,7 +17,6 @@ import {checkEmailCode, storeEmailCode} from '@app/api/auth/EmailCodeStore';
 import {confirmEmailOwnership} from '@app/api/auth/EmailOwnership';
 import {emailCodesCanBeSent, getEmailCodeAvailability} from '@app/api/auth/services/SudoEmailCode';
 import type {UserRow} from '@app/api/database/types/UserTypes';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {getCachedAccountIdentityMode} from '@app/api/instance/AccountIdentityModeCache';
 import {getEffectiveVerificationBasis, getEmailDeliveryState} from '@app/api/instance/AccountsConfigCache';
@@ -151,7 +150,7 @@ export async function claimAccount(
 		? {password_hash: await hashPassword(password), password_last_changed_at: new Date()}
 		: {};
 	if (identityMode === AccountIdentityModes.USERNAME) {
-		return await completeClaim(ctx, {user, patch: passwordPatch, withPassword: password !== undefined});
+		return await completeClaim(ctx, {user, patch: passwordPatch});
 	}
 	const email = params.email;
 	if (!email) throw InputValidationError.fromCode('email', ValidationErrorCodes.EMAIL_IS_REQUIRED);
@@ -162,7 +161,6 @@ export async function claimAccount(
 		return await completeClaim(ctx, {
 			user,
 			patch: {email, email_verified: true, email_bounced: false, ...passwordPatch},
-			withPassword: password !== undefined,
 		});
 	}
 	await assertCodeSendAllowed(ctx, {email, request, clientIp});
@@ -174,7 +172,7 @@ export async function claimAccount(
 	);
 	const delivery = reused ?? (await sendCode(ctx, {user: updated, email, request, clientIp}));
 	await dispatchUserUpdate(ctx, updated);
-	emitClaimed(user, updated, password !== undefined);
+	emitClaimed(user, updated);
 	if (!reused) emitCodeSent(updated.id.toString(), 'claim', email);
 	return {next_step: ClaimAccountNextSteps.CONFIRM_EMAIL, user: mapUserToPrivateResponse(updated), ...delivery};
 }
@@ -195,25 +193,17 @@ async function assertAddressFree(
 
 async function completeClaim(
 	ctx: ApiContext,
-	params: {user: User; patch: Partial<UserRow>; withPassword: boolean},
+	params: {user: User; patch: Partial<UserRow>},
 ): Promise<ClaimAccountResponse> {
 	const updated = await ctx.services.users.patchUpsert(params.user.id, params.patch, params.user.toRow());
 	await dispatchUserUpdate(ctx, updated);
-	emitClaimed(params.user, updated, params.withPassword);
+	emitClaimed(params.user, updated);
 	return {next_step: ClaimAccountNextSteps.NONE, user: mapUserToPrivateResponse(updated)};
 }
 
-function emitClaimed(before: User, user: User, withPassword: boolean): void {
-	void emitActivity('account_claimed', user.id.toString(), {user_id: user.id.toString(), with_password: withPassword});
+function emitClaimed(before: User, user: User): void {
 	emitProductEvent('user.claimed', {user_id: user.id.toString()});
 	if (user.email === null || before.email?.toLowerCase() === user.email.toLowerCase()) return;
-	void emitActivity('email_changed', user.id.toString(), {
-		user_id: user.id.toString(),
-		new_email: user.email,
-		was_unclaimed: true,
-		has_ever_purchased: user.hasEverPurchased,
-		origin: 'user',
-	});
 	emitProductEvent('user.email.changed', {user_id: user.id.toString(), was_unclaimed: true});
 }
 

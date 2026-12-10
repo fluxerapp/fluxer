@@ -18,13 +18,17 @@ import {
 	restoreEmailLiterals,
 	stripInlineMarkup,
 } from '@pkgs/email/src/email_html/EmailHtmlRenderer';
-import {getEmailTemplate, resolveEmailTimeZone} from '@pkgs/email/src/email_i18n/EmailI18n';
+import {
+	getEmailTemplate,
+	getTranslatedEmailTemplateLocale,
+	resolveEmailTimeZone,
+} from '@pkgs/email/src/email_i18n/EmailI18n';
 import type {EmailTemplateVariables} from '@pkgs/email/src/email_i18n/EmailI18nTypes';
 import type {EmailTemplate, EmailTemplateKey} from '@pkgs/email/src/email_i18n/EmailI18nTypes.generated';
 import type {
-	BillingDocumentAttachment,
 	BillingEndedInvoiceStatus,
 	BillingPaymentMethod,
+	BillingSeller,
 	BillingTotals,
 	EmailDeliveryOutcome,
 	EmailSendParams,
@@ -33,22 +37,12 @@ import type {
 	PlutoniumPurchaseTerms,
 } from '@pkgs/email/src/IEmailService';
 import {isEmailDelivered} from '@pkgs/email/src/IEmailService';
-import {
-	getOperatorPassSellerAddress,
-	getOperatorPassTermsUrl,
-	hasOperatorPassTermsVersion,
-	OPERATOR_PASS_TRADER_EMAIL,
-	OPERATOR_PASS_TRADER_PHONE,
-	resolveOperatorPassTermsLanguage,
-} from '@pkgs/email/src/operator_pass_terms/OperatorPassTerms';
+import {getOperatorPassTermsUrl} from '@pkgs/email/src/operator_pass_terms/OperatorPassTerms';
 import {ms} from 'itty-time';
 
-const OPERATOR_PASS_WELCOME_FOUNDER_NAME = 'Hampus';
-const OPERATOR_PASS_LABS_NAME = 'Fluxer Labs';
 const PAYMENT_DISPUTE_REVIEW_LOCALE = 'en-US';
 
 const logger = createLogger('email-service');
-const operatorPassTermsPdfCache = new Map<string, Promise<Uint8Array>>();
 const EMAIL_ASSETS_PATH = '/email';
 
 type EmailSlots = Record<string, string | null | undefined>;
@@ -172,10 +166,6 @@ function plutoniumWithdrawalBody(template: EmailTemplate, purchase: PlutoniumPur
 	return purchase.withdrawalProRata ? template.withdrawal_body_pro_rata : template.withdrawal_body;
 }
 
-function documentAttachments(document: BillingDocumentAttachment | null | undefined): Array<EmailAttachment> {
-	return document ? [document.pdf] : [];
-}
-
 function yesNo(value: boolean): 'yes' | 'no' {
 	return value ? 'yes' : 'no';
 }
@@ -217,8 +207,25 @@ function paymentMethodVariables(method: BillingPaymentMethod) {
 	};
 }
 
-function sellerVariables(locale: string | null) {
-	return {sellerAddress: getOperatorPassSellerAddress(locale), sellerEmail: OPERATOR_PASS_TRADER_EMAIL};
+function sellerText(text: Readonly<Record<string, string>>, locale: string | null): string {
+	const normalized = locale?.toLowerCase() ?? '';
+	const language = normalized.split('-')[0];
+	const keys = Object.keys(text);
+	const key =
+		keys.find((candidate) => candidate.toLowerCase() === normalized) ??
+		keys.find((candidate) => candidate.toLowerCase() === language) ??
+		'*';
+	return text[key] ?? '';
+}
+
+function sellerVariables(template: EmailTemplateKey, locale: string | null, seller: BillingSeller | null) {
+	const templateLocale = getTranslatedEmailTemplateLocale(template, locale);
+	return {
+		sellerAddress: seller ? sellerText(seller.address, locale) : '',
+		sellerEmail: seller?.email ?? '',
+		sellerLine: seller ? sellerText(seller.line, templateLocale) : '',
+		sellerDetails: seller ? sellerText(seller.details, templateLocale) : '',
+	};
 }
 
 function formatWithLocale(date: Date, locale: string | null, options: Intl.DateTimeFormatOptions): string {
@@ -257,14 +264,6 @@ function paragraphsOf(...lines: Array<string | null | undefined>): string {
 	return lines.filter((line): line is string => Boolean(line)).join('\n');
 }
 
-function appealSection(template: EmailTemplate): EmailSlots {
-	return {
-		section_1_title: template.appeal_title,
-		section_1_body: template.appeal_body_v2,
-		section_1_note: template.redress_v2,
-	};
-}
-
 type ReplyInbox = 'appeals' | 'privacy' | 'safety' | 'support';
 
 const EMAIL_REPLY_INBOX: Record<EmailTemplateKey, ReplyInbox> = {
@@ -273,14 +272,6 @@ const EMAIL_REPLY_INBOX: Record<EmailTemplateKey, ReplyInbox> = {
 	account_deletion_scheduled_inactivity: 'support',
 	account_deletion_scheduled_requested: 'safety',
 	bulk_message_deletion_completed: 'privacy',
-	donation_cancellation_confirmation: 'support',
-	donation_card_expiring: 'support',
-	donation_confirmation: 'support',
-	donation_magic_link: 'support',
-	donation_payment_failed: 'support',
-	donation_receipt: 'support',
-	donation_refund_receipt: 'support',
-	donation_renewal_notice: 'support',
 	dsa_report_resolved: 'appeals',
 	dsa_report_verification: 'safety',
 	email_change_new: 'support',
@@ -295,21 +286,6 @@ const EMAIL_REPLY_INBOX: Record<EmailTemplateKey, ReplyInbox> = {
 	inactivity_warning: 'support',
 	ip_authorization: 'support',
 	mfa_backup_codes_view: 'support',
-	operator_pass_offer_accepted: 'support',
-	operator_pass_offer_ended: 'support',
-	operator_pass_offer_received: 'support',
-	operator_pass_perks_removed: 'appeals',
-	operator_pass_purchase_confirmation: 'support',
-	operator_pass_refund_receipt: 'support',
-	operator_pass_removal_notice: 'appeals',
-	operator_pass_revoked: 'support',
-	operator_pass_purchase_refused: 'support',
-	operator_pass_visionary_turned_on: 'support',
-	operator_pass_wall_hidden: 'appeals',
-	operator_pass_wall_name_replaced: 'appeals',
-	operator_pass_wall_quote_cleared: 'appeals',
-	operator_pass_welcome: 'support',
-	operator_pass_withdrawal_receipt: 'support',
 	password_change_verification: 'support',
 	password_reset: 'support',
 	payment_dispute_warning: 'appeals',
@@ -320,7 +296,6 @@ const EMAIL_REPLY_INBOX: Record<EmailTemplateKey, ReplyInbox> = {
 	plutonium_payment_failed: 'support',
 	plutonium_payment_receipt: 'support',
 	plutonium_refund_receipt: 'support',
-	plutonium_withdrawal_receipt: 'support',
 	plutonium_renewal_notice: 'support',
 	reauth_code: 'support',
 	registration_approved: 'support',
@@ -356,10 +331,6 @@ export function emailLinkUrls(config: Pick<EmailConfig, 'appBaseUrl' | 'marketin
 
 function minutesUntil(expiresAt: Date): number {
 	return Math.max(1, Math.round((expiresAt.getTime() - Date.now()) / ms('1 minute')));
-}
-
-function daysUntil(date: Date): number {
-	return Math.max(1, Math.round((date.getTime() - Date.now()) / ms('1 day')));
 }
 
 const CODE_MINUTES = 10;
@@ -472,13 +443,6 @@ function getOwnHttpOrigins(config: EmailConfig): ReadonlySet<string> {
 		}
 	}
 	return origins;
-}
-
-function welcomeLabsState(member: boolean, visionary: boolean): 'visionary' | 'member' | 'none' {
-	if (!member) {
-		return 'none';
-	}
-	return visionary ? 'visionary' : 'member';
 }
 
 function deliveryOutcome(result: EmailSendResult): EmailDeliveryOutcome {
@@ -688,127 +652,6 @@ export class EmailService implements IEmailService {
 		dsa_report_verification: async (email, {code, expiresAt}, locale) => {
 			return this.sendCode(email, 'dsa_report_verification', locale, code, {minutes: minutesUntil(expiresAt)});
 		},
-		donation_magic_link: async (email, {manageUrl, expiresAt}, locale) => {
-			return this.sendTemplatedEmail(
-				email,
-				'donation_magic_link',
-				locale,
-				{minutes: minutesUntil(expiresAt)},
-				{slots: () => ({cta_url: manageUrl})},
-			);
-		},
-		donation_confirmation: async (email, params, locale) => {
-			const once = params.interval === 'once';
-			return this.sendTemplatedEmail(
-				email,
-				'donation_confirmation',
-				locale,
-				{
-					amount: formatMinorUnitPrice(params.amountCents, params.currency, locale),
-					interval: params.interval,
-					paidAt: params.paidAt ?? new Date(),
-					documentNumber: params.document?.number ?? '',
-				},
-				{
-					slots: (template) => ({
-						cta_url: params.manageUrl,
-						...facts(
-							[template.amount_label, template.amount_value],
-							[template.currency_label, params.currency.toUpperCase()],
-							[template.date_label, once && params.paidAt ? template.date_value : null],
-							[template.reference_label, once ? params.reference : null],
-						),
-						lead: once && params.document ? null : template.lead,
-						text_1: params.document ? template.document_attached : null,
-						note: !once && params.cancelUrl ? template.cancel_note : null,
-						cancel_url: params.cancelUrl ?? null,
-					}),
-					attachments: params.document ? [params.document.pdf] : undefined,
-				},
-			);
-		},
-		donation_receipt: async (email, params, locale) => {
-			const totals = formatTotals(params.totals, locale);
-			return this.sendTemplatedEmail(
-				email,
-				'donation_receipt',
-				locale,
-				{
-					interval: params.interval,
-					paidAt: params.paidAt,
-					periodStart: params.period?.start ?? params.paidAt,
-					periodEnd: params.period?.end ?? params.paidAt,
-					amountFormatted: totals.total,
-					document: yesNo(Boolean(params.document)),
-					documentNumber: params.document?.number ?? '',
-				},
-				{
-					slots: (template) => ({
-						...summary(
-							[
-								[template.date_label, template.date_value],
-								[template.period_label, params.period ? template.period_value : null],
-							],
-							[template.total_label, totals.totalWithCode],
-						),
-						lead: params.document ? template.document_attached : null,
-						cta: null,
-						note: params.cancelUrl ? template.cancel_note : null,
-						cancel_url: params.cancelUrl,
-						end_link: template.manage_link,
-						end_link_url: params.manageUrl,
-					}),
-					attachments: params.document ? [params.document.pdf] : undefined,
-				},
-			);
-		},
-		donation_refund_receipt: async (email, params, locale) => {
-			const amountFormatted = formatMinorUnitPrice(params.amountMinor, params.currency, locale);
-			return this.sendTemplatedEmail(
-				email,
-				'donation_refund_receipt',
-				locale,
-				{refundedAt: params.refundedAt, amountFormatted},
-				{
-					slots: (template) => ({
-						...summary(
-							[
-								[template.reference_label, params.reference],
-								[template.date_label, template.date_value],
-								[template.refund_note_label, params.creditNote?.number],
-							],
-							[template.refund_label, amountWithCode(params.amountMinor, params.currency, locale)],
-						),
-						cta: null,
-						text_1: params.creditNote ? template.refund_note_attached : null,
-					}),
-					attachments: params.creditNote ? [params.creditNote.pdf] : undefined,
-				},
-			);
-		},
-		donation_payment_failed: async (email, params, locale) => {
-			return this.sendTemplatedEmail(
-				email,
-				'donation_payment_failed',
-				locale,
-				{
-					reason: params.reason,
-					attemptedAt: params.attemptedAt,
-					amountFormatted: formatMinorUnitPrice(params.amountMinor, params.currency, locale),
-				},
-				{
-					slots: (template) => ({
-						...summary(
-							[[template.date_label, template.date_value]],
-							[template.amount_label, amountWithCode(params.amountMinor, params.currency, locale)],
-						),
-						end_link: template.manage_link,
-						end_link_url: params.manageUrl,
-						...(params.reminder ? {subject: template.reminder_subject} : {}),
-					}),
-				},
-			);
-		},
 		harvest_completed: async (email, {downloadUrl, totalMessages, fileSize, expiresAt}, locale) => {
 			const fileSizeMB = Number.parseFloat((fileSize / 1024 / 1024).toFixed(2));
 			return this.sendTemplatedEmail(
@@ -843,336 +686,6 @@ export class EmailService implements IEmailService {
 									cta_url: plutoniumUrl(this.config.appBaseUrl),
 								}
 							: {},
-				},
-			);
-		},
-		operator_pass_welcome: async (email, params, locale) => {
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_welcome',
-				locale,
-				{
-					founderName: OPERATOR_PASS_WELCOME_FOUNDER_NAME,
-					deliveredAt: params.deliveredAt,
-					wallName: params.wallName ?? '',
-					wallOptOut: params.wallName ? 'no' : 'yes',
-					labs: welcomeLabsState(params.labsMember, params.visionary),
-				},
-				{
-					slots: (template) => ({
-						...facts(
-							[template.order_number_label, params.invoiceNumber],
-							[template.delivered_label, template.delivered_value],
-							[template.pass_count_label, params.passCount > 1 ? String(params.passCount) : null],
-						),
-						lead: template.certificate_line,
-						cta: null,
-						section_1_title: template.bonus_heading,
-						section_1_list: [template.wall_line_v2, template.badge_line, template.labs_line_v2].join('\n'),
-						section_1_link: params.labsMember ? template.cta : null,
-						section_1_link_url: params.labsMember ? params.labsInviteUrl : null,
-						end_link: template.terms_link,
-						end_link_url: getOperatorPassTermsUrl(this.config.marketingBaseUrl),
-					}),
-					...(params.certificate ? {attachments: [params.certificate]} : {}),
-					timeZone: params.timeZone,
-				},
-			);
-		},
-		operator_pass_purchase_confirmation: async (email, params, requestedLocale) => {
-			const locale = params.withdrawalCountry === 'BR' ? 'pt-BR' : requestedLocale;
-			const attachment = await this.renderTermsAttachment(
-				locale ?? null,
-				params.withdrawalCountry,
-				params.termsVersion,
-			);
-			if (!attachment) {
-				return {status: 'unrenderable'};
-			}
-			const totals = formatTotals(params.totals, locale ?? null);
-			const currency = params.totals.currency;
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_purchase_confirmation',
-				locale,
-				{
-					termsVersion: params.termsVersion,
-					orderDate: params.orderDate,
-					quantity: params.quantity,
-					priceFormatted: totals.totalWithCode,
-					taxFormatted: totals.tax ?? '',
-					business: yesNo(params.business),
-					document: yesNo(Boolean(params.document)),
-					documentNumber: params.document?.number ?? '',
-					withdrawalEndsOn: params.withdrawalEndsOn ?? params.orderDate.toISOString().slice(0, 10),
-					consentAt: params.consentAt ?? params.orderDate,
-					labs_name: OPERATOR_PASS_LABS_NAME,
-					wallName: params.wallName ?? '',
-					wallOptOut: params.wallName ? 'no' : 'yes',
-					sellerAddress: getOperatorPassSellerAddress(locale),
-					sellerPhone: OPERATOR_PASS_TRADER_PHONE,
-					sellerEmail: OPERATOR_PASS_TRADER_EMAIL,
-				},
-				{
-					slots: (template) => ({
-						...facts(
-							[template.order_number_label, params.invoiceNumber],
-							[template.order_date_label, template.order_date_value],
-							[template.product_label, template.product_value],
-							[template.currency_label, currency.toUpperCase()],
-							[template.payment_label, params.paymentMethod],
-						),
-						...summary(
-							[
-								[
-									template.unit_price_label,
-									params.quantity > 1 ? formatMinorUnitPrice(params.unitAmountMinor, currency, locale) : null,
-								],
-							],
-							[template.price_label, template.price_value],
-							taxLine(template, params.totals),
-						),
-						lead: params.document ? template.document_attached : null,
-						cta: null,
-						section_1_title: template.paid_for_heading,
-						section_1_body: template.paid_for_v2,
-						section_2_title: template.bonus_heading,
-						section_2_body: template.bonus_line_v2,
-						section_2_note: template.wall_status_v2,
-						...(params.deliveryBoxText
-							? {
-									section_3_title: template.boxes_heading,
-									section_3_body: template.delivery_box,
-									section_3_list: `"${params.deliveryBoxText}"`,
-								}
-							: {}),
-						section_4_title: template.withdrawal_heading,
-						section_4_body: params.withdrawalEndsOn ? template.withdrawal_country_v4 : template.withdrawal_waiver,
-						note: template.seller,
-						end_link: template.terms_link,
-						end_link_url: getOperatorPassTermsUrl(this.config.marketingBaseUrl),
-					}),
-					attachments: [attachment, ...documentAttachments(params.document)],
-					timeZone: params.timeZone,
-				},
-			);
-		},
-		operator_pass_withdrawal_receipt: async (email, params, locale) => {
-			const amountFormatted = formatMinorUnitPrice(params.amountMinor, params.currency, locale);
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_withdrawal_receipt',
-				locale,
-				{
-					receivedAt: params.receivedAt,
-					orderDate: params.orderDate,
-					amountFormatted,
-					delivered: params.delivered ? 'yes' : 'no',
-					passCount: params.passCount,
-					lastPass: params.lastPass ? 'yes' : 'no',
-					visionary: params.visionary ? 'yes' : 'no',
-					refund: params.refund,
-				},
-				{
-					slots: (template) => ({
-						...facts(
-							[template.name_label, params.name],
-							[template.order_number_label, params.invoiceNumber],
-							[template.order_date_label, template.order_date_value],
-							[template.refund_label, amountFormatted],
-							[template.currency_label, params.currency.toUpperCase()],
-							[template.credit_note_label, params.creditNote?.number],
-						),
-						lead: template.refund,
-						cta: null,
-						text_1: params.creditNote ? template.credit_note_attached : null,
-					}),
-					attachments: params.creditNote ? [params.creditNote.pdf] : undefined,
-					timeZone: params.timeZone,
-				},
-			);
-		},
-		operator_pass_offer_received: async (email, params, locale) => {
-			const appUrl = `${this.config.appBaseUrl}/channels/@operator-pass?view=passes`;
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_offer_received',
-				locale,
-				{senderName: params.senderName},
-				{slots: (template) => ({lead: template.lead_v2, cta_url: appUrl})},
-			);
-		},
-		operator_pass_offer_accepted: async (email, params, locale) => {
-			return this.sendTemplatedEmail(email, 'operator_pass_offer_accepted', locale, {
-				recipientName: params.recipientName,
-				remainingCount: params.remainingCount,
-				visionary: params.visionary ? 'yes' : 'no',
-			});
-		},
-		operator_pass_offer_ended: async (email, params, locale) => {
-			return this.sendTemplatedEmail(email, 'operator_pass_offer_ended', locale, {
-				otherName: params.otherName,
-				ended: params.ended,
-			});
-		},
-		operator_pass_revoked: async (email, params, locale) => {
-			return this.sendTemplatedEmail(email, 'operator_pass_revoked', locale, {
-				cause: params.cause,
-				lastPass: params.lastPass ? 'yes' : 'no',
-				visionary: params.visionary ? 'yes' : 'no',
-			});
-		},
-		operator_pass_visionary_turned_on: async (email, params, locale) => {
-			const terms = await this.renderTermsAttachment(locale ?? null, null, params.termsVersion);
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_visionary_turned_on',
-				locale,
-				{
-					badge: yesNo(params.badgeShown),
-					wallName: params.wallName ?? '',
-					wallOptOut: yesNo(!params.wallName),
-					member: yesNo(params.labsMember),
-					termsVersion: params.termsVersion,
-				},
-				{
-					slots: (template) => ({
-						lead: [template.badge_line, template.wall_line, template.labs_line].join('\n'),
-						cta: params.labsMember ? template.cta : null,
-						cta_url: params.labsMember ? params.labsInviteUrl : null,
-						note: terms ? template.terms_attached : null,
-						end_link: template.terms_link,
-						end_link_url: getOperatorPassTermsUrl(this.config.marketingBaseUrl),
-					}),
-					attachments: terms ? [params.certificate, terms] : [params.certificate],
-					timeZone: params.timeZone,
-				},
-			);
-		},
-		operator_pass_purchase_refused: async (email, params, locale) => {
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_purchase_refused',
-				locale,
-				{},
-				{
-					slots: (template) => ({
-						...facts([template.credit_note_label, params.creditNote?.number]),
-						text_1: params.creditNote ? template.credit_note_attached : null,
-					}),
-					attachments: params.creditNote ? [params.creditNote.pdf] : undefined,
-				},
-			);
-		},
-		operator_pass_removal_notice: async (email, params, locale) => {
-			const termsUrl = getOperatorPassTermsUrl(this.config.marketingBaseUrl);
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_removal_notice',
-				locale,
-				{replyDays: daysUntil(params.replyBy), visionary: params.visionary ? 'yes' : 'no'},
-				{
-					slots: (template) => ({
-						...facts(
-							[template.rule_label, params.rule],
-							[template.facts_label, params.facts],
-							[template.ground_label, template.ground, termsUrl],
-						),
-						text_1: template.reply,
-						text_2: template.next_v2,
-					}),
-				},
-			);
-		},
-		operator_pass_wall_hidden: async (email, params, locale) => {
-			const termsUrl = getOperatorPassTermsUrl(this.config.marketingBaseUrl);
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_wall_hidden',
-				locale,
-				{reason: params.reason},
-				{
-					slots: (template) => ({
-						...facts(
-							[template.reason_label, template.reason_value],
-							[template.facts_label, params.note],
-							[template.ground_label, template.ground, termsUrl],
-						),
-						text_1: template.automated_text,
-						text_2: template.next,
-						...appealSection(template),
-					}),
-				},
-			);
-		},
-		operator_pass_wall_name_replaced: async (email, params, locale) => {
-			const termsUrl = getOperatorPassTermsUrl(this.config.marketingBaseUrl);
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_wall_name_replaced',
-				locale,
-				{target: params.target, shown: params.shown, reason: params.reason},
-				{
-					slots: (template) => ({
-						...facts(
-							[template.reason_label, template.reason_value],
-							[template.facts_label, params.note],
-							[template.ground_label, template.ground, termsUrl],
-						),
-						text_1: template.automated_text,
-						text_2: template.next,
-						...appealSection(template),
-					}),
-				},
-			);
-		},
-		operator_pass_wall_quote_cleared: async (email, params, locale) => {
-			const termsUrl = `${this.config.marketingBaseUrl}/terms#6-2-enforcement-by-fluxer`;
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_wall_quote_cleared',
-				locale,
-				{reason: params.reason},
-				{
-					slots: (template) => ({
-						...facts(
-							[template.reason_label, template.reason_value],
-							[template.facts_label, params.note],
-							[template.ground_label, template.ground, termsUrl],
-						),
-						text_1: template.automated_text,
-						text_2: template.next,
-						...appealSection(template),
-					}),
-				},
-			);
-		},
-		operator_pass_perks_removed: async (email, params, locale) => {
-			const termsUrl = getOperatorPassTermsUrl(this.config.marketingBaseUrl);
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_perks_removed',
-				locale,
-				{
-					scope: params.until ? 'temporary' : 'permanent',
-					until: params.until ?? new Date(0),
-					automated: params.automated ? 'yes' : 'no',
-					visionary: params.visionary ? 'yes' : 'no',
-					cause: params.dispute ? 'dispute' : 'other',
-					disputeId: params.dispute?.id ?? '',
-					deadline: params.dispute?.deadline ?? new Date(0),
-				},
-				{
-					slots: (template) => ({
-						...facts(
-							[template.rule_label, params.dispute ? template.dispute_rule : params.rule],
-							[template.facts_label, params.dispute ? template.dispute_facts : params.facts],
-							[template.ground_label, template.ground, termsUrl],
-						),
-						text_1: template.automated_text,
-						text_2: template.refund,
-						...appealSection(template),
-					}),
 				},
 			);
 		},
@@ -1220,9 +733,11 @@ export class EmailService implements IEmailService {
 			const document = params.document;
 			const purchase = params.purchase;
 			const renewal = purchase?.renewal ?? null;
-			const withdrawal = purchase?.seller && purchase.withdrawalEndsOn ? purchase.withdrawalEndsOn : null;
+			const withdrawal = purchase?.withdrawalTerms && purchase.withdrawalEndsOn ? purchase.withdrawalEndsOn : null;
 			const giftLinks = gift ? (params.giftLinks ?? null) : null;
 			const giftNoteKey = giftLinks?.held ? 'held_gift_note' : 'gift_note';
+			const sellerNoteKey =
+				purchase?.seller && Object.keys(purchase.seller.details).length > 0 ? 'seller' : 'seller_short';
 			return this.sendTemplatedEmail(
 				email,
 				'plutonium_payment_receipt',
@@ -1245,8 +760,7 @@ export class EmailService implements IEmailService {
 					consentAt: purchase?.consentAt ?? params.paidAt,
 					withdrawalEndsAt: withdrawal ?? params.paidAt.toISOString().slice(0, 10),
 					invoiceNumber: params.invoiceNumber ?? '',
-					sellerAddress: getOperatorPassSellerAddress(locale),
-					sellerEmail: OPERATOR_PASS_TRADER_EMAIL,
+					...sellerVariables('plutonium_payment_receipt', locale, purchase?.seller ?? null),
 					giftCount: giftLinks?.count ?? 1,
 				},
 				{
@@ -1292,7 +806,7 @@ export class EmailService implements IEmailService {
 												section_4_body: template.form_body,
 											}
 										: {}),
-									note: purchase.seller ? template.seller : null,
+									note: purchase.seller ? template[sellerNoteKey] : null,
 								}
 							: {}),
 						end_link: gift ? null : template.manage_link,
@@ -1340,37 +854,6 @@ export class EmailService implements IEmailService {
 						text_1: params.creditNote ? template.credit_note_attached : null,
 					}),
 					attachments: params.creditNote ? [params.creditNote.pdf] : undefined,
-					timeZone: params.timeZone,
-				},
-			);
-		},
-		plutonium_withdrawal_receipt: async (email, params, locale) => {
-			const amountFormatted = formatMinorUnitPrice(params.amountMinor, params.currency, locale);
-			return this.sendTemplatedEmail(
-				email,
-				'plutonium_withdrawal_receipt',
-				locale,
-				{
-					premiumName: params.premiumName,
-					receivedAt: params.receivedAt,
-					purchasedAt: params.purchasedAt,
-					gift: yesNo(params.gift),
-					amountFormatted,
-					refund: params.refund,
-					brazil: yesNo(params.brazil),
-				},
-				{
-					slots: (template) => ({
-						...facts(
-							[template.statement_label, template.statement_value],
-							[template.name_label, params.name],
-							[template.reference_label, params.reference],
-							[template.refund_label, amountFormatted],
-							[template.currency_label, params.currency.toUpperCase()],
-						),
-						lead: params.proRata ? template.refund_pro_rata : template.refund,
-						cta: null,
-					}),
 					timeZone: params.timeZone,
 				},
 			);
@@ -1437,23 +920,6 @@ export class EmailService implements IEmailService {
 				},
 			);
 		},
-		donation_renewal_notice: async (email, params, locale) => {
-			return this.sendTemplatedEmail(
-				email,
-				'donation_renewal_notice',
-				locale,
-				this.upcomingChargeVariables(params, locale),
-				{
-					slots: (template) => ({
-						intro: paragraphsOf(template.intro, template.charge_line, template.after_line),
-						cta_url: params.manageUrl,
-						text_1: template.keep_line,
-						note: params.seller ? template.seller : null,
-					}),
-					timeZone: params.timeZone,
-				},
-			);
-		},
 		plutonium_card_expiring: async (email, params, locale) => {
 			return this.sendTemplatedEmail(
 				email,
@@ -1465,18 +931,6 @@ export class EmailService implements IEmailService {
 						cta_url: plutoniumUrl(this.config.appBaseUrl),
 						note: params.seller ? template.seller : null,
 					}),
-					timeZone: params.timeZone,
-				},
-			);
-		},
-		donation_card_expiring: async (email, params, locale) => {
-			return this.sendTemplatedEmail(
-				email,
-				'donation_card_expiring',
-				locale,
-				this.cardExpiringVariables(params, locale),
-				{
-					slots: (template) => ({cta_url: params.manageUrl, note: params.seller ? template.seller : null}),
 					timeZone: params.timeZone,
 				},
 			);
@@ -1504,23 +958,6 @@ export class EmailService implements IEmailService {
 				},
 			);
 		},
-		donation_cancellation_confirmation: async (email, params, locale) => {
-			return this.sendTemplatedEmail(
-				email,
-				'donation_cancellation_confirmation',
-				locale,
-				this.cancellationVariables(params, locale),
-				{
-					slots: (template) => ({
-						intro: paragraphsOf(template.intro, template.ends_line, template.charge_line_v2),
-						cta_url: params.manageUrl,
-						text_1: template.reference_line,
-						note: params.seller ? template.seller : null,
-					}),
-					timeZone: params.timeZone,
-				},
-			);
-		},
 		plutonium_ended_unpaid: async (email, params, locale) => {
 			const owed = ENDED_INVOICE_OWED[params.invoiceStatus];
 			return this.sendTemplatedEmail(
@@ -1528,7 +965,7 @@ export class EmailService implements IEmailService {
 				'plutonium_ended_unpaid',
 				locale,
 				{
-					...sellerVariables(locale),
+					...sellerVariables('plutonium_ended_unpaid', locale, params.seller),
 					premiumName: params.premiumName,
 					owed,
 					amountFormatted: amountWithCode(params.amountMinor, params.currency, locale),
@@ -1548,7 +985,7 @@ export class EmailService implements IEmailService {
 				'plutonium_gift_applied',
 				locale,
 				{
-					...sellerVariables(locale),
+					...sellerVariables('plutonium_gift_applied', locale, params.seller),
 					...paymentMethodVariables(params.paymentMethod),
 					premiumName: params.premiumName,
 					plan: params.plan,
@@ -1566,76 +1003,7 @@ export class EmailService implements IEmailService {
 				},
 			);
 		},
-		operator_pass_refund_receipt: async (email, params, locale) => {
-			return this.sendTemplatedEmail(
-				email,
-				'operator_pass_refund_receipt',
-				locale,
-				{
-					orderDate: params.orderDate,
-					refundedAt: params.refundedAt,
-					amountFormatted: formatMinorUnitPrice(params.amountMinor, params.currency, locale),
-					delivered: yesNo(params.delivered),
-					passCount: params.passCount,
-					lastPass: yesNo(params.lastPass),
-					visionary: yesNo(params.visionary),
-				},
-				{
-					slots: (template) => ({
-						...summary(
-							[
-								[template.order_number_label, params.invoiceNumber],
-								[template.order_date_label, template.order_date_value],
-								[template.date_label, template.date_value],
-								[template.credit_note_label, params.creditNote?.number],
-							],
-							[template.refund_label, amountWithCode(params.amountMinor, params.currency, locale)],
-						),
-						text_1: params.creditNote ? template.credit_note_attached : null,
-					}),
-					attachments: params.creditNote ? [params.creditNote.pdf] : undefined,
-					timeZone: params.timeZone,
-				},
-			);
-		},
 	};
-
-	private async renderTermsAttachment(
-		locale: string | null,
-		withdrawalCountry: string | null,
-		termsVersion: string,
-	): Promise<EmailAttachment | null> {
-		const language = resolveOperatorPassTermsLanguage(locale, withdrawalCountry);
-		if (!hasOperatorPassTermsVersion(termsVersion)) {
-			logger.error({language, termsVersion}, 'No Operator Pass terms text for the version the purchase accepted');
-			return null;
-		}
-		try {
-			const {getOperatorPassTermsPdfFilename, renderOperatorPassTermsPdf} = await import(
-				'@pkgs/email/src/operator_pass_terms/OperatorPassTermsPdf'
-			);
-			const cacheKey = `${termsVersion}|${language}|${this.config.marketingBaseUrl}`;
-			let content = operatorPassTermsPdfCache.get(cacheKey);
-			if (!content) {
-				const rendering = renderOperatorPassTermsPdf(language, termsVersion, this.config.marketingBaseUrl);
-				operatorPassTermsPdfCache.set(cacheKey, rendering);
-				rendering.catch(() => {
-					if (operatorPassTermsPdfCache.get(cacheKey) === rendering) {
-						operatorPassTermsPdfCache.delete(cacheKey);
-					}
-				});
-				content = rendering;
-			}
-			return {
-				filename: getOperatorPassTermsPdfFilename(language, termsVersion),
-				content: await content,
-				contentType: 'application/pdf',
-			};
-		} catch (error) {
-			logger.error({language, termsVersion, error}, 'Failed to render the Operator Pass terms PDF');
-			return null;
-		}
-	}
 
 	async isEmailBounced(email: string): Promise<boolean> {
 		return (await this.bouncedEmailChecker?.isEmailBounced(email)) ?? false;
@@ -1662,12 +1030,9 @@ export class EmailService implements IEmailService {
 		);
 	}
 
-	private upcomingChargeVariables(
-		params: EmailSendParams['donation_renewal_notice'] | EmailSendParams['plutonium_renewal_notice'],
-		locale: string | null,
-	) {
+	private upcomingChargeVariables(params: EmailSendParams['plutonium_renewal_notice'], locale: string | null) {
 		return {
-			...sellerVariables(locale),
+			...sellerVariables('plutonium_renewal_notice', locale, params.seller),
 			...paymentMethodVariables(params.paymentMethod),
 			chargeAt: params.chargeAt,
 			nextFormatted: chargeFormatted(params.next ?? params.regular, locale),
@@ -1678,13 +1043,10 @@ export class EmailService implements IEmailService {
 		};
 	}
 
-	private cardExpiringVariables(
-		params: EmailSendParams['donation_card_expiring'] | EmailSendParams['plutonium_card_expiring'],
-		locale: string | null,
-	) {
+	private cardExpiringVariables(params: EmailSendParams['plutonium_card_expiring'], locale: string | null) {
 		const brand = cardBrandName(params.brand);
 		return {
-			...sellerVariables(locale),
+			...sellerVariables('plutonium_card_expiring', locale, params.seller),
 			branded: yesNo(brand != null),
 			brand: brand ?? '',
 			last4: params.last4,
@@ -1695,14 +1057,9 @@ export class EmailService implements IEmailService {
 		};
 	}
 
-	private cancellationVariables(
-		params:
-			| EmailSendParams['donation_cancellation_confirmation']
-			| EmailSendParams['plutonium_cancellation_confirmation'],
-		locale: string | null,
-	) {
+	private cancellationVariables(params: EmailSendParams['plutonium_cancellation_confirmation'], locale: string | null) {
 		return {
-			...sellerVariables(locale),
+			...sellerVariables('plutonium_cancellation_confirmation', locale, params.seller),
 			receivedFormatted: formatMoment(params.receivedAt, locale, params.timeZone),
 			endsAt: params.endsAt,
 			reference: params.reference,

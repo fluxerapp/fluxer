@@ -7751,8 +7751,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Cancel a recurring donation with a receipt link",
-				"description": "Checks the signed cancel link from a recurring donation receipt and sets the donation to end at the close of the current billing period. Opening a link for a donation that already ends changes nothing.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/DonationCancelRequest"}}}
@@ -7799,8 +7797,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Create donation checkout session",
-				"description": "Creates a Stripe checkout session for a one-time or recurring donation.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/DonationCheckoutRequest"}}}
@@ -7844,20 +7840,12 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Open donation management link",
-				"description": "Checks the magic link token without consuming it and redirects to the donation management confirmation page.",
 				"parameters": [
 					{
 						"name": "token",
 						"in": "query",
 						"required": true,
-						"schema": {
-							"type": "string",
-							"minLength": 64,
-							"maxLength": 64,
-							"description": "Magic link token for donor authentication"
-						},
-						"description": "Magic link token for donor authentication"
+						"schema": {"type": "string", "minLength": 64, "maxLength": 64}
 					}
 				]
 			},
@@ -7897,20 +7885,12 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Redeem donation management link",
-				"description": "Consumes the magic link token and redirects to the Stripe billing portal.",
 				"parameters": [
 					{
 						"name": "token",
 						"in": "query",
 						"required": true,
-						"schema": {
-							"type": "string",
-							"minLength": 64,
-							"maxLength": 64,
-							"description": "Magic link token for donor authentication"
-						},
-						"description": "Magic link token for donor authentication"
+						"schema": {"type": "string", "minLength": 64, "maxLength": 64}
 					}
 				]
 			}
@@ -7952,8 +7932,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Request donation management link",
-				"description": "Sends a magic link email to the provided address for managing recurring donations.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/DonationRequestLinkRequest"}}}
@@ -14097,19 +14075,12 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Get an Operator certificate page by its link",
-				"description": "Returns the public details of one Operator certificate page by the token in its link, as the link page on the marketing site shows them. A cancelled page has no name. An unknown token, a token replaced by a new link, or a page whose file was deleted returns 404.",
 				"parameters": [
 					{
 						"name": "token",
 						"in": "path",
 						"required": true,
-						"schema": {
-							"type": "string",
-							"pattern": "^[A-Za-z0-9_-]{22}$",
-							"description": "The random code in the link of a certificate page"
-						},
-						"description": "The random code in the link of a certificate page"
+						"schema": {"type": "string", "pattern": "^[A-Za-z0-9_-]{22}$"}
 					}
 				]
 			}
@@ -14156,19 +14127,12 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Get the PDF of an Operator certificate page by its link",
-				"description": "Returns the newest stored copy of one Operator certificate page as a PDF to show in the browser, by the token in its link. A cancelled page, an unknown token, a token replaced by a new link, or a page whose file was deleted returns 404.",
 				"parameters": [
 					{
 						"name": "token",
 						"in": "path",
 						"required": true,
-						"schema": {
-							"type": "string",
-							"pattern": "^[A-Za-z0-9_-]{22}$",
-							"description": "The random code in the link of a certificate page"
-						},
-						"description": "The random code in the link of a certificate page"
+						"schema": {"type": "string", "pattern": "^[A-Za-z0-9_-]{22}$"}
 					}
 				]
 			}
@@ -14221,8 +14185,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Create Operator Pass checkout session",
-				"description": "Creates a Stripe checkout session in payment mode for one or more Operator Passes and nothing else. Every pass is delivered to the current account as soon as the payment settles. Buying more passes while holding some adds to the count.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -14278,8 +14240,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Update the #operators greeting",
-				"description": "Turns the welcome in #operators on or off. When a pass is delivered, the system user welcomes everyone who has it on by name in #operators in Fluxer Labs, soon after and only once. Turning it on after delivery queues the welcome when the account is in Fluxer Labs and has not been welcomed yet. Turning it off before the welcome is sent means no welcome.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -14335,8 +14295,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Show or hide #operators",
-				"description": "Turns the Fluxer Labs roles that open #operators on or off for the current account. These are the Operator role, the Visionary role and the access role. Turning it off removes them at once, and no later role update adds them back. Turning it on gives back the roles the account is entitled to at once. It does not change passes, badges, the Operators wall, Fluxer Labs membership or other roles.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -14392,8 +14350,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Join Fluxer Labs with the Operator Pass",
-				"description": "Adds the current account to Fluxer Labs with the Operator role, the same way a delivered pass does, and returns the IDs of the community and #operators. Needs at least one pass. An account that is already in Fluxer Labs gets the Operator role if it is missing, unless it turned off #operators. An account that left Fluxer Labs or was removed from it is never added again and gets status left, so it can join with the invite. A banned account gets status banned.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -14445,8 +14401,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Get Operators' wall listing",
-				"description": "Returns what the Operators' wall shows for the current account right now, the name it chose and how many passes the account holds.",
 				"security": [{"sessionToken": []}]
 			},
 			"put": {
@@ -14496,8 +14450,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Update Operators' wall listing",
-				"description": "Submits a new name for the Operators' wall, takes the listing off the wall, or sets keep_as_is, release_list_opt_in or wall_quote. A new name or quote goes on the wall at once, the name together with the current profile avatar. An already listed holder can leave out wall_name and send only keep_as_is, release_list_opt_in or wall_quote.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -14553,16 +14505,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Get Pass it on offer",
-				"description": "Returns a Pass it on offer the current account made or received.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "offer_id",
 						"in": "path",
 						"required": true,
-						"schema": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The offer ID"},
-						"description": "The offer ID"
+						"schema": {"type": "string", "minLength": 1, "maxLength": 64}
 					}
 				]
 			},
@@ -14613,16 +14562,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Withdraw Pass it on offer",
-				"description": "Withdraws an offer the current account made, while the pass has not moved yet. The pass stays with the sender and the recipient gets an email.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "offer_id",
 						"in": "path",
 						"required": true,
-						"schema": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The offer ID"},
-						"description": "The offer ID"
+						"schema": {"type": "string", "minLength": 1, "maxLength": 64}
 					}
 				]
 			}
@@ -14675,16 +14621,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Accept Pass it on offer",
-				"description": "Accepts an offer to the current account with the Operator Pass terms and a choice for the Operators' wall. The pass moves at once. Once it moves, the account is added to Fluxer Labs unless it left or was removed from Labs before, and is welcomed in #operators when labs_greeting allows. A received pass cannot be passed on again, and it ends if the payment for it is reversed.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "offer_id",
 						"in": "path",
 						"required": true,
-						"schema": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The offer ID"},
-						"description": "The offer ID"
+						"schema": {"type": "string", "minLength": 1, "maxLength": 64}
 					}
 				],
 				"requestBody": {
@@ -14741,16 +14684,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Decline Pass it on offer",
-				"description": "Declines a pending offer to the current account. The pass stays with the sender, who gets an email.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "offer_id",
 						"in": "path",
 						"required": true,
-						"schema": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The offer ID"},
-						"description": "The offer ID"
+						"schema": {"type": "string", "minLength": 1, "maxLength": 64}
 					}
 				]
 			}
@@ -14803,8 +14743,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "List Operator Passes",
-				"description": "Returns how many passes the current account holds, each pass with whether it can be passed on or withdrawn, and the open Pass it on offers to and from the account. The count is returned even when the badge is hidden or the account chose not to be listed.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -14858,16 +14796,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Replace the link of an Operator certificate page",
-				"description": "Replaces the private link of a certificate page the current account paid for, or of its Visionary page. Issues a new copy of the page with the new link printed on it, with the same number, payment date and name, and the old link stops working at once. A page of another account, including a pass passed on to the current account, returns 404, and a cancelled page returns 400.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "pass_id",
 						"in": "path",
 						"required": true,
-						"schema": {"type": "string", "minLength": 1, "maxLength": 256, "description": "The pass ID"},
-						"description": "The pass ID"
+						"schema": {"type": "string", "minLength": 1, "maxLength": 256}
 					}
 				]
 			}
@@ -14920,16 +14855,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Pass an Operator Pass on",
-				"description": "Offers a pass the current account bought to another user. The offer stays pending until the recipient accepts or declines, and the sender can withdraw it until then. The pass moves as soon as the recipient accepts, and only while the payment has no early fraud warning, open dispute or refund. Passing on the last pass needs confirm_last_pass, because it removes the badge, the wall listing and #operators from the account.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "pass_id",
 						"in": "path",
 						"required": true,
-						"schema": {"type": "string", "minLength": 1, "maxLength": 256, "description": "The pass ID"},
-						"description": "The pass ID"
+						"schema": {"type": "string", "minLength": 1, "maxLength": 256}
 					}
 				],
 				"requestBody": {
@@ -14986,16 +14918,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Withdraw from an Operator Pass",
-				"description": "Withdraws one pass the account bought while a country rule keeps the right of withdrawal after delivery. Refunds the price of that pass in full, ends the pass, marks its certificate page cancelled and emails a timestamped receipt to the account email.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "pass_id",
 						"in": "path",
 						"required": true,
-						"schema": {"type": "string", "minLength": 1, "maxLength": 256, "description": "The pass ID"},
-						"description": "The pass ID"
+						"schema": {"type": "string", "minLength": 1, "maxLength": 256}
 					}
 				],
 				"requestBody": {
@@ -15054,21 +14983,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "List Operator Pass purchases",
-				"description": "Lists the Operator Pass purchases the current account paid for, with the quantity, the delivery time and whether the withdraw button for the whole purchase is available.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "session_id",
 						"in": "query",
 						"required": false,
-						"schema": {
-							"description": "Checkout session the buyer just returned from. If it is paid and the payment webhook has not arrived yet, the purchase is fulfilled before the list is returned.",
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"description": "Checkout session the buyer just returned from. If it is paid and the payment webhook has not arrived yet, the purchase is fulfilled before the list is returned."
+						"schema": {"type": "string", "minLength": 1, "maxLength": 256}
 					}
 				]
 			}
@@ -15121,16 +15042,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Withdraw from an Operator Pass purchase",
-				"description": "Withdraws from a paid Operator Pass purchase while the right of withdrawal lasts: before the certificate is delivered, or after delivery while a country rule keeps the right. Refunds every pass still on the account of the buyer in full to the original payment method, marks their certificate pages cancelled and emails a timestamped receipt to the account email. Single passes are withdrawn with the pass withdraw route.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "purchase_id",
 						"in": "path",
 						"required": true,
-						"schema": {"type": "string", "minLength": 1, "maxLength": 256, "description": "The purchase ID"},
-						"description": "The purchase ID"
+						"schema": {"type": "string", "minLength": 1, "maxLength": 256}
 					}
 				],
 				"requestBody": {
@@ -15180,9 +15098,7 @@
 						"description": "Internal Server Error - An unexpected error occurred",
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
-				},
-				"summary": "Get latest Operators list",
-				"description": "Returns the latest published The Operators of list, with the release tag, the release date and the sorted names, for the homepage feature."
+				}
 			}
 		},
 		"/operator-pass/state": {
@@ -15225,20 +15141,7 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Get Operator Pass state",
-				"description": "Returns the price of one pass in the buyer currency, the most passes one checkout can buy, the withdrawal rule of the buyer country and a signed quote. Signed-in callers also get their holder status with the number of passes they hold, and why they cannot buy passes.",
-				"parameters": [
-					{
-						"name": "country_code",
-						"in": "query",
-						"required": false,
-						"schema": {
-							"description": "Two-letter country code used to pick the price currency. The request GeoIP country is used when omitted.",
-							"type": "string"
-						},
-						"description": "Two-letter country code used to pick the price currency. The request GeoIP country is used when omitted."
-					}
-				]
+				"parameters": [{"name": "country_code", "in": "query", "required": false, "schema": {"type": "string"}}]
 			}
 		},
 		"/operator-pass/visionary/turn-on": {
@@ -15289,8 +15192,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Turn on the Operator Pass that comes with Visionary",
-				"description": "Turns on the Operator Pass that comes with Visionary for the current account under section 13 of the Operator Pass terms. Needs Visionary, the terms box and the age box, and opens when Operator Pass sales open. Adds one pass that cannot be passed on, dated the day the account got Visionary, and issues its certificate page. The Operator badge stays hidden unless show_badge is true, and the account is listed on the Operators' wall only when it asks to be. The account is added to Fluxer Labs with the Operator role unless it left or was removed from Labs before, and is welcomed in #operators when labs_greeting allows. Nothing is charged. Calling it again returns the same pass and certificate.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -15339,9 +15240,7 @@
 						"description": "Internal Server Error - An unexpected error occurred",
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
-				},
-				"summary": "Get Operators' wall",
-				"description": "Lists every Operator on the Operators' wall with the name and avatar the wall shows, the time the listing went up, the time of the first pass, how many passes the Operator holds and the size tier, with the highest tier first and the earliest first pass first within a tier. A listing whose name or avatar staff took off shows the holder's earlier name and avatar, or Operator with the default avatar. Holders who chose not to be listed and paused or removed passes are left out. The response is cached for up to a minute."
+				}
 			}
 		},
 		"/premium/cancel-pending-subscription-change": {
@@ -15881,8 +15780,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Get self-serve refund eligibility",
-				"description": "Returns whether the authenticated user can self-serve refund their recent purchases, including the refund window and cooldown timestamps. The amount covers every payment made in the last 3 days.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -15934,8 +15831,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Refund recent purchases",
-				"description": "Refunds every payment the authenticated user made in the last 3 days, when the most recent one is within that window and the user is not in a 30-day cooldown. A Plutonium upgrade paid shortly after the first payment is refunded together with it. If a refunded payment was tied to a subscription, the subscription is cancelled immediately. A Google Play purchase is refunded on its own. Fluxer issues a credit note for each refunded payment.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -16059,8 +15954,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Get in-app purchase context",
-				"description": "Returns the account token and the App Store and Google Play products the mobile apps may sell, plus the reason a new subscription is blocked, if any.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -16112,8 +16005,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Claim App Store transaction",
-				"description": "Verifies a StoreKit 2 signed transaction, links the purchase to the authenticated account and applies it. Calling it again for the same purchase returns the same result. Finish the transaction after a 200 or a 400 or 403 error. Leave it unfinished after a 429, a 5xx or a network failure.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -16169,8 +16060,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Claim Google Play purchase",
-				"description": "Verifies a Google Play purchase token, links the purchase to the authenticated account, acknowledges it and applies it. Calling it again for the same purchase returns the same result.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -16226,8 +16115,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "List in-app purchases",
-				"description": "Returns the App Store and Google Play purchases linked to the authenticated account.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -16276,16 +16163,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Release in-app subscription",
-				"description": "Unlinks an App Store or Google Play subscription from the authenticated account so another account can claim it. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "purchase_id",
 						"in": "path",
 						"required": true,
-						"schema": {"description": "The ID of the store purchase", "$ref": "#/components/schemas/SnowflakeType"},
-						"description": "The ID of the store purchase"
+						"schema": {"$ref": "#/components/schemas/SnowflakeType"}
 					}
 				],
 				"requestBody": {
@@ -16392,8 +16276,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Rejoin visionary guild",
-				"description": "Adds the authenticated user back to the visionary community guild after premium re-subscription.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -16447,8 +16329,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "List Plutonium purchases open for withdrawal",
-				"description": "Lists the Plutonium subscriptions and gifts paid through Stripe that the authenticated user can withdraw from right now, with the amount a withdrawal refunds and when the withdrawal period ends. Consumers in the EU, the EEA and the UK get 14 days from the first payment of a subscription, a plan switch or a renewal at a new price. In the EU and the EEA the period is extended past weekends and Swedish public holidays, and in the UK it ends at midnight UK time. A purchase made with the immediate-start consent (checkout metadata withdrawal_pro_rata) refunds the payments less the share for the days of Plutonium used. An EU or EEA subscription bought without that consent also gets a new period on each renewal and a full refund, and a UK purchase without it is refunded in full. Brazilian consumers get 7 days from the first payment of a subscription or a plan switch, not from a renewal, ending at 23:59 UTC-5, with a full refund. A business purchase is not listed, and in Brazil only one made with a CNPJ.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -16500,21 +16380,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Withdraw from a Plutonium purchase",
-				"description": "Withdraws from a Plutonium subscription or gift paid through Stripe while its withdrawal period lasts, as the withdrawals list describes. Refunds the payments made since the withdrawal period started to the original payment method: less the share for the days of Plutonium used for a purchase made with the immediate-start consent (the amount quoted at quoted_at when it is at most one day old), and in full otherwise, including every Brazilian withdrawal. Ends a subscription immediately and emails a receipt with the time the withdrawal was received. The 3-day self-serve refund window and its 30-day cooldown do not apply. Fluxer issues a credit note for each refunded payment.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "purchase_id",
 						"in": "path",
 						"required": true,
-						"schema": {
-							"type": "string",
-							"maxLength": 255,
-							"pattern": "^(sub|cs)_[A-Za-z0-9_]+$",
-							"description": "The id of a purchase from the withdrawals list of the premium state"
-						},
-						"description": "The id of a purchase from the withdrawals list of the premium state"
+						"schema": {"type": "string", "maxLength": 255, "pattern": "^(sub|cs)_[A-Za-z0-9_]+$"}
 					}
 				],
 				"requestBody": {
@@ -18983,8 +18855,6 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "List billing documents",
-				"description": "Lists the invoices, receipts, credit notes and refund notes Fluxer issued to the current account, newest first. Each one can be downloaded as the PDF that was issued.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -18992,25 +18862,16 @@
 						"in": "query",
 						"required": false,
 						"schema": {
-							"description": "Only documents issued before this time",
 							"type": "string",
 							"format": "date-time",
 							"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-						},
-						"description": "Only documents issued before this time"
+						}
 					},
 					{
 						"name": "limit",
 						"in": "query",
 						"required": false,
-						"schema": {
-							"default": 50,
-							"description": "How many documents to return",
-							"type": "integer",
-							"minimum": 1,
-							"maximum": 100
-						},
-						"description": "How many documents to return"
+						"schema": {"default": 50, "type": "integer", "minimum": 1, "maximum": 100}
 					}
 				]
 			}
@@ -19063,16 +18924,13 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"summary": "Download a billing document",
-				"description": "Returns the stored PDF of one billing document issued to the current account, byte for byte as it was issued. A document of another account returns 404.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "document_id",
 						"in": "path",
 						"required": true,
-						"schema": {"description": "The document ID", "$ref": "#/components/schemas/SnowflakeType"},
-						"description": "The document ID"
+						"schema": {"$ref": "#/components/schemas/SnowflakeType"}
 					}
 				]
 			}
@@ -29820,7 +29678,7 @@
 						"description": "The sequence number for lifetime premium subscribers"
 					},
 					"premium_grace_ends_at": {
-						"description": "ISO8601 timestamp at which grace access ends after premium_until passes: after a failed renewal payment (7 days from the renewal for monthly plans, 14 for yearly), after a subscription ends (3 days), or during an App Store or Google Play grace period. Perks stay active and the original premium_since is kept on resubscribe until this timestamp passes. Null when no grace is recorded, in which case access lasts 3 days after premium_until.",
+						"description": "ISO8601 timestamp at which grace access ends after premium_until passes: after a failed renewal payment (7 days from the renewal for monthly plans, 14 for yearly), after a subscription ends (3 days), or during an app store grace period. Perks stay active and the original premium_since is kept on resubscribe until this timestamp passes. Null when no grace is recorded, in which case access lasts 3 days after premium_until.",
 						"type": ["string", "null"]
 					},
 					"premium_discriminator": {
@@ -29939,6 +29797,11 @@
 					"privacy_agreed_at": {
 						"description": "ISO8601 timestamp of when the user was last shown the current privacy policy. People are informed of it, they do not agree to it",
 						"type": ["string", "null"]
+					},
+					"extensions": {
+						"type": "object",
+						"propertyNames": {"type": "string"},
+						"additionalProperties": {"type": "object", "propertyNames": {"type": "string"}, "additionalProperties": {}}
 					},
 					"claimed": {
 						"description": "Whether the account can be signed in to again from another device: an email on instances that sign in with an email, a password otherwise",
@@ -33230,12 +33093,7 @@
 				"additionalProperties": false
 			},
 			"ChannelListResponse": {"type": "array", "items": {"$ref": "#/components/schemas/ChannelResponse"}},
-			"BillingDocumentFileResponse": {
-				"type": "string",
-				"format": "binary",
-				"contentEncoding": "binary",
-				"description": "The stored PDF of the document, byte for byte as issued"
-			},
+			"BillingDocumentFileResponse": {"type": "string", "format": "binary", "contentEncoding": "binary"},
 			"BillingDocumentListResponse": {
 				"type": "array",
 				"items": {"$ref": "#/components/schemas/BillingDocumentResponse"}
@@ -33506,7 +33364,7 @@
 						"description": "The sequence number for lifetime premium subscribers"
 					},
 					"premium_grace_ends_at": {
-						"description": "ISO8601 timestamp at which grace access ends after premium_until passes: after a failed renewal payment (7 days from the renewal for monthly plans, 14 for yearly), after a subscription ends (3 days), or during an App Store or Google Play grace period. Perks stay active and the original premium_since is kept on resubscribe until this timestamp passes. Null when no grace is recorded, in which case access lasts 3 days after premium_until.",
+						"description": "ISO8601 timestamp at which grace access ends after premium_until passes: after a failed renewal payment (7 days from the renewal for monthly plans, 14 for yearly), after a subscription ends (3 days), or during an app store grace period. Perks stay active and the original premium_since is kept on resubscribe until this timestamp passes. Null when no grace is recorded, in which case access lasts 3 days after premium_until.",
 						"type": ["string", "null"]
 					},
 					"premium_discriminator": {
@@ -33625,6 +33483,11 @@
 					"privacy_agreed_at": {
 						"description": "ISO8601 timestamp of when the user was last shown the current privacy policy. People are informed of it, they do not agree to it",
 						"type": ["string", "null"]
+					},
+					"extensions": {
+						"type": "object",
+						"propertyNames": {"type": "string"},
+						"additionalProperties": {"type": "object", "propertyNames": {"type": "string"}, "additionalProperties": {}}
 					},
 					"claimed": {
 						"description": "Whether the account can be signed in to again from another device: an email on instances that sign in with an email, a password otherwise",
@@ -34573,25 +34436,15 @@
 					"charge_id": {"type": ["string", "null"]},
 					"refund_id": {"type": ["string", "null"]},
 					"refunded_amount_cents": {
-						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}],
-						"description": "Amount actually refunded so far across every refunded payment, in the currency minor unit; 0 until the provider confirms success, null when the store does not report it"
+						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
 					},
 					"invoice_amount_paid_cents": {
 						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
 					},
 					"currency": {"type": ["string", "null"]},
-					"subscription_id": {
-						"description": "Subscription that was cancelled along with the refund, when applicable",
-						"type": ["string", "null"]
-					},
-					"status": {
-						"description": "Provider status of the refund (e.g. pending, succeeded, failed); money only moved once succeeded",
-						"type": ["string", "null"]
-					},
-					"provider": {
-						"description": "Who took the payment that was refunded",
-						"$ref": "#/components/schemas/SelfServeRefundProvider"
-					}
+					"subscription_id": {"type": ["string", "null"]},
+					"status": {"type": ["string", "null"]},
+					"provider": {"$ref": "#/components/schemas/SelfServeRefundProvider"}
 				},
 				"required": [
 					"invoice_id",
@@ -34623,162 +34476,61 @@
 			"ClaimGooglePlayPurchaseRequest": {
 				"type": "object",
 				"properties": {
-					"purchase_token": {"description": "Purchase token from Google Play Billing", "type": "string"},
-					"product_id": {"description": "Google Play product identifier of the purchase", "type": "string"},
-					"package_name": {
-						"description": "Package name of the app that made the purchase. Must be one of the accepted package names",
-						"type": "string"
-					},
-					"gift_links": {
-						"description": "Whether the client can send gifts through gift links. When true, a gift this claim creates starts held. When false or omitted, it gets a code anyone can redeem.",
-						"type": "boolean"
-					}
+					"purchase_token": {"type": "string"},
+					"product_id": {"type": "string"},
+					"package_name": {"type": "string"},
+					"gift_links": {"type": "boolean"}
 				},
 				"required": ["purchase_token", "product_id"]
 			},
 			"StorePurchaseClaimResponse": {
 				"type": "object",
 				"properties": {
-					"purchase": {
-						"properties": {
-							"id": {
-								"description": "The unique identifier (snowflake) for this store purchase",
-								"$ref": "#/components/schemas/SnowflakeStringType"
-							},
-							"provider": {
-								"description": "Store the purchase was made in",
-								"$ref": "#/components/schemas/StoreProvider"
-							},
-							"kind": {
-								"description": "Whether the purchase is a subscription or a gift",
-								"$ref": "#/components/schemas/StorePurchaseKind"
-							},
-							"slot": {"description": "Fluxer product the purchase is for", "$ref": "#/components/schemas/StoreSlot"},
-							"product_id": {"type": "string", "description": "Store product identifier"},
-							"environment": {
-								"description": "Whether the purchase was a real purchase or a test purchase",
-								"$ref": "#/components/schemas/StoreEnvironment"
-							},
-							"state": {
-								"description": "Current state of the purchase",
-								"$ref": "#/components/schemas/StorePurchaseState"
-							},
-							"entitled": {"type": "boolean", "description": "Whether the purchase currently grants Plutonium"},
-							"expires_at": {
-								"anyOf": [
-									{
-										"type": "string",
-										"format": "date-time",
-										"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-									},
-									{"type": "null"}
-								],
-								"description": "When the paid period ends, null for gifts"
-							},
-							"entitled_until": {
-								"anyOf": [
-									{
-										"type": "string",
-										"format": "date-time",
-										"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-									},
-									{"type": "null"}
-								],
-								"description": "When access from this purchase ends, including any grace period, null when not entitled"
-							},
-							"will_renew": {
-								"description": "Whether the subscription renews automatically, null for gifts",
-								"type": ["boolean", "null"]
-							},
-							"gift_code": {
-								"description": "Gift code minted by a gift purchase, null otherwise",
-								"type": ["string", "null"]
-							},
-							"created_at": {
-								"type": "string",
-								"format": "date-time",
-								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-								"description": "When Fluxer first saw the purchase"
-							}
-						},
-						"description": "The claimed purchase",
-						"$ref": "#/components/schemas/StorePurchaseResponse"
-					},
-					"gift_code": {
-						"description": "Gift code minted by a gift purchase, null otherwise",
-						"type": ["string", "null"]
-					}
+					"purchase": {"$ref": "#/components/schemas/StorePurchaseResponse"},
+					"gift_code": {"type": ["string", "null"]}
 				},
 				"required": ["purchase", "gift_code"],
 				"additionalProperties": false
 			},
 			"ClaimAppStoreTransactionRequest": {
 				"type": "object",
-				"properties": {
-					"signed_transaction": {
-						"description": "JWS signed transaction from StoreKit 2 (Transaction.jwsRepresentation)",
-						"type": "string"
-					},
-					"gift_links": {
-						"description": "Whether the client can send gifts through gift links. When true, a gift this claim creates starts held. When false or omitted, it gets a code anyone can redeem.",
-						"type": "boolean"
-					}
-				},
+				"properties": {"signed_transaction": {"type": "string"}, "gift_links": {"type": "boolean"}},
 				"required": ["signed_transaction"]
 			},
 			"StoreBillingContextResponse": {
 				"type": "object",
 				"properties": {
-					"app_account_token": {
-						"type": "string",
-						"description": "Lowercase UUID for this account. Pass it as appAccountToken on App Store purchases and as obfuscatedAccountId on Google Play purchases"
-					},
+					"app_account_token": {"type": "string"},
 					"app_store": {
 						"type": "object",
 						"properties": {
-							"enabled": {"type": "boolean", "description": "Whether App Store purchases are accepted"},
-							"bundle_ids": {
-								"type": "array",
-								"items": {"type": "string"},
-								"description": "App bundle identifiers whose purchases are accepted"
-							},
+							"enabled": {"type": "boolean"},
+							"bundle_ids": {"type": "array", "items": {"type": "string"}},
 							"products": {
 								"type": "array",
-								"items": {"$ref": "#/components/schemas/StoreBillingAppStoreProductResponse"},
-								"description": "App Store products on sale"
+								"items": {"$ref": "#/components/schemas/StoreBillingAppStoreProductResponse"}
 							}
 						},
 						"required": ["enabled", "bundle_ids", "products"],
-						"additionalProperties": false,
-						"description": "App Store purchase settings"
+						"additionalProperties": false
 					},
 					"google_play": {
 						"type": "object",
 						"properties": {
-							"enabled": {"type": "boolean", "description": "Whether Google Play purchases are accepted"},
-							"package_names": {
-								"type": "array",
-								"items": {"type": "string"},
-								"description": "App package names whose purchases are accepted"
-							},
+							"enabled": {"type": "boolean"},
+							"package_names": {"type": "array", "items": {"type": "string"}},
 							"products": {
 								"type": "array",
-								"items": {"$ref": "#/components/schemas/StoreBillingGooglePlayProductResponse"},
-								"description": "Google Play products on sale"
+								"items": {"$ref": "#/components/schemas/StoreBillingGooglePlayProductResponse"}
 							}
 						},
 						"required": ["enabled", "package_names", "products"],
-						"additionalProperties": false,
-						"description": "Google Play purchase settings"
+						"additionalProperties": false
 					},
 					"purchase_blocked_reason": {
-						"anyOf": [{"$ref": "#/components/schemas/StorePurchaseBlockedReason"}, {"type": "null"}],
-						"description": "Why this account cannot buy a subscription right now, null when it can"
+						"anyOf": [{"$ref": "#/components/schemas/StorePurchaseBlockedReason"}, {"type": "null"}]
 					},
-					"blocking_provider": {
-						"anyOf": [{"$ref": "#/components/schemas/StoreBlockingProvider"}, {"type": "null"}],
-						"description": "Provider of the active subscription that blocks a new one, null when nothing blocks"
-					}
+					"blocking_provider": {"anyOf": [{"$ref": "#/components/schemas/StoreBlockingProvider"}, {"type": "null"}]}
 				},
 				"required": ["app_account_token", "app_store", "google_play", "purchase_blocked_reason", "blocking_provider"],
 				"additionalProperties": false
@@ -34943,11 +34695,7 @@
 							"subscription": {
 								"anyOf": [{"$ref": "#/components/schemas/PremiumBillingSubscriptionResponse"}, {"type": "null"}]
 							},
-							"documents": {
-								"type": "array",
-								"items": {"$ref": "#/components/schemas/BillingDocumentResponse"},
-								"description": "Invoices, receipts, credit notes and refund notes Fluxer issued to the account, newest first"
-							},
+							"documents": {"type": "array", "items": {"$ref": "#/components/schemas/BillingDocumentResponse"}},
 							"payment_methods": {
 								"type": "array",
 								"items": {"$ref": "#/components/schemas/PremiumBillingPaymentMethodResponse"}
@@ -34967,13 +34715,15 @@
 						"additionalProperties": false
 					},
 					"pricing": {"$ref": "#/components/schemas/PremiumPricingState"},
-					"store": {
-						"description": "Active App Store or Google Play subscription, null when no store subscription is active",
-						"anyOf": [{"$ref": "#/components/schemas/PremiumStoreSubscriptionState"}, {"type": "null"}]
-					},
+					"store": {"anyOf": [{"$ref": "#/components/schemas/PremiumStoreSubscriptionState"}, {"type": "null"}]},
 					"subscription_provider": {
 						"anyOf": [{"$ref": "#/components/schemas/PremiumSubscriptionProvider"}, {"type": "null"}],
 						"description": "Billing platform that owns the current recurring subscription, null for gift, lifetime or no subscription. When a Stripe and a store subscription are both active, the one paid through later"
+					},
+					"extensions": {
+						"type": "object",
+						"propertyNames": {"type": "string"},
+						"additionalProperties": {"type": "object", "propertyNames": {"type": "string"}, "additionalProperties": {}}
 					}
 				},
 				"required": ["actual", "effective", "billing", "pricing", "subscription_provider"],
@@ -34982,40 +34732,18 @@
 			"SelfServeRefundEligibilityResponse": {
 				"type": "object",
 				"properties": {
-					"eligible": {
-						"type": "boolean",
-						"description": "Whether the authenticated user can self-serve refund their recent purchases right now"
-					},
-					"reason": {
-						"anyOf": [{"$ref": "#/components/schemas/SelfServeRefundIneligibilityReason"}, {"type": "null"}],
-						"description": "Why the user is not eligible, when eligible is false"
-					},
-					"invoice_id": {
-						"description": "Latest paid invoice considered for refund eligibility",
-						"type": ["string", "null"]
-					},
+					"eligible": {"type": "boolean"},
+					"reason": {"anyOf": [{"$ref": "#/components/schemas/SelfServeRefundIneligibilityReason"}, {"type": "null"}]},
+					"invoice_id": {"type": ["string", "null"]},
 					"invoice_amount_paid_cents": {
-						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}],
-						"description": "Amount a self-serve refund would return in the currency minor unit: every payment made in the last 3 days when they share a currency, otherwise the latest one"
+						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
 					},
-					"currency": {"description": "Currency of the latest paid invoice", "type": ["string", "null"]},
-					"paid_at": {"description": "ISO timestamp the latest invoice was paid", "type": ["string", "null"]},
-					"refund_window_expires_at": {
-						"description": "ISO timestamp after which the 3-day refund window closes",
-						"type": ["string", "null"]
-					},
-					"cooldown_expires_at": {
-						"description": "ISO timestamp the 30-day cooldown ends, if currently active",
-						"type": ["string", "null"]
-					},
-					"cancels_subscription": {
-						"type": "boolean",
-						"description": "Whether issuing the refund will also cancel the active subscription"
-					},
-					"provider": {
-						"anyOf": [{"$ref": "#/components/schemas/SelfServeRefundProvider"}, {"type": "null"}],
-						"description": "Who took the payment for the purchase considered for refund"
-					}
+					"currency": {"type": ["string", "null"]},
+					"paid_at": {"type": ["string", "null"]},
+					"refund_window_expires_at": {"type": ["string", "null"]},
+					"cooldown_expires_at": {"type": ["string", "null"]},
+					"cancels_subscription": {"type": "boolean"},
+					"provider": {"anyOf": [{"$ref": "#/components/schemas/SelfServeRefundProvider"}, {"type": "null"}]}
 				},
 				"required": [
 					"eligible",
@@ -35156,17 +34884,8 @@
 			"OperatorPassWallResponse": {
 				"type": "object",
 				"properties": {
-					"version": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "The wall version, it rises with every published change"
-					},
-					"operators": {
-						"type": "array",
-						"items": {"$ref": "#/components/schemas/OperatorPassWallOperatorResponse"},
-						"description": "Every Operator on the wall in display order: the highest tier first, then by when the Operator got their first pass, with business listings last in order of their first pass"
-					}
+					"version": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+					"operators": {"type": "array", "items": {"$ref": "#/components/schemas/OperatorPassWallOperatorResponse"}}
 				},
 				"required": ["version", "operators"],
 				"additionalProperties": false
@@ -35175,12 +34894,8 @@
 				"type": "object",
 				"properties": {
 					"certificate_name": {"$ref": "#/components/schemas/OperatorPassCertificateNameType"},
-					"show_badge": {
-						"type": "boolean",
-						"description": "Whether to show the Operator badge on the profile. Ignored when the account already has the badge"
-					},
+					"show_badge": {"type": "boolean"},
 					"wall": {
-						"description": "The choice for the Operators' wall. Ignored when the account already made a choice, and treated as not listed when left out",
 						"oneOf": [
 							{
 								"type": "object",
@@ -35197,33 +34912,12 @@
 							}
 						]
 					},
-					"labs_greeting": {
-						"description": "Whether the system user welcomes the account by name in #operators in Fluxer Labs once the pass is on. Left out, the choice the account made before stays, and a new account is welcomed",
-						"type": "boolean"
-					},
-					"terms_accepted": {
-						"type": "boolean",
-						"description": "Whether the account ticked the box that accepts the Operator Pass terms. Must be true"
-					},
-					"age_confirmed": {
-						"type": "boolean",
-						"description": "Whether the account ticked \"I'm 18 or older, or have a parent's or guardian's permission.\" Must be true"
-					},
-					"terms_version": {
-						"type": "string",
-						"maxLength": 64,
-						"description": "The version of the Operator Pass terms the account was shown"
-					},
-					"box_text_version": {
-						"type": "string",
-						"maxLength": 64,
-						"description": "The version of the terms box text the account was shown"
-					},
-					"consent_locale": {
-						"description": "Locale the client used to show the box text. The activation records the box text in this locale",
-						"type": "string",
-						"maxLength": 16
-					}
+					"labs_greeting": {"type": "boolean"},
+					"terms_accepted": {"type": "boolean"},
+					"age_confirmed": {"type": "boolean"},
+					"terms_version": {"type": "string", "maxLength": 64},
+					"box_text_version": {"type": "string", "maxLength": 64},
+					"consent_locale": {"type": "string", "maxLength": 16}
 				},
 				"required": [
 					"certificate_name",
@@ -35237,46 +34931,14 @@
 			"OperatorPassPassesResponse": {
 				"type": "object",
 				"properties": {
-					"count": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "How many passes the account holds now"
-					},
-					"recognition_count": {
-						"description": "The public count of valid held passes and purchases passed on. It is zero without active benefits.",
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 9007199254740991
-					},
-					"passes": {
-						"type": "array",
-						"items": {"$ref": "#/components/schemas/OperatorPassUnitResponse"},
-						"description": "Passes the account holds, oldest first"
-					},
-					"incoming_offers": {
-						"type": "array",
-						"items": {"$ref": "#/components/schemas/OperatorPassOfferResponse"},
-						"description": "Open offers to the account"
-					},
-					"outgoing_offers": {
-						"type": "array",
-						"items": {"$ref": "#/components/schemas/OperatorPassOfferResponse"},
-						"description": "Open offers the account made"
-					},
-					"passed_on": {
-						"description": "Completed offers the account made, the passes it passed on, oldest first",
-						"type": "array",
-						"items": {"$ref": "#/components/schemas/OperatorPassOfferResponse"}
-					},
-					"visionary": {
-						"description": "The Operator Pass that comes with Visionary. Left out when the account never had Visionary",
-						"$ref": "#/components/schemas/OperatorPassVisionaryResponse"
-					},
-					"labs": {
-						"description": "The place in Fluxer Labs that comes with the pass",
-						"$ref": "#/components/schemas/OperatorPassLabsResponse"
-					}
+					"count": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+					"recognition_count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+					"passes": {"type": "array", "items": {"$ref": "#/components/schemas/OperatorPassUnitResponse"}},
+					"incoming_offers": {"type": "array", "items": {"$ref": "#/components/schemas/OperatorPassOfferResponse"}},
+					"outgoing_offers": {"type": "array", "items": {"$ref": "#/components/schemas/OperatorPassOfferResponse"}},
+					"passed_on": {"type": "array", "items": {"$ref": "#/components/schemas/OperatorPassOfferResponse"}},
+					"visionary": {"$ref": "#/components/schemas/OperatorPassVisionaryResponse"},
+					"labs": {"$ref": "#/components/schemas/OperatorPassLabsResponse"}
 				},
 				"required": ["count", "passes", "incoming_offers", "outgoing_offers", "labs"],
 				"additionalProperties": false
@@ -35288,35 +34950,20 @@
 					"now": {
 						"type": "string",
 						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "The server time the state was computed at"
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 					},
 					"currency": {"$ref": "#/components/schemas/OperatorPassCurrencySchema"},
-					"price_minor": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Price of one pass in minor units"
-					},
-					"max_quantity": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Most passes one checkout can buy, FLUXER_OPERATOR_PASS_MAX_QUANTITY, 25 by default"
-					},
+					"price_minor": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+					"max_quantity": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
 					"withdrawal_rule": {
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassWithdrawalRuleResponse"}, {"type": "null"}],
-						"description": "A country rule that keeps the right of withdrawal after delivery, null when the right ends once the certificate is delivered"
+						"anyOf": [{"$ref": "#/components/schemas/OperatorPassWithdrawalRuleResponse"}, {"type": "null"}]
 					},
-					"quote": {"type": "string", "description": "Signed price quote to send back with checkout"},
-					"holder": {
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassHolderResponse"}, {"type": "null"}],
-						"description": "The passes held by the current account, null otherwise"
-					},
+					"quote": {"type": "string"},
+					"holder": {"anyOf": [{"$ref": "#/components/schemas/OperatorPassHolderResponse"}, {"type": "null"}]},
 					"purchase_blocked_reason": {
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassPurchaseBlockedReasonSchema"}, {"type": "null"}],
-						"description": "Why the current account cannot buy passes, null when it can"
-					}
+						"anyOf": [{"$ref": "#/components/schemas/OperatorPassPurchaseBlockedReasonSchema"}, {"type": "null"}]
+					},
+					"seller_phone": {"type": ["string", "null"]}
 				},
 				"required": [
 					"phase",
@@ -35334,42 +34981,24 @@
 			"OperatorPassLatestReleaseResponse": {
 				"type": "object",
 				"properties": {
-					"release": {
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassReleaseResponse"}, {"type": "null"}],
-						"description": "The latest published list, null before the first one"
-					}
+					"release": {"anyOf": [{"$ref": "#/components/schemas/OperatorPassReleaseResponse"}, {"type": "null"}]}
 				},
 				"required": ["release"],
 				"additionalProperties": false
 			},
 			"OperatorPassWithdrawRequest": {
 				"type": "object",
-				"properties": {
-					"name": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Name of the buyer who withdraws"}
-				},
+				"properties": {"name": {"type": "string", "minLength": 1, "maxLength": 200}},
 				"required": ["name"]
 			},
 			"OperatorPassPurchaseResponse": {
 				"type": "object",
 				"properties": {
-					"id": {"type": "string", "description": "Identifier of the purchase, the Stripe checkout session ID"},
+					"id": {"type": "string"},
 					"status": {"$ref": "#/components/schemas/OperatorPassPurchaseStatusSchema"},
-					"order_number": {
-						"description": "Order number shown on the purchase confirmation and the withdrawal receipt, null when not known",
-						"type": ["string", "null"]
-					},
-					"quantity": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "How many passes the purchase bought"
-					},
-					"amount_minor": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Price paid for the passes in minor units, tax included"
-					},
+					"order_number": {"type": ["string", "null"]},
+					"quantity": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+					"amount_minor": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
 					"currency": {"$ref": "#/components/schemas/OperatorPassCurrencySchema"},
 					"purchased_at": {
 						"anyOf": [
@@ -35379,8 +35008,7 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the payment settled, null while pending"
+						]
 					},
 					"delivered_at": {
 						"anyOf": [
@@ -35390,8 +35018,7 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the certificate was delivered, null while pending"
+						]
 					},
 					"waiver_consent_at": {
 						"anyOf": [
@@ -35401,13 +35028,9 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the buyer ticked the boxes at checkout"
+						]
 					},
-					"withdrawal_country": {
-						"description": "Country whose withdrawal right applies to the purchase, null when the waiver applies",
-						"type": ["string", "null"]
-					},
+					"withdrawal_country": {"type": ["string", "null"]},
 					"withdrawal_ends_at": {
 						"anyOf": [
 							{
@@ -35416,11 +35039,9 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the right of withdrawal ends, null when the purchase has none: a delivered certificate outside a withdrawal_country. Under a country rule this is the end of withdrawal_ends_on in America/Rio_Branco"
+						]
 					},
 					"withdrawal_ends_on": {
-						"description": "The last day the buyer can withdraw, as YYYY-MM-DD in America/Rio_Branco. Show it as is, without converting time zones",
 						"anyOf": [
 							{
 								"type": "string",
@@ -35430,10 +35051,7 @@
 							{"type": "null"}
 						]
 					},
-					"certificate_available": {
-						"type": "boolean",
-						"description": "Whether the purchase has at least one certificate page that is not cancelled"
-					},
+					"certificate_available": {"type": "boolean"},
 					"withdrawn_at": {
 						"anyOf": [
 							{
@@ -35442,49 +35060,26 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the buyer last withdrew"
+						]
 					},
 					"pages": {
 						"type": "array",
 						"items": {
 							"type": "object",
 							"properties": {
-								"pass_id": {"type": "string", "description": "ID of the pass the page belongs to"},
-								"name": {
-									"type": "string",
-									"description": "The name on the newest copy of this page, which is the name chosen at checkout unless the page was issued again with a new name"
-								},
-								"certificate_url": {
-									"description": "The private link of this page on the marketing site, which shows the page and opens its PDF. Null when the page has no link",
-									"type": ["string", "null"]
-								}
+								"pass_id": {"type": "string"},
+								"name": {"type": "string"},
+								"certificate_url": {"type": ["string", "null"]}
 							},
 							"required": ["pass_id", "name", "certificate_url"],
 							"additionalProperties": false
-						},
-						"description": "Certificate pages of the purchase that are not cancelled, in page order. Empty before delivery"
+						}
 					},
-					"can_withdraw": {
-						"type": "boolean",
-						"description": "Whether the withdraw button for the purchase is available now, before delivery or while a country rule keeps the right of withdrawal"
-					},
-					"refundable_minor": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "What withdrawing from the whole purchase now refunds, in minor units, tax included. It leaves out passes already refunded or withdrawn, and is 0 when can_withdraw is false"
-					},
-					"certificate_emailed": {
-						"type": "boolean",
-						"description": "Whether the email with the certificate attached was sent"
-					},
+					"can_withdraw": {"type": "boolean"},
+					"refundable_minor": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+					"certificate_emailed": {"type": "boolean"},
 					"refusal_reason": {
-						"anyOf": [
-							{"type": "string", "enum": ["removed", "names_missing", "email_undeliverable"]},
-							{"type": "null"}
-						],
-						"description": "Why the purchase was refunded before delivery, null when it was not refused. Only names_missing also sends the buyer an email that explains the refusal"
+						"anyOf": [{"type": "string", "enum": ["removed", "names_missing", "email_undeliverable"]}, {"type": "null"}]
 					}
 				},
 				"required": [
@@ -35516,43 +35111,24 @@
 			"OperatorPassOfferCreateRequest": {
 				"type": "object",
 				"properties": {
-					"recipient_id": {
-						"description": "ID of the user to pass the pass on to. Send this or username and discriminator",
-						"$ref": "#/components/schemas/SnowflakeType"
-					},
-					"username": {
-						"description": "Username of the user to pass the pass on to, as in a friend request by tag. Send it with discriminator",
-						"$ref": "#/components/schemas/UsernameType"
-					},
-					"discriminator": {
-						"description": "Discriminator tag of that user",
-						"$ref": "#/components/schemas/DiscriminatorType"
-					},
-					"confirm_last_pass": {
-						"description": "Must be true when this is the last pass on the account, because passing it on removes the badge, the wall listing and #operators from the account",
-						"type": "boolean"
-					}
+					"recipient_id": {"$ref": "#/components/schemas/SnowflakeType"},
+					"username": {"$ref": "#/components/schemas/UsernameType"},
+					"discriminator": {"$ref": "#/components/schemas/DiscriminatorType"},
+					"confirm_last_pass": {"type": "boolean"}
 				}
 			},
 			"OperatorPassOfferResponse": {
 				"type": "object",
 				"properties": {
-					"id": {"type": "string", "description": "ID of the offer"},
-					"pass_id": {"type": "string", "description": "ID of the pass on offer"},
+					"id": {"type": "string"},
+					"pass_id": {"type": "string"},
 					"status": {"$ref": "#/components/schemas/OperatorPassOfferStatusSchema"},
-					"sender": {
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassOfferUserResponse"}, {"type": "null"}],
-						"description": "Who passes the pass on, null when the account is gone"
-					},
-					"recipient": {
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassOfferUserResponse"}, {"type": "null"}],
-						"description": "Who gets the pass, null when the account is gone"
-					},
+					"sender": {"anyOf": [{"$ref": "#/components/schemas/OperatorPassOfferUserResponse"}, {"type": "null"}]},
+					"recipient": {"anyOf": [{"$ref": "#/components/schemas/OperatorPassOfferUserResponse"}, {"type": "null"}]},
 					"created_at": {
 						"type": "string",
 						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "When the sender made the offer"
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 					},
 					"accepted_at": {
 						"anyOf": [
@@ -35562,8 +35138,7 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the recipient accepted"
+						]
 					},
 					"ended_at": {
 						"anyOf": [
@@ -35573,8 +35148,7 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the offer completed or ended"
+						]
 					}
 				},
 				"required": ["id", "pass_id", "status", "sender", "recipient", "created_at", "accepted_at", "ended_at"],
@@ -35582,87 +35156,45 @@
 			},
 			"OperatorPassCertificateLinkResponse": {
 				"type": "object",
-				"properties": {
-					"certificate_url": {"type": "string", "description": "The new private link of the certificate page"}
-				},
+				"properties": {"certificate_url": {"type": "string"}},
 				"required": ["certificate_url"],
 				"additionalProperties": false
 			},
 			"OperatorPassOfferAcceptRequest": {
 				"type": "object",
 				"properties": {
-					"accept_terms": {
-						"type": "boolean",
-						"description": "Whether the recipient accepted the Operator Pass terms with the box next to Accept. Must be true"
-					},
-					"wall_name": {
-						"description": "Name for the Operators' wall, required unless wall_opt_out is true. Keeps the current name when the account is already listed",
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassWallNameType"}, {"type": "null"}]
-					},
-					"wall_opt_out": {
-						"description": "Whether the recipient chose not to be listed on the Operators' wall",
-						"type": "boolean"
-					},
-					"labs_greeting": {
-						"description": "Whether the system user welcomes the recipient by name in #operators in Fluxer Labs once the pass reaches them. Left out, the choice the account made before stays, and a new account is welcomed",
-						"type": "boolean"
-					}
+					"accept_terms": {"type": "boolean"},
+					"wall_name": {"anyOf": [{"$ref": "#/components/schemas/OperatorPassWallNameType"}, {"type": "null"}]},
+					"wall_opt_out": {"type": "boolean"},
+					"labs_greeting": {"type": "boolean"}
 				},
 				"required": ["accept_terms"]
 			},
 			"OperatorPassListingUpdateRequest": {
 				"type": "object",
 				"properties": {
-					"wall_name": {
-						"description": "The name to list, required unless wall_opt_out is true",
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassWallNameType"}, {"type": "null"}]
-					},
-					"wall_opt_out": {"type": "boolean", "description": "Whether to stay off the Operators' wall"},
-					"wall_quote": {
-						"description": "A short quote for the wall listing, up to 80 characters on one line with no links or contact handles. A character is a grapheme cluster, counted after Unicode NFC normalization. Null or an empty string clears it, and so does leaving the wall with wall_opt_out true. Unchanged when omitted",
-						"anyOf": [{"type": "string", "maxLength": 2048}, {"type": "null"}]
-					},
-					"keep_as_is": {
-						"description": "Whether profile name and avatar changes stay off the wall, unchanged when omitted",
-						"type": "boolean"
-					},
-					"release_list_opt_in": {
-						"description": "Whether to put the wall name in every yearly The Operators of list, unchanged when omitted",
-						"type": "boolean"
-					}
+					"wall_name": {"anyOf": [{"$ref": "#/components/schemas/OperatorPassWallNameType"}, {"type": "null"}]},
+					"wall_opt_out": {"type": "boolean"},
+					"wall_quote": {"anyOf": [{"type": "string", "maxLength": 2048}, {"type": "null"}]},
+					"keep_as_is": {"type": "boolean"},
+					"release_list_opt_in": {"type": "boolean"}
 				},
 				"required": ["wall_opt_out"]
 			},
 			"OperatorPassListingResponse": {
 				"type": "object",
 				"properties": {
-					"wall_name": {
-						"description": "The name the holder chose for the wall, null when not listed",
-						"type": ["string", "null"]
-					},
-					"wall_quote": {
-						"description": "The quote the holder set for their wall listing, null when there is none or the holder is not listed",
-						"type": ["string", "null"]
-					},
-					"wall_opt_out": {"type": "boolean", "description": "Whether the holder chose not to be listed"},
-					"keep_as_is": {"type": "boolean", "description": "Whether profile name and avatar changes stay off the wall"},
-					"release_list_opt_in": {
-						"type": "boolean",
-						"description": "Whether the holder chose to have their wall name in every yearly The Operators of list. Off by default"
-					},
+					"wall_name": {"type": ["string", "null"]},
+					"wall_quote": {"type": ["string", "null"]},
+					"wall_opt_out": {"type": "boolean"},
+					"keep_as_is": {"type": "boolean"},
+					"release_list_opt_in": {"type": "boolean"},
 					"status": {"$ref": "#/components/schemas/OperatorPassListingStatusSchema"},
 					"display_state": {
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassWallDisplayStateSchema"}, {"type": "null"}],
-						"description": "What the wall shows, null when not listed"
+						"anyOf": [{"$ref": "#/components/schemas/OperatorPassWallDisplayStateSchema"}, {"type": "null"}]
 					},
-					"shown_name": {
-						"description": "The name the wall shows right now, null when not listed",
-						"type": ["string", "null"]
-					},
-					"shown_avatar_url": {
-						"anyOf": [{"type": "string", "format": "uri"}, {"type": "null"}],
-						"description": "The avatar the wall shows right now, null for the default avatar"
-					},
+					"shown_name": {"type": ["string", "null"]},
+					"shown_avatar_url": {"anyOf": [{"type": "string", "format": "uri"}, {"type": "null"}]},
 					"listed_at": {
 						"anyOf": [
 							{
@@ -35671,23 +35203,13 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the listing went on the Operators' wall, null unless listed"
+						]
 					},
 					"release_year": {
-						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}],
-						"description": "The year of the latest published The Operators of list the name is in, null when none or after an erasure"
+						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
 					},
-					"has_wall": {
-						"type": "boolean",
-						"description": "Whether the account holds the pass, so it shows on the Operators' wall"
-					},
-					"pass_count": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Public count of valid held passes and purchases passed on, shown to the holder even when hidden publicly"
-					}
+					"has_wall": {"type": "boolean"},
+					"pass_count": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
 				},
 				"required": [
 					"wall_name",
@@ -35709,140 +35231,70 @@
 			"OperatorPassLabsJoinResponse": {
 				"type": "object",
 				"properties": {
-					"status": {
-						"type": "string",
-						"enum": ["joined", "left", "banned", "unavailable"],
-						"description": "joined: the account is in Fluxer Labs with the Operator role. left: the account left Fluxer Labs or was removed from it before, so it is not added again and can join with the invite. banned: the account is banned from Fluxer Labs. unavailable: the account cannot be added right now"
-					},
-					"guild_id": {
-						"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}],
-						"description": "ID of the Fluxer Labs community, null when it is not set up"
-					},
-					"operators_channel_id": {
-						"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}],
-						"description": "ID of the #operators channel in Fluxer Labs, null when it is not set up"
-					}
+					"status": {"type": "string", "enum": ["joined", "left", "banned", "unavailable"]},
+					"guild_id": {"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]},
+					"operators_channel_id": {"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]}
 				},
 				"required": ["status", "guild_id", "operators_channel_id"],
 				"additionalProperties": false
 			},
 			"OperatorPassLabsOperatorsRequest": {
 				"type": "object",
-				"properties": {
-					"show_operators": {
-						"type": "boolean",
-						"description": "Whether the account gets the Fluxer Labs roles that open #operators"
-					}
-				},
+				"properties": {"show_operators": {"type": "boolean"}},
 				"required": ["show_operators"]
 			},
 			"OperatorPassLabsGreetingRequest": {
 				"type": "object",
-				"properties": {
-					"greeting": {
-						"type": "boolean",
-						"description": "Whether the system user welcomes the account by name in #operators in Fluxer Labs when a pass is delivered"
-					}
-				},
+				"properties": {"greeting": {"type": "boolean"}},
 				"required": ["greeting"]
 			},
 			"OperatorPassCheckoutRequest": {
 				"type": "object",
 				"properties": {
-					"quantity": {
-						"default": 1,
-						"description": "How many passes to buy, all of them are delivered to the account of the buyer",
-						"type": "integer",
-						"minimum": 1,
-						"maximum": 100
-					},
-					"country_code": {
-						"description": "Two-letter country code used to pick the price currency. The request GeoIP country is used when omitted.",
-						"type": "string"
-					},
-					"quote": {"description": "Quote from the state response the buyer saw", "type": "string", "maxLength": 2048},
-					"delivery_consent": {
-						"description": "Whether the buyer ticked the box asking for the certificate to be delivered as soon as they pay. Outside a withdrawal_rule country the box also acknowledges that the right of withdrawal ends once the certificate is delivered. Must be true",
-						"type": "boolean"
-					},
+					"quantity": {"default": 1, "type": "integer", "minimum": 1, "maximum": 100},
+					"country_code": {"type": "string"},
+					"quote": {"type": "string", "maxLength": 2048},
+					"delivery_consent": {"type": "boolean"},
 					"certificate_names": {
-						"description": "The names printed on the certificate. Give one name to print it on every page, or one name per pass in page order. Left out or empty, every page gets the account display name, or the username when there is none",
 						"maxItems": 100,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/OperatorPassCertificateNameType"}
 					},
-					"wall_name": {
-						"description": "Name for the Operators' wall, required unless wall_opt_out is true. Keeps the current name when the account is already listed",
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassWallNameType"}, {"type": "null"}]
-					},
-					"wall_opt_out": {
-						"description": "Whether the buyer chose not to be listed on the Operators' wall",
-						"type": "boolean"
-					},
-					"labs_greeting": {
-						"description": "Whether the system user welcomes the buyer by name in #operators in Fluxer Labs once the certificate is delivered. Left out, the choice the account made before stays, and a new account is welcomed",
-						"type": "boolean"
-					},
-					"consent_locale": {
-						"description": "Locale the client used to show the box texts. The purchase records the box text in this locale",
-						"type": "string",
-						"maxLength": 16
-					},
-					"age_confirmed": {
-						"description": "Whether the buyer ticked \"I'm 18 or older, or have a parent's or guardian's permission.\" Must be true for every purchase",
-						"type": "boolean"
-					},
-					"is_business": {
-						"description": "Whether the pass is bought for a business. When true, the payment page requires a billing address for the invoice. When false or omitted, billing address collection is left to Stripe (auto)",
-						"type": "boolean"
-					},
+					"wall_name": {"anyOf": [{"$ref": "#/components/schemas/OperatorPassWallNameType"}, {"type": "null"}]},
+					"wall_opt_out": {"type": "boolean"},
+					"labs_greeting": {"type": "boolean"},
+					"consent_locale": {"type": "string", "maxLength": 16},
+					"age_confirmed": {"type": "boolean"},
+					"is_business": {"type": "boolean"},
 					"cnpj": {"$ref": "#/components/schemas/CnpjSchema"}
 				}
 			},
 			"OperatorPassCheckoutResponse": {
 				"type": "object",
 				"properties": {
-					"url": {"type": "string", "format": "uri", "description": "Stripe checkout URL to redirect the buyer to"},
-					"session_id": {
-						"type": "string",
-						"description": "ID of the Stripe checkout session, to look the purchase up with GET /operator-pass/purchases"
-					},
+					"url": {"type": "string", "format": "uri"},
+					"session_id": {"type": "string"},
 					"expires_at": {
 						"type": "string",
 						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "When the checkout session expires if nobody pays"
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 					}
 				},
 				"required": ["url", "session_id", "expires_at"],
 				"additionalProperties": false
 			},
-			"OperatorPassCertificateFileResponse": {
-				"type": "string",
-				"format": "binary",
-				"contentEncoding": "binary",
-				"description": "The newest stored copy of one Operator certificate page as a PDF"
-			},
+			"OperatorPassCertificateFileResponse": {"type": "string", "format": "binary", "contentEncoding": "binary"},
 			"OperatorPassCertificateResponse": {
 				"type": "object",
 				"properties": {
-					"number": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "The certificate number"
-					},
+					"number": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
 					"status": {"$ref": "#/components/schemas/OperatorPassCertificateStatusSchema"},
-					"name": {
-						"description": "The name on the newest copy of the page, null when the page is cancelled",
-						"type": ["string", "null"]
-					},
+					"name": {"type": ["string", "null"]},
 					"source": {"$ref": "#/components/schemas/OperatorPassCertificateSourceSchema"},
 					"paid_at": {
 						"type": "string",
 						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "When the pass was paid for, or the date the account got Visionary for a Visionary page"
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 					},
 					"issued_at": {
 						"anyOf": [
@@ -35852,8 +35304,7 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the newest copy of the page, which carries this link, was issued, null when the page is cancelled"
+						]
 					}
 				},
 				"required": ["number", "status", "name", "source", "paid_at", "issued_at"],
@@ -37849,8 +37300,7 @@
 						"type": "string",
 						"maxLength": 254,
 						"format": "email",
-						"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-						"description": "Email address to send the magic link to"
+						"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
 					}
 				},
 				"required": ["email"]
@@ -37859,44 +37309,26 @@
 				"type": "object",
 				"properties": {
 					"email": {
-						"description": "Donor email address. Required for a recurring donation. A one-time donation ignores it and Stripe Checkout asks for the email.",
 						"type": "string",
 						"maxLength": 254,
 						"format": "email",
 						"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
 					},
-					"amount_cents": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Donation amount in minor units for the selected currency"
-					},
-					"currency": {"description": "Currency for the donation", "$ref": "#/components/schemas/DonationCurrency"},
-					"interval": {
-						"anyOf": [{"type": "string", "enum": ["month", "year"]}, {"type": "null"}],
-						"description": "Billing interval (null for one-time donation)"
-					}
+					"amount_cents": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+					"currency": {"$ref": "#/components/schemas/DonationCurrency"},
+					"interval": {"anyOf": [{"type": "string", "enum": ["month", "year"]}, {"type": "null"}]}
 				},
 				"required": ["amount_cents", "currency", "interval"]
 			},
 			"DonationCheckoutResponse": {
 				"type": "object",
-				"properties": {
-					"url": {"type": "string", "format": "uri", "description": "Stripe checkout URL to redirect the user to"}
-				},
+				"properties": {"url": {"type": "string", "format": "uri"}},
 				"required": ["url"],
 				"additionalProperties": false
 			},
 			"DonationCancelRequest": {
 				"type": "object",
-				"properties": {
-					"token": {
-						"type": "string",
-						"minLength": 1,
-						"maxLength": 512,
-						"description": "Signed cancel link token from a recurring donation receipt"
-					}
-				},
+				"properties": {"token": {"type": "string", "minLength": 1, "maxLength": 512}},
 				"required": ["token"]
 			},
 			"DiscoveryChannelPreviewResponse": {
@@ -41053,9 +40485,33 @@
 					"standalone_forwarding": {
 						"type": "boolean",
 						"description": "Whether installed desktop web apps forward to the new domain after moving their session"
+					},
+					"moved_web_origins": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"source": {"type": "string", "description": "An old web app origin"},
+								"target": {"type": "string", "description": "The new web app origin that replaces it"}
+							},
+							"required": ["source", "target"],
+							"additionalProperties": false
+						},
+						"description": "Old web app origins and the new origins they moved to, from FLUXER_LEGACY_WEB_ORIGINS"
+					},
+					"passkey_migration_rp_id": {
+						"type": "string",
+						"description": "The passkey relying party ID of the new origins, from FLUXER_PASSKEY_MIGRATION_RP_ID"
 					}
 				},
-				"required": ["enabled", "anonymous_rollout_basis_points", "rollout_salt", "standalone_forwarding"],
+				"required": [
+					"enabled",
+					"anonymous_rollout_basis_points",
+					"rollout_salt",
+					"standalone_forwarding",
+					"moved_web_origins",
+					"passkey_migration_rp_id"
+				],
 				"additionalProperties": false
 			},
 			"InstanceNoticeSchema": {
@@ -45908,19 +45364,12 @@
 				"type": "string"
 			},
 			"OperatorPassCertificateSourceSchema": {
-				"description": "How the pass on an Operator certificate page was obtained",
 				"x-enumNames": ["PURCHASE", "VISIONARY"],
-				"x-enumDescriptions": ["The pass was bought", "The pass came with Visionary"],
 				"enum": ["purchase", "visionary"],
 				"type": "string"
 			},
 			"OperatorPassCertificateStatusSchema": {
-				"description": "Status of an Operator certificate page",
 				"x-enumNames": ["VALID", "CANCELLED"],
-				"x-enumDescriptions": [
-					"The page is a valid Operator certificate",
-					"The page was cancelled and is no longer a valid Operator certificate"
-				],
 				"enum": ["valid", "cancelled"],
 				"type": "string"
 			},
@@ -45929,74 +45378,44 @@
 				"type": "string",
 				"maxLength": 32
 			},
-			"OperatorPassWallNameType": {
-				"type": "string",
-				"minLength": 1,
-				"maxLength": 32,
-				"pattern": "^[^\\r\\n]*$",
-				"description": "Name for the Operators' wall, 1 to 32 characters without line breaks. Any display name or nickname works"
-			},
+			"OperatorPassWallNameType": {"type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[^\\r\\n]*$"},
 			"OperatorPassCertificateNameType": {
 				"type": "string",
 				"minLength": 1,
 				"maxLength": 384,
-				"pattern": "^[^\\r\\n]*$",
-				"description": "Name printed on one page of the Operator certificate, 1 to 48 characters without line breaks. A character is a grapheme cluster, counted after Unicode NFC normalization"
+				"pattern": "^[^\\r\\n]*$"
 			},
 			"OperatorPassWallDisplayStateSchema": {
-				"description": "What the Operators' wall shows for the listing",
 				"x-enumNames": ["LIVE", "FALLBACK", "HIDDEN", "REMOVED"],
-				"x-enumDescriptions": [
-					"The wall shows the name and avatar the holder chose",
-					"The wall shows Operator with the default avatar after staff took the name or avatar off",
-					"Staff hid the listing for now",
-					"The listing is off the wall under section 8 of the Operator Pass terms"
-				],
 				"enum": ["live", "fallback", "hidden", "removed"],
 				"type": "string"
 			},
 			"OperatorPassListingStatusSchema": {
-				"description": "Whether the holder is on the Operators' wall",
 				"x-enumNames": ["LISTED", "NOT_LISTED"],
-				"x-enumDescriptions": [
-					"The holder is on the Operators' wall",
-					"The holder chose not to be listed or has not chosen a name"
-				],
 				"enum": ["listed", "not_listed"],
 				"type": "string"
 			},
 			"OperatorPassOfferUserResponse": {
 				"type": "object",
 				"properties": {
-					"id": {"description": "ID of the user", "$ref": "#/components/schemas/SnowflakeStringType"},
-					"username": {"type": "string", "description": "Username of the user"},
-					"global_name": {"description": "Display name of the user", "type": ["string", "null"]},
-					"avatar": {"description": "Avatar hash of the user", "type": ["string", "null"]}
+					"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+					"username": {"type": "string"},
+					"global_name": {"type": ["string", "null"]},
+					"avatar": {"type": ["string", "null"]}
 				},
 				"required": ["id", "username", "global_name", "avatar"],
 				"additionalProperties": false
 			},
 			"OperatorPassOfferStatusSchema": {
-				"description": "Pass it on offer status",
 				"x-enumNames": ["PENDING", "ACCEPTED", "COMPLETED", "DECLINED", "WITHDRAWN", "CANCELLED"],
-				"x-enumDescriptions": [
-					"Waiting for the recipient to accept or decline",
-					"The recipient accepted and the pass is about to move",
-					"The pass moved to the recipient",
-					"The recipient declined",
-					"The sender withdrew the offer",
-					"The offer ended because the pass ended or its payment changed"
-				],
 				"enum": ["pending", "accepted", "completed", "declined", "withdrawn", "cancelled"],
 				"type": "string"
 			},
 			"OperatorPassCurrencySchema": {
 				"type": "string",
-				"enum": ["USD", "EUR", "BRL", "DKK", "INR", "NOK", "PLN", "SEK", "TRY"],
-				"description": "Operator Pass price currency"
+				"enum": ["USD", "EUR", "BRL", "DKK", "INR", "NOK", "PLN", "SEK", "TRY"]
 			},
 			"OperatorPassPurchaseStatusSchema": {
-				"description": "Operator Pass purchase status",
 				"x-enumNames": [
 					"PENDING",
 					"COMPLETED",
@@ -46006,41 +45425,25 @@
 					"DISPUTE_LOST",
 					"DUPLICATE_REFUNDED"
 				],
-				"x-enumDescriptions": [
-					"Checkout was started and the payment has not settled",
-					"Paid, and the passes were delivered",
-					"The buyer withdrew and the payment was refunded",
-					"The payment was refunded",
-					"A payment dispute is open and the passes are paused",
-					"A payment dispute returned the money to the buyer",
-					"The account had lost the pass for good and the payment was refunded"
-				],
 				"enum": ["pending", "completed", "withdrawn", "refunded", "disputed", "dispute_lost", "duplicate_refunded"],
 				"type": "string"
 			},
 			"OperatorPassReleaseResponse": {
 				"type": "object",
 				"properties": {
-					"year": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "The year of the list, as in The Operators of 2026"
-					},
-					"tag": {"type": "string", "description": "The tag of the Fluxer release the list shipped in"},
+					"year": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+					"tag": {"type": "string"},
 					"released_at": {
 						"type": "string",
 						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "When the release shipped"
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 					},
-					"names": {"type": "array", "items": {"type": "string"}, "description": "Names in the list, sorted"}
+					"names": {"type": "array", "items": {"type": "string"}}
 				},
 				"required": ["year", "tag", "released_at", "names"],
 				"additionalProperties": false
 			},
 			"OperatorPassPurchaseBlockedReasonSchema": {
-				"description": "Why the current account cannot buy passes",
 				"x-enumNames": [
 					"EMAIL_UNVERIFIED",
 					"UNCLAIMED",
@@ -46048,14 +45451,6 @@
 					"PAYMENT_DISPUTE_OPEN",
 					"EMAIL_UNDELIVERABLE",
 					"REMOVED"
-				],
-				"x-enumDescriptions": [
-					"The account email is not verified",
-					"The account is not claimed",
-					"Purchases are disabled for the account",
-					"A payment dispute the account made is open, purchases come back when it closes",
-					"Emails to the account address bounced, so the purchase confirmation cannot be delivered",
-					"The pass was removed from the account permanently under the Operator Pass terms"
 				],
 				"enum": [
 					"email_unverified",
@@ -46073,26 +45468,12 @@
 					"since": {
 						"type": "string",
 						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "When the account got its first pass"
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 					},
 					"source": {"$ref": "#/components/schemas/OperatorPassHolderSourceSchema"},
-					"count": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "How many passes the account holds now"
-					},
-					"recognition_count": {
-						"description": "The public count of valid held passes and purchases passed on. It is zero without active benefits.",
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 9007199254740991
-					},
-					"wall_chosen": {
-						"type": "boolean",
-						"description": "Whether the account already chose to be listed or not listed on the Operators' wall. When false, checkout and accepting an offer ask for the choice"
-					}
+					"count": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+					"recognition_count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+					"wall_chosen": {"type": "boolean"}
 				},
 				"required": ["since", "source", "count", "wall_chosen"],
 				"additionalProperties": false
@@ -46100,64 +45481,32 @@
 			"OperatorPassWithdrawalRuleResponse": {
 				"type": "object",
 				"properties": {
-					"country": {"type": "string", "description": "Two-letter code of the country whose withdrawal right applies"},
-					"days": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Days the buyer can withdraw for a full refund, even after delivery. The period ends on the last of these days counted from the day the certificate is delivered, and withdrawal_ends_at and withdrawal_ends_on on each purchase give the exact deadline"
-					}
+					"country": {"type": "string"},
+					"days": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
 				},
 				"required": ["country", "days"],
 				"additionalProperties": false
 			},
 			"OperatorPassPhaseSchema": {
-				"description": "Operator Pass sale phase",
 				"x-enumNames": ["EARLY_BIRD", "STANDARD"],
-				"x-enumDescriptions": ["Bought at the launch price", "Sales are open at the standard price"],
 				"enum": ["early_bird", "standard"],
 				"type": "string"
 			},
 			"OperatorPassHolderSourceSchema": {
-				"description": "How the Operator Pass was obtained",
 				"x-enumNames": ["PURCHASE", "TRANSFER", "VISIONARY", "ADMIN"],
-				"x-enumDescriptions": [
-					"Bought the pass",
-					"Received from another holder through Pass it on",
-					"Came with Visionary and was turned on by the account",
-					"Granted by staff"
-				],
 				"enum": ["purchase", "transfer", "visionary", "admin"],
 				"type": "string"
 			},
 			"OperatorPassLabsResponse": {
 				"type": "object",
 				"properties": {
-					"greeting": {
-						"type": "boolean",
-						"description": "Whether the system user welcomes the account by name in #operators in Fluxer Labs when a pass is delivered. On unless the account turned it off"
-					},
-					"show_operators": {
-						"type": "boolean",
-						"description": "Whether the account gets the Fluxer Labs roles that open #operators. On unless the account turned it off. When off, no role update adds them back"
-					},
-					"greeted": {
-						"type": "boolean",
-						"description": "Whether the account was already welcomed in #operators. Nobody is welcomed twice"
-					},
-					"left": {
-						"type": "boolean",
-						"description": "Whether the account left Fluxer Labs or was removed from it, so passes no longer add it to Labs"
-					},
-					"member": {"type": "boolean", "description": "Whether the account is in Fluxer Labs now"},
-					"guild_id": {
-						"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}],
-						"description": "ID of the Fluxer Labs community, null when it is not set up"
-					},
-					"operators_channel_id": {
-						"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}],
-						"description": "ID of the #operators channel in Fluxer Labs, null when it is not set up"
-					}
+					"greeting": {"type": "boolean"},
+					"show_operators": {"type": "boolean"},
+					"greeted": {"type": "boolean"},
+					"left": {"type": "boolean"},
+					"member": {"type": "boolean"},
+					"guild_id": {"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]},
+					"operators_channel_id": {"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]}
 				},
 				"required": ["greeting", "show_operators", "greeted", "left", "member", "guild_id", "operators_channel_id"],
 				"additionalProperties": false
@@ -46167,32 +45516,20 @@
 				"properties": {
 					"state": {"$ref": "#/components/schemas/OperatorPassVisionaryStateSchema"},
 					"reason": {
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassVisionaryUnavailableReasonSchema"}, {"type": "null"}],
-						"description": "Why state is unavailable, null otherwise"
+						"anyOf": [{"$ref": "#/components/schemas/OperatorPassVisionaryUnavailableReasonSchema"}, {"type": "null"}]
 					},
 					"since": {
 						"type": "string",
 						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "The date the account got Visionary. The certificate, the badge and the wall order use this date"
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 					},
-					"pass_id": {"description": "ID of the pass once it is turned on, null before", "type": ["string", "null"]},
+					"pass_id": {"type": ["string", "null"]},
 					"certificate_number": {
-						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}],
-						"description": "Number of the certificate page once the pass is turned on, null before"
+						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
 					},
-					"certificate_url": {
-						"description": "The private link of the certificate page on the marketing site once the pass is on, null before, after it ends or when the page has no link",
-						"type": ["string", "null"]
-					},
-					"labs_member": {
-						"type": "boolean",
-						"description": "Whether the account is in Fluxer Labs, where the pass gives the Operator role"
-					},
-					"terms_version": {
-						"type": "string",
-						"description": "The Operator Pass terms version to send back when turning the pass on, or the one accepted once on"
-					}
+					"certificate_url": {"type": ["string", "null"]},
+					"labs_member": {"type": "boolean"},
+					"terms_version": {"type": "string"}
 				},
 				"required": [
 					"state",
@@ -46209,25 +45546,16 @@
 			"OperatorPassUnitResponse": {
 				"type": "object",
 				"properties": {
-					"id": {"type": "string", "description": "ID of the pass"},
-					"source": {
-						"type": "string",
-						"enum": ["purchase", "transfer", "visionary", "admin"],
-						"description": "How the account got the pass"
-					},
+					"id": {"type": "string"},
+					"source": {"type": "string", "enum": ["purchase", "transfer", "visionary", "admin"]},
 					"status": {"$ref": "#/components/schemas/OperatorPassUnitStatusSchema"},
-					"purchase_id": {
-						"description": "The purchase that paid for the pass, null for a staff grant or the pass that came with Visionary",
-						"type": ["string", "null"]
-					},
+					"purchase_id": {"type": ["string", "null"]},
 					"delivered_at": {
 						"type": "string",
 						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "When the pass reached this account"
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 					},
 					"purchased_at": {
-						"description": "When the payment for the purchase settled, null when the account did not buy this pass itself",
 						"anyOf": [
 							{
 								"type": "string",
@@ -46237,15 +45565,9 @@
 							{"type": "null"}
 						]
 					},
-					"paused": {"type": "boolean", "description": "Whether the pass is paused while a payment dispute is open"},
-					"can_pass_on": {
-						"type": "boolean",
-						"description": "Whether the pass can be passed on. Received and staff granted passes cannot"
-					},
-					"can_withdraw": {
-						"type": "boolean",
-						"description": "Whether the withdraw button for this pass is available now"
-					},
+					"paused": {"type": "boolean"},
+					"can_pass_on": {"type": "boolean"},
+					"can_withdraw": {"type": "boolean"},
 					"withdrawal_ends_at": {
 						"anyOf": [
 							{
@@ -46254,11 +45576,9 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the withdrawal window for this pass closes, null when it has none. Under a country rule this is the end of withdrawal_ends_on in America/Rio_Branco"
+						]
 					},
 					"withdrawal_ends_on": {
-						"description": "The last day of the withdrawal window under a country rule, as YYYY-MM-DD in America/Rio_Branco. Show it as is, without converting time zones",
 						"anyOf": [
 							{
 								"type": "string",
@@ -46268,17 +45588,12 @@
 							{"type": "null"}
 						]
 					},
-					"offer": {
-						"anyOf": [{"$ref": "#/components/schemas/OperatorPassOfferResponse"}, {"type": "null"}],
-						"description": "The open offer for this pass, null when none"
-					},
+					"offer": {"anyOf": [{"$ref": "#/components/schemas/OperatorPassOfferResponse"}, {"type": "null"}]},
 					"received_from": {
-						"description": "Who passed this pass on to the account, null when the account bought it or that account is gone",
 						"anyOf": [{"$ref": "#/components/schemas/OperatorPassOfferUserResponse"}, {"type": "null"}]
 					},
 					"certificate_number": {
-						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}],
-						"description": "Number of the certificate page of this pass, null when the pass has no page"
+						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
 					}
 				},
 				"required": [
@@ -46297,70 +45612,27 @@
 				"additionalProperties": false
 			},
 			"OperatorPassUnitStatusSchema": {
-				"description": "Operator Pass status",
 				"x-enumNames": ["HELD", "WITHDRAWN", "REVOKED"],
-				"x-enumDescriptions": [
-					"The account holds the pass",
-					"The buyer withdrew and the payment for the pass was refunded",
-					"The pass ended because its payment was refunded or reversed, or staff removed it"
-				],
 				"enum": ["held", "withdrawn", "revoked"],
 				"type": "string"
 			},
-			"OperatorPassVisionaryUnavailableReasonSchema": {
-				"type": "string",
-				"const": "removed",
-				"description": "Why the account cannot turn on the Operator Pass that comes with Visionary. removed means the pass was removed from the account permanently under section 8 of the Operator Pass terms"
-			},
+			"OperatorPassVisionaryUnavailableReasonSchema": {"type": "string", "const": "removed"},
 			"OperatorPassVisionaryStateSchema": {
-				"description": "State of the Operator Pass that comes with Visionary",
 				"x-enumNames": ["AVAILABLE", "ON", "ENDED", "UNAVAILABLE"],
-				"x-enumDescriptions": [
-					"The account has Visionary and can turn on the Operator Pass that comes with it",
-					"The account turned on the Operator Pass that comes with Visionary",
-					"The pass ended because the Visionary of the account ended",
-					"The account has Visionary but cannot turn the pass on, see reason"
-				],
 				"enum": ["available", "on", "ended", "unavailable"],
 				"type": "string"
 			},
 			"OperatorPassWallOperatorResponse": {
 				"type": "object",
 				"properties": {
-					"id": {"type": "string", "description": "Stable public ID of the entry, not the user ID"},
-					"name": {
-						"type": "string",
-						"description": "The name shown: the name the holder chose, or Operator as fallback"
-					},
-					"avatar": {
-						"description": "SHA-256 of the avatar snapshot, null for the default avatar",
-						"type": ["string", "null"]
-					},
-					"avatar_url": {
-						"anyOf": [{"type": "string", "format": "uri"}, {"type": "null"}],
-						"description": "The avatar snapshot at the largest size, null for the default avatar"
-					},
-					"count": {
-						"description": "How many passes the Operator holds now. Left out when the Operator hides the number",
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991
-					},
-					"tier": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991,
-						"description": "Size tier on the wall from the number of passes held, 1 for the smallest. The thresholds come from FLUXER_OPERATOR_PASS_WALL_TIERS, by default 1, 2 to 4, 5 to 9 and 10 or more"
-					},
-					"business": {
-						"description": "Present on a business listing, which shows a company name and logo at one fixed size after every listing of a person, ordered by first pass date",
-						"type": "boolean",
-						"const": true
-					},
-					"quote": {
-						"description": "The quote the Operator set for their listing, plain text to show in straight double quotes and never parse as markup. Left out when there is none",
-						"type": "string"
-					}
+					"id": {"type": "string"},
+					"name": {"type": "string"},
+					"avatar": {"type": ["string", "null"]},
+					"avatar_url": {"anyOf": [{"type": "string", "format": "uri"}, {"type": "null"}]},
+					"count": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+					"tier": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+					"business": {"type": "boolean", "const": true},
+					"quote": {"type": "string"}
 				},
 				"required": ["id", "name", "avatar", "avatar_url", "tier"],
 				"additionalProperties": false
@@ -46385,28 +45657,15 @@
 			"PremiumStoreSubscriptionState": {
 				"type": "object",
 				"properties": {
-					"provider": {
-						"description": "Store that bills the subscription",
-						"$ref": "#/components/schemas/StoreProvider"
-					},
-					"purchase_id": {
-						"description": "ID of the store purchase that grants the subscription",
-						"$ref": "#/components/schemas/SnowflakeStringType"
-					},
-					"slot": {"description": "Fluxer subscription product", "$ref": "#/components/schemas/StoreSubscriptionSlot"},
-					"billing_cycle": {
-						"description": "Billing cycle of the subscription",
-						"$ref": "#/components/schemas/StoreBillingCycle"
-					},
-					"state": {
-						"description": "Current state of the store subscription",
-						"$ref": "#/components/schemas/StorePurchaseState"
-					},
+					"provider": {"$ref": "#/components/schemas/StoreProvider"},
+					"purchase_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+					"slot": {"$ref": "#/components/schemas/StoreSubscriptionSlot"},
+					"billing_cycle": {"$ref": "#/components/schemas/StoreBillingCycle"},
+					"state": {"$ref": "#/components/schemas/StorePurchaseState"},
 					"expires_at": {
 						"type": "string",
 						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "When the paid period ends"
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 					},
 					"grace_ends_at": {
 						"anyOf": [
@@ -46416,18 +45675,11 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the billing grace period ends, null outside grace"
+						]
 					},
-					"will_renew": {"type": "boolean", "description": "Whether the subscription renews automatically"},
-					"manage_url": {
-						"type": "string",
-						"description": "Store page where the subscription can be managed or canceled"
-					},
-					"environment": {
-						"description": "Whether the subscription is a real purchase or a test purchase",
-						"$ref": "#/components/schemas/StoreEnvironment"
-					}
+					"will_renew": {"type": "boolean"},
+					"manage_url": {"type": "string"},
+					"environment": {"$ref": "#/components/schemas/StoreEnvironment"}
 				},
 				"required": [
 					"provider",
@@ -46484,13 +45736,12 @@
 				"type": "object",
 				"properties": {
 					"id": {"description": "The document ID", "$ref": "#/components/schemas/SnowflakeStringType"},
-					"number": {"type": "string", "description": "The document number, for example OP-000123"},
-					"kind": {"$ref": "#/components/schemas/BillingDocumentKind"},
-					"flow": {
+					"number": {"type": "string", "description": "The document number"},
+					"kind": {
 						"type": "string",
-						"enum": ["operator_pass", "plutonium", "gift", "donation"],
-						"description": "What was bought or given"
+						"description": "What the document is, such as a receipt, an invoice or a credit note"
 					},
+					"flow": {"type": "string", "description": "What was bought or given"},
 					"issued_at": {"type": "string", "description": "When the document was issued, in ISO 8601"},
 					"total": {
 						"type": "integer",
@@ -46707,11 +45958,6 @@
 					"switch_in_progress"
 				]
 			},
-			"BillingDocumentKind": {
-				"type": "string",
-				"enum": ["invoice", "receipt", "donation_receipt", "credit_note", "refund_note", "stripe_invoice"],
-				"description": "What the document is. Credit and refund notes correct an earlier document. stripe_invoice is an invoice Stripe issued before Fluxer issued its own documents, kept read-only as Stripe issued it"
-			},
 			"PremiumPriceAnnouncement": {
 				"type": "object",
 				"properties": {
@@ -46758,28 +46004,16 @@
 			"StoreBillingGooglePlayProductResponse": {
 				"type": "object",
 				"properties": {
-					"product_id": {"type": "string", "description": "Google Play product identifier"},
-					"base_plan_id": {
-						"description": "Google Play base plan identifier, null for one-time products",
-						"type": ["string", "null"]
-					},
-					"slot": {
-						"description": "Fluxer product this Google Play product sells",
-						"$ref": "#/components/schemas/StoreSlot"
-					}
+					"product_id": {"type": "string"},
+					"base_plan_id": {"type": ["string", "null"]},
+					"slot": {"$ref": "#/components/schemas/StoreSlot"}
 				},
 				"required": ["product_id", "base_plan_id", "slot"],
 				"additionalProperties": false
 			},
 			"StoreBillingAppStoreProductResponse": {
 				"type": "object",
-				"properties": {
-					"product_id": {"type": "string", "description": "App Store product identifier"},
-					"slot": {
-						"description": "Fluxer product this App Store product sells",
-						"$ref": "#/components/schemas/StoreSlot"
-					}
-				},
+				"properties": {"product_id": {"type": "string"}, "slot": {"$ref": "#/components/schemas/StoreSlot"}},
 				"required": ["product_id", "slot"],
 				"additionalProperties": false
 			},
@@ -46787,23 +46021,14 @@
 			"StorePurchaseResponse": {
 				"type": "object",
 				"properties": {
-					"id": {
-						"description": "The unique identifier (snowflake) for this store purchase",
-						"$ref": "#/components/schemas/SnowflakeStringType"
-					},
-					"provider": {"description": "Store the purchase was made in", "$ref": "#/components/schemas/StoreProvider"},
-					"kind": {
-						"description": "Whether the purchase is a subscription or a gift",
-						"$ref": "#/components/schemas/StorePurchaseKind"
-					},
-					"slot": {"description": "Fluxer product the purchase is for", "$ref": "#/components/schemas/StoreSlot"},
-					"product_id": {"type": "string", "description": "Store product identifier"},
-					"environment": {
-						"description": "Whether the purchase was a real purchase or a test purchase",
-						"$ref": "#/components/schemas/StoreEnvironment"
-					},
-					"state": {"description": "Current state of the purchase", "$ref": "#/components/schemas/StorePurchaseState"},
-					"entitled": {"type": "boolean", "description": "Whether the purchase currently grants Plutonium"},
+					"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+					"provider": {"$ref": "#/components/schemas/StoreProvider"},
+					"kind": {"$ref": "#/components/schemas/StorePurchaseKind"},
+					"slot": {"$ref": "#/components/schemas/StoreSlot"},
+					"product_id": {"type": "string"},
+					"environment": {"$ref": "#/components/schemas/StoreEnvironment"},
+					"state": {"$ref": "#/components/schemas/StorePurchaseState"},
+					"entitled": {"type": "boolean"},
 					"expires_at": {
 						"anyOf": [
 							{
@@ -46812,8 +46037,7 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When the paid period ends, null for gifts"
+						]
 					},
 					"entitled_until": {
 						"anyOf": [
@@ -46823,22 +46047,14 @@
 								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 							},
 							{"type": "null"}
-						],
-						"description": "When access from this purchase ends, including any grace period, null when not entitled"
+						]
 					},
-					"will_renew": {
-						"description": "Whether the subscription renews automatically, null for gifts",
-						"type": ["boolean", "null"]
-					},
-					"gift_code": {
-						"description": "Gift code minted by a gift purchase, null otherwise",
-						"type": ["string", "null"]
-					},
+					"will_renew": {"type": ["boolean", "null"]},
+					"gift_code": {"type": ["string", "null"]},
 					"created_at": {
 						"type": "string",
 						"format": "date-time",
-						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-						"description": "When Fluxer first saw the purchase"
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 					}
 				},
 				"required": [
@@ -48826,11 +48042,6 @@
 					"SSO_PROVIDER_UNAVAILABLE",
 					"SSO_REQUIRED",
 					"LOCAL_SIGN_IN_METHOD_REQUIRED",
-					"STORE_BILLING_UNAVAILABLE",
-					"STORE_NOTIFICATION_UNAUTHORIZED",
-					"STORE_PURCHASE_INVALID",
-					"STORE_PURCHASE_OWNED_BY_OTHER_ACCOUNT",
-					"STORE_PURCHASE_SANDBOX_NOT_ENTITLED",
 					"STREAM_KEY_CHANNEL_MISMATCH",
 					"STREAM_KEY_SCOPE_MISMATCH",
 					"STRIPE_BILLING_CYCLE_CHANGE_NEEDS_RESUBSCRIBE",
@@ -48853,10 +48064,6 @@
 					"FRIENDS_DISABLED",
 					"PERSONAL_NOTES_DISABLED",
 					"NEW_CONVERSATIONS_LIMITED",
-					"DONATION_AMOUNT_INVALID",
-					"DONATION_MAGIC_LINK_EXPIRED",
-					"DONATION_MAGIC_LINK_INVALID",
-					"DONATION_MAGIC_LINK_USED",
 					"OPERATOR_PASS_DELIVERY_CONSENT_REQUIRED",
 					"OPERATOR_PASS_CERTIFICATE_NAME_REJECTED",
 					"OPERATOR_PASS_AGE_CONFIRMATION_REQUIRED",
@@ -48933,7 +48140,6 @@
 					"UNKNOWN_REPORT",
 					"UNKNOWN_ROLE",
 					"UNKNOWN_STICKER",
-					"UNKNOWN_STORE_PURCHASE",
 					"UNKNOWN_THREAD_MEMBER",
 					"UNKNOWN_USER_FLAG",
 					"UNKNOWN_USER",
@@ -49228,11 +48434,6 @@
 					"Your sign-in provider didn't respond. Try again in a moment.",
 					"{reason, select, managed_credentials {This instance requires single sign-on, so your SSO provider manages your email and password.} no_account {This instance only lets existing accounts sign in with SSO, and there's no account for you yet. Ask an admin of this instance for access.} managed_username {This instance requires single sign-on, so your username comes from your SSO provider.} other {This instance requires single sign-on. Sign in with the SSO button on the sign-in page.}}",
 					"Add another way to sign in, such as a password or passkey, before you disconnect single sign-on.",
-					"In-app purchases are unavailable right now. Try again later.",
-					"The notification signature is invalid.",
-					"This purchase could not be verified.",
-					"This purchase is linked to a different account.",
-					"Test purchases cannot be applied to this account.",
 					"Stream key channel mismatch.",
 					"Stream key scope mismatch.",
 					"Subscriptions paid with Pix or UPI can't switch between monthly and yearly. Cancel your subscription, and when it ends, subscribe again on the plan you want.",
@@ -49255,10 +48456,6 @@
 					"Friend requests are disabled on this instance.",
 					"Personal notes are turned off on this instance.",
 					"You can't start new conversations right now. Please try again later.",
-					"Donation amount is invalid.",
-					"Magic link has expired.",
-					"Magic link is invalid.",
-					"Magic link has already been used.",
 					"Confirm that you want your certificate delivered right away.",
 					"We can't print this name on a certificate. Please choose another one.",
 					"To buy a pass, confirm that you are 18 or older, or that you have permission from a parent or guardian.",
@@ -49335,7 +48532,6 @@
 					"Unknown report.",
 					"Role wasn't found.",
 					"Unknown sticker.",
-					"Unknown store purchase.",
 					"Thread member wasn't found.",
 					"The specified user flag isn't recognized.",
 					"User wasn't found.",

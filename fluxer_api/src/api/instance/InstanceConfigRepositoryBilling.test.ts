@@ -4,11 +4,7 @@ import {Config} from '@app/api/Config';
 import {setCassandraQueryExecutorForTesting} from '@app/api/database/CassandraQueryExecution';
 import {InstanceConfigRepository} from '@app/api/instance/InstanceConfigRepository';
 import {getCachedInstancePremiumMode, setCachedInstancePremiumMode} from '@app/api/limits/InstancePremiumModeCache';
-import {
-	getEffectiveBillingConfig,
-	getStoredBillingConfig,
-	setStoredBillingConfig,
-} from '@app/api/stripe/BillingConfigCache';
+import {getStoredBillingConfig, setStoredBillingConfig} from '@app/api/stripe/BillingConfigCache';
 import {InMemoryCassandraQueryExecutor} from '@app/api/test/InMemoryCassandraQueryExecutor';
 import {MockKVProvider} from '@pkgs/kv_client/src/testing/MockKVProvider';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
@@ -88,9 +84,13 @@ describe('InstanceConfigRepository billing and premium branding', () => {
 			country_currencies: {LI: 'CHF'},
 			legacy_prices: {monthly_GBP: ['price_GbpOld']},
 			gift_max_quantity: null,
+			payment_methods: null,
+			checkout_notices: null,
+			adaptive_pricing: null,
+			seller_line: null,
+			lifetime_gift_codes: null,
 		});
 		expect(getStoredBillingConfig()).toEqual(merged);
-		expect(getEffectiveBillingConfig().catalogMode).toBe('operator');
 
 		const cleared = await repository.setInstanceBillingConfig({
 			stripe_webhook_secret: null,
@@ -113,29 +113,5 @@ describe('InstanceConfigRepository billing and premium branding', () => {
 		const stored = await repository.getInstanceBillingAdminConfig();
 		expect(stored.stripe_secret_key_stored).toBe(false);
 		expect(stored.stripe_webhook_secret_stored).toBe(true);
-	});
-
-	it('ignores a stored billing config on hosted', async () => {
-		Config.instance.selfHosted = false;
-		const repository = createRepository();
-		await repository.setInstanceBillingConfig({
-			enabled: false,
-			stripe_secret_key: 'sk_test_stored',
-			prices: {GBP: GBP_PRICES},
-			automatic_tax: false,
-			tax_id_collection: false,
-			terms_consent_required: false,
-			billing_emails: false,
-		});
-		const effective = getEffectiveBillingConfig();
-		expect(effective.catalogMode).toBe('env');
-		expect(effective.enabled).toBe(Config.stripe.enabled);
-		expect(effective.secretKey).toBe(Config.stripe.secretKey || null);
-		const admin = await repository.getInstanceBillingAdminConfig();
-		expect(admin.catalog_mode).toBe('env');
-		expect(admin.effective_automatic_tax).toBe(true);
-		expect(admin.effective_tax_id_collection).toBe(true);
-		expect(admin.effective_terms_consent_required).toBe(true);
-		expect(admin.effective_billing_emails).toBe(true);
 	});
 });

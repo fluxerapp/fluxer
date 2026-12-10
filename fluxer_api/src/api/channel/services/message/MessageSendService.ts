@@ -18,7 +18,6 @@ import type {AttachmentUploadTraceRepository} from '@app/api/channel/repositorie
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
 import {takeBulkMentionSlot} from '@app/api/channel/services/message/BulkMentionAdmission';
 import type {CrosspostPropagation} from '@app/api/channel/services/message/CrosspostPropagation';
-import {emitMessageCreated} from '@app/api/channel/services/message/MessageActivity';
 import type {MessageChannelAuthService} from '@app/api/channel/services/message/MessageChannelAuthService';
 import type {MessageEmbedAttachmentResolver} from '@app/api/channel/services/message/MessageEmbedAttachmentResolver';
 import {
@@ -870,7 +869,6 @@ export class MessageSendService {
 					if (mentionData) await this.admitBulkMention(channel.guildId, guild, mentionData);
 					const suppressDmRecipientDelivery = dmRecipientId !== null && isDirectDeliverySuppressed(user);
 					const suppressDelivery = suppressDmRecipientDelivery || isContentHidden(user, messageId);
-					const channelHadMessages = channel.lastMessageId !== null;
 					keepForwardCopies();
 					const {message, enqueueDeferredEmbeds} = await this.deps.persistenceService.createMessage({
 						messageId,
@@ -974,17 +972,6 @@ export class MessageSendService {
 									}),
 						},
 					]);
-					emitMessageCreated({
-						user,
-						message,
-						channel,
-						guildId: guild?.id ? createGuildID(BigInt(guild.id)) : null,
-						guildOwnerId: guild?.owner_id ? createUserID(BigInt(guild.owner_id)) : null,
-						dmRecipientId,
-						channelHadMessages,
-						delivered: !suppressDelivery,
-						userRepository: this.deps.userRepository,
-					});
 					emitProductEvent(
 						'message.created',
 						{

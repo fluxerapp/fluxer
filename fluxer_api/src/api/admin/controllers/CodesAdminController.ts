@@ -8,7 +8,7 @@ import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {type GiftCode, getGiftShareState} from '@app/api/models/GiftCode';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
-import {isPremiumTieringActive} from '@app/api/stripe/BillingConfigCache';
+import {getEffectiveBillingConfig, isPremiumTieringActive} from '@app/api/stripe/BillingConfigCache';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
@@ -56,7 +56,7 @@ export function CodesAdminController(app: HonoApp) {
 			operationId: 'create_admin_gift_codes',
 			summary: 'Issue gift codes',
 			description:
-				'Create one-use premium gift codes and return their complete redemption links. Use a positive duration, or on a self-hosted instance the duration type lifetime for premium that never ends. On self-hosted instances the premium mode must be mirror. Requires GIFT_CODES_GENERATE permission.',
+				'Create one-use premium gift codes and return their complete redemption links. Use a positive duration, or the duration type lifetime for premium that never ends when the billing setting lifetime_gift_codes allows it. On self-hosted instances the premium mode must be mirror. Requires GIFT_CODES_GENERATE permission.',
 			responseSchema: CodesResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -68,8 +68,8 @@ export function CodesAdminController(app: HonoApp) {
 			}
 			const adminService = ctx.get('adminService');
 			const {count, duration_type, duration_quantity} = ctx.req.valid('json');
-			if (duration_type === 'lifetime' && !Config.instance.selfHosted) {
-				throw InputValidationError.create('duration_type', 'Lifetime gift codes are only for self-hosted instances');
+			if (duration_type === 'lifetime' && !getEffectiveBillingConfig().lifetimeGiftCodes) {
+				throw InputValidationError.create('duration_type', 'Lifetime gift codes are turned off on this instance');
 			}
 			const codes = await adminService.codeGenerationService.generateGiftCodes({
 				count,

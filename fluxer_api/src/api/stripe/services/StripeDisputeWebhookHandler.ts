@@ -1,32 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {UserID} from '@app/api/BrandedTypes';
+import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {getWithdrawalPeriodEndsAt} from '@app/api/billing/WithdrawalPeriod';
-import {BillingDocumentRepository} from '@app/api/billing_documents/BillingDocumentRepository';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {BillingChargeRow} from '@app/api/database/types/BillingTypes';
-import type {OperatorPassPurchaseRow} from '@app/api/database/types/OperatorPassTypes';
 import type {PaymentDisputeReviewRow} from '@app/api/database/types/PaymentDisputeTypes';
-import type {DonationRepository} from '@app/api/donation/DonationRepository';
 import type {EnforcementDecisionService} from '@app/api/enforcement/EnforcementDecisionService';
+import {getBillingDocumentIssuer} from '@app/api/extension/ExtensionBillingDocuments';
+import {extensionOwnsBillingCustomer} from '@app/api/extension/ExtensionLifecycle';
+import {extensionHandlesPaymentDisputes, isExtensionBillingObject} from '@app/api/extension/Extensions';
+import {emitProductEvent, productEventsActive} from '@app/api/infrastructure/events/ProductEvents';
 import type {KVAccountDeletionQueueService} from '@app/api/infrastructure/KVAccountDeletionQueueService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {Logger} from '@app/api/Logger';
 import {getBillingRepository} from '@app/api/middleware/ServiceRegistry';
 import type {GiftCode} from '@app/api/models/GiftCode';
 import type {Payment} from '@app/api/models/Payment';
-import type {OperatorPassFulfilmentService} from '@app/api/operator_pass/OperatorPassFulfilmentService';
-import {followOperatorPassWallStanding} from '@app/api/operator_pass/OperatorPassWallStanding';
 import {
 	type PaymentDisputeEnforcementService,
-	shouldBarAfterOperatorPassDispute,
 	shouldCloseAfterPaymentDispute,
 } from '@app/api/payment_disputes/PaymentDisputeEnforcement';
-import {
-	getOperatorPassDisputeSubject,
-	type PaymentDisputeReviewService,
-	type PaymentDisputeSubject,
-} from '@app/api/payment_disputes/PaymentDisputeReviews';
+import type {PaymentDisputeReviewService, PaymentDisputeSubject} from '@app/api/payment_disputes/PaymentDisputeReviews';
 import {getBillingBranding} from '@app/api/stripe/BillingBranding';
 import {getProductRegistry} from '@app/api/stripe/ProductRegistry';
 import {getStripeClient} from '@app/api/stripe/StripeClient';
@@ -51,13 +45,8 @@ type PlutoniumDisputeTarget =
 	| {kind: 'gift'; purchaserId: UserID; giftCode: GiftCode; payment: Payment | null}
 	| {kind: 'purchase'; purchaserId: UserID; payment: Payment | null};
 
-async function hasWithdrawalRefund(paymentIntentId: string): Promise<boolean> {
-	return (await getBillingRepository().refunds.listByPaymentIntent(paymentIntentId)).some(
-		(refund) =>
-			refund.metadata?.get('refund_kind') === 'withdrawal' &&
-			refund.status !== 'failed' &&
-			refund.status !== 'canceled',
-	);
+function revokesEntitlement(refund: Stripe.Refund): boolean {
+	return refund.status === 'succeeded' && refund.metadata?.revoke_entitlement === 'true';
 }
 
 export class StripeDisputeWebhookHandler {
@@ -65,7 +54,6 @@ export class StripeDisputeWebhookHandler {
 		private userRepository: UserRepository,
 		private userCacheService: UserCacheService,
 		private emailService: IEmailService,
-		private donationRepository: DonationRepository,
 		private kvDeletionQueue: KVAccountDeletionQueueService,
 		private giftReversalHandler: StripeGiftReversalHandler,
 		private paymentFraudService: StripePaymentFraudService,
@@ -76,25 +64,27 @@ export class StripeDisputeWebhookHandler {
 		>,
 		private disputeReviews: PaymentDisputeReviewService,
 		private disputeEnforcement: PaymentDisputeEnforcementService,
-		private operatorPassFulfilment: OperatorPassFulfilmentService | null = null,
 	) {}
 
 	async handleChargebackCreated(dispute: Stripe.Dispute): Promise<void> {
 		const paymentIntentId = extractId(dispute.payment_intent);
-		const operatorPassPurchase = paymentIntentId ? await this.findOperatorPassPurchase(paymentIntentId) : null;
 		await this.paymentFraudService.handleFraudulentDispute(dispute);
 		if (!paymentIntentId) {
 			Logger.error({dispute}, 'Chargeback missing payment intent');
 			throw new StripeError('Chargeback missing payment intent');
 		}
-		if (operatorPassPurchase && this.operatorPassFulfilment) {
-			await this.operatorPassFulfilment.handleDisputeCreated(operatorPassPurchase, dispute);
-			const current = (await this.findOperatorPassPurchase(paymentIntentId)) ?? operatorPassPurchase;
-			await this.disputeReviews.openReview(await this.buildOperatorPassSubject(current, dispute), dispute);
-			return;
+		if (productEventsActive()) {
+			const payment = await this.userRepository.getPaymentByPaymentIntent(paymentIntentId);
+			emitProductEvent('payment.disputed', {
+				payment_intent_id: paymentIntentId,
+				user_id: payment?.userId.toString() ?? null,
+			});
 		}
 		const target = await this.resolvePlutoniumTarget(dispute, paymentIntentId);
 		if (!target) {
+			return;
+		}
+		if (extensionHandlesPaymentDisputes()) {
 			return;
 		}
 		await this.disputeReviews.openReview(await this.buildPlutoniumSubject(target, dispute, paymentIntentId), dispute);
@@ -108,21 +98,6 @@ export class StripeDisputeWebhookHandler {
 		const paymentIntentId = extractId(dispute.payment_intent);
 		if (!paymentIntentId) {
 			throw new StripeError('Chargeback withdrawal missing payment intent');
-		}
-		const operatorPassPurchase = await this.findOperatorPassPurchase(paymentIntentId);
-		if (operatorPassPurchase && this.operatorPassFulfilment) {
-			if (dispute.status === 'lost') {
-				await this.operatorPassFulfilment.handleDisputeLost(operatorPassPurchase, dispute);
-			} else {
-				await this.operatorPassFulfilment.handleDisputeReleased(operatorPassPurchase, dispute);
-			}
-			const current = (await this.findOperatorPassPurchase(paymentIntentId)) ?? operatorPassPurchase;
-			const review = await this.disputeReviews.closeReview(
-				await this.buildOperatorPassSubject(current, dispute),
-				dispute,
-			);
-			await this.enforceAfterClose(review);
-			return;
 		}
 		const target = await this.resolvePlutoniumTarget(dispute, paymentIntentId);
 		if (!target) {
@@ -144,6 +119,9 @@ export class StripeDisputeWebhookHandler {
 				'Plutonium payment dispute closed without the money being returned',
 			);
 		}
+		if (extensionHandlesPaymentDisputes()) {
+			return;
+		}
 		const review = await this.disputeReviews.closeReview(
 			await this.buildPlutoniumSubject(target, dispute, paymentIntentId),
 			dispute,
@@ -152,14 +130,13 @@ export class StripeDisputeWebhookHandler {
 	}
 
 	async handleDisputeUpdated(dispute: Stripe.Dispute): Promise<void> {
+		if (extensionHandlesPaymentDisputes()) {
+			return;
+		}
 		await this.disputeReviews.refreshReview(dispute);
 	}
 
 	private async enforceAfterClose(review: PaymentDisputeReviewRow): Promise<void> {
-		if (shouldBarAfterOperatorPassDispute(review)) {
-			await this.disputeEnforcement.barOperatorPass(review);
-			return;
-		}
 		if (!shouldCloseAfterPaymentDispute(review)) {
 			return;
 		}
@@ -177,16 +154,6 @@ export class StripeDisputeWebhookHandler {
 		await this.disputeEnforcement.closeAccount(review);
 	}
 
-	private async buildOperatorPassSubject(
-		purchase: OperatorPassPurchaseRow,
-		dispute: Stripe.Dispute,
-	): Promise<PaymentDisputeSubject> {
-		const repository = this.operatorPassFulfilment?.repository;
-		const holderRemovals = repository ? await repository.listRemovalHistory(purchase.purchaser_id) : [];
-		const units = repository ? await repository.listUnitsByPurchase(purchase.checkout_session_id) : [];
-		return getOperatorPassDisputeSubject(purchase, dispute, holderRemovals, units);
-	}
-
 	private async resolvePlutoniumTarget(
 		dispute: Stripe.Dispute,
 		paymentIntentId: string,
@@ -201,19 +168,22 @@ export class StripeDisputeWebhookHandler {
 		if (payment) {
 			return {kind: 'purchase', purchaserId: payment.userId, payment};
 		}
+		if (isExtensionBillingObject(await this.resolveDisputedChargeMetadata(dispute))) {
+			Logger.info({paymentIntentId, disputeId: dispute.id}, 'Dispute on a payment a hook owns - no account action');
+			return null;
+		}
 		const customerId = await this.resolveDisputeCustomerId(dispute);
 		if (customerId) {
-			const donor = await this.donationRepository.findDonorByStripeCustomerId(customerId);
-			if (donor) {
-				Logger.info(
-					{paymentIntentId, disputeId: dispute.id, email: donor.email},
-					'Dispute on a donation payment - no account action',
-				);
-				return null;
-			}
 			const user = await this.userRepository.findByStripeCustomerId(customerId);
 			if (user) {
 				return {kind: 'purchase', purchaserId: user.id, payment: null};
+			}
+			if (await extensionOwnsBillingCustomer({customerId, subscriptionId: null})) {
+				Logger.info(
+					{paymentIntentId, disputeId: dispute.id, customerId},
+					'Dispute on a payment a hook owns - no account action',
+				);
+				return null;
 			}
 		}
 		Logger.error({paymentIntentId, disputeId: dispute.id}, 'No payment found for chargeback');
@@ -225,12 +195,13 @@ export class StripeDisputeWebhookHandler {
 		charge: BillingChargeRow | null,
 		paymentIntentId: string,
 	): Promise<string | null> {
-		const documents = new BillingDocumentRepository();
-		const document =
-			(await documents.findDocumentBySource(`pi:${paymentIntentId}`)) ??
-			(invoiceId ? await documents.findDocumentBySource(`in:${invoiceId}`) : null);
+		const documents = getBillingDocumentIssuer();
+		const document = documents
+			? ((await documents.find(`pi:${paymentIntentId}`)) ??
+				(invoiceId ? await documents.find(`in:${invoiceId}`) : null))
+			: null;
 		if (document) {
-			return document.display_number;
+			return document.number;
 		}
 		const invoice = invoiceId ? await getBillingRepository().invoices.findById(invoiceId) : null;
 		return invoice?.number ?? charge?.receipt_number ?? null;
@@ -378,7 +349,6 @@ export class StripeDisputeWebhookHandler {
 			deletion_audit_log_reason: null,
 			...resetTiedBulkMessageDeletion(user),
 		});
-		await followOperatorPassWallStanding(user, updatedUser);
 		await clearPendingDeletion({userId, deletionQueue: this.kvDeletionQueue});
 		await this.userCacheService.setUserPartialResponseFromUser(updatedUser);
 		if (updatedUser.email) {
@@ -387,8 +357,20 @@ export class StripeDisputeWebhookHandler {
 		Logger.info({userId}, 'Cancelled an automatic deletion scheduled for a payment dispute');
 	}
 
-	private async findOperatorPassPurchase(paymentIntentId: string): Promise<OperatorPassPurchaseRow | null> {
-		return (await this.operatorPassFulfilment?.findPurchaseByPaymentIntent(paymentIntentId)) ?? null;
+	private async resolveDisputedChargeMetadata(dispute: Stripe.Dispute): Promise<Record<string, string> | null> {
+		if (typeof dispute.charge === 'object' && dispute.charge !== null) {
+			return dispute.charge.metadata;
+		}
+		const chargeId = extractId(dispute.charge);
+		if (!chargeId) {
+			return null;
+		}
+		const mirroredCharge = await getBillingRepository().charges.findById(chargeId);
+		if (mirroredCharge) {
+			return mirroredCharge.metadata ? Object.fromEntries(mirroredCharge.metadata) : null;
+		}
+		const stripe = getStripeClient();
+		return stripe ? (await stripe.charges.retrieve(chargeId)).metadata : null;
 	}
 
 	private async resolveDisputeCustomerId(dispute: Stripe.Dispute): Promise<string | null> {
@@ -407,34 +389,37 @@ export class StripeDisputeWebhookHandler {
 		return mirroredCharge?.customer_id ?? null;
 	}
 
-	async handleRefund(charge: Stripe.Charge): Promise<void> {
+	async handleRefund(charge: Stripe.Charge, refunds: ReadonlyArray<Stripe.Refund> = []): Promise<void> {
 		const paymentIntentId = extractId(charge.payment_intent);
 		if (!paymentIntentId) {
 			Logger.error({chargeId: charge.id}, 'Refund missing payment intent');
 			throw new StripeError('Refund missing payment intent');
 		}
-		const operatorPassPurchase = await this.operatorPassFulfilment?.findRefundedPurchase(
-			paymentIntentId,
-			charge.metadata?.operator_pass === 'true',
-		);
-		if (operatorPassPurchase && this.operatorPassFulfilment) {
-			await this.operatorPassFulfilment.handleChargeRefunded(operatorPassPurchase, charge);
+		if (isExtensionBillingObject(charge.metadata)) {
 			return;
 		}
 		const payment = await this.userRepository.getPaymentByPaymentIntent(paymentIntentId);
+		emitProductEvent('payment.refunded', {
+			payment_intent_id: paymentIntentId,
+			user_id: payment?.userId.toString() ?? null,
+		});
+		const revoking = refunds.find(revokesEntitlement);
+		if (revoking) {
+			await this.endWhatTheRefundedPaymentBought(charge, paymentIntentId, payment, revoking);
+			return;
+		}
 		if (payment?.productType === MANUAL_GIFT_ORDER_PRODUCT_TYPE && !charge.refunded) {
 			await this.refundPartOfManualGiftOrder(payment, paymentIntentId, charge);
 			return;
 		}
-		const withdrawal = !charge.refunded && (await hasWithdrawalRefund(paymentIntentId));
-		if (payment?.isGift && !charge.refunded && !withdrawal) {
+		if (payment?.isGift && !charge.refunded) {
 			const giftCodes = await this.userRepository.findGiftCodesByPaymentIntent(paymentIntentId);
 			if (giftCodes.length > 1) {
 				await this.refundPartOfGiftOrder(giftCodes, payment.amountCents, paymentIntentId, charge);
 				return;
 			}
 		}
-		if (!charge.refunded && !withdrawal) {
+		if (!charge.refunded) {
 			Logger.info(
 				{chargeId: charge.id, paymentIntentId, amountRefunded: charge.amount_refunded, amount: charge.amount},
 				'Partial refund leaves the purchase in place',
@@ -453,6 +438,54 @@ export class StripeDisputeWebhookHandler {
 				...payment.toRow(),
 				status: 'refunded',
 			});
+		}
+	}
+
+	private async endWhatTheRefundedPaymentBought(
+		charge: Stripe.Charge,
+		paymentIntentId: string,
+		payment: Payment | null,
+		refund: Stripe.Refund,
+	): Promise<void> {
+		const giftCodes = await this.userRepository.findGiftCodesByPaymentIntent(paymentIntentId);
+		if (giftCodes.length > 0) {
+			for (const giftCode of giftCodes) {
+				await this.reverseRefundedGift(giftCode, charge);
+			}
+			return;
+		}
+		const mirroredCharge = await getBillingRepository().charges.findById(charge.id);
+		const invoice = mirroredCharge?.invoice_id
+			? await getBillingRepository().invoices.findById(mirroredCharge.invoice_id)
+			: null;
+		const subscriptionId =
+			payment?.subscriptionId ?? invoice?.subscription_id ?? (refund.metadata?.subscription_id || null);
+		const metadataUserId = refund.metadata?.user_id;
+		const userId =
+			payment?.userId ??
+			(invoice?.user_id != null ? createUserID(invoice.user_id) : null) ??
+			(metadataUserId && /^\d+$/.test(metadataUserId) ? createUserID(BigInt(metadataUserId)) : null);
+		const user = userId !== null ? await this.userRepository.findUnique(userId) : null;
+		if (subscriptionId && user?.stripeSubscriptionId === subscriptionId) {
+			try {
+				await this.subscriptionService.cancelSubscriptionImmediately(
+					user.id,
+					refund.metadata?.revoke_reason || 'refund_revoked',
+					subscriptionId,
+				);
+				Logger.info(
+					{userId: user.id, subscriptionId, chargeId: charge.id},
+					'Subscription ended right away because its refund asked for it',
+				);
+			} catch (error) {
+				Logger.error(
+					{error, userId: user.id, subscriptionId, chargeId: charge.id},
+					'A refund asked to end a subscription but the cancellation failed; cancel it by hand',
+				);
+			}
+		}
+		if (payment) {
+			await this.userRepository.updatePayment({...payment.toRow(), status: 'refunded'});
 		}
 	}
 

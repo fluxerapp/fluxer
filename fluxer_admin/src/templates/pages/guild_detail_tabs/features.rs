@@ -14,7 +14,7 @@ use crate::{
 };
 use maud::{Markup, html};
 
-const HOSTED_ONLY: &[&str] = &["VISIONARY", "VIP_VOICE"];
+const HOSTED_ONLY: &[&str] = &["VIP_VOICE"];
 
 fn planned_join_waves_end(guild: &GuildDetailInfo) -> Option<String> {
     if !guild.features.iter().any(|f| f == PLANNED_JOIN_WAVES) {

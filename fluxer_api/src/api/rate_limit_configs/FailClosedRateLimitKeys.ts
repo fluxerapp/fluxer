@@ -18,8 +18,6 @@ const FAIL_CLOSED_BUCKET_PREFIXES = [
 	'user:recovery_kit:',
 	'user:authorized_ips:',
 	'dsa:report:email:',
-	'donation:request_link:email',
-	'donation:checkout:email',
 ] as const;
 
 const FAIL_CLOSED_IDENTIFIER_PREFIXES = [

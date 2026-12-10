@@ -110,7 +110,6 @@ pub struct AdminUser {
     pub premium_since: Option<String>,
     pub premium_until: Option<String>,
     pub premium_grace_ends_at: Option<String>,
-    pub premium_lifetime_sequence: Option<i32>,
     #[serde(default)]
     pub profile_badges: Vec<AdminProfileBadge>,
     #[serde(default)]

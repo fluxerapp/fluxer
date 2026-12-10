@@ -11,19 +11,11 @@ import {
 	stopCassandraWriteCapture,
 } from '@app/api/database/capture/CassandraWriteCaptureLifecycle';
 import {ensurePostgresKvSchema, PostgresKvQueryExecutor} from '@app/api/database/PostgresKvQueryExecutor';
+import {
+	startExtensionEffectsResponders,
+	stopExtensionEffectsResponders,
+} from '@app/api/extension/ExtensionEffectsResponder';
 import {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {
-	jetStreamActivityPublisher,
-	renderActivityMetrics,
-	shutdownActivityEvents,
-	startActivityEvents,
-} from '@app/api/infrastructure/activity/ActivityEvents';
-import {activityStreamEnabled} from '@app/api/infrastructure/activity/ActivityStreamSetting';
-import {
-	renderSharedListMetrics,
-	startSharedListWatch,
-	stopSharedListWatch,
-} from '@app/api/infrastructure/activity/SharedLists';
 import {
 	renderProductEventMetrics,
 	shutdownProductEvents,
@@ -34,7 +26,6 @@ import {filesystemObjectPath} from '@app/api/infrastructure/FilesystemStorageLay
 import {shutdownStorageChangeFeed} from '@app/api/infrastructure/StorageServiceFactory';
 import {JobLedgerRepository} from '@app/api/jobs/JobLedgerRepository';
 import {ipBanCache} from '@app/api/middleware/IpBanMiddleware';
-import {startRequestErrorTelemetry, stopRequestErrorTelemetry} from '@app/api/middleware/RequestErrorTelemetry';
 import {initializeServiceSingletons, shutdownReportService} from '@app/api/middleware/ServiceMiddleware';
 import {
 	closeOwnedKVClient,
@@ -51,13 +42,11 @@ import {
 	getKVAccountDeletionQueue,
 	getReportRepository,
 	getUserRepository,
-	type ServiceSingletonDependencies,
 	shutdownInstanceConfigRepository,
 	shutdownServiceSingletons,
 } from '@app/api/middleware/ServiceSingletons';
 import {initializeSearch, shutdownSearch} from '@app/api/SearchFactory';
 import {warmupAdminSearchIndexes} from '@app/api/search/SearchWarmup';
-import {VisionarySlotInitializer} from '@app/api/stripe/VisionarySlotInitializer';
 import {VoiceDataInitializer} from '@app/api/voice/VoiceDataInitializer';
 import {JetStreamWorkerQueue} from '@app/api/worker/JetStreamWorkerQueue';
 import {WorkerService} from '@app/api/worker/WorkerService';
@@ -194,11 +183,7 @@ function scheduleSearchInitRetry(
 	}, delay);
 }
 
-export function createInitializer(
-	config: APIConfig,
-	logger: LoggerInterface,
-	dependencies: ServiceSingletonDependencies = {},
-): () => Promise<void> {
+export function createInitializer(config: APIConfig, logger: LoggerInterface): () => Promise<void> {
 	return async (): Promise<void> => {
 		try {
 			logger.info('Initializing API service...');
@@ -286,7 +271,7 @@ export function createInitializer(
 			const {profileSubstringBlocklistCache} = await import('@app/api/middleware/ProfileSubstringBlocklistCache');
 			profileSubstringBlocklistCache.setRefreshSubscriber(kvClient);
 			await initializeRefreshCache(profileSubstringBlocklistCache, 'Profile substring blocklist cache', logger);
-			await initializeServiceSingletons(dependencies);
+			await initializeServiceSingletons();
 			logger.info('Service singletons initialized');
 			await getCustomBadgeCatalog().initialize();
 			logger.info('Custom badge catalog initialized');
@@ -304,22 +289,6 @@ export function createInitializer(
 				setInjectedWorkerService(workerService);
 				jobQueue = {jsConnectionManager, queue, workerService, jobLedger};
 				logger.info('JetStream worker service initialized');
-				if (activityStreamEnabled()) {
-					const connection = jsConnectionManager;
-					await startActivityEvents({
-						publisher: jetStreamActivityPublisher(connection.getJetStreamClient()),
-						kv: kvClient,
-						jsm: await connection.getJetStreamManager(),
-						spoolWhileMissing: !config.instance.selfHosted,
-					});
-					startRequestErrorTelemetry();
-					startSharedListWatch(connection.getJetStreamClient(), {selfHosted: config.instance.selfHosted});
-					unregisterMetricsSections.push(
-						registerMetricsSection(renderActivityMetrics),
-						registerMetricsSection(renderSharedListMetrics),
-					);
-					logger.info('Activity events initialized');
-				}
 				if (startProductEvents({js: jsConnectionManager.getJetStreamClient(), kv: kvClient})) {
 					unregisterMetricsSections.push(registerMetricsSection(renderProductEventMetrics));
 					startRequestOutcomeCounts();
@@ -327,6 +296,8 @@ export function createInitializer(
 				}
 			}
 			await ensureDeletionQueueState(getKVAccountDeletionQueue(), logger);
+			const effectListeners = await startExtensionEffectsResponders();
+			if (effectListeners > 0) logger.info({count: effectListeners}, 'Hook effects listeners started');
 			logger.info('Initializing search indexes...');
 			searchInitStopped = false;
 			try {
@@ -343,11 +314,6 @@ export function createInitializer(
 				await voiceDataInitializer.initialize();
 				await ensureVoiceResourcesInitialized();
 				logger.info('Voice data initialized');
-			}
-			if (config.dev.testModeEnabled && config.stripe.enabled) {
-				const visionarySlotInitializer = new VisionarySlotInitializer();
-				await visionarySlotInitializer.initialize();
-				logger.info('Stripe visionary slots initialized');
 			}
 			if (config.dev.testModeEnabled) {
 				const instanceConfigRepository = getInstanceConfigRepository();
@@ -381,12 +347,10 @@ export function createShutdown(config: APIConfig, logger: LoggerInterface): () =
 		} catch (error) {
 			logger.error({error}, 'Error shutting down voice resources');
 		}
-		stopRequestErrorTelemetry();
-		stopSharedListWatch();
 		for (const unregister of unregisterMetricsSections.splice(0)) unregister();
-		await shutdownActivityEvents();
 		stopRequestOutcomeCounts();
 		await shutdownProductEvents();
+		stopExtensionEffectsResponders();
 		jobQueue = null;
 		if (jsConnectionManager) {
 			try {

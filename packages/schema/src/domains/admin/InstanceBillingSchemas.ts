@@ -19,8 +19,11 @@ const BillingLegacyPriceSlotSchema = z
 	.string()
 	.regex(/^(monthly|yearly|gift_1_month|gift_6_month|gift_1_year)_[A-Z]{3}$/);
 const GiftMaxQuantitySchema = z.number().int().min(1).max(GIFT_CHECKOUT_MAX_QUANTITY);
-export const BillingCatalogModeSchema = z.enum(['env', 'operator']);
-export type BillingCatalogMode = z.infer<typeof BillingCatalogModeSchema>;
+const BILLING_MAX_CHECKOUT_NOTICES = 300;
+const BILLING_MAX_CHECKOUT_NOTICE_LENGTH = 1000;
+const BILLING_MAX_SELLER_LINE_LENGTH = 300;
+const StripePaymentMethodTypeSchema = z.string().regex(/^[a-z][a-z0-9_]{1,63}$/);
+const BillingCheckoutNoticeKeySchema = z.string().regex(/^([A-Z]{2}|\*)(\.(subscription|payment))?$/);
 
 function maxKeys(max: number) {
 	return (value: Record<string, unknown>) => Object.keys(value).length <= max;
@@ -55,6 +58,16 @@ export const BillingCountryCurrenciesSchema = z
 		message: `At most ${BILLING_MAX_COUNTRY_CURRENCIES} country mappings`,
 	});
 
+export const BillingPaymentMethodsSchema = z
+	.record(PremiumCurrency, z.array(StripePaymentMethodTypeSchema).min(1).max(16))
+	.refine(maxKeys(BILLING_MAX_CURRENCIES), {message: `At most ${BILLING_MAX_CURRENCIES} currencies`});
+
+export const BillingCheckoutNoticesSchema = z
+	.record(BillingCheckoutNoticeKeySchema, z.string().trim().min(1).max(BILLING_MAX_CHECKOUT_NOTICE_LENGTH))
+	.refine(maxKeys(BILLING_MAX_CHECKOUT_NOTICES), {message: `At most ${BILLING_MAX_CHECKOUT_NOTICES} notices`});
+
+const BillingSellerLineSchema = z.string().trim().min(1).max(BILLING_MAX_SELLER_LINE_LENGTH);
+
 export const BillingLegacyPricesSchema = z
 	.record(BillingLegacyPriceSlotSchema, z.array(StripePriceIdSchema).max(BILLING_MAX_LEGACY_PRICES_PER_SLOT))
 	.refine(maxKeys(BILLING_MAX_LEGACY_SLOTS), {message: `At most ${BILLING_MAX_LEGACY_SLOTS} legacy price slots`});
@@ -80,9 +93,17 @@ export const InstanceBillingResponse = z.object({
 	legacy_prices: z.record(z.string(), z.array(z.string())).nullable(),
 	gift_max_quantity: z.number().int().nullable(),
 	effective_gift_max_quantity: z.number().int(),
+	payment_methods: z.record(z.string(), z.array(z.string())).nullable(),
+	checkout_notices: z.record(z.string(), z.string()).nullable(),
+	adaptive_pricing: z.boolean().nullable(),
+	seller_line: z.string().nullable(),
+	lifetime_gift_codes: z.boolean().nullable(),
+	effective_default_currency: z.string().nullable(),
+	effective_adaptive_pricing: z.boolean().nullable(),
+	effective_seller_line: z.string().nullable(),
+	effective_lifetime_gift_codes: z.boolean(),
 	billing_active: z.boolean(),
 	stripe_serviceable: z.boolean(),
-	catalog_mode: BillingCatalogModeSchema,
 	webhook_url: z.string(),
 });
 export type InstanceBillingResponse = z.infer<typeof InstanceBillingResponse>;
@@ -132,6 +153,25 @@ export const InstanceBillingUpdateRequest = z
 		gift_max_quantity: GiftMaxQuantitySchema.nullish().describe(
 			'Most gifts of one length a buyer can get in one checkout, from 1 to 99. 1 hides the quantity choice.',
 		),
+		payment_methods: BillingPaymentMethodsSchema.nullish().describe(
+			'Stripe payment method types for subscription checkout by currency, such as {"BRL":["pix"]}. Currencies without an entry use the methods Stripe picks.',
+		),
+		checkout_notices: BillingCheckoutNoticesSchema.nullish().describe(
+			'Short text shown above the pay button, by two-letter country code or * for every country. Add .subscription or .payment to a key to show it only for subscriptions or one-time purchases.',
+		),
+		adaptive_pricing: z
+			.boolean()
+			.nullish()
+			.describe(
+				"Whether Stripe may show prices converted to the buyer's local currency. When unset, your Stripe account setting applies.",
+			),
+		seller_line: BillingSellerLineSchema.nullish().describe(
+			'Seller details shown in billing emails and next to the purchase button, such as your company name and number',
+		),
+		lifetime_gift_codes: z
+			.boolean()
+			.nullish()
+			.describe('Whether staff can create gift codes that give the paid tier for life'),
 	})
 	.register(schemaMetadata, {preserveNullFields: true});
 export type InstanceBillingUpdateRequest = z.infer<typeof InstanceBillingUpdateRequest>;
@@ -169,5 +209,10 @@ export const StoredBillingConfigSchema = z.object({
 	country_currencies: BillingCountryCurrenciesSchema.nullable().default(null),
 	legacy_prices: BillingLegacyPricesSchema.nullable().default(null),
 	gift_max_quantity: GiftMaxQuantitySchema.nullable().default(null),
+	payment_methods: BillingPaymentMethodsSchema.nullable().default(null),
+	checkout_notices: BillingCheckoutNoticesSchema.nullable().default(null),
+	adaptive_pricing: z.boolean().nullable().default(null),
+	seller_line: BillingSellerLineSchema.nullable().default(null),
+	lifetime_gift_codes: z.boolean().nullable().default(null),
 });
 export type StoredBillingConfig = z.output<typeof StoredBillingConfigSchema>;

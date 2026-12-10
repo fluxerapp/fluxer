@@ -196,43 +196,6 @@ describe('Stripe Webhook Early Fraud Warning', () => {
 		const user = await new UserRepository().findUnique(createUserID(BigInt(account.userId)));
 		expect(user!.premiumFlags & PremiumFlags.PURCHASE_DISABLED).toBe(PremiumFlags.PURCHASE_DISABLED);
 	});
-	test('treats a fraud warning on an Operator Pass payment that is not recorded yet as that purchase', async () => {
-		const chargeId = 'ch_test_efw_operator_pass';
-		const paymentIntentId = 'pi_test_efw_operator_pass';
-		const account = await createTestUserWithPremium(harness, UserPremiumTypes.NONE, {});
-		const stripeHandlers = createStripeApiHandlers({
-			charges: {
-				[chargeId]: {
-					customer: null,
-					payment_intent: paymentIntentId,
-					metadata: {operator_pass: 'true', operator_pass_purchaser_id: account.userId},
-				},
-			},
-		});
-		server.use(...stripeHandlers.handlers);
-		loggerError.mockClear();
-		await sendStripeWebhook(harness, {
-			type: 'radar.early_fraud_warning.created',
-			data: {
-				object: {
-					actionable: true,
-					charge: chargeId,
-					created: Math.floor(Date.now() / 1000),
-					fraud_type: 'made_with_stolen_card',
-					id: 'issfr_test_operator_pass',
-					livemode: false,
-					object: 'radar.early_fraud_warning',
-					payment_intent: paymentIntentId,
-				},
-			},
-		});
-		expect(loggerError.mock.calls.map((call) => call[1])).not.toContain(
-			'Unable to resolve internal user for Stripe payment fraud signal',
-		);
-		expect(stripeHandlers.spies.createdRefunds).toHaveLength(1);
-		const user = await new UserRepository().findUnique(createUserID(BigInt(account.userId)));
-		expect(user!.premiumFlags & PremiumFlags.PURCHASE_DISABLED).toBe(0);
-	});
 	test('leaves the subscription running when the flagged payment paid for an earlier period', async () => {
 		const customerId = 'cus_test_efw_older';
 		const invoiceId = 'in_test_efw_older';

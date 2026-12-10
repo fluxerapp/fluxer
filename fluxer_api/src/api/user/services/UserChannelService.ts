@@ -13,12 +13,10 @@ import {
 } from '@app/api/channel/services/message/MessageResponseDataService';
 import {personalNotesEnabled} from '@app/api/channel/services/PersonalNotesChannelRepair';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
-import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
 import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
@@ -173,7 +171,6 @@ export class UserChannelService {
 		const suppressed = isDirectDeliverySuppressed(callingUser);
 		const channel = await this.openOneToOneDMChannel({userId, recipientId, suppressed, userCacheService, requestCache});
 		if (!callingUser.isSystem) {
-			void this.emitDmOpened({userId, recipientId, channelId: channel.id, delivered: !suppressed});
 			emitProductEvent('channel.dm.opened', {
 				user_id: userId.toString(),
 				channel_id: channel.id.toString(),
@@ -207,30 +204,6 @@ export class UserChannelService {
 		}
 		await this.userRepository.findUniqueAssert(recipientId);
 		return await this.createNewDMChannel({userId, recipientId, userCacheService, requestCache});
-	}
-
-	private async emitDmOpened(params: {
-		userId: UserID;
-		recipientId: UserID;
-		channelId: ChannelID;
-		delivered: boolean;
-	}): Promise<void> {
-		try {
-			const friendship = await this.userRepository.getRelationship(
-				params.userId,
-				params.recipientId,
-				RelationshipTypes.FRIEND,
-			);
-			await emitActivity('dm_opened', params.userId.toString(), {
-				user_id: params.userId.toString(),
-				recipient_id: params.recipientId.toString(),
-				channel_id: params.channelId.toString(),
-				recipient_is_friend: friendship !== null,
-				delivered: params.delivered,
-			});
-		} catch (error) {
-			Logger.debug({error}, 'DM activity event could not be built');
-		}
 	}
 
 	async setDmChannelPinned({

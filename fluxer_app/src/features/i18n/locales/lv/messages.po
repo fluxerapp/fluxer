@@ -2179,6 +2179,11 @@ msgstr "{optionName}, obligāts {optionType} parametrs"
 msgid "{PAYMENT_PROVIDER_NAME} handles payment securely."
 msgstr "{PAYMENT_PROVIDER_NAME} droši apstrādā maksājumu."
 
+#. Settings search entry description. One-line summary of what the setting controls. Preserve {premiumProductName}; it is inserted by code.
+#: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
+msgid "{premiumProductName} button in the direct messages list"
+msgstr "{premiumProductName} poga privātziņu sarakstā"
+
 #. Nagbar body shown to monthly subscribers who are still billed the older, higher price after a price cut. {premiumProductName} is the short paid product name. {currentPrice} and {newPrice} are monthly currency amounts already formatted and localized by code, and {effectiveDate} is a date already formatted and localized by code; never write an amount or a date into the translation. Keep the tone calm and plain.
 #: src/features/premium/config/PriceAnnouncementCampaign.ts
 msgid "{premiumProductName} costs less now. Switch from {currentPrice} to {newPrice} a month starting {effectiveDate}, and nothing is charged today."
@@ -16552,10 +16557,10 @@ msgstr "Kad sāksies tiešraide, klausīties varēs visi."
 msgid "Everyone in {channel} will be able to hear you."
 msgstr "Visi kanālā {channel} varēs tevi dzirdēt."
 
-#. Bullet point in the P2P call dialog. Plutonium is the name of the paid subscription and must not be translated. 4K and fps are video terms.
+#. Bullet point in the P2P call dialog. Preserve {premiumProductName}; it is inserted by code. 4K and fps are video terms.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
-msgid "Everyone in the call gets Plutonium stream quality for free, with up to 4K source resolution and 60 fps."
-msgstr "Visi zvana dalībnieki bez maksas saņem Plutonium straumes kvalitāti ar avota izšķirtspēju līdz 4K un 60 fps."
+msgid "Everyone in the call gets {premiumProductName} stream quality for free, with up to 4K source resolution and 60 fps."
+msgstr "Visi zvana dalībnieki bez maksas saņem {premiumProductName} straumes kvalitāti ar avota izšķirtspēju līdz 4K un 60 fps."
 
 #. Body of the confirmation dialog before a moderator ends a live stage, when ending it disconnects everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -19515,7 +19520,7 @@ msgstr "Paslēpt {appName}"
 msgid "Hide {premiumProductName} purchase date"
 msgstr "Paslēpt {premiumProductName} iegādes datumu"
 
-#. Context menu item on the Plutonium button in the direct messages list. Hides the button. productName is the premium product name, Plutonium on fluxer.com.
+#. Context menu item on the premium button in the direct messages list. Hides the button. productName is the premium tier name the instance sets.
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 msgid "Hide {productName} button"
 msgstr "Paslēpt {productName} pogu"
@@ -28920,11 +28925,6 @@ msgstr "Lūdzu, pagaidi brīdi un mēģini dzēst vēlreiz."
 msgid "Please wait a moment and try renaming again."
 msgstr "Lūdzu, pagaidi brīdi un mēģini pārdēvēt vēlreiz."
 
-#. Settings search entry description. One-line summary of what the setting controls. Plutonium is the product name.
-#: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
-msgid "Plutonium button in the direct messages list"
-msgstr "Plutonium poga privātziņu sarakstā"
-
 #. Country name. EU member state in the illegal-content report country dropdown.
 #: src/features/moderation/components/report/OptionDescriptors.ts
 msgid "Poland"
@@ -34593,6 +34593,11 @@ msgstr "Rādīt {appName}"
 msgid "Show {badgeLabel} on your profile"
 msgstr "Rādīt {badgeLabel} savā profilā"
 
+#. Toggle label and settings search entry for showing the premium button in the direct messages list. Preserve {premiumProductName}; it is inserted by code.
+#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+msgid "Show {premiumProductName} button"
+msgstr "Rādīt {premiumProductName} pogu"
+
 #. Accessible label of a small dot under the slideshow in the Operator Pass checkout dialog. Selecting it shows that slide. {title} is the heading of the slide, such as The Operator badge.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcase.tsx
 msgid "Show {title}"
@@ -35009,11 +35014,6 @@ msgstr "Rādīt paroli"
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Show per-device participant volume sliders in voice menus"
 msgstr "Rādīt balss izvēlnēs dalībnieku skaļuma slīdņus katrai ierīcei"
-
-#. Toggle label and settings search entry for showing the Plutonium button in the direct messages list. Plutonium is the product name.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Show Plutonium button"
-msgstr "Rādīt Plutonium pogu"
 
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
@@ -38408,8 +38408,8 @@ msgstr "Ekrāna kopīgošanas avots pārstāja sūtīt video, tāpēc tava ekrā
 
 #. Sentences after the privacy sentence in the Operator Pass checkout dialog that name the company selling the pass and how to reach it. Fluxer Platform AB is the company name and 559537-3993 its Swedish registration number, keep both as is. Haninge is the Swedish municipality where the company has its registered seat and stays as is. Translate registered seat with the legal term your language uses for the registered seat of a company. The address, phone number and email address are filled in and stay as is. Use the same word for seller as on a receipt.
 #: src/features/app/components/dialogs/components/PurchaseDisclaimer.tsx
-msgid "The seller is Fluxer Platform AB (reg. no. 559537-3993), a Swedish company with its registered seat in Haninge. Write to us at {OPERATOR_PASS_SELLER_ADDRESS}, call {OPERATOR_PASS_SELLER_PHONE} or email {SUPPORT_EMAIL}."
-msgstr "Pārdevējs ir Fluxer Platform AB (reģ. Nr. 559537-3993), Zviedrijas uzņēmums, kura juridiskā adrese ir Haninge. Raksti mums uz adresi {OPERATOR_PASS_SELLER_ADDRESS}, zvani pa tālruni {OPERATOR_PASS_SELLER_PHONE} vai sūti e-pastu uz {SUPPORT_EMAIL}."
+msgid "The seller is Fluxer Platform AB (reg. no. 559537-3993), a Swedish company with its registered seat in Haninge. Write to us at {OPERATOR_PASS_SELLER_ADDRESS}, call {sellerPhone} or email {SUPPORT_EMAIL}."
+msgstr "Pārdevējs ir Fluxer Platform AB (reģ. Nr. 559537-3993), Zviedrijas uzņēmums, kura juridiskā adrese ir Haninge. Raksti mums uz adresi {OPERATOR_PASS_SELLER_ADDRESS}, zvani pa tālruni {sellerPhone} vai sūti e-pastu uz {SUPPORT_EMAIL}."
 
 #. Setup wizard body explaining what the setup token is for.
 #: src/features/app/components/setup/SetupTokenStep.tsx

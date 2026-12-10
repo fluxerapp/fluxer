@@ -19,7 +19,6 @@ import {
 	KV_MODE_NAMES,
 	type MasterConfig,
 	STORAGE_BACKEND_NAMES,
-	STORE_PRODUCT_SLOT_NAMES,
 	TAG_STYLE_NAMES,
 } from '@fluxer/config/src/MasterConfig';
 
@@ -143,7 +142,6 @@ function defaultConfig(): MasterConfig {
 				max_concurrent_form_uploads: 16,
 				automated_message_deletion_delay_days: 7,
 				ip_ban_exempt_ips: [],
-				donation_proxy_key: '',
 				trusted_callers: [],
 				presigned_attachment_uploads_enabled: false,
 				presigned_harvest_downloads_enabled: true,
@@ -290,23 +288,6 @@ function defaultConfig(): MasterConfig {
 			},
 			blocklist_feeds: {},
 			breached_password_check: {},
-			app_store: {
-				enabled: false,
-				apps: [],
-				products: {},
-			},
-			google_play: {
-				enabled: false,
-				packages: [],
-				token_uri: 'https://oauth2.googleapis.com/token',
-				products: {},
-				self_service_refunds: false,
-			},
-			store_billing: {
-				sandbox_user_ids: [],
-				sandbox_entitles_all: false,
-				sandbox_subscriptions: true,
-			},
 		},
 		instance: {
 			self_hosted: false,
@@ -321,7 +302,6 @@ function defaultConfig(): MasterConfig {
 			age_policy: {},
 		},
 		payment_disputes: {},
-		operator_pass: {},
 		dev: {
 			relax_registration_rate_limits: false,
 			disable_rate_limits: false,
@@ -799,51 +779,6 @@ function validateCachePurgeConfig(config: MasterConfig): void {
 	}
 }
 
-function validateStoreProductSlots(
-	products: Record<string, string> | undefined,
-	envName: string,
-	isValidKey: (productKey: string, slot: string) => boolean,
-): void {
-	for (const [productKey, slot] of Object.entries(products ?? {})) {
-		assertOneOf(slot, STORE_PRODUCT_SLOT_NAMES, `${envName} slot for ${productKey}`);
-		if (!isValidKey(productKey, slot)) {
-			throw new Error(`${envName} key ${productKey} does not match its ${slot} slot`);
-		}
-	}
-}
-
-function validateStoreBillingConfig(config: MasterConfig): void {
-	const appStore = config.integrations.app_store;
-	for (const [index, app] of (appStore.apps ?? []).entries()) {
-		if (!isConfigObject(app) || typeof app.bundle_id !== 'string' || app.bundle_id.trim().length === 0) {
-			throw new Error(`FLUXER_APP_STORE_APPS entry ${index + 1} must have a bundle_id`);
-		}
-		if (typeof app.app_apple_id !== 'number' || !Number.isSafeInteger(app.app_apple_id) || app.app_apple_id <= 0) {
-			throw new Error(`FLUXER_APP_STORE_APPS entry ${index + 1} must have a numeric app_apple_id`);
-		}
-	}
-	validateStoreProductSlots(appStore.products, 'FLUXER_APP_STORE_PRODUCTS', (productKey) => productKey.length > 0);
-	validateStoreProductSlots(
-		config.integrations.google_play.products,
-		'FLUXER_GOOGLE_PLAY_PRODUCTS',
-		(productKey, slot) => {
-			const parts = productKey.split(':');
-			const isSubscription = slot === 'monthly' || slot === 'yearly';
-			if (isSubscription) {
-				return parts.length === 2 && parts.every((part) => part.length > 0);
-			}
-			return parts.length === 1 && productKey.length > 0;
-		},
-	);
-	for (const userId of config.integrations.store_billing.sandbox_user_ids ?? []) {
-		if (!/^\d+$/.test(userId)) {
-			throw new Error('FLUXER_STORE_BILLING_SANDBOX_USER_IDS must be a comma separated list of user ids');
-		}
-	}
-	assertBoolean(config.integrations.store_billing.sandbox_entitles_all, 'FLUXER_STORE_BILLING_SANDBOX_ENTITLES_ALL');
-	assertBoolean(config.integrations.store_billing.sandbox_subscriptions, 'FLUXER_STORE_BILLING_SANDBOX_SUBSCRIPTIONS');
-}
-
 const AGE_POLICY_REGION_PATTERN = /^[A-Z]{2}(?:-[A-Z0-9]{1,3})?$/u;
 
 function normalizeAgePolicyRegions(regions: Array<string> | undefined, envName: string): Array<string> | undefined {
@@ -948,7 +883,6 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	validateCassandraWriteCaptureConfig(config);
 	validateReportRetentionConfig(config);
 	validateCachePurgeConfig(config);
-	validateStoreBillingConfig(config);
 	validateSingleEmail(config.integrations.email.reply_to_email, 'FLUXER_EMAIL_REPLY_TO_EMAIL');
 	validateSingleEmail(config.integrations.email.support_alert_email ?? '', 'FLUXER_EMAIL_SUPPORT_ALERT_EMAIL');
 	normalizeEmailFallbackConfig(config);

@@ -50,6 +50,14 @@ function legacyWebOrigins(): ReadonlyArray<LegacyWebOrigin> {
 
 legacyWebOrigins();
 
+export function movedWebOrigins(): Array<{source: string; target: string}> {
+	return legacyWebOrigins().map((pair) => ({source: pair.legacy, target: pair.target}));
+}
+
+export function movedWebOriginHostnames(): Array<string> {
+	return legacyWebOrigins().flatMap((pair) => [new URL(pair.legacy).hostname, new URL(pair.target).hostname]);
+}
+
 export function legacyOriginForTarget(target: string): string | null {
 	return legacyWebOrigins().find((pair) => pair.target === target)?.legacy ?? null;
 }

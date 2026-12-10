@@ -3,6 +3,7 @@
 import type {UserID} from '@app/api/BrandedTypes';
 import {Db, type DbOp} from '@app/api/database/CassandraTypes';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {Logger} from '@app/api/Logger';
 import {User} from '@app/api/models/User';
 import {
@@ -36,6 +37,17 @@ export interface UserDeletionScheduleUpdate {
 }
 
 const USER_FLAGS_WRITE_ATTEMPTS = 3;
+
+function emitPremiumChanged(previous: UserRow | null, updated: UserRow): void {
+	const before = previous?.premium_type ?? 0;
+	const after = updated.premium_type ?? 0;
+	if (before === after) return;
+	emitProductEvent('premium.changed', {
+		user_id: updated.user_id.toString(),
+		premium_type: after,
+		premium_type_before: before,
+	});
+}
 
 export class UserAccountRepository {
 	private dataRepo: UserDataRepository;
@@ -230,6 +242,7 @@ export class UserAccountRepository {
 				);
 			}
 			this.searchRepo.updateUser(updatedUser);
+			emitPremiumChanged(previousData, updatedData);
 			return updatedUser;
 		} catch (error) {
 			if (!dataCommitted && emailClaim) {

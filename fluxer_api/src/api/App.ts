@@ -8,8 +8,6 @@ import {recordRequestOutcome} from '@app/api/infrastructure/events/RequestOutcom
 import {StorageFullError, StorageReadOnlyError} from '@app/api/infrastructure/IStorageService';
 import {BotLibraryMetricsMiddleware} from '@app/api/middleware/BotLibraryMetricsMiddleware';
 import {InternalPathMiddleware} from '@app/api/middleware/InternalPathMiddleware';
-import {recordRequestStatus} from '@app/api/middleware/RequestErrorTelemetry';
-import type {ServiceSingletonDependencies} from '@app/api/middleware/ServiceSingletons';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {AppErrorHandler, AppNotFoundHandler} from '@fluxer/errors/src/domains/core/ErrorHandlers';
 import {ServiceUnavailableError} from '@fluxer/errors/src/domains/core/ServiceUnavailableError';
@@ -23,7 +21,7 @@ import {KVClientError, KVClientErrorCode} from '@pkgs/kv_client/src/KVClientErro
 import type {Context} from 'hono';
 import {Hono} from 'hono';
 
-interface CreateAPIAppOptions extends ServiceSingletonDependencies {
+interface CreateAPIAppOptions {
 	config: APIConfig;
 	logger: LoggerInterface;
 	registerRoutes?: (routes: HonoApp) => void;
@@ -48,9 +46,6 @@ function TelemetryAwareAppErrorHandler(error: Error, ctx: Context<HonoEnv>): Res
 	const err = isUnavailableDependency(error) ? new ServiceUnavailableError({cause: error}) : error;
 	if (!(err instanceof IpBannedError)) {
 		const status = resolveErrorStatus(err);
-		if (status !== null && !ctx.get('user')) {
-			recordRequestStatus(ctx.req.raw, status);
-		}
 		if (status !== null) {
 			recordRequestOutcome(ctx, status);
 		}
@@ -94,7 +89,7 @@ export async function createAPIApp(options: CreateAPIAppOptions): Promise<APIApp
 	app.notFound(AppNotFoundHandler);
 	return {
 		app,
-		initialize: createInitializer(config, logger, {operatorPassWallPublisher: options.operatorPassWallPublisher}),
+		initialize: createInitializer(config, logger),
 		shutdown: shutdownApiLifecycle,
 		renderMetrics,
 	};

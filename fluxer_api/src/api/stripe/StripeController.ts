@@ -15,9 +15,10 @@ import {
 } from '@app/api/stripe/BillingConfigCache';
 import {mapGiftCodeToMetadataResponse, mapGiftCodeToResponse} from '@app/api/stripe/StripeModel';
 import type {HonoApp} from '@app/api/types/HonoEnv';
-import {assertTierAllows, NO_TIER_CONTEXT, tierContextFrom} from '@app/api/user/AccountTier';
+import {assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {Validator} from '@app/api/Validator';
+import {relayBillingEventToExtensions} from '@app/api/worker/tasks/RelayBillingEvent';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
 import {StripeWebhookNotAvailableError} from '@fluxer/errors/src/domains/payment/StripeWebhookNotAvailableError';
 import {StripeWebhookSignatureInvalidError} from '@fluxer/errors/src/domains/payment/StripeWebhookSignatureInvalidError';
@@ -36,6 +37,10 @@ import {
 	UpdateGiftClaimRulesRequest,
 } from '@fluxer/schema/src/domains/premium/GiftCodeSchemas';
 import {
+	BillingDocumentFileResponse,
+	BillingDocumentIdParam,
+	BillingDocumentListQuery,
+	BillingDocumentListResponse,
 	ChangeSubscriptionRequest,
 	CurrentSubscriptionPriceResponse,
 	PlutoniumWithdrawalIdParam,
@@ -67,6 +72,94 @@ const StripeWebhookRouteAvailable = routeAvailableWhen(isStripeWebhookAvailable)
 
 export function StripeController(app: HonoApp) {
 	app.post(
+		'/premium/refund-latest',
+		HostedOnlyRoute,
+		OpenAPI({
+			operationId: 'self_serve_refund_latest_purchase',
+			responseSchema: SelfServeRefundResponse,
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: 'Billing',
+		}),
+	);
+	app.get(
+		'/premium/refund-eligibility',
+		HostedOnlyRoute,
+		LoginRequired,
+		OpenAPI({
+			operationId: 'get_self_serve_refund_eligibility',
+			responseSchema: SelfServeRefundEligibilityResponse,
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: 'Billing',
+		}),
+	);
+	app.get(
+		'/premium/withdrawals',
+		HostedOnlyRoute,
+		LoginRequired,
+		OpenAPI({
+			operationId: 'list_plutonium_withdrawals',
+			responseSchema: PlutoniumWithdrawalListResponse,
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: 'Billing',
+		}),
+	);
+	app.post(
+		'/premium/withdrawals/:purchase_id',
+		HostedOnlyRoute,
+		LoginRequired,
+		OpenAPI({
+			operationId: 'withdraw_plutonium_purchase',
+			requestSchema: PlutoniumWithdrawRequest,
+			responseSchema: SelfServeRefundResponse,
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: 'Billing',
+		}),
+		Validator('param', PlutoniumWithdrawalIdParam),
+	);
+	app.post(
+		'/premium/visionary/rejoin',
+		HostedOnlyRoute,
+		LoginRequired,
+		OpenAPI({
+			operationId: 'rejoin_visionary_guild',
+			responseSchema: null,
+			statusCode: 204,
+			security: ['bearerToken', 'sessionToken'],
+			tags: 'Premium',
+		}),
+	);
+	app.get(
+		'/users/@me/billing/documents',
+		HostedOnlyRoute,
+		LoginRequired,
+		OpenAPI({
+			operationId: 'list_billing_documents',
+			responseSchema: BillingDocumentListResponse,
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: 'Billing',
+		}),
+		Validator('query', BillingDocumentListQuery),
+	);
+	app.get(
+		'/users/@me/billing/documents/:document_id/pdf',
+		HostedOnlyRoute,
+		LoginRequired,
+		OpenAPI({
+			operationId: 'download_billing_document',
+			responseSchema: BillingDocumentFileResponse,
+			responseContentType: 'application/pdf',
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: 'Billing',
+		}),
+		Validator('param', BillingDocumentIdParam),
+	);
+	app.post(
 		'/stripe/webhook',
 		StripeWebhookRouteAvailable,
 		RateLimitMiddleware(RateLimitConfigs.STRIPE_WEBHOOK),
@@ -96,6 +189,7 @@ export function StripeController(app: HonoApp) {
 				throw new StripeWebhookSignatureInvalidError();
 			}
 			await ctx.get('workerService').addJob('processStripeWebhook', {body, signature});
+			await relayBillingEventToExtensions(ctx.get('workerService'), body);
 			return ctx.json({received: true});
 		},
 	);
@@ -136,10 +230,10 @@ export function StripeController(app: HonoApp) {
 				countryCode: country_code,
 				clientGeoipCountryCode: client_geoip_country_code,
 				purchaseGeoipCountryCode: await getPurchaseGeoipCountryCode(ctx.req.raw),
-				euWithdrawalWaiverAccepted: eu_withdrawal_waiver_accepted,
+				consentAccepted: eu_withdrawal_waiver_accepted,
 				paymentMethod: payment_method,
 				isBusiness: is_business,
-				cnpj,
+				taxId: cnpj,
 				distribution,
 				distributionToken: distribution_token,
 				quantity,
@@ -184,9 +278,9 @@ export function StripeController(app: HonoApp) {
 				countryCode: country_code,
 				clientGeoipCountryCode: client_geoip_country_code,
 				purchaseGeoipCountryCode: await getPurchaseGeoipCountryCode(ctx.req.raw),
-				euWithdrawalWaiverAccepted: eu_withdrawal_waiver_accepted,
+				consentAccepted: eu_withdrawal_waiver_accepted,
 				isBusiness: is_business,
-				cnpj,
+				taxId: cnpj,
 				distribution,
 				distributionToken: distribution_token,
 				quantity,
@@ -534,100 +628,6 @@ export function StripeController(app: HonoApp) {
 			return ctx.json({success: true as const});
 		},
 	);
-	app.get(
-		'/premium/refund-eligibility',
-		HostedOnlyRoute,
-		RateLimitMiddleware(RateLimitConfigs.STRIPE_REFUND_ELIGIBILITY),
-		LoginRequired,
-		DefaultUserOnly,
-		OpenAPI({
-			operationId: 'get_self_serve_refund_eligibility',
-			summary: 'Get self-serve refund eligibility',
-			description:
-				'Returns whether the authenticated user can self-serve refund their recent purchases, including the refund window and cooldown timestamps. The amount covers every payment made in the last 3 days.',
-			responseSchema: SelfServeRefundEligibilityResponse,
-			statusCode: 200,
-			security: ['bearerToken', 'sessionToken'],
-			tags: 'Billing',
-		}),
-		async (ctx) => {
-			const userId = ctx.get('user').id;
-			const eligibility = await ctx.get('stripeService').refunds.getEligibility(userId);
-			return ctx.json(eligibility);
-		},
-	);
-	app.post(
-		'/premium/refund-latest',
-		HostedOnlyRoute,
-		RateLimitMiddleware(RateLimitConfigs.STRIPE_REFUND_LATEST),
-		LoginRequired,
-		DefaultUserOnly,
-		OpenAPI({
-			operationId: 'self_serve_refund_latest_purchase',
-			summary: 'Refund recent purchases',
-			description:
-				'Refunds every payment the authenticated user made in the last 3 days, when the most recent one is within that window and the user is not in a 30-day cooldown. A Plutonium upgrade paid shortly after the first payment is refunded together with it. If a refunded payment was tied to a subscription, the subscription is cancelled immediately. A Google Play purchase is refunded on its own. Fluxer issues a credit note for each refunded payment.',
-			responseSchema: SelfServeRefundResponse,
-			statusCode: 200,
-			security: ['bearerToken', 'sessionToken'],
-			tags: 'Billing',
-		}),
-		async (ctx) => {
-			const userId = ctx.get('user').id;
-			const result = await ctx.get('stripeService').refunds.refundRecentPurchases(userId);
-			return ctx.json(result);
-		},
-	);
-	app.get(
-		'/premium/withdrawals',
-		HostedOnlyRoute,
-		RateLimitMiddleware(RateLimitConfigs.STRIPE_REFUND_ELIGIBILITY),
-		LoginRequired,
-		DefaultUserOnly,
-		OpenAPI({
-			operationId: 'list_plutonium_withdrawals',
-			summary: 'List Plutonium purchases open for withdrawal',
-			description:
-				'Lists the Plutonium subscriptions and gifts paid through Stripe that the authenticated user can withdraw from right now, with the amount a withdrawal refunds and when the withdrawal period ends. Consumers in the EU, the EEA and the UK get 14 days from the first payment of a subscription, a plan switch or a renewal at a new price. In the EU and the EEA the period is extended past weekends and Swedish public holidays, and in the UK it ends at midnight UK time. A purchase made with the immediate-start consent (checkout metadata withdrawal_pro_rata) refunds the payments less the share for the days of Plutonium used. An EU or EEA subscription bought without that consent also gets a new period on each renewal and a full refund, and a UK purchase without it is refunded in full. Brazilian consumers get 7 days from the first payment of a subscription or a plan switch, not from a renewal, ending at 23:59 UTC-5, with a full refund. A business purchase is not listed, and in Brazil only one made with a CNPJ.',
-			responseSchema: PlutoniumWithdrawalListResponse,
-			statusCode: 200,
-			security: ['bearerToken', 'sessionToken'],
-			tags: 'Billing',
-		}),
-		async (ctx) => {
-			return ctx.json(await ctx.get('stripeService').refunds.getWithdrawals(ctx.get('user').id));
-		},
-	);
-	app.post(
-		'/premium/withdrawals/:purchase_id',
-		HostedOnlyRoute,
-		RateLimitMiddleware(RateLimitConfigs.STRIPE_REFUND_LATEST),
-		LoginRequired,
-		DefaultUserOnly,
-		OpenAPI({
-			operationId: 'withdraw_plutonium_purchase',
-			summary: 'Withdraw from a Plutonium purchase',
-			description:
-				'Withdraws from a Plutonium subscription or gift paid through Stripe while its withdrawal period lasts, as the withdrawals list describes. Refunds the payments made since the withdrawal period started to the original payment method: less the share for the days of Plutonium used for a purchase made with the immediate-start consent (the amount quoted at quoted_at when it is at most one day old), and in full otherwise, including every Brazilian withdrawal. Ends a subscription immediately and emails a receipt with the time the withdrawal was received. The 3-day self-serve refund window and its 30-day cooldown do not apply. Fluxer issues a credit note for each refunded payment.',
-			responseSchema: SelfServeRefundResponse,
-			statusCode: 200,
-			security: ['bearerToken', 'sessionToken'],
-			tags: 'Billing',
-		}),
-		Validator('param', PlutoniumWithdrawalIdParam),
-		Validator('json', PlutoniumWithdrawRequest),
-		async (ctx) => {
-			const {name, quoted_at} = ctx.req.valid('json');
-			const result = await ctx.get('stripeService').refunds.withdraw({
-				userId: ctx.get('user').id,
-				purchaseId: ctx.req.valid('param').purchase_id,
-				name,
-				receivedAt: new Date(),
-				quotedAt: quoted_at ? new Date(quoted_at) : null,
-			});
-			return ctx.json(result);
-		},
-	);
 	app.post(
 		'/premium/cancel-subscription',
 		StripeServicingRouteAvailable,
@@ -735,27 +735,6 @@ export function StripeController(app: HonoApp) {
 		async (ctx) => {
 			const userId = ctx.get('user').id;
 			await ctx.get('stripeService').subscriptions.cancelPendingSubscriptionChange(userId);
-			return ctx.body(null, 204);
-		},
-	);
-	app.post(
-		'/premium/visionary/rejoin',
-		HostedOnlyRoute,
-		RateLimitMiddleware(RateLimitConfigs.STRIPE_VISIONARY_REJOIN),
-		LoginRequired,
-		DefaultUserOnly,
-		OpenAPI({
-			operationId: 'rejoin_visionary_guild',
-			summary: 'Rejoin visionary guild',
-			description: 'Adds the authenticated user back to the visionary community guild after premium re-subscription.',
-			responseSchema: null,
-			statusCode: 204,
-			security: ['bearerToken', 'sessionToken'],
-			tags: 'Premium',
-		}),
-		async (ctx) => {
-			const userId = ctx.get('user').id;
-			await ctx.get('stripeService').premium.rejoinVisionariesGuild(userId, tierContextFrom(ctx));
 			return ctx.body(null, 204);
 		},
 	);

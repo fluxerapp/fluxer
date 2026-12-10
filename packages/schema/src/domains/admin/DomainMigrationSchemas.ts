@@ -25,7 +25,7 @@ const domainMigrationConfigFields = {
 	enabled: z
 		.boolean()
 		.describe(
-			'Whether fluxer.com moves people from its old web app domain to the new one, which does nothing on a self-hosted instance',
+			'Whether people move from the old web app origins in FLUXER_LEGACY_WEB_ORIGINS to the new ones, which does nothing while that setting is empty',
 		),
 	config_version: z.number().int().min(0),
 	rollout_basis_points: z
@@ -115,6 +115,11 @@ export function resolveDomainMigrationAssignment(
 	return {enabled: experimentBucket(userId, config.rollout_salt) < config.rollout_basis_points};
 }
 
+const DomainMigrationMovedWebOrigin = z.object({
+	source: z.string().describe('An old web app origin'),
+	target: z.string().describe('The new web app origin that replaces it'),
+});
+
 export const DomainMigrationDiscoveryResponse = z.object({
 	enabled: domainMigrationConfigFields.enabled.describe('Whether the domain migration is switched on'),
 	anonymous_rollout_basis_points: domainMigrationConfigFields.anonymous_rollout_basis_points.describe(
@@ -124,15 +129,27 @@ export const DomainMigrationDiscoveryResponse = z.object({
 	standalone_forwarding: domainMigrationConfigFields.standalone_forwarding.describe(
 		'Whether installed desktop web apps forward to the new domain after moving their session',
 	),
+	moved_web_origins: z
+		.array(DomainMigrationMovedWebOrigin)
+		.describe('Old web app origins and the new origins they moved to, from FLUXER_LEGACY_WEB_ORIGINS'),
+	passkey_migration_rp_id: z
+		.string()
+		.describe('The passkey relying party ID of the new origins, from FLUXER_PASSKEY_MIGRATION_RP_ID'),
 });
 
 export type DomainMigrationDiscoveryResponse = z.infer<typeof DomainMigrationDiscoveryResponse>;
 
-export function toDomainMigrationDiscovery(config: DomainMigrationConfig): DomainMigrationDiscoveryResponse {
+export function toDomainMigrationDiscovery(
+	config: DomainMigrationConfig,
+	movedWebOrigins: DomainMigrationDiscoveryResponse['moved_web_origins'],
+	passkeyMigrationRpId: string,
+): DomainMigrationDiscoveryResponse {
 	return {
 		enabled: config.enabled,
 		anonymous_rollout_basis_points: config.anonymous_rollout_basis_points,
 		rollout_salt: config.rollout_salt,
 		standalone_forwarding: config.standalone_forwarding,
+		moved_web_origins: movedWebOrigins,
+		passkey_migration_rp_id: passkeyMigrationRpId,
 	};
 }

@@ -15,9 +15,9 @@ import closePaymentDisputeAccounts from '@app/api/worker/tasks/ClosePaymentDispu
 import countBulkMessageDeletionTargets from '@app/api/worker/tasks/CountBulkMessageDeletionTargets';
 import crosspostMessage from '@app/api/worker/tasks/CrosspostMessage';
 import crosspostMessageChunk from '@app/api/worker/tasks/CrosspostMessageChunk';
+import deleteExtensionUserData from '@app/api/worker/tasks/DeleteExtensionUserData';
 import deleteUserMessagesInGuildByTime from '@app/api/worker/tasks/DeleteUserMessagesInGuildByTime';
 import deleteUserMessagesInScope from '@app/api/worker/tasks/DeleteUserMessagesInScope';
-import drainActivitySpool from '@app/api/worker/tasks/DrainActivitySpool';
 import drainProductEventSpool from '@app/api/worker/tasks/DrainProductEventSpool';
 import dropDeletedReplyPings from '@app/api/worker/tasks/DropDeletedReplyPings';
 import endExpiredPlannedJoinWaves from '@app/api/worker/tasks/EndExpiredPlannedJoinWaves';
@@ -45,41 +45,24 @@ import mentionFanoutSnapshot from '@app/api/worker/tasks/MentionFanoutSnapshot';
 import mentionGuildRunner from '@app/api/worker/tasks/MentionGuildRunner';
 import messageShred from '@app/api/worker/tasks/MessageShred';
 import notifyRegistrationApprovers from '@app/api/worker/tasks/NotifyRegistrationApprovers';
-import operatorPassConsentRetention from '@app/api/worker/tasks/OperatorPassConsentRetention';
-import operatorPassFulfilmentSweep from '@app/api/worker/tasks/OperatorPassFulfilmentSweep';
-import operatorPassLabsDelivery from '@app/api/worker/tasks/OperatorPassLabsDelivery';
-import operatorPassLabsGreeting from '@app/api/worker/tasks/OperatorPassLabsGreeting';
-import operatorPassLabsVisionaryRoleSync from '@app/api/worker/tasks/OperatorPassLabsVisionaryRoleSync';
-import operatorPassOfferCompletion from '@app/api/worker/tasks/OperatorPassOfferCompletion';
-import operatorPassRemovalExpiry from '@app/api/worker/tasks/OperatorPassRemovalExpiry';
-import operatorPassWaitlistCleanup from '@app/api/worker/tasks/OperatorPassWaitlistCleanup';
-import operatorPassWallRetention from '@app/api/worker/tasks/OperatorPassWallRetention';
-import pollAppStoreNotificationHistory from '@app/api/worker/tasks/PollAppStoreNotificationHistory';
-import pollGooglePlayVoidedPurchases from '@app/api/worker/tasks/PollGooglePlayVoidedPurchases';
-import processAppStoreNotification from '@app/api/worker/tasks/ProcessAppStoreNotification';
 import processAssetDeletionQueue from '@app/api/worker/tasks/ProcessAssetDeletionQueue';
 import processCachePurgeQueue from '@app/api/worker/tasks/ProcessCachePurgeQueue';
 import processExpiredPremiumSweep from '@app/api/worker/tasks/ProcessExpiredPremiumSweep';
-import processGooglePlayNotification from '@app/api/worker/tasks/ProcessGooglePlayNotification';
 import processInactivityDeletions from '@app/api/worker/tasks/ProcessInactivityDeletions';
 import processPendingBulkMessageDeletions from '@app/api/worker/tasks/ProcessPendingBulkMessageDeletions';
 import processPremiumStateReconciliationQueue from '@app/api/worker/tasks/ProcessPremiumStateReconciliationQueue';
-import processStorePurchaseRefreshQueue from '@app/api/worker/tasks/ProcessStorePurchaseRefreshQueue';
 import processStripeWebhook from '@app/api/worker/tasks/ProcessStripeWebhook';
 import prunePostgresKvTtl from '@app/api/worker/tasks/PrunePostgresKvTtl';
 import purgeChannelMessages from '@app/api/worker/tasks/PurgeChannelMessages';
 import reconcileAttachmentDecay from '@app/api/worker/tasks/ReconcileAttachmentDecay';
 import reconcileUserPayments from '@app/api/worker/tasks/ReconcileUserPayments';
-import recordOperatorPassDelivery from '@app/api/worker/tasks/RecordOperatorPassDelivery';
 import refreshSearchIndex from '@app/api/worker/tasks/RefreshSearchIndex';
-import refreshStorePurchase from '@app/api/worker/tasks/RefreshStorePurchase';
+import relayBillingEvent from '@app/api/worker/tasks/RelayBillingEvent';
 import removeChannelFollowers from '@app/api/worker/tasks/RemoveChannelFollowers';
-import restatePlannedJoinWaves from '@app/api/worker/tasks/RestatePlannedJoinWaves';
 import scanBillingNotices from '@app/api/worker/tasks/ScanBillingNotices';
 import seedThreadPermissions from '@app/api/worker/tasks/SeedThreadPermissions';
 import sendBillingEmail from '@app/api/worker/tasks/SendBillingEmail';
 import sendEmail from '@app/api/worker/tasks/SendEmail';
-import sendOperatorPassWithdrawalReceipt from '@app/api/worker/tasks/SendOperatorPassWithdrawalReceipt';
 import {sendSystemDm} from '@app/api/worker/tasks/SendSystemDm';
 import sweepFilesystemStorage from '@app/api/worker/tasks/SweepFilesystemStorage';
 import sweepVoiceParticipants from '@app/api/worker/tasks/SweepVoiceParticipants';
@@ -121,12 +104,12 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	bulkUpdateGuildFeatures: bulkUpdateGuildFeatures,
 	bulkUpdateUserFlags: bulkUpdateUserFlags,
 	closePaymentDisputeAccounts,
+	deleteExtensionUserData,
 	countBulkMessageDeletionTargets,
 	crosspostMessage,
 	crosspostMessageChunk,
 	deleteUserMessagesInGuildByTime,
 	deleteUserMessagesInScope,
-	drainActivitySpool,
 	drainProductEventSpool,
 	dropDeletedReplyPings,
 	endGuildVisitsForCode: endGuildVisitsForCodeTask,
@@ -148,33 +131,18 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	joinSingleCommunityMembers,
 	liftExpiredGuildInvitePauses,
 	endExpiredPlannedJoinWaves,
-	restatePlannedJoinWaves,
 	messageShred,
 	notifyRegistrationApprovers,
-	operatorPassOfferCompletion,
-	operatorPassRemovalExpiry,
-	operatorPassWallRetention,
-	operatorPassConsentRetention,
-	operatorPassFulfilmentSweep,
-	operatorPassLabsDelivery,
-	operatorPassLabsGreeting,
-	operatorPassLabsVisionaryRoleSync,
-	operatorPassWaitlistCleanup,
 	processAssetDeletionQueue,
 	processCachePurgeQueue,
 	processStripeWebhook,
+	relayBillingEvent,
 	processExpiredPremiumSweep,
 	processInactivityDeletions,
 	processPendingBulkMessageDeletions,
 	processPremiumStateReconciliationQueue,
 	reconcileAttachmentDecay,
 	reconcileUserPayments,
-	processAppStoreNotification,
-	processGooglePlayNotification,
-	refreshStorePurchase,
-	processStorePurchaseRefreshQueue,
-	pollGooglePlayVoidedPurchases,
-	pollAppStoreNotificationHistory,
 	prunePostgresKvTtl,
 	sweepFilesystemStorage,
 	sweepVoiceParticipants,
@@ -187,8 +155,6 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	sendEmail,
 	removeChannelFollowers,
 	sendSystemDm,
-	sendOperatorPassWithdrawalReceipt,
-	recordOperatorPassDelivery,
 	syncStripeCustomerEmail,
 	syncFileShaBlocklists,
 	syncDiscoveryIndex,

@@ -15,11 +15,6 @@ import {THREAD_CHANNEL_TYPES, type ThreadViewer} from '@app/api/experiment/Chann
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildService} from '@app/api/guild/services/GuildService';
 import {enqueueEndGuildVisitsForCode} from '@app/api/guild/visits/GuildVisitLifecycle';
-import {
-	emitGuildJoinRefused as emitGuildJoinRefusedActivity,
-	emitInviteCreated as emitInviteCreatedActivity,
-	emitInviteDeleted as emitInviteDeletedActivity,
-} from '@app/api/infrastructure/activity/GuildEvents';
 import {emitGuildJoinRefused, emitInviteCreated, emitInviteDeleted} from '@app/api/infrastructure/events/DomainEvents';
 import type {InviteRepository} from '@app/api/invite/InviteRepository';
 import {Logger} from '@app/api/Logger';
@@ -261,7 +256,6 @@ export class InviteService {
 				action: 'create',
 				auditLogReason,
 			});
-			await emitInviteCreatedActivity(newInvite);
 			emitInviteCreated(newInvite);
 		}
 		return {invite: newInvite, isNew: true};
@@ -318,11 +312,6 @@ export class InviteService {
 		});
 		if (guild.features.has(GuildFeatures.INVITES_DISABLED)) {
 			if (!existingMember) {
-				await emitGuildJoinRefusedActivity({
-					guildId: guild.id,
-					userId,
-					joinSource: isVanityInvite ? 'vanity' : 'invite',
-				});
 				emitGuildJoinRefused({guildId: guild.id, userId, joinSource: isVanityInvite ? 'vanity' : 'invite'});
 			}
 			throw new InvitesDisabledError();
@@ -529,7 +518,6 @@ export class InviteService {
 			action: 'delete',
 			auditLogReason,
 		});
-		await emitInviteDeletedActivity(invite);
 		emitInviteDeleted(invite);
 	}
 

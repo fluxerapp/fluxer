@@ -6,7 +6,6 @@ import {deleteRecoveryKit} from '@app/api/auth/AuthRecoveryKit';
 import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
 import {SsoIdentityRepository} from '@app/api/auth/services/SsoIdentityRepository';
 import {createMessageID, createUserID, type MessageID, type UserID} from '@app/api/BrandedTypes';
-import {BillingDocumentRepository} from '@app/api/billing_documents/BillingDocumentRepository';
 import {Config} from '@app/api/Config';
 import {mapChannelToResponse} from '@app/api/channel/ChannelMappers';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
@@ -14,13 +13,12 @@ import {UserMessageDeletionService} from '@app/api/channel/services/message/User
 import type {ConnectionRepository} from '@app/api/connection/ConnectionRepository';
 import {IP_BAN_REFRESH_CHANNEL} from '@app/api/constants/IpBan';
 import {EMPTY_USER_ROW} from '@app/api/database/types/UserTypes';
-import {deleteExtensionUserData} from '@app/api/extension/ExtensionLifecycle';
+import {deleteExtensionUserRows} from '@app/api/extension/ExtensionUserData';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
 import {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {GuildMemberSearchIndexService} from '@app/api/guild/services/member/GuildMemberSearchIndexService';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
@@ -29,15 +27,13 @@ import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {REGISTRATION_PENDING_APPROVAL_TRAIT} from '@app/api/instance/InstanceConfigRepository';
 import {Logger} from '@app/api/Logger';
-import type {OperatorPassServices} from '@app/api/middleware/OperatorPassServiceFactory';
 import {createRequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {getBillingRepository} from '@app/api/middleware/ServiceRegistry';
 import {getEnforcementDecisionRepository, getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import type {ApplicationRepository} from '@app/api/oauth/repositories/ApplicationRepository';
 import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
-import {endOperatorPassesForDeletion} from '@app/api/operator_pass/OperatorPassHoldingService';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
+import {deletePremiumSources} from '@app/api/premium/PremiumSources';
 import {isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
 import {EntranceSoundRepository} from '@app/api/user/entrance_sound/EntranceSoundRepository';
 import {entranceSoundStorageKey} from '@app/api/user/entrance_sound/EntranceSoundService';
@@ -49,6 +45,7 @@ import {
 	isSsoLinkedUser,
 	personalFieldsToClear,
 } from '@app/api/user/UserHelpers';
+import {extensionUserDeletionJobKey} from '@app/api/worker/tasks/DeleteExtensionUserData';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {ChannelTypes, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
@@ -64,7 +61,6 @@ const ssoIdentityRepository = new SsoIdentityRepository();
 const entranceSoundRepository = new EntranceSoundRepository();
 
 interface UserDeletionDependencies {
-	operatorPassServices: Pick<OperatorPassServices, 'repository' | 'wallService' | 'holdingService'>;
 	userRepository: UserRepository;
 	guildRepository: GuildRepository;
 	channelRepository: ChannelRepository;
@@ -80,7 +76,6 @@ interface UserDeletionDependencies {
 	applicationRepository: ApplicationRepository;
 	workerService: IWorkerService<WorkerTaskName>;
 	connectionRepository: ConnectionRepository;
-	storeEntitlementService: StoreEntitlementService;
 	adminRepository: AdminRepository;
 	cacheService: ICacheService;
 	emailService: IEmailService;
@@ -157,7 +152,6 @@ export async function processUserDeletion(
 		applicationRepository,
 		workerService,
 		connectionRepository,
-		storeEntitlementService,
 	} = deps;
 	Logger.debug({userId, deletionReasonCode}, 'Starting user account deletion');
 	const scheduledUser = await userRepository.findUnique(userId);
@@ -250,7 +244,6 @@ export async function processUserDeletion(
 	await removeNetworkBlocksOf(userId, deps);
 	await releaseSsoIdentitiesOf(user, deletionReasonCode);
 	await withdrawPendingRegistrationOf(user);
-	await storeEntitlementService.stopBillingForDeletedUser(userId);
 	await connectionRepository.sealAndDeleteForUser(userId);
 	Logger.debug({userId}, 'Leaving all guilds');
 	const guildIds = await userRepository.getUserGuildIds(userId);
@@ -507,7 +500,6 @@ export async function processUserDeletion(
 		Logger.error({error, userId}, 'Failed to schedule application deletions');
 	}
 	Logger.debug({userId}, 'Deleting user data');
-	const operatorPassRepository = deps.operatorPassServices.repository;
 	await Promise.all([
 		guildRepository.deleteAllBansForUser(userId),
 		guildVisitRepository().deleteAllForUser(userId),
@@ -520,20 +512,18 @@ export async function processUserDeletion(
 		revokeAllAuthSessions({users: userRepository, gateway: gatewayService}, userId),
 		userRepository.deleteAllMfaBackupCodes(userId),
 		userRepository.deleteAllWebAuthnCredentials(userId),
-		deleteExtensionUserData(userId),
+		workerService.addJob(
+			'deleteExtensionUserData',
+			{userId: userId.toString()},
+			{jobKey: extensionUserDeletionJobKey(userId.toString())},
+		),
+		deleteExtensionUserRows(userId),
+		deletePremiumSources(userId),
 		deleteRecoveryKit(userId),
 		userRepository.deleteAllPushSubscriptions(userId),
 		userRepository.deleteAllRecentMentions(userId),
 		userRepository.deleteAllAuthorizedIps(userId),
 		userRepository.deletePinnedDmsByUserId(userId),
-		endOperatorPassesForDeletion(operatorPassRepository, deps.cacheService, userId).then(async (buyers) => {
-			await operatorPassRepository.deleteOperatorPass(userId);
-			for (const buyer of buyers) {
-				await deps.operatorPassServices.holdingService.syncHolding(buyer);
-			}
-		}),
-		deps.operatorPassServices.wallService.forgetForDeletion(userId),
-		new BillingDocumentRepository().removeUserIndex(userId),
 	]);
 	await userRepository.deleteUserSecondaryIndices(userId);
 	const userForAnonymization = await userRepository.findUniqueAssert(userId);
@@ -552,7 +542,6 @@ export async function processUserDeletion(
 				Logger.error({userId, error}, 'Failed to send the account deletion confirmation email');
 			});
 	}
-	await emitActivity('account_deleted', userId.toString(), {user_id: userId.toString()}, null, userId.toString());
 	emitProductEvent('user.deleted', {user_id: userId.toString()}, {naturalId: userId.toString()});
 	Logger.debug({userId, deletionReasonCode}, 'User account anonymization completed successfully');
 }

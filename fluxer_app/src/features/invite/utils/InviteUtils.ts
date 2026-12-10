@@ -23,7 +23,7 @@ const INVITE_CONFIG: CodeLinkUtils.CodeLinkConfig = {
 	path: 'invite',
 	get urlBases() {
 		if (RuntimeConfig.isSelfHosted()) {
-			return [RuntimeConfig.inviteUrlBase];
+			return [RuntimeConfig.inviteUrlBase, ...RuntimeConfig.movedWebAppHosts.map((host) => `${host}/invite`)];
 		}
 		return [RuntimeConfig.inviteUrlBase, ...OFFICIAL_LINK_ALIASES.invite];
 	},

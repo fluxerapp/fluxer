@@ -152,6 +152,14 @@ import {
 	type EnforcementReviewQueueRow,
 } from '@app/api/database/types/EnforcementTypes';
 import {
+	PREMIUM_SOURCE_COLUMNS,
+	type PremiumSourceRow,
+	USER_BADGE_SOURCE_COLUMNS,
+	USER_EXTENSION_DATA_COLUMNS,
+	type UserBadgeSourceRow,
+	type UserExtensionDataRow,
+} from '@app/api/database/types/ExtensionTypes';
+import {
 	GUILD_DISCOVERY_BY_STATUS_COLUMNS,
 	GUILD_DISCOVERY_COLUMNS,
 	type GuildDiscoveryByStatusRow,
@@ -263,8 +271,6 @@ import {
 	type PaymentBySubscriptionRow,
 	type PaymentByUserRow,
 	type PaymentRow,
-	VISIONARY_SLOT_COLUMNS,
-	type VisionarySlotRow,
 } from '@app/api/database/types/PaymentTypes';
 import {
 	DSA_REPORT_EMAIL_VERIFICATION_COLUMNS,
@@ -283,16 +289,6 @@ import {
 	type UserReportSubmissionByReporterRow,
 } from '@app/api/database/types/ReportTypes';
 import {STAGE_INSTANCE_COLUMNS, type StageInstanceRow} from '@app/api/database/types/StageTypes';
-import {
-	STORE_ACCOUNT_TOKEN_BY_USER_COLUMNS,
-	STORE_ACCOUNT_TOKEN_COLUMNS,
-	STORE_PURCHASE_BY_USER_COLUMNS,
-	STORE_PURCHASE_COLUMNS,
-	type StoreAccountTokenByUserRow,
-	type StoreAccountTokenRow,
-	type StorePurchaseByUserRow,
-	type StorePurchaseRow,
-} from '@app/api/database/types/StoreBillingTypes';
 import {
 	ACTIVE_THREADS_BY_GUILD_COLUMNS,
 	type ActiveThreadsByGuildRow,
@@ -952,11 +948,6 @@ export const PaymentsByUser = defineTable<PaymentByUserRow, 'user_id' | 'created
 	columns: PAYMENT_BY_USER_COLUMNS,
 	primaryKey: ['user_id', 'created_at'],
 });
-export const VisionarySlots = defineTable<VisionarySlotRow, 'slot_index'>({
-	name: 'visionary_slots',
-	columns: VISIONARY_SLOT_COLUMNS,
-	primaryKey: ['slot_index'],
-});
 export const GiftCodes = defineTable<GiftCodeRow, 'code'>({
 	name: 'gift_codes',
 	columns: GIFT_CODE_COLUMNS,
@@ -986,27 +977,6 @@ export const GiftCodesByRedeemer = defineTable<GiftCodeByRedeemerRow, 'redeemed_
 	name: 'gift_codes_by_redeemer',
 	columns: GIFT_CODE_BY_REDEEMER_COLUMNS,
 	primaryKey: ['redeemed_by_user_id', 'code'],
-});
-export const StorePurchases = defineTable<StorePurchaseRow, 'store_key'>({
-	name: 'store_purchases',
-	columns: STORE_PURCHASE_COLUMNS,
-	primaryKey: ['store_key'],
-});
-export const StorePurchasesByUser = defineTable<StorePurchaseByUserRow, 'user_id' | 'store_key', 'user_id'>({
-	name: 'store_purchases_by_user',
-	columns: STORE_PURCHASE_BY_USER_COLUMNS,
-	primaryKey: ['user_id', 'store_key'],
-	partitionKey: ['user_id'],
-});
-export const StoreAccountTokens = defineTable<StoreAccountTokenRow, 'token_'>({
-	name: 'store_account_tokens',
-	columns: STORE_ACCOUNT_TOKEN_COLUMNS,
-	primaryKey: ['token_'],
-});
-export const StoreAccountTokensByUser = defineTable<StoreAccountTokenByUserRow, 'user_id'>({
-	name: 'store_account_tokens_by_user',
-	columns: STORE_ACCOUNT_TOKEN_BY_USER_COLUMNS,
-	primaryKey: ['user_id'],
 });
 export const AdminArchivesBySubject = defineTable<AdminArchiveRow, 'subject_type' | 'subject_id' | 'archive_id'>({
 	name: 'admin_archives_by_subject',
@@ -1495,6 +1465,24 @@ export const InstanceConfiguration = defineTable<InstanceConfigurationRow, 'key'
 	name: 'instance_configuration',
 	columns: INSTANCE_CONFIGURATION_COLUMNS,
 	primaryKey: ['key'],
+});
+export const PremiumSources = defineTable<PremiumSourceRow, 'user_id' | 'source', 'user_id'>({
+	name: 'premium_sources',
+	columns: PREMIUM_SOURCE_COLUMNS,
+	primaryKey: ['user_id', 'source'],
+	partitionKey: ['user_id'],
+});
+export const UserBadgeSources = defineTable<UserBadgeSourceRow, 'user_id' | 'source' | 'badge_id', 'user_id'>({
+	name: 'user_badge_sources',
+	columns: USER_BADGE_SOURCE_COLUMNS,
+	primaryKey: ['user_id', 'source', 'badge_id'],
+	partitionKey: ['user_id'],
+});
+export const UserExtensionData = defineTable<UserExtensionDataRow, 'user_id' | 'extension', 'user_id'>({
+	name: 'user_extension_data',
+	columns: USER_EXTENSION_DATA_COLUMNS,
+	primaryKey: ['user_id', 'extension'],
+	partitionKey: ['user_id'],
 });
 export const CustomBadges = defineTable<CustomBadgeRow, 'badge_id'>({
 	name: 'custom_badges',

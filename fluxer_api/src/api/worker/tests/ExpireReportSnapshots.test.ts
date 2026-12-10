@@ -483,7 +483,7 @@ describe('report retention', () => {
 			outcome: 'no_violation',
 			attachment: newAttachment(),
 			profile: true,
-			additionalInfo: 'Context for a CyberTip',
+			additionalInfo: 'Context for the reviewer',
 		});
 		const childSafetyAfterYear = await seed({resolvedDaysAgo: 365, category: 'child_safety', profile: true});
 		const ordinary = await seed({resolvedDaysAgo: 40, profile: true});
@@ -491,7 +491,7 @@ describe('report retention', () => {
 		const summary = await run({policy: {retentionDays: 30}});
 
 		await expectKept(childSafety);
-		expect((await repository.getReport(childSafety.reportId))?.additionalInfo).toBe('Context for a CyberTip');
+		expect((await repository.getReport(childSafety.reportId))?.additionalInfo).toBe('Context for the reviewer');
 		await expectGone(childSafetyAfterYear);
 		await expectGone(ordinary);
 		expect(summary).toMatchObject({expired: 2, contextExpired: 0, deleted: 2});
@@ -564,7 +564,7 @@ describe('report retention', () => {
 			category: 'child_safety',
 			attachment: newAttachment(),
 			profile: true,
-			additionalInfo: 'Context for a CyberTip',
+			additionalInfo: 'Context for the reviewer',
 		});
 
 		const summary = await run();

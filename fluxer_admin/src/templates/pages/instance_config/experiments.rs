@@ -40,9 +40,9 @@ pub(super) fn domain_migration_section(
     let excluded_user_ids = domain_migration.excluded_user_ids.join("\n");
     section_card_with_description(
         "Domain Migration",
-        "Moves web clients of the official instance from the legacy web app origin to the new \
-         one. Selected accounts copy their local data across and continue on the new origin. \
-         Clients of other instances read this configuration and ignore it.",
+        "Moves web clients from the old web app origins in FLUXER_LEGACY_WEB_ORIGINS to their \
+         new origins. Selected accounts copy their local data across and continue on the new \
+         origin. Nothing happens while that setting is empty.",
         html! {
             form method="post" action={(base) "/instance-config?action=update_domain_migration"} {
                 (config_form.fields())

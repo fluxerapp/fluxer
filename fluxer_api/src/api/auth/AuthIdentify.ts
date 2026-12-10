@@ -45,8 +45,6 @@ import {confirmEmailOwnership} from '@app/api/auth/EmailOwnership';
 import {resolveWebAuthnSecondFactor} from '@app/api/auth/services/WebAuthnSecondFactor';
 import {createUserID} from '@app/api/BrandedTypes';
 import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import {isBlockedEmailDomain} from '@app/api/infrastructure/activity/SharedLists';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {
 	REGISTRATION_PENDING_APPROVAL_TRAIT,
@@ -73,7 +71,6 @@ import {SignInCodeExpiredError} from '@fluxer/errors/src/domains/auth/SignInCode
 import {UnknownSignInTicketError} from '@fluxer/errors/src/domains/auth/UnknownSignInTicketError';
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {parseAcceptLanguage} from '@fluxer/i18n/src/locale/resolution/AcceptLanguageNegotiation';
-import {getSubnet} from '@fluxer/ip_utils/src/IpAddress';
 import {isCaptchaActive} from '@fluxer/schema/src/domains/admin/CaptchaSchemas';
 import type {IdentifyResponse} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import {formatGeoipLocation} from '@pkgs/geoip/src/GeoipLookup';
@@ -155,7 +152,6 @@ export async function identify(
 	const owner = await ctx.services.users.findByEmail(identifier);
 	const ownerUsable = owner !== null && !owner.isBot;
 	await ctx.services.users.listWebAuthnCredentials(ownerUsable ? owner.id : UNKNOWN_PASSKEY_OWNER);
-	isBlockedEmailDomain(extractEmailDomain(identifier));
 	const knownRequester = await isKnownRequester(ctx, ownerUsable ? owner : null, params);
 	const requester: RequesterClass = knownRequester ? 'known' : 'unknown';
 	const env = budgetEnvFor(ctx.services, params.request);
@@ -178,11 +174,6 @@ export async function identify(
 		TICKET_TTL_SECONDS,
 	);
 	const registration = ownerUsable ? null : await describeRegistration(ctx, params.registrationUrlCode);
-	void emitActivity('identifier_lookup', identifier, {
-		result: ownerUsable ? 'existing' : 'new',
-		ip: params.clientIp,
-		subnet: getSubnet(params.clientIp),
-	});
 	emitProductEvent('auth.identifier.checked', {outcome: ownerUsable ? 'existing' : 'new'});
 	await waitForFloor(startedAt);
 	let signInMethod: IdentifyResponse['sign_in_method'] = null;
@@ -331,11 +322,6 @@ async function assertCodeSignInAllowed(ctx: ApiContext, ticket: IdentifyTicket):
 }
 
 export function emitCodeSent(userId: string | null, purpose: EmailCodePurpose, email: string): void {
-	void emitActivity('email_code_sent', userId ?? email, {
-		user_id: userId,
-		purpose,
-		email_domain: extractEmailDomain(email) ?? '',
-	});
 	emitProductEvent('auth.email_code.sent', {
 		user_id: userId,
 		purpose,
@@ -437,7 +423,6 @@ export async function verifyEmailCode(
 			request: params.request,
 			clientIp: params.clientIp,
 			requestCache: params.requestCache,
-			source: 'app',
 			tierContext: params.tierContext,
 		});
 		return {kind: 'sign_up', result};

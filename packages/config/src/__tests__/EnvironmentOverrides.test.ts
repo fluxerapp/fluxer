@@ -40,35 +40,6 @@ describe('buildNamedFluxerEnvOverrides', () => {
 			services: {nats: {core_url: 'nats://canonical'}},
 		});
 	});
-
-	test('an individual Stripe price env var wins over the blob, and the blob keys it does not name survive', () => {
-		const overrides = buildNamedFluxerEnvOverrides({
-			FLUXER_STRIPE_PRICES:
-				'{"monthly_brl":"price_blob_monthly_brl","yearly_brl":"price_blob_yearly_brl","monthly_usd":"price_blob_monthly_usd"}',
-			FLUXER_STRIPE_PRICE_MONTHLY_BRL: 'price_individual_monthly_brl',
-		});
-
-		expect((overrides.integrations as {stripe: {prices: unknown}}).stripe.prices).toEqual({
-			monthly_brl: 'price_individual_monthly_brl',
-			yearly_brl: 'price_blob_yearly_brl',
-			monthly_usd: 'price_blob_monthly_usd',
-		});
-	});
-
-	test('several individual Stripe price env vars merge into the blob together', () => {
-		const overrides = buildNamedFluxerEnvOverrides({
-			FLUXER_STRIPE_PRICES: '{"monthly_brl":"price_blob_monthly_brl","yearly_brl":"price_blob_yearly_brl"}',
-			FLUXER_STRIPE_PRICE_MONTHLY_BRL: 'price_individual_monthly_brl',
-			FLUXER_STRIPE_PRICE_YEARLY_BRL: 'price_individual_yearly_brl',
-			FLUXER_STRIPE_PRICE_MONTHLY_EUR: 'price_individual_monthly_eur',
-		});
-
-		expect((overrides.integrations as {stripe: {prices: unknown}}).stripe.prices).toEqual({
-			monthly_brl: 'price_individual_monthly_brl',
-			yearly_brl: 'price_individual_yearly_brl',
-			monthly_eur: 'price_individual_monthly_eur',
-		});
-	});
 });
 
 describe('readEnvValue with NAME_FILE', () => {

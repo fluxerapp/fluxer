@@ -102,9 +102,6 @@ catalogs:
     '@noble/hashes':
       specifier: 2.5.0
       version: 2.5.0
-    '@pdf-lib/fontkit':
-      specifier: 1.1.1
-      version: 1.1.1
     '@phosphor-icons/react':
       specifier: 2.1.10
       version: 2.1.10
@@ -198,9 +195,6 @@ catalogs:
     autoprefixer:
       specifier: 10.7.1
       version: 10.7.1
-    bidi-js:
-      specifier: 1.1.0
-      version: 1.1.0
     bowser:
       specifier: 2.15.1
       version: 2.15.1
@@ -234,9 +228,6 @@ catalogs:
     framer-motion:
       specifier: 15.0.1
       version: 15.0.1
-    harfbuzzjs:
-      specifier: 1.6.4
-      version: 1.6.4
     hi-base32:
       specifier: 0.7.0
       version: 0.7.0
@@ -597,9 +588,6 @@ importers:
       '@nats-io/transport-node':
         specifier: 'catalog:'
         version: 3.5.0
-      '@pdf-lib/fontkit':
-        specifier: 'catalog:'
-        version: 1.1.1
       '@pkgs/cache':
         specifier: workspace:*
         version: link:pkgs/cache
@@ -663,9 +651,6 @@ importers:
       argon2:
         specifier: 'catalog:'
         version: 0.45.2
-      bidi-js:
-        specifier: 'catalog:'
-        version: 1.1.0
       bowser:
         specifier: 'catalog:'
         version: 2.15.1
@@ -675,9 +660,6 @@ importers:
       emoji-regex:
         specifier: 'catalog:'
         version: 11.0.0
-      harfbuzzjs:
-        specifier: 'catalog:'
-        version: 1.6.4
       hono:
         specifier: 'catalog:'
         version: 4.13.23
@@ -705,9 +687,6 @@ importers:
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.4
-      pdf-lib:
-        specifier: 'catalog:'
-        version: 1.17.1
       pg:
         specifier: 'catalog:'
         version: 8.23.1
@@ -854,24 +833,12 @@ importers:
       '@fluxer/number_utils':
         specifier: workspace:*
         version: link:../../../packages/number_utils
-      '@pdf-lib/fontkit':
-        specifier: 'catalog:'
-        version: 1.1.1
-      bidi-js:
-        specifier: 'catalog:'
-        version: 1.1.0
-      harfbuzzjs:
-        specifier: 'catalog:'
-        version: 1.6.4
       itty-time:
         specifier: 'catalog:'
         version: 2.0.2
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.4
-      pdf-lib:
-        specifier: 'catalog:'
-        version: 1.17.1
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -5862,9 +5829,6 @@ packages:
     resolution: {integrity: sha512-7FNeNl8NCE7aINx7WXiKQrPYZWC/hvrTsmk6zmxbI7LTXE7hVek/n8AfVgpe2y82zl3w0HvCHN0bVKMBoJcC0w==}
     engines: {node: '>= 10.0.0'}
 
-  '@pdf-lib/fontkit@1.1.1':
-    resolution: {integrity: sha512-KjMd7grNapIWS/Dm0gvfHEilSyAmeLvrEGVcqLGi0VYebuqqzTbgF29efCx7tvx+IEbG3zQciRSWl3GkUSvjZg==}
-
   '@pdf-lib/standard-fonts@1.0.0':
     resolution: {integrity: sha512-hU30BK9IUN/su0Mn9VdlVKsWBS6GyhVfqjwl1FjZN4TxP6cCw0jP2w7V3Hf5uX7M0AZJ16vey9yE0ny7Sa59ZA==}
 
@@ -7435,9 +7399,6 @@ packages:
   bcp-47@2.1.2:
     resolution: {integrity: sha512-wsv86UuNFuPnVieKLyECTT+CP1WSAHeoIg5P3xu2kA9Z+7fVPoKt7dxzSeEhtJel0AI+NW3fIW3KtTKQKUCngg==}
 
-  bidi-js@1.1.0:
-    resolution: {integrity: sha512-fX1Onk0tdVPC7obPWB5EbJ1z7NVhLq4m2xZLq2YXBkxzMXIGRpNMU88n0EPgWseKl12J7zXs7qrDxPK4sRs2fg==}
-
   binary-extensions@2.3.0:
     resolution: {integrity: sha512-Ceh+7ox5qe7LJuLHoY0feh3pHuUDHAcRUeyL2VYghZwfpkNIy/+8Ocg0a3UuSoYzavmylwuLWQOf3hl0jjMMIw==}
     engines: {node: '>=8'}
@@ -8489,9 +8450,6 @@ packages:
   happy-dom@20.14.6:
     resolution: {integrity: sha512-5DDsf4QmEIlRL6NkCv/fxSjYHHkZceL/IaYQdJc2h3G7DRTEai++VTjbfL0LB9geW2VrA3+vrjF3Efx+OTtX0Q==}
     engines: {node: '>=20.0.0'}
-
-  harfbuzzjs@1.6.4:
-    resolution: {integrity: sha512-T/PyfhVt1gGR2Tkf5KJUj1DQFkVBXHw552lS1iLEEDhV1Lukb3eq1pk2ov85kgbT2YUiZtJBTak9w+M7YgzUEQ==}
 
   has-flag@4.0.0:
     resolution: {integrity: sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ==}
@@ -15382,10 +15340,6 @@ snapshots:
       '@parcel/watcher-win32-arm64': 2.6.0
       '@parcel/watcher-win32-x64': 2.6.0
 
-  '@pdf-lib/fontkit@1.1.1':
-    dependencies:
-      pako: 1.0.11
-
   '@pdf-lib/standard-fonts@1.0.0':
     dependencies:
       pako: 1.0.11
@@ -16970,10 +16924,6 @@ snapshots:
       is-alphanumerical: 2.0.1
       is-decimal: 2.0.1
 
-  bidi-js@1.1.0:
-    dependencies:
-      require-from-string: 2.0.2
-
   binary-extensions@2.3.0: {}
 
   bluebird@3.7.2: {}
@@ -18162,8 +18112,6 @@ snapshots:
       - bufferutil
       - utf-8-validate
     optional: true
-
-  harfbuzzjs@1.6.4: {}
 
   has-flag@4.0.0: {}
 

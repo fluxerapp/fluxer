@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createHash} from 'node:crypto';
+import {passkeyMigrationRpIdFor} from '@app/api/auth/services/PasskeyRelyingParty';
 import {Config} from '@app/api/Config';
 import type {AgePolicyConfig} from '@app/api/config/APIConfig';
 import type {NatsGifProvider} from '@app/api/gif/NatsGifProvider';
@@ -14,6 +15,7 @@ import {
 } from '@app/api/instance/DiscoveryValidators';
 import {customBadgeImageUrl} from '@app/api/instance/InstanceAssetReferences';
 import type {BuiltInBadgeImages} from '@app/api/instance/InstanceConfigRepository';
+import {movedWebOrigins} from '@app/api/instance/LegacyWebOrigins';
 import {assertSetupToken} from '@app/api/instance/SetupToken';
 import {getStatusPageDetector} from '@app/api/instance/StatusPageDetector';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
@@ -357,7 +359,11 @@ export function InstanceController(app: Hono<HonoEnv>) {
 				...discovery,
 				version: resolveFluxerVersion(),
 				notice,
-				domain_migration: toDomainMigrationDiscovery(domainMigration),
+				domain_migration: toDomainMigrationDiscovery(
+					domainMigration,
+					movedWebOrigins(),
+					passkeyMigrationRpIdFor(Config.auth.passkeys.rpId),
+				),
 				guild_badges: badgeHead.value.badges.map(mapGuildBadge),
 				guild_badges_partial: badgeHead.value.partial,
 				custom_badges_version: getCustomBadgeCatalog().clientVersion(badgeHead.version),

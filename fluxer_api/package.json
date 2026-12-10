@@ -10,9 +10,7 @@
 		"start": "tsx src/AppEntrypoint.ts",
 		"start:worker": "tsx src/WorkerEntrypoint.ts",
 		"migrate": "tsx src/MigrateEntrypoint.ts",
-		"capture": "tsx src/CaptureEntrypoint.ts",
-		"operator-relay": "node bin/operator-relay.mjs",
-		"generate:operator-pass-name-data": "node scripts/GenerateOperatorPassNameData.mjs"
+		"operator-relay": "node bin/operator-relay.mjs"
 	},
 	"dependencies": {
 		"@atproto/jwk-jose": "catalog:",
@@ -43,7 +41,6 @@
 		"@messageformat/parser": "catalog:",
 		"@nats-io/jetstream": "catalog:",
 		"@nats-io/transport-node": "catalog:",
-		"@pdf-lib/fontkit": "catalog:",
 		"@pkgs/cache": "workspace:*",
 		"@pkgs/captcha": "workspace:*",
 		"@pkgs/cassandra": "workspace:*",
@@ -65,11 +62,9 @@
 		"altcha-lib": "catalog:",
 		"archiver": "catalog:",
 		"argon2": "catalog:",
-		"bidi-js": "catalog:",
 		"bowser": "catalog:",
 		"cassandra-driver": "catalog:",
 		"emoji-regex": "catalog:",
-		"harfbuzzjs": "catalog:",
 		"hono": "catalog:",
 		"html-entities": "catalog:",
 		"ioredis": "catalog:",
@@ -79,7 +74,6 @@
 		"maxmind": "catalog:",
 		"mime": "catalog:",
 		"nodemailer": "catalog:",
-		"pdf-lib": "catalog:",
 		"pg": "catalog:",
 		"pino": "catalog:",
 		"sharp": "catalog:",

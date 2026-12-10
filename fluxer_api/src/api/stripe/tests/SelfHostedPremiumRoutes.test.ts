@@ -20,14 +20,14 @@ import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, test} from
 const OPERATOR_WEBHOOK_SECRET = 'whsec_operator_secret';
 
 const USD_PRICES = {
-	monthlyUsd: 'price_monthlyusd',
-	yearlyUsd: 'price_yearlyusd',
-	gift1MonthUsd: 'price_gift1monthusd',
-	gift1YearUsd: 'price_gift1yearusd',
-	monthlyEur: 'price_monthlyeur',
-	yearlyEur: 'price_yearlyeur',
-	gift1MonthEur: 'price_gift1montheur',
-	gift1YearEur: 'price_gift1yeareur',
+	monthly_usd: 'price_monthlyusd',
+	yearly_usd: 'price_yearlyusd',
+	gift_1_month_usd: 'price_gift1monthusd',
+	gift_1_year_usd: 'price_gift1yearusd',
+	monthly_eur: 'price_monthlyeur',
+	yearly_eur: 'price_yearlyeur',
+	gift_1_month_eur: 'price_gift1montheur',
+	gift_1_year_eur: 'price_gift1yeareur',
 };
 
 type StripePrices = ReturnType<typeof getConfig>['stripe']['prices'];
@@ -167,24 +167,7 @@ const GIFT_ROUTES: ReadonlyArray<[RouteMethod, string]> = [
 	['GET', '/users/@me/gifts'],
 ];
 
-const HOSTED_ONLY_ROUTES: ReadonlyArray<[RouteMethod, string]> = [
-	['GET', '/premium/refund-eligibility'],
-	['POST', '/premium/refund-latest'],
-	['POST', '/premium/switch-to-list-price'],
-	['POST', '/premium/visionary/rejoin'],
-];
-
-const STORE_BILLING_ROUTES: ReadonlyArray<[RouteMethod, string]> = [
-	['GET', '/premium/store'],
-	['POST', '/premium/store/app-store/transactions'],
-	['POST', '/premium/store/google-play/purchases'],
-	['GET', '/premium/store/purchases'],
-	['DELETE', '/premium/store/purchases/1234567890123456789'],
-	['POST', '/webhooks/app-store'],
-	['POST', '/webhooks/google-play'],
-	['GET', '/admin/users/1234567890123456789/store-purchases'],
-	['POST', '/admin/users/1234567890123456789/store-purchases/refresh'],
-];
+const HOSTED_ONLY_ROUTES: ReadonlyArray<[RouteMethod, string]> = [['POST', '/premium/switch-to-list-price']];
 
 describe('self-hosted premium routes', () => {
 	let harness: ApiTestHarness;
@@ -222,7 +205,6 @@ describe('self-hosted premium routes', () => {
 				...BILLING_ROUTES,
 				...GIFT_ROUTES,
 				...HOSTED_ONLY_ROUTES,
-				...STORE_BILLING_ROUTES,
 				['POST', '/stripe/webhook'] as const,
 			]) {
 				expect({path, ...(await readRouteStatus(harness, account.token, method, path))}).toEqual({
@@ -301,11 +283,7 @@ describe('self-hosted premium routes', () => {
 
 		test('keeps purchase and hosted-only routes unavailable', async () => {
 			const account = await createTestAccount(harness);
-			await expectRoutesNotFound(harness, account.token, [
-				...PURCHASE_ROUTES,
-				...HOSTED_ONLY_ROUTES,
-				...STORE_BILLING_ROUTES,
-			]);
+			await expectRoutesNotFound(harness, account.token, [...PURCHASE_ROUTES, ...HOSTED_ONLY_ROUTES]);
 		});
 
 		test('keeps servicing routes and the webhook available while a Stripe key is configured', async () => {
@@ -353,7 +331,7 @@ describe('self-hosted premium routes', () => {
 			const priceIds = await createBuilderWithoutAuth<Record<string, unknown>>(harness)
 				.get('/premium/price-ids?country_code=US')
 				.execute();
-			expect(priceIds).toMatchObject({monthly: USD_PRICES.monthlyUsd, yearly: USD_PRICES.yearlyUsd});
+			expect(priceIds).toMatchObject({monthly: USD_PRICES.monthly_usd, yearly: USD_PRICES.yearly_usd});
 			const discovery = await createBuilderWithoutAuth<WellKnownFluxerResponse>(harness)
 				.get('/.well-known/fluxer')
 				.execute();
@@ -408,7 +386,7 @@ describe('self-hosted premium routes', () => {
 		test('keeps hosted-only routes unavailable', async () => {
 			getConfig().stripe.prices = {...USD_PRICES};
 			const account = await createTestAccount(harness);
-			for (const [method, path] of [...HOSTED_ONLY_ROUTES, ...STORE_BILLING_ROUTES]) {
+			for (const [method, path] of HOSTED_ONLY_ROUTES) {
 				expect({path, ...(await readRouteStatus(harness, account.token, method, path))}).toEqual({
 					path,
 					status: HTTP_STATUS.NOT_FOUND,
@@ -442,7 +420,7 @@ describe('hosted premium routes', () => {
 	test('keeps every Stripe and gift route registered regardless of premium mode', async () => {
 		setCachedInstancePremiumMode('everyone');
 		const account = await createTestAccount(harness);
-		const routes = [...BILLING_ROUTES, ...GIFT_ROUTES, ...HOSTED_ONLY_ROUTES, ...STORE_BILLING_ROUTES];
+		const routes = [...BILLING_ROUTES, ...GIFT_ROUTES, ...HOSTED_ONLY_ROUTES];
 		for (const [method, path] of routes) {
 			const result = await readRouteStatus(harness, account.token, method, path);
 			expect({path, code: result.code}).not.toEqual({path, code: APIErrorCodes.NOT_FOUND});

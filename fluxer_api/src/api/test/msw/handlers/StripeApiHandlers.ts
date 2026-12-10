@@ -2193,7 +2193,7 @@ export function createCheckoutCompletedEvent(options: {
 				mode,
 				payment_status: options.paymentStatus ?? (mode === 'setup' ? 'no_payment_required' : 'paid'),
 				status: 'complete',
-				metadata: options.metadata ?? {is_donation: 'true'},
+				metadata: options.metadata ?? {},
 				...(options.customerDetails ? {customer_details: options.customerDetails} : {}),
 			},
 		},

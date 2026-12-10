@@ -8,7 +8,6 @@ import {sendVerificationEmail} from '@app/api/auth/AuthEmail';
 import {resolveRegistrationUsername} from '@app/api/auth/AuthRegistration';
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {withAccountIdentitySetupLock} from '@app/api/instance/AccountIdentitySetupLock';
@@ -17,7 +16,6 @@ import {clearUsedSetupToken} from '@app/api/instance/SetupToken';
 import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import {UserSettings} from '@app/api/models/UserSettings';
-import {dateOfBirthDigest} from '@app/api/user/DateOfBirthDigest';
 import {reserveUsername, type UsernameReservation} from '@app/api/user/UniqueUsernames';
 import {DOB_DEFERRED_TRAIT} from '@app/api/user/UserTraits';
 import {EmailDeliveryStates} from '@fluxer/constants/src/AccountConfigConstants';
@@ -140,27 +138,6 @@ export class AdminUserCreationService {
 			await reservation?.release();
 		}
 		await users.upsertSettings(UserSettings.getDefaultUserSettings({userId, locale: 'en-US', isAdult: true}));
-		await emitActivity(
-			'registration',
-			user.id.toString(),
-			{
-				user_id: user.id.toString(),
-				method: 'other',
-				source: 'app',
-				email,
-				username,
-				username_user_chosen: true,
-				global_name: null,
-				locale: user.locale,
-				timezone: null,
-				invite_code: null,
-				flags: user.flags.toString(),
-				date_of_birth: user.dateOfBirth,
-				date_of_birth_digest: dateOfBirthDigest(user.dateOfBirth),
-			},
-			null,
-			user.id.toString(),
-		);
 		emitProductEvent(
 			'user.registered',
 			{user_id: user.id.toString(), method: 'admin', invite_code: null, username_user_chosen: true},

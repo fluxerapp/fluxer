@@ -5,7 +5,6 @@ import {Config} from '@app/api/Config';
 import type {GuildDiscoveryRow} from '@app/api/database/types/GuildDiscoveryTypes';
 import {viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {guildVisitsOffer} from '@app/api/experiment/GuildVisitsGate';
-import {emitGuildJoinRefused as emitGuildJoinRefusedActivity} from '@app/api/infrastructure/activity/GuildEvents';
 import {emitGuildJoinRefused} from '@app/api/infrastructure/events/DomainEvents';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
@@ -166,7 +165,6 @@ export function GuildDiscoveryController(app: HonoApp) {
 			const guild = await ctx.get('guildService').data.operations.getGuildSystem(guildId);
 			if (guild.features.has(GuildFeatures.INVITES_DISABLED)) {
 				if (!(await ctx.get('gatewayService').hasGuildMember({guildId, userId: user.id}))) {
-					await emitGuildJoinRefusedActivity({guildId, userId: user.id, joinSource: 'discovery'});
 					emitGuildJoinRefused({guildId, userId: user.id, joinSource: 'discovery'});
 				}
 				throw new InvitesDisabledError();

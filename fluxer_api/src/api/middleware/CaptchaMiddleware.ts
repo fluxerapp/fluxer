@@ -3,7 +3,6 @@
 import {createHmac} from 'node:crypto';
 import {AdminRepository} from '@app/api/admin/AdminRepository';
 import {Config} from '@app/api/Config';
-import {sharedListHas} from '@app/api/infrastructure/activity/SharedLists';
 import {usesUsernameSignIn} from '@app/api/instance/AccountIdentityModeCache';
 import {Logger} from '@app/api/Logger';
 import {getKVClient} from '@app/api/middleware/ServiceRegistry';
@@ -100,7 +99,6 @@ export async function verifyCaptchaToken(ctx: Context<HonoEnv>, escalationSteps 
 	const config = await ctx.get('instanceConfigRepository').getCaptchaConfig();
 	if (!isCaptchaActive(config)) return false;
 	const user = ctx.get('user') as User | undefined;
-	if (sharedListHas('email_domain_exempt', extractEmailDomain(user?.email))) return false;
 	if (await isTrustedEmailDomain(user?.email)) return false;
 	if (userHasCaptchaExemptFlag(user)) return false;
 	if (await requestUserHasCaptchaExemptFlag(ctx)) return false;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {Config} from '@app/api/Config';
 import {Logger} from '@app/api/Logger';
 import {
+	BILLING_PRICE_SLOTS,
 	type BillingPriceSet,
 	type EffectiveBillingConfig,
 	getEffectiveBillingConfig,
@@ -30,7 +30,7 @@ export interface ProductInfo {
 	distribution?: ProductDistribution;
 }
 
-const LEGACY_SLOT_SHAPES: Record<string, Omit<ProductInfo, 'currency'> | undefined> = {
+const SLOT_PRODUCTS: Record<string, Omit<ProductInfo, 'currency'> | undefined> = {
 	monthly: {
 		type: ProductType.MONTHLY_SUBSCRIPTION,
 		durationMonths: 1,
@@ -60,50 +60,21 @@ const LEGACY_SLOT_SHAPES: Record<string, Omit<ProductInfo, 'currency'> | undefin
 	},
 };
 
-const LEGACY_SLOT_CURRENCIES: Record<string, Currency | undefined> = {
-	usd: 'USD',
-	eur: 'EUR',
-	brl: 'BRL',
-	dkk: 'DKK',
-	inr: 'INR',
-	isk: 'ISK',
-	nok: 'NOK',
-	pln: 'PLN',
-	sek: 'SEK',
-	try: 'TRY',
-};
-
-const OPERATOR_CURRENCY_PATTERN = /^[A-Z]{3}$/;
-
-const CATALOG_SLOTS: ReadonlyArray<keyof BillingPriceSet> = [
-	'monthly',
-	'yearly',
-	'gift_1_month',
-	'gift_6_month',
-	'gift_1_year',
-];
+const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 
 export type GiftPriceSlot = 'gift_1_month' | 'gift_6_month' | 'gift_1_year';
 
-function parseLegacySlotCurrency(suffix: string, catalogMode: EffectiveBillingConfig['catalogMode']): Currency | null {
-	if (catalogMode === 'operator') {
-		const upper = suffix.toUpperCase();
-		return OPERATOR_CURRENCY_PATTERN.test(upper) ? upper : null;
-	}
-	return LEGACY_SLOT_CURRENCIES[suffix.toLowerCase()] ?? null;
-}
-
-function parseLegacySlot(slot: string, catalogMode: EffectiveBillingConfig['catalogMode']): ProductInfo | null {
+function parseLegacySlot(slot: string): ProductInfo | null {
 	const separatorIndex = slot.lastIndexOf('_');
 	if (separatorIndex <= 0) {
 		return null;
 	}
-	const shape = LEGACY_SLOT_SHAPES[slot.slice(0, separatorIndex)];
-	const currency = parseLegacySlotCurrency(slot.slice(separatorIndex + 1), catalogMode);
-	if (!shape || !currency) {
+	const slotProduct = SLOT_PRODUCTS[slot.slice(0, separatorIndex)];
+	const currency = slot.slice(separatorIndex + 1).toUpperCase();
+	if (!slotProduct || !CURRENCY_PATTERN.test(currency)) {
 		return null;
 	}
-	return {...shape, currency};
+	return {...slotProduct, currency};
 }
 
 export interface ResolvedPriceIds {
@@ -132,10 +103,10 @@ export class ProductRegistry {
 
 	private registerConfiguredProducts(): void {
 		for (const [currency, set] of Object.entries(this.config.prices)) {
-			for (const slot of CATALOG_SLOTS) {
-				const shape = LEGACY_SLOT_SHAPES[slot];
-				if (shape) {
-					this.registerProduct(set[slot] ?? undefined, {...shape, currency});
+			for (const slot of BILLING_PRICE_SLOTS) {
+				const slotProduct = SLOT_PRODUCTS[slot];
+				if (slotProduct) {
+					this.registerProduct(set[slot] ?? undefined, {...slotProduct, currency});
 				}
 			}
 		}
@@ -143,7 +114,7 @@ export class ProductRegistry {
 
 	private registerLegacyProducts(): void {
 		for (const [slot, priceIds] of Object.entries(this.config.legacyPrices)) {
-			const info = parseLegacySlot(slot, this.config.catalogMode);
+			const info = parseLegacySlot(slot);
 			if (!info) {
 				Logger.warn({slot}, 'Ignoring legacy Stripe price slot with an unrecognised name or currency');
 				continue;
@@ -177,7 +148,7 @@ export class ProductRegistry {
 		if (price.type !== 'one_time' || !price.lookup_key) {
 			return null;
 		}
-		const info = parseLegacySlot(price.lookup_key, this.config.catalogMode);
+		const info = parseLegacySlot(price.lookup_key);
 		return info?.isGift ? info : null;
 	}
 
@@ -213,7 +184,6 @@ export class ProductRegistry {
 		const recurringPrices = this.resolveRecurringPriceIds(recurringCurrencyPreferences);
 		const giftPrices = this.resolveGiftPriceIds(giftCurrencyPreferences);
 		if (!recurringPrices) return null;
-		if (!giftPrices && !Config.instance.selfHosted) return null;
 		return {
 			monthly: recurringPrices.monthly,
 			yearly: recurringPrices.yearly,

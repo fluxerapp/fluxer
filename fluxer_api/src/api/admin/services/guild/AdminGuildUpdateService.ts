@@ -11,13 +11,11 @@ import type {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDi
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {hasDiscoveryAutoApproval} from '@app/api/guild/services/GuildDiscoveryService';
 import {
-	GUILD_PLANNED_JOIN_WAVES_KEY,
 	GUILD_PLANNED_JOIN_WAVES_SCHEDULE_KEY,
 	staffEditTouchesInvitePause,
 } from '@app/api/guild/services/GuildInvitePauseApplier';
 import type {GuildService} from '@app/api/guild/services/GuildService';
 import {onGuildVisitSettingsChanged} from '@app/api/guild/visits/GuildVisitLifecycle';
-import {emitGuildFeaturesChanged} from '@app/api/infrastructure/activity/GuildEvents';
 import type {EntityAssetService, PreparedAssetUpload} from '@app/api/infrastructure/EntityAssetService';
 import {emitGuildUpdated} from '@app/api/infrastructure/events/DomainEvents';
 import type {CustomBadgeCatalog} from '@app/api/instance/custom_badges/CustomBadgeCatalog';
@@ -49,7 +47,7 @@ interface AdminGuildUpdateServiceDeps {
 	updatePropagator: AdminGuildUpdatePropagator;
 	guildService: Pick<GuildService, 'withUpdateLock'>;
 	customBadgeCatalog: Pick<CustomBadgeCatalog, 'getByIds' | 'state'>;
-	schedule: Pick<IKVProvider, 'zadd' | 'zrem' | 'sadd' | 'srem'>;
+	schedule: Pick<IKVProvider, 'zadd' | 'zrem'>;
 }
 
 function sameMinute(a: Date, b: Date | null): boolean {
@@ -121,9 +119,6 @@ export class AdminGuildUpdateService {
 			} else if (guild.plannedJoinWavesUntil !== null) {
 				patch.planned_join_waves_until = null;
 			}
-			if (hasWaves) {
-				await schedule.sadd(GUILD_PLANNED_JOIN_WAVES_KEY, guildId.toString());
-			}
 			if (patch.planned_join_waves_until) {
 				await schedule.zadd(
 					GUILD_PLANNED_JOIN_WAVES_SCHEDULE_KEY,
@@ -135,9 +130,6 @@ export class AdminGuildUpdateService {
 			if (patch.planned_join_waves_until === null && guild.plannedJoinWavesUntil !== null) {
 				await schedule.zrem(GUILD_PLANNED_JOIN_WAVES_SCHEDULE_KEY, guildId.toString());
 			}
-			if (!hasWaves && guild.features.has(GuildFeatures.PLANNED_JOIN_WAVES)) {
-				await schedule.srem(GUILD_PLANNED_JOIN_WAVES_KEY, guildId.toString());
-			}
 			return {guild, newFeatures, updatedGuild};
 		});
 		await onGuildVisitSettingsChanged({guildId, before: guild, after: updatedGuild});
@@ -145,12 +137,6 @@ export class AdminGuildUpdateService {
 		await updatePropagator.dispatchGuildUpdate(guildId, updatedGuild, {
 			adminUserId,
 			reconcileDiscoveryFeature: true,
-		});
-		await emitGuildFeaturesChanged({
-			previous: guild,
-			updated: updatedGuild,
-			actorId: adminUserId,
-			source: 'staff',
 		});
 		emitGuildUpdated({previous: guild, updated: updatedGuild, actorId: adminUserId});
 		await auditService.createAuditLog({

@@ -85,11 +85,6 @@ export interface PaymentBySubscriptionRow {
 	product_type: string;
 }
 
-export interface VisionarySlotRow {
-	slot_index: number;
-	user_id: UserID | null;
-}
-
 export const PAYMENT_COLUMNS = [
 	'checkout_session_id',
 	'user_id',
@@ -159,7 +154,6 @@ export const GIFT_CODE_BY_CREATOR_COLUMNS = ['created_by_user_id', 'code'] as co
 export const GIFT_CODE_BY_PAYMENT_INTENT_COLUMNS = ['stripe_payment_intent_id', 'code'] as const;
 export const GIFT_CODE_BY_REDEEMER_COLUMNS = ['redeemed_by_user_id', 'code'] as const;
 export const GIFT_CODE_BY_LINK_CODE_COLUMNS = ['link_code', 'code'] as const;
-export const VISIONARY_SLOT_COLUMNS = ['slot_index', 'user_id'] as const;
 
 export interface PaymentByPaymentIntentRow {
 	payment_intent_id: string;

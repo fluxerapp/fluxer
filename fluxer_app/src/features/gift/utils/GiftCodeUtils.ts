@@ -9,7 +9,7 @@ const GIFT_CONFIG: CodeLinkUtils.CodeLinkConfig = {
 	path: 'gift',
 	get urlBases() {
 		if (RuntimeConfig.isSelfHosted()) {
-			return [RuntimeConfig.giftUrlBase];
+			return [RuntimeConfig.giftUrlBase, ...RuntimeConfig.movedWebAppHosts.map((host) => `${host}/gift`)];
 		}
 		return [RuntimeConfig.giftUrlBase, ...OFFICIAL_LINK_ALIASES.gift];
 	},

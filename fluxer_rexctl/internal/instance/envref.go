@@ -29,7 +29,7 @@ const (
 	envVoiceEdgeSection   = "voice-edge"
 )
 
-var envInternalGroups = []string{"hosted", "prices", "cluster", "relay", "cassandra", "docs", "dev"}
+var envInternalGroups = []string{"hosted", "cluster", "relay", "cassandra", "docs", "dev"}
 
 func envTopSection(id string) string {
 	if slices.Contains(envInternalGroups, id) {

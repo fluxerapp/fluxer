@@ -11,7 +11,6 @@ import {clearExpiredSuspension, hasExpiredSuspension} from '@app/api/enforcement
 import type {KVAccountDeletionQueueService} from '@app/api/infrastructure/KVAccountDeletionQueueService';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
-import {followOperatorPassWallStanding} from '@app/api/operator_pass/OperatorPassWallStanding';
 import {resetTiedBulkMessageDeletion} from '@app/api/user/services/PendingDeletionCoordinator';
 import {isAccountClosed, isSignInRefused} from '@app/api/user/UserHelpers';
 import * as AgeUtils from '@app/api/utils/AgeUtils';
@@ -156,6 +155,5 @@ export async function reactivateOnSignIn(
 		await deletionQueue.removeFromQueue(currentUser.id);
 		Logger.info({userId: currentUser.id}, 'Auto-cancelled deletion on sign-in');
 	}
-	await followOperatorPassWallStanding(user, currentUser);
 	return currentUser;
 }

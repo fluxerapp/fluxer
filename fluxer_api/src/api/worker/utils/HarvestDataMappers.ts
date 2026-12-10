@@ -4,20 +4,6 @@ import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {parseOAuthConnectionIdentifier} from '@app/api/connection/ConnectionProviders';
 import type {UserConnectionRow} from '@app/api/database/types/ConnectionTypes';
-import type {
-	OperatorPassCertificateRow,
-	OperatorPassLabsMemberRow,
-	OperatorPassOfferRow,
-	OperatorPassPurchaseRow,
-	OperatorPassRow,
-	OperatorPassUnitEventRow,
-	OperatorPassUnitRow,
-	OperatorPassVisionaryActivationRow,
-	OperatorPassWaitlistRow,
-	OperatorPassWallEntryRow,
-	OperatorPassWallEventRow,
-} from '@app/api/database/types/OperatorPassTypes';
-import type {StorePurchaseRow} from '@app/api/database/types/StoreBillingTypes';
 import type {Application} from '@app/api/models/Application';
 import type {AuthSession} from '@app/api/models/AuthSession';
 import type {Channel} from '@app/api/models/Channel';
@@ -35,7 +21,6 @@ import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserSettings} from '@app/api/models/UserSettings';
 import type {WebAuthnCredential} from '@app/api/models/WebAuthnCredential';
-import {mapStorePurchaseToResponse} from '@app/api/store_billing/StoreBillingMappers';
 import {resolveSessionClientInfo} from '@app/api/utils/SessionClientIdentity';
 import {getAnimatedAssetExtension} from '@app/api/worker/utils/AssetArchiveHelpers';
 import {ConnectionTypes} from '@fluxer/constants/src/ConnectionConstants';
@@ -121,17 +106,6 @@ interface UserDataJsonParams {
 	extensionSections: Record<string, unknown>;
 	createdGiftCodes: Array<GiftCode>;
 	payments: Array<Payment>;
-	storePurchases: Array<StorePurchaseRow>;
-	operatorPass: OperatorPassRow | null;
-	operatorPassPurchases: Array<OperatorPassPurchaseRow>;
-	operatorPassWaitlistEntry: OperatorPassWaitlistRow | null;
-	operatorPassWall: OperatorPassWallEntryRow | null;
-	operatorPassWallEvents: Array<OperatorPassWallEventRow>;
-	operatorPassUnits: Array<{unit: OperatorPassUnitRow; events: Array<OperatorPassUnitEventRow>}>;
-	operatorPassOffers: Array<OperatorPassOfferRow>;
-	operatorPassCertificates: Array<OperatorPassCertificateRow>;
-	operatorPassVisionaryActivation: OperatorPassVisionaryActivationRow | null;
-	operatorPassLabs: OperatorPassLabsMemberRow | null;
 	oauthClients: Array<Application>;
 	connections: Array<UserConnectionRow>;
 	pinnedDms: Array<{
@@ -142,46 +116,6 @@ interface UserDataJsonParams {
 	activityData: {
 		last_active_at: Date | null;
 		last_active_ip: string | null;
-	};
-}
-
-function mapOperatorPassUnit(unit: OperatorPassUnitRow, events: Array<OperatorPassUnitEventRow>, userId: UserID) {
-	const bought = unit.buyer_id === userId;
-	const handOff = events.findIndex((event) => event.kind === 'transferred');
-	const received = events.findIndex((event) => event.kind === 'transferred' && event.recipient_id === userId);
-	const passedOn = bought && handOff !== -1;
-	let visible = events;
-	if (passedOn) {
-		visible = events.slice(0, handOff + 1);
-	} else if (!bought && received !== -1) {
-		visible = events.slice(received);
-	} else if (!bought && unit.purchase_id !== null) {
-		visible = [];
-	}
-	return {
-		id: bought || unit.purchase_id === null ? unit.pass_id : null,
-		purchase_id: bought ? (unit.purchase_id ?? null) : null,
-		source: unit.source,
-		status: passedOn ? 'passed_on' : unit.status,
-		held_by_you: unit.holder_id === userId,
-		delivered_at: (passedOn ? unit.first_delivered_at : unit.delivered_at).toISOString(),
-		first_delivered_at: (bought ? unit.first_delivered_at : unit.delivered_at).toISOString(),
-		ended_at: passedOn ? null : (unit.ended_at?.toISOString() ?? null),
-		end_reason: passedOn ? null : (unit.end_reason ?? null),
-		withdrawal_country: bought ? (unit.withdrawal_country ?? null) : null,
-		withdrawal_days: bought ? (unit.withdrawal_days ?? null) : null,
-		events: visible.map((event) => ({
-			occurred_at: event.occurred_at.toISOString(),
-			kind: event.kind,
-			payment_id: bought ? (event.payment_id ?? null) : null,
-			sender_id: event.sender_id?.toString() ?? null,
-			recipient_id: event.recipient_id?.toString() ?? null,
-			offer_id: event.offer_id ?? null,
-			country: bought ? (event.country ?? null) : null,
-			days: bought ? (event.days ?? null) : null,
-			rule_version: bought ? (event.rule_version ?? null) : null,
-			reason: event.reason ?? null,
-		})),
 	};
 }
 
@@ -227,12 +161,6 @@ export function mapSecurityData(params: {
 	};
 }
 
-export function getOperatorPassCertificateArchivePath(
-	certificate: Pick<OperatorPassCertificateRow, 'number' | 'version'>,
-): string {
-	return `operator_pass/certificates/${certificate.number}-copy-${certificate.version}.pdf`;
-}
-
 export function buildUserDataJson(params: UserDataJsonParams) {
 	const {
 		user,
@@ -255,17 +183,6 @@ export function buildUserDataJson(params: UserDataJsonParams) {
 		extensionSections,
 		createdGiftCodes,
 		payments,
-		storePurchases,
-		operatorPass,
-		operatorPassPurchases,
-		operatorPassWaitlistEntry,
-		operatorPassWall,
-		operatorPassWallEvents,
-		operatorPassUnits,
-		operatorPassOffers,
-		operatorPassCertificates,
-		operatorPassVisionaryActivation,
-		operatorPassLabs,
 		oauthClients,
 		connections,
 		pinnedDms,
@@ -502,173 +419,6 @@ export function buildUserDataJson(params: UserDataJsonParams) {
 			stripe_payment_intent_id: gift.stripePaymentIntentId,
 		})),
 		payments: payments.map(mapPayment),
-		store_purchases: storePurchases.map(mapStorePurchaseToResponse),
-		operator_pass: operatorPass
-			? {
-					granted_at: operatorPass.granted_at.toISOString(),
-					source: operatorPass.source,
-					checkout_session_id: operatorPass.checkout_session_id ?? null,
-					pass_count: operatorPass.pass_count ?? 1,
-					payment_intent_id: operatorPass.payment_intent_id ?? null,
-					amount_minor: operatorPass.amount_minor ?? null,
-					currency: operatorPass.currency ?? null,
-					paused: operatorPass.paused_at != null,
-					terms_version: operatorPass.terms_version ?? null,
-					terms_accepted_at: operatorPass.terms_accepted_at?.toISOString() ?? null,
-					waiver_consent_at: operatorPass.waiver_consent_at?.toISOString() ?? null,
-					waiver_consent_version: operatorPass.waiver_consent_version ?? null,
-					waiver_consent_ip: operatorPass.waiver_consent_ip ?? null,
-					waiver_consent_user_agent: operatorPass.waiver_consent_user_agent ?? null,
-				}
-			: null,
-		operator_pass_wall: operatorPassWall
-			? {
-					name: operatorPassWall.name ?? null,
-					quote: operatorPassWall.quote ?? null,
-					opted_out: operatorPassWall.opted_out,
-					keep_as_is: operatorPassWall.keep_as_is,
-					release_list_opt_in: operatorPassWall.release_list_opt_in ?? false,
-					hidden: operatorPassWall.hidden,
-					live_name: operatorPassWall.live_name ?? null,
-					business: operatorPassWall.live_business ?? false,
-					pending_name: operatorPassWall.pending_name ?? null,
-					declined_name: operatorPassWall.declined_name ?? null,
-					decline_reason: operatorPassWall.decline_reason ?? null,
-					decline_note: operatorPassWall.decline_note ?? null,
-					listed_at: operatorPassWall.listed_at?.toISOString() ?? null,
-					delivered_at: operatorPassWall.delivered_at?.toISOString() ?? null,
-					release_published_year: operatorPassWall.release_published_year ?? null,
-					release_erased_at: operatorPassWall.release_erased_at?.toISOString() ?? null,
-				}
-			: null,
-		operator_pass_wall_history: operatorPassWallEvents.map((event) => ({
-			occurred_at: event.occurred_at.toISOString(),
-			kind: event.kind,
-			name: event.name ?? null,
-			reason: event.reason ?? null,
-			cause: event.cause ?? null,
-			purchase_id: operatorPassPurchases.some((purchase) => purchase.checkout_session_id === event.purchase_id)
-				? (event.purchase_id ?? null)
-				: null,
-			release_year: event.release_year ?? null,
-			release_tag: event.release_tag ?? null,
-			pass_count: event.pass_count ?? null,
-			first_pass_at: event.first_pass_at?.toISOString() ?? null,
-		})),
-		operator_pass_purchases: operatorPassPurchases.map((purchase) => ({
-			checkout_session_id: purchase.checkout_session_id,
-			quantity: purchase.quantity ?? 1,
-			status: purchase.status,
-			phase: purchase.phase,
-			amount_minor: purchase.amount_minor,
-			currency: purchase.currency,
-			quote_honored: purchase.quote_honored,
-			payment_intent_id: purchase.payment_intent_id ?? null,
-			invoice_id: purchase.invoice_id ?? null,
-			created_at: purchase.created_at.toISOString(),
-			completed_at: purchase.completed_at?.toISOString() ?? null,
-			refunded_at: purchase.refunded_at?.toISOString() ?? null,
-			terms_version: purchase.operator_pass_terms_version ?? null,
-			purchased_at: purchase.purchased_at?.toISOString() ?? null,
-			delivered_at: (purchase.delivered_at ?? purchase.perks_granted_at)?.toISOString() ?? null,
-			withdrawal_ends_at: purchase.withdrawal_ends_at?.toISOString() ?? null,
-			withdrawn_at: purchase.withdrawn_at?.toISOString() ?? null,
-			withdrawal_name: purchase.withdrawal_name ?? null,
-			waiver_consent_at: purchase.waiver_consent_at?.toISOString() ?? null,
-			waiver_consent_version: purchase.waiver_consent_version ?? null,
-			waiver_consent_text: purchase.waiver_consent_text ?? null,
-			waiver_consent_ip: purchase.waiver_consent_ip ?? null,
-			waiver_consent_user_agent: purchase.waiver_consent_user_agent ?? null,
-			wall_name: purchase.wall_name ?? null,
-			wall_opt_out: purchase.wall_opt_out ?? null,
-			labs_greeting: purchase.labs_greeting ?? null,
-			withdrawal_country: purchase.withdrawal_country ?? null,
-			withdrawal_days: purchase.withdrawal_days ?? null,
-			withdrawal_rule_version: purchase.withdrawal_rule_version ?? null,
-			stripe_terms_consent: purchase.stripe_terms_consent ?? null,
-			certificate_names: purchase.certificate_names ?? null,
-			age_confirmed_at: purchase.age_confirmed_at?.toISOString() ?? null,
-		})),
-		operator_passes: operatorPassUnits.map(({unit, events}) => mapOperatorPassUnit(unit, events, userId)),
-		operator_pass_offers: operatorPassOffers.map((offer) => ({
-			id: offer.offer_id,
-			pass_id: offer.sender_id === userId ? offer.pass_id : null,
-			status: offer.status,
-			sender_id: offer.sender_id.toString(),
-			recipient_id: offer.recipient_id.toString(),
-			created_at: offer.created_at.toISOString(),
-			accepted_at: offer.accepted_at?.toISOString() ?? null,
-			arrives_at: offer.completes_at?.toISOString() ?? null,
-			ended_at: offer.ended_at?.toISOString() ?? null,
-			wall_name: offer.recipient_id === userId ? (offer.wall_name ?? null) : null,
-			labs_greeting: offer.recipient_id === userId ? (offer.labs_greeting ?? null) : null,
-			terms_version: offer.terms_version ?? null,
-		})),
-		operator_pass_visionary: operatorPassVisionaryActivation
-			? {
-					visionary_since: operatorPassVisionaryActivation.visionary_since?.toISOString() ?? null,
-					visionary_sequence: operatorPassVisionaryActivation.visionary_sequence ?? null,
-					activated_at: operatorPassVisionaryActivation.activated_at?.toISOString() ?? null,
-					terms_version: operatorPassVisionaryActivation.terms_version ?? null,
-					terms_box_text: operatorPassVisionaryActivation.terms_box_text ?? null,
-					age_confirmed_at: operatorPassVisionaryActivation.age_confirmed_at?.toISOString() ?? null,
-					consent_ip: operatorPassVisionaryActivation.consent_ip ?? null,
-					consent_user_agent: operatorPassVisionaryActivation.consent_user_agent ?? null,
-					pass_id: operatorPassVisionaryActivation.pass_id ?? null,
-					certificate_number: operatorPassVisionaryActivation.certificate_number ?? null,
-					completed_at: operatorPassVisionaryActivation.completed_at?.toISOString() ?? null,
-					ended_at: operatorPassVisionaryActivation.ended_at?.toISOString() ?? null,
-					end_reason: operatorPassVisionaryActivation.end_reason ?? null,
-					notice_emailed_at: operatorPassVisionaryActivation.notice_emailed_at?.toISOString() ?? null,
-					notice_skip_reason: operatorPassVisionaryActivation.notice_skip_reason ?? null,
-					notice_dm_sent_at: operatorPassVisionaryActivation.notice_dm_sent_at?.toISOString() ?? null,
-				}
-			: null,
-		operator_pass_labs: operatorPassLabs
-			? {
-					greeting: operatorPassLabs.greeting ?? null,
-					added_at: operatorPassLabs.added_at?.toISOString() ?? null,
-					left_at: operatorPassLabs.left_at?.toISOString() ?? null,
-					left_reason: operatorPassLabs.left_reason ?? null,
-					greeted_at: operatorPassLabs.greeted_at?.toISOString() ?? null,
-					greeting_message_id: operatorPassLabs.greeting_message_id?.toString() ?? null,
-				}
-			: null,
-		operator_pass_certificates: operatorPassCertificates.map((certificate) => ({
-			pass_id: certificate.pass_id,
-			purchase_id: certificate.purchase_id ?? null,
-			number: certificate.number,
-			version: certificate.version,
-			holder_name: certificate.holder_name === '' ? null : certificate.holder_name,
-			issued_at: certificate.issued_at.toISOString(),
-			paid_at: certificate.paid_at.toISOString(),
-			phase: certificate.phase,
-			terms_version: certificate.terms_version,
-			sha256: certificate.sha256,
-			source: certificate.source,
-			cancelled_at: certificate.cancelled_at?.toISOString() ?? null,
-			reissue_reason: certificate.reissue_reason ?? null,
-			pdf_path: certificate.pdf.length > 0 ? getOperatorPassCertificateArchivePath(certificate) : null,
-		})),
-		operator_pass_waitlist: operatorPassWaitlistEntry
-			? {
-					status: operatorPassWaitlistEntry.status,
-					locale: operatorPassWaitlistEntry.locale ?? null,
-					country_code: operatorPassWaitlistEntry.country_code ?? null,
-					consent_ip: operatorPassWaitlistEntry.consent_ip ?? null,
-					price_feedback: operatorPassWaitlistEntry.price_feedback ?? null,
-					currency: operatorPassWaitlistEntry.currency ?? null,
-					followup_picks: [...(operatorPassWaitlistEntry.followup_picks ?? [])].sort(),
-					followup_about: [...(operatorPassWaitlistEntry.followup_about ?? [])].sort(),
-					followup_other_text: operatorPassWaitlistEntry.followup_other_text ?? null,
-					followup_answered_at: operatorPassWaitlistEntry.followup_answered_at?.toISOString() ?? null,
-					created_at: operatorPassWaitlistEntry.created_at.toISOString(),
-					updated_at: operatorPassWaitlistEntry.updated_at.toISOString(),
-					confirmed_at: operatorPassWaitlistEntry.confirmed_at?.toISOString() ?? null,
-					unsubscribed_at: operatorPassWaitlistEntry.unsubscribed_at?.toISOString() ?? null,
-					sale_email_sent_at: operatorPassWaitlistEntry.sale_email_sent_at?.toISOString() ?? null,
-				}
-			: null,
 		oauth_applications: oauthClients.map(mapOAuthApplication),
 		connections: connections.map((connection) => ({
 			id: connection.connection_id,

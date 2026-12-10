@@ -32,6 +32,7 @@ import {
 } from '@app/api/channel/services/thread/ThreadRpcData';
 import {createNetworkBlockError, type NetworkBlock} from '@app/api/enforcement/NetworkBlockError';
 import {getChannelThreadsConfig, isTainted, type ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
+import {hasExtensionUserData, withExtensionUserData} from '@app/api/extension/ExtensionUserData';
 import {mapFavoriteMemeToResponse} from '@app/api/favorite_meme/FavoriteMemeModel';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
 import {
@@ -59,7 +60,6 @@ import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
 import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
-import {getOperatorPassEntitlementService} from '@app/api/middleware/ServiceSingletons';
 import type {AuthSession as AuthSessionModel} from '@app/api/models/AuthSession';
 import type {Channel} from '@app/api/models/Channel';
 import type {FavoriteMeme} from '@app/api/models/FavoriteMeme';
@@ -74,7 +74,6 @@ import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import {UserSettings} from '@app/api/models/UserSettings';
 import type {WebAuthnCredential} from '@app/api/models/WebAuthnCredential';
 import type {BotAuthService} from '@app/api/oauth/BotAuthService';
-import {operatorPassPrivateFields} from '@app/api/operator_pass/OperatorPassEntitlementService';
 import {mapReadStateResponse} from '@app/api/read_state/ReadStateResponseMapper';
 import type {ReadStateService} from '@app/api/read_state/ReadStateService';
 import {visibleReadStates} from '@app/api/read_state/ReadStateVisibility';
@@ -91,6 +90,7 @@ import type {StageService} from '@app/api/stage/StageService';
 import {getAccountTier} from '@app/api/user/AccountTier';
 import {isDateOfBirthEnforced} from '@app/api/user/DateOfBirth';
 import {dedupePushDevices} from '@app/api/user/PushDeviceIdentity';
+import {passBadgeSettingFields} from '@app/api/user/profile_badges/PremiumBadgeMasking';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {CustomStatusValidator} from '@app/api/user/services/CustomStatusValidator';
 import {
@@ -261,16 +261,11 @@ export class RpcService {
 		});
 	}
 
-	private async loadOperatorPassFields(user: User): Promise<ReturnType<typeof operatorPassPrivateFields> | null> {
-		if (Config.instance.selfHosted || user.isBot) {
+	private loadPassBadgeFields(user: User): Record<string, unknown> | null {
+		if (user.isBot || !hasExtensionUserData()) {
 			return null;
 		}
-		try {
-			return operatorPassPrivateFields(user, await getOperatorPassEntitlementService().getHolder(user));
-		} catch (error) {
-			Logger.warn({userId: user.id, error}, 'Failed to load Operator Pass holder for session start');
-			return null;
-		}
+		return passBadgeSettingFields(user);
 	}
 
 	private async ensurePersonalNotesChannel(user: User): Promise<void> {
@@ -1143,7 +1138,6 @@ export class RpcService {
 		const sessionStartResult = await this.sessionStartService.processSessionStart({
 			userData,
 			requestCache,
-			geoipCountryIso,
 			clientIp: ip ?? null,
 		});
 		timings.record('process_session_start', sessionStartStartedAtNs, sessionStartResult.timings.steps);
@@ -1182,7 +1176,7 @@ export class RpcService {
 			preloadUserPartialsStartedAtNs,
 			preloadUserPartialsSteps,
 		);
-		const [privateChannels, relationships, guilds, operatorPassFields] = await Promise.all([
+		const [privateChannels, relationships, guilds, operatorPassFields, extensionUserFields] = await Promise.all([
 			timeRpcStep(readyPayloadSteps, 'map_private_channels', async () =>
 				this.mapRpcSessionPrivateChannels({
 					channels: userData.privateChannels,
@@ -1200,7 +1194,8 @@ export class RpcService {
 			timeRpcStepSync(readyPayloadSteps, 'map_guild_ids', () =>
 				userData.guildIds.map((guildId) => ({id: guildId.toString()})),
 			),
-			timeRpcStep(readyPayloadSteps, 'load_operator_pass', async () => this.loadOperatorPassFields(user)),
+			timeRpcStepSync(readyPayloadSteps, 'load_operator_pass', () => this.loadPassBadgeFields(user)),
+			timeRpcStep(readyPayloadSteps, 'load_extension_user_data', async () => withExtensionUserData(user.id, {})),
 		]);
 		timings.record('map_ready_payloads', readyPayloadStartedAtNs, readyPayloadSteps);
 		const rtcRegions = timings.timeSync('build_rtc_regions', () => {
@@ -1272,6 +1267,8 @@ export class RpcService {
 			),
 			user: timeRpcStepSync(responseBuildSteps, 'map_user', () => ({
 				...mapUserToPrivateResponse(user),
+				...(operatorPassFields ? {operator_pass_since: null} : {}),
+				...extensionUserFields,
 				...operatorPassFields,
 			})),
 			user_settings: timeRpcStepSync(responseBuildSteps, 'map_user_settings', () =>

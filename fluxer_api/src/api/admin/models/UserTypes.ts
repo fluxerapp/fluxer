@@ -3,17 +3,12 @@
 import type {UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {hasAdminACL} from '@app/api/middleware/AdminMiddleware';
-import {getOperatorPassRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
-import {
-	loadOperatorPassEntitlementState,
-	resolveOperatorPassHolder,
-} from '@app/api/operator_pass/OperatorPassEntitlementService';
 import {getAccountTier} from '@app/api/user/AccountTier';
 import {isDateOfBirthMissing} from '@app/api/user/DateOfBirth';
 import {isProfileHidden} from '@app/api/user/ProfileVisibility';
 import {buildOperatorProfileBadges} from '@app/api/user/profile_badges/ProfileBadgeBuilder';
-import {loadProfileBadgeEnvironment} from '@app/api/user/profile_badges/ProfileBadgeEnvironment';
+import {loadUserBadgeContext} from '@app/api/user/profile_badges/ProfileBadgeEnvironment';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {getIpAddressReverse, lookupGeoip} from '@app/api/utils/IpUtils';
 import {AccountTiers} from '@fluxer/constants/src/AccountTierConstants';
@@ -35,18 +30,19 @@ async function buildAdminProfileBadges(
 	user: User,
 	locale: string | undefined,
 ): Promise<Array<AdminProfileBadgeResponse>> {
-	const [operatorPassState, environment] = await Promise.all([
-		Config.instance.selfHosted || user.isBot
-			? null
-			: loadOperatorPassEntitlementState(getOperatorPassRepository(), user.id),
-		loadProfileBadgeEnvironment(user.badgeIds),
-	]);
+	const {environment, sourceBadges, extension} = await loadUserBadgeContext(
+		user.id,
+		user.badgeIds,
+		user.premiumLifetimeSequence,
+	);
 	return buildOperatorProfileBadges({
 		user,
-		operatorPass: operatorPassState ? resolveOperatorPassHolder(operatorPassState) : null,
+		operatorPass: Config.instance.selfHosted || user.isBot ? null : extension.holder,
+		lifetimeSequence: extension.lifetimeSequence,
 		locale,
 		environment,
 		profileHidden: isProfileHidden(user),
+		sourceBadges,
 	});
 }
 

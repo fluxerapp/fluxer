@@ -953,10 +953,10 @@ Another connection in a [peer-to-peer](#peer-to-peer-voice) call sent this sessi
 
 ```json
 {
-  "guild_id": "1189375284394692608",
-  "channel_id": "1189375284394692610",
+  "guild_id": "1189375200000092608",
+  "channel_id": "1189375200000092610",
   "from": "9a41d07c5be2f318",
-  "user_id": "1189375284394692700",
+  "user_id": "1189375200000092700",
   "data": {
     "type": "answer",
     "sdp": "v=0..."

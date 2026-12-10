@@ -77,7 +77,7 @@ The full admin view of one account, with the flags, lifecycle, contact and netwo
 
 ```json
 {
-  "id": "1493004551122763776",
+  "id": "1493004500000063776",
   "username": "subject",
   "discriminator": 7,
   "global_name": null,
@@ -219,7 +219,7 @@ Values 1, 2, 19, 32 and 33 are not enforcement reasons. Only the others are acce
 | 31 | COPYRIGHT | Copyright |
 | 32 | BELOW_MINIMUM_AGE | Account holder gave a date of birth below the minimum age |
 | 33 | UNCLAIMED_ACCOUNT_ABANDONED | Account with no way to sign back in was left unused |
-| 34 | OPERATOR_PASS_PAYMENT_DISPUTE | Operator Pass payment dispute |
+| 34 | LEGACY_BILLING_DISPUTE | Billing dispute or abuse, from older closures |
 | 35 | FICTIONAL_MINOR_SEXUAL_CONTENT | Sexual content involving minors in fiction |
 
 ## Profile fields
@@ -1025,8 +1025,8 @@ Fluxer refuses the request, and changes nothing, in these cases.
 | Case | What to do |
 | --- | --- |
 | The account has a Stripe subscription | Cancel the subscription in Stripe first. Removing premium alone would leave the subscription charging the account. |
-| The account has an App Store or Google Play subscription | Wait until the store subscription ends. Fluxer can't cancel it for the account. |
-| The account has Visionary lifetime premium on the hosted instance | Visionary is a paid purchase, so this route doesn't end it. On a self-hosted instance, lifetime premium from a gift code can be removed. |
+| The account has an app store subscription | Wait until the subscription ends. Fluxer can't cancel it for the account. |
+| The account has lifetime premium and the billing setting `lifetime_gift_codes` is off | Staff can't grant lifetime premium then, so this route doesn't end it either. With the setting on, which is the default, lifetime premium can be removed. |
 | The account is a bot or has no premium | There is nothing to remove. |
 | The [premium mode](/admin-api/instance/#premium-modes) is `everyone` | Every account has premium in this mode. Switch the premium mode to `mirror` to remove premium from one account. |
 

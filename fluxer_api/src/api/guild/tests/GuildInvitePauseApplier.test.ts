@@ -266,9 +266,6 @@ describe('guild invite pause', () => {
 			},
 			zrem: h.schedule.zrem.bind(h.schedule),
 			zrangebyscore: h.schedule.zrangebyscore.bind(h.schedule),
-			sadd: h.schedule.sadd.bind(h.schedule),
-			srem: h.schedule.srem.bind(h.schedule),
-			smembers: h.schedule.smembers.bind(h.schedule),
 		};
 		await expect(pauseGuildInvites(h.deps, PAUSED_GUILD_ID, pauseRequest())).rejects.toThrow('kv unavailable');
 		expect(h.guilds.writes).toBe(0);

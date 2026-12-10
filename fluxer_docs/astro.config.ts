@@ -459,6 +459,7 @@ export default defineConfig({
 								'operator/sign-in',
 								'operator/bluesky',
 								'operator/email',
+								'operator/premium',
 								'operator/upload-limits',
 								'operator/multiple-instances',
 								'operator/monitoring',
