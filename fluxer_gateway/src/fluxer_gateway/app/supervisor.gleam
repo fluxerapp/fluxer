@@ -13,6 +13,7 @@ import fluxer_gateway/cluster/membership
 import fluxer_gateway/cluster/relay
 import fluxer_gateway/config/rollout
 import fluxer_gateway/config/settings.{type Settings}
+import fluxer_gateway/config/stage_channels as stage_channels_config
 import fluxer_gateway/core/node
 import fluxer_gateway/gateway/start_gate
 import fluxer_gateway/guild/counts_cache
@@ -54,6 +55,7 @@ pub type Child {
   StartGate
   RolloutChanges
   Rollout
+  StageChannelsConfig
   VoicePermissionSync
   ClusterDiscovery
   ClusterMembership
@@ -106,6 +108,7 @@ pub fn plan(settings: Settings) -> List(Child) {
       NatsPool,
       RolloutChanges,
       Rollout,
+      StageChannelsConfig,
       StartGate,
       VoicePermissionSync,
     ],
@@ -150,6 +153,7 @@ fn spec(child: Child, settings: Settings) -> ChildSpecification(Nil) {
     StartGate -> start_gate.supervised(settings)
     RolloutChanges -> rollout.supervised_changes(settings)
     Rollout -> rollout.supervised(settings)
+    StageChannelsConfig -> stage_channels_config.supervised(settings)
     VoicePermissionSync -> permission_sync.supervised(settings)
     ClusterDiscovery -> discovery.supervised(settings)
     ClusterMembership -> membership.supervised(settings)

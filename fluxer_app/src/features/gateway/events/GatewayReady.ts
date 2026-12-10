@@ -84,6 +84,7 @@ export interface ReadyPayload {
 	rtc_regions?: Array<RtcRegionResponse>;
 	webauthn_credentials?: Array<WebAuthnCredential>;
 	stage_channels?: boolean;
+	stage_channels_everyone?: boolean;
 }
 
 class GatewayReadyIdentityMismatchError extends Error {
@@ -191,7 +192,7 @@ function handleReadyInternal(data: ReadyPayload, context: GatewayHandlerContext,
 	});
 	GuildReadState.handleGatewayReady();
 	Presence.handleGatewayReady(data.user, guilds, data.presences);
-	StageChannels.handleGatewayReady(data.stage_channels === true, guilds);
+	StageChannels.handleGatewayReady(data.stage_channels === true, data.stage_channels_everyone === true, guilds);
 	seedVoiceStatesFromReady(guilds);
 	CallState.handleGatewayReady();
 	if (!context.setReady()) return;
