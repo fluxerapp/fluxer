@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -350,10 +351,34 @@ func moveSecrets(inst *instance.Instance) (map[string]string, []string, error) {
 	}
 	added, err := secrets.Mint(next, true)
 	var missing *secrets.StatefulMissingError
-	if err != nil && !errors.As(err, &missing) {
+	switch {
+	case errors.As(err, &missing):
+		if lost := unsetSecrets(inst, missing.Keys); len(lost) > 0 {
+			return nil, nil, lostSecrets(inst, lost)
+		}
+	case err != nil:
 		return nil, nil, ui.Wrap(err, fmt.Sprintf("Couldn't create the secrets Fluxer %s needs. Nothing changed.", stack.EmbeddedRelease()), "Run "+migrateCommand+" --verbose to see why.")
 	}
 	return next, added, nil
+}
+
+func unsetSecrets(inst *instance.Instance, keys []string) []string {
+	return slices.DeleteFunc(slices.Clone(keys), func(k string) bool {
+		_, recorded := inst.State.Secrets[k]
+		return !recorded || !secrets.IsUnset(inst.State.Settings[k])
+	})
+}
+
+func lostSecrets(inst *instance.Instance, keys []string) error {
+	msg := fmt.Sprintf("This instance has no value for %s, and the data it keeps needs the value the old containers use. Nothing changed.", ui.JoinAnd(keys))
+	if inst.State.HandRun != nil {
+		return ui.Refused(msg, "Put the value back in .env, then run this again.")
+	}
+	sets := make([]string, len(keys))
+	for i, k := range keys {
+		sets[i] = k + "=value"
+	}
+	return ui.Refused(msg, "Set the value the old containers use with rexctl config set "+strings.Join(sets, " ")+", then run this again.")
 }
 
 func secretsPlanItem(added []string) ui.PlanItem {
@@ -783,13 +808,12 @@ type containerHost struct {
 	from *instance.Instance
 }
 
-func (h *containerHost) Runtime() migrate.Runtime        { return migrate.Runtime(instance.RuntimeContainer) }
-func (h *containerHost) Dir() string                     { return h.inst.Dir }
-func (h *containerHost) Settings() map[string]string     { return maps.Clone(h.inst.State.Settings) }
-func (h *containerHost) AppProxyURL() string             { return "" }
-func (h *containerHost) ObjectsRoot() string             { return "" }
-func (h *containerHost) Importer() migrate.Importer      { return nil }
-func (h *containerHost) Start(ctx context.Context) error { return migrateStart(ctx, h.app, h.inst) }
+func (h *containerHost) Runtime() migrate.Runtime    { return migrate.Runtime(instance.RuntimeContainer) }
+func (h *containerHost) Dir() string                 { return h.inst.Dir }
+func (h *containerHost) Settings() map[string]string { return maps.Clone(h.inst.State.Settings) }
+func (h *containerHost) AppProxyURL() string         { return "" }
+func (h *containerHost) ObjectsRoot() string         { return "" }
+func (h *containerHost) Importer() migrate.Importer  { return nil }
 func (h *containerHost) Backup(context.Context) (string, error) {
 	return "", errContainerHost
 }
@@ -827,30 +851,84 @@ func (h *containerHost) Halt(ctx context.Context) error {
 	return h.app.UI.Step(ctx, "Stopping Fluxer", func(ctx context.Context, s *ui.Step) error { return r.Stop(ctx, s) })
 }
 
-const moveCheckLog = "move-check.log"
+const (
+	moveStartLog  = "move-start.log"
+	moveCheckLog  = "move-check.log"
+	moveCheckTail = 40
+)
 
-const moveCheckTail = 40
+func (h *containerHost) Start(ctx context.Context) error {
+	if err := h.checkConfig(ctx); err != nil {
+		return err
+	}
+	err := migrateStart(ctx, h.app, h.inst)
+	var ee *ui.ExitError
+	if err == nil || !errors.As(err, &ee) {
+		return err
+	}
+	if r, rerr := h.app.Runtime(context.WithoutCancel(ctx), h.inst); rerr == nil {
+		h.keepLogs(ctx, r, ee, nil, moveStartLog)
+	}
+	return err
+}
 
 func (h *containerHost) partFailed(ctx context.Context, r rt.Runtime, part, msg string) error {
-	ctx = context.WithoutCancel(ctx)
 	ee := &ui.ExitError{Code: ui.ExitFailed, Msg: msg}
+	h.keepLogs(ctx, r, ee, []string{part}, moveCheckLog)
+	return ee
+}
+
+func (h *containerHost) checkConfig(ctx context.Context) error {
+	r, err := h.app.Runtime(ctx, h.inst)
+	if err != nil {
+		return err
+	}
+	return h.app.UI.Check(ctx, "Checking Fluxer's settings", func(ctx context.Context, s *ui.Step) error {
+		rejected, err := rt.CheckConfig(ctx, r)
+		if err != nil {
+			h.app.UI.Detail("checking the settings before the start: %v", err)
+			s.Done("Skipped the check of Fluxer's settings.")
+			return nil
+		}
+		if len(rejected) > 0 {
+			ee := &ui.ExitError{Code: ui.ExitFailed, Msg: "Fluxer doesn't accept its settings in the new layout.", Tail: rejected}
+			h.writeLog(ee, moveStartLog, func(w io.Writer) error {
+				_, err := io.WriteString(w, strings.Join(rejected, "\n")+"\n")
+				return err
+			})
+			return ee
+		}
+		s.Done("Fluxer accepts its settings.")
+		return nil
+	})
+}
+
+func (h *containerHost) keepLogs(ctx context.Context, r rt.Runtime, ee *ui.ExitError, parts []string, name string) {
+	ctx = context.WithoutCancel(ctx)
 	var tail strings.Builder
-	if err := r.Logs(ctx, &tail, rt.LogOptions{Parts: []string{part}, Tail: moveCheckTail}); err == nil {
+	if err := r.Logs(ctx, &tail, rt.LogOptions{Parts: parts, Tail: moveCheckTail}); err == nil && tail.Len() > 0 {
 		ee.Tail = strings.Split(strings.TrimRight(tail.String(), "\n"), "\n")
 	}
+	h.writeLog(ee, name, func(w io.Writer) error { return r.Logs(ctx, w, rt.LogOptions{}) })
+}
+
+func (h *containerHost) writeLog(ee *ui.ExitError, name string, body func(io.Writer) error) {
 	if h.from == nil {
-		return ee
+		return
 	}
-	f, err := openStateLog(h.from, moveCheckLog, os.O_CREATE|os.O_WRONLY|os.O_TRUNC)
+	f, err := openStateLog(h.from, name, os.O_CREATE|os.O_WRONLY|os.O_TRUNC)
 	if err != nil {
-		return ee
+		return
 	}
 	defer f.Close()
-	fmt.Fprintf(f, "rexctl: %s\n\n", msg)
-	if err := r.Logs(ctx, f, rt.LogOptions{}); err == nil {
-		ee.LogPath = h.from.Path(instance.StateDirName, moveCheckLog)
+	fmt.Fprintf(f, "rexctl: %s\n", ee.Msg)
+	if ee.Err != nil {
+		fmt.Fprintf(f, "rexctl: %v\n", ee.Err)
 	}
-	return ee
+	fmt.Fprintln(f)
+	if body(f) == nil {
+		ee.LogPath = h.from.Path(instance.StateDirName, name)
+	}
 }
 
 func (h *containerHost) Check(ctx context.Context) error {

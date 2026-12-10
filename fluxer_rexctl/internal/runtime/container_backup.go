@@ -331,6 +331,29 @@ func (b containerBackups) Restore(ctx context.Context, s *ui.Step, archive strin
 	return nil
 }
 
+func CheckConfig(ctx context.Context, r Runtime) ([]string, error) {
+	c, ok := r.(*containerRT)
+	if !ok {
+		return nil, ErrUnsupported
+	}
+	if err := c.Prepare(ctx); err != nil {
+		return nil, err
+	}
+	e, err := c.engine(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cctx, cancel := context.WithTimeout(ctx, checkConfigTimeout)
+	defer cancel()
+	var out bytes.Buffer
+	err = e.RunOnce(cctx, c.oneOff(c.inst.State.Release, []string{"check-config", "--config", containerEnvFile, "--caddy-dir", containerCaddyDir}), nil, &out, &out)
+	var exit *engine.ExitError
+	if errors.As(err, &exit) {
+		return strings.Split(strings.TrimRight(out.String(), "\n"), "\n"), nil
+	}
+	return nil, err
+}
+
 func RestoredSecrets(ctx context.Context, r Runtime) (map[string]string, error) {
 	c, ok := r.(*containerRT)
 	if !ok {

@@ -445,7 +445,7 @@ func executeMigrate(ctx context.Context, app *App, inst *instance.Instance, step
 	case errors.As(err, &fail) && fail.Rollback == nil && r.Backup != "" && (ctx.Err() != nil || errors.Is(err, context.Canceled)):
 		return r, migrate.State{}, &ui.ExitError{Code: ui.ExitInterrupted, Msg: "Stopped the change before it finished. rexctl put your instance back as it was.", Fix: "The backup from before the change is " + r.Backup + ".", Err: err}
 	case errors.As(err, &fail) && fail.Rollback == nil && r.Backup != "":
-		return r, migrate.State{}, ui.Wrap(err, "The change didn't work, and rexctl put your instance back as it was. "+migrateReason(fail.Err), seaweedFSFix(inst, fail.Err)+"The backup from before the change is "+r.Backup+".")
+		return r, migrate.State{}, withLogs(ui.Wrap(err, "The change didn't work, and rexctl put your instance back as it was. "+migrateReason(fail.Err), seaweedFSFix(inst, fail.Err)+"The backup from before the change is "+r.Backup+"."), fail.Err)
 	case errors.As(err, &fail) && r.Backup != "":
 		msg := "The change didn't work, and rexctl couldn't put everything back. " + migrateReason(fail.Err)
 		fix := "Run " + migrateCommand + " again to finish going back, or restore the backup from before the change with rexctl restore " + r.Backup + "."
@@ -454,7 +454,7 @@ func executeMigrate(ctx context.Context, app *App, inst *instance.Instance, step
 			msg += " " + om.Msg
 			fix = om.Fix
 		}
-		return r, migrate.State{}, ui.Wrap(err, msg, fix)
+		return r, migrate.State{}, withLogs(ui.Wrap(err, msg, fix), fail.Err)
 	case errors.As(err, &fail) && fail.Phase == migrate.PhasePreflight && errors.As(fail.Err, &refused):
 		return r, migrate.State{}, refused
 	case errors.As(err, &fail) && fail.Phase == migrate.PhasePreflight:
@@ -476,6 +476,14 @@ func executeMigrate(ctx context.Context, app *App, inst *instance.Instance, step
 		return r, st, ui.Wrap(err, "Made the changes, but couldn't record them.", "Check that you can write to "+r.Host.Dir()+".")
 	}
 	return r, st, nil
+}
+
+func withLogs(out *ui.ExitError, cause error) *ui.ExitError {
+	var inner *ui.ExitError
+	if errors.As(cause, &inner) {
+		out.Tail, out.LogPath = inner.Tail, inner.LogPath
+	}
+	return out
 }
 
 func oneWayError(err error, fail *migrate.Failure, oldDir, dir string, interrupted bool) error {
