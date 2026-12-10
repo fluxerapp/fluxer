@@ -29,6 +29,7 @@ import (
 const (
 	containerIncludeDir = ContainerData + "/backups/.instance-files"
 	fluxerdNoSpace      = 4
+	restoreArchive      = "/run/fluxer-restore/backup.tar.zst"
 )
 
 type containerBackups struct{ r *containerRT }
@@ -302,11 +303,11 @@ func (b containerBackups) Restore(ctx context.Context, s *ui.Step, archive strin
 	if err != nil {
 		return err
 	}
-	f, err := os.Open(archive)
+	readable, err := r.shareArchive(archive)
 	if err != nil {
 		return ui.Wrap(err, "Couldn't open "+archive+".", "Check the path and that you can read it.")
 	}
-	defer f.Close()
+	defer readable.undo()
 	if OwnImage(r.inst) {
 		if err := FetchImage(ctx, e, r.inst, r.inst.State.Release, nil); err != nil {
 			return ContainerError(err, "Couldn't download "+ImageRef(r.inst, r.inst.State.Release)+". rexctl didn't change anything.")
@@ -319,8 +320,10 @@ func (b containerBackups) Restore(ctx context.Context, s *ui.Step, archive strin
 		return ContainerError(err, "Couldn't keep Fluxer stopped during the restore.")
 	}
 	w := &restoreWatch{out: stepLog{s}}
-	spec := r.oneOff(r.inst.State.Release, []string{"restore", "--config", containerEnvFile, "-"})
-	if err := e.RunOnce(ctx, spec, f, w, w); err != nil {
+	spec := r.oneOff(r.inst.State.Release, []string{"restore", "--config", containerEnvFile, restoreArchive})
+	spec.Binds = append(spec.Binds, readable.path+":"+restoreArchive+":ro,z")
+	spec.GroupAdd = append(spec.GroupAdd, readable.group)
+	if err := e.RunOnce(ctx, spec, nil, w, w); err != nil {
 		err = ContainerError(err, "Couldn't restore the backup.")
 		if !w.touched() {
 			return err
@@ -329,6 +332,48 @@ func (b containerBackups) Restore(ctx context.Context, s *ui.Step, archive strin
 		return &RestoreBegunError{Err: errors.Join(err, saveState(r.inst))}
 	}
 	return nil
+}
+
+type sharedArchive struct {
+	path    string
+	group   string
+	mode    fs.FileMode
+	widened bool
+}
+
+func (r *containerRT) shareArchive(archive string) (*sharedArchive, error) {
+	abs, err := filepath.Abs(archive)
+	if err != nil {
+		return nil, err
+	}
+	info, err := os.Stat(abs)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s isn't a file", abs)
+	}
+	_, gid, ok := host.OwnerOf(info)
+	if !ok {
+		return nil, fmt.Errorf("rexctl couldn't read who owns %s", abs)
+	}
+	a := &sharedArchive{path: abs, group: strconv.Itoa(gid), mode: info.Mode().Perm()}
+	if r.rootless() {
+		a.group = "0"
+	}
+	if a.mode&0o040 == 0 {
+		if err := os.Chmod(abs, a.mode|0o040); err != nil {
+			return nil, err
+		}
+		a.widened = true
+	}
+	return a, nil
+}
+
+func (a *sharedArchive) undo() {
+	if a.widened {
+		os.Chmod(a.path, a.mode)
+	}
 }
 
 func CheckConfig(ctx context.Context, r Runtime) ([]string, error) {

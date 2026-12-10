@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/backup"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
@@ -165,7 +166,7 @@ func runLegacyUpgrade(ctx context.Context, app *App, inst *instance.Instance, f 
 		}
 		return nil
 	}
-	moveCard(app, inst, to)
+	moveCard(ctx, app, inst, to)
 	if release.Compare(latest, to) > 0 {
 		app.UI.Info("After the move, rexctl upgrade takes it on to Fluxer %s.", latest)
 	}
@@ -251,7 +252,7 @@ func finishComposeUpgrade(ctx context.Context, app *App, inst *instance.Instance
 	return nil
 }
 
-func moveCard(app *App, inst *instance.Instance, to string) {
+func moveCard(ctx context.Context, app *App, inst *instance.Instance, to string) {
 	stays := "address, ports, settings, admins, users, messages, uploads"
 	changes := "new TLS certificates, PostgreSQL 16 to 17 by dump and restore"
 	database, uploads := backup.ExternalData(inst)
@@ -277,7 +278,30 @@ func moveCard(app *App, inst *instance.Instance, to string) {
 	if free, err := host.FreeDisk(inst.Dir); err == nil {
 		rows = append(rows, ui.KV{Key: "Free space", Value: ui.Bytes(int64(free))})
 	}
+	if s, ok := moveSpaceOf(ctx, app, inst); ok {
+		need := "about " + ui.Bytes(int64(s.need())) + " on the disk that gets Fluxer's data"
+		if s.backup > 0 {
+			need += ", counting the backup the move restores from"
+		}
+		rows = append(rows, ui.KV{Key: "Space needed", Value: need})
+	}
+	if line := seaweedFSLeft(inst); line != "" {
+		rows = append(rows, ui.KV{Key: "SeaweedFS", Value: line})
+	}
 	app.UI.Card(ui.Card{Title: "Move to the new layout", Rows: rows})
+}
+
+func moveSpaceOf(ctx context.Context, app *App, inst *instance.Instance) (moveSpace, bool) {
+	e, err := app.Engine(ctx, inst)
+	if err != nil {
+		return moveSpace{}, false
+	}
+	p, err := deploy.Load(ctx, inst, e)
+	if err != nil {
+		return moveSpace{}, false
+	}
+	s, err := measureMove(ctx, inst, p, engine.Stores(inst.Dir, e, "").Data)
+	return s, err == nil
 }
 
 func legacyStatusLines(app *App) {
