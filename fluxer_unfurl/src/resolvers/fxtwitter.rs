@@ -6,6 +6,7 @@ use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::text_limits;
 use crate::types::{EmbedAuthor, EmbedFooter, EmbedMedia, MessageEmbed};
+use fluxer_markdown_parser::escape_markdown;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use std::future::Future;
@@ -994,18 +995,4 @@ fn linkify_url(url: &str) -> String {
         .or_else(|| url.strip_prefix("http://"))
         .unwrap_or(url);
     format!("[{label}]({url})")
-}
-
-fn escape_markdown(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for ch in text.chars() {
-        if matches!(
-            ch,
-            '\\' | '*' | '_' | '~' | '`' | '|' | '>' | '[' | ']' | '(' | ')' | '.'
-        ) {
-            out.push('\\');
-        }
-        out.push(ch);
-    }
-    out
 }

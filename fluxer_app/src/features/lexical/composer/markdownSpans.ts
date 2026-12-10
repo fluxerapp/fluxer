@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {ParserFlags} from '@app/features/messaging/utils/markdown/parser/Enums';
-import {MAX_LINE_LENGTH} from '@app/features/messaging/utils/markdown/parser/MarkdownConstants';
 import {
 	isMarkdownParserReady,
-	parseMarkdownAstWithWasm,
+	parseMarkdownAstWithSpans,
 } from '@app/features/messaging/utils/markdown/parser/MarkdownParserWasm';
 import type {Node} from '@app/features/messaging/utils/markdown/parser/Nodes';
-import {normalizeUrl} from '@app/features/messaging/utils/markdown/parser/UrlUtils';
-import {findUrlEnd} from '@app/features/messaging/utils/markdown/UrlSpanUtils';
 import {parseSilentMessagePrefix} from '@app/features/messaging/utils/SilentMessagePrefix';
 import {LRUMap} from '@app/lib/list/ListLruMap';
 
@@ -38,6 +35,33 @@ export interface MarkdownSpan {
 	format: MarkdownHlFormat;
 }
 
+export interface SourceRange {
+	start: number;
+	end: number;
+}
+
+export interface MarkdownCodeBlock {
+	start: number;
+	bodyStart: number;
+	contentStart: number;
+	contentEnd: number;
+	end: number;
+}
+
+export interface MarkdownToken extends SourceRange {
+	node: Extract<Node, {type: 'Mention' | 'Emoji' | 'Timestamp'}>;
+}
+
+interface ComposerMarkdownAnalysis {
+	nodes: ReadonlyArray<Node>;
+	spans: ReadonlyArray<MarkdownSpan>;
+	codeBlocks: ReadonlyArray<MarkdownCodeBlock>;
+	links: ReadonlyArray<SourceRange>;
+	tokens: ReadonlyArray<MarkdownToken>;
+	textRanges: ReadonlyArray<SourceRange>;
+	escapes: ReadonlySet<number>;
+}
+
 export const DEFAULT_COMPOSER_MARKDOWN_FLAGS =
 	ParserFlags.ALLOW_SPOILERS |
 	ParserFlags.ALLOW_HEADINGS |
@@ -57,48 +81,111 @@ export const DEFAULT_COMPOSER_MARKDOWN_FLAGS =
 	ParserFlags.ALLOW_TABLES |
 	ParserFlags.ALLOW_ALERTS;
 
-interface MarkdownRecoveredRange {
-	start: number;
-	end: number;
-}
+const ANALYSIS_CACHE_CAPACITY = 32;
+const ROLE_CONTENT = 0;
+const ROLE_MARKER = 1;
+const BACKTICK = '`';
 
-interface MarkdownHighlightResult {
-	spans: Array<MarkdownSpan>;
-	recovered: Array<MarkdownRecoveredRange>;
-}
+const EMPTY_ANALYSIS: ComposerMarkdownAnalysis = {
+	nodes: [],
+	spans: [],
+	codeBlocks: [],
+	links: [],
+	tokens: [],
+	textRanges: [],
+	escapes: new Set(),
+};
 
-interface AlignContext {
+const WRAPPER_BITS: Partial<Record<Node['type'], number>> = {
+	Strong: MarkdownHl.bold,
+	Emphasis: MarkdownHl.italic,
+	Underline: MarkdownHl.underline,
+	Strikethrough: MarkdownHl.strike,
+	Spoiler: MarkdownHl.spoiler,
+};
+
+const analysisCache = new LRUMap<string, ComposerMarkdownAnalysis>(ANALYSIS_CACHE_CAPACITY);
+
+interface PaintContext {
 	source: string;
-	pos: number;
-	spans: Array<MarkdownSpan>;
-	failed: boolean;
-	listIndentLevel: number | null;
-	closers: Array<string>;
-	implicit: MarkdownHlFormat;
+	roles: Uint8Array;
+	formats: Int32Array;
+	covered: Uint8Array;
+	codeBlocks: Array<MarkdownCodeBlock>;
+	links: Array<SourceRange>;
+	tokens: Array<MarkdownToken>;
+	textRanges: Array<SourceRange>;
+	escapes: Set<number>;
 }
 
-type AlignAttempt = {type: 'aligned'; spans: Array<MarkdownSpan>} | {type: 'desynced'; pos: number};
+interface NodeSpan extends SourceRange {
+	innerStart: number;
+	innerEnd: number;
+	hasInner: boolean;
+}
 
-const MAX_ALIGN_ATTEMPTS = 64;
-const MAX_URL_REALIGN_STEPS = 256;
-const HIGHLIGHT_CACHE_CAPACITY = 32;
+export function analyzeComposerMarkdown(
+	source: string,
+	parserFlags = DEFAULT_COMPOSER_MARKDOWN_FLAGS,
+): ComposerMarkdownAnalysis {
+	if (source.length === 0) {
+		return EMPTY_ANALYSIS;
+	}
+	const flags = parserFlags & DEFAULT_COMPOSER_MARKDOWN_FLAGS;
+	const key = `${flags}\u0000${source}`;
+	const cached = analysisCache.get(key);
+	if (cached !== undefined) {
+		return cached;
+	}
+	const analysis = buildAnalysis(source, flags);
+	if (isMarkdownParserReady()) {
+		analysisCache.set(key, analysis);
+	}
+	return analysis;
+}
 
-const highlightCache = new LRUMap<string, ReadonlyArray<MarkdownSpan>>(HIGHLIGHT_CACHE_CAPACITY);
+function buildAnalysis(source: string, flags: number): ComposerMarkdownAnalysis {
+	let nodes: Array<Node>;
+	try {
+		nodes = parseMarkdownAstWithSpans(source, flags).nodes;
+	} catch {
+		nodes = [];
+	}
+	const ctx: PaintContext = {
+		source,
+		roles: new Uint8Array(source.length),
+		formats: new Int32Array(source.length),
+		covered: new Uint8Array(source.length),
+		codeBlocks: [],
+		links: [],
+		tokens: [],
+		textRanges: [],
+		escapes: new Set(),
+	};
+	walk(nodes, MarkdownHl.none, 0, source.length, ctx);
+	return {
+		nodes,
+		spans: collectSpans(ctx),
+		codeBlocks: ctx.codeBlocks,
+		links: ctx.links,
+		tokens: ctx.tokens,
+		textRanges: mergeRanges(ctx.textRanges),
+		escapes: ctx.escapes,
+	};
+}
 
 export function computeMarkdownHighlightSpans(
 	source: string,
 	parserFlags = DEFAULT_COMPOSER_MARKDOWN_FLAGS,
 ): ReadonlyArray<MarkdownSpan> {
-	const key = `${parserFlags}\u0000${source}`;
-	const cached = highlightCache.get(key);
-	if (cached !== undefined) {
-		return cached;
-	}
-	const spans = computeMarkdownHighlightResult(source, parserFlags).spans;
-	if (isMarkdownParserReady()) {
-		highlightCache.set(key, spans);
-	}
-	return spans;
+	return analyzeComposerMarkdown(source, parserFlags).spans;
+}
+
+export function findMarkdownCodeBlocks(
+	source: string,
+	parserFlags = DEFAULT_COMPOSER_MARKDOWN_FLAGS,
+): ReadonlyArray<MarkdownCodeBlock> {
+	return analyzeComposerMarkdown(source, parserFlags).codeBlocks;
 }
 
 export function isCoveredByCode(spans: ReadonlyArray<MarkdownSpan>, start: number, end: number): boolean {
@@ -108,19 +195,36 @@ export function isCoveredByCode(spans: ReadonlyArray<MarkdownSpan>, start: numbe
 	);
 }
 
-function closeOpenCodeFence(source: string): string {
-	let fenceLength = 3;
-	for (const [run] of source.matchAll(/`{3,}/g)) {
-		fenceLength = Math.max(fenceLength, run.length);
+export function isInsideRange(ranges: ReadonlyArray<SourceRange>, index: number): boolean {
+	return ranges.some((range) => index >= range.start && index < range.end);
+}
+
+export function longestBacktickRun(text: string): number {
+	let longest = 0;
+	let run = 0;
+	for (const character of text) {
+		run = character === BACKTICK ? run + 1 : 0;
+		longest = Math.max(longest, run);
 	}
-	return `${source}\n${'`'.repeat(fenceLength)}`;
+	return longest;
+}
+
+export function closeOpenCodeFence(source: string): string {
+	return `${source}\n${BACKTICK.repeat(Math.max(3, longestBacktickRun(source)))}`;
 }
 
 export function isInsideMarkdownCode(source: string, start: number, end: number, parserFlags?: number): boolean {
-	if (!source.includes('`')) {
+	if (!source.includes(BACKTICK)) {
 		return false;
 	}
-	return isCoveredByCode(computeMarkdownHighlightSpans(closeOpenCodeFence(source), parserFlags), start, end);
+	if (isCoveredByCode(computeMarkdownHighlightSpans(closeOpenCodeFence(source), parserFlags), start, end)) {
+		return true;
+	}
+	const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+	if (!source.slice(lineStart, start).includes(BACKTICK)) {
+		return false;
+	}
+	return isCoveredByCode(computeMarkdownHighlightSpans(`${source.slice(0, end)}${BACKTICK}`, parserFlags), start, end);
 }
 
 export function splitSpansByLine(
@@ -150,48 +254,6 @@ export function splitSpansByLine(
 	return result;
 }
 
-function computeMarkdownHighlightResult(
-	source: string,
-	parserFlags = DEFAULT_COMPOSER_MARKDOWN_FLAGS,
-): MarkdownHighlightResult {
-	if (source.length === 0) {
-		return {spans: [], recovered: []};
-	}
-	const spans: Array<MarkdownSpan> = [];
-	const recovered: Array<MarkdownRecoveredRange> = [];
-	let offset = 0;
-	let attempts = 0;
-	let segmentLimit = source.length;
-	while (offset < source.length) {
-		attempts += 1;
-		if (attempts > MAX_ALIGN_ATTEMPTS) {
-			recoverRange(spans, recovered, offset, source.length);
-			break;
-		}
-		const segmentEnd = Math.min(segmentEndFrom(source, offset), segmentLimit);
-		const attempt = alignSegment(source.slice(offset, segmentEnd), parserFlags);
-		if (attempt.type === 'aligned') {
-			for (const span of attempt.spans) {
-				spans.push({start: span.start + offset, end: span.end + offset, role: span.role, format: span.format});
-			}
-			offset = segmentEnd;
-			segmentLimit = source.length;
-			continue;
-		}
-		const safe = resyncStart(source, offset, offset + attempt.pos);
-		if (safe > offset) {
-			segmentLimit = safe;
-			continue;
-		}
-		const newline = source.indexOf('\n', offset);
-		const resume = newline < 0 || newline >= segmentEnd ? segmentEnd : newline + 1;
-		recoverRange(spans, recovered, offset, resume);
-		offset = resume;
-		segmentLimit = source.length;
-	}
-	return {spans: coalesce(spans), recovered};
-}
-
 export function markSilentMessagePrefix(
 	spans: ReadonlyArray<MarkdownSpan>,
 	source: string,
@@ -213,1167 +275,426 @@ export function markSilentMessagePrefix(
 	return coalesce(pieces);
 }
 
-function recoverRange(
-	spans: Array<MarkdownSpan>,
-	recovered: Array<MarkdownRecoveredRange>,
-	start: number,
-	end: number,
-): void {
-	if (end <= start) {
-		return;
+function readNodeSpan(node: Node, limit: number): NodeSpan | null {
+	const span = (node as {span?: unknown}).span;
+	if (!Array.isArray(span) || (span.length !== 2 && span.length !== 4)) {
+		return null;
 	}
-	spans.push({start, end, role: 'content', format: MarkdownHl.none});
-	recovered.push({start, end});
+	if (!span.every((value) => typeof value === 'number' && Number.isInteger(value))) {
+		return null;
+	}
+	const [start, end, innerStart = start, innerEnd = end] = span as Array<number>;
+	if (
+		start! < 0 ||
+		end! > limit ||
+		start! > end! ||
+		innerStart! < start! ||
+		innerEnd! > end! ||
+		innerStart! > innerEnd!
+	) {
+		return null;
+	}
+	return {start: start!, end: end!, innerStart: innerStart!, innerEnd: innerEnd!, hasInner: span.length === 4};
 }
 
-function resyncStart(source: string, lowerBound: number, failurePos: number): number {
-	if (failurePos <= lowerBound) {
-		return lowerBound;
+function childNodes(node: Node): ReadonlyArray<Node> {
+	switch (node.type) {
+		case 'List':
+			return node.items.flatMap((item) => item.children);
+		case 'Table':
+			return [node.header, ...node.rows];
+		case 'TableRow':
+			return node.cells;
+		case 'Link':
+			return node.text == null ? [] : [node.text];
+		default:
+			return 'children' in node ? node.children : [];
 	}
-	return Math.max(lowerBound, source.lastIndexOf('\n', failurePos - 1) + 1);
 }
 
-function segmentEndFrom(source: string, offset: number): number {
-	let lineStart = offset;
-	while (lineStart < source.length) {
-		const newline = source.indexOf('\n', lineStart);
-		const lineEnd = newline < 0 ? source.length : newline;
-		if (lineEnd - lineStart > MAX_LINE_LENGTH) {
-			return lineStart > offset ? lineStart : lineStart + MAX_LINE_LENGTH;
+function firstSpanStart(node: Node, limit: number): number | null {
+	const span = readNodeSpan(node, limit);
+	if (span != null) {
+		return span.start;
+	}
+	for (const child of childNodes(node)) {
+		const start = firstSpanStart(child, limit);
+		if (start != null) {
+			return start;
 		}
-		if (newline < 0) {
-			return source.length;
-		}
-		lineStart = newline + 1;
 	}
-	return source.length;
+	return null;
 }
 
-function alignSegment(source: string, parserFlags: number): AlignAttempt {
-	let nodes: Array<Node>;
-	try {
-		nodes = parseMarkdownAstWithWasm(source, parserFlags & DEFAULT_COMPOSER_MARKDOWN_FLAGS).nodes;
-	} catch {
-		return {type: 'desynced', pos: 0};
-	}
-	const attempt = alignNodes(source, nodes, null);
-	if (attempt.type === 'aligned') {
-		return attempt;
-	}
-	const outer = findOuterMarker(source);
-	if (outer == null) {
-		return attempt;
-	}
-	const retry = alignNodes(source, nodes, outer);
-	return retry.type === 'aligned' ? retry : attempt;
-}
-
-function alignNodes(source: string, nodes: Array<Node>, outer: OuterMarker | null): AlignAttempt {
-	const ctx: AlignContext = {
-		source,
-		pos: 0,
-		spans: [],
-		failed: false,
-		listIndentLevel: null,
-		closers: [],
-		implicit: outer?.bits ?? MarkdownHl.none,
-	};
-	try {
-		while (ctx.pos < source.length) {
-			const blank = /^[ \t\r]*\n/.exec(source.slice(ctx.pos));
-			if (blank == null) {
+function walk(
+	nodes: ReadonlyArray<Node>,
+	format: MarkdownHlFormat,
+	from: number,
+	to: number,
+	ctx: PaintContext,
+): number {
+	let cursor = from;
+	for (let index = 0; index < nodes.length; index += 1) {
+		let limit = to;
+		for (let next = index + 1; next < nodes.length; next += 1) {
+			const start = firstSpanStart(nodes[next]!, ctx.source.length);
+			if (start != null) {
+				limit = Math.min(limit, start);
 				break;
 			}
-			pushContent(ctx, ctx.pos + blank[0].length, MarkdownHl.none);
 		}
-		if (outer != null) {
-			pushContent(ctx, ctx.pos + (LINE_WHITESPACE_RE.exec(source.slice(ctx.pos))?.[0].length ?? 0), MarkdownHl.none);
-			pushMarker(ctx, outer.marker.length, outer.bits);
-		}
-		for (let index = 0; index < nodes.length; index += 1) {
-			if (ctx.failed) {
-				break;
-			}
-			if (index > 0) {
-				advanceSequenceGap(nodes, index, MarkdownHl.none, ctx);
-			}
-			alignNode(nodes[index]!, MarkdownHl.none, ctx);
-		}
-		if (outer != null && !ctx.failed) {
-			expectMarker(ctx, outer.closer, outer.bits);
-		}
-	} catch {
-		return {type: 'desynced', pos: ctx.pos};
+		cursor = visit(nodes[index]!, format, cursor, Math.max(cursor, limit), ctx);
 	}
-	if (ctx.failed) {
-		return {type: 'desynced', pos: ctx.pos};
-	}
-	if (ctx.pos < source.length) {
-		if (!/^[ \t\r\n]*$/.test(source.slice(ctx.pos))) {
-			return {type: 'desynced', pos: ctx.pos};
-		}
-		pushContent(ctx, source.length, MarkdownHl.none);
-	}
-	return {type: 'aligned', spans: ctx.spans};
+	return cursor;
 }
 
-interface OuterMarker {
-	marker: string;
-	closer: string;
-	bits: number;
-}
-
-const OUTER_RUN_BITS: Readonly<Record<string, number>> = {
-	'*': MarkdownHl.italic,
-	'**': MarkdownHl.bold,
-	'***': MarkdownHl.italic | MarkdownHl.bold,
-	_: MarkdownHl.italic,
-	__: MarkdownHl.underline,
-	___: MarkdownHl.italic | MarkdownHl.bold,
-	'~~': MarkdownHl.strike,
-};
-
-function findOuterMarker(source: string): OuterMarker | null {
-	const lines = source.split('\n');
-	const first = lines.findIndex((line) => line.trim() !== '');
-	const last = lines.findLastIndex((line) => line.trim() !== '');
-	if (first < 0 || first === last) {
-		return null;
-	}
-	const opening = lines[first]!.replace(LINE_WHITESPACE_RE, '');
-	const marker = /^[*_~|]+/.exec(opening)?.[0];
-	if (marker == null || marker.includes('|') || /^[ \t\r\0]/.test(opening.slice(marker.length))) {
-		return null;
-	}
-	let bits = MarkdownHl.none;
-	for (const run of marker.match(/\*+|_+|~+/g) ?? []) {
-		const runBits = OUTER_RUN_BITS[run];
-		if (runBits == null || (bits & runBits) !== 0) {
-			return null;
-		}
-		bits |= runBits;
-	}
-	const closer = [...marker].reverse().join('');
-	const closing = lines[last]!.replace(/[ \t\r]+$/, '');
-	if (!closing.endsWith(closer) || /[ \t\r\0\\]$/.test(closing.slice(0, -closer.length))) {
-		return null;
-	}
-	return {marker, closer, bits};
-}
-
-function pushMarker(ctx: AlignContext, length: number, format: MarkdownHlFormat): void {
-	if (length <= 0) {
-		return;
-	}
-	ctx.spans.push({start: ctx.pos, end: ctx.pos + length, role: 'marker', format});
-	ctx.pos += length;
-}
-
-function pushContent(ctx: AlignContext, endPos: number, format: MarkdownHlFormat): void {
-	if (endPos > ctx.pos) {
-		ctx.spans.push({start: ctx.pos, end: endPos, role: 'content', format});
-		ctx.pos = endPos;
-	}
-}
-
-function expectMarker(ctx: AlignContext, marker: string, format: MarkdownHlFormat): boolean {
-	if (ctx.source.startsWith(marker, ctx.pos)) {
-		pushMarker(ctx, marker.length, format);
-		return true;
-	}
-	ctx.failed = true;
-	return false;
-}
-
-function alignChildren(children: Array<Node>, format: MarkdownHlFormat, ctx: AlignContext): void {
-	for (const child of children) {
-		if (ctx.failed) {
-			return;
-		}
-		alignNode(child, format, ctx);
-	}
-}
-
-const WRAPPERS: Partial<Record<Node['type'], {marker: string; bit: number}>> = {
-	Underline: {marker: '__', bit: MarkdownHl.underline},
-	Strikethrough: {marker: '~~', bit: MarkdownHl.strike},
-};
-
-function alignEnclosed(children: Array<Node>, closer: string, format: MarkdownHlFormat, ctx: AlignContext): void {
-	ctx.closers.push(closer);
-	alignChildren(children, format, ctx);
-	ctx.closers.pop();
-}
-
-const IMPLICIT_WRAPPERS: Partial<Record<Node['type'], {markers: ReadonlyArray<string>; bit: number}>> = {
-	Strong: {markers: ['**', '__'], bit: MarkdownHl.bold},
-	Emphasis: {markers: ['*', '_'], bit: MarkdownHl.italic},
-	Underline: {markers: ['__'], bit: MarkdownHl.underline},
-	Strikethrough: {markers: ['~~'], bit: MarkdownHl.strike},
-};
-
-function alignImplicit(node: Node, format: MarkdownHlFormat, ctx: AlignContext): boolean {
-	const implicit = IMPLICIT_WRAPPERS[node.type];
-	if (implicit == null || (ctx.implicit & implicit.bit) === 0 || !('children' in node)) {
-		return false;
-	}
-	if (implicit.markers.some((marker) => ctx.source.startsWith(marker, ctx.pos))) {
-		return false;
-	}
-	alignChildren(node.children, format | implicit.bit, ctx);
-	return true;
-}
-
-function alignNode(node: Node, format: MarkdownHlFormat, ctx: AlignContext): void {
-	if (alignImplicit(node, format, ctx)) {
-		return;
-	}
-	const wrapper = WRAPPERS[node.type];
-	if (wrapper != null && 'children' in node) {
-		const next = format | wrapper.bit;
-		if (!expectMarker(ctx, wrapper.marker, next)) {
-			return;
-		}
-		alignEnclosed(node.children, wrapper.marker, next, ctx);
-		expectMarker(ctx, wrapper.marker, next);
-		return;
+function visit(node: Node, format: MarkdownHlFormat, from: number, to: number, ctx: PaintContext): number {
+	const span = readNodeSpan(node, ctx.source.length);
+	if (span == null) {
+		return visitUnspanned(node, format, from, to, ctx);
 	}
 	switch (node.type) {
-		case 'Text': {
-			const advance = advancePastText(ctx.source, ctx.pos, node.content, ctx.listIndentLevel, format);
-			for (const marker of advance.markers) {
-				pushContent(ctx, marker.start, format);
-				pushMarker(ctx, marker.end - marker.start, format);
+		case 'Mention':
+		case 'Timestamp':
+			paintCovered(ctx, span.start, span.end, ROLE_CONTENT, format);
+			ctx.tokens.push({start: span.start, end: span.end, node});
+			break;
+		case 'Emoji':
+			paintCovered(ctx, span.start, span.end, ROLE_CONTENT, format);
+			ctx.tokens.push({start: span.start, end: span.end, node});
+			if (node.kind.kind === 'Standard') {
+				ctx.textRanges.push({start: span.start, end: span.end});
 			}
-			pushContent(ctx, advance.end, format);
-			if (!advance.complete) {
-				ctx.failed = true;
-			}
-			return;
-		}
-		case 'Strong': {
-			let delimiter: '**' | '__';
-			if (ctx.source.startsWith('**', ctx.pos)) {
-				delimiter = '**';
-			} else if (ctx.source.startsWith('__', ctx.pos)) {
-				delimiter = '__';
-			} else {
-				ctx.failed = true;
-				return;
-			}
-			const next = format | MarkdownHl.bold;
-			pushMarker(ctx, delimiter.length, next);
-			alignEnclosed(node.children, delimiter, next, ctx);
-			expectMarker(ctx, delimiter, next);
-			return;
-		}
-		case 'Emphasis': {
-			const delimiter = ctx.source[ctx.pos];
-			if (delimiter !== '*' && delimiter !== '_') {
-				ctx.failed = true;
-				return;
-			}
-			const next = format | MarkdownHl.italic;
-			pushMarker(ctx, 1, next);
-			alignEnclosed(node.children, delimiter, next, ctx);
-			if (ctx.source[ctx.pos] === delimiter) {
-				pushMarker(ctx, 1, next);
-			} else {
-				ctx.failed = true;
-			}
-			return;
-		}
-		case 'Spoiler': {
-			const next = format | MarkdownHl.spoiler;
-			if ('isBlock' in node && node.isBlock) {
-				alignBlockSpoiler(node.children, next, ctx);
-				return;
-			}
-			if (!expectMarker(ctx, '||', next)) {
-				return;
-			}
-			alignEnclosed(node.children, '||', next, ctx);
-			expectMarker(ctx, '||', next);
-			return;
-		}
-		case 'InlineCode': {
-			alignInlineCode(node.content, format, ctx);
-			return;
-		}
-		case 'CodeBlock': {
-			alignCodeBlock(node, format, ctx);
-			return;
-		}
-		case 'Heading': {
-			const match = /^[ \t\r]*#{1,4} /.exec(ctx.source.slice(ctx.pos));
-			if (match == null) {
-				ctx.failed = true;
-				return;
-			}
-			pushContent(ctx, ctx.pos + match[0].length, format);
-			alignChildren(node.children, format | MarkdownHl.heading, ctx);
-			return;
-		}
+			break;
+		case 'InlineCode':
+			paintInlineCode(ctx, span, format | MarkdownHl.code);
+			break;
+		case 'CodeBlock':
+			paintCodeBlock(ctx, span, node.language != null, format | MarkdownHl.code | MarkdownHl.codeBlock);
+			break;
+		case 'Link':
+			paintLink(ctx, node, span, format);
+			break;
+		case 'Blockquote':
+		case 'Alert':
+			paintBlockquote(ctx, node, span, format | MarkdownHl.blockquote, node.type === 'Alert');
+			break;
+		case 'Text':
+			alignText(ctx, node.content, span.start, span.end, format);
+			break;
+		default:
+			paintWrapper(ctx, node, span, format | (WRAPPER_BITS[node.type] ?? MarkdownHl.none));
+			break;
+	}
+	return span.end;
+}
+
+function visitUnspanned(node: Node, format: MarkdownHlFormat, from: number, to: number, ctx: PaintContext): number {
+	switch (node.type) {
+		case 'Text':
+			return alignText(ctx, node.content, from, to, format);
+		case 'Heading':
+			return walk(node.children, format | MarkdownHl.heading, from, to, ctx);
 		case 'Subtext': {
-			alignLinePrefixed(node.children, format | MarkdownHl.subtext, ctx, /^[ \t\r]*-# /);
-			return;
+			const end = walk(node.children, format | MarkdownHl.subtext, from, to, ctx);
+			paintUncoveredMarkers(ctx, skipNewlines(ctx.source, from, end), end, format | MarkdownHl.subtext, false);
+			return end;
 		}
-		case 'Blockquote': {
-			alignBlockquote(node.children, format | MarkdownHl.blockquote, ctx, false);
-			return;
+		case 'Table':
+		case 'TableRow': {
+			const end = walk(childNodes(node), format, from, to, ctx);
+			paintUncoveredMarkers(ctx, skipNewlines(ctx.source, from, end), end, format, true);
+			return end;
 		}
-		case 'Sequence': {
-			alignChildren(node.children, format, ctx);
-			return;
-		}
-		case 'Link': {
-			alignLink(node, format, ctx);
-			return;
-		}
-		case 'List': {
-			alignList(node, format, ctx);
-			return;
-		}
-		case 'Emoji': {
-			if (node.kind.kind === 'Standard' && ctx.source.startsWith(`:${node.kind.name}:`, ctx.pos)) {
-				pushContent(ctx, ctx.pos + node.kind.name.length + 2, format);
-				return;
-			}
-			alignOpaque(EMOJI_TOKEN_RE, node.kind.kind === 'Standard' ? node.kind.raw : null, format, ctx);
-			return;
-		}
-		case 'Timestamp': {
-			alignOpaque(TIMESTAMP_TOKEN_RE, null, format, ctx);
-			return;
-		}
-		case 'Mention': {
-			alignOpaque(MENTION_TOKEN_RE, null, format, ctx);
-			return;
-		}
-		case 'Alert': {
-			alignBlockquote(node.children, format | MarkdownHl.blockquote, ctx, true);
-			return;
-		}
-		case 'Table': {
-			alignTable(node, format, ctx);
-			return;
-		}
-		default: {
-			ctx.failed = true;
-			return;
-		}
+		default:
+			return walk(childNodes(node), nodeChildFormat(node, format), from, to, ctx);
 	}
 }
 
-const EMOJI_TOKEN_RE = /^(?:<a?:[A-Za-z0-9_+~-]+:\d+>|:[\p{L}\p{N}_+~.-]{2,}:(?::skin-tone-[1-5]:)?)/u;
-const TIMESTAMP_TOKEN_RE = /^<t:-?\d+(?::[tTdDfFsSR])?>/;
-const MENTION_TOKEN_RE =
-	/^(?:<@!?\d+>|<@&\d+>|<#\d+>|<\/[^:>\n]+:\d+>|<id:(?:customize|browse|guide|linked-roles(?::[^:>\n]*)?)>|@everyone|@here)/;
-
-function alignOpaque(tokenRe: RegExp, literal: string | null, format: MarkdownHlFormat, ctx: AlignContext): void {
-	const match = tokenRe.exec(ctx.source.slice(ctx.pos));
-	if (match != null) {
-		pushContent(ctx, ctx.pos + match[0].length, format);
-		return;
-	}
-	if (literal != null && ctx.source.startsWith(literal, ctx.pos)) {
-		pushContent(ctx, ctx.pos + literal.length, format);
-		return;
-	}
-	ctx.failed = true;
-}
-
-function alignLink(node: Extract<Node, {type: 'Link'}>, format: MarkdownHlFormat, ctx: AlignContext): void {
-	if (node.text == null) {
-		if (ctx.source[ctx.pos] === '<') {
-			const close = ctx.source.indexOf('>', ctx.pos + 1);
-			if (close === -1) {
-				ctx.failed = true;
-				return;
-			}
-			pushContent(ctx, ctx.pos + 1, format);
-			pushContent(ctx, close, format | MarkdownHl.link);
-			pushContent(ctx, close + 1, format);
-			return;
-		}
-		const end = urlExtentEnd(ctx, node.url);
-		if (end <= ctx.pos) {
-			ctx.failed = true;
-			return;
-		}
-		pushContent(ctx, end, format | MarkdownHl.link);
-		return;
-	}
-	if (!expectMarker(ctx, '[', format)) {
-		return;
-	}
-	ctx.closers.push(']');
-	alignNode(node.text, format | MarkdownHl.link, ctx);
-	ctx.closers.pop();
-	if (ctx.failed) {
-		return;
-	}
-	if (!expectMarker(ctx, ']', format) || !expectMarker(ctx, '(', format)) {
-		return;
-	}
-	const urlEnd = scanMaskedUrlEnd(ctx.source, ctx.pos);
-	if (urlEnd < 0) {
-		ctx.failed = true;
-		return;
-	}
-	pushMarker(ctx, urlEnd - ctx.pos, format);
-	expectMarker(ctx, ')', format);
-}
-
-function urlExtentEnd(ctx: AlignContext, url: string): number {
-	const scanned = findUrlEnd(ctx.source, ctx.pos);
-	const lowest = Math.max(ctx.pos + 1, scanned - MAX_URL_REALIGN_STEPS);
-	for (let end = scanned; end >= lowest; end -= 1) {
-		if (normalizeUrl(foldUnpairedSurrogates(ctx.source.slice(ctx.pos, end))) !== url) {
-			continue;
-		}
-		return end >= scanned ? scanned : findUrlEnd(ctx.source.slice(0, end), ctx.pos);
-	}
-	let limit = ctx.source.length;
-	for (const closer of ctx.closers) {
-		const found = ctx.source.indexOf(closer, ctx.pos + 1);
-		if (found > ctx.pos && found < limit) {
-			limit = found;
-		}
-	}
-	return limit >= scanned ? scanned : findUrlEnd(ctx.source.slice(0, limit), ctx.pos);
-}
-
-function scanMaskedUrlEnd(source: string, start: number): number {
-	if (source[start] === '<') {
-		const close = source.indexOf('>', start + 1);
-		if (close === -1) {
-			return -1;
-		}
-		return source.indexOf(')', close + 1);
-	}
-	let depth = 0;
-	for (let i = start; i < source.length; i += 1) {
-		const ch = source[i]!;
-		if (ch === '(') {
-			depth += 1;
-		} else if (ch === ')') {
-			if (depth === 0) {
-				return i;
-			}
-			depth -= 1;
-		}
-	}
-	return -1;
-}
-
-const UNORDERED_LIST_RE = /^( *)([-*]) /;
-const ORDERED_LIST_RE = /^( *)(\d+)\. /;
-
-function alignList(node: Extract<Node, {type: 'List'}>, format: MarkdownHlFormat, ctx: AlignContext): void {
-	for (let index = 0; index < node.items.length; index += 1) {
-		if (ctx.failed) {
-			return;
-		}
-		if (index > 0 && ctx.source[ctx.pos] === '\n') {
-			pushContent(ctx, ctx.pos + 1, format);
-		}
-		const item = node.items[index]!;
-		const match = (node.ordered ? ORDERED_LIST_RE : UNORDERED_LIST_RE).exec(ctx.source.slice(ctx.pos));
-		if (match == null) {
-			ctx.failed = true;
-			return;
-		}
-		pushContent(ctx, ctx.pos + match[0].length, format);
-		alignListItemChildren(item.children, format, Math.floor(match[1]!.length / 2), ctx);
-	}
-}
-
-function alignListItemChildren(
-	children: Array<Node>,
-	format: MarkdownHlFormat,
-	indentLevel: number,
-	ctx: AlignContext,
-): void {
-	const parentIndentLevel = ctx.listIndentLevel;
-	ctx.listIndentLevel = indentLevel;
-	for (let index = 0; index < children.length; index += 1) {
-		const child = children[index]!;
-		alignListItemChildGap(child, format, indentLevel, ctx);
-		alignNode(child, format, ctx);
-		if (ctx.failed) {
-			break;
-		}
-	}
-	ctx.listIndentLevel = parentIndentLevel;
-}
-
-function alignListItemChildGap(child: Node, format: MarkdownHlFormat, indentLevel: number, ctx: AlignContext): void {
-	const continuationEnd = listContinuationEnd(ctx.source, ctx.pos, indentLevel);
-	if (continuationEnd === ctx.pos) {
-		return;
-	}
-	if (child.type !== 'List' && child.type !== 'CodeBlock') {
-		pushContent(ctx, continuationEnd, format);
-		return;
-	}
-	const childLineStart = ctx.source.lastIndexOf('\n', continuationEnd - 1) + 1;
-	pushContent(ctx, childLineStart, format);
-}
-
-function listContinuationEnd(source: string, start: number, indentLevel: number): number {
-	let position = start;
-	while (source[position] === '\n') {
-		let contentStart = position + 1;
-		let spaces = 0;
-		while (source[contentStart + spaces] === ' ') {
-			spaces += 1;
-		}
-		if (spaces <= indentLevel * 2) {
-			break;
-		}
-		contentStart += spaces;
-		while (source[contentStart] === '\t' || source[contentStart] === '\r') {
-			contentStart += 1;
-		}
-		position = contentStart;
+function skipNewlines(source: string, from: number, to: number): number {
+	let position = from;
+	while (position < to && source[position] === '\n') {
+		position += 1;
 	}
 	return position;
 }
 
-function alignCodeBlock(node: Extract<Node, {type: 'CodeBlock'}>, format: MarkdownHlFormat, ctx: AlignContext): void {
-	const start = ctx.pos;
-	let fenceStart = start;
-	while (ctx.source[fenceStart] === ' ' || ctx.source[fenceStart] === '\t' || ctx.source[fenceStart] === '\r') {
-		fenceStart += 1;
+function nodeChildFormat(node: Node, format: MarkdownHlFormat): MarkdownHlFormat {
+	switch (node.type) {
+		case 'Blockquote':
+		case 'Alert':
+			return format | MarkdownHl.blockquote;
+		case 'Link':
+			return format | MarkdownHl.link;
+		default:
+			return format | (WRAPPER_BITS[node.type] ?? MarkdownHl.none);
 	}
-	let fenceLength = 0;
-	while (ctx.source[fenceStart + fenceLength] === '`') {
-		fenceLength += 1;
-	}
-	if (fenceLength < 3) {
-		ctx.failed = true;
-		return;
-	}
-	const fence = '`'.repeat(fenceLength);
-	const openingLineEnd = ctx.source.indexOf('\n', fenceStart + fenceLength);
-	const lineEnd = openingLineEnd < 0 ? ctx.source.length : openingLineEnd;
-	const languagePartStart = fenceStart + fenceLength;
-	const languagePart = ctx.source.slice(languagePartStart, lineEnd);
-	const inlineClosing = languagePart.indexOf(fence);
-	const next = format | MarkdownHl.code | MarkdownHl.codeBlock;
-	if (inlineClosing >= 0) {
-		const contentEnd = languagePartStart + inlineClosing;
-		if (node.language != null || !equalsParserText(ctx.source.slice(languagePartStart, contentEnd), node.content)) {
-			ctx.failed = true;
-			return;
-		}
-		pushMarker(ctx, fenceStart + fenceLength - ctx.pos, next);
-		pushContent(ctx, contentEnd, next);
-		pushMarker(ctx, fenceLength, next);
-		return;
-	}
-	if (openingLineEnd < 0) {
-		ctx.failed = true;
-		return;
-	}
-	const language = node.language;
-	if (language != null && !equalsParserText(trimCodeFenceInfo(languagePart), language)) {
-		ctx.failed = true;
-		return;
-	}
-	const openingIndent = ctx.source.slice(start, fenceStart);
-	let expectedContent = language == null && languagePart.length > 0 ? `${languagePart}\n` : '';
-	let currentLineStart = openingLineEnd + 1;
-	let closingStart = -1;
-	let closingLength = fenceLength;
-	while (currentLineStart <= ctx.source.length) {
-		const newline = ctx.source.indexOf('\n', currentLineStart);
-		const currentLineEnd = newline < 0 ? ctx.source.length : newline;
-		const currentLine = ctx.source.slice(currentLineStart, currentLineEnd);
-		const closing = findCodeBlockClosing(currentLine, fence, fenceLength);
-		if (closing != null) {
-			const prefix = currentLine.slice(0, closing.fenceIndex);
-			const contentLine =
-				openingIndent.length > 0 && prefix.startsWith(openingIndent) ? prefix.slice(openingIndent.length) : prefix;
-			if (contentLine.length > 0) {
-				expectedContent += `${contentLine}\n`;
-			}
-			closingStart = currentLineStart + closing.fenceIndex;
-			closingLength = closing.trailing.length > 0 ? closing.runLength : fenceLength;
-			break;
-		}
-		const contentLine =
-			openingIndent.length > 0 && currentLine.startsWith(openingIndent)
-				? currentLine.slice(openingIndent.length)
-				: currentLine;
-		expectedContent += `${contentLine}\n`;
-		if (newline < 0) {
-			break;
-		}
-		currentLineStart = newline + 1;
-	}
-	if (closingStart < 0 || !equalsParserText(expectedContent, node.content)) {
-		ctx.failed = true;
-		return;
-	}
-	if (language == null && languagePart.length > 0) {
-		pushMarker(ctx, fenceStart + fenceLength - ctx.pos, next);
-		pushContent(ctx, closingStart, next);
-	} else {
-		pushMarker(ctx, openingLineEnd + 1 - ctx.pos, next);
-		pushContent(ctx, closingStart, next);
-	}
-	pushMarker(ctx, closingLength, next);
 }
 
-function trimCodeFenceInfo(value: string): string {
-	return value.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
+function paint(ctx: PaintContext, start: number, end: number, role: number, format: MarkdownHlFormat): void {
+	ctx.roles.fill(role, start, end);
+	ctx.formats.fill(format, start, end);
 }
 
-export function findCodeBlockClosing(
-	line: string,
-	fence: string,
-	fenceLength: number,
-): {fenceIndex: number; runLength: number; trailing: string} | null {
-	let trimmedStart = 0;
-	while (line[trimmedStart] === ' ' || line[trimmedStart] === '\t' || line[trimmedStart] === '\r') {
-		trimmedStart += 1;
-	}
-	const trimmed = line.slice(trimmedStart);
-	const relativeFenceIndex = trimmed.indexOf(fence);
-	if (relativeFenceIndex < 0) {
-		return null;
-	}
-	let runEnd = relativeFenceIndex;
-	while (trimmed[runEnd] === '`') {
-		runEnd += 1;
-	}
-	const count = runEnd - relativeFenceIndex;
-	const after = trimmed[runEnd];
-	const trailing = trimmed.slice(runEnd);
-	if (
-		count < fenceLength ||
-		(after != null && after !== ' ' && after !== '\t' && after !== '`' && !trailing.includes(fence))
-	) {
-		return null;
-	}
-	return {fenceIndex: trimmedStart + relativeFenceIndex, runLength: count, trailing};
+function paintCovered(ctx: PaintContext, start: number, end: number, role: number, format: MarkdownHlFormat): void {
+	paint(ctx, start, end, role, format);
+	ctx.covered.fill(1, start, end);
 }
 
-function alignInlineCode(content: string, format: MarkdownHlFormat, ctx: AlignContext): void {
-	const openingStart = ctx.pos;
-	let ticks = 0;
-	while (ctx.source[openingStart + ticks] === '`') {
-		ticks += 1;
+function isLineWhitespace(character: string | undefined): boolean {
+	return character === ' ' || character === '\t' || character === '\r' || character === '\n';
+}
+
+function paintUncoveredMarkers(
+	ctx: PaintContext,
+	start: number,
+	end: number,
+	format: MarkdownHlFormat,
+	includeWhitespace: boolean,
+): void {
+	for (let position = start; position < end; position += 1) {
+		const character = ctx.source[position];
+		if (ctx.covered[position] === 0 && character !== '\n' && (includeWhitespace || !isLineWhitespace(character))) {
+			paint(ctx, position, position + 1, ROLE_MARKER, format);
+		}
 	}
-	if (ticks === 0) {
-		ctx.failed = true;
+	ctx.covered.fill(1, start, end);
+}
+
+function paintWrapper(ctx: PaintContext, node: Node, span: NodeSpan, format: MarkdownHlFormat): void {
+	paint(ctx, span.start, span.end, ROLE_CONTENT, format);
+	walk(childNodes(node), format, span.innerStart, span.innerEnd, ctx);
+	if (span.hasInner) {
+		paintDelimiter(ctx, span.start, span.innerStart, format);
+		paintDelimiter(ctx, span.innerEnd, span.end, format);
+		ctx.covered.fill(1, span.start, span.end);
 		return;
 	}
-	const contentStart = openingStart + ticks;
-	const closingStart = findInlineCodeClosing(ctx.source, contentStart, ticks);
-	if (closingStart < 0) {
-		ctx.failed = true;
-		return;
-	}
-	if (!equalsParserText(unescapeInlineCode(ctx.source.slice(contentStart, closingStart)), content)) {
-		ctx.failed = true;
-		return;
-	}
-	const next = format | MarkdownHl.code;
-	pushMarker(ctx, ticks, next);
-	pushContent(ctx, closingStart, next);
-	pushMarker(ctx, ticks, next);
+	paintUncoveredMarkers(ctx, span.start, span.end, format, false);
 }
 
-function findInlineCodeClosing(source: string, start: number, ticks: number): number {
-	let position = start;
-	while (position < source.length) {
-		const current = source[position];
-		if (current === '\n' || current === '\r') {
-			return -1;
+function paintDelimiter(ctx: PaintContext, start: number, end: number, format: MarkdownHlFormat): void {
+	for (let position = start; position < end; position += 1) {
+		if (!isLineWhitespace(ctx.source[position])) {
+			paint(ctx, position, position + 1, ROLE_MARKER, format);
 		}
-		if (ticks === 1 && current === '\\' && position + 1 < source.length) {
-			position += 2;
-			continue;
-		}
-		if (current !== '`') {
-			position += 1;
-			continue;
-		}
-		let runEnd = position;
-		while (source[runEnd] === '`') {
-			runEnd += 1;
-		}
-		const count = runEnd - position;
-		if (ticks === 1) {
-			if (count === 1) {
-				return position;
-			}
-			position = runEnd;
-			continue;
-		}
-		if (count >= ticks) {
-			return position + count - ticks;
-		}
-		position = runEnd;
 	}
-	return -1;
 }
 
-function unescapeInlineCode(content: string): string {
-	if (!content.includes('\\`')) {
-		return content;
-	}
-	let result = '';
-	let position = 0;
-	while (position < content.length) {
-		if (content[position] !== '\\') {
-			result += content[position];
-			position += 1;
-			continue;
+function alignText(ctx: PaintContext, content: string, from: number, to: number, format: MarkdownHlFormat): number {
+	const {source} = ctx;
+	let position = from;
+	let index = 0;
+	let runStart = -1;
+	const closeRun = (end: number) => {
+		if (runStart >= 0 && end > runStart) {
+			ctx.textRanges.push({start: runStart, end});
 		}
-		let runEnd = position;
-		while (content[runEnd] === '\\') {
-			runEnd += 1;
-		}
-		if (content[runEnd] === '`') {
-			result += '\\'.repeat(Math.floor((runEnd - position) / 2));
-			result += '`';
-			position = runEnd + 1;
-			continue;
-		}
-		result += content.slice(position, runEnd);
-		position = runEnd;
-	}
-	return result;
-}
-
-function alignLinePrefixed(children: Array<Node>, format: MarkdownHlFormat, ctx: AlignContext, prefix: RegExp): void {
-	const match = prefix.exec(ctx.source.slice(ctx.pos));
-	if (match == null) {
-		ctx.failed = true;
-		return;
-	}
-	pushMarker(ctx, match[0].length, format);
-	alignChildren(children, format, ctx);
-}
-
-const ALERT_HEADER_RE = /^\[![^\]\n]*\][ \t\r]*/;
-
-function alignBlockquote(children: Array<Node>, format: MarkdownHlFormat, ctx: AlignContext, alert: boolean): void {
-	const start = ctx.pos;
-	let trimmedStart = start;
-	while (ctx.source[trimmedStart] === ' ' || ctx.source[trimmedStart] === '\t' || ctx.source[trimmedStart] === '\r') {
-		trimmedStart += 1;
-	}
-	const markerRanges: Array<{start: number; end: number; quote: boolean}> = [];
-	const blankRanges: Array<{start: number; end: number}> = [];
-	const sourceOffsets: Array<number> = [];
-	let virtualSource = '';
-	let blockEnd = start;
-	if (!alert && ctx.source.startsWith('>>> ', trimmedStart)) {
-		const contentStart = trimmedStart + 4;
-		markerRanges.push({start, end: contentStart, quote: true});
-		virtualSource = ctx.source.slice(contentStart);
-		for (let position = contentStart; position < ctx.source.length; position += 1) {
-			sourceOffsets.push(position);
-		}
-		blockEnd = ctx.source.length;
-	} else {
-		const lines: Array<{start: number; end: number; prefixEnd: number; headerEnd: number; contentStart: number}> = [];
-		let lineStart = start;
-		while (lineStart <= ctx.source.length) {
-			const newline = ctx.source.indexOf('\n', lineStart);
-			const lineEnd = newline < 0 ? ctx.source.length : newline;
-			let quoteStart = lineStart;
-			while (ctx.source[quoteStart] === ' ' || ctx.source[quoteStart] === '\t' || ctx.source[quoteStart] === '\r') {
-				quoteStart += 1;
-			}
-			if (!ctx.source.startsWith('> ', quoteStart)) {
-				break;
-			}
-			let headerEnd = quoteStart + 2;
-			if (alert && lines.length === 0) {
-				const header = ALERT_HEADER_RE.exec(ctx.source.slice(headerEnd, lineEnd));
-				if (header == null) {
-					ctx.failed = true;
-					return;
-				}
-				headerEnd += header[0].length;
-			}
-			const rest = ctx.source.slice(headerEnd, lineEnd);
-			const contentStart = /^[ \t\r]*$/.test(rest) ? lineEnd : headerEnd;
-			lines.push({start: lineStart, end: lineEnd, prefixEnd: quoteStart + 2, headerEnd, contentStart});
-			if (newline < 0) {
-				break;
-			}
-			lineStart = newline + 1;
-		}
-		if (lines.length === 0) {
-			ctx.failed = true;
-			return;
-		}
-		for (let index = 0; index < lines.length; index += 1) {
-			const line = lines[index]!;
-			markerRanges.push({start: line.start, end: line.prefixEnd, quote: true});
-			if (line.headerEnd > line.prefixEnd) {
-				markerRanges.push({start: line.prefixEnd, end: line.headerEnd, quote: false});
-			}
-			if (line.contentStart > line.headerEnd) {
-				blankRanges.push({start: line.headerEnd, end: line.contentStart});
-			}
-			let repeatedPrefix = line.contentStart;
-			while (ctx.source.startsWith('> ', repeatedPrefix) && repeatedPrefix < line.end) {
-				markerRanges.push({start: repeatedPrefix, end: repeatedPrefix + 2, quote: false});
-				repeatedPrefix += 2;
-			}
-			for (let position = line.contentStart; position < line.end; position += 1) {
-				virtualSource += ctx.source[position];
-				sourceOffsets.push(position);
-			}
-			if (index + 1 < lines.length) {
-				virtualSource += '\n';
-				sourceOffsets.push(line.end);
-			}
-		}
-		blockEnd = lines[lines.length - 1]!.end;
-	}
-	const virtualContext: AlignContext = {
-		source: virtualSource,
-		pos: 0,
-		spans: [],
-		failed: false,
-		listIndentLevel: null,
-		closers: [],
-		implicit: ctx.implicit,
+		runStart = -1;
 	};
-	if (children.length === 0) {
-		pushContent(virtualContext, virtualSource.length, format);
-	} else {
-		while (virtualContext.pos < virtualSource.length) {
-			const blank = /^[ \t\r]*\n/.exec(virtualSource.slice(virtualContext.pos));
-			if (blank == null) {
-				break;
-			}
-			pushContent(virtualContext, virtualContext.pos + blank[0].length, format);
+	const take = (length: number, role: number) => {
+		if (runStart < 0) {
+			runStart = position;
 		}
-		alignNodeSequence(children, format, virtualContext);
-		if (
-			!virtualContext.failed &&
-			virtualContext.pos < virtualSource.length &&
-			/^[ \t\r\n]*$/.test(virtualSource.slice(virtualContext.pos))
-		) {
-			pushContent(virtualContext, virtualSource.length, format);
-		}
-	}
-	if (virtualContext.failed || virtualContext.pos !== virtualSource.length) {
-		ctx.failed = true;
-		return;
-	}
-	const roles: Array<MarkdownSpan['role'] | null> = new Array(blockEnd - start).fill(null);
-	const formats: Array<MarkdownHlFormat> = new Array(blockEnd - start).fill(MarkdownHl.none);
-	for (const span of virtualContext.spans) {
-		for (let position = span.start; position < span.end; position += 1) {
-			const sourceOffset = sourceOffsets[position];
-			if (sourceOffset == null) {
-				ctx.failed = true;
-				return;
-			}
-			roles[sourceOffset - start] = span.role;
-			formats[sourceOffset - start] = span.format & ~MarkdownHl.blockquoteMarker;
-		}
-	}
-	for (const range of markerRanges) {
-		for (let position = range.start; position < range.end; position += 1) {
-			roles[position - start] = 'marker';
-			formats[position - start] = range.quote ? format | MarkdownHl.blockquoteMarker : format;
-		}
-	}
-	for (const range of blankRanges) {
-		for (let position = range.start; position < range.end; position += 1) {
-			roles[position - start] = 'content';
-			formats[position - start] = format;
-		}
-	}
-	if (roles.some((role) => role == null)) {
-		ctx.failed = true;
-		return;
-	}
-	let runStart = 0;
-	for (let position = 1; position <= roles.length; position += 1) {
-		if (position < roles.length && roles[position] === roles[runStart] && formats[position] === formats[runStart]) {
+		paintCovered(ctx, position, position + length, role, format);
+		position += length;
+	};
+	while (index < content.length && position < to) {
+		const current = source[position];
+		const expected = content[index];
+		if (current === '\\' && position + 1 < to && source[position + 1] === expected && expected !== '\\') {
+			ctx.escapes.add(position);
+			take(1, ROLE_MARKER);
+			take(1, ROLE_CONTENT);
+			index += 1;
 			continue;
 		}
-		ctx.spans.push({
-			start: start + runStart,
-			end: start + position,
-			role: roles[runStart]!,
-			format: formats[runStart]!,
-		});
-		runStart = position;
+		if (current === '\\' && expected === '\\' && source[position + 1] === '\\') {
+			ctx.escapes.add(position);
+			take(1, ROLE_MARKER);
+			take(1, ROLE_CONTENT);
+			index += 1;
+			continue;
+		}
+		if (current === expected || (isLineWhitespace(current) && isLineWhitespace(expected))) {
+			take(1, ROLE_CONTENT);
+			index += 1;
+			continue;
+		}
+		if (current === '\\') {
+			ctx.escapes.add(position);
+			take(1, ROLE_MARKER);
+			continue;
+		}
+		const found = source.indexOf(expected!, position);
+		if (found < 0 || found >= to) {
+			index += 1;
+			continue;
+		}
+		closeRun(position);
+		position += 1;
 	}
-	ctx.pos = blockEnd;
+	closeRun(position);
+	return position;
 }
 
-function alignTable(node: Extract<Node, {type: 'Table'}>, format: MarkdownHlFormat, ctx: AlignContext): void {
-	const lineCount = 2 + node.rows.length;
-	for (let lineIndex = 0; lineIndex < lineCount; lineIndex += 1) {
-		const newline = ctx.source.indexOf('\n', ctx.pos);
-		const lineEnd = newline < 0 ? ctx.source.length : newline;
-		if (lineIndex === 1) {
-			pushMarker(ctx, lineEnd - ctx.pos, format);
-		} else {
-			alignTablePipes(ctx, lineEnd, format);
-		}
-		if (newline < 0) {
-			return;
-		}
-		if (lineIndex + 1 < lineCount) {
-			pushMarker(ctx, 1, format);
-		}
-	}
-}
-
-function alignTablePipes(ctx: AlignContext, lineEnd: number, format: MarkdownHlFormat): void {
-	while (ctx.pos < lineEnd) {
-		let scan = ctx.pos;
-		while (scan < lineEnd) {
-			if (ctx.source[scan] === '\\' && scan + 1 < lineEnd && ctx.source[scan + 1] === '|') {
-				scan += 2;
-				continue;
-			}
-			if (ctx.source[scan] === '|') {
-				break;
-			}
-			scan += 1;
-		}
-		pushContent(ctx, scan, format);
-		let pipeEnd = scan;
-		while (pipeEnd < lineEnd && ctx.source[pipeEnd] === '|') {
-			pipeEnd += 1;
-		}
-		pushMarker(ctx, pipeEnd - ctx.pos, format);
-	}
-}
-
-function alignBlockSpoiler(children: Array<Node>, format: MarkdownHlFormat, ctx: AlignContext): void {
-	const open = /^[ \t\r]*\|\|/.exec(ctx.source.slice(ctx.pos));
-	if (open == null) {
-		ctx.failed = true;
-		return;
-	}
-	const afterOpen = ctx.pos + open[0].length;
-	const closingStart = ctx.source.indexOf('||', afterOpen);
-	if (closingStart < 0) {
-		ctx.failed = true;
-		return;
-	}
-	pushMarker(ctx, open[0].length, format);
-	while (ctx.pos < closingStart) {
-		const blank = /^[ \t\r]*\n/.exec(ctx.source.slice(ctx.pos, closingStart));
-		if (blank == null) {
-			break;
-		}
-		pushContent(ctx, ctx.pos + blank[0].length, format);
-	}
-	alignNodeSequence(children, format, ctx);
-	if (ctx.failed) {
-		return;
-	}
-	if (ctx.pos < closingStart && /^[ \t\r\n]*$/.test(ctx.source.slice(ctx.pos, closingStart))) {
-		pushContent(ctx, closingStart, format);
-	}
-	if (ctx.pos !== closingStart) {
-		ctx.failed = true;
-		return;
-	}
-	expectMarker(ctx, '||', format);
-}
-
-function alignNodeSequence(nodes: Array<Node>, format: MarkdownHlFormat, ctx: AlignContext): void {
-	for (let index = 0; index < nodes.length; index += 1) {
-		if (index > 0) {
-			advanceSequenceGap(nodes, index, format, ctx);
-		}
-		alignNode(nodes[index]!, format, ctx);
-		if (ctx.failed) {
-			return;
-		}
-	}
-}
-
-function advanceSequenceGap(nodes: Array<Node>, index: number, format: MarkdownHlFormat, ctx: AlignContext): void {
-	const breakEnds: Array<number> = [];
-	let scan = ctx.pos;
-	while (ctx.source[scan] != null) {
-		const blank = (breakEnds.length === 0 ? LINE_BREAK_RE : BLANK_LINE_RE).exec(ctx.source.slice(scan));
-		if (blank == null) {
-			break;
-		}
-		scan += blank[0].length;
-		breakEnds.push(scan);
-	}
-	const sourceLineBreaks = breakEnds.length;
-	let contentLineBreaks = 0;
-	for (let i = index; i < nodes.length; i += 1) {
-		const next = nodes[i]!;
-		if (next.type !== 'Text') {
-			break;
-		}
-		let leading = 0;
-		while (next.content[leading] === '\n') {
-			leading += 1;
-		}
-		contentLineBreaks += leading;
-		if (leading < next.content.length) {
-			break;
-		}
-	}
-	const structuralLineBreaks = Math.max(0, sourceLineBreaks - contentLineBreaks);
-	if (structuralLineBreaks > 0) {
-		pushContent(ctx, breakEnds[structuralLineBreaks - 1]!, format);
-	}
-}
-
-interface TextAdvance {
-	end: number;
-	markers: Array<MarkdownRecoveredRange>;
-	complete: boolean;
-}
-
-function runLength(value: string, start: number, char: string): number {
+function countRun(source: string, start: number, step: 1 | -1, limit: number): number {
 	let length = 0;
-	while (value[start + length] === char) {
+	let position = step === 1 ? start : start - 1;
+	while ((step === 1 ? position < limit : position >= limit) && source[position] === BACKTICK) {
 		length += 1;
+		position += step;
 	}
 	return length;
 }
 
-const LINE_BREAK_RE = /^\n/;
-const BLANK_LINE_RE = /^[ \t\r]*\n/;
-const DROPPED_WHITESPACE_RE = /^[ \t\r]+\n/;
-const LINE_WHITESPACE_RE = /^[ \t\r]+/;
+function paintInlineCode(ctx: PaintContext, span: NodeSpan, format: MarkdownHlFormat): void {
+	paintCovered(ctx, span.start, span.end, ROLE_CONTENT, format);
+	const opening = span.hasInner ? span.innerStart - span.start : countRun(ctx.source, span.start, 1, span.end);
+	const closing = span.hasInner
+		? span.end - span.innerEnd
+		: Math.min(countRun(ctx.source, span.end, -1, span.start + opening), opening);
+	paint(ctx, span.start, span.start + opening, ROLE_MARKER, format);
+	paint(ctx, span.end - closing, span.end, ROLE_MARKER, format);
+}
 
-const REPLACEMENT_CHARACTER = '\uFFFD';
-const TEXT_PRESENTATION_SELECTOR = '\uFE0F';
-const PLAINTEXT_SYMBOL_SHORTCODES: Readonly<Record<string, string>> = {
-	'\u2122': ':tm:',
-	'\u00A9': ':copyright:',
-	'\u00AE': ':registered:',
-};
-const UNPAIRED_SURROGATE_RE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
-
-function isUnpairedSurrogateAt(text: string, index: number): boolean {
-	const code = text.charCodeAt(index);
-	if (code >= 0xd800 && code <= 0xdbff) {
-		const next = text.charCodeAt(index + 1);
-		return !(next >= 0xdc00 && next <= 0xdfff);
+function paintCodeBlock(ctx: PaintContext, span: NodeSpan, hasLanguage: boolean, format: MarkdownHlFormat): void {
+	const {source} = ctx;
+	paintCovered(ctx, span.start, span.end, ROLE_CONTENT, format);
+	let fenceStart = span.start;
+	while (fenceStart < span.end && isLineWhitespace(source[fenceStart])) {
+		fenceStart += 1;
 	}
-	if (code >= 0xdc00 && code <= 0xdfff) {
-		const previous = text.charCodeAt(index - 1);
-		return !(previous >= 0xd800 && previous <= 0xdbff);
+	const bodyStart = fenceStart + countRun(source, fenceStart, 1, span.end);
+	let closingEnd = span.end;
+	while (closingEnd > bodyStart && isLineWhitespace(source[closingEnd - 1])) {
+		closingEnd -= 1;
 	}
-	return false;
+	const closing = countRun(source, closingEnd, -1, bodyStart);
+	if (bodyStart - fenceStart < 3 || closing === 0) {
+		return;
+	}
+	const openingLineEnd = source.indexOf('\n', bodyStart);
+	const fallbackContentEnd = closingEnd - closing;
+	const multiline = openingLineEnd >= 0 && openingLineEnd < fallbackContentEnd;
+	const info = multiline ? source.slice(bodyStart, openingLineEnd) : '';
+	const fallbackContentStart = multiline && (hasLanguage || info.trim() === '') ? openingLineEnd + 1 : bodyStart;
+	const contentStart = span.hasInner ? Math.max(span.innerStart, bodyStart) : fallbackContentStart;
+	const contentEnd = span.hasInner ? Math.min(span.innerEnd, fallbackContentEnd) : fallbackContentEnd;
+	paint(ctx, span.start, contentStart, ROLE_MARKER, format);
+	paint(ctx, contentEnd, closingEnd, ROLE_MARKER, format);
+	paint(ctx, closingEnd, span.end, ROLE_CONTENT, format & ~(MarkdownHl.code | MarkdownHl.codeBlock));
+	ctx.codeBlocks.push({start: fenceStart, bodyStart, contentStart, contentEnd, end: closingEnd});
 }
 
-function foldUnpairedSurrogates(text: string): string {
-	return text.replace(UNPAIRED_SURROGATE_RE, REPLACEMENT_CHARACTER);
-}
-
-function equalsParserText(sourceText: string, parserText: string): boolean {
-	return sourceText === parserText || foldUnpairedSurrogates(sourceText) === parserText;
-}
-
-function advancePastText(
-	source: string,
-	start: number,
-	content: string,
-	listIndentLevel: number | null,
+function paintLink(
+	ctx: PaintContext,
+	node: Extract<Node, {type: 'Link'}>,
+	span: NodeSpan,
 	format: MarkdownHlFormat,
-): TextAdvance {
-	const markers: Array<MarkdownRecoveredRange> = [];
-	let pos = start;
-	let ci = 0;
-	while (ci < content.length && pos < source.length) {
-		if (source[pos] === '\\') {
-			const sourceRun = runLength(source, pos, '\\');
-			const contentRun = runLength(content, ci, '\\');
-			if (contentRun > 0 && contentRun === sourceRun) {
-				pos += sourceRun;
-				ci += sourceRun;
-				continue;
-			}
-			if (contentRun > 0 && contentRun === Math.floor(sourceRun / 2)) {
-				for (let pair = 0; pair < contentRun; pair += 1) {
-					markers.push({start: pos + pair * 2, end: pos + pair * 2 + 1});
-				}
-				pos += contentRun * 2;
-				ci += contentRun;
-				continue;
-			}
-			if (contentRun === 0 && pos + 1 < source.length && source[pos + 1] === content[ci]) {
-				markers.push({start: pos, end: pos + 1});
-				pos += 2;
-				ci += 1;
-				continue;
-			}
-		}
-		if (source[pos] === content[ci]) {
-			pos += 1;
-			ci += 1;
-			if (source[pos] === TEXT_PRESENTATION_SELECTOR && PLAINTEXT_SYMBOL_SHORTCODES[source[pos - 1]!] != null) {
-				pos += 1;
-			}
-			continue;
-		}
-		const symbolShortcode = PLAINTEXT_SYMBOL_SHORTCODES[content[ci]!];
-		if (symbolShortcode != null && source.startsWith(symbolShortcode, pos)) {
-			pos += symbolShortcode.length;
-			ci += 1;
-			continue;
-		}
-		if (content[ci] === REPLACEMENT_CHARACTER && isUnpairedSurrogateAt(source, pos)) {
-			pos += 1;
-			ci += 1;
-			continue;
-		}
-		if (content[ci] === '\n') {
-			const dropped = DROPPED_WHITESPACE_RE.exec(source.slice(pos));
-			if (dropped != null) {
-				pos += dropped[0].length;
-				ci += 1;
-				continue;
-			}
-		}
-		if (/\s/.test(source[pos]!) && /\s/.test(content[ci]!)) {
-			pos += 1;
-			ci += 1;
-			continue;
-		}
-		if (pos === 0 || source[pos - 1] === '\n') {
-			const indent = LINE_WHITESPACE_RE.exec(source.slice(pos));
-			if (indent != null) {
-				pos += indent[0].length;
-				continue;
-			}
-		}
-		if ((format & MarkdownHl.italic) !== 0 && (source[pos] === '*' || source[pos] === '_')) {
-			markers.push({start: pos, end: pos + 1});
-			pos += 1;
-			continue;
-		}
-		if (listIndentLevel != null) {
-			const continuationEnd = listContinuationEnd(source, pos, listIndentLevel);
-			if (continuationEnd > pos) {
-				pos = continuationEnd;
-				continue;
-			}
-		}
-		break;
+): void {
+	ctx.links.push({start: span.start, end: span.end});
+	if (node.text != null) {
+		paint(ctx, span.start, span.end, ROLE_MARKER, format);
+		const textStart = span.hasInner ? span.innerStart : span.start;
+		const textEnd = span.hasInner ? span.innerEnd : span.end;
+		walk([node.text], format | MarkdownHl.link, textStart, textEnd, ctx);
+		ctx.covered.fill(1, span.start, span.end);
+		return;
 	}
-	return {end: pos, markers, complete: ci === content.length};
+	paintCovered(ctx, span.start, span.end, ROLE_CONTENT, format | MarkdownHl.link);
+	if (span.hasInner) {
+		paint(ctx, span.start, span.innerStart, ROLE_CONTENT, format);
+		paint(ctx, span.innerEnd, span.end, ROLE_CONTENT, format);
+	} else if (ctx.source[span.start] === '<' && ctx.source[span.end - 1] === '>' && span.end - span.start > 2) {
+		paint(ctx, span.start, span.start + 1, ROLE_CONTENT, format);
+		paint(ctx, span.end - 1, span.end, ROLE_CONTENT, format);
+	}
+}
+
+function quoteArrowCount(ctx: PaintContext, position: number, end: number): number {
+	if (position >= end || ctx.covered[position] === 1 || ctx.source[position] !== '>') {
+		return 0;
+	}
+	return ctx.source.startsWith('>>>', position) ? 3 : 1;
+}
+
+function paintBlockquote(
+	ctx: PaintContext,
+	node: Node,
+	span: NodeSpan,
+	format: MarkdownHlFormat,
+	alert: boolean,
+): void {
+	const {source} = ctx;
+	paint(ctx, span.start, span.end, ROLE_CONTENT, format);
+	walk(childNodes(node), format, span.innerStart, span.innerEnd, ctx);
+	let position = span.start;
+	while (position < span.end) {
+		if (ctx.covered[position] === 1) {
+			position += 1;
+			continue;
+		}
+		if (position === 0 || source[position - 1] === '\n') {
+			let quote = position;
+			while (quote < span.end && ctx.covered[quote] === 0 && (source[quote] === ' ' || source[quote] === '\t')) {
+				quote += 1;
+			}
+			const arrows = quoteArrowCount(ctx, quote, span.end);
+			if (arrows > 0) {
+				let markerEnd = quote + arrows;
+				if (markerEnd < span.end && source[markerEnd] === ' ' && ctx.covered[markerEnd] === 0) {
+					markerEnd += 1;
+				}
+				const quoteBit = alert && arrows === 3 ? MarkdownHl.none : MarkdownHl.blockquoteMarker;
+				paint(ctx, position, markerEnd, ROLE_MARKER, format | quoteBit);
+				position = markerEnd;
+				continue;
+			}
+		}
+		if (!isLineWhitespace(source[position])) {
+			paint(ctx, position, position + 1, ROLE_MARKER, format);
+		}
+		position += 1;
+	}
+	ctx.covered.fill(1, span.start, span.end);
+}
+
+function collectSpans(ctx: PaintContext): Array<MarkdownSpan> {
+	const spans: Array<MarkdownSpan> = [];
+	const length = ctx.source.length;
+	let runStart = 0;
+	for (let position = 1; position <= length; position += 1) {
+		if (
+			position < length &&
+			ctx.roles[position] === ctx.roles[runStart] &&
+			ctx.formats[position] === ctx.formats[runStart]
+		) {
+			continue;
+		}
+		spans.push({
+			start: runStart,
+			end: position,
+			role: ctx.roles[runStart] === ROLE_MARKER ? 'marker' : 'content',
+			format: ctx.formats[runStart]!,
+		});
+		runStart = position;
+	}
+	return spans;
+}
+
+function mergeRanges(ranges: Array<SourceRange>): Array<SourceRange> {
+	const sorted = [...ranges].sort((left, right) => left.start - right.start);
+	const merged: Array<SourceRange> = [];
+	for (const range of sorted) {
+		const last = merged[merged.length - 1];
+		if (last != null && range.start <= last.end) {
+			last.end = Math.max(last.end, range.end);
+		} else {
+			merged.push({...range});
+		}
+	}
+	return merged;
 }
 
 function coalesce(spans: Array<MarkdownSpan>): Array<MarkdownSpan> {

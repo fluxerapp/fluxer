@@ -2,7 +2,6 @@
 
 export const FLUXER_EPOCH = 1420070400000;
 export const ADMIN_OAUTH2_APPLICATION_ID = 1234567890123456789n;
-export const URL_REGEX = /https?:\/\/[^\s/$.?#].[^\s]*/g;
 export const DeletionReasons = {
 	USER_REQUESTED: 1,
 	OTHER: 2,

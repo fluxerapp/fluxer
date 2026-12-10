@@ -84,6 +84,9 @@
 		"packages/constants": {
 			"ignoreExportsUsedInFile": false
 		},
+		"packages/markdown_parser": {
+			"project": ["ts/**/*.ts"]
+		},
 		"packages/config": {
 			"ignoreExportsUsedInFile": false
 		}

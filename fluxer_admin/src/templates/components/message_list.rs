@@ -10,6 +10,7 @@ use super::nsfw_indicators::{attachment_nsfw_badge, channel_nsfw_state_badge};
 use super::user_display::format_user_display;
 use crate::config::AdminConfig;
 use crate::utils::timestamps::format_admin_timestamp;
+use fluxer_markdown_parser::{EmojiContext, ParserFlags, SpanUnits, analyze_markdown};
 
 use super::message_data::{Attachment, Embed, Message};
 
@@ -93,45 +94,50 @@ fn safe_link(url: &str) -> Option<&str> {
 
 enum ContentPart<'a> {
     Text(&'a str),
-    MaskedLink { label: &'a str, url: &'a str },
-}
-
-fn masked_link_at(text: &str) -> Option<(&str, &str, usize)> {
-    let rest = text.strip_prefix('[')?;
-    let label_end = rest.find(']')?;
-    let label = &rest[..label_end];
-    if label.is_empty() || label.contains('\n') || label.contains('[') {
-        return None;
-    }
-    let after = rest[label_end + 1..].strip_prefix('(')?;
-    let url_end = after.find(')')?;
-    let url = &after[..url_end];
-    if safe_link(url).is_none() || url.chars().any(char::is_whitespace) {
-        return None;
-    }
-    Some((label, url, 1 + label_end + 2 + url_end + 1))
+    MaskedLink {
+        label: String,
+        url: String,
+        in_spoiler: bool,
+    },
 }
 
 fn content_parts(content: &str) -> Vec<ContentPart<'_>> {
+    let refs = analyze_markdown(
+        content,
+        ParserFlags::ALL,
+        EmojiContext::default(),
+        Some(SpanUnits::Utf8),
+    );
     let mut parts = Vec::new();
-    let mut text_start = 0;
-    let mut index = 0;
-    while let Some(offset) = content[index..].find('[') {
-        let start = index + offset;
-        match masked_link_at(&content[start..]) {
-            Some((label, url, len)) => {
-                if start > text_start {
-                    parts.push(ContentPart::Text(&content[text_start..start]));
-                }
-                parts.push(ContentPart::MaskedLink { label, url });
-                index = start + len;
-                text_start = index;
-            }
-            None => index = start + 1,
+    let mut cursor = 0usize;
+    for link in refs.links {
+        let Some(label) = link.text_plain.filter(|_| link.source.starts_with('[')) else {
+            continue;
+        };
+        if safe_link(&link.url).is_none() {
+            continue;
         }
+        let Some([start, end]) = link.span else {
+            continue;
+        };
+        if !content.is_char_boundary(start) || !content.is_char_boundary(end) {
+            continue;
+        }
+        if start < cursor {
+            continue;
+        }
+        if start > cursor {
+            parts.push(ContentPart::Text(&content[cursor..start]));
+        }
+        parts.push(ContentPart::MaskedLink {
+            label,
+            url: link.url,
+            in_spoiler: link.in_spoiler,
+        });
+        cursor = end;
     }
-    if text_start < content.len() {
-        parts.push(ContentPart::Text(&content[text_start..]));
+    if cursor < content.len() {
+        parts.push(ContentPart::Text(&content[cursor..]));
     }
     parts
 }
@@ -141,7 +147,10 @@ fn render_content(content: &str) -> Markup {
         @for part in content_parts(content) {
             @match part {
                 ContentPart::Text(text) => (text),
-                ContentPart::MaskedLink { label, url } => {
+                ContentPart::MaskedLink { label, url, in_spoiler } => {
+                    @if in_spoiler {
+                        span class="text-neutral-500 text-xs" data-masked-link-spoiler="" { "spoiler " }
+                    }
                     a href=(url) target="_blank" rel="noopener noreferrer" title=(url)
                         class="text-blue-600 hover:underline" data-masked-link="" { (label) }
                     " "

@@ -11,51 +11,75 @@ macro_rules! key {
 }
 
 pub fn write_ast_json(nodes: &[Node], capacity: usize) -> String {
+    write_json(nodes, capacity, false)
+}
+
+pub fn write_ast_json_with_spans(nodes: &[Node], capacity: usize) -> String {
+    write_json(nodes, capacity, true)
+}
+
+fn write_json(nodes: &[Node], capacity: usize, spans: bool) -> String {
     let mut out = String::with_capacity(capacity);
     out.push_str("{\"nodes\":");
-    write_nodes(&mut out, nodes);
+    write_nodes(&mut out, nodes, spans);
     out.push('}');
     out
 }
 
-fn write_nodes(out: &mut String, nodes: &[Node]) {
+fn write_nodes(out: &mut String, nodes: &[Node], spans: bool) {
     out.push('[');
     for (index, node) in nodes.iter().enumerate() {
         if index > 0 {
             out.push(',');
         }
-        write_node(out, node);
+        write_node(out, node, spans);
     }
     out.push(']');
 }
 
-fn write_node(out: &mut String, node: &Node) {
+fn write_span(out: &mut String, node: &Node) {
+    let Some(span) = node.span() else {
+        return;
+    };
+    let _ = write!(out, ",\"span\":[{},{}]", span.start, span.end);
+    if !span.is_token() {
+        let _ = write!(out, ",\"inner\":[{},{}]", span.inner_start, span.inner_end);
+    }
+}
+
+fn write_node(out: &mut String, node: &Node, spans: bool) {
     out.push_str("{\"type\":\"");
     out.push_str(node.tag_name());
     out.push('"');
+    if spans {
+        write_span(out, node);
+    }
     match node {
-        Node::Text { content } | Node::InlineCode { content } => {
+        Node::Text { content } | Node::InlineCode { content, .. } => {
             out.push_str(key!("content"));
             write_str(out, content);
         }
         Node::Blockquote {
             children,
             blank_lines,
+            ..
         } => {
-            write_children(out, children);
+            write_children(out, children, spans);
             if let Some(blank_lines) = blank_lines {
                 out.push_str(key!("blankLines"));
                 write_number(out, *blank_lines as u64);
             }
         }
-        Node::Strong { children }
-        | Node::Emphasis { children }
-        | Node::Underline { children }
-        | Node::Strikethrough { children }
+        Node::Strong { children, .. }
+        | Node::Emphasis { children, .. }
+        | Node::Underline { children, .. }
+        | Node::Strikethrough { children, .. }
         | Node::Subtext { children }
-        | Node::Sequence { children } => write_children(out, children),
-        Node::Spoiler { children, is_block } => {
-            write_children(out, children);
+        | Node::Sequence { children } => write_children(out, children, spans),
+        Node::Spoiler {
+            children, is_block, ..
+        } => {
+            write_children(out, children, spans);
             if let Some(is_block) = is_block {
                 out.push_str(key!("isBlock"));
                 write_bool(out, *is_block);
@@ -64,7 +88,7 @@ fn write_node(out: &mut String, node: &Node) {
         Node::Heading { level, children } => {
             out.push_str(key!("level"));
             write_number(out, u64::from(*level));
-            write_children(out, children);
+            write_children(out, children, spans);
         }
         Node::List { ordered, items } => {
             out.push_str(key!("ordered"));
@@ -76,7 +100,7 @@ fn write_node(out: &mut String, node: &Node) {
                     out.push(',');
                 }
                 out.push_str("{\"children\":");
-                write_nodes(out, children);
+                write_nodes(out, children, spans);
                 if let Some(ordinal) = ordinal {
                     out.push_str(key!("ordinal"));
                     write_number(out, *ordinal as u64);
@@ -85,7 +109,9 @@ fn write_node(out: &mut String, node: &Node) {
             }
             out.push(']');
         }
-        Node::CodeBlock { language, content } => {
+        Node::CodeBlock {
+            language, content, ..
+        } => {
             if let Some(language) = language {
                 out.push_str(key!("language"));
                 write_str(out, language);
@@ -99,10 +125,11 @@ fn write_node(out: &mut String, node: &Node) {
             escaped,
             raw_url,
             source,
+            ..
         } => {
             if let Some(text) = text {
                 out.push_str(key!("text"));
-                write_node(out, text);
+                write_node(out, text, spans);
             }
             out.push_str(key!("url"));
             write_str(out, url);
@@ -113,17 +140,19 @@ fn write_node(out: &mut String, node: &Node) {
             out.push_str(key!("source"));
             write_str(out, source);
         }
-        Node::Mention { kind } => {
+        Node::Mention { kind, .. } => {
             out.push_str(key!("kind"));
             write_mention_kind(out, kind);
         }
-        Node::Timestamp { timestamp, style } => {
+        Node::Timestamp {
+            timestamp, style, ..
+        } => {
             out.push_str(key!("timestamp"));
             write_number(out, *timestamp);
             out.push_str(key!("style"));
             let _ = write!(out, "\"{style:?}\"");
         }
-        Node::Emoji { kind } => {
+        Node::Emoji { kind, .. } => {
             out.push_str(key!("kind"));
             write_emoji_kind(out, kind);
         }
@@ -133,7 +162,7 @@ fn write_node(out: &mut String, node: &Node) {
             rows,
         } => {
             out.push_str(key!("header"));
-            write_node(out, header);
+            write_node(out, header, spans);
             out.push_str(key!("alignments"));
             out.push('[');
             for (index, alignment) in alignments.iter().enumerate() {
@@ -144,20 +173,21 @@ fn write_node(out: &mut String, node: &Node) {
             }
             out.push(']');
             out.push_str(key!("rows"));
-            write_nodes(out, rows);
+            write_nodes(out, rows, spans);
         }
         Node::TableRow { cells } => {
             out.push_str(key!("cells"));
-            write_nodes(out, cells);
+            write_nodes(out, cells, spans);
         }
-        Node::TableCell { children } => write_children(out, children),
+        Node::TableCell { children } => write_children(out, children, spans),
         Node::Alert {
             alert_type,
             children,
+            ..
         } => {
             out.push_str(key!("alertType"));
             let _ = write!(out, "\"{alert_type:?}\"");
-            write_children(out, children);
+            write_children(out, children, spans);
         }
     }
     out.push('}');
@@ -244,9 +274,9 @@ fn write_emoji_kind(out: &mut String, kind: &EmojiKind) {
     out.push('}');
 }
 
-fn write_children(out: &mut String, children: &[Node]) {
+fn write_children(out: &mut String, children: &[Node], spans: bool) {
     out.push_str(key!("children"));
-    write_nodes(out, children);
+    write_nodes(out, children, spans);
 }
 
 fn write_bool(out: &mut String, value: bool) {

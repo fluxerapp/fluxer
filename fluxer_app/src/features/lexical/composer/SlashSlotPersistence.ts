@@ -2,7 +2,11 @@
 
 import type {CommandOption} from '@app/features/devtools/hooks/useCommands';
 import type {SlashSlotValidity} from '@app/features/lexical/composer/nodes/SlashSlotNode';
-import type {SlashSlotType, SlashSlotValidationError} from '@app/features/lexical/composer/slashSlotValidation';
+import {
+	parseComposerWireId,
+	type SlashSlotType,
+	type SlashSlotValidationError,
+} from '@app/features/lexical/composer/slashSlotValidation';
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 
@@ -71,9 +75,6 @@ const VALIDATION_ERRORS = new Set<SlashSlotValidationError>([
 ]);
 const OPTION_NAME_RE = /^[a-z0-9_-]{1,32}$/;
 const COMMAND_NAME_RE = /^\/[a-z0-9_-]{1,32}$/;
-const USER_WIRE_RE = /^<@!?\d+>$/;
-const ROLE_WIRE_RE = /^<@&\d+>$/;
-const CHANNEL_WIRE_RE = /^<#\d+>$/;
 const INTEGER_RE = /^-?\d+$/;
 const NUMBER_RE = /^-?\d+(\.\d+)?$/;
 
@@ -233,11 +234,9 @@ function hasValidResolvedWire(state: PersistedSlashSlotState, display: string, w
 	const text = display.trim();
 	switch (state.optionType) {
 		case 'user':
-			return USER_WIRE_RE.test(wire);
 		case 'role':
-			return ROLE_WIRE_RE.test(wire);
 		case 'channel':
-			return CHANNEL_WIRE_RE.test(wire);
+			return parseComposerWireId(wire, state.optionType) != null;
 		case 'integer':
 			return INTEGER_RE.test(text) && wire === text;
 		case 'number':

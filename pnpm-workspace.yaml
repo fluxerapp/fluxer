@@ -110,7 +110,6 @@ catalog:
   hi-base32: 0.7.0
   hono: 4.13.23
   html-entities: 2.6.0
-  idna-uts46-hx: 6.2.4
   ioredis: 6.1.1
   itty-time: 2.0.2
   jose: 6.3.0

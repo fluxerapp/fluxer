@@ -9,12 +9,9 @@ import {
 	checkEmojiAvailabilityWithGuildFallback,
 } from '@app/features/expressions/utils/ExpressionPermissionUtils';
 import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
-import {isInsideMarkdownCode} from '@app/features/lexical/composer/markdownSpans';
-import {isExistingCustomEmojiMarkdown} from '@app/features/messaging/utils/markdown/TypedEmojiMatch';
-import {findUrlSpans, isInsideSpan, type TextSpan} from '@app/features/messaging/utils/markdown/UrlSpanUtils';
+import {findTypedEmojiShortcodes, readTypedEmojiSource} from '@app/features/messaging/utils/markdown/TypedEmojiMatch';
 import type {I18n} from '@lingui/core';
 
-const TYPED_EMOJI_SHORTCODE_PATTERN = /:([\p{L}\p{N}_+~.-]{2,}):/gu;
 const CUSTOM_EMOJI_SHORTCODE_NAME_PATTERN = /^[a-zA-Z0-9_+~-]{2,}$/;
 
 type ShortcodeResolver = (shortcodeName: string) => string | null | undefined;
@@ -60,20 +57,16 @@ function replaceTypedEmojiShortcodes(content: string, resolveShortcode: Shortcod
 	if (!content.includes(':')) {
 		return content;
 	}
-	let urlSpans: Array<TextSpan> | null = null;
-	return content.replace(TYPED_EMOJI_SHORTCODE_PATTERN, (match, shortcodeName: string, matchIndex: number) => {
-		if (
-			isExistingCustomEmojiMarkdown(content, matchIndex) ||
-			isInsideMarkdownCode(content, matchIndex, matchIndex + match.length)
-		) {
-			return match;
+	let result = content;
+	const matches = findTypedEmojiShortcodes(readTypedEmojiSource(content));
+	for (let index = matches.length - 1; index >= 0; index -= 1) {
+		const match = matches[index]!;
+		const replacement = resolveShortcode(match.name);
+		if (replacement != null) {
+			result = `${result.slice(0, match.start)}${replacement}${result.slice(match.end)}`;
 		}
-		urlSpans ??= findUrlSpans(content, true);
-		if (isInsideSpan(urlSpans, matchIndex)) {
-			return match;
-		}
-		return resolveShortcode(shortcodeName) ?? match;
-	});
+	}
+	return result;
 }
 
 export function resolveTypedEmojiShortcodes({

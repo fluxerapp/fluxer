@@ -19,10 +19,10 @@ pub fn normalize_child_nodes(nodes: &mut Vec<Node>, inside_blockquote: bool) {
 pub fn normalize_node(node: &mut Node) {
     match node {
         Node::Text { content } => remove_text_presentation(content),
-        Node::Strong { children }
-        | Node::Emphasis { children }
-        | Node::Underline { children }
-        | Node::Strikethrough { children }
+        Node::Strong { children, .. }
+        | Node::Emphasis { children, .. }
+        | Node::Underline { children, .. }
+        | Node::Strikethrough { children, .. }
         | Node::Subtext { children }
         | Node::Sequence { children }
         | Node::TableCell { children }
@@ -62,10 +62,10 @@ pub fn normalize_node(node: &mut Node) {
 pub fn apply_text_presentation_node(node: &mut Node) {
     match node {
         Node::Text { content } => remove_text_presentation(content),
-        Node::Strong { children }
-        | Node::Emphasis { children }
-        | Node::Underline { children }
-        | Node::Strikethrough { children }
+        Node::Strong { children, .. }
+        | Node::Emphasis { children, .. }
+        | Node::Underline { children, .. }
+        | Node::Strikethrough { children, .. }
         | Node::Subtext { children }
         | Node::Sequence { children }
         | Node::TableCell { children }
@@ -123,10 +123,10 @@ pub fn apply_text_presentation_node(node: &mut Node) {
 pub fn flatten_top_level_formatting(nodes: &mut [Node]) {
     for node in nodes {
         match node {
-            Node::Strong { children } => flatten_same_formatting_type(children, "Strong"),
-            Node::Emphasis { children } => flatten_same_formatting_type(children, "Emphasis"),
-            Node::Underline { children } => flatten_same_formatting_type(children, "Underline"),
-            Node::Strikethrough { children } => {
+            Node::Strong { children, .. } => flatten_same_formatting_type(children, "Strong"),
+            Node::Emphasis { children, .. } => flatten_same_formatting_type(children, "Emphasis"),
+            Node::Underline { children, .. } => flatten_same_formatting_type(children, "Underline"),
+            Node::Strikethrough { children, .. } => {
                 flatten_same_formatting_type(children, "Strikethrough")
             }
             Node::Spoiler { children, .. } => flatten_same_formatting_type(children, "Spoiler"),
@@ -141,10 +141,10 @@ pub fn flatten_top_level_formatting(nodes: &mut [Node]) {
 
 fn formatting_children_mut(node: &mut Node) -> Option<&mut Vec<Node>> {
     match node {
-        Node::Strong { children }
-        | Node::Emphasis { children }
-        | Node::Underline { children }
-        | Node::Strikethrough { children }
+        Node::Strong { children, .. }
+        | Node::Emphasis { children, .. }
+        | Node::Underline { children, .. }
+        | Node::Strikethrough { children, .. }
         | Node::Spoiler { children, .. } => Some(children),
         _ => None,
     }
@@ -158,10 +158,10 @@ fn flatten_same_formatting_type(children: &mut Vec<Node>, node_type: &'static st
     for child in std::mem::take(children) {
         if child.tag_name() == node_type {
             match child {
-                Node::Strong { children }
-                | Node::Emphasis { children }
-                | Node::Underline { children }
-                | Node::Strikethrough { children }
+                Node::Strong { children, .. }
+                | Node::Emphasis { children, .. }
+                | Node::Underline { children, .. }
+                | Node::Strikethrough { children, .. }
                 | Node::Spoiler { children, .. } => out.extend(children),
                 other => out.push(other),
             }

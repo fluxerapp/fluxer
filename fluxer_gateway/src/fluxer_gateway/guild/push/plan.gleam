@@ -842,6 +842,7 @@ pub fn build(capture: Capture, routed: Routed, forum: Bool) -> MessageCreate {
 }
 
 fn markdown_context(capture: Capture) -> PreviewContext {
+  let mention_ids = format.rendered_mention_ids(capture.data)
   let nicknames =
     format_members(capture.data)
     |> list.fold(dict.new(), fn(acc, user) {
@@ -865,7 +866,13 @@ fn markdown_context(capture: Capture) -> PreviewContext {
           channel_id,
         )
       },
-      format.channel_mention_ids(capture.data.content),
+      format.sorted_channel_ids(mention_ids),
     )
-  format.markdown_context(capture.data, nicknames, role_names, channel_names)
+  format.markdown_context(
+    capture.data,
+    mention_ids.roles,
+    nicknames,
+    role_names,
+    channel_names,
+  )
 }

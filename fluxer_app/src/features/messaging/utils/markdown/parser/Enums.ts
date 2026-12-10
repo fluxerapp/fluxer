@@ -4,27 +4,7 @@ import type {ValueOf} from '@fluxer/constants/src/ValueOf';
 
 export {TimestampStyle} from '@fluxer/date_utils/src/DateTimestampStyle';
 
-export const ParserFlags = {
-	ALLOW_SPOILERS: 1 << 0,
-	ALLOW_HEADINGS: 1 << 1,
-	ALLOW_LISTS: 1 << 2,
-	ALLOW_CODE_BLOCKS: 1 << 3,
-	ALLOW_MASKED_LINKS: 1 << 4,
-	ALLOW_COMMAND_MENTIONS: 1 << 5,
-	ALLOW_GUILD_NAVIGATIONS: 1 << 6,
-	ALLOW_USER_MENTIONS: 1 << 7,
-	ALLOW_ROLE_MENTIONS: 1 << 8,
-	ALLOW_CHANNEL_MENTIONS: 1 << 9,
-	ALLOW_EVERYONE_MENTIONS: 1 << 10,
-	ALLOW_BLOCKQUOTES: 1 << 11,
-	ALLOW_MULTILINE_BLOCKQUOTES: 1 << 12,
-	ALLOW_SUBTEXT: 1 << 13,
-	ALLOW_TABLES: 1 << 14,
-	ALLOW_ALERTS: 1 << 15,
-	ALLOW_AUTOLINKS: 1 << 16,
-} as const;
-
-export type ParserFlags = ValueOf<typeof ParserFlags>;
+export {ParserFlags} from '@fluxer/markdown_parser/ts/ParserFlags';
 
 export const NodeType = {
 	Text: 'Text',

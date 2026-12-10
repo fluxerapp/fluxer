@@ -7,8 +7,12 @@ import type {
 	TimestampStyle,
 } from '@app/features/messaging/utils/markdown/parser/Enums';
 
+export type SourceSpan = [number, number];
+
 interface BaseNode {
 	type: NodeType;
+	span?: SourceSpan;
+	inner?: SourceSpan;
 }
 
 export interface TextNode extends BaseNode {

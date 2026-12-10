@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {AttachmentDecayRepository} from '@app/api/attachment/AttachmentDecayRepository';
 import {AttachmentDecayService, resolveDefaultAttachmentDecayConfig} from '@app/api/attachment/AttachmentDecayService';
 import {apiFormOfMediaUrl, makeApiAttachmentUrl, parseApiAttachmentUrl} from '@app/api/attachment/AttachmentPublicUrl';
@@ -12,6 +14,7 @@ import {
 	isOwnedEmbedAttachment,
 } from '@app/api/channel/services/message/MessageHelpers';
 import {
+	getInstanceLinkBases,
 	type MessageResponseAccessContext,
 	MessageResponseDataService,
 } from '@app/api/channel/services/message/MessageResponseDataService';
@@ -36,6 +39,8 @@ import {
 	DELETED_USER_GLOBAL_NAME,
 	DELETED_USER_USERNAME,
 } from '@fluxer/constants/src/UserConstants';
+import type {ContentRefs} from '@fluxer/markdown_parser/ts/ContentRefs';
+import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
 import type {MessageEmbedResponse} from '@fluxer/schema/src/domains/message/EmbedSchemas';
 import type {
 	MessageAttachmentResponse,
@@ -90,6 +95,75 @@ function mediaProxyUrl(url: string | null | undefined, message: Message, owned =
 	return signAttachmentUrl(url);
 }
 
+const MARKDOWN_PARSER_WASM_PATH = fileURLToPath(
+	new URL('../../../../../fluxer_app/pkgs/markdown_parser/markdown_parser.wasm', import.meta.url),
+);
+const WASM_RESULT_HEADER_BYTES = 16;
+
+interface MarkdownParserWasm {
+	memory: {buffer: ArrayBuffer};
+	markdown_alloc(len: number): number;
+	markdown_free(ptr: number, len: number): void;
+	analyze_markdown(
+		inputPtr: number,
+		inputLen: number,
+		flags: number,
+		contextPtr: number,
+		contextLen: number,
+		outPtr: number,
+	): number;
+}
+
+interface WasmRuntime {
+	Module: new (bytes: Uint8Array) => object;
+	Instance: new (module: object, imports: object) => {exports: unknown};
+}
+
+let markdownParserWasm: MarkdownParserWasm | null = null;
+
+function loadMarkdownParserWasm(): MarkdownParserWasm {
+	if (markdownParserWasm) return markdownParserWasm;
+	const {WebAssembly: runtime} = globalThis as unknown as {WebAssembly: WasmRuntime};
+	markdownParserWasm = new runtime.Instance(new runtime.Module(readFileSync(MARKDOWN_PARSER_WASM_PATH)), {})
+		.exports as MarkdownParserWasm;
+	return markdownParserWasm;
+}
+
+function passBytes(parser: MarkdownParserWasm, bytes: Uint8Array): number {
+	const ptr = bytes.length > 0 ? parser.markdown_alloc(bytes.length) : 0;
+	new Uint8Array(parser.memory.buffer).set(bytes, ptr);
+	return ptr;
+}
+
+function analyzeWithParser(content: string, flags: number): ContentRefs {
+	const parser = loadMarkdownParserWasm();
+	const input = new TextEncoder().encode(content);
+	const context = new TextEncoder().encode(
+		getInstanceLinkBases()
+			.map((base) => `L\t${base}\n`)
+			.join(''),
+	);
+	const inputPtr = passBytes(parser, input);
+	const contextPtr = passBytes(parser, context);
+	const outPtr = parser.markdown_alloc(WASM_RESULT_HEADER_BYTES);
+	try {
+		parser.analyze_markdown(inputPtr, input.length, flags >>> 0, contextPtr, context.length, outPtr);
+		const header = new DataView(parser.memory.buffer, outPtr, WASM_RESULT_HEADER_BYTES);
+		const [dataPtr, dataLen, errPtr, errLen] = [0, 4, 8, 12].map((offset) => header.getUint32(offset, true));
+		const read = (ptr: number, len: number) => {
+			const text = new TextDecoder().decode(new Uint8Array(parser.memory.buffer, ptr, len));
+			if (len > 0) parser.markdown_free(ptr, len);
+			return text;
+		};
+		if (errLen > 0) throw new Error(read(errPtr!, errLen!));
+		return JSON.parse(read(dataPtr!, dataLen!)) as ContentRefs;
+	} finally {
+		if (input.length > 0) parser.markdown_free(inputPtr, input.length);
+		if (context.length > 0) parser.markdown_free(contextPtr, context.length);
+		parser.markdown_free(outPtr, WASM_RESULT_HEADER_BYTES);
+	}
+}
+
 export class RepositoryBackedMessageResponseDataService extends MessageResponseDataService {
 	private readonly attachmentDecayRepository = new AttachmentDecayRepository();
 	private readonly attachmentDecayService = new AttachmentDecayService(this.attachmentDecayRepository);
@@ -118,13 +192,11 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 	}
 
 	override async extractMentions(contents: Array<string>) {
-		return contents.map((content) => ({
-			users: [...content.matchAll(/<@!?(\d+)>/g)].map((match) => match[1]!),
-			roles: [...content.matchAll(/<@&(\d+)>/g)].map((match) => match[1]!),
-			channels: [...content.matchAll(/<#(\d+)>/g)].map((match) => match[1]!),
-			everyone: /(^|\s)@everyone(\s|$)/.test(content),
-			here: /(^|\s)@here(\s|$)/.test(content),
-		}));
+		return contents.map((content) => analyzeWithParser(content, MESSAGE_MARKDOWN_PARSER_FLAGS).mentions);
+	}
+
+	protected override async requestContentRefs(contents: Array<string>, flags: number): Promise<Array<ContentRefs>> {
+		return contents.map((content) => analyzeWithParser(content, flags));
 	}
 
 	override async getMessage(params: {

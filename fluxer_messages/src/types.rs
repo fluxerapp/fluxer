@@ -172,6 +172,23 @@ pub enum MessageRequest {
     ExtractMentions {
         contents: Vec<String>,
     },
+    AnalyzeContents {
+        contents: Vec<String>,
+        #[serde(default = "default_markdown_flags")]
+        flags: u32,
+        #[serde(default = "default_spans")]
+        spans: bool,
+        #[serde(default)]
+        link_bases: Vec<String>,
+    },
+}
+
+fn default_spans() -> bool {
+    true
+}
+
+fn default_markdown_flags() -> u32 {
+    fluxer_markdown_parser::ParserFlags::ALL
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -180,6 +197,7 @@ pub enum MessageResponse {
     FoundApi(ApiMessageResponse),
     FoundApiMany(Vec<ApiMessageResponse>),
     FoundMentions(Vec<ExtractedMentionsResponse>),
+    FoundContentRefs(Vec<fluxer_markdown_parser::ContentRefs>),
     NotFound,
 }
 

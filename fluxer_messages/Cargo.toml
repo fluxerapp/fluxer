@@ -13,7 +13,6 @@ chrono = { version = "0.4.45", default-features = false, features = ["serde"] }
 fluxer-svc = { path = "../fluxer_svc" }
 fluxer_markdown_parser = { path = "../packages/markdown_parser/rust" }
 futures = "0.3.34"
-linkify = "0.12.0"
 mime_guess = "2.0.5"
 redis = { version = "1.8.4", default-features = false, features = ["connection-manager", "script", "tokio-comp"] }
 rmp-serde = "1.3"

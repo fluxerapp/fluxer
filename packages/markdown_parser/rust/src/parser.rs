@@ -3,7 +3,7 @@
 use std::fmt;
 use std::sync::Arc;
 
-use crate::ast::Node;
+use crate::ast::{ListItem, Node, SourceSpan};
 use crate::block::ClosingFenceLines;
 use crate::constants::MAX_AST_NODES;
 use crate::emoji::EmojiContext;
@@ -40,6 +40,8 @@ pub struct MarkdownParser {
     flags: u32,
     emoji_context: Arc<EmojiContext>,
     pub(crate) node_count: usize,
+    span_source: Option<Arc<str>>,
+    segments: Vec<(usize, usize)>,
 }
 
 impl MarkdownParser {
@@ -48,6 +50,8 @@ impl MarkdownParser {
             flags,
             emoji_context: Arc::new(emoji_context),
             node_count: 0,
+            span_source: None,
+            segments: Vec::new(),
         }
     }
 
@@ -90,6 +94,210 @@ impl MarkdownParser {
             flags,
             emoji_context: Arc::clone(&self.emoji_context),
             node_count: 0,
+            span_source: self.span_source.clone(),
+            segments: Vec::new(),
+        }
+    }
+
+    pub fn parse_with_spans(&mut self, input: &str) -> Result<Vec<Node>, ParseError> {
+        self.parse_with_spans_in(input, SpanUnits::Utf16)
+    }
+
+    pub fn parse_with_spans_in(
+        &mut self,
+        input: &str,
+        units: SpanUnits,
+    ) -> Result<Vec<Node>, ParseError> {
+        self.span_source = Some(Arc::from(input.replace("\r\n", "\n")));
+        let result = self.parse(input);
+        self.span_source = None;
+        let mut nodes = result?;
+        let map = OffsetMap::new(input, units);
+        for node in &mut nodes {
+            map.convert(node);
+        }
+        Ok(nodes)
+    }
+
+    pub(crate) fn tracks_spans(&self) -> bool {
+        self.span_source.is_some()
+    }
+
+    pub(crate) fn replace_segments(
+        &mut self,
+        segments: Vec<(usize, usize)>,
+    ) -> Vec<(usize, usize)> {
+        std::mem::replace(&mut self.segments, segments)
+    }
+
+    fn map_virtual(&self, position: usize) -> usize {
+        let index = self
+            .segments
+            .partition_point(|(start, _)| *start <= position);
+        match index
+            .checked_sub(1)
+            .and_then(|index| self.segments.get(index))
+        {
+            Some((virtual_start, source_start)) => source_start + (position - virtual_start),
+            None => position,
+        }
+    }
+
+    pub(crate) fn mark_inline(
+        &self,
+        node: &mut Node,
+        text: &str,
+        base_offset: usize,
+        range: [usize; 4],
+    ) {
+        let Some(source) = self.span_source.as_deref() else {
+            return;
+        };
+        let Some(slot) = node.span_mut() else {
+            return;
+        };
+        if slot.is_some() {
+            return;
+        }
+        let [start, inner_start, inner_end, end] = range;
+        let mapped = range.map(|position| self.map_virtual(base_offset + position));
+        let whole = inner_start == start && inner_end == end;
+        let matches = |from: usize, to: usize, text_from: usize, text_to: usize| {
+            matches!(
+                (source.get(from..to), text.get(text_from..text_to)),
+                (Some(left), Some(right)) if left == right
+            )
+        };
+        let valid = mapped[0] <= mapped[1]
+            && mapped[1] <= mapped[2]
+            && mapped[2] <= mapped[3]
+            && matches(mapped[0], mapped[1], start, inner_start)
+            && matches(mapped[2], mapped[3], inner_end, end)
+            && (!whole || matches(mapped[0], mapped[3], start, end));
+        if valid {
+            *slot = Some(SourceSpan {
+                start: mapped[0],
+                inner_start: mapped[1],
+                inner_end: mapped[2],
+                end: mapped[3],
+            });
+        }
+    }
+
+    pub(crate) fn mark_block(&self, node: &mut Node, range: [usize; 4], open: &str, close: &str) {
+        let Some(source) = self.span_source.as_deref() else {
+            return;
+        };
+        let Some(slot) = node.span_mut() else {
+            return;
+        };
+        let [start, inner_start, inner_end, end] = range;
+        let valid = start <= inner_start
+            && inner_start <= inner_end
+            && inner_end <= end
+            && source.get(start..end).is_some()
+            && source
+                .get(start..inner_start)
+                .is_some_and(|marker| marker.starts_with(open))
+            && source
+                .get(inner_end..end)
+                .is_some_and(|marker| marker.ends_with(close));
+        if valid {
+            *slot = Some(SourceSpan {
+                start,
+                end,
+                inner_start,
+                inner_end,
+            });
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpanUnits {
+    Utf8,
+    Utf16,
+}
+
+struct OffsetMap {
+    units: Vec<usize>,
+}
+
+impl OffsetMap {
+    fn new(input: &str, span_units: SpanUnits) -> Self {
+        let mut units = Vec::with_capacity(input.len() + 1);
+        let mut count = 0usize;
+        let mut chars = input.chars().peekable();
+        while let Some(ch) = chars.next() {
+            if ch == '\r' && chars.peek() == Some(&'\n') {
+                chars.next();
+                units.push(count);
+                count += 2;
+                continue;
+            }
+            units.extend(std::iter::repeat_n(count, ch.len_utf8()));
+            count += match span_units {
+                SpanUnits::Utf8 => ch.len_utf8(),
+                SpanUnits::Utf16 => ch.len_utf16(),
+            };
+        }
+        units.push(count);
+        Self { units }
+    }
+
+    fn unit(&self, offset: usize) -> Option<usize> {
+        self.units.get(offset).copied()
+    }
+
+    fn convert(&self, node: &mut Node) {
+        if let Some(slot) = node.span_mut() {
+            *slot = slot.and_then(|span| {
+                Some(SourceSpan {
+                    start: self.unit(span.start)?,
+                    end: self.unit(span.end)?,
+                    inner_start: self.unit(span.inner_start)?,
+                    inner_end: self.unit(span.inner_end)?,
+                })
+            });
+        }
+        match node {
+            Node::Link {
+                text: Some(text), ..
+            } => self.convert(text),
+            Node::List { items, .. } => {
+                for ListItem { children, .. } in items {
+                    for child in children {
+                        self.convert(child);
+                    }
+                }
+            }
+            Node::Table { header, rows, .. } => {
+                self.convert(header);
+                for row in rows {
+                    self.convert(row);
+                }
+            }
+            Node::TableRow { cells } => {
+                for cell in cells {
+                    self.convert(cell);
+                }
+            }
+            Node::Blockquote { children, .. }
+            | Node::Strong { children, .. }
+            | Node::Emphasis { children, .. }
+            | Node::Underline { children, .. }
+            | Node::Strikethrough { children, .. }
+            | Node::Spoiler { children, .. }
+            | Node::Heading { children, .. }
+            | Node::Subtext { children }
+            | Node::Sequence { children }
+            | Node::TableCell { children }
+            | Node::Alert { children, .. } => {
+                for child in children {
+                    self.convert(child);
+                }
+            }
+            _ => {}
         }
     }
 }
@@ -122,7 +330,7 @@ impl RuntimeState<'_> {
         self.current_line = 0;
         self.fences = ClosingFenceLines::default();
         let inner = self.parse_blocks()?;
-        Ok(span.apply(inner, &mut self.parser.node_count))
+        Ok(span.apply(inner, self.parser))
     }
 
     fn parse_blocks(&mut self) -> Result<Vec<Node>, ParseError> {
@@ -178,6 +386,7 @@ impl RuntimeState<'_> {
         let mut text = self.lines[self.current_line].text.clone();
         let base_offset = self.lines[self.current_line].offset;
         let mut removed = Vec::new();
+        let mut segments = vec![(base_offset, base_offset)];
         let mut consumed = 1usize;
         while self.current_line + consumed < self.lines.len() {
             let index = self.current_line + consumed;
@@ -190,6 +399,7 @@ impl RuntimeState<'_> {
                 }
                 for line in &self.lines[index..index + blank_count] {
                     removed.extend(line.offset..line.offset + line.text.len());
+                    segments.push((base_offset + text.len(), line.offset + line.text.len()));
                     text.push('\n');
                 }
                 consumed += blank_count;
@@ -199,6 +409,7 @@ impl RuntimeState<'_> {
                 break;
             }
             text.push('\n');
+            segments.push((base_offset + text.len(), self.lines[index].offset));
             text.push_str(&self.lines[index].text);
             consumed += 1;
         }
@@ -216,7 +427,12 @@ impl RuntimeState<'_> {
         if !removed.is_empty() {
             self.parser.emoji_context = Arc::new(original.without_bytes_at(&removed));
         }
+        let tracks_spans = self.parser.tracks_spans();
+        let saved_segments = tracks_spans.then(|| self.parser.replace_segments(segments));
         let inline_nodes = crate::inline::parse_inline(self.parser, &text, base_offset);
+        if let Some(saved_segments) = saved_segments {
+            self.parser.replace_segments(saved_segments);
+        }
         self.parser.emoji_context = original;
         for node in inline_nodes? {
             ast.push(node);

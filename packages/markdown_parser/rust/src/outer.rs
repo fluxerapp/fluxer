@@ -2,6 +2,7 @@
 
 use crate::ast::Node;
 use crate::normalize::flatten_top_level_formatting;
+use crate::parser::MarkdownParser;
 use crate::text::{Line, is_whitespace, trim, trim_right, trim_start};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -24,6 +25,7 @@ pub(crate) struct OuterSpan {
     layers: Vec<Layer>,
     first: usize,
     last: usize,
+    spoiler_range: Option<[usize; 4]>,
 }
 
 impl OuterSpan {
@@ -59,11 +61,23 @@ impl OuterSpan {
         {
             return None;
         }
+        let opening_start = lines[first].offset + (lines[first].text.len() - opening.len());
+        let closing_start = lines[last].offset + before.len();
+        let spoiler_range = marker.find("||").map(|at| {
+            let close_at = closing_start + marker.len() - at - 2;
+            [
+                opening_start + at,
+                opening_start + at + 2,
+                close_at,
+                close_at + 2,
+            ]
+        });
         Some(Self {
             marker: marker.to_owned(),
             layers,
             first,
             last,
+            spoiler_range,
         })
     }
 
@@ -88,18 +102,23 @@ impl OuterSpan {
                 .is_some_and(|content| trim_right(content).ends_with(&closing_marker))
     }
 
-    pub(crate) fn apply(&self, mut nodes: Vec<Node>, node_count: &mut usize) -> Vec<Node> {
+    pub(crate) fn apply(&self, mut nodes: Vec<Node>, parser: &mut MarkdownParser) -> Vec<Node> {
         for layer in self.layers.iter().rev() {
             nodes = match layer {
                 Layer::Spoiler => {
-                    *node_count += 1;
-                    vec![Node::Spoiler {
+                    parser.node_count += 1;
+                    let mut node = Node::Spoiler {
+                        span: None,
                         children: nodes,
                         is_block: Some(true),
-                    }]
+                    };
+                    if let Some(range) = self.spoiler_range {
+                        parser.mark_block(&mut node, range, "||", "||");
+                    }
+                    vec![node]
                 }
                 Layer::Format(wrap) => {
-                    distribute(&mut nodes, *wrap, node_count);
+                    distribute(&mut nodes, *wrap, &mut parser.node_count);
                     nodes
                 }
             };
@@ -241,10 +260,22 @@ fn wrap_run(out: &mut Vec<Node>, mut run: Vec<Node>, wrap: Wrap, node_count: &mu
         out.push(Node::Text { content: leading });
     }
     let mut node = match wrap {
-        Wrap::Strong => Node::Strong { children: run },
-        Wrap::Emphasis => Node::Emphasis { children: run },
-        Wrap::Underline => Node::Underline { children: run },
-        Wrap::Strikethrough => Node::Strikethrough { children: run },
+        Wrap::Strong => Node::Strong {
+            span: None,
+            children: run,
+        },
+        Wrap::Emphasis => Node::Emphasis {
+            span: None,
+            children: run,
+        },
+        Wrap::Underline => Node::Underline {
+            span: None,
+            children: run,
+        },
+        Wrap::Strikethrough => Node::Strikethrough {
+            span: None,
+            children: run,
+        },
     };
     flatten_top_level_formatting(std::slice::from_mut(&mut node));
     *node_count += 1;

@@ -125,11 +125,13 @@ fn indent_continuation_lines(text: &str, width: usize) -> String {
 fn render_node_to_plaintext(node: &Node, options: &PlaintextOptions) -> String {
     match node {
         Node::Text { content } => content.clone(),
-        Node::Strong { children } => render_formatting_node(children, "**", options),
-        Node::Emphasis { children } => render_formatting_node(children, "*", options),
-        Node::Underline { children } => render_formatting_node(children, "__", options),
-        Node::Strikethrough { children } => render_formatting_node(children, "~~", options),
-        Node::Spoiler { children, is_block } => {
+        Node::Strong { children, .. } => render_formatting_node(children, "**", options),
+        Node::Emphasis { children, .. } => render_formatting_node(children, "*", options),
+        Node::Underline { children, .. } => render_formatting_node(children, "__", options),
+        Node::Strikethrough { children, .. } => render_formatting_node(children, "~~", options),
+        Node::Spoiler {
+            children, is_block, ..
+        } => {
             if options.hide_spoilers {
                 return HIDDEN_SPOILER_PLACEHOLDER.to_string();
             }
@@ -152,7 +154,9 @@ fn render_node_to_plaintext(node: &Node, options: &PlaintextOptions) -> String {
         }
         Node::Subtext { children } => render_nodes_to_plaintext(children, options),
         Node::List { ordered, items } => render_list(*ordered, items, options),
-        Node::CodeBlock { language, content } => {
+        Node::CodeBlock {
+            language, content, ..
+        } => {
             if !options.preserve_markdown {
                 return content.clone();
             }
@@ -162,7 +166,7 @@ fn render_node_to_plaintext(node: &Node, options: &PlaintextOptions) -> String {
             }
             format!("```{}\n{normalized}```", language.as_deref().unwrap_or(""))
         }
-        Node::InlineCode { content } => {
+        Node::InlineCode { content, .. } => {
             if options.preserve_markdown {
                 format!("`{content}`")
             } else {
@@ -170,12 +174,13 @@ fn render_node_to_plaintext(node: &Node, options: &PlaintextOptions) -> String {
             }
         }
         Node::Link { text, url, .. } => render_link(text.as_deref(), url, options),
-        Node::Mention { kind } => render_mention_to_plaintext(kind, options),
+        Node::Mention { kind, .. } => render_mention_to_plaintext(kind, options),
         Node::Timestamp { timestamp, .. } => timestamp.to_string(),
-        Node::Emoji { kind } => render_emoji_to_plaintext(kind, options),
+        Node::Emoji { kind, .. } => render_emoji_to_plaintext(kind, options),
         Node::Blockquote {
             children,
             blank_lines,
+            ..
         } => {
             let content = render_nodes_to_plaintext(children, options);
             if options.preserve_markdown {
@@ -202,6 +207,7 @@ fn render_node_to_plaintext(node: &Node, options: &PlaintextOptions) -> String {
         Node::Alert {
             alert_type,
             children,
+            ..
         } => {
             let content = render_nodes_to_plaintext(children, options);
             let label = render_alert_label(*alert_type);
@@ -266,6 +272,9 @@ fn render_link(text: Option<&Node>, url: &str, options: &PlaintextOptions) -> St
         return url.to_owned();
     };
     let link_text = render_node_to_plaintext(text_node, options);
+    if crate::links::is_bare_link(&link_text, url) {
+        return link_text;
+    }
     if options.preserve_markdown {
         return format!("[{link_text}]({url})");
     }
