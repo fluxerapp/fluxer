@@ -61,9 +61,7 @@ function registerRoutes(app: HonoApp, cfg: PrefixConfig) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: [...tags],
-			description: deprecated
-				? `${DEPRECATION_NOTICE} Routes to the active provider; identical behaviour to /gifs/search.`
-				: 'Searches the active GIF provider for GIFs matching the given query. The provider name is returned in the X-Fluxer-GIF-Provider response header so clients can adapt without refetching .well-known.',
+			description: deprecated ? 'Deprecated alias of /gifs/search.' : 'Searches GIFs from the active provider.',
 		}),
 		Validator('query', GifSearchQuery),
 		async (ctx) => {
@@ -86,8 +84,8 @@ function registerRoutes(app: HonoApp, cfg: PrefixConfig) {
 			security: ['bearerToken', 'sessionToken'],
 			tags: [...tags],
 			description: deprecated
-				? `${DEPRECATION_NOTICE} Routes to the active provider; identical behaviour to /gifs/featured.`
-				: 'Retrieves currently featured GIFs and category tags from the active provider.',
+				? 'Deprecated alias of /gifs/featured.'
+				: 'Returns featured GIFs and categories from the active provider.',
 		}),
 		Validator('query', GifLocaleQuery),
 		async (ctx) => {
@@ -110,8 +108,8 @@ function registerRoutes(app: HonoApp, cfg: PrefixConfig) {
 			security: ['bearerToken', 'sessionToken'],
 			tags: [...tags],
 			description: deprecated
-				? `${DEPRECATION_NOTICE} Routes to the active provider; identical behaviour to /gifs/trending.`
-				: 'Retrieves trending GIFs from the active provider.',
+				? 'Deprecated alias of /gifs/trending.'
+				: 'Returns trending GIFs from the active provider.',
 		}),
 		Validator('query', GifLocaleQuery),
 		async (ctx) => {
@@ -138,8 +136,8 @@ function registerRoutes(app: HonoApp, cfg: PrefixConfig) {
 			security: ['bearerToken', 'sessionToken'],
 			tags: [...tags],
 			description: deprecated
-				? `${DEPRECATION_NOTICE} Routes to the active provider; identical behaviour to /gifs/register-share.`
-				: 'Notifies the active GIF provider that the caller is sharing one of its GIFs.',
+				? 'Deprecated alias of /gifs/register-share.'
+				: 'Tells the active GIF provider that a GIF was shared.',
 		}),
 		Validator('json', GifRegisterShareRequest),
 		async (ctx) => {
@@ -163,8 +161,8 @@ function registerRoutes(app: HonoApp, cfg: PrefixConfig) {
 			security: ['bearerToken', 'sessionToken'],
 			tags: [...tags],
 			description: deprecated
-				? `${DEPRECATION_NOTICE} Routes to the active provider; identical behaviour to /gifs/suggest.`
-				: 'Returns search-term suggestions from the active GIF provider for the given partial query.',
+				? 'Deprecated alias of /gifs/suggest.'
+				: 'Returns search suggestions for a partial GIF query.',
 		}),
 		Validator('query', GifSearchQuery),
 		async (ctx) => {

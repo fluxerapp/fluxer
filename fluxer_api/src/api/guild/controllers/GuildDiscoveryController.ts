@@ -63,7 +63,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'search_discovery_guilds',
 			summary: 'Search discoverable guilds',
-			description: 'Search for guilds listed in the discovery directory.',
+			description: 'Searches the guilds listed in discovery.',
 			responseSchema: DiscoveryGuildListResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -99,7 +99,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_discovery_categories',
 			summary: 'List discovery categories',
-			description: 'Returns the list of available discovery categories.',
+			description: 'Lists the available discovery categories.',
 			responseSchema: DiscoveryCategoryListResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -122,8 +122,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_discovery_channel_preview',
 			summary: 'Preview a channel in a discoverable guild',
-			description:
-				'Returns the guild and channel behind a channel or message link when the guild is listed in discovery and new members can read the channel.',
+			description: 'Returns a preview of a channel in a guild listed in discovery.',
 			responseSchema: DiscoveryChannelPreviewResponse,
 			statusCode: 200,
 			security: ['sessionToken', 'bearerToken'],
@@ -147,7 +146,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'join_discovery_guild',
 			summary: 'Join a discoverable guild',
-			description: 'Join a guild that is listed in discovery without needing an invite.',
+			description: 'Joins a guild listed in discovery without an invite.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['sessionToken', 'bearerToken'],
@@ -190,7 +189,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'apply_for_discovery',
 			summary: 'Apply for guild discovery',
-			description: 'Submit a discovery application for a guild. Requires MANAGE_GUILD permission.',
+			description: 'Submits a discovery application for a guild. Requires the MANAGE_GUILD permission.',
 			responseSchema: DiscoveryApplicationResponse,
 			statusCode: 200,
 			security: ['sessionToken', 'bearerToken', 'botToken'],
@@ -224,8 +223,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'edit_discovery_application',
 			summary: 'Edit discovery application',
-			description:
-				'Update the description or category of an existing discovery application. Requires MANAGE_GUILD permission.',
+			description: 'Updates the discovery application of a guild. Requires the MANAGE_GUILD permission.',
 			responseSchema: DiscoveryApplicationResponse,
 			statusCode: 200,
 			security: ['sessionToken', 'bearerToken', 'botToken'],
@@ -256,7 +254,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 			operationId: 'withdraw_discovery_application',
 			summary: 'Withdraw discovery application',
 			description:
-				'Withdraw a discovery application or remove a guild from discovery. Requires MANAGE_GUILD permission.',
+				'Withdraws a discovery application or removes the guild from discovery. Requires the MANAGE_GUILD permission.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['sessionToken', 'bearerToken', 'botToken'],
@@ -281,7 +279,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_discovery_status',
 			summary: 'Get discovery status',
-			description: 'Get the current discovery status and eligibility of a guild. Requires MANAGE_GUILD permission.',
+			description: 'Returns the discovery status and eligibility of a guild. Requires the MANAGE_GUILD permission.',
 			responseSchema: DiscoveryStatusResponse,
 			statusCode: 200,
 			security: ['sessionToken', 'bearerToken', 'botToken'],

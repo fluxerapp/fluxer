@@ -25,8 +25,7 @@ export function AssetAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Delete and clean up emoji and sticker assets belonging to a guild, including their stored media. An ID owned by another guild is reported in errors and left untouched, and an ID with no record still queues its media for removal. This is a destructive operation used for cleanup during guild management or compliance actions.',
+			description: 'Deletes emoji and sticker assets of a guild and their media.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');

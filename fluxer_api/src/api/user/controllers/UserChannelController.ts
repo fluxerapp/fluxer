@@ -26,8 +26,7 @@ export function UserChannelController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves all private channels (direct messages) accessible to the current user. Returns list of channel objects with metadata including recipient information.',
+			description: 'Lists the direct message channels of the current user.',
 		}),
 		async (ctx) => {
 			const response = await ctx.get('userChannelRequestService').listPrivateChannels({
@@ -50,8 +49,7 @@ export function UserChannelController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Creates a new private channel (direct message) between the current user and one or more recipients. Group DM creation requires a solved captcha challenge (X-Captcha-Token). Returns the newly created channel object.',
+			description: 'Opens a direct message or group direct message channel.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -78,8 +76,7 @@ export function UserChannelController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Pins a private message channel for the current user. Pinned channels appear at the top of the channel list for easy access.',
+			description: 'Pins a direct message channel for the current user.',
 		}),
 		async (ctx) => {
 			await ctx.get('userChannelRequestService').pinChannel({
@@ -102,8 +99,7 @@ export function UserChannelController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Unpins a private message channel for the current user. The channel will return to its normal position in the channel list based on activity.',
+			description: 'Unpins a direct message channel for the current user.',
 		}),
 		async (ctx) => {
 			await ctx.get('userChannelRequestService').unpinChannel({

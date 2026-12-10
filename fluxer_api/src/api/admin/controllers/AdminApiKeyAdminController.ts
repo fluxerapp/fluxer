@@ -53,8 +53,7 @@ export function AdminApiKeyAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				"Generates a new API key for administrative operations. The key is returned only once at creation time. Includes expiration settings and access control lists (ACLs) to limit the key's permissions.",
+			description: 'Creates an admin API key, returned only once at creation.',
 		}),
 		async (ctx) => {
 			const adminApiKeyService = ctx.get('adminApiKeyService');
@@ -93,8 +92,7 @@ export function AdminApiKeyAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Retrieve all API keys created by the authenticated admin. Returns metadata including creation time, last used time, and assigned permissions. The actual key material is not returned.',
+			description: 'Lists the API keys created by the current admin.',
 		}),
 		async (ctx) => {
 			const adminApiKeyService = ctx.get('adminApiKeyService');
@@ -121,8 +119,7 @@ export function AdminApiKeyAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Retrieves a single API key created by the authenticated admin. Returns metadata including creation time, last used time, and assigned permissions. The actual key material is never returned.',
+			description: 'Returns an API key created by the current admin, without the key itself.',
 		}),
 		async (ctx) => {
 			const adminApiKeyService = ctx.get('adminApiKeyService');
@@ -149,8 +146,7 @@ export function AdminApiKeyAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Renames an API key or replaces the access control lists (ACLs) it has. The key may only hold permissions the acting admin already holds. Omitted fields are left unchanged and the key material is never rotated or returned.',
+			description: 'Renames an admin API key or replaces its ACLs.',
 		}),
 		async (ctx) => {
 			const adminApiKeyService = ctx.get('adminApiKeyService');
@@ -183,8 +179,7 @@ export function AdminApiKeyAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Revokes an API key, immediately invalidating it for all future operations. This action cannot be undone.',
+			description: 'Permanently revokes an admin API key.',
 		}),
 		async (ctx) => {
 			const adminApiKeyService = ctx.get('adminApiKeyService');

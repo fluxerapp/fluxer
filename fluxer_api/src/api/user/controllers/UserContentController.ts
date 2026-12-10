@@ -43,8 +43,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves messages where the current user was mentioned. Supports filtering by role mentions, everyone mentions, and specific guilds. Returns paginated list of messages.',
+			description: 'Lists recent messages that mention the current user.',
 		}),
 		async (ctx) => {
 			const {limit, roles, everyone, guilds, before, guild_id} = ctx.req.valid('query');
@@ -75,8 +74,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Removes multiple messages from the current user's recent mention history. Does not delete the original messages.",
+			description: "Removes several messages from the current user's mentions.",
 		}),
 		async (ctx) => {
 			await ctx.get('userContentRequestService').markMentionsRead({
@@ -99,8 +97,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Removes a mention from the current user's mention history. Does not delete the original message, only removes it from the user's personal mention list.",
+			description: "Removes a message from the current user's mentions.",
 		}),
 		async (ctx) => {
 			await ctx.get('userContentRequestService').deleteMention({
@@ -123,8 +120,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves all messages saved by the current user. Messages are saved privately for easy reference. Returns paginated list of saved messages with metadata.',
+			description: 'Lists the messages the current user has saved.',
 		}),
 		async (ctx) => {
 			const {limit, before} = ctx.req.valid('query');
@@ -150,8 +146,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Saves a message for the current user. Saved messages can be accessed later from the saved messages list. Messages are saved privately.',
+			description: 'Saves a message for the current user.',
 		}),
 		async (ctx) => {
 			const {channel_id, message_id} = ctx.req.valid('json');
@@ -177,8 +172,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Removes a message from the current user's saved messages. Does not delete the original message, only removes it from the user's saved collection.",
+			description: "Removes a message from the current user's saved messages.",
 		}),
 		async (ctx) => {
 			await ctx.get('userContentRequestService').unsaveMessage({
@@ -200,8 +194,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Requests a data harvest of all user data and content. Initiates an asynchronous process to compile and prepare all data for download in a portable format. Returns harvest ID and status.',
+			description: "Requests an export of all of the current user's data.",
 		}),
 		async (ctx) => {
 			const result = await ctx.get('userContentRequestService').requestHarvest({userId: ctx.get('user').id});
@@ -221,8 +214,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Requests a data harvest with the same optional scope and date-range filters offered by the bulk-delete endpoint. Settings, memberships, and other non-message data are always included; the filter only constrains which messages end up in the archive. Returns harvest ID and status.',
+			description: "Requests an export of the current user's data with message filters.",
 		}),
 		async (ctx) => {
 			const filter = ctx.req.valid('json');
@@ -244,8 +236,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves the status of the most recent data harvest request. Returns null if no harvest has been requested yet. Shows progress and estimated completion time.',
+			description: "Returns the current user's most recent data export.",
 		}),
 		async (ctx) => {
 			const harvest = await ctx.get('userContentRequestService').getLatestHarvest({userId: ctx.get('user').id});
@@ -265,8 +256,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves detailed status information for a specific data harvest. Shows progress, completion status, and other metadata about the harvest request.',
+			description: 'Returns the status of a data export.',
 		}),
 		async (ctx) => {
 			const {harvest_id: harvestId} = ctx.req.valid('param');
@@ -292,8 +282,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: [200, 206],
 			security: [],
 			tags: ['Users'],
-			description:
-				'Streams a completed data harvest archive. Authorised by a signed, expiring token rather than a session, so the link works from the harvest completion email. Only active when presigned harvest downloads are disabled.',
+			description: 'Downloads a completed data export with a signed link.',
 		}),
 		async (ctx) => {
 			const {harvest_id: harvestId} = ctx.req.valid('param');
@@ -342,8 +331,7 @@ export function UserContentController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves the download URL for a completed data harvest. The URL is temporary and expires after a set time. Can only be accessed for completed harvests.',
+			description: 'Returns a temporary download URL for a completed data export.',
 		}),
 		async (ctx) => {
 			const {harvest_id: harvestId} = ctx.req.valid('param');

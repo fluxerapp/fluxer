@@ -46,8 +46,7 @@ export function ForumController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'search_threads',
 			summary: 'Search threads',
-			description:
-				'Returns threads of the channel that match the search. Requires the read message history permission. While the search index of the guild is being built, responds with 202 and a body that says when to retry.',
+			description: 'Searches the threads of a channel. Requires the READ_MESSAGE_HISTORY permission.',
 			responseSchema: ThreadSearchResult,
 			acceptedResponseSchema: SearchIndexNotReadyResponse,
 			statusCode: [200, 202],
@@ -76,8 +75,7 @@ export function ForumController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_channel_post_data',
 			summary: 'Get forum post data',
-			description:
-				'Returns the owner and first message of each requested post in a forum or media channel. Requires the read message history permission.',
+			description: 'Returns the owner and first message of forum posts. Requires the READ_MESSAGE_HISTORY permission.',
 			responseSchema: ThreadPostDataResponse,
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],
@@ -106,8 +104,7 @@ export function ForumController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_forum_tag',
 			summary: 'Create a forum tag',
-			description:
-				'Adds a tag to a forum or media channel. Requires the manage channels permission. Returns the updated channel.',
+			description: 'Adds a tag to a forum or media channel. Requires the MANAGE_CHANNELS permission.',
 			responseSchema: ChannelResponse,
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],
@@ -134,8 +131,7 @@ export function ForumController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_forum_tag',
 			summary: 'Update a forum tag',
-			description:
-				'Replaces a tag of a forum or media channel. Requires the manage channels permission. Returns the updated channel.',
+			description: 'Updates a tag of a forum or media channel. Requires the MANAGE_CHANNELS permission.',
 			responseSchema: ChannelResponse,
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],
@@ -162,8 +158,7 @@ export function ForumController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_forum_tag',
 			summary: 'Delete a forum tag',
-			description:
-				'Removes a tag from a forum or media channel. Requires the manage channels permission. Returns the updated channel.',
+			description: 'Removes a tag from a forum or media channel. Requires the MANAGE_CHANNELS permission.',
 			responseSchema: ChannelResponse,
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],

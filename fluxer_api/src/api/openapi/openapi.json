@@ -50,7 +50,7 @@
 					}
 				},
 				"summary": "Get instance discovery document",
-				"description": "Returns the instance discovery document including API endpoints, feature flags, and limits. This is the canonical discovery endpoint for all Fluxer clients."
+				"description": "Returns the instance discovery document with endpoints, features and limits."
 			}
 		},
 		"/applications/@me": {
@@ -102,7 +102,7 @@
 					}
 				},
 				"summary": "Get current bot application",
-				"description": "Retrieves the application associated with the authenticated bot, including its owner and bot profile. Requires a valid bot token.",
+				"description": "Returns the application of the authenticated bot.",
 				"security": [{"botToken": []}]
 			}
 		},
@@ -155,7 +155,7 @@
 					}
 				},
 				"summary": "Refresh attachment URLs",
-				"description": "Reissues the expiring signature on attachment URLs. Returns one entry per requested URL, in the order they were requested, each pairing the URL exactly as it was sent with a freshly signed copy. A URL that is not an attachment URL of this instance is returned unchanged. No membership or existence check is performed. When the instance serves attachments through the API, the refreshed URL points at the API and has no signature.",
+				"description": "Returns freshly signed copies of attachment URLs.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -209,7 +209,7 @@
 					}
 				},
 				"summary": "Revoke admin access",
-				"description": "Signs the current user out of the admin panel and deletes the admin API keys they created, except keys the instance marks as service keys. Admin ACLs stay as they are. Logging out every other session does the same for users with admin ACLs.",
+				"description": "Signs the current user out of the admin panel and revokes their admin API keys.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -251,7 +251,7 @@
 					}
 				},
 				"summary": "Authorize IP address",
-				"description": "Verify and authorize a new IP address using the confirmation code sent via email. Completes IP authorization flow.",
+				"description": "Authorizes a new IP address with the code sent by email.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AuthorizeIpRequest"}}}
@@ -299,7 +299,7 @@
 					}
 				},
 				"summary": "Send a sign-in or sign-up code",
-				"description": "Emails a 6-digit code for the address behind an identify ticket. The code signs in to an existing account without a password or creates a new one. An account with a password answers PASSWORD_SIGN_IN_REQUIRED and gets no email. Sign-ups always need a solved captcha challenge (X-Captcha-Token), and sign-ins need one after several codes for the same address. A bounced address answers the same and gets no email. On a new self-hosted instance it fails with SETUP_TOKEN_REQUIRED until the first admin account exists.",
+				"description": "Emails a sign-in or sign-up code for an identify ticket.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmailCodeSendRequest"}}}
@@ -347,7 +347,7 @@
 					}
 				},
 				"summary": "Finish signing in or signing up with a code",
-				"description": "Checks the emailed code. For an existing account without a password this signs in, or returns an MFA ticket when the account has two-factor authentication. An account with a password answers PASSWORD_SIGN_IN_REQUIRED. When the code confirms an address that was not confirmed yet, it also ends every other session of the account, forgets its authorized IPs and revokes its OAuth2 grants. For a new address this creates the account with a confirmed email and signs in. Each code allows 5 tries. After many wrong codes for one address, or across the instance, it needs a solved captcha challenge (X-Captcha-Token).",
+				"description": "Verifies an emailed code to sign in or create an account.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmailCodeVerifyRequest"}}}
@@ -395,7 +395,7 @@
 					}
 				},
 				"summary": "Revert email change",
-				"description": "Revert a pending email change using the verification token sent to the old email. Returns authentication token after successful revert.",
+				"description": "Reverts a pending email change with the token sent to the old address.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmailRevertRequest"}}}
@@ -440,7 +440,7 @@
 					}
 				},
 				"summary": "Forgot password",
-				"description": "Initiate password reset process by email. A password reset link will be sent to the user's email address. Requires a solved captcha challenge (X-Captcha-Token).",
+				"description": "Sends a password reset link to the account email address. Requires a solved captcha challenge.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ForgotPasswordRequest"}}}
@@ -493,7 +493,7 @@
 					}
 				},
 				"summary": "Complete handoff",
-				"description": "Complete the handoff process and authenticate on the target device using the handoff code. With the deep_link return method, responds with the deep link that hands the one-time grant back to the initiating app. Otherwise responds with no content.",
+				"description": "Approves a pending handoff using its code.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/HandoffCompleteRequest"}}}
@@ -541,7 +541,7 @@
 					}
 				},
 				"summary": "Initiate handoff",
-				"description": "Start a handoff session to transfer authentication between devices. Returns a handoff code for device linking. A desktop app that registers a return deep link can be signed in without the user typing the code.",
+				"description": "Starts a handoff session for signing in on another device and returns its code.",
 				"requestBody": {
 					"required": false,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/HandoffInitiateRequest"}}}
@@ -586,7 +586,7 @@
 					}
 				},
 				"summary": "Cancel handoff",
-				"description": "Cancel an ongoing handoff session. The handoff code will no longer be valid for authentication.",
+				"description": "Cancels a handoff session and invalidates its code.",
 				"parameters": [
 					{
 						"name": "code",
@@ -640,7 +640,7 @@
 					}
 				},
 				"summary": "Deny handoff",
-				"description": "Decline a handoff request after looking it up. The initiating device sees the denied status and the code can no longer be approved.",
+				"description": "Declines a pending handoff request.",
 				"parameters": [
 					{
 						"name": "code",
@@ -693,7 +693,7 @@
 					}
 				},
 				"summary": "Get handoff info",
-				"description": "Retrieve device and location information about a pending handoff request. Non-destructive – the code remains valid after this call.",
+				"description": "Returns device and location details of a pending handoff request.",
 				"parameters": [
 					{
 						"name": "code",
@@ -746,7 +746,7 @@
 					}
 				},
 				"summary": "Get handoff status",
-				"description": "Check the status of a handoff session. Returns whether the handoff has been completed or is still pending.",
+				"description": "Returns whether a handoff is completed or still pending.",
 				"parameters": [
 					{
 						"name": "code",
@@ -797,7 +797,7 @@
 					}
 				},
 				"summary": "Get handoff status with secret",
-				"description": "Check the status of a handoff session using the poll secret from initiation. Returns the authentication token once the handoff is complete and the presented secret matches.",
+				"description": "Returns the status of a handoff and the authentication token once it completes.",
 				"parameters": [
 					{
 						"name": "code",
@@ -854,7 +854,7 @@
 					}
 				},
 				"summary": "Start signing in or signing up",
-				"description": "Looks up whether an account uses this email address (or username on username instances) and returns a ticket for the next step. It says whether the account exists and whether it signs in with its password or with an email code. Answers take at least 300 ms. Heavy use from one network or for one address asks for a solved captcha challenge (X-Captcha-Token) whose cost grows with use.",
+				"description": "Looks up an email address or username and returns a ticket for signing in or signing up.",
 				"requestBody": {
 					"required": false,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/IdentifyRequest"}}}
@@ -902,7 +902,7 @@
 					}
 				},
 				"summary": "Poll IP authorization",
-				"description": "Poll the status of an IP authorization request. Use the ticket parameter to check if verification has been completed.",
+				"description": "Returns whether an IP authorization request has been completed.",
 				"parameters": [
 					{
 						"name": "ticket",
@@ -952,7 +952,7 @@
 					}
 				},
 				"summary": "Resend IP authorization",
-				"description": "Request a new IP authorization verification code to be sent via email. Use if the original code was lost or expired.",
+				"description": "Sends a new IP authorization code by email.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/MfaTicketRequest"}}}
@@ -1000,7 +1000,7 @@
 					}
 				},
 				"summary": "Login account",
-				"description": "Authenticate with a password and either email (or login on email instances) or login (a username on username instances). Returns authentication token if credentials are valid and MFA is not required. If MFA is enabled, returns a ticket for MFA verification. Requires a solved captcha challenge (X-Captcha-Token).",
+				"description": "Signs in with a login and password and returns a token or an MFA ticket. Requires a solved captcha challenge.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/LoginRequest"}}}
@@ -1048,7 +1048,7 @@
 					}
 				},
 				"summary": "Login with TOTP",
-				"description": "Complete login by verifying TOTP code during multi-factor authentication. Requires the MFA ticket from initial login attempt.",
+				"description": "Completes an MFA sign-in with a TOTP code.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/MfaTotpRequest"}}}
@@ -1096,7 +1096,7 @@
 					}
 				},
 				"summary": "Login with WebAuthn MFA",
-				"description": "Complete login by verifying WebAuthn response during MFA. Requires the MFA ticket from initial login attempt.",
+				"description": "Completes an MFA sign-in with a WebAuthn response.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/WebAuthnMfaRequest"}}}
@@ -1146,7 +1146,7 @@
 					}
 				},
 				"summary": "Get WebAuthn MFA options",
-				"description": "Retrieve WebAuthn challenge and options for multi-factor authentication. Requires the MFA ticket from initial login.",
+				"description": "Returns the WebAuthn challenge for an MFA sign-in.",
 				"parameters": [
 					{
 						"name": "rp_id",
@@ -1211,7 +1211,7 @@
 					}
 				},
 				"summary": "Logout account",
-				"description": "Invalidate the current authentication token and end the session. The auth token in the Authorization header will no longer be valid. A bot token has no session to end, so the call answers 204 and the token stays valid. Ending the last session of an account that cannot sign in again, because it has no email, password or passkey, schedules that account for deletion after 24 hours.",
+				"description": "Ends the current session and invalidates its token.",
 				"security": [{"botToken": []}, {"sessionToken": []}]
 			}
 		},
@@ -1264,7 +1264,7 @@
 					}
 				},
 				"summary": "Create origin handoff",
-				"description": "Store encrypted client state for up to two minutes so another first-party web origin can redeem it once. The receiving origin must present the nonce whose SHA-256 digest is sent here.",
+				"description": "Stores encrypted client state for another first-party origin to redeem.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -1313,7 +1313,7 @@
 					}
 				},
 				"summary": "Redeem origin handoff",
-				"description": "Return the encrypted client state stored by create origin handoff and delete it in the same step. A wrong nonce also consumes the handoff. On the official instance the request must come from a first-party web origin.",
+				"description": "Returns and deletes encrypted client state stored by an origin handoff.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/OriginHandoffRedeemRequest"}}}
@@ -1361,7 +1361,7 @@
 					}
 				},
 				"summary": "Start passkey bridge sign in",
-				"description": "Start a sign in or two-factor ceremony for a passkey that belongs to the paired first-party origin. Only available on the official instance from the new origin.",
+				"description": "Starts a passkey bridge ceremony for sign in or two-factor.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/PasskeyBridgeLoginStartRequest"}}}
@@ -1409,7 +1409,7 @@
 					}
 				},
 				"summary": "Cancel passkey bridge",
-				"description": "Cancel a passkey bridge ceremony that has not completed.",
+				"description": "Cancels a pending passkey bridge ceremony.",
 				"parameters": [
 					{
 						"name": "ceremony_id",
@@ -1466,7 +1466,7 @@
 					}
 				},
 				"summary": "Complete passkey bridge",
-				"description": "Verify the WebAuthn response for a pending passkey bridge ceremony. A failed verification leaves the ceremony pending so it can be retried.",
+				"description": "Verifies the WebAuthn response for a passkey bridge ceremony.",
 				"parameters": [
 					{
 						"name": "ceremony_id",
@@ -1527,7 +1527,7 @@
 					}
 				},
 				"summary": "Get passkey bridge options",
-				"description": "Issue WebAuthn authentication options for a pending passkey bridge ceremony. The request must come from the origin that runs the ceremony.",
+				"description": "Returns WebAuthn options for a pending passkey bridge ceremony.",
 				"parameters": [
 					{
 						"name": "ceremony_id",
@@ -1586,7 +1586,7 @@
 					}
 				},
 				"summary": "Redeem passkey bridge sign in",
-				"description": "Redeem a finished sign in or two-factor passkey bridge ceremony once. Requires the nonce kept by the starting page and the completion code handed back when the ceremony finished.",
+				"description": "Redeems a finished passkey bridge ceremony for sign in or two-factor.",
 				"parameters": [
 					{
 						"name": "ceremony_id",
@@ -1647,7 +1647,7 @@
 					}
 				},
 				"summary": "Recover account with recovery kit",
-				"description": "Set a new password using the recovery key from a recovery kit. Only available on instances where people sign in with a username. Ends every session, replaces the recovery kit and returns the new recovery key. Returns an MFA ticket instead of a token when the account has two-factor authentication. Requires a solved captcha challenge (X-Captcha-Token).",
+				"description": "Sets a new password with the recovery key from a recovery kit. Requires a solved captcha challenge.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/RecoverAccountRequest"}}}
@@ -1695,7 +1695,7 @@
 					}
 				},
 				"summary": "Register account",
-				"description": "Create a new user account. A body without an email and a password creates an account without an email from global_name: the username is derived from the display name and given a tag, and the account signs in on this device only until it is claimed (an email on email instances, a password on username instances). On email instances an email sent here is stored on the account and waits for confirmation. An address stored on another account, confirmed or not, answers EMAIL_ALREADY_IN_USE. Username instances take a username and password, and an email sent by an older client is discarded. The date of birth can be left out where the instance collects it, and the app then asks for it before anything else. Requires a solved captcha challenge (X-Captcha-Token), which costs more after recent sign-ups without an email from the same network.",
+				"description": "Creates a new user account. Requires a solved captcha challenge.",
 				"requestBody": {
 					"required": false,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/RegisterRequest"}}}
@@ -1743,7 +1743,7 @@
 					}
 				},
 				"summary": "Start an account from the website",
-				"description": "Checks the display name and returns a single-use code that the web app redeems within 15 minutes. No account exists yet: the web app creates it on redeem, when the person submits the step whose notice says that creating the account accepts the terms of service. Only the website server may call it, and it passes the visitor IP. Requires a solved captcha challenge (X-Captcha-Token) whose cost grows with recent sign-ups. On a new self-hosted instance it fails with SETUP_TOKEN_REQUIRED until the first admin account exists.",
+				"description": "Starts an account from the website and returns a single-use code. Website server only.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AccountHandoffRequest"}}}
@@ -1791,7 +1791,7 @@
 					}
 				},
 				"summary": "Get the captcha challenge for creating an account from the website",
-				"description": "Returns the captcha challenge that creating an account without an email from the website needs right now for this visitor. Only the website server may call it."
+				"description": "Returns the captcha challenge for starting an account on the website. Website server only."
 			}
 		},
 		"/auth/register/handoff/redeem": {
@@ -1835,7 +1835,7 @@
 					}
 				},
 				"summary": "Create the account started on the website",
-				"description": "Redeems the code from create account handoff together with the nonce whose hash was sent then, creates the account with the agreement and display name given here (the display name sent with the handoff when none is given), and starts a session for the client that redeems it. The web app and the native apps can redeem it. Where the instance collects dates of birth, the account then sets one through the date of birth step. The code works once, and a wrong nonce also uses it up. A missing agreement or a display name that is not allowed answers before the code is used. It never ends or replaces another session.",
+				"description": "Creates the account started on the website and signs in.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AccountHandoffRedeemRequest"}}}
@@ -1883,7 +1883,7 @@
 					}
 				},
 				"summary": "Reset password",
-				"description": "Complete the password reset flow using the token from the reset email. Returns authentication token after successful password reset.",
+				"description": "Sets a new password with the token from the reset email.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ResetPasswordRequest"}}}
@@ -1933,7 +1933,7 @@
 					}
 				},
 				"summary": "Validate reset password token",
-				"description": "Check whether a password reset token is valid and unexpired before allowing the user to submit a new password. Does not consume the token.",
+				"description": "Checks whether a password reset token is valid without using it.",
 				"parameters": [
 					{
 						"name": "token",
@@ -1994,7 +1994,7 @@
 					}
 				},
 				"summary": "List auth sessions",
-				"description": "Retrieve all active authentication sessions for the current user. Requires authentication.",
+				"description": "Lists the active sessions of the current user.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -2044,7 +2044,7 @@
 					}
 				},
 				"summary": "Logout all sessions",
-				"description": "Invalidate all active authentication sessions for the current user. Requires sudo mode verification for security.",
+				"description": "Ends all sessions of the current user. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -2095,7 +2095,7 @@
 					}
 				},
 				"summary": "Redeem sign-in link",
-				"description": "Sign in with the token from a one-time sign-in link that the instance operator created for an admin account. Authorizes the IP address of the request and returns an authentication token. The token works once and expires after 15 minutes.",
+				"description": "Signs in with a one-time sign-in link created by the instance operator.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/SignInLinkRequest"}}}
@@ -2143,7 +2143,7 @@
 					}
 				},
 				"summary": "Complete SSO",
-				"description": "Complete the SSO authentication flow with the authorization code from the SSO provider. Returns authentication token and user information, or linked when the flow was started from account settings.",
+				"description": "Completes single sign-on with the authorization code from the provider.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/SsoCompleteRequest"}}}
@@ -2191,7 +2191,7 @@
 					}
 				},
 				"summary": "Start SSO",
-				"description": "Initiate a new Single Sign-On (SSO) session. Returns a session URL to be completed with SSO provider credentials.",
+				"description": "Starts a single sign-on session and returns the provider URL.",
 				"requestBody": {
 					"required": false,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/SsoStartRequest"}}}
@@ -2239,7 +2239,7 @@
 					}
 				},
 				"summary": "Get SSO status",
-				"description": "Retrieve the current status of the SSO authentication session without authentication required."
+				"description": "Returns the current status of an SSO sign-in session."
 			}
 		},
 		"/auth/username-availability": {
@@ -2283,7 +2283,7 @@
 					}
 				},
 				"summary": "Check username availability",
-				"description": "Check whether a username is free for a new account. Only available on instances where people sign in with a username or where usernames are unique. Usernames are compared without regard to case, and bots do not hold names. An invalid or reserved username returns a validation error.",
+				"description": "Checks whether a username is available for a new account.",
 				"parameters": [
 					{
 						"name": "username",
@@ -2339,7 +2339,7 @@
 					}
 				},
 				"summary": "Get username suggestions",
-				"description": "Generate username suggestions based on a provided global name for new account registration.",
+				"description": "Suggests usernames based on a display name.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/UsernameSuggestionsRequest"}}}
@@ -2384,7 +2384,7 @@
 					}
 				},
 				"summary": "Verify email",
-				"description": "Verify user email address using the code sent during registration. Email verification is required before the account becomes fully usable.",
+				"description": "Verifies the account email address with the code sent by email.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/VerifyEmailRequest"}}}
@@ -2437,7 +2437,7 @@
 					}
 				},
 				"summary": "Resend verification email",
-				"description": "Request a new email verification code to be sent. Requires authentication. Use this if the original verification email was lost or expired.",
+				"description": "Sends a new email verification code.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -2482,7 +2482,7 @@
 					}
 				},
 				"summary": "Authenticate with WebAuthn",
-				"description": "Complete passwordless login using WebAuthn (biometrics or security key). Returns authentication token on success.",
+				"description": "Signs in with a WebAuthn credential and returns an authentication token.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/WebAuthnAuthenticateRequest"}}}
@@ -2532,7 +2532,7 @@
 					}
 				},
 				"summary": "Get WebAuthn authentication options",
-				"description": "Retrieve WebAuthn authentication challenge and options for passwordless login with biometrics or security keys.",
+				"description": "Returns the WebAuthn challenge for passwordless sign-in.",
 				"parameters": [
 					{
 						"name": "rp_id",
@@ -2596,7 +2596,7 @@
 					}
 				},
 				"summary": "List messages from multiple channels",
-				"description": "Fetches bounded message windows from multiple channels in one request. Each entry uses the same pagination semantics as the single-channel message list endpoint.",
+				"description": "Lists messages from several channels in one request.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -2653,7 +2653,7 @@
 					}
 				},
 				"summary": "Fetch a channel",
-				"description": "Retrieves the channel object including metadata, member list, and settings. Requires the user to be a member of the channel with view permissions.",
+				"description": "Returns a channel the current user can view.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -2713,7 +2713,7 @@
 					}
 				},
 				"summary": "Update channel settings",
-				"description": "Modifies channel properties such as name, description, topic, nsfw flag, and slowmode. Requires management permissions in the channel.",
+				"description": "Updates the settings of a channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -2774,7 +2774,7 @@
 					}
 				},
 				"summary": "Delete a channel",
-				"description": "Permanently removes a channel and all its content. Only server administrators or the channel owner can delete channels. When `delete_messages` is set on a group DM, the caller's authored messages in the group are deleted in the background and sudo mode verification is required.",
+				"description": "Deletes a channel and its content.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -2864,7 +2864,7 @@
 					}
 				},
 				"summary": "Request presigned attachment upload URLs",
-				"description": "Returns presigned upload URLs for message attachments in the target channel. Small files (<=10MB) return a singlepart PUT URL; larger files return a multipart plan (upload_id + per-part URLs) that the client should complete via the matching /attachments/complete endpoint. Requires message send and attachment permissions in guild channels.",
+				"description": "Returns presigned URLs for uploading message attachments.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -2927,7 +2927,7 @@
 					}
 				},
 				"summary": "Abort multipart attachment uploads",
-				"description": "Aborts multipart attachment uploads that will not be completed, so their uploaded parts are discarded. Uploads that are unknown, already completed or not owned by the caller are ignored. Returns 204 No Content.",
+				"description": "Cancels multipart attachment uploads and discards their uploaded parts.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -2997,7 +2997,7 @@
 					}
 				},
 				"summary": "Finalize multipart attachment uploads",
-				"description": "Finalizes one or more multipart attachment uploads. Called after all chunks have been PUT to their presigned URLs. The server lists the uploaded parts and issues S3 CompleteMultipartUpload. Returns the finalized upload keys, which can be referenced in a subsequent message create request.",
+				"description": "Completes multipart attachment uploads so they can be attached to a message.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -3065,7 +3065,7 @@
 					}
 				},
 				"summary": "Get call eligibility status",
-				"description": "Checks whether a call can be initiated in the channel and if there is an active call. Returns ringable status and silent mode flag.",
+				"description": "Checks whether a call can start in a channel and whether one is active.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -3122,7 +3122,7 @@
 					}
 				},
 				"summary": "Update call region",
-				"description": "Changes the voice server region for an active call to optimise latency and connection quality.",
+				"description": "Changes the voice region of an active call.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -3185,7 +3185,7 @@
 					}
 				},
 				"summary": "End call session",
-				"description": "Terminates an active voice call in the channel. Records the call end state for all participants.",
+				"description": "Ends the active call in a channel.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -3244,7 +3244,7 @@
 					}
 				},
 				"summary": "Ring call recipients",
-				"description": "Sends ringing notifications to specified users in a call. If no recipients are specified, rings all channel members. An empty recipients array starts the call without ringing anyone and without a notification for its call message.",
+				"description": "Rings users for a call in a channel.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -3307,7 +3307,7 @@
 					}
 				},
 				"summary": "Stop ringing call recipients",
-				"description": "Stops ringing notifications for specified users in a call. Allows callers to stop notifying users who have declined or not responded.",
+				"description": "Stops ringing users for a call.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -3373,7 +3373,7 @@
 					}
 				},
 				"summary": "Get announcement channel follower stats",
-				"description": "Returns how many channels and distinct guilds follow an announcement channel. Requires View Channel on the announcement channel.",
+				"description": "Returns how many channels and guilds follow an announcement channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -3435,7 +3435,7 @@
 					}
 				},
 				"summary": "Follow an announcement channel",
-				"description": "Follows an announcement channel into a text channel. Creates a channel follower webhook in the target channel that receives every message published in the announcement channel. Requires Manage Webhooks in the target channel and View Channel on the announcement channel.",
+				"description": "Follows an announcement channel into a text channel through a webhook. Requires the MANAGE_WEBHOOKS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -3501,7 +3501,7 @@
 					}
 				},
 				"summary": "Create channel invite",
-				"description": "Creates a new invite for the specified channel with optional parameters such as maximum age, maximum uses, and temporary membership settings. The authenticated user must have permission to create invites for the channel. Returns the created invite with full metadata including usage statistics.",
+				"description": "Creates an invite for a channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -3565,7 +3565,7 @@
 					}
 				},
 				"summary": "List channel invites",
-				"description": "Retrieves all currently active invites for the specified channel, including invite codes, creators, expiration times, and usage statistics. The authenticated user must have permission to manage invites for the channel. Returns an array of invite metadata objects.",
+				"description": "Lists the active invites for a channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -3627,7 +3627,7 @@
 					}
 				},
 				"summary": "List messages in a channel",
-				"description": "Retrieves a paginated list of messages from a channel. User must have permission to view the channel. Supports pagination via limit, before, after, and around parameters. Returns messages in reverse chronological order (newest first).",
+				"description": "Lists messages in a channel, newest first.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -3728,7 +3728,7 @@
 					}
 				},
 				"summary": "Send a message",
-				"description": "Sends a new message to a channel. Requires permission to send messages in the target channel. Supports text content, embeds, attachments (multipart), and mentions. Returns the created message object with full details.",
+				"description": "Sends a message to a channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -3794,7 +3794,7 @@
 					}
 				},
 				"summary": "Clear channel read state",
-				"description": "Deprecated. Has no effect on the read state. Returns 204 No Content.",
+				"description": "Deprecated and has no effect.",
 				"deprecated": true,
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -3854,7 +3854,7 @@
 					}
 				},
 				"summary": "Bulk delete messages",
-				"description": "Deletes multiple messages at once. Requires moderation or admin permissions. Commonly used for message cleanup. Messages from different authors can be deleted together. Returns 204 No Content on success.",
+				"description": "Deletes several messages in a channel at once.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -3917,7 +3917,7 @@
 					}
 				},
 				"summary": "Bulk delete my messages in channel",
-				"description": "Deletes every message the caller has authored in the specified channel and in its threads, active and archived. When the channel is a thread, only that thread is cleared. Requires sudo mode verification. Returns 202 Accepted and deletes the matching messages in the background.",
+				"description": "Deletes every message the current user sent in a channel and its threads.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -3983,7 +3983,7 @@
 					}
 				},
 				"summary": "List pinned messages",
-				"description": "Retrieves a paginated list of messages pinned in a channel. User must have permission to view the channel. Supports pagination via limit and before parameters. Returns pinned messages with their pin timestamps.",
+				"description": "Lists the pinned messages in a channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4064,7 +4064,7 @@
 					}
 				},
 				"summary": "Purge all messages in personal notes",
-				"description": "Deletes every message in the caller's personal notes channel. Only allowed on the authenticated user's DM_PERSONAL_NOTES channel. Returns the total number of deleted messages.",
+				"description": "Deletes every message in the current user's personal notes.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4126,7 +4126,7 @@
 					}
 				},
 				"summary": "Fetch a message",
-				"description": "Retrieves a specific message by ID. User must have permission to view the channel and the message must exist. Returns full message details including content, author, reactions, and attachments.",
+				"description": "Returns a single message in a channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4193,7 +4193,7 @@
 					}
 				},
 				"summary": "Edit a message",
-				"description": "Updates an existing message. Only the message author can edit messages (or admins with proper permissions). Supports updating content, embeds, and attachments. Returns the updated message object. Maintains original message ID and timestamps.",
+				"description": "Edits an existing message.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4264,7 +4264,7 @@
 					}
 				},
 				"summary": "Delete a message",
-				"description": "Deletes a message permanently. Only the message author can delete messages (or admins/moderators with proper permissions). Cannot be undone. Returns 204 No Content on success.",
+				"description": "Deletes a message.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4330,7 +4330,7 @@
 					}
 				},
 				"summary": "Acknowledge a message",
-				"description": "Marks a message as read and records acknowledgement state. Only available for regular user accounts. Updates mention count if provided. Returns 204 No Content on success.",
+				"description": "Marks a message as read for the current user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -4400,7 +4400,7 @@
 					}
 				},
 				"summary": "Delete a message attachment",
-				"description": "Removes a specific attachment from a message while keeping the message intact. Only the message author can remove attachments (or admins/moderators). Returns 204 No Content on success.",
+				"description": "Removes an attachment from a message without deleting the message.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4476,7 +4476,7 @@
 					}
 				},
 				"summary": "Publish a message to following channels",
-				"description": "Publishes a message in an announcement channel to every channel that follows it. The author needs Send Messages. Anyone else needs Send Messages and Manage Messages. Only default messages that are not replies, forwards or copies can be published, and each message can be published once. Copies are delivered asynchronously. Publishing is limited per channel (10 in a row, then one every 6 minutes) and per community (30 in a row, then one every 2 minutes). Returns the updated message with the CROSSPOSTED flag set.",
+				"description": "Publishes an announcement channel message to every channel that follows it.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4545,7 +4545,7 @@
 					}
 				},
 				"summary": "Get the source community of a published message copy",
-				"description": "Returns the public profile of the community a message copy was published from. Works on copies delivered to a following channel and on the system message posted when a channel starts following. Needs the same access as fetching the message. The response holds the community name, icon, banner, badge features, approximate counts and whether it can be joined through discovery.",
+				"description": "Returns the guild a published message copy came from.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4614,7 +4614,7 @@
 					}
 				},
 				"summary": "Create meme from message",
-				"description": "Saves a message attachment as a favorite meme.",
+				"description": "Saves a message attachment to favorite memes.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -4684,7 +4684,7 @@
 					}
 				},
 				"summary": "Remove all reactions from message",
-				"description": "Removes all emoji reactions from a message, regardless of emoji type or user. All reactions are permanently deleted. Requires moderator or higher permissions. Returns 204 No Content on success.",
+				"description": "Removes every reaction from a message.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4753,7 +4753,7 @@
 					}
 				},
 				"summary": "List users who reacted with emoji",
-				"description": "Retrieves a paginated list of users who reacted to a message with a specific emoji. Supports pagination via limit and after parameters. Returns user objects for each reaction.",
+				"description": "Lists the users who reacted to a message with an emoji.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4843,7 +4843,7 @@
 					}
 				},
 				"summary": "Remove all reactions with emoji",
-				"description": "Removes all emoji reactions of a specific type from a message. All users' reactions with that emoji are deleted. Requires moderator or higher permissions. Returns 204 No Content on success.",
+				"description": "Removes every reaction with an emoji from a message.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4916,7 +4916,7 @@
 					}
 				},
 				"summary": "Add reaction to message",
-				"description": "Adds an emoji reaction to a message. Each user can react once with each emoji. Outside personal notes, needs an account with a confirmed email address. Returns 204 No Content on success.",
+				"description": "Adds an emoji reaction to a message.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -4994,7 +4994,7 @@
 					}
 				},
 				"summary": "Remove own reaction from message",
-				"description": "Removes your own emoji reaction from a message. Returns 204 No Content on success. Has no effect if you haven't reacted with that emoji.",
+				"description": "Removes the current user's emoji reaction from a message.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -5077,7 +5077,7 @@
 					}
 				},
 				"summary": "List users who reacted with emoji",
-				"description": "Retrieves a paginated list of users who reacted to a message with a specific emoji. The response body includes pagination metadata, including the next cursor, so clients do not need to infer it from returned users.",
+				"description": "Lists the users who reacted to a message with an emoji, with a pagination cursor.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -5169,7 +5169,7 @@
 					}
 				},
 				"summary": "Remove reaction from message",
-				"description": "Removes a specific user's emoji reaction from a message. Requires moderator or higher permissions to remove reactions from other users. Returns 204 No Content on success.",
+				"description": "Removes another user's emoji reaction from a message.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -5259,7 +5259,7 @@
 					}
 				},
 				"summary": "Start a thread from a message",
-				"description": "Creates a public thread from an existing message in a text channel. The thread shares the ID of the message, so a message can start one thread.",
+				"description": "Creates a public thread from an existing message.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -5330,7 +5330,7 @@
 					}
 				},
 				"summary": "Set permission overwrite for channel",
-				"description": "Creates or updates permission overrides for a role or user in the channel. Allows fine-grained control over who can view, send messages, or manage the channel.",
+				"description": "Creates or updates a permission overwrite for a role or user in a channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -5401,7 +5401,7 @@
 					}
 				},
 				"summary": "Delete permission overwrite",
-				"description": "Removes a permission override from a role or user in the channel, restoring default permissions. Requires channel management rights.",
+				"description": "Deletes a permission overwrite from a channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -5470,7 +5470,7 @@
 					}
 				},
 				"summary": "Acknowledge new pin notifications",
-				"description": "Marks all new pin notifications in a channel as acknowledged. Clears the notification badge for pinned messages. Returns 204 No Content on success.",
+				"description": "Marks the pins in a channel as seen.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -5529,7 +5529,7 @@
 					}
 				},
 				"summary": "Pin a message",
-				"description": "Pins a message to the channel. Requires permission to manage pins (typically moderator or higher). Pinned messages are highlighted and searchable. Returns 204 No Content on success.",
+				"description": "Pins a message in a channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -5593,7 +5593,7 @@
 					}
 				},
 				"summary": "Unpin a message",
-				"description": "Unpins a message from the channel. Requires permission to manage pins. The message remains in the channel but is no longer highlighted. Returns 204 No Content on success.",
+				"description": "Unpins a message in a channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -5662,7 +5662,7 @@
 					}
 				},
 				"summary": "Get forum post data",
-				"description": "Returns the owner and first message of each requested post in a forum or media channel. Requires the read message history permission.",
+				"description": "Returns the owner and first message of forum posts. Requires the READ_MESSAGE_HISTORY permission.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -5726,7 +5726,7 @@
 					}
 				},
 				"summary": "Add recipient to group DM",
-				"description": "Adds a user to a group direct message channel. The requesting user must be a member of the group DM. Requires a solved captcha challenge (X-Captcha-Token).",
+				"description": "Adds a user to a group direct message.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -5790,7 +5790,7 @@
 					}
 				},
 				"summary": "Remove recipient from group DM",
-				"description": "Removes a user from a group direct message channel. The requesting user must be a member with appropriate permissions. When the caller removes themself with `delete_messages`, their authored messages in the group are deleted in the background and sudo mode verification is required.",
+				"description": "Removes a user from a group direct message.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -5885,7 +5885,7 @@
 					}
 				},
 				"summary": "List RTC regions",
-				"description": "Returns available voice and video calling regions for the channel, used to optimise connection quality. Requires membership with call permissions.",
+				"description": "Lists the voice and video regions available for a channel.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -5947,7 +5947,7 @@
 					}
 				},
 				"summary": "Fetch slowmode state",
-				"description": "Returns the current slowmode rate-limit state for the calling user in this channel, including the configured interval and the time at which they are next allowed to send a message. Lets clients restore slowmode countdowns across devices without relying on local persistence.",
+				"description": "Returns the slowmode state of the current user in a channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -6009,7 +6009,7 @@
 					}
 				},
 				"summary": "Create a forum tag",
-				"description": "Adds a tag to a forum or media channel. Requires the manage channels permission. Returns the updated channel.",
+				"description": "Adds a tag to a forum or media channel. Requires the MANAGE_CHANNELS permission.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -6076,7 +6076,7 @@
 					}
 				},
 				"summary": "Update a forum tag",
-				"description": "Replaces a tag of a forum or media channel. Requires the manage channels permission. Returns the updated channel.",
+				"description": "Updates a tag of a forum or media channel. Requires the MANAGE_CHANNELS permission.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -6148,7 +6148,7 @@
 					}
 				},
 				"summary": "Delete a forum tag",
-				"description": "Removes a tag from a forum or media channel. Requires the manage channels permission. Returns the updated channel.",
+				"description": "Removes a tag from a forum or media channel. Requires the MANAGE_CHANNELS permission.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -6218,7 +6218,7 @@
 					}
 				},
 				"summary": "List thread members",
-				"description": "Returns thread members ordered by user ID. Paginate with after and limit. Set with_member to include the guild member object of each thread member.",
+				"description": "Lists the members of a thread.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}],
 				"parameters": [
@@ -6310,7 +6310,7 @@
 					}
 				},
 				"summary": "Join a thread",
-				"description": "Adds the current user to the thread. The thread must not be archived.",
+				"description": "Adds the current user to a thread.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -6368,7 +6368,7 @@
 					}
 				},
 				"summary": "Leave a thread",
-				"description": "Removes the current user from the thread. The thread must not be archived.",
+				"description": "Removes the current user from a thread.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -6436,7 +6436,7 @@
 					}
 				},
 				"summary": "Update thread settings",
-				"description": "Updates the current user's notification settings for a thread they are a member of. Returns the thread member, or 204 when nothing changed.",
+				"description": "Updates the current user's notification settings for a thread.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"sessionToken": []}],
 				"parameters": [
@@ -6503,7 +6503,7 @@
 					}
 				},
 				"summary": "Get a thread member",
-				"description": "Returns the thread member object of the user when the user is a member of the thread.",
+				"description": "Returns a member of a thread.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}],
 				"parameters": [
@@ -6579,7 +6579,7 @@
 					}
 				},
 				"summary": "Add a thread member",
-				"description": "Adds another guild member to the thread. Requires permission to send messages in threads, and the thread must not be archived.",
+				"description": "Adds a guild member to a thread. Requires the SEND_MESSAGES_IN_THREADS permission.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -6644,7 +6644,7 @@
 					}
 				},
 				"summary": "Remove a thread member",
-				"description": "Removes a member from the thread. Requires the manage threads permission, or being the creator of a private thread. The thread must not be archived.",
+				"description": "Removes a member from a thread. Requires the MANAGE_THREADS permission unless the caller created the private thread.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -6714,7 +6714,7 @@
 					}
 				},
 				"summary": "Start a thread",
-				"description": "Creates a thread that is not attached to an existing message. In a text channel the thread type is required. In a forum or media channel this creates a post, and the body carries the first message. The body can also be sent as multipart form data with the JSON in a payload_json field, and a post can attach files as files[n] parts.",
+				"description": "Creates a thread, or a post in a forum or media channel.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -6784,7 +6784,7 @@
 					}
 				},
 				"summary": "List private archived threads",
-				"description": "Returns archived private threads of the text channel, most recently archived first. Requires the read message history and manage threads permissions.",
+				"description": "Lists the archived private threads of a channel. Requires the READ_MESSAGE_HISTORY and MANAGE_THREADS permissions.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -6869,7 +6869,7 @@
 					}
 				},
 				"summary": "List public archived threads",
-				"description": "Returns archived public threads of the channel, most recently archived first. Requires the read message history permission.",
+				"description": "Lists the archived public threads of a channel. Requires the READ_MESSAGE_HISTORY permission.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -6958,7 +6958,7 @@
 					}
 				},
 				"summary": "Search threads",
-				"description": "Returns threads of the channel that match the search. Requires the read message history permission. While the search index of the guild is being built, responds with 202 and a body that says when to retry.",
+				"description": "Searches the threads of a channel. Requires the READ_MESSAGE_HISTORY permission.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -7126,7 +7126,7 @@
 					}
 				},
 				"summary": "Indicate typing activity",
-				"description": "Notifies other users in the channel that you are actively typing. Typing indicators typically expire after a short period (usually 10 seconds). Returns 204 No Content, or 200 with a JSON body holding the remaining slowmode cooldowns in message_send_cooldown_ms and thread_create_cooldown_ms when the user is rate limited. Commonly called repeatedly while the user is composing a message.",
+				"description": "Shows other users in the channel that the current user is typing.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -7188,7 +7188,7 @@
 					}
 				},
 				"summary": "List joined private archived threads",
-				"description": "Returns archived private threads of the text channel that the current user joined, newest first. Requires the read message history permission.",
+				"description": "Lists the archived private threads the current user joined. Requires the READ_MESSAGE_HISTORY permission.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
@@ -7272,7 +7272,7 @@
 					}
 				},
 				"summary": "List channel webhooks",
-				"description": "Returns a list of all webhooks configured in the specified channel. Requires the user to have appropriate permissions to view webhooks in the channel.",
+				"description": "Lists the webhooks in a channel. Requires the MANAGE_WEBHOOKS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -7332,7 +7332,7 @@
 					}
 				},
 				"summary": "Create webhook",
-				"description": "Creates a new webhook in the specified channel with the provided name and optional avatar. Returns the newly created webhook object including its ID and token.",
+				"description": "Creates a webhook in a channel. Requires the MANAGE_WEBHOOKS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -7398,7 +7398,7 @@
 					}
 				},
 				"summary": "List discovery categories",
-				"description": "Returns the list of available discovery categories.",
+				"description": "Lists the available discovery categories.",
 				"security": [{"botToken": []}, {"sessionToken": []}]
 			}
 		},
@@ -7451,7 +7451,7 @@
 					}
 				},
 				"summary": "Search discoverable guilds",
-				"description": "Search for guilds listed in the discovery directory.",
+				"description": "Searches the guilds listed in discovery.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -7573,7 +7573,7 @@
 					}
 				},
 				"summary": "Preview a channel in a discoverable guild",
-				"description": "Returns the guild and channel behind a channel or message link when the guild is listed in discovery and new members can read the channel.",
+				"description": "Returns a preview of a channel in a guild listed in discovery.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -7639,7 +7639,7 @@
 					}
 				},
 				"summary": "Join a discoverable guild",
-				"description": "Join a guild that is listed in discovery without needing an invite.",
+				"description": "Joins a guild listed in discovery without an invite.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -7701,7 +7701,7 @@
 					}
 				},
 				"summary": "Visit a discoverable guild",
-				"description": "Opens a guild listed in discovery without joining it. Works like visiting through an invite, and answers with Unknown Guild when the guild is not listed.",
+				"description": "Opens a guild listed in discovery without joining it.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -7987,7 +7987,7 @@
 					}
 				},
 				"summary": "Get emoji metadata",
-				"description": "Lookup minimal metadata for a custom emoji by id, including whether the source guild allows the in-app one-click clone shortcut. Does not require membership in the source guild.",
+				"description": "Returns basic metadata for a custom emoji.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -8051,7 +8051,7 @@
 					}
 				},
 				"summary": "Get emoji source guild",
-				"description": "Lookup the public presentation of the guild a custom emoji belongs to. Returned when the guild is discoverable or the caller is a member of it. Returns an unknown guild error when the guild is private and the caller is not a member, or when the guild is unavailable.",
+				"description": "Returns the public details of the guild a custom emoji belongs to.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -8114,7 +8114,7 @@
 					}
 				},
 				"summary": "Get the experiment assignments",
-				"description": "Returns the polling cadence and every experiment assignment resolved for the authenticated user from the instance configuration. Clients revalidate with If-None-Match and receive 304 when nothing changed.",
+				"description": "Returns the experiment assignments for the current user.",
 				"security": [{"sessionToken": []}, {"botToken": []}]
 			}
 		},
@@ -8159,7 +8159,7 @@
 					}
 				},
 				"summary": "Get gateway information",
-				"description": "Retrieves gateway connection information and recommended shard count for establishing WebSocket connections."
+				"description": "Returns the gateway URL and recommended shard count."
 			}
 		},
 		"/gifs/featured": {
@@ -8211,7 +8211,7 @@
 					}
 				},
 				"summary": "Get featured GIFs",
-				"description": "Retrieves currently featured GIFs and category tags from the active provider.",
+				"description": "Returns featured GIFs and categories from the active provider.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -8270,7 +8270,7 @@
 					}
 				},
 				"summary": "Register a GIF share",
-				"description": "Notifies the active GIF provider that the caller is sharing one of its GIFs.",
+				"description": "Tells the active GIF provider that a GIF was shared.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -8327,7 +8327,7 @@
 					}
 				},
 				"summary": "Search GIFs",
-				"description": "Searches the active GIF provider for GIFs matching the given query. The provider name is returned in the X-Fluxer-GIF-Provider response header so clients can adapt without refetching .well-known.",
+				"description": "Searches GIFs from the active provider.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -8396,7 +8396,7 @@
 					}
 				},
 				"summary": "Get GIF search suggestions",
-				"description": "Returns search-term suggestions from the active GIF provider for the given partial query.",
+				"description": "Returns search suggestions for a partial GIF query.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -8465,7 +8465,7 @@
 					}
 				},
 				"summary": "Get trending GIFs",
-				"description": "Retrieves trending GIFs from the active provider.",
+				"description": "Returns trending GIFs from the active provider.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -8519,7 +8519,7 @@
 					}
 				},
 				"summary": "Get gift code",
-				"description": "Retrieves information about a gift code, including sender details and premium entitlements.",
+				"description": "Returns details about a gift code.",
 				"parameters": [
 					{
 						"name": "code",
@@ -8577,7 +8577,7 @@
 					}
 				},
 				"summary": "Redeem gift code",
-				"description": "Redeems a gift code for the authenticated user, applying premium benefits.",
+				"description": "Redeems a gift code for the current user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -8639,7 +8639,7 @@
 					}
 				},
 				"summary": "Create guild",
-				"description": "Only verified accounts that are not bots can create guilds. A self-hosted instance can restrict creation to admins and users granted the feature_guild_create limit.",
+				"description": "Creates a new guild owned by the current user.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -8696,7 +8696,7 @@
 					}
 				},
 				"summary": "Get guild information",
-				"description": "User must be a member of the guild, or visiting it, to access this endpoint. Someone visiting gets channels that @everyone can see, without members, and visiting set to true. Requires guilds OAuth scope if using bearer token.",
+				"description": "Returns a guild the current user is a member of or visiting. Bearer tokens require the guilds scope.",
 				"security": [{"botToken": []}, {"oauth2Token": ["guilds"]}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -8756,7 +8756,7 @@
 					}
 				},
 				"summary": "Update guild settings",
-				"description": "Requires manage_guild permission. Updates guild name, description, icon, banner, and other configuration options.",
+				"description": "Updates the settings of a guild. Requires the MANAGE_GUILD permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -8822,7 +8822,7 @@
 					}
 				},
 				"summary": "List guild audit logs",
-				"description": "List guild audit logs. Requires view_audit_logs permission. Returns guild activity history with pagination and action filtering.",
+				"description": "Lists audit log entries for the guild. Requires the VIEW_AUDIT_LOG permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -8935,7 +8935,7 @@
 					}
 				},
 				"summary": "List guild bans",
-				"description": "List guild bans. Requires ban_members permission. Returns all banned users for the guild including ban reasons and expiry times.",
+				"description": "Lists the bans in a guild. Requires the BAN_MEMBERS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -8997,7 +8997,7 @@
 					}
 				},
 				"summary": "Get guild ban",
-				"description": "Get guild ban. Requires ban_members permission. Returns the ban for the specified user including the ban reason and expiry time.",
+				"description": "Returns the ban for a user in a guild. Requires the BAN_MEMBERS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -9061,7 +9061,7 @@
 					}
 				},
 				"summary": "Ban guild member",
-				"description": "Ban guild member. Requires ban_members permission. Prevents user from joining; optionally deletes recent messages and sets ban expiry duration.",
+				"description": "Bans a user from a guild. Requires the BAN_MEMBERS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -9129,7 +9129,7 @@
 					}
 				},
 				"summary": "Unban guild member",
-				"description": "Unban guild member. Requires ban_members permission. Removes ban and allows user to rejoin the guild.",
+				"description": "Removes a user's ban from a guild. Requires the BAN_MEMBERS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -9198,7 +9198,7 @@
 					}
 				},
 				"summary": "List guild channels",
-				"description": "List guild channels. Returns all channels in the guild that the user has access to view. Someone visiting the guild gets the channels that @everyone can see, with only the @everyone permission overwrite.",
+				"description": "Lists the channels in a guild the current user can view.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -9258,7 +9258,7 @@
 					}
 				},
 				"summary": "Create guild channel",
-				"description": "Create guild channel. Requires manage_channels permission. Creates a new text, voice, or category channel in the guild.",
+				"description": "Creates a channel in a guild. Requires the MANAGE_CHANNELS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -9319,7 +9319,7 @@
 					}
 				},
 				"summary": "Update channel positions",
-				"description": "Update channel positions. Requires manage_channels permission. Reorders channels and optionally changes parent categories and permission locks.",
+				"description": "Reorders the channels of a guild. Requires the MANAGE_CHANNELS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -9382,7 +9382,7 @@
 					}
 				},
 				"summary": "Delete guild",
-				"description": "Only guild owner can delete. Requires sudo mode verification (MFA). Permanently deletes the guild and all associated data.",
+				"description": "Permanently deletes a guild. Requires guild ownership and sudo mode.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -9448,7 +9448,7 @@
 					}
 				},
 				"summary": "Apply for guild discovery",
-				"description": "Submit a discovery application for a guild. Requires MANAGE_GUILD permission.",
+				"description": "Submits a discovery application for a guild. Requires the MANAGE_GUILD permission.",
 				"security": [{"sessionToken": []}, {"botToken": []}],
 				"parameters": [
 					{
@@ -9512,7 +9512,7 @@
 					}
 				},
 				"summary": "Edit discovery application",
-				"description": "Update the description or category of an existing discovery application. Requires MANAGE_GUILD permission.",
+				"description": "Updates the discovery application of a guild. Requires the MANAGE_GUILD permission.",
 				"security": [{"sessionToken": []}, {"botToken": []}],
 				"parameters": [
 					{
@@ -9573,7 +9573,7 @@
 					}
 				},
 				"summary": "Withdraw discovery application",
-				"description": "Withdraw a discovery application or remove a guild from discovery. Requires MANAGE_GUILD permission.",
+				"description": "Withdraws a discovery application or removes the guild from discovery. Requires the MANAGE_GUILD permission.",
 				"security": [{"sessionToken": []}, {"botToken": []}],
 				"parameters": [
 					{
@@ -9633,7 +9633,7 @@
 					}
 				},
 				"summary": "Get discovery status",
-				"description": "Get the current discovery status and eligibility of a guild. Requires MANAGE_GUILD permission.",
+				"description": "Returns the discovery status and eligibility of a guild. Requires the MANAGE_GUILD permission.",
 				"security": [{"sessionToken": []}, {"botToken": []}],
 				"parameters": [
 					{
@@ -9695,7 +9695,7 @@
 					}
 				},
 				"summary": "Create guild emoji",
-				"description": "Create guild emoji. Requires manage_emojis permission. Uploads and registers a new custom emoji for the guild.",
+				"description": "Uploads a new custom emoji to the guild. Requires the CREATE_EXPRESSIONS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -9759,7 +9759,7 @@
 					}
 				},
 				"summary": "List guild emojis",
-				"description": "List guild emojis. Returns all custom emojis for the guild including metadata about creators and timestamps.",
+				"description": "Lists all custom emojis in the guild.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -9821,7 +9821,7 @@
 					}
 				},
 				"summary": "Bulk create guild emojis",
-				"description": "Bulk create guild emojis. Requires manage_emojis permission. Creates multiple emojis in a single request for efficiency.",
+				"description": "Creates several custom emojis in one request. Requires the CREATE_EXPRESSIONS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -9887,7 +9887,7 @@
 					}
 				},
 				"summary": "Clone guild emoji",
-				"description": "Clone an existing emoji into this guild by referencing its id. Copies the source image server-side, so the client does not need to re-upload it. Requires manage_emojis permission in the target guild, and the source guild must permit cloning.",
+				"description": "Copies an existing custom emoji into this guild. Requires the CREATE_EXPRESSIONS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -9953,7 +9953,7 @@
 					}
 				},
 				"summary": "Update guild emoji",
-				"description": "Update guild emoji. Requires manage_emojis permission. Renames or updates properties of an existing emoji.",
+				"description": "Updates the name of a custom emoji. Requires the MANAGE_EXPRESSIONS permission for emojis made by others.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10021,7 +10021,7 @@
 					}
 				},
 				"summary": "Delete guild emoji",
-				"description": "Delete guild emoji. Requires manage_emojis permission. Removes a custom emoji from the guild; optionally purges all references.",
+				"description": "Deletes a custom emoji from the guild. Requires the MANAGE_EXPRESSIONS permission for emojis made by others.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10101,7 +10101,7 @@
 					}
 				},
 				"summary": "List guild invites",
-				"description": "Retrieves all currently active invites across all channels in the specified guild, including invite codes, creators, expiration times, and usage statistics. The authenticated user must have permission to manage invites for the guild. Returns an array of invite metadata objects.",
+				"description": "Lists the active invites in a guild. Requires the MANAGE_GUILD permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10163,7 +10163,7 @@
 					}
 				},
 				"summary": "List guild members",
-				"description": "List guild members. Supports pagination with limit and after cursor. Returns member information for the specified guild.",
+				"description": "Lists the members of a guild with pagination.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10248,7 +10248,7 @@
 					}
 				},
 				"summary": "Search guild members",
-				"description": "Search and filter guild members with pagination support.",
+				"description": "Searches and filters the members of a guild.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10314,7 +10314,7 @@
 					}
 				},
 				"summary": "Get current user guild member",
-				"description": "Get current user guild member. Returns the member information for the authenticated user in the specified guild.",
+				"description": "Returns the current user's member record in a guild.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10374,7 +10374,7 @@
 					}
 				},
 				"summary": "Update current user guild member",
-				"description": "Update current user guild member. User can modify their own nickname within the guild.",
+				"description": "Updates the current user's member settings in a guild, such as the nickname.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10440,7 +10440,7 @@
 					}
 				},
 				"summary": "Get guild member by user ID",
-				"description": "Get guild member by user ID. Returns member information including roles, nickname, and join date for the specified user in the guild.",
+				"description": "Returns a guild member by user ID.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10507,7 +10507,7 @@
 					}
 				},
 				"summary": "Update guild member",
-				"description": "Update guild member. Requires manage_members permission. Can modify member nickname, voice state, and other member properties.",
+				"description": "Updates a guild member, such as the nickname, roles or voice state.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10575,7 +10575,7 @@
 					}
 				},
 				"summary": "Remove guild member",
-				"description": "Remove guild member. Requires kick_members permission. Removes the specified user from the guild.",
+				"description": "Removes a member from a guild. Requires the KICK_MEMBERS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10641,7 +10641,7 @@
 					}
 				},
 				"summary": "Add role to guild member",
-				"description": "Add role to guild member. Requires manage_roles permission. Grants the specified role to the user in the guild.",
+				"description": "Adds a role to a guild member. Requires the MANAGE_ROLES permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10712,7 +10712,7 @@
 					}
 				},
 				"summary": "Remove role from guild member",
-				"description": "Remove role from guild member. Requires manage_roles permission. Revokes the specified role from the user in the guild.",
+				"description": "Removes a role from a guild member. Requires the MANAGE_ROLES permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10788,7 +10788,7 @@
 					}
 				},
 				"summary": "List guild roles",
-				"description": "List guild roles. Requires guilds OAuth scope if using bearer token. Returns all roles defined in the guild including their permissions and settings.",
+				"description": "Lists the roles of the guild. Bearer tokens require the guilds scope.",
 				"security": [{"botToken": []}, {"oauth2Token": ["guilds"]}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10848,7 +10848,7 @@
 					}
 				},
 				"summary": "Create guild role",
-				"description": "Create guild role. Requires manage_roles permission. Creates a new role with specified name, permissions, colour and an optional icon image or Unicode emoji.",
+				"description": "Creates a new role in the guild. Requires the MANAGE_ROLES permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10909,7 +10909,7 @@
 					}
 				},
 				"summary": "Update role positions",
-				"description": "Update role positions. Requires manage_roles permission. Reorders roles to change their hierarchy and permission precedence.",
+				"description": "Reorders the roles of the guild. Requires the MANAGE_ROLES permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -10972,7 +10972,7 @@
 					}
 				},
 				"summary": "Update role hoist positions",
-				"description": "Update role hoist positions. Requires manage_roles permission. Sets the display priority for hoisted (separated) roles in the member list.",
+				"description": "Sets the display order of hoisted roles in the member list. Requires the MANAGE_ROLES permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11033,7 +11033,7 @@
 					}
 				},
 				"summary": "Reset role hoist positions",
-				"description": "Reset role hoist positions. Requires manage_roles permission. Clears all hoist position assignments for roles in the guild.",
+				"description": "Clears the custom display order of hoisted roles. Requires the MANAGE_ROLES permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11095,7 +11095,7 @@
 					}
 				},
 				"summary": "Update guild role",
-				"description": "Update guild role. Requires manage_roles permission. Modifies role name, permissions, colour, icon and other settings.",
+				"description": "Updates the settings of a role. Requires the MANAGE_ROLES permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11163,7 +11163,7 @@
 					}
 				},
 				"summary": "Delete guild role",
-				"description": "Delete guild role. Requires manage_roles permission. Permanently removes the role from the guild.",
+				"description": "Deletes a role from the guild. Requires the MANAGE_ROLES permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11232,7 +11232,7 @@
 					}
 				},
 				"summary": "Create guild sticker",
-				"description": "Create guild sticker. Requires manage_emojis permission. Uploads a new sticker with name, description, and tags.",
+				"description": "Uploads a new sticker to the guild. Requires the CREATE_EXPRESSIONS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11298,7 +11298,7 @@
 					}
 				},
 				"summary": "List guild stickers",
-				"description": "List guild stickers. Returns all custom stickers for the guild including metadata about creators, descriptions, and tags.",
+				"description": "Lists the custom stickers of the guild.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11360,7 +11360,7 @@
 					}
 				},
 				"summary": "Bulk create guild stickers",
-				"description": "Bulk create guild stickers. Requires manage_emojis permission. Creates multiple stickers in a single request for efficiency.",
+				"description": "Creates several stickers in one request. Requires the CREATE_EXPRESSIONS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11426,7 +11426,7 @@
 					}
 				},
 				"summary": "Clone guild sticker",
-				"description": "Clone an existing sticker into this guild by referencing its id. Copies the source image server-side, so the client does not need to re-upload it. Requires manage_emojis permission in the target guild, and the source guild must permit cloning.",
+				"description": "Copies an existing sticker into this guild. Requires the CREATE_EXPRESSIONS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11492,7 +11492,7 @@
 					}
 				},
 				"summary": "Update guild sticker",
-				"description": "Update guild sticker. Requires manage_emojis permission. Updates sticker name, description, or tags.",
+				"description": "Updates the name, description or tags of a sticker. Requires the MANAGE_EXPRESSIONS permission for stickers made by others.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11560,7 +11560,7 @@
 					}
 				},
 				"summary": "Delete guild sticker",
-				"description": "Delete guild sticker. Requires manage_emojis permission. Removes a sticker from the guild; optionally purges all references.",
+				"description": "Deletes a sticker from the guild. Requires the MANAGE_EXPRESSIONS permission for stickers made by others.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11640,7 +11640,7 @@
 					}
 				},
 				"summary": "List active guild threads",
-				"description": "Returns every active thread in the guild that the bot can view, newest first, with a thread member object for each thread the bot joined.",
+				"description": "Lists the active threads in the guild that the bot can view.",
 				"x-fluxer-experiment": "channel_threads",
 				"security": [{"botToken": []}],
 				"parameters": [
@@ -11703,7 +11703,7 @@
 					}
 				},
 				"summary": "Transfer guild ownership",
-				"description": "Transfer guild ownership. Only current owner can transfer. Requires sudo mode verification (MFA). Transfers all guild permissions to a new owner.",
+				"description": "Transfers guild ownership to another member. Requires guild ownership and sudo mode.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11773,7 +11773,7 @@
 					}
 				},
 				"summary": "Get guild vanity URL",
-				"description": "Returns the custom invite code for the guild if configured.",
+				"description": "Returns the custom invite code of a guild.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11833,7 +11833,7 @@
 					}
 				},
 				"summary": "Update guild vanity URL",
-				"description": "Requires manage_guild permission. Sets or removes a custom invite code.",
+				"description": "Sets or removes the custom invite code of a guild. Requires the MANAGE_GUILD permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11899,7 +11899,7 @@
 					}
 				},
 				"summary": "Get current user voice state",
-				"description": "Get the voice state of the current user in the guild. Returns 404 when the user is not in voice.",
+				"description": "Returns the current user's voice state in a guild.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11956,7 +11956,7 @@
 					}
 				},
 				"summary": "Update current user voice state",
-				"description": "Raise or lower a hand, accept or decline an invite to speak, or move yourself between the audience and the speakers of a stage you are in. With MUTE_MEMBERS or MODERATE_STAGE, suppress=false puts you on the stage. Without either, suppress=false accepts an open invite. A request_to_speak_timestamp needs REQUEST_TO_SPEAK.",
+				"description": "Updates the current user's stage state, such as raising a hand or becoming a speaker.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -12022,7 +12022,7 @@
 					}
 				},
 				"summary": "Get user voice state",
-				"description": "Get the voice state of a member of the guild. Returns 404 when the member is not in voice, or is in a channel where you lack VIEW_CHANNEL or CONNECT.",
+				"description": "Returns a member's voice state in a guild.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -12086,7 +12086,7 @@
 					}
 				},
 				"summary": "Update user voice state",
-				"description": "Invite a member of the audience to speak, make a bot a speaker, or move a speaker to the audience. An invite works with or without a raised hand, and the member becomes a speaker only after they accept it. suppress=true on a raised hand dismisses the request. Needs MUTE_MEMBERS or MODERATE_STAGE on the stage.",
+				"description": "Invites a member to speak on a stage or moves a speaker to the audience.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -12159,7 +12159,7 @@
 					}
 				},
 				"summary": "List guild webhooks",
-				"description": "Returns a list of all webhooks configured in the specified guild. Requires the user to have appropriate permissions to view webhooks in the guild.",
+				"description": "Lists the webhooks in a guild. Requires the MANAGE_WEBHOOKS permission.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -12217,7 +12217,7 @@
 					}
 				},
 				"summary": "Download data harvest archive",
-				"description": "Streams a completed data harvest archive. Authorised by a signed, expiring token rather than a session, so the link works from the harvest completion email. Only active when presigned harvest downloads are disabled.",
+				"description": "Downloads a completed data export with a signed link.",
 				"parameters": [
 					{
 						"name": "harvest_id",
@@ -12277,7 +12277,7 @@
 					}
 				},
 				"summary": "List community badges",
-				"description": "Lists the custom badges that communities on this instance can show, in display order. Send ids to look up the badges listed in badge_ids of a community, or page through every badge with after and limit. Send the custom_badges_version from discovery as version. While that is still the current version, the response can be cached for a day.",
+				"description": "Lists the custom badges that guilds on this instance can show.",
 				"parameters": [
 					{
 						"name": "ids",
@@ -12365,7 +12365,7 @@
 					}
 				},
 				"summary": "Choose the sign-in method for a new instance",
-				"description": "Sets how people sign in on a new self-hosted instance, and for email sign-in whether usernames are unique with no tag. Username sign-in always uses unique usernames. It works only before setup is finished and before the first account exists. After that it fails with ACCOUNT_IDENTITY_LOCKED. While the instance requires a setup token, the request must send it as setup_token.",
+				"description": "Sets how people sign in on a new self-hosted instance.",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -12412,7 +12412,7 @@
 					}
 				},
 				"summary": "Check the setup token of a new instance",
-				"description": "Checks a setup token before the setup wizard asks for anything else. It returns 204 when the token is correct, and also when the instance no longer needs one. A missing or wrong token fails with the same field codes as registration and counts toward the same allowance of wrong tokens. The check never uses up the token.",
+				"description": "Checks the setup token of a new instance.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/InstanceSetupTokenCheckRequest"}}}
@@ -12460,7 +12460,7 @@
 					}
 				},
 				"summary": "Get invite information",
-				"description": "Fetches detailed information about an invite using its code, including the guild or channel it belongs to and metadata such as expiration and usage limits. This endpoint does not require authentication and does not consume the invite.",
+				"description": "Returns the details of an invite without using it.",
 				"parameters": [
 					{
 						"name": "invite_code",
@@ -12519,7 +12519,7 @@
 					}
 				},
 				"summary": "Accept invite",
-				"description": "Accepts an invite using its code, adding the authenticated user to the corresponding guild or other entity. The invite usage count is incremented, and if it reaches its maximum usage limit or expiration, the invite is automatically revoked. Returns the accepted invite details.",
+				"description": "Accepts an invite and joins the guild or channel it points to.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -12576,7 +12576,7 @@
 					}
 				},
 				"summary": "Delete invite",
-				"description": "Permanently deletes an invite by its code, preventing any further usage. The authenticated user must have permission to manage invites for the guild or channel associated with the invite. This action can be logged in the audit log if an X-Audit-Log-Reason header is provided.",
+				"description": "Deletes an invite.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -12638,7 +12638,7 @@
 					}
 				},
 				"summary": "Visit the guild of an invite",
-				"description": "Opens the guild behind an invite without joining it. The visitor can read the channels that @everyone can see, but cannot post, react or see the member list, and other members see no change. Answers with member set to true and no visit when the user is already a member. Visiting does not use up a limited invite. Joining later from the visit uses one.",
+				"description": "Opens the guild of an invite without joining it.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -12692,7 +12692,7 @@
 					}
 				},
 				"summary": "Get client geolocation",
-				"description": "Resolves the approximate location of the requesting client from its IP address, together with the locations where mature content has to be unlocked or is unavailable."
+				"description": "Returns the approximate location of the client from its IP address."
 			}
 		},
 		"/klipy/featured": {
@@ -12744,7 +12744,7 @@
 					}
 				},
 				"summary": "Get featured GIFs (deprecated alias)",
-				"description": "Use /gifs/* instead - these vendor-specific paths are deprecated and will be removed. Routes to the active provider; identical behaviour to /gifs/featured.",
+				"description": "Deprecated alias of /gifs/featured.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -12803,7 +12803,7 @@
 					}
 				},
 				"summary": "Register a GIF share (deprecated alias)",
-				"description": "Use /gifs/* instead - these vendor-specific paths are deprecated and will be removed. Routes to the active provider; identical behaviour to /gifs/register-share.",
+				"description": "Deprecated alias of /gifs/register-share.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -12860,7 +12860,7 @@
 					}
 				},
 				"summary": "Search GIFs (deprecated alias)",
-				"description": "Use /gifs/* instead - these vendor-specific paths are deprecated and will be removed. Routes to the active provider; identical behaviour to /gifs/search.",
+				"description": "Deprecated alias of /gifs/search.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -12929,7 +12929,7 @@
 					}
 				},
 				"summary": "Get GIF search suggestions (deprecated alias)",
-				"description": "Use /gifs/* instead - these vendor-specific paths are deprecated and will be removed. Routes to the active provider; identical behaviour to /gifs/suggest.",
+				"description": "Deprecated alias of /gifs/suggest.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -12998,7 +12998,7 @@
 					}
 				},
 				"summary": "Get trending GIFs (deprecated alias)",
-				"description": "Use /gifs/* instead - these vendor-specific paths are deprecated and will be removed. Routes to the active provider; identical behaviour to /gifs/trending.",
+				"description": "Deprecated alias of /gifs/trending.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -13060,7 +13060,7 @@
 					}
 				},
 				"summary": "Get current OAuth2 user",
-				"description": "Retrieves current authorization details for a valid OAuth2 bearer token. Includes OAuth2 metadata and user details when identify is present.",
+				"description": "Returns the authorization details of the current OAuth2 bearer token.",
 				"security": [{"oauth2Token": []}]
 			}
 		},
@@ -13115,7 +13115,7 @@
 					}
 				},
 				"summary": "List user OAuth2 authorizations",
-				"description": "Lists all third-party applications the user has authorized. Shows granted scopes and authorization metadata. Allows user to review and manage delegated access.",
+				"description": "Lists the applications the current user has authorized.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -13165,7 +13165,7 @@
 					}
 				},
 				"summary": "Bulk revoke OAuth2 authorizations",
-				"description": "Revokes user authorizations for multiple third-party applications. Immediately invalidates all tokens issued to those applications.",
+				"description": "Revokes the access of several applications to the current user's account.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -13221,7 +13221,7 @@
 					}
 				},
 				"summary": "Revoke OAuth2 authorization",
-				"description": "Revokes user authorization for a third-party application. Immediately invalidates all tokens issued to that application. User regains control of delegated access.",
+				"description": "Revokes an application's access to the current user's account.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -13283,7 +13283,7 @@
 					}
 				},
 				"summary": "Create OAuth2 application",
-				"description": "Creates a new bot-backed OAuth2 application (client). Requires a solved captcha challenge (X-Captcha-Token). Returns client credentials including ID and secret. Application can be used for authorization flows and API access.",
+				"description": "Creates a new OAuth2 application with a bot user.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -13340,7 +13340,7 @@
 					}
 				},
 				"summary": "Get current applications endpoint",
-				"description": "For user tokens, lists all OAuth2 applications owned by the authenticated user. For bot tokens, returns the bot application object.",
+				"description": "Returns the applications of the current user, or the bot application for bot tokens.",
 				"security": [{"botToken": []}, {"sessionToken": []}]
 			}
 		},
@@ -13393,7 +13393,7 @@
 					}
 				},
 				"summary": "Get application",
-				"description": "Retrieves details of a specific OAuth2 application owned by the user. Returns full application configuration and credentials.",
+				"description": "Returns an OAuth2 application owned by the current user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -13453,7 +13453,7 @@
 					}
 				},
 				"summary": "Update application",
-				"description": "Modifies OAuth2 application configuration such as name, description, and redirect URIs. Does not rotate credentials.",
+				"description": "Updates the settings of an OAuth2 application.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -13514,7 +13514,7 @@
 					}
 				},
 				"summary": "Delete application",
-				"description": "Permanently deletes an OAuth2 application. Requires sudo mode authentication. Invalidates all issued tokens and revokes all user authorizations.",
+				"description": "Permanently deletes an OAuth2 application. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -13580,7 +13580,7 @@
 					}
 				},
 				"summary": "Update bot profile",
-				"description": "Modifies bot profile information such as name, avatar, and status. Changes apply to the bot account associated with this OAuth2 application.",
+				"description": "Updates the profile of the bot user for an application.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -13646,7 +13646,7 @@
 					}
 				},
 				"summary": "Reset bot token",
-				"description": "Rotates the bot token for an OAuth2 application. Requires sudo mode authentication. Invalidates all previously issued bot tokens. Used for security rotation and compromise mitigation.",
+				"description": "Generates a new bot token and invalidates the old one. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -13712,7 +13712,7 @@
 					}
 				},
 				"summary": "Reset client secret",
-				"description": "Rotates the client secret for an OAuth2 application. Requires sudo mode authentication. Essential security operation for protecting client credentials. Existing access tokens remain valid.",
+				"description": "Generates a new client secret for an OAuth2 application. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -13770,7 +13770,7 @@
 					}
 				},
 				"summary": "Get public application",
-				"description": "Retrieves public information about an OAuth2 application without authentication. Allows clients to discover application metadata before initiating authorization.",
+				"description": "Returns the public details of an OAuth2 application.",
 				"parameters": [
 					{
 						"name": "id",
@@ -13831,7 +13831,7 @@
 					}
 				},
 				"summary": "Grant OAuth2 consent",
-				"description": "User grants permission for an OAuth2 application to access authorized scopes. Used in authorization code flow to complete the authorization process after user review.",
+				"description": "Grants an OAuth2 application access to the requested scopes.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -13880,7 +13880,7 @@
 					}
 				},
 				"summary": "Introspect OAuth2 token",
-				"description": "Verifies token validity and retrieves metadata. Returns active status, scope, expiration, and user information. Client authentication via authorization header or client credentials.",
+				"description": "Returns whether a token is active along with its metadata. Requires client authentication.",
 				"requestBody": {
 					"required": true,
 					"content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/IntrospectRequestForm"}}}
@@ -13928,7 +13928,7 @@
 					}
 				},
 				"summary": "Exchange OAuth2 token",
-				"description": "Exchanges authorization code or other grant type for access tokens. Supports authorization code, refresh token, and client credentials flows. Client authentication via authorization header or client credentials.",
+				"description": "Exchanges an authorization code, refresh token or client credentials for an access token.",
 				"requestBody": {
 					"required": true,
 					"content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/TokenRequest"}}}
@@ -13973,7 +13973,7 @@
 					}
 				},
 				"summary": "Revoke OAuth2 token",
-				"description": "Revokes an access or refresh token, immediately invalidating it. Client authentication required via authorization header or client credentials. Returns 200 on success.",
+				"description": "Revokes an access or refresh token. Requires client authentication.",
 				"requestBody": {
 					"required": true,
 					"content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/RevokeRequestForm"}}}
@@ -14029,7 +14029,7 @@
 					}
 				},
 				"summary": "Get OAuth2 user information",
-				"description": "Retrieves authenticated user information using a valid access token. Requires identify scope and supports email scope for email fields.",
+				"description": "Returns the user behind an access token. Requires the identify scope.",
 				"security": [{"oauth2Token": ["identify"]}]
 			}
 		},
@@ -15289,7 +15289,7 @@
 					}
 				},
 				"summary": "Cancel pending subscription billing cycle change",
-				"description": "Cancels the authenticated user's pending premium billing cycle change without cancelling the active subscription.",
+				"description": "Cancels a pending billing cycle change.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -15339,7 +15339,7 @@
 					}
 				},
 				"summary": "Cancel subscription",
-				"description": "Cancels the authenticated user's premium subscription at the end of the current billing period.",
+				"description": "Cancels the premium subscription at the end of the billing period.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -15389,7 +15389,7 @@
 					}
 				},
 				"summary": "Change subscription billing cycle",
-				"description": "Switches the authenticated user between monthly and yearly billing for their active premium subscription.",
+				"description": "Switches the subscription between monthly and yearly billing.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -15448,7 +15448,7 @@
 					}
 				},
 				"summary": "Get current subscription price",
-				"description": "Returns the exact price the authenticated user is being billed for their active Stripe subscription, including whether they are on a grandfathered legacy rate.",
+				"description": "Returns the price the current user pays for their subscription.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -15501,7 +15501,7 @@
 					}
 				},
 				"summary": "Create customer portal",
-				"description": "Creates a session URL for the authenticated user to manage their Stripe subscription via the customer portal.",
+				"description": "Creates a Stripe customer portal session for managing the subscription.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -15554,7 +15554,7 @@
 					}
 				},
 				"summary": "End premium grace period now",
-				"description": "Ends the post-cancel grace period immediately, downgrading the user from premium and clearing premium_since. Idempotent and safe to call when not in grace; returns success in either case. Use this when the user explicitly opts out of the 3-day recovery window.",
+				"description": "Ends the grace period after cancellation and removes premium right away.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -15607,7 +15607,7 @@
 					}
 				},
 				"summary": "Set premium perks disabled",
-				"description": "Temporarily disables or restores premium perks for the authenticated user while preserving actual subscription and billing state.",
+				"description": "Turns premium perks off or back on without changing the subscription.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -15658,7 +15658,7 @@
 					}
 				},
 				"summary": "Get Stripe price IDs",
-				"description": "Retrieves Stripe price IDs for premium subscriptions based on geographic location.",
+				"description": "Returns the Stripe price IDs for premium based on location.",
 				"parameters": [
 					{
 						"name": "country_code",
@@ -15726,7 +15726,7 @@
 					}
 				},
 				"summary": "Reactivate subscription",
-				"description": "Reactivates a previously cancelled premium subscription for the authenticated user.",
+				"description": "Reactivates a cancelled premium subscription.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -15883,7 +15883,7 @@
 					}
 				},
 				"summary": "Get premium state",
-				"description": "Returns the authenticated user actual premium entitlement, effective perk state, and mirrored billing data. When Stripe is enabled, missing payment-method mirror data may be repaired lazily.",
+				"description": "Returns the premium entitlement, perk state and billing data of the current user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -16227,7 +16227,7 @@
 					}
 				},
 				"summary": "Switch subscription to the current list price",
-				"description": "Moves the authenticated user's grandfathered premium subscription down to the current list price for the same currency and billing cycle, effective at the end of the current billing period. The target price is resolved on the server and the switch is refused unless it lowers the amount charged.",
+				"description": "Moves a grandfathered subscription to the current list price from the next billing period.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -16444,7 +16444,7 @@
 					}
 				},
 				"summary": "Acknowledge read states",
-				"description": "Applies one or more read-state acknowledgements and returns the authoritative read states after the write.",
+				"description": "Acknowledges read states and returns the updated read states.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -16498,7 +16498,7 @@
 					}
 				},
 				"summary": "Mark channels as read",
-				"description": "Marks multiple channels as read for the authenticated user in bulk.",
+				"description": "Marks several channels as read.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -16547,7 +16547,7 @@
 					}
 				},
 				"summary": "Create DSA report",
-				"description": "Creates a DSA complaint report with verified email for Digital Services Act compliance. The reason comes from the answers given in the DSA report flow.",
+				"description": "Files a DSA report from a verified email address.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/DsaReportFlowRequest"}}}
@@ -16599,7 +16599,7 @@
 					}
 				},
 				"summary": "Send DSA report email",
-				"description": "Initiates DSA (Digital Services Act) report submission by sending verification email to reporter. Responds with 503 when the email could not be sent.",
+				"description": "Sends a verification email to start a DSA report.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/DsaReportEmailSendRequest"}}}
@@ -16647,7 +16647,7 @@
 					}
 				},
 				"summary": "Verify DSA report email",
-				"description": "Verifies the DSA report email and creates a report ticket for legal compliance.",
+				"description": "Verifies the email address for a DSA report and returns a ticket.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/DsaReportEmailVerifyRequest"}}}
@@ -16703,7 +16703,7 @@
 					}
 				},
 				"summary": "Submit community report flow",
-				"description": "Files a report about a community from the answers given in the in-app community report flow. The reporter must be a member, the community must be discoverable, or the request must include an invite code.",
+				"description": "Reports a guild using the answers from the report flow.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -16760,7 +16760,7 @@
 					}
 				},
 				"summary": "Submit message report flow",
-				"description": "Files a report about a message from the answers given in the in-app message report flow. The reporter must be able to access the channel and target message.",
+				"description": "Reports a message using the answers from the report flow.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -16819,7 +16819,7 @@
 					}
 				},
 				"summary": "Submit user report flow",
-				"description": "Files a report about a user profile from the answers given in the in-app user profile report flow.",
+				"description": "Reports a user using the answers from the report flow.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -16868,7 +16868,7 @@
 					}
 				},
 				"summary": "Get report flow",
-				"description": "Returns every screen of the report flow for a target type, rendered in the requested locale. Message, user and community flows are available in the app and on the DSA form.",
+				"description": "Returns the screens of the report flow for a target type.",
 				"parameters": [
 					{
 						"name": "target_type",
@@ -16946,7 +16946,7 @@
 					}
 				},
 				"summary": "Search messages",
-				"description": "Searches for messages across guilds and channels accessible to the authenticated user. Bots must supply a context guild or channel and may only use the current scope.",
+				"description": "Searches messages across the guilds and channels the user can access.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -17003,7 +17003,7 @@
 					}
 				},
 				"summary": "Download an admin archive or report file",
-				"description": "Streams an admin archive or a file kept as report evidence. Authorised by a signed, expiring token that the admin API hands out in place of a storage link. Only active when presigned harvest downloads are disabled.",
+				"description": "Downloads an admin archive or report file using a signed token.",
 				"parameters": [
 					{
 						"name": "filename",
@@ -17071,7 +17071,7 @@
 					}
 				},
 				"summary": "Start a stage",
-				"description": "Start a stage in a stage channel. Needs MODERATE_STAGE, or MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS together, on the channel. send_start_notification also needs MENTION_EVERYONE. Fires STAGE_INSTANCE_CREATE and supports X-Audit-Log-Reason.",
+				"description": "Starts a stage in a stage channel. Requires stage moderator permissions.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -17128,7 +17128,7 @@
 					}
 				},
 				"summary": "Get a stage",
-				"description": "Get the stage instance of a stage channel while the stage is live. Needs VIEW_CHANNEL.",
+				"description": "Returns the live stage in a stage channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -17188,7 +17188,7 @@
 					}
 				},
 				"summary": "Update a stage",
-				"description": "Change the topic of a live stage. Needs MODERATE_STAGE, or MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS together, on the channel. Fires STAGE_INSTANCE_UPDATE and supports X-Audit-Log-Reason.",
+				"description": "Updates the topic of a live stage. Requires stage moderator permissions.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -17249,7 +17249,7 @@
 					}
 				},
 				"summary": "End a stage",
-				"description": "End a live stage. Speakers move to the audience and nobody is disconnected. With disconnect_all=true everyone in the stage is disconnected. Needs MODERATE_STAGE, or MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS together, on the channel. Fires STAGE_INSTANCE_DELETE and supports X-Audit-Log-Reason.",
+				"description": "Ends a live stage. Requires stage moderator permissions.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -17322,7 +17322,7 @@
 					}
 				},
 				"summary": "Get sticker metadata",
-				"description": "Lookup minimal metadata for a custom sticker by id, including whether the source guild allows the in-app one-click clone shortcut. Does not require membership in the source guild.",
+				"description": "Returns basic metadata for a custom sticker.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -17386,7 +17386,7 @@
 					}
 				},
 				"summary": "Get sticker source guild",
-				"description": "Lookup the public presentation of the guild a custom sticker belongs to. Returned when the guild is discoverable or the caller is a member of it. Returns an unknown guild error when the guild is private and the caller is not a member, or when the guild is unavailable.",
+				"description": "Returns the public details of the guild a sticker belongs to.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -17448,7 +17448,7 @@
 					}
 				},
 				"summary": "Get stream preview image",
-				"description": "Retrieves the current preview thumbnail for a stream. Returns the image with no-store cache headers to ensure freshness.",
+				"description": "Returns the current preview image of a stream.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -17505,7 +17505,7 @@
 					}
 				},
 				"summary": "Upload stream preview image",
-				"description": "Uploads a custom thumbnail image for the stream. The image is scanned for content policy violations and stored securely.",
+				"description": "Uploads a preview image for a stream.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -17566,7 +17566,7 @@
 					}
 				},
 				"summary": "Delete stream preview image",
-				"description": "Removes the thumbnail preview for a stream. Used when the owner opts into \"hide preview\" so viewers no longer see a stale thumbnail.",
+				"description": "Removes the preview image of a stream.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -17630,7 +17630,7 @@
 					}
 				},
 				"summary": "Create stream preview upload URL",
-				"description": "Creates a reusable PUT upload URL for updating the current thumbnail image for the stream.",
+				"description": "Creates an upload URL for the preview image of a stream.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -17693,7 +17693,7 @@
 					}
 				},
 				"summary": "Update stream region",
-				"description": "Changes the media server region for an active stream. Used to optimise bandwidth and latency for streaming.",
+				"description": "Changes the media server region of an active stream.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -17759,7 +17759,7 @@
 					}
 				},
 				"summary": "Create gift checkout session",
-				"description": "Creates a checkout session for purchasing premium gifts to send to other users.",
+				"description": "Starts a checkout session for buying premium gifts.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -17816,7 +17816,7 @@
 					}
 				},
 				"summary": "Create checkout session",
-				"description": "Initiates a Stripe checkout session for user subscription purchases.",
+				"description": "Starts a Stripe checkout session for a premium subscription.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -17865,7 +17865,7 @@
 					}
 				},
 				"summary": "Process Stripe webhook",
-				"description": "Handles incoming Stripe webhook events for payment processing and subscription management."
+				"description": "Handles incoming Stripe webhook events."
 			}
 		},
 		"/tenor/featured": {
@@ -17917,7 +17917,7 @@
 					}
 				},
 				"summary": "Get featured GIFs (deprecated alias)",
-				"description": "Use /gifs/* instead - these vendor-specific paths are deprecated and will be removed. Routes to the active provider; identical behaviour to /gifs/featured.",
+				"description": "Deprecated alias of /gifs/featured.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -17976,7 +17976,7 @@
 					}
 				},
 				"summary": "Register a GIF share (deprecated alias)",
-				"description": "Use /gifs/* instead - these vendor-specific paths are deprecated and will be removed. Routes to the active provider; identical behaviour to /gifs/register-share.",
+				"description": "Deprecated alias of /gifs/register-share.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -18033,7 +18033,7 @@
 					}
 				},
 				"summary": "Search GIFs (deprecated alias)",
-				"description": "Use /gifs/* instead - these vendor-specific paths are deprecated and will be removed. Routes to the active provider; identical behaviour to /gifs/search.",
+				"description": "Deprecated alias of /gifs/search.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -18102,7 +18102,7 @@
 					}
 				},
 				"summary": "Get GIF search suggestions (deprecated alias)",
-				"description": "Use /gifs/* instead - these vendor-specific paths are deprecated and will be removed. Routes to the active provider; identical behaviour to /gifs/suggest.",
+				"description": "Deprecated alias of /gifs/suggest.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -18171,7 +18171,7 @@
 					}
 				},
 				"summary": "Get trending GIFs (deprecated alias)",
-				"description": "Use /gifs/* instead - these vendor-specific paths are deprecated and will be removed. Routes to the active provider; identical behaviour to /gifs/trending.",
+				"description": "Deprecated alias of /gifs/trending.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -18233,7 +18233,7 @@
 					}
 				},
 				"summary": "Debug URL unfurl",
-				"description": "Resolves a single URL through the unfurler without reading from the unfurl cache.",
+				"description": "Unfurls a URL without using the unfurl cache.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -18290,7 +18290,7 @@
 					}
 				},
 				"summary": "Get current user profile",
-				"description": "Retrieves the current authenticated user's profile information, including account details and settings. OAuth2 bearer tokens require identify scope, and email is returned only when the email scope is also present. Bearer tokens receive a reduced response with only identity and profile fields. Session and bot tokens return the full user object with all private fields.",
+				"description": "Returns the profile and account details of the current user.",
 				"security": [{"botToken": []}, {"oauth2Token": ["identify"]}, {"sessionToken": []}]
 			},
 			"patch": {
@@ -18341,7 +18341,7 @@
 					}
 				},
 				"summary": "Update current user profile",
-				"description": "Updates the authenticated user's profile information such as username, avatar, and bio. Requires sudo mode verification for security-sensitive changes. Only default users can modify their own profile. A password change invalidates all existing sessions and returns the replacement session token.",
+				"description": "Updates the current user's profile and account details.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -18400,7 +18400,7 @@
 					}
 				},
 				"summary": "Remove the stored age range",
-				"description": "Removes the stored age range with the time it was received. After that, media in 18+ channels is blurred by default again in regions where that applies. The date of birth and settings do not change. When no age range is stored, the request still succeeds. Returns the updated user.",
+				"description": "Removes the stored age range from the current user and returns the updated user.",
 				"security": [{"sessionToken": []}]
 			},
 			"post": {
@@ -18692,7 +18692,7 @@
 					}
 				},
 				"summary": "List user applications",
-				"description": "Lists all OAuth2 applications owned by the authenticated user. Includes application credentials, metadata, and configuration.",
+				"description": "Lists the OAuth2 applications owned by the current user.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -18745,7 +18745,7 @@
 					}
 				},
 				"summary": "Create an attachment token",
-				"description": "Creates a token for the one attachment in the given link, for places that cannot send a header, such as a video player, a download or a link opened in the browser. The token works for five minutes, only for that file and only while the session that asked for it stays signed in and can still read the message. Only active when the instance serves attachments through the API.",
+				"description": "Creates a short-lived token for opening one attachment without a header.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -18799,7 +18799,7 @@
 					}
 				},
 				"summary": "Forget authorized IPs for current user",
-				"description": "Clears all authorized IP addresses for the current user. After calling this endpoint, the user will be required to re-authorize any new IP addresses they log in from. Requires sudo mode verification.",
+				"description": "Clears all authorized IP addresses of the current user. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -18984,7 +18984,7 @@
 					}
 				},
 				"summary": "List private channels",
-				"description": "Retrieves all private channels (direct messages) accessible to the current user. Returns list of channel objects with metadata including recipient information.",
+				"description": "Lists the direct message channels of the current user.",
 				"security": [{"botToken": []}, {"sessionToken": []}]
 			},
 			"post": {
@@ -19035,7 +19035,7 @@
 					}
 				},
 				"summary": "Create private channel",
-				"description": "Creates a new private channel (direct message) between the current user and one or more recipients. Group DM creation requires a solved captcha challenge (X-Captcha-Token). Returns the newly created channel object.",
+				"description": "Opens a direct message or group direct message channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -19092,7 +19092,7 @@
 					}
 				},
 				"summary": "Preload messages for channels (alternative)",
-				"description": "Alternative endpoint to preload and cache messages for multiple channels to improve performance when opening those channels. Returns preloaded message data for the specified channels.",
+				"description": "Returns recent messages for several channels at once through the alternative path.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -19146,7 +19146,7 @@
 					}
 				},
 				"summary": "Pin direct message channel",
-				"description": "Pins a private message channel for the current user. Pinned channels appear at the top of the channel list for easy access.",
+				"description": "Pins a direct message channel for the current user.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -19203,7 +19203,7 @@
 					}
 				},
 				"summary": "Unpin direct message channel",
-				"description": "Unpins a private message channel for the current user. The channel will return to its normal position in the channel list based on activity.",
+				"description": "Unpins a direct message channel for the current user.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -19265,7 +19265,7 @@
 					}
 				},
 				"summary": "Claim an account created without credentials",
-				"description": "Claims an account created without credentials. On email instances it adds an email address, and optionally a password. When the instance sends email, the address is stored at once and waits for confirmation with the emailed code, and next_step is confirm_email. When it does not, the account needs a password or an existing passkey, and next_step is none. An address stored on another account, confirmed or not, answers EMAIL_ALREADY_IN_USE. On username instances it sets a password, and next_step is none.",
+				"description": "Adds an email address or password to an account created without credentials.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -19322,7 +19322,7 @@
 					}
 				},
 				"summary": "List user connections",
-				"description": "Retrieves all external service connections for the authenticated user.",
+				"description": "Lists the external service connections of the current user.",
 				"security": [{"oauth2Token": ["connections"]}, {"sessionToken": []}]
 			},
 			"post": {
@@ -19373,7 +19373,7 @@
 					}
 				},
 				"summary": "Initiate connection",
-				"description": "Initiates a new external service connection and returns verification instructions. No database record is created until verification succeeds.",
+				"description": "Starts a new external service connection and returns verification steps.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -19430,7 +19430,7 @@
 					}
 				},
 				"summary": "Start Bluesky OAuth flow",
-				"description": "Initiates the Bluesky OAuth2 authorisation flow and returns a URL to redirect the user to.",
+				"description": "Starts the Bluesky OAuth flow and returns the authorization URL.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -19489,7 +19489,7 @@
 					}
 				},
 				"summary": "Start a provider connection",
-				"description": "Starts connecting an account at one of the OAuth or OpenID Connect providers listed in the instance discovery document under services.connection_providers. Open authorize_url in a browser. The provider sends the browser back to the API, which adds the connection and redirects to the web app.",
+				"description": "Starts connecting an account from an OAuth or OpenID Connect provider.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -19548,7 +19548,7 @@
 					}
 				},
 				"summary": "Reorder connections",
-				"description": "Updates the display order of multiple connections in a single operation.",
+				"description": "Sets the display order of connections for the current user.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -19605,7 +19605,7 @@
 					}
 				},
 				"summary": "Verify and create connection",
-				"description": "Verifies the external service connection using the initiation token and creates the connection record on success.",
+				"description": "Verifies a pending connection and creates it.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -19659,7 +19659,7 @@
 					}
 				},
 				"summary": "Update connection",
-				"description": "Updates visibility and sort order settings for an external service connection.",
+				"description": "Updates the visibility and sort order of a connection.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -19727,7 +19727,7 @@
 					}
 				},
 				"summary": "Delete connection",
-				"description": "Removes an external service connection from the authenticated user's profile.",
+				"description": "Removes an external service connection from the current user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -19796,7 +19796,7 @@
 					}
 				},
 				"summary": "Set date of birth",
-				"description": "Sets the date of birth once, for accounts that do not have one yet. It cannot be changed afterwards. The minimum age depends on the country the request comes from. Below it, the account is closed and deleted after 72 hours. Returns the updated account and the community to open next, when an invite was used at sign-up.",
+				"description": "Sets the current user's date of birth once.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -19853,7 +19853,7 @@
 					}
 				},
 				"summary": "Skip the date of birth",
-				"description": "Skips the date of birth step when the instance asks for a date of birth but lets people skip it. The account is not asked again and is treated as an adult until it sets a date of birth. Returns 403 DATE_OF_BIRTH_REQUIRED when the instance requires a date of birth, and 409 DATE_OF_BIRTH_ALREADY_SET when the account has one. Returns the updated account and the community to open next, when an invite was used at sign-up.",
+				"description": "Skips the date of birth step when the instance allows it.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -19906,7 +19906,7 @@
 					}
 				},
 				"summary": "Delete current user account",
-				"description": "Schedules the deletion of the current user's account and personal data after the instance's grace period, or right away when immediate is true. Signing in before the deletion runs cancels it. Messages the account sent are anonymized unless delete_messages is true, in which case they are deleted with the account. Requires sudo mode verification. The response has the time the deletion runs.",
+				"description": "Schedules the current user's account for deletion. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -19960,7 +19960,7 @@
 					}
 				},
 				"summary": "Disable current user account",
-				"description": "Temporarily disables the current user's account. Requires sudo mode verification. The account can be re-enabled by logging in again. User data is preserved but the account will be inaccessible during the disabled period.",
+				"description": "Disables the current user's account until the next sign-in. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -20017,7 +20017,7 @@
 					}
 				},
 				"summary": "Apply a verified email change",
-				"description": "Applies a previously verified email_token to the current user's account. Requires sudo mode verification (password for users without MFA, MFA proof for users with MFA). Returns the updated private user object. This is a dedicated alternative to PATCH /users/@me that cannot accidentally drag in unrelated profile edits.",
+				"description": "Applies a verified email change to the current user. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20074,7 +20074,7 @@
 					}
 				},
 				"summary": "Request replacement email for bounced address",
-				"description": "Starts a dedicated bounced-email recovery flow. Sends a verification code to the replacement email without requiring verification of the old bounced email address.",
+				"description": "Sends a verification code to a replacement for a bounced email address.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20130,7 +20130,7 @@
 					}
 				},
 				"summary": "Resend replacement email code",
-				"description": "Resends the verification code for the bounced-email recovery flow to the replacement email address.",
+				"description": "Resends the verification code to the replacement email address.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20187,7 +20187,7 @@
 					}
 				},
 				"summary": "Verify replacement email for bounced address",
-				"description": "Completes bounced-email recovery by verifying the replacement email code, and updating the account email.",
+				"description": "Verifies the replacement email address and updates the account email.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20246,7 +20246,7 @@
 					}
 				},
 				"summary": "Request new email address",
-				"description": "Requests to change email to a new address. Requires proof of original email verification. Sends confirmation code to new email address for verification.",
+				"description": "Sends a confirmation code to the new email address.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20300,7 +20300,7 @@
 					}
 				},
 				"summary": "Resend new email confirmation",
-				"description": "Resends a confirmation code to the new email address during the email change process. Use this if the new email confirmation was not received. Requires valid email change ticket.",
+				"description": "Resends the confirmation code to the new email address.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20354,7 +20354,7 @@
 					}
 				},
 				"summary": "Resend original email confirmation",
-				"description": "Resends a confirmation code to the user's original email address during the email change process. Use this if the original confirmation email was not received. Requires valid email change ticket.",
+				"description": "Resends the confirmation code to the current email address.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20411,7 +20411,7 @@
 					}
 				},
 				"summary": "Start email change",
-				"description": "Initiates an email change process. Generates a ticket for verifying the original email address before requesting a new email. Returns ticket for use in subsequent email change steps.",
+				"description": "Starts an email change and returns a ticket for the next steps.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -20468,7 +20468,7 @@
 					}
 				},
 				"summary": "Verify new email address",
-				"description": "Completes the email change process by verifying the new email address with a confirmation code. Returns an email token that confirms the email change. After this step, the user may need to re-authenticate.",
+				"description": "Verifies the new email address and returns an email token.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20527,7 +20527,7 @@
 					}
 				},
 				"summary": "Verify original email address",
-				"description": "Verifies ownership of the original email address by validating a confirmation code sent to that address. Must be completed before requesting a new email address. Returns proof token for use in new email request.",
+				"description": "Verifies the current email address with the code sent to it.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20584,7 +20584,7 @@
 					}
 				},
 				"summary": "Confirm the email address with a code",
-				"description": "Confirms the email address with the emailed code.",
+				"description": "Confirms the email address on the account with the emailed code.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20641,7 +20641,7 @@
 					}
 				},
 				"summary": "Send an email confirmation code",
-				"description": "Emails a 6-digit code to confirm the email address on the account.",
+				"description": "Emails a code to confirm the email address on the account.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -20691,7 +20691,7 @@
 					}
 				},
 				"summary": "Set the active entrance sound for a scope",
-				"description": "Assigns one of the user's library sounds to a scope (global, guilds, dms, or guild:<id>). Pass sound_id null to clear.",
+				"description": "Sets or clears the entrance sound for one scope.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20748,7 +20748,7 @@
 					}
 				},
 				"summary": "List the user's entrance sound library",
-				"description": "Returns the saved entrance sounds owned by the user plus the per-scope active selections.",
+				"description": "Lists the saved entrance sounds of the current user and their selections.",
 				"security": [{"sessionToken": []}]
 			},
 			"post": {
@@ -20799,7 +20799,7 @@
 					}
 				},
 				"summary": "Upload an entrance sound",
-				"description": "Uploads a short audio clip to the user's entrance sound library. Validates format, duration, and size server-side.",
+				"description": "Uploads a short audio clip as an entrance sound.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -20856,7 +20856,7 @@
 					}
 				},
 				"summary": "Rename an entrance sound",
-				"description": "Updates the display label for a sound in the user's library. Audio bytes are unchanged.",
+				"description": "Renames an entrance sound.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{"name": "sound_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/SnowflakeType"}}
@@ -20911,7 +20911,7 @@
 					}
 				},
 				"summary": "Delete an entrance sound",
-				"description": "Removes the sound from the library and clears any per-scope selections that pointed at it.",
+				"description": "Deletes an entrance sound and clears any selections using it.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{"name": "sound_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/SnowflakeType"}}
@@ -20967,7 +20967,7 @@
 					}
 				},
 				"summary": "Resolve GIF URLs to proxy entries",
-				"description": "Resolves a batch of GIF URLs into entries containing signed media proxy URLs, suitable for storing as URL-only favorite GIFs.",
+				"description": "Resolves GIF URLs to media proxy entries for favorites.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -21024,7 +21024,7 @@
 					}
 				},
 				"summary": "List user gifts",
-				"description": "Lists all gift codes created by the authenticated user. Send gift_links in the X-Fluxer-Capabilities header to get each gift as it is. Without it, every unredeemed gift that has no working link gets a link that never expires and keeps its claim rules, and code holds the link code instead of the gift ID, so a client made before gift links shares a link that works.",
+				"description": "Lists the gift codes created by the current user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -21089,7 +21089,7 @@
 					}
 				},
 				"summary": "Create gift links in bulk",
-				"description": "Makes links for up to 99 of your gifts that are ready to send, with the same claim rules and link expiry for each. A bulk send can be for one user (recipient_user_id), for members of one community (guild_id) or for anyone with the link, and it can refuse people who already have premium. Pick the gifts by length (duration_type, duration_quantity and count, oldest first) or by ID (codes). Gifts that were sent, redeemed or are being changed at the same moment are left out, so the response can have fewer gifts than requested. Send an idempotency_key to make a retry return the same gifts.",
+				"description": "Creates links for up to 99 gifts at once.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -21146,7 +21146,7 @@
 					}
 				},
 				"summary": "Update gift claim rules",
-				"description": "Sets who can claim one of your unredeemed gifts. A gift can be for one user (recipient_user_id) or for members of one community you are in (guild_id), and non_premium_only refuses people who already have premium. Fields left out keep their value and null clears them. Setting a user clears the community and setting a community clears the user. The rules apply to anyone but you, and you can change them until the gift is redeemed.",
+				"description": "Sets who can claim an unredeemed gift of the current user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -21212,7 +21212,7 @@
 					}
 				},
 				"summary": "Create gift link",
-				"description": "Creates a new link for one of your unredeemed gifts and stops the previous one. After this the gift code itself works only for you, and other people claim the gift through share_code. expires_in sets when the link stops working, and the gift then waits in your inventory again.",
+				"description": "Creates a new link for an unredeemed gift and stops the previous one.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -21276,7 +21276,7 @@
 					}
 				},
 				"summary": "Stop gift link",
-				"description": "Stops the link of one of your unredeemed gifts. The gift waits in your inventory with no working link until you create a new one, and its claim rules stay as they are.",
+				"description": "Stops the link of an unredeemed gift.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -21338,7 +21338,7 @@
 					}
 				},
 				"summary": "List guild visits",
-				"description": "Lists the guilds the current user is visiting, most recently opened first. A visit ends on its own after 14 days without being opened, or when the invite that started it is deleted or expires.",
+				"description": "Lists the guilds the current user is visiting.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -21388,7 +21388,7 @@
 					}
 				},
 				"summary": "Stop visiting a guild",
-				"description": "Ends a visit. Every session of the user gets Guild Delete for the guild. Answers 204 even when there was no visit.",
+				"description": "Ends a visit to a guild.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -21450,7 +21450,7 @@
 					}
 				},
 				"summary": "Join a visited guild",
-				"description": "Turns a visit into membership, with the same checks as joining through the invite or discovery listing that started the visit. The sessions of the user switch the guild to membership in place.",
+				"description": "Turns a guild visit into membership.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -21512,7 +21512,7 @@
 					}
 				},
 				"summary": "List current user guilds",
-				"description": "Requires guilds OAuth scope if using bearer token. Returns all guilds the user is a member of.",
+				"description": "Lists the guilds the current user is a member of. Bearer tokens require the guilds scope.",
 				"security": [{"botToken": []}, {"oauth2Token": ["guilds"]}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -21605,7 +21605,7 @@
 					}
 				},
 				"summary": "Update DM notification settings",
-				"description": "Updates the user's notification settings for direct messages and group DMs. Controls how DM notifications are handled.",
+				"description": "Updates notification settings for direct messages and group DMs.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -21659,7 +21659,7 @@
 					}
 				},
 				"summary": "Leave guild",
-				"description": "Removes the current user from the specified guild membership. When `delete_messages` is true, the caller's authored messages in the guild are deleted in the background, and that path requires sudo mode verification.",
+				"description": "Removes the current user from a guild.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -21733,7 +21733,7 @@
 					}
 				},
 				"summary": "Bulk delete my messages in guild",
-				"description": "Deletes every message the caller has authored across all channels of the specified guild. Caller must be a member of the guild and pass sudo mode verification. Returns 202 Accepted and deletes the messages in the background.",
+				"description": "Deletes all of the current user's messages in a guild. Requires sudo mode.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -21799,7 +21799,7 @@
 					}
 				},
 				"summary": "Update guild settings for user",
-				"description": "Updates the user's settings for a specific guild, such as notification preferences and visibility settings. Guild-specific settings override default settings.",
+				"description": "Updates the current user's settings for a guild, such as notifications.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -21865,7 +21865,7 @@
 					}
 				},
 				"summary": "Request data harvest",
-				"description": "Requests a data harvest of all user data and content. Initiates an asynchronous process to compile and prepare all data for download in a portable format. Returns harvest ID and status.",
+				"description": "Requests an export of all of the current user's data.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -21918,7 +21918,7 @@
 					}
 				},
 				"summary": "Request filtered data harvest",
-				"description": "Requests a data harvest with the same optional scope and date-range filters offered by the bulk-delete endpoint. Settings, memberships, and other non-message data are always included; the filter only constrains which messages end up in the archive. Returns harvest ID and status.",
+				"description": "Requests an export of the current user's data with message filters.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -21977,7 +21977,7 @@
 					}
 				},
 				"summary": "Get latest data harvest",
-				"description": "Retrieves the status of the most recent data harvest request. Returns null if no harvest has been requested yet. Shows progress and estimated completion time.",
+				"description": "Returns the current user's most recent data export.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -22030,7 +22030,7 @@
 					}
 				},
 				"summary": "Get data harvest status",
-				"description": "Retrieves detailed status information for a specific data harvest. Shows progress, completion status, and other metadata about the harvest request.",
+				"description": "Returns the status of a data export.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -22092,7 +22092,7 @@
 					}
 				},
 				"summary": "Get data harvest download URL",
-				"description": "Retrieves the download URL for a completed data harvest. The URL is temporary and expires after a set time. Can only be accessed for completed harvests.",
+				"description": "Returns a temporary download URL for a completed data export.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -22154,7 +22154,7 @@
 					}
 				},
 				"summary": "List favorite memes",
-				"description": "Retrieves all memes saved as favorites by the authenticated user.",
+				"description": "Lists the favorite memes of the current user.",
 				"security": [{"sessionToken": []}]
 			},
 			"post": {
@@ -22205,7 +22205,7 @@
 					}
 				},
 				"summary": "Create meme from URL",
-				"description": "Saves a new meme to favorites from a provided URL.",
+				"description": "Saves a meme to favorites from a URL.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -22264,7 +22264,7 @@
 					}
 				},
 				"summary": "Get favorite meme",
-				"description": "Retrieves a specific favorite meme by ID.",
+				"description": "Returns a favorite meme by ID.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -22324,7 +22324,7 @@
 					}
 				},
 				"summary": "Update favorite meme",
-				"description": "Updates details of a favorite meme.",
+				"description": "Updates the details of a favorite meme.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -22385,7 +22385,7 @@
 					}
 				},
 				"summary": "Delete favorite meme",
-				"description": "Removes a favorite meme from the authenticated user's collection.",
+				"description": "Removes a meme from the favorites of the current user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -22447,7 +22447,7 @@
 					}
 				},
 				"summary": "List mentions for current user",
-				"description": "Retrieves messages where the current user was mentioned. Supports filtering by role mentions, everyone mentions, and specific guilds. Returns paginated list of messages.",
+				"description": "Lists recent messages that mention the current user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -22551,7 +22551,7 @@
 					}
 				},
 				"summary": "Mark mentions read",
-				"description": "Removes multiple messages from the current user's recent mention history. Does not delete the original messages.",
+				"description": "Removes several messages from the current user's mentions.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -22605,7 +22605,7 @@
 					}
 				},
 				"summary": "Delete mention",
-				"description": "Removes a mention from the current user's mention history. Does not delete the original message, only removes it from the user's personal mention list.",
+				"description": "Removes a message from the current user's mentions.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -22664,7 +22664,7 @@
 					}
 				},
 				"summary": "Delete my messages with optional filters",
-				"description": "Immediately deletes messages the caller has authored, subject to optional date-range and per-context filters (DMs, group DMs, guilds, with optional guild exclusions; or an inaccessible-only mode for contexts the caller is no longer a member of). Requires sudo mode verification. The deletion runs asynchronously. When it completes, the caller gets the totals in a system DM, or by email when the instance has direct messages turned off and sends email.",
+				"description": "Deletes the current user's messages, optionally filtered by date and context. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -22718,7 +22718,7 @@
 					}
 				},
 				"summary": "Request bulk message deletion",
-				"description": "Initiates bulk deletion of all messages sent by the current user. Requires sudo mode verification. The deletion process is asynchronous and may take time to complete. User data remains intact.",
+				"description": "Requests deletion of all messages sent by the current user. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -22773,7 +22773,7 @@
 					}
 				},
 				"summary": "Cancel bulk message deletion",
-				"description": "Cancels an in-progress bulk message deletion request. Can only be used if the deletion has not yet completed. Returns success status.",
+				"description": "Cancels a pending bulk message deletion.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -22826,7 +22826,7 @@
 					}
 				},
 				"summary": "Get backup codes for multi-factor authentication",
-				"description": "Generate and retrieve new backup codes for account recovery. Requires sudo mode verification. Old codes are invalidated.",
+				"description": "Generates new MFA backup codes and invalidates the old ones. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -22885,7 +22885,7 @@
 					}
 				},
 				"summary": "Start backup codes challenge",
-				"description": "Initiates the challenge required to view existing backup codes. Sends a verification code to the user's email address. Returns a ticket for use in the remaining challenge steps.",
+				"description": "Starts an email challenge for viewing the existing backup codes.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -22942,7 +22942,7 @@
 					}
 				},
 				"summary": "Regenerate backup codes with a verified challenge",
-				"description": "Replaces the account backup codes using the proof token from a verified backup codes challenge. Old codes are invalidated.",
+				"description": "Replaces the backup codes using a verified backup codes challenge.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -22998,7 +22998,7 @@
 					}
 				},
 				"summary": "Resend backup codes challenge code",
-				"description": "Resends the verification code for a backup codes challenge. Use if the original code was not received. Requires a valid backup codes challenge ticket.",
+				"description": "Resends the email code for a backup codes challenge.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -23059,7 +23059,7 @@
 					}
 				},
 				"summary": "Verify backup codes challenge code",
-				"description": "Verifies the email code sent during a backup codes challenge and returns the existing backup codes along with a proof token. The code is consumed on success and the proof token authorizes regeneration on the same ticket.",
+				"description": "Verifies a backup codes challenge code and returns the existing backup codes.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -23115,7 +23115,7 @@
 					}
 				},
 				"summary": "Disable TOTP multi-factor authentication",
-				"description": "Disable TOTP multi-factor authentication on the current account. Requires sudo mode verification for security.",
+				"description": "Disables TOTP two-factor authentication on the current account. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -23172,7 +23172,7 @@
 					}
 				},
 				"summary": "Enable TOTP multi-factor authentication",
-				"description": "Enable time-based one-time password (TOTP) MFA on the current account. Returns backup codes for account recovery. Requires sudo mode verification.",
+				"description": "Enables TOTP two-factor authentication and returns backup codes. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -23229,7 +23229,7 @@
 					}
 				},
 				"summary": "List WebAuthn credentials",
-				"description": "Retrieve all registered WebAuthn credentials (security keys, biometric devices) for the current user. Requires authentication.",
+				"description": "Lists the WebAuthn credentials registered to the current user.",
 				"security": [{"sessionToken": []}]
 			},
 			"post": {
@@ -23277,7 +23277,7 @@
 					}
 				},
 				"summary": "Register WebAuthn credential",
-				"description": "Complete registration of a new WebAuthn credential (security key or biometric device) using a challenge created after sudo mode verification.",
+				"description": "Registers a new WebAuthn credential on the current account.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -23334,7 +23334,7 @@
 					}
 				},
 				"summary": "Get WebAuthn registration options",
-				"description": "Generate challenge and options to register a new WebAuthn credential. Requires sudo mode verification.",
+				"description": "Returns the challenge for registering a new WebAuthn credential. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -23400,7 +23400,7 @@
 					}
 				},
 				"summary": "Update WebAuthn credential",
-				"description": "Update the name or settings of a registered WebAuthn credential. Requires sudo mode verification.",
+				"description": "Updates a registered WebAuthn credential. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -23461,7 +23461,7 @@
 					}
 				},
 				"summary": "Delete WebAuthn credential",
-				"description": "Remove a registered WebAuthn credential from the current account. Requires sudo mode verification for security.",
+				"description": "Removes a WebAuthn credential from the current account. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -23527,7 +23527,7 @@
 					}
 				},
 				"summary": "Get pending passkey update",
-				"description": "Return the passkey this session can update to the new domain after using it within the last five minutes, or null.",
+				"description": "Returns the passkey this session can move to the new domain, or null.",
 				"security": [{"sessionToken": []}]
 			},
 			"post": {
@@ -23575,7 +23575,7 @@
 					}
 				},
 				"summary": "Complete passkey update",
-				"description": "Register the replacement passkey under the name of the pending one. The old passkey stops appearing in lists and is removed together with its replacement.",
+				"description": "Registers the replacement passkey for a pending passkey update.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -23632,7 +23632,7 @@
 					}
 				},
 				"summary": "Get passkey update registration options",
-				"description": "Generate registration options for the passkey that replaces the pending one. Requires a pending passkey update for this session.",
+				"description": "Returns registration options for the passkey that replaces the pending one.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -23685,7 +23685,7 @@
 					}
 				},
 				"summary": "Set WebAuthn two-factor authentication",
-				"description": "Choose whether registered passkeys are required as a second factor when signing in with email and password. Enabling requires a passkey check in the same request (mfa_method webauthn with webauthn_response and webauthn_challenge from the sudo WebAuthn options) and mints backup codes when the account has none. Disabling requires sudo mode verification.",
+				"description": "Sets whether passkeys are required as a second factor for password sign-in.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -23742,7 +23742,7 @@
 					}
 				},
 				"summary": "Register mobile push device",
-				"description": "Registers a mobile push device for APNs, Firebase Cloud Messaging, or UnifiedPush. A Web Push registration sends the endpoint URL with encryption_key and auth_secret. A raw registration sends the platform push token with no keys.",
+				"description": "Registers a mobile device for push notifications.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -23797,7 +23797,7 @@
 					}
 				},
 				"summary": "List mobile push devices",
-				"description": "Lists mobile push device registrations for the current user.",
+				"description": "Lists the mobile push devices registered for the current user.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -23850,7 +23850,7 @@
 					}
 				},
 				"summary": "Unregister mobile push device",
-				"description": "Deletes a registered mobile push device using the platform token known by the client.",
+				"description": "Deletes a registered mobile push device by its platform token.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -23907,7 +23907,7 @@
 					}
 				},
 				"summary": "Delete mobile push device",
-				"description": "Deletes a registered mobile push device by device ID.",
+				"description": "Deletes a registered mobile push device by its ID.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -23969,7 +23969,7 @@
 					}
 				},
 				"summary": "List current user notes",
-				"description": "Retrieves all notes the current user has written about other users. Returns a record of user IDs to notes. These are private notes visible only to the authenticated user.",
+				"description": "Lists the private notes the current user has written about other users.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -24022,7 +24022,7 @@
 					}
 				},
 				"summary": "Get note on user",
-				"description": "Retrieves a specific note the current user has written about another user. Returns the note text and metadata. These are private notes visible only to the authenticated user.",
+				"description": "Returns the current user's private note on a user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -24079,7 +24079,7 @@
 					}
 				},
 				"summary": "Set note on user",
-				"description": "Creates or updates a private note on another user. The note is visible only to the authenticated user. Send null or empty string to delete an existing note.",
+				"description": "Sets or clears the current user's private note on a user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -24145,7 +24145,7 @@
 					}
 				},
 				"summary": "Start passkey bridge sudo verification",
-				"description": "Start a sudo verification ceremony for a passkey that belongs to the paired first-party origin. Only available on the official instance from the new origin.",
+				"description": "Starts a passkey bridge ceremony for sudo verification.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -24204,7 +24204,7 @@
 					}
 				},
 				"summary": "Redeem passkey bridge sudo verification",
-				"description": "Redeem a finished sudo passkey bridge ceremony once for a sudo mode token. Requires the nonce kept by the starting page and the completion code handed back when the ceremony finished.",
+				"description": "Redeems a finished passkey bridge ceremony for a sudo mode token.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -24274,7 +24274,7 @@
 					}
 				},
 				"summary": "Change password",
-				"description": "Changes the password on instances where people sign in with a username. Requires sudo mode verification. Ends every other session, deletes the recovery kit and returns a token for a new session that replaces the current one. Fails with USERNAME_SIGN_IN_ONLY on email instances.",
+				"description": "Changes the password on instances that use username sign-in. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -24331,7 +24331,7 @@
 					}
 				},
 				"summary": "Complete password change",
-				"description": "Completes the password change after email verification. Requires the verification proof and new password, and sudo mode verification with the second factor when the account has two-factor authentication. Invalidates all existing sessions and returns the replacement session token.",
+				"description": "Sets the new password after email verification and returns a new session token.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -24385,7 +24385,7 @@
 					}
 				},
 				"summary": "Resend password change verification code",
-				"description": "Resends the verification code for a password change. Use if the original code was not received. Requires a valid password change ticket.",
+				"description": "Resends the verification code for a password change.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -24442,7 +24442,7 @@
 					}
 				},
 				"summary": "Start password change",
-				"description": "Initiates a password change process. Sends a verification code to the user's email address. Returns a ticket for use in subsequent password change steps.",
+				"description": "Starts a password change and emails a verification code.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -24499,7 +24499,7 @@
 					}
 				},
 				"summary": "Verify password change code",
-				"description": "Verifies the email code sent during password change. Returns a proof token needed to complete the password change.",
+				"description": "Verifies the password change code and returns a proof token.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -24611,7 +24611,7 @@
 					}
 				},
 				"summary": "Preload messages for channels",
-				"description": "Preloads and caches messages for multiple channels to improve performance when opening those channels. Returns preloaded message data for the specified channels.",
+				"description": "Returns recent messages for several channels at once.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -24665,7 +24665,7 @@
 					}
 				},
 				"summary": "Reset current user premium state",
-				"description": "Staff-only endpoint that clears premium status and related premium metadata for the current user account.",
+				"description": "Clears premium status from the current user. Staff only.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -24718,7 +24718,7 @@
 					}
 				},
 				"summary": "Preview profile badges",
-				"description": "Returns the current user's profile badges as other people would see them with the given badge settings applied. Settings left out keep their saved values. Nothing is saved. Labels are localized for the current user.",
+				"description": "Previews the current user's profile badges with the given settings without saving them.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -24775,7 +24775,7 @@
 					}
 				},
 				"summary": "Rotate a push notification subscription",
-				"description": "Replaces an existing push subscription whose endpoint has been rotated by the browser (pushsubscriptionchange). Deletes the row keyed by the old endpoint and inserts a new one for the new endpoint.",
+				"description": "Replaces a Web Push subscription whose endpoint the browser has rotated.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -24832,7 +24832,7 @@
 					}
 				},
 				"summary": "Subscribe to push notifications",
-				"description": "Registers a new push notification subscription for the current user. Takes push endpoint and encryption keys from a Web Push API subscription. Returns subscription ID for future reference.",
+				"description": "Registers a Web Push subscription for the current user.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -24889,7 +24889,7 @@
 					}
 				},
 				"summary": "List push subscriptions",
-				"description": "Retrieves all push notification subscriptions for the current user, including subscription IDs and user agent information for each subscription.",
+				"description": "Lists the Web Push subscriptions of the current user.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -24942,7 +24942,7 @@
 					}
 				},
 				"summary": "Unsubscribe from push notifications",
-				"description": "Unregisters a push notification subscription for the current user. Push notifications will no longer be sent to this subscription endpoint.",
+				"description": "Removes a Web Push subscription from the current user.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -25004,7 +25004,7 @@
 					}
 				},
 				"summary": "Get recovery kit status",
-				"description": "Check whether the current account has a recovery kit and when it was created. Only available on instances where people sign in with a username. The recovery key itself is never returned here.",
+				"description": "Returns whether the current account has a recovery kit and when it was created.",
 				"security": [{"sessionToken": []}]
 			},
 			"post": {
@@ -25055,7 +25055,7 @@
 					}
 				},
 				"summary": "Create recovery kit",
-				"description": "Create a recovery kit for the current account and return its recovery key. The key is shown only once and any previous kit stops working. Only available on instances where people sign in with a username. Requires sudo mode verification.",
+				"description": "Creates a recovery kit and returns its recovery key. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -25112,7 +25112,7 @@
 					}
 				},
 				"summary": "List user relationships",
-				"description": "Retrieves all relationships for the current user, including friends, friend requests (incoming and outgoing), and blocked users. Returns list of relationship objects with type and metadata.",
+				"description": "Lists the friends, friend requests and blocked users of the current user.",
 				"security": [{"sessionToken": []}]
 			},
 			"post": {
@@ -25163,7 +25163,7 @@
 					}
 				},
 				"summary": "Send friend request by tag",
-				"description": "Sends a friend request to a user identified by username tag (username#discriminator). Returns the new relationship object. Can fail if user not found or request already sent.",
+				"description": "Sends a friend request to a user by username tag.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -25222,7 +25222,7 @@
 					}
 				},
 				"summary": "Bulk ignore friend requests",
-				"description": "Ignores (removes) multiple incoming friend requests at once. Optionally filters by sender account age to target requests from new accounts.",
+				"description": "Ignores several incoming friend requests at once.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -25279,7 +25279,7 @@
 					}
 				},
 				"summary": "Send friend request",
-				"description": "Sends a friend request to a user identified by user ID. Returns the new relationship object. Can fail if user not found or request already sent.",
+				"description": "Sends a friend request to a user by ID.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -25343,7 +25343,7 @@
 					}
 				},
 				"summary": "Accept or update friend request",
-				"description": "Accepts a pending incoming friend request from a user or updates the relationship type. Can also be used to change friend relationship to blocked status. Returns updated relationship object.",
+				"description": "Accepts a friend request or changes the type of a relationship.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -25404,7 +25404,7 @@
 					}
 				},
 				"summary": "Remove relationship",
-				"description": "Removes a relationship with another user by ID. Removes friends, cancels friend requests (incoming or outgoing), or unblocks a blocked user depending on current relationship type.",
+				"description": "Removes a friend, friend request or block.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -25464,7 +25464,7 @@
 					}
 				},
 				"summary": "Update relationship nickname",
-				"description": "Updates the nickname associated with a relationship (friend or blocked user). Nicknames are personal labels that override the user's display name in the current user's view. Returns updated relationship object.",
+				"description": "Updates the nickname set on a relationship.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -25532,7 +25532,7 @@
 					}
 				},
 				"summary": "List saved messages",
-				"description": "Retrieves all messages saved by the current user. Messages are saved privately for easy reference. Returns paginated list of saved messages with metadata.",
+				"description": "Lists the messages the current user has saved.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -25603,7 +25603,7 @@
 					}
 				},
 				"summary": "Save message",
-				"description": "Saves a message for the current user. Saved messages can be accessed later from the saved messages list. Messages are saved privately.",
+				"description": "Saves a message for the current user.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -25657,7 +25657,7 @@
 					}
 				},
 				"summary": "Unsave message",
-				"description": "Removes a message from the current user's saved messages. Does not delete the original message, only removes it from the user's saved collection.",
+				"description": "Removes a message from the current user's saved messages.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -25719,7 +25719,7 @@
 					}
 				},
 				"summary": "Get current user settings",
-				"description": "Retrieves the current user's settings and preferences, including notification settings, privacy options, and display preferences. Only accessible to the authenticated user.",
+				"description": "Returns the settings of the current user.",
 				"security": [{"sessionToken": []}]
 			},
 			"patch": {
@@ -25770,7 +25770,7 @@
 					}
 				},
 				"summary": "Update current user settings",
-				"description": "Updates the current user's settings and preferences. Allows modification of notification settings, privacy options, display preferences, and other user-configurable options. Returns updated settings.",
+				"description": "Updates the settings of the current user.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -25827,7 +25827,7 @@
 					}
 				},
 				"summary": "Update voice activity sharing default and apply to all friends",
-				"description": "Sets the default share_voice_activity flag for the current user and rewrites every existing friend relationship to the new value. Dispatches RELATIONSHIP_UPDATE to both parties of each friendship plus USER_UPDATE and USER_SETTINGS_UPDATE for the caller. Enforces a 24-hour cooldown tracked via the user's last_voice_activity_sharing_change_at field. Returns the updated user.",
+				"description": "Sets the default voice activity sharing and applies it to all friends.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -25883,7 +25883,7 @@
 					}
 				},
 				"summary": "Disconnect single sign-on",
-				"description": "Disconnects the instance's single sign-on provider from the current account. Needs sudo mode and a password, a passkey or email code sign-in, otherwise the route returns LOCAL_SIGN_IN_METHOD_REQUIRED.",
+				"description": "Disconnects the instance SSO provider from the current account. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -25940,7 +25940,7 @@
 					}
 				},
 				"summary": "Start connecting SSO",
-				"description": "Start connecting the instance SSO provider to the current account. Send the user to authorization_url, then finish with complete_sso, which returns linked and creates no new session. Works while SSO is required. Requires sudo mode verification.",
+				"description": "Starts connecting the instance SSO provider to the current account. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -25997,7 +25997,7 @@
 					}
 				},
 				"summary": "Send a code to confirm it is you",
-				"description": "Emails a 6-digit code to the confirmed address, for accounts without two-factor authentication. Accounts with two-factor authentication get 400 SUDO_SECOND_FACTOR_REQUIRED and confirm with that factor instead. Send it back with mfa_method email_code, email_code_ticket and email_code to enter sudo mode.",
+				"description": "Emails a code to confirm the current user before a sensitive action.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -26050,7 +26050,7 @@
 					}
 				},
 				"summary": "List sudo multi-factor authentication methods",
-				"description": "Retrieve all available MFA methods for sudo mode verification (TOTP, WebAuthn). Requires authentication.",
+				"description": "Lists the MFA methods available for sudo mode verification.",
 				"security": [{"sessionToken": []}]
 			}
 		},
@@ -26103,7 +26103,7 @@
 					}
 				},
 				"summary": "Get sudo WebAuthn authentication options",
-				"description": "Generate WebAuthn challenge for sudo mode verification using a registered security key or biometric device.",
+				"description": "Returns the WebAuthn challenge for sudo mode verification.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -26168,7 +26168,7 @@
 					}
 				},
 				"summary": "Accept updated terms of service",
-				"description": "Records that the user agreed to the current terms of service and was shown the current privacy policy. Returns the updated private user object.",
+				"description": "Records that the current user accepted the current terms of service.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -26225,7 +26225,7 @@
 					}
 				},
 				"summary": "Create theme",
-				"description": "Creates a new custom theme with CSS styling that can be shared with other users.",
+				"description": "Creates a custom theme that can be shared with other users.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -26282,7 +26282,7 @@
 					}
 				},
 				"summary": "Check username tag availability",
-				"description": "Checks if a username and discriminator combination is available for registration. Returns whether the tag is taken by another user.",
+				"description": "Checks whether a username and tag combination is available.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -26351,7 +26351,7 @@
 					}
 				},
 				"summary": "Get user profile",
-				"description": "Retrieves detailed profile information for a user, including bio, custom status, and badges. Optionally includes mutual friends and mutual guilds if requested. May respect privacy settings.",
+				"description": "Returns the profile of a user, optionally with mutual friends and guilds.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -26437,7 +26437,7 @@
 					}
 				},
 				"summary": "Get user by ID",
-				"description": "Retrieves public user information by user ID. Returns basic profile details like username, avatar, and status. Does not include private or sensitive user data.",
+				"description": "Returns the public details of a user.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -26496,7 +26496,7 @@
 					}
 				},
 				"summary": "Play an entrance sound in a voice channel",
-				"description": "Requests that the API fan out an ENTRANCE_SOUND_PLAY gateway event to every other user currently connected to the voice channel. The other clients then fetch the audio from CDN and play it locally; no LiveKit track is published.",
+				"description": "Plays an entrance sound for the other users in a voice channel.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -26554,7 +26554,7 @@
 					}
 				},
 				"summary": "Join a voice server to the instance",
-				"description": "Registers a new voice server with a join token. Send Authorization: VoiceJoin with the token. Fluxer checks that the endpoint answers and that the key and secret match before it saves the server, then the token stops working.",
+				"description": "Registers a new voice server with a join token.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/VoiceJoinRequest"}}}
@@ -26602,7 +26602,7 @@
 					}
 				},
 				"summary": "Preview joining a voice server",
-				"description": "Shows the server id, region, coordinates and webhook URL a new voice server would get from a join token. Send Authorization: VoiceJoin with the token. The call changes nothing and does not use the token.",
+				"description": "Shows what a voice server would get from a join token without using it.",
 				"requestBody": {
 					"required": false,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/VoiceJoinPreviewRequest"}}}
@@ -26650,7 +26650,7 @@
 					}
 				},
 				"summary": "Get the calling voice server",
-				"description": "Returns the voice server that signed the request, with its health as the API sees it. Send Authorization: Bearer with an HS256 JWT signed with the API secret of the server, with iss set to its API key, aud set to fluxer-voice-node, method and path of the request, an exp at most 5 minutes ahead and sha256 holding the base64 SHA-256 of the body, or an empty string for a request without a body."
+				"description": "Returns the voice server that signed the request."
 			},
 			"patch": {
 				"operationId": "update_voice_node",
@@ -26692,7 +26692,7 @@
 					}
 				},
 				"summary": "Update the calling voice server",
-				"description": "Changes the endpoint, draining flag, coordinates or soft connection limit of the voice server that signed the request. A new endpoint is checked before it is saved. Send Authorization: Bearer with an HS256 JWT signed with the API secret of the server, with iss set to its API key, aud set to fluxer-voice-node, method and path of the request, an exp at most 5 minutes ahead and sha256 holding the base64 SHA-256 of the body, or an empty string for a request without a body.",
+				"description": "Updates the voice server that signed the request.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateVoiceNodeRequest"}}}
@@ -26735,7 +26735,7 @@
 					}
 				},
 				"summary": "Remove the calling voice server",
-				"description": "Deletes the voice server that signed the request. Send Authorization: Bearer with an HS256 JWT signed with the API secret of the server, with iss set to its API key, aud set to fluxer-voice-node, method and path of the request, an exp at most 5 minutes ahead and sha256 holding the base64 SHA-256 of the body, or an empty string for a request without a body."
+				"description": "Removes the voice server that signed the request."
 			}
 		},
 		"/voice/p2p/connection-reports": {
@@ -26784,7 +26784,7 @@
 					}
 				},
 				"summary": "Report peer-to-peer connection outcomes",
-				"description": "Deprecated. Stores nothing. Returns 204 No Content.",
+				"description": "Deprecated and stores nothing.",
 				"deprecated": true,
 				"security": [{"sessionToken": []}]
 			}
@@ -26838,7 +26838,7 @@
 					}
 				},
 				"summary": "Get webhook",
-				"description": "Retrieves detailed information about a specific webhook by its ID. Requires authentication and appropriate permissions to access the webhook.",
+				"description": "Returns a webhook by its ID.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -26898,7 +26898,7 @@
 					}
 				},
 				"summary": "Update webhook",
-				"description": "Updates the specified webhook with new settings such as name, avatar, or target channel. All fields are optional. Returns the updated webhook object.",
+				"description": "Updates a webhook's name, avatar or channel.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -26959,7 +26959,7 @@
 					}
 				},
 				"summary": "Delete webhook",
-				"description": "Permanently deletes the specified webhook. This action cannot be undone. Returns a 204 status code on successful deletion.",
+				"description": "Deletes a webhook.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -27013,7 +27013,7 @@
 					}
 				},
 				"summary": "Get webhook with token",
-				"description": "Retrieves detailed information about a specific webhook using its ID and token. No authentication required as the token serves as the credential. Returns the webhook object without creator user data.",
+				"description": "Returns a webhook using its token instead of user authentication.",
 				"parameters": [
 					{
 						"name": "webhook_id",
@@ -27071,7 +27071,7 @@
 					}
 				},
 				"summary": "Update webhook with token",
-				"description": "Updates the specified webhook using its ID and token for authentication. Allows modification of name or avatar. Returns the updated webhook object without creator user data.",
+				"description": "Updates a webhook's name or avatar using its token.",
 				"parameters": [
 					{
 						"name": "webhook_id",
@@ -27130,7 +27130,7 @@
 					}
 				},
 				"summary": "Delete webhook with token",
-				"description": "Permanently deletes the specified webhook using its ID and token for authentication. This action cannot be undone. Returns a 204 status code on successful deletion.",
+				"description": "Deletes a webhook using its token.",
 				"parameters": [
 					{
 						"name": "webhook_id",
@@ -27188,7 +27188,7 @@
 					}
 				},
 				"summary": "Execute webhook",
-				"description": "Executes the webhook by sending a message to its configured channel. If the wait query parameter is true, returns the created message object; otherwise returns a 204 status with no content.",
+				"description": "Posts a message to the webhook's channel.",
 				"parameters": [
 					{
 						"name": "webhook_id",
@@ -27274,7 +27274,7 @@
 					}
 				},
 				"summary": "Execute GitHub webhook",
-				"description": "Receives and processes GitHub webhook events, formatting them as messages in the configured channel. Reads event type from X-GitHub-Event header and delivery ID from X-GitHub-Delivery header.",
+				"description": "Posts GitHub webhook events as messages in the webhook's channel.",
 				"parameters": [
 					{
 						"name": "webhook_id",
@@ -27350,7 +27350,7 @@
 					}
 				},
 				"summary": "Execute Instatus webhook",
-				"description": "Receives and processes Instatus status page webhook events, formatting them as messages in the configured channel.",
+				"description": "Posts Instatus webhook events as messages in the webhook's channel.",
 				"parameters": [
 					{
 						"name": "webhook_id",
@@ -27411,7 +27411,7 @@
 					}
 				},
 				"summary": "Execute Libredesk webhook",
-				"description": "Receives and processes Libredesk help desk webhook events, formatting them as messages in the configured channel.",
+				"description": "Posts Libredesk webhook events as messages in the webhook's channel.",
 				"parameters": [
 					{
 						"name": "webhook_id",
@@ -27490,7 +27490,7 @@
 					}
 				},
 				"summary": "Get webhook message",
-				"description": "Retrieves a message previously sent by the webhook. Only messages authored by the webhook can be retrieved.",
+				"description": "Returns a message sent by the webhook.",
 				"parameters": [
 					{
 						"name": "webhook_id",
@@ -27570,7 +27570,7 @@
 					}
 				},
 				"summary": "Edit webhook message",
-				"description": "Edits a message previously sent by the webhook. Only messages authored by the webhook can be edited. Returns the updated message object.",
+				"description": "Edits a message sent by the webhook.",
 				"parameters": [
 					{
 						"name": "webhook_id",
@@ -27651,7 +27651,7 @@
 					}
 				},
 				"summary": "Delete webhook message",
-				"description": "Deletes a message previously sent by the webhook. Only messages authored by the webhook can be deleted. Returns a 204 status code on successful deletion.",
+				"description": "Deletes a message sent by the webhook.",
 				"parameters": [
 					{
 						"name": "webhook_id",
@@ -27733,7 +27733,7 @@
 					}
 				},
 				"summary": "Execute Slack webhook",
-				"description": "Receives and processes Slack-formatted webhook payloads, converting them to messages in the configured channel. Returns \"ok\" as plain text with a 200 status code.",
+				"description": "Posts Slack-formatted payloads as messages in the webhook's channel.",
 				"parameters": [
 					{
 						"name": "webhook_id",

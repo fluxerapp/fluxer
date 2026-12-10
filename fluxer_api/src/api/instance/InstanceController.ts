@@ -261,8 +261,7 @@ export function InstanceController(app: Hono<HonoEnv>) {
 			statusCode: 200,
 			security: [],
 			tags: ['Instance'],
-			description:
-				'Returns the instance discovery document including API endpoints, feature flags, and limits. This is the canonical discovery endpoint for all Fluxer clients.',
+			description: 'Returns the instance discovery document with endpoints, features and limits.',
 		}),
 		async (ctx) => {
 			ctx.header('Access-Control-Allow-Origin', '*');
@@ -393,8 +392,7 @@ export function InstanceController(app: Hono<HonoEnv>) {
 		OpenAPI({
 			operationId: 'list_instance_badges',
 			summary: 'List community badges',
-			description:
-				'Lists the custom badges that communities on this instance can show, in display order. Send ids to look up the badges listed in badge_ids of a community, or page through every badge with after and limit. Send the custom_badges_version from discovery as version. While that is still the current version, the response can be cached for a day.',
+			description: 'Lists the custom badges that guilds on this instance can show.',
 			responseSchema: InstanceBadgesResponse,
 			statusCode: 200,
 			security: [],
@@ -449,8 +447,7 @@ export function InstanceController(app: Hono<HonoEnv>) {
 			statusCode: 204,
 			security: [],
 			tags: ['Instance'],
-			description:
-				'Checks a setup token before the setup wizard asks for anything else. It returns 204 when the token is correct, and also when the instance no longer needs one. A missing or wrong token fails with the same field codes as registration and counts toward the same allowance of wrong tokens. The check never uses up the token.',
+			description: 'Checks the setup token of a new instance.',
 		}),
 		async (ctx) => {
 			const {setup_token} = ctx.req.valid('json');
@@ -476,8 +473,7 @@ export function InstanceController(app: Hono<HonoEnv>) {
 			statusCode: 200,
 			security: [],
 			tags: ['Instance'],
-			description:
-				'Sets how people sign in on a new self-hosted instance, and for email sign-in whether usernames are unique with no tag. Username sign-in always uses unique usernames. It works only before setup is finished and before the first account exists. After that it fails with ACCOUNT_IDENTITY_LOCKED. While the instance requires a setup token, the request must send it as setup_token.',
+			description: 'Sets how people sign in on a new self-hosted instance.',
 		}),
 		async (ctx) => {
 			const {mode, tag_style, setup_token} = ctx.req.valid('json');

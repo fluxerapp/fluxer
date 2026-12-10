@@ -50,8 +50,7 @@ export function JobsAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Paginated, filterable list of background jobs from the human-facing ledger. Walks back through day-buckets and applies status / task-type / requester filters in-process. The three cursor query parameters come from the previous page `next_cursor` and must be supplied together.',
+			description: 'Lists background jobs with filters and pagination.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -69,8 +68,7 @@ export function JobsAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Polling endpoint for the Jobs page. Returns only currently-active jobs (queued or running) from their own index, so the UI can refresh progress without scanning historical day-buckets.',
+			description: 'Lists queued and running background jobs.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -89,7 +87,7 @@ export function JobsAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description: 'Fetch a single job ledger entry with full payload, result, and progress.',
+			description: 'Returns a background job with its payload, result and progress.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -110,8 +108,7 @@ export function JobsAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Mark a job as cancel-requested. The handler must be cooperatively cancellable — it will see the flag at its next `helpers.shouldCancel()` check. Returns `{cancelled: false}` for already-terminal jobs.',
+			description: 'Asks a running background job to stop.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');

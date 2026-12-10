@@ -324,8 +324,7 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'List every blocklist this instance maintains, the request field that holds an entry value, the extra fields its entries accept, and which of the bulk and update operations it supports.',
+			description: 'Lists the blocklists on this instance and the operations each one supports.',
 		}),
 		async (ctx) => {
 			await recordAdminRead(ctx, {
@@ -350,8 +349,7 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Page through the entries of a blocklist, ordered by value. Pass the next_after cursor of the previous page as after to fetch the next page. The profile-substring blocklist requires a scope.',
+			description: 'Lists the entries of a blocklist, one page at a time.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -397,8 +395,7 @@ export function BanAdminController(app: HonoApp) {
 			security: ['adminApiKey'],
 			tags: ['Admin'],
 			requestSchema: AdminBlocklistEntryCreateRequest,
-			description:
-				'Add a value to a blocklist. The request body is the shape the blocklist named by list_type accepts, and the value is validated and canonicalized for that blocklist. Adding an IP address that is on the instance exemption list is refused with 400 IP_BAN_DECLINED and recorded in the audit log. An IP address blocked by an enforcement decision returns 409 IP_BAN_LINKED_TO_DECISION with the decision ID, because only an account decision creates or changes such a block.',
+			description: 'Adds a value to a blocklist.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -470,8 +467,7 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Enqueue a background job that adds many entries to a blocklist at once. Returns a job_id immediately; observe progress at /admin/jobs/:job_id. Only the file-sha blocklist accepts this operation, reported as supports_bulk_create by GET /admin/blocklists.',
+			description: 'Queues a background job that adds many entries to a blocklist.',
 		}),
 		async (ctx) => {
 			const adminUserId = ctx.get('adminUserId');
@@ -517,8 +513,7 @@ export function BanAdminController(app: HonoApp) {
 			security: ['adminApiKey'],
 			tags: ['Admin'],
 			requestSchema: AdminBlocklistBulkDeleteRequest,
-			description:
-				'Remove several entries from a blocklist in one request. The request body is the shape the blocklist named by list_type accepts. Only the avatar-hash and profile-substring blocklists accept this operation, reported as supports_bulk_delete by GET /admin/blocklists.',
+			description: 'Removes several entries from a blocklist in one request.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -605,8 +600,7 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Report whether a value is currently blocked by a blocklist. The value is percent-encoded in the path. An IP address can still match a broader stored CIDR entry, and a url-domain value can be a hostname or an http(s) URL that a stored domain or pattern covers. The profile-substring blocklist requires a scope.',
+			description: 'Reports whether a value is blocked by a blocklist.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -645,8 +639,7 @@ export function BanAdminController(app: HonoApp) {
 			security: ['adminApiKey'],
 			tags: ['Admin'],
 			requestSchema: AdminBlocklistEntryUpdateRequest,
-			description:
-				'Rewrite the stored fields of a blocklist entry without removing and re-adding it. The stored metadata is replaced by the supplied fields, so fields left out fall back to their defaults. Only blocklists whose entries have fields accept this operation, reported as supports_update by GET /admin/blocklists.',
+			description: 'Replaces the stored fields of a blocklist entry.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -701,8 +694,7 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 204,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Remove an entry from a blocklist. The value is percent-encoded in the path and is canonicalized the same way it was on add, so an IP covered only by a broader CIDR entry cannot be removed through the narrower address. An IP block that belongs to an enforcement decision returns 409 IP_BAN_LINKED_TO_DECISION with the decision ID, and is removed by ending that decision. The profile-substring blocklist requires a scope.',
+			description: 'Removes an entry from a blocklist.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -765,8 +757,7 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				"Reads the user's current avatar_hash, strips any animation prefix, and adds the 8-char hash to the avatar-hash blocklist. Returns the banned hash.",
+			description: "Adds the user's current avatar hash to the avatar blocklist.",
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');

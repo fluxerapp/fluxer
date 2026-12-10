@@ -23,8 +23,7 @@ export function ReadStateController(app: Hono<HonoEnv>): void {
 		OpenAPI({
 			operationId: 'ack_read_states',
 			summary: 'Acknowledge read states',
-			description:
-				'Applies one or more read-state acknowledgements and returns the authoritative read states after the write.',
+			description: 'Acknowledges read states and returns the updated read states.',
 			responseSchema: ReadStateAckResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -49,7 +48,7 @@ export function ReadStateController(app: Hono<HonoEnv>): void {
 		OpenAPI({
 			operationId: 'ack_bulk_messages',
 			summary: 'Mark channels as read',
-			description: 'Marks multiple channels as read for the authenticated user in bulk.',
+			description: 'Marks several channels as read.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
