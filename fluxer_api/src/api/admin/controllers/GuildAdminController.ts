@@ -2,7 +2,7 @@
 
 import {AdminAuditReadActions} from '@app/api/admin/AdminAuditActions';
 import {recordAdminRead, recordAdminWrite} from '@app/api/admin/AdminAuditRecorder';
-import {createGuildID, createUserID} from '@app/api/BrandedTypes';
+import {createGuildID, createInviteCode, createUserID} from '@app/api/BrandedTypes';
 import {enforcementActor} from '@app/api/enforcement/EnforcementActor';
 import {requireAdminACL, requireAnyAdminACL, requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
@@ -34,6 +34,7 @@ import {
 	GuildIdParam,
 	GuildIdRoleIdParam,
 	GuildIdUserIdParam,
+	InviteCodeParam,
 	SuccessResponse,
 } from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import {GuildAuditLogListQuery} from '@fluxer/schema/src/domains/guild/GuildAuditLogSchemas';
@@ -177,6 +178,38 @@ export function GuildAdminController(app: HonoApp) {
 						acls: ctx.get('adminUserAcls'),
 					}),
 			);
+		},
+	);
+	app.delete(
+		'/admin/invites/:invite_code',
+		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY),
+		requireAdminACL(AdminACLs.INVITE_DELETE),
+		Validator('param', InviteCodeParam),
+		OpenAPI({
+			operationId: 'delete_admin_invite',
+			summary: 'Delete invite',
+			description:
+				'Deletes one guild or group DM invite by its code as the Fluxer system user, without guild membership or guild permissions. Refuses a guild vanity code. Sends INVITE_DELETE and logs the deletion to the guild audit log and the admin audit log. Requires INVITE_DELETE permission.',
+			responseSchema: null,
+			statusCode: 204,
+			security: 'adminApiKey',
+			tags: 'Admin',
+		}),
+		async (ctx) => {
+			const {invite, targetType, targetId} = await ctx
+				.get('inviteService')
+				.deleteInviteAsSystem(createInviteCode(ctx.req.valid('param').invite_code));
+			await recordAdminWrite(ctx, {
+				targetType,
+				targetId: BigInt(targetId),
+				action: 'delete_invite',
+				metadata: {
+					invite_code: invite.code,
+					channel_id: invite.channelId?.toString(),
+					inviter_id: invite.inviterId?.toString(),
+				},
+			});
+			return ctx.body(null, 204);
 		},
 	);
 	app.patch(

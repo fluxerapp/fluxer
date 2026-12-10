@@ -6209,6 +6209,65 @@
 				}
 			}
 		},
+		"/admin/invites/{invite_code}": {
+			"delete": {
+				"operationId": "delete_admin_invite",
+				"tags": ["Admin"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Delete invite",
+				"description": "Deletes one guild or group DM invite by its code as the Fluxer system user, without guild membership or guild permissions. Refuses a guild vanity code. Sends INVITE_DELETE and logs the deletion to the guild audit log and the admin audit log. Requires INVITE_DELETE permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "invite_code",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The unique invite code", "type": "string"},
+						"description": "The unique invite code"
+					}
+				]
+			}
+		},
 		"/admin/jobs": {
 			"get": {
 				"operationId": "list_admin_jobs",
@@ -16561,7 +16620,7 @@
 				"type": "object",
 				"properties": {
 					"acls": {
-						"maxItems": 118,
+						"maxItems": 119,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"},
 						"description": "List of access control permissions to assign"
@@ -16691,6 +16750,7 @@
 					"instance:config:view",
 					"instance:limit_config:update",
 					"instance:limit_config:view",
+					"invite:delete",
 					"message:delete_all",
 					"message:delete",
 					"message:lookup",
@@ -22466,7 +22526,7 @@
 					},
 					"acls": {
 						"description": "Replacement list of access control permissions for the key",
-						"maxItems": 118,
+						"maxItems": 119,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"}
 					}
@@ -22484,7 +22544,7 @@
 						"type": "string"
 					},
 					"acls": {
-						"maxItems": 118,
+						"maxItems": 119,
 						"type": "array",
 						"items": {"type": "string"},
 						"description": "List of access control permissions for the key"
@@ -22514,7 +22574,7 @@
 						"maximum": 365
 					},
 					"acls": {
-						"maxItems": 118,
+						"maxItems": 119,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"},
 						"description": "List of access control permissions for the key"
@@ -22535,7 +22595,7 @@
 						"type": "string"
 					},
 					"acls": {
-						"maxItems": 118,
+						"maxItems": 119,
 						"type": "array",
 						"items": {"type": "string"},
 						"description": "List of access control permissions for the key"
@@ -22548,7 +22608,7 @@
 				"type": "object",
 				"properties": {
 					"acls": {
-						"maxItems": 118,
+						"maxItems": 119,
 						"type": "array",
 						"items": {"type": "string", "minLength": 1, "maxLength": 64},
 						"description": "Every admin access control permission the admin API recognises"
@@ -27702,7 +27762,7 @@
 						"description": "The enforcement decision behind the current suspension or closure, null when none owns it",
 						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
 					},
-					"acls": {"maxItems": 118, "type": "array", "items": {"type": "string"}},
+					"acls": {"maxItems": 119, "type": "array", "items": {"type": "string"}},
 					"traits": {"maxItems": 100, "type": "array", "items": {"type": "string"}},
 					"badge_ids": {"allOf": [{"$ref": "#/components/schemas/CustomBadgeIdListResponse"}]},
 					"has_totp": {"type": "boolean"},

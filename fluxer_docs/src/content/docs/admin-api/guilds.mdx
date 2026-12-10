@@ -497,6 +497,21 @@ Clears the image and Unicode emoji of a [role icon](/http-api/permissions/#role-
 
 The rate limit is 100 requests per minute, on the `admin:guild:modify` bucket.
 
+## Delete invite
+
+<RouteHeader method="DELETE" path="/v1/admin/invites/{invite_code}" auditReason />
+
+Deletes one guild or group direct message invite by its code, whoever created it. You need `invite:delete`. Sends [Invite Delete](/gateway/events/#invite-delete), and a guild invite also records an [INVITE_DELETE audit action](/http-api/guild-audit-logs/#audit-actions) that shows the Fluxer system user (ID `0`) as the moderator.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | The invite was deleted |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_INVITE` when the code is unknown or is the guild's custom invite URL |
+
+The rate limit is 100 requests per minute, on the `admin:guild:modify` bucket.
+
 ## List guild emojis
 
 <RouteHeader method="GET" path="/v1/admin/guilds/{guild_id}/emojis" auditReason />

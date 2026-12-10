@@ -172,6 +172,7 @@ const (
 	InstanceConfigView            AdminAclType = "instance:config:view"
 	InstanceLimitConfigUpdate     AdminAclType = "instance:limit_config:update"
 	InstanceLimitConfigView       AdminAclType = "instance:limit_config:view"
+	InviteDelete                  AdminAclType = "invite:delete"
 	JobsCancel                    AdminAclType = "jobs:cancel"
 	JobsView                      AdminAclType = "jobs:view"
 	MessageDelete                 AdminAclType = "message:delete"
@@ -365,6 +366,8 @@ func (e AdminAclType) Valid() bool {
 	case InstanceLimitConfigUpdate:
 		return true
 	case InstanceLimitConfigView:
+		return true
+	case InviteDelete:
 		return true
 	case JobsCancel:
 		return true
