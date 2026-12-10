@@ -565,16 +565,28 @@ function vapidMismatch(): Error {
 	return new Error(`FLUXER_VAPID_PRIVATE_KEY does not match FLUXER_VAPID_PUBLIC_KEY. ${VAPID_REMEDY}`);
 }
 
+function decodeVapidKey(value: string): Buffer | null {
+	const trimmed = value.trim();
+	if (!/^[A-Za-z0-9_+/-]+={0,2}$/u.test(trimmed)) {
+		return null;
+	}
+	return Buffer.from(trimmed.replace(/=+$/u, ''), 'base64url');
+}
+
 function validateVapidConfig(config: MasterConfig): void {
 	requireString(config.auth.vapid.public_key, 'FLUXER_VAPID_PUBLIC_KEY');
 	requireString(config.auth.vapid.private_key, 'FLUXER_VAPID_PRIVATE_KEY');
-	const pub = Buffer.from(config.auth.vapid.public_key, 'base64url');
-	const priv = Buffer.from(config.auth.vapid.private_key, 'base64url');
-	if (pub.length !== 65 || pub[0] !== 0x04) {
-		throw new Error(`FLUXER_VAPID_PUBLIC_KEY must be the base64url 65-byte uncompressed P-256 point. ${VAPID_REMEDY}`);
+	const pub = decodeVapidKey(config.auth.vapid.public_key);
+	const priv = decodeVapidKey(config.auth.vapid.private_key);
+	if (pub == null || pub.length !== 65 || pub[0] !== 0x04) {
+		throw new Error(
+			`FLUXER_VAPID_PUBLIC_KEY must be the base64url 65-byte uncompressed P-256 point, with no quotes or spaces. ${VAPID_REMEDY}`,
+		);
 	}
-	if (priv.length !== 32) {
-		throw new Error(`FLUXER_VAPID_PRIVATE_KEY must be the base64url 32-byte P-256 scalar. ${VAPID_REMEDY}`);
+	if (priv == null || priv.length !== 32) {
+		throw new Error(
+			`FLUXER_VAPID_PRIVATE_KEY must be the base64url 32-byte P-256 scalar, with no quotes or spaces. ${VAPID_REMEDY}`,
+		);
 	}
 	let derived: Buffer;
 	try {
