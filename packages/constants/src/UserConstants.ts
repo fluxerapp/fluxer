@@ -69,6 +69,7 @@ export const UserFlags = {
 	ACCOUNT_LIMITED: 1n << 50n,
 	HAS_DISMISSED_PREMIUM_ONBOARDING: 1n << 51n,
 	APP_STORE_REVIEWER: 1n << 53n,
+	SUPPRESS_UNPRIVILEGED_MENTIONS: 1n << 54n,
 	MATURE_CONTENT_UNLOCKED: 1n << 60n,
 	LEGAL_HOLD: 1n << 61n,
 	LIMIT_EXEMPT: 1n << 62n,
@@ -92,6 +93,8 @@ export const UserFlagsDescriptions: Record<keyof typeof UserFlags, string> = {
 	ACCOUNT_LIMITED: 'User account is limited',
 	HAS_DISMISSED_PREMIUM_ONBOARDING: 'User has dismissed premium onboarding',
 	APP_STORE_REVIEWER: 'User is an app store reviewer',
+	SUPPRESS_UNPRIVILEGED_MENTIONS:
+		'Direct mentions and reply mentions of the user from accounts that are not staff or bots do not notify them',
 	MATURE_CONTENT_UNLOCKED:
 		'User can see mature content in regions where a date of birth is not enough. Staff can set it, and accounts that already had mature content unlocked before keep it',
 	LEGAL_HOLD: 'Records about the account are kept past their normal retention periods while a legal hold is in place',

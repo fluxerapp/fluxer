@@ -9193,14 +9193,6 @@
 					"type": "int"
 				},
 				{
-					"name": "suppress_unprivileged_self_mentions",
-					"type": "boolean"
-				},
-				{
-					"name": "suppress_unprivileged_self_mentions_bypass_user_ids",
-					"type": "set<bigint>"
-				},
-				{
 					"name": "staff_dm_access_user_ids",
 					"type": "set<bigint>"
 				},

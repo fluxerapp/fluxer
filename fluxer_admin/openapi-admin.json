@@ -23121,6 +23121,11 @@
 					},
 					{"name": "APP_STORE_REVIEWER", "value": "9007199254740992", "description": "User is an app store reviewer"},
 					{
+						"name": "SUPPRESS_UNPRIVILEGED_MENTIONS",
+						"value": "18014398509481984",
+						"description": "Direct mentions and reply mentions of the user from accounts that are not staff or bots do not notify them"
+					},
+					{
 						"name": "MATURE_CONTENT_UNLOCKED",
 						"value": "1152921504606846976",
 						"description": "User can see mature content in regions where a date of birth is not enough. Staff can set it, and accounts that already had mature content unlocked before keep it"

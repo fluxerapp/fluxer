@@ -32,6 +32,7 @@ pub mod user_flag_bits {
     pub const ACCOUNT_LIMITED: u64 = 1 << 50;
     pub const HAS_DISMISSED_PREMIUM_ONBOARDING: u64 = 1 << 51;
     pub const APP_STORE_REVIEWER: u64 = 1 << 53;
+    pub const SUPPRESS_UNPRIVILEGED_MENTIONS: u64 = 1 << 54;
     pub const MATURE_CONTENT_UNLOCKED: u64 = 1 << 60;
     pub const LEGAL_HOLD: u64 = 1 << 61;
     pub const LIMIT_EXEMPT: u64 = 1 << 62;
@@ -127,6 +128,11 @@ pub const USER_FLAGS: &[U64Flag] = &[
         name: "APP_STORE_REVIEWER",
         value: user_flag_bits::APP_STORE_REVIEWER,
         help: "For accounts used by app store reviewers. Skips new IP checks and blocks direct messages from strangers.",
+    },
+    U64Flag {
+        name: "SUPPRESS_UNPRIVILEGED_MENTIONS",
+        value: user_flag_bits::SUPPRESS_UNPRIVILEGED_MENTIONS,
+        help: "Suppress mentions from regular users. Direct mentions and reply mentions from accounts that are not staff or bots don't notify this account.",
     },
     U64Flag {
         name: "MATURE_CONTENT_UNLOCKED",

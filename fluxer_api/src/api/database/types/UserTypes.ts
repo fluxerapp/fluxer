@@ -292,8 +292,6 @@ export interface UserSettingsRow {
 	sensitive_content_non_friend_dm_filter: number | null;
 	sensitive_content_guild_filter: number | null;
 	allow_mature_content_on_ios: boolean | null;
-	suppress_unprivileged_self_mentions: boolean | null;
-	suppress_unprivileged_self_mentions_bypass_user_ids: Set<UserID> | null;
 	staff_dm_access_user_ids: Set<UserID> | null;
 	synced_preferences: string | null;
 	profile_privacy: number | null;
@@ -538,8 +536,6 @@ export const USER_SETTINGS_COLUMNS = [
 	'sensitive_content_non_friend_dm_filter',
 	'sensitive_content_guild_filter',
 	'allow_mature_content_on_ios',
-	'suppress_unprivileged_self_mentions',
-	'suppress_unprivileged_self_mentions_bypass_user_ids',
 	'staff_dm_access_user_ids',
 	'synced_preferences',
 	'profile_privacy',
