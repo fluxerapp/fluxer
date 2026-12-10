@@ -2,7 +2,14 @@
 
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {isSyntheticUserId} from '@app/api/constants/Core';
-import {executeConditional, fetchMany, fetchOne, fetchPage, upsertOne} from '@app/api/database/CassandraQueryExecution';
+import {
+	deleteOneOrMany,
+	executeConditional,
+	fetchMany,
+	fetchOne,
+	fetchPage,
+	upsertOne,
+} from '@app/api/database/CassandraQueryExecution';
 import {Db, type DbOp, nextVersion} from '@app/api/database/CassandraTypes';
 import {applyPatchToRow, buildPatchFromData, executeVersionedUpdate} from '@app/api/database/CassandraVersionedUpdate';
 import type {UserRow} from '@app/api/database/types/UserTypes';
@@ -113,15 +120,26 @@ export class UserDataRepository {
 			{pageSize: limit, pageState, readTimeout: BACKGROUND_READ_TIMEOUT_MS},
 		);
 		return {
-			users: result.rows.map((user) => new User(user)),
+			users: result.rows.filter((row) => !isSyntheticUserId(row.user_id)).map((user) => new User(user)),
 			pageState: result.pageState,
 		};
 	}
 
 	async listUsers(userIds: Array<UserID>): Promise<Array<User>> {
-		if (userIds.length === 0) return [];
-		const users = await fetchMany<UserRow>(FETCH_USERS_BY_IDS_CQL, {user_ids: userIds});
+		const storedIds = userIds.filter((userId) => !isSyntheticUserId(userId));
+		if (storedIds.length === 0) return [];
+		const users = await fetchMany<UserRow>(FETCH_USERS_BY_IDS_CQL, {user_ids: storedIds});
 		return users.map((user) => new User(user));
+	}
+
+	async removeStoredSyntheticRow(userId: UserID): Promise<UserRow | null> {
+		if (!isSyntheticUserId(userId)) {
+			throw new Error(`Refusing to remove the users row of ordinary user ${userId}`);
+		}
+		const row = await fetchOne<UserRow>(FETCH_USER_BY_ID_CQL, {user_id: userId});
+		if (!row) return null;
+		await deleteOneOrMany(Users.deleteByPk({user_id: userId}));
+		return row;
 	}
 
 	async upsertUserRow(
