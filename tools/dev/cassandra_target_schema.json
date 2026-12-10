@@ -8141,6 +8141,25 @@
 			"options": "CLUSTERING ORDER BY (source_user_id ASC, type ASC)"
 		},
 		{
+			"name": "replies_by_referenced_message",
+			"columns": [
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "referenced_message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "reply_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((channel_id, referenced_message_id), reply_id)",
+			"options": ""
+		},
+		{
 			"name": "saved_messages",
 			"columns": [
 				{

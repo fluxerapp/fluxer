@@ -113,6 +113,7 @@ const LANE_CONFIG = {
 			'repairThreadIndexes',
 			'deleteChannelThreads',
 			'purgeChannelMessages',
+			'dropDeletedReplyPings',
 			'removeThreadMembershipsForGuildMember',
 			'syncThreadSearchDocument',
 			'backfillThreadSearch',

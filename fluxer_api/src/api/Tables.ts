@@ -222,6 +222,8 @@ import {
 	type MessageReactionEmojiRow,
 	type MessageReactionRow,
 	type MessageRow,
+	REPLY_BY_REFERENCED_MESSAGE_COLUMNS,
+	type ReplyByReferencedMessageRow,
 } from '@app/api/database/types/MessageTypes';
 import {
 	APPLICATION_COLUMNS,
@@ -765,6 +767,16 @@ export const MessagesByAuthorV2 = defineTable<MessageByAuthorRow, 'author_id' | 
 	name: 'messages_by_author_id_v2',
 	columns: MESSAGE_BY_AUTHOR_COLUMNS,
 	primaryKey: ['author_id', 'message_id'],
+});
+export const RepliesByReferencedMessage = defineTable<
+	ReplyByReferencedMessageRow,
+	'channel_id' | 'referenced_message_id' | 'reply_id',
+	'channel_id' | 'referenced_message_id'
+>({
+	name: 'replies_by_referenced_message',
+	columns: REPLY_BY_REFERENCED_MESSAGE_COLUMNS,
+	primaryKey: ['channel_id', 'referenced_message_id', 'reply_id'],
+	partitionKey: ['channel_id', 'referenced_message_id'],
 });
 export const MessageReactions = defineTable<
 	MessageReactionRow,

@@ -19,6 +19,7 @@ import deleteUserMessagesInGuildByTime from '@app/api/worker/tasks/DeleteUserMes
 import deleteUserMessagesInScope from '@app/api/worker/tasks/DeleteUserMessagesInScope';
 import drainActivitySpool from '@app/api/worker/tasks/DrainActivitySpool';
 import drainProductEventSpool from '@app/api/worker/tasks/DrainProductEventSpool';
+import dropDeletedReplyPings from '@app/api/worker/tasks/DropDeletedReplyPings';
 import endExpiredPlannedJoinWaves from '@app/api/worker/tasks/EndExpiredPlannedJoinWaves';
 import expireAttachments from '@app/api/worker/tasks/ExpireAttachments';
 import expireReportSnapshots from '@app/api/worker/tasks/ExpireReportSnapshots';
@@ -127,6 +128,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	deleteUserMessagesInScope,
 	drainActivitySpool,
 	drainProductEventSpool,
+	dropDeletedReplyPings,
 	endGuildVisitsForCode: endGuildVisitsForCodeTask,
 	endUnassignedGuildVisits: endUnassignedGuildVisitsTask,
 	expireAttachments,

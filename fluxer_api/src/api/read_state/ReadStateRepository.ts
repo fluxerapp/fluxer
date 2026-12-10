@@ -300,6 +300,20 @@ export class ReadStateRepository {
 		return applied;
 	}
 
+	async decrementUnreadMentionCount(
+		userId: UserID,
+		channelId: ChannelID,
+		messageId: MessageID,
+	): Promise<ReadState | null> {
+		const row = await fetchReadStateRow(userId, channelId);
+		if (!row || (row.mention_count ?? 0) <= 0 || (row.message_id != null && row.message_id >= messageId)) return null;
+		const mentionCount = row.mention_count - 1;
+		await upsertOne(
+			ReadStates.patchByPk({user_id: userId, channel_id: channelId}, {mention_count: Db.set(mentionCount)}),
+		);
+		return new ReadState({...row, mention_count: mentionCount});
+	}
+
 	async bulkAckMessages(
 		userId: UserID,
 		readStates: Array<{
