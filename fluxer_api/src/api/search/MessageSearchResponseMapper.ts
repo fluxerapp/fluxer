@@ -58,9 +58,7 @@ export class MessageSearchResponseMapper {
 			messages: renderableMessages,
 			channelById,
 		});
-		const searchMessages = maskThreadArtifactsByChannel(viewer, channelById, messageResponses).map(
-			({referenced_message: _referencedMessage, ...searchMessage}) => searchMessage,
-		);
+		const searchMessages = maskThreadArtifactsByChannel(viewer, channelById, messageResponses);
 		const respondedChannelIds = new Set(searchMessages.map((message) => message.channel_id));
 		const respondedChannels = orderedChannelIds
 			.filter((channelId) => respondedChannelIds.has(channelId))

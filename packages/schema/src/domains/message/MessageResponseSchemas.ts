@@ -206,9 +206,7 @@ export const ReactionUsersPageResponse = z.object({
 export type ReactionUsersPageResponse = z.infer<typeof ReactionUsersPageResponse>;
 
 export const MessageSearchResultsResponse = z.object({
-	messages: z
-		.array(MessageResponseSchema.omit({referenced_message: true}))
-		.describe('The messages matching the search query'),
+	messages: z.array(MessageResponseSchema).describe('The messages matching the search query'),
 	channels: z.array(z.lazy(() => ChannelResponse)).describe('Serialized channels referenced by the returned messages'),
 	total: Int32Type.describe('The total number of messages matching the search'),
 	hits_per_page: Int32Type.describe('The maximum number of messages returned per page'),
