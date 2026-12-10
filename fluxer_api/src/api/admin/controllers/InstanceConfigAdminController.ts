@@ -980,6 +980,9 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 		({data}) => data.app_public?.setup,
 		async (setup, {instanceConfigRepository}) => {
 			const configured = readOptionalField(setup, 'configured');
+			if (configured === false && (await instanceConfigRepository.getAppPublicConfig()).setup.configured) {
+				await instanceConfigRepository.claimAdminBootstrap();
+			}
 			await instanceConfigRepository.setAppPublicConfig({
 				setup: omitUndefinedFields({configured}),
 			});
