@@ -15,6 +15,7 @@ import {FileSizeTooLargeModal} from '@app/features/messaging/components/alerts/F
 import {MessageSendFailedModal} from '@app/features/messaging/components/alerts/MessageSendFailedModal';
 import {MessageSendTooQuickModal} from '@app/features/messaging/components/alerts/MessageSendTooQuickModal';
 import {
+	getMessageLocalSendWaitMs,
 	type MessageLocalSendRateLimitState,
 	resolveMessageLocalSendRateLimitDecision,
 	resolveMessageQueueRequestOutcomeDecision,
@@ -338,6 +339,18 @@ class MessageQueue extends Queue<MessageQueuePayload, RestResponse<Message> | un
 		}
 		this.localSendReservations.set(reservationKey, now + LOCAL_SEND_RESERVATION_TTL_MS);
 		return true;
+	}
+
+	localSendWaitMs(channelId: string): number {
+		const state = this.localSendLimiters.get(channelId);
+		if (state === undefined) return 0;
+		return getMessageLocalSendWaitMs({
+			...state,
+			now: Date.now(),
+			maxSends: LOCAL_SEND_RATE_LIMIT_MAX_SENDS,
+			windowMs: LOCAL_SEND_RATE_LIMIT_WINDOW_MS,
+			blockMs: LOCAL_SEND_RATE_LIMIT_BLOCK_MS,
+		});
 	}
 
 	consumeLocalSendReservation(channelId: string, nonce: string): boolean {

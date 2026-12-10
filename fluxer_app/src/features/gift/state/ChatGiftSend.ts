@@ -5,6 +5,7 @@ import type {GiftDurationType} from '@app/features/gift/commands/GiftCommands';
 import * as GiftCommands from '@app/features/gift/commands/GiftCommands';
 import {giftShareUrl} from '@app/features/gift/utils/GiftUtils';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
+import {MAX_CODES_PER_MESSAGE} from '@app/features/messaging/utils/CodeLinkUtils';
 import * as MessageSubmitUtils from '@app/features/messaging/utils/MessageSubmitUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
@@ -29,6 +30,7 @@ export interface ChatGiftSendOffer {
 	readonly codes: ReadonlyArray<string>;
 	readonly duration_type: GiftDurationType;
 	readonly duration_quantity: number;
+	readonly idempotency_key?: string;
 }
 
 type ChatGiftSendOffers = Record<string, ChatGiftSendOffer>;
@@ -123,6 +125,7 @@ export async function detectPurchasedChatGift(): Promise<boolean> {
 				codes: purchased.map((gift) => gift.code),
 				duration_type: first.duration_type,
 				duration_quantity: first.duration_quantity,
+				idempotency_key: crypto.randomUUID(),
 			},
 		});
 		return true;
@@ -133,17 +136,37 @@ export async function detectPurchasedChatGift(): Promise<boolean> {
 	}
 }
 
-function postGiftLink(channelId: string, shareCode: string): void {
+async function waitForLocalSend(channelId: string): Promise<void> {
+	let waitMs = MessageCommands.localSendWaitMs(channelId);
+	while (waitMs > 0) {
+		await new Promise<void>((resolve) => setTimeout(resolve, waitMs));
+		waitMs = MessageCommands.localSendWaitMs(channelId);
+	}
+}
+
+async function postMessage(channelId: string, content: string): Promise<void> {
 	const currentUser = Users.getCurrentUser();
 	if (currentUser === undefined) return;
+	await waitForLocalSend(channelId);
 	const nonce = fromTimestamp(Date.now());
 	if (!MessageCommands.reserveSend(channelId, nonce)) return;
-	const message = MessageSubmitUtils.createOptimisticMessage(
-		{content: giftShareUrl(shareCode), channelId, nonce, currentUser},
-		[],
-	);
+	const message = MessageSubmitUtils.createOptimisticMessage({content, channelId, nonce, currentUser}, []);
 	MessageCommands.createOptimistic(channelId, message.toJSON());
-	void MessageCommands.send(channelId, {content: message.content, nonce, flags: message.flags});
+	await MessageCommands.send(channelId, {content: message.content, nonce, flags: message.flags});
+}
+
+async function postGiftLinks(channelId: string, shareCodes: ReadonlyArray<string>): Promise<void> {
+	for (let start = 0; start < shareCodes.length; start += MAX_CODES_PER_MESSAGE) {
+		const links = shareCodes.slice(start, start + MAX_CODES_PER_MESSAGE).map(giftShareUrl);
+		await postMessage(channelId, links.join('\n'));
+	}
+}
+
+async function findHeldCode(codes: ReadonlyArray<string>): Promise<string | undefined> {
+	const held = new Set(
+		(await GiftCommands.fetchUserGifts()).filter((gift) => gift.state === 'held').map((gift) => gift.code),
+	);
+	return codes.find((code) => held.has(code));
 }
 
 export async function sendChatGiftSendOffer(channelId: string): Promise<void> {
@@ -151,27 +174,28 @@ export async function sendChatGiftSendOffer(channelId: string): Promise<void> {
 	if (offer === null || sending.has(channelId)) return;
 	sending.add(channelId);
 	try {
-		const held = new Set(
-			(await GiftCommands.fetchUserGifts()).filter((gift) => gift.state === 'held').map((gift) => gift.code),
-		);
-		const codes = offer.codes.filter((code) => held.has(code));
-		dismissChatGiftSendOffer(channelId);
-		if (codes.length === 0 || !canSendTo(channelId)) return;
 		const channel = Channels.getChannel(channelId);
 		const recipientId = channel?.isDM() ? channel.getRecipientId() : undefined;
-		if (!recipientId) {
-			GiftCommands.openSendModal({channelId, giftCode: codes[0], purchased: true});
+		if (!recipientId || !canSendTo(channelId)) {
+			const code = await findHeldCode(offer.codes);
+			dismissChatGiftSendOffer(channelId);
+			if (code !== undefined && canSendTo(channelId)) {
+				GiftCommands.openSendModal({channelId, giftCode: code, purchased: true});
+			}
 			return;
 		}
-		for (const code of codes) {
-			await GiftCommands.updateClaimRules(i18n, code, {
-				recipient_user_id: recipientId,
-				guild_id: null,
-				non_premium_only: false,
-			});
-			const linked = await GiftCommands.createLink(i18n, code, null);
-			if (linked.share_code !== null) postGiftLink(channelId, linked.share_code);
-		}
+		const {gifts} = await GiftCommands.createLinks(i18n, {
+			codes: offer.codes,
+			recipient_user_id: recipientId,
+			non_premium_only: false,
+			expires_in: null,
+			idempotency_key: offer.idempotency_key ?? crypto.randomUUID(),
+		});
+		dismissChatGiftSendOffer(channelId);
+		await postGiftLinks(
+			channelId,
+			gifts.flatMap((gift) => (gift.share_code === null ? [] : [gift.share_code])),
+		);
 	} finally {
 		sending.delete(channelId);
 	}

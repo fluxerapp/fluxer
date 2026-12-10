@@ -15,7 +15,7 @@ export interface CodeLinkMatch {
 }
 
 const patternCache = new Map<string, RegExp>();
-const MAX_CODES_PER_MESSAGE = 10;
+export const MAX_CODES_PER_MESSAGE = 10;
 const CODE_REGEX = '([a-zA-Z0-9\\-]{2,32})(?![a-zA-Z0-9\\-])';
 
 function normalizeUrlBase(urlBase: string | null | undefined): string | null {

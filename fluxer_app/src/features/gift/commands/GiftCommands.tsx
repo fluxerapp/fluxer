@@ -413,10 +413,12 @@ export function stopLink(i18n: I18n, code: string): Promise<GiftMetadata> {
 }
 
 export interface GiftBulkLinkRequest {
-	duration_type: GiftDurationType;
-	duration_quantity: number;
-	count: number;
-	guild_id: string | null;
+	duration_type?: GiftDurationType;
+	duration_quantity?: number;
+	codes?: ReadonlyArray<string>;
+	count?: number;
+	recipient_user_id?: string | null;
+	guild_id?: string | null;
 	non_premium_only: boolean;
 	expires_in: GiftLinkExpirySeconds | null;
 	idempotency_key: string;
@@ -430,15 +432,7 @@ export interface GiftBulkLinkResult {
 export async function createLinks(i18n: I18n, request: GiftBulkLinkRequest): Promise<GiftBulkLinkResult> {
 	try {
 		const response = await http.post<{requested: number; gifts: Array<GiftMetadataWire>}>(Endpoints.USER_GIFT_LINKS, {
-			body: {
-				duration_type: request.duration_type,
-				duration_quantity: request.duration_quantity,
-				count: request.count,
-				guild_id: request.guild_id,
-				non_premium_only: request.non_premium_only,
-				expires_in: request.expires_in,
-				idempotency_key: request.idempotency_key,
-			},
+			body: request,
 		});
 		const gifts = response.body.gifts.map(normaliseGiftMetadata);
 		logger.debug('Gift links created', {requested: response.body.requested, created: gifts.length});
