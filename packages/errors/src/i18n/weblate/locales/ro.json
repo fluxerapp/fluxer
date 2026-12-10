@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Nu s-a putut șterge resursa. Încearcă din nou.",
 	"admin_and_system.email_delivery_requires_email_identity": "Trimiterea de e-mailuri funcționează doar când oamenii se conectează cu un e-mail.",
 	"admin_and_system.enforcement_account_closed": "Acest cont este închis, așa că nu poate fi suspendat.",
+	"admin_and_system.enforcement_automation_not_allowed": "Deciziile automate pot fi doar închideri sau limitări de funcții.",
 	"admin_and_system.enforcement_confirmations_required": "Confirmă că dovezile sunt păstrate și că orice raportare obligatorie a fost trimisă.",
 	"admin_and_system.enforcement_decision_ended": "Această decizie s-a încheiat deja.",
 	"admin_and_system.enforcement_decision_owns_state": "Această restricție aparține unei decizii de moderare. Încheie decizia respectivă.",

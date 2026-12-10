@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Nepavyko ištrinti išteklio. Bandykite dar kartą.",
 	"admin_and_system.email_delivery_requires_email_identity": "El. laiškų siuntimas veikia tik tada, kai žmonės prisijungia el. pašto adresu.",
 	"admin_and_system.enforcement_account_closed": "Ši paskyra uždaryta, todėl jos negalima sustabdyti.",
+	"admin_and_system.enforcement_automation_not_allowed": "Automatiniai sprendimai gali būti tik uždarymai arba funkcijų apribojimai.",
 	"admin_and_system.enforcement_confirmations_required": "Patvirtinkite, kad įrodymai išsaugoti ir visi privalomi pranešimai pateikti.",
 	"admin_and_system.enforcement_decision_ended": "Šis sprendimas jau nebegalioja.",
 	"admin_and_system.enforcement_decision_owns_state": "Šį apribojimą valdo moderavimo sprendimas. Nutraukite paties sprendimo galiojimą.",

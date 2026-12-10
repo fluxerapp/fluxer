@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Neizdevās dzēst resursu. Mēģini vēlreiz.",
 	"admin_and_system.email_delivery_requires_email_identity": "E-pasta piegāde darbojas tikai tad, ja lietotāji pierakstās ar e-pastu.",
 	"admin_and_system.enforcement_account_closed": "Šis konts ir slēgts, tāpēc tā darbību nevar apturēt.",
+	"admin_and_system.enforcement_automation_not_allowed": "Automatizēti lēmumi var būt tikai slēgšanas vai funkciju ierobežojumi.",
 	"admin_and_system.enforcement_confirmations_required": "Apstiprini, ka pierādījumi ir saglabāti un ka visi nepieciešamie ziņojumi ir iesniegti.",
 	"admin_and_system.enforcement_decision_ended": "Šī lēmuma darbība jau ir beigusies.",
 	"admin_and_system.enforcement_decision_owns_state": "Šo ierobežojumu pārvalda izpildes lēmums. Tā vietā izbeidz lēmumu.",

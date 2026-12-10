@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "리소스를 삭제하지 못했습니다. 다시 시도해 주세요.",
 	"admin_and_system.email_delivery_requires_email_identity": "이메일 발송은 이메일로 로그인할 때만 사용할 수 있습니다.",
 	"admin_and_system.enforcement_account_closed": "이 계정은 폐쇄되어 정지할 수 없습니다.",
+	"admin_and_system.enforcement_automation_not_allowed": "자동화된 결정은 폐쇄 또는 기능 제한만 가능합니다.",
 	"admin_and_system.enforcement_confirmations_required": "증거가 보존되었고 필요한 보고가 제출되었는지 확인해 주세요.",
 	"admin_and_system.enforcement_decision_ended": "이 결정은 이미 종료되었습니다.",
 	"admin_and_system.enforcement_decision_owns_state": "이 제한은 제재 결정에 따라 관리됩니다. 대신 결정을 종료해 주세요.",

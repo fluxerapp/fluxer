@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Det gick inte att radera resursen. Försök igen.",
 	"admin_and_system.email_delivery_requires_email_identity": "E-postutskick fungerar bara när folk loggar in med en e-postadress.",
 	"admin_and_system.enforcement_account_closed": "Det här kontot är stängt och kan därför inte stängas av.",
+	"admin_and_system.enforcement_automation_not_allowed": "Automatiska beslut kan bara vara stängningar eller funktionsbegränsningar.",
 	"admin_and_system.enforcement_confirmations_required": "Bekräfta att bevisen är säkrade och att alla obligatoriska rapporter har lämnats in.",
 	"admin_and_system.enforcement_decision_ended": "Det här beslutet har redan avslutats.",
 	"admin_and_system.enforcement_decision_owns_state": "Den här begränsningen hör till ett åtgärdsbeslut. Avsluta beslutet i stället.",

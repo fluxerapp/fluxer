@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "रिसोर्स मिटाया नहीं जा सका। कृपया फिर से कोशिश करें।",
 	"admin_and_system.email_delivery_requires_email_identity": "ईमेल भेजना तभी काम करता है जब लोग ईमेल से साइन इन करते हैं।",
 	"admin_and_system.enforcement_account_closed": "यह अकाउंट बंद है, इसलिए इसे सस्पेंड नहीं किया जा सकता।",
+	"admin_and_system.enforcement_automation_not_allowed": "ऑटोमेटेड फ़ैसले सिर्फ़ अकाउंट बंद करना या फ़ीचर पर पाबंदी हो सकते हैं।",
 	"admin_and_system.enforcement_confirmations_required": "पुष्टि करें कि सबूत सुरक्षित रखे गए हैं और हर ज़रूरी रिपोर्ट दर्ज कर दी गई है।",
 	"admin_and_system.enforcement_decision_ended": "यह फ़ैसला पहले ही खत्म हो चुका है।",
 	"admin_and_system.enforcement_decision_owns_state": "यह पाबंदी एक एनफ़ोर्समेंट फ़ैसले के तहत है। इसके बजाय फ़ैसला खत्म करें।",

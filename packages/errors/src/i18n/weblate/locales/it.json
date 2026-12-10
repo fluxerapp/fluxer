@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Non è stato possibile eliminare la risorsa. Riprova.",
 	"admin_and_system.email_delivery_requires_email_identity": "L'invio di email funziona solo quando le persone accedono con un'email.",
 	"admin_and_system.enforcement_account_closed": "Questo account è chiuso, quindi non può essere sospeso.",
+	"admin_and_system.enforcement_automation_not_allowed": "Le decisioni automatiche possono essere solo chiusure o limiti alle funzionalità.",
 	"admin_and_system.enforcement_confirmations_required": "Conferma che le prove sono state conservate e che ogni segnalazione obbligatoria è stata inviata.",
 	"admin_and_system.enforcement_decision_ended": "Questa decisione è già terminata.",
 	"admin_and_system.enforcement_decision_owns_state": "Questa restrizione dipende da una decisione di moderazione. Termina la decisione.",

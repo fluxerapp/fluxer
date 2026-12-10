@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "我們無法刪除資源。請再試一次。",
 	"admin_and_system.email_delivery_requires_email_identity": "只有在使用者以電子郵件登入時，才能傳送電子郵件。",
 	"admin_and_system.enforcement_account_closed": "此帳號已關閉，因此無法停權。",
+	"admin_and_system.enforcement_automation_not_allowed": "自動化決定只能是關閉或功能限制。",
 	"admin_and_system.enforcement_confirmations_required": "請確認證據已保全，且所有必要的通報均已提出。",
 	"admin_and_system.enforcement_decision_ended": "此決定已經結束。",
 	"admin_and_system.enforcement_decision_owns_state": "此限制由一項處置決定管理。請改為結束該決定。",

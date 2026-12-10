@@ -272,6 +272,15 @@ describe('Changing the reason for an enforcement decision', () => {
 			expect(decision.notice.statement).toBeNull();
 		});
 
+		test('automated tools cannot change a reason', async () => {
+			const target = await createTestAccount(harness);
+			const previousId = await close(harness, staff, target.userId);
+			expect(await refused(previousId, {...BAN_EVASION, automation: 'automated'})).toContain(
+				ValidationErrorCodes.ENFORCEMENT_AUTOMATION_NOT_ALLOWED,
+			);
+			expect((await getDecision(harness, staff, previousId)).status).toBe('active');
+		});
+
 		test('the internal note is required', async () => {
 			const target = await createTestAccount(harness);
 			const previousId = await suspend(harness, staff, target.userId);

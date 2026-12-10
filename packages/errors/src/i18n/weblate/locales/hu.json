@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Nem sikerült törölni az erőforrást. Próbáld újra.",
 	"admin_and_system.email_delivery_requires_email_identity": "Az e-mail-küldés csak akkor működik, ha az emberek e-mail-címmel jelentkeznek be.",
 	"admin_and_system.enforcement_account_closed": "Ez a fiók le van zárva, ezért nem függeszthető fel.",
+	"admin_and_system.enforcement_automation_not_allowed": "Az automatikus döntések csak lezárások vagy funkciókorlátozások lehetnek.",
 	"admin_and_system.enforcement_confirmations_required": "Erősítsd meg, hogy a bizonyítékokat megőrizted, és minden kötelező bejelentést megtettél.",
 	"admin_and_system.enforcement_decision_ended": "Ez a döntés már lezárult.",
 	"admin_and_system.enforcement_decision_owns_state": "Ezt a korlátozást egy moderációs döntés kezeli. Helyette a döntést zárd le.",

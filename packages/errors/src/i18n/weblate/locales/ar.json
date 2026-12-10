@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "لم نتمكن من حذف المورد. حاول مرة أخرى.",
 	"admin_and_system.email_delivery_requires_email_identity": "لا يعمل إرسال البريد الإلكتروني إلا عندما يسجّل الأشخاص الدخول ببريد إلكتروني.",
 	"admin_and_system.enforcement_account_closed": "هذا الحساب مغلق، لذا لا يمكن تعليقه.",
+	"admin_and_system.enforcement_automation_not_allowed": "يمكن أن تكون القرارات الآلية إغلاقات أو تقييدات للميزات فقط.",
 	"admin_and_system.enforcement_confirmations_required": "أكّد أن الأدلة محفوظة وأن أي بلاغ مطلوب قد قُدّم.",
 	"admin_and_system.enforcement_decision_ended": "انتهى هذا القرار بالفعل.",
 	"admin_and_system.enforcement_decision_owns_state": "هذا التقييد تابع لقرار إنفاذ. أنهِ القرار بدلًا من ذلك.",

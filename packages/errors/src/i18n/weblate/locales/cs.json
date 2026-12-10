@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Nepodařilo se smazat zdroj. Zkuste to znovu.",
 	"admin_and_system.email_delivery_requires_email_identity": "Odesílání e-mailů funguje jen tehdy, když se lidé přihlašují e-mailem.",
 	"admin_and_system.enforcement_account_closed": "Tento účet je zrušen, takže ho nelze pozastavit.",
+	"admin_and_system.enforcement_automation_not_allowed": "Automatická rozhodnutí mohou být jen zrušení účtů nebo omezení funkcí.",
 	"admin_and_system.enforcement_confirmations_required": "Potvrďte, že jsou důkazy zajištěny a že bylo podáno každé povinné hlášení.",
 	"admin_and_system.enforcement_decision_ended": "Toto rozhodnutí už skončilo.",
 	"admin_and_system.enforcement_decision_owns_state": "Toto omezení patří k rozhodnutí o opatření. Místo toho ukončete rozhodnutí.",

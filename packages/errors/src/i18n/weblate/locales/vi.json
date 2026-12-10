@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Không thể xóa tài nguyên. Vui lòng thử lại.",
 	"admin_and_system.email_delivery_requires_email_identity": "Gửi email chỉ hoạt động khi mọi người đăng nhập bằng email.",
 	"admin_and_system.enforcement_account_closed": "Tài khoản này đã bị đóng nên không thể đình chỉ.",
+	"admin_and_system.enforcement_automation_not_allowed": "Quyết định tự động chỉ có thể là đóng tài khoản hoặc giới hạn tính năng.",
 	"admin_and_system.enforcement_confirmations_required": "Hãy xác nhận rằng bằng chứng đã được lưu giữ và mọi báo cáo bắt buộc đã được gửi.",
 	"admin_and_system.enforcement_decision_ended": "Quyết định này đã kết thúc.",
 	"admin_and_system.enforcement_decision_owns_state": "Hạn chế này thuộc về một quyết định xử lý vi phạm. Hãy kết thúc quyết định đó.",

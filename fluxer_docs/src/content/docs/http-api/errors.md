@@ -510,6 +510,7 @@ These are the values of `code` inside `errors`.
 | `EMBEDS_EXCEED_MAX_CHARACTERS` | Embeds must not exceed {maxCharacters} characters in total |
 | `EMBED_INDEX_OUT_OF_BOUNDS` | Embed index {embedIndex} is out of bounds (message has {embedCount} embeds) |
 | `EMBED_SPLASH_REQUIRES_FEATURE` | Embed splash requires INVITE_SPLASH feature |
+| `ENFORCEMENT_AUTOMATION_NOT_ALLOWED` | Automated decisions can only be closures or feature limits |
 | `ENFORCEMENT_CONFIRMATIONS_REQUIRED` | Confirm that the evidence is preserved and that any required report is filed |
 | `ENFORCEMENT_EVIDENCE_DM_UNREPORTED` | Messages in direct messages can only be used as evidence when a linked report covers that conversation |
 | `ENFORCEMENT_EVIDENCE_NOT_ALLOWED` | The messages being removed are saved as evidence, so leave out separate evidence messages |

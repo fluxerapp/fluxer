@@ -345,6 +345,19 @@ function decisionFacts(
 }
 
 function howWeDecided(ctx: NoticeContext, decision: EnforcementDecisionRow): Array<string> {
+	if (decision.kind === 'closure' && decision.automation === 'automated') {
+		return [text(ctx, 'enforcement.how_we_decided_automated_closure', {source: decision.source})];
+	}
+	if (
+		decision.kind === 'feature_limit' &&
+		decision.automation === 'automated' &&
+		decision.feature_limit === 'purchases'
+	) {
+		return [text(ctx, 'enforcement.how_we_decided_automated_purchase_limit', {source: decision.source})];
+	}
+	if (decision.kind === 'feature_limit' && decision.automation === 'automated' && !decision.ends_at) {
+		return [text(ctx, 'enforcement.how_we_decided_automated_limit', {source: decision.source})];
+	}
 	return [text(ctx, 'enforcement.how_we_decided', {source: decision.source, automation: decision.automation})];
 }
 

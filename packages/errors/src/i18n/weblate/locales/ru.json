@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Не удалось удалить ресурс. Попробуйте ещё раз.",
 	"admin_and_system.email_delivery_requires_email_identity": "Отправка писем работает, только когда люди входят по адресу электронной почты.",
 	"admin_and_system.enforcement_account_closed": "Этот аккаунт закрыт, поэтому его нельзя временно заблокировать.",
+	"admin_and_system.enforcement_automation_not_allowed": "Автоматическими решениями могут быть только закрытия аккаунтов или ограничения функций.",
 	"admin_and_system.enforcement_confirmations_required": "Подтвердите, что доказательства сохранены и все обязательные отчёты отправлены.",
 	"admin_and_system.enforcement_decision_ended": "Это решение уже завершено.",
 	"admin_and_system.enforcement_decision_owns_state": "Это ограничение наложено решением о применении мер. Завершите само решение.",

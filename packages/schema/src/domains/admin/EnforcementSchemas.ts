@@ -28,8 +28,10 @@ export const EnforcementDecisionInput = z
 			.enum(['report', 'own_review'])
 			.describe('Whether the team reviewed this after a report or found it in its own review'),
 		automation: z
-			.enum(['none', 'flagged'])
-			.describe('Whether automated tools flagged this before a person on the team decided'),
+			.enum(['none', 'flagged', 'automated'])
+			.describe(
+				'Whether automated tools flagged this before a person on the team decided, or decided it on their own. Automated is accepted for new closures and feature limits only, and puts the decision in the review queue',
+			),
 		report_ids: z
 			.array(SnowflakeType)
 			.max(100)
@@ -64,7 +66,9 @@ export const BulkEnforcementDecisionInput = z
 		source: z
 			.literal('own_review')
 			.describe('Bulk decisions cannot link reports, so the team always found them in its own review'),
-		automation: EnforcementDecisionInput.shape.automation,
+		automation: z
+			.enum(['none', 'flagged'])
+			.describe('Whether automated tools flagged this before a person on the team decided'),
 		statement: createStringType(1, 500).describe(
 			'Note to the user, shown in every notice. It is the only fact a bulk decision can give',
 		),

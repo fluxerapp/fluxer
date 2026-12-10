@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Vira nismo mogli izbrisati. Poskusi znova.",
 	"admin_and_system.email_delivery_requires_email_identity": "Pošiljanje e-pošte deluje samo, če se uporabniki prijavljajo z e-poštnim naslovom.",
 	"admin_and_system.enforcement_account_closed": "Ta račun je zaprt, zato ga ni mogoče suspendirati.",
+	"admin_and_system.enforcement_automation_not_allowed": "Avtomatizirane odločitve so lahko samo zaprtja računov ali omejitve funkcij.",
 	"admin_and_system.enforcement_confirmations_required": "Potrdi, da so dokazi shranjeni in da je vsaka zahtevana prijava oddana.",
 	"admin_and_system.enforcement_decision_ended": "Ta odločitev je že končana.",
 	"admin_and_system.enforcement_decision_owns_state": "To omejitev upravlja odločitev o ukrepu. Namesto tega končaj odločitev.",

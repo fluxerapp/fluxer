@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "",
 	"admin_and_system.email_delivery_requires_email_identity": "",
 	"admin_and_system.enforcement_account_closed": "",
+	"admin_and_system.enforcement_automation_not_allowed": "",
 	"admin_and_system.enforcement_confirmations_required": "",
 	"admin_and_system.enforcement_decision_ended": "",
 	"admin_and_system.enforcement_decision_owns_state": "",

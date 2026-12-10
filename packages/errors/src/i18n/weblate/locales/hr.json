@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Nismo mogli izbrisati resurs. Pokušajte ponovno.",
 	"admin_and_system.email_delivery_requires_email_identity": "Slanje e-pošte radi samo kad se ljudi prijavljuju adresom e-pošte.",
 	"admin_and_system.enforcement_account_closed": "Ovaj je račun zatvoren pa ga nije moguće suspendirati.",
+	"admin_and_system.enforcement_automation_not_allowed": "Automatske odluke mogu biti samo zatvaranja računa ili ograničenja značajki.",
 	"admin_and_system.enforcement_confirmations_required": "Potvrdite da su dokazi sačuvani i da je podnesena svaka obvezna prijava.",
 	"admin_and_system.enforcement_decision_ended": "Ova je odluka već prestala važiti.",
 	"admin_and_system.enforcement_decision_owns_state": "Ovo ograničenje pripada odluci o provedbi mjera. Umjesto toga završite tu odluku.",

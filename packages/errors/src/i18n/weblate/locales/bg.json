@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Не успяхме да изтрием ресурса. Опитай отново.",
 	"admin_and_system.email_delivery_requires_email_identity": "Изпращането на имейли работи само когато хората влизат с имейл.",
 	"admin_and_system.enforcement_account_closed": "Този акаунт е закрит, затова не може да бъде спрян.",
+	"admin_and_system.enforcement_automation_not_allowed": "Автоматизираните решения могат да бъдат само закривания или ограничения на функции.",
 	"admin_and_system.enforcement_confirmations_required": "Потвърди, че доказателствата са запазени и че всеки задължителен доклад е подаден.",
 	"admin_and_system.enforcement_decision_ended": "Това решение вече е приключило.",
 	"admin_and_system.enforcement_decision_owns_state": "Това ограничение е част от решение за прилагане на мерки. Вместо това прекрати решението.",

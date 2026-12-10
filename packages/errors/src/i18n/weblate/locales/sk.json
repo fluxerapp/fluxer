@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Zdroj sa nepodarilo odstrániť. Skús to znova.",
 	"admin_and_system.email_delivery_requires_email_identity": "Doručovanie e-mailov funguje, len keď sa ľudia prihlasujú e-mailom.",
 	"admin_and_system.enforcement_account_closed": "Tento účet je zrušený, takže ho nemožno pozastaviť.",
+	"admin_and_system.enforcement_automation_not_allowed": "Automatizované rozhodnutia môžu byť len zrušenia účtov alebo obmedzenia funkcií.",
 	"admin_and_system.enforcement_confirmations_required": "Potvrď, že dôkazy sú zachované a že každé povinné hlásenie je podané.",
 	"admin_and_system.enforcement_decision_ended": "Toto rozhodnutie sa už skončilo.",
 	"admin_and_system.enforcement_decision_owns_state": "Toto obmedzenie riadi rozhodnutie o presadzovaní pravidiel. Namiesto toho ukonči rozhodnutie.",

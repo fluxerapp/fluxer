@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Burimi nuk u fshi dot. Provo përsëri.",
 	"admin_and_system.email_delivery_requires_email_identity": "Dërgimi i emaileve funksionon vetëm kur njerëzit hyjnë me email.",
 	"admin_and_system.enforcement_account_closed": "Kjo llogari është mbyllur, prandaj nuk mund të pezullohet.",
+	"admin_and_system.enforcement_automation_not_allowed": "Vendimet e automatizuara mund të jenë vetëm mbyllje ose kufizime të veçorive.",
 	"admin_and_system.enforcement_confirmations_required": "Konfirmo që provat janë ruajtur dhe që çdo raport i detyrueshëm është dorëzuar.",
 	"admin_and_system.enforcement_decision_ended": "Ky vendim ka përfunduar tashmë.",
 	"admin_and_system.enforcement_decision_owns_state": "Ky kufizim i përket një vendimi zbatimi. Përfundo vendimin në vend të tij.",

@@ -38,6 +38,7 @@
 	"admin_and_system.deletion_failed": "Не ўдалося выдаліць рэсурс. Паспрабуйце яшчэ раз.",
 	"admin_and_system.email_delivery_requires_email_identity": "Дастаўка лістоў працуе, толькі калі людзі ўваходзяць па электроннай пошце.",
 	"admin_and_system.enforcement_account_closed": "Гэты ўліковы запіс закрыты, таму яго дзеянне нельга прыпыніць.",
+	"admin_and_system.enforcement_automation_not_allowed": "Аўтаматызаванымі рашэннямі могуць быць толькі закрыцці або абмежаванні функцый.",
 	"admin_and_system.enforcement_confirmations_required": "Пацвердзіце, што доказы захаваны і што ўсе абавязковыя паведамленні пададзены.",
 	"admin_and_system.enforcement_decision_ended": "Гэта рашэнне ўжо перастала дзейнічаць.",
 	"admin_and_system.enforcement_decision_owns_state": "Гэта абмежаванне накладзена рашэннем аб прыняцці мер. Замест гэтага завяршыце само рашэнне.",
