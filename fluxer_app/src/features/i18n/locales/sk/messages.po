@@ -7961,10 +7961,10 @@ msgid "Category content warning"
 msgstr "Upozornenie na obsah kategórie"
 
 #. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
+#. Notification level option indicating the channel inherits its parent category setting.
 #. Option label that uses the parent category default value.
-#. Short label in the channel notification settings dropdown. Keep it concise.
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-#: src/features/channel/components/channel_header_components/ChannelNotificationSettingsDropdown.tsx
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "Category default"
 msgstr "Predvolené pre kategóriu"
@@ -13262,9 +13262,9 @@ msgstr "Ozdobný oddeľovač"
 #. Option label representing the default value.
 #. Pill rendered next to the default value of a filter (e.g. sort:timestamp). Title Case.
 #. Short label in the markdown tab. Keep it concise.
-#. Unread badges option in the community notification settings modal. Means inherit from the community notification level. Short standalone label.
+#. Unread badges option for a community. Means inherit from the community notification level. Short standalone label.
 #: src/features/channel/components/message_search_bar/ValuesSection.tsx
-#: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/ui/action_menu/items/SearchMenuData.tsx
 #: src/features/ui/action_menu/items/SearchProviderMenuItems.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
@@ -41824,9 +41824,9 @@ msgstr "Prispôsobenie odznaku neprečítaných"
 
 #. Section heading in the community notification settings modal for the unread badges options.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Short label in the channel notification settings dropdown. Keep it concise.
-#: src/features/channel/components/channel_header_components/ChannelNotificationSettingsDropdown.tsx
+#. Submenu label for choosing when a channel or community shows an unread badge. Keep it concise.
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Unread badges"
 msgstr "Odznaky neprečítaných"

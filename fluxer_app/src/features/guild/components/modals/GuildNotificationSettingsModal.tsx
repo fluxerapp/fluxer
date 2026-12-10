@@ -11,6 +11,7 @@ import styles from '@app/features/guild/components/modals/GuildNotificationSetti
 import Guilds from '@app/features/guild/state/Guilds';
 import {
 	COMMUNITY_NOTIFICATION_SETTINGS_DESCRIPTOR,
+	DEFAULT_UNREAD_BADGES_OPTION_DESCRIPTOR,
 	NOTIFICATION_LEVEL_ALL_MESSAGES_DESCRIPTOR,
 	NOTIFICATION_LEVEL_NOTHING_DESCRIPTOR,
 	NOTIFICATION_LEVEL_ONLY_MENTIONS_DESCRIPTOR,
@@ -35,11 +36,6 @@ import {useLingui} from '@lingui/react/macro';
 import {XIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 
-const DEFAULT_UNREAD_BADGES_OPTION_DESCRIPTOR = msg({
-	message: 'Default',
-	comment:
-		'Unread badges option in the community notification settings modal. Means inherit from the community notification level. Short standalone label.',
-});
 const INHERIT_FROM_ACCOUNT_OPTION_DESCRIPTOR = msg({
 	message: 'Inherit from account',
 	comment:
