@@ -21651,6 +21651,11 @@ msgstr "跳转到另一个账号的最新提及"
 msgid "Jump to the oldest unread message"
 msgstr "跳转到最早的未读消息"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "跳转到原帖"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "直接加入（保留其他连接）"

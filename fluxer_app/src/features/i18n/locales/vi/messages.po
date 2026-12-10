@@ -21651,6 +21651,11 @@ msgstr "Chuyển đến lượt nhắc đến mới nhất trên tài khoản kh
 msgid "Jump to the oldest unread message"
 msgstr "Chuyển đến tin nhắn chưa đọc cũ nhất"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "Chuyển đến bài viết gốc"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "Chỉ tham gia (giữ các kết nối khác)"

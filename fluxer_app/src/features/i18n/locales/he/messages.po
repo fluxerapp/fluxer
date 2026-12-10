@@ -21651,6 +21651,11 @@ msgstr "קפיצה לאזכור החדש ביותר בחשבון אחר"
 msgid "Jump to the oldest unread message"
 msgstr "קפיצה להודעה הישנה ביותר שלא נקראה"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "קפיצה לפוסט המקורי"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "הצטרפות בלבד (בלי לנתק חיבורים אחרים)"

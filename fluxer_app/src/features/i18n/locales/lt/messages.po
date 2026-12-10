@@ -21651,6 +21651,11 @@ msgstr "Pereiti prie naujausio paminėjimo kitoje paskyroje"
 msgid "Jump to the oldest unread message"
 msgstr "Pereiti prie seniausios neperskaitytos žinutės"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "Pereiti prie pradinio įrašo"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "Tiesiog prisijungti (išlaikyti kitus ryšius)"

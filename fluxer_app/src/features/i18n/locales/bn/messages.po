@@ -21645,6 +21645,11 @@ msgstr "অন্য অ্যাকাউন্টের সবচেয়ে 
 msgid "Jump to the oldest unread message"
 msgstr "সবচেয়ে পুরোনো অপঠিত মেসেজে যান"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "মূল পোস্টে যান"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "শুধু যোগ দিন (অন্য সংযোগ চালু রাখুন)"

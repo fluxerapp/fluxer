@@ -21651,6 +21651,11 @@ msgstr "Gå til den nyeste omtalen på en annen konto"
 msgid "Jump to the oldest unread message"
 msgstr "Gå til den eldste uleste meldingen"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "Gå til det opprinnelige innlegget"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "Bare bli med (behold andre tilkoblinger)"

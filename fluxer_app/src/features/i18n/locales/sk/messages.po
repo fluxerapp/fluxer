@@ -21645,6 +21645,11 @@ msgstr "Prejsť na najnovšiu zmienku na inom účte"
 msgid "Jump to the oldest unread message"
 msgstr "Prejsť na najstaršiu neprečítanú správu"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "Prejsť na pôvodný príspevok"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "Len sa pripojiť (ponechať ostatné pripojenia)"

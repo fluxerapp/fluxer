@@ -21651,6 +21651,11 @@ msgstr "Salt la cea mai recentă mențiune de pe alt cont"
 msgid "Jump to the oldest unread message"
 msgstr "Salt la cel mai vechi mesaj necitit"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "Salt la postarea originală"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "Doar alătură-te (păstrează celelalte conexiuni)"

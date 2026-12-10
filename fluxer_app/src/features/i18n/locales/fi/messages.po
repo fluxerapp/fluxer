@@ -21651,6 +21651,11 @@ msgstr "Siirry uusimpaan mainintaan toisella tilillä"
 msgid "Jump to the oldest unread message"
 msgstr "Siirry vanhimpaan lukemattomaan viestiin"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "Siirry alkuperäiseen julkaisuun"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "Liity vain (säilytä muut yhteydet)"

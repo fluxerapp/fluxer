@@ -21645,6 +21645,11 @@ msgstr "Shko te përmendja më e re në një llogari tjetër"
 msgid "Jump to the oldest unread message"
 msgstr "Shko te mesazhi më i vjetër i palexuar"
 
+#. Button in the header of an open forum post that scrolls to the first message of the post.
+#: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Jump to the original post"
+msgstr "Shko te postimi origjinal"
+
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Just join (keep other connections)"
 msgstr "Vetëm bashkohu (mbaji lidhjet e tjera)"
