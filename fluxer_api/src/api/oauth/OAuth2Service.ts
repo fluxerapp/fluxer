@@ -368,7 +368,11 @@ export class OAuth2Service {
 				Logger.debug({code_len: code.length}, 'OAuth2 tokenExchange: code_verifier mismatch');
 				throw new InvalidGrantError();
 			}
-			if (!(await this.findActiveUser(authCode.userId))) {
+			const user = await this.findActiveUser(authCode.userId);
+			if (
+				!user ||
+				(user.passwordLastChangedAt !== null && authCode.createdAt.getTime() < user.passwordLastChangedAt.getTime())
+			) {
 				throw new InvalidGrantError();
 			}
 			if (

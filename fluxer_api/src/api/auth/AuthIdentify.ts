@@ -25,6 +25,7 @@ import {
 	sha256Hex,
 } from '@app/api/auth/AccountCodes';
 import {createMfaTicketResponse, emitLogin, type LoginMfaResult} from '@app/api/auth/AuthLogin';
+import {dispatchWebAuthnCredentialsUpdate} from '@app/api/auth/AuthMfa';
 import {
 	type AccountCreationResult,
 	assertAccountCreationPastSetup,
@@ -41,7 +42,9 @@ import * as AuthSession from '@app/api/auth/AuthSession';
 import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
 import {checkEmailCode, storeEmailCode} from '@app/api/auth/EmailCodeStore';
-import {confirmEmailOwnership} from '@app/api/auth/EmailOwnership';
+import {RecoveryKitRepository} from '@app/api/auth/services/RecoveryKitRepository';
+import {withoutSsoIdentityTraits} from '@app/api/auth/services/SsoIdentityLinks';
+import {SsoIdentityRepository} from '@app/api/auth/services/SsoIdentityRepository';
 import {resolveWebAuthnSecondFactor} from '@app/api/auth/services/WebAuthnSecondFactor';
 import {createUserID} from '@app/api/BrandedTypes';
 import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
@@ -55,7 +58,8 @@ import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {getInstanceConfigRepository, getOAuth2TokenRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import type {TierContext} from '@app/api/user/AccountTier';
-import {BELOW_MINIMUM_AGE_TRAIT} from '@app/api/user/UserTraits';
+import {dispatchUserUpdate} from '@app/api/user/UserMappers';
+import {BELOW_MINIMUM_AGE_TRAIT, UserTraits} from '@app/api/user/UserTraits';
 import {extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {resolveSessionClientInfo} from '@app/api/utils/SessionClientIdentity';
@@ -431,13 +435,34 @@ export async function verifyEmailCode(
 }
 
 async function takeOverUnconfirmedAccount(ctx: ApiContext, user: User): Promise<User> {
-	const {users} = ctx.services;
-	const updated = await confirmEmailOwnership(ctx, user);
+	const {users, gateway, botMfaMirror} = ctx.services;
+	const traits = withoutSsoIdentityTraits(user.traits);
+	traits.delete(UserTraits.PASSKEY);
+	const updated = await users.patchUpsert(
+		user.id,
+		{
+			email_verified: true,
+			email_bounced: false,
+			totp_secret: null,
+			authenticator_types: null,
+			password_hash: null,
+			password_last_changed_at: new Date(),
+			traits: traits.size > 0 ? traits : null,
+		},
+		user.toRow(),
+	);
+	await users.deleteAllWebAuthnCredentials(user.id);
+	await users.deleteAllMfaBackupCodes(user.id);
+	await new SsoIdentityRepository().releaseIdentitiesForUser(user.id);
+	await new RecoveryKitRepository().delete(user.id);
 	await users.deleteAllAuthorizedIps(user.id);
 	const oauth2Tokens = getOAuth2TokenRepository();
 	await oauth2Tokens.deleteAllAccessTokensForUser(user.id);
 	await oauth2Tokens.deleteAllRefreshTokensForUser(user.id);
 	await revokeAllAuthSessions(ctx.services, user.id);
+	await dispatchUserUpdate(gateway, updated);
+	await dispatchWebAuthnCredentialsUpdate(ctx, user.id);
+	await botMfaMirror.syncAuthenticatorTypesForOwner(updated);
 	return updated;
 }
 
