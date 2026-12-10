@@ -124,7 +124,7 @@ func (h *nativeHost) StartOnly(ctx context.Context, services []string) error {
 	if err := h.hold(ctx, held); err != nil {
 		return err
 	}
-	return rt.NativeReadyError(h.n, h.n.WaitReady(ctx, engine.DefaultReadyTimeout, nil, held...))
+	return rt.NativeReadyError(ctx, h.n, h.n.WaitReady(ctx, engine.DefaultReadyTimeout, nil, held...))
 }
 
 func (h *nativeHost) hold(ctx context.Context, held []string) error {
@@ -138,7 +138,7 @@ func (h *nativeHost) hold(ctx context.Context, held []string) error {
 			return rt.NativeError(h.n.Stop(ctx, held...), "Couldn't keep "+ui.JoinAnd(held)+" stopped.")
 		}
 		if time.Now().After(deadline) {
-			return rt.NativeReadyError(h.n, &engine.NotReadyError{Readiness: st.Readiness, Fatal: st.Fatal})
+			return rt.NativeReadyError(ctx, h.n, &engine.NotReadyError{Readiness: st.Readiness, Fatal: st.Fatal})
 		}
 		select {
 		case <-ctx.Done():

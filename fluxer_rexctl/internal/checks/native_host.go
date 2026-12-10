@@ -10,13 +10,10 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
-	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/native"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
@@ -28,8 +25,6 @@ func init() {
 	Register(Check{ID: "fluxer-stopped", Phases: Installed, Run: notWhileRestoring(nativeOnly(runFluxerStopped)), Fix: fixFluxerStopped, SafeFix: true})
 }
 
-const checkConfigTimeout = 30 * time.Second
-
 func (e *Env) unitRunning(ctx context.Context) bool {
 	switch e.stack().ActiveState(ctx) {
 	case "active", "activating", "reloading":
@@ -39,35 +34,22 @@ func (e *Env) unitRunning(ctx context.Context) bool {
 }
 
 func runFluxerConfig(ctx context.Context, e *Env) Result {
-	if e.Instance == nil || os.Geteuid() != 0 {
+	if e.Instance == nil {
 		return skip("")
 	}
-	n := e.stack()
-	if _, err := os.Stat(n.Fluxerd()); err != nil {
-		return skip("")
-	}
-	ctx, cancel := context.WithTimeout(ctx, checkConfigTimeout)
-	defer cancel()
-	c := exec.CommandContext(ctx, "runuser", "-u", native.ServiceUser, "--", n.Fluxerd(), "check-config",
-		"--config", n.EnvFile(), "--caddy-dir", e.Instance.Path(instance.CaddyDropInDir), "--certs-dir", e.Instance.Path(instance.CertsDir))
-	c.Dir = n.Root()
-	c.Env = []string{"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME=" + n.Root()}
-	var out bytes.Buffer
-	c.Stdout, c.Stderr = &out, &out
-	err := c.Run()
-	var ee *exec.ExitError
+	p, err := e.stack().CheckConfig(ctx)
 	switch {
-	case err == nil:
-		return pass("fluxerd accepts Fluxer's settings.")
-	case !errors.As(err, &ee):
+	case err != nil:
 		return skip("")
+	case p == nil:
+		return pass("fluxerd accepts Fluxer's settings.")
 	}
-	r := fail("fluxerd doesn't accept Fluxer's settings, so Fluxer won't start.", "Run rexctl config edit and fix the setting named below.")
-	for _, line := range strings.Split(strings.TrimSpace(out.String()), "\n") {
-		if line = strings.TrimSpace(line); line != "" {
-			r.Details = append(r.Details, line)
-		}
+	msg := "Fluxer won't start, because " + p.Why() + "."
+	if p.Starts {
+		msg = "Fluxer can't use your object store, because " + p.Why() + "."
 	}
+	r := fail(msg, p.Advice())
+	r.Details = p.Output
 	return r
 }
 

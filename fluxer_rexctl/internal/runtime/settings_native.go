@@ -365,7 +365,7 @@ func (r *nativeRT) applySettings(ctx context.Context, s *ui.Step, set *stack.Set
 }
 
 func (r *nativeRT) waitTitled(ctx context.Context, s *ui.Step, title string) error {
-	return NativeReadyError(r.n, r.n.WaitReady(ctx, engine.DefaultReadyTimeout, ShowReadiness(s, title)))
+	return NativeReadyError(ctx, r.n, r.n.WaitReady(ctx, engine.DefaultReadyTimeout, ShowReadiness(s, title)))
 }
 
 func (n nativeSettings) Render(ctx context.Context, w io.Writer) error {
