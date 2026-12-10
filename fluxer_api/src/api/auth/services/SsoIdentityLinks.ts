@@ -34,7 +34,7 @@ export function ssoIdentityTraits(providerId: string, sub: string): Array<string
 	return [UserTraits.SSO, `sso:${providerId}`, ssoProviderTrait(providerId), ssoIdentityTrait(providerId, sub)];
 }
 
-function withoutSsoIdentityTraits(traits: Iterable<string>): Set<string> {
+export function withoutSsoIdentityTraits(traits: Iterable<string>): Set<string> {
 	return new Set(
 		Array.from(traits).filter(
 			(trait) => trait !== UserTraits.SSO && !SSO_IDENTITY_TRAIT_PREFIXES.some((prefix) => trait.startsWith(prefix)),
