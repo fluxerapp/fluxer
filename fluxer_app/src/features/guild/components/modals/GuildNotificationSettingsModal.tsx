@@ -19,6 +19,7 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as GuildMemberCommands from '@app/features/member/commands/GuildMemberCommands';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import {getMentionReplyPreferenceOptions} from '@app/features/notification/utils/MentionReplyPreferenceOptions';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
@@ -40,16 +41,6 @@ const INHERIT_FROM_ACCOUNT_OPTION_DESCRIPTOR = msg({
 	message: 'Inherit from account',
 	comment:
 		'Reply mention preference option in the community notification settings modal. Means use the account-wide reply mention preference instead of overriding it for this community.',
-});
-const PREFER_MENTION_OPTION_DESCRIPTOR = msg({
-	message: 'Prefer @mention',
-	comment:
-		'Reply mention preference option in the community notification settings modal. When the user is replied to, they want the @ mention enabled. The @ is literal.',
-});
-const PREFER_NO_MENTION_OPTION_DESCRIPTOR = msg({
-	message: 'Prefer no @mention',
-	comment:
-		'Reply mention preference option in the community notification settings modal. When the user is replied to, they prefer no @ mention. The @ is literal.',
 });
 const MUTE_GUILD_SWITCH_LABEL_DESCRIPTOR = msg({
 	message: 'Mute {guildName}',
@@ -230,14 +221,7 @@ export const GuildNotificationSettingsModal = observer(({guildId}: {guildId: str
 			value: MentionReplyPreferences.NO_PREFERENCE,
 			name: i18n._(INHERIT_FROM_ACCOUNT_OPTION_DESCRIPTOR),
 		},
-		{
-			value: MentionReplyPreferences.PREFER_MENTION,
-			name: i18n._(PREFER_MENTION_OPTION_DESCRIPTOR),
-		},
-		{
-			value: MentionReplyPreferences.PREFER_NO_MENTION,
-			name: i18n._(PREFER_NO_MENTION_OPTION_DESCRIPTOR),
-		},
+		...getMentionReplyPreferenceOptions(i18n),
 	];
 	const handleMentionPreferenceChange = (value: number) => {
 		void GuildMemberCommands.updateProfile(guildId, {mention_flags: value});

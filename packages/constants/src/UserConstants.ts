@@ -332,6 +332,8 @@ export const MentionReplyPreferences = {
 	NO_PREFERENCE: 0,
 	PREFER_MENTION: 1,
 	PREFER_NO_MENTION: 2,
+	PREFER_MENTION_NO_WARNING: 3,
+	PREFER_NO_MENTION_NO_WARNING: 4,
 } as const;
 
 export type MentionReplyPreference = ValueOf<typeof MentionReplyPreferences>;
@@ -339,8 +341,11 @@ export type MentionReplyPreference = ValueOf<typeof MentionReplyPreferences>;
 export const MentionReplyPreferencesDescriptions: Record<keyof typeof MentionReplyPreferences, string> = {
 	NO_PREFERENCE:
 		'Respect the sender intent on each reply, with no warning when toggling the @ mention. On a guild member, inherits the value from the user-level preference.',
-	PREFER_MENTION: 'Default replies to @mention this user, and warn the sender when they disable the mention',
-	PREFER_NO_MENTION: 'Default replies to omit the @mention for this user, and warn the sender when they enable it',
+	PREFER_MENTION: 'Default replies to @mention this user, and warn the sender when they turn the mention off',
+	PREFER_NO_MENTION: 'Default replies to omit the @mention for this user, and warn the sender when they turn it on',
+	PREFER_MENTION_NO_WARNING: 'Default replies to @mention this user, with no warning when the sender turns it off',
+	PREFER_NO_MENTION_NO_WARNING:
+		'Default replies to omit the @mention for this user, with no warning when the sender turns it on',
 };
 export const RelationshipTypes = {
 	FRIEND: 1,

@@ -116,7 +116,7 @@ export const UserUpdateRequest = z
 		has_unread_gift_inventory: z.boolean().describe('Whether user has unread gifts'),
 		mention_flags: withFieldDescription(
 			MentionReplyPreferencesSchema,
-			'Account-wide reply mention preference (NO_PREFERENCE, PREFER_MENTION, PREFER_NO_MENTION)',
+			'Account-wide reply mention preference (NO_PREFERENCE, PREFER_MENTION, PREFER_NO_MENTION, PREFER_MENTION_NO_WARNING, PREFER_NO_MENTION_NO_WARNING)',
 		),
 	})
 	.partial();
