@@ -61,6 +61,7 @@ import type {AccountEngineRendererAPI} from '@fluxer/desktop_ipc/src/AccountEngi
 import type {DesktopBootStateAPI} from '@fluxer/desktop_ipc/src/BootStateContract';
 import type {DesktopHandoffAPI} from '@fluxer/desktop_ipc/src/BrowserHandoffContract';
 import type {DesktopCapabilityManifest} from '@fluxer/desktop_ipc/src/CapabilityManifest';
+import type {DesktopFavoritesCopiesAPI} from '@fluxer/desktop_ipc/src/FavoritesCopiesContract';
 import type {NativeGatewayTransportAPI} from '@fluxer/desktop_ipc/src/GatewayTransportContract';
 import type {DesktopKnownInstanceStorageAPI} from '@fluxer/desktop_ipc/src/KnownInstanceContract';
 import type {DesktopModuleAPI, DesktopUpdateAPI} from '@fluxer/desktop_ipc/src/ModuleContract';
@@ -296,6 +297,7 @@ export interface ElectronAPI {
 	cacheVoiceBackgroundMedia: (options: VoiceBackgroundMediaCacheRequest) => Promise<VoiceBackgroundMediaCacheResult>;
 	readVoiceBackgroundMedia: (id: string) => Promise<VoiceBackgroundMediaReadResult | null>;
 	deleteVoiceBackgroundMedia: (id: string) => Promise<void>;
+	favoritesCopies: DesktopFavoritesCopiesAPI;
 	getDesktopTroubleshootingSettings: () => Promise<DesktopTroubleshootingSettings>;
 	setDesktopDisableHardwareAcceleration: (
 		options: SetDesktopTroubleshootingDisableHardwareAccelerationOptions,

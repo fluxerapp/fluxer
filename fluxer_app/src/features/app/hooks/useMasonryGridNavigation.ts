@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {TileFlowSolver} from '@app/features/channel/components/TileFlowSolver';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
@@ -80,7 +81,7 @@ export const useMasonryGridNavigation = (options: UseMasonryGridNavigationOption
 	);
 	const handleKeyDown = useCallback(
 		(event: KeyboardEvent) => {
-			if (!isEnabled || checkSuspension()) return;
+			if ((FavoritesRollout.enabled && event.defaultPrevented) || !isEnabled || checkSuspension()) return;
 			if (!navGrid || itemKeys.length === 0) return;
 			const target = event.target as HTMLElement;
 			if (

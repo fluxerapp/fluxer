@@ -81,6 +81,7 @@ import {DESKTOP_API_ATTACHMENT_AUTHORIZATION_CHANNEL} from '@fluxer/desktop_ipc/
 import type {DesktopCapabilityManifest} from '@fluxer/desktop_ipc/src/CapabilityManifest';
 import {DESKTOP_CAPABILITY_MANIFEST_CHANNEL} from '@fluxer/desktop_ipc/src/CapabilityManifest';
 import {DESKTOP_DIRECT_MESSAGES_AVAILABLE_CHANNEL} from '@fluxer/desktop_ipc/src/DirectMessagesContract';
+import {FAVORITES_COPIES_CHANNELS, type FavoritesCopiesStatus} from '@fluxer/desktop_ipc/src/FavoritesCopiesContract';
 import {
 	DESKTOP_INSTANCE_PRODUCT_NAME_CHANNEL,
 	readInstanceProductName,
@@ -482,6 +483,22 @@ const api: ElectronAPI = {
 	cacheVoiceBackgroundMedia: (options) => ipcRenderer.invoke('voice-background-media-cache:write', options),
 	readVoiceBackgroundMedia: (id) => ipcRenderer.invoke('voice-background-media-cache:read', id),
 	deleteVoiceBackgroundMedia: (id) => ipcRenderer.invoke('voice-background-media-cache:delete', id),
+	favoritesCopies: {
+		configure: (config) => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.configure, config),
+		sync: (items) => ipcRenderer.send(FAVORITES_COPIES_CHANNELS.sync, items),
+		retry: () => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.retry),
+		setOnline: (online) => ipcRenderer.send(FAVORITES_COPIES_CHANNELS.online, online),
+		chooseFolder: () => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.chooseFolder),
+		openFolder: () => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.openFolder),
+		reveal: (id) => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.reveal, id),
+		readFile: (id) => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.readFile, id),
+		defaultFolder: (accountId) => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.defaultFolder, accountId),
+		onStatus: (callback) => {
+			const handler = (_event: Electron.IpcRendererEvent, status: FavoritesCopiesStatus) => callback(status);
+			ipcRenderer.on(FAVORITES_COPIES_CHANNELS.status, handler);
+			return () => ipcRenderer.removeListener(FAVORITES_COPIES_CHANNELS.status, handler);
+		},
+	},
 	getDesktopTroubleshootingSettings: (): Promise<DesktopTroubleshootingSettings> =>
 		ipcRenderer.invoke('desktop-troubleshooting-get'),
 	setDesktopDisableHardwareAcceleration: (

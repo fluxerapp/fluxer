@@ -320,6 +320,10 @@ export const COPY_MESSAGE_ID_DESCRIPTOR = msg({
 	message: 'Copy message ID',
 	comment: 'Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.',
 });
+export const TOGGLE_FAVORITES_DESCRIPTOR = msg({
+	message: 'Toggle Favorites',
+	comment: 'Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.',
+});
 export const TOGGLE_SAVED_MEDIA_DESCRIPTOR = msg({
 	message: 'Toggle saved media',
 	comment: 'Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.',

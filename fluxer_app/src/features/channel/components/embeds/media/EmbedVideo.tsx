@@ -281,6 +281,8 @@ const EmbedVideo: FC<EmbedVideoProps> = observer(
 			embedIndex,
 			defaultName,
 			contentHash,
+			favoriteKind: 'video',
+			favoriteSrc: src,
 		});
 		const handleDownloadClick = useCallback(
 			(e: React.MouseEvent) => {

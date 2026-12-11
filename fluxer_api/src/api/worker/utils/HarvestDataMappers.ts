@@ -4,6 +4,7 @@ import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {parseOAuthConnectionIdentifier} from '@app/api/connection/ConnectionProviders';
 import type {UserConnectionRow} from '@app/api/database/types/ConnectionTypes';
+import type {FavoriteItemRow} from '@app/api/database/types/FavoritesTypes';
 import type {Application} from '@app/api/models/Application';
 import type {AuthSession} from '@app/api/models/AuthSession';
 import type {Channel} from '@app/api/models/Channel';
@@ -99,6 +100,7 @@ interface UserDataJsonParams {
 	savedMessages: Array<SavedMessage>;
 	privateChannels: Array<Channel>;
 	favoriteMemes: Array<FavoriteMeme>;
+	favoriteItems: Array<FavoriteItemRow>;
 	pushSubscriptions: Array<PushSubscription>;
 	webAuthnCredentials: Array<WebAuthnCredential>;
 	mfaBackupCodes: Array<MfaBackupCode>;
@@ -176,6 +178,7 @@ export function buildUserDataJson(params: UserDataJsonParams) {
 		savedMessages,
 		privateChannels,
 		favoriteMemes,
+		favoriteItems,
 		pushSubscriptions,
 		webAuthnCredentials,
 		mfaBackupCodes,
@@ -387,6 +390,32 @@ export function buildUserDataJson(params: UserDataJsonParams) {
 			height: meme.height,
 			duration: meme.duration,
 		})),
+		...(favoriteItems.length > 0 && {
+			favorites: favoriteItems.map((item) => ({
+				item_id: item.item_id.toString(),
+				kind: item.kind,
+				name: item.name,
+				alt_text: item.alt_text,
+				tags: item.tags ?? [],
+				source: {
+					type: item.source_type,
+					url: item.source_url,
+					channel_id: item.source_channel_id?.toString() ?? null,
+					message_id: item.source_message_id?.toString() ?? null,
+					provider: item.provider,
+					slug: item.provider_slug,
+				},
+				filename: item.filename,
+				content_type: item.content_type,
+				size: (item.stored_size ?? item.size ?? 0n).toString(),
+				width: item.width,
+				height: item.height,
+				duration: item.duration,
+				stored_by_fluxer: item.stored_attachment_id !== null,
+				favorited_at: item.favorited_at.toISOString(),
+				last_used_at: item.last_used_at?.toISOString() ?? null,
+			})),
+		}),
 		push_subscriptions: pushSubscriptions.map((sub) => ({
 			subscription_id: sub.subscriptionId,
 			platform: sub.platform,

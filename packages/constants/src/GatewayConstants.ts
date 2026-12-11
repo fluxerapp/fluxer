@@ -32,6 +32,7 @@ export const GatewayIdentifyFlags = {
 	CHANNEL_THREADS: 1 << 2,
 	GUILD_VISITS: 1 << 3,
 	STAGE_CHANNELS: 1 << 4,
+	FAVORITES: 1 << 5,
 } as const;
 export const GatewayCloseCodes = {
 	UNKNOWN_ERROR: 4000,

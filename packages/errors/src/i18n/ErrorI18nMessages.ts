@@ -540,6 +540,10 @@ export const ERROR_I18N_MESSAGES = {
 	'media_and_memes.media_already_in_favorites': 'This media is already in your saved media.',
 	'media_and_memes.media_metadata_error': 'Media metadata error.',
 	'media_and_memes.unknown_favorite_meme': 'Unknown saved media.',
+	'favorites.item_unavailable': 'The original of this favorite is no longer available.',
+	'favorites.unavailable': "Favorites isn't available yet.",
+	'favorites.unknown_item': "That favorite wasn't found.",
+	'favorites.file_mismatch': "That file isn't the one this favorite had.",
 	'messages.cannot_delete_more_than_100':
 		"You can't delete more than {max, plural, one {# message} other {# messages}} at once.",
 	'messages.cannot_edit_others_message': "You can't edit another user's message.",

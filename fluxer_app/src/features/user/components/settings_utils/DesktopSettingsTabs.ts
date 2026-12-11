@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import FavoritesSettingsTab from '@app/features/favorites/components/FavoritesSettings';
 import {ThemesTab} from '@app/features/theme_settings/ThemesTab';
 import {AccessibilityTab} from '@app/features/user/components/modals/tabs/AccessibilityTab';
 import AccountSecurityTab from '@app/features/user/components/modals/tabs/AccountSecurityTab';
@@ -42,6 +43,7 @@ const DESKTOP_TAB_COMPONENTS: Partial<Record<UserSettingsTabType, React.Componen
 	themes: ThemesTab,
 	accessibility: AccessibilityTab,
 	chat_settings: ChatSettingsTab,
+	favorites: FavoritesSettingsTab,
 	voice_video: VoiceVideoTab,
 	keybinds: KeybindsTab,
 	notifications: NotificationsTab,

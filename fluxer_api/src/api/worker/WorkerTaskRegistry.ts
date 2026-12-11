@@ -26,6 +26,14 @@ import expireAttachments from '@app/api/worker/tasks/ExpireAttachments';
 import expireReportSnapshots from '@app/api/worker/tasks/ExpireReportSnapshots';
 import expireStaleJobs from '@app/api/worker/tasks/ExpireStaleJobs';
 import extractEmbeds from '@app/api/worker/tasks/ExtractEmbeds';
+import {
+	favoritesApplyGifSync,
+	favoritesBackfillSweep,
+	favoritesBackfillUser,
+	favoritesGifMirror,
+	favoritesReindexUser,
+	favoritesResolveItem,
+} from '@app/api/worker/tasks/FavoritesTasks';
 import flushUserActivityBuffer from '@app/api/worker/tasks/FlushUserActivityBuffer';
 import guildProcessDeletion from '@app/api/worker/tasks/GuildProcessDeletion';
 import {
@@ -61,6 +69,7 @@ import reconcileUserPayments from '@app/api/worker/tasks/ReconcileUserPayments';
 import refreshSearchIndex from '@app/api/worker/tasks/RefreshSearchIndex';
 import relayBillingEvent from '@app/api/worker/tasks/RelayBillingEvent';
 import removeChannelFollowers from '@app/api/worker/tasks/RemoveChannelFollowers';
+import {savedMessageIndex, savedMessagesBackfillSweep} from '@app/api/worker/tasks/SavedMessageTasks';
 import scanBillingNotices from '@app/api/worker/tasks/ScanBillingNotices';
 import seedThreadPermissions from '@app/api/worker/tasks/SeedThreadPermissions';
 import sendBillingEmail from '@app/api/worker/tasks/SendBillingEmail';
@@ -157,6 +166,14 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	seedThreadPermissions,
 	scanBillingNotices,
 	sendBillingEmail,
+	favoritesApplyGifSync,
+	favoritesBackfillSweep,
+	favoritesBackfillUser,
+	favoritesGifMirror,
+	favoritesReindexUser,
+	favoritesResolveItem,
+	savedMessageIndex,
+	savedMessagesBackfillSweep,
 	sendEmail,
 	removeChannelFollowers,
 	sendSystemDm,

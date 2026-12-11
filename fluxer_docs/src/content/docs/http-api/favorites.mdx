@@ -1,0 +1,254 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Favorites
+description: Routes for favoriting images, videos, GIFs, audio, stickers and links, and searching them.
+---
+
+import RouteHeader from '@/components/RouteHeader.astro';
+
+Favorites is one collection of the images, videos, GIFs, audio, stickers and links you keep for later. A favorite is saved at once as a link and its details, and Fluxer fills in the name, size and preview in the background. When the original is deleted or expires, the item shows as `unavailable`, and a client that still has the file can [restore it](#restore-the-file-of-a-favorite). Saved media from before Favorites keeps the copy Fluxer already stored. Bot tokens get 403 `ACCESS_DENIED` on these routes.
+
+These routes return 403 `FAVORITES_UNAVAILABLE` until the instance turns Favorites on. [Memes](/http-api/memes/) and the favourite GIFs in synced preferences keep working and show the same items.
+
+Bookmarked messages are part of Favorites too, as items of kind `message`. See [Bookmarked messages](#bookmarked-messages).
+
+## Limits
+
+There is no limit on how many items you can favorite. Each item takes up to `max_favorite_tags` tags (default 10). A restored file follows the `max_attachment_file_size` limit.
+
+## Favorite item object
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | snowflake | The ID of the item. Items that were saved as memes keep the meme ID |
+| kind | string | `image`, `video`, `gif`, `audio`, `sticker` or `link` |
+| name | string | The name of the item |
+| alt_text | ?string | The accessibility description |
+| tags | array[string] | The search tags |
+| url | string | The stored copy when there is one, the original otherwise |
+| proxy_url | ?string | A preview URL through the [Media Proxy](/media-proxy/overview/) |
+| width | ?integer | The width in pixels |
+| height | ?integer | The height in pixels |
+| duration | ?number | The duration in seconds |
+| content_type | ?string | The MIME type |
+| content_hash | ?string | The SHA-256 of the file in hex, when known |
+| placeholder | ?string | The thumbhash placeholder |
+| nsfw | boolean | Whether the media is flagged as explicit |
+| is_gifv | boolean | Whether the media is animated |
+| media | ?map[string, [GIF media format](/http-api/memes/#gif-media-format-object) object] | The provider formats of a GIF |
+| source | [favorite source](#favorite-source-object) object | Where the item came from |
+| send_as | string | `attachment`: send it with `favorite_item_id` in [Create message](/http-api/messages/#create-message). `link`: put `url` in the message. Stickers and links are always `link` |
+| status | string | `ready`, `resolving` while Fluxer fills in details, or `unavailable` when the original is gone and Fluxer has no copy |
+| stored | boolean | Whether Fluxer keeps the file, for saved media from before Favorites and for restored files |
+| size | integer | The size in bytes, 0 while unknown |
+| favorited_at | ISO8601 timestamp | When the item was favorited |
+| last_used_at | ?ISO8601 timestamp | When the item was last sent |
+
+## Favorite source object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| type | string | `attachment`, `embed`, `provider` or `url` |
+| channel_id | ?snowflake | The channel of the source message |
+| message_id | ?snowflake | The source message |
+| attachment_id | ?snowflake | The source attachment |
+| embed_index | ?integer | The source embed |
+| embed_media | ?string | `image`, `video` or `thumbnail` of that embed |
+| provider | ?string | The GIF provider |
+| slug | ?string | The GIF provider slug |
+| url | ?string | The original URL |
+
+## Favorites state object
+
+Sent in [Ready](/gateway/events/#ready) to sessions with the `FAVORITES` [session flag](/gateway/commands/#session-flags), and in [Favorites State Update](/gateway/events/#favorites-state-update).
+
+| Field | Type | Description |
+| --- | --- | --- |
+| version | snowflake | Changes whenever the collection changes. Compare it for equality with the version you cached |
+| mode | string | `local`: keep every item in memory and search locally. `server`: keep the items from [Get favorites boot items](#get-favorites-boot-items) and use [Search favorites](#search-favorites) for the rest |
+| total | integer | The number of favorites |
+| ram_limit | integer | How many items `server` mode keeps in memory |
+| ready | boolean | `false` while older saved items are still being brought in |
+
+## List favorites
+
+<RouteHeader method="GET" path="/v1/users/@me/favorites" />
+
+Returns favorites, newest first.
+
+### Query string
+
+| Field | Type | Description |
+| --- | --- | --- |
+| cursor? | snowflake | Return items older than this item |
+| limit? | integer | 1-500, default 200 |
+| kind? | string | Comma list of `image`, `video`, `gif`, `audio`, `sticker`, `link` |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | object with `items` and `next_cursor` | The page was returned. `next_cursor` is null at the end |
+
+The rate limit is 60 requests per 10 seconds, on the `favorites:read` bucket.
+
+## Get favorites boot items
+
+<RouteHeader method="GET" path="/v1/users/@me/favorites/boot" />
+
+Returns the items a client keeps in memory, 500 per page. In `local` mode that is every item, in `server` mode the newest `ram_limit` items. Pass `next_cursor` as `cursor` until it is null. Skip this route when the `version` in Ready equals the one you cached. Same response and rate limit as [List favorites](#list-favorites).
+
+## Search favorites
+
+<RouteHeader method="GET" path="/v1/users/@me/favorites/search" />
+
+Searches names, tags, alt text, filenames and GIF titles. Every word matches the start of a word.
+
+### Query string
+
+| Field | Type | Description |
+| --- | --- | --- |
+| q | string | The search text (1-100 characters) |
+| kind? | string | Comma list of kinds |
+| limit? | integer | 1-50, default 25 |
+| cursor? | string | `next_cursor` from the previous page |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | object with `items`, `next_cursor`, `partial` and `scanned` | `partial` is true when the instance has no search engine and only the newest items were searched, and `scanned` is how many of them |
+
+The rate limit is 30 requests per 5 seconds, on the `favorites:search` bucket.
+
+## Favorite an item
+
+<RouteHeader method="POST" path="/v1/users/@me/favorites" />
+
+Favorites something at once. Favoriting something you already favorited returns it with 200. Sends [Favorite Item Create](/gateway/events/#favorite-item-create) with your `nonce`, then [Favorite Item Update](/gateway/events/#favorite-item-update) when the details are filled in.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| source | object | `{type: "attachment", channel_id, message_id, attachment_id}`, `{type: "embed", channel_id, message_id, embed_index, media?}`, `{type: "provider", provider, slug, url?}` or `{type: "url", url}` |
+| kind? | ?string | `sticker` for a sticker, `link` for a page that is not media. Left out for everything else |
+| name? | ?string | 1-100 characters. Filled in when left out |
+| alt_text? | ?string | 0-500 characters |
+| tags? | ?array[string] | Each 1-30 characters |
+| preview? | ?object | `width`, `height`, `content_type`, `proxy_url`, `placeholder` and `media` of what you already show, used until Fluxer has its own |
+| nonce? | ?string | Echoed in Favorite Item Create (1-64 characters) |
+| favorited_at? | ?ISO8601 timestamp | Only when undoing an unfavorite, keeps the item in its old place. Ignored when in the future |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 201 | [favorite item](#favorite-item-object) object | The item was favorited |
+| 200 | [favorite item](#favorite-item-object) object | The item was already favorited |
+| 400 | [error response](/http-api/#error-response) | `NO_VALID_MEDIA_IN_MESSAGE` or `MAX_FAVORITE_MEME_TAGS_EXCEEDED` |
+
+The rate limit is 30 requests per 10 seconds, on the `favorites:write` bucket, as for edit and unfavorite.
+
+## Get a favorite
+
+<RouteHeader method="GET" path="/v1/users/@me/favorites/{item_id}" />
+
+Returns one item, or 404 `UNKNOWN_FAVORITE_ITEM`.
+
+## Edit a favorite
+
+<RouteHeader method="PATCH" path="/v1/users/@me/favorites/{item_id}" />
+
+Changes `name`, `alt_text` or `tags`. Sends [Favorite Item Update](/gateway/events/#favorite-item-update).
+
+## Unfavorite an item
+
+<RouteHeader method="DELETE" path="/v1/users/@me/favorites/{item_id}" />
+
+Unfavorites the item. Returns 204 and sends [Favorite Item Delete](/gateway/events/#favorite-item-delete).
+
+## Unfavorite several items
+
+<RouteHeader method="POST" path="/v1/users/@me/favorites/bulk-delete" />
+
+Takes `{item_ids}`, up to 100. Returns 204. The rate limit is 5 requests per minute, on the `favorites:bulk` bucket.
+
+## Restore the file of a favorite
+
+<RouteHeader method="PUT" path="/v1/users/@me/favorites/{item_id}/file" />
+
+For a favorite whose original is gone. The body is the file itself, with its type in `Content-Type` and an optional URL-encoded file name in `X-Filename`. Fluxer first checks the original again, and when it still works the item comes back unchanged. When the item knows the hash of its file, the upload has to be that file. Returns the item with `stored` true and sends [Favorite Item Update](/gateway/events/#favorite-item-update).
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [favorite item](#favorite-item-object) object | The file was restored, or the original still works |
+| 400 | [error response](/http-api/#error-response) | `FAVORITE_FILE_MISMATCH` when the file isn't the one the item had, `FILE_SIZE_TOO_LARGE` over the attachment limit, or `FAVORITE_ITEM_UNAVAILABLE` for a link |
+
+The rate limit is 20 requests per minute, on the `favorites:restore` bucket.
+
+## Bookmarked messages
+
+A bookmark is a Favorites item of kind `message`. When you bookmark a message, Fluxer keeps a copy of it as it is at that moment, for you only: the text, file details, embeds, the author's name and avatar, and where it was posted. The copy never changes after that. Files and avatars are not copied. The copy points at the original ones, so a file shows only while the original message still has it and you can still see the message.
+
+Bookmarks are listed and searched on their own, never together with media: pass `kind=message` to [List favorites](#list-favorites) and [Search favorites](#search-favorites). They are never in [Get favorites boot items](#get-favorites-boot-items) or the favorites state. [Get a favorite](#get-a-favorite), [Edit a favorite](#edit-a-favorite), [Unfavorite an item](#unfavorite-an-item) and [Unfavorite several items](#unfavorite-several-items) take bookmark IDs as well.
+
+A bookmark stays when the author edits or deletes the message, and when you can no longer see where it was posted. It is removed when you remove it or delete your account. The [saved messages](/http-api/users/content/#saved-message-object) routes keep working and show the same bookmarks.
+
+### Limits
+
+There is no limit on how many messages you can bookmark. Bookmarking is limited to 30 a person per 10 seconds and 1 000 a person per 24 hours, on the `user:saved_messages:daily` bucket.
+
+### Bookmarked message object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | snowflake | The ID of the bookmark |
+| kind | string | Always `message` |
+| name | ?string | Your label for the bookmark |
+| tags | array[string] | Your tags |
+| saved_at | ISO8601 timestamp | When you bookmarked the message |
+| snapshot_at | ?ISO8601 timestamp | When the copy was taken |
+| snapshot | string | `full`, or `none` for a bookmark from before copies were kept whose message you could no longer see when it was brought over |
+| snapshot_source | ?string | `save`, or `backfill` when the copy was taken later than the bookmark |
+| source | object | `type` (`message`), `guild_id`, `channel_id` and `message_id` of the original |
+| available | boolean | Whether the original can still be opened. It never says why not |
+| edited_since_saved? | boolean | Only when `available`. True when the message was edited after you bookmarked it |
+| content_hidden? | boolean | True when the message is in an 18+ place you can't see right now. The copy then has no text, files or embeds |
+| message | ?[message](/http-api/messages/#message-object) object | The copy, without reactions or the replied-to message. While `available`, the author and file links are current. Otherwise the author is as saved and there are no file links |
+| origin | object | `kind` (`guild`, `dm` or `group_dm`), `guild` (`id`, `name`, `icon`), `channel` (`id`, `name`, `type`), `thread_parent` and `recipients`. Names are current while `available`. A channel name you couldn't see when you bookmarked is null |
+
+### Bookmark a message
+
+Use [Favorite an item](#favorite-an-item) with `source` set to `{type: "message", channel_id, message_id}`, and optional `name`, `tags` and `nonce`. You need to be able to read the message. Bookmarking a message you already bookmarked returns the bookmark with 200. Sends [Favorite Item Create](/gateway/events/#favorite-item-create) with the bookmark, and Saved Message Create for clients that only know saved messages.
+
+### List and search bookmarks
+
+[List favorites](#list-favorites) with `kind=message` returns bookmarks newest first, 1-100 a page, default 50. [Search favorites](#search-favorites) with `kind=message` searches the text, labels, tags, author and place names, embeds and file names of your copies, and takes these extra filters:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id? | snowflake | Only bookmarks from this community |
+| channel_id? | snowflake | Only bookmarks from this channel |
+| author_id? | snowflake | Only messages by this user |
+| has? | string | `attachment` for messages with files |
+
+On an instance without a search engine, the newest 500 bookmarks are searched and `partial` is true when there are more.
+
+### Edit and remove a bookmark
+
+[Edit a favorite](#edit-a-favorite) changes `name` and `tags` of a bookmark, and `name: null` clears the label. The copy itself can't be changed. Removing a bookmark deletes its copy and sends [Favorite Item Delete](/gateway/events/#favorite-item-delete) with `kind: "message"`.
+
+### Report a bookmark
+
+To report a bookmarked message whose original you can no longer open, pass `saved_item_id` in [Submit message report flow](/http-api/reports/#submit-message-report-flow). The copy is attached to the report.
+
+## Get favorites state
+
+<RouteHeader method="GET" path="/v1/users/@me/favorites/state" />
+
+Returns the [favorites state](#favorites-state-object) object.

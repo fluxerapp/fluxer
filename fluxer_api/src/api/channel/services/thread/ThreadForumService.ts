@@ -49,6 +49,7 @@ export class ThreadForumService {
 		channelId: ChannelID;
 		threadIds: Array<ChannelID>;
 		requestCache: RequestCache;
+		includeSaved: boolean;
 	}): Promise<ThreadPostDataResponse> {
 		const parentAuth = await this.authorizeParent(params.viewer, params.userId, params.channelId, true);
 		const guildId = parentAuth.channel.guildId!;
@@ -60,7 +61,7 @@ export class ThreadForumService {
 			channelData.listChannels(threadIds),
 			this.ctx.threadMessageResponses.getFirstMessages({
 				userId: params.userId,
-				access: await messageResponseAccessForAuth(parentAuth),
+				access: {...(await messageResponseAccessForAuth(parentAuth)), includeSaved: params.includeSaved},
 				threadIds,
 			}),
 		]);
@@ -104,6 +105,7 @@ export class ThreadForumService {
 		userId: UserID;
 		channelId: ChannelID;
 		query: ThreadSearchQuery;
+		includeSaved: boolean;
 	}): Promise<ThreadSearchResponse> {
 		const parentAuth = await this.authorizeParent(params.viewer, params.userId, params.channelId, false);
 		const parent = parentAuth.channel;
@@ -187,7 +189,7 @@ export class ThreadForumService {
 		if (THREAD_ONLY_CHANNEL_TYPES.has(parent.type)) {
 			const firstMessages = await this.ctx.threadMessageResponses.getFirstMessages({
 				userId: params.userId,
-				access: await messageResponseAccessForAuth(parentAuth),
+				access: {...(await messageResponseAccessForAuth(parentAuth)), includeSaved: params.includeSaved},
 				threadIds,
 			});
 			response.first_messages = threadIds.flatMap((threadId) => {

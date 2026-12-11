@@ -4,6 +4,9 @@ import type {Gif} from '@app/features/expressions/commands/GifCommands';
 import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
+import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
+import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
+import {favoriteItemLink} from '@app/features/favorites/utils/FavoriteTargets';
 import {UploadingAttachment} from '@app/features/messaging/models/UploadingAttachment';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import {isApiAttachmentUrl} from '@app/features/messaging/utils/ApiAttachmentUrl';
@@ -124,6 +127,34 @@ export const useTextareaExpressionHandlers = ({
 			}
 		};
 		return ComponentBus.subscribe('FAVORITE_MEME_SELECT', handleFavoriteMemeSelect);
+	}, [appendText, sendOptimisticMessage, enabled, channelId]);
+	useEffect(() => {
+		const handleFavoriteItemSelect = async (payload?: unknown) => {
+			if (!enabled || (channelId != null && !ActiveComposer.accepts(channelId))) return;
+			const {item, autoSend} = (payload ?? {}) as {item?: FavoriteItem; autoSend?: boolean};
+			if (!item) return;
+			if (item.sendAs === 'attachment' && !item.optimistic && autoSend) {
+				const uploadingAttachment = UploadingAttachment.fromDescriptor({
+					filename: item.filename || item.name,
+					title: item.name,
+					size: item.size ?? 0,
+					contentType: item.contentType,
+				}).toJSON();
+				sendOptimisticMessage(
+					{content: '', attachments: [uploadingAttachment]},
+					{hasAttachments: false, favoriteMemeId: item.id},
+				);
+				return;
+			}
+			const link = await AttachmentUrlRefresher.refresh(favoriteItemLink(item));
+			if (channelId != null && !ActiveComposer.accepts(channelId)) return;
+			if (!item.optimistic) FavoriteItemCommands.recordUse(item);
+			if (autoSend) sendOptimisticMessage({content: link}, {hasAttachments: false});
+			else appendText(link);
+		};
+		return ComponentBus.subscribe('FAVORITE_ITEM_SELECT', (payload) => {
+			void handleFavoriteItemSelect(payload);
+		});
 	}, [appendText, sendOptimisticMessage, enabled, channelId]);
 	useEffect(() => {
 		const handleInsertMention = (payload?: unknown) => {

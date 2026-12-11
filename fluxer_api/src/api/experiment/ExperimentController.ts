@@ -11,6 +11,7 @@ import {entityTagMatches} from '@app/api/utils/EntityTag';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {Headers as HttpHeaders} from '@fluxer/constants/src/Headers';
 import {resolveDomainMigrationAssignment} from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
+import {favoritesUserActive} from '@fluxer/schema/src/domains/admin/FavoritesConfigSchemas';
 import {guildVisitsUserActive} from '@fluxer/schema/src/domains/admin/GuildVisitsSchemas';
 import {pollsUserActive} from '@fluxer/schema/src/domains/admin/PollsSchemas';
 import {selfAssignableRolesAccountActive} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
@@ -42,6 +43,7 @@ export function ExperimentController(app: HonoApp) {
 				guildVisitsConfig,
 				selfAssignableRolesConfig,
 				pollsConfig,
+				favoritesConfig,
 			] = await Promise.all([
 				instanceConfigRepository.getExperimentDeliveryConfig(),
 				instanceConfigRepository.getDomainMigrationConfig(),
@@ -51,6 +53,7 @@ export function ExperimentController(app: HonoApp) {
 				instanceConfigRepository.getGuildVisitsConfig(),
 				instanceConfigRepository.getSelfAssignableRolesConfig(),
 				instanceConfigRepository.getPollsConfig(),
+				instanceConfigRepository.getFavoritesConfig(),
 			]);
 			const user = ctx.get('user');
 			const userId = user.id.toString();
@@ -59,6 +62,7 @@ export function ExperimentController(app: HonoApp) {
 				voiceP2pConfig,
 				selfAssignableRolesConfig,
 				pollsConfig,
+				favoritesConfig,
 			]);
 			const body: ExperimentAssignmentsResponse = {
 				poll_interval_seconds: delivery.poll_interval_seconds,
@@ -77,6 +81,10 @@ export function ExperimentController(app: HonoApp) {
 						experiment_enabled: selfAssignableRolesConfig.enabled,
 					},
 					polls: {enabled: pollsUserActive(pollsConfig, userId, targeting), experiment_enabled: pollsConfig.enabled},
+					favorites: {
+						enabled: favoritesUserActive(favoritesConfig, userId, targeting),
+						experiment_enabled: favoritesConfig.enabled,
+					},
 				},
 			};
 			body.assignments.channel_threads = {active: true, config_version: channelThreadsConfig.config_version};

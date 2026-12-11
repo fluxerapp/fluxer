@@ -6,6 +6,7 @@ import Channels from '@app/features/channel/state/Channels';
 import GuildMatureContentAgree from '@app/features/guild/state/GuildMatureContentAgree';
 import {PinFailedModal, type PinFailureReason} from '@app/features/messaging/components/alerts/PinFailedModal';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import {http} from '@app/features/platform/transport/RestTransport';
 import type {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -57,10 +58,17 @@ function handleBlockedPinsFetch(channelId: string): Array<Message> {
 }
 
 async function requestChannelPins(channelId: string, before?: string): Promise<ChannelPinsPayload> {
+	const asOf = SavedMessageState.beginRead();
 	const response = await http.get<ChannelPinsPayload>(Endpoints.CHANNEL_PINS(channelId), {
-		query: before ? {limit: PIN_PAGE_SIZE, before} : {limit: PIN_PAGE_SIZE},
+		query: before
+			? {limit: PIN_PAGE_SIZE, before, ...SavedMessageState.readQuery}
+			: {limit: PIN_PAGE_SIZE, ...SavedMessageState.readQuery},
 	});
-	return response.body ?? emptyPinsPayload();
+	const payload = response.body ?? emptyPinsPayload();
+	return {
+		...payload,
+		items: payload.items.map((item) => ({...item, message: SavedMessageState.takeMessage(asOf, item.message)})),
+	};
 }
 
 function handlePinsFetchSuccess(channelId: string, payload: ChannelPinsPayload): Array<Message> {

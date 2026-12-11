@@ -1,0 +1,283 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.view {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	min-width: 0;
+}
+
+.toolbar {
+	flex-shrink: 0;
+	padding: var(--spacing-3) var(--spacing-3) var(--spacing-2);
+	border-bottom: 0.0625rem solid transparent;
+	transition: border-color 0.1s ease;
+}
+
+.toolbarScrolled {
+	border-bottom-color: var(--background-modifier-accent);
+}
+
+.toolbarMobile {
+	padding: var(--spacing-3) var(--spacing-4) var(--spacing-2);
+}
+
+.toolbarInner {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+}
+
+.page .toolbarInner,
+.page .list,
+.page .skeleton {
+	width: 100%;
+	max-inline-size: 48rem;
+	margin-inline: auto;
+}
+
+.page .toolbar {
+	padding-top: var(--spacing-4);
+}
+
+.filterButton {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: var(--radius-md);
+	color: var(--text-primary-muted);
+	background-color: transparent;
+	cursor: pointer;
+	transition:
+		color 0.1s ease,
+		background-color 0.1s ease;
+}
+
+.filterButtonMobile {
+	width: 2.75rem;
+	height: 2.75rem;
+}
+
+:global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
+	.filterButton:hover {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-primary);
+}
+
+.filterButtonActive,
+.filterButtonActive:hover {
+	background-color: var(--background-modifier-selected);
+	color: var(--text-primary);
+}
+
+.filterIcon {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+.scroller {
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
+	padding: 0 var(--spacing-3) var(--spacing-3);
+}
+
+.scrollerMobile {
+	--message-preview-card-divider: transparent;
+	padding: 0 var(--spacing-4) var(--spacing-4);
+}
+
+.group {
+	min-width: 0;
+	margin-bottom: var(--spacing-4);
+}
+
+.group .groupHeader {
+	padding-inline-start: calc(var(--spacing-4) + 0.0625rem);
+}
+
+.scrollerMobile .group .groupHeader,
+.skeletonMobile .group .groupHeader {
+	padding-inline-start: 0.25rem;
+}
+
+.card {
+	--bookmark-media-max-width: 16rem;
+	--bookmark-media-max-height: 10rem;
+}
+
+.page .card {
+	--bookmark-media-max-width: 20rem;
+	--bookmark-media-max-height: 12.5rem;
+}
+
+.cardMobile {
+	--bookmark-media-max-width: 100%;
+	--bookmark-media-max-height: 10rem;
+}
+
+.card .media :where(*) {
+	--message-media-max-width: var(--bookmark-media-max-width);
+	--message-embed-max-width: var(--bookmark-media-max-width);
+	--message-media-max-height: var(--bookmark-media-max-height);
+}
+
+.footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--spacing-1) var(--spacing-3);
+	padding-block: var(--spacing-1) 0;
+	padding-inline: 4.25rem var(--spacing-3);
+	color: var(--text-primary-muted);
+	font-size: 0.75rem;
+	line-height: 1rem;
+}
+
+.cardMobile .footer,
+.cardMobile .labelEditor,
+.cardMobile .hidden {
+	padding-inline-start: 3.5rem;
+}
+
+.label {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--spacing-1);
+	min-width: 0;
+	font-weight: 500;
+}
+
+.labelText {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.state {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--spacing-1);
+}
+
+.stateWarning .footerIcon {
+	color: var(--status-warning);
+}
+
+.footerIcon {
+	flex-shrink: 0;
+	width: 0.75rem;
+	height: 0.75rem;
+}
+
+.poll {
+	display: flex;
+	align-items: baseline;
+	gap: var(--spacing-2);
+	min-width: 0;
+	color: var(--text-primary);
+	font-size: 0.9375rem;
+	line-height: 1.375rem;
+}
+
+.pollLabel {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: var(--spacing-1);
+	align-self: center;
+	color: var(--text-primary-muted);
+	font-size: 0.75rem;
+	font-weight: 500;
+	line-height: 1rem;
+}
+
+.pollIcon {
+	flex-shrink: 0;
+	width: 0.875rem;
+	height: 0.875rem;
+}
+
+.pollQuestion {
+	min-width: 0;
+	overflow-wrap: anywhere;
+	unicode-bidi: plaintext;
+	font-weight: 500;
+}
+
+.labelEditor {
+	max-width: calc(var(--bookmark-media-max-width) + 4.25rem);
+	padding-block: var(--spacing-1) 0;
+	padding-inline: 4.25rem var(--spacing-3);
+}
+
+.labelEditor input.labelInput {
+	min-height: 1.75rem;
+	padding-block: 0.125rem;
+	padding-inline: 0.5rem;
+	font-size: 0.75rem;
+}
+
+.hidden {
+	margin: 0;
+	padding-block: var(--spacing-1);
+	padding-inline: 4.25rem var(--spacing-3);
+	color: var(--text-primary-muted);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+
+.partial {
+	padding: var(--spacing-1) var(--spacing-3) var(--spacing-3);
+	color: var(--text-primary-muted);
+	font-size: 0.75rem;
+	line-height: 1rem;
+	text-align: center;
+}
+
+.end {
+	height: auto;
+}
+
+.stateAction {
+	margin-top: var(--spacing-3);
+}
+
+.skeleton {
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+	padding: 0 var(--spacing-3);
+}
+
+.skeletonMobile {
+	padding: 0 var(--spacing-4);
+}
+
+.skeletonHeader {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	padding-block: 0.625rem;
+}
+
+.skeletonCard {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--spacing-4);
+	padding: var(--spacing-3) var(--spacing-4);
+}
+
+.skeletonLines {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--spacing-2);
+	min-width: 0;
+	padding-top: 0.125rem;
+}

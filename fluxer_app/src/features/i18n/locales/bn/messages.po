@@ -987,6 +987,11 @@ msgstr "{actor} নিজের কমিউনিটি প্রোফাই�
 msgid "{actor} updated their roles"
 msgstr "{actor} নিজের রোল বদলেছেন"
 
+#. Part of a longer toast after an import of favorites finished.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{added, plural, one {Imported # favorite.} other {Imported # favorites.}} {existing, plural, =0 {} one {# was already in your favorites.} other {# were already in your favorites.}}"
+msgstr "{added, plural, one {# টি ফেভারিট ইমপোর্ট হয়েছে।} other {# টি ফেভারিট ইমপোর্ট হয়েছে।}} {existing, plural, =0 {} one {# টি আগে থেকেই আপনার ফেভারিটে ছিল।} other {# টি আগে থেকেই আপনার ফেভারিটে ছিল।}}"
+
 #. Label in the user settings voice activity section. Preserve {additionalCount}; it is inserted by code.
 #: src/features/user/components/profile/VoiceActivitySection.tsx
 msgid "{additionalCount, plural, one {And # other call} other {And # other calls}}"
@@ -1374,6 +1379,11 @@ msgstr "{count, plural, one {#টি ত্রুটি} other {#টি ত্�
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {#টি ফাইল} other {#টি ফাইল}}"
 
+#. How many favorites have a copy on this computer and how much space they use, such as 26 files, 4.2 MB.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "{count, plural, one {# file} other {# files}}, {size}"
+msgstr "{count, plural, one {#টি ফাইল} other {#টি ফাইল}}, {size}"
+
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/AccountPremiumMenu.tsx
 #: src/features/channel/components/channel_header_components/developer_tools/DeveloperOptionLabels.ts
@@ -1394,6 +1404,11 @@ msgstr "{count, plural, one {# ঘণ্টা} other {# ঘণ্টা}}"
 #: src/features/messaging/components/modals/ForwardMessagePreview.tsx
 msgid "{count, plural, one {# image} other {# images}}"
 msgstr "{count, plural, one {#টি ছবি} other {#টি ছবি}}"
+
+#. Second toast after an import when some items in the archive were damaged or refused.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{count, plural, one {# item couldn't be added} other {# items couldn't be added}}"
+msgstr "{count, plural, one {# টি আইটেম যোগ করা যায়নি} other {# টি আইটেম যোগ করা যায়নি}}"
 
 #. Screen reader fragment for link previews (embeds) without a title on a message. count is the number.
 #: src/features/messaging/utils/MessageAccessibleName.ts
@@ -1505,6 +1520,11 @@ msgstr "{count, plural, one {#জন রিঅ্যাকশন দিয়ে
 msgid "{count, plural, one {# ready} other {# ready}}"
 msgstr ""
 
+#. Line above Favorites search results. query is what the person typed.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{count, plural, one {# result for \"{query}\" in names and tags} other {# results for \"{query}\" in names and tags}}"
+msgstr "{count, plural, one {নাম ও ট্যাগে “{query}”-এর জন্য # টি ফলাফল} other {নাম ও ট্যাগে “{query}”-এর জন্য # টি ফলাফল}}"
+
 #. Plutonium page item in the list of what every community gets for free.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "{count, plural, one {# role} other {# roles}}"
@@ -1513,6 +1533,11 @@ msgstr "{count, plural, one {#টি রোল} other {#টি রোল}}"
 #: src/features/channel/components/channel_header_components/developer_tools/MockingMenu.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# সেকেন্ড} other {# সেকেন্ড}}"
+
+#. How many favorites are selected in settings.
+#: src/features/favorites/components/FavoritesLibrary.tsx
+msgid "{count, plural, one {# selected} other {# selected}}"
+msgstr "{count, plural, one {# টি নির্বাচিত} other {# টি নির্বাচিত}}"
 
 #. Option of the "Tab size" setting in the quick CSS editor.
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
@@ -1613,6 +1638,11 @@ msgstr "{count, plural, one {গুটিয়ে নিন (#টি লাই�
 msgid "{count, plural, one {Collapse (# row)} other {Collapse (# rows)}}"
 msgstr "{count, plural, one {গুটিয়ে নিন (#টি সারি)} other {গুটিয়ে নিন (#টি সারি)}}"
 
+#. Toast shown when removing several selected favorites failed for some of them.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "{count, plural, one {Couldn't remove # favorite. Try again.} other {Couldn't remove # favorites. Try again.}}"
+msgstr "{count, plural, one {# টি ফেভারিট সরানো যায়নি। আবার চেষ্টা করুন।} other {# টি ফেভারিট সরানো যায়নি। আবার চেষ্টা করুন।}}"
+
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreviewFooter.tsx
 msgid "{count, plural, one {Expand (# line)} other {Expand (# lines)}}"
 msgstr "{count, plural, one {বড় করুন (#টি লাইন)} other {বড় করুন (#টি লাইন)}}"
@@ -1625,6 +1655,16 @@ msgstr "{count, plural, one {বড় করুন (#টি সারি)} othe
 msgid "{count, plural, one {Expand # other device} other {Expand # other devices}}"
 msgstr "{count, plural, one {আরও #টি ডিভাইস দেখুন} other {আরও #টি ডিভাইস দেখুন}}"
 
+#. Toast after an export of favorites finished where some files could not be fetched.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{count, plural, one {Exported # favorite.} other {Exported # favorites.}} {missing, plural, one {# file was no longer available.} other {# files were no longer available.}}"
+msgstr "{count, plural, one {# টি ফেভারিট এক্সপোর্ট হয়েছে।} other {# টি ফেভারিট এক্সপোর্ট হয়েছে।}} {missing, plural, one {# টি ফাইল আর পাওয়া যাচ্ছিল না।} other {# টি ফাইল আর পাওয়া যাচ্ছিল না।}}"
+
+#. Toast after an export of favorites finished.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{count, plural, one {Exported # favorite} other {Exported # favorites}}"
+msgstr "{count, plural, one {# টি ফেভারিট এক্সপোর্ট হয়েছে} other {# টি ফেভারিট এক্সপোর্ট হয়েছে}}"
+
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx
 msgid "{count, plural, one {Group DM · # member} other {Group DM · # members}}"
 msgstr "{count, plural, one {গ্রুপ DM · #জন সদস্য} other {গ্রুপ DM · #জন সদস্য}}"
@@ -1632,6 +1672,11 @@ msgstr "{count, plural, one {গ্রুপ DM · #জন সদস্য} othe
 #: src/features/app/components/layout/GroupedVoiceParticipant.tsx
 msgid "{count, plural, one {Hide # device} other {Hide # devices}}"
 msgstr "{count, plural, one {#টি ডিভাইস লুকান} other {#টি ডিভাইস লুকান}}"
+
+#. Toast after an import of favorites finished.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{count, plural, one {Imported # favorite} other {Imported # favorites}}"
+msgstr "{count, plural, one {# টি ফেভারিট ইমপোর্ট হয়েছে} other {# টি ফেভারিট ইমপোর্ট হয়েছে}}"
 
 #: src/features/voice/components/compact_voice_call_view/useConnectionLabel.ts
 msgid "{count, plural, one {In call} other {# in call}}"
@@ -1650,6 +1695,26 @@ msgstr "{count, plural, one {#টি স্ট্রিম দেখা চা�
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {Make # link} other {Make # links}}"
 msgstr ""
+
+#. Toast after an import of favorites where every item in the file was already a favorite.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{count, plural, one {Nothing new to import. It is already in your favorites.} other {Nothing new to import. All # are already in your favorites.}}"
+msgstr "{count, plural, one {ইমপোর্ট করার মতো নতুন কিছু নেই। এটি আগে থেকেই আপনার ফেভারিটে আছে।} other {ইমপোর্ট করার মতো নতুন কিছু নেই। সব # টি আগে থেকেই আপনার ফেভারিটে আছে।}}"
+
+#. Toast shown after several items were removed from Favorites at once. Followed by an Undo action.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "{count, plural, one {Removed # favorite} other {Removed # favorites}}"
+msgstr "{count, plural, one {# টি ফেভারিট সরানো হয়েছে} other {# টি ফেভারিট সরানো হয়েছে}}"
+
+#. Sentence in a longer toast after an import, saying how many missing favorite files were uploaded again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{count, plural, one {Restored # file.} other {Restored # files.}}"
+msgstr "{count, plural, one {# টি ফাইল ফিরিয়ে আনা হয়েছে।} other {# টি ফাইল ফিরিয়ে আনা হয়েছে।}}"
+
+#. Toast after missing favorite files were uploaded again from this computer or from an imported file.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{count, plural, one {Restored # file} other {Restored # files}}"
+msgstr "{count, plural, one {# টি ফাইল ফিরিয়ে আনা হয়েছে} other {# টি ফাইল ফিরিয়ে আনা হয়েছে}}"
 
 #: src/features/user/components/modals/tabs/AuthorizedAppsTab.tsx
 msgid "{count, plural, one {Revoke # app} other {Revoke # apps}}"
@@ -1682,6 +1747,11 @@ msgstr "{count, plural, one {আমন্ত্রণটি #বার ব্য
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogInviteWebhookMessages.ts
 msgid "{count, plural, one {The invite was used # time} other {The invite was used # times}}"
 msgstr "{count, plural, one {আমন্ত্রণটি #বার ব্যবহার করা হয়েছে} other {আমন্ত্রণটি #বার ব্যবহার করা হয়েছে}}"
+
+#. Banner in Favorites settings in the desktop app when files are missing and local copies exist.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "{count, plural, one {The original file of # favorite is no longer available. You can restore it from the copy on this computer.} other {The original files of # favorites are no longer available. You can restore them from the copies on this computer.}}"
+msgstr "{count, plural, one {# টি ফেভারিটের মূল ফাইল আর পাওয়া যাচ্ছে না। এই কম্পিউটারের কপি থেকে আপনি এটি ফিরিয়ে আনতে পারেন।} other {# টি ফেভারিটের মূল ফাইল আর পাওয়া যাচ্ছে না। এই কম্পিউটারের কপিগুলো থেকে আপনি সেগুলো ফিরিয়ে আনতে পারেন।}}"
 
 #. Body text of the emoji upload progress modal. {count} is the number of emojis being uploaded.
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
@@ -1888,6 +1958,11 @@ msgstr "{extension} ফাইল"
 msgid "{fifteenMinutes} minutes"
 msgstr "{fifteenMinutes} মিনিট"
 
+#. Joins two sentences in one toast. Leave out the space in languages that do not put one between sentences.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{first} {second}"
+msgstr "{first} {second}"
+
 #. Says who is speaking on a live stage when exactly two people are speaking, on the live stage card and under the stage in the channel list. Both placeholders are display names.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{first} and {second}"
@@ -2012,6 +2087,26 @@ msgstr "{itemLabel}, শিগগিরই আসছে"
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/VoiceSettings.tsx
 msgid "{kilobits} kbps"
 msgstr "{kilobits} kbps"
+
+#. Progress of an export or import of favorites.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{kind, select, export {Exporting {done, number} of {total, number}} other {Importing {done, number} of {total, number}}}"
+msgstr "{kind, select, export {{total, number} টির মধ্যে {done, number} টি এক্সপোর্ট হচ্ছে} other {{total, number} টির মধ্যে {done, number} টি ইমপোর্ট হচ্ছে}}"
+
+#. Read out by screen readers when an export or import of favorites starts, in place of the count that keeps changing.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{kind, select, export {Exporting favorites} other {Importing favorites}}"
+msgstr "{kind, select, export {ফেভারিট এক্সপোর্ট হচ্ছে} other {ফেভারিট ইমপোর্ট হচ্ছে}}"
+
+#. Shown while an export of favorites collects the list of favorites, or while an import reads the chosen file, before the progress count starts.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{kind, select, export {Getting your favorites ready} other {Reading the file}}"
+msgstr "{kind, select, export {আপনার ফেভারিট প্রস্তুত করা হচ্ছে} other {ফাইল পড়া হচ্ছে}}"
+
+#. Details line of a favorite. kind is its type, such as Image or GIF. detail is its file size, such as 39.1 kB, or the website of a link.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{kind}, {detail}"
+msgstr "{kind}, {detail}"
 
 #. Tray menu account item with unread mentions. {label} is the account name, {count} is the number of mentions.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -2182,6 +2277,11 @@ msgstr "{name} স্টেজে আছেন।"
 msgid "{name} is ready"
 msgstr "{name} প্রস্তুত"
 
+#. Toast shown when the local copy of a favorite is over the upload limit. limit is a size such as 25 MB.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "{name} is too large to restore. The limit is {limit}."
+msgstr "{name} ফিরিয়ে আনার জন্য খুব বড়। সীমা হলো {limit}।"
+
 #. Line at the bottom of the stage waiting screen when one person is in the stage. {name} is their display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} is waiting"
@@ -2191,6 +2291,11 @@ msgstr "{name} অপেক্ষা করছেন"
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, asked to go on stage"
 msgstr "{name}, স্টেজে ডাকা হয়েছে"
+
+#. Accessible label of a tile in the Favorites tab whose original file is no longer available. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{name}, file missing"
+msgstr "{name}, ফাইল নেই"
 
 #. Accessible label of a listener in a stage who raised a hand. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -3956,6 +4061,11 @@ msgstr "শুরু করতে একজন বন্ধু যোগ কর�
 msgid "Add a keybind"
 msgstr "কিবোর্ড শর্টকাট যোগ করুন"
 
+#. Placeholder of the text field for the label of a bookmarked message.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Add a label"
+msgstr "লেবেল যোগ করুন"
+
 #. Body of the optional, dismissible offer to add a passkey.
 #: src/features/auth/components/modals/AuthenticatorOfferModal.tsx
 msgid "Add a passkey to sign in with your fingerprint, face or screen lock. You can also do this later in settings."
@@ -4551,10 +4661,20 @@ msgstr "একটি লাইব্রেরি ফাইল থেকে থ�
 msgid "Add to dictionary"
 msgstr "অভিধানে যোগ করুন"
 
+#. Tooltip and menu item that adds the current channel or DM to the Favorite channels list in the community list.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "Add to Favorite channels"
+msgstr "ফেভারিট চ্যানেলে যোগ করুন"
+
 #. Action label that pins the current channel, DM, or attachment to the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Add to favorites"
 msgstr "প্রিয়তে যোগ করুন"
+
+#. Menu item and button that adds an image, GIF, video, sticker or link to Favorites.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Add to Favorites"
+msgstr "ফেভারিটে যোগ করুন"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
@@ -4602,6 +4722,11 @@ msgstr "{createdDate}-এ যোগ করা, শেষ ব্যবহার {
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
 msgid "Added {createdDate}, never used"
 msgstr "{createdDate}-এ যোগ করা, কখনো ব্যবহার করা হয়নি"
+
+#. Shown in the favorite editor. date is the day it was added, such as Dec 8.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Added {date}"
+msgstr "{date}-এ যোগ করা"
 
 #. Toast after adding one or more desktop local file references for theme CSS.
 #: src/features/theme_settings/components/AssetsSection.tsx
@@ -4682,6 +4807,11 @@ msgstr "প্রিয় GIF-এ যোগ করা হয়েছে"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Added to favorites"
 msgstr "প্রিয়তে যোগ করা হয়েছে"
+
+#. Toast shown after adding something to Favorites. Followed by an Open action.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Added to Favorites"
+msgstr "ফেভারিটে যোগ হয়েছে"
 
 #. Toast confirming a media was added to saved media (favorite memes).
 #: src/features/expressions/commands/FavoriteMemeCommands.tsx
@@ -4900,6 +5030,11 @@ msgstr "সব হয়ে গেছে"
 msgid "All except {count, plural, one {# community} other {# communities}}"
 msgstr "{count, plural, one {#টি কমিউনিটি} other {#টি কমিউনিটি}} বাদে সব"
 
+#. Filter that shows every favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "All favorites"
+msgstr "সব ফেভারিট"
+
 #. File type filter in the desktop save dialog on Windows and Linux that shows files of any type.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "All files"
@@ -4940,6 +5075,11 @@ msgstr "সব ধরনের স্ট্যাটাস"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "All time"
 msgstr "সব সময়"
+
+#. Type filter in Favorites settings that shows everything.
+#: src/features/favorites/components/FavoritesLibrary.tsx
+msgid "All types"
+msgstr "সব ধরন"
 
 #. Default option in the activity log "Filter by user" dropdown. Means no user filter is applied. Short standalone label.
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
@@ -5272,7 +5412,9 @@ msgid "ALT"
 msgstr "ALT"
 
 #. Form field label for the accessibility description of an image or video.
+#. Label of the field that describes a favorite for people using screen readers.
 #: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Alt text"
 msgstr "বিকল্প টেক্সট"
 
@@ -5380,6 +5522,16 @@ msgstr "একটি এন্ট্রান্স সাউন্ড, যা �
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 msgid "An error occurred while searching."
 msgstr "সার্চ করার সময় একটি ত্রুটি হয়েছে।"
+
+#. Description of export and import in Favorites settings.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "An export is a single .zip with every file and a list of names, tags and where each one came from. Importing it doesn't need the original messages or links and skips anything you already have."
+msgstr "এক্সপোর্ট হলো একটি .zip ফাইল, যাতে সব ফাইল এবং নাম, ট্যাগ ও প্রতিটি কোথা থেকে এসেছে তার তালিকা থাকে। ইমপোর্ট করতে মূল মেসেজ বা লিংক লাগে না, আর যা আগে থেকেই আছে তা বাদ দেওয়া হয়।"
+
+#. Toast when an export or import is started while another one runs.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "An export or import is still running. Try again when it finishes."
+msgstr "একটি এক্সপোর্ট বা ইমপোর্ট এখনও চলছে। শেষ হলে আবার চেষ্টা করুন।"
 
 #: src/features/connection/components/pages/ConnectionCallbackPage.tsx
 #: src/features/premium/components/pages/PremiumCallbackPage.tsx
@@ -6210,8 +6362,13 @@ msgstr "অ্যাটাচমেন্ট"
 msgid "Attachments stay until someone deletes them."
 msgstr "কেউ মুছে না ফেলা পর্যন্ত অ্যাটাচমেন্ট থেকে যায়।"
 
+#. Fallback name of a new favorite audio clip.
+#. Filter that shows only audio favorites.
 #. Generic tab / section / category label for audio content or settings.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Type of a favorite, shown in its details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Audio"
@@ -6252,6 +6409,11 @@ msgstr "অডিও ডিভাইস"
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Audio device alerts"
 msgstr "অডিও ডিভাইসের সতর্কতা"
+
+#. Name given to a new favorite audio clip when its file name says nothing. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "Audio from {name}"
+msgstr "{name}-এর অডিও"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
@@ -7257,7 +7419,9 @@ msgstr "মেসেজ বুকমার্ক করুন"
 
 #. Description text in the saved messages content popout.
 #. Description text in the saved messages page.
+#. Description text in the saved messages page.
 #: src/features/channel/components/modals/BookmarksBottomSheet.tsx
+#: src/features/favorites/components/BookmarkMessages.ts
 #: src/features/messaging/components/pages/SavedMessagesPage.tsx
 #: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "Bookmark messages to save them for later."
@@ -8959,9 +9123,11 @@ msgid "Check your choices"
 msgstr "আপনার বাছাইগুলো দেখে নিন"
 
 #. Error-state description in the channel and chat gif picker view.
+#. Shown under the title when favorites or bookmarks failed to load. A Try again button follows.
 #: src/features/app/components/BootstrapErrorScreen.tsx
 #: src/features/app/components/dialogs/LoadableSettingsModals.tsx
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/modals/tabs/applications_tab/index.tsx
 msgid "Check your connection and try again."
 msgstr "আপনার সংযোগ দেখে আবার চেষ্টা করুন।"
@@ -9209,6 +9375,11 @@ msgstr "ইমোজি বাছাই করুন"
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Choose File, then Add to Dock."
 msgstr "“File” বেছে নিন, তারপর “Add to Dock”।"
+
+#. Button that picks the folder for copies of favorites.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Choose folder"
+msgstr "ফোল্ডার বেছে নিন"
 
 #. Subtitle in the create-DM modal. Keep it short and calm.
 #: src/features/channel/utils/CreateDMModalUtils.tsx
@@ -11222,6 +11393,26 @@ msgstr "ক্লিপবোর্ডে কপি হয়েছে"
 msgid "Copied URL to clipboard"
 msgstr "URL ক্লিপবোর্ডে কপি হয়েছে"
 
+#. Heading of the desktop app feature that keeps a copy of every favorite in a folder.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Copies on this computer"
+msgstr "এই কম্পিউটারে কপি"
+
+#. Status of the desktop app feature that keeps a copy of every favorite in a folder.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Copies on this computer are off"
+msgstr "এই কম্পিউটারে কপি বন্ধ আছে"
+
+#. Status when every favorite has a copy on this computer.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Copies on this computer are up to date"
+msgstr "এই কম্পিউটারের কপিগুলো হালনাগাদ"
+
+#. Status when copying favorites is paused.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Copies paused"
+msgstr "কপি করা থেমে আছে"
+
 #. Action label that copies the selected content to the clipboard.
 #. Button next to a gift link that copies it.
 #. Button on the setup token screen that copies the terminal command.
@@ -11435,6 +11626,8 @@ msgstr "hyprland.lua-এর জন্য লাইনগুলো কপি ক�
 
 #. Button on a sent gift in the gift inventory. Copies the gift link.
 #. Generic action label that copies a URL to the clipboard.
+#. Menu item that copies the link of a favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/index.tsx
@@ -11540,6 +11733,11 @@ msgstr "স্টিকার ID কপি করুন"
 msgid "Copy sticker URL"
 msgstr "স্টিকারের URL কপি করুন"
 
+#. For an older bookmark whose copy of the message was taken later than the bookmark itself. {date} is a date such as 9 Dec 2026.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Copy taken {date}"
+msgstr "কপি নেওয়া হয়েছে {date}"
+
 #. Action label that copies a message body / selected text to the clipboard.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -11601,10 +11799,25 @@ msgstr "ওয়েবহুক ID কপি করুন"
 msgid "Copy webhook URL"
 msgstr "ওয়েবহুক URL কপি করুন"
 
+#. Status while favorites are being copied to this computer.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Copying {done, number} of {total, number}"
+msgstr "{total, number} টির মধ্যে {done, number} টি কপি হচ্ছে"
+
 #. Progress toast shown while encoding and copying an image to the clipboard.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Copying image..."
 msgstr "ছবি কপি করা হচ্ছে…"
+
+#. Shown under the copies switch while it is off and a folder exists.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Copying is off. Your folder and the files in it are still there."
+msgstr "কপি করা বন্ধ আছে। আপনার ফোল্ডার ও তার ভেতরের ফাইলগুলো এখনও আছে।"
+
+#. Second line when favorites cannot be copied because the computer is offline.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Copying resumes when you're back online"
+msgstr "আপনি আবার অনলাইনে এলে কপি করা চলবে"
 
 #. Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the corrupted-installation banner.
 #: src/features/devtools/components/NagbarControls.ts
@@ -11661,6 +11874,11 @@ msgstr "বন্ধুত্বের অনুরোধ গ্রহণ কর
 msgid "Couldn't add tag"
 msgstr "ট্যাগ যোগ করা যায়নি"
 
+#. Toast shown when adding an image, GIF, video, sticker or link to Favorites failed.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Couldn't add that to Favorites. Try again."
+msgstr "ফেভারিটে যোগ করা যায়নি। আবার চেষ্টা করুন।"
+
 #. Body of the generic fallback error modal shown when adding a friend to a group DM fails.
 #: src/features/channel/components/alerts/GroupDmRecipientErrorModalUtils.tsx
 msgid "Couldn't add this friend to the group. Please try again."
@@ -11705,6 +11923,11 @@ msgstr "আপনার বিলিংয়ের অপেক্ষমাণ 
 #: src/features/app/components/dialogs/components/plutonium/hooks/useSubscriptionActions.ts
 msgid "Couldn't cancel your subscription"
 msgstr "আপনার সাবস্ক্রিপশন বাতিল করা যায়নি"
+
+#. Error toast when removing or relabelling a bookmarked message failed.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Couldn't change the bookmark. Try again."
+msgstr "বুকমার্ক বদলানো যায়নি। আবার চেষ্টা করুন।"
 
 #. Title of the generic fallback error modal shown when changing the Plutonium billing cycle fails.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useSubscriptionActions.ts
@@ -11875,6 +12098,11 @@ msgstr "আপনার মেসেজ মুছে ফেলা যায়�
 msgid "Couldn't disconnect single sign-on"
 msgstr "সিঙ্গেল সাইন-অন সংযোগ বিচ্ছিন্ন করা যায়নি"
 
+#. Toast shown when downloading the file of a favorite failed.
+#: src/features/favorites/components/FavoriteItemMenu.tsx
+msgid "Couldn't download that. Try again."
+msgstr "ডাউনলোড করা যায়নি। আবার চেষ্টা করুন।"
+
 #. Modal title shown when a desktop update download fails.
 #: src/features/updater/commands/UpdaterModalCommands.tsx
 msgid "Couldn't download the desktop update"
@@ -11889,6 +12117,11 @@ msgstr "এই চ্যানেলের কপি তৈরি করা য�
 #: src/features/app/components/dialogs/components/plutonium/hooks/useSubscriptionActions.ts
 msgid "Couldn't end your grace period"
 msgstr "আপনার গ্রেস পিরিয়ড শেষ করা যায়নি"
+
+#. Toast when building the favorites archive failed.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "Couldn't export your favorites. Try again."
+msgstr "আপনার ফেভারিট এক্সপোর্ট করা যায়নি। আবার চেষ্টা করুন।"
 
 #. Body of the error modal shown when generating a group DM invite link fails.
 #: src/features/channel/components/alerts/GroupDmRecipientErrorModalUtils.tsx
@@ -11945,10 +12178,20 @@ msgstr "অনুমোদিত অ্যাপ লোড করা যায�
 msgid "Couldn't load bans"
 msgstr "ব্যান লোড করা যায়নি"
 
+#. Shown when the list of bookmarked messages failed to load. A Try again button follows.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Couldn't load bookmarks"
+msgstr "বুকমার্ক লোড করা যায়নি"
+
 #. Empty-state heading in Explore shown when the request for communities failed.
 #: src/features/discovery/discovery/DiscoveryEmptyState.tsx
 msgid "Couldn't load communities"
 msgstr "কমিউনিটি লোড করা যায়নি"
+
+#. Shown in the Favorites tab and in Favorites settings when the list of favorites failed to load.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Couldn't load favorites"
+msgstr "ফেভারিট লোড করা যায়নি"
 
 #. Error modal title shown when fetching invites fails.
 #. Error modal title shown when fetching invites fails.
@@ -12061,6 +12304,11 @@ msgstr "উপহার রিডিম করা যায়নি"
 msgid "Couldn't redeem this gift. Try again."
 msgstr "এই উপহার রিডিম করা যায়নি। আবার চেষ্টা করুন।"
 
+#. Note above favorites saved on this device when loading the latest list failed. Followed by Try again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Couldn't refresh favorites. What you see may be out of date."
+msgstr "ফেভারিট রিফ্রেশ করা যায়নি। আপনি যা দেখছেন তা পুরোনো হতে পারে।"
+
 #. Title of the generic fallback error modal shown when a self-serve refund fails.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Couldn't refund this purchase"
@@ -12091,6 +12339,11 @@ msgstr "বন্ধু সরানো যায়নি"
 msgid "Couldn't remove from group"
 msgstr "গ্রুপ থেকে সরানো যায়নি"
 
+#. Toast shown when removing an item from Favorites failed.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Couldn't remove that from Favorites. Try again."
+msgstr "ফেভারিট থেকে সরানো যায়নি। আবার চেষ্টা করুন।"
+
 #. Toast error shown when removing the current account from the device fails.
 #: src/features/auth/utils/AccountSwitcherModalUtils.tsx
 msgid "Couldn't remove this account. Try again."
@@ -12115,6 +12368,16 @@ msgstr "আলাদা দেখানোর ক্রম রিসেট ক�
 #: src/features/premium/components/operator_pass/OperatorPassPurchasesSection.tsx
 msgid "Couldn't reset the link. Try again."
 msgstr "লিঙ্ক রিসেট করা যায়নি। আবার চেষ্টা করুন।"
+
+#. Toast shown when the local copy of a favorite does not match the file it had. name is the favorite.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Couldn't restore {name}. The copy on this computer is a different file."
+msgstr "{name} ফিরিয়ে আনা যায়নি। এই কম্পিউটারের কপিটি অন্য একটি ফাইল।"
+
+#. Toast shown when restoring the missing file of a favorite failed. name is the favorite.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Couldn't restore {name}. Try again."
+msgstr "{name} ফিরিয়ে আনা যায়নি। আবার চেষ্টা করুন।"
 
 #. Error modal title shown when revoking a community ban fails.
 #: src/features/guild/components/modals/guild_tabs/GuildBansTab.tsx
@@ -12152,6 +12415,11 @@ msgstr "প্রবেশের সাউন্ড সেভ করা যা�
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Couldn't save the tag: {detail}"
 msgstr "ট্যাগ সেভ করা যায়নি: {detail}"
+
+#. Toast shown when renaming or tagging a favorite failed.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Couldn't save your changes. Try again."
+msgstr "আপনার পরিবর্তন সেভ করা যায়নি। আবার চেষ্টা করুন।"
 
 #. Toast when saving the Operators' wall settings or the welcome in #operators failed.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
@@ -13993,6 +14261,11 @@ msgstr "ঘন লেআউট"
 msgid "Deny"
 msgstr "নিষেধ করুন"
 
+#. Placeholder of the alt text field of a favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Describe it for people using screen readers"
+msgstr "যাঁরা স্ক্রিন রিডার ব্যবহার করেন তাঁদের জন্য এটি বর্ণনা করুন"
+
 #. Form helper text for the media alt text input.
 #: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 msgid "Describe the media"
@@ -14718,6 +14991,8 @@ msgid "Display"
 msgstr "ডিসপ্লে"
 
 #. Chat settings section for message display preferences.
+#. Heading of the switches that choose where favorites show up in chat.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgctxt "chat-settings-section"
 msgid "Display"
@@ -14993,9 +15268,11 @@ msgid "Donate"
 msgstr "অনুদান দিন"
 
 #. Button that closes the recovery kit modal once the kit is stored.
+#. Button that turns off selecting several favorites.
 #. Generic action or status label indicating that the current flow is complete.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthSuccessState.tsx
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/input/components/KeybindRecorder.tsx
 #: src/features/moderation/components/report/ReportBreadcrumbs.tsx
@@ -15030,9 +15307,11 @@ msgstr "নিজের মেসেজ এডিট করতে সেটি�
 
 #. Button that downloads account backup codes as a text file.
 #. Generic action label that downloads an attachment / file.
+#. Menu item that downloads the file of a favorite.
 #. Native desktop dialog button that opens the download page for a new desktop version in the browser.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/auth/components/modals/BackupCodesModal.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/QuickCssFiles.tsx
@@ -15515,6 +15794,11 @@ msgstr "আমন্ত্রণ লিঙ্ক এডিট করুন"
 msgid "Edit keybind"
 msgstr "শর্টকাট এডিট করুন"
 
+#. Action on a bookmarked message that lets the person give it a short label of their own.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Edit label"
+msgstr "লেবেল সম্পাদনা করুন"
+
 #. Tooltip on the edit button on a saved media tile in the picker.
 #: src/features/channel/components/pickers/memes/MemeGridItem.tsx
 msgid "Edit media"
@@ -15609,7 +15893,9 @@ msgstr "{stickerName} স্টিকার এডিট করুন"
 msgid "Edit tag"
 msgstr "ট্যাগ এডিট করুন"
 
+#. Menu item that opens a small editor for the search tags of a favorite.
 #. Post menu action that opens the tag picker for an existing forum post.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Edit tags"
 msgstr "ট্যাগ এডিট করুন"
@@ -15676,6 +15962,11 @@ msgstr "এডিটযোগ্য লেখা:"
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "edited"
 msgstr ""
+
+#. Shown on a bookmarked message when the original was edited after the bookmark was made. The bookmark keeps the old text.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Edited after you saved it"
+msgstr "আপনি সেভ করার পরে সম্পাদনা করা হয়েছে"
 
 #. Activity log detail row under a forum channel whose post tag was renamed or changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. {name} is the new tag name in bold.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogForumPresentation.ts
@@ -16821,6 +17112,11 @@ msgstr "সবকিছু"
 msgid "Everything here is optional."
 msgstr "এখানে সবকিছুই ঐচ্ছিক।"
 
+#. Text of the one-time hint shown after someone adds their first favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Everything you add shows up in this tab. Select one to send it, or rename and tag it from its menu."
+msgstr "আপনি যা যোগ করেন সবই এই ট্যাবে দেখা যায়। পাঠাতে একটি বেছে নিন, অথবা এর মেনু থেকে নাম বদলান ও ট্যাগ দিন।"
+
 #. Hint shown beside -has: (negation). Lists all supported content categories in lowercase.
 #: src/features/search/utils/SearchUtils.ts
 msgid "exclude {values}"
@@ -17062,17 +17358,36 @@ msgstr "এক্সপ্লোর নেভিগেশন"
 msgid "Explore results"
 msgstr "এক্সপ্লোরের ফলাফল"
 
+#. Button that exports the selected favorites to an archive.
 #. Menu item in Settings > Themes that downloads a theme as a CSS file.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/theme_settings/components/YourThemesSection.tsx
+#: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Export"
 msgstr "এক্সপোর্ট"
+
+#. Heading in Favorites settings.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Export and import"
+msgstr "এক্সপোর্ট ও ইমপোর্ট"
+
+#. Toast after someone cancelled an export of favorites.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "Export cancelled"
+msgstr "এক্সপোর্ট বাতিল করা হয়েছে"
 
 #. Description for the Everything export option.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "Export every message you have ever sent, plus all of your account settings, memberships, and metadata."
 msgstr "আপনার পাঠানো সব মেসেজ, সঙ্গে অ্যাকাউন্টের সব সেটিংস, সদস্যপদ ও মেটাডেটা এক্সপোর্ট করুন।"
+
+#. Menu item and button that saves every favorite with its file, name and tags in one .zip file.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Export favorites"
+msgstr "ফেভারিট এক্সপোর্ট করুন"
 
 #. Short label in the channel and chat gif picker header. Downloads favorite GIF URLs as a text file.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
@@ -17500,7 +17815,9 @@ msgstr "ফেভারিট বাটন"
 msgid "Favorite channel"
 msgstr "চ্যানেল ফেভারিটে যোগ করুন"
 
+#. Name of the list of channels and DMs someone starred, shown in the community list and its header.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Favorite channels"
 msgstr "ফেভারিট চ্যানেল"
@@ -17541,12 +17858,22 @@ msgstr "স্টিকার ফেভারিটে যোগ করুন"
 msgid "Favorited"
 msgstr "ফেভারিটে আছে"
 
-#. Generic section heading / category label for favorites.
+#. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Favorites"
 msgstr "ফেভারিট"
+
+#. Tooltip and accessible label of the menu button next to the Favorites search box.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Favorites options"
+msgstr "ফেভারিটের বিকল্প"
+
+#. Menu item that opens the Favorites tab in settings.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Favorites settings"
+msgstr "ফেভারিট সেটিংস"
 
 #. Short label in the feature temporarily disabled modal.
 #: src/features/app/components/alerts/FeatureTemporarilyDisabledModal.tsx
@@ -17584,6 +17911,11 @@ msgstr "ইনলাইন প্রিভিউয়ের জন্য ফা
 #: src/features/user/components/modals/tabs/notifications_tab/useSoundSettings.ts
 msgid "File is too large. Maximum size is {maxSize}."
 msgstr "ফাইলটি খুব বড়। সর্বোচ্চ সাইজ {maxSize}।"
+
+#. Shown on a favorite whose original file is no longer available, for example because its message was deleted. Used on tiles, in lists and in the details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "File missing"
+msgstr "ফাইল নেই"
 
 #. Detail next to a linked local file in the completion list of the quick CSS editor.
 #: src/features/theme_settings/editor/CssCompletions.ts
@@ -17631,6 +17963,11 @@ msgstr "ফাইল: {fileName}"
 #: src/features/messaging/components/modals/AttachmentEditModal.tsx
 msgid "Filename"
 msgstr "ফাইলনেম"
+
+#. Label of how many copies are on this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Files"
+msgstr "ফাইল"
 
 #. Helper text in the upload drop modal when shift-drop is active.
 #: src/features/messaging/components/modals/UploadDropModal.tsx
@@ -17883,6 +18220,11 @@ msgstr "Fluxer “{name}” অ্যাসেটটি খুঁজে পা�
 msgid "Fluxer can't find the file \"{path}\"."
 msgstr "Fluxer “{path}” ফাইলটি খুঁজে পাচ্ছে না।"
 
+#. Error when the folder for copies of favorites is gone, for example an unplugged drive.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Fluxer can't find the folder. Reconnect the drive or choose another folder."
+msgstr "Fluxer ফোল্ডারটি খুঁজে পাচ্ছে না। ড্রাইভটি আবার যুক্ত করুন বা অন্য ফোল্ডার বেছে নিন।"
+
 #. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Fluxer can't find this folder. It will load the themes again when the folder is back."
@@ -17928,10 +18270,20 @@ msgstr "Fluxer এই কম্পিউটারে কোনো সিকি�
 msgid "Fluxer is made by Fluxer Platform AB, a small independent company in Sweden. We have no venture capital, and we won't take any. Fluxer is paid for by the people who use it and choose to support it."
 msgstr "Fluxer তৈরি করে Fluxer Platform AB, সুইডেনের একটি ছোট স্বাধীন কোম্পানি। আমাদের কোনো ভেঞ্চার ক্যাপিটাল নেই, আর আমরা তা নেবও না। Fluxer-এর খরচ দেন সেই মানুষেরা যারা এটি ব্যবহার করেন এবং সমর্থন করতে বেছে নেন।"
 
+#. Error when the folder for copies of favorites cannot be written to.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Fluxer isn't allowed to write to this folder. Choose another folder or change its permissions."
+msgstr "এই ফোল্ডারে লেখার অনুমতি Fluxer-এর নেই। অন্য ফোল্ডার বেছে নিন বা এর অনুমতি বদলান।"
+
 #. Name of the section in the Operator Pass settings tab about the Fluxer Labs community. Fluxer Labs is the name of a community, keep it as is.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
 msgid "Fluxer Labs"
 msgstr "Fluxer Labs"
+
+#. Description of the switch that keeps copies of favorites on this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Fluxer saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
+msgstr "Fluxer প্রতিটি ফেভারিট আপনার বেছে নেওয়া একটি ফোল্ডারে ফাইল হিসেবে সেভ করে, আর আপনি ফেভারিট যোগ বা সরালে ফোল্ডারটি আপডেট করে। কোনো ফেভারিটের মূল ফাইল আর পাওয়া না গেলে আপনি এই কপি থেকে সেটি ফিরিয়ে আনতে পারেন।"
 
 #. Status shown when browser sign-in status polling gives up after repeated failures.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
@@ -18007,9 +18359,11 @@ msgid "Folded lines"
 msgstr "ভাঁজ করা লাইন"
 
 #. Folder icon option in the community-folder settings modal: a generic folder shape. Short standalone label.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the sidebar navigation guild folder item.
 #: src/features/app/components/layout/sidebar_nav/GuildFolderItem.tsx
 #: src/features/guild/components/modals/GuildFolderSettingsModal.tsx
+#: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Folder"
 msgstr "ফোল্ডার"
 
@@ -18608,6 +18962,11 @@ msgstr "<0>{0}</0> থেকে"
 msgid "From address"
 msgstr "প্রেরকের ঠিকানা"
 
+#. Shown in place of the message text of a bookmark from an 18+ channel that the person cannot see.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "From an 18+ channel"
+msgstr "একটি 18+ চ্যানেল থেকে"
+
 #. Label for the sender name shown on outgoing email.
 #: src/features/app/components/setup/SetupEmailSteps.tsx
 msgid "From name"
@@ -18853,6 +19212,8 @@ msgid "Get started"
 msgstr "শুরু করুন"
 
 #. CTA button label in the screen-share picker. Opens the desktop download page.
+#. Link to the desktop app download page.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/voice/components/modals/screen_share_picker_modal/DesktopDownloadCta.tsx
 msgid "Get the desktop app"
 msgstr "ডেস্কটপ অ্যাপ নিন"
@@ -18867,9 +19228,13 @@ msgstr "পুরো সিস্টেমে পুশ-টু-টক আর আ
 msgid "Get the new {productName} app"
 msgstr "নতুন {productName} অ্যাপ নিন"
 
+#. Fallback name of a new favorite GIF.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Type label for GIF media.
+#. Type of a favorite, shown in its details line.
 #: src/features/expressions/utils/FavoriteMemeUtils.ts
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "GIF"
 msgstr "GIF"
@@ -18878,6 +19243,11 @@ msgstr "GIF"
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "GIF button"
 msgstr "GIF বাটন"
+
+#. Name given to a new favorite GIF when its file name says nothing. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "GIF from {name}"
+msgstr "{name}-এর GIF"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -18909,7 +19279,9 @@ msgstr "GIF সার্চ ও YouTube প্রিভিউ"
 msgid "GIF URLs"
 msgstr "GIF-এর URL"
 
+#. Filter that shows only GIF favorites.
 #. Generic tab / section / category label for animated GIFs.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "GIFs"
 msgstr "GIF"
@@ -19326,8 +19698,10 @@ msgstr "তৃতীয় কমিউনিটিতে যান"
 msgid "Google Lens"
 msgstr "Google Lens"
 
+#. Button that closes the first favorite hint.
 #. Primary button label after reading that the Privacy policy changed. People never agree to the Privacy policy, they only read it.
 #: src/features/auth/components/modals/TermsAcceptanceModal.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Got it"
 msgstr "বুঝেছি"
 
@@ -19389,6 +19763,11 @@ msgstr "গ্রিক"
 #: src/features/app/components/setup/SetupBrandingFields.tsx
 msgid "Green"
 msgstr "সবুজ"
+
+#. Shows favorites as a grid in settings.
+#: src/features/favorites/components/FavoritesLibrary.tsx
+msgid "Grid"
+msgstr "গ্রিড"
 
 #. Toggle label in the mobile video settings bottom sheet. Switches to grid layout.
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
@@ -20057,6 +20436,11 @@ msgstr "হটকি"
 msgid "Hotkeys"
 msgstr "হটকি"
 
+#. Text in the empty Favorites tab on computers. Media means an image, GIF or video in chat.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Hover any media and select the star, or right-click it"
+msgstr "যেকোনো মিডিয়ার উপর পয়েন্টার রাখুন এবং তারা বেছে নিন, অথবা রাইট-ক্লিক করুন"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Hover buttons"
@@ -20078,6 +20462,11 @@ msgstr "বিভিন্ন অবস্থানে টুলটিপ দে
 #: src/features/auth/flow/AuthRegisterFormCore.tsx
 msgid "How about:"
 msgstr "এটা কেমন:"
+
+#. Link to the help article about Favorites.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "How Favorites works"
+msgstr "ফেভারিট কীভাবে কাজ করে"
 
 #. Helper text under the ban duration dropdown in the destructive ban-member modal.
 #: src/features/moderation/components/modals/BanMemberModal.tsx
@@ -20503,12 +20892,16 @@ msgstr "এই চ্যানেলের স্লোমোডের অপে
 msgid "Ignore virtual"
 msgstr "ভার্চুয়াল উপেক্ষা করুন"
 
+#. Fallback name of a new favorite image.
 #. Media type chip shown in the media viewer info panel for static images.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the channel and chat embed image. Keep it concise.
 #. Type label for image media.
+#. Type of a favorite, shown in its details line.
 #: src/features/channel/components/embeds/media/EmbedImage.tsx
 #: src/features/expressions/utils/FavoriteMemeUtils.ts
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/messaging/components/modals/MediaViewerModal.tsx
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Image"
@@ -20537,6 +20930,11 @@ msgstr "ছবির মাপ সীমার বাইরে।"
 #: src/features/expressions/utils/AssetFormatCopy.ts
 msgid "Image dimensions must be between {min}x{min2} and {max}x{max2} pixels."
 msgstr "ছবির মাপ {min}x{min2} থেকে {max}x{max2} পিক্সেলের মধ্যে হতে হবে।"
+
+#. Name given to a new favorite image when its file name says nothing. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "Image from {name}"
+msgstr "{name}-এর ছবি"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -20573,9 +20971,11 @@ msgstr "ছবি আপলোড"
 msgid "Image upload"
 msgstr "ছবি আপলোড"
 
+#. Filter that shows only image favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the channel and chat memes picker header. Keep it concise.
 #: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Images"
 msgstr "ছবি"
@@ -20600,7 +21000,9 @@ msgid "Images pasted from your clipboard are sent as attachments, and you don't 
 msgstr "ক্লিপবোর্ড থেকে পেস্ট করা ছবি অ্যাটাচমেন্ট হিসেবে পাঠানো হয়, আর এই চ্যানেলে ফাইল যোগ করার অনুমতি আপনার নেই।"
 
 #. Primary button in the favorite GIF import modal. Starts importing pasted GIF URLs.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
+#: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Import"
 msgstr "ইমপোর্ট করুন"
 
@@ -20613,6 +21015,16 @@ msgstr "{theOtherPlatform} টেমপ্লেট ইমপোর্ট কর
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Import a .css file to get started, or write your own CSS in quick CSS."
 msgstr "শুরু করতে একটি .css ফাইল ইমপোর্ট করুন, অথবা কুইক CSS-এ নিজের CSS লিখুন।"
+
+#. Toast after someone cancelled an import of favorites.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "Import cancelled"
+msgstr "ইমপোর্ট বাতিল করা হয়েছে"
+
+#. First sentence of a toast after someone cancelled an import of favorites, followed by how many were imported before that.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "Import cancelled."
+msgstr "ইমপোর্ট বাতিল করা হয়েছে।"
 
 #. Completion text in the favorite GIF import modal. importedCount is the number added; skippedCount is the number skipped.
 #: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
@@ -20635,6 +21047,11 @@ msgstr "CSS ইমপোর্ট করুন"
 #: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
 msgid "Import favorite GIFs"
 msgstr "ফেভারিট GIF ইমপোর্ট করুন"
+
+#. Button in the empty Favorites tab and in Favorites settings that adds favorites from an exported .zip file.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Import favorites"
+msgstr "ফেভারিট ইমপোর্ট করুন"
 
 #. Title of the native folder picker that imports a directory of theme files.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -21811,8 +22228,10 @@ msgstr "{labelText}-এ যান"
 msgid "Jump to first unread message"
 msgstr "প্রথম অপঠিত মেসেজে যান"
 
+#. Menu item that opens the message a favorite came from.
 #. Short label in the bookmarks bottom sheet. Keep it concise.
 #: src/features/channel/components/modals/BookmarksBottomSheet.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Jump to message"
 msgstr "মেসেজে যান"
 
@@ -21905,6 +22324,11 @@ msgstr "Kana"
 msgid "Keep {productName} running when the window is closed"
 msgstr "উইন্ডো বন্ধ করলেও {productName} চালু রাখুন"
 
+#. Second line of the status when copies on this computer are off.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Keep a copy of each favorite in a folder you choose."
+msgstr "প্রতিটি ফেভারিটের একটি কপি আপনার বেছে নেওয়া ফোল্ডারে রাখুন।"
+
 #. Advice on where to keep the recovery kit, in the setup wizard.
 #: src/features/app/components/setup/SetupRecoveryKitStep.tsx
 msgid "Keep a copy somewhere other than this computer, like a password manager."
@@ -21924,6 +22348,11 @@ msgstr "অ্যাটাচমেন্ট রাখুন"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Keep attachments when clearing an edit"
 msgstr "এডিট বাতিল করলেও অ্যাটাচমেন্ট রাখুন"
+
+#. Switch in Favorites settings in the desktop app.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Keep copies on this computer"
+msgstr "এই কম্পিউটারে কপি রাখুন"
 
 #. Option in the gift link expiry field when editing a gift. Keeps the link and its current expiry.
 #: src/features/gift/components/GiftSendModal.tsx
@@ -22162,6 +22591,11 @@ msgstr "শেষ পরিবর্তন: {0}"
 msgid "Last changed: never"
 msgstr "শেষ পরিবর্তন: কখনো না"
 
+#. Label of when the copies on this computer were last brought up to date.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Last copied"
+msgstr "শেষ কপি"
+
 #: src/features/user/components/modals/tabs/DevicesTab.tsx
 msgid "Last used"
 msgstr "শেষ ব্যবহার"
@@ -22233,6 +22667,8 @@ msgid "Layering for AV1 and VP9 when available."
 msgstr "পাওয়া গেলে AV1 ও VP9-এর জন্য লেয়ারিং।"
 
 #. Collapsible group heading in the "Colors and fonts" list in Settings > Themes, for spacing and sizing tokens.
+#. Label of the List and Grid switch above the favorites in settings.
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/theme_settings/utils/TokenGroups.ts
 msgid "Layout"
 msgstr "লেআউট"
@@ -22244,8 +22680,10 @@ msgstr "স্ক্রিন শেয়ারের প্রিভিউ স
 
 #. Button on the banner with a notice from the instance administrator. Opens the link the administrator added.
 #. CTA on the planned-maintenance banner. Opens the external status-page maintenance notice.
+#. Link to the section of the Favorites help article about this setting.
 #: src/features/app/components/layout/app_layout/nagbars/InstanceNoticeNagbar.tsx
 #: src/features/app/components/layout/app_layout/nagbars/ScheduledMaintenanceNagbar.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Learn more"
 msgstr "আরও জানুন"
 
@@ -22589,9 +23027,13 @@ msgstr "লিঙ্ক"
 #. Channel type chip label for a linked external channel.
 #. Channel type option in the create channel modal.
 #. Column heading in the downloaded spreadsheet of gift links. The gift link.
+#. Fallback name of a new favorite link.
 #. Label for the has:link option in the mobile content-type filter sheet.
+#. Type of a favorite, shown in its details line.
 #: src/features/channel/utils/ChannelCreateModalUtils.ts
 #: src/features/channel/utils/ChannelUtils.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/search/components/search/HasFilterSheet.tsx
 msgid "Link"
@@ -22650,6 +23092,11 @@ msgstr "বাইরের অ্যাকাউন্ট ও ডোমেইন
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Link file"
 msgstr "ফাইল লিঙ্ক করুন"
+
+#. Name given to a new favorite link when the page has no title. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "Link from {name}"
+msgstr "{name}-এর লিংক"
 
 #. Replacement text for an invite URL while streaming privacy is active.
 #. Replacement text for an invite URL while streaming privacy is active.
@@ -22759,7 +23206,9 @@ msgstr "{path}-এর সঙ্গে লিঙ্ক করা। যেকো�
 msgid "Linked to a file"
 msgstr "একটি ফাইলের সঙ্গে লিঙ্ক করা"
 
+#. Filter that shows only link favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Links"
 msgstr "লিঙ্ক"
@@ -22781,6 +23230,8 @@ msgstr "Linux টাস্কবার শুধু একটি সংখ্য
 
 #. Forum layout name shown inside an activity log row.
 #. Forum layout option that shows posts as rows.
+#. Shows favorites as a list in settings.
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogForumPresentation.ts
 msgid "List"
@@ -24428,6 +24879,11 @@ msgstr "বিবিধ"
 msgid "Missing client_id"
 msgstr "client_id নেই"
 
+#. Title of the banner in Favorites settings in the desktop app when original files of favorites are gone.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Missing files"
+msgstr "অনুপস্থিত ফাইল"
+
 #. SSO callback page error shown when the SSO callback is missing code or state parameters.
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
 msgid "Missing SSO code. Sign in again."
@@ -24581,8 +25037,10 @@ msgstr "মাসিক বিলিং শুরু হবে <0>{pendingChange
 msgid "Monthly gift"
 msgstr "মাসিক উপহার"
 
+#. Accessible label of the button that opens the menu of a favorite.
 #. Button in the quick CSS editor that opens a menu with more actions, such as importing and downloading CSS.
 #. Generic label for a button that reveals additional actions.
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/theme_settings/components/QuickCssEditor.tsx
 msgid "More"
@@ -25250,10 +25708,12 @@ msgstr "name"
 #. Form label for the editable webhook display name.
 #. Form label for the name that messages from a followed announcement channel are posted under.
 #. Label for the instance name field in the setup wizard.
+#. Label of the name field of a favorite.
 #. Review row label for the instance name.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the branding section. Keep it concise.
 #. Short label in the category create modal. Keep it concise.
+#. Sort option for favorites, by name A to Z.
 #: src/features/app/components/setup/SetupNameStep.tsx
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 #: src/features/channel/components/guild_members_page/MembersTableHeaderRow.tsx
@@ -25261,6 +25721,7 @@ msgstr "name"
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
 #: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/BrandingSection.tsx
 #: src/features/theme_settings/components/ThemeDetailsModal.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -25785,6 +26246,11 @@ msgstr "কোনো ব্লক করা ব্যবহারকারী �
 msgid "No bookmarks"
 msgstr "কোনো বুকমার্ক নেই"
 
+#. Title of the empty state in the list of bookmarked messages.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "No bookmarks yet"
+msgstr "এখনও কোনো বুকমার্ক নেই"
+
 #. Empty-state text in the bot profile section. Keep the tone plain and specific.
 #: src/features/user/components/modals/tabs/applications_tab/application_detail/BotProfileSection.tsx
 msgid "No bot banner"
@@ -25911,6 +26377,11 @@ msgstr "এখানে কোনো প্রবেশের সাউন্ড
 msgid "No favorite GIFs yet"
 msgstr "এখনো কোনো ফেভারিট GIF নেই"
 
+#. Empty state title of the Favorites tab and settings.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "No favorites yet"
+msgstr "এখনও কোনো ফেভারিট নেই"
+
 #. Short label in the shared app friend selector.
 #: src/features/app/components/shared/FriendSelector.tsx
 msgid "No friends found"
@@ -25998,7 +26469,9 @@ msgid "No logs yet"
 msgstr "এখনো কোনো লগ নেই"
 
 #. Label for a linked account whose provider this instance removed or turned off. The account is hidden from the profile.
+#. Shown on a bookmarked message whose original can no longer be opened. The saved copy is still shown. Never give a reason.
 #: src/features/connection/components/ConnectionIcon.tsx
+#: src/features/favorites/components/BookmarkMessages.ts
 msgid "No longer available"
 msgstr "আর পাওয়া যায় না"
 
@@ -26152,9 +26625,11 @@ msgstr "রেসপন্সে কোনো কনটেন্ট পাওয
 #. Empty state title in the mobile memes picker when the search query matches nothing.
 #. Empty-state text in the channel and chat memes picker view.
 #. Heading shown when the channel search query returned zero matches.
+#. Title when a search or filter in Favorites finds nothing.
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 #: src/features/channel/components/MobileMemesPicker.tsx
 #: src/features/channel/components/pickers/memes/MemesPickerView.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "No results"
 msgstr "কোনো ফলাফল নেই"
 
@@ -26603,7 +27078,9 @@ msgid "Not true or false"
 msgstr "সত্য বা মিথ্যা নয়"
 
 #. Setup wizard option for someone who has no email service ready.
+#. Shown when the copies were never brought up to date.
 #: src/features/app/components/setup/SetupIdentitySteps.tsx
+#: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Not yet"
 msgstr "এখনো না"
 
@@ -26897,6 +27374,11 @@ msgstr "<0>{listPriceEffectiveDate}</0> থেকে আপনার সাব�
 #: src/features/user/components/modals/tabs/chat_settings_tab/DisplayTab.tsx
 msgid "On click"
 msgstr "ক্লিক করলে"
+
+#. Label of how much space the copies use.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "On disk"
+msgstr "ডিস্কে"
 
 #. Announced by screen readers in the code editor of the quick CSS editor. Followed by a line number.
 #: src/features/theme_settings/editor/EditorPhrases.ts
@@ -27220,9 +27702,19 @@ msgstr "শুধু চেনা সাইটকেই বিশ্বাস �
 msgid "Only Visionary members can join this community. Your access may have changed since this screen was opened."
 msgstr "শুধু Visionary সদস্যরা এই কমিউনিটিতে যোগ দিতে পারেন। এই স্ক্রিন খোলার পরে আপনার অ্যাক্সেস হয়তো বদলে গেছে।"
 
+#. Tooltip and label of the toggle button next to the bookmark search field that hides bookmarks without attached files.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Only with files"
+msgstr "শুধু ফাইলসহ"
+
 #: src/features/channel/components/UserMessage.tsx
 msgid "Only you can see this message. <0>Dismiss</0>"
 msgstr "শুধু আপনি এই মেসেজ দেখতে পাচ্ছেন। <0>সরিয়ে দিন</0>"
+
+#. Footer under bookmark search results when search is limited to the newest bookmarks.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Only your newest bookmarks were searched."
+msgstr "শুধু আপনার নতুনতম বুকমার্কগুলোতে খোঁজা হয়েছে।"
 
 #. Tag next to the author of a forum post on their own messages in that post. Short for original poster, keep it to two or three letters.
 #: src/features/channel/components/ChannelUserTag.tsx
@@ -27235,7 +27727,9 @@ msgid "Opacity"
 msgstr "অস্বচ্ছতা"
 
 #. Action button on a Linux desktop notification. Imperative verb: opens the message the notification is about.
+#. Action in the Added to Favorites toast that opens the Favorites tab of the picker.
 #. Button label that opens the source settings section for an advanced setting.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedSettingRow.tsx
 msgid "Open"
@@ -27503,6 +27997,11 @@ msgstr "ইমোজি পিকার খুলুন"
 msgid "Open event sink"
 msgstr "ইভেন্ট সিঙ্ক খুলুন"
 
+#. Shown next to the keyboard shortcut that opens the Favorites tab.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Open Favorites"
+msgstr "ফেভারিট খুলুন"
+
 #. Short label in the app layout favorites guild header.
 #: src/features/app/components/layout/FavoritesGuildHeader.tsx
 msgid "Open favorites menu"
@@ -27512,6 +28011,11 @@ msgstr "ফেভারিট মেনু খুলুন"
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Open file link"
 msgstr "ফাইলের লিঙ্ক খুলুন"
+
+#. Button that opens the folder with copies of favorites.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Open folder"
+msgstr "ফোল্ডার খুলুন"
 
 #. Media context menu action that opens the GIF URL in an external browser.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
@@ -28465,7 +28969,9 @@ msgstr "JSON রেসপন্সটি এখানে পেস্ট কর�
 msgid "Paste the message link."
 msgstr "মেসেজের লিঙ্ক পেস্ট করুন।"
 
+#. Button that pauses copying favorites to this computer.
 #. Generic media-player control: pause playback.
+#: src/features/favorites/components/FavoritesSettings.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Pause"
 msgstr "পজ করুন"
@@ -29073,6 +29579,12 @@ msgstr "পোস্ট পিন করুন"
 msgid "Pin this message to the channel for everyone to see."
 msgstr "সবার দেখার জন্য এই মেসেজটি চ্যানেলে পিন করুন।"
 
+#. Emoji context menu action that keeps the emoji at the top of the emoji picker.
+#. Sticker context menu action that keeps the sticker at the top of the sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Pin to top"
+msgstr "উপরে পিন করুন"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Voice stats field label (mobile voice lobby). Shows current latency in ms.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -29099,6 +29611,14 @@ msgstr "পিন করা"
 
 #. Label on a pinned forum post card.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Pinned"
+msgstr "পিন করা"
+
+#. Heading of the emojis someone pinned to the top of the emoji picker.
+#. Heading of the stickers someone pinned to the top of the sticker picker.
+#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
+#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
+msgctxt "expression picker section"
 msgid "Pinned"
 msgstr "পিন করা"
 
@@ -29270,6 +29790,11 @@ msgstr "পোল্যান্ড"
 #: src/features/user/utils/LocaleUtils.ts
 msgid "Polish"
 msgstr "পোলিশ"
+
+#. Shown before the question of a poll on a bookmarked message. The bookmark keeps only the question, not the answers or votes.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Poll"
+msgstr "পোল"
 
 #. Footer text on a poll that no longer takes votes.
 #: src/features/channel/components/Poll.tsx
@@ -29554,6 +30079,11 @@ msgstr "শর্টকাট সেট করতে একটি কী, মা
 #: src/features/input/components/KeybindRecorder.tsx
 msgid "Press a keybind…"
 msgstr "একটি কিবোর্ড শর্টকাট চাপুন…"
+
+#. Text in the empty Favorites tab on phones and tablets. Media means an image, GIF or video in chat.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Press and hold any media, then tap Add to Favorites"
+msgstr "যেকোনো মিডিয়া চেপে ধরে রাখুন, তারপর ফেভারিটে যোগ করুন-এ ট্যাপ করুন"
 
 #. Body of the page that asks the user to confirm with their passkey. Continue is the button label.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
@@ -30571,6 +31101,16 @@ msgstr "সাম্প্রতিক সার্চ"
 msgid "Recently active"
 msgstr "সম্প্রতি সক্রিয়"
 
+#. Sort option for favorites, newest first.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Recently added"
+msgstr "সম্প্রতি যোগ করা"
+
+#. Filter and sort option for favorites, the ones sent most recently first.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Recently used"
+msgstr "সম্প্রতি ব্যবহৃত"
+
 #. placeholder {0}: renderChannelIcon(channel)
 #. placeholder {1}: channel.name
 #: src/features/invite/components/modals/InviteModal.tsx
@@ -31112,9 +31652,19 @@ msgstr "বন্ধু তালিকা থেকে সরান"
 msgid "Remove from dictionary"
 msgstr "অভিধান থেকে সরান"
 
+#. Tooltip and menu item that removes the current channel or DM from the Favorite channels list.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "Remove from Favorite channels"
+msgstr "ফেভারিট চ্যানেল থেকে সরান"
+
 #. Action label that unpins the current channel, DM, or attachment from the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Remove from favorites"
+msgstr "ফেভারিট থেকে সরান"
+
+#. Menu item and button that removes an item from Favorites.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Remove from Favorites"
 msgstr "ফেভারিট থেকে সরান"
 
 #. Group DM action that removes the selected member from the group.
@@ -31294,6 +31844,11 @@ msgstr "ফেভারিট GIF থেকে সরানো হয়েছ�
 msgid "Removed from favorites"
 msgstr "ফেভারিট থেকে সরানো হয়েছে"
 
+#. Toast shown after an item was removed from Favorites. Followed by an Undo action.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Removed from Favorites"
+msgstr "ফেভারিট থেকে সরানো হয়েছে।"
+
 #. Toast confirming the selected member was removed from the group DM.
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 msgid "Removed from group"
@@ -31472,6 +32027,8 @@ msgstr "অনুমতি সরালে বটের ফিচার সী�
 msgid "Removing the timeout will allow <0>{targetUserTag}</0> to send messages, react, and join voice channels again."
 msgstr "টাইম আউট তুলে নিলে <0>{targetUserTag}</0> আবার মেসেজ পাঠাতে, রিঅ্যাকশন দিতে ও ভয়েস চ্যানেলে যোগ দিতে পারবেন।"
 
+#. Menu item that renames a favorite in place.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
 msgid "Rename"
 msgstr "নাম বদলান"
@@ -32274,14 +32831,41 @@ msgstr "আপডেট করতে রিস্টার্ট করুন"
 msgid "Restarting to finish the update…"
 msgstr "আপডেট শেষ করতে রিস্টার্ট করা হচ্ছে…"
 
+#. Button and menu item on a favorite whose original file is no longer available. It uploads the copy on this computer again.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
+msgid "Restore"
+msgstr "ফিরিয়ে আনুন"
+
+#. Accessible label of a tile in the Favorites tab whose original file is no longer available. Activating it uploads the copy on this computer again. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Restore {name}"
+msgstr "{name} ফিরিয়ে আনুন"
+
 #: src/features/auth/components/pages/EmailRevertPage.tsx
 msgid "Restore account"
 msgstr "অ্যাকাউন্ট ফিরিয়ে আনুন"
+
+#. Button that uploads every missing favorite file again from this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Restore all"
+msgstr "সব ফিরিয়ে আনুন"
 
 #. Short label in the app layout native titlebar.
 #: src/features/app/components/layout/NativeWindowControls.tsx
 msgid "Restore window"
 msgstr "উইন্ডো আগের আকারে আনুন"
+
+#. Toast shown after a missing file of a favorite was uploaded again from this computer. name is the favorite.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Restored {name}"
+msgstr "{name} ফিরিয়ে আনা হয়েছে"
+
+#. Progress while missing favorite files are uploaded again.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Restoring {done, number} of {total, number}"
+msgstr "{total, number} টির মধ্যে {done, number} টি ফিরিয়ে আনা হচ্ছে"
 
 #. Billing button for restarting a subscription during the grace period.
 #. Billing button for starting a new subscription after premium ended.
@@ -32289,6 +32873,16 @@ msgstr "উইন্ডো আগের আকারে আনুন"
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionActions.tsx
 msgid "Resubscribe"
 msgstr "আবার সাবস্ক্রাইব করুন"
+
+#. Button that resumes copying favorites to this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Resume"
+msgstr "আবার শুরু করুন"
+
+#. Second line when copying favorites was paused by the person.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Resume from Favorites settings"
+msgstr "ফেভারিটের সেটিংস থেকে আবার শুরু করুন"
 
 #. Activity log detail line under a community settings update, shown when invites were resumed after they were paused. Resuming invites enables the invite links of the community again, so people can join through them. It is the reverse of pausing invites and matches the Enable invites button. It does not mean invites were repeated or sent again. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -32883,6 +33477,11 @@ msgstr "থিম সেভ করুন"
 msgid "Save your recovery kit"
 msgstr "আপনার রিকভারি কিট সেভ করুন"
 
+#. When a message was bookmarked. {date} is a date such as 9 Dec 2026.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Saved {date}"
+msgstr "সেভ করা হয়েছে {date}"
+
 #. Accessible label for the saved account list.
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
 msgid "Saved accounts"
@@ -33228,6 +33827,11 @@ msgstr "উন্নত সেটিংস খুঁজুন"
 msgid "Search bans"
 msgstr "ব্যান খুঁজুন"
 
+#. Placeholder and label of the search field above the list of bookmarked messages.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Search bookmarks"
+msgstr "বুকমার্কে খুঁজুন"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Search by image"
@@ -33274,6 +33878,11 @@ msgstr "সার্চ ইঞ্জিন"
 #: src/features/discovery/discovery/DiscoveryNavbar.tsx
 msgid "Search Explore"
 msgstr "এক্সপ্লোরে খুঁজুন"
+
+#. Placeholder of the search box in the Favorites tab and in Favorites settings.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Search favorites"
+msgstr "ফেভারিটে খুঁজুন"
 
 #. Accessible label for the filter sidebar shown beside the Explore search results.
 #. Section header in the message search popout listing available filter operators.
@@ -33692,7 +34301,9 @@ msgstr "সিক প্রিভিউ"
 msgid "Segoe UI"
 msgstr "Segoe UI"
 
+#. Button that turns on selecting several favorites at once.
 #. Hover action on a device card that selects the device without starting the stream.
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/voice/components/modals/ScreenSharePickerModal.tsx
 msgid "Select"
 msgstr "বেছে নিন"
@@ -33763,9 +34374,11 @@ msgstr "প্রয়োগ করার জন্য একটি সিন�
 msgid "Select a variable to add it to your CSS."
 msgstr "আপনার CSS-এ যোগ করতে একটি ভেরিয়েবল বেছে নিন।"
 
+#. Checkbox that selects every visible favorite.
 #. Native Edit menu item that selects everything in the focused field. Imperative verb.
 #. Textarea right-click context menu item that selects all text in the textarea.
 #: src/features/channel/components/textarea/TextareaContextMenu.tsx
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Select all"
 msgstr "সব সিলেক্ট করুন"
@@ -33946,7 +34559,9 @@ msgstr "পেমেন্টের ৩ দিনের মধ্যে নি�
 #. Button in the bar above the message box that sends the gift just bought into the conversation.
 #. Button in the gift send dialog that sends the gift in the direct message the dialog was opened from.
 #. Button or menu action label in the share theme modal. Keep it concise.
+#. Menu item that sends a favorite in the current chat.
 #. Send-message button label in the voice message composer modal.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/gift/components/ChatGiftSendBar.tsx
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/theme/components/modals/ShareThemeModal.tsx
@@ -33965,10 +34580,20 @@ msgstr "পাঠান ({selectedCount}/{selectionLimit})"
 msgid "Send {duration}"
 msgstr ""
 
+#. Accessible label of a tile in the Favorites tab. Activating it sends the item. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Send {name}"
+msgstr "{name} পাঠান"
+
 #. Slash-command description for /dm. Sends a direct message to a user.
 #: src/features/devtools/hooks/useCommands.ts
 msgid "Send a direct message to a user."
 msgstr "একজন ব্যবহারকারীকে সরাসরি মেসেজ পাঠান।"
+
+#. Slash-command description for /favorites. Sends an image, GIF, video, sticker or link from Favorites.
+#: src/features/devtools/hooks/useCommands.ts
+msgid "Send a favorite."
+msgstr "একটি ফেভারিট পাঠান।"
 
 #. Body of the staff-only add-friend confirmation modal. The staff override is a Fluxer-staff-only feature that bypasses the normal request flow. {userName} is the target user.
 #: src/features/relationship/utils/RelationshipActionUtils.tsx
@@ -34274,6 +34899,11 @@ msgstr ""
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Sent messages"
 msgstr "পাঠানো মেসেজ"
+
+#. Placeholder of the tags field of a favorite. Tags are typed as one line with commas between them.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Separate tags with commas"
+msgstr "ট্যাগগুলো কমা দিয়ে আলাদা করুন"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -35253,6 +35883,18 @@ msgstr "মেসেজে ইমোজি রিঅ্যাকশন দেখ
 msgid "Show favorite button"
 msgstr "ফেভারিট বাটন দেখান"
 
+#. Switch that shows the Favorites button next to the message box.
+#. Switch that shows the Favorites button next to the message box.
+#: src/features/channel/components/textarea/TextareaPlusMenu.tsx
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Show Favorites button"
+msgstr "ফেভারিট বোতাম দেখান"
+
+#. Switch that shows favorites next to emojis when typing a colon.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Show favorites in suggestions"
+msgstr "পরামর্শে ফেভারিট দেখান"
+
 #. Settings search entry description. One-line summary of what the setting controls.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Show favorites throughout the app"
@@ -35300,8 +35942,10 @@ msgstr "বন্ধ থাকলে আইকন দেখান"
 msgid "Show in all communities"
 msgstr "সব কমিউনিটিতে দেখান"
 
+#. Desktop app menu item that shows the copy of a favorite in the folder on this computer.
 #. Opens the folder containing a downloaded file.
 #: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Show in folder"
 msgstr "ফোল্ডারে দেখান"
 
@@ -35634,6 +36278,11 @@ msgstr "এই রোলের সদস্যদের সদস্য তা�
 msgid "Showing {displayedCount, number} of {totalCount, plural, one {# total member} other {# total members}}"
 msgstr "মোট {totalCount, plural, one {#জন সদস্যের} other {#জন সদস্যের}} মধ্যে {displayedCount, number}জন দেখানো হচ্ছে"
 
+#. Note under search results when only part of a very large collection could be searched.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Showing results from your newest {count} favorites"
+msgstr "আপনার সবচেয়ে নতুন {count} টি ফেভারিট থেকে ফলাফল"
+
 #. Extra note in the chat embed background asset upload source modal.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/fields/GuildEmbedSplashUploadField.tsx
 msgid "Shown in invite embeds in chat."
@@ -35648,6 +36297,11 @@ msgstr "প্রতিটি পোস্টে দেখানো হয়, �
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx
 msgid "Shown only when your Visionary badge is visible and not masked."
 msgstr "শুধু তখনই দেখানো হয় যখন আপনার Visionary ব্যাজ দৃশ্যমান এবং লুকানো নয়।"
+
+#. Description of the switch Show Favorites button.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Shows a star button next to the message box. Select it to open Favorites."
+msgstr "মেসেজ বক্সের পাশে একটি তারকা বোতাম দেখায়। ফেভারিট খুলতে এটি বেছে নিন।"
 
 #. Description text in the branding section. Keep the tone plain and specific.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/BrandingSection.tsx
@@ -35981,6 +36635,8 @@ msgid "Site address"
 msgstr "সাইটের ঠিকানা"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Sort option for favorites, largest first.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Size"
 msgstr "আকার"
@@ -36481,7 +37137,9 @@ msgstr "সাজান"
 msgid "Sort & view"
 msgstr "সাজানো ও ভিউ"
 
+#. Menu that changes the order of favorites.
 #. Section title for the forum post sort order options.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Sort by"
 msgstr "যেভাবে সাজাবেন"
@@ -37091,7 +37749,9 @@ msgid "Static Neko"
 msgstr "স্থির Neko"
 
 #. Column heading in the downloaded spreadsheet of gift links. Whether each gift was claimed.
+#. Label of the copies status in Favorites settings.
 #. Tray menu submenu title for the user presence status picker.
+#: src/features/favorites/components/FavoritesSettings.tsx
 #: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Status"
@@ -37183,9 +37843,13 @@ msgstr "স্টেরিও মাইক্রোফোন"
 msgid "sticker"
 msgstr "স্টিকার"
 
+#. Fallback name of a new favorite sticker.
 #. Generic label for one sticker.
 #. Label for the has:sticker option in the mobile content-type filter sheet.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Type of a favorite, shown in its details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/search/components/search/HasFilterSheet.tsx
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
@@ -37231,6 +37895,11 @@ msgstr "স্টিকার মুছে ফেলা হয়েছে"
 msgid "Sticker density"
 msgstr "স্টিকারের ঘনত্ব"
 
+#. Name given to a new favorite sticker when it has no name. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "Sticker from {name}"
+msgstr "{name}-এর স্টিকার"
+
 #. Title of the error modal shown when a sticker upload exceeds the file size limit.
 #: src/features/expressions/components/modals/AddGuildStickerModal.tsx
 msgid "Sticker is too large"
@@ -37260,7 +37929,9 @@ msgstr "স্টিকার আপডেট হয়েছে"
 msgid "Sticker: {stickerName}"
 msgstr "স্টিকার: {stickerName}"
 
+#. Filter that shows only sticker favorites.
 #. Generic tab / section / category label for stickers.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Stickers"
 msgstr "স্টিকার"
@@ -38168,6 +38839,8 @@ msgstr "ট্যাগের নাম"
 
 #. Field label in the theme details modal in Settings > Themes.
 #. Label of the tag filter in a forum channel and of the tags section in forum settings.
+#. Label of the tags field of a favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 #: src/features/theme_settings/components/ThemeDetailsModal.tsx
 msgid "Tags"
@@ -38493,6 +39166,11 @@ msgstr "এটি বৈধ URL বলে মনে হচ্ছে না।"
 msgid "That doesn't look like an instance address. Try a domain such as {exampleInstanceDomain} or an IP address such as 192.168.1.20."
 msgstr "এটি ইনস্ট্যান্সের ঠিকানা বলে মনে হচ্ছে না। {exampleInstanceDomain}-এর মতো একটি ডোমেইন বা 192.168.1.20-এর মতো একটি IP ঠিকানা দিয়ে দেখুন।"
 
+#. Toast when the chosen import file is not a favorites archive.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "That file can't be read. Choose a Fluxer favorites archive (.zip) or a list of links (.txt)."
+msgstr "ফাইলটি পড়া যাচ্ছে না। Fluxer-এর ফেভারিট আর্কাইভ (.zip) বা লিংকের তালিকা (.txt) বেছে নিন।"
+
 #. Body of the accept-friend-request error modal when the request no longer exists.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "That friend request is no longer available. Refresh and try again."
@@ -38524,7 +39202,9 @@ msgid "That setup token doesn't match. Check that you copied all of it."
 msgstr "সেটআপ টোকেনটি মিলছে না। পুরোটা কপি করেছেন কি না দেখুন।"
 
 #. End-of-list line in the saved messages popout after every bookmark has been shown.
+#. End-of-list line in the saved messages popout after every bookmark has been shown.
 #. End-of-list line on the saved messages page after every bookmark has been shown.
+#: src/features/favorites/components/BookmarkMessages.ts
 #: src/features/messaging/components/pages/SavedMessagesPage.tsx
 #: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "That's all of them."
@@ -38643,6 +39323,11 @@ msgstr "সংযোগের অনুমতি দেওয়া হয়ন
 #: src/features/premium/components/operator_pass/OperatorPassPurchasesSection.tsx
 msgid "The current link stops working right away, for you and for anyone you've shared it with. We make a new copy of this page with the new link printed on it, with the same number and date."
 msgstr "বর্তমান লিঙ্কটি সঙ্গে সঙ্গে কাজ করা বন্ধ করবে, আপনার জন্যও এবং যাঁদের সঙ্গে শেয়ার করেছেন তাঁদের জন্যও। আমরা এই পেজের একটি নতুন কপি তৈরি করব, যাতে নতুন লিঙ্ক ছাপা থাকবে, নম্বর ও তারিখ একই থাকবে।"
+
+#. Note in Favorites settings in the web app, under the heading Copies on this computer.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "The desktop app can keep a copy of every favorite in a folder you choose."
+msgstr "ডেস্কটপ অ্যাপ প্রতিটি ফেভারিটের একটি কপি আপনার বেছে নেওয়া ফোল্ডারে রাখতে পারে।"
 
 #. Modal body shown when a desktop update download fails.
 #: src/features/updater/commands/UpdaterModalCommands.tsx
@@ -39160,6 +39845,11 @@ msgstr "কোনো বুস্ট নেই। {premiumProductName} শুধ
 msgid "There are no channels available to create an invite for."
 msgstr "আমন্ত্রণ তৈরি করার মতো কোনো চ্যানেল নেই।"
 
+#. Toast when someone exports favorites but has none.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "There are no favorites to export yet"
+msgstr "এক্সপোর্ট করার মতো এখনও কোনো ফেভারিট নেই"
+
 #. Title of the empty state in a forum channel without posts.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "There are no posts yet"
@@ -39349,6 +40039,11 @@ msgstr "এই অ্যানিমেশনটি ক্রপ করার �
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
 msgid "This application"
 msgstr "এই অ্যাপ্লিকেশন"
+
+#. Toast when the favorites archive has a newer format version.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "This archive was made by a newer version of Fluxer. Update the app and try again."
+msgstr "এই আর্কাইভটি Fluxer-এর নতুন সংস্করণে তৈরি। অ্যাপ আপডেট করে আবার চেষ্টা করুন।"
 
 #. Error message in the channel and chat attachment.
 #: src/features/channel/components/embeds/attachments/Attachment.tsx
@@ -39747,6 +40442,11 @@ msgstr "এই ফাইলটি {size}-এর চেয়ে বড়। ছ
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleIconField.tsx
 msgid "This file type is not supported. Supported types are {formats}."
 msgstr "এই ধরনের ফাইল সমর্থিত নয়। সমর্থিত ধরন: {formats}।"
+
+#. Error when the chosen folder already holds copies for a different account.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "This folder has another account's favorites. Choose another folder."
+msgstr "এই ফোল্ডারে অন্য একটি অ্যাকাউন্টের ফেভারিট আছে। অন্য ফোল্ডার বেছে নিন।"
 
 #. Shown in forum settings when the forum has no tags.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -40877,6 +41577,11 @@ msgstr "ডেভেলপার টুল দেখান/লুকান"
 msgid "Toggle embed suppression"
 msgstr "এমবেড লুকানো চালু/বন্ধ করুন"
 
+#. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
+#: src/features/input/state/input_keybind/shared.ts
+msgid "Toggle Favorites"
+msgstr "ফেভারিট টগল করুন"
+
 #. Native View menu item that enters or leaves full screen. Imperative verb.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Toggle full screen"
@@ -41329,6 +42034,16 @@ msgstr "অন্য শব্দ দিয়ে খুঁজুন"
 msgid "Try another search term, or pick a different category or language."
 msgstr "অন্য শব্দ দিয়ে খুঁজুন, অথবা অন্য ক্যাটাগরি বা ভাষা বেছে নিন।"
 
+#. Text when a search in Favorites finds nothing while a type filter such as GIFs is on.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Try another word or show all types."
+msgstr "অন্য শব্দ চেষ্টা করুন বা সব ধরন দেখান।"
+
+#. Text when a search in Favorites finds nothing and every type is shown.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Try another word."
+msgstr "অন্য শব্দ চেষ্টা করুন।"
+
 #. Helper text on an unknown invite embed suggesting the user request a fresh invite.
 #: src/features/channel/components/InviteEmbed.tsx
 msgid "Try asking for a new invite."
@@ -41677,6 +42392,11 @@ msgstr "টু-ফ্যাক্টর ব্যাকআপ"
 msgid "Two-factor backup codes"
 msgstr "টু-ফ্যাক্টর ব্যাকআপ কোড"
 
+#. Menu that filters favorites by type, such as only GIFs. Used on phones.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Type"
+msgstr "ধরন"
+
 #. Helper text under the role color input. Lists accepted color formats; the token names "hex", "rgb()", "hsl()" are CSS-standard and should not be translated.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
 #: src/features/ui/components/form/ColorPickerField.tsx
@@ -41911,10 +42631,12 @@ msgstr "লিঙ্ক আন্ডারলাইন"
 msgid "Underline website links"
 msgstr "ওয়েবসাইটের লিঙ্ক আন্ডারলাইন করুন"
 
+#. Action in the toast after removing favorites that puts them back.
 #. Native Edit menu item that undoes the last edit. Imperative verb.
 #. Row in the quick CSS editor shortcuts dialog.
 #. Textarea right-click context menu item that undoes the last edit.
 #: src/features/channel/components/textarea/TextareaContextMenu.tsx
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "Undo"
@@ -42338,6 +43060,12 @@ msgstr "আনপিন করুন"
 msgid "Unpin DM"
 msgstr "DM আনপিন করুন"
 
+#. Emoji context menu action that stops keeping the emoji at the top of the emoji picker.
+#. Sticker context menu action that stops keeping the sticker at the top of the sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unpin from top"
+msgstr "আনপিন করুন"
+
 #. Action label for removing a group DM from the pinned DM list.
 #: src/features/channel/utils/ChannelMessageDescriptors.ts
 msgid "Unpin group DM"
@@ -42550,6 +43278,16 @@ msgstr "প্রতি কেনাকাটায় সর্বোচ্চ 
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Up to {maxParticipants, plural, one {# person} other {# people}}."
 msgstr "সর্বোচ্চ {maxParticipants, plural, one {#জন} other {#জন}}।"
+
+#. Short status when every favorite has a copy on this computer.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Up to date"
+msgstr "হালনাগাদ"
+
+#. Short status when every favorite has a copy on this computer. when is a time such as 2 minutes ago.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Up to date, last copied {when}"
+msgstr "হালনাগাদ, শেষ কপি {when}"
 
 #. Native desktop dialog body under the headline announcing a new version, shown on a Flatpak install. {appName} is the desktop app name (typically Fluxer).
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -43706,11 +44444,15 @@ msgid "Vibrancy"
 msgstr "উজ্জ্বলতা"
 
 #. Aria label on the inline video player container.
+#. Fallback name of a new favorite video.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the channel attachment area. Keep it concise.
 #. Type label for video media.
+#. Type of a favorite, shown in its details line.
 #: src/features/channel/components/ChannelAttachmentArea.tsx
 #: src/features/expressions/utils/FavoriteMemeUtils.ts
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 #: src/features/voice/components/media_player/components/VideoPlayer.tsx
 msgid "Video"
@@ -43750,6 +44492,11 @@ msgstr "ভিডিও কোডেক"
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Video codec for screen sharing"
 msgstr "স্ক্রিন শেয়ারিংয়ের ভিডিও কোডেক"
+
+#. Name given to a new favorite video when its file name says nothing. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "Video from {name}"
+msgstr "{name}-এর ভিডিও"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
@@ -43816,9 +44563,11 @@ msgstr "ভিডিও আপলোড"
 msgid "Video upload"
 msgstr "ভিডিও আপলোড"
 
+#. Filter that shows only video favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the channel and chat memes picker header. Keep it concise.
 #: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Videos"
 msgstr "ভিডিও"
@@ -44404,6 +45153,11 @@ msgstr "আরও মেসেজ মুছে ফেলার আগে এক�
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/SlowmodeControl.tsx
 msgid "Wait between messages. Members with \"{bypassSlowmodePermissionLabel}\" can bypass this."
 msgstr "মেসেজের মধ্যে অপেক্ষার সময়। “{bypassSlowmodePermissionLabel}” অনুমতি থাকা সদস্যদের এটি মানতে হয় না।"
+
+#. Status when favorites cannot be copied because the computer is offline.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Waiting for a connection"
+msgstr "সংযোগের অপেক্ষায়"
 
 #. Heading on the SSO callback page when the new account is waiting for an admin to approve it.
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
@@ -45206,6 +45960,16 @@ msgstr "সরাসরি {productName}-এ আপলোড করলে"
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
 msgid "When we have a new {productName} feature ready for testing, we may invite you to try it before it's released and to tell us what you think of it. Features that haven't been released yet can still have bugs."
 msgstr "{productName}-এর কোনো নতুন ফিচার পরীক্ষার জন্য প্রস্তুত হলে আমরা প্রকাশের আগে আপনাকে সেটি ব্যবহার করে দেখতে এবং আপনার মতামত জানাতে আমন্ত্রণ জানাতে পারি। প্রকাশ না হওয়া ফিচারে এখনো বাগ থাকতে পারে।"
+
+#. Note under the copies folder in Favorites settings.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "When you remove a favorite, its copy moves to the Removed folder in this folder and is deleted after 30 days."
+msgstr "কোনো ফেভারিট সরালে এর কপি এই ফোল্ডারের Removed ফোল্ডারে চলে যায় এবং ৩০ দিন পরে মুছে যায়।"
+
+#. Description of the switch Show favorites in suggestions.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "When you type a colon and a word in the message box, matching favorites show up next to emojis."
+msgstr "মেসেজ বক্সে একটি কোলন ও একটি শব্দ লিখলে মিলে যাওয়া ফেভারিট ইমোজির পাশে দেখানো হয়।"
 
 #. Empty state body in the friends list when the user has no friends. Tone can be friendly and playful.
 #: src/features/channel/components/friends/views/FriendsList.tsx
@@ -46553,8 +47317,10 @@ msgstr "আপনি কমিউনিটির সীমায় পৌঁছ
 
 #. Label in the message list page.
 #. Label in the saved messages content popout.
+#. Label in the saved messages content popout.
 #. Short label in the shared app channel pins content.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
+#: src/features/favorites/components/BookmarkMessages.ts
 #: src/features/messaging/components/pages/MessageListPage.tsx
 #: src/features/messaging/components/popouts/RecentMentionsContent.tsx
 #: src/features/messaging/components/popouts/SavedMessagesContent.tsx
@@ -47041,6 +47807,11 @@ msgstr "আপনার ডিভাইস {name}-এর জন্য একট�
 msgid "Your device's clock is set too far ahead. Check its date and time, then raise your hand again."
 msgstr ""
 
+#. Error when copies of favorites cannot be written because the disk is full.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Your disk is full. Free up some space and try again."
+msgstr "আপনার ডিস্ক ভরে গেছে। কিছু জায়গা খালি করে আবার চেষ্টা করুন।"
+
 #: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Your email has been verified. You can now sign in to your account."
 msgstr "আপনার ইমেইল যাচাই করা হয়েছে। এখন আপনি অ্যাকাউন্টে সাইন ইন করতে পারেন।"
@@ -47074,6 +47845,16 @@ msgstr "{requestedAt}-এর এক্সপোর্টটি প্রস্�
 #: src/features/user/components/modals/tabs/components/EntranceSoundSection.tsx
 msgid "Your fallback entrance sound for all communities and direct messages. More specific settings override it."
 msgstr "সব কমিউনিটি ও সরাসরি মেসেজের জন্য আপনার ডিফল্ট প্রবেশের সাউন্ড। আরও নির্দিষ্ট সেটিং থাকলে সেটিই প্রাধান্য পায়।"
+
+#. Heading of the list of favorites in Favorites settings, also its entry in the settings sidebar.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Your favorites"
+msgstr "আপনার ফেভারিট"
+
+#. Title of the one-time hint shown after someone adds their first favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Your first favorite is here"
+msgstr "আপনার প্রথম ফেভারিট এখানে"
 
 #. Shown in the invite modal when every friend is already a member of this community.
 #: src/features/invite/components/modals/InviteModal.tsx

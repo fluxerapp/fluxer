@@ -184,6 +184,10 @@ export const UserRateLimitConfigs = {
 		bucket: 'user:saved_messages:write',
 		config: {limit: 30, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	USER_SAVED_MESSAGES_DAILY: {
+		bucket: 'user:saved_messages:daily',
+		config: {limit: 1000, windowMs: ms('1 day'), exemptFromGlobal: true},
+	} as RouteRateLimitConfig,
 	USER_MFA_TOTP_ENABLE: {
 		bucket: 'user:mfa:totp:enable',
 		config: {limit: 10, windowMs: ms('1 minute')},

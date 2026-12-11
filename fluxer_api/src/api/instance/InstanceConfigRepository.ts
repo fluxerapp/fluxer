@@ -18,6 +18,7 @@ import {syncChannelThreadsConfig} from '@app/api/experiment/ChannelThreadsGate';
 import {setCachedGuildVisitsConfig} from '@app/api/experiment/GuildVisitsGate';
 import {setCachedPollsConfig} from '@app/api/experiment/PollsGate';
 import {setCachedSelfAssignableRolesConfig} from '@app/api/experiment/SelfAssignableRolesGate';
+import {setCachedFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {resolveAccountIdentity, setCachedAccountIdentity} from '@app/api/instance/AccountIdentityModeCache';
 import {
@@ -150,6 +151,7 @@ import {
 	type DomainMigrationConfig,
 	DomainMigrationConfigSchema,
 } from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
+import {type FavoritesConfig, FavoritesConfigSchema} from '@fluxer/schema/src/domains/admin/FavoritesConfigSchemas';
 import {
 	type GatewayRolloutConfig,
 	GatewayRolloutConfigSchema,
@@ -221,6 +223,7 @@ const GUILD_VISITS_CONFIG_KEY = 'guild_visits_config';
 const SELF_ASSIGNABLE_ROLES_CONFIG_KEY = 'self_assignable_roles_config';
 const POLLS_CONFIG_KEY = 'polls_config';
 const CHANNEL_THREADS_CONFIG_KEY = 'channel_threads_config';
+const FAVORITES_CONFIG_KEY = 'favorites_config';
 const STAGE_CHANNELS_CONFIG_KEY = 'stage_channels_config';
 const EXPERIMENT_DELIVERY_CONFIG_KEY = 'experiment_delivery_config';
 const REGISTRATION_CONFIG_KEY = 'registration_config';
@@ -635,6 +638,7 @@ type StoredConfigSection =
 	| 'self-assignable roles'
 	| 'polls'
 	| 'stage channels'
+	| 'favorites'
 	| 'channel threads'
 	| 'experiment delivery'
 	| 'instance policy'
@@ -1008,6 +1012,10 @@ function parseStoredPollsConfig(raw: string | null): PollsConfig {
 
 function parseStoredStageChannelsConfig(raw: string | null): StageChannelsConfig {
 	return parseStoredConfigOrDefault(StageChannelsConfigSchema, raw, 'stage channels');
+}
+
+function parseStoredFavoritesConfig(raw: string | null): FavoritesConfig {
+	return parseStoredConfigOrDefault(FavoritesConfigSchema, raw, 'favorites');
 }
 
 const StoredChannelThreadsVersionSchema = z.object({config_version: z.number().int().min(0)});
@@ -1969,6 +1977,7 @@ export class InstanceConfigRepository {
 		);
 		setCachedPollsConfig(parseStoredPollsConfig(snapshot.get(POLLS_CONFIG_KEY) ?? null));
 		setCachedStageChannelsConfig(parseStoredStageChannelsConfig(snapshot.get(STAGE_CHANNELS_CONFIG_KEY) ?? null));
+		setCachedFavoritesConfig(parseStoredFavoritesConfig(snapshot.get(FAVORITES_CONFIG_KEY) ?? null));
 		syncChannelThreadsConfig(snapshot.get(CHANNEL_THREADS_CONFIG_KEY) ?? null, parseStoredChannelThreadsConfig);
 		parseStoredExperimentDeliveryConfig(snapshot.get(EXPERIMENT_DELIVERY_CONFIG_KEY) ?? null);
 		parseStoredInstancePolicyConfig(snapshot.get(INSTANCE_POLICY_CONFIG_KEY) ?? null);
@@ -2047,6 +2056,7 @@ export class InstanceConfigRepository {
 		setCachedSelfAssignableRolesConfig(null);
 		setCachedPollsConfig(null);
 		setCachedStageChannelsConfig(null);
+		setCachedFavoritesConfig(null);
 		syncChannelThreadsConfig(null, parseStoredChannelThreadsConfig);
 		const shutdown = this.shutdown();
 		this.configCache = this.createConfigCache(shutdown);
@@ -2641,6 +2651,24 @@ export class InstanceConfigRepository {
 			),
 		);
 		setCachedStageChannelsConfig(config);
+		return config;
+	}
+
+	async getFavoritesConfig(): Promise<FavoritesConfig> {
+		const config = parseStoredFavoritesConfig(await this.getConfig(FAVORITES_CONFIG_KEY));
+		setCachedFavoritesConfig(config);
+		return config;
+	}
+
+	async updateFavoritesConfig(patch: Partial<FavoritesConfig>): Promise<FavoritesConfig> {
+		const config = await this.updateStoredConfig(FAVORITES_CONFIG_KEY, (raw) =>
+			validateStoredConfig(
+				FavoritesConfigSchema,
+				{...parseStoredFavoritesConfig(raw), ...omitUndefined(patch)},
+				'favorites',
+			),
+		);
+		setCachedFavoritesConfig(config);
 		return config;
 	}
 

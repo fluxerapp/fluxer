@@ -297,3 +297,52 @@ export interface ThreadSearchFilters {
 	sortBy?: 'last_message_time' | 'archive_time' | 'relevance' | 'creation_time';
 	sortOrder?: 'asc' | 'desc';
 }
+
+export interface SearchableFavoriteItem {
+	id: string;
+	userId: string;
+	kind: string;
+	name: string;
+	tags: Array<string>;
+	altText: string;
+	filename: string;
+	terms: string;
+	nsfw: boolean;
+	size: number;
+	favoritedAt: number;
+	lastUsedAt: number;
+	rankAt: number;
+}
+
+export interface FavoriteItemSearchFilters {
+	userId: string;
+	kinds?: Array<string>;
+}
+
+export interface SearchableSavedMessage {
+	id: string;
+	userId: string;
+	name: string;
+	tags: Array<string>;
+	content: string;
+	mentionNames: string;
+	mentionUserIds: Array<string>;
+	embedText: string;
+	authorId: string;
+	authorName: string;
+	guildId: string;
+	channelId: string;
+	originName: string;
+	filename: Array<string>;
+	hasAttachment: boolean;
+	messageAt: number;
+	savedAt: number;
+}
+
+export interface SavedMessageSearchFilters {
+	userId: string;
+	guildId?: string;
+	channelId?: string;
+	authorId?: string;
+	hasAttachment?: boolean;
+}

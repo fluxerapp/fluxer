@@ -17,6 +17,9 @@ import {
 import type {MessageRequestService} from '@app/api/channel/services/message/MessageRequestService';
 import {type ThreadViewer, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
+import {favoritesIsTruth, favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
+import {isBackfilled} from '@app/api/favorites/FavoritesStateStore';
 import {isApiProxiedAttachments} from '@app/api/instance/AttachmentAccessMode';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {getFavoriteMemeRepository} from '@app/api/middleware/ServiceSingletons';
@@ -197,11 +200,18 @@ async function resolveFavoriteMeme(
 	deps: AttachmentMediaAccessDeps,
 	{user, location}: AttachmentMediaAccessRequest,
 ): Promise<string | null> {
+	const ownKey = makeAttachmentCdnKey(userIdToChannelId(user.id), location.attachmentId, location.filename);
+	if (favoritesIsWritten()) {
+		const favorites = getFavorites().service;
+		const file = await favorites.repository.getFile(user.id, location.attachmentId);
+		if (file) return file.filename === location.filename ? ownKey : null;
+		if (favoritesIsTruth() && isBackfilled(await favorites.stateStore.read(user.id))) return null;
+	}
 	const memes = await deps.favoriteMemeRepository.findByUserId(user.id);
 	const owned = memes.some(
 		(meme) => meme.attachmentId === location.attachmentId && meme.filename === location.filename,
 	);
-	return owned ? makeAttachmentCdnKey(userIdToChannelId(user.id), location.attachmentId, location.filename) : null;
+	return owned ? ownKey : null;
 }
 
 async function resolveUncached(

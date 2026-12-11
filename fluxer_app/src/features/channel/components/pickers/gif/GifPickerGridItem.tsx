@@ -17,6 +17,18 @@ import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import * as FavoriteGifUtils from '@app/features/expressions/utils/FavoriteGifUtils';
 import * as FavoriteMemeUtils from '@app/features/expressions/utils/FavoriteMemeUtils';
 import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
+import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
+import {
+	ADD_TO_FAVORITES_DESCRIPTOR as ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
+	REMOVE_FROM_FAVORITES_DESCRIPTOR as REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR,
+} from '@app/features/favorites/components/FavoritesMessages';
+import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
+import {
+	type FavoritePreview,
+	type FavoriteTarget,
+	favoriteTargetKeys,
+} from '@app/features/favorites/utils/FavoriteTargets';
 import {
 	ADD_TO_FAVORITES_DESCRIPTOR,
 	REMOVE_FROM_FAVORITES_DESCRIPTOR,
@@ -324,12 +336,36 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 		primaryGifSlug: persistedGifSlug,
 		fallbackGifSlug: gif.id,
 	});
-	const isFavorited = FavoriteGifUtils.isGifFavoriteActive({
-		hasUrlOnlyFavorite: FavoriteGif.hasUrl(favoriteGifUrl),
-		hasSavedMediaFavorite: favoriteMeme !== null,
-		saveAsSavedMedia: useSavedMedia,
-	});
+	const favoritesEnabled = FavoritesRollout.enabled;
+	const favoritePreview: FavoritePreview = {
+		url: favoriteGifUrl,
+		proxyUrl: gif.proxy_src,
+		width: gif.width,
+		height: gif.height,
+		contentType: gif.contentType ?? 'video/mp4',
+		placeholder: gif.placeholder ?? null,
+		name: gif.title,
+		isGifv: true,
+		media: gif.media ?? null,
+	};
+	let favoriteTarget: FavoriteTarget | null = null;
+	if (favoritesEnabled && persistedGifSlug)
+		favoriteTarget = {...favoritePreview, type: 'provider', provider, slug: persistedGifSlug};
+	else if (favoritesEnabled) favoriteTarget = {...favoritePreview, type: 'url'};
+	const favoriteItem = favoriteTarget ? FavoriteItems.findByKeys(favoriteTargetKeys(favoriteTarget)) : null;
+	const isFavorited = favoritesEnabled
+		? favoriteItem !== null
+		: FavoriteGifUtils.isGifFavoriteActive({
+				hasUrlOnlyFavorite: FavoriteGif.hasUrl(favoriteGifUrl),
+				hasSavedMediaFavorite: favoriteMeme !== null,
+				saveAsSavedMedia: useSavedMedia,
+			});
 	const performFavoriteToggle = async () => {
+		if (favoriteTarget) {
+			if (favoriteItem) void FavoriteItemCommands.unfavorite(i18n, favoriteItem);
+			else void FavoriteItemCommands.favorite(i18n, favoriteTarget);
+			return;
+		}
 		const useSavedMediaNow = FavoriteGif.saveGifFavoritesAsSavedMedia;
 		if (!useSavedMediaNow) {
 			if (FavoriteGif.hasUrl(favoriteGifUrl)) {
@@ -384,6 +420,8 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 	};
 	const favoriteTooltipText = (() => {
 		if (isFavoritePending) return i18n._(UPDATING_FAVORITES_DESCRIPTOR);
+		if (favoritesEnabled)
+			return i18n._(isFavorited ? REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR : ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR);
 		if (isFavorited) return i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR);
 		return i18n._(ADD_TO_FAVORITES_DESCRIPTOR);
 	})();

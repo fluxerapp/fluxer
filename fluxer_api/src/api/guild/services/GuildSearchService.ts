@@ -58,8 +58,9 @@ export class GuildSearchService {
 		iosApp: boolean;
 		searchParams: MessageSearchRequest;
 		requestCache: RequestCache;
+		includeSaved: boolean;
 	}): Promise<MessageSearchResponse> {
-		const {userId, viewer, guildId, iosApp, searchParams, requestCache} = params;
+		const {userId, viewer, guildId, iosApp, searchParams, requestCache, includeSaved} = params;
 		let {channelIds} = params;
 		const guildData = await this.gatewayService.getGuildData({guildId, userId});
 		const guildNsfw = guildData?.nsfw ?? false;
@@ -178,6 +179,7 @@ export class GuildSearchService {
 			userId,
 			viewer,
 			requestCache,
+			includeSaved,
 		});
 	}
 
@@ -188,8 +190,9 @@ export class GuildSearchService {
 		iosApp: boolean;
 		searchParams: MessageSearchRequest;
 		requestCache: RequestCache;
+		includeSaved: boolean;
 	}): Promise<MessageSearchResponse> {
-		const {userId, viewer, channelIds, iosApp, searchParams, requestCache} = params;
+		const {userId, viewer, channelIds, iosApp, searchParams, requestCache, includeSaved} = params;
 		const searchService = getMessageSearchService();
 		if (!searchService) {
 			throw new FeatureTemporarilyDisabledError();
@@ -242,6 +245,7 @@ export class GuildSearchService {
 			userId,
 			viewer,
 			requestCache,
+			includeSaved,
 		});
 	}
 

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {IAuditLogSearchService} from '@app/api/search/IAuditLogSearchService';
+import type {IFavoritesSearchService} from '@app/api/search/IFavoritesSearchService';
 import type {IGuildMemberSearchService} from '@app/api/search/IGuildMemberSearchService';
 import type {IGuildSearchService} from '@app/api/search/IGuildSearchService';
 import type {IMessageSearchService} from '@app/api/search/IMessageSearchService';
 import type {IReportSearchService} from '@app/api/search/IReportSearchService';
+import type {ISavedMessageSearchService} from '@app/api/search/ISavedMessageSearchService';
 import type {ISearchProvider} from '@app/api/search/ISearchProvider';
 import type {IThreadSearchService} from '@app/api/search/IThreadSearchService';
 import type {IUserSearchService} from '@app/api/search/IUserSearchService';
@@ -22,6 +24,8 @@ export interface SearchServices {
 	auditLog: IAuditLogSearchService & SearchServiceLifecycle;
 	guildMember: IGuildMemberSearchService & SearchServiceLifecycle;
 	thread: IThreadSearchService & Pick<SearchServiceLifecycle, 'shutdown'>;
+	favorites: IFavoritesSearchService & Pick<SearchServiceLifecycle, 'shutdown'>;
+	savedMessages: ISavedMessageSearchService & Pick<SearchServiceLifecycle, 'shutdown'>;
 }
 
 export class SearchProvider implements ISearchProvider {
@@ -79,5 +83,13 @@ export class SearchProvider implements ISearchProvider {
 
 	getThreadSearchService(): IThreadSearchService | null {
 		return this.services?.thread ?? null;
+	}
+
+	getFavoritesSearchService(): IFavoritesSearchService | null {
+		return this.services?.favorites ?? null;
+	}
+
+	getSavedMessageSearchService(): ISavedMessageSearchService | null {
+		return this.services?.savedMessages ?? null;
 	}
 }

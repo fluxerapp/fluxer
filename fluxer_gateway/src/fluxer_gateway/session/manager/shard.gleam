@@ -283,6 +283,7 @@ fn fetch_seed(
     |> add_coordinate("longitude", identify.longitude)
     |> add_flag("thread_channels_capable", identify.flags.channel_threads)
     |> add_flag("guild_visits_capable", identify.flags.guild_visits)
+    |> add_flag("favorites_capable", session.favorites_capable(identify.flags))
   let started = clock.monotonic_ms()
   let reply =
     api.call_raw_with_retry(

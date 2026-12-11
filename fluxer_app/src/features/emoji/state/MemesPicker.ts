@@ -13,7 +13,6 @@ import {
 	UsageRankingCache,
 	writeUsageMap,
 } from '@app/features/emoji/state/UsageFrecency';
-import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
@@ -102,9 +101,9 @@ class MemesPicker {
 		this.pendingMemeUses = recorded.pending;
 	}
 
-	getFrecentMemes(allMemes: ReadonlyArray<FavoriteMeme>, limit: number = MAX_FRECENT_MEMES): Array<FavoriteMeme> {
+	getFrecentMemes<T extends {id: string}>(allMemes: ReadonlyArray<T>, limit: number = MAX_FRECENT_MEMES): Array<T> {
 		const memesById = new Map(allMemes.map((meme) => [meme.id, meme]));
-		const result: Array<FavoriteMeme> = [];
+		const result: Array<T> = [];
 		for (const key of this.getRanking().rankedKeys) {
 			const meme = memesById.get(key);
 			if (!meme) continue;
@@ -115,7 +114,7 @@ class MemesPicker {
 		return result;
 	}
 
-	getUsageRankForMeme(meme: FavoriteMeme): number {
+	getUsageRankForMeme(meme: {id: string}): number {
 		return this.getRanking().rankByIdentity.get(meme.id) ?? 0;
 	}
 }

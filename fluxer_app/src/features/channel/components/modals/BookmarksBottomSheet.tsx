@@ -5,6 +5,9 @@ import {SavedMessageMissingCard} from '@app/features/app/components/shared/Saved
 import {Message as MessageComponent} from '@app/features/channel/components/ChannelMessage';
 import styles from '@app/features/channel/components/modals/BookmarksBottomSheet.module.css';
 import Channels from '@app/features/channel/state/Channels';
+import {BookmarksList} from '@app/features/favorites/components/BookmarksList';
+import type {BookmarkItem} from '@app/features/favorites/state/Bookmarks';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {REMOVE_BOOKMARK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {ensureMembersForMessages} from '@app/features/messaging/commands/MessageCommands';
 import * as SavedMessageCommands from '@app/features/messaging/commands/SavedMessageCommands';
@@ -41,7 +44,7 @@ interface BookmarksBottomSheetProps {
 	onClose: () => void;
 }
 
-export const BookmarksBottomSheet = observer(({isOpen, onClose}: BookmarksBottomSheetProps) => {
+const LegacyBookmarksBottomSheet = observer(({isOpen, onClose}: BookmarksBottomSheetProps) => {
 	const {i18n} = useLingui();
 	const {savedMessages, missingSavedMessages, fetched} = SavedMessages;
 	const hasBookmarks = savedMessages.length > 0 || missingSavedMessages.length > 0;
@@ -225,3 +228,32 @@ const MessageWithLongPress = observer(({message, onLongPress, onClick}: MessageW
 		</LongPressable>
 	);
 });
+
+const FavoritesBookmarksBottomSheet = observer(({isOpen, onClose}: BookmarksBottomSheetProps) => {
+	const {i18n} = useLingui();
+	const handleJump = (item: BookmarkItem) => {
+		goToMessage(item.source.channel_id, item.source.message_id);
+		onClose();
+		focusChannelTextareaAfterNavigation(item.source.channel_id);
+	};
+	return (
+		<BottomSheet
+			isOpen={isOpen}
+			onClose={onClose}
+			snapPoints={[0, 1]}
+			initialSnap={1}
+			title={i18n._(BOOKMARKS_DESCRIPTOR)}
+			data-flx="channel.bookmarks-bottom-sheet.favorites-bottom-sheet"
+		>
+			{isOpen && <BookmarksList mobile onJump={handleJump} data-flx="channel.bookmarks-bottom-sheet.bookmarks-list" />}
+		</BottomSheet>
+	);
+});
+
+export const BookmarksBottomSheet = observer((props: BookmarksBottomSheetProps) =>
+	FavoritesRollout.enabled ? (
+		<FavoritesBookmarksBottomSheet {...props} data-flx="channel.bookmarks-bottom-sheet.favorites" />
+	) : (
+		<LegacyBookmarksBottomSheet {...props} data-flx="channel.bookmarks-bottom-sheet.legacy" />
+	),
+);

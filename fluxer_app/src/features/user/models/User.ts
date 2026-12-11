@@ -614,6 +614,10 @@ export class User {
 		return this.resolveRuntimeLimit('max_favorite_memes', DEFAULT_STOCK_LIMITS.max_favorite_memes);
 	}
 
+	get maxFavoriteTags(): number {
+		return this.resolveRuntimeLimit('max_favorite_tags', DEFAULT_STOCK_LIMITS.max_favorite_tags);
+	}
+
 	get maxFavoriteMemeTags(): number {
 		return this.resolveRuntimeLimit('max_favorite_meme_tags', DEFAULT_STOCK_LIMITS.max_favorite_meme_tags);
 	}

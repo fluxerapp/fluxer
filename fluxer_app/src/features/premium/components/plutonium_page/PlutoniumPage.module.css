@@ -1065,11 +1065,33 @@
 	.extras {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
+
+	:global(html.favorites-enabled) .number:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+	}
 }
 
 @container plutonium-page (min-width: 48rem) {
 	.numbers {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	:global(html.favorites-enabled) .numbers {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+
+	:global(html.favorites-enabled) .number,
+	:global(html.favorites-enabled) .number:last-child:nth-child(odd) {
+		grid-column: span 2;
+	}
+
+	:global(html.favorites-enabled) .number:nth-last-child(2):nth-child(3n + 1),
+	:global(html.favorites-enabled) .number:last-child:nth-child(3n + 2) {
+		grid-column: span 3;
+	}
+
+	:global(html.favorites-enabled) .number:last-child:nth-child(3n + 1) {
+		grid-column: 1 / -1;
 	}
 }
 

@@ -151,6 +151,7 @@ interface GatewaySocketOptions {
 	presence?: GatewayPresence;
 	compression?: CompressionType;
 	identifyFlags?: number;
+	ignoredEvents?: ReadonlyArray<string>;
 	initialGuildId?: string | null;
 	isMobileLayout: () => boolean;
 	geo: () => {latitude: string | null; longitude: string | null};
@@ -1165,6 +1166,7 @@ export class GatewaySocket extends EventEmitter<GatewaySocketEvents> {
 	private sendIdentify(): void {
 		this.log.info('Sending IDENTIFY to gateway');
 		const flags = this.options.identifyFlags ?? 0;
+		const ignoredEvents = this.options.ignoredEvents ?? [];
 		this.sendPayload({
 			op: GatewayOpcodes.IDENTIFY,
 			d: {
@@ -1172,6 +1174,7 @@ export class GatewaySocket extends EventEmitter<GatewaySocketEvents> {
 				properties: this.options.properties,
 				...(this.options.presence && {presence: this.options.presence}),
 				flags,
+				...(ignoredEvents.length > 0 ? {ignored_events: ignoredEvents} : {}),
 				...(this.options.initialGuildId ? {initial_guild_id: this.options.initialGuildId} : {}),
 			},
 		});

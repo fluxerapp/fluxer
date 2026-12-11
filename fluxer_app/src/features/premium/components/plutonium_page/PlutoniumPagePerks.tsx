@@ -2,6 +2,7 @@
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {Limits} from '@app/features/app/utils/UserLimits';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {formatNumber} from '@app/features/i18n/utils/IntlCache';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
 import styles from '@app/features/premium/components/plutonium_page/PlutoniumPage.module.css';
@@ -92,6 +93,8 @@ const PERK_DEFINITIONS: ReadonlyArray<{id: PerkId; icon: PlutoniumPageIconName; 
 	{id: 'entrance_sounds', icon: 'speakerHigh', label: PERK_ENTRANCE_SOUND_DESCRIPTOR},
 ];
 
+const FAVORITES_REPLACED_PERKS: ReadonlySet<PerkId> = new Set(['max_bookmarks', 'max_favorite_memes']);
+
 function findPerk(id: string): LimitTierPerk | undefined {
 	return LIMIT_TIER_PERKS.find((perk) => perk.id === id);
 }
@@ -165,6 +168,7 @@ function buildRows(i18n: I18n): Array<PerkRow> {
 	const rows: Array<PerkRow> = [];
 	for (const definition of PERK_DEFINITIONS) {
 		if (definition.id === 'custom_discriminator' && RuntimeConfig.usesUniqueUsernames) continue;
+		if (FAVORITES_REPLACED_PERKS.has(definition.id) && FavoritesRollout.enabled) continue;
 		const values = resolveValues(i18n, definition.id);
 		if (values === 'same') continue;
 		rows.push({...definition, values});

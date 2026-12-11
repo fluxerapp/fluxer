@@ -993,6 +993,11 @@ msgstr "{actor}님이 커뮤니티 프로필을 업데이트했습니다"
 msgid "{actor} updated their roles"
 msgstr "{actor} 님이 자신의 역할을 변경했어요"
 
+#. Part of a longer toast after an import of favorites finished.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{added, plural, one {Imported # favorite.} other {Imported # favorites.}} {existing, plural, =0 {} one {# was already in your favorites.} other {# were already in your favorites.}}"
+msgstr "{added, plural, other {즐겨찾기 #개를 가져왔습니다.}} {existing, plural, =0 {} other {#개는 이미 즐겨찾기에 있었습니다.}}"
+
 #. Label in the user settings voice activity section. Preserve {additionalCount}; it is inserted by code.
 #: src/features/user/components/profile/VoiceActivitySection.tsx
 msgid "{additionalCount, plural, one {And # other call} other {And # other calls}}"
@@ -1380,6 +1385,11 @@ msgstr "{count, plural, other {오류 #개}}"
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, other {파일 #개}}"
 
+#. How many favorites have a copy on this computer and how much space they use, such as 26 files, 4.2 MB.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "{count, plural, one {# file} other {# files}}, {size}"
+msgstr "{count, plural, other {파일 #개}}, {size}"
+
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/AccountPremiumMenu.tsx
 #: src/features/channel/components/channel_header_components/developer_tools/DeveloperOptionLabels.ts
@@ -1400,6 +1410,11 @@ msgstr "{count, plural, other {#시간}}"
 #: src/features/messaging/components/modals/ForwardMessagePreview.tsx
 msgid "{count, plural, one {# image} other {# images}}"
 msgstr "{count, plural, other {이미지 #개}}"
+
+#. Second toast after an import when some items in the archive were damaged or refused.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{count, plural, one {# item couldn't be added} other {# items couldn't be added}}"
+msgstr "{count, plural, other {항목 #개를 추가하지 못했습니다}}"
 
 #. Screen reader fragment for link previews (embeds) without a title on a message. count is the number.
 #: src/features/messaging/utils/MessageAccessibleName.ts
@@ -1511,6 +1526,11 @@ msgstr "{count, plural, one {#명} other {#명}}"
 msgid "{count, plural, one {# ready} other {# ready}}"
 msgstr ""
 
+#. Line above Favorites search results. query is what the person typed.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{count, plural, one {# result for \"{query}\" in names and tags} other {# results for \"{query}\" in names and tags}}"
+msgstr "{count, plural, other {이름과 태그에서 \"{query}\" 검색 결과 #개}}"
+
 #. Plutonium page item in the list of what every community gets for free.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "{count, plural, one {# role} other {# roles}}"
@@ -1519,6 +1539,11 @@ msgstr "{count, plural, other {역할 #개}}"
 #: src/features/channel/components/channel_header_components/developer_tools/MockingMenu.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {#초} other {#초}}"
+
+#. How many favorites are selected in settings.
+#: src/features/favorites/components/FavoritesLibrary.tsx
+msgid "{count, plural, one {# selected} other {# selected}}"
+msgstr "{count, plural, other {#개 선택됨}}"
 
 #. Option of the "Tab size" setting in the quick CSS editor.
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
@@ -1619,6 +1644,11 @@ msgstr "{count, plural, one {접기 (#줄)} other {접기 (#줄)}}"
 msgid "{count, plural, one {Collapse (# row)} other {Collapse (# rows)}}"
 msgstr "{count, plural, one {접기 (#행)} other {접기 (#행)}}"
 
+#. Toast shown when removing several selected favorites failed for some of them.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "{count, plural, one {Couldn't remove # favorite. Try again.} other {Couldn't remove # favorites. Try again.}}"
+msgstr "{count, plural, other {즐겨찾기 #개를 삭제하지 못했습니다. 다시 시도해 주세요.}}"
+
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreviewFooter.tsx
 msgid "{count, plural, one {Expand (# line)} other {Expand (# lines)}}"
 msgstr "{count, plural, one {펼치기 (#줄)} other {펼치기 (#줄)}}"
@@ -1631,6 +1661,16 @@ msgstr "{count, plural, one {펼치기 (#행)} other {펼치기 (#행)}}"
 msgid "{count, plural, one {Expand # other device} other {Expand # other devices}}"
 msgstr "{count, plural, one {다른 기기 #개 펼치기} other {다른 기기 #개 펼치기}}"
 
+#. Toast after an export of favorites finished where some files could not be fetched.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{count, plural, one {Exported # favorite.} other {Exported # favorites.}} {missing, plural, one {# file was no longer available.} other {# files were no longer available.}}"
+msgstr "{count, plural, other {즐겨찾기 #개를 내보냈습니다.}} {missing, plural, other {파일 #개는 더 이상 사용할 수 없었습니다.}}"
+
+#. Toast after an export of favorites finished.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{count, plural, one {Exported # favorite} other {Exported # favorites}}"
+msgstr "{count, plural, other {즐겨찾기 #개를 내보냈습니다}}"
+
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx
 msgid "{count, plural, one {Group DM · # member} other {Group DM · # members}}"
 msgstr "{count, plural, one {그룹 DM · #명} other {그룹 DM · #명}}"
@@ -1638,6 +1678,11 @@ msgstr "{count, plural, one {그룹 DM · #명} other {그룹 DM · #명}}"
 #: src/features/app/components/layout/GroupedVoiceParticipant.tsx
 msgid "{count, plural, one {Hide # device} other {Hide # devices}}"
 msgstr "{count, plural, other {기기 #개 숨기기}}"
+
+#. Toast after an import of favorites finished.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{count, plural, one {Imported # favorite} other {Imported # favorites}}"
+msgstr "{count, plural, other {즐겨찾기 #개를 가져왔습니다}}"
 
 #: src/features/voice/components/compact_voice_call_view/useConnectionLabel.ts
 msgid "{count, plural, one {In call} other {# in call}}"
@@ -1656,6 +1701,26 @@ msgstr "{count, plural, other {스트림 #개를 계속 시청하고 이 스트�
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {Make # link} other {Make # links}}"
 msgstr ""
+
+#. Toast after an import of favorites where every item in the file was already a favorite.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{count, plural, one {Nothing new to import. It is already in your favorites.} other {Nothing new to import. All # are already in your favorites.}}"
+msgstr "{count, plural, other {새로 가져올 항목이 없습니다. #개 모두 이미 즐겨찾기에 있습니다.}}"
+
+#. Toast shown after several items were removed from Favorites at once. Followed by an Undo action.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "{count, plural, one {Removed # favorite} other {Removed # favorites}}"
+msgstr "{count, plural, other {즐겨찾기 #개를 삭제했습니다}}"
+
+#. Sentence in a longer toast after an import, saying how many missing favorite files were uploaded again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{count, plural, one {Restored # file.} other {Restored # files.}}"
+msgstr "{count, plural, other {파일 #개를 복원했습니다.}}"
+
+#. Toast after missing favorite files were uploaded again from this computer or from an imported file.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{count, plural, one {Restored # file} other {Restored # files}}"
+msgstr "{count, plural, other {파일 #개를 복원했습니다}}"
 
 #: src/features/user/components/modals/tabs/AuthorizedAppsTab.tsx
 msgid "{count, plural, one {Revoke # app} other {Revoke # apps}}"
@@ -1688,6 +1753,11 @@ msgstr "{count, plural, one {초대 링크 사용 횟수가 #회로 제한되었
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogInviteWebhookMessages.ts
 msgid "{count, plural, one {The invite was used # time} other {The invite was used # times}}"
 msgstr "{count, plural, one {초대 링크가 #번 사용되었습니다} other {초대 링크가 #번 사용되었습니다}}"
+
+#. Banner in Favorites settings in the desktop app when files are missing and local copies exist.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "{count, plural, one {The original file of # favorite is no longer available. You can restore it from the copy on this computer.} other {The original files of # favorites are no longer available. You can restore them from the copies on this computer.}}"
+msgstr "{count, plural, other {즐겨찾기 #개의 원본 파일을 더 이상 사용할 수 없습니다. 이 컴퓨터의 사본에서 복원할 수 있습니다.}}"
 
 #. Body text of the emoji upload progress modal. {count} is the number of emojis being uploaded.
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
@@ -1894,6 +1964,11 @@ msgstr "{extension} 파일"
 msgid "{fifteenMinutes} minutes"
 msgstr "{fifteenMinutes}분"
 
+#. Joins two sentences in one toast. Leave out the space in languages that do not put one between sentences.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "{first} {second}"
+msgstr "{first} {second}"
+
 #. Says who is speaking on a live stage when exactly two people are speaking, on the live stage card and under the stage in the channel list. Both placeholders are display names.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{first} and {second}"
@@ -2018,6 +2093,26 @@ msgstr "{itemLabel}, 출시 예정"
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/VoiceSettings.tsx
 msgid "{kilobits} kbps"
 msgstr "{kilobits}kbps"
+
+#. Progress of an export or import of favorites.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{kind, select, export {Exporting {done, number} of {total, number}} other {Importing {done, number} of {total, number}}}"
+msgstr "{kind, select, export {{total, number}개 중 {done, number}개 내보내는 중} other {{total, number}개 중 {done, number}개 가져오는 중}}"
+
+#. Read out by screen readers when an export or import of favorites starts, in place of the count that keeps changing.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{kind, select, export {Exporting favorites} other {Importing favorites}}"
+msgstr "{kind, select, export {즐겨찾기 내보내는 중} other {즐겨찾기 가져오는 중}}"
+
+#. Shown while an export of favorites collects the list of favorites, or while an import reads the chosen file, before the progress count starts.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{kind, select, export {Getting your favorites ready} other {Reading the file}}"
+msgstr "{kind, select, export {즐겨찾기를 준비하는 중} other {파일을 읽는 중}}"
+
+#. Details line of a favorite. kind is its type, such as Image or GIF. detail is its file size, such as 39.1 kB, or the website of a link.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{kind}, {detail}"
+msgstr "{kind}, {detail}"
 
 #. Tray menu account item with unread mentions. {label} is the account name, {count} is the number of mentions.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -2188,6 +2283,11 @@ msgstr "{name}님이 스테이지에 있습니다."
 msgid "{name} is ready"
 msgstr "{name} 준비 완료"
 
+#. Toast shown when the local copy of a favorite is over the upload limit. limit is a size such as 25 MB.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "{name} is too large to restore. The limit is {limit}."
+msgstr "{name}은(는) 너무 커서 복원할 수 없습니다. 한도는 {limit}입니다."
+
 #. Line at the bottom of the stage waiting screen when one person is in the stage. {name} is their display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} is waiting"
@@ -2197,6 +2297,11 @@ msgstr "{name}님이 기다리고 있습니다"
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, asked to go on stage"
 msgstr "{name}님, 스테이지에 초대됨"
+
+#. Accessible label of a tile in the Favorites tab whose original file is no longer available. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{name}, file missing"
+msgstr "{name}, 파일 없음"
 
 #. Accessible label of a listener in a stage who raised a hand. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -3962,6 +4067,11 @@ msgstr "친구를 추가하여 시작해 보세요."
 msgid "Add a keybind"
 msgstr "단축키 추가"
 
+#. Placeholder of the text field for the label of a bookmarked message.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Add a label"
+msgstr "라벨 추가"
+
 #. Body of the optional, dismissible offer to add a passkey.
 #: src/features/auth/components/modals/AuthenticatorOfferModal.tsx
 msgid "Add a passkey to sign in with your fingerprint, face or screen lock. You can also do this later in settings."
@@ -4557,9 +4667,19 @@ msgstr "라이브러리 파일에서 테마와 에셋을 추가하세요."
 msgid "Add to dictionary"
 msgstr "사전에 추가"
 
+#. Tooltip and menu item that adds the current channel or DM to the Favorite channels list in the community list.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "Add to Favorite channels"
+msgstr "즐겨찾는 채널에 추가"
+
 #. Action label that pins the current channel, DM, or attachment to the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Add to favorites"
+msgstr "즐겨찾기에 추가"
+
+#. Menu item and button that adds an image, GIF, video, sticker or link to Favorites.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Add to Favorites"
 msgstr "즐겨찾기에 추가"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -4608,6 +4728,11 @@ msgstr "{createdDate}에 추가됨, {lastUsedDate}에 마지막 사용"
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
 msgid "Added {createdDate}, never used"
 msgstr "{createdDate}에 추가됨, 사용된 적 없음"
+
+#. Shown in the favorite editor. date is the day it was added, such as Dec 8.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Added {date}"
+msgstr "{date}에 추가됨"
 
 #. Toast after adding one or more desktop local file references for theme CSS.
 #: src/features/theme_settings/components/AssetsSection.tsx
@@ -4688,6 +4813,11 @@ msgstr "즐겨찾는 GIF에 추가됨"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Added to favorites"
 msgstr "즐겨찾기에 추가됨"
+
+#. Toast shown after adding something to Favorites. Followed by an Open action.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Added to Favorites"
+msgstr "즐겨찾기에 추가했습니다"
 
 #. Toast confirming a media was added to saved media (favorite memes).
 #: src/features/expressions/commands/FavoriteMemeCommands.tsx
@@ -4906,6 +5036,11 @@ msgstr "완료"
 msgid "All except {count, plural, one {# community} other {# communities}}"
 msgstr "{count, plural, one {커뮤니티 #개} other {커뮤니티 #개}}를 제외한 전체"
 
+#. Filter that shows every favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "All favorites"
+msgstr "모든 즐겨찾기"
+
 #. File type filter in the desktop save dialog on Windows and Linux that shows files of any type.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "All files"
@@ -4946,6 +5081,11 @@ msgstr "모든 상태 유형"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "All time"
 msgstr "전체 기간"
+
+#. Type filter in Favorites settings that shows everything.
+#: src/features/favorites/components/FavoritesLibrary.tsx
+msgid "All types"
+msgstr "모든 유형"
 
 #. Default option in the activity log "Filter by user" dropdown. Means no user filter is applied. Short standalone label.
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
@@ -5278,7 +5418,9 @@ msgid "ALT"
 msgstr "ALT"
 
 #. Form field label for the accessibility description of an image or video.
+#. Label of the field that describes a favorite for people using screen readers.
 #: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Alt text"
 msgstr "대체 텍스트"
 
@@ -5386,6 +5528,16 @@ msgstr "음성 채널에 들어갈 때 재생되는 입장음"
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 msgid "An error occurred while searching."
 msgstr "검색 중 오류가 발생했습니다."
+
+#. Description of export and import in Favorites settings.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "An export is a single .zip with every file and a list of names, tags and where each one came from. Importing it doesn't need the original messages or links and skips anything you already have."
+msgstr "내보내기 파일은 모든 파일과 이름, 태그, 각 항목의 출처 목록이 담긴 .zip 파일 하나입니다. 가져올 때는 원래 메시지나 링크가 필요 없으며, 이미 있는 항목은 건너뜁니다."
+
+#. Toast when an export or import is started while another one runs.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "An export or import is still running. Try again when it finishes."
+msgstr "내보내기 또는 가져오기가 아직 진행 중입니다. 끝난 후 다시 시도해 주세요."
 
 #: src/features/connection/components/pages/ConnectionCallbackPage.tsx
 #: src/features/premium/components/pages/PremiumCallbackPage.tsx
@@ -6216,8 +6368,13 @@ msgstr "첨부 파일"
 msgid "Attachments stay until someone deletes them."
 msgstr "첨부 파일은 누군가 삭제할 때까지 남아 있습니다."
 
+#. Fallback name of a new favorite audio clip.
+#. Filter that shows only audio favorites.
 #. Generic tab / section / category label for audio content or settings.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Type of a favorite, shown in its details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Audio"
@@ -6258,6 +6415,11 @@ msgstr "오디오 장치"
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Audio device alerts"
 msgstr "오디오 장치 알림"
+
+#. Name given to a new favorite audio clip when its file name says nothing. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "Audio from {name}"
+msgstr "{name}님의 오디오"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
@@ -7263,7 +7425,9 @@ msgstr "메시지 북마크"
 
 #. Description text in the saved messages content popout.
 #. Description text in the saved messages page.
+#. Description text in the saved messages page.
 #: src/features/channel/components/modals/BookmarksBottomSheet.tsx
+#: src/features/favorites/components/BookmarkMessages.ts
 #: src/features/messaging/components/pages/SavedMessagesPage.tsx
 #: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "Bookmark messages to save them for later."
@@ -8965,9 +9129,11 @@ msgid "Check your choices"
 msgstr "선택 사항 확인"
 
 #. Error-state description in the channel and chat gif picker view.
+#. Shown under the title when favorites or bookmarks failed to load. A Try again button follows.
 #: src/features/app/components/BootstrapErrorScreen.tsx
 #: src/features/app/components/dialogs/LoadableSettingsModals.tsx
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/modals/tabs/applications_tab/index.tsx
 msgid "Check your connection and try again."
 msgstr "연결 상태를 확인하고 다시 시도해 주세요."
@@ -9215,6 +9381,11 @@ msgstr "이모지 선택"
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Choose File, then Add to Dock."
 msgstr "파일을 선택한 다음 Dock에 추가를 선택하세요."
+
+#. Button that picks the folder for copies of favorites.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Choose folder"
+msgstr "폴더 선택"
 
 #. Subtitle in the create-DM modal. Keep it short and calm.
 #: src/features/channel/utils/CreateDMModalUtils.tsx
@@ -11228,6 +11399,26 @@ msgstr "클립보드에 복사됨"
 msgid "Copied URL to clipboard"
 msgstr "URL이 클립보드에 복사되었습니다"
 
+#. Heading of the desktop app feature that keeps a copy of every favorite in a folder.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Copies on this computer"
+msgstr "이 컴퓨터의 사본"
+
+#. Status of the desktop app feature that keeps a copy of every favorite in a folder.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Copies on this computer are off"
+msgstr "이 컴퓨터의 사본이 꺼져 있습니다"
+
+#. Status when every favorite has a copy on this computer.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Copies on this computer are up to date"
+msgstr "이 컴퓨터의 사본이 최신 상태입니다"
+
+#. Status when copying favorites is paused.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Copies paused"
+msgstr "복사 일시 중지됨"
+
 #. Action label that copies the selected content to the clipboard.
 #. Button next to a gift link that copies it.
 #. Button on the setup token screen that copies the terminal command.
@@ -11441,6 +11632,8 @@ msgstr "줄 복사(hyprland.lua용)"
 
 #. Button on a sent gift in the gift inventory. Copies the gift link.
 #. Generic action label that copies a URL to the clipboard.
+#. Menu item that copies the link of a favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/index.tsx
@@ -11546,6 +11739,11 @@ msgstr "스티커 ID 복사"
 msgid "Copy sticker URL"
 msgstr "스티커 URL 복사"
 
+#. For an older bookmark whose copy of the message was taken later than the bookmark itself. {date} is a date such as 9 Dec 2026.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Copy taken {date}"
+msgstr "{date}에 사본 저장됨"
+
 #. Action label that copies a message body / selected text to the clipboard.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -11607,10 +11805,25 @@ msgstr "웹훅 ID 복사"
 msgid "Copy webhook URL"
 msgstr "웹훅 URL 복사"
 
+#. Status while favorites are being copied to this computer.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Copying {done, number} of {total, number}"
+msgstr "{total, number}개 중 {done, number}개 복사 중"
+
 #. Progress toast shown while encoding and copying an image to the clipboard.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Copying image..."
 msgstr "이미지 복사 중..."
+
+#. Shown under the copies switch while it is off and a folder exists.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Copying is off. Your folder and the files in it are still there."
+msgstr "복사가 꺼져 있습니다. 폴더와 그 안의 파일은 그대로 있습니다."
+
+#. Second line when favorites cannot be copied because the computer is offline.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Copying resumes when you're back online"
+msgstr "다시 온라인 상태가 되면 복사를 이어서 진행합니다"
 
 #. Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the corrupted-installation banner.
 #: src/features/devtools/components/NagbarControls.ts
@@ -11667,6 +11880,11 @@ msgstr "친구 요청을 수락할 수 없습니다. 다시 시도해 주세요.
 msgid "Couldn't add tag"
 msgstr "태그를 추가할 수 없습니다"
 
+#. Toast shown when adding an image, GIF, video, sticker or link to Favorites failed.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Couldn't add that to Favorites. Try again."
+msgstr "즐겨찾기에 추가하지 못했습니다. 다시 시도해 주세요."
+
 #. Body of the generic fallback error modal shown when adding a friend to a group DM fails.
 #: src/features/channel/components/alerts/GroupDmRecipientErrorModalUtils.tsx
 msgid "Couldn't add this friend to the group. Please try again."
@@ -11711,6 +11929,11 @@ msgstr "예정된 결제 변경을 취소할 수 없습니다"
 #: src/features/app/components/dialogs/components/plutonium/hooks/useSubscriptionActions.ts
 msgid "Couldn't cancel your subscription"
 msgstr "구독을 취소할 수 없습니다"
+
+#. Error toast when removing or relabelling a bookmarked message failed.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Couldn't change the bookmark. Try again."
+msgstr "북마크를 변경할 수 없습니다. 다시 시도하세요."
 
 #. Title of the generic fallback error modal shown when changing the Plutonium billing cycle fails.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useSubscriptionActions.ts
@@ -11881,6 +12104,11 @@ msgstr "내 메시지를 삭제할 수 없습니다"
 msgid "Couldn't disconnect single sign-on"
 msgstr "SSO 로그인 연결을 해제할 수 없습니다"
 
+#. Toast shown when downloading the file of a favorite failed.
+#: src/features/favorites/components/FavoriteItemMenu.tsx
+msgid "Couldn't download that. Try again."
+msgstr "다운로드하지 못했습니다. 다시 시도해 주세요."
+
 #. Modal title shown when a desktop update download fails.
 #: src/features/updater/commands/UpdaterModalCommands.tsx
 msgid "Couldn't download the desktop update"
@@ -11895,6 +12123,11 @@ msgstr "채널을 복제할 수 없습니다"
 #: src/features/app/components/dialogs/components/plutonium/hooks/useSubscriptionActions.ts
 msgid "Couldn't end your grace period"
 msgstr "유예 기간을 종료할 수 없습니다"
+
+#. Toast when building the favorites archive failed.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "Couldn't export your favorites. Try again."
+msgstr "즐겨찾기를 내보내지 못했습니다. 다시 시도해 주세요."
 
 #. Body of the error modal shown when generating a group DM invite link fails.
 #: src/features/channel/components/alerts/GroupDmRecipientErrorModalUtils.tsx
@@ -11951,10 +12184,20 @@ msgstr "승인된 앱을 불러올 수 없습니다"
 msgid "Couldn't load bans"
 msgstr "차단 목록을 불러올 수 없습니다"
 
+#. Shown when the list of bookmarked messages failed to load. A Try again button follows.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Couldn't load bookmarks"
+msgstr "북마크를 불러올 수 없습니다"
+
 #. Empty-state heading in Explore shown when the request for communities failed.
 #: src/features/discovery/discovery/DiscoveryEmptyState.tsx
 msgid "Couldn't load communities"
 msgstr "커뮤니티를 불러올 수 없습니다"
+
+#. Shown in the Favorites tab and in Favorites settings when the list of favorites failed to load.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Couldn't load favorites"
+msgstr "즐겨찾기를 불러오지 못했습니다"
 
 #. Error modal title shown when fetching invites fails.
 #. Error modal title shown when fetching invites fails.
@@ -12067,6 +12310,11 @@ msgstr "선물을 사용할 수 없습니다"
 msgid "Couldn't redeem this gift. Try again."
 msgstr "선물을 사용할 수 없습니다. 다시 시도해 주세요."
 
+#. Note above favorites saved on this device when loading the latest list failed. Followed by Try again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Couldn't refresh favorites. What you see may be out of date."
+msgstr "즐겨찾기를 새로고침하지 못했습니다. 지금 보이는 내용이 최신이 아닐 수 있습니다."
+
 #. Title of the generic fallback error modal shown when a self-serve refund fails.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Couldn't refund this purchase"
@@ -12097,6 +12345,11 @@ msgstr "친구를 삭제할 수 없습니다"
 msgid "Couldn't remove from group"
 msgstr "그룹에서 내보낼 수 없습니다"
 
+#. Toast shown when removing an item from Favorites failed.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Couldn't remove that from Favorites. Try again."
+msgstr "즐겨찾기에서 삭제하지 못했습니다. 다시 시도해 주세요."
+
 #. Toast error shown when removing the current account from the device fails.
 #: src/features/auth/utils/AccountSwitcherModalUtils.tsx
 msgid "Couldn't remove this account. Try again."
@@ -12121,6 +12374,16 @@ msgstr "호이스트 순서를 재설정할 수 없습니다"
 #: src/features/premium/components/operator_pass/OperatorPassPurchasesSection.tsx
 msgid "Couldn't reset the link. Try again."
 msgstr "링크를 재설정하지 못했습니다. 다시 시도해 주세요."
+
+#. Toast shown when the local copy of a favorite does not match the file it had. name is the favorite.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Couldn't restore {name}. The copy on this computer is a different file."
+msgstr "{name}을(를) 복원하지 못했습니다. 이 컴퓨터의 사본은 다른 파일입니다."
+
+#. Toast shown when restoring the missing file of a favorite failed. name is the favorite.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Couldn't restore {name}. Try again."
+msgstr "{name}을(를) 복원하지 못했습니다. 다시 시도해 주세요."
 
 #. Error modal title shown when revoking a community ban fails.
 #: src/features/guild/components/modals/guild_tabs/GuildBansTab.tsx
@@ -12158,6 +12421,11 @@ msgstr "입장음을 저장할 수 없습니다"
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Couldn't save the tag: {detail}"
 msgstr "태그를 저장할 수 없습니다: {detail}"
+
+#. Toast shown when renaming or tagging a favorite failed.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Couldn't save your changes. Try again."
+msgstr "변경 사항을 저장하지 못했습니다. 다시 시도해 주세요."
 
 #. Toast when saving the Operators' wall settings or the welcome in #operators failed.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
@@ -13999,6 +14267,11 @@ msgstr "간결한 레이아웃"
 msgid "Deny"
 msgstr "거부"
 
+#. Placeholder of the alt text field of a favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Describe it for people using screen readers"
+msgstr "화면 낭독기 사용자를 위해 설명을 입력하세요"
+
 #. Form helper text for the media alt text input.
 #: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 msgid "Describe the media"
@@ -14724,6 +14997,8 @@ msgid "Display"
 msgstr "표시"
 
 #. Chat settings section for message display preferences.
+#. Heading of the switches that choose where favorites show up in chat.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgctxt "chat-settings-section"
 msgid "Display"
@@ -14999,9 +15274,11 @@ msgid "Donate"
 msgstr "기부하기"
 
 #. Button that closes the recovery kit modal once the kit is stored.
+#. Button that turns off selecting several favorites.
 #. Generic action or status label indicating that the current flow is complete.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthSuccessState.tsx
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/input/components/KeybindRecorder.tsx
 #: src/features/moderation/components/report/ReportBreadcrumbs.tsx
@@ -15036,9 +15313,11 @@ msgstr "자신의 메시지를 더블 클릭하여 수정하거나, 다른 사�
 
 #. Button that downloads account backup codes as a text file.
 #. Generic action label that downloads an attachment / file.
+#. Menu item that downloads the file of a favorite.
 #. Native desktop dialog button that opens the download page for a new desktop version in the browser.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/auth/components/modals/BackupCodesModal.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/QuickCssFiles.tsx
@@ -15521,6 +15800,11 @@ msgstr "초대 링크 편집"
 msgid "Edit keybind"
 msgstr "단축키 편집"
 
+#. Action on a bookmarked message that lets the person give it a short label of their own.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Edit label"
+msgstr "라벨 편집"
+
 #. Tooltip on the edit button on a saved media tile in the picker.
 #: src/features/channel/components/pickers/memes/MemeGridItem.tsx
 msgid "Edit media"
@@ -15615,7 +15899,9 @@ msgstr "{stickerName} 스티커 편집"
 msgid "Edit tag"
 msgstr "태그 수정"
 
+#. Menu item that opens a small editor for the search tags of a favorite.
 #. Post menu action that opens the tag picker for an existing forum post.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Edit tags"
 msgstr "태그 수정"
@@ -15682,6 +15968,11 @@ msgstr "편집 가능한 텍스트:"
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "edited"
 msgstr ""
+
+#. Shown on a bookmarked message when the original was edited after the bookmark was made. The bookmark keeps the old text.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Edited after you saved it"
+msgstr "저장한 후에 수정됨"
 
 #. Activity log detail row under a forum channel whose post tag was renamed or changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. {name} is the new tag name in bold.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogForumPresentation.ts
@@ -16827,6 +17118,11 @@ msgstr "모든 항목"
 msgid "Everything here is optional."
 msgstr "여기 있는 항목은 모두 선택 사항입니다."
 
+#. Text of the one-time hint shown after someone adds their first favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Everything you add shows up in this tab. Select one to send it, or rename and tag it from its menu."
+msgstr "추가한 모든 항목이 이 탭에 표시됩니다. 항목을 선택해 보내거나, 메뉴에서 이름을 바꾸고 태그를 추가할 수 있습니다."
+
 #. Hint shown beside -has: (negation). Lists all supported content categories in lowercase.
 #: src/features/search/utils/SearchUtils.ts
 msgid "exclude {values}"
@@ -17068,17 +17364,36 @@ msgstr "둘러보기 탐색"
 msgid "Explore results"
 msgstr "둘러보기 결과"
 
+#. Button that exports the selected favorites to an archive.
 #. Menu item in Settings > Themes that downloads a theme as a CSS file.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/theme_settings/components/YourThemesSection.tsx
+#: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Export"
 msgstr "내보내기"
+
+#. Heading in Favorites settings.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Export and import"
+msgstr "내보내기 및 가져오기"
+
+#. Toast after someone cancelled an export of favorites.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "Export cancelled"
+msgstr "내보내기를 취소했습니다"
 
 #. Description for the Everything export option.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "Export every message you have ever sent, plus all of your account settings, memberships, and metadata."
 msgstr "지금까지 보낸 모든 메시지, 계정 설정, 멤버십, 메타데이터를 내보냅니다."
+
+#. Menu item and button that saves every favorite with its file, name and tags in one .zip file.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Export favorites"
+msgstr "즐겨찾기 내보내기"
 
 #. Short label in the channel and chat gif picker header. Downloads favorite GIF URLs as a text file.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
@@ -17506,7 +17821,9 @@ msgstr "즐겨찾기 버튼"
 msgid "Favorite channel"
 msgstr "채널 즐겨찾기"
 
+#. Name of the list of channels and DMs someone starred, shown in the community list and its header.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Favorite channels"
 msgstr "즐겨찾는 채널"
@@ -17547,12 +17864,22 @@ msgstr "스티커 즐겨찾기"
 msgid "Favorited"
 msgstr "즐겨찾기됨"
 
-#. Generic section heading / category label for favorites.
+#. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Favorites"
 msgstr "즐겨찾기"
+
+#. Tooltip and accessible label of the menu button next to the Favorites search box.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Favorites options"
+msgstr "즐겨찾기 옵션"
+
+#. Menu item that opens the Favorites tab in settings.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Favorites settings"
+msgstr "즐겨찾기 설정"
 
 #. Short label in the feature temporarily disabled modal.
 #: src/features/app/components/alerts/FeatureTemporarilyDisabledModal.tsx
@@ -17590,6 +17917,11 @@ msgstr "파일이 너무 커서 미리 볼 수 없습니다(제한 {previewLimit
 #: src/features/user/components/modals/tabs/notifications_tab/useSoundSettings.ts
 msgid "File is too large. Maximum size is {maxSize}."
 msgstr "파일 크기가 너무 큽니다. 최대 {maxSize}까지 허용됩니다."
+
+#. Shown on a favorite whose original file is no longer available, for example because its message was deleted. Used on tiles, in lists and in the details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "File missing"
+msgstr "파일 없음"
 
 #. Detail next to a linked local file in the completion list of the quick CSS editor.
 #: src/features/theme_settings/editor/CssCompletions.ts
@@ -17637,6 +17969,11 @@ msgstr "파일: {fileName}"
 #: src/features/messaging/components/modals/AttachmentEditModal.tsx
 msgid "Filename"
 msgstr "파일 이름"
+
+#. Label of how many copies are on this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Files"
+msgstr "파일"
 
 #. Helper text in the upload drop modal when shift-drop is active.
 #: src/features/messaging/components/modals/UploadDropModal.tsx
@@ -17889,6 +18226,11 @@ msgstr "Fluxer에서 에셋 \"{name}\"을(를) 찾을 수 없습니다."
 msgid "Fluxer can't find the file \"{path}\"."
 msgstr "Fluxer에서 파일 \"{path}\"을(를) 찾을 수 없습니다."
 
+#. Error when the folder for copies of favorites is gone, for example an unplugged drive.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Fluxer can't find the folder. Reconnect the drive or choose another folder."
+msgstr "Fluxer가 폴더를 찾을 수 없습니다. 드라이브를 다시 연결하거나 다른 폴더를 선택하세요."
+
 #. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Fluxer can't find this folder. It will load the themes again when the folder is back."
@@ -17934,10 +18276,20 @@ msgstr "Fluxer가 이 컴퓨터에서 보안 키를 찾지 못했습니다. 보�
 msgid "Fluxer is made by Fluxer Platform AB, a small independent company in Sweden. We have no venture capital, and we won't take any. Fluxer is paid for by the people who use it and choose to support it."
 msgstr "Fluxer는 스웨덴의 작은 독립 회사인 Fluxer Platform AB가 만듭니다. 벤처 캐피털 투자는 받지 않았고 앞으로도 받지 않을 것입니다. Fluxer는 사용하고 후원을 선택한 사람들의 돈으로 운영됩니다."
 
+#. Error when the folder for copies of favorites cannot be written to.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Fluxer isn't allowed to write to this folder. Choose another folder or change its permissions."
+msgstr "Fluxer에 이 폴더에 쓸 권한이 없습니다. 다른 폴더를 선택하거나 권한을 변경하세요."
+
 #. Name of the section in the Operator Pass settings tab about the Fluxer Labs community. Fluxer Labs is the name of a community, keep it as is.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
 msgid "Fluxer Labs"
 msgstr "Fluxer Labs"
+
+#. Description of the switch that keeps copies of favorites on this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Fluxer saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
+msgstr "Fluxer는 모든 즐겨찾기를 선택한 폴더에 파일로 저장하고, 즐겨찾기를 추가하거나 삭제할 때 폴더를 업데이트합니다. 즐겨찾기의 원본 파일을 더 이상 사용할 수 없으면 이 사본에서 복원할 수 있습니다."
 
 #. Status shown when browser sign-in status polling gives up after repeated failures.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
@@ -18013,9 +18365,11 @@ msgid "Folded lines"
 msgstr "접힌 줄"
 
 #. Folder icon option in the community-folder settings modal: a generic folder shape. Short standalone label.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the sidebar navigation guild folder item.
 #: src/features/app/components/layout/sidebar_nav/GuildFolderItem.tsx
 #: src/features/guild/components/modals/GuildFolderSettingsModal.tsx
+#: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Folder"
 msgstr "폴더"
 
@@ -18614,6 +18968,11 @@ msgstr "<0>{0}</0>에서"
 msgid "From address"
 msgstr "보내는 주소"
 
+#. Shown in place of the message text of a bookmark from an 18+ channel that the person cannot see.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "From an 18+ channel"
+msgstr "18+ 채널에서"
+
 #. Label for the sender name shown on outgoing email.
 #: src/features/app/components/setup/SetupEmailSteps.tsx
 msgid "From name"
@@ -18859,6 +19218,8 @@ msgid "Get started"
 msgstr "시작하기"
 
 #. CTA button label in the screen-share picker. Opens the desktop download page.
+#. Link to the desktop app download page.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/voice/components/modals/screen_share_picker_modal/DesktopDownloadCta.tsx
 msgid "Get the desktop app"
 msgstr "데스크톱 앱 다운로드"
@@ -18873,9 +19234,13 @@ msgstr "시스템 전체 눌러서 말하기 등 유용한 기능을 사용하�
 msgid "Get the new {productName} app"
 msgstr "새 {productName} 앱 받기"
 
+#. Fallback name of a new favorite GIF.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Type label for GIF media.
+#. Type of a favorite, shown in its details line.
 #: src/features/expressions/utils/FavoriteMemeUtils.ts
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "GIF"
 msgstr "GIF"
@@ -18884,6 +19249,11 @@ msgstr "GIF"
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "GIF button"
 msgstr "GIF 버튼"
+
+#. Name given to a new favorite GIF when its file name says nothing. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "GIF from {name}"
+msgstr "{name}님의 GIF"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -18915,7 +19285,9 @@ msgstr "GIF 검색과 YouTube 미리보기"
 msgid "GIF URLs"
 msgstr "GIF URL"
 
+#. Filter that shows only GIF favorites.
 #. Generic tab / section / category label for animated GIFs.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "GIFs"
 msgstr "GIF"
@@ -19332,8 +19704,10 @@ msgstr "세 번째 커뮤니티로 이동"
 msgid "Google Lens"
 msgstr "Google 렌즈"
 
+#. Button that closes the first favorite hint.
 #. Primary button label after reading that the Privacy policy changed. People never agree to the Privacy policy, they only read it.
 #: src/features/auth/components/modals/TermsAcceptanceModal.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Got it"
 msgstr "확인"
 
@@ -19395,6 +19769,11 @@ msgstr "그리스어"
 #: src/features/app/components/setup/SetupBrandingFields.tsx
 msgid "Green"
 msgstr "녹색"
+
+#. Shows favorites as a grid in settings.
+#: src/features/favorites/components/FavoritesLibrary.tsx
+msgid "Grid"
+msgstr "격자"
 
 #. Toggle label in the mobile video settings bottom sheet. Switches to grid layout.
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
@@ -20063,6 +20442,11 @@ msgstr "단축키"
 msgid "Hotkeys"
 msgstr "단축키"
 
+#. Text in the empty Favorites tab on computers. Media means an image, GIF or video in chat.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Hover any media and select the star, or right-click it"
+msgstr "미디어에 마우스를 올려 별을 선택하거나 마우스 오른쪽 버튼으로 클릭하세요"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Hover buttons"
@@ -20084,6 +20468,11 @@ msgstr "버튼에 마우스를 올리면 다양한 위치의 툴팁을 볼 수 �
 #: src/features/auth/flow/AuthRegisterFormCore.tsx
 msgid "How about:"
 msgstr "이건 어떠세요:"
+
+#. Link to the help article about Favorites.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "How Favorites works"
+msgstr "즐겨찾기 작동 방식"
 
 #. Helper text under the ban duration dropdown in the destructive ban-member modal.
 #: src/features/moderation/components/modals/BanMemberModal.tsx
@@ -20509,12 +20898,16 @@ msgstr "이 채널의 슬로우 모드 제한을 무시합니다."
 msgid "Ignore virtual"
 msgstr "가상 기기 무시"
 
+#. Fallback name of a new favorite image.
 #. Media type chip shown in the media viewer info panel for static images.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the channel and chat embed image. Keep it concise.
 #. Type label for image media.
+#. Type of a favorite, shown in its details line.
 #: src/features/channel/components/embeds/media/EmbedImage.tsx
 #: src/features/expressions/utils/FavoriteMemeUtils.ts
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/messaging/components/modals/MediaViewerModal.tsx
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Image"
@@ -20543,6 +20936,11 @@ msgstr "이미지 크기가 범위를 벗어났습니다."
 #: src/features/expressions/utils/AssetFormatCopy.ts
 msgid "Image dimensions must be between {min}x{min2} and {max}x{max2} pixels."
 msgstr "이미지 크기는 {min}x{min2} 픽셀 이상, {max}x{max2} 픽셀 이하여야 합니다."
+
+#. Name given to a new favorite image when its file name says nothing. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "Image from {name}"
+msgstr "{name}님의 이미지"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -20579,9 +20977,11 @@ msgstr "이미지 업로드"
 msgid "Image upload"
 msgstr "이미지 업로드"
 
+#. Filter that shows only image favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the channel and chat memes picker header. Keep it concise.
 #: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Images"
 msgstr "이미지"
@@ -20606,7 +21006,9 @@ msgid "Images pasted from your clipboard are sent as attachments, and you don't 
 msgstr "클립보드에서 붙여넣은 이미지는 첨부 파일로 전송되는데, 이 채널에서는 파일을 첨부할 권한이 없습니다."
 
 #. Primary button in the favorite GIF import modal. Starts importing pasted GIF URLs.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
+#: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Import"
 msgstr "가져오기"
 
@@ -20619,6 +21021,16 @@ msgstr "{theOtherPlatform} 템플릿 가져오기"
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Import a .css file to get started, or write your own CSS in quick CSS."
 msgstr ".css 파일을 가져오거나, 빠른 CSS에 직접 작성해 보세요."
+
+#. Toast after someone cancelled an import of favorites.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "Import cancelled"
+msgstr "가져오기를 취소했습니다"
+
+#. First sentence of a toast after someone cancelled an import of favorites, followed by how many were imported before that.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "Import cancelled."
+msgstr "가져오기를 취소했습니다."
 
 #. Completion text in the favorite GIF import modal. importedCount is the number added; skippedCount is the number skipped.
 #: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
@@ -20641,6 +21053,11 @@ msgstr "CSS 가져오기"
 #: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
 msgid "Import favorite GIFs"
 msgstr "즐겨찾는 GIF 가져오기"
+
+#. Button in the empty Favorites tab and in Favorites settings that adds favorites from an exported .zip file.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Import favorites"
+msgstr "즐겨찾기 가져오기"
 
 #. Title of the native folder picker that imports a directory of theme files.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -21817,8 +22234,10 @@ msgstr "{labelText}(으)로 이동"
 msgid "Jump to first unread message"
 msgstr "읽지 않은 첫 메시지로 이동"
 
+#. Menu item that opens the message a favorite came from.
 #. Short label in the bookmarks bottom sheet. Keep it concise.
 #: src/features/channel/components/modals/BookmarksBottomSheet.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Jump to message"
 msgstr "메시지로 이동"
 
@@ -21911,6 +22330,11 @@ msgstr "가나"
 msgid "Keep {productName} running when the window is closed"
 msgstr "창을 닫아도 {productName} 계속 실행"
 
+#. Second line of the status when copies on this computer are off.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Keep a copy of each favorite in a folder you choose."
+msgstr "각 즐겨찾기의 사본을 선택한 폴더에 보관합니다."
+
 #. Advice on where to keep the recovery kit, in the setup wizard.
 #: src/features/app/components/setup/SetupRecoveryKitStep.tsx
 msgid "Keep a copy somewhere other than this computer, like a password manager."
@@ -21930,6 +22354,11 @@ msgstr "첨부 파일 유지"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Keep attachments when clearing an edit"
 msgstr "편집 내용을 지울 때 첨부 파일 유지"
+
+#. Switch in Favorites settings in the desktop app.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Keep copies on this computer"
+msgstr "이 컴퓨터에 사본 보관"
 
 #. Option in the gift link expiry field when editing a gift. Keeps the link and its current expiry.
 #: src/features/gift/components/GiftSendModal.tsx
@@ -22168,6 +22597,11 @@ msgstr "마지막 변경: {0}"
 msgid "Last changed: never"
 msgstr "마지막 변경: 없음"
 
+#. Label of when the copies on this computer were last brought up to date.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Last copied"
+msgstr "마지막 복사"
+
 #: src/features/user/components/modals/tabs/DevicesTab.tsx
 msgid "Last used"
 msgstr "최근 사용"
@@ -22239,6 +22673,8 @@ msgid "Layering for AV1 and VP9 when available."
 msgstr "사용 가능한 경우 AV1 및 VP9에 레이어링을 적용합니다."
 
 #. Collapsible group heading in the "Colors and fonts" list in Settings > Themes, for spacing and sizing tokens.
+#. Label of the List and Grid switch above the favorites in settings.
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/theme_settings/utils/TokenGroups.ts
 msgid "Layout"
 msgstr "레이아웃"
@@ -22250,8 +22686,10 @@ msgstr "화면 공유 미리보기에 대해 자세히 알아보세요"
 
 #. Button on the banner with a notice from the instance administrator. Opens the link the administrator added.
 #. CTA on the planned-maintenance banner. Opens the external status-page maintenance notice.
+#. Link to the section of the Favorites help article about this setting.
 #: src/features/app/components/layout/app_layout/nagbars/InstanceNoticeNagbar.tsx
 #: src/features/app/components/layout/app_layout/nagbars/ScheduledMaintenanceNagbar.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Learn more"
 msgstr "자세히 알아보기"
 
@@ -22595,9 +23033,13 @@ msgstr "링크"
 #. Channel type chip label for a linked external channel.
 #. Channel type option in the create channel modal.
 #. Column heading in the downloaded spreadsheet of gift links. The gift link.
+#. Fallback name of a new favorite link.
 #. Label for the has:link option in the mobile content-type filter sheet.
+#. Type of a favorite, shown in its details line.
 #: src/features/channel/utils/ChannelCreateModalUtils.ts
 #: src/features/channel/utils/ChannelUtils.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/search/components/search/HasFilterSheet.tsx
 msgid "Link"
@@ -22656,6 +23098,11 @@ msgstr "외부 계정 및 도메인을 프로필에 연결"
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Link file"
 msgstr "파일 연결"
+
+#. Name given to a new favorite link when the page has no title. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "Link from {name}"
+msgstr "{name}님의 링크"
 
 #. Replacement text for an invite URL while streaming privacy is active.
 #. Replacement text for an invite URL while streaming privacy is active.
@@ -22765,7 +23212,9 @@ msgstr "{path}에 연결됨. 아무 편집기에서나 파일을 편집하고 �
 msgid "Linked to a file"
 msgstr "파일에 연결됨"
 
+#. Filter that shows only link favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Links"
 msgstr "링크"
@@ -22787,6 +23236,8 @@ msgstr "Linux 작업 표시줄에는 숫자만 표시할 수 있으므로 멘션
 
 #. Forum layout name shown inside an activity log row.
 #. Forum layout option that shows posts as rows.
+#. Shows favorites as a list in settings.
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogForumPresentation.ts
 msgid "List"
@@ -24434,6 +24885,11 @@ msgstr "기타"
 msgid "Missing client_id"
 msgstr "client_id가 누락되었습니다"
 
+#. Title of the banner in Favorites settings in the desktop app when original files of favorites are gone.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Missing files"
+msgstr "누락된 파일"
+
 #. SSO callback page error shown when the SSO callback is missing code or state parameters.
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
 msgid "Missing SSO code. Sign in again."
@@ -24587,8 +25043,10 @@ msgstr "<0>{pendingChangeDate}</0>부터 월별 요금이 청구됩니다. 첫 �
 msgid "Monthly gift"
 msgstr "월별 선물"
 
+#. Accessible label of the button that opens the menu of a favorite.
 #. Button in the quick CSS editor that opens a menu with more actions, such as importing and downloading CSS.
 #. Generic label for a button that reveals additional actions.
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/theme_settings/components/QuickCssEditor.tsx
 msgid "More"
@@ -25256,10 +25714,12 @@ msgstr "name"
 #. Form label for the editable webhook display name.
 #. Form label for the name that messages from a followed announcement channel are posted under.
 #. Label for the instance name field in the setup wizard.
+#. Label of the name field of a favorite.
 #. Review row label for the instance name.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the branding section. Keep it concise.
 #. Short label in the category create modal. Keep it concise.
+#. Sort option for favorites, by name A to Z.
 #: src/features/app/components/setup/SetupNameStep.tsx
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 #: src/features/channel/components/guild_members_page/MembersTableHeaderRow.tsx
@@ -25267,6 +25727,7 @@ msgstr "name"
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
 #: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/BrandingSection.tsx
 #: src/features/theme_settings/components/ThemeDetailsModal.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -25791,6 +26252,11 @@ msgstr "차단된 사용자 없음"
 msgid "No bookmarks"
 msgstr "북마크 없음"
 
+#. Title of the empty state in the list of bookmarked messages.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "No bookmarks yet"
+msgstr "아직 북마크가 없습니다"
+
 #. Empty-state text in the bot profile section. Keep the tone plain and specific.
 #: src/features/user/components/modals/tabs/applications_tab/application_detail/BotProfileSection.tsx
 msgid "No bot banner"
@@ -25917,6 +26383,11 @@ msgstr "설정된 입장음이 없습니다"
 msgid "No favorite GIFs yet"
 msgstr "아직 즐겨찾는 GIF가 없습니다"
 
+#. Empty state title of the Favorites tab and settings.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "No favorites yet"
+msgstr "아직 즐겨찾기가 없습니다"
+
 #. Short label in the shared app friend selector.
 #: src/features/app/components/shared/FriendSelector.tsx
 msgid "No friends found"
@@ -26004,7 +26475,9 @@ msgid "No logs yet"
 msgstr "아직 활동 로그가 없습니다"
 
 #. Label for a linked account whose provider this instance removed or turned off. The account is hidden from the profile.
+#. Shown on a bookmarked message whose original can no longer be opened. The saved copy is still shown. Never give a reason.
 #: src/features/connection/components/ConnectionIcon.tsx
+#: src/features/favorites/components/BookmarkMessages.ts
 msgid "No longer available"
 msgstr "더 이상 사용할 수 없음"
 
@@ -26158,9 +26631,11 @@ msgstr "응답 본문을 받지 못했습니다"
 #. Empty state title in the mobile memes picker when the search query matches nothing.
 #. Empty-state text in the channel and chat memes picker view.
 #. Heading shown when the channel search query returned zero matches.
+#. Title when a search or filter in Favorites finds nothing.
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 #: src/features/channel/components/MobileMemesPicker.tsx
 #: src/features/channel/components/pickers/memes/MemesPickerView.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "No results"
 msgstr "결과 없음"
 
@@ -26609,7 +27084,9 @@ msgid "Not true or false"
 msgstr "참 또는 거짓이 아닙니다"
 
 #. Setup wizard option for someone who has no email service ready.
+#. Shown when the copies were never brought up to date.
 #: src/features/app/components/setup/SetupIdentitySteps.tsx
+#: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Not yet"
 msgstr "아직 아니요"
 
@@ -26903,6 +27380,11 @@ msgstr "<0>{listPriceEffectiveDate}</0>에 구독이 {listPriceCurrentLabel}에�
 #: src/features/user/components/modals/tabs/chat_settings_tab/DisplayTab.tsx
 msgid "On click"
 msgstr "클릭 시"
+
+#. Label of how much space the copies use.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "On disk"
+msgstr "디스크 사용량"
 
 #. Announced by screen readers in the code editor of the quick CSS editor. Followed by a line number.
 #: src/features/theme_settings/editor/EditorPhrases.ts
@@ -27226,9 +27708,19 @@ msgstr "아는 사이트만 신뢰하세요. 신뢰한 사이트는 내 IP 주�
 msgid "Only Visionary members can join this community. Your access may have changed since this screen was opened."
 msgstr "Visionary 회원만 이 커뮤니티에 참여할 수 있습니다. 이 화면을 연 이후 액세스 권한이 변경되었을 수 있습니다."
 
+#. Tooltip and label of the toggle button next to the bookmark search field that hides bookmarks without attached files.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Only with files"
+msgstr "파일이 있는 것만"
+
 #: src/features/channel/components/UserMessage.tsx
 msgid "Only you can see this message. <0>Dismiss</0>"
 msgstr "회원님에게만 보이는 메시지입니다. <0>닫기</0>"
+
+#. Footer under bookmark search results when search is limited to the newest bookmarks.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Only your newest bookmarks were searched."
+msgstr "가장 최근 북마크에서만 검색했습니다."
 
 #. Tag next to the author of a forum post on their own messages in that post. Short for original poster, keep it to two or three letters.
 #: src/features/channel/components/ChannelUserTag.tsx
@@ -27241,7 +27733,9 @@ msgid "Opacity"
 msgstr "불투명도"
 
 #. Action button on a Linux desktop notification. Imperative verb: opens the message the notification is about.
+#. Action in the Added to Favorites toast that opens the Favorites tab of the picker.
 #. Button label that opens the source settings section for an advanced setting.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedSettingRow.tsx
 msgid "Open"
@@ -27509,6 +28003,11 @@ msgstr "이모지 선택기 열기"
 msgid "Open event sink"
 msgstr "이벤트 싱크 열기"
 
+#. Shown next to the keyboard shortcut that opens the Favorites tab.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Open Favorites"
+msgstr "즐겨찾기 열기"
+
 #. Short label in the app layout favorites guild header.
 #: src/features/app/components/layout/FavoritesGuildHeader.tsx
 msgid "Open favorites menu"
@@ -27518,6 +28017,11 @@ msgstr "즐겨찾기 메뉴 열기"
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Open file link"
 msgstr "파일 링크 열기"
+
+#. Button that opens the folder with copies of favorites.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Open folder"
+msgstr "폴더 열기"
 
 #. Media context menu action that opens the GIF URL in an external browser.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
@@ -28471,7 +28975,9 @@ msgstr "여기에 JSON 응답을 붙여넣으세요"
 msgid "Paste the message link."
 msgstr "메시지 링크를 붙여넣으세요."
 
+#. Button that pauses copying favorites to this computer.
 #. Generic media-player control: pause playback.
+#: src/features/favorites/components/FavoritesSettings.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Pause"
 msgstr "일시 정지"
@@ -29079,6 +29585,12 @@ msgstr "게시물 고정"
 msgid "Pin this message to the channel for everyone to see."
 msgstr "모든 사람이 볼 수 있도록 이 메시지를 채널에 고정합니다."
 
+#. Emoji context menu action that keeps the emoji at the top of the emoji picker.
+#. Sticker context menu action that keeps the sticker at the top of the sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Pin to top"
+msgstr "맨 위에 고정"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Voice stats field label (mobile voice lobby). Shows current latency in ms.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -29105,6 +29617,14 @@ msgstr "고정됨"
 
 #. Label on a pinned forum post card.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Pinned"
+msgstr "고정됨"
+
+#. Heading of the emojis someone pinned to the top of the emoji picker.
+#. Heading of the stickers someone pinned to the top of the sticker picker.
+#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
+#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
+msgctxt "expression picker section"
 msgid "Pinned"
 msgstr "고정됨"
 
@@ -29276,6 +29796,11 @@ msgstr "폴란드"
 #: src/features/user/utils/LocaleUtils.ts
 msgid "Polish"
 msgstr "폴란드어"
+
+#. Shown before the question of a poll on a bookmarked message. The bookmark keeps only the question, not the answers or votes.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Poll"
+msgstr "투표"
 
 #. Footer text on a poll that no longer takes votes.
 #: src/features/channel/components/Poll.tsx
@@ -29560,6 +30085,11 @@ msgstr "연결할 키, 마우스 버튼 또는 게임패드 버튼을 누르세�
 #: src/features/input/components/KeybindRecorder.tsx
 msgid "Press a keybind…"
 msgstr "단축키를 누르세요…"
+
+#. Text in the empty Favorites tab on phones and tablets. Media means an image, GIF or video in chat.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Press and hold any media, then tap Add to Favorites"
+msgstr "미디어를 길게 누른 다음 즐겨찾기에 추가를 탭하세요"
 
 #. Body of the page that asks the user to confirm with their passkey. Continue is the button label.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
@@ -30577,6 +31107,16 @@ msgstr "최근 검색"
 msgid "Recently active"
 msgstr "최근 활동"
 
+#. Sort option for favorites, newest first.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Recently added"
+msgstr "최근 추가됨"
+
+#. Filter and sort option for favorites, the ones sent most recently first.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Recently used"
+msgstr "최근 사용함"
+
 #. placeholder {0}: renderChannelIcon(channel)
 #. placeholder {1}: channel.name
 #: src/features/invite/components/modals/InviteModal.tsx
@@ -31118,9 +31658,19 @@ msgstr "친구 삭제"
 msgid "Remove from dictionary"
 msgstr "사전에서 삭제"
 
+#. Tooltip and menu item that removes the current channel or DM from the Favorite channels list.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "Remove from Favorite channels"
+msgstr "즐겨찾는 채널에서 삭제"
+
 #. Action label that unpins the current channel, DM, or attachment from the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Remove from favorites"
+msgstr "즐겨찾기에서 삭제"
+
+#. Menu item and button that removes an item from Favorites.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Remove from Favorites"
 msgstr "즐겨찾기에서 삭제"
 
 #. Group DM action that removes the selected member from the group.
@@ -31300,6 +31850,11 @@ msgstr "즐겨찾는 GIF에서 삭제됨"
 msgid "Removed from favorites"
 msgstr "즐겨찾기에서 삭제됨"
 
+#. Toast shown after an item was removed from Favorites. Followed by an Undo action.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Removed from Favorites"
+msgstr "즐겨찾기에서 삭제했습니다"
+
 #. Toast confirming the selected member was removed from the group DM.
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 msgid "Removed from group"
@@ -31478,6 +32033,8 @@ msgstr "권한을 삭제하면 봇 기능이 제한될 수 있습니다."
 msgid "Removing the timeout will allow <0>{targetUserTag}</0> to send messages, react, and join voice channels again."
 msgstr "타임아웃을 해제하면 <0>{targetUserTag}</0>님이 메시지를 보내고, 반응하고, 음성 채널에 다시 참여할 수 있습니다."
 
+#. Menu item that renames a favorite in place.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
 msgid "Rename"
 msgstr "이름 변경"
@@ -32280,14 +32837,41 @@ msgstr "다시 시작하여 업데이트"
 msgid "Restarting to finish the update…"
 msgstr "업데이트를 마치기 위해 다시 시작하는 중…"
 
+#. Button and menu item on a favorite whose original file is no longer available. It uploads the copy on this computer again.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
+msgid "Restore"
+msgstr "복원"
+
+#. Accessible label of a tile in the Favorites tab whose original file is no longer available. Activating it uploads the copy on this computer again. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Restore {name}"
+msgstr "{name} 복원"
+
 #: src/features/auth/components/pages/EmailRevertPage.tsx
 msgid "Restore account"
 msgstr "계정 복구"
+
+#. Button that uploads every missing favorite file again from this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Restore all"
+msgstr "모두 복원"
 
 #. Short label in the app layout native titlebar.
 #: src/features/app/components/layout/NativeWindowControls.tsx
 msgid "Restore window"
 msgstr "창 복원"
+
+#. Toast shown after a missing file of a favorite was uploaded again from this computer. name is the favorite.
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
+msgid "Restored {name}"
+msgstr "{name}을(를) 복원했습니다"
+
+#. Progress while missing favorite files are uploaded again.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Restoring {done, number} of {total, number}"
+msgstr "{total, number}개 중 {done, number}개 복원 중"
 
 #. Billing button for restarting a subscription during the grace period.
 #. Billing button for starting a new subscription after premium ended.
@@ -32295,6 +32879,16 @@ msgstr "창 복원"
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionActions.tsx
 msgid "Resubscribe"
 msgstr "재구독"
+
+#. Button that resumes copying favorites to this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Resume"
+msgstr "다시 시작"
+
+#. Second line when copying favorites was paused by the person.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Resume from Favorites settings"
+msgstr "즐겨찾기 설정에서 다시 시작하세요"
 
 #. Activity log detail line under a community settings update, shown when invites were resumed after they were paused. Resuming invites enables the invite links of the community again, so people can join through them. It is the reverse of pausing invites and matches the Enable invites button. It does not mean invites were repeated or sent again. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -32889,6 +33483,11 @@ msgstr "테마 저장"
 msgid "Save your recovery kit"
 msgstr "복구 키트를 저장하세요"
 
+#. When a message was bookmarked. {date} is a date such as 9 Dec 2026.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Saved {date}"
+msgstr "{date}에 저장함"
+
 #. Accessible label for the saved account list.
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
 msgid "Saved accounts"
@@ -33234,6 +33833,11 @@ msgstr "고급 설정 검색"
 msgid "Search bans"
 msgstr "차단된 사용자 검색"
 
+#. Placeholder and label of the search field above the list of bookmarked messages.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Search bookmarks"
+msgstr "북마크 검색"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Search by image"
@@ -33280,6 +33884,11 @@ msgstr "검색 엔진"
 #: src/features/discovery/discovery/DiscoveryNavbar.tsx
 msgid "Search Explore"
 msgstr "둘러보기 검색"
+
+#. Placeholder of the search box in the Favorites tab and in Favorites settings.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Search favorites"
+msgstr "즐겨찾기 검색"
 
 #. Accessible label for the filter sidebar shown beside the Explore search results.
 #. Section header in the message search popout listing available filter operators.
@@ -33698,7 +34307,9 @@ msgstr "탐색 미리보기"
 msgid "Segoe UI"
 msgstr "Segoe UI"
 
+#. Button that turns on selecting several favorites at once.
 #. Hover action on a device card that selects the device without starting the stream.
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/voice/components/modals/ScreenSharePickerModal.tsx
 msgid "Select"
 msgstr "선택"
@@ -33769,9 +34380,11 @@ msgstr "적용할 시나리오를 선택하세요..."
 msgid "Select a variable to add it to your CSS."
 msgstr "CSS에 추가할 변수를 선택하세요."
 
+#. Checkbox that selects every visible favorite.
 #. Native Edit menu item that selects everything in the focused field. Imperative verb.
 #. Textarea right-click context menu item that selects all text in the textarea.
 #: src/features/channel/components/textarea/TextareaContextMenu.tsx
+#: src/features/favorites/components/FavoritesLibrary.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Select all"
 msgstr "모두 선택"
@@ -33952,7 +34565,9 @@ msgstr "결제 후 3일 이내에 셀프 환불을 받을 수 있으며, 30일�
 #. Button in the bar above the message box that sends the gift just bought into the conversation.
 #. Button in the gift send dialog that sends the gift in the direct message the dialog was opened from.
 #. Button or menu action label in the share theme modal. Keep it concise.
+#. Menu item that sends a favorite in the current chat.
 #. Send-message button label in the voice message composer modal.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/gift/components/ChatGiftSendBar.tsx
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/theme/components/modals/ShareThemeModal.tsx
@@ -33971,10 +34586,20 @@ msgstr "보내기({selectedCount}/{selectionLimit})"
 msgid "Send {duration}"
 msgstr ""
 
+#. Accessible label of a tile in the Favorites tab. Activating it sends the item. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Send {name}"
+msgstr "{name} 보내기"
+
 #. Slash-command description for /dm. Sends a direct message to a user.
 #: src/features/devtools/hooks/useCommands.ts
 msgid "Send a direct message to a user."
 msgstr "사용자에게 DM 보내기."
+
+#. Slash-command description for /favorites. Sends an image, GIF, video, sticker or link from Favorites.
+#: src/features/devtools/hooks/useCommands.ts
+msgid "Send a favorite."
+msgstr "즐겨찾기를 보냅니다."
 
 #. Body of the staff-only add-friend confirmation modal. The staff override is a Fluxer-staff-only feature that bypasses the normal request flow. {userName} is the target user.
 #: src/features/relationship/utils/RelationshipActionUtils.tsx
@@ -34280,6 +34905,11 @@ msgstr ""
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Sent messages"
 msgstr "보낸 메시지"
+
+#. Placeholder of the tags field of a favorite. Tags are typed as one line with commas between them.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Separate tags with commas"
+msgstr "태그는 쉼표로 구분하세요"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -35259,6 +35889,18 @@ msgstr "메시지에 이모지 반응 표시"
 msgid "Show favorite button"
 msgstr "즐겨찾기 버튼 표시"
 
+#. Switch that shows the Favorites button next to the message box.
+#. Switch that shows the Favorites button next to the message box.
+#: src/features/channel/components/textarea/TextareaPlusMenu.tsx
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Show Favorites button"
+msgstr "즐겨찾기 버튼 표시"
+
+#. Switch that shows favorites next to emojis when typing a colon.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Show favorites in suggestions"
+msgstr "추천에 즐겨찾기 표시"
+
 #. Settings search entry description. One-line summary of what the setting controls.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Show favorites throughout the app"
@@ -35306,8 +35948,10 @@ msgstr "접었을 때 아이콘 표시"
 msgid "Show in all communities"
 msgstr "모든 커뮤니티에 표시"
 
+#. Desktop app menu item that shows the copy of a favorite in the folder on this computer.
 #. Opens the folder containing a downloaded file.
 #: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Show in folder"
 msgstr "폴더에서 보기"
 
@@ -35640,6 +36284,11 @@ msgstr "이 역할을 가진 멤버를 멤버 목록의 별도 섹션에 표시�
 msgid "Showing {displayedCount, number} of {totalCount, plural, one {# total member} other {# total members}}"
 msgstr "전체 멤버 {totalCount, plural, one {#명} other {#명}} 중 {displayedCount, number}명 표시 중"
 
+#. Note under search results when only part of a very large collection could be searched.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Showing results from your newest {count} favorites"
+msgstr "가장 최근 즐겨찾기 {count}개의 결과"
+
 #. Extra note in the chat embed background asset upload source modal.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/fields/GuildEmbedSplashUploadField.tsx
 msgid "Shown in invite embeds in chat."
@@ -35654,6 +36303,11 @@ msgstr "모든 게시물에 표시되어 한 번의 클릭으로 반응할 수 �
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx
 msgid "Shown only when your Visionary badge is visible and not masked."
 msgstr "Visionary 배지가 표시되어 있고 일반 구독으로 가려지지 않았을 때만 보입니다."
+
+#. Description of the switch Show Favorites button.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Shows a star button next to the message box. Select it to open Favorites."
+msgstr "메시지 입력란 옆에 별 버튼을 표시합니다. 선택하면 즐겨찾기가 열립니다."
 
 #. Description text in the branding section. Keep the tone plain and specific.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/BrandingSection.tsx
@@ -35987,6 +36641,8 @@ msgid "Site address"
 msgstr "사이트 주소"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Sort option for favorites, largest first.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Size"
 msgstr "크기"
@@ -36487,7 +37143,9 @@ msgstr "정렬"
 msgid "Sort & view"
 msgstr "정렬 및 보기"
 
+#. Menu that changes the order of favorites.
 #. Section title for the forum post sort order options.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Sort by"
 msgstr "정렬 기준"
@@ -37097,7 +37755,9 @@ msgid "Static Neko"
 msgstr "움직이지 않는 네코"
 
 #. Column heading in the downloaded spreadsheet of gift links. Whether each gift was claimed.
+#. Label of the copies status in Favorites settings.
 #. Tray menu submenu title for the user presence status picker.
+#: src/features/favorites/components/FavoritesSettings.tsx
 #: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Status"
@@ -37189,9 +37849,13 @@ msgstr "스테레오 마이크"
 msgid "sticker"
 msgstr "스티커"
 
+#. Fallback name of a new favorite sticker.
 #. Generic label for one sticker.
 #. Label for the has:sticker option in the mobile content-type filter sheet.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Type of a favorite, shown in its details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/search/components/search/HasFilterSheet.tsx
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
@@ -37237,6 +37901,11 @@ msgstr "스티커 삭제됨"
 msgid "Sticker density"
 msgstr "스티커 밀도"
 
+#. Name given to a new favorite sticker when it has no name. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "Sticker from {name}"
+msgstr "{name}님의 스티커"
+
 #. Title of the error modal shown when a sticker upload exceeds the file size limit.
 #: src/features/expressions/components/modals/AddGuildStickerModal.tsx
 msgid "Sticker is too large"
@@ -37266,7 +37935,9 @@ msgstr "스티커 업데이트됨"
 msgid "Sticker: {stickerName}"
 msgstr "스티커: {stickerName}"
 
+#. Filter that shows only sticker favorites.
 #. Generic tab / section / category label for stickers.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Stickers"
 msgstr "스티커"
@@ -38174,6 +38845,8 @@ msgstr "태그 이름"
 
 #. Field label in the theme details modal in Settings > Themes.
 #. Label of the tag filter in a forum channel and of the tags section in forum settings.
+#. Label of the tags field of a favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 #: src/features/theme_settings/components/ThemeDetailsModal.tsx
 msgid "Tags"
@@ -38499,6 +39172,11 @@ msgstr "유효한 URL이 아닌 것 같습니다."
 msgid "That doesn't look like an instance address. Try a domain such as {exampleInstanceDomain} or an IP address such as 192.168.1.20."
 msgstr "인스턴스 주소가 아닌 것 같습니다. {exampleInstanceDomain} 같은 도메인이나 192.168.1.20 같은 IP 주소를 입력해 보세요."
 
+#. Toast when the chosen import file is not a favorites archive.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "That file can't be read. Choose a Fluxer favorites archive (.zip) or a list of links (.txt)."
+msgstr "이 파일을 읽을 수 없습니다. Fluxer 즐겨찾기 압축 파일(.zip) 또는 링크 목록(.txt)을 선택하세요."
+
 #. Body of the accept-friend-request error modal when the request no longer exists.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "That friend request is no longer available. Refresh and try again."
@@ -38530,7 +39208,9 @@ msgid "That setup token doesn't match. Check that you copied all of it."
 msgstr "설정 토큰이 일치하지 않습니다. 전부 복사했는지 확인하세요."
 
 #. End-of-list line in the saved messages popout after every bookmark has been shown.
+#. End-of-list line in the saved messages popout after every bookmark has been shown.
 #. End-of-list line on the saved messages page after every bookmark has been shown.
+#: src/features/favorites/components/BookmarkMessages.ts
 #: src/features/messaging/components/pages/SavedMessagesPage.tsx
 #: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "That's all of them."
@@ -38649,6 +39329,11 @@ msgstr "연결이 허용되지 않았습니다. 이 탭을 닫고 다시 시도�
 #: src/features/premium/components/operator_pass/OperatorPassPurchasesSection.tsx
 msgid "The current link stops working right away, for you and for anyone you've shared it with. We make a new copy of this page with the new link printed on it, with the same number and date."
 msgstr "현재 링크는 바로 작동을 멈추며, 회원님과 링크를 공유받은 모든 사람이 더 이상 사용할 수 없습니다. 새 링크가 인쇄된 이 페이지의 새 사본을 같은 번호와 날짜로 만들어 드립니다."
+
+#. Note in Favorites settings in the web app, under the heading Copies on this computer.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "The desktop app can keep a copy of every favorite in a folder you choose."
+msgstr "데스크톱 앱은 각 즐겨찾기의 사본을 선택한 폴더에 보관할 수 있습니다."
 
 #. Modal body shown when a desktop update download fails.
 #: src/features/updater/commands/UpdaterModalCommands.tsx
@@ -39166,6 +39851,11 @@ msgstr "부스트는 없습니다. {premiumProductName}은(는) 내 계정만 �
 msgid "There are no channels available to create an invite for."
 msgstr "초대를 만들 수 있는 채널이 없습니다."
 
+#. Toast when someone exports favorites but has none.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "There are no favorites to export yet"
+msgstr "아직 내보낼 즐겨찾기가 없습니다"
+
 #. Title of the empty state in a forum channel without posts.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "There are no posts yet"
@@ -39355,6 +40045,11 @@ msgstr "이 애니메이션은 너무 길거나 커서 자를 수 없습니다. 
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
 msgid "This application"
 msgstr "이 애플리케이션"
+
+#. Toast when the favorites archive has a newer format version.
+#: src/features/favorites/commands/FavoritesTransferCommands.tsx
+msgid "This archive was made by a newer version of Fluxer. Update the app and try again."
+msgstr "이 압축 파일은 더 새로운 버전의 Fluxer로 만들어졌습니다. 앱을 업데이트한 후 다시 시도해 주세요."
 
 #. Error message in the channel and chat attachment.
 #: src/features/channel/components/embeds/attachments/Attachment.tsx
@@ -39753,6 +40448,11 @@ msgstr "이 파일은 {size}보다 큽니다. 더 작은 파일을 선택하세�
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleIconField.tsx
 msgid "This file type is not supported. Supported types are {formats}."
 msgstr "지원되지 않는 파일 형식입니다. 지원되는 형식은 {formats}입니다."
+
+#. Error when the chosen folder already holds copies for a different account.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "This folder has another account's favorites. Choose another folder."
+msgstr "이 폴더에는 다른 계정의 즐겨찾기가 있습니다. 다른 폴더를 선택하세요."
 
 #. Shown in forum settings when the forum has no tags.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -40883,6 +41583,11 @@ msgstr "개발자 도구 전환"
 msgid "Toggle embed suppression"
 msgstr "임베드 숨기기 전환"
 
+#. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
+#: src/features/input/state/input_keybind/shared.ts
+msgid "Toggle Favorites"
+msgstr "즐겨찾기 전환"
+
 #. Native View menu item that enters or leaves full screen. Imperative verb.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Toggle full screen"
@@ -41335,6 +42040,16 @@ msgstr "다른 검색어를 입력해 보세요"
 msgid "Try another search term, or pick a different category or language."
 msgstr "다른 검색어를 시도하거나 다른 카테고리나 언어를 선택해 주세요."
 
+#. Text when a search in Favorites finds nothing while a type filter such as GIFs is on.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Try another word or show all types."
+msgstr "다른 단어를 입력하거나 모든 유형을 표시해 보세요."
+
+#. Text when a search in Favorites finds nothing and every type is shown.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Try another word."
+msgstr "다른 단어를 입력해 보세요."
+
 #. Helper text on an unknown invite embed suggesting the user request a fresh invite.
 #: src/features/channel/components/InviteEmbed.tsx
 msgid "Try asking for a new invite."
@@ -41683,6 +42398,11 @@ msgstr "2단계 인증 백업"
 msgid "Two-factor backup codes"
 msgstr "2단계 인증 백업 코드"
 
+#. Menu that filters favorites by type, such as only GIFs. Used on phones.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Type"
+msgstr "유형"
+
 #. Helper text under the role color input. Lists accepted color formats; the token names "hex", "rgb()", "hsl()" are CSS-standard and should not be translated.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
 #: src/features/ui/components/form/ColorPickerField.tsx
@@ -41917,10 +42637,12 @@ msgstr "링크 밑줄 표시"
 msgid "Underline website links"
 msgstr "웹사이트 링크에 밑줄 표시"
 
+#. Action in the toast after removing favorites that puts them back.
 #. Native Edit menu item that undoes the last edit. Imperative verb.
 #. Row in the quick CSS editor shortcuts dialog.
 #. Textarea right-click context menu item that undoes the last edit.
 #: src/features/channel/components/textarea/TextareaContextMenu.tsx
+#: src/features/favorites/commands/FavoriteItemCommands.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "Undo"
@@ -42344,6 +43066,12 @@ msgstr "고정 해제"
 msgid "Unpin DM"
 msgstr "DM 고정 해제"
 
+#. Emoji context menu action that stops keeping the emoji at the top of the emoji picker.
+#. Sticker context menu action that stops keeping the sticker at the top of the sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unpin from top"
+msgstr "맨 위 고정 해제"
+
 #. Action label for removing a group DM from the pinned DM list.
 #: src/features/channel/utils/ChannelMessageDescriptors.ts
 msgid "Unpin group DM"
@@ -42556,6 +43284,16 @@ msgstr "1회 구매당 최대 {max}개."
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Up to {maxParticipants, plural, one {# person} other {# people}}."
 msgstr "최대 {maxParticipants, plural, other {#명}}."
+
+#. Short status when every favorite has a copy on this computer.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Up to date"
+msgstr "최신 상태"
+
+#. Short status when every favorite has a copy on this computer. when is a time such as 2 minutes ago.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Up to date, last copied {when}"
+msgstr "최신 상태, 마지막 복사: {when}"
 
 #. Native desktop dialog body under the headline announcing a new version, shown on a Flatpak install. {appName} is the desktop app name (typically Fluxer).
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -43712,11 +44450,15 @@ msgid "Vibrancy"
 msgstr "선명도"
 
 #. Aria label on the inline video player container.
+#. Fallback name of a new favorite video.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the channel attachment area. Keep it concise.
 #. Type label for video media.
+#. Type of a favorite, shown in its details line.
 #: src/features/channel/components/ChannelAttachmentArea.tsx
 #: src/features/expressions/utils/FavoriteMemeUtils.ts
+#: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 #: src/features/voice/components/media_player/components/VideoPlayer.tsx
 msgid "Video"
@@ -43756,6 +44498,11 @@ msgstr "비디오 코덱"
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Video codec for screen sharing"
 msgstr "화면 공유용 비디오 코덱"
+
+#. Name given to a new favorite video when its file name says nothing. name is the person who posted it.
+#: src/features/favorites/utils/FavoriteAutofill.ts
+msgid "Video from {name}"
+msgstr "{name}님의 동영상"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
@@ -43822,9 +44569,11 @@ msgstr "동영상 업로드"
 msgid "Video upload"
 msgstr "동영상 업로드"
 
+#. Filter that shows only video favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the channel and chat memes picker header. Keep it concise.
 #: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Videos"
 msgstr "동영상"
@@ -44410,6 +45159,11 @@ msgstr "메시지를 더 삭제하기 전에 잠시 기다려 주세요."
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/SlowmodeControl.tsx
 msgid "Wait between messages. Members with \"{bypassSlowmodePermissionLabel}\" can bypass this."
 msgstr "메시지를 보낸 후 다음 메시지까지 기다려야 합니다. \"{bypassSlowmodePermissionLabel}\" 권한이 있는 멤버는 이 제한을 건너뛸 수 있습니다."
+
+#. Status when favorites cannot be copied because the computer is offline.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Waiting for a connection"
+msgstr "연결을 기다리는 중"
 
 #. Heading on the SSO callback page when the new account is waiting for an admin to approve it.
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
@@ -45212,6 +45966,16 @@ msgstr "{productName}에 직접 업로드할 때"
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
 msgid "When we have a new {productName} feature ready for testing, we may invite you to try it before it's released and to tell us what you think of it. Features that haven't been released yet can still have bugs."
 msgstr "새 {productName} 기능을 테스트할 준비가 되면, 출시 전에 먼저 써 보고 어떻게 생각하는지 알려 주시도록 초대해 드릴 수 있습니다. 아직 출시되지 않은 기능에는 버그가 남아 있을 수 있습니다."
+
+#. Note under the copies folder in Favorites settings.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "When you remove a favorite, its copy moves to the Removed folder in this folder and is deleted after 30 days."
+msgstr "즐겨찾기를 삭제하면 사본이 이 폴더 안의 Removed 폴더로 옮겨지고 30일 후 삭제됩니다."
+
+#. Description of the switch Show favorites in suggestions.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "When you type a colon and a word in the message box, matching favorites show up next to emojis."
+msgstr "메시지 입력란에 콜론과 단어를 입력하면 일치하는 즐겨찾기가 이모지 옆에 표시됩니다."
 
 #. Empty state body in the friends list when the user has no friends. Tone can be friendly and playful.
 #: src/features/channel/components/friends/views/FriendsList.tsx
@@ -46559,8 +47323,10 @@ msgstr "커뮤니티 한도에 도달했습니다"
 
 #. Label in the message list page.
 #. Label in the saved messages content popout.
+#. Label in the saved messages content popout.
 #. Short label in the shared app channel pins content.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
+#: src/features/favorites/components/BookmarkMessages.ts
 #: src/features/messaging/components/pages/MessageListPage.tsx
 #: src/features/messaging/components/popouts/RecentMentionsContent.tsx
 #: src/features/messaging/components/popouts/SavedMessagesContent.tsx
@@ -47047,6 +47813,11 @@ msgstr "기기에서 {name}의 업데이트된 패스키를 저장하라는 메�
 msgid "Your device's clock is set too far ahead. Check its date and time, then raise your hand again."
 msgstr ""
 
+#. Error when copies of favorites cannot be written because the disk is full.
+#: src/features/favorites/components/FavoritesCopiesStatus.ts
+msgid "Your disk is full. Free up some space and try again."
+msgstr "디스크가 가득 찼습니다. 공간을 확보한 후 다시 시도해 주세요."
+
 #: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Your email has been verified. You can now sign in to your account."
 msgstr "이메일이 인증되었습니다. 이제 계정에 로그인할 수 있습니다."
@@ -47080,6 +47851,16 @@ msgstr "{requestedAt}에 요청하신 내보내기가 준비되었습니다. 다
 #: src/features/user/components/modals/tabs/components/EntranceSoundSection.tsx
 msgid "Your fallback entrance sound for all communities and direct messages. More specific settings override it."
 msgstr "모든 커뮤니티와 DM에 기본으로 적용되는 입장음입니다. 더 구체적인 설정이 있는 경우 해당 설정이 우선 적용됩니다."
+
+#. Heading of the list of favorites in Favorites settings, also its entry in the settings sidebar.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Your favorites"
+msgstr "내 즐겨찾기"
+
+#. Title of the one-time hint shown after someone adds their first favorite.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Your first favorite is here"
+msgstr "첫 번째 즐겨찾기가 여기 있습니다"
 
 #. Shown in the invite modal when every friend is already a member of this community.
 #: src/features/invite/components/modals/InviteModal.tsx

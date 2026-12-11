@@ -40,6 +40,7 @@ The full runtime configuration. A setting that was never saved uses the default 
 | guild_visits | [guild visits configuration](#guild-visits-configuration-object) object | Rollout of visiting communities before joining |
 | self_assignable_roles | [self-assignable roles configuration](#self-assignable-roles-configuration-object) object | Rollout of setting up self-assignable roles |
 | polls | [polls configuration](#polls-configuration-object) object | Rollout of polls |
+| favorites | [favorites configuration](#favorites-configuration-object) object | Stage and rollout of Favorites |
 | notice | ?[instance notice](/http-api/instance/#instance-notice-object) object | Notice shown to everyone, or null |
 | warnings | array[string] | Problems that didn't stop the last save. Empty except in the response to [update instance configuration](#update-instance-configuration) |
 
@@ -288,6 +289,32 @@ The rollout of [polls](/http-api/polls/). While `enabled` is false nobody can cr
 | included_user_ids | array[snowflake] | People always assigned (up to 1000 entries) |
 | included_guild_ids | array[snowflake] | Guilds whose members are always assigned, apart from bots (up to 1000 entries) |
 | excluded_user_ids | array[snowflake] | People never assigned, which wins over every other rule (up to 1000 entries) |
+
+## Favorites configuration object
+
+The stage and rollout of [Favorites](/http-api/favorites/). `phase` applies to the whole instance. In `legacy` the API and every client work with saved media and favourite GIFs and nothing is written to Favorites. In `shadow` saved media stays the source and every change is copied into Favorites. In `primary` Favorites is the source and changes are written back to saved media for clients that still use it. In `final` only Favorites is written. The phase can only leave `legacy` for `shadow`, and once it has been `primary` or `final` it can't go back to `legacy`. Leaving `legacy` starts a background backfill of every account.
+
+The client shows Favorites only in `primary` or `final`, only while `enabled` is true, and only to assigned people. In `final` everyone who isn't excluded is assigned. [Get experiment assignments](/http-api/experiments/#get-experiment-assignments) returns the assignment as `favorites`, and the Favorites routes return `FAVORITES_UNAVAILABLE` to people who aren't assigned.
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| phase | string | `legacy`, `shadow`, `primary` or `final` (default `legacy`) |
+| enabled | boolean | Whether anyone can use Favorites (default false) |
+| user_basis_points | integer | Share of people assigned, in basis points (0-10000, default 0) |
+| user_salt | string | Salt of the assignment hash (1-64 printable ASCII characters, default `favorites-client-v1`) |
+| included_user_ids | array[snowflake] | People always assigned (up to 1000 entries) |
+| included_guild_ids | array[snowflake] | Guilds whose members are always assigned (up to 1000 entries) |
+| excluded_user_ids | array[snowflake] | People never assigned, which wins over every other rule (up to 1000 entries) |
+| ram_limit | integer | Items a client keeps in memory before it switches to server mode (100-100000, default 5000) |
+| ram_hysteresis | integer | How far below `ram_limit` a collection returns to local mode (0-10000, default 250) |
+| legacy_view_limit | integer | Newest saved media items shown to clients that use saved media (50-100000, default 1000) |
+| inline_backfill_limit | integer | Accounts with at most this many saved items are brought into Favorites during the request (0-5000, default 300) |
+| backfill_users_per_second | integer | Rate of the background backfill (1-1000, default 20) |
+| search_scan_limit | integer | Items scanned when search is off or unavailable (100-200000, default 5000) |
+| backfill_epoch | integer | Read-only. Raised each time the phase leaves `legacy` |
+| primary_reached | boolean | Read-only. Whether the phase has been `primary` or `final` |
 
 ## Experiment delivery configuration object
 
@@ -807,6 +834,7 @@ Merges the body into the saved configuration and returns the [instance configura
 | guild_visits? | object | Any [guild visits configuration](#guild-visits-configuration-object) fields |
 | self_assignable_roles? | object | Any [self-assignable roles configuration](#self-assignable-roles-configuration-object) fields |
 | polls? | object | Any [polls configuration](#polls-configuration-object) fields |
+| favorites? | object | Any [favorites configuration](#favorites-configuration-object) fields apart from `backfill_epoch` and `primary_reached` |
 | notice? | object | `message`, `url`, `starts_at` and `ends_at` of the [instance notice](/http-api/instance/#instance-notice-object) |
 
 ### Single sign-on rules

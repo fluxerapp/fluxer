@@ -12,6 +12,8 @@ import {handleFavoriteMemeCreate} from '@app/features/expressions/events/Favorit
 import {handleFavoriteMemeDelete} from '@app/features/expressions/events/FavoriteMemeDelete';
 import {handleFavoriteMemeUpdate} from '@app/features/expressions/events/FavoriteMemeUpdate';
 import {handleWebhooksUpdate} from '@app/features/expressions/events/WebhooksUpdate';
+import * as BookmarkCommands from '@app/features/favorites/commands/BookmarkCommands';
+import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {handleReady} from '@app/features/gateway/events/GatewayReady';
 import type {GatewaySocket} from '@app/features/gateway/transport/GatewaySocket';
 import {handleChannelMemberCountsUpdate} from '@app/features/guild/events/ChannelMemberCountsUpdate';
@@ -207,6 +209,11 @@ export function createHandlerRegistry(): GatewayHandlerRegistry {
 	registry.set('FAVORITE_MEME_CREATE', handleFavoriteMemeCreate as GatewayEventHandler);
 	registry.set('FAVORITE_MEME_UPDATE', handleFavoriteMemeUpdate as GatewayEventHandler);
 	registry.set('FAVORITE_MEME_DELETE', handleFavoriteMemeDelete as GatewayEventHandler);
+	registry.set('FAVORITE_ITEM_CREATE', BookmarkCommands.handleItemCreate as GatewayEventHandler);
+	registry.set('FAVORITE_ITEM_UPDATE', BookmarkCommands.handleItemUpdate as GatewayEventHandler);
+	registry.set('FAVORITE_ITEMS_UPDATE', FavoriteItemCommands.handleItemsUpdate as GatewayEventHandler);
+	registry.set('FAVORITE_ITEM_DELETE', BookmarkCommands.handleItemDelete as GatewayEventHandler);
+	registry.set('FAVORITES_STATE_UPDATE', FavoriteItemCommands.handleStateUpdate as GatewayEventHandler);
 	registry.set('SESSIONS_REPLACE', () => {});
 	return registry;
 }

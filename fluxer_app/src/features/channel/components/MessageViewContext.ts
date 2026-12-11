@@ -23,6 +23,8 @@ export interface MessageViewContextValue {
 	handleDelete: (bypassConfirm?: boolean) => void;
 	onPopoutToggle?: (isOpen: boolean) => void;
 	suppressMessageActions?: boolean;
+	hideReactions?: boolean;
+	pollSlot?: React.ReactNode;
 	onHeadingActivate?: () => void;
 }
 

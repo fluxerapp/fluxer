@@ -31,6 +31,7 @@ import {
 	type SelfMessageEligibilityContext,
 	type SelfMessageFilter,
 } from '@app/api/channel/services/message/SelfMessageFilter';
+import type {FavoriteItemRow} from '@app/api/database/types/FavoritesTypes';
 import type {MessagePoll} from '@app/api/database/types/MessageTypes';
 import {isTainted} from '@app/api/experiment/ChannelThreadsGate';
 import {
@@ -38,6 +39,8 @@ import {
 	EXTENSION_WAIT_DELAYS_MS,
 	type ExtensionExportFile,
 } from '@app/api/extension/ExtensionLifecycle';
+import {favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
 import type {Application} from '@app/api/models/Application';
@@ -46,6 +49,8 @@ import type {Channel} from '@app/api/models/Channel';
 import type {Payment} from '@app/api/models/Payment';
 import type {ThreadMember} from '@app/api/models/ThreadMember';
 import type {User} from '@app/api/models/User';
+import {savedMessageIndexRows, savedMessagesExport} from '@app/api/saved_messages/SavedMessageAccount';
+import {getSavedMessages} from '@app/api/saved_messages/SavedMessageModule';
 import {buildHarvestDownloadUrl} from '@app/api/user/services/HarvestDownloadUrl';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {writeZipArchive} from '@app/api/worker/utils/ArchiveFile';
@@ -68,6 +73,14 @@ import type {WorkerDependencies} from '@app/api/worker/WorkerDependencies';
 
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 import {ms} from 'itty-time';
+
+async function collectFavoriteItems(userId: UserID): Promise<Array<FavoriteItemRow>> {
+	if (!favoritesIsWritten()) return [];
+	const items: Array<FavoriteItemRow> = [];
+	for await (const rows of getFavorites().service.repository.walkItems(userId)) items.push(...rows);
+	return items;
+}
+
 import {z} from 'zod';
 
 const PayloadSchema = z.object({
@@ -370,6 +383,9 @@ async function createAndUploadArchive(params: ArchiveParams): Promise<ArchiveRes
 	const zipPath = path.join(tempDir.path, `user-data-${userId}.zip`);
 	await writeZipArchive(zipPath, async (archive) => {
 		await archive.append(userDataJsonBuffer, {name: 'user.json'});
+		if (favoritesIsWritten()) {
+			await archive.append(savedMessagesExport(userId, getSavedMessages()), {name: 'saved_messages.json'});
+		}
 		if (user.avatarHash) {
 			const avatarArchiveName = `assets/user/avatar.${getAnimatedAssetExtension(user.avatarHash)}`;
 			const avatarStorageKey = buildHashedAssetKey('avatars', userIdString, user.avatarHash);
@@ -549,6 +565,7 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 			savedMessages,
 			privateChannels,
 			favoriteMemes,
+			favoriteItems,
 			pushSubscriptions,
 			webAuthnCredentials,
 			mfaBackupCodes,
@@ -567,9 +584,10 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 			userRepository.getUserNotes(userId),
 			userRepository.findSettings(userId),
 			userRepository.getUserGuildIds(userId),
-			userRepository.listSavedMessages(userId, 1000),
+			favoritesIsWritten() ? savedMessageIndexRows(userId) : userRepository.listSavedMessages(userId, 1000),
 			userRepository.listPrivateChannels(userId),
 			favoriteMemeRepository.findByUserId(userId),
+			collectFavoriteItems(userId),
 			userRepository.listPushSubscriptions(userId),
 			userRepository.listWebAuthnCredentials(userId),
 			userRepository.listMfaBackupCodes(userId),
@@ -609,6 +627,7 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 			savedMessages,
 			privateChannels,
 			favoriteMemes,
+			favoriteItems,
 			pushSubscriptions,
 			webAuthnCredentials,
 			mfaBackupCodes,

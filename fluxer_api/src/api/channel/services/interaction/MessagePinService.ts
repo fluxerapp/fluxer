@@ -45,11 +45,13 @@ export class MessagePinService {
 		userId,
 		beforeTimestamp,
 		limit,
+		includeSaved,
 	}: {
 		authChannel: AuthenticatedChannel;
 		userId: UserID;
 		beforeTimestamp?: Date;
 		limit?: number;
+		includeSaved: boolean;
 	}): Promise<{
 		items: Array<ChannelPinResponse>;
 		has_more: boolean;
@@ -91,6 +93,7 @@ export class MessagePinService {
 			sourceGuildId: channel.guildId,
 			messageHistoryCutoff: hasReadHistory ? null : (authChannel.guild?.message_history_cutoff ?? null),
 			canReadMessageHistory: hasReadHistory,
+			includeSaved,
 		};
 		const responseDataService = createMessageResponseDataService();
 		const messageResponses = await responseDataService.buildMessages({

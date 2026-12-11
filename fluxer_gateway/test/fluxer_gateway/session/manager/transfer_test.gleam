@@ -70,6 +70,7 @@ fn sample_seed() -> Seed {
         channel_threads: False,
         guild_visits: False,
         stage_channels: False,
+        favorites: False,
       ),
       ignored_events: [],
       initial_guild_id: None,

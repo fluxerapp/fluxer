@@ -69,6 +69,7 @@ export const LIMIT_KEYS = [
 	'max_voice_message_duration',
 	'max_webhooks_per_channel',
 	'max_webhooks_per_guild',
+	'max_favorite_tags',
 	'sticker_max_size',
 ] as const;
 
@@ -131,6 +132,7 @@ export const LIMIT_KEY_SCOPES: Record<LimitKey, LimitScope> = {
 	max_voice_message_duration: 'both',
 	max_webhooks_per_channel: 'guild',
 	max_webhooks_per_guild: 'guild',
+	max_favorite_tags: 'user',
 	sticker_max_size: 'guild',
 };
 
@@ -535,6 +537,15 @@ export const LIMIT_KEY_METADATA: Record<LimitKey, LimitKeyMetadata> = {
 		key: 'max_favorite_memes',
 		label: 'Max Favorite Memes',
 		description: 'Maximum favorited memes',
+		category: 'social',
+		scope: 'user',
+		isToggle: false,
+		unit: 'count',
+	},
+	max_favorite_tags: {
+		key: 'max_favorite_tags',
+		label: 'Max Favorite Tags',
+		description: 'Maximum tags on one favorite',
 		category: 'social',
 		scope: 'user',
 		isToggle: false,

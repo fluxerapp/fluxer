@@ -8,6 +8,13 @@ import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
 import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import * as FavoriteGifUtils from '@app/features/expressions/utils/FavoriteGifUtils';
 import * as FavoriteMemeUtils from '@app/features/expressions/utils/FavoriteMemeUtils';
+import {
+	ADD_TO_FAVORITES_DESCRIPTOR as ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
+	REMOVE_FROM_FAVORITES_DESCRIPTOR as REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR,
+} from '@app/features/favorites/components/FavoritesMessages';
+import {useFavoriteToggle} from '@app/features/favorites/hooks/useFavoriteToggle';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
+import {mediaFavoriteTarget} from '@app/features/favorites/utils/FavoriteTargets';
 import {isMediaDownloadHidden} from '@app/features/forum/utils/MediaDownloadPolicy';
 import {
 	ADD_TO_FAVORITES_DESCRIPTOR,
@@ -578,6 +585,45 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 				saveAsSavedMedia: gifFavoriteState.startsWith('sm:'),
 			})
 		: hasSavedMediaFavorite;
+	const favoritesEnabled = FavoritesRollout.enabled;
+	const favoriteTarget = useMemo(
+		() =>
+			favoritesEnabled && type !== 'file'
+				? mediaFavoriteTarget(i18n, {
+						channelId: snapshotIndex === undefined ? message.channelId : undefined,
+						messageId: snapshotIndex === undefined ? message.id : undefined,
+						attachmentId,
+						embedIndex,
+						kind: type === 'gifv' ? 'gif' : type,
+						isGifv: type === 'gifv',
+						url: originalSrc,
+						proxyUrl: proxyURL,
+						width: naturalWidth,
+						height: naturalHeight,
+						defaultName,
+						altText: defaultAltText,
+						authorName: message.author?.displayName ?? null,
+					})
+				: null,
+		[
+			favoritesEnabled,
+			type,
+			message.channelId,
+			message.id,
+			snapshotIndex,
+			attachmentId,
+			embedIndex,
+			originalSrc,
+			proxyURL,
+			naturalWidth,
+			naturalHeight,
+			defaultName,
+			defaultAltText,
+			message.author,
+			i18n,
+		],
+	);
+	const {toggle: toggleFavoriteItem, isFavorited: favoriteIsFavorited} = useFavoriteToggle(favoriteTarget);
 	const currentUserId = Users.currentUserId;
 	const canManageMessages = Permission.can(Permissions.MANAGE_MESSAGES, {channelId: message.channelId});
 	const canEditAltText = useMemo(() => {
@@ -735,7 +781,27 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 	);
 	const groups = useMemo(() => {
 		const result: Array<MenuGroupType> = [];
-		if (isGifFavoriteMedia) {
+		if (favoritesEnabled) {
+			if (favoriteTarget) {
+				result.push({
+					items: [
+						{
+							id: mediaMenuItemIds.favorite,
+							icon: <FavoriteIcon size={20} data-flx="ui.action-menu.items.media-menu-data.groups.favorite-icon" />,
+							label: i18n._(
+								favoriteIsFavorited
+									? REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR
+									: ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
+							),
+							onClick: () => {
+								toggleFavoriteItem();
+								onClose();
+							},
+						},
+					],
+				});
+			}
+		} else if (isGifFavoriteMedia) {
 			result.push({
 				items: [
 					hasUrlOnlyGifFavorite
@@ -829,14 +895,21 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 			});
 		}
 		if (isMediaDownloadHidden(message.channelId, type)) return result;
+		const showCopy = !favoritesEnabled || type === 'image';
 		result.push({
 			items: [
-				{
-					id: mediaMenuItemIds.copy,
-					icon: <CopyMediaIcon size={20} data-flx="ui.action-menu.items.media-menu-data.groups.copy-media-icon" />,
-					label: copyLabel,
-					onClick: handleCopyMedia,
-				},
+				...(showCopy
+					? [
+							{
+								id: mediaMenuItemIds.copy,
+								icon: (
+									<CopyMediaIcon size={20} data-flx="ui.action-menu.items.media-menu-data.groups.copy-media-icon" />
+								),
+								label: copyLabel,
+								onClick: handleCopyMedia,
+							},
+						]
+					: []),
 				{
 					id: mediaMenuItemIds.download,
 					icon: (
@@ -867,6 +940,11 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 		});
 		return result;
 	}, [
+		favoritesEnabled,
+		favoriteTarget,
+		favoriteIsFavorited,
+		toggleFavoriteItem,
+		onClose,
 		isFavorited,
 		copyLabel,
 		downloadLabel,

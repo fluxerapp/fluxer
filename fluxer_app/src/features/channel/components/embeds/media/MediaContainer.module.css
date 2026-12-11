@@ -66,6 +66,24 @@
 	composes: icon from '@app/features/ui/action_toolbar/ActionToolbar.module.css';
 }
 
+@keyframes favoriteStarPop {
+	0% {
+		transform: scale(0.7);
+	}
+
+	60% {
+		transform: scale(1.15);
+	}
+
+	100% {
+		transform: scale(1);
+	}
+}
+
+.starPop {
+	animation: favoriteStarPop 0.24s ease-out;
+}
+
 .favoriteButtonActive {
 	color: var(--text-primary);
 	background: var(--media-hover-action-selected-background);

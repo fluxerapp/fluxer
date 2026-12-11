@@ -75,16 +75,17 @@ export function MessageInteractionController(app: HonoApp) {
 			tags: 'Channels',
 		}),
 		async (ctx) => {
-			const userId = ctx.get('user').id;
+			const user = ctx.get('user');
 			const channelId = createChannelID(ctx.req.valid('param').channel_id);
-			const {limit, before} = ctx.req.valid('query');
+			const {limit, before, with_saved} = ctx.req.valid('query');
 			return ctx.json(
 				await ctx.get('channelService').interactions.getChannelPins({
 					viewer: viewerFromCtx(ctx),
-					userId,
+					userId: user.id,
 					channelId,
 					limit,
 					beforeTimestamp: before,
+					includeSaved: with_saved && !user.isBot,
 				}),
 			);
 		},

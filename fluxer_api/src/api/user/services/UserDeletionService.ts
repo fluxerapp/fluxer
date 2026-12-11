@@ -15,6 +15,8 @@ import {IP_BAN_REFRESH_CHANNEL} from '@app/api/constants/IpBan';
 import {EMPTY_USER_ROW} from '@app/api/database/types/UserTypes';
 import {deleteExtensionUserRows} from '@app/api/extension/ExtensionUserData';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
+import {favoritesEverWritten} from '@app/api/favorites/FavoritesConfig';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {GuildMemberSearchIndexService} from '@app/api/guild/services/member/GuildMemberSearchIndexService';
@@ -34,6 +36,8 @@ import type {User} from '@app/api/models/User';
 import type {ApplicationRepository} from '@app/api/oauth/repositories/ApplicationRepository';
 import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
 import {deletePremiumSources} from '@app/api/premium/PremiumSources';
+import {deleteSavedMessageAccountData} from '@app/api/saved_messages/SavedMessageAccount';
+import {SavedMessageStore} from '@app/api/saved_messages/SavedMessageStore';
 import {isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
 import {EntranceSoundRepository} from '@app/api/user/entrance_sound/EntranceSoundRepository';
 import {entranceSoundStorageKey} from '@app/api/user/entrance_sound/EntranceSoundService';
@@ -470,6 +474,12 @@ export async function processUserDeletion(
 		}
 	}
 	await favoriteMemeRepository.deleteAllByUserId(userId);
+	if (favoritesEverWritten()) {
+		await getFavorites().service.deleteAccountData(userId);
+		await deleteSavedMessageAccountData(userId);
+	} else {
+		await SavedMessageStore.deleteAllIndex(userId);
+	}
 	const entranceSoundKeys = new Set(
 		(await entranceSoundRepository.listSounds(userId)).map((sound) =>
 			entranceSoundStorageKey(userId, sound.hash, sound.extension),
@@ -509,7 +519,6 @@ export async function processUserDeletion(
 		userRepository.deleteAllRelationships(userId),
 		userRepository.deleteAllNotes(userId),
 		userRepository.deleteAllReadStates(userId),
-		userRepository.deleteAllSavedMessages(userId),
 		revokeAllAuthSessions({users: userRepository, gateway: gatewayService}, userId),
 		userRepository.deleteAllMfaBackupCodes(userId),
 		userRepository.deleteAllWebAuthnCredentials(userId),

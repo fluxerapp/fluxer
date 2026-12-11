@@ -383,6 +383,9 @@ const MediaViewerModalComponent: FC = observer(() => {
 		proxyURL: isCurrentGifFavoriteMedia ? currentItem?.src : undefined,
 		naturalWidth: currentItem?.naturalWidth,
 		naturalHeight: currentItem?.naturalHeight,
+		favoriteKind: currentItem?.type === 'video' || currentItem?.type === 'audio' ? currentItem.type : 'image',
+		favoriteSrc: currentItem?.originalSrc,
+		favoriteProxySrc: currentItem?.src,
 	});
 	const handleFavoriteClick = useCallback(async () => {
 		await toggleCurrentFavorite();

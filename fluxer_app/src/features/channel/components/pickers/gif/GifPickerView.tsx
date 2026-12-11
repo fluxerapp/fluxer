@@ -18,6 +18,8 @@ import {
 	useExpressionPickerHeaderPortal,
 } from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
+import {FavoritesCollection} from '@app/features/favorites/components/FavoritesCollection';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {downloadTextFile} from '@app/features/platform/utils/DownloadFile';
 import {modal, push} from '@app/features/ui/commands/ModalCommands';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
@@ -83,10 +85,11 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 			jumpToStartEdge();
 		}
 	}, [store.loading, store.shouldRenderSearchResults, store.searchTerm, jumpToStartEdge]);
+	const favoritesEnabled = FavoritesRollout.enabled;
 	useEffect(() => {
-		if (!store.isShowingFavorites || FavoriteGif.totalCount === 0) return;
+		if (favoritesEnabled || !store.isShowingFavorites || FavoriteGif.totalCount === 0) return;
 		void FavoriteGifCommands.refreshFavoriteGifPreviews();
-	}, [store.isShowingFavorites, FavoriteGif.totalCount]);
+	}, [favoritesEnabled, store.isShowingFavorites, FavoriteGif.totalCount]);
 	const handleOpenImport = useCallback(() => {
 		push(
 			modal(() => (
@@ -104,8 +107,8 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 		<GifPickerHeader
 			store={store}
 			inputRef={searchInputRef}
-			onOpenImport={isSelectionMode ? undefined : handleOpenImport}
-			onExportFavorites={isSelectionMode ? undefined : handleExportFavorites}
+			onOpenImport={isSelectionMode || favoritesEnabled ? undefined : handleOpenImport}
+			onExportFavorites={isSelectionMode || favoritesEnabled ? undefined : handleExportFavorites}
 			canExportFavorites={FavoriteGif.totalCount > 0}
 			data-flx="channel.pickers.gif.gif-picker-view.gif-picker-header"
 		/>
@@ -179,6 +182,19 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 						data-flx="channel.pickers.gif.gif-picker-view.error-state"
 					/>
 				</div>
+			</div>
+		);
+	}
+	if (store.isShowingFavorites && favoritesEnabled) {
+		return (
+			<div className={styles.gifPickerContainer} data-flx="channel.pickers.gif.gif-picker-view.gif-picker-container">
+				{headerElement}
+				<FavoritesCollection
+					fixedKind="gif"
+					header="none"
+					onClose={onClose}
+					data-flx="channel.pickers.gif.gif-picker-view.favorites-collection"
+				/>
 			</div>
 		);
 	}

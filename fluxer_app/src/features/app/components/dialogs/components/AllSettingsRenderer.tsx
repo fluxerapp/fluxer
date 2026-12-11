@@ -2,6 +2,7 @@
 
 import '@app/features/app/components/dialogs/components/SettingsSearchHighlight.css';
 import styles from '@app/features/app/components/dialogs/components/AllSettingsRenderer.module.css';
+import {FavoritesSettingsInlineContent} from '@app/features/favorites/components/FavoritesSettings';
 import {
 	clearHighlights,
 	createRangesForSection,
@@ -74,6 +75,7 @@ const INLINE_TAB_COMPONENTS: Partial<Record<UserSettingsTabType, React.Component
 	themes: ThemesInlineContent,
 	accessibility: AccessibilityInlineContent,
 	chat_settings: ChatSettingsInlineContent,
+	favorites: FavoritesSettingsInlineContent,
 	voice_video: VoiceVideoInlineContent,
 	notifications: NotificationsInlineContent,
 	language: LanguageTab,

@@ -7,7 +7,7 @@ import {EmbedImage} from '@app/features/channel/components/embeds/media/EmbedIma
 import EmbedVideo from '@app/features/channel/components/embeds/media/EmbedVideo';
 import {getInlineVideoLayoutConstraints} from '@app/features/channel/components/embeds/media/VideoDimensionUtils';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import {getAttachmentMediaDimensions} from '@app/features/messaging/utils/MediaDimensionConfig';
+import {useAttachmentMediaDimensions} from '@app/features/messaging/utils/MediaDimensionConfig';
 import {resolveProxyRequestSize} from '@app/features/messaging/utils/MediaProxyRequestSize';
 import {
 	buildAnimatedImageProxyURL,
@@ -62,7 +62,7 @@ export const AttachmentSingleMedia: FC<AttachmentSingleMediaProps> = observer(
 			);
 		const naturalWidth = attachment.width!;
 		const naturalHeight = attachment.height!;
-		const attachmentDimensions = getAttachmentMediaDimensions();
+		const attachmentDimensions = useAttachmentMediaDimensions();
 		const videoLayoutConstraints = getInlineVideoLayoutConstraints(attachmentDimensions);
 		const standaloneMediaCalculator = createCalculator({
 			maxWidth: attachmentDimensions.maxWidth,

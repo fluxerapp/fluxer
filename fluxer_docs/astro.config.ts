@@ -260,6 +260,7 @@ export default defineConfig({
 								'http-api/thread-members',
 								'http-api/forums',
 								'http-api/read-states',
+								'http-api/favorites',
 								'http-api/memes',
 								'http-api/gifs',
 								'http-api/webhooks',

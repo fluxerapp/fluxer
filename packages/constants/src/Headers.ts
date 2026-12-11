@@ -25,4 +25,5 @@ export const Headers = {
 	X_CAPTCHA_ID: 'X-Captcha-Id',
 	X_CAPTCHA_TOKEN: 'X-Captcha-Token',
 	X_AUDIT_LOG_REASON: 'X-Audit-Log-Reason',
+	X_FILENAME: 'X-Filename',
 } as const;

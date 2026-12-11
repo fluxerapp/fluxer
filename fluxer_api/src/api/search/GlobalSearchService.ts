@@ -60,6 +60,7 @@ export class GlobalSearchService {
 		requestCache: RequestCache;
 		includeChannelId?: ChannelID | null;
 		requestedChannelIds?: Array<ChannelID>;
+		includeSaved: boolean;
 	}): Promise<MessageSearchResponse> {
 		const includeChannel = await this.findDmScopeContextChannel(params.userId, params.includeChannelId);
 		const dmChannelIds = await this.memberDmChannelIds(
@@ -79,7 +80,7 @@ export class GlobalSearchService {
 		if (needsIndexing) {
 			return {indexing: true};
 		}
-		return this.runSearch(finalChannelIds, params.userId, params.viewer, params.searchParams, params.requestCache);
+		return this.runSearch(finalChannelIds, params);
 	}
 
 	async searchAcrossGuildsAndDms(params: {
@@ -91,6 +92,7 @@ export class GlobalSearchService {
 		requestCache: RequestCache;
 		includeChannelId?: ChannelID | null;
 		requestedChannelIds?: Array<ChannelID>;
+		includeSaved: boolean;
 	}): Promise<MessageSearchResponse> {
 		const [guildAccess, includeChannel] = await Promise.all([
 			this.guildService.search.collectAccessibleGuildChannels(params.userId, params.viewer, params.requestedChannelIds),
@@ -143,7 +145,7 @@ export class GlobalSearchService {
 		if (needsIndexing) {
 			return {indexing: true};
 		}
-		return this.runSearch(finalChannelIds, params.userId, params.viewer, params.searchParams, params.requestCache);
+		return this.runSearch(finalChannelIds, params);
 	}
 
 	private filterRequestedChannelIds(available: Array<string>, requested?: Array<ChannelID>): Array<string> {
@@ -233,21 +235,25 @@ export class GlobalSearchService {
 
 	private async runSearch(
 		channelIds: Array<string>,
-		userId: UserID,
-		viewer: ThreadViewer,
-		searchParams: MessageSearchRequest,
-		requestCache: RequestCache,
+		params: {
+			userId: UserID;
+			viewer: ThreadViewer;
+			searchParams: MessageSearchRequest;
+			requestCache: RequestCache;
+			includeSaved: boolean;
+		},
 	): Promise<MessageSearchResponse> {
 		return runMessageSearch({
 			searchService: this.getMessageSearchService(),
 			messageRepository: this.channelRepository,
 			responseMapper: this.responseMapper,
-			filterParams: {...searchParams, channel_id: undefined},
-			searchParams,
+			filterParams: {...params.searchParams, channel_id: undefined},
+			searchParams: params.searchParams,
 			channelIds,
-			userId,
-			viewer,
-			requestCache,
+			userId: params.userId,
+			viewer: params.viewer,
+			requestCache: params.requestCache,
+			includeSaved: params.includeSaved,
 		});
 	}
 }

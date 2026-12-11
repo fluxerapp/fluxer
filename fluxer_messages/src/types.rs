@@ -93,6 +93,8 @@ pub enum MessageRequest {
         include_hidden: bool,
         #[serde(default)]
         threads_mask: bool,
+        #[serde(default)]
+        include_saved: bool,
         #[serde(default = "default_instance_name")]
         instance_name: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -137,6 +139,8 @@ pub enum MessageRequest {
         include_hidden: bool,
         #[serde(default)]
         threads_mask: bool,
+        #[serde(default)]
+        include_saved: bool,
         #[serde(default = "default_instance_name")]
         instance_name: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -162,6 +166,8 @@ pub enum MessageRequest {
         include_hidden: bool,
         #[serde(default)]
         threads_mask: bool,
+        #[serde(default)]
+        include_saved: bool,
         #[serde(default)]
         exclude_types: Vec<i32>,
         #[serde(default = "default_instance_name")]
@@ -512,6 +518,8 @@ pub struct ApiMessageResponse {
         deserialize_with = "deserialize_double_option"
     )]
     pub referenced_message: Option<Option<Box<ApiMessageResponse>>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -912,6 +920,7 @@ mod tests {
             nonce: None,
             call: None,
             referenced_message: referenced,
+            saved: None,
         }
     }
 

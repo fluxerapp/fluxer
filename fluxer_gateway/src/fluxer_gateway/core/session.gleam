@@ -29,6 +29,7 @@ pub type IdentifyFlags {
     channel_threads: Bool,
     guild_visits: Bool,
     stage_channels: Bool,
+    favorites: Bool,
   )
 }
 
@@ -184,6 +185,7 @@ pub fn no_flags() -> IdentifyFlags {
     channel_threads: False,
     guild_visits: False,
     stage_channels: False,
+    favorites: False,
   )
 }
 
@@ -192,4 +194,8 @@ fn flags_size(flags: IdentifyFlags) -> Int
 
 pub fn stage_capable(flags: IdentifyFlags, bot: Bool) -> Bool {
   bot || { flags_size(flags) > 4 && flags.stage_channels }
+}
+
+pub fn favorites_capable(flags: IdentifyFlags) -> Bool {
+  flags_size(flags) > 5 && flags.favorites
 }

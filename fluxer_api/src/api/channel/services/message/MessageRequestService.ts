@@ -40,14 +40,16 @@ export class MessageRequestService {
 			around?: MessageID;
 		};
 		requestCache: RequestCache;
+		includeSaved: boolean;
 	}): Promise<Array<MessageResponse>> {
 		const retrieval = this.channelService.messages.retrieval;
-		const {access, authChannel} = await retrieval.getResponseAccess({
+		const {access: readAccess, authChannel} = await retrieval.getResponseAccess({
 			viewer: params.viewer,
 			userId: params.userId,
 			channelId: params.channelId,
 			access: 'visitor_read',
 		});
+		const access = {...readAccess, includeSaved: params.includeSaved};
 		if (authChannel.channel.isThreadOnly()) throw new InvalidChannelTypeError();
 		const request = {
 			userId: params.userId,
@@ -96,6 +98,7 @@ export class MessageRequestService {
 			};
 		}>;
 		requestCache: RequestCache;
+		includeSaved: boolean;
 	}): Promise<BulkMessageFetchResponse> {
 		const channels = await mapWithConcurrency(params.requests, 4, async (request) => ({
 			channel_id: request.channelId.toString(),
@@ -105,6 +108,7 @@ export class MessageRequestService {
 				channelId: request.channelId,
 				query: request.query,
 				requestCache: params.requestCache,
+				includeSaved: params.includeSaved,
 			}),
 		}));
 		return {channels};
@@ -116,15 +120,17 @@ export class MessageRequestService {
 		channelId: ChannelID;
 		messageId: MessageID;
 		requestCache: RequestCache;
+		includeSaved?: boolean;
 	}): Promise<MessageResponse> {
 		const retrieval = this.channelService.messages.retrieval;
-		const {access, authChannel} = await retrieval.getResponseAccess({
+		const {access: readAccess, authChannel} = await retrieval.getResponseAccess({
 			viewer: params.viewer,
 			userId: params.userId,
 			channelId: params.channelId,
 			messageId: params.messageId,
 			access: 'visitor_read',
 		});
+		const access = {...readAccess, includeSaved: params.includeSaved};
 		const starter = await retrieval.threadResponses.getStarter({
 			viewer: params.viewer,
 			userId: params.userId,

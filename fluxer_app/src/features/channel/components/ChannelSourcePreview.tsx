@@ -49,11 +49,18 @@ interface ChannelAvatarFallbackLabels {
 	personalNotes: string;
 }
 
+export interface ChannelSourceGuild {
+	id: string;
+	name: string;
+	icon: string | null;
+}
+
 interface ChannelSourcePreviewProps {
 	channel: Channel;
 	onClick?: () => void;
 	mentionCount?: number;
 	avatarSize?: MediaProxyImageSize;
+	fallbackGuild?: ChannelSourceGuild | null;
 }
 
 function getChannelDisplayName(channel: Channel): string {
@@ -108,9 +115,10 @@ function renderChannelAvatar(
 	channel: Channel,
 	size: MediaProxyImageSize,
 	fallbackLabels: ChannelAvatarFallbackLabels,
+	fallbackGuild: ChannelSourceGuild | null,
 ): React.ReactNode {
 	if (channel.guildId) {
-		const guild = Guilds.getGuild(channel.guildId);
+		const guild = Guilds.getGuild(channel.guildId) ?? fallbackGuild;
 		if (!guild) {
 			return renderAvatarFallback({
 				label: fallbackLabels.channel,
@@ -130,6 +138,7 @@ function renderChannelAvatar(
 				name={guild.name}
 				icon={guild.icon}
 				sizePx={size}
+				className={styles.guildIcon}
 				containerProps={{
 					role: 'img',
 					'aria-label': guild.name,
@@ -212,9 +221,10 @@ export const ChannelSourcePreview = observer(function ChannelSourcePreview({
 	onClick,
 	mentionCount,
 	avatarSize,
+	fallbackGuild = null,
 }: ChannelSourcePreviewProps) {
 	const {i18n} = useLingui();
-	const guild = channel.guildId ? (Guilds.getGuild(channel.guildId) ?? null) : null;
+	const guild = channel.guildId ? (Guilds.getGuild(channel.guildId) ?? fallbackGuild) : null;
 	const category = channel.parentId ? (Channels.getChannel(channel.parentId) ?? null) : null;
 	const isGroupDm = channel.isGroupDM();
 	const isUserDm = channel.isDM();
@@ -293,7 +303,7 @@ export const ChannelSourcePreview = observer(function ChannelSourcePreview({
 	};
 	return (
 		<div className={styles.container} data-flx="channel.channel-source-preview.container">
-			{renderChannelAvatar(channel, resolvedAvatarSize, avatarFallbackLabels)}
+			{renderChannelAvatar(channel, resolvedAvatarSize, avatarFallbackLabels, fallbackGuild)}
 			<div className={styles.textContainer} data-flx="channel.channel-source-preview.text-container">
 				<div className={styles.nameRow} data-flx="channel.channel-source-preview.name-row">
 					{channel.guildId ? (

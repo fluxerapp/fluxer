@@ -5,6 +5,7 @@ import {ResettableStates} from '@app/features/app/state/ResettableStates';
 import type {Channel, ChannelWire} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {getDefaultLayout, getDefaultSortOrder, getDefaultTagSetting} from '@app/features/forum/utils/ForumChannelUtils';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import Permission from '@app/features/permissions/state/Permission';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {HttpError} from '@app/features/platform/types/EndpointError';
@@ -155,6 +156,7 @@ function buildSearchPath(
 	search.set('sort_order', 'desc');
 	search.set('limit', String(THREAD_SEARCH_MAX_LIMIT));
 	search.set('offset', String(params.offset));
+	if (SavedMessageState.readQuery.with_saved) search.set('with_saved', 'true');
 	return `${Endpoints.CHANNEL_THREADS_SEARCH(forumId)}?${search.toString()}`;
 }
 
@@ -437,6 +439,7 @@ class ForumPosts {
 			offset: append ? current.ids.length : 0,
 		});
 		try {
+			const asOf = SavedMessageState.beginRead();
 			const response = await http.get<ThreadSearchResponseBody | SearchNotReadyBody>(path);
 			if (this.generations.get(key) !== generation) return;
 			if (response.status === 202) {
@@ -446,7 +449,10 @@ class ForumPosts {
 			const body = response.body as ThreadSearchResponseBody;
 			runInAction(() => {
 				this.retryAttempts.delete(key);
-				const ids = this.ingestSearch(forum, body);
+				const ids = this.ingestSearch(forum, {
+					...body,
+					first_messages: SavedMessageState.takeMessages(asOf, body.first_messages ?? []),
+				});
 				const merged = append ? [...current.ids, ...ids.filter((id) => !current.ids.includes(id))] : ids;
 				this.lists.set(key, {
 					ids: merged,
@@ -586,13 +592,16 @@ class ForumPosts {
 
 	private async fetchPostData(forum: Channel, threadIds: Array<string>): Promise<void> {
 		try {
+			const asOf = SavedMessageState.beginRead();
 			const response = await http.post<PostDataResponseBody>(Endpoints.CHANNEL_POST_DATA(forum.id), {
 				body: {thread_ids: threadIds},
+				query: SavedMessageState.readQuery,
 			});
 			runInAction(() => {
 				for (const threadId of threadIds) {
 					if (!this.requestedPostData.has(threadId)) continue;
-					this.firstMessages.set(threadId, response.body?.threads?.[threadId]?.first_message ?? null);
+					const firstMessage = response.body?.threads?.[threadId]?.first_message ?? null;
+					this.firstMessages.set(threadId, firstMessage && SavedMessageState.takeMessage(asOf, firstMessage));
 				}
 			});
 		} catch (error) {

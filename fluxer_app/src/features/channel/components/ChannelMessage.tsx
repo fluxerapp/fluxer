@@ -171,6 +171,8 @@ interface MessageProps {
 	compact?: boolean;
 	idPrefix?: string;
 	suppressMessageActions?: boolean;
+	hideReactions?: boolean;
+	pollSlot?: React.ReactNode;
 	onHeadingActivate?: () => void;
 }
 
@@ -189,6 +191,8 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 		compact,
 		idPrefix = 'message',
 		suppressMessageActions,
+		hideReactions,
+		pollSlot,
 		onHeadingActivate,
 	} = props;
 	const {i18n} = useLingui();
@@ -502,6 +506,8 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 			previewOverrides,
 			onPopoutToggle: handlePopoutToggle,
 			suppressMessageActions,
+			hideReactions,
+			pollSlot,
 			onHeadingActivate,
 		}),
 		[
@@ -515,6 +521,8 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 			previewOverrides,
 			handlePopoutToggle,
 			suppressMessageActions,
+			hideReactions,
+			pollSlot,
 			onHeadingActivate,
 		],
 	);

@@ -126,6 +126,8 @@ export const CDC_TABLES: ReadonlySet<string> = new Set([
 	'recent_mentions',
 	'relationships',
 	'saved_messages',
+	'saved_message_items',
+	'favorite_items',
 	'thread_members',
 	'thread_parent_config',
 	'thread_state',

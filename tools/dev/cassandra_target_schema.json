@@ -6258,6 +6258,277 @@
 			"options": "default_time_to_live = 0"
 		},
 		{
+			"name": "favorites_buckets",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				}
+			],
+			"primary_key": "((user_id), bucket)",
+			"options": "CLUSTERING ORDER BY (bucket DESC)"
+		},
+		{
+			"name": "favorites_files",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "attachment_id",
+					"type": "bigint"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
+				},
+				{
+					"name": "filename",
+					"type": "text"
+				}
+			],
+			"primary_key": "((user_id, attachment_id))",
+			"options": ""
+		},
+		{
+			"name": "favorite_items",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
+				},
+				{
+					"name": "kind",
+					"type": "text"
+				},
+				{
+					"name": "surfaces",
+					"type": "int"
+				},
+				{
+					"name": "status",
+					"type": "text"
+				},
+				{
+					"name": "source_type",
+					"type": "text"
+				},
+				{
+					"name": "source_url",
+					"type": "text"
+				},
+				{
+					"name": "source_channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "source_message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "source_attachment_id",
+					"type": "bigint"
+				},
+				{
+					"name": "source_embed_index",
+					"type": "int"
+				},
+				{
+					"name": "source_embed_media",
+					"type": "text"
+				},
+				{
+					"name": "provider",
+					"type": "text"
+				},
+				{
+					"name": "provider_slug",
+					"type": "text"
+				},
+				{
+					"name": "name",
+					"type": "text"
+				},
+				{
+					"name": "alt_text",
+					"type": "text"
+				},
+				{
+					"name": "tags",
+					"type": "list<text>"
+				},
+				{
+					"name": "search_terms",
+					"type": "list<text>"
+				},
+				{
+					"name": "filename",
+					"type": "text"
+				},
+				{
+					"name": "content_type",
+					"type": "text"
+				},
+				{
+					"name": "content_hash",
+					"type": "text"
+				},
+				{
+					"name": "size",
+					"type": "bigint"
+				},
+				{
+					"name": "width",
+					"type": "int"
+				},
+				{
+					"name": "height",
+					"type": "int"
+				},
+				{
+					"name": "duration",
+					"type": "int"
+				},
+				{
+					"name": "is_gifv",
+					"type": "boolean"
+				},
+				{
+					"name": "nsfw",
+					"type": "boolean"
+				},
+				{
+					"name": "placeholder",
+					"type": "text"
+				},
+				{
+					"name": "proxy_url",
+					"type": "text"
+				},
+				{
+					"name": "media_formats",
+					"type": "text"
+				},
+				{
+					"name": "dedupe_keys",
+					"type": "set<text>"
+				},
+				{
+					"name": "stored_attachment_id",
+					"type": "bigint"
+				},
+				{
+					"name": "stored_filename",
+					"type": "text"
+				},
+				{
+					"name": "stored_size",
+					"type": "bigint"
+				},
+				{
+					"name": "favorited_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "last_used_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "use_count",
+					"type": "int"
+				},
+				{
+					"name": "updated_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((user_id, bucket), item_id)",
+			"options": "CLUSTERING ORDER BY (item_id DESC)"
+		},
+		{
+			"name": "favorites_keys",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "dedupe_key",
+					"type": "text"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((user_id, dedupe_key))",
+			"options": ""
+		},
+		{
+			"name": "favorites_state",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "state_epoch",
+					"type": "bigint"
+				},
+				{
+					"name": "lease_owner",
+					"type": "text"
+				},
+				{
+					"name": "lease_until",
+					"type": "timestamp"
+				},
+				{
+					"name": "backfill_version",
+					"type": "int"
+				},
+				{
+					"name": "backfilled_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "item_count",
+					"type": "bigint"
+				},
+				{
+					"name": "mode",
+					"type": "text"
+				},
+				{
+					"name": "collection_version",
+					"type": "bigint"
+				},
+				{
+					"name": "search_dirty",
+					"type": "boolean"
+				},
+				{
+					"name": "gif_mirror_hash",
+					"type": "text"
+				}
+			],
+			"primary_key": "((user_id))",
+			"options": ""
+		},
+		{
 			"name": "user_recovery_kits",
 			"columns": [
 				{
@@ -7229,10 +7500,107 @@
 				{
 					"name": "saved_at",
 					"type": "timestamp"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
 				}
 			],
 			"primary_key": "((user_id), message_id)",
 			"options": "CLUSTERING ORDER BY (message_id DESC)"
+		},
+		{
+			"name": "saved_message_items",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
+				},
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				},
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "name",
+					"type": "text"
+				},
+				{
+					"name": "tags",
+					"type": "set<text>"
+				},
+				{
+					"name": "saved_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "updated_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "has_snapshot",
+					"type": "boolean"
+				},
+				{
+					"name": "search_dirty",
+					"type": "boolean"
+				}
+			],
+			"primary_key": "((user_id, bucket), item_id)",
+			"options": "CLUSTERING ORDER BY (item_id DESC)"
+		},
+		{
+			"name": "saved_message_item_buckets",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				}
+			],
+			"primary_key": "((user_id), bucket)",
+			"options": "CLUSTERING ORDER BY (bucket DESC)"
+		},
+		{
+			"name": "saved_message_snapshots",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
+				},
+				{
+					"name": "snapshot",
+					"type": "text"
+				},
+				{
+					"name": "snapshot_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((user_id, item_id))",
+			"options": ""
 		},
 		{
 			"name": "thread_members",

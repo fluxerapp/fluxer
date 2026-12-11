@@ -29,38 +29,42 @@ const AutocompleteMemeVideo = ({src}: {src: string}) => {
 		/>
 	);
 };
-export const AutocompleteMemePreview = observer(({meme}: {meme: FavoriteMeme}) => {
-	const contentType = meme.contentType.toLowerCase();
-	const isAudioMeme = contentType.startsWith('audio/');
-	const isVideoMeme = contentType.startsWith('video/');
-	const isAnimatedImageMeme = !isVideoMeme && !isAudioMeme && contentType.includes('gif');
-	const motionAllowed = useShouldAnimate({kind: 'gif', isAnimated: isVideoMeme || isAnimatedImageMeme});
-	const memeUrl = AttachmentUrlRefresher.freshWhenReady(meme.url, {refreshUnsigned: true}) ?? '';
-	const needsStillFrame = (isVideoMeme || isAnimatedImageMeme) && !motionAllowed;
-	const imageSrc = needsStillFrame && memeUrl ? buildStaticGifPreviewURL(memeUrl) : memeUrl;
-	const imageDisplaySrc = useApiAttachmentSrc(imageSrc, !isAudioMeme && !(isVideoMeme && motionAllowed));
-	if (isAudioMeme) {
+export const AutocompleteMemePreview = observer(
+	({meme}: {meme: Pick<FavoriteMeme, 'contentType' | 'url' | 'name'>}) => {
+		const contentType = meme.contentType.toLowerCase();
+		const isAudioMeme = contentType.startsWith('audio/');
+		const isVideoMeme = contentType.startsWith('video/');
+		const isAnimatedImageMeme = !isVideoMeme && !isAudioMeme && contentType.includes('gif');
+		const motionAllowed = useShouldAnimate({kind: 'gif', isAnimated: isVideoMeme || isAnimatedImageMeme});
+		const memeUrl = AttachmentUrlRefresher.freshWhenReady(meme.url, {refreshUnsigned: true}) ?? '';
+		const needsStillFrame = (isVideoMeme || isAnimatedImageMeme) && !motionAllowed;
+		const imageSrc = needsStillFrame && memeUrl ? buildStaticGifPreviewURL(memeUrl) : memeUrl;
+		const imageDisplaySrc = useApiAttachmentSrc(imageSrc, !isAudioMeme && !(isVideoMeme && motionAllowed));
+		if (isAudioMeme) {
+			return (
+				<div className={styles.audioIconWrapper} data-flx="channel.autocomplete-meme-preview.audio-icon-wrapper">
+					<MusicNoteIcon
+						className={styles.audioIcon}
+						weight="fill"
+						data-flx="channel.autocomplete-meme-preview.audio-icon"
+					/>
+				</div>
+			);
+		}
+		if (isVideoMeme && motionAllowed) {
+			return (
+				<AutocompleteMemeVideo src={memeUrl} data-flx="channel.autocomplete-meme-preview.autocomplete-meme-video" />
+			);
+		}
 		return (
-			<div className={styles.audioIconWrapper} data-flx="channel.autocomplete-meme-preview.audio-icon-wrapper">
-				<MusicNoteIcon
-					className={styles.audioIcon}
-					weight="fill"
-					data-flx="channel.autocomplete-meme-preview.audio-icon"
-				/>
-			</div>
+			<img
+				draggable={false}
+				className={styles.memeIcon}
+				src={imageDisplaySrc || undefined}
+				alt={meme.name}
+				aria-hidden={true}
+				data-flx="channel.autocomplete-meme-preview.meme-icon"
+			/>
 		);
-	}
-	if (isVideoMeme && motionAllowed) {
-		return <AutocompleteMemeVideo src={memeUrl} data-flx="channel.autocomplete-meme-preview.autocomplete-meme-video" />;
-	}
-	return (
-		<img
-			draggable={false}
-			className={styles.memeIcon}
-			src={imageDisplaySrc || undefined}
-			alt={meme.name}
-			aria-hidden={true}
-			data-flx="channel.autocomplete-meme-preview.meme-icon"
-		/>
-	);
-});
+	},
+);

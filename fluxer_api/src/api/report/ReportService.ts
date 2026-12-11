@@ -63,6 +63,8 @@ import {
 	ReportType,
 } from '@app/api/report/ReportModels';
 import type {ReportRepository} from '@app/api/report/ReportRepository';
+import {snapshotContextRow} from '@app/api/saved_messages/SavedMessageEvidence';
+import type {SavedMessageSnapshot} from '@app/api/saved_messages/SavedMessageSnapshot';
 import type {IReportSearchService} from '@app/api/search/IReportSearchService';
 import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
@@ -394,6 +396,89 @@ export class ReportService {
 			if (reservation) {
 				await this.reportRepository.releaseMessageReportByReporter(reservation).catch((cleanupError) => {
 					Logger.error({error: cleanupError, reportId}, 'Failed to clean up message report duplicate reservation');
+				});
+			}
+			throw error;
+		}
+	}
+
+	async reportSavedMessage(
+		reporter: ReporterMetadata,
+		snapshot: SavedMessageSnapshot,
+		source: {guildId: GuildID | null; channelId: ChannelID; messageId: MessageID},
+		category: string,
+		flow: ReportFlowRecord | null,
+	): Promise<IARSubmission> {
+		await this.checkReportBan(reporter.id);
+		await this.ensureReporterAllowance(reporter, false);
+		const context = snapshotContextRow(snapshot);
+		const authorId = createUserID(BigInt(snapshot.message.author.id));
+		if (reporter.id && authorId === reporter.id) {
+			throw new CannotReportOwnMessageError();
+		}
+		const [reportedUser, guild, channel] = await Promise.all([
+			this.userRepository.findUnique(authorId),
+			source.guildId ? this.guildRepository.findUnique(source.guildId) : null,
+			this.channelRepository.channelData.findUnique(source.channelId),
+		]);
+		const contentWarningSnapshot = await this.buildContentWarningSnapshot(guild, channel);
+		const reportId = createReportID(await this.snowflakeService.generate());
+		const reportData: IARSubmissionRow = {
+			report_id: reportId,
+			reporter_id: reporter.id,
+			reporter_email: null,
+			reporter_full_legal_name: reporter.fullLegalName,
+			reporter_country_of_residence: reporter.countryOfResidence,
+			reported_at: new Date(),
+			status: ReportStatus.PENDING,
+			report_type: ReportType.MESSAGE,
+			category,
+			additional_info: null,
+			reported_user_id: reportedUser ? authorId : null,
+			reported_user_avatar_hash: reportedUser?.avatarHash || null,
+			reported_guild_id: source.guildId,
+			reported_guild_name: snapshot.origin.guild?.name ?? null,
+			reported_guild_icon_hash: null,
+			reported_message_id: source.messageId,
+			reported_channel_id: source.channelId,
+			reported_channel_name: snapshot.origin.channel.name,
+			message_context: [context],
+			guild_context_id: source.guildId,
+			resolved_at: null,
+			resolved_by_admin_id: null,
+			public_comment: null,
+			audit_log_reason: null,
+			reported_guild_invite_code: null,
+			...contentWarningSnapshot,
+			...buildReportFlowColumns(flow),
+			...buildReportedWebhookColumns(null),
+		};
+		const reservation: MessageReportSubmissionByReporterRow | null = reporter.id
+			? {
+					reporter_id: reporter.id,
+					channel_id: source.channelId,
+					message_id: source.messageId,
+					report_id: reportId,
+					reported_at: reportData.reported_at,
+				}
+			: null;
+		if (reservation && !(await this.reportRepository.reserveMessageReportByReporter(reservation))) {
+			throw new ConflictError({code: APIErrorCodes.CONFLICT});
+		}
+		try {
+			await this.ensureReporterAllowance(reporter, true);
+			const report = await this.reportRepository.createReport(reportData);
+			emitProductEvent(
+				'report.created',
+				{report_id: reportData.report_id.toString()},
+				{naturalId: reportData.report_id.toString()},
+			);
+			this.writeReportToSearch('Failed to index saved message report in search', report, 'indexReport');
+			return report;
+		} catch (error) {
+			if (reservation) {
+				await this.reportRepository.releaseMessageReportByReporter(reservation).catch((cleanupError) => {
+					Logger.error({error: cleanupError, reportId}, 'Failed to clean up saved message report reservation');
 				});
 			}
 			throw error;
