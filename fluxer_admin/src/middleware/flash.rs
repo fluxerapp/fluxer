@@ -2,6 +2,7 @@
 
 use crate::api::types::{FlashLevel, FlashMessage};
 use crate::config::AdminConfig;
+use crate::session::cookie_name;
 use axum::{
     extract::Request,
     http::{HeaderValue, header},
@@ -81,18 +82,27 @@ pub fn serialize_flash(flash: &FlashData) -> String {
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(json.as_bytes())
 }
 
-pub fn parse_flash(cookie: &str) -> Option<FlashData> {
+fn parse_flash(cookie: &str) -> Option<FlashData> {
     let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
         .decode(cookie.trim())
         .ok()?;
     serde_json::from_slice(&bytes).ok()
 }
 
-pub fn extract_flash(request: &Request) -> Option<FlashData> {
+pub fn flash_from_set_cookie_pair(pair: &str) -> Option<FlashData> {
+    [true, false].into_iter().find_map(|secure| {
+        pair.strip_prefix(&format!("{}=", cookie_name(FLASH_COOKIE_NAME, secure)))
+            .filter(|encoded| !encoded.is_empty())
+            .and_then(parse_flash)
+    })
+}
+
+pub fn extract_flash(request: &Request, secure: bool) -> Option<FlashData> {
     let cookie_header = request.headers().get(header::COOKIE)?.to_str().ok()?;
+    let prefix = format!("{}=", cookie_name(FLASH_COOKIE_NAME, secure));
     for pair in cookie_header.split(';') {
         let pair = pair.trim();
-        if let Some(value) = pair.strip_prefix("flash=") {
+        if let Some(value) = pair.strip_prefix(&prefix) {
             let trimmed = value.trim();
             if !trimmed.is_empty() {
                 return parse_flash(trimmed);
@@ -102,12 +112,16 @@ pub fn extract_flash(request: &Request) -> Option<FlashData> {
     None
 }
 
-fn delete_flash_cookie() -> String {
-    format!("{FLASH_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")
+fn delete_flash_cookie(secure: bool) -> String {
+    let secure_flag = if secure { "; Secure" } else { "" };
+    format!(
+        "{}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0{secure_flag}",
+        cookie_name(FLASH_COOKIE_NAME, secure)
+    )
 }
 
-pub fn clear_flash_cookie(response: &mut Response) {
-    if let Ok(v) = HeaderValue::from_str(&delete_flash_cookie()) {
+pub fn clear_flash_cookie(response: &mut Response, secure: bool) {
+    if let Ok(v) = HeaderValue::from_str(&delete_flash_cookie(secure)) {
         response.headers_mut().append(header::SET_COOKIE, v);
     }
 }
@@ -126,7 +140,8 @@ pub fn set_flash_cookie(response: &mut Response, flash: &FlashData, secure: bool
     let encoded = serialize_flash(flash);
     let secure_flag = if secure { "; Secure" } else { "" };
     let cookie_value = format!(
-        "{FLASH_COOKIE_NAME}={encoded}; Path=/; HttpOnly; SameSite=Lax; Max-Age=60{secure_flag}"
+        "{}={encoded}; Path=/; HttpOnly; SameSite=Lax; Max-Age=60{secure_flag}",
+        cookie_name(FLASH_COOKIE_NAME, secure)
     );
     if let Ok(v) = HeaderValue::from_str(&cookie_value) {
         response.headers_mut().append(header::SET_COOKIE, v);
