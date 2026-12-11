@@ -5,7 +5,7 @@ export const DISPATCH_IDLE_TIMEOUT_MS = 1000;
 export const DISPATCH_IDLE_RETRY_TIMEOUT_MS = 200;
 const DISPATCH_IDLE_MIN_BUDGET_MS = 1000 / 60 / 8;
 
-const IMMEDIATE_DISPATCH_TYPES = new Set(['READY', 'RESUMED']);
+const IMMEDIATE_DISPATCH_TYPES = new Set(['READY', 'RESUMED', 'STAGE_INSTANCE_DELETE']);
 
 const CRITICAL_DISPATCH_TYPES = new Set([
 	'READY',
@@ -13,6 +13,10 @@ const CRITICAL_DISPATCH_TYPES = new Set([
 	'VOICE_STATE_UPDATE',
 	'VOICE_SERVER_UPDATE',
 	'VOICE_SIGNAL',
+	'VOICE_JOIN_QUEUED',
+	'STAGE_INSTANCE_CREATE',
+	'STAGE_INSTANCE_UPDATE',
+	'STAGE_INSTANCE_DELETE',
 	'CALL_CREATE',
 	'CALL_UPDATE',
 	'CALL_DELETE',
@@ -23,7 +27,7 @@ const CRITICAL_DISPATCH_TYPES = new Set([
 	'STREAM_SERVER_UPDATE',
 ]);
 
-export type GatewayDispatchFlushMode = 'immediate' | 'deferred';
+type GatewayDispatchFlushMode = 'immediate' | 'deferred';
 
 export function selectGatewayDispatchFlushMode(dispatchType: string | null): GatewayDispatchFlushMode {
 	if (dispatchType == null) return 'immediate';

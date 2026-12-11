@@ -17,6 +17,8 @@ const isDisabledElement = (element: HTMLElement): boolean => {
 };
 const getFocusableElements = (container: HTMLElement, selector: string): Array<HTMLElement> =>
 	Array.from(container.querySelectorAll<HTMLElement>(selector)).filter((element) => !isDisabledElement(element));
+const isSelectedElement = (element: HTMLElement): boolean =>
+	element.getAttribute('aria-current') === 'page' || element.getAttribute('aria-selected') === 'true';
 const ROVING_MANAGED_ATTR = 'data-roving-focus-managed';
 const hasFocusableNode = (nodes: NodeList, selector: string): boolean => {
 	for (let index = 0; index < nodes.length; index++) {
@@ -184,6 +186,7 @@ export const useRovingFocusList = <T extends HTMLElement>(options: UseRovingFocu
 				const target = activeElement.closest(selector) as HTMLElement | null;
 				if (target) activeIndex = focusable.indexOf(target);
 			}
+			if (activeIndex === -1) activeIndex = focusable.findIndex(isSelectedElement);
 			if (activeIndex === -1) {
 				const last = lastFocusedIndexRef.current;
 				if (last >= 0 && last < focusable.length) activeIndex = last;
@@ -216,7 +219,10 @@ export const useRovingFocusList = <T extends HTMLElement>(options: UseRovingFocu
 						return;
 					}
 				}
-				if (m.type === 'attributes' && (m.attributeName === 'disabled' || m.attributeName === 'aria-disabled')) {
+				if (
+					m.type === 'attributes' &&
+					(m.attributeName === 'disabled' || m.attributeName === 'aria-disabled' || m.attributeName === 'aria-current')
+				) {
 					invalidateFocusableCache();
 					schedule();
 					return;
@@ -227,7 +233,7 @@ export const useRovingFocusList = <T extends HTMLElement>(options: UseRovingFocu
 			childList: true,
 			subtree: true,
 			attributes: true,
-			attributeFilter: ['tabindex', 'disabled', 'aria-disabled'],
+			attributeFilter: ['tabindex', 'disabled', 'aria-disabled', 'aria-current'],
 		});
 		return () => {
 			observer.disconnect();

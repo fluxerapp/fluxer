@@ -374,7 +374,6 @@ export type ThemeVariableName =
 	| "--plutonium-hover"
 	| "--plutonium-icon"
 	| "--plutonium-text"
-	| "--poll-answer-bar-accent"
 	| "--radius-2xl"
 	| "--radius-full"
 	| "--radius-lg"
@@ -849,7 +848,6 @@ export const THEME_VARIABLES: ReadonlyArray<ThemeVariableDefinition> = [
 	{name: "--plutonium-hover", kind: "color", groupId: "brand", groupLabel: "Brand & accents", source: "color-system"},
 	{name: "--plutonium-icon", kind: "color", groupId: "brand", groupLabel: "Brand & accents", source: "color-system"},
 	{name: "--plutonium-text", kind: "color", groupId: "brand", groupLabel: "Brand & accents", source: "color-system"},
-	{name: "--poll-answer-bar-accent", kind: "color", groupId: "other", groupLabel: "Other", source: "color-system"},
 	{name: "--radius-2xl", kind: "dimension", groupId: "borders", groupLabel: "Borders & focus", source: "globals"},
 	{name: "--radius-full", kind: "dimension", groupId: "borders", groupLabel: "Borders & focus", source: "globals"},
 	{name: "--radius-lg", kind: "dimension", groupId: "borders", groupLabel: "Borders & focus", source: "globals"},
@@ -1325,7 +1323,6 @@ export const THEME_VARIABLE_NAMES: ReadonlyArray<string> = [
 	"--plutonium-hover",
 	"--plutonium-icon",
 	"--plutonium-text",
-	"--poll-answer-bar-accent",
 	"--radius-2xl",
 	"--radius-full",
 	"--radius-lg",
@@ -1801,7 +1798,6 @@ export const THEME_DARK_DEFAULT_VARIABLE_VALUES: Readonly<Record<string, string>
 	"--plutonium-hover": "hsl(242, calc(60% * var(--saturation-factor)), 49%)",
 	"--plutonium-icon": "hsl(38, calc(92% * var(--saturation-factor)), 50%)",
 	"--plutonium-text": "hsl(0, 0%, 98%)",
-	"--poll-answer-bar-accent": "hsl(242, calc(70% * var(--saturation-factor)), 60%)",
 	"--radius-2xl": "1rem",
 	"--radius-full": "624.9375rem",
 	"--radius-lg": "0.5rem",
@@ -2092,7 +2088,7 @@ export const THEME_LIGHT_DEFAULT_VARIABLE_VALUES: Readonly<Record<string, string
 	"--emoji-size-jumbo-emoji": "3rem",
 	"--floating-surface-ring-color": "color-mix(in srgb, hsla(220, calc(10% * var(--saturation-factor)), 40%, 0.22) 20%, transparent)",
 	"--floating-surface-ring-color-strong": "color-mix(in srgb, hsla(220, calc(10% * var(--saturation-factor)), 40%, 0.22) 45%, transparent)",
-	"--focus-primary": "#00b0f4",
+	"--focus-primary": "#0077c2",
 	"--folder-radius": "calc(3rem * 0.3)",
 	"--font-fallback-mono": "'Noto Sans Mono', 'Fluxer Sans SC', 'Fluxer Sans TC', 'Fluxer Sans JP', 'Fluxer Sans KR', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', 'Fluxer Fallback', 'Fluxer Symbols', 'Fluxer Math', 'Noto Sans', 'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', 'Noto Sans Sinhala', 'Noto Sans Khmer', 'Noto Sans Lao', 'Noto Sans Myanmar', 'Noto Sans Tibetan', 'Noto Sans Armenian', 'Noto Sans Georgian', 'Noto Sans Ethiopic', 'Noto Sans Cherokee', 'Noto Sans Canadian Aboriginal', 'Noto Sans Mongolian', 'Noto Sans Vai', 'Noto Sans NKo', 'Noto Sans Adlam', 'Noto Sans Yi', 'Noto Sans Osage', 'Noto Sans Thaana', 'Noto Sans CJK SC', 'Noto Sans CJK TC', 'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Segoe UI Symbol', 'Segoe UI Historic', 'Apple Symbols', 'Noto Sans Symbols', 'Noto Sans Symbols 2', 'Noto Sans Math', 'Cambria Math'",
 	"--font-fallback-sans": "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', 'Fluxer Fallback', 'Fluxer Symbols', 'Fluxer Math', 'Noto Sans', 'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', 'Noto Sans Sinhala', 'Noto Sans Khmer', 'Noto Sans Lao', 'Noto Sans Myanmar', 'Noto Sans Tibetan', 'Noto Sans Armenian', 'Noto Sans Georgian', 'Noto Sans Ethiopic', 'Noto Sans Cherokee', 'Noto Sans Canadian Aboriginal', 'Noto Sans Mongolian', 'Noto Sans Vai', 'Noto Sans NKo', 'Noto Sans Adlam', 'Noto Sans Yi', 'Noto Sans Osage', 'Noto Sans Thaana', 'Noto Sans CJK SC', 'Noto Sans CJK TC', 'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Segoe UI Symbol', 'Segoe UI Historic', 'Apple Symbols', 'Noto Sans Symbols', 'Noto Sans Symbols 2', 'Noto Sans Math', 'Cambria Math'",
@@ -2277,7 +2273,6 @@ export const THEME_LIGHT_DEFAULT_VARIABLE_VALUES: Readonly<Record<string, string
 	"--plutonium-hover": "hsl(242, calc(60% * var(--saturation-factor)), 49%)",
 	"--plutonium-icon": "hsl(38, calc(92% * var(--saturation-factor)), 45%)",
 	"--plutonium-text": "hsl(0, 0%, 98%)",
-	"--poll-answer-bar-accent": "hsl(242, calc(70% * var(--saturation-factor)), 70%)",
 	"--radius-2xl": "1rem",
 	"--radius-full": "624.9375rem",
 	"--radius-lg": "0.5rem",

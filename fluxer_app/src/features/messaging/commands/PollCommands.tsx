@@ -1,208 +1,253 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {FeatureTemporarilyDisabledModal} from '@app/features/app/components/alerts/FeatureTemporarilyDisabledModal';
-import {MaxPollVoteCountReachedModal} from '@app/features/app/components/alerts/MaxPollVoteCountReachedModal';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {Endpoints} from '@app/features/app/constants/Endpoints';
-import {promptForAccountTier} from '@app/features/auth/utils/AccountTierPrompt';
-import {ERROR_DESCRIPTOR} from '@app/features/channel/components/channel_search_results/ChannelSearchResultsShared';
-import {END_POLL_NOW_DESCRIPTOR, OKAY_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
-import type {Message as MessageModel} from '@app/features/messaging/models/MessagingMessage';
-import PollVotes from '@app/features/messaging/state/PollVotes';
+import Authentication from '@app/features/auth/state/Authentication';
+import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
+import Messages from '@app/features/messaging/state/MessagingMessages';
+import {
+	type CountedSetUsersRequest,
+	fetchCountedSetUsers,
+	loadMoreCountedSetUsers,
+} from '@app/features/messaging/utils/CountedSetUsersFetch';
+import {handleInteractionAccessError} from '@app/features/messaging/utils/InteractionErrorHandling';
+import {retryWithExponentialBackoff, sessionQuery} from '@app/features/messaging/utils/InteractionRequestUtils';
 import {http} from '@app/features/platform/transport/RestTransport';
+import {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
+import {blockIfAccountLimited} from '@app/features/user/utils/AccountLimitUtils';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
-import type {UserPartial, UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
-import type {I18n} from '@lingui/core';
+import type {
+	PollAnswerVotersResponse,
+	Message as WireMessage,
+} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {I18n, MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
 const logger = new Logger('PollCommands');
 
-const THIS_WILL_CLOSE_THE_POLL_DESCRIPTOR = msg({
-	message: 'This will close the poll now and show the results.',
-	comment: 'Description of the action of ending a poll in a confirmation modal.',
+const VOTERS_FIRST_PAGE = 25;
+const VOTERS_PAGE = 100;
+
+const TIMED_OUT_DESCRIPTOR = msg({
+	message: "You can't vote in polls while you're timed out.",
+	comment: 'Toast shown when someone who is timed out tries to vote in a poll.',
+});
+const POLL_ENDED_DESCRIPTOR = msg({
+	message: 'This poll has ended.',
+	comment: 'Toast shown when someone votes on a poll that closed before the server got the vote.',
+});
+const UNKNOWN_ANSWER_DESCRIPTOR = msg({
+	message: "That answer isn't part of this poll.",
+	comment: 'Toast shown when a vote is for an answer the poll does not have.',
+});
+const MULTIPLE_ANSWERS_DESCRIPTOR = msg({
+	message: 'This poll only allows one answer.',
+	comment: 'Toast shown when someone picks more than one answer on a poll that allows one.',
+});
+const VOTE_LIMIT_DESCRIPTOR = msg({
+	message: 'That answer already has the most votes it can get.',
+	comment: 'Toast shown when an answer already has the most votes a poll answer can hold.',
+});
+const VOTE_FAILED_DESCRIPTOR = msg({
+	message: "Your vote didn't go through. Try again.",
+	comment: 'Toast shown when a poll vote fails for an unexpected reason.',
+});
+const END_POLL_TITLE_DESCRIPTOR = msg({
+	message: 'End poll now?',
+	comment: 'Title of the dialog that asks the poll author to confirm ending their poll early.',
+});
+const END_POLL_BODY_DESCRIPTOR = msg({
+	message: 'Voting stops right away and everyone sees the final results.',
+	comment: 'Body of the dialog that asks the poll author to confirm ending their poll early.',
+});
+const END_POLL_DESCRIPTOR = msg({
+	message: 'End poll',
+	comment: 'Confirm button in the dialog that ends a poll early.',
+});
+const END_POLL_FAILED_DESCRIPTOR = msg({
+	message: "The poll couldn't be ended. Try again.",
+	comment: 'Toast shown when ending a poll early fails.',
 });
 
-interface ShowEndPollConfirmationOptions {
-	message: MessageModel;
-	onEndPoll?: () => void;
+const voteSerials = new Map<string, number>();
+const voteQueues = new Map<string, Promise<unknown>>();
+
+const VOTE_ERROR_DESCRIPTORS: Readonly<Record<string, MessageDescriptor>> = {
+	[APIErrorCodes.POLL_EXPIRED]: POLL_ENDED_DESCRIPTOR,
+	[APIErrorCodes.UNKNOWN_POLL_ANSWER]: UNKNOWN_ANSWER_DESCRIPTOR,
+	[APIErrorCodes.CANNOT_SELECT_MULTIPLE_ANSWERS]: MULTIPLE_ANSWERS_DESCRIPTOR,
+	[APIErrorCodes.MAX_POLL_VOTES]: VOTE_LIMIT_DESCRIPTOR,
+};
+
+function showErrorToast(i18n: I18n, descriptor: MessageDescriptor): void {
+	ToastCommands.createToast({type: 'error', children: i18n._(descriptor)});
 }
 
-interface VoteFetchOptions {
-	limit?: number;
-	after?: string;
-	totalCount?: number;
-}
-
-interface FetchAnswerVotersResponse {
-	users: Array<UserPartialResponse>;
-	has_more?: boolean;
-	next_after?: string | null;
-}
-
-export function showEndPollConfirmation(i18n: I18n, {message, onEndPoll}: ShowEndPollConfirmationOptions): void {
-	ModalCommands.push(
-		modal(() => (
-			<ConfirmModal
-				title={i18n._(END_POLL_NOW_DESCRIPTOR)}
-				description={i18n._(THIS_WILL_CLOSE_THE_POLL_DESCRIPTOR)}
-				message={message}
-				primaryText={i18n._(OKAY_DESCRIPTOR)}
-				primaryVariant="primary"
-				onPrimary={async () => {
-					endPoll(i18n, message.channelId, message.id);
-					onEndPoll?.();
-				}}
-				data-flx="messaging.message-commands.show-end-poll-confirmation.confirm-modal"
-			/>
-		)),
-	);
-}
-
-function onHttpError(i18n: I18n, error: any) {
-	if (promptForAccountTier(error)) return;
-	const errorCode = failureCode(error);
-	if (error.status === 403) {
-		if (errorCode === APIErrorCodes.FEATURE_TEMPORARILY_DISABLED) {
-			logger.debug('Feature temporarily disabled, not retrying');
-			ModalCommands.push(
-				modal(() => (
-					<FeatureTemporarilyDisabledModal data-flx="messaging.poll-commands.check-poll-response.feature-temporarily-disabled-modal" />
-				)),
-			);
-		}
-		if (errorCode === APIErrorCodes.CANNOT_EDIT_OTHER_USER_MESSAGE) {
-			logger.debug('Tried to end the poll of another user, somehow');
-			ToastCommands.createToast({
-				type: 'info',
-				children: i18n._(ERROR_DESCRIPTOR),
-			});
-		}
-	} else if (error.status === 400) {
-		if (errorCode === APIErrorCodes.MAX_POLL_VOTES) {
-			logger.debug('Reached max poll vote count');
-			ModalCommands.push(
-				modal(() => (
-					<MaxPollVoteCountReachedModal data-flx="messaging.poll-commands.check-poll-response.max-poll-vote-count-reached-modal" />
-				)),
-			);
-		}
-	}
-}
-
-export function endPoll(i18n: I18n, channelId: string, messageId: string): Promise<unknown> {
-	logger.debug(`Ending poll from message ${messageId} in channel ${channelId}`);
-	return http.post(Endpoints.CHANNEL_POLL_EXPIRE(channelId, messageId)).catch((error) => onHttpError(i18n, error));
-}
-
-function applyPollVoteFetchResult(
-	messageId: string,
-	answerId: number,
-	data: Array<UserPartial>,
-	options: VoteFetchOptions,
-	responseHasMore?: boolean,
-	requestId?: number,
-	nextAfter?: string | null,
-): void {
-	const {limit, after, totalCount} = options;
-	if (after !== undefined) {
-		PollVotes.handleFetchAppend(messageId, data, answerId, limit, responseHasMore, totalCount, requestId, nextAfter);
+function checkPollResponse(i18n: I18n, error: unknown): void {
+	if (
+		error instanceof HttpError &&
+		handleInteractionAccessError(error, {
+			timedOutMessage: i18n._(TIMED_OUT_DESCRIPTOR),
+			dataFlx: 'messaging.poll-commands.check-poll-response.feature-temporarily-disabled-modal',
+		})
+	) {
 		return;
 	}
-	PollVotes.handleFetchSuccess(messageId, data, answerId, limit, responseHasMore, totalCount, requestId, nextAfter);
+	const code = failureCode(error);
+	showErrorToast(i18n, (code && VOTE_ERROR_DESCRIPTORS[code]) || VOTE_FAILED_DESCRIPTOR);
 }
 
-export async function getVotes(
+interface VoteTarget {
+	channelId: string;
+	messageId: string;
+	userId: string;
+	anonymous: boolean;
+}
+
+function applyVotes(target: VoteTarget, from: ReadonlyArray<number>, to: ReadonlyArray<number>): void {
+	const {channelId, messageId, userId} = target;
+	if (target.anonymous) {
+		MessagePollVotes.setMine(messageId, to);
+	} else {
+		const removed = from.filter((answerId) => !to.includes(answerId));
+		const added = to.filter((answerId) => !from.includes(answerId));
+		MessagePollVotes.batch(() => {
+			for (const answerId of removed) MessagePollVotes.handleRemove(messageId, userId, answerId, true);
+			for (const answerId of added) MessagePollVotes.handleAdd(messageId, userId, answerId, true);
+		});
+	}
+	Messages.handlePollVote({channelId, messageId});
+}
+
+export function setVotes(
+	i18n: I18n,
+	channelId: string,
+	messageId: string,
+	answerIds: ReadonlyArray<number>,
+	anonymous: boolean,
+): void {
+	const userId = Authentication.currentUserId;
+	if (!userId) return;
+	if (answerIds.length > 0 && blockIfAccountLimited()) return;
+	const requested = [...new Set(answerIds)];
+	const current = MessagePollVotes.getVotedAnswerIds(messageId);
+	const removed = current.filter((answerId) => !requested.includes(answerId));
+	const added = requested.filter((answerId) => !current.includes(answerId));
+	if (removed.length === 0 && added.length === 0) return;
+	const serial = (voteSerials.get(messageId) ?? 0) + 1;
+	voteSerials.set(messageId, serial);
+	const target: VoteTarget = {channelId, messageId, userId, anonymous};
+	applyVotes(target, current, requested);
+	MessagePollVotes.beginOwnVote(messageId);
+	const request = (voteQueues.get(messageId) ?? Promise.resolve())
+		.catch(() => undefined)
+		.then(() =>
+			retryWithExponentialBackoff(() =>
+				http.put(Endpoints.CHANNEL_POLL_MY_ANSWERS(channelId, messageId), {
+					body: {answer_ids: requested},
+					query: sessionQuery(),
+				}),
+			),
+		);
+	voteQueues.set(messageId, request);
+	request
+		.catch((error) => {
+			logger.warn(`Vote on poll ${messageId} failed`, error);
+			if (voteSerials.get(messageId) === serial) applyVotes(target, requested, current);
+			checkPollResponse(i18n, error);
+		})
+		.finally(() => {
+			MessagePollVotes.endOwnVote(messageId);
+			if (voteSerials.get(messageId) !== serial) return;
+			voteSerials.delete(messageId);
+			voteQueues.delete(messageId);
+		});
+}
+
+function votersRequest(channelId: string, messageId: string, answerId: number): CountedSetUsersRequest {
+	return async ({limit, after}) => {
+		const query: Record<string, number | string> = {};
+		if (limit !== undefined) query['limit'] = limit;
+		if (after !== undefined) query['after'] = after;
+		const response = await http.get<PollAnswerVotersResponse>(
+			Endpoints.CHANNEL_POLL_ANSWER_VOTERS(channelId, messageId, answerId),
+			{query},
+		);
+		const users = response.body?.users ?? [];
+		return {
+			items: users,
+			hasMore: limit !== undefined && users.length === limit,
+			nextAfter: users.length > 0 ? users[users.length - 1].id : null,
+		};
+	};
+}
+
+export function getVoters(
 	channelId: string,
 	messageId: string,
 	answerId: number,
-	options: VoteFetchOptions = {},
-): Promise<FetchAnswerVotersResponse> {
-	const {limit, after} = options;
-	const requestId = PollVotes.handleFetchPending(messageId, answerId);
-	try {
-		const response = await fetchAnswerVoters(null, channelId, messageId, answerId, limit, after);
-		const users = response.users;
-		const responseHasMore = response.has_more;
-		const nextAfter = response.next_after;
-		applyPollVoteFetchResult(messageId, answerId, users, {limit, after}, responseHasMore, requestId, nextAfter);
-		logger.debug(`Retrieved ${response.users.length} reactions for message ${messageId}`);
-		return response;
-	} catch (error) {
-		logger.error(`Failed to get reactions for message ${messageId}:`, error);
-		PollVotes.handleFetchError(messageId, answerId, requestId);
-		throw error;
-	}
+	options: {totalCount?: number} = {},
+): Promise<unknown> {
+	return fetchCountedSetUsers(
+		MessagePollVotes,
+		messageId,
+		answerId,
+		{limit: VOTERS_FIRST_PAGE, totalCount: options.totalCount},
+		votersRequest(channelId, messageId, answerId),
+	);
 }
 
-export async function loadMoreVotes(
+export function loadMoreVoters(
 	channelId: string,
 	messageId: string,
 	answerId: number,
 	options: {totalCount?: number} = {},
 ): Promise<void> {
-	const fetchStatus = PollVotes.getFetchStatus(messageId, answerId);
-	if (fetchStatus === 'pending') return;
-	if (!PollVotes.getHasMore(messageId, answerId)) return;
-	const after = PollVotes.getLastUserId(messageId, answerId);
-	if (!after) return;
+	return loadMoreCountedSetUsers(
+		MessagePollVotes,
+		messageId,
+		answerId,
+		{limit: VOTERS_PAGE, totalCount: options.totalCount},
+		votersRequest(channelId, messageId, answerId),
+	);
+}
+
+async function endPoll(i18n: I18n, message: Message): Promise<void> {
 	try {
-		await getVotes(channelId, messageId, answerId, {limit: 100, after, totalCount: options.totalCount});
-	} catch {}
-}
-
-export function addVote(i18n: I18n, channelId: string, messageId: string, answerIds: Array<number>): Promise<unknown> {
-	logger.debug(`Adding vote ${answerIds} to poll from message ${messageId} in channel ${channelId}`);
-	return http
-		.put(Endpoints.CHANNEL_POLL_ANSWERS(channelId, messageId, '@me'), {
-			body: {
-				answerIds: answerIds.map((id) => String(id)),
-			},
-		})
-		.catch((error) => onHttpError(i18n, error));
-}
-
-export function removeVote(i18n: I18n, channelId: string, messageId: string): Promise<unknown> {
-	logger.debug(`Removing vote on poll from message ${messageId} in channel ${channelId}`);
-	return http
-		.put(Endpoints.CHANNEL_POLL_ANSWERS(channelId, messageId, '@me'), {
-			body: {
-				answerIds: [],
-			},
-		})
-		.catch((error) => onHttpError(i18n, error));
-}
-
-export function fetchAnswerVoters(
-	i18n: I18n | null,
-	channelId: string,
-	messageId: string,
-	answerId: number,
-	limit?: number,
-	after?: string,
-): Promise<FetchAnswerVotersResponse> {
-	logger.debug(`Fetching voters for answer ${answerId} in poll from message ${messageId} in channel ${channelId}`);
-
-	const query: Record<string, string> = {};
-	if (limit) query.limit = `${limit}`;
-	if (after) query.after = after;
-
-	const response = http
-		.get<FetchAnswerVotersResponse>(Endpoints.CHANNEL_POLL_ANSWER_VOTERS(channelId, messageId, answerId), {
-			query,
-		})
-		.then((response) => response.body);
-
-	if (i18n) {
-		return response.catch((error) => {
-			if (i18n) onHttpError(i18n, error);
-			return {users: [], has_more: false, next_after: null};
-		});
+		const response = await http.post<WireMessage>(Endpoints.CHANNEL_POLL_EXPIRE(message.channelId, message.id));
+		if (response.body) Messages.handleMessageUpdate({message: response.body});
+	} catch (error) {
+		logger.warn(`Ending poll ${message.id} failed`, error);
+		if (
+			error instanceof HttpError &&
+			handleInteractionAccessError(error, {
+				timedOutMessage: i18n._(END_POLL_FAILED_DESCRIPTOR),
+				dataFlx: 'messaging.poll-commands.end-poll.feature-temporarily-disabled-modal',
+			})
+		) {
+			return;
+		}
+		showErrorToast(i18n, END_POLL_FAILED_DESCRIPTOR);
 	}
+}
 
-	return response;
+export function confirmEndPoll(i18n: I18n, message: Message): void {
+	ModalCommands.push(
+		modal(() => (
+			<ConfirmModal
+				title={i18n._(END_POLL_TITLE_DESCRIPTOR)}
+				description={i18n._(END_POLL_BODY_DESCRIPTOR)}
+				primaryText={i18n._(END_POLL_DESCRIPTOR)}
+				primaryVariant="primary"
+				onPrimary={() => endPoll(i18n, message)}
+				data-flx="messaging.poll-commands.confirm-end-poll.confirm-modal"
+			/>
+		)),
+	);
 }

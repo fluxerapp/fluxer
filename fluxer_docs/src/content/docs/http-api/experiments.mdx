@@ -28,6 +28,8 @@ An experiment is an instance-wide rollout that decides whether an account gets a
 | channel_threads? | [channel threads assignment](#channel-threads-assignment-object) object | The caller's channel threads assignment |
 | voice_p2p? | [peer-to-peer voice assignment](#peer-to-peer-voice-assignment-object) object | The caller's peer-to-peer voice assignment |
 | guild_visits? | [guild visits assignment](#guild-visits-assignment-object) object | The caller's guild visits assignment |
+| self_assignable_roles? | [self-assignable roles assignment](#self-assignable-roles-assignment-object) object | The caller's self-assignable roles assignment |
+| polls? | [polls assignment](#polls-assignment-object) object | The caller's polls assignment |
 
 ## Plutonium page assignment object
 
@@ -69,11 +71,33 @@ The instance admin sets the rollout in the [peer-to-peer voice configuration](/a
 
 The instance admin sets the rollout in the [guild visits configuration](/admin-api/instance/#guild-visits-configuration-object).
 
+## Self-assignable roles assignment object
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| enabled | boolean | Whether the caller can turn on and change [self-assignable role sections](/http-api/guilds/#self-assignable-role-section-object) in guilds they manage. Picking roles works without it |
+| experiment_enabled | boolean | Whether self-assignable roles are on for the instance. While it's true, everyone who manages a guild with the `SELF_ASSIGNABLE_ROLES` [feature](/http-api/guilds/#guild-features) can set them up. While it's false, nobody can set them up. Picking roles works either way |
+
+The instance admin sets the rollout in the [self-assignable roles configuration](/admin-api/instance/#self-assignable-roles-configuration-object).
+
+## Polls assignment object
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| enabled | boolean | Whether the caller can create [polls](/http-api/polls/). Voting on, ending and listing voters of polls that were already sent works without it |
+| experiment_enabled | boolean | Whether polls are on for the instance. While it's true, anyone can create polls in guilds with the `POLLS` [feature](/http-api/guilds/#guild-features). While it's false, nobody can create polls |
+
+The instance admin sets the rollout in the [polls configuration](/admin-api/instance/#polls-configuration-object). Polls that were already sent still show for everyone, and they still end and post their results when they expire.
+
 ## Get experiment assignments
 
 <RouteHeader method="GET" path="/v1/experiments" bot />
 
-Returns an [experiment assignments](#experiment-assignments-object) object for the caller.
+Returns the caller's [experiment assignments](#experiment-assignments-object) object.
 
 ### Request headers
 
@@ -102,4 +126,4 @@ The rate limit is 60 requests per 10 seconds, on the `default` bucket.
 
 ### Polling
 
-Call this route when a session starts and again every `poll_interval_seconds`, with a random offset of up to `poll_jitter_percent` either way. Send the last `ETag` in `If-None-Match`, and keep your current assignments when you get a 304. Until you get a 200, use 300 seconds with 15 percent jitter.
+Call this route when a session starts and again every `poll_interval_seconds`, with a random offset of up to `poll_jitter_percent` either way. Send the last `ETag` in `If-None-Match`, and keep your current assignments when you get a 304. Until you get a 200, use 300 seconds with 15 per cent jitter.

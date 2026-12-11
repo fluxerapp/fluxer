@@ -32,7 +32,9 @@ pub mod user_flag_bits {
     pub const ACCOUNT_LIMITED: u64 = 1 << 50;
     pub const HAS_DISMISSED_PREMIUM_ONBOARDING: u64 = 1 << 51;
     pub const APP_STORE_REVIEWER: u64 = 1 << 53;
+    pub const SUPPRESS_UNPRIVILEGED_MENTIONS: u64 = 1 << 54;
     pub const MATURE_CONTENT_UNLOCKED: u64 = 1 << 60;
+    pub const LEGAL_HOLD: u64 = 1 << 61;
     pub const LIMIT_EXEMPT: u64 = 1 << 62;
 }
 
@@ -128,9 +130,19 @@ pub const USER_FLAGS: &[U64Flag] = &[
         help: "For accounts used by app store reviewers. Skips new IP checks and blocks direct messages from strangers.",
     },
     U64Flag {
+        name: "SUPPRESS_UNPRIVILEGED_MENTIONS",
+        value: user_flag_bits::SUPPRESS_UNPRIVILEGED_MENTIONS,
+        help: "Suppress mentions from regular users. Direct mentions and reply mentions from accounts that are not staff or bots don't notify this account.",
+    },
+    U64Flag {
         name: "MATURE_CONTENT_UNLOCKED",
         value: user_flag_bits::MATURE_CONTENT_UNLOCKED,
-        help: "Unlocks mature content in regions where a date of birth typed in is not enough. Staff can set it, and accounts that already had mature content unlocked before keep it. Self-hosted instances never set it on their own.",
+        help: "Shows media in 18+ channels without blur in regions where it is blurred by default. Staff can set it, and accounts that already had it before keep it. Self-hosted instances never set it on their own.",
+    },
+    U64Flag {
+        name: "LEGAL_HOLD",
+        value: user_flag_bits::LEGAL_HOLD,
+        help: "Keeps the account's IP addresses and other records past their normal retention periods while a legal hold is in place. Remove it when the hold ends.",
     },
     U64Flag {
         name: "LIMIT_EXEMPT",
@@ -145,7 +157,6 @@ const RESTRICTION_USER_FLAGS: u64 = user_flag_bits::DISABLED
     | user_flag_bits::REPORT_BANNED;
 const PURCHASE_DISABLED: i32 = 1 << 6;
 pub const PREMIUM_ENABLED_OVERRIDE: i32 = 1 << 7;
-const OPERATORS_CHANNEL_HIDDEN: i32 = 1 << 13;
 
 pub fn user_flag_is_editable(flag: u64, current_flags: u64, suspended: bool) -> bool {
     let self_disabled = flag == user_flag_bits::DISABLED && current_flags & flag != 0 && !suspended;
@@ -153,7 +164,7 @@ pub fn user_flag_is_editable(flag: u64, current_flags: u64, suspended: bool) -> 
 }
 
 pub fn premium_flag_is_editable(flag: i32) -> bool {
-    flag & (PURCHASE_DISABLED | OPERATORS_CHANNEL_HIDDEN) == 0
+    flag & PURCHASE_DISABLED == 0
 }
 
 pub const PREMIUM_FLAGS: &[I32Flag] = &[
@@ -184,18 +195,6 @@ pub const PREMIUM_FLAGS: &[I32Flag] = &[
     I32Flag {
         name: "PERKS_DISABLED",
         value: 1 << 8,
-    },
-    I32Flag {
-        name: "OPERATOR_PASS_BADGE_TIMESTAMP_HIDDEN",
-        value: 1 << 11,
-    },
-    I32Flag {
-        name: "OPERATOR_PASS_BADGE_COUNT_HIDDEN",
-        value: 1 << 12,
-    },
-    I32Flag {
-        name: "OPERATORS_CHANNEL_HIDDEN",
-        value: OPERATORS_CHANNEL_HIDDEN,
     },
 ];
 
@@ -233,7 +232,8 @@ const DELETION_REASONS: &[(i32, &str)] = &[
     (31, "Copyright"),
     (32, "Below minimum age"),
     (33, "Unclaimed account abandoned"),
-    (34, "Operator Pass payment dispute"),
+    (34, "Billing dispute or abuse"),
+    (35, "Sexual content involving minors in fiction"),
 ];
 
 pub fn deletion_reason_label(code: i32) -> String {
@@ -366,7 +366,7 @@ pub const ENFORCEMENT_REASONS: &[EnforcementReason] = {
             Standard,
             Some(&[Warning, ContentRemoval, ProfileReset, CommunityRemoval]),
         ),
-        reason(34, Standard, Some(PAYMENT_KINDS)),
+        reason(35, Standard, None),
     ]
 };
 
@@ -407,13 +407,17 @@ pub const GUILD_FEATURES: &[&str] = &[
     "UNAVAILABLE_FOR_EVERYONE",
     "UNAVAILABLE_FOR_EVERYONE_BUT_STAFF",
     "UNAVAILABLE_HIDDEN",
-    "VISIONARY",
     "LARGE_GUILD_OVERRIDE",
     "VERY_LARGE_GUILD",
     "ANNOUNCEMENT_CHANNELS_DISABLED",
     "VISITS_ENABLED",
     "MEMBER_DMS_DISABLED",
     "PLANNED_JOIN_WAVES",
+    "STAGE_CHANNELS",
+    "STAGE_CHANNELS_DISABLED",
+    "SELF_ASSIGNABLE_ROLES",
+    "SELF_ASSIGNABLE_ROLES_ENABLED",
+    "POLLS",
 ];
 
 pub const PLANNED_JOIN_WAVES: &str = "PLANNED_JOIN_WAVES";

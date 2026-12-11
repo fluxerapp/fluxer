@@ -17,7 +17,10 @@ import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/V
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
 import {canViewStreamPreview} from '@app/features/voice/utils/StreamPreviewPermissionUtils';
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
-import {WATCHING_STREAM_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
+import {
+	ADD_STREAM_TOOLTIP_DESCRIPTOR,
+	WATCHING_STREAM_DESCRIPTOR,
+} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import type {Placement} from '@floating-ui/react';
 import {
 	autoUpdate,
@@ -99,11 +102,12 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 	const hoverDelay = useMemo(() => ({open: 200, close: 150}), []);
 	const hoverSafePolygon = useMemo(() => safePolygon({buffer: 4, requireIntent: false}), []);
 	const hoverOptions = useMemo(
-		() => ({delay: hoverDelay, handleClose: hoverSafePolygon}),
-		[hoverDelay, hoverSafePolygon],
+		() => ({enabled: isPopoutEnabled, delay: hoverDelay, handleClose: hoverSafePolygon}),
+		[isPopoutEnabled, hoverDelay, hoverSafePolygon],
 	);
 	const hover = useHover(context, hoverOptions);
-	const focus = useFocus(context);
+	const focusProps = useMemo(() => ({enabled: isPopoutEnabled}), [isPopoutEnabled]);
+	const focus = useFocus(context, focusProps);
 	const interactions = useMemo(() => [hover, focus], [focus, hover]);
 	const {getReferenceProps, getFloatingProps} = useInteractions(interactions);
 	const canFetchStreamPreview = canViewStreamPreview({
@@ -126,7 +130,8 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		}),
 		[streamKey, guildId, channelId],
 	);
-	const {isWatching, isPendingJoin, canWatch, startWatching} = useStreamWatchState(streamWatchStateArgs);
+	const {isWatching, isPendingJoin, canWatch, watchedStreamCount, startWatching, addStream} =
+		useStreamWatchState(streamWatchStateArgs);
 	const streamWatchTarget = useMemo(() => {
 		const parsed = parseStreamKey(streamKey);
 		const connectionId = parsed?.connectionId;
@@ -171,7 +176,7 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		() => isOwnLocalStream || !canWatch || isPendingJoin || isWatching,
 		[isOwnLocalStream, canWatch, isPendingJoin, isWatching],
 	);
-	const fallbackProps = useMemo(() => ({...rest}), [rest]);
+	const fallbackProps = useMemo(() => ({...rest, ref: mergedRef}), [rest, mergedRef]);
 	const {
 		onMouseEnter: onRestMouseEnter,
 		onMouseLeave: onRestMouseLeave,
@@ -316,6 +321,15 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		},
 		[startWatching, watchDisabled, streamWatchTarget, streamKey, guildId, channelId, markWatchNavigationPending],
 	);
+	const canAddStream = !isOwnLocalStream && !isWatching && !isPendingJoin && watchedStreamCount > 0;
+	const addStreamTooltipText = i18n._(ADD_STREAM_TOOLTIP_DESCRIPTOR, {count: watchedStreamCount});
+	const handleAddStream = useCallback(
+		(event: SyntheticEvent) => {
+			event.stopPropagation();
+			addStream();
+		},
+		[addStream],
+	);
 	const handlePreviewClick = useCallback(
 		(event: MouseEvent<Element>) => {
 			event.stopPropagation();
@@ -359,6 +373,9 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 								isSubmitting={isPendingJoin}
 								onWatch={handleWatch}
 								onPreviewClick={handlePreviewClick}
+								canAddStream={canAddStream}
+								addStreamTooltipText={addStreamTooltipText}
+								onAddStream={handleAddStream}
 								showProtip={!isWatching}
 								data-flx="voice.stream-watch-hover-popout.stream-watch-hover-card"
 							/>

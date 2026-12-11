@@ -14,6 +14,7 @@ import {
 	CHANGE_NICKNAME_DESCRIPTOR,
 	COPY_USER_ID_DESCRIPTOR,
 	OPEN_DM_DESCRIPTOR,
+	OPEN_IN_ADMIN_PANEL_DESCRIPTOR,
 	REPORT_MESSAGE_DESCRIPTOR,
 	VIEW_PROFILE_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -39,6 +40,7 @@ import {
 	REMOVE_FRIEND_DESCRIPTOR,
 	UNBLOCK_USER_ACTION_DESCRIPTOR,
 } from '@app/features/relationship/utils/RelationshipMessageDescriptors';
+import {canOpenUsersInAdminPanel, openUserInAdminPanel} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -60,6 +62,7 @@ import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {
+	ArrowSquareOutIcon,
 	ChatTeardropIcon,
 	ClockIcon,
 	FlagIcon,
@@ -228,6 +231,10 @@ export const GuildMemberActionsSheet: FC<GuildMemberActionsSheetProps> = observe
 		const handleCopyUserId = () => {
 			TextCopyCommands.copy(i18n, user.id, true);
 			onClose();
+		};
+		const handleOpenInAdminPanel = () => {
+			onClose();
+			openUserInAdminPanel(user.id);
 		};
 		const handleManageRoles = () => {
 			setManageRolesSheetOpen(true);
@@ -449,6 +456,20 @@ export const GuildMemberActionsSheet: FC<GuildMemberActionsSheetProps> = observe
 					label: i18n._(COPY_USER_ID_DESCRIPTOR),
 					onClick: handleCopyUserId,
 				},
+				...(canOpenUsersInAdminPanel()
+					? [
+							{
+								icon: (
+									<ArrowSquareOutIcon
+										className={styles.icon}
+										data-flx="guild.guild-tabs.guild-member-actions-sheet.icon--admin-panel"
+									/>
+								),
+								label: i18n._(OPEN_IN_ADMIN_PANEL_DESCRIPTOR),
+								onClick: handleOpenInAdminPanel,
+							},
+						]
+					: []),
 			],
 		});
 		const headerContent = (

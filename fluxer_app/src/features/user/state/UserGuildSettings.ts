@@ -497,13 +497,6 @@ class UserGuildSettings {
 		});
 	}
 
-	resolvesToNoMessages(channel: {id: string; guildId?: string; parentId?: string; type: number}): boolean {
-		return (
-			this.isGuildOrChannelMuted(channel.guildId ?? null, channel.id) ||
-			this.resolveEffectiveMessageNotifications(channel) === MessageNotifications.NO_MESSAGES
-		);
-	}
-
 	handleGatewayReady(userGuildSettings: Array<GatewayGuildSettings>): void {
 		if (!Initialization.isStale) {
 			this.clearAllTimers();

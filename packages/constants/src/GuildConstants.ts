@@ -72,6 +72,7 @@ export const GuildOperations = {
 	SEND_MESSAGE: 1 << 4,
 	REACTIONS: 1 << 5,
 	MEMBER_LIST_UPDATES: 1 << 6,
+	POLLS: 1 << 7,
 } as const;
 export const GuildOperationsDescriptions: Record<keyof typeof GuildOperations, string> = {
 	PUSH_NOTIFICATIONS: 'Allow push notifications for this guild',
@@ -81,6 +82,7 @@ export const GuildOperationsDescriptions: Record<keyof typeof GuildOperations, s
 	SEND_MESSAGE: 'Allow sending messages in the guild',
 	REACTIONS: 'Allow adding reactions to messages',
 	MEMBER_LIST_UPDATES: 'Enable member list update events',
+	POLLS: 'Allow voting on polls',
 };
 export const GuildMemberProfileFlags = {
 	AVATAR_UNSET: 1 << 0,
@@ -118,6 +120,20 @@ export const ContentWarningLevel = {
 	CONTENT_WARNING: 1,
 } as const;
 export const CONTENT_WARNING_TEXT_MAX_LENGTH = 200;
+export const MAX_SELF_ASSIGNABLE_ROLE_SECTIONS = 10;
+export const MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION = 25;
+export const SELF_ASSIGNABLE_ROLE_SECTION_CONTENT_MAX_LENGTH = 1000;
+export const SELF_ASSIGNABLE_ROLE_DESCRIPTION_MAX_LENGTH = 100;
+export const ROLES_PAGE_MENTION_TOKEN = '<id:roles>';
+export const ROLES_PAGE_MENTION_PLAIN_TEXT = '#roles';
+export const SELF_ASSIGNABLE_ROLE_SECTION_AUDIT_KEYS = [
+	'self_assignable_role_ids',
+	'self_assignable_role_descriptions',
+	'self_assignable_role_section_contents',
+	'self_assignable_role_section_max_roles',
+	'self_assignable_required_role_ids',
+] as const;
+export type SelfAssignableRoleSectionAuditKey = (typeof SELF_ASSIGNABLE_ROLE_SECTION_AUDIT_KEYS)[number];
 export const GuildFeatures = {
 	ANIMATED_ICON: 'ANIMATED_ICON',
 	ANIMATED_BANNER: 'ANIMATED_BANNER',
@@ -156,6 +172,11 @@ export const GuildFeatures = {
 	VISITS_ENABLED: 'VISITS_ENABLED',
 	MEMBER_DMS_DISABLED: 'MEMBER_DMS_DISABLED',
 	PLANNED_JOIN_WAVES: 'PLANNED_JOIN_WAVES',
+	STAGE_CHANNELS: 'STAGE_CHANNELS',
+	STAGE_CHANNELS_DISABLED: 'STAGE_CHANNELS_DISABLED',
+	SELF_ASSIGNABLE_ROLES: 'SELF_ASSIGNABLE_ROLES',
+	SELF_ASSIGNABLE_ROLES_ENABLED: 'SELF_ASSIGNABLE_ROLES_ENABLED',
+	POLLS: 'POLLS',
 } as const;
 
 export type GuildFeature = ValueOf<typeof GuildFeatures>;

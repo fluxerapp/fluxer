@@ -272,9 +272,13 @@ fn start_server() -> Result(actor.Started(Nil), actor.StartError) {
   |> actor.start
 }
 
+pub fn guild_wide_capacity() -> Int {
+  2 * system_info(atom.create("schedulers_online"))
+}
+
 fn guild_wide_config() -> pool.Config {
   pool.Config(
-    capacity: 2 * system_info(atom.create("schedulers_online")),
+    capacity: guild_wide_capacity(),
     max_waiters:,
     max_wait_ms: Some(guild_wide_max_wait_ms()),
   )

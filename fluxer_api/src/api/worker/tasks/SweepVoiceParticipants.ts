@@ -2,6 +2,7 @@
 
 import {randomUUID} from 'node:crypto';
 import {Config} from '@app/api/Config';
+import {getStageRoomAssigner} from '@app/api/stage/StageSingletons';
 import {sweepVoiceParticipants, type VoiceParticipantSightings} from '@app/api/voice/VoiceParticipantSweep';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
@@ -25,6 +26,7 @@ function parseSightings(raw: string | null): VoiceParticipantSightings {
 
 const sweepVoiceParticipantsTask: WorkerTaskHandler = async (_payload, helpers) => {
 	const {kvClient, liveKitService, gatewayService} = getWorkerDependencies();
+	const stageRooms = getStageRoomAssigner();
 	const lockToken = randomUUID();
 	if (!(await kvClient.acquireLock(LOCK_KEY, lockToken, LOCK_TTL_SECONDS))) {
 		helpers.logger.debug('Voice participant sweep already running elsewhere');
@@ -36,6 +38,7 @@ const sweepVoiceParticipantsTask: WorkerTaskHandler = async (_payload, helpers) 
 			{
 				liveKitService,
 				gatewayService,
+				stageRooms,
 				logger: helpers.logger,
 				now: () => Date.now(),
 				dryRun: Config.voice.participantSweepDryRun,

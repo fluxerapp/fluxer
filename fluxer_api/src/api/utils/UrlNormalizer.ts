@@ -81,9 +81,15 @@ export function normalizeHostname(raw: string): string | null {
 	return host;
 }
 
-const URL_CANDIDATE_RE =
-	/(?<![\p{L}\p{M}\p{N}-]|[\p{L}\p{N}._+-]@)((?:https?:\/\/)?[\p{L}\p{M}\p{N}-]+(?:[.\u3002\uFF0E\uFF61][\p{L}\p{M}\p{N}-]+)+\.?(?:[/:?#][^\s<>\u201D']*)?)/giu;
-const SCHEME_URL_RE = /https?:\/\/[^\s<>\u201D']+/giu;
+const MAX_URL_SCAN_LENGTH = 65536;
+const MAX_HOST_LABEL_LENGTH = 63;
+const MAX_HOST_LABELS = 127;
+const HOST_LABEL = String.raw`[\p{L}\p{M}\p{N}-]{1,${MAX_HOST_LABEL_LENGTH}}`;
+const URL_CANDIDATE_RE = new RegExp(
+	String.raw`(?<![\p{L}\p{M}\p{N}-]|[\p{L}\p{N}._+-]@)((?:https?:\/\/)?${HOST_LABEL}(?:[.\u3002\uFF0E\uFF61]${HOST_LABEL}){1,${MAX_HOST_LABELS - 1}}\.?(?:[/:?#][^\s<>\u201D']{0,${MAX_URL_SCAN_LENGTH}})?)`,
+	'giu',
+);
+const SCHEME_URL_RE = new RegExp(String.raw`https?:\/\/[^\s<>\u201D']{1,${MAX_URL_SCAN_LENGTH}}`, 'giu');
 const TRAILING_PUNCT_RE = /(?<![.,;:!?)\]}\x22'\u00bb\u201C\u201D])[.,;:!?)\]}\x22'\u00bb\u201C\u201D]+$/;
 const SCHEME_RE = /^https?:\/\//i;
 const HOST_END_RE = /[/:?#]/;
@@ -117,7 +123,10 @@ export function extractUrlCandidates(text: string | null | undefined): Array<str
 	return [...out];
 }
 
-const LINK_AUTHORITY_RE = /https?:\/\/([^\s/\\?#<>"'`()[\]{}|^]+)/giu;
+const LINK_AUTHORITY_RE = new RegExp(
+	String.raw`https?:\/\/([^\s/\\?#<>"'\x60()[\]{}|^]{1,${MAX_URL_SCAN_LENGTH}})`,
+	'giu',
+);
 
 function hostFromAuthority(authority: string): string | null {
 	const cleaned = authority.replace(TRAILING_PUNCT_RE, '');

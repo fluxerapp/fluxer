@@ -22,6 +22,7 @@ export const SystemMessage = observer(
 		message,
 		messageContent,
 		additionalContent,
+		timeOnly = false,
 	}: {
 		icon: Icon;
 		iconWeight: 'bold' | 'fill';
@@ -29,16 +30,17 @@ export const SystemMessage = observer(
 		message: Message;
 		messageContent: React.ReactNode;
 		additionalContent?: React.ReactNode;
+		timeOnly?: boolean;
 	}) => {
 		const {i18n} = useLingui();
 		const messageDisplayCompact = UserSettings.getMessageDisplayCompact();
 		const reactions = useMessageReactionsSnapshot(message.id);
 		const formattedDate = useMemo(
 			() =>
-				messageDisplayCompact
+				messageDisplayCompact || timeOnly
 					? DateUtils.getFormattedTime(message.timestamp)
 					: DateUtils.getRelativeDateString(message.timestamp, i18n),
-			[messageDisplayCompact, message.timestamp, i18n.locale],
+			[messageDisplayCompact, timeOnly, message.timestamp, i18n.locale],
 		);
 		const showReactions = UserSettings.renderReactions && reactions.length > 0;
 		if (messageDisplayCompact) {
@@ -75,6 +77,11 @@ export const SystemMessage = observer(
 						>
 							{messageContent}
 						</div>
+						{additionalContent && (
+							<div className={styles.container} data-flx="channel.system-message.additional-content">
+								{additionalContent}
+							</div>
+						)}
 						{showReactions && (
 							<div className={styles.container} data-flx="channel.system-message.container">
 								<MessageReactions message={message} data-flx="channel.system-message.message-reactions" />
@@ -107,18 +114,14 @@ export const SystemMessage = observer(
 						{formattedDate}
 					</TimestampWithTooltip>
 				</div>
-				{(showReactions || additionalContent) && (
-					<div
-						className={styles.container}
-						style={{
-							rowGap: 0,
-						}}
-						data-flx="channel.system-message.container--2"
-					>
+				{additionalContent && (
+					<div className={styles.container} data-flx="channel.system-message.additional-content--2">
 						{additionalContent}
-						{showReactions && (
-							<MessageReactions message={message} data-flx="channel.system-message.message-reactions--2" />
-						)}
+					</div>
+				)}
+				{showReactions && (
+					<div className={styles.container} data-flx="channel.system-message.container--2">
+						<MessageReactions message={message} data-flx="channel.system-message.message-reactions--2" />
 					</div>
 				)}
 			</>

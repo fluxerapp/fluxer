@@ -47,14 +47,12 @@ const Users = defineTable<{user_id: bigint; username: string}, 'user_id'>({
 	primaryKey: ['user_id'],
 });
 
-const ContactLogs = defineTable<{user_id: bigint; event_id: unknown; field: string}, 'user_id' | 'event_id', 'user_id'>(
-	{
-		name: 'user_contact_change_logs',
-		columns: ['user_id', 'event_id', 'field'],
-		primaryKey: ['user_id', 'event_id'],
-		partitionKey: ['user_id'],
-	},
-);
+const DmHistory = defineTable<{user_id: bigint; channel_id: bigint}, 'user_id' | 'channel_id', 'user_id'>({
+	name: 'user_dm_history',
+	columns: ['user_id', 'channel_id'],
+	primaryKey: ['user_id', 'channel_id'],
+	partitionKey: ['user_id'],
+});
 
 const Mentions = defineTable<{user_id: bigint; message_id: bigint}, 'user_id' | 'message_id', 'user_id'>({
 	name: 'recent_mentions',
@@ -80,10 +78,13 @@ const Invites = defineTable<{code: string; uses: number}, 'code'>({
 	primaryKey: ['code'],
 });
 
-const Messages = defineTable<{channel_id: bigint; message_id: bigint; content: string}, 'channel_id' | 'message_id'>({
-	name: 'messages',
-	columns: ['channel_id', 'message_id', 'content'],
-	primaryKey: ['channel_id', 'message_id'],
+const MessagesByAuthor = defineTable<
+	{author_id: bigint; message_id: bigint; channel_id: bigint},
+	'author_id' | 'message_id'
+>({
+	name: 'messages_by_author_id_v2',
+	columns: ['author_id', 'message_id', 'channel_id'],
+	primaryKey: ['author_id', 'message_id'],
 });
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/records.json', import.meta.url), 'utf8')) as Array<
@@ -97,7 +98,7 @@ function statement(query: PreparedQuery): CapturedStatement {
 }
 
 const userWrite = statement(Users.upsertAll({user_id: USER_ID, username: 'fluxer'}));
-const messageWrite = statement(Messages.insert({channel_id: 1n, message_id: 2n, content: 'hi'}));
+const messageWrite = statement(MessagesByAuthor.insert({author_id: 1n, message_id: 2n, channel_id: 3n}));
 const inviteClaim = statement(Invites.insertIfNotExists({code: 'fluxer', uses: 0}));
 
 function capture(
@@ -126,7 +127,6 @@ describe('cdc capture in mode behind', () => {
 			producer: FIXTURE_PRODUCER,
 			timestamps: [1_763_750_000_000_000, 1_763_750_000_000_001],
 		});
-		const eventId = cassandra.types.TimeUuid.fromString('d8a2f6a0-c71f-11f0-8de9-0242ac120002');
 		const prefix = Relationships.delete({
 			where: [Relationships.where.eq('source_user_id'), Relationships.where.eq('target_user_id')],
 		}).bind({source_user_id: USER_ID, target_user_id: USER_ID + 1n});
@@ -135,7 +135,7 @@ describe('cdc capture in mode behind', () => {
 			[
 				userWrite,
 				messageWrite,
-				statement(ContactLogs.insert({user_id: USER_ID, event_id: eventId, field: 'email'})),
+				statement(DmHistory.insert({user_id: USER_ID, channel_id: USER_ID + 2n})),
 				statement(Mentions.deletePartition({user_id: USER_ID})),
 				statement(prefix),
 			],

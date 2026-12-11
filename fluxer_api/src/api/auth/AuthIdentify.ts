@@ -25,6 +25,7 @@ import {
 	sha256Hex,
 } from '@app/api/auth/AccountCodes';
 import {createMfaTicketResponse, emitLogin, type LoginMfaResult} from '@app/api/auth/AuthLogin';
+import {dispatchWebAuthnCredentialsUpdate} from '@app/api/auth/AuthMfa';
 import {
 	type AccountCreationResult,
 	assertAccountCreationPastSetup,
@@ -38,26 +39,27 @@ import {
 	resolveRegistrationAccess,
 } from '@app/api/auth/AuthRegistration';
 import * as AuthSession from '@app/api/auth/AuthSession';
-import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
+import {revokeAllAuthSessions, revokeAppGrants} from '@app/api/auth/AuthSessionRevocation';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
 import {checkEmailCode, storeEmailCode} from '@app/api/auth/EmailCodeStore';
-import {confirmEmailOwnership} from '@app/api/auth/EmailOwnership';
+import {RecoveryKitRepository} from '@app/api/auth/services/RecoveryKitRepository';
+import {withoutSsoIdentityTraits} from '@app/api/auth/services/SsoIdentityLinks';
+import {SsoIdentityRepository} from '@app/api/auth/services/SsoIdentityRepository';
 import {resolveWebAuthnSecondFactor} from '@app/api/auth/services/WebAuthnSecondFactor';
 import {createUserID} from '@app/api/BrandedTypes';
 import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {EmailCodePurpose} from '@app/api/infrastructure/activity/Contract.generated';
-import {isBlockedEmailDomain} from '@app/api/infrastructure/activity/SharedLists';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {
 	REGISTRATION_PENDING_APPROVAL_TRAIT,
 	REGISTRATION_REJECTED_TRAIT,
 } from '@app/api/instance/InstanceConfigRepository';
 import {getInstanceProductName} from '@app/api/instance/ProductName';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
-import {getInstanceConfigRepository, getOAuth2TokenRepository} from '@app/api/middleware/ServiceSingletons';
+import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import type {TierContext} from '@app/api/user/AccountTier';
-import {BELOW_MINIMUM_AGE_TRAIT} from '@app/api/user/UserTraits';
+import {dispatchUserUpdate} from '@app/api/user/UserMappers';
+import {BELOW_MINIMUM_AGE_TRAIT, UserTraits} from '@app/api/user/UserTraits';
 import {extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {resolveSessionClientInfo} from '@app/api/utils/SessionClientIdentity';
@@ -73,11 +75,12 @@ import {SignInCodeExpiredError} from '@fluxer/errors/src/domains/auth/SignInCode
 import {UnknownSignInTicketError} from '@fluxer/errors/src/domains/auth/UnknownSignInTicketError';
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {parseAcceptLanguage} from '@fluxer/i18n/src/locale/resolution/AcceptLanguageNegotiation';
-import {getSubnet} from '@fluxer/ip_utils/src/IpAddress';
 import {isCaptchaActive} from '@fluxer/schema/src/domains/admin/CaptchaSchemas';
 import type {IdentifyResponse} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import {formatGeoipLocation} from '@pkgs/geoip/src/GeoipLookup';
 import {seconds} from 'itty-time';
+
+type EmailCodePurpose = 'sign_in' | 'sign_up' | 'claim' | 'verify' | 'reauth' | 'email_change';
 
 const TICKET_TTL_SECONDS = seconds('15 minutes');
 const CODE_TTL_SECONDS = seconds('10 minutes');
@@ -149,10 +152,10 @@ export async function identify(
 	const startedAt = Date.now();
 	await assertIdentifierFirst();
 	const identifier = params.identifier.trim().toLowerCase();
+	AuthUtility.assertNetworkAllowedForEmail(ctx, identifier);
 	const owner = await ctx.services.users.findByEmail(identifier);
 	const ownerUsable = owner !== null && !owner.isBot;
 	await ctx.services.users.listWebAuthnCredentials(ownerUsable ? owner.id : UNKNOWN_PASSKEY_OWNER);
-	isBlockedEmailDomain(extractEmailDomain(identifier));
 	const knownRequester = await isKnownRequester(ctx, ownerUsable ? owner : null, params);
 	const requester: RequesterClass = knownRequester ? 'known' : 'unknown';
 	const env = budgetEnvFor(ctx.services, params.request);
@@ -175,11 +178,7 @@ export async function identify(
 		TICKET_TTL_SECONDS,
 	);
 	const registration = ownerUsable ? null : await describeRegistration(ctx, params.registrationUrlCode);
-	void emitActivity('identifier_lookup', identifier, {
-		result: ownerUsable ? 'existing' : 'new',
-		ip: params.clientIp,
-		subnet: getSubnet(params.clientIp),
-	});
+	emitProductEvent('auth.identifier.checked', {outcome: ownerUsable ? 'existing' : 'new'});
 	await waitForFloor(startedAt);
 	let signInMethod: IdentifyResponse['sign_in_method'] = null;
 	if (ownerUsable) {
@@ -244,6 +243,7 @@ export async function sendEmailCode(
 	},
 ): Promise<{purpose: 'sign_in' | 'sign_up'; code_expires_at: string; resend_available_at: string}> {
 	const record = await readTicket(ctx, params.ticket);
+	AuthUtility.assertNetworkAllowedForEmail(ctx, record.identifier);
 	if (!(await emailCodesAvailable())) throw new EmailCodesUnavailableError();
 	const purpose = record.user_id === null ? 'sign_up' : 'sign_in';
 	await assertCodeSignInAllowed(ctx, record);
@@ -326,7 +326,7 @@ async function assertCodeSignInAllowed(ctx: ApiContext, ticket: IdentifyTicket):
 }
 
 export function emitCodeSent(userId: string | null, purpose: EmailCodePurpose, email: string): void {
-	void emitActivity('email_code_sent', userId ?? email, {
+	emitProductEvent('auth.email_code.sent', {
 		user_id: userId,
 		purpose,
 		email_domain: extractEmailDomain(email) ?? '',
@@ -391,6 +391,7 @@ export async function verifyEmailCode(
 	},
 ): Promise<EmailCodeVerifyResult> {
 	const ticket = await readTicket(ctx, params.ticket);
+	AuthUtility.assertNetworkAllowedForEmail(ctx, ticket.identifier);
 	const steps = await codeVerifyCaptchaSteps(budgetEnvFor(ctx.services, params.request), {
 		emailKey: normalizeEmailKey(ticket.identifier),
 		requester: ticket.known_requester ? 'known' : 'unknown',
@@ -426,7 +427,6 @@ export async function verifyEmailCode(
 			request: params.request,
 			clientIp: params.clientIp,
 			requestCache: params.requestCache,
-			source: 'app',
 			tierContext: params.tierContext,
 		});
 		return {kind: 'sign_up', result};
@@ -435,13 +435,32 @@ export async function verifyEmailCode(
 }
 
 async function takeOverUnconfirmedAccount(ctx: ApiContext, user: User): Promise<User> {
-	const {users} = ctx.services;
-	const updated = await confirmEmailOwnership(ctx, user);
+	const {users, gateway, botMfaMirror} = ctx.services;
+	const traits = withoutSsoIdentityTraits(user.traits);
+	traits.delete(UserTraits.PASSKEY);
+	const updated = await users.patchUpsert(
+		user.id,
+		{
+			email_verified: true,
+			email_bounced: false,
+			totp_secret: null,
+			authenticator_types: null,
+			password_hash: null,
+			password_last_changed_at: new Date(),
+			traits: traits.size > 0 ? traits : null,
+		},
+		user.toRow(),
+	);
+	await users.deleteAllWebAuthnCredentials(user.id);
+	await users.deleteAllMfaBackupCodes(user.id);
+	await new SsoIdentityRepository().releaseIdentitiesForUser(user.id);
+	await new RecoveryKitRepository().delete(user.id);
 	await users.deleteAllAuthorizedIps(user.id);
-	const oauth2Tokens = getOAuth2TokenRepository();
-	await oauth2Tokens.deleteAllAccessTokensForUser(user.id);
-	await oauth2Tokens.deleteAllRefreshTokensForUser(user.id);
+	await revokeAppGrants(user.id);
 	await revokeAllAuthSessions(ctx.services, user.id);
+	await dispatchUserUpdate(gateway, updated);
+	await dispatchWebAuthnCredentialsUpdate(ctx, user.id);
+	await botMfaMirror.syncAuthenticatorTypesForOwner(updated);
 	return updated;
 }
 
@@ -463,13 +482,11 @@ async function completeCodeSignIn(
 		allowed.authenticatorTypes.has(UserAuthenticatorTypes.WEBAUTHN);
 	if (hasMfa) {
 		AuthUtility.assertMfaTicketAllowed(ctx, allowed);
-		const mfa = await createMfaTicketResponse(ctx, allowed, await resolveWebAuthnSecondFactor(ctx, allowed), {
-			authorizeNetwork: true,
-		});
+		const mfa = await createMfaTicketResponse(ctx, allowed, await resolveWebAuthnSecondFactor(ctx, allowed));
 		return {kind: 'mfa', mfa};
 	}
 	const user = allowed.emailVerified ? allowed : await takeOverUnconfirmedAccount(ctx, allowed);
-	await users.createAuthorizedIp(user.id, params.clientIp);
+	await users.createAuthorizedIp(user, params.clientIp);
 	const [token] = await AuthSession.createAuthSession(ctx, {
 		user,
 		origin: AuthSession.resolveSessionOrigin(ctx, params.request),

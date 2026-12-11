@@ -5,7 +5,7 @@ import {Config} from '@app/api/Config';
 import {mapChannelToResponse} from '@app/api/channel/ChannelMappers';
 import {withThreadParentFieldsMany} from '@app/api/channel/services/thread/ThreadParentSettings';
 import type {GuildVisitRow} from '@app/api/database/types/GuildVisitTypes';
-import {type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import {userGuildVisitsActive} from '@app/api/experiment/GuildVisitsGate';
 import {
 	mapGuildEmojiToResponse,
@@ -26,8 +26,7 @@ import {
 	resolveGuildVisitorAccess,
 	toVisitorChannelModel,
 } from '@app/api/guild/visits/GuildVisitorAccess';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {VisitSource} from '@app/api/infrastructure/activity/Contract.generated';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
@@ -67,6 +66,8 @@ import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
 import type {ChannelResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type {GuildVisitResponse, GuildVisitStartResponse} from '@fluxer/schema/src/domains/guild/GuildVisitSchemas';
+
+type VisitSource = 'invite' | 'vanity' | 'discovery' | 'operator';
 
 interface VisitStartContext {
 	user: User;
@@ -212,11 +213,10 @@ export class GuildVisitService {
 		await this.gatewayService.startVisit({userId: user.id, guildId, operator: source === GuildVisitSources.OPERATOR});
 		const tier = getAccountTier(user);
 		guildVisitStartTotal.inc(`source="${activitySource(source)}",tier="${tier}"`);
-		void emitActivity('guild_visit_started', user.id.toString(), {
+		emitProductEvent('guild.visit.started', {
 			user_id: user.id.toString(),
 			guild_id: guildId.toString(),
 			source: activitySource(source),
-			tier,
 		});
 		return {guild_id: guildId.toString(), member: false, visit: mapGuildVisitToResponse(row)};
 	}
@@ -398,7 +398,7 @@ export class GuildVisitService {
 		const channels = await channelRepository.channelData.listGuildChannels(params.guildId, 'enrolled');
 		const byId = new Map(channels.map((channel) => [channel.id, channel]));
 		const visible = channels.filter((channel) => {
-			if (channel.isThreadOnly() && !viewerActive(params.viewer, params.guildId)) return false;
+			if (channel.isThreadOnly() && !userViewerActive(params.viewer)) return false;
 			const parent =
 				channel.parentId && channel.type !== ChannelTypes.GUILD_CATEGORY ? (byId.get(channel.parentId) ?? null) : null;
 			const permissions = computeVisitorChannelPermissionsFor({access, channel, parent});

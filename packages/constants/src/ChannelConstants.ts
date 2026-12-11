@@ -12,6 +12,7 @@ export const ChannelTypes = {
 	ANNOUNCEMENT_THREAD: 10,
 	PUBLIC_THREAD: 11,
 	PRIVATE_THREAD: 12,
+	GUILD_STAGE_VOICE: 13,
 	GUILD_FORUM: 15,
 	GUILD_MEDIA: 16,
 	GUILD_LINK: 998,
@@ -24,7 +25,12 @@ export const GUILD_TEXT_BASED_CHANNEL_TYPES = new Set<number>([
 	ChannelTypes.GUILD_TEXT,
 	ChannelTypes.GUILD_VOICE,
 	ChannelTypes.GUILD_ANNOUNCEMENT,
+	ChannelTypes.GUILD_STAGE_VOICE,
 ]);
+const GUILD_VOICE_LIKE_CHANNEL_TYPES = new Set<number>([ChannelTypes.GUILD_VOICE, ChannelTypes.GUILD_STAGE_VOICE]);
+export function isGuildVoiceLikeChannelType(type: number): boolean {
+	return GUILD_VOICE_LIKE_CHANNEL_TYPES.has(type);
+}
 export const TEXT_BASED_CHANNEL_TYPES = new Set<number>([
 	...GUILD_TEXT_BASED_CHANNEL_TYPES,
 	ChannelTypes.DM,
@@ -67,6 +73,11 @@ export const MessageTypes = {
 	THREAD_CREATED: 18,
 	REPLY: 19,
 	THREAD_STARTER_MESSAGE: 21,
+	STAGE_START: 27,
+	STAGE_END: 28,
+	STAGE_SPEAKER: 29,
+	STAGE_RAISE_HAND: 30,
+	STAGE_TOPIC: 31,
 	POLL_RESULT: 46,
 	CLIENT_SYSTEM: 99,
 } as const;
@@ -76,7 +87,6 @@ export type MessageTypeValue = ValueOf<typeof MessageTypes>;
 const MESSAGE_TYPE_DELETABLE = {
 	[MessageTypes.DEFAULT]: true,
 	[MessageTypes.REPLY]: true,
-	[MessageTypes.POLL_RESULT]: true,
 	[MessageTypes.CHANNEL_PINNED_MESSAGE]: true,
 	[MessageTypes.USER_JOIN]: true,
 	[MessageTypes.CHANNEL_FOLLOW_ADD]: true,
@@ -87,6 +97,12 @@ const MESSAGE_TYPE_DELETABLE = {
 	[MessageTypes.CALL]: false,
 	[MessageTypes.CHANNEL_NAME_CHANGE]: false,
 	[MessageTypes.CHANNEL_ICON_CHANGE]: false,
+	[MessageTypes.STAGE_START]: true,
+	[MessageTypes.STAGE_END]: true,
+	[MessageTypes.STAGE_SPEAKER]: true,
+	[MessageTypes.STAGE_RAISE_HAND]: true,
+	[MessageTypes.STAGE_TOPIC]: true,
+	[MessageTypes.POLL_RESULT]: true,
 	[MessageTypes.CLIENT_SYSTEM]: false,
 } as const satisfies Record<MessageTypeValue, boolean>;
 
@@ -122,6 +138,7 @@ export const MessageFlags = {
 	SOURCE_MESSAGE_DELETED: 1 << 3,
 	SUPPRESS_NOTIFICATIONS: 1 << 12,
 	VOICE_MESSAGE: 1 << 13,
+	STAGE_ENDED_AUTOMATICALLY: 1 << 24,
 } as const;
 export const MessageFlagsDescriptions: Record<keyof typeof MessageFlags, string> = {
 	CROSSPOSTED: 'This message has been published to channels that follow this announcement channel',
@@ -130,6 +147,7 @@ export const MessageFlagsDescriptions: Record<keyof typeof MessageFlags, string>
 	SOURCE_MESSAGE_DELETED: 'The published message this copy came from has been deleted',
 	SUPPRESS_NOTIFICATIONS: 'This message will not trigger push or desktop notifications',
 	VOICE_MESSAGE: 'This message is a voice message',
+	STAGE_ENDED_AUTOMATICALLY: 'This stage end message is for a stage that ended on its own',
 };
 export const SENDABLE_MESSAGE_FLAGS =
 	MessageFlags.SUPPRESS_EMBEDS | MessageFlags.SUPPRESS_NOTIFICATIONS | MessageFlags.VOICE_MESSAGE;
@@ -202,6 +220,7 @@ export const Permissions = {
 	MANAGE_ROLES: 1n << 28n,
 	MANAGE_WEBHOOKS: 1n << 29n,
 	MANAGE_EXPRESSIONS: 1n << 30n,
+	REQUEST_TO_SPEAK: 1n << 32n,
 	USE_EXTERNAL_STICKERS: 1n << 37n,
 	MODERATE_MEMBERS: 1n << 40n,
 	CREATE_EXPRESSIONS: 1n << 43n,
@@ -210,7 +229,8 @@ export const Permissions = {
 	BYPASS_SLOWMODE: 1n << 52n,
 	UPDATE_RTC_REGION: 1n << 53n,
 	VIEW_CHANNEL_MEMBERS: 1n << 54n,
-	SEE_VOTES_ON_ANONYMOUS_POLLS: 1n << 55n,
+	MODERATE_STAGE: 1n << 55n,
+	SEE_VOTES_ON_ANONYMOUS_POLLS: 1n << 56n,
 } as const;
 export const PermissionsDescriptions: Record<keyof typeof Permissions, string> = {
 	CREATE_INSTANT_INVITE: 'Allows creation of instant invites',
@@ -243,6 +263,7 @@ export const PermissionsDescriptions: Record<keyof typeof Permissions, string> =
 	MANAGE_ROLES: 'Allows management and editing of roles',
 	MANAGE_WEBHOOKS: 'Allows management and editing of webhooks',
 	MANAGE_EXPRESSIONS: 'Allows management of guild expressions',
+	REQUEST_TO_SPEAK: 'Allows requesting to speak in stage channels',
 	USE_EXTERNAL_STICKERS: 'Allows using stickers from other guilds',
 	MODERATE_MEMBERS: 'Allows timing out users',
 	CREATE_EXPRESSIONS: 'Allows creating guild expressions',
@@ -251,6 +272,7 @@ export const PermissionsDescriptions: Record<keyof typeof Permissions, string> =
 	BYPASS_SLOWMODE: 'Allows bypassing slowmode',
 	UPDATE_RTC_REGION: 'Allows updating the voice region',
 	VIEW_CHANNEL_MEMBERS: 'Allows viewing the member list in a channel',
+	MODERATE_STAGE: 'Allows inviting speakers, moving speakers to the audience, and starting, editing and ending stages',
 	SEE_VOTES_ON_ANONYMOUS_POLLS: 'Allows seeing votes on anonymous polls',
 };
 export const ALL_PERMISSIONS = Object.values(Permissions).reduce((acc, p) => acc | p, 0n);
@@ -267,6 +289,7 @@ export const DEFAULT_PERMISSIONS =
 	Permissions.CONNECT |
 	Permissions.SPEAK |
 	Permissions.USE_VAD |
+	Permissions.REQUEST_TO_SPEAK |
 	Permissions.CHANGE_NICKNAME |
 	Permissions.USE_EXTERNAL_STICKERS |
 	Permissions.SEND_POLLS |

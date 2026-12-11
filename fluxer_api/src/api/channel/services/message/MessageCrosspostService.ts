@@ -164,7 +164,7 @@ export class MessageCrosspostService {
 			isCrosspostCopy(message) ||
 			message.type !== MessageTypes.DEFAULT ||
 			message.messageSnapshots.length > 0 ||
-			message.poll
+			message.poll !== null
 		) {
 			throw new MessageNotCrosspostableError();
 		}

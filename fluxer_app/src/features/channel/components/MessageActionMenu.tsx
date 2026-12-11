@@ -21,6 +21,7 @@ import {
 	COPY_MESSAGE_LINK_DESCRIPTOR,
 	DELETE_MESSAGE_DESCRIPTOR,
 	EDIT_MESSAGE_DESCRIPTOR,
+	END_POLL_NOW_DESCRIPTOR,
 	MARK_AS_UNREAD_DESCRIPTOR,
 	PIN_MESSAGE_DESCRIPTOR,
 	REMOVE_BOOKMARK_DESCRIPTOR,
@@ -49,7 +50,7 @@ import {
 	DebugMessageIcon,
 	DeleteIcon,
 	EditMessageIcon,
-	EndPollNowIcon,
+	EndPollIcon,
 	ForwardIcon,
 	MarkAsUnreadIcon,
 	PinIcon,
@@ -102,10 +103,6 @@ const COPY_MESSAGE_DESCRIPTOR = msg({
 	message: 'Copy message',
 	comment: 'Message context menu item that copies the message text content to the clipboard.',
 });
-const END_POLL_NOW_DESCRIPTOR = msg({
-	message: 'End poll now',
-	comment: 'Message context menu item that ends the poll now. Only displayed on poll messages.',
-});
 const STOP_SPEAKING_DESCRIPTOR = msg({
 	message: 'Stop speaking',
 	comment: 'Message context menu item that stops the text-to-speech playback in progress.',
@@ -139,6 +136,7 @@ export const messageActionMenuItemIds = {
 	crosspost: 'message_crosspost',
 	createThread: 'create_thread',
 	edit: 'edit',
+	endPoll: 'end_poll',
 	pinMessage: 'message_pin',
 	bookmarkMessage: 'message_bookmark',
 	suppressEmbeds: 'suppress_embeds',
@@ -146,7 +144,6 @@ export const messageActionMenuItemIds = {
 	speakMessage: 'message_speak',
 	deleteMessage: 'message_delete',
 	reportMessage: 'report_message',
-	endPollNow: 'end_poll_now',
 	copyMessage: 'copy_message',
 	copyMessageLink: 'message_copy_link',
 	copyMessageId: 'message_copy_id',
@@ -306,7 +303,7 @@ export const useMessageActionMenuData = (
 					),
 				});
 			}
-			if (message.isUserMessage() && supportsInteractiveActions && permissions?.canForwardMessage && !message.poll) {
+			if (message.isUserMessage() && supportsInteractiveActions && permissions?.canForwardMessage) {
 				interactionActions.push({
 					id: messageActionMenuItemIds.forward,
 					icon: <ForwardIcon size={20} data-flx="channel.message-action-menu.groups.forward-icon" />,
@@ -340,6 +337,20 @@ export const useMessageActionMenuData = (
 					label: i18n._(EDIT_MESSAGE_DESCRIPTOR),
 					onClick: handlers.handleEditMessage,
 					shortcut: <KeybindHint action="message_edit" data-flx="channel.message-action-menu.groups.keybind-hint--5" />,
+				});
+			}
+			if (
+				message.isCurrentUserAuthor() &&
+				message.poll &&
+				!message.pollFinalized &&
+				message.state === MessageStates.SENT &&
+				Date.parse(message.poll.expiry) > Date.now()
+			) {
+				interactionActions.push({
+					id: messageActionMenuItemIds.endPoll,
+					icon: <EndPollIcon size={20} data-flx="channel.message-action-menu.groups.end-poll-icon" />,
+					label: i18n._(END_POLL_NOW_DESCRIPTOR),
+					onClick: handlers.handleEndPoll,
 				});
 			}
 			if (message.isUserMessage() && permissions?.canPinMessage) {
@@ -414,20 +425,6 @@ export const useMessageActionMenuData = (
 					shortcut: (
 						<KeybindHint action="message_copy_text" data-flx="channel.message-action-menu.groups.keybind-hint--11" />
 					),
-				});
-			}
-			if (
-				message.isCurrentUserAuthor() &&
-				message.isUserMessage() &&
-				!message.messageSnapshots &&
-				message.poll &&
-				!message.poll.results?.is_finalized
-			) {
-				utilityActions.push({
-					id: messageActionMenuItemIds.endPollNow,
-					icon: <EndPollNowIcon size={20} data-flx="channel.message-action-menu.groups.end-poll-now-icon" />,
-					label: i18n._(END_POLL_NOW_DESCRIPTOR),
-					onClick: handlers.handleEndPollNow,
 				});
 			}
 			if (TtsUtils.isSupported() && voiceReady && effectiveContent.trim()) {

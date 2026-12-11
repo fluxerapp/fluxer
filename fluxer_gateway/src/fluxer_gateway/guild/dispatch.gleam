@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/core/clock
+import fluxer_gateway/core/dispatch_facts.{
+  type DispatchFacts, type ReactionFacts,
+}
 import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/id.{type ChannelId}
 import fluxer_gateway/core/json_tree.{type JsonTree}
@@ -11,6 +14,8 @@ import fluxer_gateway/guild/data
 import fluxer_gateway/guild/dispatch/decorate
 import fluxer_gateway/guild/dispatch/event.{type EventFacts}
 import fluxer_gateway/guild/dispatch/filter
+import fluxer_gateway/guild/dispatch/indexed
+import fluxer_gateway/guild/dispatch/member_viewers
 import fluxer_gateway/guild/dispatch/model
 import fluxer_gateway/guild/dispatch/model_events
 import fluxer_gateway/guild/dispatch/send
@@ -51,7 +56,24 @@ const broadcast_fan_out = 64
 
 pub type Origin {
   Live
+  Holding
   Replayed
+}
+
+pub type HeldReaction {
+  HeldReaction(
+    name: String,
+    payload: RawJson,
+    facts: DispatchFacts,
+    reaction: ReactionFacts,
+    channel: Int,
+    message: Int,
+    answer: Option(Int),
+    exclude: Option(String),
+    decorated: JsonTree,
+    event_facts: EventFacts,
+    scope_data: thread_value.Object,
+  )
 }
 
 pub fn handle_event(
@@ -59,7 +81,7 @@ pub fn handle_event(
   event_name: String,
   data: Dynamic,
 ) -> GuildState {
-  handle(state, event_name, data, Live)
+  handle(state, event_name, data, Live).0
 }
 
 pub fn replay_event(
@@ -67,7 +89,15 @@ pub fn replay_event(
   event_name: String,
   data: Dynamic,
 ) -> GuildState {
-  handle(state, event_name, data, Replayed)
+  handle(state, event_name, data, Replayed).0
+}
+
+pub fn hold_event(
+  state: GuildState,
+  event_name: String,
+  data: Dynamic,
+) -> #(GuildState, Option(HeldReaction)) {
+  handle(state, event_name, data, Holding)
 }
 
 fn handle(
@@ -75,23 +105,23 @@ fn handle(
   event_name: String,
   data: Dynamic,
   origin: Origin,
-) -> GuildState {
+) -> #(GuildState, Option(HeldReaction)) {
   case event.normalize(event_name) {
     Error(Nil) -> {
       logging.log(
         logging.Warning,
         "guild dispatch dropped unknown event: " <> event_name,
       )
-      state
+      #(state, None)
     }
     Ok(name) -> {
       let features = core_guild.features(guild_state.facts(state))
       let full =
         name == "GUILD_UPDATE" || !list.any(features, event.unavailable_feature)
       let began = clock.monotonic_ms()
-      let state = run(state, name, data, full, origin)
+      let found = run(state, name, data, full, origin)
       guild_metrics.event_handled(name, clock.monotonic_ms() - began)
-      state
+      found
     }
   }
 }
@@ -102,7 +132,7 @@ fn run(
   raw: Dynamic,
   full: Bool,
   origin: Origin,
-) -> GuildState {
+) -> #(GuildState, Option(HeldReaction)) {
   let data = json_tree.from_term(raw)
   case thread_dispatch.handles(name) {
     True -> {
@@ -115,8 +145,8 @@ fn run(
           full,
         )
       case full {
-        True -> visitor_dispatch.after(state, previous, name, data)
-        False -> state
+        True -> #(visitor_dispatch.after(state, previous, name, data), None)
+        False -> #(state, None)
       }
     }
     False -> run_regular(state, name, raw, data, full, origin)
@@ -130,7 +160,7 @@ fn run_regular(
   parsed: JsonTree,
   full: Bool,
   origin: Origin,
-) -> GuildState {
+) -> #(GuildState, Option(HeldReaction)) {
   let #(exclude, parsed) = decorate.extract_session(state, name, parsed)
   let decorated =
     with_field(
@@ -139,7 +169,8 @@ fn run_regular(
       json_tree.Raw(guild_state.guild_id_json(state)),
     )
     |> decorate.member(state, name, _)
-  let facts = event.facts(name, decorated)
+  let facts =
+    member_viewers.mark(state, name, raw, event.facts(name, decorated))
   let scope_data = guild_threads.scope_object(parsed)
   let #(state, early) = case full && name == "CHANNEL_DELETE" {
     True -> {
@@ -153,8 +184,8 @@ fn run_regular(
   let before = state
   let prior = model_events.prior(state, name, raw)
   let applied = update.apply_event(state, name, raw)
-  case origin, applied.self_dispatch {
-    Live, Some(payload) ->
+  case origin != Replayed, applied.self_dispatch {
+    True, Some(payload) ->
       process.send(
         guild_state.control(state),
         inbox.Dispatch("GUILD_MEMBER_UPDATE", payload),
@@ -185,38 +216,41 @@ fn run_regular(
   let state =
     guild_state.set_push(
       state,
-      push_dispatch.apply_info(guild_state.push(state), name, raw),
+      push_dispatch.apply_info(guild_state.push(state), name, raw)
+        |> push_dispatch.member_changed(applied.member),
     )
   case full {
-    False -> state
+    False -> #(state, None)
     True -> {
-      let #(state, found) = case early {
-        Some(found) -> #(state, found)
-        None -> filter.recipients(state, name, decorated, scope_data, exclude)
+      let #(state, in_thread, recipients) = case early {
+        Some(found) -> #(
+          state,
+          is_in_thread(found),
+          indexed.listed(filtered(state, name, facts, found)),
+        )
+        None -> select(state, name, decorated, facts, scope_data, exclude)
       }
-      let recipients = case found {
-        filter.InThread(entries) | filter.Scoped(entries) ->
-          passive_filter(state, name, facts, entries)
-      }
-      let fan_out = list.length(recipients)
+      let fan_out = indexed.count(recipients)
       guild_metrics.fanned_out(fan_out)
-      case found {
-        filter.InThread(_) -> thread_metrics.delivered_in_thread(name, fan_out)
-        filter.Scoped(_) -> Nil
+      case in_thread {
+        True -> thread_metrics.delivered_in_thread(name, fan_out)
+        False -> Nil
       }
       let state = case fan_out >= broadcast_fan_out {
         True -> send.with_broadcaster(state)
         False -> state
       }
-      guild_threads.variants(state, name, decorated, recipients)
-      |> list.each(fn(group) {
-        case event.is_bulk_update(name) {
-          True -> send.bulk(state, group.0, name, group.1)
-          False -> send.standard(state, group.0, name, group.1)
-        }
-      })
+      let holding = case origin, in_thread {
+        Holding, False ->
+          holdable(state, name, decorated, facts, scope_data, exclude)
+        _, _ -> None
+      }
+      case holding {
+        Some(held) -> to_bots(state, held, recipients)
+        None -> send_selected(state, name, decorated, recipients, fan_out)
+      }
       let state = case origin {
-        Live -> push(state, name, raw, facts)
+        Live | Holding -> push(state, name, raw, facts)
         Replayed -> state
       }
       case member_list_updates_enabled(state) {
@@ -230,9 +264,163 @@ fn run_regular(
           name,
           decorated,
         )
-      dm_partners.reevaluate(before, state, name, decorated)
+      #(dm_partners.reevaluate(before, state, name, decorated), holding)
     }
   }
+}
+
+fn send_selected(
+  state: GuildState,
+  name: String,
+  decorated: JsonTree,
+  recipients: indexed.Targets,
+  fan_out: Int,
+) -> Nil {
+  case event.is_bulk_update(name), fan_out {
+    _, 0 -> Nil
+    False, _ ->
+      case guild_threads.uniform(name, decorated) {
+        Ok(payload) ->
+          send.targets(
+            state,
+            indexed.inboxes(recipients),
+            fan_out,
+            name,
+            payload,
+          )
+        Error(Nil) ->
+          guild_threads.variants(
+            state,
+            name,
+            decorated,
+            indexed.entries(recipients),
+          )
+          |> list.each(fn(group) {
+            send.standard(state, group.0, name, group.1)
+          })
+      }
+    True, _ ->
+      guild_threads.variants(
+        state,
+        name,
+        decorated,
+        indexed.entries(recipients),
+      )
+      |> list.each(fn(group) { send.bulk(state, group.0, name, group.1) })
+  }
+}
+
+fn holdable(
+  state: GuildState,
+  name: String,
+  decorated: JsonTree,
+  event_facts: EventFacts,
+  scope_data: thread_value.Object,
+  exclude: Option(String),
+) -> Option(HeldReaction) {
+  let scope =
+    thread_dispatch.scope_sessions(
+      guild_state.threads(state),
+      guild_state.thread_context(state),
+      name,
+      scope_data,
+      exclude,
+    )
+  let found = {
+    use <- bool.guard(!event.has_session_id(name), Error(Nil))
+    use <- bool.guard(scope != thread_dispatch.Unscoped, Error(Nil))
+    use payload <- result.try(guild_threads.uniform(name, decorated))
+    let message = send.message(state, name, payload)
+    case message {
+      session.GuildDispatch(payload: raw, facts:, ..) -> {
+        let reaction = case facts.detail {
+          dispatch_facts.Reaction(found) -> Ok(found)
+          _ -> event.poll_vote_facts(name, payload)
+        }
+        case reaction {
+          Ok(
+            dispatch_facts.ReactionFacts(
+              channel: Some(channel),
+              message: Some(message_id),
+              ..,
+            ) as reaction,
+          ) ->
+            Ok(HeldReaction(
+              name:,
+              payload: raw,
+              facts:,
+              reaction:,
+              channel:,
+              message: message_id,
+              answer: event.poll_answer(name, payload),
+              exclude:,
+              decorated:,
+              event_facts:,
+              scope_data:,
+            ))
+          _ -> Error(Nil)
+        }
+      }
+      _ -> Error(Nil)
+    }
+  }
+  option.from_result(found)
+}
+
+fn to_bots(
+  state: GuildState,
+  held: HeldReaction,
+  recipients: indexed.Targets,
+) -> Nil {
+  let bots = case table.bots(guild_state.sessions(state)) {
+    [] -> []
+    found -> indexed.among(recipients, found)
+  }
+  send.dispatch(
+    state,
+    list.map(bots, fn(found) { entry.ref(found).inbox }),
+    session.GuildDispatch(
+      guild: guild_state.guild_id(state),
+      event: held.name,
+      payload: held.payload,
+      facts: held.facts,
+    ),
+  )
+}
+
+pub fn reaction_viewers(
+  state: GuildState,
+  held: HeldReaction,
+) -> #(GuildState, List(Entry)) {
+  let #(state, _, targets) =
+    select(
+      state,
+      held.name,
+      held.decorated,
+      held.event_facts,
+      held.scope_data,
+      None,
+    )
+  #(
+    state,
+    indexed.entries(targets) |> list.filter(fn(found) { !entry.is_bot(found) }),
+  )
+}
+
+pub fn reaction_viewer(
+  state: GuildState,
+  held: HeldReaction,
+  found: Entry,
+) -> Bool {
+  let viewing = {
+    use channel_id <- result.try(
+      id.channel_id(held.channel) |> result.replace_error(Nil),
+    )
+    use wanted <- result.try(filter.need(held.name, held.decorated))
+    let #(_, allowed) = filter.in_audience(state, channel_id, wanted, [found])
+    Ok(allowed != [])
+  }
+  !entry.is_bot(found) && !entry.is_passive(found) && viewing == Ok(True)
 }
 
 pub fn catch_up(
@@ -307,6 +495,79 @@ fn deliver_to(
   state
 }
 
+fn select(
+  state: GuildState,
+  name: String,
+  decorated: JsonTree,
+  facts: EventFacts,
+  scope_data: thread_value.Object,
+  exclude: Option(String),
+) -> #(GuildState, Bool, indexed.Targets) {
+  let reference = fn(state) {
+    let #(state, found) =
+      filter.recipients(state, name, decorated, scope_data, exclude)
+    #(state, is_in_thread(found), filtered(state, name, facts, found))
+  }
+  let listed = fn(found: #(GuildState, Bool, List(Entry))) {
+    #(found.0, found.1, indexed.listed(found.2))
+  }
+  case
+    guild_state.is_small_guild(state)
+    || filter.is_stage_message(state, name, decorated),
+    indexed.mode()
+  {
+    True, _ | False, indexed.Off -> listed(reference(state))
+    False, indexed.On ->
+      case indexed.targets(state, name, decorated, facts, scope_data, exclude) {
+        Ok(#(state, targets)) -> #(state, False, targets)
+        Error(Nil) -> listed(reference(state))
+      }
+    False, indexed.Verify -> {
+      let #(state, in_thread, expected) = reference(state)
+      let expected = indexed.listed(expected)
+      case indexed.sampled() {
+        False -> #(state, in_thread, expected)
+        True ->
+          case
+            indexed.recipients(
+              state,
+              name,
+              decorated,
+              facts,
+              scope_data,
+              exclude,
+            )
+          {
+            Ok(#(state, entries)) -> {
+              indexed.compare(name, indexed.entries(expected), entries)
+              #(state, in_thread, expected)
+            }
+            Error(Nil) -> #(state, in_thread, expected)
+          }
+      }
+    }
+  }
+}
+
+fn is_in_thread(found: filter.Recipients) -> Bool {
+  case found {
+    filter.InThread(_) -> True
+    filter.Scoped(_) -> False
+  }
+}
+
+fn filtered(
+  state: GuildState,
+  name: String,
+  facts: EventFacts,
+  found: filter.Recipients,
+) -> List(Entry) {
+  case found {
+    filter.InThread(entries) | filter.Scoped(entries) ->
+      passive_filter(state, name, facts, entries)
+  }
+}
+
 fn forget_removed(
   state: GuildState,
   change: member_change.Change,
@@ -337,6 +598,12 @@ fn passive_filter(
   recipients: List(Entry),
 ) -> List(Entry) {
   let small = guild_state.is_small_guild(state)
+  use <- option_guard(member_viewers.keys(state, name, facts).1, fn(keys) {
+    list.filter(recipients, fn(found) { set.contains(keys, entry.key(found)) })
+  })
+  use <- bool.lazy_guard(name == "GUILD_MEMBER_ADD" && !small, fn() {
+    list.filter(recipients, receives_member_add(_, facts))
+  })
   let everyone_active = small || !table.has_passive(guild_state.sessions(state))
   use <- bool.guard(name != "TYPING_START" && everyone_active, recipients)
   list.filter(recipients, fn(found) {
@@ -344,6 +611,23 @@ fn passive_filter(
       roles_of(state, found)
     })
   })
+}
+
+fn option_guard(found: Option(a), when: fn(a) -> b, otherwise: fn() -> b) -> b {
+  case found {
+    Some(value) -> when(value)
+    None -> otherwise()
+  }
+}
+
+fn receives_member_add(found: Entry, facts: EventFacts) -> Bool {
+  case facts.user {
+    Some(user) ->
+      entry.is_bot(found)
+      || entry.user_int(found) == user
+      || list.contains(entry.dm_partners(found), user)
+    None -> entry.is_bot(found)
+  }
 }
 
 fn roles_of(state: GuildState, found: Entry) -> List(Int) {
@@ -402,15 +686,27 @@ pub fn broadcast(
   event_name: String,
   payload: RawJson,
   channel: Option(ChannelId),
-) -> Nil {
+) -> GuildState {
   let candidates = table.entries(guild_state.sessions(state))
-  let allowed = case channel {
-    None -> candidates
+  let #(state, allowed) = case channel {
+    None -> #(state, candidates)
     Some(channel_id) ->
-      filter.in_audience(state, channel_id, audience.View, candidates).1
+      filter.in_audience(state, channel_id, audience.View, candidates)
   }
   let recipients = passive_filter(state, event_name, event.no_facts(), allowed)
   send.deliver(state, list.map(recipients, entry.ref), event_name, payload)
+  state
+}
+
+pub fn viewers(
+  state: GuildState,
+  event_name: String,
+  channel: ChannelId,
+  candidates: List(Entry),
+) -> #(GuildState, List(Entry)) {
+  let #(state, allowed) =
+    filter.in_audience(state, channel, audience.View, candidates)
+  #(state, passive_filter(state, event_name, event.no_facts(), allowed))
 }
 
 pub fn broadcast_move(
@@ -420,10 +716,12 @@ pub fn broadcast_move(
   left: RawJson,
   from: ChannelId,
   to: ChannelId,
-) -> Nil {
+) -> GuildState {
   let candidates = table.entries(guild_state.sessions(state))
-  let new_viewers = filter.in_audience(state, to, audience.View, candidates).1
-  let old_viewers = filter.in_audience(state, from, audience.View, candidates).1
+  let #(state, new_viewers) =
+    filter.in_audience(state, to, audience.View, candidates)
+  let #(state, old_viewers) =
+    filter.in_audience(state, from, audience.View, candidates)
   let new_keys = set.from_list(list.map(new_viewers, entry.key))
   let old_only =
     list.filter(old_viewers, fn(found) {
@@ -433,4 +731,5 @@ pub fn broadcast_move(
   let stayed = passive_filter(state, event_name, event.no_facts(), old_only)
   send.deliver(state, list.map(moved, entry.ref), event_name, payload)
   send.deliver(state, list.map(stayed, entry.ref), event_name, left)
+  state
 }

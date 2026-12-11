@@ -3,6 +3,7 @@
 import {getActiveInstanceProductName} from '@app/features/app/state/ActiveInstanceProductName';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import styles from '@app/features/channel/components/barriers/BarrierComponents.module.css';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {openChannelFollowModal} from '@app/features/channel/components/modals/ChannelFollowModal';
 import {TypingAnnouncer, TypingUsers} from '@app/features/channel/components/TypingUsers';
 import wrapperStyles from '@app/features/channel/components/textarea/InputWrapper.module.css';
@@ -16,22 +17,16 @@ import {Button} from '@app/features/ui/button/Button';
 import {openMessagingPausedHelpModal} from '@app/features/user/components/modals/MessagingPausedHelpModal';
 import {
 	type AccountGate,
+	AccountGateButton,
 	getAccountGatePresentation,
-	useAccountGateAction,
 } from '@app/features/user/utils/AccountGatePresentation';
 import {ACCOUNT_LIMITED_NOTICE_DESCRIPTOR} from '@app/features/user/utils/AccountLimitUtils';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {TEXT_DID_NOT_GO_THROUGH_DESCRIPTOR} from '@app/features/user/utils/MessagingPausedHelpEmail';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {
-	ClockIcon,
-	InfoIcon,
-	MegaphoneSimpleIcon,
-	ProhibitIcon,
-	TimerIcon,
-	WarningCircleIcon,
-} from '@phosphor-icons/react';
+import {ClockIcon, InfoIcon, ProhibitIcon, TimerIcon, WarningCircleIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useEffect, useRef, useState} from 'react';
@@ -132,7 +127,7 @@ export const BarrierBase = observer(({message, action, icon, channel}: BarrierBa
 		</div>
 	);
 });
-const CountdownTimer = observer(({initialTime}: {initialTime: number}) => {
+export const CountdownTimer = observer(({initialTime}: {initialTime: number}) => {
 	const [timeRemaining, setTimeRemaining] = useState<number>(initialTime);
 	useEffect(() => {
 		if (timeRemaining <= 0) return;
@@ -170,7 +165,6 @@ const CountdownTimer = observer(({initialTime}: {initialTime: number}) => {
 export const AccountGateBarrier = observer(({gate}: {gate: AccountGate}) => {
 	const {i18n} = useLingui();
 	const presentation = getAccountGatePresentation(i18n, gate);
-	const action = useAccountGateAction(gate);
 	return (
 		<BarrierBase
 			message={presentation.description}
@@ -182,15 +176,10 @@ export const AccountGateBarrier = observer(({gate}: {gate: AccountGate}) => {
 				/>
 			}
 			action={
-				<Button
-					small={true}
-					onClick={action.onClick}
-					disabled={action.submitting}
-					submitting={action.submitting}
-					data-flx="channel.barriers.barrier-components.account-gate-barrier.button.action"
-				>
-					{action.text}
-				</Button>
+				<AccountGateButton
+					gate={gate}
+					data-flx="channel.barriers.barrier-components.account-gate-barrier.account-gate-button"
+				/>
 			}
 			data-flx="channel.barriers.barrier-components.account-gate-barrier.barrier-base"
 		/>
@@ -318,9 +307,9 @@ export const AnnouncementFollowBarrier = observer(({channel}: {channel: Channel}
 				</Trans>
 			}
 			icon={
-				<MegaphoneSimpleIcon
+				<ChannelIcon
+					channel={{type: ChannelTypes.GUILD_ANNOUNCEMENT}}
 					size={remFromPx(18)}
-					weight="fill"
 					data-flx="channel.barriers.barrier-components.announcement-follow-barrier.megaphone-simple-icon"
 				/>
 			}

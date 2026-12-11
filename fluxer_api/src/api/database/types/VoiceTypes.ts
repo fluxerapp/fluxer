@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, GuildID, UserID} from '@app/api/BrandedTypes';
-
 export interface VoiceRegionRow {
 	id: string;
 	name: string;
@@ -139,43 +137,3 @@ export const VOICE_JOIN_TOKEN_COLUMNS = [
 	'allowed_guild_ids',
 	'allowed_user_ids',
 ] as const satisfies ReadonlyArray<keyof VoiceJoinTokenRow>;
-
-export interface VoiceP2pConnectionReportRow {
-	user_id: UserID;
-	report_id: bigint;
-	reported_at: Date;
-	channel_id: ChannelID;
-	guild_id: GuildID | null;
-	participant_count: number;
-	outcome: string;
-	local_candidate_type: string | null;
-	remote_candidate_type: string | null;
-	ip_family: string | null;
-	protocol: string | null;
-	setup_ms: number | null;
-	ice_restarted: boolean;
-	country: string | null;
-	ip: string | null;
-	client_platform: string | null;
-	client_os: string | null;
-}
-
-export const VOICE_P2P_CONNECTION_REPORT_COLUMNS = [
-	'user_id',
-	'report_id',
-	'reported_at',
-	'channel_id',
-	'guild_id',
-	'participant_count',
-	'outcome',
-	'local_candidate_type',
-	'remote_candidate_type',
-	'ip_family',
-	'protocol',
-	'setup_ms',
-	'ice_restarted',
-	'country',
-	'ip',
-	'client_platform',
-	'client_os',
-] as const satisfies ReadonlyArray<keyof VoiceP2pConnectionReportRow>;

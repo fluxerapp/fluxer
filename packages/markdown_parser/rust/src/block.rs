@@ -25,6 +25,7 @@ struct CodeBlockResult {
     node: Node,
     new_line_index: usize,
     extra_content: Option<ExtraContent>,
+    range: Option<[usize; 4]>,
 }
 
 #[derive(Clone, Debug)]
@@ -117,34 +118,28 @@ pub(crate) fn parse_block(state: &mut RuntimeState<'_>) -> Result<BlockParseResu
         return parse_blockquote(state.parser, &state.lines, current, state.parser.node_count);
     }
 
-    if let Some(list_match) = match_list_item(&line) {
-        if ParserFlags::has(state.parser.flags(), ParserFlags::ALLOW_LISTS) {
-            let node_count = state.parser.node_count;
-            let list = ListContext {
-                parser: state.parser,
-                lines: &state.lines,
-                fences: &mut state.fences,
-            }
-            .parse_list(
-                current,
-                ListLevel {
-                    ordered: list_match.ordered,
-                    indent_level: list_match.indent_level,
-                    depth: 1,
-                },
-                node_count,
-            )?;
-            return Ok(BlockParseResult {
-                node: Some(list.node),
-                new_line_index: list.new_line_index,
-                new_node_count: list.new_node_count,
-                extra_nodes: None,
-            });
+    if ParserFlags::has(state.parser.flags(), ParserFlags::ALLOW_LISTS)
+        && let Some(list_match) = match_list_item(&line)
+    {
+        let node_count = state.parser.node_count;
+        let list = ListContext {
+            parser: state.parser,
+            lines: &state.lines,
+            fences: &mut state.fences,
         }
+        .parse_list(
+            current,
+            ListLevel {
+                ordered: list_match.ordered,
+                indent_level: list_match.indent_level,
+                depth: 1,
+            },
+            node_count,
+        )?;
         return Ok(BlockParseResult {
-            node: Some(Node::Text { content: line }),
-            new_line_index: current + 1,
-            new_node_count: state.parser.node_count + 1,
+            node: Some(list.node),
+            new_line_index: list.new_line_index,
+            new_node_count: list.new_node_count,
             extra_nodes: None,
         });
     }
@@ -175,9 +170,14 @@ pub(crate) fn parse_block(state: &mut RuntimeState<'_>) -> Result<BlockParseResu
             let starts_with_fence =
                 starts_with(trimmed, "```") && fence_pos == line.len() - trimmed.len();
             if starts_with_fence {
-                if let Some(result) =
-                    parse_code_block(&state.lines, current, &line, line_offset, &mut state.fences)
-                {
+                if let Some(result) = parse_code_block(
+                    state.parser,
+                    &state.lines,
+                    current,
+                    &line,
+                    line_offset,
+                    &mut state.fences,
+                ) {
                     if let Some(extra) = result.extra_content {
                         state.replace_line(result.new_line_index, extra.content, extra.offset);
                     }
@@ -195,6 +195,7 @@ pub(crate) fn parse_block(state: &mut RuntimeState<'_>) -> Result<BlockParseResu
                 return Ok(no_block(current, state.parser.node_count));
             }
             if let Some(code_result) = parse_code_block(
+                state.parser,
                 &state.lines,
                 current,
                 &line[fence_pos..],
@@ -399,10 +400,20 @@ fn parse_blockquote(
     if child_lines.is_empty() {
         return Ok(no_block(index, node_count));
     }
+    let span_start = child_lines[0].offset - 2;
+    let span_end = lines[index - 1].offset + lines[index - 1].text.len();
     if ParserFlags::has(parser.flags(), ParserFlags::ALLOW_ALERTS)
-        && let Some((alert, alert_node_count)) =
+        && let Some((mut alert, alert_node_count)) =
             parse_alert_lines(parser, &child_lines, node_count)?
     {
+        let label_end =
+            child_lines[0].offset + child_lines[0].text.find(']').map_or(0, |at| at + 1);
+        parser.mark_block(
+            &mut alert,
+            [span_start, label_end, span_end, span_end],
+            "> [!",
+            "",
+        );
         return Ok(BlockParseResult {
             node: Some(alert),
             new_line_index: index,
@@ -420,11 +431,19 @@ fn parse_blockquote(
     } else {
         None
     };
+    let mut node = Node::Blockquote {
+        span: None,
+        children: child_nodes,
+        blank_lines,
+    };
+    parser.mark_block(
+        &mut node,
+        [span_start, span_start + 2, span_end, span_end],
+        "> ",
+        "",
+    );
     Ok(BlockParseResult {
-        node: Some(Node::Blockquote {
-            children: child_nodes,
-            blank_lines,
-        }),
+        node: Some(node),
         new_line_index: index,
         new_node_count: child_parser.node_count,
         extra_nodes: None,
@@ -474,11 +493,21 @@ fn parse_multiline_blockquote(
     } else {
         None
     };
+    let span_start = lines[current].offset + trimmed_offset;
+    let span_end = lines[index - 1].offset + lines[index - 1].text.len();
+    let mut node = Node::Blockquote {
+        span: None,
+        children: child_nodes,
+        blank_lines,
+    };
+    parser.mark_block(
+        &mut node,
+        [span_start, span_start + 4, span_end, span_end],
+        ">>> ",
+        "",
+    );
     Ok(BlockParseResult {
-        node: Some(Node::Blockquote {
-            children: child_nodes,
-            blank_lines,
-        }),
+        node: Some(node),
         new_line_index: index,
         new_node_count: child_parser.node_count,
         extra_nodes: None,
@@ -515,20 +544,25 @@ impl CodeBlockContent {
 }
 
 fn parse_code_block(
+    parser: &MarkdownParser,
     lines: &[Line],
     current: usize,
     line: &str,
     line_offset: usize,
     fences: &mut ClosingFenceLines,
 ) -> Option<CodeBlockResult> {
-    scan_code_block(
+    let mut result = scan_code_block(
         lines,
         current,
         line,
         line_offset,
         fences,
         CodeBlockMode::Build,
-    )
+    )?;
+    if let Some(range) = result.range {
+        parser.mark_block(&mut result.node, range, "```", "```");
+    }
+    Some(result)
 }
 
 fn scan_code_block(
@@ -551,7 +585,9 @@ fn scan_code_block(
     }
     let language_part = &trimmed_line[fence_length..];
     let closing_fence = "`".repeat(fence_length);
+    let span_start = line_offset + indent_spaces;
     if let Some(closing_index) = language_part.find(&closing_fence) {
+        let inner_end = span_start + fence_length + closing_index;
         let inline_content = &language_part[..closing_index];
         if !has_visible_content(inline_content) {
             return None;
@@ -559,6 +595,7 @@ fn scan_code_block(
         let trailing = &language_part[closing_index + fence_length..];
         return Some(CodeBlockResult {
             node: Node::CodeBlock {
+                span: None,
                 language: None,
                 content: inline_content.to_owned(),
             },
@@ -571,6 +608,12 @@ fn scan_code_block(
                 content: trailing.to_owned(),
                 offset: line_offset + (line.len() - trailing.len()),
             }),
+            range: Some([
+                span_start,
+                span_start + fence_length,
+                inner_end,
+                inner_end + fence_length,
+            ]),
         });
     }
     let treat_opening_as_language = has_valid_code_fence_language(language_part);
@@ -603,6 +646,7 @@ fn scan_code_block(
         index += 1;
     }
     let mut extra_content = None;
+    let mut range = None;
     if index == closing_line && !content.settled() {
         let current_line = &lines[index].text;
         let trimmed = trim_start(current_line);
@@ -624,6 +668,13 @@ fn scan_code_block(
         } else {
             ""
         };
+        let fence_start = lines[index].offset + absolute_fence;
+        let span_end = if extra_text.is_empty() {
+            fence_start + closing.backtick_count
+        } else {
+            lines[index].offset + (current_line.len() - extra_text.len())
+        };
+        range = Some([span_start, span_start + fence_length, fence_start, span_end]);
         if extra_text.is_empty() {
             index += 1;
         } else {
@@ -638,11 +689,13 @@ fn scan_code_block(
     }
     Some(CodeBlockResult {
         node: Node::CodeBlock {
+            span: None,
             language,
             content: content.text,
         },
         new_line_index: index,
         extra_content,
+        range,
     })
 }
 
@@ -738,6 +791,8 @@ fn parse_block_spoiler(
     current: usize,
 ) -> Result<BlockSpoilerResult, ParseError> {
     let mut found_end = false;
+    let mut span_open = 0usize;
+    let mut span_close = 0usize;
     let mut trailing_content: Option<ExtraContent> = None;
     let mut child_lines = Vec::new();
     let mut content_len = 0usize;
@@ -746,6 +801,7 @@ fn parse_block_spoiler(
         let line = &lines[index].text;
         if index == current {
             if let Some(start) = line.find("||") {
+                span_open = lines[index].offset + start;
                 let child_text = &line[start + 2..];
                 child_lines.push(Line {
                     text: child_text.to_owned(),
@@ -754,6 +810,7 @@ fn parse_block_spoiler(
                 content_len += child_text.len() + 1;
             }
         } else if let Some(end) = line.find("||") {
+            span_close = lines[index].offset + end;
             let child_text = &line[..end];
             child_lines.push(Line {
                 text: child_text.to_owned(),
@@ -803,11 +860,15 @@ fn parse_block_spoiler(
         });
     }
     let inner = child_parser.parse_lines(trim_line_window(&mut window))?;
+    let mut node = Node::Spoiler {
+        span: None,
+        children: inner,
+        is_block: Some(true),
+    };
+    let range = [span_open, span_open + 2, span_close, span_close + 2];
+    parser.mark_block(&mut node, range, "||", "||");
     Ok(BlockSpoilerResult {
-        node: Node::Spoiler {
-            children: inner,
-            is_block: Some(true),
-        },
+        node,
         new_line_index: if trailing_content.is_some() {
             index - 1
         } else {
@@ -856,6 +917,7 @@ fn parse_alert_lines(
     normalize_nodes(&mut children, true);
     Ok(Some((
         Node::Alert {
+            span: None,
             alert_type,
             children,
         },
@@ -985,6 +1047,7 @@ impl ListContext<'_> {
             } else if is_list_continuation(current_line, indent_level) {
                 if starts_with(trim_start(current_line), "```")
                     && let Some(code) = parse_code_block(
+                        self.parser,
                         lines,
                         index,
                         current_line,

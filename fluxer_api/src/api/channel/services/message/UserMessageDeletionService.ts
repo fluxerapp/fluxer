@@ -23,7 +23,7 @@ import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
 import type {Channel} from '@app/api/models/Channel';
 import type {Message} from '@app/api/models/Message';
-import {deleteMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
+import {queueMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
 import {chunkArray} from '@app/api/utils/ArrayUtils';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
@@ -67,13 +67,64 @@ export class UserMessageDeletionService {
 
 	constructor(private readonly deps: UserMessageDeletionServiceDeps) {}
 
+	async enqueueDeleteUserMessagesInScope(userId: UserID, scope: DeleteUserMessagesScope): Promise<void> {
+		const channelIds = scope.channelIds?.map((channelId) => channelId.toString());
+		const guildId = scope.guildId?.toString();
+		await this.deps.workerService.addJob('deleteUserMessagesInScope', {
+			userId: userId.toString(),
+			...(channelIds && {channelIds}),
+			...(guildId && {guildId}),
+		});
+	}
+
 	async deleteUserMessagesInScope(userId: UserID, scope: DeleteUserMessagesScope): Promise<number> {
 		const channelIdAllowlist = await this.resolveChannelAllowlist(scope);
 		if (channelIdAllowlist.size === 0) {
 			Logger.debug({userId: userId.toString()}, 'No channels in scope for bulk user message deletion');
 			return 0;
 		}
+		if (scope.guildId === undefined) {
+			return this.deleteUserMessagesInChannels(userId, channelIdAllowlist);
+		}
 		return this.deleteUserMessagesBulk(userId, {channelIdAllowlist});
+	}
+
+	private async deleteUserMessagesInChannels(userId: UserID, channelIds: ReadonlySet<string>): Promise<number> {
+		assertMutableUserId(userId);
+		let totalDeleted = 0;
+		for (const channelIdStr of channelIds) {
+			const channelId = createChannelID(BigInt(channelIdStr));
+			const channel = await this.deps.channelRepository.channelData.findUnique(channelId);
+			if (!channel) {
+				continue;
+			}
+			let deletedInChannel = 0;
+			let beforeMessageId: MessageID | undefined;
+			while (true) {
+				const messages = await this.deps.channelRepository.messages.listMessages(
+					channelId,
+					beforeMessageId,
+					this.FETCH_BATCH_SIZE,
+				);
+				const authored = messages
+					.filter((message) => message.authorId === userId)
+					.map((message) => ({channelId, messageId: message.id, message}));
+				if (authored.length > 0) {
+					await this.deleteMessageBatches(channel, authored);
+					deletedInChannel += authored.length;
+				}
+				if (messages.length < this.FETCH_BATCH_SIZE) {
+					break;
+				}
+				beforeMessageId = messages[messages.length - 1]!.id;
+			}
+			if (deletedInChannel > 0) {
+				totalDeleted += deletedInChannel;
+				await this.recordBulkDeleteAuditLog(userId, channel, deletedInChannel);
+			}
+		}
+		Logger.debug({userId, totalDeleted}, 'Channel scoped user message deletion completed');
+		return totalDeleted;
 	}
 
 	async deleteUserMessagesBulk(userId: UserID, options: BulkDeleteUserMessagesOptions = {}): Promise<number> {
@@ -232,6 +283,12 @@ export class UserMessageDeletionService {
 			Logger.debug({channelId: channelIdStr}, 'Channel not found, skipping messages');
 			return null;
 		}
+		await this.deleteMessageBatches(channel, messages);
+		return channel;
+	}
+
+	private async deleteMessageBatches(channel: Channel, messages: Array<MessageWithChannel>): Promise<void> {
+		const channelId = channel.id;
 		const batches = chunkArray(messages, this.DELETE_BATCH_SIZE);
 		for (const batch of batches) {
 			const messageIds = batch.map((m: MessageWithChannel) => m.messageId);
@@ -254,8 +311,7 @@ export class UserMessageDeletionService {
 				mode: 'source_deleted',
 				channel,
 			});
-			await deleteMessageSearchDocuments(messageIds, {context: {source: 'bulk_user_message_delete'}});
+			queueMessageSearchDocumentDeletion(messageIds, {context: {source: 'bulk_user_message_delete'}});
 		}
-		return channel;
 	}
 }

@@ -3,8 +3,10 @@
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import {EXAMPLE_CHANNEL_NAME, EXAMPLE_URL} from '@app/features/app/config/I18nDisplayConstants';
 import {useFormSubmit} from '@app/features/app/hooks/useFormSubmit';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {ChannelCreateAccessStep} from '@app/features/channel/components/modals/ChannelCreateAccessStep';
 import styles from '@app/features/channel/components/modals/ChannelCreateModal.module.css';
+import Channels from '@app/features/channel/state/Channels';
 import {
 	buildPrivateChannelOverwrites,
 	type ChannelCreateOverwrite,
@@ -13,7 +15,7 @@ import {
 	getChannelTypeOptions,
 	getDefaultValues,
 } from '@app/features/channel/utils/ChannelCreateModalUtils';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
+import Guilds from '@app/features/guild/state/Guilds';
 import {
 	CANCEL_DESCRIPTOR,
 	CREATE_CHANNEL_DESCRIPTOR,
@@ -28,6 +30,7 @@ import {Input} from '@app/features/ui/components/form/FormInput';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {RadioGroup} from '@app/features/ui/radio_group/RadioGroup';
 import Users from '@app/features/user/state/Users';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -64,6 +67,16 @@ const ADD_MEMBERS_OR_ROLES_DESCRIPTOR = msg({
 	message: 'Add members or roles',
 	comment: 'Title of the second step of the channel create modal when the channel is private.',
 });
+const NEW_CHANNEL_18_FROM_CATEGORY_DESCRIPTOR = msg({
+	message:
+		'This channel will be 18+, same as the {categoryName} category. You can change this in the channel settings.',
+	comment:
+		'Note in the channel create modal when the new channel is created in a category that is 18+. {categoryName} is the category name chosen by the community.',
+});
+const NEW_CHANNEL_18_FROM_COMMUNITY_DESCRIPTOR = msg({
+	message: 'This channel will be 18+, same as the community. You can change this in the channel settings.',
+	comment: 'Note in the channel create modal when the community is 18+ and the new channel follows it.',
+});
 const SKIP_DESCRIPTOR = msg({
 	message: 'Skip',
 	comment: 'Creates the private channel without adding anyone in the channel create modal.',
@@ -83,6 +96,16 @@ export const ChannelCreateModal = observer(({guildId, parentId}: {guildId: strin
 	const canBePrivate = channelType !== ChannelTypes.GUILD_LINK;
 	const privateSelected = isPrivate && canBePrivate;
 	const createStartedRef = useRef(false);
+	const parent = parentId ? Channels.getChannel(parentId) : null;
+	const parentAgeSetting = parent?.type === ChannelTypes.GUILD_CATEGORY ? (parent.nsfwOverride ?? null) : null;
+	const newChannelIs18 = parentAgeSetting ?? Guilds.getGuild(guildId)?.nsfw ?? false;
+	let ageNote: string | null = null;
+	if (newChannelIs18) {
+		ageNote =
+			parentAgeSetting === null
+				? i18n._(NEW_CHANNEL_18_FROM_COMMUNITY_DESCRIPTOR)
+				: i18n._(NEW_CHANNEL_18_FROM_CATEGORY_DESCRIPTOR, {categoryName: parent?.name ?? ''});
+	}
 	const onSubmit = async (data: FormInputs) => {
 		if (privateSelected && step === 'details') {
 			setStep('access');
@@ -112,13 +135,16 @@ export const ChannelCreateModal = observer(({guildId, parentId}: {guildId: strin
 		onSubmit,
 		defaultErrorField: 'name',
 	});
-	const typeIcon = ChannelUtils.getIcon(
-		{
-			type: channelType,
-			guildId,
-			permissionOverwrites: privateSelected ? {[guildId]: {deny: Permissions.VIEW_CHANNEL}} : undefined,
-		},
-		{className: styles.nameIcon},
+	const typeIcon = (
+		<ChannelIcon
+			channel={{
+				type: channelType,
+				guildId,
+				permissionOverwrites: privateSelected ? {[guildId]: {deny: Permissions.VIEW_CHANNEL}} : undefined,
+			}}
+			className={styles.nameIcon}
+			data-flx="channel.channel-create-modal.name-icon"
+		/>
 	);
 	const submitting = form.formState.isSubmitting;
 	return (
@@ -150,7 +176,10 @@ export const ChannelCreateModal = observer(({guildId, parentId}: {guildId: strin
 											aria-label={i18n._(CHANNEL_TYPE_SELECTION_DESCRIPTOR)}
 											value={Number(field.value)}
 											onChange={(value) => field.onChange(value.toString())}
-											options={getChannelTypeOptions(i18n, {forums: ThreadGuilds.isActive(guildId)})}
+											options={getChannelTypeOptions(i18n, {
+												forums: ThreadGuilds.isActive(guildId),
+												stages: StageChannels.isGuildEnabled(guildId),
+											})}
 											className={styles.typeGroup}
 											optionAlign="center"
 											renderContent={(option, checked) => (
@@ -159,7 +188,11 @@ export const ChannelCreateModal = observer(({guildId, parentId}: {guildId: strin
 														className={checked ? styles.typeIconSelected : styles.typeIcon}
 														data-flx="channel.channel-create-modal.type-icon"
 													>
-														{ChannelUtils.getIcon({type: option.value}, {className: styles.typeGlyph})}
+														<ChannelIcon
+															channel={{type: option.value}}
+															className={styles.typeGlyph}
+															data-flx="channel.channel-create-modal.type-glyph"
+														/>
 													</span>
 													<span className={styles.typeText} data-flx="channel.channel-create-modal.type-text">
 														<span className={styles.typeName} data-flx="channel.channel-create-modal.type-name">
@@ -201,6 +234,11 @@ export const ChannelCreateModal = observer(({guildId, parentId}: {guildId: strin
 									required={true}
 									type="url"
 								/>
+							)}
+							{ageNote && (
+								<p className={styles.ageNote} data-flx="channel.channel-create-modal.age-note">
+									{ageNote}
+								</p>
 							)}
 							{canBePrivate && (
 								<Switch

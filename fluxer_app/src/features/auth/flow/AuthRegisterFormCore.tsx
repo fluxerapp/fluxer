@@ -9,7 +9,7 @@ import {AGE_BLOCKED_BODY_DESCRIPTOR} from '@app/features/auth/components/AgeBloc
 import FormField from '@app/features/auth/flow/AuthFormField';
 import styles from '@app/features/auth/flow/AuthPageStyles.module.css';
 import {DateOfBirthField} from '@app/features/auth/flow/DateOfBirthField';
-import {asksDateOfBirthAtSignUp} from '@app/features/auth/flow/DateOfBirthRules';
+import {asksDateOfBirthAtSignUp, isPlausibleDateOfBirthInput} from '@app/features/auth/flow/DateOfBirthRules';
 import {type RegisterFormFields, readRegistrationUrlCode} from '@app/features/auth/flow/RegisterFormFields';
 import {
 	getRegistrationLegalConsentConfig,
@@ -424,13 +424,16 @@ export const AuthRegisterFormCore = observer(function AuthRegisterFormCore({
 		ageBlocked ||
 		(requireUsername && !usernameFormatValid) ||
 		(uniqueUsernames && usernameAvailability === 'taken') ||
+		(collectDateOfBirth &&
+			Boolean(selectedYear && selectedMonth && selectedDay) &&
+			!isPlausibleDateOfBirthInput(selectedYear, selectedMonth, selectedDay)) ||
 		shouldDisableSubmit(missingFields);
 	if (isPublicRegistrationClosed) {
 		return (
 			<div className={styles.form} data-flx={`${flx}.closed`}>
 				<div className={styles.registrationNotice} role="alert" data-flx={`${flx}.closed-notice`}>
 					{runtimeSnapshot.registration.admin_registration_urls_enabled ? (
-						<Trans>Registration is currently closed. Use a registration link from an admin to create an account.</Trans>
+						<Trans>Registration is currently closed. Use an invite link from an admin to create an account.</Trans>
 					) : (
 						<Trans>Registration is currently closed.</Trans>
 					)}

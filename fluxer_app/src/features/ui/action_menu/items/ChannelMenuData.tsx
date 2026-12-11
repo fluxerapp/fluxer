@@ -7,6 +7,7 @@ import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {ChannelSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import * as ChannelCommands from '@app/features/channel/commands/ChannelCommands';
 import * as LinkChannelCommands from '@app/features/channel/commands/LinkChannelCommands';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {ChannelDuplicateModal} from '@app/features/channel/components/modals/ChannelDuplicateModal';
 import {ChannelFollowModal} from '@app/features/channel/components/modals/ChannelFollowModal';
 import {useDeleteMyMessagesInChannel} from '@app/features/channel/hooks/useDeleteMyMessagesInChannel';
@@ -30,8 +31,10 @@ import GuildMatureContentAgree from '@app/features/guild/state/GuildMatureConten
 import {
 	ADD_TO_FAVORITES_DESCRIPTOR,
 	ADDED_TO_FAVORITES_TOAST_DESCRIPTOR,
+	CATEGORY_DEFAULT_DESCRIPTOR,
 	CHANNEL_DEBUG_DESCRIPTOR,
 	CHANNEL_DELETED_DESCRIPTOR,
+	COMMUNITY_DEFAULT_DESCRIPTOR,
 	COPY_CHANNEL_ID_DESCRIPTOR,
 	COPY_LINK_DESCRIPTOR,
 	DEBUG_CHANNEL_DESCRIPTOR,
@@ -70,25 +73,34 @@ import {
 	SettingsIcon,
 	VoiceCallIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {unreadBadgesSubmenu} from '@app/features/ui/action_menu/items/UnreadBadgesMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
-import type {MenuActionEvent, MenuGroupType, MenuItemType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
+import type {
+	MenuActionEvent,
+	MenuGroupType,
+	MenuItemType,
+	MenuSheetItem,
+} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
+import * as UserGuildSettingsCommands from '@app/features/user/commands/UserGuildSettingsCommands';
+import AdvancedSettings from '@app/features/user/state/AdvancedSettings';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import UserSettings from '@app/features/user/state/UserSettings';
 import {VoiceP2pConsentModal} from '@app/features/voice/components/alerts/VoiceP2pConsentModal';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CompactVoiceCallHeight, {getGuildVoiceCallExpansionKey} from '@app/features/voice/state/CompactVoiceCallHeight';
+import StagePanel from '@app/features/voice/state/StagePanel';
 import VoiceP2pConsent from '@app/features/voice/state/VoiceP2pConsent';
 import VoiceP2pRollout from '@app/features/voice/state/VoiceP2pRollout';
 import {VOICE_P2P_START_CALL_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {getMutedText} from '@app/lib/overlay/OverlayContextMenu';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MegaphoneSimpleIcon} from '@phosphor-icons/react';
 import {useMemo} from 'react';
 
 const CHANNEL_LINK_COPIED_DESCRIPTOR = msg({
@@ -158,7 +170,7 @@ interface ChannelMenuState {
 
 function getChannelMenuState(channel: Channel, guild: Guild | undefined): ChannelMenuState {
 	const isTextChannel = channel.type === ChannelTypes.GUILD_TEXT || channel.type === ChannelTypes.GUILD_ANNOUNCEMENT;
-	const isVoiceChannel = channel.type === ChannelTypes.GUILD_VOICE;
+	const isVoiceChannel = isGuildVoiceLikeChannelType(channel.type);
 	const isLinkChannel = channel.type === ChannelTypes.GUILD_LINK;
 	const settingsGuildId = guild?.id ?? null;
 	const channelOverride = UserGuildSettings.getChannelOverride(settingsGuildId, channel.id);
@@ -181,7 +193,7 @@ function getChannelMenuState(channel: Channel, guild: Guild | undefined): Channe
 	const canEditChannel = canManageChannels || canUpdateRtcRegion;
 	const canInvite = InviteUtils.canInviteToChannel(channel.id, channel.guildId);
 	const canStartP2pCall =
-		isVoiceChannel &&
+		channel.type === ChannelTypes.GUILD_VOICE &&
 		!channel.rtcP2p &&
 		VoiceP2pRollout.enabled &&
 		Object.keys(VoiceRuntime.getAllVoiceStatesInChannel(channel.guildId ?? ME, channel.id)).length === 0 &&
@@ -283,7 +295,8 @@ export function useChannelMenuData(
 			},
 			handleOpenChat: () => {
 				if (channel.guildId) {
-					CompactVoiceCallHeight.setExpandedForKey(getGuildVoiceCallExpansionKey(channel.id), false);
+					if (channel.isStage()) StagePanel.open(channel.id, 'chat');
+					else CompactVoiceCallHeight.setExpandedForKey(getGuildVoiceCallExpansionKey(channel.id), false);
 					NavigationCommands.selectChannel(channel.guildId, channel.id);
 				}
 				onClose();
@@ -486,9 +499,9 @@ export function useChannelMenuData(
 			if (state.canFollow) {
 				inviteItems.push({
 					icon: (
-						<MegaphoneSimpleIcon
+						<ChannelIcon
+							channel={{type: ChannelTypes.GUILD_ANNOUNCEMENT}}
 							size={remFromPx(20)}
-							weight="fill"
 							data-flx="ui.action-menu.items.channel-menu-data.groups.follow-icon"
 						/>
 					),
@@ -519,7 +532,7 @@ export function useChannelMenuData(
 				onClick: handlers.handleCopyChannelLink,
 			});
 			menuGroups.push({items: inviteItems});
-			const notificationItems: Array<MenuItemType> = [];
+			const notificationItems: Array<MenuSheetItem> = [];
 			if (!state.isLinkChannel && !previewing) {
 				notificationItems.push({
 					icon: state.isMuted ? (
@@ -545,6 +558,19 @@ export function useChannelMenuData(
 					label: i18n._(NOTIFICATION_SETTINGS_DESCRIPTOR),
 					onClick: handlers.handleNotificationSettings,
 				});
+			}
+			if (!state.isLinkChannel && !previewing && AdvancedSettings.unreadBadgeCustomizationEnabled) {
+				notificationItems.push(
+					unreadBadgesSubmenu(
+						i18n,
+						UserGuildSettings.getChannelOverride(guild.id, channel.id)?.unread_badges ?? MessageNotifications.INHERIT,
+						i18n._(channel.parentId ? CATEGORY_DEFAULT_DESCRIPTOR : COMMUNITY_DEFAULT_DESCRIPTOR),
+						(level) =>
+							UserGuildSettingsCommands.updateUnreadBadgesLevel(guild.id, level, channel.id, {
+								persistImmediately: true,
+							}),
+					),
+				);
 			}
 			if (notificationItems.length > 0) menuGroups.push({items: notificationItems});
 			if (channel.isThreadOnly()) {

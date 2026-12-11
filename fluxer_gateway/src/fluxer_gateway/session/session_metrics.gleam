@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/gateway/client_library.{type ClientLibrary}
 import fluxer_gateway/telemetry/metrics.{type Sample, Sample}
 import fluxer_gateway/telemetry/process_info
 import fluxer_gateway/telemetry/process_registry
@@ -33,6 +34,8 @@ pub const replayed_dispatches =
 pub const move_ms = "fluxer_gateway_session_move_ms"
 
 pub const replay_paths = ["resume", "reattach"]
+
+pub const bot_identifies = "fluxer_gateway_bot_identifies_total"
 
 const collector = "fluxer_gateway_session_processes"
 
@@ -70,6 +73,14 @@ fn path_name(path: Replay) -> String {
     ResumeReplay -> "resume"
     ReattachReplay -> "reattach"
   }
+}
+
+pub fn bot_identified(library: ClientLibrary) -> Nil {
+  metrics.counter(
+    bot_identifies,
+    [#("library", client_library.label(library))],
+    1,
+  )
 }
 
 pub fn moved(moved: Bool, elapsed_ms: Int) -> Nil {

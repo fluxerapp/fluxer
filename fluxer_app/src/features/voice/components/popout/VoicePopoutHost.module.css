@@ -11,7 +11,15 @@
 
 .callContent {
 	position: relative;
+	display: flex;
 	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.callMain {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
 	min-height: 0;
 }
 

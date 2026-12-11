@@ -90,6 +90,10 @@ export const AuthRateLimitConfigs = {
 		bucket: 'auth:sessions:logout',
 		config: {limit: 20, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	AUTH_ADMIN_ACCESS_REVOKE: {
+		bucket: 'auth:admin_access:revoke',
+		config: {limit: 5, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
 	AUTH_AUTHORIZE_IP: {
 		bucket: 'auth:authorize_ip',
 		config: {limit: 5, windowMs: ms('1 minute')},

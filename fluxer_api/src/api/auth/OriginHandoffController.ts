@@ -41,8 +41,7 @@ export function OriginHandoffController(app: HonoApp) {
 			statusCode: 200,
 			security: ['sessionToken'],
 			tags: ['Auth'],
-			description:
-				'Store encrypted client state for up to two minutes so another first-party web origin can redeem it once. The receiving origin must present the nonce whose SHA-256 digest is sent here.',
+			description: 'Stores encrypted client state for another first-party origin to redeem.',
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');
@@ -66,8 +65,7 @@ export function OriginHandoffController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Return the encrypted client state stored by create origin handoff and delete it in the same step. A wrong nonce also consumes the handoff. On the official instance the request must come from a first-party web origin.',
+			description: 'Returns and deletes encrypted client state stored by an origin handoff.',
 		}),
 		async (ctx) => {
 			if (!Config.instance.selfHosted) {

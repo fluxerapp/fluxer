@@ -6,10 +6,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
@@ -17,8 +22,10 @@ import (
 
 const (
 	StorageReadOnlyVar = "FLUXER_STORAGE_READ_ONLY"
-	GeoIPBucket        = "fluxer-geoip"
-	AttachmentChecks   = 50
+	geoIPBucket        = "fluxer-geoip"
+	attachmentChecks   = 50
+	missingAtSource    = "missing-at-source"
+	missingListFile    = "storage-missing-in-seaweedfs.txt"
 )
 
 var (
@@ -37,24 +44,27 @@ var (
 	ErrWritesOpen    = errors.New("migrate: new uploads are stored as files only")
 	ErrNotSwitched   = errors.New("migrate: this change wasn't made by rexctl migrate")
 	ErrAlreadyOpen   = errors.New("migrate: uploads are already open")
-	ErrNoNewBackup   = errors.New("migrate: no backup since the change")
-	ErrExternalS3    = errors.New("migrate: uploads are in your own object store")
-	ErrUndoElsewhere = errors.New("migrate: the move off SeaweedFS was made before the instance left Docker")
+	errNoNewBackup   = errors.New("migrate: no backup since the change")
+	errExternalS3    = errors.New("migrate: uploads are in your own object store")
+	ErrUndoElsewhere = errors.New("migrate: the move off SeaweedFS was made before the move to the new layout")
 	ErrNoSeaweedFS   = errors.New("migrate: SeaweedFS's data is no longer here")
-	ErrSharedBucket  = errors.New("migrate: the uploads bucket shares its name with another bucket")
+	errSharedBucket  = errors.New("migrate: the uploads bucket shares its name with another bucket")
 )
 
-const attachmentScript = `(async()=>{const fs=require('node:fs'),path=require('node:path');` +
+const attachmentScript = `(async()=>{const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');` +
 	`const e=process.env,want=Number(process.argv[1]),root=e.FLUXER_STORAGE_ROOT,base=e.FLUXER_INTERNAL_MEDIA_PROXY_ENDPOINT;` +
-	`const keys=[];const walk=async(dir,rel)=>{let list;try{list=await fs.promises.readdir(dir,{withFileTypes:true})}catch{return}` +
+	`const sk=(e.FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64||'').split(',').map(s=>s.trim()).filter(Boolean)[0],secret=sk?Buffer.from(sk,'base64'):null;` +
+	`const sign=k=>{if(!secret)return '';const now=Math.floor(Date.now()/1000),hex=n=>n.toString(16).padStart(8,'0'),ex=hex(now+3600),is=hex(now);` +
+	`return '?ex='+ex+'&is='+is+'&hm='+crypto.createHmac('sha256',secret).update('fluxer-attachment-url-v1\n'+ex+'\n'+is+'\n\n'+k).digest('hex')};` +
+	`const given=process.argv[2]?JSON.parse(process.argv[2]):null,keys=given||[];const walk=async(dir,rel)=>{let list;try{list=await fs.promises.readdir(dir,{withFileTypes:true})}catch{return}` +
 	`for(const d of list){if(keys.length>=5000)return;const r=rel+'/'+d.name;` +
 	`if(d.isDirectory())await walk(path.join(dir,d.name),r);else if(d.isFile())keys.push(r)}};` +
-	`await walk(path.join(root,e.FLUXER_S3_BUCKET_CDN||'fluxer','attachments'),'attachments');` +
+	`if(!given)await walk(path.join(root,e.FLUXER_S3_BUCKET_CDN||'fluxer','attachments'),'attachments');` +
 	`for(let i=keys.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[keys[i],keys[j]]=[keys[j],keys[i]]}` +
 	`const pick=keys.slice(0,want),missing=[];let ok=0,refused=0;` +
-	`for(const k of pick){const r=await fetch(base+'/'+k.split('/').map(encodeURIComponent).join('/'),{method:'HEAD'});` +
+	`for(const k of pick){const r=await fetch(base+'/'+k.split('/').map(encodeURIComponent).join('/')+sign(k),{method:'HEAD'});` +
 	`if(r.ok)ok++;else if(r.status===404)missing.push(k);else refused++}` +
-	`console.log(JSON.stringify({checked:pick.length,ok,missing,refused}))})()` +
+	`console.log(JSON.stringify({checked:pick.length,ok,missing,refused,signed:secret!==null}))})()` +
 	`.catch(e=>{console.error(String(e&&e.message||e));process.exit(1)})`
 
 type attachmentReport struct {
@@ -62,6 +72,7 @@ type attachmentReport struct {
 	OK      int      `json:"ok"`
 	Missing []string `json:"missing"`
 	Refused int      `json:"refused"`
+	Signed  bool     `json:"signed"`
 }
 
 type storageReport struct {
@@ -94,6 +105,31 @@ func (r storageReport) problems() string {
 	return strings.Join(out, ", ")
 }
 
+func (r storageReport) missing() []string {
+	var out []string
+	for _, s := range r.Skipped {
+		if s.Reason == missingAtSource {
+			out = append(out, s.Bucket+"/"+s.Key)
+		}
+	}
+	return out
+}
+
+func writeMissingList(dir string, rep storageReport) (string, error) {
+	path := filepath.Join(dir, instance.StateDirName, missingListFile)
+	keys := rep.missing()
+	if len(keys) == 0 {
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+		return "", nil
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return "", err
+	}
+	return path, os.WriteFile(path, []byte(strings.Join(keys, "\n")+"\n"), 0o600)
+}
+
 func (r storageReport) totals() (objects int, bytes int64) {
 	for _, b := range r.Buckets {
 		objects += b.Objects
@@ -102,7 +138,7 @@ func (r storageReport) totals() (objects int, bytes int64) {
 	return objects, bytes
 }
 
-func CheckBuckets(env map[string]string) error {
+func checkBuckets(env map[string]string) error {
 	names := map[string]string{}
 	for _, v := range bucketVars {
 		names[v[0]] = strings.TrimSpace(env[v[0]])
@@ -113,11 +149,11 @@ func CheckBuckets(env map[string]string) error {
 	uploads := names["FLUXER_S3_BUCKET_UPLOADS"]
 	for _, v := range bucketVars {
 		if v[0] != "FLUXER_S3_BUCKET_UPLOADS" && names[v[0]] == uploads {
-			return fmt.Errorf("%w: FLUXER_S3_BUCKET_UPLOADS and %s are both %q", ErrSharedBucket, v[0], uploads)
+			return fmt.Errorf("%w: FLUXER_S3_BUCKET_UPLOADS and %s are both %q", errSharedBucket, v[0], uploads)
 		}
 	}
-	if uploads == GeoIPBucket {
-		return fmt.Errorf("%w: FLUXER_S3_BUCKET_UPLOADS is %q", ErrSharedBucket, GeoIPBucket)
+	if uploads == geoIPBucket {
+		return fmt.Errorf("%w: FLUXER_S3_BUCKET_UPLOADS is %q", errSharedBucket, geoIPBucket)
 	}
 	return nil
 }
@@ -137,13 +173,13 @@ func (s *StorageStep) Writers() []string { return storageWriters }
 func (s *StorageStep) Preflight(ctx context.Context, r *Run) error {
 	h := r.Host
 	if strings.TrimSpace(h.Settings()[settings.StorageEndpoint]) != "" {
-		return fmt.Errorf("%w at storage.endpoint, and this change moves files out of the bundled SeaweedFS", ErrExternalS3)
+		return fmt.Errorf("%w at storage.endpoint, and this change moves files out of the bundled SeaweedFS", errExternalS3)
 	}
 	env, err := h.Env(nil)
 	if err != nil {
 		return err
 	}
-	if err := CheckBuckets(env); err != nil {
+	if err := checkBuckets(env); err != nil {
 		return err
 	}
 	if err := h.CheckTarget(ctx, storageOn); err != nil {
@@ -158,22 +194,41 @@ func (s *StorageStep) Migrate(ctx context.Context, r *Run) error {
 		return err
 	}
 	s.prepared = true
-	rep, err := s.run(ctx, r)
-	if err != nil {
+	if err := r.Host.AwaitObjects(ctx); err != nil {
 		return err
 	}
-	objects, bytes := rep.totals()
-	r.note("Moved %d files (%s) out of SeaweedFS, and left out %d that Fluxer no longer needs.", objects, ui.Bytes(bytes), len(rep.Skipped))
+	rep, err := copyStorage(ctx, r.Host.Importer(), []string{importStorage, "--root", r.Host.ObjectsRoot()}, r.Log)
+	list, lerr := writeMissingList(r.Host.Dir(), rep)
+	if err != nil {
+		return errors.Join(err, lerr)
+	}
+	if lerr != nil {
+		return fmt.Errorf("writing the list of files missing in SeaweedFS: %w", lerr)
+	}
+	r.note("%s", rep.note(list))
 	return nil
+}
+
+func (r storageReport) note(list string) string {
+	objects, bytes := r.totals()
+	missing := len(r.missing())
+	out := fmt.Sprintf("Moved %d files (%s) out of SeaweedFS, and left out %d that Fluxer no longer needs.", objects, ui.Bytes(bytes), len(r.Skipped)-missing)
+	if missing == 0 {
+		return out
+	}
+	what := fmt.Sprintf("%d files", missing)
+	if missing == 1 {
+		what = "1 file"
+	}
+	return out + fmt.Sprintf(" SeaweedFS listed %s that it couldn't return, so rexctl left them out. You can find the list in %s.", what, list)
 }
 
 func (s *StorageStep) Verify(context.Context, *Run) error { return nil }
 
-func (s *StorageStep) run(ctx context.Context, r *Run) (storageReport, error) {
-	args := []string{ImportStorage, "--root", r.Host.ObjectsRoot()}
+func copyStorage(ctx context.Context, imp Importer, args []string, log io.Writer) (storageReport, error) {
 	var rep storageReport
-	if err := runJSON(ctx, r.Host.Importer(), Job{Args: args, Objects: true, Stderr: r.Log}, &rep); err != nil {
-		return rep, err
+	if err := runJSON(ctx, imp, Job{Args: args, Objects: true, Stderr: log}, &rep); err != nil {
+		return rep, seaweedFSFailure(err)
 	}
 	if !rep.Verified {
 		return rep, fmt.Errorf("the files don't match SeaweedFS: %s", rep.problems())
@@ -181,29 +236,52 @@ func (s *StorageStep) run(ctx context.Context, r *Run) (storageReport, error) {
 	return rep, nil
 }
 
+func CheckImport(ctx context.Context, imp Importer, root string, log io.Writer) error {
+	_, err := copyStorage(ctx, imp, []string{importStorage, "--root", root, "--check"}, log)
+	return err
+}
+
 func (s *StorageStep) Switch(ctx context.Context, r *Run) error {
 	s.prev = previous(r.Host.Settings(), storageOn)
+	r.State.Storage = &Switched{At: r.now(), Runtime: r.Host.Runtime(), Previous: s.prev}
+	if err := r.record(); err != nil {
+		return err
+	}
 	if err := r.Host.Apply(ctx, storageOn); err != nil {
 		return err
 	}
 	s.switched = true
-	r.State.Storage = &Switched{At: r.now(), Runtime: r.Host.Runtime(), Previous: s.prev}
 	return nil
 }
 
 func (s *StorageStep) Check(ctx context.Context, r *Run) error {
+	note, err := CheckAttachments(ctx, r.Host.Importer(), func() (map[string]string, error) { return r.Host.Env(nil) }, r.Log)
+	if note != "" {
+		r.note("%s", note)
+	}
+	return err
+}
+
+func CheckAttachments(ctx context.Context, imp Importer, env func() (map[string]string, error), log io.Writer) (string, error) {
 	var rep attachmentReport
-	j := Job{Script: attachmentScript, Args: []string{strconv.Itoa(AttachmentChecks)}, Objects: true, Stderr: r.Log}
-	if err := runJSON(ctx, r.Host.Importer(), j, &rep); err != nil {
-		return fmt.Errorf("checking attachments through media-proxy: %w", err)
+	j := Job{Script: attachmentScript, Args: []string{strconv.Itoa(attachmentChecks)}, Objects: true, Stderr: log}
+	if err := runJSON(ctx, imp, j, &rep); err != nil {
+		return "", fmt.Errorf("checking attachments through media-proxy: %w", err)
 	}
 	if len(rep.Missing) > 0 {
-		return fmt.Errorf("media-proxy can't find %d of %d attachments, such as %s", len(rep.Missing), rep.Checked, rep.Missing[0])
+		return "", fmt.Errorf("media-proxy can't find %d of %d attachments, such as %s", len(rep.Missing), rep.Checked, rep.Missing[0])
 	}
-	if rep.Refused > 0 {
-		r.note("media-proxy refused %d of %d attachments rexctl asked for, likely because attachment links need a signature.", rep.Refused, rep.Checked)
+	if rep.Checked == 0 {
+		return "", nil
 	}
-	return nil
+	values, err := env()
+	if err != nil {
+		return "", err
+	}
+	if rep.Signed && strings.EqualFold(strings.TrimSpace(values[settings.SignatureModeVar]), "enforce") {
+		return fmt.Sprintf("media-proxy served %d of %d attachments rexctl checked. The checks used signed links, as signed attachments are enforced.", rep.OK, rep.Checked), nil
+	}
+	return fmt.Sprintf("media-proxy served %d of %d attachments rexctl checked.", rep.OK, rep.Checked), nil
 }
 
 func (s *StorageStep) Rollback(ctx context.Context, _ *Run) error {
@@ -214,16 +292,14 @@ func (s *StorageStep) Rollback(ctx context.Context, _ *Run) error {
 }
 
 func dropObjects(ctx context.Context, h Host, prev map[string]string, switched bool) error {
-	if err := h.Remove(ctx, storageUsers); err != nil {
-		return err
-	}
-	if err := h.DropData(ctx, stack.ObjectsVolume); err != nil {
-		return err
+	err := h.Remove(ctx, storageUsers)
+	if err == nil {
+		err = h.DropData(ctx, stack.ObjectsVolume)
 	}
 	if !switched {
-		return nil
+		return err
 	}
-	return h.Apply(ctx, prev)
+	return errors.Join(err, h.Apply(ctx, prev))
 }
 
 func OpenWrites(ctx context.Context, h Host, st *State, at time.Time) error {

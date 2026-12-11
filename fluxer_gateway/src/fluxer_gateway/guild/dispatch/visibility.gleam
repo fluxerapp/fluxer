@@ -8,6 +8,7 @@ import fluxer_gateway/core/json_tree.{type JsonTree}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/session.{type SessionInbox}
 import fluxer_gateway/guild/data.{type GuildData}
+import fluxer_gateway/guild/data/decode as data_decode
 import fluxer_gateway/guild/dispatch/model
 import fluxer_gateway/guild/dispatch/send
 import fluxer_gateway/guild/sessions as table
@@ -23,6 +24,7 @@ import fluxer_gateway/threads/context.{type Context, Context}
 import fluxer_gateway/threads/payload as thread_payload
 import fluxer_gateway/threads/store.{type ThreadStore}
 import fluxer_gateway/threads/subscriptions as thread_subscriptions
+import fluxer_gateway/threads/view as thread_view
 import fluxer_gateway/threads/viewers as thread_viewers
 import fluxer_gateway/voice/guild_handler
 import gleam/dict.{type Dict}
@@ -102,9 +104,27 @@ pub fn dispatch(
   raw: Dynamic,
   effects: Effects,
 ) -> GuildState {
+  let state = roles_moved(state, name, raw)
   case scope(before, state, name, raw), perm_event.changes(effects) {
     Skip, _ | _, [] -> state
     found, _ -> run(before, state, found, effects)
+  }
+}
+
+fn roles_moved(state: GuildState, name: String, raw: Dynamic) -> GuildState {
+  let sessions = guild_state.sessions(state)
+  case name {
+    "GUILD_MEMBER_ADD" | "GUILD_MEMBER_UPDATE" | "GUILD_MEMBER_REMOVE" ->
+      case data_decode.user_id_of(raw, ["user", "id"]) {
+        Ok(user) ->
+          table.roles_changed(sessions, id.user_id_to_int(user))
+          |> guild_state.set_sessions(state, _)
+        Error(Nil) ->
+          guild_state.set_sessions(state, table.forget_roles(sessions))
+      }
+    "GUILD_ROLE_DELETE" ->
+      guild_state.set_sessions(state, table.forget_roles(sessions))
+    _ -> state
   }
 }
 
@@ -161,24 +181,34 @@ fn run(
       new_categories: thread_viewers.forum_categories(new_ctx.channels),
       old_threads: guild_state.threads(before),
     )
+  let revision = perms.revision(guild_state.perms_reader(state))
   let empty =
     Pass(
       state:,
-      groups: dict.new(),
+      groups: table.groups(guild_state.sessions(state), revision),
       preserved: set.new(),
       cache: Cache(created: dict.new(), deleted: dict.new()),
       plans: dict.new(),
       batches: dict.new(),
       singles: [],
     )
+  let broad = whole_group(effects)
+  let sessions = guild_state.sessions(state)
   let pass =
-    table.entries(guild_state.sessions(state))
-    |> list.filter(fn(session) {
-      case found {
-        Users(users) -> list.contains(users, entry.user(session))
-        _ -> True
-      }
-    })
+    case found, broad {
+      Users(users), _ ->
+        table.entries(sessions)
+        |> list.filter(fn(session) { list.contains(users, entry.user(session)) })
+      _, True -> table.entries(sessions)
+      _, False ->
+        set.to_list(shared.individual)
+        |> list.flat_map(fn(user) {
+          table.keys_of(sessions, id.user_id_to_int(user))
+          |> list.filter_map(fn(key) {
+            table.get_key(sessions, key) |> option.to_result(Nil)
+          })
+        })
+    }
     |> list.fold(empty, fn(pass, session) {
       plan_session(shared, pass, session)
     })
@@ -197,10 +227,25 @@ fn run(
     relay.send_all(list.map(batch.0, entry.ref), { batch.1 }.messages)
   })
   let state =
-    list.fold(planned, pass.state, fn(state, batch) {
-      list.fold(batch.0, state, fn(state, session) {
-        follow_up(state, shared, session, batch.1)
-      })
+    guild_state.set_sessions(
+      pass.state,
+      table.set_groups(guild_state.sessions(pass.state), revision, pass.groups),
+    )
+  let #(state, _) =
+    list.fold(planned, #(state, dict.new()), fn(acc, batch) {
+      let #(state, prepared) = acc
+      let #(gained, prepared) = gained_threads(state, shared, prepared, batch.1)
+      thread_subscriptions.access_gained(
+        guild_state.threads(state),
+        shared.new_ctx,
+        list.map(batch.0, entry.key),
+        gained,
+      )
+      let state =
+        list.fold(batch.0, state, fn(state, session) {
+          follow_up(state, shared, session, batch.1)
+        })
+      #(state, prepared)
     })
   set.fold(pass.preserved, state, fn(acc, user) {
     model.set_virtual_access(
@@ -208,6 +253,15 @@ fn run(
       user,
       guild_handler.virtual_channels(guild_state.voice(acc), user),
     )
+  })
+}
+
+fn whole_group(effects: Effects) -> Bool {
+  list.any(perm_event.changes(effects), fn(change) {
+    case change.target {
+      perm_event.WholeGroup(_) -> True
+      perm_event.OneUser(_) -> False
+    }
   })
 }
 
@@ -390,6 +444,26 @@ fn per_channel(
   Builder(..built, threads: list.append(list.reverse(rest), built.threads))
 }
 
+fn gained_threads(
+  state: GuildState,
+  shared: Shared,
+  prepared: Dict(List(ChannelId), thread_view.Parents),
+  plan: Plan,
+) -> #(thread_view.Parents, Dict(List(ChannelId), thread_view.Parents)) {
+  case dict.get(prepared, plan.threads) {
+    Ok(found) -> #(found, prepared)
+    Error(Nil) -> {
+      let found =
+        thread_view.parents(
+          guild_state.threads(state),
+          shared.new_ctx,
+          plan.threads,
+        )
+      #(found, dict.insert(prepared, plan.threads, found))
+    }
+  }
+}
+
 fn follow_up(
   state: GuildState,
   shared: Shared,
@@ -414,16 +488,6 @@ fn follow_up(
         False -> state
       }
     None -> state
-  }
-  case plan.threads {
-    [] -> Nil
-    threads ->
-      thread_subscriptions.access_gained(
-        guild_state.threads(state),
-        shared.new_ctx,
-        entry.key(session),
-        threads,
-      )
   }
   state
 }

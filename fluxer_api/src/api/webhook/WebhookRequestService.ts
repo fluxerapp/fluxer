@@ -5,7 +5,10 @@ import {createUserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {MessageUpdateRequest} from '@app/api/channel/MessageTypes';
-import {createMessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
+import {
+	createMessageResponseDataService,
+	type MessageResponseDataService,
+} from '@app/api/channel/services/message/MessageResponseDataService';
 import {maskThreadArtifactsFor} from '@app/api/channel/services/message/ThreadMessageResponses';
 import {SYSTEM_THREAD_VIEWER, type ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
@@ -353,7 +356,8 @@ export class WebhookRequestService {
 
 	private async mapMessageResponse(message: Message): Promise<MessageResponse> {
 		const channel = await this.channelRepository.channelData.findUnique(message.channelId);
-		const response = await createMessageResponseDataService().buildMessage({
+		const responseDataService = createMessageResponseDataService();
+		const response = await responseDataService.buildMessage({
 			userId: createUserID(0n),
 			message,
 			access: {
@@ -362,7 +366,20 @@ export class WebhookRequestService {
 				canReadMessageHistory: true,
 			},
 		});
-		const [shaped] = maskThreadArtifactsFor(SYSTEM_THREAD_VIEWER, channel?.guildId ?? null, [response]);
-		return shaped ?? response;
+		const [masked] = maskThreadArtifactsFor(SYSTEM_THREAD_VIEWER, channel?.guildId ?? null, [response]);
+		return withoutForeignReply(masked ?? response, message, responseDataService);
 	}
+}
+
+async function withoutForeignReply(
+	response: MessageResponse,
+	message: Message,
+	responseDataService: MessageResponseDataService,
+): Promise<MessageResponse> {
+	const referenced = response.referenced_message;
+	if (!message.reference || referenced?.webhook_id === message.webhookId?.toString()) return response;
+	const [contentMentions] = await responseDataService.extractMentions([message.content ?? '']);
+	const contentUserIds = new Set(contentMentions?.users ?? []);
+	const {referenced_message: _referencedMessage, ...rest} = response;
+	return {...rest, mentions: rest.mentions?.filter((user) => contentUserIds.has(user.id))};
 }

@@ -87,12 +87,14 @@ export const VoiceParticipantsList = observer(({guild, channel}: {guild: Guild; 
 		mediaEngineVersion,
 		voiceStates,
 	]);
-	if (grouped.length === 0) return null;
+	const rows = grouped.flatMap((entry) => {
+		const user = Users.getUser(entry.userId);
+		return user ? [{...entry, user}] : [];
+	});
+	if (rows.length === 0) return null;
 	return (
 		<div className={styles.container} data-flx="app.voice-participants-list.container">
-			{grouped.map(({userId, states, isCurrentUser, anySpeaking}) => {
-				const user = Users.getUser(userId);
-				if (!user) return null;
+			{rows.map(({userId, user, states, isCurrentUser, anySpeaking}) => {
 				if (states.length === 1) {
 					return (
 						<VoiceParticipantItem

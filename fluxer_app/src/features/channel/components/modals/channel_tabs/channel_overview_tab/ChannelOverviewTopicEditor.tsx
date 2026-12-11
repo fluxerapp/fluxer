@@ -95,6 +95,7 @@ export const ChannelOverviewTopicEditor = observer(
 			const [actualTopic, setActualTopic] = useState(initialTopic);
 			const [isTopicInitialized, setIsTopicInitialized] = useState(true);
 			const originalTopicRef = useRef(initialTopic);
+			const hydratedTopicRef = useRef(initialTopic);
 			const topicError = form.formState.errors.topic;
 			const hasTopicError = topicError != null && topicError.message != null && topicError.message.length > 0;
 			let topicErrorMessage: string | null = null;
@@ -136,6 +137,7 @@ export const ChannelOverviewTopicEditor = observer(
 					}
 					const next = buildHydration(rawTopic, guildId);
 					originalTopicRef.current = rawTopic;
+					hydratedTopicRef.current = rawTopic;
 					setActualTopic(rawTopic);
 					setTopicHydration((previous) => ({display: next.display, segments: next.segments, key: previous.key + 1}));
 					form.setValue('topic', rawTopic, {shouldDirty: false, shouldTouch: false});
@@ -153,11 +155,16 @@ export const ChannelOverviewTopicEditor = observer(
 					name: 'topic',
 					currentValue: actualTopic,
 					cleanValue: originalTopicRef.current,
-					isMeaningfullyDirty: actualTopic !== originalTopicRef.current,
+					isMeaningfullyDirty: actualTopic !== hydratedTopicRef.current,
 				});
 			}, [actualTopic, form, isTopicInitialized]);
 			const handleTopicChange = useCallback((_display: string, _segments: Array<MentionSegment>, wire: string) => {
 				setActualTopic(dropTrailingEmptyBlockquoteLines(wire, TOPIC_MARKDOWN_PARSER_FLAGS));
+			}, []);
+			const handleTopicHydrated = useCallback((wire: string) => {
+				const hydratedTopic = dropTrailingEmptyBlockquoteLines(wire, TOPIC_MARKDOWN_PARSER_FLAGS);
+				hydratedTopicRef.current = hydratedTopic;
+				setActualTopic(hydratedTopic);
 			}, []);
 			const handleTopicEmojiSelect = useCallback((emoji: FlatEmoji, shiftKey: boolean) => {
 				const composer = composerRef.current;
@@ -319,6 +326,7 @@ export const ChannelOverviewTopicEditor = observer(
 										ariaDescribedBy={topicErrorMessageId == null ? undefined : topicErrorMessageId}
 										richInputRef={composerRef}
 										onChange={handleTopicChange}
+										onHydrated={handleTopicHydrated}
 										i18n={i18n}
 										data-flx="channel.channel-tabs.channel-overview-tab.channel-overview-topic-editor.topic-input.topic-change"
 									/>

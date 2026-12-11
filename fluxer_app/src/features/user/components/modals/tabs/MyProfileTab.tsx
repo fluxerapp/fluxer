@@ -457,6 +457,11 @@ const MyProfileTabComponent = observer(function MyProfileTabComponent({
 		setBioSegments(segments);
 		setBioActualValue(dropTrailingEmptyBlockquoteLines(wire, BIO_MARKDOWN_PARSER_FLAGS));
 	}, []);
+	const handleBioHydrated = useCallback((wire: string) => {
+		const hydratedBio = dropTrailingEmptyBlockquoteLines(wire, BIO_MARKDOWN_PARSER_FLAGS);
+		originalBioRef.current = hydratedBio;
+		setBioActualValue(hydratedBio);
+	}, []);
 	const onSubmit = useCallback(
 		async (data: FormInputs) => {
 			if (isProfileCustomizationLocked) {
@@ -949,6 +954,7 @@ const MyProfileTabComponent = observer(function MyProfileTabComponent({
 											initialSegments={bioSegments}
 											hydrationKey={bioHydrationKey}
 											onChange={handleBioChange}
+											onHydrated={handleBioHydrated}
 											onEmojiSelect={handleBioEmojiSelect}
 											placeholder={
 												isPerGuildProfile && user?.bio

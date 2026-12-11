@@ -16,8 +16,10 @@ import {ClientUploadedAttachmentRequest} from '@fluxer/schema/src/domains/messag
 import {
 	MessageContentRequest,
 	MessageNonceRequest,
+	omitEmptyString,
 	RichEmbedRequest,
 } from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
+import {PollCreateRequest} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {AllowedMentionsRequest, MessageReferenceRequest} from '@fluxer/schema/src/domains/message/SharedMessageSchemas';
 import {withBase64Binary} from '@fluxer/schema/src/primitives/Base64BinaryFields';
 import {createBase64ImageType} from '@fluxer/schema/src/primitives/FileValidators';
@@ -90,6 +92,7 @@ const WebhookMessageRequestBase = z
 	.object({
 		content: MessageContentRequest.nullish(),
 		embeds: z.array(RichEmbedRequest).max(100).optional().describe('Array of embed objects to include in the message'),
+		poll: PollCreateRequest.nullish().describe('A poll to send with the message'),
 		message_reference: MessageReferenceRequest.nullish().describe(
 			'Reference to another message (for replies or forwards)',
 		),
@@ -104,8 +107,12 @@ const WebhookMessageRequestBase = z
 		favorite_meme_id: SnowflakeType.nullish().describe('ID of a favorite meme to attach'),
 		sticker_ids: z.array(SnowflakeType).max(3).nullish().describe('Array of sticker IDs to include (max 3)'),
 		tts: z.boolean().optional().describe('Whether this is a text-to-speech message'),
-		username: WebhookNameType.nullish().describe('Override the default username of the webhook for this message'),
-		avatar_url: URLType.nullish().describe('Override the default avatar URL of the webhook for this message'),
+		username: z
+			.preprocess(omitEmptyString, WebhookNameType.nullish())
+			.describe('Override the default username of the webhook for this message'),
+		avatar_url: z
+			.preprocess(omitEmptyString, URLType.nullish())
+			.describe('Override the default avatar URL of the webhook for this message'),
 	})
 	.partial();
 

@@ -189,7 +189,7 @@ function canCreateThreadFromMessage(message: Message, channel: Channel): boolean
 }
 
 function canForwardMessageFromChannel(message: Message, channel: Channel, isDM: boolean): boolean {
-	if (isClientSystemMessage(message)) {
+	if (isClientSystemMessage(message) || message.poll) {
 		return false;
 	}
 	if (isDM) {
@@ -230,7 +230,8 @@ function getMessagePermissionsForChannel(message: Message, channel: Channel): Me
 				Permission.can(Permissions.ADD_REACTIONS, {channelId: message.channelId}) &&
 				passesVerification &&
 				!isCurrentUserTimedOut));
-	const canEditMessage = !interactionsBlocked && !sendMessageDisabled && message.isCurrentUserAuthor();
+	const canEditMessage =
+		!interactionsBlocked && !sendMessageDisabled && message.isCurrentUserAuthor() && message.poll === null;
 	const canDeleteMessage =
 		!interactionsBlocked &&
 		messageTypeDeletable &&
@@ -253,6 +254,7 @@ function getMessagePermissionsForChannel(message: Message, channel: Channel): Me
 		!isDM &&
 		channel.type === ChannelTypes.GUILD_ANNOUNCEMENT &&
 		message.type === MessageTypes.DEFAULT &&
+		message.poll === null &&
 		message.state === MessageStates.SENT &&
 		!message.messageSnapshots?.length &&
 		!message.isCrosspostCopy &&
@@ -320,12 +322,12 @@ export interface MessageActionHandlers {
 	handleCopyMessageId: () => void;
 	handleCopyMessage: () => void;
 	handleCopyMessageLink: () => void;
-	handleEndPollNow: () => void;
 	handleSaveMessage: (isSaved: boolean) => (event?: React.MouseEvent | React.KeyboardEvent) => void;
 	handleToggleSuppressEmbeds: () => void;
 	handleReply: (event?: React.MouseEvent | React.KeyboardEvent) => void;
 	handlePinMessage: (event?: React.MouseEvent | React.KeyboardEvent) => void;
 	handleEditMessage: () => void;
+	handleEndPoll: () => void;
 	handleRetryMessage: () => void;
 	handleFailedMessageDelete: () => void;
 	handleForward: () => void;
@@ -365,10 +367,6 @@ export function createMessageActionHandlers(
 		requestCopyMessageLink(message, i18n, sourceChannel);
 		onClose?.();
 	};
-	const handleEndPollNow = () => {
-		PollCommands.showEndPollConfirmation(i18n, {message});
-		onClose?.();
-	};
 	const handleSaveMessage = (isSaved: boolean) => () => {
 		if (isClientSystemMessage(message)) {
 			onClose?.();
@@ -402,6 +400,10 @@ export function createMessageActionHandlers(
 	};
 	const handleEditMessage = () => {
 		startMessageEdit(message);
+		onClose?.();
+	};
+	const handleEndPoll = () => {
+		PollCommands.confirmEndPoll(i18n, message);
 		onClose?.();
 	};
 	const handleRetryMessage = () => {
@@ -443,12 +445,12 @@ export function createMessageActionHandlers(
 		handleCopyMessageId,
 		handleCopyMessage,
 		handleCopyMessageLink,
-		handleEndPollNow,
 		handleSaveMessage,
 		handleToggleSuppressEmbeds,
 		handleReply,
 		handlePinMessage,
 		handleEditMessage,
+		handleEndPoll,
 		handleRetryMessage,
 		handleFailedMessageDelete,
 		handleForward,

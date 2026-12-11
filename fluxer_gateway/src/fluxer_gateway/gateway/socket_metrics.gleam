@@ -373,7 +373,7 @@ fn family_position(event: String) -> Int {
   case event {
     "READY" -> 1
     "RESUMED" -> 2
-    "MESSAGE_REACTION_" <> _ -> 4
+    "MESSAGE_REACTION_" <> _ | "MESSAGE_POLL_VOTE_" <> _ -> 4
     "MESSAGE_" <> _ -> 3
     "TYPING_" <> _ -> 5
     "PRESENCE_" <> _ -> 6

@@ -8,10 +8,6 @@ import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
 
 const FALLBACKS = {
 	max_message_length: DEFAULT_STOCK_LIMITS.max_message_length,
-	max_poll_question_length: DEFAULT_STOCK_LIMITS.max_poll_question_length,
-	max_poll_answers: DEFAULT_STOCK_LIMITS.max_poll_answers,
-	max_poll_answer_length: DEFAULT_STOCK_LIMITS.max_poll_answer_length,
-	max_poll_duration_hours: DEFAULT_STOCK_LIMITS.max_poll_duration_hours,
 	max_attachments_per_message: DEFAULT_STOCK_LIMITS.max_attachments_per_message,
 	max_group_dm_recipients: DEFAULT_STOCK_LIMITS.max_group_dm_recipients,
 } as const;
@@ -27,30 +23,6 @@ class LimitsClass {
 		return LimitResolver.resolve({key: 'max_message_length', fallback: FALLBACKS.max_message_length});
 	}
 
-	getMaxPollQuestionLength(): number {
-		const user = this.getCurrentUser();
-		if (user?.maxPollQuestionLength) return user.maxPollQuestionLength;
-		return LimitResolver.resolve({key: 'max_poll_question_length', fallback: FALLBACKS.max_poll_question_length});
-	}
-
-	getMaxPollAnswers(): number {
-		const user = this.getCurrentUser();
-		if (user?.maxPollAnswers) return user.maxPollAnswers;
-		return LimitResolver.resolve({key: 'max_poll_answers', fallback: FALLBACKS.max_poll_answers});
-	}
-
-	getMaxPollAnswerLength(): number {
-		const user = this.getCurrentUser();
-		if (user?.maxPollAnswerLength) return user.maxPollAnswerLength;
-		return LimitResolver.resolve({key: 'max_poll_answer_length', fallback: FALLBACKS.max_poll_answer_length});
-	}
-
-	getMaxPollDurationHours(): number {
-		const user = this.getCurrentUser();
-		if (user?.maxPollDurationHours) return user.maxPollDurationHours;
-		return LimitResolver.resolve({key: 'max_poll_duration_hours', fallback: FALLBACKS.max_poll_duration_hours});
-	}
-
 	getMaxAttachmentsPerMessage(): number {
 		const user = this.getCurrentUser();
 		if (user?.maxAttachmentsPerMessage) return user.maxAttachmentsPerMessage;
@@ -61,6 +33,24 @@ class LimitsClass {
 		const user = this.getCurrentUser();
 		if (user?.maxGroupDmRecipients) return user.maxGroupDmRecipients;
 		return LimitResolver.resolve({key: 'max_group_dm_recipients', fallback: FALLBACKS.max_group_dm_recipients});
+	}
+
+	getPollLimits(): {questionLength: number; answers: number; answerLength: number; durationHours: number} {
+		return {
+			questionLength: LimitResolver.resolve({
+				key: 'max_poll_question_length',
+				fallback: DEFAULT_STOCK_LIMITS.max_poll_question_length,
+			}),
+			answers: LimitResolver.resolve({key: 'max_poll_answers', fallback: DEFAULT_STOCK_LIMITS.max_poll_answers}),
+			answerLength: LimitResolver.resolve({
+				key: 'max_poll_answer_length',
+				fallback: DEFAULT_STOCK_LIMITS.max_poll_answer_length,
+			}),
+			durationHours: LimitResolver.resolve({
+				key: 'max_poll_duration_hours',
+				fallback: DEFAULT_STOCK_LIMITS.max_poll_duration_hours,
+			}),
+		};
 	}
 
 	getStockValue(key: LimitKey, fallback: number): number {

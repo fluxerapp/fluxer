@@ -11,7 +11,7 @@ import {
 	ClientAttachmentRequest,
 	ClientUploadedAttachmentRequest,
 } from '@fluxer/schema/src/domains/message/AttachmentSchemas';
-import {MessagePollRequest} from '@fluxer/schema/src/domains/message/PollSchemas';
+import {PollCreateRequest} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {AllowedMentionsRequest, MessageReferenceRequest} from '@fluxer/schema/src/domains/message/SharedMessageSchemas';
 import {createQueryIntegerType, DateTimeType} from '@fluxer/schema/src/primitives/QueryValidators';
 import {
@@ -48,14 +48,14 @@ function omitEmbedObjectWithoutRequiredField(value: unknown, requiredField: stri
 	return value;
 }
 
-function omitEmptyString(value: unknown): unknown {
+export function omitEmptyString(value: unknown): unknown {
 	return value === '' ? undefined : value;
 }
 
 const RichEmbedAuthorRequestShape = z.object({
 	name: createStringType(1, RICH_EMBED_AUTHOR_NAME_MAX_LENGTH).describe('Name of the embed author'),
-	url: URLType.nullish().describe('URL to link from the author name'),
-	icon_url: URLType.nullish().describe('URL of the author icon'),
+	url: z.preprocess(omitEmptyString, URLType.nullish()).describe('URL to link from the author name'),
+	icon_url: z.preprocess(omitEmptyString, URLType.nullish()).describe('URL of the author icon'),
 });
 export const RichEmbedAuthorRequest = z.preprocess(
 	(value) => omitEmbedObjectWithoutRequiredField(value, 'name'),
@@ -66,8 +66,8 @@ export type RichEmbedAuthorRequest = z.infer<typeof RichEmbedAuthorRequest>;
 
 export const RichEmbedMediaRequestShape = z.object({
 	url: AttachmentURLType.describe('URL of the media (image, video, etc.)'),
-	description: createStringType(1, RICH_EMBED_MEDIA_DESCRIPTION_MAX_LENGTH)
-		.nullish()
+	description: z
+		.preprocess(omitEmptyString, createStringType(1, RICH_EMBED_MEDIA_DESCRIPTION_MAX_LENGTH).nullish())
 		.describe('Alt text description of the media'),
 });
 export const RichEmbedMediaRequest = z.preprocess(
@@ -81,7 +81,7 @@ const RichEmbedFooterRequestShape = z.object({
 	text: createStringType(1, RICH_EMBED_FOOTER_TEXT_MAX_LENGTH).describe(
 		`Footer text (1-${RICH_EMBED_FOOTER_TEXT_MAX_LENGTH} characters)`,
 	),
-	icon_url: URLType.nullish().describe('URL of the footer icon'),
+	icon_url: z.preprocess(omitEmptyString, URLType.nullish()).describe('URL of the footer icon'),
 });
 export const RichEmbedFooterRequest = z.preprocess(
 	(value) => omitEmbedObjectWithoutRequiredField(value, 'text'),
@@ -103,7 +103,7 @@ const RichEmbedFieldRequest = z
 	.register(schemaMetadata, {preserveEmptyValues: true});
 
 export const RichEmbedRequest = z.object({
-	url: URLType.nullish().describe('URL of the embed'),
+	url: z.preprocess(omitEmptyString, URLType.nullish()).describe('URL of the embed'),
 	title: createStringType(0, RICH_EMBED_TITLE_MAX_LENGTH)
 		.nullish()
 		.describe(`Title of the embed (0-${RICH_EMBED_TITLE_MAX_LENGTH} characters)`),
@@ -340,7 +340,7 @@ export const MessageRequestSchema = z
 	.object({
 		content: MessageContentRequest.nullish(),
 		embeds: z.array(RichEmbedRequest).max(100).describe('Array of embed objects to include in the message'),
-		poll: MessagePollRequest.nullish(),
+		poll: PollCreateRequest.nullish().describe('A poll to send with the message'),
 		attachments: z
 			.array(z.union([ClientUploadedAttachmentRequest, ClientAttachmentRequest]))
 			.max(100)
@@ -411,12 +411,6 @@ export const MessagesQuery = z.object({
 });
 
 export type MessagesQuery = z.infer<typeof MessagesQuery>;
-
-export const PollVoteRequestSchema = z.object({
-	answerIds: z.array(z.string()),
-});
-
-export type PollVoteRequestSchema = z.infer<typeof PollVoteRequestSchema>;
 
 const BulkMessageFetchEntryRequest = z.object({
 	channel_id: SnowflakeType.describe('The ID of the channel to fetch messages from'),

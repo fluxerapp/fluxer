@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/push/format
+import fluxer_gateway/push/markdown
 import fluxer_gateway/push/settings
 import gleam/dynamic
 import gleam/dynamic/decode
@@ -19,7 +20,8 @@ pub fn build_url_test() {
 
 pub fn channel_mention_ids_test() {
   let assert [12, 34] =
-    format.channel_mention_ids("see <#34> and <#12> and <#x> <#34>")
+    markdown.mention_ids(["see <#34> and <#12> and <#x> <#34>"])
+    |> format.sorted_channel_ids
 }
 
 pub fn settings_decoder_is_lenient_test() {

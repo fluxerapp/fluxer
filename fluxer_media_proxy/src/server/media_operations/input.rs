@@ -181,7 +181,7 @@ async fn read_stored_input(
     let budget = storage::unversioned_read_budget(buffer_limit);
     match app
         .store
-        .read_object_limited(bucket, key, buffer_limit, &budget)
+        .read_object_split(bucket, key, buffer_limit, &budget)
         .await
     {
         Err(StorageError::StreamTooLong) => Ok(spool_stored_media(
@@ -271,9 +271,6 @@ async fn read_own_object(
     }
 }
 
-// The shared external buffer budget accounts for resident bytes, not for the fetch alone. The
-// internal metadata and frame routes keep the whole input alive across extraction, so the
-// reservation has to travel with the bytes instead of being dropped when the fetch returns.
 pub(super) fn retained_input_bytes(data: BudgetedBytes) -> Bytes {
     Bytes::from_owner(data)
 }

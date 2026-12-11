@@ -2,7 +2,8 @@
 
 import {useElectronScreenSharePicker} from '@app/features/voice/hooks/useElectronScreenSharePicker';
 import {startScreenSharePiPController} from '@app/features/voice/state/ScreenSharePiPController';
-import {type RoomAudioRendererProps, RoomContext} from '@livekit/components-react';
+import {startScreenSharePreviewUploader} from '@app/features/voice/state/ScreenSharePreviewUploader';
+import type {RoomAudioRendererProps} from '@livekit/components-react';
 import type {Room} from 'livekit-client';
 import type React from 'react';
 import {useEffect, useState} from 'react';
@@ -18,7 +19,7 @@ function loadRoomAudioRenderer(): Promise<RoomAudioRendererComponent> {
 	return roomAudioRendererPromise;
 }
 
-export function VoiceRoomProviders({room, children}: {room: Room; children: React.ReactNode}): React.ReactElement {
+export function VoiceRoomAudio({room}: {room: Room}): React.ReactElement | null {
 	const [RoomAudioRenderer, setRoomAudioRenderer] = useState<RoomAudioRendererComponent | null>(null);
 	useEffect(() => {
 		if (RoomAudioRenderer) return;
@@ -30,16 +31,13 @@ export function VoiceRoomProviders({room, children}: {room: Room; children: Reac
 			canceled = true;
 		};
 	}, [RoomAudioRenderer]);
-	return (
-		<RoomContext.Provider value={room}>
-			{children}
-			{RoomAudioRenderer && <RoomAudioRenderer data-flx="app.app.app-wrapper.room-audio-renderer" />}
-		</RoomContext.Provider>
-	);
+	if (!RoomAudioRenderer) return null;
+	return <RoomAudioRenderer room={room} data-flx="app.app.app-wrapper.room-audio-renderer" />;
 }
 
 export function VoiceRuntimeEffects(): null {
 	useElectronScreenSharePicker();
 	useEffect(() => startScreenSharePiPController(), []);
+	useEffect(() => startScreenSharePreviewUploader(), []);
 	return null;
 }

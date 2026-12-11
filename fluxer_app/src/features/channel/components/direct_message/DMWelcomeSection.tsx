@@ -254,6 +254,7 @@ export const DMWelcomeSection: React.FC<DMWelcomeSectionProps> = observer(functi
 						type="button"
 						onClick={openFullProfile}
 						onContextMenu={handleUserContextMenu}
+						aria-label={displayName}
 						className={styles.avatarButton}
 						data-flx="channel.direct-message.dm-welcome-section.avatar-button.open-full-profile"
 					>

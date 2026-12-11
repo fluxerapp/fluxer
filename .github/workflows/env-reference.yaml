@@ -79,11 +79,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version: "1.27.x"
           check-latest: true
           cache-dependency-path: fluxer_rexctl/go.sum
 
       - name: every environment variable is documented
-        run: go test -count=1 ./internal/instance
+        run: go run ./internal/lint/envcoverage ..

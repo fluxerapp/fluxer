@@ -172,6 +172,23 @@ pub enum MessageRequest {
     ExtractMentions {
         contents: Vec<String>,
     },
+    AnalyzeContents {
+        contents: Vec<String>,
+        #[serde(default = "default_markdown_flags")]
+        flags: u32,
+        #[serde(default = "default_spans")]
+        spans: bool,
+        #[serde(default)]
+        link_bases: Vec<String>,
+    },
+}
+
+fn default_spans() -> bool {
+    true
+}
+
+fn default_markdown_flags() -> u32 {
+    fluxer_markdown_parser::ParserFlags::ALL
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -180,6 +197,7 @@ pub enum MessageResponse {
     FoundApi(ApiMessageResponse),
     FoundApiMany(Vec<ApiMessageResponse>),
     FoundMentions(Vec<ExtractedMentionsResponse>),
+    FoundContentRefs(Vec<fluxer_markdown_parser::ContentRefs>),
     NotFound,
 }
 
@@ -229,7 +247,7 @@ pub struct Message {
     pub attachments: Option<Vec<MessageAttachment>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub embeds: Option<Vec<MessageEmbed>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub poll: Option<MessagePoll>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sticker_items: Option<Vec<MessageStickerItem>>,
@@ -407,7 +425,6 @@ pub struct ApiChannelMentionResponse {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApiReactionEmojiResponse {
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -418,8 +435,8 @@ pub struct ApiReactionEmojiResponse {
 pub struct ApiMessageReactionResponse {
     pub emoji: ApiReactionEmojiResponse,
     pub count: i32,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub me: Option<bool>,
+    #[serde(default)]
+    pub me: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -475,8 +492,8 @@ pub struct ApiMessageResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub users: Option<Vec<ApiUserPartial>>,
     pub embeds: Vec<ApiMessageEmbedResponse>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub poll: Option<MessagePoll>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub poll: Option<ApiMessagePoll>,
     pub attachments: Vec<ApiMessageAttachmentResponse>,
     pub stickers: Vec<ApiMessageStickerResponse>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -640,14 +657,16 @@ pub struct MessageEmbed {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MessagePollEmoji {
-    pub id: Option<String>,
+    #[serde(default, deserialize_with = "serde_id::opt_i64_from_string_or_number")]
+    pub id: Option<i64>,
     pub name: Option<String>,
+    pub animated: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MessagePollMedia {
-    pub emoji: Option<MessagePollEmoji>,
     pub text: Option<String>,
+    pub emoji: Option<MessagePollEmoji>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -657,27 +676,65 @@ pub struct MessagePollAnswer {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MessagePollAnswerCount {
-    pub id: Option<i32>,
-    pub count: Option<i32>,
+pub struct MessagePoll {
+    pub question: Option<MessagePollMedia>,
+    pub answers: Option<Vec<MessagePollAnswer>>,
+    pub expiry: Option<i64>,
+    pub allow_multiselect: Option<bool>,
+    pub layout_type: Option<i32>,
+    pub anonymous_voting: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApiPollEmoji {
+    pub id: Option<String>,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animated: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApiPollQuestion {
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApiPollMedia {
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub emoji: Option<ApiPollEmoji>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApiPollAnswer {
+    pub answer_id: i32,
+    pub poll_media: ApiPollMedia,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApiPollAnswerCount {
+    pub id: i32,
+    pub count: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub me_voted: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MessagePollResults {
-    pub answer_counts: Option<Vec<MessagePollAnswerCount>>,
-    pub is_finalized: Option<bool>,
+pub struct ApiPollResults {
+    pub is_finalized: bool,
+    pub answer_counts: Vec<ApiPollAnswerCount>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MessagePoll {
-    pub question: Option<MessagePollMedia>,
-    pub answers: Option<Vec<MessagePollAnswer>>,
-    pub expiry: Option<String>,
-    pub anonymous_voting: Option<bool>,
-    pub allow_multiselect: Option<bool>,
-    pub layout_type: Option<i32>,
-    pub results: Option<MessagePollResults>,
+pub struct ApiMessagePoll {
+    pub question: ApiPollQuestion,
+    pub answers: Vec<ApiPollAnswer>,
+    pub expiry: String,
+    pub allow_multiselect: bool,
+    pub anonymous_voting: bool,
+    pub layout_type: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub results: Option<ApiPollResults>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -846,9 +903,9 @@ mod tests {
             mention_channels: None,
             users: None,
             embeds: Vec::new(),
+            poll: None,
             attachments: Vec::new(),
             stickers: Vec::new(),
-            poll: None,
             reactions: None,
             message_reference: None,
             message_snapshots: None,

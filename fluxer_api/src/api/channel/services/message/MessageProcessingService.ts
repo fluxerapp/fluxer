@@ -18,7 +18,7 @@ import type {Message} from '@app/api/models/Message';
 import type {User} from '@app/api/models/User';
 import type {ReadStateService} from '@app/api/read_state/ReadStateService';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
-import {ChannelTypes, MessageFlags} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, MessageFlags, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {CannotEditOtherUserMessageError} from '@fluxer/errors/src/domains/channel/CannotEditOtherUserMessageError';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type {AllowedMentionsRequest} from '@fluxer/schema/src/domains/message/SharedMessageSchemas';
@@ -204,19 +204,17 @@ export class MessageProcessingService {
 	}
 
 	async repairMentionsOnRead(message: Message, sourceChannel?: Channel): Promise<Message> {
-		if ((message.flags & MessageFlags.IS_CROSSPOST) !== 0) {
+		if ((message.flags & MessageFlags.IS_CROSSPOST) !== 0 || message.type === MessageTypes.STAGE_START) {
 			return message;
 		}
 		if (
+			!message.content?.includes('<') &&
 			message.mentionedUserIds.size === 0 &&
 			message.mentionedRoleIds.size === 0 &&
 			message.mentionedChannelIds.size === 0 &&
 			!message.mentionEveryone
 		) {
-			const hasChannelMentionSyntax = (message.content ?? '').includes('<#');
-			if (!hasChannelMentionSyntax) {
-				return message;
-			}
+			return message;
 		}
 		const referencedMessage =
 			message.reference?.messageId && message.mentionedUserIds.size > 0

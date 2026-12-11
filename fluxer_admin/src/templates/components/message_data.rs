@@ -23,14 +23,7 @@ pub struct MissingAttachment {
 }
 
 #[derive(Default, Debug, PartialEq)]
-pub struct PollEmoji {
-    pub id: Option<String>,
-    pub name: Option<String>,
-}
-
-#[derive(Default, Debug, PartialEq)]
 pub struct PollMedia {
-    pub emoji: Option<PollEmoji>,
     pub text: Option<String>,
 }
 
@@ -58,7 +51,7 @@ pub struct Poll {
     pub answers: Option<Vec<PollAnswer>>,
     pub expiry: Option<String>,
     pub allow_multiselect: Option<bool>,
-    pub layout_type: Option<i32>,
+    pub anonymous_voting: Option<bool>,
     pub results: Option<PollResults>,
 }
 
@@ -206,7 +199,7 @@ fn missing_attachment_from_value(value: &Value) -> MissingAttachment {
     }
 }
 
-pub fn poll_from_value(value: &Value) -> Poll {
+fn poll_from_value(value: &Value) -> Poll {
     Poll {
         question: value.get("question").map(poll_media_from_value),
         answers: value
@@ -218,32 +211,15 @@ pub fn poll_from_value(value: &Value) -> Poll {
             .and_then(Value::as_str)
             .map(ToOwned::to_owned),
         allow_multiselect: value.get("allow_multiselect").and_then(Value::as_bool),
-        layout_type: value
-            .get("layout_type")
-            .and_then(Value::as_i64)
-            .and_then(|id| i32::try_from(id).ok()),
+        anonymous_voting: value.get("anonymous_voting").and_then(Value::as_bool),
         results: value.get("results").map(poll_results_from_value),
     }
 }
 
 fn poll_media_from_value(value: &Value) -> PollMedia {
     PollMedia {
-        emoji: value.get("emoji").map(poll_emoji_from_value),
         text: value
             .get("text")
-            .and_then(Value::as_str)
-            .map(ToOwned::to_owned),
-    }
-}
-
-fn poll_emoji_from_value(value: &Value) -> PollEmoji {
-    PollEmoji {
-        id: value
-            .get("id")
-            .and_then(Value::as_str)
-            .map(ToOwned::to_owned),
-        name: value
-            .get("name")
             .and_then(Value::as_str)
             .map(ToOwned::to_owned),
     }

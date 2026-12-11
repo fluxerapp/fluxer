@@ -8,6 +8,7 @@ import {
 	isLazyModuleLoadError,
 	loadLazyModule,
 } from '@app/features/platform/utils/LazyModuleLoader';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {ArrowClockwiseIcon} from '@phosphor-icons/react';
@@ -83,20 +84,24 @@ function LoadableInlineLoadError({error, retry}: LoadableErrorProps): React.JSX.
 	const {i18n} = useLingui();
 	const {canReload, handleReload} = useLazyModuleRecovery(error, retry);
 	return (
-		<button
-			type="button"
-			className={styles.inline}
-			title={i18n._(INLINE_LOAD_ERROR_DESCRIPTOR)}
-			onClick={canReload ? handleReload : retry}
-			data-flx="platform.loadable.loadable-component.loadable-inline-load-error.inline.reload.button"
+		<Tooltip
+			text={i18n._(INLINE_LOAD_ERROR_DESCRIPTOR)}
+			data-flx="platform.loadable.loadable-component.loadable-inline-load-error.tooltip"
 		>
-			<ArrowClockwiseIcon
-				className={styles.inlineIcon}
-				weight="bold"
-				data-flx="platform.loadable.loadable-component.loadable-inline-load-error.inline-icon"
-			/>
-			<Trans>Retry</Trans>
-		</button>
+			<button
+				type="button"
+				className={styles.inline}
+				onClick={canReload ? handleReload : retry}
+				data-flx="platform.loadable.loadable-component.loadable-inline-load-error.inline.reload.button"
+			>
+				<ArrowClockwiseIcon
+					className={styles.inlineIcon}
+					weight="bold"
+					data-flx="platform.loadable.loadable-component.loadable-inline-load-error.inline-icon"
+				/>
+				<Trans>Retry</Trans>
+			</button>
+		</Tooltip>
 	);
 }
 

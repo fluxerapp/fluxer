@@ -2,8 +2,7 @@
 
 import {createHash, randomUUID} from 'node:crypto';
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
-import {fetchMany, fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
-import {Db} from '@app/api/database/CassandraTypes';
+import {deleteOneOrMany, fetchMany, fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
 import type {UserByEmailRow, UserEmailOwnerRow} from '@app/api/database/types/UserTypes';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
@@ -475,16 +474,7 @@ export class UserEmailOwnershipRepository {
 			);
 			return;
 		}
-		await upsertOne(
-			UserEmailOwners.patchByPk(
-				{email_lower: emailLower},
-				{
-					user_id: Db.clear(),
-					claimed_at: Db.clear(),
-					claimed: Db.set(false),
-				},
-			),
-		);
+		await deleteOneOrMany(UserEmailOwners.deleteByPk({email_lower: emailLower}));
 	}
 
 	private async acquireOwnership(emailLower: string, userId: UserID): Promise<void> {

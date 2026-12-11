@@ -1,0 +1,9 @@
+include = [
+  "fluxer_gateway/src",
+  "fluxer_gateway/bouncer/src",
+  "fluxer_gateway/bouncer_proto/src",
+  "fluxer_gateway/lint/src",
+]
+ignore = []
+disabled = []
+max_depth = 4

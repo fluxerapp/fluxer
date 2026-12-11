@@ -63,7 +63,7 @@ export const ProfileBadgeResponse = z.object({
 		.int()
 		.nullish()
 		.describe(
-			'How many passes the badge stands for, from 2. The badge art already carries the number, so clients never draw it on top. Absent below 2 and when the holder hides the number from other people',
+			'How many passes the badge stands for, from 2. The badge art already shows the number and clients never draw it on top. Absent below 2 and when the holder hides the number from other people',
 		),
 	accessible_label: z
 		.string()

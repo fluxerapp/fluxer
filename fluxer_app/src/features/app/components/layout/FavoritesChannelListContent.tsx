@@ -22,6 +22,7 @@ import {GuildChannelListSkeleton} from '@app/features/app/components/skeleton/Gu
 import {useChannelHoverPreload} from '@app/features/app/hooks/useChannelHoverPreload';
 import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
 import * as LinkChannelCommands from '@app/features/channel/commands/LinkChannelCommands';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {UNKNOWN_CHANNEL_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
@@ -55,7 +56,7 @@ import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import Users from '@app/features/user/state/Users';
 import {FAVORITES_GUILD_ID, ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {CaretDownIcon, PlusIcon, UserPlusIcon} from '@phosphor-icons/react';
@@ -238,7 +239,7 @@ const FavoriteChannelResolvedItem = observer(
 		const {scheduleChannelPreload, cancelChannelPreload, preloadChannelNow} = useChannelHoverPreload({
 			channel,
 			guild,
-			defaultHiddenForChannel: channel.type === ChannelTypes.GUILD_VOICE,
+			defaultHiddenForChannel: isGuildVoiceLikeChannelType(channel.type),
 		});
 		const handleClick = () => {
 			if (LinkChannelCommands.openLinkChannel(channel)) {
@@ -369,12 +370,14 @@ const FavoriteChannelResolvedItem = observer(
 							)}
 							data-flx="app.favorites-channel-list-content.favorite-channel-item.div--5"
 						>
-							{ChannelUtils.getIcon(channel, {
-								className: clsx(
+							<ChannelIcon
+								channel={channel}
+								className={clsx(
 									favoritesChannelListStyles.channelBadgeIcon,
 									shouldShowSelectedState && favoritesChannelListStyles.channelBadgeSelectedIcon,
-								),
-							})}
+								)}
+								data-flx="app.favorites-channel-list-content.favorite-channel-resolved-item.channel-icon"
+							/>
 						</div>
 					)}
 				</div>

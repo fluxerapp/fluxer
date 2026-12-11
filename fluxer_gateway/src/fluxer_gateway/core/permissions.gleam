@@ -21,6 +21,13 @@ pub type Permission {
   Connect
   Speak
   ManageRoles
+  MentionEveryone
+  MuteMembers
+  DeafenMembers
+  MoveMembers
+  RequestToSpeak
+  ModerateMembers
+  ModerateStage
 }
 
 pub type PermissionsError {
@@ -43,6 +50,13 @@ fn bit(permission: Permission) -> Int {
     Connect -> 1_048_576
     Speak -> 2_097_152
     ManageRoles -> 268_435_456
+    MentionEveryone -> 131_072
+    MuteMembers -> 4_194_304
+    DeafenMembers -> 8_388_608
+    MoveMembers -> 16_777_216
+    RequestToSpeak -> 4_294_967_296
+    ModerateMembers -> 1_099_511_627_776
+    ModerateStage -> 36_028_797_018_963_968
   }
 }
 
@@ -74,6 +88,19 @@ pub fn to_int(permissions: Permissions) -> Int {
 
 pub fn of(permissions: List(Permission)) -> Permissions {
   list.fold(permissions, none(), grant)
+}
+
+pub fn has_all(permissions: Permissions, wanted: List(Permission)) -> Bool {
+  list.all(wanted, has(permissions, _))
+}
+
+pub fn stage_moderator_grants() -> List(List(Permission)) {
+  [[ModerateStage], [ManageChannels, MuteMembers, MoveMembers]]
+}
+
+pub fn is_stage_moderator(permissions: Permissions) -> Bool {
+  has(permissions, Administrator)
+  || list.any(stage_moderator_grants(), has_all(permissions, _))
 }
 
 pub fn has(permissions: Permissions, permission: Permission) -> Bool {

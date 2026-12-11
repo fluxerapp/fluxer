@@ -22,17 +22,45 @@ const DomainMigrationTargetedUserIdsSchema = z
 	.max(DOMAIN_MIGRATION_MAX_TARGETED_USERS);
 
 const domainMigrationConfigFields = {
-	enabled: z.boolean(),
+	enabled: z
+		.boolean()
+		.describe(
+			'Whether people move from the old web app origins in FLUXER_LEGACY_WEB_ORIGINS to the new ones, which does nothing while that setting is empty',
+		),
 	config_version: z.number().int().min(0),
-	rollout_basis_points: z.number().int().min(0).max(DOMAIN_MIGRATION_ROLLOUT_BASIS_POINTS_MAX),
-	rollout_country_codes: ExperimentRolloutCountryCodesSchema,
-	rollout_salt: z.string().trim().min(1).max(64).regex(DOMAIN_MIGRATION_SALT_PATTERN),
-	included_user_ids: DomainMigrationTargetedUserIdsSchema,
-	included_guild_ids: DomainMigrationTargetedUserIdsSchema,
-	include_premium_users: z.boolean(),
-	excluded_user_ids: DomainMigrationTargetedUserIdsSchema,
-	anonymous_rollout_basis_points: z.number().int().min(0).max(DOMAIN_MIGRATION_ROLLOUT_BASIS_POINTS_MAX),
-	standalone_forwarding: z.boolean(),
+	rollout_basis_points: z
+		.number()
+		.int()
+		.min(0)
+		.max(DOMAIN_MIGRATION_ROLLOUT_BASIS_POINTS_MAX)
+		.describe('Share of signed-in accounts that move to the new domain, in basis points where 10000 is everyone'),
+	rollout_country_codes: ExperimentRolloutCountryCodesSchema.describe(
+		'Two-letter country codes that limit the rollout share to people in those countries, or empty for every country',
+	),
+	rollout_salt: z
+		.string()
+		.trim()
+		.min(1)
+		.max(64)
+		.regex(DOMAIN_MIGRATION_SALT_PATTERN)
+		.describe('Text mixed into the rollout pick, where a new value picks a different set of accounts'),
+	included_user_ids: DomainMigrationTargetedUserIdsSchema.describe('Accounts that always move to the new domain'),
+	included_guild_ids: DomainMigrationTargetedUserIdsSchema.describe(
+		'Communities whose members always move to the new domain',
+	),
+	include_premium_users: z.boolean().describe('Whether accounts with the paid tier always move to the new domain'),
+	excluded_user_ids: DomainMigrationTargetedUserIdsSchema.describe(
+		'Accounts that never move to the new domain, checked before every other rule',
+	),
+	anonymous_rollout_basis_points: z
+		.number()
+		.int()
+		.min(0)
+		.max(DOMAIN_MIGRATION_ROLLOUT_BASIS_POINTS_MAX)
+		.describe('Share of signed-out devices that move to the new domain, in basis points where 10000 is everyone'),
+	standalone_forwarding: z
+		.boolean()
+		.describe('Whether installed web apps forward to the new domain after moving their session'),
 };
 
 export const DomainMigrationConfigSchema = z.object({
@@ -65,7 +93,7 @@ export const DomainMigrationConfigResponse = DomainMigrationConfigSchema;
 export type DomainMigrationConfigResponse = z.infer<typeof DomainMigrationConfigResponse>;
 
 export const DomainMigrationAssignmentResponse = z.object({
-	enabled: domainMigrationConfigFields.enabled,
+	enabled: domainMigrationConfigFields.enabled.describe('Whether this account moves to the new domain'),
 });
 
 export type DomainMigrationAssignmentResponse = z.infer<typeof DomainMigrationAssignmentResponse>;
@@ -87,6 +115,11 @@ export function resolveDomainMigrationAssignment(
 	return {enabled: experimentBucket(userId, config.rollout_salt) < config.rollout_basis_points};
 }
 
+const DomainMigrationMovedWebOrigin = z.object({
+	source: z.string().describe('An old web app origin'),
+	target: z.string().describe('The new web app origin that replaces it'),
+});
+
 export const DomainMigrationDiscoveryResponse = z.object({
 	enabled: domainMigrationConfigFields.enabled.describe('Whether the domain migration is switched on'),
 	anonymous_rollout_basis_points: domainMigrationConfigFields.anonymous_rollout_basis_points.describe(
@@ -96,15 +129,27 @@ export const DomainMigrationDiscoveryResponse = z.object({
 	standalone_forwarding: domainMigrationConfigFields.standalone_forwarding.describe(
 		'Whether installed desktop web apps forward to the new domain after moving their session',
 	),
+	moved_web_origins: z
+		.array(DomainMigrationMovedWebOrigin)
+		.describe('Old web app origins and the new origins they moved to, from FLUXER_LEGACY_WEB_ORIGINS'),
+	passkey_migration_rp_id: z
+		.string()
+		.describe('The passkey relying party ID of the new origins, from FLUXER_PASSKEY_MIGRATION_RP_ID'),
 });
 
 export type DomainMigrationDiscoveryResponse = z.infer<typeof DomainMigrationDiscoveryResponse>;
 
-export function toDomainMigrationDiscovery(config: DomainMigrationConfig): DomainMigrationDiscoveryResponse {
+export function toDomainMigrationDiscovery(
+	config: DomainMigrationConfig,
+	movedWebOrigins: DomainMigrationDiscoveryResponse['moved_web_origins'],
+	passkeyMigrationRpId: string,
+): DomainMigrationDiscoveryResponse {
 	return {
 		enabled: config.enabled,
 		anonymous_rollout_basis_points: config.anonymous_rollout_basis_points,
 		rollout_salt: config.rollout_salt,
 		standalone_forwarding: config.standalone_forwarding,
+		moved_web_origins: movedWebOrigins,
+		passkey_migration_rp_id: passkeyMigrationRpId,
 	};
 }

@@ -49,9 +49,6 @@ export class VoiceMeshPeer {
 	remoteWant: ReadonlySet<string> = new Set();
 	localWant: {v: number; sids: Array<string>} | null = null;
 	infoVersion = 0;
-	setupMs: number | null = null;
-	iceRestarted = false;
-	private readonly createdAt = performance.now();
 	private remoteTracksVersion = 0;
 	private remoteWantVersion = 0;
 	private pc: RTCPeerConnection | null = null;
@@ -256,7 +253,6 @@ export class VoiceMeshPeer {
 		const pc = this.pc;
 		if (!pc) return;
 		const g = this.generation;
-		this.iceRestarted = true;
 		await pc.setRemoteDescription({type: 'offer', sdp});
 		if (this.isStale(pc, g)) return;
 		await this.sendAnswer(pc, g);
@@ -286,7 +282,6 @@ export class VoiceMeshPeer {
 			return;
 		}
 		this.restarting = true;
-		this.iceRestarted = true;
 		this.restartTimer = setTimeout(() => {
 			this.restartTimer = null;
 			if (pc.connectionState !== 'connected') {
@@ -340,7 +335,6 @@ export class VoiceMeshPeer {
 			case 'connected':
 				this.clearTimers();
 				this.restarting = false;
-				this.setupMs ??= Math.round(performance.now() - this.createdAt);
 				this.setStatus('connected');
 				return;
 			case 'disconnected':

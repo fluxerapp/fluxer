@@ -302,6 +302,12 @@ function selectMessageLocalSendRateLimitDecision(
 	}
 }
 
+export function getMessageLocalSendWaitMs(input: MessageLocalSendRateLimitInput): number {
+	if (isTimedBlockActive(input)) return getBlockRetryAfterMs(input);
+	if (!shouldBlockNewAttempt(input)) return 0;
+	return Math.max(0, (input.windowStartedAt ?? input.now) + input.windowMs - input.now);
+}
+
 export function resolveMessageLocalSendRateLimitDecision(
 	input: MessageLocalSendRateLimitInput,
 ): MessageLocalSendRateLimitDecision {

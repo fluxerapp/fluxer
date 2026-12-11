@@ -87,10 +87,6 @@ pub(in crate::server) async fn serve_stored_passthrough_stream(
     headers: &HeaderMap,
     disposition: PassthroughDisposition<'_>,
 ) -> Response {
-    // A GET is answered with a single upstream operation: the client's Range is forwarded
-    // verbatim and the object store's own reply supplies the status, the content type, the
-    // satisfied range and the total length. Probing with a HEAD first would double the object
-    // store requests on the hottest path in the proxy.
     if method == Method::HEAD {
         return serve_stored_passthrough_head(app, bucket, key, headers, &disposition).await;
     }
@@ -263,8 +259,6 @@ fn svg_rasterize_failed_response(cache_identity: &str) -> Response {
     )
 }
 
-/// Resolves the object's full length, preferring what the store already reported on the streamed
-/// reply so the common path never needs a second upstream request.
 async fn passthrough_total_len(
     app: &Arc<AppState>,
     bucket: &str,

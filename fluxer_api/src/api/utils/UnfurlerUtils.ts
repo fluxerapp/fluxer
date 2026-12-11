@@ -4,9 +4,12 @@ import {createHash} from 'node:crypto';
 import {isGuardedAttachmentUrl} from '@app/api/attachment/AttachmentPublicUrl';
 import {stripOwnAttachmentSignature} from '@app/api/attachment/AttachmentUrls';
 import {Config} from '@app/api/Config';
+import {createMessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
+import {movedWebOriginHostnames} from '@app/api/instance/LegacyWebOrigins';
 import {Logger} from '@app/api/Logger';
 import * as InviteUtils from '@app/api/utils/InviteUtils';
-import {URL_REGEX} from '@fluxer/constants/src/Core';
+import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
+import {resolveLinkUrl} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
 
 const CLIENT_ROUTE_PATH_PREFIXES = ['/channels/', '/theme/', '/invite/', '/gift/', '/oauth2/', '/users/'];
 
@@ -20,13 +23,14 @@ function normalizeHostname(hostname: string | undefined) {
 }
 
 function getWebAppHostnames(): Array<string> {
-	return Config.endpoints.webAppOrigins.flatMap((origin) => {
+	const hostnames = Config.endpoints.webAppOrigins.flatMap((origin) => {
 		try {
 			return [new URL(origin).hostname];
 		} catch {
 			return [];
 		}
 	});
+	return [...hostnames, ...movedWebOriginHostnames()];
 }
 
 function endpointLinkBase(endpoint: string): ExcludedLinkBase | null {
@@ -90,21 +94,17 @@ function isFluxerAppExcludedURL(url: string) {
 	}
 }
 
-const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
+const MAX_UNFURL_URLS = 5;
 
-export function extractURLs(inputText: string) {
-	let text = inputText;
-	text = text.replace(/`[^`]*`/g, '');
-	text = text.replace(/```.*?```/gs, '');
-	text = text.replace(/\|\|([\s\S]*?)\|\|/g, ' $1 ');
-	text = text.replace(/\|\|/g, ' ');
-	text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, ' $2 ');
-	text = text.replace(/<https?:\/\/[^\s]+>/g, '');
-	const urls = (text.match(URL_REGEX) || []).map((url) => url.replace(TRAILING_PUNCTUATION, ''));
+export async function extractURLs(content: string): Promise<Array<string>> {
+	if (!content.includes(':')) return [];
+	const [refs] = await createMessageResponseDataService().analyzeContents([content], MESSAGE_MARKDOWN_PARSER_FLAGS);
 	const seen = new Set<string>();
 	const result: Array<string> = [];
-	for (const url of urls) {
-		if (!isValidURL(url)) continue;
+	for (const link of refs?.links ?? []) {
+		if (link.escaped) continue;
+		const url = resolveLinkUrl(link.raw_url, link.text_plain ?? '');
+		if (url === null || !isValidURL(url)) continue;
 		if (InviteUtils.findInvite(url) != null) continue;
 		if (isFluxerAppExcludedURL(url) || isGuardedAttachmentUrl(url)) continue;
 		const encoded = idnaEncodeURL(url);
@@ -113,7 +113,7 @@ export function extractURLs(inputText: string) {
 		if (!seen.has(canonical)) {
 			seen.add(canonical);
 			result.push(canonical);
-			if (result.length >= 5) break;
+			if (result.length >= MAX_UNFURL_URLS) break;
 		}
 	}
 	return result;

@@ -51,7 +51,7 @@ pub fn a_moved_guild_keeps_the_push_hold_of_an_invisible_desktop_session_test() 
     guild_adapter.freeze(
       Key(key.guild, found.id),
       sink.move_id(31),
-      2,
+      4,
       sink.at(5),
     )
   let assert Ok(arrival) =

@@ -10,7 +10,6 @@ import {getCachedInstancePremiumMode, setCachedInstancePremiumMode} from '@app/a
 import {getBillingRepository} from '@app/api/middleware/ServiceRegistry';
 import {getUserRepository} from '@app/api/middleware/ServiceSingletons';
 import {
-	getEffectiveBillingConfig,
 	getStoredBillingConfig,
 	isBillingActive,
 	type StoredBillingConfig,
@@ -29,7 +28,7 @@ import {createTestWorkerHelpers} from '@app/api/test/SyncTaskWorkerService';
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
 import {fetchUserMe} from '@app/api/user/tests/UserTestUtils';
-import {getCurrencyPreferences, getGiftCurrencyPreferences, isLocalizedCurrency} from '@app/api/utils/CurrencyUtils';
+import {getCurrencyPreferences, getGiftCurrencyPreferences} from '@app/api/utils/CurrencyUtils';
 import processStripeWebhook from '@app/api/worker/tasks/ProcessStripeWebhook';
 import {setWorkerDependenciesForTest} from '@app/api/worker/WorkerContext';
 import {EmailDeliveryStates} from '@fluxer/constants/src/AccountConfigConstants';
@@ -44,12 +43,11 @@ const ENV_CURRENCIES = ['USD', 'EUR', 'BRL', 'DKK', 'INR', 'ISK', 'NOK', 'PLN', 
 function buildFullEnvPrices(): NonNullable<typeof Config.stripe.prices> {
 	const prices: Record<string, string> = {};
 	for (const currency of ENV_CURRENCIES) {
-		const suffix = currency.charAt(0) + currency.slice(1).toLowerCase();
 		const lower = currency.toLowerCase();
-		prices[`monthly${suffix}`] = `price_envmonthly${lower}`;
-		prices[`yearly${suffix}`] = `price_envyearly${lower}`;
-		prices[`gift1Month${suffix}`] = `price_envgiftmonth${lower}`;
-		prices[`gift1Year${suffix}`] = `price_envgiftyear${lower}`;
+		prices[`monthly_${lower}`] = `price_envmonthly${lower}`;
+		prices[`yearly_${lower}`] = `price_envyearly${lower}`;
+		prices[`gift_1_month_${lower}`] = `price_envgiftmonth${lower}`;
+		prices[`gift_1_year_${lower}`] = `price_envgiftyear${lower}`;
 	}
 	return prices as NonNullable<typeof Config.stripe.prices>;
 }
@@ -59,18 +57,21 @@ const OPERATOR_PRICES = {
 		monthly: 'price_opgbpmonthly',
 		yearly: 'price_opgbpyearly',
 		gift_1_month: 'price_opgbpgiftmonth',
+		gift_6_month: null,
 		gift_1_year: 'price_opgbpgiftyear',
 	},
 	SEK: {
 		monthly: 'price_opsekmonthly',
 		yearly: 'price_opsekyearly',
 		gift_1_month: null,
+		gift_6_month: null,
 		gift_1_year: null,
 	},
 	CHF: {
 		monthly: 'price_opchfmonthly',
 		yearly: 'price_opchfyearly',
 		gift_1_month: 'price_opchfgiftmonth',
+		gift_6_month: null,
 		gift_1_year: 'price_opchfgiftyear',
 	},
 };
@@ -91,6 +92,12 @@ function operatorBilling(overrides: Partial<StoredBillingConfig> = {}): StoredBi
 		prices: OPERATOR_PRICES,
 		country_currencies: {SE: 'SEK', CH: 'CHF'},
 		legacy_prices: {monthly_GBP: ['price_opgbplegacymonthly']},
+		gift_max_quantity: null,
+		payment_methods: null,
+		checkout_notices: null,
+		adaptive_pricing: null,
+		seller_line: null,
+		lifetime_gift_codes: null,
 		...overrides,
 	};
 }
@@ -99,6 +106,8 @@ interface GlobalState {
 	prices: typeof Config.stripe.prices;
 	legacyPrices: typeof Config.stripe.legacyPrices;
 	webhookSecret: typeof Config.stripe.webhookSecret;
+	stripe: typeof Config.stripe;
+	premiumProductName: typeof Config.instance.branding.premiumProductName;
 	selfHosted: boolean;
 	premiumMode: ReturnType<typeof getCachedInstancePremiumMode>;
 	storedBilling: StoredBillingConfig | null;
@@ -109,6 +118,8 @@ function captureGlobalState(): GlobalState {
 		prices: Config.stripe.prices,
 		legacyPrices: Config.stripe.legacyPrices,
 		webhookSecret: Config.stripe.webhookSecret,
+		stripe: {...Config.stripe},
+		premiumProductName: Config.instance.branding.premiumProductName,
 		selfHosted: Config.instance.selfHosted,
 		premiumMode: getCachedInstancePremiumMode(),
 		storedBilling: getStoredBillingConfig(),
@@ -116,6 +127,8 @@ function captureGlobalState(): GlobalState {
 }
 
 function restoreGlobalState(state: GlobalState): void {
+	Object.assign(Config.stripe, state.stripe);
+	Config.instance.branding.premiumProductName = state.premiumProductName;
 	Config.stripe.prices = state.prices;
 	Config.stripe.legacyPrices = state.legacyPrices;
 	Config.stripe.webhookSecret = state.webhookSecret;
@@ -128,6 +141,12 @@ const WORKER_HELPERS = createTestWorkerHelpers();
 
 function useOperatorBilling(overrides: Partial<StoredBillingConfig> = {}): void {
 	Config.instance.selfHosted = true;
+	Config.instance.branding.premiumProductName = undefined;
+	Config.stripe.automaticTax = undefined;
+	Config.stripe.taxIdCollection = undefined;
+	Config.stripe.termsConsentRequired = undefined;
+	Config.stripe.adaptivePricing = undefined;
+	Config.stripe.billingEmails = undefined;
 	setCachedInstancePremiumMode('mirror');
 	setStoredBillingConfig(operatorBilling(overrides));
 }
@@ -188,7 +207,6 @@ describe('operator billing catalog', () => {
 	describe('env catalog mode', () => {
 		test('registers every env price with the same product shape as before', () => {
 			const registry = new ProductRegistry();
-			expect(getEffectiveBillingConfig().catalogMode).toBe('env');
 			for (const currency of ENV_CURRENCIES) {
 				const lower = currency.toLowerCase();
 				expect(registry.getProduct(`price_envmonthly${lower}`)).toEqual({
@@ -223,29 +241,6 @@ describe('operator billing catalog', () => {
 				expect(registry.getGiftPriceId('gift_1_year', currency)).toBe(`price_envgiftyear${lower}`);
 			}
 			expect(registry.getRecurringSubscriptionPriceId('monthly', 'GBP')).toBeNull();
-		});
-
-		test('ignores legacy slots outside the hosted currencies', () => {
-			Config.stripe.legacyPrices = {monthly_gbp: ['price_legacygbp'], monthly_brl: ['price_legacybrl']};
-			const registry = getProductRegistry();
-			expect(registry.getProduct('price_legacygbp')).toBeNull();
-			expect(registry.getProduct('price_legacybrl')?.currency).toBe('BRL');
-		});
-
-		test('keeps the hosted tier name, required terms consent and tax collection on hosted', async () => {
-			setStoredBillingConfig(operatorBilling({terms_consent_required: false, automatic_tax: false}));
-			const token = await createPurchaser();
-			await createBuilder(harness, token)
-				.post('/stripe/checkout/subscription')
-				.body({price_id: 'price_envmonthlyusd', client_geoip_country_code: 'SE'})
-				.expect(HTTP_STATUS.OK)
-				.execute();
-			const session = stripeHandlers.spies.createdCheckoutSessions[0];
-			expect(session?.line_items?.[0]?.price).toBe('price_envmonthlyusd');
-			expect(session?.custom_text?.terms_of_service_acceptance?.message).toContain('Fluxer Plutonium');
-			expect(session?.consent_collection?.terms_of_service).toBe('required');
-			expect(sessionField(session, 'automatic_tax')).toEqual({enabled: 'true'});
-			expect(sessionField(session, 'tax_id_collection')).toEqual({enabled: 'true'});
 		});
 
 		test('charges no tax on a gift checkout, because a gift code is a multi-purpose voucher', async () => {
@@ -294,21 +289,6 @@ describe('operator billing catalog', () => {
 			expect(stripeHandlers.spies.createdCheckoutSessions[0]?.expires_at).toBeUndefined();
 		});
 
-		test('opens the portal with the stored customer on hosted without checking it first', async () => {
-			server.use(...createStripeApiHandlers({customerShouldFail: true}).handlers);
-			const account = await createAccount();
-			await createBuilder(harness, account.token)
-				.post(`/test/users/${account.userId}/premium`)
-				.body({stripe_customer_id: 'cus_hosted_existing'})
-				.execute();
-			await createBuilder<{url: string}>(harness, account.token)
-				.post('/premium/customer-portal')
-				.expect(HTTP_STATUS.OK)
-				.execute();
-			const user = await getUserRepository().findUnique(createUserID(BigInt(account.userId)));
-			expect(user?.stripeCustomerId).toBe('cus_hosted_existing');
-		});
-
 		test('still rejects a localized recurring price without a country code', async () => {
 			const token = await createPurchaser();
 			await createBuilder(harness, token)
@@ -327,7 +307,6 @@ describe('operator billing catalog', () => {
 
 		test('builds the catalog from the stored prices only', () => {
 			const registry = getProductRegistry();
-			expect(getEffectiveBillingConfig().catalogMode).toBe('operator');
 			expect(registry.getProduct('price_opgbpmonthly')).toEqual({
 				type: ProductType.MONTHLY_SUBSCRIPTION,
 				durationMonths: 1,
@@ -339,8 +318,6 @@ describe('operator billing catalog', () => {
 			expect(registry.getProduct('price_envmonthlyusd')).toBeNull();
 			expect(registry.getRecurringSubscriptionPriceId('yearly', 'gbp')).toBe('price_opgbpyearly');
 			expect(registry.getGiftPriceId('gift_1_month', 'SEK')).toBeNull();
-			expect(isLocalizedCurrency('GBP')).toBe(false);
-			expect(isLocalizedCurrency('BRL')).toBe(false);
 		});
 
 		test('routes countries through country_currencies, then the default currency', async () => {
@@ -425,7 +402,13 @@ describe('operator billing catalog', () => {
 		test('serves subscription prices without gifts when no currency has gift prices', async () => {
 			useOperatorBilling({
 				prices: {
-					GBP: {monthly: 'price_opgbpmonthly', yearly: 'price_opgbpyearly', gift_1_month: null, gift_1_year: null},
+					GBP: {
+						monthly: 'price_opgbpmonthly',
+						yearly: 'price_opgbpyearly',
+						gift_1_month: null,
+						gift_6_month: null,
+						gift_1_year: null,
+					},
 				},
 			});
 			const prices = await createBuilder<PriceIdsResponse>(harness, '')
@@ -453,7 +436,7 @@ describe('operator billing catalog', () => {
 			const suffix = crypto.randomBytes(4).toString('hex');
 			const monthly = `price_mirrormiss${suffix}monthly`;
 			const yearly = `price_mirrormiss${suffix}yearly`;
-			useOperatorBilling({prices: {GBP: {monthly, yearly, gift_1_month: null, gift_1_year: null}}});
+			useOperatorBilling({prices: {GBP: {monthly, yearly, gift_1_month: null, gift_6_month: null, gift_1_year: null}}});
 			expect(await getBillingRepository().prices.findById(monthly)).toBeNull();
 			const account = await createAccount();
 			const state = await createBuilder<PremiumStateResponse>(harness, account.token)
@@ -509,16 +492,6 @@ describe('operator billing catalog', () => {
 			const session = stripeHandlers.spies.createdCheckoutSessions[0];
 			expect(session?.line_items?.[0]?.price).toBe('price_opsekmonthly');
 			expect(session?.adaptive_pricing).toBeUndefined();
-		});
-
-		test('accepts an operator price that does not match the buyer country', async () => {
-			const token = await createPurchaser();
-			await createBuilder<{url: string}>(harness, token)
-				.post('/stripe/checkout/subscription')
-				.body({price_id: 'price_opchfyearly', country_code: 'SE'})
-				.expect(HTTP_STATUS.OK)
-				.execute();
-			expect(stripeHandlers.spies.createdCheckoutSessions[0]?.line_items?.[0]?.price).toBe('price_opchfyearly');
 		});
 
 		test('rejects pix and upi for operator prices', async () => {

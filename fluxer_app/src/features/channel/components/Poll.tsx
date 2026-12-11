@@ -1,418 +1,485 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ReactionEmojiIcon} from '@app/features/app/components/shared/MessageReactionsContent';
 import styles from '@app/features/channel/components/Poll.module.css';
-import Emoji from '@app/features/emoji/state/Emoji';
-import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
-import type {Guild} from '@app/features/guild/models/Guild';
-import {PollAnswerVotersModal} from '@app/features/messaging/components/modals/poll_modal/PollAnswerVotersModal';
+import {PollVotersSheet} from '@app/features/channel/components/PollVotersSheet';
+import Channels from '@app/features/channel/state/Channels';
+import * as PollCommands from '@app/features/messaging/commands/PollCommands';
+import {PollVotersModal} from '@app/features/messaging/components/modals/PollVotersModal';
+import {useCountedSetItems} from '@app/features/messaging/hooks/useCountedSetStore';
+import type {Message, MessagePoll} from '@app/features/messaging/models/MessagingMessage';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
+import {
+	formatPollTimeLeft,
+	getPollRemainingMs,
+	getPollState,
+	getPollTimerDelay,
+	POLL_VOTE_COUNT_DESCRIPTOR,
+	type PollAnswerState,
+} from '@app/features/messaging/utils/PollUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import {Button} from '@app/features/ui/button/Button';
-import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
-import Users from '@app/features/user/state/Users';
+import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
-import type {
-	MessagePoll,
-	MessagePollAnswerCount,
-	MessagePollEmoji,
-} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {msg} from '@lingui/core/macro';
-import {Trans, useLingui} from '@lingui/react/macro';
-import {CheckCircleIcon} from '@phosphor-icons/react';
+import {useLingui} from '@lingui/react/macro';
+import {CheckIcon, TrophyIcon} from '@phosphor-icons/react';
+import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useCallback, useMemo, useState} from 'react';
+import {type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 
 const SELECT_ONE_ANSWER_DESCRIPTOR = msg({
 	message: 'Select one answer',
-	comment: 'Small explanatory text instructing the user to select one answer on the poll.',
+	comment: 'Hint under a poll question when only one answer can be picked.',
 });
-const SELECT_ONE_OR_MULTIPLE_ANSWERS_DESCRIPTOR = msg({
-	message: 'Select one or multiple answers',
-	comment: 'Small explanatory text instructing the user to select one or multiple answers on the poll.',
-});
-const GO_BACK_TO_VOTE_DESCRIPTOR = msg({
-	message: 'Go back to vote',
-	comment: 'Label of the button to go back to vote when the user is looking at poll results.',
-});
-const REMOVE_VOTE_DESCRIPTOR = msg({
-	message: 'Remove vote',
-	comment: "Label of the button to remove the user's vote.",
-});
-const VOTE_DESCRIPTOR = msg({
-	message: 'Vote',
-	comment: 'Label of the vote button.',
-});
-const SHOW_RESULTS_DESCRIPTOR = msg({
-	message: 'Show results',
-	comment: 'Label of the button to show poll answer results.',
-});
-const THIS_POLL_IS_ANONYMOUS_DESCRIPTOR = msg({
-	message: 'This poll is anonymous.',
-	comment: 'Small disclaimer explaining to the user that this poll is anonymous.',
-});
-const THIS_POLL_IS_ANONYMOUS_BUT_YOU_CAN_SEE_VOTES_DESCRIPTOR = msg({
-	message: 'This poll is anonymous, but you can see votes.',
-	comment:
-		'Small disclaimer explaining to the user that this poll is anonymous, but they can see votes because they have the permission for it.',
-});
-const VERIFY_YOU_EMAIL_ADDRESS_DESCRIPTOR = msg({
-	message: 'You need to verify your email address to vote on a poll.',
-	comment: 'Small disclaimer explaining to the user that email verification is necessary to vote on a poll.',
-});
-const LESS_THAN_ONE_MINUTE_LEFT_DESCRIPTOR = msg({
-	message: '<1m left',
-	comment: 'Very short text informing the user that the poll ends in less than one minute.',
+const SELECT_ONE_OR_MORE_ANSWERS_DESCRIPTOR = msg({
+	message: 'Select one or more answers',
+	comment: 'Hint under a poll question when more than one answer can be picked.',
 });
 const POLL_CLOSED_DESCRIPTOR = msg({
 	message: 'Poll closed',
-	comment: 'Small text informing the user that the poll is closed.',
+	comment: 'Footer text on a poll that no longer takes votes.',
 });
-const POLL_NOT_SENT_DESCRIPTOR = msg({
-	message: 'Poll not sent',
-	comment: 'Small text informing the user that the poll message has not been sent yet.',
+const VOTE_DESCRIPTOR = msg({
+	message: 'Vote',
+	comment: 'Button that sends the selected poll answers.',
 });
-export const VOTES_DESCRIPTOR = msg({
-	message: '{count, plural, one {# vote} other {# votes}}',
-	comment: 'Small text indicating the number of votes on the poll or on a specific answer of the poll.',
+const REMOVE_VOTE_DESCRIPTOR = msg({
+	message: 'Remove vote',
+	comment: 'Button that removes your vote from a poll so you can vote again.',
 });
-const WINNING_ANSWER = msg({
+const SHOW_RESULTS_DESCRIPTOR = msg({
+	message: 'Show results',
+	comment: 'Button that shows the poll results before you vote.',
+});
+const GO_BACK_DESCRIPTOR = msg({
+	message: 'Go back',
+	comment: 'Button that leaves the poll results and returns to voting.',
+});
+const SHOW_VOTERS_DESCRIPTOR = msg({
+	message: 'Show voters for {answer}',
+	comment: 'Accessible label of the vote count button on a poll answer. {answer} is the answer text.',
+});
+const YOUR_VOTE_DESCRIPTOR = msg({
+	message: 'Your vote',
+	comment: 'Accessible label for the check mark on the poll answer you voted for.',
+});
+const WINNING_ANSWER_DESCRIPTOR = msg({
 	message: 'Winning answer',
-	comment: 'Label showing or describing the answer with the most votes on the poll.',
+	comment: 'Accessible label for an answer that got the most votes when the poll closed.',
 });
-const SELECTED_ANSWER = msg({
-	message: 'Selected answer',
-	comment: 'Label showing the answer with the most votes on the poll.',
+
+const TIED_FOR_MOST_VOTES_DESCRIPTOR = msg({
+	message: 'Tied for most votes',
+	comment: 'Accessible label for an answer that shares the most votes with another answer when the poll closed.',
 });
-const ARIA_LABEL_ANSWER_QUALIFIER_SEPARATOR = msg({
-	message: ', ',
+
+const THIS_POLL_IS_ANONYMOUS_DESCRIPTOR = msg({
+	message: 'This poll is anonymous.',
 	comment:
-		'Separator that goes between answer qualifiers that are only readable for screenreaders. Example: "Winning answer[, ]Selected answer".',
+		'Note on an anonymous poll in a direct message or group chat. Nobody can see who voted, only the vote counts.',
+});
+const THIS_POLL_IS_ANONYMOUS_MODERATORS_DESCRIPTOR = msg({
+	message: 'This poll is anonymous. Moderators can still see who voted.',
+	comment:
+		'Note on an anonymous poll in a community, shown to members who cannot see who voted. Members with the permission to see votes on anonymous polls can.',
+});
+const THIS_POLL_IS_ANONYMOUS_BUT_YOU_CAN_SEE_VOTES_DESCRIPTOR = msg({
+	message: 'This poll is anonymous, but you can see who voted.',
+	comment:
+		'Note on an anonymous poll in a community, shown to members who can see who voted because they have the permission for it.',
 });
 
-function refreshDelayMs(secondsLeft: number): number {
-	if (secondsLeft < 1.5 * 3600) return 60_000;
-	if (secondsLeft < 1.5 * 86400) return 3600_000;
-	return 86400_000;
+const ARROW_STEPS: Readonly<Record<string, number>> = {
+	ArrowDown: 1,
+	ArrowRight: 1,
+	ArrowUp: -1,
+	ArrowLeft: -1,
+};
+
+function usePollClock(poll: MessagePoll, finalized: boolean): number {
+	const [now, setNow] = useState(() => Date.now());
+	const remaining = getPollRemainingMs(poll, now);
+	useEffect(() => {
+		if (finalized || remaining <= 0) return;
+		const timer = window.setTimeout(() => setNow(Date.now()), getPollTimerDelay(remaining));
+		return () => window.clearTimeout(timer);
+	}, [finalized, remaining]);
+	return remaining;
 }
 
-function toggleAnswer(selected: Array<number>, answerId: number, allowMultiselect?: boolean): Array<number> {
-	if (!allowMultiselect) return [answerId];
-	if (selected.includes(answerId)) return selected.filter((id) => id !== answerId);
-	return [...selected, answerId];
+interface PollAnswerEmojiProps {
+	answer: PollAnswerState;
 }
 
-function answerVariant(winner: boolean, me: boolean | undefined, isFinalized: boolean | undefined): string | undefined {
-	if (winner) return 'winner';
-	if (!me) return undefined;
-	return isFinalized ? 'me-finalized' : 'me';
-}
-
-function renderPollEmoji(pollEmoji?: MessagePollEmoji) {
-	if (!pollEmoji) return undefined;
-
-	let emoji: ReturnType<typeof Emoji.getEmojiById> | ReturnType<typeof UnicodeEmojis.getByName>;
-	if (pollEmoji.id) {
-		emoji = Emoji.getEmojiById(pollEmoji.id);
-	} else if (pollEmoji.name) {
-		emoji = UnicodeEmojis.getByName(pollEmoji.name);
-	}
-
-	if (!emoji) return undefined;
-	return <img src={emoji.url} alt={emoji.name} width="24" height="24" data-flx="poll.answer.emoji.img" />;
-}
-
-interface Answer {
-	id: number;
-	emoji?: MessagePollEmoji;
-	text: string;
-	me: boolean;
-	votes: number;
-	percentage: number;
-	winner: boolean;
-}
+const PollAnswerEmoji = ({answer}: PollAnswerEmojiProps) =>
+	answer.emoji ? (
+		<ReactionEmojiIcon
+			emoji={answer.emoji}
+			isHovering={false}
+			className={styles.answerEmoji}
+			data-flx="channel.poll.answer-emoji"
+		/>
+	) : null;
 
 interface PollProps {
-	guild?: Guild;
-	channelId: string;
-	messageId: string;
-	isMobile: boolean;
+	message: Message;
 	poll: MessagePoll;
-	messageState: string;
-	onVote?: (add: boolean, selectedAnswers: Array<number>) => void;
 }
 
-export const Poll = observer(({guild, channelId, messageId, isMobile, poll, messageState, onVote}: PollProps) => {
+export const Poll = observer(({message, poll}: PollProps) => {
 	const {i18n} = useLingui();
+	const questionId = useId();
+	const counts = useCountedSetItems(MessagePollVotes, message.id);
+	const remaining = usePollClock(poll, message.pollFinalized);
+	const closed = message.pollFinalized || remaining <= 0;
+	const {answers, total, hasVoted} = useMemo(() => getPollState(poll, counts, closed), [poll, counts, closed]);
+	const myVotes = useMemo(() => answers.filter((answer) => answer.me).map((answer) => answer.answerId), [answers]);
+	const [selection, setSelection] = useState<ReadonlyArray<number>>(myVotes);
+	const [dirty, setDirty] = useState(false);
+	const [viewingResults, setViewingResults] = useState(false);
+	const [votersAnswerId, setVotersAnswerId] = useState<number | null>(null);
+	const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
+	useEffect(() => {
+		if (!dirty) setSelection(myVotes);
+	}, [dirty, myVotes]);
+	const pending = message.isSending || message.hasFailed;
+	const showResults = closed || hasVoted || viewingResults;
+	const canVote = !closed && !pending;
+	const locale = getFormattingLocale();
+	const isMobile = MobileLayout.isMobileLayout();
+	const inGuild = Channels.getChannel(message.channelId)?.guildId != null;
+	const canSeeAnonymousVotes =
+		inGuild &&
+		(Permission.can(Permissions.MANAGE_MESSAGES, {channelId: message.channelId}) ||
+			Permission.can(Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS, {channelId: message.channelId}));
+	const canSeeVoters = !poll.anonymous_voting || canSeeAnonymousVotes;
+	let anonymousNotice: string | null = null;
+	if (poll.anonymous_voting) {
+		if (canSeeAnonymousVotes) anonymousNotice = i18n._(THIS_POLL_IS_ANONYMOUS_BUT_YOU_CAN_SEE_VOTES_DESCRIPTOR);
+		else if (inGuild) anonymousNotice = i18n._(THIS_POLL_IS_ANONYMOUS_MODERATORS_DESCRIPTOR);
+		else anonymousNotice = i18n._(THIS_POLL_IS_ANONYMOUS_DESCRIPTOR);
+	}
 
-	const isSent = messageState === 'SENT';
-
-	const currentUser = Users.getCurrentUser();
-	const isVerified = useMemo(() => currentUser?.verified ?? false, [currentUser]);
-
-	const canManageMessages = Permission.can(Permissions.MANAGE_MESSAGES, {
-		guildId: guild?.id,
-		channelId: channelId,
-	});
-	const canSeeVotesOnAnonymousPolls = Permission.can(Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS, {
-		guildId: guild?.id,
-		channelId: channelId,
-	});
-
-	const canSeeVotes = useMemo(() => !poll.anonymous_voting || canManageMessages || canSeeVotesOnAnonymousPolls, [poll]);
-
-	const answerCounts = poll.results?.answer_counts ?? [];
-	const hasVoted = answerCounts.find((answerCount) => answerCount.me_voted) !== undefined;
-
-	const [selectedAnswers, setSelectedAnswers] = useState<Array<number>>(
-		answerCounts
-			.filter((answerCount) => answerCount.id !== undefined && answerCount.me_voted)
-			.map((answerCount) => answerCount.id ?? 0),
+	const toggleAnswer = useCallback(
+		(answerId: number) => {
+			if (!canVote) return;
+			setDirty(true);
+			setSelection((current) => {
+				if (!poll.allow_multiselect) return [answerId];
+				return current.includes(answerId) ? current.filter((id) => id !== answerId) : [...current, answerId];
+			});
+		},
+		[canVote, poll.allow_multiselect],
 	);
-	const [isVoting, setIsVoting] = useState(!hasVoted);
-	const [isViewingResults, setIsViewingResults] = useState(false);
-
-	const [now, setNow] = useState(Date.now());
-
-	const totalVoteCount = useMemo(() => {
-		let acc = 0;
-		for (const answerCount of poll.results?.answer_counts ?? []) acc += answerCount.count ?? 0;
-		return acc;
-	}, [poll.results]);
-
-	const secondsLeft = useMemo(() => {
-		if (!poll.expiry) return 0;
-
-		const expiryUts = Date.parse(poll.expiry) / 1000;
-		const nowUts = now / 1000;
-
-		return expiryUts - nowUts;
-	}, [poll.expiry, now]);
-
-	const isFinalized = useMemo(() => poll.results?.is_finalized, [poll]);
-	const inVoteScreen = useMemo(
-		() => isVoting && !isViewingResults && !isFinalized && isVerified,
-		[isVoting, isViewingResults, isFinalized, isVerified],
-	);
-
-	if (secondsLeft > 0 && !isFinalized) {
-		setTimeout(() => setNow(Date.now()), refreshDelayMs(secondsLeft));
-	}
-
-	function footerStatus(): React.ReactNode {
-		if (isFinalized) return i18n._(POLL_CLOSED_DESCRIPTOR);
-		if (poll.expiry) return timeLeft(secondsLeft);
-		return i18n._(POLL_NOT_SENT_DESCRIPTOR);
-	}
-
-	function timeLeft(secondsLeft: number): React.ReactNode {
-		if (secondsLeft < 60) return <>{i18n._(LESS_THAN_ONE_MINUTE_LEFT_DESCRIPTOR)}</>;
-		if (secondsLeft < 3600) return <Trans>{Math.round(secondsLeft / 60)}m left</Trans>;
-		if (secondsLeft < 86400) return <Trans>{Math.round(secondsLeft / 3600)}h left</Trans>;
-		return <Trans>{Math.floor(secondsLeft / 86400)}d left</Trans>;
-	}
-
-	const answers = useMemo<Array<Answer>>(() => {
-		const answerCountById: Array<MessagePollAnswerCount> = [];
-		for (const answerCount of poll.results?.answer_counts ?? []) {
-			if (answerCount) answerCountById[answerCount.id ?? 0] = answerCount;
-		}
-
-		const answers = (poll.answers ?? []).map((answer) => {
-			const votes = answerCountById[answer.answer_id ?? 0] ?? 0;
-			return {
-				id: answer.answer_id ?? 0,
-				emoji: answer.poll_media?.emoji,
-				text: answer.poll_media?.text ?? '',
-				me: votes.me_voted ?? false,
-				votes: votes.count ?? 0,
-				percentage: totalVoteCount > 0 ? ((votes.count ?? 0) * 100.0) / totalVoteCount : 0,
-				winner: false,
-			};
-		});
-
-		if (isFinalized) {
-			let maxPercentage = 0;
-			for (const answer of answers) maxPercentage = Math.max(maxPercentage, answer.percentage);
-
-			if (maxPercentage > 0) {
-				for (const answer of answers) {
-					if (answer.percentage === maxPercentage) answer.winner = true;
-				}
+	const submitVote = useCallback(() => {
+		if (!canVote || selection.length === 0) return;
+		PollCommands.setVotes(i18n, message.channelId, message.id, selection, poll.anonymous_voting);
+		setDirty(false);
+		setViewingResults(false);
+	}, [canVote, i18n, message.channelId, message.id, poll.anonymous_voting, selection]);
+	const removeVote = useCallback(() => {
+		if (!canVote) return;
+		PollCommands.setVotes(i18n, message.channelId, message.id, [], poll.anonymous_voting);
+		setSelection([]);
+		setDirty(false);
+		setViewingResults(false);
+	}, [canVote, i18n, message.channelId, message.id, poll.anonymous_voting]);
+	const openVoters = useCallback(
+		(answerId: number) => {
+			if (!canSeeVoters) return;
+			if (isMobile) {
+				setVotersAnswerId(answerId);
+				return;
 			}
-		}
+			ModalCommands.push(
+				modal(() => (
+					<PollVotersModal
+						channelId={message.channelId}
+						messageId={message.id}
+						message={message}
+						openToAnswerId={answerId}
+						data-flx="channel.poll.open-voters.poll-voters-modal"
+					/>
+				)),
+			);
+		},
+		[canSeeVoters, isMobile, message],
+	);
+	const handleRowKeyDown = useCallback(
+		(event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+			const step = ARROW_STEPS[event.key] ?? 0;
+			if (step === 0) return;
+			event.preventDefault();
+			const next = (index + step + answers.length) % answers.length;
+			rowRefs.current[next]?.focus();
+			if (!poll.allow_multiselect) toggleAnswer(answers[next].answerId);
+		},
+		[answers, poll.allow_multiselect, toggleAnswer],
+	);
 
-		return answers;
-	}, [poll]);
+	const focusableIndex = Math.max(
+		0,
+		answers.findIndex((answer) => selection.includes(answer.answerId)),
+	);
+	const reserveVoteMark = answers.some((answer) => answer.me);
+	const tied = answers.filter((answer) => answer.winner).length > 1;
+	const firstVotedAnswer = canSeeVoters ? answers.find((answer) => answer.count > 0) : undefined;
 
-	const openPollAnswerVotersModal = useCallback((initialAnswerId: number) => {
-		ModalCommands.push(
-			modal(() => (
-				<PollAnswerVotersModal
-					guild={guild}
-					channelId={channelId}
-					messageId={messageId}
-					poll={poll}
-					openToAnswerId={initialAnswerId}
-					key={`poll-answers-modal-${messageId}`}
-					data-flx="channel.poll.open-poll-answer-voters-modal.poll-answer-voters-modal"
-				/>
-			)),
+	const choiceRows = answers.map((answer, index) => {
+		const selected = selection.includes(answer.answerId);
+		const rowProps = {
+			ref: (element: HTMLButtonElement | null) => {
+				rowRefs.current[index] = element;
+			},
+			type: 'button' as const,
+			'aria-disabled': !canVote,
+			className: clsx(styles.choiceRow, selected && styles.choiceRowSelected),
+			onClick: () => toggleAnswer(answer.answerId),
+		};
+		const content = (
+			<>
+				<PollAnswerEmoji answer={answer} data-flx="channel.poll.choice-emoji" />
+				<span className={styles.answerText} data-flx="channel.poll.choice-text">
+					{answer.text}
+				</span>
+				<span
+					className={clsx(
+						styles.choiceMark,
+						poll.allow_multiselect && styles.choiceMarkSquare,
+						selected && styles.choiceMarkChecked,
+					)}
+					aria-hidden={true}
+					data-flx="channel.poll.choice-indicator"
+				>
+					<CheckIcon weight="bold" data-flx="channel.poll.choice-indicator-icon" />
+				</span>
+			</>
 		);
-	}, []);
+		return (
+			<FocusRing key={answer.answerId} offset={-2} data-flx="channel.poll.choice-focus-ring">
+				{poll.allow_multiselect ? (
+					<button
+						{...rowProps}
+						role="checkbox"
+						aria-checked={selected}
+						tabIndex={canVote ? 0 : -1}
+						data-flx="channel.poll.choice-checkbox.toggle-answer"
+					>
+						{content}
+					</button>
+				) : (
+					<button
+						{...rowProps}
+						role="radio"
+						aria-checked={selected}
+						tabIndex={canVote && index === focusableIndex ? 0 : -1}
+						onKeyDown={(event) => handleRowKeyDown(event, index)}
+						data-flx="channel.poll.choice-radio.toggle-answer"
+					>
+						{content}
+					</button>
+				)}
+			</FocusRing>
+		);
+	});
 
-	function answerAriaLabel(answer: Answer): string {
-		const qualifiers = [];
-		if (answer.me) qualifiers.push(i18n._(SELECTED_ANSWER));
-		if (answer.winner) qualifiers.push(i18n._(WINNING_ANSWER));
-		return qualifiers.join(i18n._(ARIA_LABEL_ANSWER_QUALIFIER_SEPARATOR));
+	let answersBlock: ReactNode;
+	if (showResults) {
+		answersBlock = (
+			<div className={styles.answers} data-flx="channel.poll.results">
+				{answers.map((answer) => {
+					const percent = formatRoundedPercentage(locale, answer.percent);
+					const votes = i18n._(POLL_VOTE_COUNT_DESCRIPTOR, {count: answer.count});
+					const canOpenVoters = canSeeVoters && answer.count > 0;
+					return (
+						<div
+							key={answer.answerId}
+							className={clsx(
+								styles.resultRow,
+								answer.me && styles.resultRowMine,
+								answer.winner && styles.resultRowWinner,
+							)}
+							data-flx="channel.poll.result-row"
+						>
+							<div
+								className={styles.resultFill}
+								style={{inlineSize: `${answer.percent}%`}}
+								aria-hidden={true}
+								data-flx="channel.poll.result-fill"
+							/>
+							<PollAnswerEmoji answer={answer} data-flx="channel.poll.result-emoji" />
+							<div className={styles.resultMain} data-flx="channel.poll.result-main">
+								<span className={styles.answerText} data-flx="channel.poll.result-text">
+									{answer.text}
+								</span>
+								<div className={styles.resultStats} data-flx="channel.poll.result-stats">
+									{answer.winner && (
+										<TrophyIcon
+											weight="fill"
+											className={styles.trophy}
+											aria-hidden={true}
+											data-flx="channel.poll.winner-icon"
+										/>
+									)}
+									{canOpenVoters ? (
+										<FocusRing offset={-2} data-flx="channel.poll.voters-focus-ring">
+											<button
+												type="button"
+												className={styles.votesButton}
+												onClick={() => openVoters(answer.answerId)}
+												aria-label={`${i18n._(SHOW_VOTERS_DESCRIPTOR, {answer: answer.text})}, ${votes}`}
+												data-flx="channel.poll.votes-button.open-voters"
+											>
+												{votes}
+											</button>
+										</FocusRing>
+									) : (
+										<span className={styles.votesLabel} data-flx="channel.poll.votes-label">
+											{votes}
+										</span>
+									)}
+									<span className={styles.percent} data-flx="channel.poll.percent">
+										{percent}
+									</span>
+								</div>
+							</div>
+							{!answer.me && reserveVoteMark && (
+								<span className={styles.voteMarkSpacer} aria-hidden={true} data-flx="channel.poll.vote-mark-spacer" />
+							)}
+							{answer.me && (
+								<>
+									<span className={styles.voteMark} aria-hidden={true} data-flx="channel.poll.my-vote-mark">
+										<CheckIcon weight="bold" data-flx="channel.poll.my-vote-icon" />
+									</span>
+									<span className={styles.srOnly} data-flx="channel.poll.my-vote-label">
+										{i18n._(YOUR_VOTE_DESCRIPTOR)}
+									</span>
+								</>
+							)}
+							{answer.winner && (
+								<span className={styles.srOnly} data-flx="channel.poll.winner-label">
+									{i18n._(tied ? TIED_FOR_MOST_VOTES_DESCRIPTOR : WINNING_ANSWER_DESCRIPTOR)}
+								</span>
+							)}
+						</div>
+					);
+				})}
+			</div>
+		);
+	} else if (poll.allow_multiselect) {
+		answersBlock = (
+			<div className={styles.answers} role="group" aria-labelledby={questionId} data-flx="channel.poll.choices">
+				{choiceRows}
+			</div>
+		);
+	} else {
+		answersBlock = (
+			<div className={styles.answers} role="radiogroup" aria-labelledby={questionId} data-flx="channel.poll.choices--2">
+				{choiceRows}
+			</div>
+		);
 	}
 
 	return (
-		<div data-flx="poll" className={styles.pollContainer} data-open={!isFinalized} data-state={messageState}>
-			<h2 data-flx="poll.question">{poll.question?.text ?? ''}</h2>
-			<p data-flx="poll.description">
-				<small data-flx="channel.poll.small">
-					{i18n._(poll.allow_multiselect ? SELECT_ONE_OR_MULTIPLE_ANSWERS_DESCRIPTOR : SELECT_ONE_ANSWER_DESCRIPTOR)}
-				</small>
-			</p>
-			{answers.map((answer) => (
-				<FocusRing key={answer.id} offset={-2} enabled={inVoteScreen} data-flx="poll.answer.focus-ring">
-					<button
-						type="button"
-						key={answer.id}
-						className={styles.answerButton}
-						disabled={!isSent}
-						onClick={() => {
-							if (!inVoteScreen) return;
-							setSelectedAnswers((prevSelectedAnswers) =>
-								toggleAnswer(prevSelectedAnswers, answer.id, poll.allow_multiselect),
-							);
-						}}
-						data-variant={answerVariant(answer.winner, answer.me, isFinalized)}
-						data-voting={inVoteScreen}
-						data-checked={answer.me}
-						aria-label={answerAriaLabel(answer)}
-						data-flx="poll.answer.button"
-					>
-						{inVoteScreen ? undefined : (
-							<div
-								className={styles.answerPercentageBar}
-								style={{
-									width: `${Math.round(answer.percentage)}%`,
-								}}
-								data-flx="poll.answer.bar"
-							/>
-						)}
-						<div className={styles.answerLayout} data-flx="channel.poll.answer-layout">
-							{inVoteScreen ? (
-								<Checkbox
-									className={styles.answerCheckbox}
-									type={poll.allow_multiselect ? 'box' : 'round'}
-									checked={selectedAnswers.find((id) => id === answer.id) !== undefined}
-									aria-hidden={true}
-									data-flx="poll.answer.checkbox"
-								/>
-							) : undefined}
-							<section className={styles.answerText} data-flx="poll.answer.section.text">
-								{renderPollEmoji(answer.emoji)}
-								<p data-flx="poll.answer.text">{answer.text}</p>
-							</section>
-							{inVoteScreen ? undefined : (
-								<section data-flx="poll.answer.section.votes">
-									<a
-										role="button"
-										// biome-ignore lint/a11y/useValidAnchor: Apparently I can't nest a button inside of a button because it's bad for hydration or something
-										onClick={() => {
-											if (canSeeVotes) openPollAnswerVotersModal(answer.id);
-										}}
-										onKeyDown={(event) => {
-											if (event.key !== 'Enter' && event.key !== ' ') return;
-											event.preventDefault();
-											event.stopPropagation();
-											if (canSeeVotes) openPollAnswerVotersModal(answer.id);
-										}}
-										aria-disabled={!canSeeVotes}
-										className={styles.answerVotes}
-										data-flx="poll.answer.vote-count"
-									>
-										{i18n._(VOTES_DESCRIPTOR, {count: answer.votes})}
-									</a>
-									<h2 className={styles.answerPercentage} data-flx="poll.answer.vote-percentage">
-										{Math.round(answer.percentage)}%
-									</h2>
-									{answer.me ? (
-										<CheckCircleIcon weight="fill" className={styles.answerMeSuccess} data-flx="poll.answer.me-check" />
-									) : undefined}
-								</section>
-							)}
-						</div>
-					</button>
-				</FocusRing>
-			))}
-			{poll.anonymous_voting && (
-				<section data-flx="channel.poll.section">
-					<p data-flx="channel.poll.p">
-						<small data-flx="channel.poll.small--2">
-							{i18n._(
-								canSeeVotes
-									? THIS_POLL_IS_ANONYMOUS_BUT_YOU_CAN_SEE_VOTES_DESCRIPTOR
-									: THIS_POLL_IS_ANONYMOUS_DESCRIPTOR,
-							)}
-						</small>
-					</p>
-				</section>
-			)}
-			{isVerified || isFinalized ? undefined : (
-				<section data-flx="channel.poll.section--2">
-					<p data-flx="channel.poll.p--2">
-						<small data-flx="channel.poll.small--3">{i18n._(VERIFY_YOU_EMAIL_ADDRESS_DESCRIPTOR)}</small>
-					</p>
-				</section>
-			)}
-			<footer data-flx="poll.footer" data-mobile={isMobile}>
-				{isFinalized ? undefined : (
-					<FocusRing data-flx="poll.footer.vote.button.focus-ring">
-						<Button
-							variant={isVoting ? 'primary' : 'secondary'}
-							disabled={isViewingResults || (isVoting && selectedAnswers.length === 0) || !isSent || !isVerified}
-							onClick={() => {
-								setIsVoting((prevIsVoting) => !prevIsVoting);
-								if (onVote) onVote(isVoting, selectedAnswers);
-							}}
-							data-flx="poll.footer.vote.button"
-						>
-							{i18n._(isVoting ? VOTE_DESCRIPTOR : REMOVE_VOTE_DESCRIPTOR)}
-						</Button>
-					</FocusRing>
-				)}
-				<section data-flx="channel.poll.section--3">
-					<div className={styles.answerTotalVotes} data-flx="poll.footer.total-vote-count">
-						{footerStatus()}
-						{' · '}
-						<button
-							type="button"
-							onClick={() => openPollAnswerVotersModal(1)}
-							disabled={!canSeeVotes}
-							className={styles.answerVotes}
-							data-flx="poll.footer.vote-count"
-						>
-							{i18n._(VOTES_DESCRIPTOR, {count: totalVoteCount})}
-						</button>
+		<div
+			className={styles.poll}
+			role="group"
+			aria-labelledby={questionId}
+			data-closed={closed}
+			data-flx="channel.poll.container"
+		>
+			<div className={styles.header} data-flx="channel.poll.header">
+				<div id={questionId} className={styles.question} data-flx="channel.poll.question">
+					{poll.question.text}
+				</div>
+				{!closed && (
+					<div className={styles.hint} data-flx="channel.poll.hint">
+						{i18n._(poll.allow_multiselect ? SELECT_ONE_OR_MORE_ANSWERS_DESCRIPTOR : SELECT_ONE_ANSWER_DESCRIPTOR)}
 					</div>
-					{isFinalized || !isVoting || !isVerified ? undefined : (
-						<Button
-							variant="secondary"
-							disabled={!isSent}
-							onClick={() => setIsViewingResults((prevIsViewingResults) => !prevIsViewingResults)}
-							data-flx="poll.footer.show-results.button"
-						>
-							{i18n._(isViewingResults ? GO_BACK_TO_VOTE_DESCRIPTOR : SHOW_RESULTS_DESCRIPTOR)}
-						</Button>
+				)}
+				{anonymousNotice && (
+					<div className={styles.hint} data-flx="channel.poll.anonymous-notice">
+						{anonymousNotice}
+					</div>
+				)}
+			</div>
+			{answersBlock}
+			<div className={styles.footer} data-flx="channel.poll.footer">
+				<div className={styles.footerMeta} data-flx="channel.poll.footer-meta">
+					{firstVotedAnswer ? (
+						<FocusRing offset={-2} data-flx="channel.poll.total-focus-ring">
+							<button
+								type="button"
+								className={styles.votesButton}
+								onClick={() => openVoters(firstVotedAnswer.answerId)}
+								data-flx="channel.poll.total-votes-button.open-voters"
+							>
+								{i18n._(POLL_VOTE_COUNT_DESCRIPTOR, {count: total})}
+							</button>
+						</FocusRing>
+					) : (
+						<span data-flx="channel.poll.total-votes">{i18n._(POLL_VOTE_COUNT_DESCRIPTOR, {count: total})}</span>
 					)}
-				</section>
-			</footer>
+					<span className={styles.separator} aria-hidden={true} data-flx="channel.poll.separator" />
+					<span data-flx="channel.poll.status">
+						{closed ? i18n._(POLL_CLOSED_DESCRIPTOR) : formatPollTimeLeft(i18n, remaining)}
+					</span>
+				</div>
+				{canVote && (
+					<div className={styles.footerActions} data-flx="channel.poll.footer-actions">
+						{hasVoted ? (
+							<Button
+								variant="secondary"
+								small
+								onClick={removeVote}
+								data-flx="channel.poll.remove-vote-button.remove-vote"
+							>
+								{i18n._(REMOVE_VOTE_DESCRIPTOR)}
+							</Button>
+						) : (
+							<>
+								<Button
+									variant="secondary"
+									small
+									onClick={() => setViewingResults((current) => !current)}
+									data-flx="channel.poll.results-button.toggle-results"
+								>
+									{i18n._(viewingResults ? GO_BACK_DESCRIPTOR : SHOW_RESULTS_DESCRIPTOR)}
+								</Button>
+								{!viewingResults && (
+									<Button
+										variant="primary"
+										small
+										disabled={selection.length === 0}
+										onClick={submitVote}
+										className={styles.voteButton}
+										data-flx="channel.poll.vote-button.submit-vote"
+									>
+										{i18n._(VOTE_DESCRIPTOR)}
+									</Button>
+								)}
+							</>
+						)}
+					</div>
+				)}
+			</div>
+			{isMobile && canSeeVoters && (
+				<PollVotersSheet
+					isOpen={votersAnswerId !== null}
+					onClose={() => setVotersAnswerId(null)}
+					channelId={message.channelId}
+					messageId={message.id}
+					message={message}
+					openToAnswerId={votersAnswerId ?? undefined}
+					data-flx="channel.poll.poll-voters-sheet"
+				/>
+			)}
 		</div>
 	);
 });

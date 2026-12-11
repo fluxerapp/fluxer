@@ -118,7 +118,7 @@ export const GatewaySessionStartStatus = Object.freeze({
 
 export type GatewaySessionStartStatus = (typeof GatewaySessionStartStatus)[keyof typeof GatewaySessionStartStatus];
 
-export type GatewaySessionStartResult =
+type GatewaySessionStartResult =
 	| {
 			readonly status:
 				| typeof GatewaySessionStartStatus.STARTED
@@ -149,7 +149,7 @@ interface GatewayAuthenticationFailure {
 	readonly completion: Promise<void>;
 }
 
-export interface GatewaySessionStartOptions {
+interface GatewaySessionStartOptions {
 	readonly resume?: GatewayResumeSeed;
 }
 
@@ -215,7 +215,7 @@ export class PooledGatewayConnection {
 			this.handleReadyTimeout(generation, accountKey, error);
 		});
 		this.guildSubscriptions = new GatewayGuildSubscriptionSynchronizer({
-			getSocket: () => this.socket,
+			getSocket: () => (this.demotionHandover.isActive ? null : this.socket),
 			isReady: () => this.isReady,
 			getSessionId: () => this.sessionId,
 			getSelectedGuildId: () => selectForegroundActivationGuildId(),
@@ -360,6 +360,7 @@ export class PooledGatewayConnection {
 		this.isConnecting = false;
 		this.isReady = false;
 		this.sessionId = null;
+		this.guildSubscriptions.resetSocketTracking();
 		if (owner !== null) {
 			try {
 				owner.socket.reset(false);
@@ -382,6 +383,7 @@ export class PooledGatewayConnection {
 			owner.socket.removeAllListeners(event);
 		}
 		this.resumeListeners.dispose();
+		this.guildSubscriptions.resetSocketTracking();
 		this.demotionHandover.begin({
 			accountKey,
 			expectedUserId: account.userId,
@@ -433,6 +435,7 @@ export class PooledGatewayConnection {
 				this.handleGatewayDispatch(restore.socket, replayDelivery, accountKey, isCurrent);
 			}
 		}
+		this.flushPendingGuildSync();
 	}
 
 	preparePromotedForegroundReplay(): void {
@@ -469,6 +472,7 @@ export class PooledGatewayConnection {
 		identifyFlags |= GatewayIdentifyFlags.DEBOUNCE_MESSAGE_REACTIONS;
 		identifyFlags |= GatewayIdentifyFlags.CHANNEL_THREADS;
 		identifyFlags |= GatewayIdentifyFlags.GUILD_VISITS;
+		identifyFlags |= GatewayIdentifyFlags.STAGE_CHANNELS;
 		const initialGuildId = SelectedGuild.selectedGuildId ?? null;
 		this.guildSubscriptions.recordInitialGuild(initialGuildId);
 		const socket = new GatewaySocket(gatewayUrl, {
@@ -578,6 +582,7 @@ export class PooledGatewayConnection {
 			this.connectionInterruption.restore();
 			return;
 		}
+		this.guildSubscriptions.resetSocketTracking();
 		if (newState === GatewayState.Disconnected) {
 			this.isReady = false;
 			this.rejectReadyWaiters(
@@ -588,7 +593,6 @@ export class PooledGatewayConnection {
 				),
 			);
 			SessionManager.handleConnectionFailed();
-			this.guildSubscriptions.resetSessionTracking();
 			this.connectionInterruption.disconnect();
 			return;
 		}

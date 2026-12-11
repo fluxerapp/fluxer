@@ -9,12 +9,12 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-napi = {version = "3.16.0", default-features = false, features = ["dyn-symbols", "napi8"]}
-napi-derive = "3.7.0"
+napi = {version = "3.17.0", default-features = false, features = ["dyn-symbols", "napi8"]}
+napi-derive = "3.8.0"
 fluxer_rt_thread = {path = "../rt-thread"}
 
 [target.'cfg(target_os = "linux")'.dependencies]
 pipewire = "0.10.1"
 
 [build-dependencies]
-napi-build = "2.6.0"
+napi-build = "2.7.0"

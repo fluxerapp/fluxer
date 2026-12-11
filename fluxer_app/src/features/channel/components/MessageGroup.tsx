@@ -8,16 +8,9 @@ import {UnreadDividerSlot} from '@app/features/channel/components/UnreadDividerS
 import type {Channel} from '@app/features/channel/models/Channel';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import type {MessagePreviewContext} from '@fluxer/constants/src/ChannelConstants';
-import {msg} from '@lingui/core/macro';
-import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {Fragment, memo, useMemo} from 'react';
-
-const MESSAGE_GROUP_DESCRIPTOR = msg({
-	message: 'Message group',
-	comment: 'Short label in the channel and chat message group. Keep it concise.',
-});
 
 export interface MessageGroupRenderWrapperProps {
 	message: Message;
@@ -49,7 +42,6 @@ export interface MessageGroupProps {
 }
 
 const MessageGroupBase: React.FC<MessageGroupProps> = observer((props) => {
-	const {i18n} = useLingui();
 	const {
 		messages,
 		channel,
@@ -133,6 +125,7 @@ const MessageGroupBase: React.FC<MessageGroupProps> = observer((props) => {
 								data-message-id={message.id}
 								data-is-group-start={isGroupStart}
 								className={messageRowClassName}
+								role="listitem"
 								data-flx="channel.message-group.rendered-messages.div--2"
 							>
 								{messageContent}
@@ -161,13 +154,7 @@ const MessageGroupBase: React.FC<MessageGroupProps> = observer((props) => {
 		],
 	);
 	return (
-		<div
-			data-jump-sequence-id={jumpTicket}
-			data-group-id={groupId}
-			role="group"
-			aria-label={i18n._(MESSAGE_GROUP_DESCRIPTOR)}
-			data-flx="channel.message-group.group"
-		>
+		<div data-jump-sequence-id={jumpTicket} data-group-id={groupId} data-flx="channel.message-group.group">
 			{renderedMessages}
 		</div>
 	);

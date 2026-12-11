@@ -12,6 +12,7 @@ import {
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
+import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
 import {CallNotRingableModal} from '@app/features/voice/components/alerts/CallNotRingableModal';
 import {VoiceP2pConsentModal} from '@app/features/voice/components/alerts/VoiceP2pConsentModal';
@@ -28,20 +29,26 @@ const ARE_YOU_SURE_YOU_WANT_TO_START_A_2_DESCRIPTOR = msg({
 	message: 'Start a voice call?',
 	comment: 'Confirm dialog body before starting a 1:1 voice call.',
 });
+const HOLD_SHIFT_TO_CALL_WITHOUT_RINGING_DESCRIPTOR = msg({
+	message: 'Hold Shift when you click to skip this and call without ringing.',
+	comment:
+		'Second line of the confirm dialog before starting a DM call. Holding Shift while clicking the call button skips this dialog and starts the call without ringing the other people.',
+});
+const CALL_STARTED_WITHOUT_RINGING_DESCRIPTOR = msg({
+	message: 'Call started without ringing',
+	comment:
+		'Toast after the user Shift-clicked a DM call button. The call started but nobody was rung. The others can still join it from the DM.',
+});
 const logger = new Logger('CallUtils');
 
 export interface CallStartConfirmationOptions {
-	bypassConfirm?: boolean;
+	silent?: boolean;
 	kind?: 'voice' | 'video';
-	showShiftBypassConfirmationTip?: boolean;
+	showSilentCallTip?: boolean;
 }
 
 export interface CallStartConfirmationEvent {
 	shiftKey?: boolean;
-}
-
-function shouldBypassCallStartConfirmation(event?: CallStartConfirmationEvent | null): boolean {
-	return Boolean(event?.shiftKey);
 }
 
 export function getCallStartRequestOptions(
@@ -50,12 +57,12 @@ export function getCallStartRequestOptions(
 ): CallStartConfirmationOptions {
 	return {
 		...options,
-		bypassConfirm: shouldBypassCallStartConfirmation(event),
-		showShiftBypassConfirmationTip: true,
+		silent: Boolean(event?.shiftKey),
+		showSilentCallTip: true,
 	};
 }
 
-async function checkAndStartCall(channelId: string): Promise<boolean> {
+async function checkAndStartCall(i18n: I18n, channelId: string, silent: boolean): Promise<boolean> {
 	try {
 		const {ringable} = await CallCommands.checkCallEligibility(channelId);
 		if (!ringable) {
@@ -64,7 +71,10 @@ async function checkAndStartCall(channelId: string): Promise<boolean> {
 			);
 			return false;
 		}
-		CallCommands.startCall(channelId);
+		CallCommands.startCall(channelId, {silent});
+		if (silent) {
+			ToastCommands.createToast({type: 'info', children: i18n._(CALL_STARTED_WITHOUT_RINGING_DESCRIPTOR)});
+		}
 		return true;
 	} catch (error) {
 		logger.error('Failed to check call eligibility:', error);
@@ -83,8 +93,8 @@ export async function requestStartCall(
 	channelId: string,
 	options: CallStartConfirmationOptions = {},
 ): Promise<void> {
-	const {bypassConfirm = false, kind = 'voice', showShiftBypassConfirmationTip = false} = options;
-	if (!bypassConfirm && canOfferP2pCall(channelId)) {
+	const {silent = false, kind = 'voice', showSilentCallTip = false} = options;
+	if (!silent && canOfferP2pCall(channelId)) {
 		ModalCommands.push(
 			modal(() => (
 				<VoiceP2pConsentModal
@@ -92,11 +102,11 @@ export async function requestStartCall(
 					allowStandard
 					onP2p={async () => {
 						VoiceP2pConsent.agree(channelId);
-						if (!(await checkAndStartCall(channelId))) VoiceP2pConsent.revoke(channelId);
+						if (!(await checkAndStartCall(i18n, channelId, false))) VoiceP2pConsent.revoke(channelId);
 					}}
 					onStandard={() => {
 						VoiceP2pConsent.revoke(channelId);
-						void checkAndStartCall(channelId);
+						void checkAndStartCall(i18n, channelId, false);
 					}}
 					onCancel={() => {}}
 					data-flx="voice.call-utils.request-start-call.voice-p2p-consent-modal"
@@ -106,28 +116,36 @@ export async function requestStartCall(
 		return;
 	}
 	VoiceP2pConsent.revoke(channelId);
-	const shouldConfirm = Accessibility.confirmBeforeStartingCalls && !bypassConfirm;
-	if (!shouldConfirm) {
-		await checkAndStartCall(channelId);
+	if (silent || !Accessibility.confirmBeforeStartingCalls) {
+		await checkAndStartCall(i18n, channelId, silent);
 		return;
 	}
 	const isVideoCall = kind === 'video';
 	const getTitle = () => (isVideoCall ? i18n._(START_VIDEO_CALL_DESCRIPTOR) : i18n._(START_VOICE_CALL_DESCRIPTOR));
+	const question = isVideoCall
+		? i18n._(ARE_YOU_SURE_YOU_WANT_TO_START_A_DESCRIPTOR)
+		: i18n._(ARE_YOU_SURE_YOU_WANT_TO_START_A_2_DESCRIPTOR);
 	ModalCommands.push(
 		modal(() => (
 			<ConfirmModal
 				title={getTitle()}
 				description={
-					isVideoCall
-						? i18n._(ARE_YOU_SURE_YOU_WANT_TO_START_A_DESCRIPTOR)
-						: i18n._(ARE_YOU_SURE_YOU_WANT_TO_START_A_2_DESCRIPTOR)
+					showSilentCallTip ? (
+						<>
+							<p data-flx="voice.call-utils.request-start-call.question">{question}</p>
+							<p data-flx="voice.call-utils.request-start-call.silent-call-tip">
+								{i18n._(HOLD_SHIFT_TO_CALL_WITHOUT_RINGING_DESCRIPTOR)}
+							</p>
+						</>
+					) : (
+						question
+					)
 				}
 				primaryText={getTitle()}
 				primaryVariant="primary"
 				onPrimary={async () => {
-					await checkAndStartCall(channelId);
+					await checkAndStartCall(i18n, channelId, false);
 				}}
-				showShiftBypassConfirmationTip={showShiftBypassConfirmationTip}
 				data-flx="voice.call-utils.request-start-call.confirm-modal"
 			/>
 		)),

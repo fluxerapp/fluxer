@@ -974,6 +974,11 @@ class RuntimeConfig {
 		return `${url.host}${path}`;
 	}
 
+	get movedWebAppHosts(): ReadonlyArray<string> {
+		const pairs = this.getSnapshotOrNull()?.domainMigration?.moved_web_origins ?? [];
+		return [...new Set(pairs.flatMap(({source, target}) => [new URL(source).host, new URL(target).host]))];
+	}
+
 	get localInstanceDomain(): string {
 		return new URL(this.apiEndpoint).hostname;
 	}

@@ -2,6 +2,7 @@
 
 import {randomUUID} from 'node:crypto';
 import {Logger} from '@app/api/Logger';
+import {parseJsonRecord} from '@app/api/utils/JsonBoundaryUtils';
 import type {WorkerLaneDefinition} from '@app/api/worker/WorkerLaneConfig';
 import {WorkerQueueOverflowError} from '@app/api/worker/WorkerQueueOverflowError';
 import {
@@ -12,6 +13,8 @@ import {
 	DiscardPolicy,
 	JetStreamApiError,
 	type JetStreamManager,
+	type MsgRequest,
+	type NextMsgRequest,
 	ReplayPolicy,
 	RetentionPolicy,
 	StorageType,
@@ -529,6 +532,34 @@ export class JetStreamWorkerQueue {
 			msgID: meta.messageId,
 			timeout: DLQ_PUBLISH_TIMEOUT_MS,
 		});
+	}
+
+	async eraseMessage(seq: number): Promise<void> {
+		const jsm = await this.connectionManager.getJetStreamManager();
+		await jsm.streams.deleteMessage(STREAM_NAME, seq, true);
+	}
+
+	async sampleBacklog(
+		consumerName: string,
+		taskType: string,
+		limit: number,
+	): Promise<{pending: number; payloads: Array<Record<string, unknown>>}> {
+		const jsm = await this.connectionManager.getJetStreamManager();
+		const consumer = await jsm.consumers.info(STREAM_NAME, consumerName);
+		const payloads: Array<Record<string, unknown>> = [];
+		let seq = 0;
+		while (payloads.length < limit) {
+			const query: NextMsgRequest = {seq, next_by_subj: `${SUBJECT_PREFIX}${taskType}`};
+			const stored = await jsm.streams.getMessage(STREAM_NAME, query as unknown as MsgRequest);
+			if (!stored) break;
+			const envelope = parseJsonRecord(new TextDecoder().decode(stored.data));
+			const payload = envelope?.payload;
+			if (payload !== null && typeof payload === 'object' && !Array.isArray(payload)) {
+				payloads.push(payload as Record<string, unknown>);
+			}
+			seq = stored.seq + 1;
+		}
+		return {pending: consumer.num_pending + consumer.num_ack_pending, payloads};
 	}
 
 	getStreamName(): string {

@@ -8,7 +8,6 @@ import {
 	selectChannelMessagesLoadRestoresTrust,
 } from '@app/features/messaging/state/ChannelMessagesLoadStateMachine';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
-import PollVotes from '@app/features/messaging/state/PollVotes';
 import {mergeAscendingById} from '@app/features/messaging/utils/MessagePaginationUtils';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import type {JumpType} from '@fluxer/constants/src/JumpConstants';
@@ -95,11 +94,6 @@ function hydrateMessage(
 		MessageReactions.hydrateMessageReactions(wire.id, wire.reactions);
 	} else if (missingReactions === 'empty') {
 		MessageReactions.hydrateMessageReactions(wire.id, []);
-	}
-	if ('poll' in wire) {
-		PollVotes.hydrateMessagePollVotes(wire.id, wire.poll?.results?.answer_counts);
-	} else if (missingReactions === 'empty') {
-		PollVotes.hydrateMessagePollVotes(wire.id, []);
 	}
 	const current = channelMessages.get(wire.id);
 	const incoming = raw instanceof Message ? raw : new Message(wire, {missingReactions});
@@ -568,36 +562,6 @@ export class ChannelMessages {
 	merge(records: Array<Message>, prepend = false, clearBuffer = false, ordered = false): ChannelMessages {
 		return this.cloneAnd((draft) => {
 			draft.mergeInto(records, prepend, clearBuffer, ordered);
-		}, true);
-	}
-
-	patchMatching(predicate: (m: Message) => boolean, updater: (m: Message) => Message): ChannelMessages | null {
-		let firstChangedIndex = -1;
-		let updates: Array<{
-			index: number;
-			previousId: string;
-			record: Message;
-		}> | null = null;
-		for (let i = 0; i < this.messageList.length; i++) {
-			const current = this.messageList[i];
-			if (!predicate(current)) continue;
-			const next = updater(current);
-			if (next === current) continue;
-			if (updates === null) {
-				updates = [];
-				firstChangedIndex = i;
-			}
-			updates.push({index: i, previousId: current.id, record: next});
-		}
-		if (updates === null || firstChangedIndex < 0) return null;
-		return this.cloneAnd((draft) => {
-			for (const {index, previousId, record} of updates!) {
-				draft.messageList[index] = record;
-				if (record.id !== previousId) {
-					delete draft.messageIndex[previousId];
-				}
-				draft.messageIndex[record.id] = record;
-			}
 		}, true);
 	}
 

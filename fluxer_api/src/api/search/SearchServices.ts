@@ -2,6 +2,7 @@
 
 import type {AdminAuditLog} from '@app/api/admin/AdminRepository';
 import type {ChannelID, GuildID, MessageID, ReportID, UserID} from '@app/api/BrandedTypes';
+import {isSyntheticUserId} from '@app/api/constants/Core';
 import type {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
 import type {Guild} from '@app/api/models/Guild';
 import type {GuildMember} from '@app/api/models/GuildMember';
@@ -16,7 +17,7 @@ import type {IAuditLogSearchService} from '@app/api/search/IAuditLogSearchServic
 import type {IGuildMemberSearchService} from '@app/api/search/IGuildMemberSearchService';
 import type {IGuildSearchService} from '@app/api/search/IGuildSearchService';
 import type {IMessageSearchService} from '@app/api/search/IMessageSearchService';
-import type {IReportSearchService} from '@app/api/search/IReportSearchService';
+import type {IReportSearchAdapter, IReportSearchService} from '@app/api/search/IReportSearchService';
 import type {IUserSearchService} from '@app/api/search/IUserSearchService';
 import {
 	convertMessagesToSearchableMessages,
@@ -36,6 +37,8 @@ import type {
 	GuildMemberSearchFilters,
 	GuildSearchFilters,
 	MessageSearchFilters,
+	ReportGroupSearchOptions,
+	ReportGroupSearchResult,
 	ReportSearchFilters,
 	SearchableAuditLog,
 	SearchableGuild,
@@ -82,21 +85,21 @@ export class MessageSearchService
 	implements IMessageSearchService
 {
 	async indexMessage(message: Message, authorIsBot?: boolean): Promise<void> {
-		await this.indexDocument(convertToSearchableMessage(message, authorIsBot));
+		await this.indexDocument(await convertToSearchableMessage(message, authorIsBot));
 	}
 
 	async indexMessages(messages: Array<Message>, authorBotMap?: Map<UserID, boolean>): Promise<void> {
 		if (messages.length === 0) return;
-		await this.indexDocuments(convertMessagesToSearchableMessages(messages, authorBotMap));
+		await this.indexDocuments(await convertMessagesToSearchableMessages(messages, authorBotMap));
 	}
 
 	async bulkIndexMessages(messages: Array<Message>, authorBotMap?: Map<UserID, boolean>): Promise<void> {
 		if (messages.length === 0) return;
-		await this.bulkIndexDocuments(convertMessagesToSearchableMessages(messages, authorBotMap));
+		await this.bulkIndexDocuments(await convertMessagesToSearchableMessages(messages, authorBotMap));
 	}
 
 	async updateMessage(message: Message, authorIsBot?: boolean): Promise<void> {
-		await this.updateDocument(convertToSearchableMessage(message, authorIsBot));
+		await this.updateDocument(await convertToSearchableMessage(message, authorIsBot));
 	}
 
 	async deleteMessages(messageIds: Array<MessageID>): Promise<void> {
@@ -174,12 +177,16 @@ export class GuildSearchService
 	}
 }
 
+function isSearchableUser(user: User): boolean {
+	return !isSyntheticUserId(user.id) && !isDeletionComplete(user);
+}
+
 export class UserSearchService
 	extends SearchAdapterServiceBase<UserSearchFilters, SearchableUser, ISearchAdapter<UserSearchFilters, SearchableUser>>
 	implements IUserSearchService
 {
 	async indexUser(user: User): Promise<void> {
-		if (isDeletionComplete(user)) {
+		if (!isSearchableUser(user)) {
 			await this.deleteDocument(user.id.toString());
 			return;
 		}
@@ -187,13 +194,13 @@ export class UserSearchService
 	}
 
 	async indexUsers(users: Array<User>): Promise<void> {
-		const listed = users.filter((user) => !isDeletionComplete(user));
+		const listed = users.filter(isSearchableUser);
 		if (listed.length === 0) return;
 		await this.indexDocuments(listed.map(convertToSearchableUser));
 	}
 
 	async updateUser(user: User): Promise<void> {
-		if (isDeletionComplete(user)) {
+		if (!isSearchableUser(user)) {
 			await this.deleteDocument(user.id.toString());
 			return;
 		}
@@ -213,11 +220,7 @@ export class UserSearchService
 }
 
 export class ReportSearchService
-	extends SearchAdapterServiceBase<
-		ReportSearchFilters,
-		SearchableReport,
-		ISearchAdapter<ReportSearchFilters, SearchableReport>
-	>
+	extends SearchAdapterServiceBase<ReportSearchFilters, SearchableReport, IReportSearchAdapter>
 	implements IReportSearchService
 {
 	async indexReport(report: IARSubmission): Promise<void> {
@@ -246,6 +249,14 @@ export class ReportSearchService
 		},
 	): Promise<SchemaSearchResult<SearchableReport>> {
 		return this.search(query, filters, options);
+	}
+
+	searchReportGroups(
+		query: string,
+		filters: ReportSearchFilters,
+		options: ReportGroupSearchOptions,
+	): Promise<ReportGroupSearchResult> {
+		return this.runQuery(() => this.adapter.searchGroups(query, filters, options));
 	}
 }
 

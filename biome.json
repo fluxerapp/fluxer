@@ -186,6 +186,7 @@
 				"!fluxer_app/src/features/ui/resizable_pane/ResizablePaneHandles.module.css",
 				"!fluxer_app/src/features/ui/tooltip/Tooltip.module.css",
 				"!fluxer_app/src/features/voice/components/AudioWaveform.module.css",
+				"!fluxer_app/src/features/voice/components/IncomingCallUI.module.css",
 				"!fluxer_app/src/features/voice/components/LiveRecordingWaveform.module.css",
 				"!fluxer_app/src/features/voice/components/PiPOverlay.module.css",
 				"!fluxer_app/src/features/voice/components/media_player/InlineAudioPlayer.module.css",
@@ -251,8 +252,8 @@
 			"!fluxer_api/src/api/content_i18n/weblate",
 			"!packages/errors/src/i18n/weblate",
 			"!fluxer_rexctl/internal/adminapi/configschema.json",
-			"!fluxer_rexctl/internal/stack/imageset.json",
-			"!fluxer_rexctl/internal/stack/files/profiles.json"
+			"!fluxer_rexctl/internal/settings/catalog.json",
+			"!fluxer_rexctl/internal/stack/profiles.json"
 		],
 		"ignoreUnknown": true
 	}

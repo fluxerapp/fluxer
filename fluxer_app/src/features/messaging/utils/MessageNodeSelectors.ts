@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import KeyboardMode from '@app/features/ui/state/KeyboardMode';
+
 export const CHANNEL_MESSAGE_ID_PREFIX = 'chat-messages';
 
 const escapeSelectorValue = (value: string): string =>
@@ -22,4 +24,29 @@ export const findMessageElement = (
 		return byId as HTMLElement;
 	}
 	return viewport?.querySelector<HTMLElement>(getMessageSelector(channelId, messageId)) ?? null;
+};
+
+export const focusEnclosingMessage = (): boolean => {
+	const active = document.activeElement;
+	if (!(active instanceof HTMLElement)) return false;
+	const article = active.closest<HTMLElement>(`[role="article"]${getMessageSelector()}`);
+	if (!article || article === active) return false;
+	article.focus({preventScroll: true});
+	return true;
+};
+
+export const createEnclosingMessageReturnFocusRef = (anchorRef: {
+	readonly current: HTMLElement | null;
+}): {readonly current: HTMLElement | null} => {
+	let messageElement: HTMLElement | null = null;
+	return {
+		get current(): HTMLElement | null {
+			const found = anchorRef.current?.closest<HTMLElement>(`[role="article"]${getMessageSelector()}`);
+			if (found) messageElement = found;
+			if (messageElement != null && !messageElement.isConnected && messageElement.id) {
+				messageElement = document.getElementById(messageElement.id) ?? messageElement;
+			}
+			return KeyboardMode.keyboardModeEnabled && messageElement?.isConnected ? messageElement : null;
+		},
+	};
 };

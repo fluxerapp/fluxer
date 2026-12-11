@@ -10,7 +10,7 @@ import type {
 	MessageReference,
 	MessageStickerItem,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
-import type {MessagePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
+import type {MessageCreatePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {hasVisibleContent as hasVisibleMessageContent} from '@fluxer/schema/src/primitives/MessageValidators';
 
 const DEFAULT_ALLOWED_MENTIONS: AllowedMentions = {replied_user: true};
@@ -49,7 +49,7 @@ export interface MessageCreateRequest {
 	flags?: number;
 	favorite_meme_id?: string;
 	sticker_ids?: Array<string>;
-	poll?: MessagePoll;
+	poll?: MessageCreatePoll;
 	tts?: true;
 }
 
@@ -76,7 +76,7 @@ export interface MessageCreatePayload {
 	flags?: number;
 	favoriteMemeId?: string;
 	stickers?: Array<MessageStickerItem>;
-	poll?: MessagePoll;
+	poll?: MessageCreatePoll;
 	tts?: boolean;
 }
 

@@ -6,7 +6,6 @@ import {ExternalLink} from '@app/features/app/components/shared/ExternalLink';
 import {
 	OPERATOR_PASS_NAME,
 	OPERATOR_PASS_SELLER_ADDRESS,
-	OPERATOR_PASS_SELLER_PHONE,
 	PAYMENT_PROVIDER_NAME,
 	SUPPORT_EMAIL,
 } from '@app/features/app/config/I18nDisplayConstants';
@@ -22,10 +21,12 @@ export const PurchaseDisclaimer = observer(
 	({
 		isPremium = false,
 		operatorPass = false,
+		sellerPhone = null,
 		align = 'center',
 	}: {
 		isPremium?: boolean;
 		operatorPass?: boolean;
+		sellerPhone?: string | null;
 		align?: 'left' | 'center';
 	}) => {
 		const selfHosted = RuntimeConfig.isSelfHosted();
@@ -94,10 +95,12 @@ export const PurchaseDisclaimer = observer(
 							explains how we handle your data.
 						</Trans>
 					)}{' '}
-					<Trans comment="Sentence after the privacy sentence in the Operator Pass checkout dialog that names the company selling the pass. Fluxer Platform AB is the company name and 559537-3993 its Swedish organization number, keep both as is. Haninge is the Swedish municipality where the company is registered and stays as is. Translate registered office with the legal term your language uses for the registered seat of a company, and keep the Swedish word säte in parentheses. The address, phone number and email address are filled in and stay as is. Use the same word for seller as on a receipt.">
-						Seller: Fluxer Platform AB, 559537-3993, registered office (säte) Haninge, Sweden,{' '}
-						{OPERATOR_PASS_SELLER_ADDRESS}, {OPERATOR_PASS_SELLER_PHONE}, {SUPPORT_EMAIL}.
-					</Trans>
+					{sellerPhone ? (
+						<Trans comment="Sentences after the privacy sentence in the Operator Pass checkout dialog that name the company selling the pass and how to reach it. Fluxer Platform AB is the company name and 559537-3993 its Swedish registration number, keep both as is. Haninge is the Swedish municipality where the company has its registered seat and stays as is. Translate registered seat with the legal term your language uses for the registered seat of a company. The address, phone number and email address are filled in and stay as is. Use the same word for seller as on a receipt.">
+							The seller is Fluxer Platform AB (reg. no. 559537-3993), a Swedish company with its registered seat in
+							Haninge. Write to us at {OPERATOR_PASS_SELLER_ADDRESS}, call {sellerPhone} or email {SUPPORT_EMAIL}.
+						</Trans>
+					) : null}
 				</p>
 			);
 		}

@@ -18,15 +18,17 @@ const MESSAGE_COMPOSER_DESCRIPTOR = msg({
 interface ChannelChatLayoutProps {
 	messages: React.ReactNode;
 	textarea: React.ReactNode;
+	jumpSections?: boolean;
 }
 
-export const ChannelChatLayout = observer(({messages, textarea}: ChannelChatLayoutProps) => {
+export const ChannelChatLayout = observer(({messages, textarea, jumpSections = true}: ChannelChatLayoutProps) => {
 	const {i18n} = useLingui();
 	return (
 		<div className={styles.container} data-flx="channel.channel-chat-layout.container">
 			<section
 				className={styles.messagesArea}
 				aria-label={i18n._(MESSAGES_DESCRIPTOR)}
+				data-jump-section={jumpSections ? 'messages' : undefined}
 				data-flx="channel.channel-chat-layout.messages-area"
 			>
 				{messages}
@@ -34,6 +36,7 @@ export const ChannelChatLayout = observer(({messages, textarea}: ChannelChatLayo
 			<section
 				className={styles.textareaArea}
 				aria-label={i18n._(MESSAGE_COMPOSER_DESCRIPTOR)}
+				data-jump-section={jumpSections ? 'composer' : undefined}
 				data-flx="channel.channel-chat-layout.textarea-area"
 			>
 				{textarea}

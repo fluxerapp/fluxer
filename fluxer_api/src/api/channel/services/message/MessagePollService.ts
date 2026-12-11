@@ -1,399 +1,224 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
+import {type ChannelID, createMessageID, type MessageID, type UserID} from '@app/api/BrandedTypes';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
-import type {PollMessageExpiryRepository} from '@app/api/channel/repositories/PollMessageExpiryRepository';
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
-import type {MessageReactionService} from '@app/api/channel/services/interaction/MessageReactionService';
+import {assertMessageHistoryAccess} from '@app/api/channel/services/interaction/MessageInteractionGuards';
 import type {MessageChannelAuthService} from '@app/api/channel/services/message/MessageChannelAuthService';
 import {dispatchMessageUpdateBroadcast} from '@app/api/channel/services/message/MessageGatewayDispatch';
 import type {MessageSendService} from '@app/api/channel/services/message/MessageSendService';
 import type {MessageWriteLock} from '@app/api/channel/services/message/MessageWriteLock';
+import type {MessageEmbed, MessagePoll} from '@app/api/database/types/MessageTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
-import {isGuildMemberTimedOut} from '@app/api/guild/GuildModel';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
-import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
-import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
-import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
-import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
-import type {Channel} from '@app/api/models/Channel';
-import {Message} from '@app/api/models/Message';
-import type {User} from '@app/api/models/User';
-import type {PollMessageExpiryRow} from '@app/api/Tables';
-import type {UserRepository} from '@app/api/user/repositories/UserRepository';
-import {mapUserToPartialResponse} from '@app/api/user/UserMappers';
-import {MessageTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
-import {ReactionType} from '@fluxer/constants/src/EmojiConstants';
-import {MAX_POLL_VOTES_PER_ANSWER} from '@fluxer/constants/src/LimitConstants';
-import {CannotEditOtherUserMessageError} from '@fluxer/errors/src/domains/channel/CannotEditOtherUserMessageError';
-import {CannotSelectMultipleAnswersError} from '@fluxer/errors/src/domains/channel/CannotSelectMultipleAnswersError';
-import {CannotVoteOnFinalizedPollError} from '@fluxer/errors/src/domains/channel/CannotVoteOnFinalizedPollError';
-import {CannotVoteOnNonPollError} from '@fluxer/errors/src/domains/channel/CannotVoteOnNonPollError';
-import {MaxPollVotesPerAnswerError} from '@fluxer/errors/src/domains/channel/MaxPollVotesPerAnswerError';
+import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
+import {Logger} from '@app/api/Logger';
+import type {Message} from '@app/api/models/Message';
+import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
+import {MessageReferenceTypes, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
+import {POLL_FINALIZE_GRACE_MS, POLL_RESULT_EMBED_TYPE} from '@fluxer/constants/src/PollConstants';
+import {CannotEndOtherUsersPollError} from '@fluxer/errors/src/domains/channel/CannotEndOtherUsersPollError';
+import {NotAPollMessageError} from '@fluxer/errors/src/domains/channel/NotAPollMessageError';
+import {PollExpiredError} from '@fluxer/errors/src/domains/channel/PollExpiredError';
 import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMessageError';
-import {UnknownPollAnswerError} from '@fluxer/errors/src/domains/channel/UnknownPollAnswerError';
-import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
-import type {PollAnswerVotersResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
-import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
+import type {ICacheService} from '@pkgs/cache/src/ICacheService';
+import type {IWorkerService} from '@pkgs/worker/src/contracts/IWorkerService';
+
+const FINALIZE_LOCK_SECONDS = 30;
+
+export type PollFinalizeOutcome = 'finalized' | 'already_final' | 'gone' | 'not_due' | 'busy' | 'counts_pending';
 
 interface MessagePollServiceDeps {
-	channelAuthService: MessageChannelAuthService;
 	channelRepository: ChannelRepository;
-	userRepository: UserRepository;
+	channelAuthService: MessageChannelAuthService;
 	gatewayService: IGatewayService;
-	pollExpiryRepository: PollMessageExpiryRepository;
-	messageReactionService: MessageReactionService;
-	messageSendService: MessageSendService;
-	limitConfigService: LimitConfigService;
+	snowflakeService: ISnowflakeService;
+	workerService: IWorkerService<WorkerTaskName>;
+	cacheService: ICacheService;
 	messageWriteLock: MessageWriteLock;
+	sendService: MessageSendService;
+}
+
+export function finalizePollJobKey(messageId: MessageID | string): string {
+	return `poll-finalize:${messageId}`;
+}
+
+function answerIds(poll: MessagePoll): Array<number> {
+	return (poll.answers ?? []).map((answer) => answer.answer_id);
+}
+
+function pollResultEmbed(poll: MessagePoll, counts: Map<number, number>): MessageEmbed {
+	let totalVotes = 0;
+	let topVotes = 0;
+	let winners: Array<number> = [];
+	for (const answerId of answerIds(poll)) {
+		const count = counts.get(answerId) ?? 0;
+		totalVotes += count;
+		if (count > topVotes) {
+			topVotes = count;
+			winners = [answerId];
+		} else if (count === topVotes && count > 0) {
+			winners.push(answerId);
+		}
+	}
+	const fields: Array<{name: string; value: string}> = [
+		{name: 'poll_question_text', value: poll.question?.text ?? ''},
+		{name: 'victor_answer_votes', value: String(topVotes)},
+		{name: 'total_votes', value: String(totalVotes)},
+	];
+	const victor = winners.length === 1 ? poll.answers?.find((answer) => answer.answer_id === winners[0]) : undefined;
+	if (victor) {
+		const emoji = victor.poll_media?.emoji ?? null;
+		fields.push(
+			{name: 'victor_answer_id', value: String(victor.answer_id)},
+			{name: 'victor_answer_text', value: victor.poll_media?.text ?? ''},
+		);
+		if (emoji?.id != null) fields.push({name: 'victor_answer_emoji_id', value: emoji.id.toString()});
+		if (emoji?.name) fields.push({name: 'victor_answer_emoji_name', value: emoji.name});
+		if (emoji?.id != null) fields.push({name: 'victor_answer_emoji_animated', value: String(emoji.animated ?? false)});
+	}
+	return {
+		type: POLL_RESULT_EMBED_TYPE,
+		title: null,
+		description: null,
+		url: null,
+		timestamp: null,
+		color: null,
+		author: null,
+		provider: null,
+		thumbnail: null,
+		image: null,
+		video: null,
+		footer: null,
+		fields: fields.map((field) => ({...field, inline: false})),
+		nsfw: null,
+	};
 }
 
 export class MessagePollService {
-	public readonly expiry: PollMessageExpiryRepository;
-
-	constructor(private readonly deps: MessagePollServiceDeps) {
-		this.expiry = deps.pollExpiryRepository;
-	}
-
-	private async assertMessageHistoryAccess({
-		authChannel,
-		messageId,
-	}: {
-		authChannel: AuthenticatedChannel;
-		messageId: MessageID;
-	}): Promise<void> {
-		const {guild, hasPermission} = authChannel;
-		if (!guild) {
-			return;
-		}
-		if (await hasPermission(Permissions.READ_MESSAGE_HISTORY)) {
-			return;
-		}
-		const cutoff = guild.message_history_cutoff;
-		if (!cutoff || snowflakeToDate(messageId).getTime() < new Date(cutoff).getTime()) {
-			throw new UnknownMessageError();
-		}
-	}
+	constructor(private readonly deps: MessagePollServiceDeps) {}
 
 	async endPoll({
 		userId,
 		viewer,
 		channelId,
 		messageId,
-		expiryRow,
-		requestCache,
 	}: {
 		userId: UserID;
 		viewer: ThreadViewer;
 		channelId: ChannelID;
 		messageId: MessageID;
-		requestCache: RequestCache;
-		expiryRow?: PollMessageExpiryRow;
-	}): Promise<void> {
-		const authChannel = await this.deps.channelAuthService.getChannelAuthenticated({
-			userId,
-			channelId,
-			viewer,
-		});
-		await this.assertMessageHistoryAccess({authChannel, messageId});
+	}): Promise<{message: Message; authChannel: AuthenticatedChannel}> {
+		const authChannel = await this.deps.channelAuthService.getChannelAuthenticated({userId, channelId, viewer});
+		await assertMessageHistoryAccess(authChannel, messageId);
 		const {channel} = authChannel;
 		const message = await this.deps.channelRepository.messages.getMessage(channel.id, messageId);
-		if (message?.authorId !== userId) throw new CannotEditOtherUserMessageError();
-
-		return await this.endPollBypassAuth({channel, viewer, message, requestCache, expiryRow});
-	}
-
-	async endPollBypassAuth({
-		channel,
-		viewer,
-		message,
-		requestCache,
-		expiryRow,
-	}: {
-		channel: Channel;
-		viewer: ThreadViewer;
-		message: Message | null;
-		requestCache: RequestCache;
-		expiryRow?: PollMessageExpiryRow;
-	}): Promise<void> {
 		if (!message) throw new UnknownMessageError();
-		if (!message.poll) throw new UnknownMessageError();
-
-		const finalized = await this.deps.messageWriteLock.withFreshMessage(channel.id, message.id, async (fresh) => {
+		if (!message.poll) throw new NotAPollMessageError();
+		if (message.authorId !== userId) throw new CannotEndOtherUsersPollError();
+		const now = new Date();
+		const previousExpiry = message.poll.expiry;
+		if (previousExpiry && previousExpiry.getTime() <= now.getTime()) throw new PollExpiredError();
+		const state = await this.deps.channelRepository.polls.getFinalState(channel.id, messageId);
+		if (state.finalized) throw new PollExpiredError();
+		const updated = await this.deps.messageWriteLock.withFreshMessage(channel.id, messageId, async (fresh) => {
 			if (!fresh?.poll) throw new UnknownMessageError();
-			if (fresh.poll.results?.is_finalized) return null;
-			const oldMessageRow = fresh.toRow();
-			const newMessageRow = fresh.toRow();
-			const poll = newMessageRow.poll!;
-			if (poll.results) {
-				poll.results.is_finalized = true;
-			} else {
-				poll.results = {
-					is_finalized: true,
-					answer_counts: (poll.answers ?? []).map((answer) => ({
-						id: answer.answer_id,
-						count: 0,
-					})),
-				};
-			}
-			await this.deps.channelRepository.messages.upsertMessage(newMessageRow, oldMessageRow);
-			return {message: fresh, row: newMessageRow};
-		});
-
-		const row = expiryRow ? expiryRow : await this.deps.pollExpiryRepository.fetchById(message.id);
-		if (row) {
-			await this.deps.pollExpiryRepository.deleteRecords({
-				expiry_bucket: row.expiry_bucket,
-				expires_at: row.expires_at,
-				message_id: message.id,
-			});
-		}
-		if (!finalized) return;
-
-		const {message: fresh, row: newMessageRow} = finalized;
-		const poll = newMessageRow.poll;
-		const answerCounts = poll?.results?.answer_counts;
-		if (poll?.results) poll.results.answer_counts = null;
-		await dispatchMessageUpdateBroadcast({
-			gatewayService: this.deps.gatewayService,
-			channel,
-			message: new Message(newMessageRow),
-		});
-
-		if (!fresh.authorId) return;
-		if (!(await this.authorCanStillPost(channel, fresh.authorId))) return;
-		const user = await this.deps.userRepository.findUnique(fresh.authorId);
-		if (!user) return;
-
-		let victorAnswerVotes = 0;
-		let totalVotes = 0;
-		for (const answerCount of answerCounts ?? []) {
-			victorAnswerVotes = Math.max(victorAnswerVotes, answerCount.count ?? 0);
-			totalVotes += answerCount.count ?? 0;
-		}
-
-		await this.deps.messageSendService.sendSimpleMessageBypassAuth({
-			channelId: channel.id,
-			user,
-			viewer,
-			messageType: MessageTypes.POLL_RESULT,
-			data: {
-				content: '',
-				allowed_mentions: {
-					users: [fresh.authorId],
-				},
-				embeds: [
-					{
-						fields: [
-							{
-								name: 'poll_question_text',
-								value: poll?.question?.text ?? '',
-								inline: false,
-							},
-							{
-								name: 'victor_answer_votes',
-								value: `${victorAnswerVotes}`,
-								inline: false,
-							},
-							{
-								name: 'total_votes',
-								value: `${totalVotes}`,
-								inline: false,
-							},
-						],
-					},
-				],
-				message_reference: {
-					type: 0,
-					channel_id: fresh.channelId,
-					message_id: fresh.id,
-				},
-			},
-			mentionAuthor: true,
-			requestCache,
-		});
-	}
-
-	private async authorCanStillPost(channel: Channel, authorId: UserID): Promise<boolean> {
-		if (!channel.guildId) return true;
-		try {
-			const {success, memberData} = await this.deps.gatewayService.getGuildMember({
-				guildId: channel.guildId,
-				userId: authorId,
-			});
-			return success && memberData != null && !isGuildMemberTimedOut(memberData);
-		} catch {
-			return false;
-		}
-	}
-
-	async getVotesForAnswer({
-		userId,
-		viewer,
-		channelId,
-		messageId,
-		answerId,
-		limit,
-		after,
-	}: {
-		userId: UserID;
-		viewer: ThreadViewer;
-		channelId: ChannelID;
-		messageId: MessageID;
-		answerId: number;
-		limit?: number;
-		after?: UserID;
-	}): Promise<PollAnswerVotersResponse> {
-		const authChannel = await this.deps.channelAuthService.getChannelAuthenticated({
-			userId,
-			channelId,
-			viewer,
-		});
-		await this.assertMessageHistoryAccess({authChannel, messageId});
-		const {channel, hasPermission} = authChannel;
-		const message = await this.deps.channelRepository.messages.getMessage(channel.id, messageId);
-		if (!message) throw new UnknownMessageError();
-
-		if (!message.poll?.answers?.find((answer) => answer.answer_id === answerId)) throw new UnknownPollAnswerError();
-
-		if (message.poll.anonymous_voting) {
-			const managesMessages = await hasPermission(Permissions.MANAGE_MESSAGES);
-			const canSeeVotes = await hasPermission(Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS);
-			if (!managesMessages && !canSeeVotes) throw new MissingPermissionsError();
-		}
-
-		const response = await this.deps.channelRepository.messageInteractions.getVotesForAnswer(
-			channelId,
-			messageId,
-			answerId,
-			limit,
-			after,
-		);
-		const users = await this.deps.userRepository.listUsers(response.userIds);
-		return {
-			users: users.map((user) => mapUserToPartialResponse(user)),
-			has_more: response.hasMore ?? false,
-			next_after: response.nextAfter ?? null,
-		};
-	}
-
-	async vote({
-		user,
-		viewer,
-		channelId,
-		messageId,
-		answerIds,
-	}: {
-		user: User;
-		viewer: ThreadViewer;
-		channelId: ChannelID;
-		messageId: MessageID;
-		answerIds: Array<number>;
-	}): Promise<void> {
-		const authChannel = await this.deps.channelAuthService.getChannelAuthenticated({
-			userId: user.id,
-			channelId,
-			viewer,
-		});
-		await this.assertMessageHistoryAccess({authChannel, messageId});
-		const {channel, guild} = authChannel;
-		await this.deps.messageWriteLock.withFreshMessage(channel.id, messageId, async (message) => {
-			if (!message) throw new UnknownMessageError();
-
-			const oldMessageRow = message.toRow();
-			const newMessageRow = message.toRow();
-			const poll = newMessageRow.poll;
-			if (!poll) throw new CannotVoteOnNonPollError();
-
-			if (poll.results?.is_finalized) throw new CannotVoteOnFinalizedPollError();
-			if (!poll.allow_multiselect && answerIds.length > 1) throw new CannotSelectMultipleAnswersError();
-
-			if (!poll.results) {
-				poll.results = {
-					is_finalized: false,
-					answer_counts: null,
-				};
-			}
-			if (!poll.results.answer_counts) {
-				poll.results.answer_counts = (poll.answers ?? []).map((answer) => ({
-					id: answer.answer_id,
-					count: 0,
-				}));
-			}
-
-			const existingAnswers = await this.deps.channelRepository.messageInteractions.getVoteAnswers(
-				channelId,
-				messageId,
-				user.id,
-				(poll.answers ?? []).flatMap((answer) => (answer.answer_id == null ? [] : [answer.answer_id])),
+			if (fresh.poll.expiry && fresh.poll.expiry.getTime() <= now.getTime()) throw new PollExpiredError();
+			const previous = fresh.toRow();
+			return this.deps.channelRepository.messages.upsertMessage(
+				{...previous, poll: {...fresh.poll, expiry: now}},
+				previous,
 			);
-			const existingAnswerIds = existingAnswers.map((answer) => answer.id);
-
-			if (answerIds.length === 0) {
-				for (const answerId of existingAnswerIds) {
-					await this.deps.messageReactionService.removeReaction({
-						authChannel,
-						messageId,
-						actorId: user.id,
-						targetId: user.id,
-						emoji: `${answerId}:${answerId}`,
-						reactionType: ReactionType.PollVote,
-					});
-					const answerCount = poll.results.answer_counts.find((ac) => ac.id === answerId);
-					if (answerCount) {
-						if (!answerCount.count) answerCount.count = 0;
-						answerCount.count--;
-					}
-				}
-			} else {
-				const ctx = createLimitMatchContext({user, guildFeatures: guild?.features});
-				const evaluationContext = guild?.features ? 'guild' : 'user';
-				const configSnapshot = this.deps.limitConfigService.getConfigSnapshot();
-				const maxPollVotesCount = Math.floor(
-					resolveLimitSafe(
-						configSnapshot,
-						ctx,
-						'max_poll_votes_per_answer',
-						MAX_POLL_VOTES_PER_ANSWER,
-						evaluationContext,
-					),
-				);
-
-				for (const answerId of answerIds) {
-					if (existingAnswerIds.includes(answerId)) continue;
-					const answerCount = poll.results.answer_counts.find((ac) => ac.id === answerId);
-					if (answerCount) {
-						if (!answerCount.count) answerCount.count = 0;
-						if (answerCount.count >= maxPollVotesCount) throw new MaxPollVotesPerAnswerError(maxPollVotesCount);
-						await this.deps.messageReactionService.addReaction({
-							authChannel,
-							messageId,
-							userId: user.id,
-							emoji: `${answerId}:${answerId}`,
-							reactionType: ReactionType.PollVote,
-						});
-						answerCount.count++;
-					}
-				}
-				for (const existingAnswerId of existingAnswerIds) {
-					if (answerIds.includes(existingAnswerId)) continue;
-					const answerCount = poll.results.answer_counts.find((ac) => ac.id === existingAnswerId);
-					if (answerCount) {
-						if (!answerCount.count) answerCount.count = 0;
-						await this.deps.messageReactionService.removeReaction({
-							authChannel,
-							messageId,
-							actorId: user.id,
-							targetId: user.id,
-							emoji: `${existingAnswerId}:${existingAnswerId}`,
-							reactionType: ReactionType.PollVote,
-						});
-						answerCount.count--;
-					}
-				}
-			}
-
-			await this.deps.channelRepository.messages.upsertMessage(newMessageRow, oldMessageRow);
 		});
+		const expiry = updated.poll?.expiry ?? now;
+		if (previousExpiry && previousExpiry.getTime() !== expiry.getTime()) {
+			await this.deps.channelRepository.polls.addExpiry(channel.id, messageId, expiry);
+			await this.deps.channelRepository.polls.deleteExpiry(channel.id, messageId, previousExpiry);
+		}
+		await this.enqueueFinalize(channel.id, messageId, expiry, new Date(now.getTime() + POLL_FINALIZE_GRACE_MS));
+		await dispatchMessageUpdateBroadcast({gatewayService: this.deps.gatewayService, channel, message: updated});
+		return {message: updated, authChannel};
+	}
+
+	async enqueueFinalize(channelId: ChannelID, messageId: MessageID, expiresAt: Date, runAt?: Date): Promise<void> {
+		await this.deps.workerService.addJob(
+			'finalizePoll',
+			{channelId: channelId.toString(), messageId: messageId.toString(), expiresAt: expiresAt.toISOString()},
+			{jobKey: finalizePollJobKey(messageId), runAt, skipLedger: true},
+		);
+	}
+
+	async finalize(channelId: ChannelID, messageId: MessageID, expiresAt: Date): Promise<PollFinalizeOutcome> {
+		const lockKey = `poll-finalize:${messageId}`;
+		const token = await this.deps.cacheService.acquireLock(lockKey, FINALIZE_LOCK_SECONDS);
+		if (token === null) return 'busy';
+		try {
+			return await this.finalizeLocked(channelId, messageId, expiresAt);
+		} finally {
+			await this.deps.cacheService.releaseLock(lockKey, token).catch(() => false);
+		}
+	}
+
+	private async finalizeLocked(
+		channelId: ChannelID,
+		messageId: MessageID,
+		expiresAt: Date,
+	): Promise<PollFinalizeOutcome> {
+		const polls = this.deps.channelRepository.polls;
+		const message = await this.deps.channelRepository.messages.getMessage(channelId, messageId);
+		const poll = message?.poll ?? null;
+		if (!message || !poll?.expiry) {
+			await polls.deleteExpiry(channelId, messageId, expiresAt);
+			return 'gone';
+		}
+		if (poll.expiry.getTime() !== expiresAt.getTime()) {
+			await polls.deleteExpiry(channelId, messageId, expiresAt);
+			return 'not_due';
+		}
+		if (poll.expiry.getTime() > Date.now()) return 'not_due';
+		const channel = await this.deps.channelRepository.channelData.findUnique(channelId);
+		if (!channel) {
+			await polls.deleteExpiry(channelId, messageId, expiresAt);
+			return 'gone';
+		}
+		let state = await polls.getFinalState(channelId, messageId);
+		let outcome: PollFinalizeOutcome = 'already_final';
+		if (!state.finalized) {
+			const counts = await polls.countAnswers(channelId, messageId, answerIds(poll));
+			if (!counts) return 'counts_pending';
+			const resultMessageId = createMessageID(await this.deps.snowflakeService.generateForChannel(channelId));
+			await polls.finalize(channelId, messageId, counts, resultMessageId);
+			state = await polls.getFinalState(channelId, messageId);
+			outcome = 'finalized';
+			await dispatchMessageUpdateBroadcast({gatewayService: this.deps.gatewayService, channel, message});
+		}
+		if (state.resultMessageId) {
+			const existing = await this.deps.channelRepository.messages.getMessage(channelId, state.resultMessageId);
+			if (!existing) {
+				await this.deps.sendService.sendSystemMessage({
+					channel,
+					messageId: state.resultMessageId,
+					authorId: message.authorId,
+					webhook: message.webhookId
+						? {id: message.webhookId, name: message.webhookName, avatarHash: message.webhookAvatarHash}
+						: undefined,
+					type: MessageTypes.POLL_RESULT,
+					content: null,
+					embeds: [pollResultEmbed(poll, state.finalCounts)],
+					messageReference: {
+						channel_id: channelId,
+						message_id: messageId,
+						guild_id: channel.guildId,
+						type: MessageReferenceTypes.DEFAULT,
+					},
+					mentionUserIds: message.authorId ? [message.authorId] : [],
+				});
+			}
+		}
+		await polls.deleteExpiry(channelId, messageId, expiresAt);
+		if (outcome === 'finalized') {
+			Logger.debug({channelId: channelId.toString(), messageId: messageId.toString()}, 'Poll finalized');
+		}
+		return outcome;
 	}
 }

@@ -1,25 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-	createTestAccount,
-	createUniqueEmail,
-	listTestEmails,
-	setUserACLs,
-	type TestAccount,
-} from '@app/api/auth/tests/AuthTestUtils';
+import {createTestAccount, listTestEmails, setUserACLs, type TestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createUserID} from '@app/api/BrandedTypes';
 import {getConfig} from '@app/api/Config';
 import {createApiContext} from '@app/api/CreateApiContext';
 import {createChannel, createGuild} from '@app/api/guild/tests/GuildTestUtils';
 import {sendMessage} from '@app/api/message/tests/MessageTestUtils';
 import {getUserActivityBuffer} from '@app/api/middleware/ServiceSingletons';
-import {getUserSearchService} from '@app/api/SearchFactory';
-import {convertToSearchableUser} from '@app/api/search/user/UserSearchSerializer';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
 import {triggerDeletionWorker, waitForDeletionCompletion} from '@app/api/user/tests/UserTestUtils';
-import {backfillDeletedUsers} from '@app/api/worker/tasks/BackfillDeletedUsers';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it} from 'vitest';
@@ -111,44 +102,6 @@ describe('immediate account deletion from the admin panel', () => {
 			privacy_agreed_at: null,
 		});
 		await deleteNow(target).expect(HTTP_STATUS.CONFLICT, APIErrorCodes.CONFLICT).execute();
-	});
-
-	it('clears what older deletions left behind', async () => {
-		const target = await createTestAccount(harness);
-		await deleteWithLeftovers(target);
-		const users = createApiContext().services.users;
-		const targetId = createUserID(BigInt(target.userId));
-		const deleted = await users.findUniqueAssert(targetId);
-		const leftoverEmail = createUniqueEmail('leftover');
-		const leftover = await users.patchUpsert(
-			targetId,
-			{
-				email: leftoverEmail,
-				last_active_ip: '203.0.113.45',
-				last_active_at: new Date(),
-				locale: 'sv-SE',
-				terms_agreed_at: new Date(),
-			},
-			deleted.toRow(),
-		);
-		await getUserSearchService()!.indexDocument(convertToSearchableUser(leftover));
-		expect((await listedUsers()).map((user) => user.id)).toContain(target.userId);
-		expect(await backfillDeletedUsers(users, 2)).toMatchObject({scrubbed: 1});
-		expect((await users.findUniqueAssert(targetId)).toRow()).toMatchObject({
-			email: null,
-			last_active_ip: null,
-			last_active_at: null,
-			locale: null,
-			terms_agreed_at: null,
-		});
-		expect((await listedUsers()).map((user) => user.id)).not.toContain(target.userId);
-		const byIp = await createBuilder<{users: Array<{id: string}>}>(harness, admin.token)
-			.get(`/admin/users?last_active_ip=${encodeURIComponent('203.0.113.45')}`)
-			.expect(HTTP_STATUS.OK)
-			.execute();
-		expect(byIp.users).toEqual([]);
-		expect(await backfillDeletedUsers(users)).toMatchObject({scrubbed: 0});
-		await createTestAccount(harness, {email: leftoverEmail});
 	});
 
 	it('keeps the waiting period on the hosted instance', async () => {

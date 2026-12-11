@@ -2,13 +2,18 @@
 
 import type {
 	AlertType,
+	GuildNavKind,
 	NodeType,
 	TableAlignment,
 	TimestampStyle,
 } from '@app/features/messaging/utils/markdown/parser/Enums';
 
+export type SourceSpan = [number, number];
+
 interface BaseNode {
 	type: NodeType;
+	span?: SourceSpan;
+	inner?: SourceSpan;
 }
 
 export interface TextNode extends BaseNode {
@@ -158,12 +163,7 @@ type MentionType =
 	  }
 	| {
 			kind: 'GuildNavigation';
-			navigationType: 'Customize' | 'Browse' | 'Guide';
-	  }
-	| {
-			kind: 'GuildNavigation';
-			navigationType: 'LinkedRoles';
-			id?: string;
+			navigationType: GuildNavKind;
 	  }
 	| {
 			kind: 'Everyone';

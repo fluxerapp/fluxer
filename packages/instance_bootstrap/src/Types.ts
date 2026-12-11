@@ -62,7 +62,9 @@ export interface InstanceDiscoveryResponse extends Omit<WellKnownFluxerResponse,
 	limits: LimitConfigSnapshot | LimitConfigWireFormat;
 }
 
-export interface GeolocationResponse extends Omit<GeolocationWireResponse, 'ageRestrictedGeos' | 'ageBlockedGeos'> {
+export interface GeolocationResponse
+	extends Omit<GeolocationWireResponse, 'ageRestrictedGeos' | 'ageBlockedGeos' | 'ageBlurGeos'> {
 	ageRestrictedGeos: ReadonlyArray<GeoEntry>;
 	ageBlockedGeos: ReadonlyArray<GeoEntry>;
+	ageBlurGeos: ReadonlyArray<GeoEntry>;
 }

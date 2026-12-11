@@ -42,6 +42,7 @@ interface BioEditorProps {
 	initialSegments: ReadonlyArray<MentionSegment>;
 	hydrationKey: number;
 	onChange: (display: string, segments: Array<MentionSegment>, wire: string) => void;
+	onHydrated: (wire: string) => void;
 	onEmojiSelect: (emoji: FlatEmoji, shiftKey: boolean) => boolean;
 	placeholder: string | null;
 	actualLength: number;
@@ -60,6 +61,7 @@ export const BioEditor = observer(
 		initialSegments,
 		hydrationKey,
 		onChange,
+		onHydrated,
 		onEmojiSelect,
 		placeholder,
 		actualLength,
@@ -255,6 +257,7 @@ export const BioEditor = observer(
 									ariaDescribedBy={describedBy}
 									richInputRef={composerRef}
 									onChange={onChange}
+									onHydrated={onHydrated}
 									onFocus={() => setIsFocused(true)}
 									onBlur={() => setIsFocused(false)}
 									i18n={i18n}

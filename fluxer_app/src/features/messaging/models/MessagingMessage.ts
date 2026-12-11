@@ -7,8 +7,8 @@ import * as GiftCodeUtils from '@app/features/gift/utils/GiftCodeUtils';
 import Guilds from '@app/features/guild/state/Guilds';
 import * as InviteUtils from '@app/features/invite/utils/InviteUtils';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import MessagePollVotes, {type PollAnswerCount} from '@app/features/messaging/state/MessagePollVotes';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
-import PollVotes from '@app/features/messaging/state/PollVotes';
 import {extractEmbeddableCodeLinkContent} from '@app/features/messaging/utils/EmbeddableCodeLinkContent';
 import {emojiEquals} from '@app/features/messaging/utils/ReactionUtils';
 import Relationships from '@app/features/relationship/state/Relationships';
@@ -31,7 +31,9 @@ import type {
 	ReactionEmoji,
 	Message as WireMessage,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
-import type {MessagePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
+import type {MessageCreatePoll, MessagePollResponse} from '@fluxer/schema/src/domains/message/PollSchemas';
+
+export type MessagePoll = Omit<MessagePollResponse, 'results'>;
 
 type MessageInput = Omit<WireMessage, 'mentions' | 'mention_roles' | 'tts'> &
 	Partial<Pick<WireMessage, 'mentions' | 'mention_roles' | 'tts'>>;
@@ -162,7 +164,8 @@ export class Message {
 	readonly mentionRoles: ReadonlyArray<string>;
 	readonly mentionChannels: ReadonlyArray<ChannelMention>;
 	readonly embeds: ReadonlyArray<MessageEmbed>;
-	readonly poll?: MessagePoll | null;
+	readonly poll: MessagePoll | null;
+	readonly pollFinalized: boolean;
 	readonly attachments: ReadonlyArray<MessageAttachment>;
 	readonly stickerItems: ReadonlyArray<MessageStickerItem>;
 	readonly messageReference?: MessageReference;
@@ -171,12 +174,12 @@ export class Message {
 	readonly call: TransformedMessageCall | null;
 	readonly state: string;
 	readonly nonce?: string;
-	readonly blocked: boolean;
 	readonly invites: ReadonlyArray<string>;
 	readonly gifts: ReadonlyArray<string>;
 	readonly themes: ReadonlyArray<string>;
 	readonly _allowedMentions?: AllowedMentions;
 	readonly _favoriteMemeId?: string;
+	readonly _pollRequest?: MessageCreatePoll;
 	readonly stickers?: ReadonlyArray<MessageStickerItem>;
 
 	constructor(message: MessageInput, options?: MessageRecordOptions) {
@@ -192,7 +195,6 @@ export class Message {
 				Users.cacheUsers(authorsToCache);
 			}
 		}
-		const isBlocked = Relationships.isBlocked(message.author.id);
 		if (message.webhook_id) {
 			this.author = new User(message.author, {instanceId: this.instanceId});
 		} else {
@@ -212,7 +214,6 @@ export class Message {
 		this.editedTimestamp = message.edited_timestamp ? new Date(message.edited_timestamp) : null;
 		this.state = message.state ?? MessageStates.SENT;
 		this.nonce = message.nonce;
-		this.blocked = message.blocked ?? isBlocked;
 		this.mentions = Object.freeze((message.mentions ?? []).map((user) => new User(user)));
 		this.mentionRoles = Object.freeze(message.mention_roles ?? []);
 		this.mentionChannels = Object.freeze(message.mention_channels ?? []);
@@ -222,7 +223,14 @@ export class Message {
 				return embed.id === id ? embed : {...embed, id};
 			}),
 		);
-		this.poll = message.poll ? Object.freeze(message.poll) : undefined;
+		if (message.poll) {
+			const {results, ...poll} = message.poll;
+			this.poll = Object.freeze(poll);
+			this.pollFinalized = results?.is_finalized ?? false;
+		} else {
+			this.poll = null;
+			this.pollFinalized = false;
+		}
 		this.attachments = Object.freeze(message.attachments ?? []);
 		this.stickerItems = Object.freeze(message.stickers ?? []);
 		if (!options?.skipReactionHydration) {
@@ -231,12 +239,7 @@ export class Message {
 			} else if (options?.missingReactions !== 'preserve') {
 				MessageReactions.hydrateMessageReactions(this.id, []);
 			}
-
-			if ('poll' in message) {
-				PollVotes.hydrateMessagePollVotes(this.id, message.poll?.results?.answer_counts);
-			} else if (options?.missingReactions !== 'preserve') {
-				PollVotes.hydrateMessagePollVotes(this.id, []);
-			}
+			MessagePollVotes.hydrateResults(this.id, message.poll?.results);
 		}
 		this.messageReference = message.message_reference;
 		this.referencedMessage = message.referenced_message
@@ -254,6 +257,7 @@ export class Message {
 		this.themes = Object.freeze(ThemeUtils.findThemes(embeddableCodeLinkContent));
 		this._allowedMentions = message._allowedMentions;
 		this._favoriteMemeId = message._favoriteMemeId;
+		this._pollRequest = message._pollRequest;
 		this.stickers = message.stickers ? Object.freeze(message.stickers) : undefined;
 	}
 
@@ -319,12 +323,18 @@ export class Message {
 		return MessageReactions.getMessageReactions(this.id);
 	}
 
+	get pollAnswerCounts(): ReadonlyArray<PollAnswerCount> {
+		return MessagePollVotes.getItems(this.id);
+	}
+
+	private pollJSON(): MessagePollResponse | undefined {
+		if (!this.poll) return undefined;
+		return {...this.poll, results: {is_finalized: this.pollFinalized, answer_counts: [...this.pollAnswerCounts]}};
+	}
+
 	withUpdates(updates: Partial<WireMessage>): Message {
 		if ('reactions' in updates) {
 			MessageReactions.hydrateMessageReactions(this.id, updates.reactions ?? []);
-		}
-		if ('poll' in updates) {
-			PollVotes.replaceMessagePollVotes(this.id, updates.poll?.results?.answer_counts ?? []);
 		}
 		return new Message(
 			{
@@ -345,22 +355,7 @@ export class Message {
 				mention_roles: ('mention_roles' in updates ? updates.mention_roles : this.mentionRoles) ?? [],
 				mention_channels: updates.mention_channels ?? this.mentionChannels,
 				embeds: updates.embeds ?? this.embeds,
-				poll: updates.poll
-					? {
-							question: updates.poll.question ?? this.poll?.question,
-							answers: updates.poll.answers ?? this.poll?.answers,
-							expiry: updates.poll.expiry ?? this.poll?.expiry,
-							anonymous_voting: updates.poll.anonymous_voting ?? this.poll?.anonymous_voting,
-							allow_multiselect: updates.poll.allow_multiselect ?? this.poll?.allow_multiselect,
-							layout_type: updates.poll.layout_type ?? this.poll?.layout_type,
-							results: updates.poll.results
-								? {
-										is_finalized: updates.poll.results.is_finalized ?? this.poll?.results?.is_finalized,
-										answer_counts: updates.poll.results.answer_counts ?? this.poll?.results?.answer_counts,
-									}
-								: this.poll?.results,
-						}
-					: this.poll,
+				poll: 'poll' in updates ? updates.poll : this.pollJSON(),
 				attachments: updates.attachments ?? this.attachments,
 				stickers: updates.stickers ?? this.stickerItems,
 				reactions: updates.reactions ?? this.reactions,
@@ -370,12 +365,16 @@ export class Message {
 				call: updates.call ?? this.call,
 				state: updates.state ?? this.state,
 				nonce: updates.nonce ?? this.nonce,
-				blocked: updates.blocked ?? this.blocked,
 				_allowedMentions: updates._allowedMentions ?? this._allowedMentions,
 				_favoriteMemeId: updates._favoriteMemeId ?? this._favoriteMemeId,
+				_pollRequest: updates._pollRequest ?? this._pollRequest,
 			},
 			{skipUserCache: true, instanceId: this.instanceId},
 		);
+	}
+
+	get blocked(): boolean {
+		return Relationships.isBlocked(this.author.id);
 	}
 
 	withoutReferencedMessage(): Message {
@@ -383,41 +382,6 @@ export class Message {
 			{...this.toJSON(), referenced_message: null},
 			{skipUserCache: true, instanceId: this.instanceId, skipReactionHydration: true},
 		);
-	}
-
-	withPollVote(answerId: number, add = true, me = false): Message {
-		if (!this.poll) return this.withUpdates({});
-		const newPoll: MessagePoll = JSON.parse(JSON.stringify(this.poll));
-		for (const answer of newPoll.answers ?? []) {
-			answer.answer_id = Number(answer.answer_id);
-		}
-		if (!newPoll.results) {
-			newPoll.results = {
-				answer_counts: undefined,
-				is_finalized: false,
-			};
-		}
-		if (!newPoll.results.answer_counts) {
-			newPoll.results.answer_counts = (newPoll.answers ?? []).map((answer) => ({
-				id: answer.answer_id,
-				count: 0,
-				me_voted: false,
-			}));
-		}
-		for (const answerCount of newPoll.results.answer_counts) {
-			if (answerCount.id === answerId) {
-				if (!answerCount.count) answerCount.count = 0;
-				if (add) {
-					answerCount.count++;
-					if (me) answerCount.me_voted = true;
-				} else {
-					answerCount.count--;
-					if (me) answerCount.me_voted = false;
-				}
-			}
-		}
-		const newMessage = this.withUpdates({poll: newPoll});
-		return newMessage;
 	}
 
 	withoutReactionEmoji(emoji: ReactionEmoji): Message {
@@ -444,7 +408,6 @@ export class Message {
 		if (this.content !== other.content) return false;
 		if (this.state !== other.state) return false;
 		if (this.nonce !== other.nonce) return false;
-		if (this.blocked !== other.blocked) return false;
 		if (this.webhookId !== other.webhookId) return false;
 		if (this.timestamp.getTime() !== other.timestamp.getTime()) return false;
 		if (this.editedTimestamp?.getTime() !== other.editedTimestamp?.getTime()) return false;
@@ -453,6 +416,8 @@ export class Message {
 		if (this.mentionRoles.length !== other.mentionRoles.length) return false;
 		if (this.mentionChannels.length !== other.mentionChannels.length) return false;
 		if (this.embeds.length !== other.embeds.length) return false;
+		if (this.poll !== other.poll && this.poll?.expiry !== other.poll?.expiry) return false;
+		if (this.pollFinalized !== other.pollFinalized) return false;
 		if (this.attachments.length !== other.attachments.length) return false;
 		if (this.stickerItems.length !== other.stickerItems.length) return false;
 		if (this.reactions.length !== other.reactions.length) return false;
@@ -575,7 +540,7 @@ export class Message {
 			mention_roles: this.mentionRoles,
 			mention_channels: this.mentionChannels,
 			embeds: this.embeds,
-			poll: this.poll ?? null,
+			poll: this.pollJSON(),
 			attachments: this.attachments,
 			stickers: this.stickerItems,
 			reactions: this.reactions,
@@ -585,9 +550,9 @@ export class Message {
 			call: this.call,
 			state: this.state,
 			nonce: this.nonce,
-			blocked: this.blocked,
 			_allowedMentions: this._allowedMentions,
 			_favoriteMemeId: this._favoriteMemeId,
+			_pollRequest: this._pollRequest,
 		};
 	}
 

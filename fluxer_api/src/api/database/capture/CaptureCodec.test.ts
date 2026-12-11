@@ -57,6 +57,7 @@ function sample(type: string): unknown {
 		case 'text':
 			return 'fluxer';
 		case 'bigint':
+		case 'counter':
 		case 'varint':
 			return 9_007_199_254_740_993n;
 		case 'int':

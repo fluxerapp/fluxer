@@ -33,6 +33,21 @@
 	border-bottom: 0.0625rem solid var(--floating-surface-ring-color-strong);
 }
 
+.stageEndedSlot {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	padding: 0 var(--spacing-3);
+}
+
+.stageEndedText {
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.125rem;
+}
+
 .userInfo {
 	display: flex;
 	align-items: center;

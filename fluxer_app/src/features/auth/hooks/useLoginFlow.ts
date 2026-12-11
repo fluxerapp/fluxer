@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
-import {resolveDomainMigrationSide} from '@app/features/app/domain_migration/DomainMigrationCore';
+import {readDomainMigrationSide} from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import {type RuntimeConfigSnapshot, runtimeInstanceKey} from '@app/features/app/state/InstanceSnapshotStore';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {resolveSnapshotInstanceDomain} from '@app/features/auth/AccountDisplayUtils';
@@ -36,7 +36,11 @@ import {
 	toLoginSuccessPayload,
 } from '@app/features/auth/state/AuthFlow';
 import {loginIdentifierField} from '@app/features/auth/utils/AccountSignInIdentifier';
-import {describePasskeyError, describePasskeyPromptEnded} from '@app/features/auth/utils/PasskeyErrorMessages';
+import {
+	describePasskeyError,
+	describePasskeyPhoneOptionMissing,
+	describePasskeyPromptEnded,
+} from '@app/features/auth/utils/PasskeyErrorMessages';
 import {isPasskeyCeremonyAborted} from '@app/features/auth/utils/PasskeyFailure';
 import * as WebAuthnUtils from '@app/features/auth/utils/WebAuthnUtils';
 import {
@@ -51,8 +55,11 @@ import {Platform} from '@app/features/platform/types/Platform';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
-import {PASSKEY_MIGRATION_RP_ID} from '@fluxer/constants/src/PasskeyConstants';
-import {isOfficialInstanceHost} from '@fluxer/instance_bootstrap/src/OfficialInstance';
+import {
+	isOfficialInstanceHost,
+	OFFICIAL_PASSKEY_LEGACY_RP_ID,
+	OFFICIAL_PASSKEY_MIGRATION_RP_ID,
+} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {browserSupportsWebAuthn} from '@simplewebauthn/browser';
@@ -61,8 +68,6 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 const logger = Logger.create('useLoginFlow');
 
 const LOGIN_CONNECTING_STATUS_DELAY_MS = 1500;
-
-const PASSKEY_LEGACY_RP_ID = 'fluxer.app';
 
 const PASSKEY_UNAVAILABLE_DESCRIPTOR = msg({
 	message: 'Passkey sign-in is unavailable here.',
@@ -146,17 +151,17 @@ async function performOfficialAwarePasskeyCeremony(runtimeSnapshot: RuntimeConfi
 		return performDiscoverablePasskeyCeremony(runtimeSnapshot);
 	}
 	try {
-		return await performDiscoverablePasskeyCeremony(runtimeSnapshot, PASSKEY_MIGRATION_RP_ID);
+		return await performDiscoverablePasskeyCeremony(runtimeSnapshot, OFFICIAL_PASSKEY_MIGRATION_RP_ID);
 	} catch (error) {
 		if (!(error instanceof Error) || error.name !== 'NotAllowedError') {
 			throw error;
 		}
-		return performDiscoverablePasskeyCeremony(runtimeSnapshot, PASSKEY_LEGACY_RP_ID);
+		return performDiscoverablePasskeyCeremony(runtimeSnapshot, OFFICIAL_PASSKEY_LEGACY_RP_ID);
 	}
 }
 
 function resolveLegacyPasskeyHost(): string | null {
-	const side = resolveDomainMigrationSide(window.location.origin);
+	const side = readDomainMigrationSide();
 	return side?.role === 'target' ? new URL(side.source).host : null;
 }
 
@@ -313,6 +318,10 @@ export function useLoginFormController({
 				return;
 			}
 			if (isPasskeyCeremonyAborted(err)) {
+				return;
+			}
+			if (err instanceof Error && err.name === 'NotAllowedError' && !(await WebAuthnUtils.supportsPhonePasskeys())) {
+				ToastCommands.error(describePasskeyPhoneOptionMissing(i18n));
 				return;
 			}
 			ToastCommands.error(describePasskeyError(i18n, err, null) ?? i18n._(COULDN_T_VERIFY_WITH_PASSKEY_DESCRIPTOR));

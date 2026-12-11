@@ -19,6 +19,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
 import gleam/otp/supervision.{type ChildSpecification}
+import gleam/set.{type Set}
 
 fn init_timeout_ms() -> Int {
   durations.guild().health_init_timeout_ms
@@ -66,7 +67,13 @@ pub opaque type Message {
 }
 
 type State {
-  State(self: Subject(Message), watched: Watched, next_token: Int)
+  State(
+    self: Subject(Message),
+    watched: Watched,
+    next_token: Int,
+    attention: Set(Int),
+    idle: Dynamic,
+  )
 }
 
 @internal
@@ -142,7 +149,14 @@ pub fn supervised(_settings: Settings) -> ChildSpecification(Nil) {
         |> process.select(named)
         |> process.select(self)
         |> process.select_monitors(GuildDown)
-      actor.initialised(State(self, recover_watched(), 1))
+      let watched = recover_watched()
+      actor.initialised(State(
+        self,
+        watched,
+        1,
+        set.from_list(watched_guilds(watched)),
+        idle_info(),
+      ))
       |> actor.selecting(selector)
       |> actor.returning(Nil)
       |> Ok
@@ -285,13 +299,37 @@ fn handle(state: State, message: Message) -> actor.Next(State, Message) {
     }
     Tick -> {
       let now = clock.monotonic_ms()
-      let next_token =
-        dict.fold(state.watched.guilds, state.next_token, fn(token, guild, _) {
-          check(state.self, guild, now, token)
-        })
+      let #(next_token, attention) =
+        dict.fold(
+          state.watched.guilds,
+          #(state.next_token, set.new()),
+          fn(acc, guild, watched) {
+            let #(token, attention) = acc
+            case
+              set.contains(state.attention, guild)
+              || !is_idle(watched.0, state.idle)
+            {
+              False -> acc
+              True -> {
+                let token = check(state.self, guild, now, token)
+                case needs_attention(guild) {
+                  True -> #(token, set.insert(attention, guild))
+                  False -> #(token, attention)
+                }
+              }
+            }
+          },
+        )
       process.send_after(state.self, interval_ms(), Tick)
-      actor.continue(State(..state, next_token:))
+      actor.continue(State(..state, next_token:, attention:))
     }
+  }
+}
+
+fn needs_attention(guild: Int) -> Bool {
+  case table.lookup(rows(), guild) {
+    Ok(Entry(pending: Some(_), ..)) | Ok(Entry(degraded: True, ..)) -> True
+    _ -> False
   }
 }
 
@@ -380,9 +418,30 @@ fn pong(guild: Int, token: Int, handled_at: Int) -> Nil {
 @external(erlang, "erlang", "process_info")
 fn process_info(pid: Pid, items: List(atom.Atom)) -> Dynamic
 
+@external(erlang, "gleam_stdlib", "identity")
+fn to_dynamic(value: a) -> Dynamic
+
+fn info_items() -> List(atom.Atom) {
+  [atom.create("message_queue_len"), atom.create("status")]
+}
+
+fn idle_info() -> Dynamic {
+  to_dynamic([
+    to_dynamic(#(atom.create("message_queue_len"), 0)),
+    to_dynamic(#(atom.create("status"), atom.create("waiting"))),
+  ])
+}
+
+fn is_idle(pid: Pid, idle: Dynamic) -> Bool {
+  let info = process_info(pid, info_items())
+  info == idle || !busy_info(info)
+}
+
 fn busy(pid: Pid) -> Bool {
-  let info =
-    process_info(pid, [atom.create("message_queue_len"), atom.create("status")])
+  busy_info(process_info(pid, info_items()))
+}
+
+fn busy_info(info: Dynamic) -> Bool {
   case decode.run(info, decode.list(decode.dynamic)) {
     Ok([length, status]) -> {
       let queued = decode.run(length, decode.at([1], decode.int))

@@ -10,14 +10,14 @@ import {createBuilder} from '@app/api/test/TestRequestBuilder';
 import {afterAll, beforeAll, beforeEach, describe, expect, test} from 'vitest';
 
 const MOCK_PRICES = {
-	monthlyUsd: 'price_monthly_usd',
-	monthlyEur: 'price_monthly_eur',
-	yearlyUsd: 'price_yearly_usd',
-	yearlyEur: 'price_yearly_eur',
-	gift1MonthUsd: 'price_gift_1_month_usd',
-	gift1MonthEur: 'price_gift_1_month_eur',
-	gift1YearUsd: 'price_gift_1_year_usd',
-	gift1YearEur: 'price_gift_1_year_eur',
+	monthly_usd: 'price_monthly_usd',
+	monthly_eur: 'price_monthly_eur',
+	yearly_usd: 'price_yearly_usd',
+	yearly_eur: 'price_yearly_eur',
+	gift_1_month_usd: 'price_gift_1_month_usd',
+	gift_1_month_eur: 'price_gift_1_month_eur',
+	gift_1_year_usd: 'price_gift_1_year_usd',
+	gift_1_year_eur: 'price_gift_1_year_eur',
 };
 
 describe('StripeSubscriptionService', () => {
@@ -70,7 +70,7 @@ describe('StripeSubscriptionService', () => {
 			stripeHandlers = createStripeApiHandlers({
 				subscriptions: {
 					sub_test_scheduled_upgrade: {
-						price_id: MOCK_PRICES.monthlyUsd,
+						price_id: MOCK_PRICES.monthly_usd,
 						interval: 'month',
 						item_id: 'si_scheduled_upgrade_monthly',
 						current_period_start: currentPeriodStart,
@@ -111,7 +111,7 @@ describe('StripeSubscriptionService', () => {
 			expect(scheduleUpdate?.params.proration_behavior).toBe('none');
 			expect(scheduleUpdate?.params.phases).toHaveLength(1);
 			expect(scheduleUpdate?.params.phases?.[0]?.end_date).toBe(String(currentPeriodEnd));
-			expect(scheduleUpdate?.params.phases?.[0]?.items?.[0]?.price).toBe(MOCK_PRICES.monthlyUsd);
+			expect(scheduleUpdate?.params.phases?.[0]?.items?.[0]?.price).toBe(MOCK_PRICES.monthly_usd);
 			const me = await createBuilder<{
 				premium_will_cancel: boolean;
 			}>(harness, account.token)
@@ -197,7 +197,7 @@ describe('StripeSubscriptionService', () => {
 					paymentMethods: {pm_mandate: {type}},
 					subscriptions: {
 						sub_mandate: {
-							price_id: interval === 'month' ? MOCK_PRICES.monthlyUsd : MOCK_PRICES.yearlyUsd,
+							price_id: interval === 'month' ? MOCK_PRICES.monthly_usd : MOCK_PRICES.yearly_usd,
 							interval,
 							item_id: 'si_mandate',
 							default_payment_method: 'pm_mandate',
@@ -246,7 +246,7 @@ describe('StripeSubscriptionService', () => {
 			expect(update?.params.cancel_at).toBeUndefined();
 			expect(update?.params.payment_behavior).toBe('error_if_incomplete');
 			expect(update?.params.proration_behavior).toBe('always_invoice');
-			expect(update?.params.items).toEqual([{id: 'si_test_1', price: MOCK_PRICES.yearlyUsd, quantity: '1'}]);
+			expect(update?.params.items).toEqual([{id: 'si_test_1', price: MOCK_PRICES.yearly_usd, quantity: '1'}]);
 			const me = await createBuilder<{
 				premium_billing_cycle: string | null;
 				premium_will_cancel: boolean;
@@ -265,7 +265,7 @@ describe('StripeSubscriptionService', () => {
 			stripeHandlers = createStripeApiHandlers({
 				subscriptions: {
 					sub_test_yearly: {
-						price_id: MOCK_PRICES.yearlyUsd,
+						price_id: MOCK_PRICES.yearly_usd,
 						interval: 'year',
 						item_id: 'si_test_yearly',
 						current_period_start: currentPeriodStart,
@@ -295,7 +295,7 @@ describe('StripeSubscriptionService', () => {
 			).toBe(false);
 			const scheduleUpdate = stripeHandlers.spies.updatedSubscriptionSchedules.at(-1);
 			expect(scheduleUpdate?.params.phases?.[0]?.end_date).toBe(String(currentPeriodEnd));
-			expect(scheduleUpdate?.params.phases?.[1]?.items?.[0]?.price).toBe(MOCK_PRICES.monthlyUsd);
+			expect(scheduleUpdate?.params.phases?.[1]?.items?.[0]?.price).toBe(MOCK_PRICES.monthly_usd);
 		});
 		test('schedules a canceling monthly subscription to switch to yearly at period end without immediate invoice', async () => {
 			const account = await createTestAccount(harness);
@@ -304,7 +304,7 @@ describe('StripeSubscriptionService', () => {
 			stripeHandlers = createStripeApiHandlers({
 				subscriptions: {
 					sub_test_canceling: {
-						price_id: MOCK_PRICES.monthlyUsd,
+						price_id: MOCK_PRICES.monthly_usd,
 						interval: 'month',
 						item_id: 'si_canceling_monthly',
 						current_period_start: currentPeriodStart,
@@ -341,10 +341,10 @@ describe('StripeSubscriptionService', () => {
 			const scheduleUpdate = stripeHandlers.spies.updatedSubscriptionSchedules[0];
 			expect(scheduleUpdate?.params.proration_behavior).toBe('none');
 			expect(scheduleUpdate?.params.phases?.[0]?.end_date).toBe(String(currentPeriodEnd));
-			expect(scheduleUpdate?.params.phases?.[0]?.items?.[0]?.price).toBe(MOCK_PRICES.monthlyUsd);
+			expect(scheduleUpdate?.params.phases?.[0]?.items?.[0]?.price).toBe(MOCK_PRICES.monthly_usd);
 			expect(scheduleUpdate?.params.phases?.[1]?.start_date).toBe(String(currentPeriodEnd));
 			expect(scheduleUpdate?.params.phases?.[1]?.billing_cycle_anchor).toBe('phase_start');
-			expect(scheduleUpdate?.params.phases?.[1]?.items?.[0]?.price).toBe(MOCK_PRICES.yearlyUsd);
+			expect(scheduleUpdate?.params.phases?.[1]?.items?.[0]?.price).toBe(MOCK_PRICES.yearly_usd);
 			expect(scheduleUpdate?.params.phases?.[1]?.add_invoice_items?.[0]?.discountable).toBe('false');
 			expect(scheduleUpdate?.params.phases?.[1]?.add_invoice_items?.[0]?.price_data?.unit_amount).toBe('-2500');
 			expect(scheduleUpdate?.params.phases?.[1]?.add_invoice_items?.[0]?.price_data?.currency).toBe('usd');
@@ -400,7 +400,7 @@ describe('StripeSubscriptionService', () => {
 			stripeHandlers = createStripeApiHandlers({
 				subscriptions: {
 					sub_test_gift_trial: {
-						price_id: MOCK_PRICES.monthlyUsd,
+						price_id: MOCK_PRICES.monthly_usd,
 						interval: 'month',
 						item_id: 'si_gift_trial_monthly',
 						current_period_start: currentPeriodStart,
@@ -433,10 +433,10 @@ describe('StripeSubscriptionService', () => {
 			expect(scheduleUpdate?.params.phases?.[0]?.end_date).toBe(String(trialEnd));
 			expect(scheduleUpdate?.params.phases?.[0]?.trial).toBe('true');
 			expect(scheduleUpdate?.params.phases?.[0]?.trial_end).toBeUndefined();
-			expect(scheduleUpdate?.params.phases?.[0]?.items?.[0]?.price).toBe(MOCK_PRICES.monthlyUsd);
+			expect(scheduleUpdate?.params.phases?.[0]?.items?.[0]?.price).toBe(MOCK_PRICES.monthly_usd);
 			expect(scheduleUpdate?.params.phases?.[1]?.start_date).toBe(String(trialEnd));
 			expect(scheduleUpdate?.params.phases?.[1]?.billing_cycle_anchor).toBe('phase_start');
-			expect(scheduleUpdate?.params.phases?.[1]?.items?.[0]?.price).toBe(MOCK_PRICES.yearlyUsd);
+			expect(scheduleUpdate?.params.phases?.[1]?.items?.[0]?.price).toBe(MOCK_PRICES.yearly_usd);
 			expect(scheduleUpdate?.params.phases?.[1]?.add_invoice_items).toBeUndefined();
 			const premiumState = await createBuilder<{
 				billing: {
@@ -469,7 +469,7 @@ describe('StripeSubscriptionService', () => {
 			stripeHandlers = createStripeApiHandlers({
 				subscriptions: {
 					sub_test_pending_upgrade: {
-						price_id: MOCK_PRICES.monthlyUsd,
+						price_id: MOCK_PRICES.monthly_usd,
 						interval: 'month',
 						item_id: 'si_pending_upgrade_monthly',
 						current_period_start: currentPeriodStart,

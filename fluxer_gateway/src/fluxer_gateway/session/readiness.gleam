@@ -17,6 +17,7 @@ import fluxer_gateway/session/presence_view
 import fluxer_gateway/session/ready.{Build}
 import fluxer_gateway/session/relations
 import fluxer_gateway/session/state.{type State, Attached, Detached, State} as st
+import fluxer_gateway/telemetry/metrics
 import fluxer_gateway/telemetry/timings
 import gleam/dict
 import gleam/int
@@ -84,6 +85,40 @@ pub fn check(state: State) -> Outcome {
       }
   }
 }
+
+pub fn at_deadline(state: State) -> Outcome {
+  case state.ready, state.bot {
+    Some(_), False -> count_unresolved(state)
+    _, _ -> Nil
+  }
+  send_ready(state)
+}
+
+fn count_unresolved(state: State) -> Nil {
+  let in_flight = links.in_flight_count(state.links)
+  let waiting = links.waiting_count(state.links)
+  let reasons =
+    [
+      #("presence", !presence_link.is_linked(state)),
+      #("guild_in_flight", in_flight > 0),
+      #("guild_retry", waiting > in_flight),
+    ]
+    |> list.filter_map(fn(pair) {
+      case pair.1 {
+        True -> Ok(pair.0)
+        False -> Error(Nil)
+      }
+    })
+  case reasons {
+    [] -> ["none"]
+    _ -> reasons
+  }
+  |> list.each(fn(reason) {
+    metrics.counter(ready_deadline_total, [#("waiting", reason)], 1)
+  })
+}
+
+pub const ready_deadline_total = "fluxer_gateway_session_ready_deadline_total"
 
 pub fn send_ready(state: State) -> Outcome {
   case state.ready, state.socket {

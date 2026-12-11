@@ -37,8 +37,7 @@ export function ReportController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_report_flow',
 			summary: 'Get report flow',
-			description:
-				'Returns every screen of the report flow for a target type, rendered in the requested locale. Message, user and community flows are available in the app and on the DSA form.',
+			description: 'Returns the screens of the report flow for a target type.',
 			responseSchema: ReportFlowResponse,
 			statusCode: 200,
 			security: [],
@@ -67,8 +66,7 @@ export function ReportController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'submit_message_report_flow',
 			summary: 'Submit message report flow',
-			description:
-				'Files a report about a message from the answers given in the in-app message report flow. The reporter must be able to access the channel and target message.',
+			description: 'Reports a message using the answers from the report flow.',
 			responseSchema: ReportResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -95,7 +93,7 @@ export function ReportController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'submit_user_report_flow',
 			summary: 'Submit user report flow',
-			description: 'Files a report about a user profile from the answers given in the in-app user profile report flow.',
+			description: 'Reports a user using the answers from the report flow.',
 			responseSchema: ReportResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -121,8 +119,7 @@ export function ReportController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'submit_guild_report_flow',
 			summary: 'Submit community report flow',
-			description:
-				'Files a report about a community from the answers given in the in-app community report flow. The reporter must be a member, the community must be discoverable, or the request must include an invite code.',
+			description: 'Reports a guild using the answers from the report flow.',
 			responseSchema: ReportResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -148,8 +145,7 @@ export function ReportController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'report_message',
 			summary: 'Report message',
-			description:
-				'Submits a report about a message to moderators for content violation review. The reporter must be able to access the channel and target message.',
+			description: 'Reports a message to moderators.',
 			responseSchema: ReportResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -175,7 +171,7 @@ export function ReportController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'report_user',
 			summary: 'Report user',
-			description: 'Submits a report about a user to moderators for content violation or behaviour review.',
+			description: 'Reports a user to moderators.',
 			responseSchema: ReportResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -200,7 +196,7 @@ export function ReportController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'report_guild',
 			summary: 'Report guild',
-			description: 'Submits a report about a guild to moderators for policy violation review.',
+			description: 'Reports a guild to moderators.',
 			responseSchema: ReportResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -224,8 +220,7 @@ export function ReportController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'send_dsa_report_email',
 			summary: 'Send DSA report email',
-			description:
-				'Initiates DSA (Digital Services Act) report submission by sending verification email to reporter. Responds with 503 when the email could not be sent.',
+			description: 'Sends a verification email to start a DSA report.',
 			responseSchema: OkResponse,
 			statusCode: 200,
 			errorStatusCodes: [503],
@@ -248,7 +243,7 @@ export function ReportController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'verify_dsa_report_email',
 			summary: 'Verify DSA report email',
-			description: 'Verifies the DSA report email and creates a report ticket for legal compliance.',
+			description: 'Verifies the email address for a DSA report and returns a ticket.',
 			responseSchema: TicketResponse,
 			statusCode: 200,
 			security: [],
@@ -265,8 +260,7 @@ export function ReportController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_dsa_report',
 			summary: 'Create DSA report',
-			description:
-				'Creates a DSA complaint report with verified email for Digital Services Act compliance. The reason comes from the answers given in the DSA report flow.',
+			description: 'Files a DSA report from a verified email address.',
 			responseSchema: ReportResponse,
 			requestSchema: DsaReportFlowRequest,
 			statusCode: 200,

@@ -7,6 +7,8 @@ import fluxer_gateway/core/dispatch_facts.{
 import fluxer_gateway/core/guild.{UpdateDmPartners} as core_guild
 import fluxer_gateway/core/id.{type GuildId, type UserId}
 import fluxer_gateway/core/raw_json.{type RawJson}
+import fluxer_gateway/core/session
+import fluxer_gateway/core/stage_event
 import fluxer_gateway/core/user
 import fluxer_gateway/presence/status as presence_status
 import fluxer_gateway/session/links
@@ -44,7 +46,10 @@ pub fn incoming(
   facts: DispatchFacts,
 ) -> State {
   let state = track_user(state, facts)
-  case thread_backstop(state, event, payload, facts) {
+  case
+    stage_backstop(state, event)
+    |> result.try(fn(_) { thread_backstop(state, event, payload, facts) })
+  {
     Error(Nil) -> state
     Ok(payload) -> {
       let withheld =
@@ -57,6 +62,16 @@ pub fn incoming(
           route(announce(state, event, facts), source, event, payload, facts)
       }
     }
+  }
+}
+
+fn stage_backstop(state: State, event: String) -> Result(Nil, Nil) {
+  case
+    !session.stage_capable(state.flags, state.bot)
+    && stage_event.is_stage(event)
+  {
+    True -> Error(Nil)
+    False -> Ok(Nil)
   }
 }
 
@@ -145,8 +160,15 @@ fn has_guild_context(event: String, facts: DispatchFacts) -> Bool {
 }
 
 fn ignored(state: State, event: String, facts: DispatchFacts) -> Bool {
-  set.contains(state.ignored, event)
-  && !{ event == "MESSAGE_CREATE" && is_mentioned(state, facts) }
+  let listed = case event {
+    "MESSAGE_REACTION_ADD_MANY"
+    | "MESSAGE_POLL_VOTE_ADD_MANY"
+    | "MESSAGE_POLL_VOTE_REMOVE_MANY" ->
+      set.contains(state.ignored, event)
+      || set.contains(state.ignored, string.drop_end(event, 5))
+    _ -> set.contains(state.ignored, event)
+  }
+  listed && !{ event == "MESSAGE_CREATE" && is_mentioned(state, facts) }
 }
 
 fn is_mentioned(state: State, facts: DispatchFacts) -> Bool {
@@ -219,7 +241,7 @@ fn route(
       State(..state, reactions: held)
     }
     "MESSAGE_REACTION_REMOVE", _, Reaction(reaction) ->
-      case reactions.cancel(state.reactions, reaction, payload) {
+      case reactions.cancel(state.reactions, reaction) {
         Ok(remaining) -> State(..state, reactions: remaining)
         Error(Nil) -> after_reactions(state, source, event, payload, facts)
       }
@@ -323,18 +345,34 @@ fn deliver(
   facts: DispatchFacts,
 ) -> State {
   let state = st.deliver(state, event, payload)
-  let state =
-    State(
-      ..state,
-      presence_view: presence_view.observe(state.presence_view, event, facts),
-    )
-  track_relations(state, event, facts)
+  let view = presence_view.observe(state.presence_view, event, facts)
+  let change =
+    relations.apply(state.relations, event, facts, st.user_int(state))
+  let state = case
+    view == state.presence_view && change.relations == state.relations
+  {
+    True -> state
+    False -> State(..state, presence_view: view, relations: change.relations)
+  }
+  follow_relations(state, event, facts, change)
 }
 
 fn track_relations(state: State, event: String, facts: DispatchFacts) -> State {
   let change =
     relations.apply(state.relations, event, facts, st.user_int(state))
-  let state = State(..state, relations: change.relations)
+  let state = case change.relations == state.relations {
+    True -> state
+    False -> State(..state, relations: change.relations)
+  }
+  follow_relations(state, event, facts, change)
+}
+
+fn follow_relations(
+  state: State,
+  event: String,
+  facts: DispatchFacts,
+  change: relations.Change,
+) -> State {
   let state = case event, facts.detail {
     "GUILD_DELETE", _ -> forget_deleted_guild(state, facts)
     "CHANNEL_CREATE", Channel(kind: Some(1), ..)

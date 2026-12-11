@@ -8,25 +8,30 @@ pub const BILLING_MAX_CURRENCIES: usize = 64;
 pub const BILLING_MAX_COUNTRY_CURRENCIES: usize = 300;
 pub const BILLING_MAX_LEGACY_SLOTS: usize = 256;
 pub const BILLING_MAX_LEGACY_PRICES_PER_SLOT: usize = 32;
-pub const BILLING_PRICE_SLOTS: [&str; 4] = ["monthly", "yearly", "gift_1_month", "gift_1_year"];
+pub const BILLING_MAX_CHECKOUT_NOTICES: usize = 300;
+pub const BILLING_MAX_CHECKOUT_NOTICE_CHARS: usize = 1000;
+pub const BILLING_MAX_PAYMENT_METHODS_PER_CURRENCY: usize = 16;
+pub const BILLING_MAX_SELLER_LINE_CHARS: usize = 300;
+pub const BILLING_PRICE_SLOTS: [&str; 5] = [
+    "monthly",
+    "yearly",
+    "gift_1_month",
+    "gift_6_month",
+    "gift_1_year",
+];
+pub const GIFT_MAX_QUANTITY_LIMIT: i64 = 99;
 pub const PREMIUM_PRODUCT_NAME_MAX_CHARS: usize = 40;
 pub const TRI_STATE_DEFAULT: &str = "default";
 pub const TRI_STATE_ON: &str = "on";
 pub const TRI_STATE_OFF: &str = "off";
-
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum BillingCatalogMode {
-    #[default]
-    Env,
-    Operator,
-}
 
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct BillingPriceSet {
     pub monthly: Option<String>,
     pub yearly: Option<String>,
     pub gift_1_month: Option<String>,
+    #[serde(default)]
+    pub gift_6_month: Option<String>,
     pub gift_1_year: Option<String>,
 }
 
@@ -39,8 +44,13 @@ impl BillingPriceSet {
         self.monthly.is_none()
             && self.yearly.is_none()
             && self.gift_1_month.is_none()
+            && self.gift_6_month.is_none()
             && self.gift_1_year.is_none()
     }
+}
+
+fn default_gift_max_quantity() -> i64 {
+    1
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -61,13 +71,33 @@ pub struct InstanceBillingResponse {
     pub country_currencies: Option<BTreeMap<String, String>>,
     pub legacy_prices: Option<BTreeMap<String, Vec<String>>>,
     #[serde(default)]
+    pub gift_max_quantity: Option<i64>,
+    #[serde(default = "default_gift_max_quantity")]
+    pub effective_gift_max_quantity: i64,
+    #[serde(default)]
     pub billing_active: bool,
     #[serde(default)]
     pub stripe_serviceable: bool,
     #[serde(default)]
-    pub catalog_mode: BillingCatalogMode,
-    #[serde(default)]
     pub webhook_url: String,
+    #[serde(default)]
+    pub payment_methods: Option<BTreeMap<String, Vec<String>>>,
+    #[serde(default)]
+    pub checkout_notices: Option<BTreeMap<String, String>>,
+    #[serde(default)]
+    pub adaptive_pricing: Option<bool>,
+    #[serde(default)]
+    pub seller_line: Option<String>,
+    #[serde(default)]
+    pub lifetime_gift_codes: Option<bool>,
+    #[serde(default)]
+    pub effective_default_currency: Option<String>,
+    #[serde(default)]
+    pub effective_adaptive_pricing: Option<bool>,
+    #[serde(default)]
+    pub effective_seller_line: Option<String>,
+    #[serde(default)]
+    pub effective_lifetime_gift_codes: bool,
     pub automatic_tax: Option<bool>,
     pub tax_id_collection: Option<bool>,
     pub terms_consent_required: Option<bool>,
@@ -100,6 +130,8 @@ pub struct InstanceBillingUpdateRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub legacy_prices: Option<Option<BTreeMap<String, Vec<String>>>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub gift_max_quantity: Option<Option<i64>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub automatic_tax: Option<Option<bool>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tax_id_collection: Option<Option<bool>>,
@@ -107,6 +139,16 @@ pub struct InstanceBillingUpdateRequest {
     pub terms_consent_required: Option<Option<bool>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub billing_emails: Option<Option<bool>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub payment_methods: Option<Option<BTreeMap<String, Vec<String>>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub checkout_notices: Option<Option<BTreeMap<String, String>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub adaptive_pricing: Option<Option<bool>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seller_line: Option<Option<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lifetime_gift_codes: Option<Option<bool>>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -235,14 +277,3 @@ fn favicon_url(favicon_url: Option<&str>, icon_url: Option<&str>) -> Option<Stri
         .or_else(|| non_blank(icon_url))
         .map(str::to_owned)
 }
-
-pub use crate::api::generated::types::{
-    DistributionPricingConfigResponse as DistributionPricingResponse,
-    DistributionPricingUpdateRequest,
-    DistributionPricingUpdateRequestRulesItem as DistributionRuleUpdate,
-    DistributionProductSchema as DistributionProduct,
-    DistributionRuleSchema as DistributionRuleResponse,
-};
-
-pub const DISTRIBUTION_RATE_BPS_MAX: u64 = 3000;
-pub const DISTRIBUTION_PRODUCTS_ALL: &str = "all";

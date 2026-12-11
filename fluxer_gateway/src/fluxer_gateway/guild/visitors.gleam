@@ -87,16 +87,12 @@ fn static_rejection(
   case
     unavailable(facts),
     !operator && !core_guild.has_feature(facts, "VISITS_ENABLED"),
-    adult
+    !adult && is_nsfw(facts)
   {
     True, _, _ -> Some(Unavailable)
     False, True, _ -> Some(Disabled)
-    False, False, True -> None
-    False, False, False ->
-      case is_nsfw(facts) {
-        True -> Some(AgeRestricted)
-        False -> None
-      }
+    False, False, True -> Some(AgeRestricted)
+    False, False, False -> None
   }
 }
 

@@ -16,7 +16,7 @@ import {initializeStore} from '@app/features/platform/utils/StoreInitialization'
 import Relationships from '@app/features/relationship/state/Relationships';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {MAX_MESSAGES_PER_CHANNEL} from '@fluxer/constants/src/LimitConstants';
 import type {Channel as WireChannel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
@@ -101,6 +101,7 @@ class MentionFeed {
 			case ChannelTypes.GUILD_TEXT:
 			case ChannelTypes.GUILD_ANNOUNCEMENT:
 			case ChannelTypes.GUILD_VOICE:
+			case ChannelTypes.GUILD_STAGE_VOICE:
 			case ChannelTypes.ANNOUNCEMENT_THREAD:
 			case ChannelTypes.PUBLIC_THREAD:
 			case ChannelTypes.PRIVATE_THREAD: {
@@ -195,7 +196,7 @@ class MentionFeed {
 	}
 
 	handleMessageCreate(message: WireMessage): void {
-		if (message.author.id === Authentication.currentUserId) return;
+		if (message.author.id === Authentication.currentUserId && message.type !== MessageTypes.POLL_RESULT) return;
 		const channel = Channels.getChannel(message.channel_id);
 		if (!channel) return;
 		const guildId = channel.guildId ?? null;

@@ -3,25 +3,17 @@
 import type {BillingRepository} from '@app/api/billing/repositories/BillingRepository';
 import {Config} from '@app/api/Config';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import type {GuildService} from '@app/api/guild/services/GuildService';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
-import type {OperatorPassServices} from '@app/api/middleware/OperatorPassServiceFactory';
-import {getEmailService, getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
-import {
-	createOperatorPassFulfilmentService,
-	type OperatorPassFulfilmentService,
-} from '@app/api/operator_pass/OperatorPassFulfilmentService';
-import type {StoreBillingRepository} from '@app/api/store_billing/StoreBillingRepository';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
+import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import {DistributionPriceSync} from '@app/api/stripe/DistributionPriceSync';
 import {getProductRegistry, type ProductRegistry} from '@app/api/stripe/ProductRegistry';
 import {getStripeClient} from '@app/api/stripe/StripeClient';
+import {GiftSharingService} from '@app/api/stripe/services/GiftSharingService';
 import {PremiumStateService} from '@app/api/stripe/services/PremiumStateService';
 import type {CreateCheckoutSessionParams} from '@app/api/stripe/services/StripeCheckoutService';
 import {StripeCheckoutService} from '@app/api/stripe/services/StripeCheckoutService';
 import {StripeGiftService} from '@app/api/stripe/services/StripeGiftService';
 import {StripePremiumService} from '@app/api/stripe/services/StripePremiumService';
-import {StripeRefundService} from '@app/api/stripe/services/StripeRefundService';
 import {StripeSubscriptionService} from '@app/api/stripe/services/StripeSubscriptionService';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {PremiumPurchaseBlockedError} from '@fluxer/errors/src/domains/payment/PremiumPurchaseBlockedError';
@@ -35,38 +27,26 @@ export class StripeService {
 	readonly checkout: StripeCheckoutService;
 	readonly subscriptions: StripeSubscriptionService;
 	readonly gifts: StripeGiftService;
-	readonly operatorPassFulfilment: OperatorPassFulfilmentService | null;
+	readonly giftSharing: GiftSharingService;
 	readonly premium: StripePremiumService;
 	readonly premiumState: PremiumStateService;
-	readonly refunds: StripeRefundService;
 
 	constructor(
 		private userRepository: UserRepository,
 		private gatewayService: IGatewayService,
 		private guildRepository: GuildRepository,
-		private guildService: GuildService,
 		private cacheService: ICacheService,
 		private billingRepository: BillingRepository,
-		private storeBillingRepository: StoreBillingRepository | null = null,
-		private storeEntitlementService: StoreEntitlementService | null = null,
-		operatorPassServices: OperatorPassServices,
 	) {
 		this.productRegistry = getProductRegistry();
 		this.stripe = getStripeClient();
-		this.premium = new StripePremiumService(
-			this.userRepository,
-			this.gatewayService,
-			this.guildRepository,
-			this.guildService,
-			operatorPassServices.roleService,
-		);
+		this.premium = new StripePremiumService(this.userRepository, this.gatewayService);
 		this.premiumState = new PremiumStateService(
 			this.userRepository,
 			this.gatewayService,
 			this.billingRepository,
 			this.stripe,
 			this.cacheService,
-			this.storeBillingRepository,
 		);
 		this.distributionPriceSync = this.stripe
 			? new DistributionPriceSync(this.stripe, getInstanceConfigRepository())
@@ -76,7 +56,6 @@ export class StripeService {
 			this.userRepository,
 			this.productRegistry,
 			this.cacheService,
-			this.storeEntitlementService,
 			this.distributionPriceSync,
 		);
 		this.subscriptions = new StripeSubscriptionService(
@@ -85,30 +64,22 @@ export class StripeService {
 			this.productRegistry,
 			this.cacheService,
 			this.gatewayService,
-			this.storeEntitlementService,
 			this.distributionPriceSync,
 		);
-		this.operatorPassFulfilment = createOperatorPassFulfilmentService({
-			stripe: this.stripe,
-			userRepository: this.userRepository,
-			emailService: getEmailService(),
-			cacheService: this.cacheService,
-			services: operatorPassServices,
-		});
 		this.gifts = new StripeGiftService(
 			this.stripe,
 			this.userRepository,
+			this.guildRepository,
 			this.cacheService,
 			this.gatewayService,
 			this.premium,
 			this.subscriptions,
-			this.storeEntitlementService,
 		);
-		this.refunds = new StripeRefundService(
-			this.stripe,
+		this.giftSharing = new GiftSharingService(
 			this.userRepository,
-			this.subscriptions,
-			this.storeEntitlementService,
+			this.guildRepository,
+			this.cacheService,
+			this.gatewayService,
 		);
 	}
 

@@ -6,7 +6,7 @@ import bouncer_proto/key.{type BucketId, Key}
 import bouncer_proto/lease.{type BucketRecord, Held}
 import bouncer_proto/message.{
   type PeerMessage, BeatAck, BucketEmptied, CloseBucket, FreshAnswer, FromPeer,
-  Granted, PeerHello, SyncAnswer, SyncReply, SyncRequest,
+  Granted, PeerHello, SyncAnswer,
 }
 import bouncer_proto/worker.{type WorkerId}
 import fluxer_bouncer/config
@@ -331,12 +331,6 @@ pub fn three_fresh_answers_of_five_rebuild_from_claims_test() {
   assert list.all([0, 1, 2], sim.synced(cluster, _))
 }
 
-fn fresh_bouncer() -> core.State {
-  let assert Ok(built) =
-    config.build(hostname: "b-0", count: "3", basename: "b", dns_name: "sim")
-  core.new(built, 1, 0, 1_000_000)
-}
-
 fn hello_from(
   state: core.State,
   peer: Int,
@@ -349,48 +343,6 @@ fn hello_from(
       10,
     )
   state
-}
-
-pub fn a_fresh_bouncer_says_so_only_to_peers_that_understand_it_test() {
-  let v2 = bouncer_proto.ProtocolRange(oldest: 1, current: 2)
-  let state =
-    fresh_bouncer()
-    |> hello_from(1, v2)
-    |> hello_from(2, bouncer_proto.own_range())
-  let #(state, effects) =
-    core.step(state, core.Received(FromPeer(1, SyncRequest)), 20)
-  assert effects == [core.ToPeer(1, SyncAnswer([]))]
-  let #(state, effects) =
-    core.step(state, core.Received(FromPeer(2, SyncRequest)), 20)
-  assert effects == [core.ToPeer(2, FreshAnswer([]))]
-  let #(state, _) =
-    core.step(state, core.Received(FromPeer(2, FreshAnswer([]))), 30)
-  let #(state, _) = core.step(state, core.Tick, 5000)
-  assert !core.synced(state)
-  let #(state, effects) =
-    core.step(state, core.Received(FromPeer(1, SyncAnswer([]))), 5050)
-  assert core.synced(state)
-  assert list.contains(effects, core.ToPeer(1, SyncReply([])))
-  assert list.contains(effects, core.ToPeer(2, SyncReply([])))
-  let #(_, effects) =
-    core.step(state, core.Received(FromPeer(2, SyncRequest)), 5100)
-  assert effects == [core.ToPeer(2, SyncAnswer([]))]
-}
-
-pub fn a_v2_answer_from_a_fresh_peer_still_counts_as_before_test() {
-  let v2 = bouncer_proto.ProtocolRange(oldest: 1, current: 2)
-  let state =
-    fresh_bouncer()
-    |> hello_from(1, v2)
-    |> hello_from(2, v2)
-  let #(state, _) =
-    core.step(state, core.Received(FromPeer(1, SyncAnswer([]))), 30)
-  let #(state, _) = core.step(state, core.Tick, 5000)
-  assert !core.synced(state)
-  let #(state, _) =
-    core.step(state, core.Received(FromPeer(2, SyncAnswer([]))), 5050)
-  let #(state, _) = core.step(state, core.Tick, 5100)
-  assert core.synced(state)
 }
 
 pub fn a_fresh_quorum_of_five_needs_three_fresh_bouncers_test() {

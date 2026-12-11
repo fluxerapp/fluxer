@@ -6,8 +6,8 @@ use crate::{
     middleware::csrf,
     oauth2,
     session::{
-        self, SESSION_COOKIE_NAME, SESSION_MAX_AGE, admin_cookie_path, append_cookie,
-        append_cookies, clear_cookie_values,
+        self, SESSION_COOKIE_NAME, admin_cookie_path, append_cookie, append_cookies,
+        clear_cookie_values,
     },
     sso,
     state::{AppState, SIGN_IN_FLOW_TTL},
@@ -92,7 +92,7 @@ async fn login_page(
 ) -> Response {
     let config = state.config();
     if let Some(session_value) = extract_cookie(&headers, SESSION_COOKIE_NAME)
-        && session::parse_session(&session_value, &config.secret_key_base).is_some()
+        && session::parse_session(&session_value, config).is_some()
     {
         return Redirect::to(&format!("{}/dashboard", config.base_path)).into_response();
     }
@@ -435,8 +435,7 @@ async fn finish_admin_sign_in(state: &AppState, user_id: &str, access_token: &st
         return oauth_finish_response(status, &format!("{base}/login?error={code}"), &[]);
     }
 
-    let session_cookie_value =
-        session::create_session(user_id, access_token, &config.secret_key_base);
+    let session_cookie_value = session::create_session(user_id, access_token, config);
     let secure = if config.secure_cookies() {
         "; Secure"
     } else {
@@ -447,7 +446,7 @@ async fn finish_admin_sign_in(state: &AppState, user_id: &str, access_token: &st
         SESSION_COOKIE_NAME,
         session_cookie_value,
         admin_cookie_path(config),
-        SESSION_MAX_AGE,
+        config.session_ttl_seconds,
         secure
     );
 
@@ -462,7 +461,7 @@ async fn logout(State(state): State<AppState>, headers: axum::http::HeaderMap) -
         return StatusCode::FORBIDDEN.into_response();
     }
     if let Some(session_value) = extract_cookie(&headers, SESSION_COOKIE_NAME)
-        && let Some(session) = session::parse_session(&session_value, &config.secret_key_base)
+        && let Some(session) = session::parse_session(&session_value, config)
     {
         let _ = oauth2::revoke_token(state.http_client(), config, &session.access_token).await;
     }
@@ -475,14 +474,14 @@ async fn logout(State(state): State<AppState>, headers: axum::http::HeaderMap) -
 async fn logout_get(State(state): State<AppState>, headers: axum::http::HeaderMap) -> Response {
     let config = state.config();
     if let Some(session_value) = extract_cookie(&headers, SESSION_COOKIE_NAME)
-        && session::parse_session(&session_value, &config.secret_key_base).is_some()
+        && session::parse_session(&session_value, config).is_some()
     {
         return Redirect::to(&format!("{}/dashboard", config.base_path)).into_response();
     }
     Redirect::to(&format!("{}/login", config.base_path)).into_response()
 }
 
-fn extract_cookie(headers: &axum::http::HeaderMap, name: &str) -> Option<String> {
+pub(crate) fn extract_cookie(headers: &axum::http::HeaderMap, name: &str) -> Option<String> {
     let cookie_header = headers.get(header::COOKIE)?.to_str().ok()?;
     let prefix = format!("{name}=");
     for pair in cookie_header.split(';') {

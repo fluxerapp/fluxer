@@ -55,12 +55,14 @@ function decision(overrides: Partial<EnforcementDecisionRow> = {}): EnforcementD
 		payment_at: null,
 		report_ids: new Set([REPORT_ID]),
 		decided_by: STAFF_ID,
+		supersedes: null,
 		created_at: CREATED_AT,
 		status: 'active',
 		end_outcome: null,
 		ended_at: null,
 		ended_by: null,
 		end_statement: null,
+		superseded_by: null,
 		notice_status: 'sent',
 		notice_channels: new Set(['email']),
 		notice_locale: 'en-US',
@@ -131,6 +133,13 @@ const KINDS: Record<string, EnforcementDecisionRow> = {
 		automation: 'automated',
 		payment_at: new Date('2026-10-10T00:00:00.000Z'),
 	}),
+	automated_closure: decision({
+		kind: 'closure',
+		ends_at: null,
+		deletion_at: new Date('2026-12-27T10:00:00.000Z'),
+		source: 'report',
+		automation: 'automated',
+	}),
 	content_removal: decision({kind: 'content_removal', ends_at: null, removed_message_count: 2}),
 	content_removal_all: decision({kind: 'content_removal', ends_at: null, removed_all_messages: true}),
 	profile_reset: decision({kind: 'profile_reset', ends_at: null, profile_fields: new Set(['bio', 'global_name'])}),
@@ -187,6 +196,24 @@ describe('buildEnforcementNotice', () => {
 			'We found content or activity on your account that breaks our rules on terrorism and violent extremism.',
 		]);
 		expect(restricted.statement).toBeNull();
+	});
+
+	it('words automated decisions by kind, and calls a limit temporary only when it has an end', () => {
+		expect(notice(KINDS.automated_closure!).how_we_decided).toEqual([
+			'After a report, our spam protection closed this account, and a person on our team is reviewing it.',
+		]);
+		expect(notice({...KINDS.automated_closure!, source: 'own_review'}).how_we_decided).toEqual([
+			'Our spam protection closed this account, and a person on our team is reviewing it.',
+		]);
+		expect(notice(KINDS.feature_limit_purchases!).how_we_decided).toEqual([
+			'Our payment protection limited your account, and a person on our team is reviewing it.',
+		]);
+		expect(
+			notice({...KINDS.feature_limit_direct_messages!, automation: 'automated', source: 'report'}).how_we_decided,
+		).toEqual(['After a report, our spam protection limited your account, and a person on our team is reviewing it.']);
+		expect(notice({...KINDS.feature_limit_reports!, automation: 'automated'}).how_we_decided).toEqual([
+			'Our spam protection applied this temporary limit, and a person on our team is reviewing it.',
+		]);
 	});
 
 	it('never shows private fields', () => {

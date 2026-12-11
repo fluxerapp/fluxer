@@ -6,15 +6,6 @@ import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import type {DomainMigrationDiscoveryResponse} from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
 import {experimentBucket} from '@fluxer/schema/src/domains/experiment/ExperimentBucket';
 
-export const DOMAIN_MIGRATION_SOURCE_TO_TARGET: Readonly<Record<string, string>> = {
-	'https://web.fluxer.app': 'https://fluxer.com',
-	'https://web.canary.fluxer.app': 'https://canary.fluxer.com',
-};
-
-const DOMAIN_MIGRATION_TARGET_TO_SOURCE: Readonly<Record<string, string>> = Object.fromEntries(
-	Object.entries(DOMAIN_MIGRATION_SOURCE_TO_TARGET).map(([source, target]) => [target, source]),
-);
-
 export const DOMAIN_MIGRATION_MARKER_KEY = 'fluxer:domain-migration';
 export const DOMAIN_MIGRATION_DEVICE_KEY = 'fluxer:domain-migration:device';
 export const DOMAIN_MIGRATION_PENDING_KEY = 'fluxer:domain-migration:pending';
@@ -25,6 +16,7 @@ const DOMAIN_MIGRATION_ENROLLED_KEY = 'fluxer:domain-migration:enrolled';
 const DOMAIN_MIGRATION_PROBED_AT_KEY = 'fluxer:domain-migration:probed-at';
 export const DOMAIN_MIGRATION_IMPORT_KEY = 'fluxer:domain-migration:import';
 const DOMAIN_MIGRATION_DEVICES_KEY = 'fluxer:domain-migration:devices';
+const DOMAIN_MIGRATION_ORIGINS_KEY = 'fluxer:domain-migration:origins';
 export const DOMAIN_MIGRATION_STORAGE_KEY_PREFIXES: ReadonlyArray<string> = [DOMAIN_MIGRATION_MARKER_KEY];
 
 export const DOMAIN_MIGRATION_PAYLOAD_VERSION = 1;
@@ -81,14 +73,19 @@ export type DomainMigrationSide =
 	| {role: 'source'; source: string; target: string}
 	| {role: 'target'; source: string; target: string};
 
-export function resolveDomainMigrationSide(origin: string): DomainMigrationSide | null {
-	const target = DOMAIN_MIGRATION_SOURCE_TO_TARGET[origin];
-	if (target !== undefined) {
-		return {role: 'source', source: origin, target};
-	}
-	const source = DOMAIN_MIGRATION_TARGET_TO_SOURCE[origin];
-	if (source !== undefined) {
-		return {role: 'target', source, target: origin};
+export type DomainMigrationMovedWebOrigins = DomainMigrationDiscoveryResponse['moved_web_origins'];
+
+export function resolveDomainMigrationSide(
+	origin: string,
+	movedWebOrigins: DomainMigrationMovedWebOrigins,
+): DomainMigrationSide | null {
+	for (const {source, target} of movedWebOrigins) {
+		if (origin === source) {
+			return {role: 'source', source, target};
+		}
+		if (origin === target) {
+			return {role: 'target', source, target};
+		}
 	}
 	return null;
 }
@@ -235,6 +232,26 @@ export function domainMigrationProbeIsDue(storage: StorageLike | null, now: numb
 
 export function markDomainMigrationProbed(storage: StorageLike | null, now: number): void {
 	writeTimestampRecord(storage, DOMAIN_MIGRATION_PROBED_AT_KEY, now);
+}
+
+export function readCachedMovedWebOrigins(storage: StorageLike | null): DomainMigrationMovedWebOrigins | null {
+	try {
+		const value = JSON.parse(storage?.getItem(DOMAIN_MIGRATION_ORIGINS_KEY) ?? 'null') as unknown;
+		if (!Array.isArray(value)) {
+			return null;
+		}
+		return value.every((pair) => isRecord(pair) && typeof pair.source === 'string' && typeof pair.target === 'string')
+			? (value as DomainMigrationMovedWebOrigins)
+			: null;
+	} catch {
+		return null;
+	}
+}
+
+export function cacheMovedWebOrigins(storage: StorageLike | null, origins: DomainMigrationMovedWebOrigins): void {
+	try {
+		storage?.setItem(DOMAIN_MIGRATION_ORIGINS_KEY, JSON.stringify(origins));
+	} catch {}
 }
 
 export interface DomainMigrationImportRecord {

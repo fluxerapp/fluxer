@@ -5,8 +5,6 @@ import {BadRequestError} from '@fluxer/errors/src/domains/core/BadRequestError';
 
 export class CannotSelectMultipleAnswersError extends BadRequestError {
 	constructor() {
-		super({
-			code: APIErrorCodes.CANNOT_SELECT_MULTIPLE_ANSWERS,
-		});
+		super({code: APIErrorCodes.CANNOT_SELECT_MULTIPLE_ANSWERS});
 	}
 }

@@ -2,51 +2,32 @@
 
 import type {UserID} from '@app/api/BrandedTypes';
 import type {BillingRepository} from '@app/api/billing/repositories/BillingRepository';
-import {mapBillingDocument} from '@app/api/billing_documents/BillingDocumentMappers';
-import {BillingDocumentRepository} from '@app/api/billing_documents/BillingDocumentRepository';
 import {Config} from '@app/api/Config';
-import type {
-	BillingInvoiceRow,
-	BillingPaymentMethodRow,
-	BillingRefundRow,
-	BillingSubscriptionRow,
-} from '@app/api/database/types/BillingTypes';
-import type {StorePurchaseRow} from '@app/api/database/types/StoreBillingTypes';
+import type {BillingPaymentMethodRow, BillingSubscriptionRow} from '@app/api/database/types/BillingTypes';
+import type {PremiumSourceRow} from '@app/api/database/types/ExtensionTypes';
+import {collectExtensionPremiumState} from '@app/api/extension/ExtensionLifecycle';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
 import {getPaymentDisputeRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import {hasOpenPaymentDispute} from '@app/api/payment_disputes/PaymentDisputeReviews';
 import {
-	findGooglePlayRefundTarget,
-	isGooglePlaySelfServiceRefundEnabled,
-} from '@app/api/store_billing/GooglePlayRefundTarget';
-import {
-	mapPremiumStoreSubscriptionState,
-	resolveStoreAccessEnd,
-	selectActiveStoreSubscription,
-} from '@app/api/store_billing/StoreBillingMappers';
-import type {StoreBillingRepository} from '@app/api/store_billing/StoreBillingRepository';
-import {isStripeSubscriptionActive} from '@app/api/store_billing/StoreEntitlementWriter';
-import {isBillingActive} from '@app/api/stripe/BillingConfigCache';
+	isStripeSubscriptionActive,
+	listPremiumSources,
+	selectActivePremiumSource,
+} from '@app/api/premium/PremiumSources';
+import {isPurchaseHeld} from '@app/api/premium/PurchaseHold';
+import {getEffectiveBillingConfig, isBillingActive} from '@app/api/stripe/BillingConfigCache';
 import {applyDistributionToQuote, resolveListPriceId} from '@app/api/stripe/DistributionPricing';
 import {getProductRegistry, type RecurringBillingCycle} from '@app/api/stripe/ProductRegistry';
-import {getStripeClient} from '@app/api/stripe/StripeClient';
 import {getCachedStripePriceSummary} from '@app/api/stripe/StripePriceSummaryCache';
 import {getPrimarySubscriptionItem, loadSubscriptionSchedule} from '@app/api/stripe/StripeSubscriptionPeriod';
 import {extractId} from '@app/api/stripe/StripeUtils';
-import {
-	buildRefundEligibility,
-	combinedRefundTarget,
-	googlePlayRefundEligibilityTarget,
-	latestRefundTarget,
-	type RefundEligibilityTarget,
-	refundCooldownExpiresAt,
-} from '@app/api/stripe/services/RefundAllowance';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {checkHasActivePaidPremium} from '@app/api/user/UserHelpers';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
 import {type Currency, normalizeCatalogCurrency} from '@app/api/utils/CurrencyUtils';
+import {readOptionalEnv} from '@app/api/utils/IntegerOptions';
 import {PremiumFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {toIsoOrNull} from '@fluxer/date_utils/src/DateSerialization';
 import {UnknownUserError} from '@fluxer/errors/src/domains/user/UnknownUserError';
@@ -59,37 +40,36 @@ import type {
 	PremiumBillingSubscriptionResponse,
 	PremiumPricingState,
 	PremiumStateResponse,
+	PremiumStoreSubscriptionState,
 	PremiumSubscriptionProvider,
 	PriceIdsResponse,
 	SelfServeRefundEligibilityResponse,
 } from '@fluxer/schema/src/domains/premium/PremiumSchemas';
+import {PremiumPriceAnnouncement} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 import type Stripe from 'stripe';
 
-const INVOICE_LIMIT = 12;
 const DOCUMENT_LIST_LIMIT = 50;
 const ACTIVE_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing']);
 const RELEVANT_SUBSCRIPTION_STATUSES = new Set(['past_due', 'unpaid', 'incomplete']);
-const REFUND_BLOCKING_STATUSES = new Set(['pending', 'succeeded', 'requires_action']);
-
-interface InvoiceResult {
-	rows: Array<BillingInvoiceRow>;
-	allRows: Array<BillingInvoiceRow>;
-	hasMore: boolean;
-}
+const REFUND_ELIGIBILITY_UNAVAILABLE: SelfServeRefundEligibilityResponse = {
+	eligible: false,
+	reason: 'feature_unavailable',
+	invoice_id: null,
+	invoice_amount_paid_cents: null,
+	currency: null,
+	paid_at: null,
+	refund_window_expires_at: null,
+	cooldown_expires_at: null,
+	cancels_subscription: false,
+	provider: null,
+};
 
 interface StripePriceDetails {
 	priceId: string | null;
 	amountMinor: number | null;
 	currency: Currency | null;
 	billingCycle: RecurringBillingCycle | null;
-}
-
-function toNumber(value: bigint | number | null | undefined): number {
-	if (value == null) {
-		return 0;
-	}
-	return Number(value);
 }
 
 function nullableNumber(value: bigint | number | null | undefined): number | null {
@@ -163,7 +143,7 @@ function normalizeCountryCode(countryCode: string | null | undefined): string | 
 function resolveSubscriptionProvider(
 	user: User,
 	stripeSubscription: BillingSubscriptionRow | null,
-	storeRow: StorePurchaseRow | null,
+	store: PremiumStoreSubscriptionState | null,
 	now: Date,
 ): PremiumSubscriptionProvider | null {
 	if (user.premiumType === UserPremiumTypes.LIFETIME) {
@@ -172,11 +152,34 @@ function resolveSubscriptionProvider(
 	const stripePeriodEnd =
 		stripeSubscription?.provider_id === user.stripeSubscriptionId ? stripeSubscription?.current_period_end : null;
 	const stripeEnd = isStripeSubscriptionActive(user, now) ? (stripePeriodEnd ?? user.premiumUntil) : null;
-	const storeEnd = storeRow ? resolveStoreAccessEnd(storeRow) : null;
-	if (storeRow && storeEnd && (!stripeEnd || storeEnd.getTime() >= stripeEnd.getTime())) {
-		return storeRow.provider;
+	const storeEnd = store ? new Date(store.grace_ends_at ?? store.expires_at) : null;
+	if (store && storeEnd && (!stripeEnd || storeEnd.getTime() >= stripeEnd.getTime())) {
+		return store.provider;
 	}
 	return stripeEnd ? 'stripe' : null;
+}
+
+function subscriptionAcceptsPaymentMethod(
+	subscription: Stripe.Subscription,
+	paymentMethod: string | Stripe.PaymentMethod | null | undefined,
+): boolean {
+	const allowedTypes = subscription.payment_settings?.payment_method_types;
+	if (!allowedTypes) {
+		return true;
+	}
+	return typeof paymentMethod === 'object' && paymentMethod !== null && allowedTypes.includes(paymentMethod.type);
+}
+
+function resolveSourceProvider(
+	user: User,
+	rows: ReadonlyArray<PremiumSourceRow>,
+	now: Date,
+): PremiumSubscriptionProvider | null {
+	if (user.premiumType === UserPremiumTypes.LIFETIME) {
+		return null;
+	}
+	const provider = selectActivePremiumSource(rows, now)?.provider;
+	return provider === 'stripe' || provider === 'app_store' || provider === 'google_play' ? provider : null;
 }
 
 function mapPaymentMethod(row: BillingPaymentMethodRow): PremiumBillingPaymentMethodResponse {
@@ -191,6 +194,26 @@ function mapPaymentMethod(row: BillingPaymentMethodRow): PremiumBillingPaymentMe
 	};
 }
 
+function readPriceAnnouncement(): PremiumPriceAnnouncement | null {
+	const raw = readOptionalEnv('FLUXER_PRICE_ANNOUNCEMENT')?.trim();
+	if (!raw) return null;
+	let value: unknown;
+	try {
+		value = JSON.parse(raw);
+	} catch {
+		value = null;
+	}
+	const parsed = PremiumPriceAnnouncement.safeParse(value);
+	if (!parsed.success) {
+		throw new Error(
+			'FLUXER_PRICE_ANNOUNCEMENT must be a JSON object with an id, an uppercase ISO 3166-1 alpha-2 country code, a three-letter currency, monthly_ceiling_minor and yearly_ceiling_minor',
+		);
+	}
+	return parsed.data;
+}
+
+readPriceAnnouncement();
+
 export class PremiumStateService {
 	private readonly productRegistry = getProductRegistry();
 
@@ -200,7 +223,6 @@ export class PremiumStateService {
 		private readonly billingRepository: BillingRepository,
 		private readonly stripe: Stripe | null = null,
 		private readonly cacheService: ICacheService | null = null,
-		private readonly storeBillingRepository: StoreBillingRepository | null = null,
 	) {}
 
 	async getState(userId: UserID, countryCode?: string, distribution?: string): Promise<PremiumStateResponse> {
@@ -236,16 +258,17 @@ export class PremiumStateService {
 			hasOpenPaymentDispute(getPaymentDisputeRepository(), user.id),
 		]);
 		await this.repairPaymentMethodsFromStripe(user, customerIds, subscription);
-		const [invoices, paymentMethods, subscriptionPrice, pendingSubscriptionChange, pricing] = await Promise.all([
-			this.resolveInvoices(customerIds),
+		const [paymentMethods, subscriptionPrice, pendingSubscriptionChange, pricing] = await Promise.all([
 			this.resolvePaymentMethods(customerIds),
 			this.resolveSubscriptionPrice(subscription, user),
 			this.resolvePendingSubscriptionChange(user),
 			this.resolvePricing(countryCode, distribution),
 		]);
-		const storeRow = await this.resolveActiveStoreSubscription(user);
-		const store = storeRow ? mapPremiumStoreSubscriptionState(storeRow) : null;
-		const refundEligibilityState = await this.resolveRefundEligibility(user, invoices.allRows);
+		const [premiumSources, extensionState] = await Promise.all([
+			listPremiumSources(user.id),
+			collectExtensionPremiumState(user.id),
+		]);
+		const store = extensionState.subscription;
 		const listPriceSwitch = this.resolveListPriceSwitch(subscription, subscriptionPrice, pendingSubscriptionChange);
 		const pendingBillingCycleChange =
 			pendingSubscriptionChange?.change_kind === 'billing_cycle' ? pendingSubscriptionChange : null;
@@ -276,7 +299,7 @@ export class PremiumStateService {
 				premium_grace_ends_at: toIsoOrNull(user.premiumGraceEndsAt),
 				premium_enabled_override: (user.premiumFlags & PremiumFlags.ENABLED_OVERRIDE) !== 0,
 				premium_purchase_disabled: (user.premiumFlags & PremiumFlags.PURCHASE_DISABLED) !== 0 || !isBillingActive(),
-				payment_dispute_open: paymentDisputeOpen,
+				payment_dispute_open: paymentDisputeOpen || isPurchaseHeld(user),
 				premium_perks_disabled: (user.premiumFlags & PremiumFlags.PERKS_DISABLED) !== 0,
 				self_hosted: Config.instance.selfHosted,
 				bot: user.isBot,
@@ -287,26 +310,17 @@ export class PremiumStateService {
 				pending_subscription_change: pendingBillingCycleChange,
 				list_price_switch: listPriceSwitch,
 				subscription: subscription ? await this.mapSubscription(subscription) : null,
-				documents: Config.instance.selfHosted
-					? []
-					: (await new BillingDocumentRepository().listUserDocuments(user.id, null, DOCUMENT_LIST_LIMIT)).map(
-							mapBillingDocument,
-						),
+				documents: extensionState.documents.slice(0, DOCUMENT_LIST_LIMIT),
 				payment_methods: paymentMethods.map(mapPaymentMethod),
-				refund_eligibility: refundEligibilityState,
+				refund_eligibility: extensionState.refundEligibility ?? REFUND_ELIGIBILITY_UNAVAILABLE,
 			},
 			pricing,
 			store,
-			subscription_provider: resolveSubscriptionProvider(user, subscription, store ? storeRow : null, new Date()),
+			subscription_provider:
+				resolveSubscriptionProvider(user, subscription, store, new Date()) ??
+				resolveSourceProvider(user, premiumSources, new Date()),
+			...(extensionState.sections ? {extensions: extensionState.sections} : {}),
 		};
-	}
-
-	private async resolveActiveStoreSubscription(user: User): Promise<StorePurchaseRow | null> {
-		if (!this.storeBillingRepository || Config.instance.selfHosted) {
-			return null;
-		}
-		const rows = await this.storeBillingRepository.listPurchasesForUser(user.id);
-		return selectActiveStoreSubscription(rows, new Date());
 	}
 
 	private async resolveCustomerIds(user: User): Promise<Array<string>> {
@@ -346,26 +360,6 @@ export class PremiumStateService {
 			}
 		}
 		return sortSubscriptionsByRelevance([...byId.values()])[0] ?? null;
-	}
-
-	private async resolveInvoices(customerIds: Array<string>): Promise<InvoiceResult> {
-		const byId = new Map<string, BillingInvoiceRow>();
-		let hasMore = false;
-		const customerInvoices = await Promise.all(
-			customerIds.map((customerId) => this.billingRepository.invoices.listByCustomer(customerId, {pageSize: 100})),
-		);
-		for (const result of customerInvoices) {
-			for (const row of result.rows) {
-				byId.set(row.provider_id, row);
-			}
-			if (result.pageState) {
-				hasMore = true;
-			}
-		}
-		const rows = [...byId.values()].sort((left, right) =>
-			compareNullableDatesDesc(left.stripe_created_at, right.stripe_created_at),
-		);
-		return {rows: rows.slice(0, INVOICE_LIMIT), allRows: rows, hasMore: hasMore || rows.length > INVOICE_LIMIT};
 	}
 
 	private async resolvePaymentMethods(customerIds: Array<string>): Promise<Array<BillingPaymentMethodRow>> {
@@ -434,7 +428,8 @@ export class PremiumStateService {
 		if (
 			subscription &&
 			customerDefaultPaymentMethodId &&
-			customerDefaultPaymentMethodId !== subscriptionDefaultPaymentMethodId
+			customerDefaultPaymentMethodId !== subscriptionDefaultPaymentMethodId &&
+			subscriptionAcceptsPaymentMethod(subscription, customer.invoice_settings?.default_payment_method)
 		) {
 			subscription = await this.stripe.subscriptions.update(subscription.id, {
 				default_payment_method: customerDefaultPaymentMethodId,
@@ -757,6 +752,7 @@ export class PremiumStateService {
 		return {
 			country_code: normalizedCountryCode,
 			localized,
+			announcement: readPriceAnnouncement(),
 		};
 	}
 
@@ -768,10 +764,11 @@ export class PremiumStateService {
 		if (!resolved) {
 			return null;
 		}
-		const [monthlyAmount, yearlyAmount, gift1MonthAmount, gift1YearAmount] = await Promise.all([
+		const [monthlyAmount, yearlyAmount, gift1MonthAmount, gift6MonthAmount, gift1YearAmount] = await Promise.all([
 			this.resolvePriceAmountMinor(resolved.monthly),
 			this.resolvePriceAmountMinor(resolved.yearly),
 			this.resolvePriceAmountMinor(resolved.gift_1_month),
+			this.resolvePriceAmountMinor(resolved.gift_6_month),
 			this.resolvePriceAmountMinor(resolved.gift_1_year),
 		]);
 		return applyDistributionToQuote(
@@ -780,7 +777,9 @@ export class PremiumStateService {
 				monthly_amount_minor: monthlyAmount,
 				yearly_amount_minor: yearlyAmount,
 				gift_1_month_amount_minor: gift1MonthAmount,
+				gift_6_month_amount_minor: gift6MonthAmount,
 				gift_1_year_amount_minor: gift1YearAmount,
+				gift_max_quantity: getEffectiveBillingConfig().giftMaxQuantity,
 				distribution: null,
 			},
 			distribution,
@@ -805,62 +804,5 @@ export class PremiumStateService {
 			mirror: this.billingRepository,
 		});
 		return summary?.unitAmountMinor ?? null;
-	}
-
-	private async invoiceHasBlockingRefund(invoice: BillingInvoiceRow): Promise<boolean> {
-		const refunds = await this.billingRepository.refunds.listByInvoice(invoice.provider_id);
-		return refunds.some(
-			(refund: BillingRefundRow) => refund.status == null || REFUND_BLOCKING_STATUSES.has(refund.status),
-		);
-	}
-
-	private async resolveRefundEligibility(
-		user: User,
-		invoices: Array<BillingInvoiceRow>,
-	): Promise<SelfServeRefundEligibilityResponse> {
-		const stripeAvailable = getStripeClient() !== null;
-		const storeBillingRepository = this.storeBillingRepository;
-		const googlePlayAvailable = storeBillingRepository !== null && isGooglePlaySelfServiceRefundEnabled();
-		if (Config.instance.selfHosted || (!stripeAvailable && !googlePlayAvailable)) {
-			return buildRefundEligibility({reason: 'feature_unavailable'});
-		}
-		const target = latestRefundTarget(
-			stripeAvailable ? await this.resolveStripeRefundTarget(invoices) : null,
-			googlePlayAvailable ? await this.resolveGooglePlayRefundTarget(user, storeBillingRepository) : null,
-		);
-		return buildRefundEligibility({target, cooldownExpiresAt: refundCooldownExpiresAt(user)});
-	}
-
-	private async resolveStripeRefundTarget(invoices: Array<BillingInvoiceRow>): Promise<RefundEligibilityTarget | null> {
-		const paidInvoices = invoices.filter((invoice) => invoice.status === 'paid' && toNumber(invoice.amount_paid) > 0);
-		const targets: Array<RefundEligibilityTarget> = [];
-		for (const invoice of paidInvoices) {
-			if (await this.invoiceHasBlockingRefund(invoice)) {
-				continue;
-			}
-			const paidAt = invoice.paid_at ?? invoice.stripe_created_at;
-			if (!paidAt) {
-				continue;
-			}
-			targets.push({
-				provider: 'stripe',
-				invoiceId: invoice.provider_id,
-				amountPaidCents: nullableNumber(invoice.amount_paid),
-				currency: invoice.currency,
-				paidAt,
-				subscriptionId: invoice.subscription_id,
-			});
-		}
-		const latest = latestRefundTarget(...targets);
-		return latest ? combinedRefundTarget(latest, targets) : null;
-	}
-
-	private async resolveGooglePlayRefundTarget(
-		user: User,
-		storeBillingRepository: StoreBillingRepository,
-	): Promise<RefundEligibilityTarget | null> {
-		const rows = await storeBillingRepository.listPurchasesForUser(user.id);
-		const target = await findGooglePlayRefundTarget(rows, (code) => this.userRepository.findGiftCode(code));
-		return target ? googlePlayRefundEligibilityTarget(target) : null;
 	}
 }

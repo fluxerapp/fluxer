@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {type ChannelID, createMessageID, type GuildID, type MessageID, type UserID} from '@app/api/BrandedTypes';
-import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
+import type {ChannelID, GuildID, MessageID, UserID} from '@app/api/BrandedTypes';
 import type {MessageRequest, MessageUpdateRequest} from '@app/api/channel/MessageTypes';
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
@@ -9,7 +8,7 @@ import type {CrosspostSourceService} from '@app/api/channel/services/message/Cro
 import type {MessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
 import {carriesThreadArtifact, maskThreadArtifactsFor} from '@app/api/channel/services/message/ThreadMessageResponses';
 import {isPersonalNotesChannelId} from '@app/api/channel/services/PersonalNotesChannelRepair';
-import {isTainted, type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {isTainted, type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {User} from '@app/api/models/User';
 import {assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
@@ -26,7 +25,6 @@ import type {
 export class MessageRequestService {
 	constructor(
 		private readonly channelService: ChannelService,
-		private readonly channelRepository: ChannelRepository,
 		private readonly responseDataService: MessageResponseDataService,
 		private readonly crosspostSourceService: CrosspostSourceService,
 	) {}
@@ -64,16 +62,6 @@ export class MessageRequestService {
 		if (await this.needsThreadsMask(params.viewer, authChannel.channel.guildId, responses)) {
 			responses = await this.responseDataService.listMessages({...request, threadsMask: true});
 		}
-		await Promise.all(
-			responses.map((message) =>
-				this.fillMessagePollAnswerAuthorInfo(
-					params.channelId,
-					createMessageID(BigInt(message.id)),
-					params.userId,
-					message,
-				),
-			),
-		);
 		return retrieval.threadResponses.shape({
 			viewer: params.viewer,
 			userId: params.userId,
@@ -90,7 +78,7 @@ export class MessageRequestService {
 		guildId: GuildID | null,
 		responses: Array<MessageResponse>,
 	): Promise<boolean> {
-		if (guildId === null || viewerActive(viewer, guildId)) return false;
+		if (guildId === null || userViewerActive(viewer)) return false;
 		if (!responses.some(carriesThreadArtifact)) return false;
 		return isTainted(guildId);
 	}
@@ -109,29 +97,16 @@ export class MessageRequestService {
 		}>;
 		requestCache: RequestCache;
 	}): Promise<BulkMessageFetchResponse> {
-		const channels = await mapWithConcurrency(params.requests, 4, async (request) => {
-			const messages = await this.listMessages({
+		const channels = await mapWithConcurrency(params.requests, 4, async (request) => ({
+			channel_id: request.channelId.toString(),
+			messages: await this.listMessages({
 				userId: params.userId,
 				viewer: params.viewer,
 				channelId: request.channelId,
 				query: request.query,
 				requestCache: params.requestCache,
-			});
-			await Promise.all(
-				messages.map((message) =>
-					this.fillMessagePollAnswerAuthorInfo(
-						request.channelId,
-						createMessageID(BigInt(message.id)),
-						params.userId,
-						message,
-					),
-				),
-			);
-			return {
-				channel_id: request.channelId.toString(),
-				messages,
-			};
-		});
+			}),
+		}));
 		return {channels};
 	}
 
@@ -171,8 +146,6 @@ export class MessageRequestService {
 		}
 		if (response === null) {
 			throw new UnknownMessageError();
-		} else {
-			await this.fillMessagePollAnswerAuthorInfo(params.channelId, params.messageId, params.userId, response);
 		}
 		const [shaped] = await retrieval.threadResponses.shape({
 			viewer: params.viewer,
@@ -229,7 +202,6 @@ export class MessageRequestService {
 			nonce: params.data.nonce,
 			tts: params.data.tts ?? false,
 		});
-		await this.fillMessagePollAnswerAuthorInfo(params.channelId, message.id, params.user.id, response);
 		const [shaped] = maskThreadArtifactsFor(params.viewer, authChannel.channel.guildId, [response]);
 		return shaped ?? response;
 	}
@@ -264,6 +236,34 @@ export class MessageRequestService {
 			requestCache: params.requestCache,
 		});
 		return shaped ?? response;
+	}
+
+	async endPoll(params: {
+		userId: UserID;
+		viewer: ThreadViewer;
+		channelId: ChannelID;
+		messageId: MessageID;
+		requestCache: RequestCache;
+	}): Promise<MessageResponse> {
+		const {message, authChannel} = await this.channelService.messages.polls.endPoll(params);
+		const retrieval = this.channelService.messages.retrieval;
+		const access = await retrieval.getResponseAccessContext({
+			viewer: params.viewer,
+			userId: params.userId,
+			channelId: params.channelId,
+			messageId: message.id,
+			authChannel,
+		});
+		const response = await this.responseDataService.buildMessage({userId: params.userId, message, access});
+		const [visible] = await retrieval.threadResponses.shape({
+			viewer: params.viewer,
+			userId: params.userId,
+			authChannel,
+			access,
+			responses: [response],
+			requestCache: params.requestCache,
+		});
+		return visible ?? response;
 	}
 
 	async validateForumStarter(params: {
@@ -335,23 +335,5 @@ export class MessageRequestService {
 		});
 		const [shaped] = maskThreadArtifactsFor(params.viewer, authChannel.channel.guildId, [response]);
 		return shaped ?? response;
-	}
-
-	private async fillMessagePollAnswerAuthorInfo(
-		channelId: ChannelID,
-		messageId: MessageID,
-		userId: UserID,
-		message: MessageResponse,
-	) {
-		if (!message.poll?.results?.answer_counts) return;
-		const answers = await this.channelRepository.messageInteractions.getVoteAnswers(
-			channelId,
-			messageId,
-			userId,
-			message.poll.results.answer_counts.flatMap((answerCount) => (answerCount.id == null ? [] : [answerCount.id])),
-		);
-		for (const answerCount of message.poll.results.answer_counts) {
-			if (answers.find((answer) => answer.id === answerCount.id)) answerCount.me_voted = true;
-		}
 	}
 }

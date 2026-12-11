@@ -40,8 +40,6 @@ pub fn handle(method: String, params: RawJson) -> Result(Json, RpcError) {
     "call.update_region" -> call_update_region(params)
     "call.ring" -> call_ring(params)
     "call.stop_ringing" -> call_stop_ringing(params)
-    "call.confirm_connection" -> call_confirm(params)
-    "call.disconnect_user_if_in_channel" -> call_disconnect(params)
     _ -> Error(error.UnknownMethod(method))
   }
 }
@@ -88,10 +86,6 @@ fn user_of(value: RawJson) -> Result(UserId, RpcError) {
 
 fn channel_param(params: Params) -> Result(ChannelId, RpcError) {
   field(params, "channel_id") |> result.try(channel_of)
-}
-
-fn user_param(params: Params, key: String) -> Result(UserId, RpcError) {
-  field(params, key) |> result.try(user_of)
 }
 
 fn empty_states() -> Json {
@@ -156,6 +150,13 @@ fn voice_disconnect(params: Params) -> Result(Json, RpcError) {
   }
 }
 
+fn speakers_only(params: Params) -> Bool {
+  case optional_field(params, "speakers_only") {
+    Some(value) -> raw_json.string(value) == Ok("true")
+    None -> False
+  }
+}
+
 fn voice_states(params: Params) -> Result(Json, RpcError) {
   let channel =
     optional_field(params, "channel_id")
@@ -169,7 +170,14 @@ fn voice_states(params: Params) -> Result(Json, RpcError) {
         Error(reason) -> Error(reason)
       }
     Ok(channel), Ok(Some(guild)) ->
-      guild_rpc.voice_call(guild, guild_state.ChannelStates(channel))
+      case speakers_only(params) {
+        True ->
+          guild_rpc.voice_call(
+            guild,
+            guild_state.Stage(guild_state.SpeakerStates(channel)),
+          )
+        False -> guild_rpc.voice_call(guild, guild_state.ChannelStates(channel))
+      }
     _, _ -> Ok(empty_states())
   }
 }
@@ -365,12 +373,6 @@ fn call_not_found() -> Json {
   ])
 }
 
-fn call_confirm(params: Params) -> Result(Json, RpcError) {
-  use _ <- result.try(field(params, "connection_id"))
-  use channel <- result.try(channel_param(params))
-  confirm_call(channel, optional_connection(params))
-}
-
 fn confirm_call(
   channel: ChannelId,
   conn: Option(ConnectionId),
@@ -390,12 +392,6 @@ fn confirm_call(
           }
       }
   }
-}
-
-fn call_disconnect(params: Params) -> Result(Json, RpcError) {
-  use channel <- result.try(channel_param(params))
-  use user <- result.try(user_param(params, "user_id"))
-  disconnect_call(channel, user, optional_connection(params))
 }
 
 fn disconnect_call(

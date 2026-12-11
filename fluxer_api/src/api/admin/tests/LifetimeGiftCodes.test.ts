@@ -27,11 +27,13 @@ describe('lifetime gift codes on a self-hosted instance', () => {
 	let harness: ApiTestHarness;
 	let admin: TestAccount;
 	const originalSelfHosted = getConfig().instance.selfHosted;
+	const originalLifetimeGiftCodes = getConfig().stripe.lifetimeGiftCodes;
 	const originalPremiumMode = getCachedInstancePremiumMode();
 	const originalBilling = getStoredBillingConfig();
 
 	beforeAll(async () => {
 		getConfig().instance.selfHosted = true;
+		getConfig().stripe.lifetimeGiftCodes = true;
 		harness = await createApiTestHarness();
 	});
 
@@ -50,6 +52,7 @@ describe('lifetime gift codes on a self-hosted instance', () => {
 	afterAll(async () => {
 		await harness.shutdown();
 		getConfig().instance.selfHosted = originalSelfHosted;
+		getConfig().stripe.lifetimeGiftCodes = originalLifetimeGiftCodes;
 		setCachedInstancePremiumMode(originalPremiumMode);
 		setStoredBillingConfig(originalBilling);
 	});
@@ -108,18 +111,16 @@ describe('lifetime gift codes on a self-hosted instance', () => {
 	});
 
 	it('grants lifetime premium without taking a visionary number', async () => {
-		const slotsBefore = await getUserRepository().listVisionarySlots();
 		const code = await generate({duration_type: 'lifetime', duration_quantity: 1});
 		const account = await createTestAccount(harness);
 		await createBuilder(harness, account.token).post(`/gifts/${code}/redeem`).expect(HTTP_STATUS.NO_CONTENT).execute();
 		const user = await getUserRepository().findUnique(createUserID(BigInt(account.userId)));
 		expect(user?.premiumType).toBe(UserPremiumTypes.LIFETIME);
 		expect(user?.premiumLifetimeSequence ?? null).toBeNull();
-		expect(await getUserRepository().listVisionarySlots()).toEqual(slotsBefore);
 	});
 
-	it('refuses lifetime codes on the hosted instance, where lifetime is Visionary', async () => {
-		getConfig().instance.selfHosted = false;
+	it('refuses lifetime codes when the setting turns them off', async () => {
+		getConfig().stripe.lifetimeGiftCodes = false;
 		try {
 			await createBuilder(harness, admin.token)
 				.post('/admin/gift-codes')
@@ -127,7 +128,7 @@ describe('lifetime gift codes on a self-hosted instance', () => {
 				.expect(HTTP_STATUS.BAD_REQUEST, APIErrorCodes.INVALID_FORM_BODY)
 				.execute();
 		} finally {
-			getConfig().instance.selfHosted = true;
+			getConfig().stripe.lifetimeGiftCodes = true;
 		}
 	});
 

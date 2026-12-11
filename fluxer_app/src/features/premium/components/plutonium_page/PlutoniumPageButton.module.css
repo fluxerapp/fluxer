@@ -8,10 +8,12 @@
 	--face-ink: var(--pl-btn2-ink);
 	--ledge: var(--pl-ledge-m);
 	position: relative;
-	display: flex;
+	display: grid;
 	width: 100%;
 	min-height: 3rem;
-	align-items: center;
+	grid-auto-flow: column;
+	align-content: center;
+	align-items: last baseline;
 	justify-content: center;
 	gap: 0.5rem;
 	margin: 0 0 var(--ledge);
@@ -40,12 +42,6 @@
 	--face-press: var(--pl-btn-press);
 	--face-ledge: var(--pl-btn-ledge);
 	--face-ink: var(--pl-btn-ink);
-}
-
-@container plutonium-page (min-width: 40rem) {
-	.button {
-		width: auto;
-	}
 }
 
 @media (hover: hover) {
@@ -92,12 +88,26 @@
 
 .label {
 	min-width: 0;
+	overflow-wrap: break-word;
+}
+
+@container plutonium-page (max-width: 16rem) {
+	.button {
+		padding-inline: 0.75rem;
+	}
 }
 
 .icon {
 	width: 1rem;
 	height: 1rem;
-	flex-shrink: 0;
+	margin-block-start: -1rem;
+	translate: 0 calc(0.5rem - 0.5cap);
+}
+
+@supports not (width: 1cap) {
+	.icon {
+		translate: 0 calc(0.5rem - 0.35em);
+	}
 }
 
 :global(html[dir='rtl']) .icon {
@@ -107,7 +117,7 @@
 .spinner {
 	width: 1rem;
 	height: 1rem;
-	flex-shrink: 0;
+	align-self: center;
 	border: 2px solid currentColor;
 	border-inline-end-color: transparent;
 	border-radius: 50%;

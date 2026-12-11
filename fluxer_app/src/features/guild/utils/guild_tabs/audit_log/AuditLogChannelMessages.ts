@@ -425,3 +425,33 @@ export const CHANNEL_OVERWRITE_REMOVED_DENIED_ROW = msg({
 	comment:
 		'Activity log detail row under a removed channel permission override, listing the permissions it explicitly denied before it was removed. It describes the removed override. It does not mean these permissions are denied now. A permission override is a channel-level exception to the permissions of a role or member. It allows or denies chosen permissions in one channel or category only. Use the same word for override as the channel permissions settings, such as Add override. {permissions} is a list of permission names joined into one phrase, for example "View channel and Send messages". A long list ends with a count, for example "View channel, Send messages, and 3 more permissions".',
 });
+export const CHANNEL_CREATE_STAGE_SUMMARY = msg({
+	message: '{actor} created the stage channel {channel}',
+	comment:
+		'Activity log summary when a stage channel was created. A stage channel is a voice channel where a few speakers talk to a large audience. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name.',
+});
+export const CHANNEL_CREATE_STAGE_IN_CATEGORY_SUMMARY = msg({
+	message: '{actor} created the stage channel {channel} in {category}',
+	comment:
+		'Activity log summary when a stage channel was created inside a category. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name. {category} is the category that holds it, shown as a channel chip with its name.',
+});
+export const CHANNEL_RENAME_STAGE_SUMMARY = msg({
+	message: '{actor} renamed the stage channel {oldName} to {newName}',
+	comment:
+		'Activity log summary when the only change to a stage channel was its name. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {oldName} is the name before the change and {newName} the name after, both shown in bold. The app adds the bold, so do not add ** or <b>.',
+});
+export const CHANNEL_OVERRIDES_CHANGED_STAGE_SUMMARY = msg({
+	message: '{actor} changed the permission overrides of the stage channel {channel}',
+	comment:
+		'Activity log summary for an older entry that only recorded that the permission overrides of a stage channel were changed, without saying which. A permission override is a channel-level exception to the permissions of a role or member. Use the same word for override as the channel permissions settings, such as Add override. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.',
+});
+export const CHANNEL_UPDATE_STAGE_SUMMARY = msg({
+	message: '{actor} updated the stage channel {channel}',
+	comment:
+		'Activity log summary when settings of a stage channel were changed. The changes are listed as detail rows below it. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.',
+});
+export const CHANNEL_DELETE_STAGE_SUMMARY = msg({
+	message: '{actor} deleted the stage channel {channel}',
+	comment:
+		'Activity log summary when a stage channel was deleted. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the deleted channel, shown as a channel chip with the name it had.',
+});

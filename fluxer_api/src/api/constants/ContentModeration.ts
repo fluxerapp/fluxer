@@ -17,8 +17,6 @@ export const ContentBlocklistSeverity = {
 
 export const ContentBlocklistCategory = {
 	MANUAL: 'manual',
-	URL_HAUS: 'urlhaus',
-	PHISH_TANK: 'phishtank',
 	GOOGLE_SAFE_BROWSING: 'google_safe_browsing',
 	MALWARE_BAZAAR: 'malware_bazaar',
 	NCMEC: 'ncmec',

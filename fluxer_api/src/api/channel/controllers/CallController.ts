@@ -21,8 +21,7 @@ export function CallController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_call_eligibility',
 			summary: 'Get call eligibility status',
-			description:
-				'Checks whether a call can be initiated in the channel and if there is an active call. Returns ringable status and silent mode flag.',
+			description: 'Checks whether a call can start in a channel and whether one is active.',
 			responseSchema: CallEligibilityResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -46,7 +45,7 @@ export function CallController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_call_region',
 			summary: 'Update call region',
-			description: 'Changes the voice server region for an active call to optimise latency and connection quality.',
+			description: 'Changes the voice region of an active call.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
@@ -71,8 +70,7 @@ export function CallController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'ring_call_recipients',
 			summary: 'Ring call recipients',
-			description:
-				'Sends ringing notifications to specified users in a call. If no recipients are specified, rings all channel members.',
+			description: 'Rings users for a call in a channel.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
@@ -104,8 +102,7 @@ export function CallController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'stop_ringing_call_recipients',
 			summary: 'Stop ringing call recipients',
-			description:
-				'Stops ringing notifications for specified users in a call. Allows callers to stop notifying users who have declined or not responded.',
+			description: 'Stops ringing users for a call.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
@@ -134,7 +131,7 @@ export function CallController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'end_call',
 			summary: 'End call session',
-			description: 'Terminates an active voice call in the channel. Records the call end state for all participants.',
+			description: 'Ends the active call in a channel.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],

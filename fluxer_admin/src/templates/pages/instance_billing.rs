@@ -3,9 +3,8 @@
 use crate::templates::pages::instance_config::ConfigForm;
 use crate::{
     api::types::{
-        AppBrandingConfigResponse, BillingCatalogMode, BillingPriceSet, DISTRIBUTION_PRODUCTS_ALL,
-        DistributionPricingResponse, DistributionProduct, DistributionRuleResponse,
-        InstanceBillingResponse, PremiumMode, TRI_STATE_DEFAULT, TRI_STATE_OFF, TRI_STATE_ON,
+        AppBrandingConfigResponse, BillingPriceSet, InstanceBillingResponse, PremiumMode,
+        TRI_STATE_DEFAULT, TRI_STATE_OFF, TRI_STATE_ON,
     },
     templates::components::{
         badge::{BadgeVariant, badge},
@@ -18,10 +17,11 @@ use crate::{
 };
 use maud::{Markup, html};
 
-const PRICE_COLUMNS: [(&str, &str); 4] = [
+const PRICE_COLUMNS: [(&str, &str); 5] = [
     ("billing_price_monthly", "Monthly"),
     ("billing_price_yearly", "Yearly"),
     ("billing_price_gift_1_month", "Gift 1 month"),
+    ("billing_price_gift_6_month", "Gift 6 months"),
     ("billing_price_gift_1_year", "Gift 1 year"),
 ];
 
@@ -46,16 +46,13 @@ pub fn billing_blockers(
         .prices
         .as_ref()
         .is_some_and(|prices| prices.values().any(BillingPriceSet::has_recurring_pair));
-    if billing.catalog_mode == BillingCatalogMode::Operator && !has_pair {
+    if billing.prices.is_some() && !has_pair {
         blockers.push("no currency has both a monthly and a yearly price ID");
     }
     if blockers.is_empty() {
-        blockers.push(match billing.catalog_mode {
-            BillingCatalogMode::Env => {
-                "the environment price catalog has no currency with both a monthly and a yearly price ID"
-            }
-            BillingCatalogMode::Operator => "the API reports billing as inactive",
-        });
+        blockers.push(
+            "no currency in the price table or in FLUXER_STRIPE_PRICES has both a monthly and a yearly price ID",
+        );
     }
     blockers
 }
@@ -70,13 +67,10 @@ fn billing_status(billing: &InstanceBillingResponse, premium_mode: PremiumMode) 
                 } @else {
                     (badge("Billing inactive", BadgeVariant::Default))
                 }
-                @match billing.catalog_mode {
-                    BillingCatalogMode::Operator => {
-                        (badge("Catalog: price table", BadgeVariant::Default))
-                    }
-                    BillingCatalogMode::Env => {
-                        (badge("Catalog: environment", BadgeVariant::Default))
-                    }
+                @if billing.prices.is_some() {
+                    (badge("Prices: price table", BadgeVariant::Default))
+                } @else {
+                    (badge("Prices: environment", BadgeVariant::Default))
                 }
                 (secret_badge(
                     "Stripe secret key",
@@ -195,6 +189,14 @@ fn on_off(value: bool) -> &'static str {
     if value { "on" } else { "off" }
 }
 
+fn stripe_default(value: Option<bool>) -> &'static str {
+    match value {
+        None => "your Stripe account setting",
+        Some(true) => "on",
+        Some(false) => "off",
+    }
+}
+
 fn checkout_options(billing: &InstanceBillingResponse) -> Markup {
     let automatic_tax = format!(
         "Calculates tax at checkout. Needs Stripe Tax activated and a head office address in the Stripe dashboard. Currently {}.",
@@ -247,6 +249,41 @@ fn checkout_options(billing: &InstanceBillingResponse) -> Markup {
                     billing.billing_emails,
                     &billing_emails,
                 ))
+                (tri_state_select(
+                    "billing_adaptive_pricing",
+                    "Adaptive pricing",
+                    "Use default",
+                    billing.adaptive_pricing,
+                    &format!(
+                        "Lets Stripe show prices converted to the buyer's local currency. Currently {}.",
+                        stripe_default(billing.effective_adaptive_pricing)
+                    ),
+                ))
+                (tri_state_select(
+                    "billing_lifetime_gift_codes",
+                    "Lifetime gift codes",
+                    "Use default",
+                    billing.lifetime_gift_codes,
+                    &format!(
+                        "Lets staff create gift codes that give the paid tier for life. Currently {}.",
+                        on_off(billing.effective_lifetime_gift_codes)
+                    ),
+                ))
+            }
+            div class="grid grid-cols-1 gap-4 sm:grid-cols-2" {
+                (text_input(
+                    "billing_seller_line",
+                    "Seller line",
+                    billing.seller_line.as_deref().unwrap_or(""),
+                    "Example Ltd, 12345678",
+                ))
+            }
+            p class="text-xs text-neutral-500" {
+                "Billing emails and the purchase screen show it. Leave blank to use the environment setting"
+                @if let Some(line) = &billing.effective_seller_line {
+                    ", now \"" (line) "\""
+                }
+                "."
             }
             p class="text-xs text-neutral-500" {
                 "Members manage and cancel subscriptions in the Stripe customer portal. It only opens after you save its \
@@ -272,6 +309,7 @@ fn price_row(currency: &str, set: &BillingPriceSet) -> Markup {
         set.monthly.as_deref(),
         set.yearly.as_deref(),
         set.gift_1_month.as_deref(),
+        set.gift_6_month.as_deref(),
         set.gift_1_year.as_deref(),
     ];
     html! {
@@ -297,7 +335,7 @@ fn price_table(billing: &InstanceBillingResponse) -> Markup {
             p class="text-xs text-neutral-500" {
                 "One row per currency, using Stripe price IDs from your own account. Monthly and yearly are the \
                  subscription prices; the gift prices are one-time prices for buying gifts. Clear a currency to \
-                 remove its row. Leave the table empty to use the prices from environment variables."
+                 remove its row. Leave the table empty to use FLUXER_STRIPE_PRICES."
             }
             div class="overflow-x-auto" {
                 table class="min-w-full text-sm" {
@@ -329,6 +367,26 @@ fn country_currencies_text(billing: &InstanceBillingResponse) -> String {
         .iter()
         .flatten()
         .map(|(country, currency)| format!("{country}={currency}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn payment_methods_text(billing: &InstanceBillingResponse) -> String {
+    billing
+        .payment_methods
+        .iter()
+        .flatten()
+        .map(|(currency, methods)| format!("{currency}={}", methods.join(",")))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn checkout_notices_text(billing: &InstanceBillingResponse) -> String {
+    billing
+        .checkout_notices
+        .iter()
+        .flatten()
+        .map(|(key, notice)| format!("{key}={notice}"))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -449,7 +507,24 @@ pub(crate) fn premium_billing_section(
                             ))
                         }
                         p class="text-xs text-neutral-500" {
-                            "Used when a buyer's country has no mapping below. Leave blank to use the first currency in the table."
+                            "Used when a buyer's country has no mapping below. Leave blank to use the environment setting"
+                            @if let Some(currency) = &billing.effective_default_currency {
+                                ", now " (currency)
+                            }
+                            ", or the first currency in the table."
+                        }
+                        div class="grid grid-cols-1 gap-4 sm:grid-cols-2" {
+                            (text_input(
+                                "billing_gift_max_quantity",
+                                "Most gifts per checkout",
+                                &billing.gift_max_quantity.map(|value| value.to_string()).unwrap_or_default(),
+                                "1",
+                            ))
+                        }
+                        p class="text-xs text-neutral-500" {
+                            "How many gifts of one length a buyer can get in one checkout, from 1 to 99. \
+                             1 hides the quantity choice. Leave blank to use the environment setting, now "
+                            (billing.effective_gift_max_quantity) "."
                         }
                         (price_table(billing))
                         div class="grid grid-cols-1 gap-4 lg:grid-cols-2" {
@@ -477,151 +552,45 @@ pub(crate) fn premium_billing_section(
                                 ))
                                 p class="text-xs text-neutral-500" {
                                     "Older price IDs that existing subscribers may still be on, one SLOT_CURRENCY=price ID per line. \
-                                     Repeat a slot for several IDs. Slots are monthly, yearly, gift_1_month and gift_1_year."
+                                     Repeat a slot for several IDs. Slots are monthly, yearly, gift_1_month, gift_6_month and gift_1_year."
                                 }
+                            }
+                        }
+                    }
+
+                    div class="grid grid-cols-1 gap-4 lg:grid-cols-2" {
+                        div class="space-y-2" {
+                            (textarea_input(
+                                "billing_payment_methods",
+                                "Payment methods",
+                                "BRL=pix\nINR=card,upi",
+                                &payment_methods_text(billing),
+                                4,
+                                false,
+                            ))
+                            p class="text-xs text-neutral-500" {
+                                "Stripe payment method types for subscription checkout, one CURRENCY=type,type per line. \
+                                 Currencies without a line use the methods Stripe picks."
+                            }
+                        }
+                        div class="space-y-2" {
+                            (textarea_input(
+                                "billing_checkout_notices",
+                                "Checkout notices",
+                                "BR.subscription=...\n*=...",
+                                &checkout_notices_text(billing),
+                                4,
+                                false,
+                            ))
+                            p class="text-xs text-neutral-500" {
+                                "Short text above the pay button, one KEY=text per line. A key is a 2-letter country code \
+                                 or * for every country. Add .subscription or .payment to show it only for one kind of purchase."
                             }
                         }
                     }
 
                     (form_actions(html! {
                         (submit_button("Save premium & billing"))
-                    }))
-                }
-            }
-        },
-    )
-}
-
-fn distribution_select(
-    name: &str,
-    label: &str,
-    options: &[(&str, &str)],
-    selected: &str,
-) -> Markup {
-    html! {
-        td class="px-2 py-2" {
-            div class="relative" {
-                select name=(name) aria-label=(label) class=(FORM_SELECT_CLASS) {
-                    @for (value, display) in options {
-                        option value=(value) selected[*value == selected] { (display) }
-                    }
-                }
-                (select_chevron())
-            }
-        }
-    }
-}
-
-fn distribution_rate_text(rate_bps: u64) -> String {
-    format!("{}.{:02}", rate_bps / 100, rate_bps % 100)
-        .trim_end_matches('0')
-        .trim_end_matches('.')
-        .to_owned()
-}
-
-fn distribution_products_value(products: &[DistributionProduct]) -> String {
-    match products {
-        [only] => only.to_string(),
-        _ => DISTRIBUTION_PRODUCTS_ALL.to_owned(),
-    }
-}
-
-fn distribution_row(rule: Option<&DistributionRuleResponse>) -> Markup {
-    let rate = rule
-        .map(|rule| distribution_rate_text(rule.rate_bps.get()))
-        .unwrap_or_default();
-    let products = rule.map_or_else(
-        || DISTRIBUTION_PRODUCTS_ALL.to_owned(),
-        |rule| distribution_products_value(&rule.products),
-    );
-    let active = if rule.is_none_or(|rule| rule.active) {
-        TRI_STATE_ON
-    } else {
-        TRI_STATE_OFF
-    };
-    html! {
-        tr {
-            td class="px-2 py-2" {
-                input type="text" name="distribution_id" value=(rule.map_or("", |rule| rule.id.as_str()))
-                    placeholder="ios_marketplace" maxlength="32" aria-label="Distribution id"
-                    autocomplete="off" spellcheck="false"
-                    class={(FORM_INPUT_CLASS) " w-48"};
-            }
-            td class="px-2 py-2" {
-                input type="text" name="distribution_rate" value=(rate)
-                    placeholder="5" inputmode="decimal" aria-label="Rate in percent"
-                    autocomplete="off" class={(FORM_INPUT_CLASS) " w-20"};
-            }
-            (distribution_select(
-                "distribution_products",
-                "Products",
-                &[
-                    (DISTRIBUTION_PRODUCTS_ALL, "Subscriptions and gifts"),
-                    ("plutonium_subscription", "Subscriptions"),
-                    ("plutonium_gift", "Gifts"),
-                ],
-                &products,
-            ))
-            (distribution_select(
-                "distribution_active",
-                "Active",
-                &[(TRI_STATE_ON, "On"), (TRI_STATE_OFF, "Off")],
-                active,
-            ))
-            td class="px-2 py-2 text-xs text-neutral-500 whitespace-nowrap" {
-                @if let Some(rule) = rule {
-                    "Version " (rule.rule_version) ", " (rule.prices.len())
-                    @if rule.prices.len() == 1 { " channel price" } @else { " channel prices" }
-                }
-            }
-        }
-    }
-}
-
-pub(crate) fn distribution_pricing_section(
-    base: &str,
-    config_form: ConfigForm<'_>,
-    pricing: &DistributionPricingResponse,
-) -> Markup {
-    section_card_with_description(
-        "Distribution pricing",
-        "App builds sold through a store that keeps a share of each sale send their distribution id with price \
-         and checkout requests. A matching rule charges the price divided by one minus the rate, rounded up, \
-         so the amount left after the store's share is at least the standard price. Every other request pays the \
-         standard price.",
-        html! {
-            form method="post" action={(base) "/instance-config?action=update_distribution_pricing"}
-                data-admin-result-form="true" {
-                (config_form.fields())
-                div class="space-y-4" {
-                    div class="overflow-x-auto" {
-                        table class="min-w-full text-sm" {
-                            thead {
-                                tr class="text-left text-xs text-neutral-500" {
-                                    th class="px-2 py-1 font-medium" { "Distribution id" }
-                                    th class="px-2 py-1 font-medium" { "Rate (%)" }
-                                    th class="px-2 py-1 font-medium" { "Products" }
-                                    th class="px-2 py-1 font-medium" { "Active" }
-                                    th class="px-2 py-1 font-medium" {}
-                                }
-                            }
-                            tbody {
-                                @for rule in &pricing.rules {
-                                    (distribution_row(Some(rule)))
-                                }
-                                (distribution_row(None))
-                            }
-                        }
-                    }
-                    p class="text-xs text-neutral-500" {
-                        "Changing a rate starts a new version. New checkouts and plan changes use \
-                         it, and existing subscriptions keep the price they signed up at. The API creates the \
-                         Stripe price for each channel the first time someone checks out. Clear a distribution id \
-                         to remove its rule. A rule that already has channel prices stays stored as inactive so \
-                         those subscriptions keep renewing."
-                    }
-                    (form_actions(html! {
-                        (submit_button("Save distribution pricing"))
                     }))
                 }
             }

@@ -12,6 +12,7 @@ interface FocusRestoreMeta {
 	target: HTMLElement | null;
 	keyboardModeEnabled: boolean;
 	restoreFocus: boolean;
+	returnFocusRef?: PopoutDefinition['returnFocusRef'];
 }
 
 class Popout {
@@ -35,6 +36,7 @@ class Popout {
 			target: restoreFocus ? focusTarget : null,
 			keyboardModeEnabled,
 			restoreFocus,
+			returnFocusRef: popout.returnFocusRef,
 		});
 		runInAction(() => {
 			const normalizedDependsOn = popout.dependsOn != null ? this.normalizeKey(popout.dependsOn) : undefined;
@@ -301,17 +303,33 @@ class Popout {
 			`Popout.scheduleFocus target=${meta?.target ? meta.target.tagName : 'null'} keyboardMode=${meta?.keyboardModeEnabled ?? false}`,
 		);
 		if (!meta?.restoreFocus || !meta.target) return;
-		const {target, keyboardModeEnabled} = meta;
+		const {keyboardModeEnabled, returnFocusRef} = meta;
+		const initialTarget = meta.target;
+		const resolveTarget = (): HTMLElement | null => {
+			const current = returnFocusRef?.current;
+			if (current?.isConnected) return current;
+			return initialTarget.isConnected ? initialTarget : null;
+		};
 		queueMicrotask(() => {
 			const hasHiddenAncestor = (element: HTMLElement): boolean =>
 				Boolean(element.closest('[aria-hidden="true"], [data-floating-ui-inert]'));
-			const attemptFocus = (remainingRetries: number): void => {
-				if (!target.isConnected) {
+			const isFocusLost = (): boolean => {
+				const active = initialTarget.ownerDocument.activeElement;
+				return active == null || active === initialTarget.ownerDocument.body || !active.isConnected;
+			};
+			const attemptFocus = (remainingRetries: number, waitedForReconnect = false): void => {
+				const target = resolveTarget();
+				if (target == null) {
+					if (remainingRetries > 0) {
+						requestAnimationFrame(() => attemptFocus(remainingRetries - 1, true));
+						return;
+					}
 					logger.debug('Popout.scheduleFocus aborted: target disconnected');
 					return;
 				}
+				if (waitedForReconnect && !isFocusLost()) return;
 				if (hasHiddenAncestor(target) && remainingRetries > 0) {
-					requestAnimationFrame(() => attemptFocus(remainingRetries - 1));
+					requestAnimationFrame(() => attemptFocus(remainingRetries - 1, waitedForReconnect));
 					return;
 				}
 				try {

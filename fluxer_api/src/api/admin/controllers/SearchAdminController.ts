@@ -25,8 +25,7 @@ export function SearchAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_admin_search_index_refresh',
 			summary: 'Refresh a search index',
-			description:
-				'Trigger a full or partial rebuild of the named search index. Creates a background job and returns its refresh ID for status tracking. The channel_messages, guild_members and threads indexes are rebuilt one guild at a time and require guild_id, and all rebuilds every index, one at a time. Queueing all while one is running returns the running refresh ID. Requires GUILD_LOOKUP permission.',
+			description: 'Queues a rebuild of a search index. Requires the GUILD_LOOKUP permission.',
 			responseSchema: RefreshSearchIndexResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -55,8 +54,7 @@ export function SearchAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_admin_search_index_refresh',
 			summary: 'Get search index refresh',
-			description:
-				'Reads the progress of a queued search index refresh. Returns the completion counts and current phase, or a not_found status once the record has expired. Requires GUILD_LOOKUP permission.',
+			description: 'Returns the progress of a search index rebuild. Requires the GUILD_LOOKUP permission.',
 			responseSchema: IndexRefreshStatusResponse,
 			statusCode: 200,
 			security: 'adminApiKey',

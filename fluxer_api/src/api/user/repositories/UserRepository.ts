@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ChannelID, GuildID, MessageID, UserID} from '@app/api/BrandedTypes';
+import {isSyntheticUserId} from '@app/api/constants/Core';
 import type {
 	AuthSessionRow,
 	EmailRevertTokenRow,
 	EmailVerificationTokenRow,
 	PasswordResetTokenRow,
 } from '@app/api/database/types/AuthTypes';
-import type {GiftCodeRow, PaymentBySubscriptionRow, PaymentRow} from '@app/api/database/types/PaymentTypes';
+import type {
+	GiftCodeRow,
+	GiftRedemptionCountries,
+	PaymentBySubscriptionRow,
+	PaymentRow,
+} from '@app/api/database/types/PaymentTypes';
 import type {
 	PushSubscriptionRow,
 	RecentMentionRow,
@@ -33,7 +39,6 @@ import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserNote} from '@app/api/models/UserNote';
 import type {UserSettings} from '@app/api/models/UserSettings';
-import type {VisionarySlot} from '@app/api/models/VisionarySlot';
 import type {WebAuthnCredential} from '@app/api/models/WebAuthnCredential';
 import {UserEmailOwnershipRepository} from '@app/api/user/repositories/account/crud/UserEmailOwnershipRepository';
 import {
@@ -43,12 +48,15 @@ import {
 
 import {UserGuildRepository} from '@app/api/user/repositories/account/UserGuildRepository';
 import {UserLookupRepository} from '@app/api/user/repositories/account/UserLookupRepository';
-import {AuthSessionRepository} from '@app/api/user/repositories/auth/AuthSessionRepository';
+import {
+	AuthSessionRepository,
+	type DeleteAllAuthSessionsOptions,
+} from '@app/api/user/repositories/auth/AuthSessionRepository';
 import {IpAuthorizationRepository} from '@app/api/user/repositories/auth/IpAuthorizationRepository';
 import {MfaBackupCodeRepository} from '@app/api/user/repositories/auth/MfaBackupCodeRepository';
 import {TokenRepository} from '@app/api/user/repositories/auth/TokenRepository';
 import {WebAuthnRepository} from '@app/api/user/repositories/auth/WebAuthnRepository';
-import {GiftCodeRepository} from '@app/api/user/repositories/GiftCodeRepository';
+import {type GiftClaimRules, GiftCodeRepository, type GiftLink} from '@app/api/user/repositories/GiftCodeRepository';
 import {PaymentRepository} from '@app/api/user/repositories/PaymentRepository';
 import {PushSubscriptionRepository} from '@app/api/user/repositories/PushSubscriptionRepository';
 import {RecentMentionRepository} from '@app/api/user/repositories/RecentMentionRepository';
@@ -61,7 +69,6 @@ import {
 } from '@app/api/user/repositories/UserChannelRepository';
 import {type RelationshipKey, UserRelationshipRepository} from '@app/api/user/repositories/UserRelationshipRepository';
 import {UserSettingsRepository} from '@app/api/user/repositories/UserSettingsRepository';
-import {VisionarySlotRepository} from '@app/api/user/repositories/VisionarySlotRepository';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 
 export class UserRepository {
@@ -82,12 +89,12 @@ export class UserRepository {
 	private pushSubscriptionRepository = new PushSubscriptionRepository();
 	private recentMentionRepository = new RecentMentionRepository();
 	private savedMessageRepository = new SavedMessageRepository();
-	private visionarySlotRepository = new VisionarySlotRepository();
 
 	constructor(kv: IKVProvider = getKVClient()) {
 		this.accountRepo = new UserAccountRepository(kv);
 		const findUnique = this.accountRepo.findUnique.bind(this.accountRepo);
-		this.lookupRepo = new UserLookupRepository(findUnique, new UserEmailOwnershipRepository(findUnique, kv));
+		const findStoredUser = async (userId: UserID) => (isSyntheticUserId(userId) ? null : findUnique(userId));
+		this.lookupRepo = new UserLookupRepository(findStoredUser, new UserEmailOwnershipRepository(findUnique, kv));
 		this.ipAuthorizationRepository = new IpAuthorizationRepository(this.accountRepo);
 	}
 
@@ -105,10 +112,6 @@ export class UserRepository {
 
 	async compareAndClearSuspension(user: User, flags: bigint): Promise<User | null> {
 		return this.accountRepo.compareAndClearSuspension(user, flags);
-	}
-
-	async moveLegacyBadgeHideBits(userId: UserID, options: {mergeIntoHiddenList: boolean}): Promise<User | null> {
-		return this.accountRepo.moveLegacyBadgeHideBits(userId, options);
 	}
 
 	async updateFlags(userId: UserID, mutate: (flags: bigint) => bigint): Promise<User | null> {
@@ -131,12 +134,12 @@ export class UserRepository {
 		return this.accountRepo.completeDeletion(user);
 	}
 
-	async scrubDeletedUser(user: User): Promise<boolean> {
-		return this.accountRepo.scrubDeletedUser(user);
-	}
-
 	async findUnique(userId: UserID): Promise<User | null> {
 		return this.accountRepo.findUnique(userId);
+	}
+
+	async removeStoredSyntheticUser(userId: UserID): Promise<UserRow | null> {
+		return this.accountRepo.removeStoredSyntheticUser(userId);
 	}
 
 	async findUniqueAssert(userId: UserID): Promise<User> {
@@ -206,10 +209,6 @@ export class UserRepository {
 	}> {
 		const result = await this.accountRepo.getActivityTracking(userId);
 		return result ?? {last_active_at: null, last_active_ip: null};
-	}
-
-	async indexUserAcls(user: User): Promise<void> {
-		return this.accountRepo.indexUserAcls(user);
 	}
 
 	async deleteUserSecondaryIndices(userId: UserID): Promise<void> {
@@ -293,8 +292,8 @@ export class UserRepository {
 		return this.authSessionRepository.deleteAuthSessions(userId, sessionIdHashes);
 	}
 
-	async deleteAllAuthSessions(userId: UserID): Promise<void> {
-		return this.authSessionRepository.deleteAllAuthSessions(userId);
+	async deleteAllAuthSessions(userId: UserID, options: DeleteAllAuthSessionsOptions): Promise<void> {
+		return this.authSessionRepository.deleteAllAuthSessions(userId, options);
 	}
 
 	async listMfaBackupCodes(userId: UserID): Promise<Array<MfaBackupCode>> {
@@ -357,8 +356,8 @@ export class UserRepository {
 		return this.ipAuthorizationRepository.checkIpAuthorized(userId, ip);
 	}
 
-	async createAuthorizedIp(userId: UserID, ip: string): Promise<void> {
-		return this.ipAuthorizationRepository.createAuthorizedIp(userId, ip);
+	async createAuthorizedIp(user: Pick<User, 'id' | 'authenticatorTypes'>, ip: string): Promise<void> {
+		return this.ipAuthorizationRepository.createAuthorizedIp(user, ip);
 	}
 
 	async createIpAuthorizationToken(userId: UserID, token: string, email: string): Promise<void> {
@@ -372,12 +371,8 @@ export class UserRepository {
 		return this.ipAuthorizationRepository.authorizeIpByToken(token);
 	}
 
-	async getAuthorizedIps(userId: UserID): Promise<
-		Array<{
-			ip: string;
-		}>
-	> {
-		return this.ipAuthorizationRepository.getAuthorizedIps(userId);
+	async listAuthorizedNetworks(userId: UserID): Promise<Array<{lastUsedAt: Date}>> {
+		return this.ipAuthorizationRepository.listAuthorizedNetworks(userId);
 	}
 
 	async deleteAllAuthorizedIps(userId: UserID): Promise<void> {
@@ -647,6 +642,22 @@ export class UserRepository {
 		return this.giftCodeRepository.findGiftCode(code);
 	}
 
+	async findGiftCodeByLinkCode(linkCode: string): Promise<GiftCode | null> {
+		return this.giftCodeRepository.findGiftCodeByLinkCode(linkCode);
+	}
+
+	async isGiftCodeTaken(code: string): Promise<boolean> {
+		return this.giftCodeRepository.isGiftCodeTaken(code);
+	}
+
+	async setGiftClaimRules(code: string, rules: GiftClaimRules): Promise<void> {
+		return this.giftCodeRepository.setGiftClaimRules(code, rules);
+	}
+
+	async replaceGiftLink(code: string, previousLinkCode: string | null, link: GiftLink | null): Promise<void> {
+		return this.giftCodeRepository.replaceGiftLink(code, previousLinkCode, link);
+	}
+
 	async findGiftCodeByPaymentIntent(paymentIntentId: string): Promise<GiftCode | null> {
 		return this.giftCodeRepository.findGiftCodeByPaymentIntent(paymentIntentId);
 	}
@@ -663,8 +674,8 @@ export class UserRepository {
 		return this.giftCodeRepository.findGiftCodesByRedeemer(userId);
 	}
 
-	async redeemGiftCode(code: string, userId: UserID): Promise<void> {
-		return this.giftCodeRepository.redeemGiftCode(code, userId);
+	async redeemGiftCode(code: string, userId: UserID, countries?: GiftRedemptionCountries): Promise<void> {
+		return this.giftCodeRepository.redeemGiftCode(code, userId, countries);
 	}
 
 	async unredeemGiftCode(code: string, userId: UserID): Promise<void> {
@@ -739,27 +750,15 @@ export class UserRepository {
 		return this.paymentRepository.findPaymentsByUserId(userId);
 	}
 
+	async findLatestBillingCountry(userId: UserID): Promise<string | null> {
+		return this.paymentRepository.findLatestBillingCountry(userId);
+	}
+
 	async getPaymentByPaymentIntent(paymentIntentId: string): Promise<Payment | null> {
 		return this.paymentRepository.getPaymentByPaymentIntent(paymentIntentId);
 	}
 
 	async getSubscriptionInfo(subscriptionId: string): Promise<PaymentBySubscriptionRow | null> {
 		return this.paymentRepository.getSubscriptionInfo(subscriptionId);
-	}
-
-	async listVisionarySlots(): Promise<Array<VisionarySlot>> {
-		return this.visionarySlotRepository.listVisionarySlots();
-	}
-
-	async expandVisionarySlots(byCount: number): Promise<void> {
-		return this.visionarySlotRepository.expandVisionarySlots(byCount);
-	}
-
-	async reserveVisionarySlot(slotIndex: number, userId: UserID): Promise<boolean> {
-		return this.visionarySlotRepository.reserveVisionarySlot(slotIndex, userId);
-	}
-
-	async unreserveVisionarySlot(slotIndex: number, userId: UserID): Promise<void> {
-		return this.visionarySlotRepository.unreserveVisionarySlot(slotIndex, userId);
 	}
 }

@@ -20,7 +20,7 @@ Every route here needs membership of the guild, and a target that isn't a member
 | nick | ?string | The nickname in this guild |
 | avatar<sup>1</sup> | ?string | The image hash of the guild avatar |
 | banner<sup>1</sup> | ?string | The image hash of the guild banner |
-| accent_color | ?integer | The guild profile accent color as packed 24-bit RGB |
+| accent_color | ?integer | The guild profile accent colour as packed 24-bit RGB |
 | roles<sup>2</sup> | array[snowflake] | The IDs of the member's roles (max 250) |
 | joined_at | ISO8601 timestamp | The time the account joined this guild |
 | mute<sup>3</sup> | boolean | Whether the member is muted in voice |
@@ -35,7 +35,7 @@ Every route here needs membership of the guild, and a target that isn't a member
 
 <sup>3</sup> True for a moderator mute and while a communication timeout is active
 
-<sup>4</sup> The time can be in the past, and the [communication timeout](/http-api/permissions/#communication-timeout) is only active while it's in the future
+<sup>4</sup> The time can be in the past, and the [communication timeout](/http-api/permissions/#communication-timeout) is only active until that time
 
 <sup>5</sup> Omitted when the value is 0
 
@@ -43,12 +43,12 @@ Every route here needs membership of the guild, and a target that isn't a member
 
 ```json
 {
-  "user": {"id": "1489002177550843906", "username": "ada", "discriminator": "0042"},
+  "user": {"id": "1489002100000043906", "username": "ada", "discriminator": "0042"},
   "nick": "Ada L.",
   "avatar": null,
   "banner": null,
   "accent_color": 3447003,
-  "roles": ["1489002177550843910"],
+  "roles": ["1489002100000043910"],
   "joined_at": "2026-08-14T09:12:44.000Z",
   "mute": false,
   "deaf": false,
@@ -79,14 +79,14 @@ The request body for [Modify current guild member](#modify-current-guild-member)
 | banner?<sup>3</sup> | ?base64 string | The guild banner image data, or null to clear it |
 | bio? | ?string | The guild profile biography (1 character up to the `max_bio_length` limit, 320 by default) |
 | pronouns? | ?string | The guild profile pronouns (1-40 characters) |
-| accent_color? | ?integer | The guild profile accent color as packed 24-bit RGB (0-16777215) |
+| accent_color? | ?integer | The guild profile accent colour as packed 24-bit RGB (0-16777215) |
 | profile_flags? | ?integer | The [guild member profile flags](#guild-member-profile-flags) to store |
 | mention_flags?<sup>4</sup> | ?integer | The [reply mention preference](/http-api/users/#reply-mention-preferences) for this guild |
 | mute? | boolean | Whether the member is muted in voice |
 | deaf? | boolean | Whether the member is deafened in voice |
 | communication_disabled_until?<sup>5</sup> | ?ISO8601 timestamp | The time the communication timeout ends |
 | timeout_reason? | ?string | The reason for the timeout (1-512 characters) |
-| channel_id?<sup>6</sup> | ?snowflake | The voice channel to move the member into, or null to disconnect them |
+| channel_id?<sup>6</sup> | ?snowflake | The voice or stage channel to move the member into, or null to disconnect them |
 | connection_id?<sup>6</sup> | ?string | The voice connection to move, defaulting to all of them (1-32 characters) |
 
 <sup>1</sup> A blank string clears the nickname
@@ -99,7 +99,9 @@ The request body for [Modify current guild member](#modify-current-guild-member)
 
 <sup>5</sup> Null or a past time clears the timeout, and a time more than 365.25 days ahead returns `TIMEOUT_CANNOT_EXCEED_365_DAYS`
 
-<sup>6</sup> A `connection_id` that isn't one of the member's connections returns 400 `USER_NOT_IN_VOICE`
+<sup>6</sup> A `connection_id` that isn't one of the member's voice connections returns 400 `USER_NOT_IN_VOICE` instead
+
+A member moved into a [stage channel](/voice/#stage-channels) joins the audience, unless they are a stage moderator and the stage isn't live. In a stage channel, `deaf` needs `DEAFEN_MEMBERS` for the guild, and `mute` stays on the member in the audience and applies when they speak.
 
 ## List guild members
 
@@ -160,7 +162,7 @@ Updates your own membership and returns the [guild member object](#guild-member-
 | --- | --- |
 | nick | [CHANGE_NICKNAME](/http-api/permissions/), and without it Fluxer ignores `nick` |
 | mute | [MUTE_MEMBERS](/http-api/permissions/) |
-| deaf | [DEAFEN_MEMBERS](/http-api/permissions/) |
+| deaf | [DEAFEN_MEMBERS](/http-api/permissions/), for the guild when the member is in a stage channel |
 | channel_id | [MOVE_MEMBERS](/http-api/permissions/), and [VIEW_CHANNEL](/http-api/permissions/) and [CONNECT](/http-api/permissions/) in the destination |
 
 When `interaction_tier` is `legacy`, an [unverified account](/http-api/users/#account-tiers) can't change `nick`, `avatar`, `banner`, `bio`, `pronouns`, `accent_color` or `profile_flags`. `avatar`, `banner`, `bio` and `accent_color` are ignored without the `feature_per_guild_profiles` [limit](/http-api/instance/#limit-keys). A timed-out member can't change `nick`, and you can't time yourself out.
@@ -196,7 +198,7 @@ Updates another member and returns the [guild member object](#guild-member-objec
 | roles | [MANAGE_ROLES](/http-api/permissions/) and a higher role than every role added or removed |
 | timeout | [MODERATE_MEMBERS](/http-api/permissions/), and the target can't have [ADMINISTRATOR](/http-api/permissions/) |
 | mute | [MUTE_MEMBERS](/http-api/permissions/) |
-| deaf | [DEAFEN_MEMBERS](/http-api/permissions/) |
+| deaf | [DEAFEN_MEMBERS](/http-api/permissions/), for the guild when the member is in a stage channel |
 | channel_id | [MOVE_MEMBERS](/http-api/permissions/), and [VIEW_CHANNEL](/http-api/permissions/) and [CONNECT](/http-api/permissions/) in the destination |
 
 Fluxer ignores `avatar`, `banner`, `bio`, `pronouns`, `accent_color`, `profile_flags` and `mention_flags` here, but a blocked `bio` or `pronouns` still returns 403 `CONTENT_BLOCKED`. `MANAGE_ROLES` and `MODERATE_MEMBERS` are [elevated permissions](/http-api/permissions/#elevated-permissions).
@@ -213,9 +215,10 @@ The body is a [guild member update object](#guild-member-update-object).
 | --- | --- | --- |
 | 200 | [guild member](#guild-member-object) object | The membership was updated |
 | 400 | [error response](/http-api/#error-response) | `USER_NOT_IN_VOICE` when the target isn't in voice, or `TWO_FACTOR_REQUIRED` in an elevated-MFA guild |
-| 400 | [error response](/http-api/#error-response) | `INVALID_ROLE_ID` for the everyone role, or `CHANNEL_DOES_NOT_EXIST` or `CHANNEL_MUST_BE_VOICE` for `channel_id` |
+| 400 | [error response](/http-api/#error-response) | `INVALID_ROLE_ID` for the everyone role, or `CHANNEL_DOES_NOT_EXIST` or `CHANNEL_MUST_BE_VOICE` for `channel_id`, which accepts a voice or stage channel |
+| 400 | [error response](/http-api/#error-response) | For a move into a stage, `STAGE_FULL` when the stage or the guild's stages are at the instance limit, or `STAGE_CLIENT_UNSUPPORTED` when a moved connection belongs to a session without [stage support](/voice/#client-support) |
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` for a missing permission or role check, a target with ADMINISTRATOR, or a timeout on yourself |
-| 403 | [error response](/http-api/#error-response) | `CONTENT_BLOCKED` for blocked profile text |
+| 403 | [error response](/http-api/#error-response) | `CONTENT_BLOCKED` for blocked profile text, or `STAGE_CHANNELS_UNAVAILABLE` for a move into a stage while stages are off |
 
 Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update). If the member joined through an [invite](/http-api/invites/#invite-object) with `temporary` set, a non-empty `roles` makes their membership permanent.
 
@@ -225,7 +228,7 @@ The rate limit is 20 requests per 10 seconds, on the `guild:member:update::guild
 
 <RouteHeader method="DELETE" path="/v1/guilds/{guild_id}/members/{user_id}" bot auditReason />
 
-Removes a member from the guild. You need [KICK_MEMBERS](/http-api/permissions/), an [elevated permission](/http-api/permissions/#elevated-permissions), and a higher role than the target. Removing yourself or the owner returns 404 `UNKNOWN_MEMBER`.
+Removes a member from the guild. You need [KICK_MEMBERS](/http-api/permissions/), an [elevated permission](/http-api/permissions/#elevated-permissions), and a higher role than the target. Removing yourself or the guild owner returns 404 `UNKNOWN_MEMBER` instead.
 
 ### Response
 
@@ -291,7 +294,7 @@ Adds one role to a member. You need [MANAGE_ROLES](/http-api/permissions/), an [
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` without MANAGE_ROLES or a higher role than the role |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_ROLE` when the role doesn't exist and you're the owner |
 
-Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update), and a new role makes a temporary member permanent.
+Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update), and a temporary member becomes permanent, even if they already have the role.
 
 The rate limit is 20 requests per 10 seconds, on the `guild:member:role:add::guild_id` bucket.
 
@@ -312,4 +315,43 @@ Removes one role from a member. The rules are the same as [Add guild member role
 
 Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update).
 
-The rate limit is 20 requests per 10 seconds, on the `guild:member:role:remove::guild_id` bucket.
+The `guild:member:role:remove::guild_id` bucket allows 20 requests per 10 seconds.
+
+## Add current member role
+
+<RouteHeader method="PUT" path="/v1/guilds/{guild_id}/members/@me/roles/{role_id}" bot auditReason />
+
+Adds a role from the guild's [self-assignable role sections](/http-api/guilds/#self-assignable-role-section-object) to you. The guild needs `SELF_ASSIGNABLE_ROLES_ENABLED`, and you need one of the section's `required_role_ids` if it has any. You must meet the guild's [verification level](/http-api/guilds/#verification-levels) and can't be timed out. With a `max_roles` of 1, Fluxer swaps out your other role from the section. Any other role follows [Add guild member role](#add-guild-member-role). So does a role with moderation permissions, in the guild or in any channel, and a role that isn't below every role with moderation permissions.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | You have the role |
+| 400 | [error response](/http-api/#error-response) | `INVALID_ROLE_ID` for the everyone role |
+| 400 | [error response](/http-api/#error-response) | `MAX_SELF_ASSIGNED_ROLES` when you already have the most roles the section allows |
+| 403 | [error response](/http-api/#error-response) | `GUILD_VERIFICATION_REQUIRED`, `GUILD_EMAIL_VERIFICATION_REQUIRED` or `ACCOUNT_TOO_NEW_FOR_GUILD` before you meet the verification level |
+| 403 | [error response](/http-api/#error-response) | `COMMUNICATION_DISABLED` while you're timed out, or `ACCOUNT_LIMITED` |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when the role isn't self-assignable and you can't manage it |
+
+When your roles change, Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update) and records a [`MEMBER_ROLE_UPDATE`](/http-api/guild-audit-logs/#audit-actions) entry with `self_assignable` and no reason. A temporary member stays temporary.
+
+The `guild:member:self_role:update::guild_id` bucket allows 10 requests per 30 seconds, shared with [Remove current member role](#remove-current-member-role).
+
+## Remove current member role
+
+<RouteHeader method="DELETE" path="/v1/guilds/{guild_id}/members/@me/roles/{role_id}" bot auditReason />
+
+Removes a self-assignable role from you. The guild and section rules are the same as [Add current member role](#add-current-member-role), but a timeout, the verification level and moderation permissions on the role don't block it.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | You don't have the role |
+| 400 | [error response](/http-api/#error-response) | `INVALID_ROLE_ID` for the everyone role |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when the role isn't self-assignable and you can't manage it |
+
+When your roles change, Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update) and records a [`MEMBER_ROLE_UPDATE`](/http-api/guild-audit-logs/#audit-actions) entry with `self_assignable` and no reason.
+
+The `guild:member:self_role:update::guild_id` bucket allows 10 requests per 30 seconds, shared with [Add current member role](#add-current-member-role).

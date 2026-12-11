@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
+import ScreenReaderAnnouncements from '@app/features/accessibility/state/ScreenReaderAnnouncements';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import Accounts from '@app/features/auth/state/Accounts';
 import Authentication from '@app/features/auth/state/Authentication';
@@ -18,6 +19,7 @@ import * as MessageUtils from '@app/features/messaging/utils/MessageUtils';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {startAccountEngineNotifications} from '@app/features/notification/utils/AccountEngineNotifications';
+import {shouldNotifyAtLevel} from '@app/features/notification/utils/MessageNotificationLevel';
 import {buildMessageNotificationBody} from '@app/features/notification/utils/MessageNotificationPreview';
 import {getNotificationIconURL} from '@app/features/notification/utils/NotificationIconURL';
 import {clearChannelNotifications, trackNotification} from '@app/features/notification/utils/NotificationTracker';
@@ -28,6 +30,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makePersistent, stopPersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import LocalPresence from '@app/features/presence/state/LocalPresence';
+import {isQuietStageMessage} from '@app/features/read_state/utils/QuietStageMessage';
 import type {RelationshipWire} from '@app/features/relationship/models/Relationship';
 import FriendsTab from '@app/features/relationship/state/FriendsTab';
 import Relationships from '@app/features/relationship/state/Relationships';
@@ -42,7 +45,12 @@ import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {FAVORITES_GUILD_ID as ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes, MessageFlags, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
+import {
+	ChannelTypes,
+	isGuildVoiceLikeChannelType,
+	MessageFlags,
+	MessageTypes,
+} from '@fluxer/constants/src/ChannelConstants';
 import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
 import {StatusTypes} from '@fluxer/constants/src/StatusConstants';
 import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
@@ -63,6 +71,16 @@ const SENT_YOU_A_FRIEND_REQUEST_DESCRIPTOR = msg({
 const IS_NOW_YOUR_FRIEND_DESCRIPTOR = msg({
 	message: '{displayName} is now your friend!',
 	comment: 'Toast title announcing a newly accepted friend request.',
+});
+const MENTION_ANNOUNCEMENT_DESCRIPTOR = msg({
+	message: '{authorName} mentioned you in {channelName}: {messageText}',
+	comment:
+		'Screen reader announcement when a message in a channel the reader is not looking at mentions them. authorName is who sent it, channelName is the channel name without a hash sign, messageText is a short preview of the message.',
+});
+const DIRECT_MESSAGE_ANNOUNCEMENT_DESCRIPTOR = msg({
+	message: 'Direct message from {authorName}: {messageText}',
+	comment:
+		'Screen reader announcement when a direct message arrives in a conversation the reader is not looking at. authorName is who sent it, messageText is a short preview of the message.',
 });
 const logger = new Logger('Notification');
 const shouldManagePushSubscriptions = (): boolean => isInstalledPwa();
@@ -187,26 +205,24 @@ class NotificationState {
 	private shouldNotifyBasedOnSettings(channel: Channel, messageRecord: Message, currentUser: User): boolean {
 		if (channel.isThread()) {
 			const isMember = ThreadMemberships.isMember(channel.id);
-			const threadLevel = isMember
-				? resolveThreadNotificationLevel(channel)
-				: (resolveNewPostNotificationLevel(channel, messageRecord.id) ?? MessageNotifications.ONLY_MENTIONS);
-			if (threadLevel === MessageNotifications.NO_MESSAGES) return false;
-			if (threadLevel === MessageNotifications.ALL_MESSAGES) return true;
-			return this.isMessageMentionLike(channel, messageRecord, currentUser, !isMember);
+			return shouldNotifyAtLevel({
+				level: isMember
+					? resolveThreadNotificationLevel(channel)
+					: (resolveNewPostNotificationLevel(channel, messageRecord.id) ?? MessageNotifications.ONLY_MENTIONS),
+				muted: isThreadMuted(channel),
+				mentioned: this.isMessageMentionLike(channel, messageRecord, currentUser, !isMember),
+			});
 		}
-		const level = UserGuildSettings.resolveEffectiveMessageNotifications({
-			id: channel.id,
-			guildId: channel.guildId,
-			parentId: channel.parentId ?? undefined,
-			type: channel.type,
+		return shouldNotifyAtLevel({
+			level: UserGuildSettings.resolveEffectiveMessageNotifications({
+				id: channel.id,
+				guildId: channel.guildId,
+				parentId: channel.parentId ?? undefined,
+				type: channel.type,
+			}),
+			muted: UserGuildSettings.isGuildOrChannelMuted(channel.guildId ?? null, channel.id),
+			mentioned: this.isMessageMentionLike(channel, messageRecord, currentUser),
 		});
-		if (level === MessageNotifications.NO_MESSAGES) {
-			return false;
-		}
-		if (level === MessageNotifications.ALL_MESSAGES) {
-			return true;
-		}
-		return this.isMessageMentionLike(channel, messageRecord, currentUser);
 	}
 
 	private isFocusedForNotifications(): boolean {
@@ -226,22 +242,10 @@ class NotificationState {
 		const channel = Channels.getChannel(message.channel_id);
 		if (!channel) return null;
 		if (channel.isPrivate() && RuntimeConfig.directMessagesDisabled) return null;
-		if (message.author.id === Authentication.currentUserId) return null;
+		if (message.author.id === Authentication.currentUserId && message.type !== MessageTypes.POLL_RESULT) return null;
 		if (Relationships.isBlocked(message.author.id)) return null;
 		if (LocalPresence.getStatus() === StatusTypes.DND) return null;
 		if ((message.flags & MessageFlags.SUPPRESS_NOTIFICATIONS) === MessageFlags.SUPPRESS_NOTIFICATIONS) {
-			return null;
-		}
-		if (channel.isThread()) {
-			if (isThreadMuted(channel)) return null;
-		} else if (
-			UserGuildSettings.resolvesToNoMessages({
-				id: channel.id,
-				guildId: channel.guildId,
-				parentId: channel.parentId ?? undefined,
-				type: channel.type,
-			})
-		) {
 			return null;
 		}
 		if (this.notifiedMessageIds.has(message.id)) {
@@ -287,29 +291,17 @@ class NotificationState {
 			case ChannelTypes.GUILD_TEXT:
 			case ChannelTypes.GUILD_ANNOUNCEMENT:
 			case ChannelTypes.GUILD_VOICE:
-				if (message.type === MessageTypes.DEFAULT) {
-					if (useMacOSNotificationPresentation) {
-						const guild = channel.guildId ? Guilds.getGuild(channel.guildId) : null;
-						const channelPrefix = channel.type === ChannelTypes.GUILD_VOICE ? '' : '#';
-						subtitle = guild ? `${guild.name} ${channelPrefix}${channel.name}` : `${channelPrefix}${channel.name}`;
-					} else {
-						const channelPrefix = channel.type === ChannelTypes.GUILD_VOICE ? '' : '#';
-						title = `${title} (${channelPrefix}${channel.name})`;
-					}
+			case ChannelTypes.GUILD_STAGE_VOICE: {
+				const guild = channel.guildId ? Guilds.getGuild(channel.guildId) : null;
+				const channelLabel = `${isGuildVoiceLikeChannelType(channel.type) ? '' : '#'}${channel.name}`;
+				const context = guild ? `${channelLabel}, ${guild.name}` : channelLabel;
+				if (useMacOSNotificationPresentation) {
+					subtitle = context;
 				} else {
-					const guild = channel.guildId ? Guilds.getGuild(channel.guildId) : null;
-					if (guild) {
-						if (useMacOSNotificationPresentation) {
-							title = guild.name;
-							const channelPrefix = channel.type === ChannelTypes.GUILD_VOICE ? '' : '#';
-							subtitle = `${channelPrefix}${channel.name}`;
-						} else {
-							const channelPrefix = channel.type === ChannelTypes.GUILD_VOICE ? '' : '#';
-							title = `${guild.name} (${channelPrefix}${channel.name})`;
-						}
-					}
+					title = `${title} (${context})`;
 				}
 				break;
+			}
 			case ChannelTypes.ANNOUNCEMENT_THREAD:
 			case ChannelTypes.PUBLIC_THREAD:
 			case ChannelTypes.PRIVATE_THREAD: {
@@ -363,6 +355,20 @@ class NotificationState {
 		}
 	}
 
+	private announceMention({messageRecord, user, channel}: NotificationData): void {
+		const i18n = this.i18n;
+		if (!i18n) return;
+		const authorName = NicknameUtils.getNickname(user, channel.guildId, channel.id);
+		const messageText = buildMessageNotificationBody(messageRecord, i18n, true);
+		if (channel.isPrivate()) {
+			ScreenReaderAnnouncements.announce(i18n._(DIRECT_MESSAGE_ANNOUNCEMENT_DESCRIPTOR, {authorName, messageText}));
+			return;
+		}
+		ScreenReaderAnnouncements.announce(
+			i18n._(MENTION_ANNOUNCEMENT_DESCRIPTOR, {authorName, channelName: channel.name ?? '', messageText}),
+		);
+	}
+
 	private playForegroundObscuredNotificationSound(channel: Channel): void {
 		if (channel.isPrivate()) {
 			NotificationUtils.playDirectMessageNotificationSoundIfEnabled();
@@ -372,7 +378,7 @@ class NotificationState {
 	}
 
 	handleMessageCreate({message}: {message: WireMessage}): boolean {
-		if (StreamerMode.shouldDisableNotifications) {
+		if (StreamerMode.shouldDisableNotifications || isQuietStageMessage(message.type, message.mention_everyone)) {
 			return false;
 		}
 		const isFocusedViewingChannel =
@@ -396,6 +402,9 @@ class NotificationState {
 		}
 		if (!this.claimNotification(message.id)) {
 			return false;
+		}
+		if (this.isMessageMentionLike(channel, messageRecord, currentUser)) {
+			this.announceMention(notificationData);
 		}
 		if (isFocusedViewingChannel && Modal.hasModalOpen()) {
 			this.playForegroundObscuredNotificationSound(channel);

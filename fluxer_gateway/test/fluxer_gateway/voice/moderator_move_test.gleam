@@ -98,6 +98,7 @@ fn context(features: List(String)) -> guild_state.Ctx {
     now_ms: 1000,
     notify: fn(_) { Nil },
     notify_after: fn(_, _) { Nil },
+    stage: guild_state.no_stage(),
   )
 }
 

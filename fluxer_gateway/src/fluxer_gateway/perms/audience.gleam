@@ -7,7 +7,9 @@ import fluxer_gateway/core/snowflake
 import fluxer_gateway/perms/native
 import fluxer_gateway/perms/view
 import gleam/bit_array
+import gleam/dict.{type Dict}
 import gleam/option.{type Option, None}
+import gleam/result
 
 pub type Need {
   View
@@ -49,6 +51,33 @@ pub fn contains(audience: Audience, group: Group) -> Bool {
   }
 }
 
+pub opaque type Key {
+  Key(role_sets: BitArray, users: packed_ids.PackedIds)
+}
+
+pub fn key(audience: Audience) -> Key {
+  let Audience(found) = audience
+  Key(role_sets: found.role_sets, users: found.users)
+}
+
+pub fn covers(audience: Audience, group: Group) -> Bool {
+  let Audience(found) = audience
+  let Group(member) = group
+  case member {
+    native.RoleSetGroup(role_set) ->
+      role_set < bit_array.bit_size(found.role_sets)
+    native.UserGroup(_) -> True
+  }
+}
+
+pub fn extends(older: Audience, newer: Audience) -> Bool {
+  let Audience(old) = older
+  let Audience(new) = newer
+  old.users == new.users
+  && bit_array.slice(new.role_sets, 0, bit_array.byte_size(old.role_sets))
+  == Ok(old.role_sets)
+}
+
 pub fn epoch(audience: Audience) -> Int {
   let Audience(found) = audience
   found.epoch
@@ -68,6 +97,36 @@ pub fn to_native_need(need: Need) -> native.Need {
 @internal
 pub fn group_from_native(group: native.Group) -> Group {
   Group(group)
+}
+
+pub opaque type Renumber {
+  Renumber(older: Dict(Int, Int))
+}
+
+@internal
+pub fn renumber(table: BitArray) -> Renumber {
+  Renumber(read_renumber(table, 0, dict.new()))
+}
+
+fn read_renumber(
+  table: BitArray,
+  new: Int,
+  acc: Dict(Int, Int),
+) -> Dict(Int, Int) {
+  case table {
+    <<old:32, rest:bits>> ->
+      read_renumber(rest, new + 1, dict.insert(acc, old, new))
+    _ -> acc
+  }
+}
+
+pub fn moved(group: Group, by: Renumber) -> Result(Group, Nil) {
+  case group {
+    Group(native.RoleSetGroup(set)) ->
+      dict.get(by.older, set)
+      |> result.map(fn(new) { Group(native.RoleSetGroup(new)) })
+    Group(native.UserGroup(_)) -> Ok(group)
+  }
 }
 
 @internal

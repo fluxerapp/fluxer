@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createHash} from 'node:crypto';
-import * as AuthSession from '@app/api/auth/AuthSession';
 import {Config} from '@app/api/Config';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {getRequestClientIp} from '@app/api/utils/RequestClientIp';
@@ -10,7 +9,12 @@ import {constantTimeEquals} from '@app/api/utils/SecretHash';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {RateLimitError} from '@fluxer/errors/src/domains/core/RateLimitError';
 import {getSameIpDecisionKey, parseIpAddress} from '@fluxer/ip_utils/src/IpAddress';
-import type {BucketConfig, RateLimitResult, RateLimitScope} from '@pkgs/rate_limit/src/IRateLimitService';
+import type {
+	BucketConfig,
+	IRateLimitService,
+	RateLimitResult,
+	RateLimitScope,
+} from '@pkgs/rate_limit/src/IRateLimitService';
 import type {Context, MiddlewareHandler} from 'hono';
 import {createMiddleware} from 'hono/factory';
 
@@ -30,7 +34,6 @@ export interface RouteRateLimitConfig {
 const TEST_ENABLE_RATE_LIMITS_HEADER = 'x-fluxer-test-enable-rate-limits';
 const INTERNAL_KEY_HEADER = 'x-fluxer-internal-key';
 const FORWARDED_CLIENT_IP_HEADER = 'x-fluxer-client-ip';
-const LEGACY_FORWARDED_CLIENT_IP_HEADER = 'x-fluxer-donor-ip';
 
 export function shouldEnforceRateLimits(ctx: Context<HonoEnv>): boolean {
 	if (!Config.dev.testModeEnabled) {
@@ -71,7 +74,7 @@ function isTrustedCallerForBucket(ctx: Context<HonoEnv>, bucket: string): boolea
 
 export function getTrustedForwardedClientIp(ctx: Context<HonoEnv>, bucket: string): string | null {
 	if (!isTrustedCallerForBucket(ctx, bucket)) return null;
-	const rawHeader = ctx.req.header(FORWARDED_CLIENT_IP_HEADER) ?? ctx.req.header(LEGACY_FORWARDED_CLIENT_IP_HEADER);
+	const rawHeader = ctx.req.header(FORWARDED_CLIENT_IP_HEADER);
 	const headerValue = rawHeader?.split(',', 1)[0].trim();
 	if (!headerValue) return null;
 	return parseIpAddress(headerValue)?.normalized ?? null;
@@ -156,16 +159,39 @@ function getRetryAfterSeconds(result: RateLimitResult): number {
 	return Math.max(1, Math.ceil((result.resetTime.getTime() - Date.now()) / 1000));
 }
 
-async function revokeAuthenticatedSessionOnGlobalRateLimit(ctx: Context<HonoEnv>): Promise<void> {
-	const authTokenType = ctx.get('authTokenType');
-	if (authTokenType !== 'session') return;
+function bucketRateLimitError(result: RateLimitResult, bucketHash: string | undefined, scope: RateLimitScope) {
+	return new RateLimitError({
+		retryAfter: getRetryAfterSeconds(result),
+		retryAfterDecimal: result.retryAfterDecimal,
+		limit: result.limit,
+		resetTime: result.resetTime,
+		resetAfterDecimal: result.resetAfterDecimal,
+		bucketHash,
+		scope,
+	});
+}
+
+function enforcingRateLimitService(ctx: Context<HonoEnv>): IRateLimitService | null {
+	if (!shouldEnforceRateLimits(ctx)) return null;
 	const user = ctx.get('user');
-	if (!user || user.isBot) return;
-	const token = ctx.get('authToken');
-	if (!token) return;
-	try {
-		await AuthSession.revokeToken(ctx.get('apiContext'), token);
-	} catch (_error) {}
+	if (user?.flags && (user.flags & UserFlags.RATE_LIMIT_BYPASS) !== 0n) return null;
+	return ctx.get('rateLimitService') ?? null;
+}
+
+export async function chargeRouteRateLimit(
+	ctx: Context<HonoEnv>,
+	routeConfig: RouteRateLimitConfig,
+	cost: number,
+): Promise<void> {
+	if (cost <= 0) return;
+	const rateLimitService = enforcingRateLimitService(ctx);
+	if (!rateLimitService) return;
+	const bucket = resolveBucket(routeConfig.bucket, getClientIdentifier(ctx, routeConfig), ctx);
+	const results = await Promise.all(
+		Array.from({length: cost}, () => rateLimitService.checkBucketLimit(bucket, routeConfig.config)),
+	);
+	const denied = results.find((result) => !result.allowed);
+	if (denied) throw bucketRateLimitError(denied, getBucketHash(routeConfig.bucket), routeConfig.scope ?? 'user');
 }
 
 interface RateLimitMiddlewareOptions {
@@ -179,16 +205,7 @@ export function RateLimitMiddleware(
 	const routeBucketHash = getBucketHash(routeConfig.bucket);
 	const emailBucketHash = routeConfig.emailBucket ? getBucketHash(routeConfig.emailBucket.bucket) : undefined;
 	return createMiddleware<HonoEnv>(async (ctx, next) => {
-		if (!shouldEnforceRateLimits(ctx)) {
-			await next();
-			return;
-		}
-		const user = ctx.get('user');
-		if (user?.flags && (user.flags & UserFlags.RATE_LIMIT_BYPASS) !== 0n) {
-			await next();
-			return;
-		}
-		const rateLimitService = ctx.get('rateLimitService');
+		const rateLimitService = enforcingRateLimitService(ctx);
 		if (!rateLimitService) {
 			await next();
 			return;
@@ -200,7 +217,6 @@ export function RateLimitMiddleware(
 			const globalLimit = getGlobalRateLimit(ctx);
 			const globalResult = await rateLimitService.checkGlobalLimit(clientId, globalLimit);
 			if (!globalResult.allowed) {
-				await revokeAuthenticatedSessionOnGlobalRateLimit(ctx);
 				throw new RateLimitError({
 					global: true,
 					retryAfter: getRetryAfterSeconds(globalResult),
@@ -219,15 +235,7 @@ export function RateLimitMiddleware(
 		const bucket = resolveBucket(routeConfig.bucket, clientId, ctx);
 		const bucketResult = await rateLimitService.checkBucketLimit(bucket, routeConfig.config);
 		if (!bucketResult.allowed) {
-			throw new RateLimitError({
-				retryAfter: getRetryAfterSeconds(bucketResult),
-				retryAfterDecimal: bucketResult.retryAfterDecimal,
-				limit: bucketResult.limit,
-				resetTime: bucketResult.resetTime,
-				resetAfterDecimal: bucketResult.resetAfterDecimal,
-				bucketHash: routeBucketHash,
-				scope: routeConfig.scope ?? 'user',
-			});
+			throw bucketRateLimitError(bucketResult, routeBucketHash, routeConfig.scope ?? 'user');
 		}
 		const emailBucketConfig = routeConfig.emailBucket;
 		if (emailBucketConfig) {
@@ -238,15 +246,7 @@ export function RateLimitMiddleware(
 					emailBucketConfig.config,
 				);
 				if (!emailBucketResult.allowed) {
-					throw new RateLimitError({
-						retryAfter: getRetryAfterSeconds(emailBucketResult),
-						retryAfterDecimal: emailBucketResult.retryAfterDecimal,
-						limit: emailBucketResult.limit,
-						resetTime: emailBucketResult.resetTime,
-						resetAfterDecimal: emailBucketResult.resetAfterDecimal,
-						bucketHash: emailBucketHash,
-						scope: 'shared',
-					});
+					throw bucketRateLimitError(emailBucketResult, emailBucketHash, 'shared');
 				}
 			}
 		}

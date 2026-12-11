@@ -5,9 +5,9 @@ import fluxer_gateway/core/id
 import fluxer_gateway/guild/data.{type Loaded}
 import fluxer_gateway/guild/data/decode as data_decode
 import fluxer_gateway/guild/handoff/codec as guild_codec
-import fluxer_gateway/guild/handoff/wire_v1.{EventV1}
-import fluxer_gateway/guild/handoff/wire_v2.{type GuildBulkV2}
-import fluxer_gateway/guild/handoff/wire_v3.{type GuildTailV3, GuildTailV3}
+import fluxer_gateway/guild/handoff/wire_v4.{
+  type GuildBulkV2, type GuildTailV4, EventV1, GuildTailV4,
+}
 import fluxer_gateway/handoff/codec
 import gleam/dict
 import gleam/dynamic.{type Dynamic}
@@ -84,8 +84,8 @@ pub fn expected_bulk() -> GuildBulkV2 {
 @external(erlang, "gleam_stdlib", "identity")
 fn to_dynamic(value: a) -> Dynamic
 
-pub fn expected_tail() -> GuildTailV3 {
-  GuildTailV3(
+pub fn expected_tail() -> GuildTailV4 {
+  GuildTailV4(
     guild_id: 1200,
     event_index: 44,
     loaded: Some(expected_bulk()),
@@ -103,6 +103,7 @@ pub fn expected_tail() -> GuildTailV3 {
       EventV1(name: "MESSAGE_CREATE", payload: codec.term_body(to_dynamic(42))),
     ],
     table: <<>>,
+    stage: <<>>,
   )
 }
 

@@ -17,3 +17,10 @@ export class InvalidCaptchaError extends BadRequestError {
 		this.name = 'InvalidCaptchaError';
 	}
 }
+
+export class ClientUpdateRequiredError extends BadRequestError {
+	constructor() {
+		super({code: APIErrorCodes.CLIENT_UPDATE_REQUIRED});
+		this.name = 'ClientUpdateRequiredError';
+	}
+}

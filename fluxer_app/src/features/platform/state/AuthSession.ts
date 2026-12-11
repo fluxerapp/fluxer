@@ -55,8 +55,6 @@ import {HttpStatus} from '@fluxer/constants/src/HttpConstants';
 import type {UserPrivate} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {actionBound, makeAutoObservable} from 'mobx';
 
-export {AccountInstanceMismatchError} from '@app/features/platform/state/auth_session/AuthSessionAccountCatalog';
-export {AuthSessionRuntimeUnavailableError} from '@app/features/platform/state/auth_session/AuthSessionCheckpoint';
 export type {AuthSessionDependencies} from '@app/features/platform/state/auth_session/AuthSessionDependencies';
 export type {
 	AuthSessionLoginRequest,
@@ -64,7 +62,6 @@ export type {
 	AuthSessionValidatedSwitchOptions,
 } from '@app/features/platform/state/auth_session/AuthSessionLifecycle';
 export {SessionExpiredError} from '@app/features/platform/state/auth_session/AuthSessionLifecycle';
-export {DesktopAccountAuthorityError} from '@app/features/platform/state/auth_session/SessionCredentialMirror';
 export {type Account, SessionState};
 
 const logger = new Logger('SessionManager');

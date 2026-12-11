@@ -47,3 +47,19 @@ export function resolveBottommostFocusableMessageId(
 	}
 	return candidates[candidates.length - 1]?.messageId ?? null;
 }
+
+export function resolveTopmostFocusableMessageId(
+	candidates: ReadonlyArray<MessageFocusCandidate>,
+	viewportTop: number,
+	viewportBottom: number,
+): string | null {
+	for (const candidate of candidates) {
+		if (candidate.height === 0) continue;
+		const visibleHeight = Math.max(
+			0,
+			Math.min(candidate.bottom, viewportBottom) - Math.max(candidate.top, viewportTop),
+		);
+		if (visibleHeight / candidate.height >= MIN_VISIBLE_RATIO_FOR_FOCUS) return candidate.messageId;
+	}
+	return resolveBottommostFocusableMessageId(candidates, viewportTop, viewportBottom);
+}

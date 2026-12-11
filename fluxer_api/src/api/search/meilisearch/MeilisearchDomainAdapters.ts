@@ -3,6 +3,7 @@
 import type {MeilisearchClient} from '@app/api/search/meilisearch/MeilisearchClient';
 import {
 	compactMeiliFilters,
+	joinMeiliFilters,
 	type MeilisearchFilter,
 	meiliAndTerms,
 	meiliExcludeAny,
@@ -12,14 +13,20 @@ import {
 	meiliTermFilter,
 	meiliTermsFilter,
 } from '@app/api/search/meilisearch/MeilisearchFilterUtils';
-import {MeilisearchIndexAdapter} from '@app/api/search/meilisearch/MeilisearchIndexAdapter';
+import {
+	MeilisearchIndexAdapter,
+	type MeilisearchSearchResponse,
+} from '@app/api/search/meilisearch/MeilisearchIndexAdapter';
 import {MEILISEARCH_INDEX_DEFINITIONS} from '@app/api/search/meilisearch/MeilisearchIndexDefinitions';
+import {SEARCH_QUERY_TIMEOUT_MS} from '@fluxer/constants/src/Timeouts';
 import type {SearchOptions, SearchResult} from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
 import type {
 	AuditLogSearchFilters,
 	GuildMemberSearchFilters,
 	GuildSearchFilters,
 	MessageSearchFilters,
+	ReportGroupSearchOptions,
+	ReportGroupSearchResult,
 	ReportSearchFilters,
 	SearchableAuditLog,
 	SearchableGuild,
@@ -169,7 +176,19 @@ function buildReportFilters(filters: ReportSearchFilters): Array<MeilisearchFilt
 	if (filters.resolvedByAdminId) clauses.push(meiliTermFilter('resolvedByAdminId', filters.resolvedByAdminId));
 	if (filters.isResolved !== undefined)
 		clauses.push(filters.isResolved ? meiliExistsFilter('resolvedAt') : meiliNotExistsFilter('resolvedAt'));
+	if (filters.targetKey) clauses.push(meiliTermFilter('targetKey', filters.targetKey));
+	if (filters.missingTargetKey) clauses.push(meiliNotExistsFilter('targetKey'));
 	return compactMeiliFilters(clauses);
+}
+
+const GROUP_MESSAGE_LIMIT = 20;
+
+function topCounts(counts: Record<string, number> | undefined, limit: number): Record<string, number> {
+	return Object.fromEntries(
+		Object.entries(counts ?? {})
+			.sort(([leftKey, left], [rightKey, right]) => right - left || leftKey.localeCompare(rightKey))
+			.slice(0, limit),
+	);
 }
 
 function buildAuditLogFilters(filters: AuditLogSearchFilters): Array<MeilisearchFilter | undefined> {
@@ -259,6 +278,89 @@ export class MeilisearchReportAdapter extends MeilisearchIndexAdapter<ReportSear
 			buildFilters: buildReportFilters,
 			buildSort: (filters) => buildSort(filters.sortBy ?? 'reportedAt', filters.sortOrder),
 		});
+	}
+
+	async searchGroups(
+		query: string,
+		filters: ReportSearchFilters,
+		options: ReportGroupSearchOptions,
+	): Promise<ReportGroupSearchResult> {
+		this.assertInitialised();
+		const indexUid = this.indexDefinition.uid;
+		const path = `/indexes/${encodeURIComponent(indexUid)}/search`;
+		const filterClauses = this.buildFilters(filters);
+		const base = {
+			q: query,
+			attributesToSearchOn: this.indexDefinition.searchableAttributes,
+			showRankingScore: false,
+		};
+		const filter = joinMeiliFilters(filterClauses);
+		const [page, count] = await Promise.all([
+			this.client.request<MeilisearchSearchResponse<Pick<SearchableReport, 'id' | 'targetKey'>>>(
+				'POST',
+				path,
+				{
+					...base,
+					filter,
+					distinct: 'targetKey',
+					sort: [`reportedAt:${options.sortOrder}`, 'id:asc'],
+					offset: options.offset,
+					limit: options.limit,
+					attributesToRetrieve: ['id', 'targetKey'],
+				},
+				SEARCH_QUERY_TIMEOUT_MS,
+			),
+			this.client.request<MeilisearchSearchResponse<never>>(
+				'POST',
+				path,
+				{...base, filter, distinct: 'targetKey', page: 1, hitsPerPage: 0},
+				SEARCH_QUERY_TIMEOUT_MS,
+			),
+		]);
+		if (page.hits.length === 0) {
+			return {groups: [], total: count.totalHits ?? 0};
+		}
+		const queries = page.hits.flatMap((hit) => {
+			const groupFilter = joinMeiliFilters([...filterClauses, meiliTermFilter('targetKey', hit.targetKey)]);
+			return [
+				{
+					indexUid,
+					...base,
+					filter: groupFilter,
+					page: 1,
+					hitsPerPage: 0,
+					facets: ['category', 'reason', 'reportedMessageId', 'reportedAt'],
+				},
+				{indexUid, ...base, filter: groupFilter, distinct: 'reporterId', page: 1, hitsPerPage: 0},
+			];
+		});
+		const {results} = await this.client.request<{results: Array<MeilisearchSearchResponse<never>>}>(
+			'POST',
+			'/multi-search',
+			{queries},
+			SEARCH_QUERY_TIMEOUT_MS,
+		);
+		return {
+			total: count.totalHits ?? 0,
+			groups: page.hits.map((hit, index) => {
+				const stats = results[index * 2]!;
+				const reporters = results[index * 2 + 1]!;
+				const reportedAt = stats.facetStats?.['reportedAt'];
+				const messages = stats.facetDistribution?.['reportedMessageId'] ?? {};
+				return {
+					targetKey: hit.targetKey,
+					reportCount: stats.totalHits ?? 0,
+					reporterCount: reporters.totalHits ?? 0,
+					messageCount: Object.keys(messages).length,
+					oldestReportedAt: reportedAt?.min ?? 0,
+					newestReportedAt: reportedAt?.max ?? 0,
+					sampleReportId: hit.id,
+					categories: stats.facetDistribution?.['category'] ?? {},
+					reasons: stats.facetDistribution?.['reason'] ?? {},
+					messages: topCounts(messages, GROUP_MESSAGE_LIMIT),
+				};
+			}),
+		};
 	}
 }
 

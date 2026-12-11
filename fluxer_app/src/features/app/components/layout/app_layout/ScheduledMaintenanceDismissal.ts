@@ -5,10 +5,6 @@ import type {MaintenanceStatus} from '@app/features/user/state/StatusPage';
 
 const SCHEDULED_MAINTENANCE_DISMISS_KEY_PREFIX = 'fluxer_scheduled_maintenance_dismissed:';
 
-function getLegacyDismissKey(maintenanceId: string): string {
-	return `${SCHEDULED_MAINTENANCE_DISMISS_KEY_PREFIX}${maintenanceId}`;
-}
-
 function getDismissKey(maintenanceId: string, status: MaintenanceStatus): string {
 	return `${SCHEDULED_MAINTENANCE_DISMISS_KEY_PREFIX}${maintenanceId}:${status}`;
 }
@@ -20,10 +16,7 @@ export function isScheduledMaintenanceNagbarDismissed(
 	if (!maintenanceId) {
 		return false;
 	}
-	return (
-		AppStorage.getItem(getDismissKey(maintenanceId, status)) === '1' ||
-		(status === 'scheduled' && AppStorage.getItem(getLegacyDismissKey(maintenanceId)) === '1')
-	);
+	return AppStorage.getItem(getDismissKey(maintenanceId, status)) === '1';
 }
 
 export function dismissScheduledMaintenanceNagbar(maintenanceId: string, status: MaintenanceStatus): void {

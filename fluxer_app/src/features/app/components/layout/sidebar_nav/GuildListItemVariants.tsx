@@ -18,7 +18,6 @@ export function DesktopGuildListItem(props: GuildListItemVariantProps) {
 		disableDrag: props.disableDrag,
 		itemRef,
 		onGuildDrop: props.onGuildDrop,
-		onDragStateChange: props.onDragStateChange,
 	});
 	return (
 		<GuildListItemContent

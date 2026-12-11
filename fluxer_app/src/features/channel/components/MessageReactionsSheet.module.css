@@ -14,6 +14,11 @@
 	min-height: 4.5rem;
 }
 
+.filterContainerRows {
+	height: 2.75rem;
+	min-height: 2.75rem;
+}
+
 .listHeader {
 	display: flex;
 	justify-content: space-between;

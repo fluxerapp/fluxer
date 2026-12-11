@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
+import {recordExpressionUsageWhenSent} from '@app/features/emoji/utils/SentExpressionUsage';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import * as MessageSubmitUtils from '@app/features/messaging/utils/MessageSubmitUtils';
 import Permission from '@app/features/permissions/state/Permission';
@@ -8,7 +9,6 @@ import ThreadPanel from '@app/features/threads/state/ThreadPanel';
 import Users from '@app/features/user/state/Users';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import type {MessageAttachment, MessageStickerItem} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
-import type {MessageCreatePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {useEffect, useState} from 'react';
 
 export interface ThreadStarterPayload {
@@ -35,7 +35,7 @@ export function sendThreadStarter(thread: Channel, payload: ThreadStarterPayload
 		payload.attachments,
 	);
 	MessageCommands.createOptimistic(thread.id, message.toJSON());
-	void MessageCommands.send(thread.id, {
+	const sending = MessageCommands.send(thread.id, {
 		content: message.content,
 		nonce: payload.nonce,
 		hasAttachments: payload.attachments.length > 0 || payload.hasAttachments,
@@ -44,6 +44,16 @@ export function sendThreadStarter(thread: Channel, payload: ThreadStarterPayload
 		stickers: payload.stickers,
 		favoriteMemeId: payload.favoriteMemeId,
 	});
+	recordExpressionUsageWhenSent(
+		thread.id,
+		sending,
+		{
+			content: payload.content,
+			stickerIds: payload.stickers.map((sticker) => sticker.id),
+			favoriteMemeId: payload.favoriteMemeId,
+		},
+		payload.nonce,
+	);
 }
 
 function useCooldownSeconds(until: number): number {
@@ -56,7 +66,7 @@ function useCooldownSeconds(until: number): number {
 	return Math.max(0, Math.ceil((until - now) / 1000));
 }
 export function resolveStarterArgs(
-	stickersOrTts?: Array<MessageStickerItem> | MessageCreatePoll | boolean,
+	stickersOrTts?: Array<MessageStickerItem> | boolean,
 	favoriteMemeIdOrStickers?: string | Array<MessageStickerItem>,
 	maybeFavoriteMemeId?: string,
 ): {stickers: Array<MessageStickerItem>; favoriteMemeId?: string} {
@@ -67,7 +77,7 @@ export function resolveStarterArgs(
 		};
 	}
 	return {
-		stickers: Array.isArray(stickersOrTts) ? stickersOrTts : [],
+		stickers: stickersOrTts ?? [],
 		favoriteMemeId: typeof favoriteMemeIdOrStickers === 'string' ? favoriteMemeIdOrStickers : undefined,
 	};
 }

@@ -45,6 +45,7 @@ import {
 } from '@fluxer/instance_bootstrap/src/Types';
 import type {LimitConfigSnapshot, LimitConfigWireFormat, LimitFilter, LimitRule} from '@fluxer/limits/src/LimitTypes';
 import {EXPERIMENT_BUCKET_RESOLUTION} from '@fluxer/schema/src/domains/experiment/ExperimentBucket';
+import {INSTALL_METHODS} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
 
 export const INSTANCE_DISCOVERY_PATH = '/.well-known/fluxer';
 const INSTANCE_DISCOVERY_CONVENTIONAL_ENDPOINT_PATH = '/api';
@@ -990,6 +991,12 @@ function parseSetup(value: unknown): Readonly<Partial<InstanceSetup>> {
 			ACCOUNT_IDENTITY_LOCK_REASONS,
 		);
 	}
+	if (Object.hasOwn(source, 'install_method')) {
+		setup.install_method = readLiteral(source, 'install_method', INSTALL_METHODS);
+	}
+	if (Object.hasOwn(source, 'setup_command')) {
+		setup.setup_command = readNonEmptyString(source, 'setup_command');
+	}
 	return setup;
 }
 
@@ -1059,7 +1066,16 @@ export function parseInstanceDomainMigration(value: unknown): InstanceDomainMigr
 	);
 	const rolloutSalt = readDomainMigrationRolloutSalt(source);
 	const standaloneForwarding = readBoolean(source, 'standalone_forwarding');
-	if (enabled == null || anonymousRolloutBasisPoints == null || rolloutSalt == null || standaloneForwarding == null) {
+	const movedWebOrigins = readMovedWebOrigins(source.moved_web_origins);
+	const passkeyMigrationRpId = readNonEmptyString(source, 'passkey_migration_rp_id');
+	if (
+		enabled == null ||
+		anonymousRolloutBasisPoints == null ||
+		rolloutSalt == null ||
+		standaloneForwarding == null ||
+		movedWebOrigins == null ||
+		passkeyMigrationRpId == null
+	) {
 		return null;
 	}
 	return {
@@ -1067,7 +1083,39 @@ export function parseInstanceDomainMigration(value: unknown): InstanceDomainMigr
 		anonymous_rollout_basis_points: anonymousRolloutBasisPoints,
 		rollout_salt: rolloutSalt,
 		standalone_forwarding: standaloneForwarding,
+		moved_web_origins: movedWebOrigins,
+		passkey_migration_rp_id: passkeyMigrationRpId,
 	};
+}
+
+function readWebOrigin(source: Record<string, unknown>, key: string): string | null {
+	const value = source[key];
+	if (typeof value !== 'string') {
+		return null;
+	}
+	try {
+		const url = new URL(value);
+		return (url.protocol === 'https:' || url.protocol === 'http:') && url.origin === value ? value : null;
+	} catch {
+		return null;
+	}
+}
+
+function readMovedWebOrigins(value: unknown): InstanceDomainMigration['moved_web_origins'] | null {
+	if (!Array.isArray(value)) {
+		return null;
+	}
+	const origins: InstanceDomainMigration['moved_web_origins'] = [];
+	for (const entry of value) {
+		const pair = asRecord(entry);
+		const source = pair == null ? null : readWebOrigin(pair, 'source');
+		const target = pair == null ? null : readWebOrigin(pair, 'target');
+		if (source == null || target == null) {
+			return null;
+		}
+		origins.push({source, target});
+	}
+	return origins;
 }
 
 function readDomainMigrationRolloutSalt(source: Record<string, unknown>): string | null {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/core/error.{type GatewayError}
-import fluxer_gateway/core/id.{type ChannelId, type UserId}
+import fluxer_gateway/core/id.{type ChannelId, type GuildId, type UserId}
 import fluxer_gateway/core/voice_key.{type VoiceKey}
 import fluxer_gateway/core/voice_state
 import fluxer_gateway/voice/connection
@@ -9,6 +9,7 @@ import fluxer_gateway/voice/entry.{type Entry}
 import fluxer_gateway/voice/guild_state.{type Ctx, type Step, State}
 import fluxer_gateway/voice/permission_sync
 import fluxer_gateway/voice/store
+import fluxer_gateway/voice/token
 import gleam/dict
 import gleam/list
 import gleam/option.{None, Some}
@@ -94,14 +95,65 @@ fn enforce(
   deaf: Bool,
   channel: ChannelId,
 ) -> Nil {
-  permission_sync.enqueue_participant(
-    step.state.guild,
-    channel,
-    user,
-    mute,
-    deaf,
-    guild_state.voice_permissions(ctx, step.state, user, channel),
-  )
+  let perms = guild_state.voice_permissions(ctx, step.state, user, channel)
+  case guild_state.is_stage(ctx, channel) {
+    True ->
+      guild_state.user_entries(step.state, user)
+      |> list.each(fn(pair) {
+        case entry.channel(pair.1) == Some(channel) {
+          True ->
+            push(ctx, step.state.guild, channel, pair.1, mute, deaf, perms)
+          False -> Nil
+        }
+      })
+    False ->
+      permission_sync.enqueue_participant(
+        step.state.guild,
+        channel,
+        user,
+        mute,
+        deaf,
+        perms,
+      )
+  }
+}
+
+fn push(
+  ctx: Ctx,
+  guild: GuildId,
+  channel: ChannelId,
+  value: Entry,
+  mute: Bool,
+  deaf: Bool,
+  perms: token.Permissions,
+) -> Nil {
+  case guild_state.is_stage(ctx, channel) {
+    True ->
+      permission_sync.enqueue_stage(
+        guild,
+        channel,
+        entry.user(value),
+        permission_sync.StageTarget(
+          connection: entry.connection_id(value),
+          room: None,
+          region_id: entry.region_id(value),
+          server_id: entry.server_id(value),
+        ),
+        mute,
+        deaf,
+        perms,
+        permission_sync.Speaker,
+      )
+    False ->
+      permission_sync.enqueue_participant(
+        guild,
+        channel,
+        entry.user(value),
+        mute,
+        deaf,
+        perms,
+      )
+  }
 }
 
 pub fn on_member_change(step: Step, ctx: Ctx, user: UserId) -> Step {
@@ -142,49 +194,69 @@ fn sync(step: Step, ctx: Ctx, targets: List(#(VoiceKey, Entry))) -> Step {
     let #(key, value) = pair
     case store.has_key(acc.state.states, key), entry.channel(value) {
       False, _ | True, None -> acc
-      True, Some(channel) -> {
-        let user = voice_key.user(key)
-        case guild_state.has_base_access(ctx, acc.state, user, channel) {
-          False ->
-            case entry.is_p2p(value) {
-              True -> connection.remove_one(acc, ctx, key, value)
-              False -> {
-                guild_state.spawn_force_disconnect(acc.state.guild, value)
-                acc
-              }
-            }
-          True -> {
-            let perms =
-              guild_state.voice_permissions(ctx, acc.state, user, channel)
-            let streaming =
-              entry.has(value, voice_state.SelfStream)
-              || entry.has(value, voice_state.SelfVideo)
-            let acc = case !perms.can_stream && streaming {
-              True -> {
-                let cleared =
-                  value
-                  |> entry.set_flag(voice_state.SelfStream, False)
-                  |> entry.set_flag(voice_state.SelfVideo, False)
-                acc
-                |> guild_state.map_state(fn(state) {
-                  State(..state, states: store.put(state.states, key, cleared))
-                })
-                |> guild_state.broadcast(cleared, Some(channel))
-              }
-              False -> acc
-            }
-            permission_sync.enqueue_participant(
-              acc.state.guild,
-              channel,
-              user,
-              entry.has(value, voice_state.Mute),
-              entry.has(value, voice_state.Deaf),
-              perms,
-            )
-            acc
-          }
-        }
-      }
+      True, Some(channel) -> sync_one(acc, ctx, key, value, channel)
     }
   })
+}
+
+fn sync_one(
+  acc: Step,
+  ctx: Ctx,
+  key: VoiceKey,
+  value: Entry,
+  channel: ChannelId,
+) -> Step {
+  let user = voice_key.user(key)
+  let kept =
+    guild_state.has_base_access(ctx, acc.state, user, channel)
+    || {
+      guild_state.is_stage(ctx, channel)
+      && guild_state.can_view_and_connect(ctx, user, channel)
+    }
+  case kept, entry.is_p2p(value) {
+    False, True -> connection.remove_one(acc, ctx, key, value)
+    False, False -> {
+      guild_state.spawn_force_disconnect(acc.state.guild, value)
+      acc
+    }
+    True, _ -> refresh_kept(acc, ctx, key, value, user, channel)
+  }
+}
+
+fn refresh_kept(
+  acc: Step,
+  ctx: Ctx,
+  key: VoiceKey,
+  value: Entry,
+  user: UserId,
+  channel: ChannelId,
+) -> Step {
+  let perms = guild_state.voice_permissions(ctx, acc.state, user, channel)
+  let streaming =
+    entry.has(value, voice_state.SelfStream)
+    || entry.has(value, voice_state.SelfVideo)
+  let acc = case !perms.can_stream && streaming {
+    True -> {
+      let cleared =
+        value
+        |> entry.set_flag(voice_state.SelfStream, False)
+        |> entry.set_flag(voice_state.SelfVideo, False)
+      acc
+      |> guild_state.map_state(fn(state) {
+        State(..state, states: store.put(state.states, key, cleared))
+      })
+      |> guild_state.broadcast(cleared, Some(channel))
+    }
+    False -> acc
+  }
+  push(
+    ctx,
+    acc.state.guild,
+    channel,
+    value,
+    entry.has(value, voice_state.Mute),
+    entry.has(value, voice_state.Deaf),
+    perms,
+  )
+  acc
 }

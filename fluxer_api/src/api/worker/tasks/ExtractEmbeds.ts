@@ -260,7 +260,7 @@ async function processUnfurlUrl(
 	});
 	if (embeds.length > 0) {
 		const messageEmbeds = embeds.map((e) => e.toMessageEmbed());
-		const safeEmbeds = nsfwMode === 'allow' ? messageEmbeds : messageEmbeds.filter((e) => !isEmbedNsfw(e));
+		const safeEmbeds = nsfwMode === 'block' ? messageEmbeds.filter((e) => !isEmbedNsfw(e)) : messageEmbeds;
 		if (safeEmbeds.length > 0) {
 			unfurledEmbedsByUrl.set(url, safeEmbeds);
 		}
@@ -445,7 +445,7 @@ const extractEmbeds: WorkerTaskHandler = async (payload, helpers) => {
 	}
 	const guildId =
 		validated.guildId && validated.guildId !== 'null' ? createGuildID(BigInt(validated.guildId)) : channel.guildId;
-	const extractedUrls = UnfurlerUtils.extractURLs(message.content);
+	const extractedUrls = await UnfurlerUtils.extractURLs(message.content);
 	const urls = extractedUrls.slice(0, MAX_UNFURL_URLS_PER_MESSAGE);
 	if (urls.length === 0) {
 		Logger.info({messageId: messageId.toString()}, 'Skipping extractEmbeds: no URLs found in content');

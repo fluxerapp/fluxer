@@ -21,10 +21,10 @@ import Stripe from 'stripe';
 import {afterAll, beforeAll, beforeEach, describe, expect, test} from 'vitest';
 
 const MOCK_PRICES = {
-	monthlyUsd: 'price_list_monthly_usd',
-	yearlyUsd: 'price_list_yearly_usd',
-	monthlyBrl: 'price_list_monthly_brl',
-	yearlyBrl: 'price_list_yearly_brl',
+	monthly_usd: 'price_list_monthly_usd',
+	yearly_usd: 'price_list_yearly_usd',
+	monthly_brl: 'price_list_monthly_brl',
+	yearly_brl: 'price_list_yearly_brl',
 };
 
 const RETIRED_MONTHLY_BRL = 'price_retired_monthly_brl';
@@ -46,10 +46,10 @@ const MOCK_PRICE_SEEDS: Record<
 		interval: 'month' | 'year';
 	}
 > = {
-	[MOCK_PRICES.monthlyUsd]: {unit_amount: 499, currency: 'usd', interval: 'month'},
-	[MOCK_PRICES.yearlyUsd]: {unit_amount: 4999, currency: 'usd', interval: 'year'},
-	[MOCK_PRICES.monthlyBrl]: {unit_amount: LIST_MONTHLY_BRL_MINOR, currency: 'brl', interval: 'month'},
-	[MOCK_PRICES.yearlyBrl]: {unit_amount: LIST_YEARLY_BRL_MINOR, currency: 'brl', interval: 'year'},
+	[MOCK_PRICES.monthly_usd]: {unit_amount: 499, currency: 'usd', interval: 'month'},
+	[MOCK_PRICES.yearly_usd]: {unit_amount: 4999, currency: 'usd', interval: 'year'},
+	[MOCK_PRICES.monthly_brl]: {unit_amount: LIST_MONTHLY_BRL_MINOR, currency: 'brl', interval: 'month'},
+	[MOCK_PRICES.yearly_brl]: {unit_amount: LIST_YEARLY_BRL_MINOR, currency: 'brl', interval: 'year'},
 	[RETIRED_MONTHLY_BRL]: {unit_amount: RETIRED_MONTHLY_BRL_MINOR, currency: 'brl', interval: 'month'},
 	[RETIRED_CHEAP_MONTHLY_BRL]: {unit_amount: RETIRED_CHEAP_MONTHLY_BRL_MINOR, currency: 'brl', interval: 'month'},
 	[RETIRED_MONTHLY_TRY]: {unit_amount: RETIRED_MONTHLY_TRY_MINOR, currency: 'try', interval: 'month'},
@@ -231,7 +231,7 @@ describe('StripeSubscriptionListPriceSwitch', () => {
 			expect(result).toEqual({
 				status: 'scheduled',
 				effective_at: new Date(subscriber.periodEnd * 1000).toISOString(),
-				target_price_id: MOCK_PRICES.monthlyBrl,
+				target_price_id: MOCK_PRICES.monthly_brl,
 				target_amount_minor: LIST_MONTHLY_BRL_MINOR,
 				current_amount_minor: RETIRED_MONTHLY_BRL_MINOR,
 				currency: 'BRL',
@@ -246,7 +246,7 @@ describe('StripeSubscriptionListPriceSwitch', () => {
 			expect(scheduleUpdate?.params.phases?.[0]?.end_date).toBe(String(subscriber.periodEnd));
 			expect(scheduleUpdate?.params.phases?.[0]?.items?.[0]?.price).toBe(RETIRED_MONTHLY_BRL);
 			expect(scheduleUpdate?.params.phases?.[1]?.start_date).toBe(String(subscriber.periodEnd));
-			expect(scheduleUpdate?.params.phases?.[1]?.items?.[0]?.price).toBe(MOCK_PRICES.monthlyBrl);
+			expect(scheduleUpdate?.params.phases?.[1]?.items?.[0]?.price).toBe(MOCK_PRICES.monthly_brl);
 			expect(scheduleUpdate?.params.phases?.[1]?.proration_behavior).toBe('none');
 			expect(scheduleUpdate?.params.phases?.[1]?.billing_cycle_anchor).toBeUndefined();
 			expect(scheduleUpdate?.params.phases?.[1]?.add_invoice_items).toBeUndefined();
@@ -268,7 +268,7 @@ describe('StripeSubscriptionListPriceSwitch', () => {
 					effective_at: new Date(subscriber.periodEnd * 1000).toISOString(),
 					current_price_id: RETIRED_MONTHLY_BRL,
 					current_amount_minor: RETIRED_MONTHLY_BRL_MINOR,
-					list_price_id: MOCK_PRICES.monthlyBrl,
+					list_price_id: MOCK_PRICES.monthly_brl,
 					list_amount_minor: LIST_MONTHLY_BRL_MINOR,
 					currency: 'BRL',
 					billing_cycle: 'monthly',
@@ -352,7 +352,7 @@ describe('StripeSubscriptionListPriceSwitch', () => {
 			expect(update['phases[0][invoice_settings][days_until_due]']).toBe('14');
 			expect(update['phases[0][billing_cycle_anchor]']).toBe('automatic');
 			expect(update['phases[0][end_date]']).toBe(String(subscriber.periodEnd));
-			expect(update['phases[1][items][0][price]']).toBe(MOCK_PRICES.monthlyBrl);
+			expect(update['phases[1][items][0][price]']).toBe(MOCK_PRICES.monthly_brl);
 			expect(update['phases[1][discounts][0][coupon]']).toBeUndefined();
 		});
 
@@ -417,7 +417,7 @@ describe('StripeSubscriptionListPriceSwitch', () => {
 			expect(second).toEqual({
 				status: 'already_scheduled',
 				effective_at: new Date(subscriber.periodEnd * 1000).toISOString(),
-				target_price_id: MOCK_PRICES.monthlyBrl,
+				target_price_id: MOCK_PRICES.monthly_brl,
 				target_amount_minor: LIST_MONTHLY_BRL_MINOR,
 				current_amount_minor: RETIRED_MONTHLY_BRL_MINOR,
 				currency: 'BRL',
@@ -456,7 +456,7 @@ describe('StripeSubscriptionListPriceSwitch', () => {
 					pending: false,
 					current_price_id: RETIRED_MONTHLY_BRL,
 					current_amount_minor: RETIRED_MONTHLY_BRL_MINOR,
-					list_price_id: MOCK_PRICES.monthlyBrl,
+					list_price_id: MOCK_PRICES.monthly_brl,
 					list_amount_minor: LIST_MONTHLY_BRL_MINOR,
 				}),
 			);
@@ -465,7 +465,7 @@ describe('StripeSubscriptionListPriceSwitch', () => {
 		test('refuses a subscriber who is already on the current list price', async () => {
 			const subscriber = await createSubscriber({
 				subscriptionId: 'sub_brl_on_list_price',
-				priceId: MOCK_PRICES.monthlyBrl,
+				priceId: MOCK_PRICES.monthly_brl,
 			});
 			await expectRefusal(subscriber, 'already_on_list_price');
 			expectNoStripeWrites();
@@ -577,7 +577,7 @@ describe('StripeSubscriptionListPriceSwitch', () => {
 			expect(scheduleUpdate?.params.end_behavior).toBe('release');
 			expect(scheduleUpdate?.params.phases?.[1]?.start_date).toBe(String(periodEnd));
 			expect(scheduleUpdate?.params.phases?.[1]?.billing_cycle_anchor).toBe('phase_start');
-			expect(scheduleUpdate?.params.phases?.[1]?.items?.[0]?.price).toBe(MOCK_PRICES.yearlyBrl);
+			expect(scheduleUpdate?.params.phases?.[1]?.items?.[0]?.price).toBe(MOCK_PRICES.yearly_brl);
 			const me = await createBuilder<{
 				premium_will_cancel: boolean;
 			}>(harness, subscriber.token)

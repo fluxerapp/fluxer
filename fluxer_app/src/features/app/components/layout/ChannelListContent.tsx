@@ -7,6 +7,7 @@ import {ChannelItem} from '@app/features/app/components/layout/ChannelItem';
 import channelItemStyles from '@app/features/app/components/layout/ChannelItem.module.css';
 import {ChannelItemContent} from '@app/features/app/components/layout/ChannelItemContent';
 import styles from '@app/features/app/components/layout/ChannelListContent.module.css';
+import {ChannelListScope} from '@app/features/app/components/layout/ChannelListSlide';
 import {
 	CollapsedCategoryVoiceParticipants,
 	CollapsedChannelAvatarStack,
@@ -16,6 +17,8 @@ import {GenericChannelItem} from '@app/features/app/components/layout/GenericCha
 import {GuildDetachedBanner} from '@app/features/app/components/layout/GuildDetachedBanner';
 import {NullSpaceDropIndicator} from '@app/features/app/components/layout/NullSpaceDropIndicator';
 import {ScrollIndicatorOverlay} from '@app/features/app/components/layout/ScrollIndicatorOverlay';
+import {StageLiveSlot, stageLiveScopeClassName} from '@app/features/app/components/layout/StageLiveCard';
+import {StageSidebarGroup} from '@app/features/app/components/layout/StageSidebarSummary';
 import {type DragItem, DragItemType, type DropResult} from '@app/features/app/components/layout/types/DndTypes';
 import {
 	shouldShowCategoryWhenHidingMutedChannels,
@@ -44,8 +47,10 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {hasForumUnread} from '@app/features/forum/state/ForumReadState';
 import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
+import {openSelfAssignableRolesPage} from '@app/features/guild/commands/SelfAssignableRoleCommands';
 import type {Guild} from '@app/features/guild/models/Guild';
-import {MEMBERS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {shouldShowSelfAssignableRolesEntry} from '@app/features/guild/utils/SelfAssignableRoles';
+import {MEMBERS_DESCRIPTOR, ROLES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import Permission from '@app/features/permissions/state/Permission';
@@ -69,12 +74,14 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import * as UserGuildSettingsCommands from '@app/features/user/commands/UserGuildSettingsCommands';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import StageChannels from '@app/features/voice/state/StageChannels';
+import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {MAX_CHANNELS_PER_CATEGORY} from '@fluxer/constants/src/LimitConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {UsersIcon} from '@phosphor-icons/react';
+import {type Icon, ShieldIcon, UsersIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import type {MotionValue} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
@@ -97,6 +104,11 @@ const CHANNELS_DESCRIPTOR = msg({
 const MEMBERS_SELECTED_DESCRIPTOR = msg({
 	message: 'Members, selected',
 	comment: 'Short label in the app layout channel list content.',
+});
+const ROLES_SELECTED_DESCRIPTOR = msg({
+	message: 'Roles, selected',
+	comment:
+		'Accessible label of the Roles row at the top of the channel list while its page is open. Members pick self-assignable roles on that page.',
 });
 const NEW_MESSAGES_DESCRIPTOR = msg({
 	message: 'New messages',
@@ -126,6 +138,7 @@ interface ResolvedChannelGroup {
 function createChannelListProjectionKey(
 	groups: ReadonlyArray<ResolvedChannelGroup>,
 	membersRowVisible: boolean,
+	rolesRowVisible: boolean,
 ): string {
 	const groupKeys = groups.map((group) => {
 		const channelKeys = [...group.visibleTextChannels, ...group.visibleVoiceChannels].map(
@@ -133,7 +146,7 @@ function createChannelListProjectionKey(
 		);
 		return `${group.category?.id ?? ''}~${group.category?.name ?? ''}~${group.isCollapsed}~${channelKeys.join(',')}`;
 	});
-	return `${membersRowVisible}|${groupKeys.join('|')}`;
+	return `${membersRowVisible}|${rolesRowVisible}|${groupKeys.join('|')}`;
 }
 
 function createRememberedChannelGroups(
@@ -175,6 +188,60 @@ interface ChannelListContentProps {
 	readonly scrollY: MotionValue<number>;
 	readonly banner: GuildBannerPresentation;
 }
+interface GuildPageRowProps {
+	readonly icon: Icon;
+	readonly name: string;
+	readonly selectedLabel: string;
+	readonly selected: boolean;
+	readonly onActivate: () => void;
+}
+
+const GuildPageRow: React.FC<GuildPageRowProps> = ({icon: RowIcon, name, selectedLabel, selected, onActivate}) => {
+	const handleKeyDown = useCallback(
+		(event: React.KeyboardEvent) => {
+			if (!isKeyboardActivationKey(event.key)) return;
+			event.preventDefault();
+			onActivate();
+		},
+		[onActivate],
+	);
+	return (
+		<div className={styles.membersSection} data-flx="app.channel-list-content.guild-page-row.members-section">
+			<GenericChannelItem
+				containerClassName={channelItemStyles.container}
+				className={clsx(
+					channelItemStyles.channelItem,
+					channelItemStyles.channelItemRegular,
+					selected && channelItemStyles.channelItemSelected,
+					!selected && channelItemStyles.channelItemHoverable,
+				)}
+				isSelected={selected}
+				aria-label={selected ? selectedLabel : name}
+				aria-current={selected ? 'page' : undefined}
+				onClick={onActivate}
+				onKeyDown={handleKeyDown}
+				data-flx="app.channel-list-content.guild-page-row.generic-channel-item.activate"
+			>
+				<ChannelItemContent
+					icon={
+						<RowIcon
+							size={remFromPx(20)}
+							weight="fill"
+							className={clsx(
+								channelItemStyles.channelItemIcon,
+								selected ? channelItemStyles.channelItemIconSelected : channelItemStyles.channelItemIconUnselected,
+							)}
+							data-flx="app.channel-list-content.guild-page-row.row-icon"
+						/>
+					}
+					name={name}
+					data-flx="app.channel-list-content.guild-page-row.channel-item-content"
+				/>
+			</GenericChannelItem>
+		</div>
+	);
+};
+
 export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelListContentProps) => {
 	const threadsActive = ThreadGuilds.isActive(guild.id);
 	const {i18n} = useLingui();
@@ -191,9 +258,9 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		);
 	});
 	const [activeDragItem, setActiveDragItem] = useState<DragItem | null>(null);
-	const clearActiveDragItem = useCallback(() => setActiveDragItem(null), []);
-	useStaleDragRecovery(isDraggingAnything || activeDragItem != null, clearActiveDragItem);
+	useStaleDragRecovery(isDraggingAnything);
 	const scrollerRef = useRef<ScrollerHandle>(null);
+	const holdScopeRef = useRef<HTMLDivElement>(null);
 	const showIntegratedBanner = banner.collapsible;
 	const channelGroupsContainerRef = useRef<HTMLDivElement | null>(null);
 	const stickToBottomRef = useRef(false);
@@ -205,21 +272,25 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		enabled: KeyboardMode.keyboardModeEnabled,
 		restoreFocusOnWindowFocus: false,
 	});
-	const connectedChannelId = VoiceRuntime.channelId;
+	const connectedChannelId = StageStartDraft.hidesConnection(VoiceRuntime.channelId) ? null : VoiceRuntime.channelId;
 	const hideMutedChannels = userGuildSettings?.hide_muted_channels ?? false;
 	const showFadedUnreadOnMutedChannels = Accessibility.showFadedUnreadOnMutedChannels;
 	const isMobile = MobileLayout.enabled;
 	const canViewMembers =
 		!isMobile && ((Permission.getGuildPermissions(guild.id) ?? 0n) & MEMBERS_PAGE_PERMISSIONS) !== 0n;
+	const canViewRoles = shouldShowSelfAssignableRolesEntry(guild);
 	const guildPrefix = `/channels/${guild.id}/`;
 	let selectedChannelInGuildId: string | null = null;
 	let isMembersSelected = false;
+	let isRolesSelected = false;
 	if (location.pathname.startsWith(guildPrefix)) {
 		const tail = location.pathname.slice(guildPrefix.length);
 		const slash = tail.indexOf('/');
 		const segment = slash === -1 ? tail : tail.slice(0, slash);
 		if (segment === 'members') {
 			isMembersSelected = true;
+		} else if (segment === 'roles') {
+			isRolesSelected = !isMobile;
 		} else if (segment.length > 0) {
 			selectedChannelInGuildId = segment;
 		}
@@ -227,14 +298,9 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 	const handleMembersClick = useCallback(() => {
 		RouterUtils.transitionTo(Routes.guildMembers(guild.id));
 	}, [guild.id]);
-	const handleMembersKeyDown = useCallback(
-		(event: React.KeyboardEvent) => {
-			if (!isKeyboardActivationKey(event.key)) return;
-			event.preventDefault();
-			handleMembersClick();
-		},
-		[handleMembersClick],
-	);
+	const handleRolesClick = useCallback(() => {
+		openSelfAssignableRolesPage(guild.id);
+	}, [guild.id]);
 	const collapsedCategories = useMemo(() => {
 		const overrides = userGuildSettings?.channel_overrides;
 		if (!overrides) return null;
@@ -315,9 +381,11 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 	);
 	useEffect(() => {
 		return () => {
-			if (scrollPersistRafRef.current != null) {
-				cancelAnimationFrame(scrollPersistRafRef.current);
-				scrollPersistRafRef.current = null;
+			if (scrollPersistRafRef.current == null) return;
+			cancelAnimationFrame(scrollPersistRafRef.current);
+			scrollPersistRafRef.current = null;
+			if (pendingScrollTopRef.current != null) {
+				DimensionCommands.updateChannelListScroll(guild.id, pendingScrollTopRef.current);
 			}
 		};
 	}, [guild.id]);
@@ -327,15 +395,9 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		}
 	}, []);
 	useLayoutEffect(() => {
-		const guildDimensions = Dimension.guildDimensionsFor(guild.id);
-		if (guildDimensions.scrollTo) {
-			const element = document.querySelector(`[data-channel-id="${guildDimensions.scrollTo}"]`);
-			if (element && scrollerRef.current) {
-				scrollerRef.current.revealElement({node: element as HTMLElement, preferStartEdge: false});
-			}
-			DimensionCommands.clearChannelListScrollTo(guild.id);
-		} else if (guildDimensions.scrollTop && guildDimensions.scrollTop > 0 && scrollerRef.current) {
-			scrollerRef.current.scrollTo({to: guildDimensions.scrollTop, animate: false});
+		const {scrollTop} = Dimension.guildDimensionsFor(guild.id);
+		if (scrollTop != null && scrollTop > 0) {
+			scrollerRef.current?.scrollTo({to: scrollTop, animate: false});
 		}
 		scrollY.set(scrollerRef.current?.getViewportElement()?.scrollTop ?? 0);
 	}, [guild.id, scrollY]);
@@ -520,220 +582,248 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		() => {
 			reportSkeletonGuildChannelList(guild.id, {
 				membersRowVisible: canViewMembers,
+				rolesRowVisible: canViewRoles,
 				groups: createRememberedChannelGroups(resolvedGroups, channelGroupsContainerRef.current),
 			});
 		},
-		`${guild.id}|${createChannelListProjectionKey(resolvedGroups, canViewMembers)}`,
+		`${guild.id}|${createChannelListProjectionKey(resolvedGroups, canViewMembers, canViewRoles)}`,
+	);
+	const liveSlot = (
+		<StageLiveSlot
+			guild={guild}
+			selectedChannelId={selectedChannelInGuildId}
+			data-flx="app.channel-list-content.stage-live-slot"
+		/>
 	);
 	return (
-		<div
-			className={styles.channelListScrollerWrapper}
-			data-flx="app.channel-list-content.channel-list-scroller-wrapper"
+		<ChannelListScope
+			holdScopeRef={holdScopeRef}
+			getScrollElement={getChannelScrollContainer}
+			data-flx="app.channel-list-content.channel-list-scope"
 		>
-			<Scroller
-				ref={scrollerRef}
-				className={clsx(styles.channelListScroller, showIntegratedBanner && styles.channelListScrollerOverBanner)}
-				onScroll={handleScroll}
-				onResize={handleResize}
-				key={guild.id}
-				data-flx="app.channel-list-content.channel-list-scroller"
+			<div
+				ref={holdScopeRef}
+				className={clsx(styles.channelListScrollerWrapper, stageLiveScopeClassName)}
+				data-flx="app.channel-list-content.channel-list-scroller-wrapper"
 			>
-				<div
-					className={styles.navigationContainer}
-					onContextMenu={handleContextMenu}
-					role="navigation"
-					aria-label={i18n._(CHANNELS_DESCRIPTOR, {guildName: guild.name})}
-					ref={channelListNavigationRef}
-					data-flx="app.channel-list-content.navigation-container.context-menu"
-				>
-					{showIntegratedBanner && (
-						<div
-							ref={banner.hoverRef}
-							className={styles.bannerSpacer}
-							style={{height: banner.collapseDistance}}
-							data-flx="app.channel-list-content.banner-spacer"
-						/>
-					)}
-					<GuildDetachedBanner guild={guild} data-flx="app.channel-list-content.guild-detached-banner" />
-					<div className={styles.topDropZone} data-flx="app.channel-list-content.top-drop-zone">
-						<NullSpaceDropIndicator
-							isDraggingAnything={isDraggingAnything}
-							onChannelDrop={handleChannelDrop}
-							variant="top"
-							data-flx="app.channel-list-content.null-space-drop-indicator"
-						/>
-					</div>
-					{canViewMembers && (
-						<>
-							<div className={styles.membersSection} data-flx="app.channel-list-content.members-section">
-								<GenericChannelItem
-									containerClassName={channelItemStyles.container}
-									className={clsx(
-										channelItemStyles.channelItem,
-										channelItemStyles.channelItemRegular,
-										isMembersSelected && channelItemStyles.channelItemSelected,
-										!isMembersSelected && channelItemStyles.channelItemHoverable,
-									)}
-									isSelected={isMembersSelected}
-									aria-label={isMembersSelected ? i18n._(MEMBERS_SELECTED_DESCRIPTOR) : i18n._(MEMBERS_DESCRIPTOR)}
-									aria-current={isMembersSelected ? 'page' : undefined}
-									onClick={handleMembersClick}
-									onKeyDown={handleMembersKeyDown}
-									data-flx="app.channel-list-content.generic-channel-item.members-click"
-								>
-									<ChannelItemContent
-										icon={
-											<UsersIcon
-												size={remFromPx(20)}
-												className={clsx(
-													channelItemStyles.channelItemIcon,
-													isMembersSelected
-														? channelItemStyles.channelItemIconSelected
-														: channelItemStyles.channelItemIconUnselected,
-												)}
-												data-flx="app.channel-list-content.users-icon"
-											/>
-										}
-										name={i18n._(MEMBERS_DESCRIPTOR)}
-										data-flx="app.channel-list-content.channel-item-content"
-									/>
-								</GenericChannelItem>
-							</div>
-							<div className={styles.membersSeparator} data-flx="app.channel-list-content.members-separator" />
-						</>
-					)}
-					<div
-						ref={channelGroupsContainerRef}
-						className={styles.channelGroupsContainer}
-						data-flx="app.channel-list-content.channel-groups-container"
+				<div className={styles.channelListBody} data-flx="app.channel-list-content.channel-list-body">
+					<Scroller
+						ref={scrollerRef}
+						className={clsx(
+							styles.channelListScroller,
+							showIntegratedBanner && styles.channelListScrollerOverBanner,
+							StageChannels.isGuildEnabled(guild.id) && styles.channelListScrollerAnchored,
+						)}
+						onScroll={handleScroll}
+						onResize={handleResize}
+						data-flx="app.channel-list-content.channel-list-scroller"
 					>
-						{resolvedGroups.map((group) => (
-							<div key={group.key} className={styles.channelGroup} data-flx="app.channel-list-content.channel-group">
-								{group.category && (
-									<ChannelItem
-										guild={guild}
-										channel={group.category}
-										isCollapsed={group.isCollapsed}
-										onToggle={() => toggleCategory(group.category!.id)}
-										isDraggingAnything={isDraggingAnything}
-										activeDragItem={activeDragItem}
-										onChannelDrop={handleChannelDrop}
-										onDragStateChange={setActiveDragItem}
-										isSelectedByPath={selectedChannelInGuildId === group.category.id}
-										isOnMembersRoute={isMembersSelected}
-										data-flx="app.channel-list-content.channel-item"
-									/>
-								)}
-								{group.isCollapsed && group.category && !group.connectedChannelInGroup && (
-									<CollapsedCategoryVoiceParticipants
-										guild={guild}
-										voiceChannels={group.filteredVoiceChannels}
-										data-flx="app.channel-list-content.collapsed-category-voice-participants"
-									/>
-								)}
-								{group.showTextChannels &&
-									!threadsActive &&
-									group.visibleTextChannels.map((ch) => (
-										<ChannelItem
-											key={ch.id}
-											guild={guild}
-											channel={ch}
-											isDraggingAnything={isDraggingAnything}
-											activeDragItem={activeDragItem}
-											onChannelDrop={handleChannelDrop}
-											onDragStateChange={setActiveDragItem}
-											isSelectedByPath={selectedChannelInGuildId === ch.id}
-											isOnMembersRoute={isMembersSelected}
-											data-flx="app.channel-list-content.channel-item--2"
-										/>
-									))}
-								{group.showTextChannels &&
-									threadsActive &&
-									group.visibleTextChannels.map((ch) => (
-										<React.Fragment key={ch.id}>
+						<div
+							className={styles.navigationContainer}
+							onContextMenu={handleContextMenu}
+							role="navigation"
+							aria-label={i18n._(CHANNELS_DESCRIPTOR, {guildName: guild.name})}
+							ref={channelListNavigationRef}
+							data-flx="app.channel-list-content.navigation-container.context-menu"
+						>
+							{showIntegratedBanner && (
+								<div
+									ref={banner.hoverRef}
+									className={styles.bannerSpacer}
+									style={{height: banner.collapseDistance}}
+									data-flx="app.channel-list-content.banner-spacer"
+								/>
+							)}
+							<GuildDetachedBanner guild={guild} data-flx="app.channel-list-content.guild-detached-banner" />
+							{liveSlot}
+							<div className={styles.topDropZone} data-flx="app.channel-list-content.top-drop-zone">
+								<NullSpaceDropIndicator
+									isDraggingAnything={isDraggingAnything}
+									onChannelDrop={handleChannelDrop}
+									variant="top"
+									data-flx="app.channel-list-content.null-space-drop-indicator"
+								/>
+							</div>
+							{canViewMembers && (
+								<GuildPageRow
+									icon={UsersIcon}
+									name={i18n._(MEMBERS_DESCRIPTOR)}
+									selectedLabel={i18n._(MEMBERS_SELECTED_DESCRIPTOR)}
+									selected={isMembersSelected}
+									onActivate={handleMembersClick}
+									data-flx="app.channel-list-content.guild-page-row"
+								/>
+							)}
+							{canViewRoles && (
+								<GuildPageRow
+									icon={ShieldIcon}
+									name={i18n._(ROLES_DESCRIPTOR)}
+									selectedLabel={i18n._(ROLES_SELECTED_DESCRIPTOR)}
+									selected={isRolesSelected}
+									onActivate={handleRolesClick}
+									data-flx="app.channel-list-content.guild-page-row--2"
+								/>
+							)}
+							{(canViewMembers || canViewRoles) && (
+								<div className={styles.membersSeparator} data-flx="app.channel-list-content.members-separator" />
+							)}
+							<div
+								ref={channelGroupsContainerRef}
+								className={styles.channelGroupsContainer}
+								data-flx="app.channel-list-content.channel-groups-container"
+							>
+								{resolvedGroups.map((group) => (
+									<div
+										key={group.key}
+										className={styles.channelGroup}
+										data-flx="app.channel-list-content.channel-group"
+									>
+										{group.category && (
 											<ChannelItem
 												guild={guild}
-												channel={ch}
+												channel={group.category}
+												isCollapsed={group.isCollapsed}
+												onToggle={() => toggleCategory(group.category!.id)}
 												isDraggingAnything={isDraggingAnything}
 												activeDragItem={activeDragItem}
 												onChannelDrop={handleChannelDrop}
 												onDragStateChange={setActiveDragItem}
-												isSelectedByPath={selectedChannelInGuildId === ch.id}
-												isOnMembersRoute={isMembersSelected}
-												data-flx="app.channel-list-content.channel-item--4"
+												isSelectedByPath={selectedChannelInGuildId === group.category.id}
+												data-flx="app.channel-list-content.channel-item"
 											/>
-											<SidebarThreadList
-												guildId={guild.id}
-												parentId={ch.id}
-												collapsed={group.isCollapsed}
-												data-flx="app.channel-list-content.sidebar-thread-list"
-											/>
-										</React.Fragment>
-									))}
-								{group.showVoiceChannels &&
-									group.visibleVoiceChannels.map((ch) => {
-										const channelRow = (
-											<ChannelItem
-												key={ch.id}
+										)}
+										{group.isCollapsed && group.category && !group.connectedChannelInGroup && (
+											<CollapsedCategoryVoiceParticipants
 												guild={guild}
-												channel={ch}
-												isDraggingAnything={isDraggingAnything}
-												activeDragItem={activeDragItem}
-												onChannelDrop={handleChannelDrop}
-												onDragStateChange={setActiveDragItem}
-												isSelectedByPath={selectedChannelInGuildId === ch.id}
-												isOnMembersRoute={isMembersSelected}
-												data-flx="app.channel-list-content.channel-item--3"
+												voiceChannels={group.filteredVoiceChannels}
+												data-flx="app.channel-list-content.collapsed-category-voice-participants"
 											/>
-										);
-										if (group.isCollapsed && connectedChannelId && ch.id === connectedChannelId) {
-											return (
+										)}
+										{group.showTextChannels &&
+											!threadsActive &&
+											group.visibleTextChannels.map((ch) => (
+												<ChannelItem
+													key={ch.id}
+													guild={guild}
+													channel={ch}
+													isDraggingAnything={isDraggingAnything}
+													activeDragItem={activeDragItem}
+													onChannelDrop={handleChannelDrop}
+													onDragStateChange={setActiveDragItem}
+													isSelectedByPath={selectedChannelInGuildId === ch.id}
+													data-flx="app.channel-list-content.channel-item--2"
+												/>
+											))}
+										{group.showTextChannels &&
+											threadsActive &&
+											group.visibleTextChannels.map((ch) => (
 												<React.Fragment key={ch.id}>
-													{channelRow}
-													<CollapsedChannelAvatarStack
+													<ChannelItem
 														guild={guild}
 														channel={ch}
-														data-flx="app.channel-list-content.collapsed-channel-avatar-stack"
+														isDraggingAnything={isDraggingAnything}
+														activeDragItem={activeDragItem}
+														onChannelDrop={handleChannelDrop}
+														onDragStateChange={setActiveDragItem}
+														isSelectedByPath={selectedChannelInGuildId === ch.id}
+														data-flx="app.channel-list-content.channel-item--4"
+													/>
+													<SidebarThreadList
+														guildId={guild.id}
+														parentId={ch.id}
+														collapsed={group.isCollapsed}
+														data-flx="app.channel-list-content.sidebar-thread-list"
 													/>
 												</React.Fragment>
-											);
-										}
-										return (
-											<React.Fragment key={ch.id}>
-												{channelRow}
-												{!group.isCollapsed && (
-													<VoiceParticipantsList
+											))}
+										{group.showVoiceChannels &&
+											group.visibleVoiceChannels.map((ch) => {
+												const channelRow = (
+													<ChannelItem
+														key={ch.id}
 														guild={guild}
 														channel={ch}
-														data-flx="app.channel-list-content.voice-participants-list"
+														isDraggingAnything={isDraggingAnything}
+														activeDragItem={activeDragItem}
+														onChannelDrop={handleChannelDrop}
+														onDragStateChange={setActiveDragItem}
+														isSelectedByPath={selectedChannelInGuildId === ch.id}
+														grouped={!group.isCollapsed}
+														data-flx="app.channel-list-content.channel-item--3"
 													/>
-												)}
-											</React.Fragment>
-										);
-									})}
+												);
+												if (group.isCollapsed && connectedChannelId && ch.id === connectedChannelId) {
+													return (
+														<React.Fragment key={ch.id}>
+															{channelRow}
+															<CollapsedChannelAvatarStack
+																guild={guild}
+																channel={ch}
+																data-flx="app.channel-list-content.collapsed-channel-avatar-stack"
+															/>
+														</React.Fragment>
+													);
+												}
+												if (group.isCollapsed) {
+													return channelRow;
+												}
+												return (
+													<div
+														key={ch.id}
+														className={channelItemStyles.voiceGroup}
+														data-flx="app.channel-list-content.voice-group"
+													>
+														<div
+															className={channelItemStyles.voiceGroupHead}
+															data-flx="app.channel-list-content.voice-group-head"
+														>
+															{channelRow}
+														</div>
+														<div
+															className={channelItemStyles.voiceGroupBody}
+															data-flx="app.channel-list-content.voice-group-body"
+														>
+															{ch.isStage() ? (
+																<StageSidebarGroup
+																	channel={ch}
+																	data-flx="app.channel-list-content.stage-sidebar-group"
+																/>
+															) : (
+																<VoiceParticipantsList
+																	guild={guild}
+																	channel={ch}
+																	data-flx="app.channel-list-content.voice-participants-list"
+																/>
+															)}
+														</div>
+													</div>
+												);
+											})}
+									</div>
+								))}
 							</div>
-						))}
-					</div>
-					{showTrailingDropZone && (
-						<div className={styles.bottomDropZone} data-flx="app.channel-list-content.bottom-drop-zone">
-							<NullSpaceDropIndicator
-								isDraggingAnything={isDraggingAnything}
-								onChannelDrop={handleChannelDrop}
-								variant="bottom"
-								data-flx="app.channel-list-content.null-space-drop-indicator--2"
-							/>
+							{showTrailingDropZone && (
+								<div className={styles.bottomDropZone} data-flx="app.channel-list-content.bottom-drop-zone">
+									<NullSpaceDropIndicator
+										isDraggingAnything={isDraggingAnything}
+										onChannelDrop={handleChannelDrop}
+										variant="bottom"
+										data-flx="app.channel-list-content.null-space-drop-indicator--2"
+									/>
+								</div>
+							)}
+							<div className={styles.bottomSpacer} data-flx="app.channel-list-content.bottom-spacer" />
 						</div>
-					)}
-					<div className={styles.bottomSpacer} data-flx="app.channel-list-content.bottom-spacer" />
+					</Scroller>
+					<ScrollIndicatorOverlay
+						getScrollContainer={getChannelScrollContainer}
+						scrollContainerIdentity={guild.id}
+						dependencies={channelIndicatorDependencies}
+						label={i18n._(NEW_MESSAGES_DESCRIPTOR)}
+						data-flx="app.channel-list-content.scroll-indicator-overlay"
+					/>
 				</div>
-			</Scroller>
-			<ScrollIndicatorOverlay
-				getScrollContainer={getChannelScrollContainer}
-				scrollContainerIdentity={guild.id}
-				dependencies={channelIndicatorDependencies}
-				label={i18n._(NEW_MESSAGES_DESCRIPTOR)}
-				data-flx="app.channel-list-content.scroll-indicator-overlay"
-			/>
-		</div>
+			</div>
+		</ChannelListScope>
 	);
 });

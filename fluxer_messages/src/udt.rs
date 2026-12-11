@@ -148,8 +148,9 @@ pub struct EmbedUdt {
 )]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PollEmojiUdt {
-    pub id: Option<String>,
+    pub id: Option<i64>,
     pub name: Option<String>,
+    pub animated: Option<bool>,
 }
 
 #[cfg_attr(
@@ -158,8 +159,8 @@ pub struct PollEmojiUdt {
 )]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PollMediaUdt {
-    pub emoji: Option<PollEmojiUdt>,
     pub text: Option<String>,
+    pub emoji: Option<PollEmojiUdt>,
 }
 
 #[cfg_attr(
@@ -177,36 +178,13 @@ pub struct PollAnswerUdt {
     derive(scylla::DeserializeValue, scylla::SerializeValue)
 )]
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PollAnswerCountUdt {
-    pub id: Option<i32>,
-    pub count: Option<i32>,
-    pub me_voted: Option<bool>,
-}
-
-#[cfg_attr(
-    feature = "scylla",
-    derive(scylla::DeserializeValue, scylla::SerializeValue)
-)]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PollResultsUdt {
-    pub answer_counts: Option<Vec<PollAnswerCountUdt>>,
-    pub is_finalized: Option<bool>,
-}
-
-#[cfg_attr(
-    feature = "scylla",
-    derive(scylla::DeserializeValue, scylla::SerializeValue)
-)]
-#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PollUdt {
     pub question: Option<PollMediaUdt>,
     pub answers: Option<Vec<PollAnswerUdt>>,
     pub expiry: Option<DateTime<Utc>>,
-    #[cfg_attr(feature = "scylla", scylla(allow_missing))]
-    pub anonymous_voting: Option<bool>,
     pub allow_multiselect: Option<bool>,
     pub layout_type: Option<i32>,
-    pub results: Option<PollResultsUdt>,
+    pub anonymous_voting: Option<bool>,
 }
 
 #[cfg_attr(

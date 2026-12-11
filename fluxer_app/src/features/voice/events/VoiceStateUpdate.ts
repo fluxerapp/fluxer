@@ -6,13 +6,16 @@ import GuildMembers from '@app/features/member/state/GuildMembers';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as SoundCommands from '@app/features/ui/commands/SoundCommands';
+import Users from '@app/features/user/state/Users';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {
 	discardVoiceJoinChimeSequence,
 	playSelfJoinChimeOnce,
 	startVoiceJoinChimeSequence,
 } from '@app/features/voice/engine/VoiceSelfJoinChime';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import VoiceRegionTeleport from '@app/features/voice/state/VoiceRegionTeleport';
+import {isStageChannelId, toStoredStageVoiceState} from '@app/features/voice/utils/StageUtils';
 import type {GuildMemberData} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 
 const logger = new Logger('VoiceStateUpdate');
@@ -33,6 +36,7 @@ interface VoiceStateUpdatePayload {
 	mute?: boolean;
 	deaf?: boolean;
 	suppress?: boolean;
+	request_to_speak_timestamp?: string | null;
 }
 
 interface JoinChimePayloadSummary {
@@ -91,8 +95,13 @@ function rememberJoinChime(data: VoiceStateUpdatePayload, now: number): void {
 	});
 }
 
+function isQuietStageUpdate(data: VoiceStateUpdatePayload): boolean {
+	return data.connection_id !== VoiceRuntime.connectionId && isStageChannelId(VoiceRuntime.channelId);
+}
+
 function shouldPlayJoinChime(data: VoiceStateUpdatePayload): boolean {
 	if (!VoiceRuntime.connected) return false;
+	if (isQuietStageUpdate(data)) return false;
 	if (!data.channel_id) return false;
 	if (!data.connection_id) return false;
 	if (VoiceRuntime.isVoiceConnectionIgnored(data.connection_id)) return false;
@@ -108,6 +117,7 @@ function shouldBypassSelfDeafenedForJoinChime(data: VoiceStateUpdatePayload): bo
 
 function shouldPlayLeaveChime(data: VoiceStateUpdatePayload): boolean {
 	if (!VoiceRuntime.connected) return false;
+	if (isQuietStageUpdate(data)) return false;
 	if (!VoiceRuntime.channelId) return false;
 	if (!data.connection_id) return false;
 	if (VoiceRuntime.isVoiceConnectionIgnored(data.connection_id)) return false;
@@ -117,7 +127,9 @@ function shouldPlayLeaveChime(data: VoiceStateUpdatePayload): boolean {
 	return true;
 }
 
-export function handleVoiceStateUpdate(data: VoiceStateUpdatePayload, _context: GatewayHandlerContext): void {
+export function handleVoiceStateUpdate(rawData: VoiceStateUpdatePayload, _context: GatewayHandlerContext): void {
+	StageChannels.noteVoiceState(rawData as VoiceState);
+	const data = toStoredStageVoiceState(rawData as VoiceState, Users.getCurrentUser()?.id) as VoiceStateUpdatePayload;
 	const guildId = data.guild_id ?? null;
 	const voiceState = data as VoiceState;
 	if (guildId && voiceState.member) {

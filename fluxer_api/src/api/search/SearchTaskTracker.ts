@@ -15,9 +15,10 @@ export function trackSearchTask<T>(promise: Promise<T>): Promise<T> {
 		return promise;
 	}
 	pendingTasks.add(promise);
-	void promise.finally(() => {
+	const forget = () => {
 		pendingTasks.delete(promise);
-	});
+	};
+	promise.then(forget, forget);
 	return promise;
 }
 

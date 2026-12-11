@@ -3,7 +3,7 @@
 import {requireSudoMode} from '@app/api/auth/services/SudoVerificationService';
 import {createChannelID, createUserID} from '@app/api/BrandedTypes';
 import {GatedJsonValidator} from '@app/api/channel/threads/GatedJsonValidator';
-import {viewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
+import {userViewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {GroupDmRecipientAddProtectionMiddleware} from '@app/api/middleware/GroupDmProtectionMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
@@ -13,10 +13,14 @@ import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {Validator} from '@app/api/Validator';
-import {ANNOUNCEMENT_CONVERTIBLE_CHANNEL_TYPES} from '@fluxer/constants/src/ChannelConstants';
+import {
+	ANNOUNCEMENT_CONVERTIBLE_CHANNEL_TYPES,
+	isGuildVoiceLikeChannelType,
+} from '@fluxer/constants/src/ChannelConstants';
 import {TEXT_THREAD_PARENT_CHANNEL_TYPES, THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {ChannelTypeConversionNotSupportedError} from '@fluxer/errors/src/domains/channel/ChannelTypeConversionNotSupportedError';
 import {UnknownChannelError} from '@fluxer/errors/src/domains/channel/UnknownChannelError';
+import {CannotChangeChannelTypeError} from '@fluxer/errors/src/domains/stage/CannotChangeChannelTypeError';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {SudoVerificationSchema} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import {
@@ -49,8 +53,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_channel',
 			summary: 'Fetch a channel',
-			description:
-				'Retrieves the channel object including metadata, member list, and settings. Requires the user to be a member of the channel with view permissions.',
+			description: 'Returns a channel the current user can view.',
 			responseSchema: ChannelResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -74,8 +77,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_channel_slowmode_state',
 			summary: 'Fetch slowmode state',
-			description:
-				'Returns the current slowmode rate-limit state for the calling user in this channel, including the configured interval and the time at which they are next allowed to send a message. Lets clients restore slowmode countdowns across devices without relying on local persistence.',
+			description: 'Returns the slowmode state of the current user in a channel.',
 			responseSchema: ChannelSlowmodeStateResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -97,8 +99,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_rtc_regions',
 			summary: 'List RTC regions',
-			description:
-				'Returns available voice and video calling regions for the channel, used to optimise connection quality. Requires membership with call permissions.',
+			description: 'Lists the voice and video regions available for a channel.',
 			responseSchema: RtcRegionListResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -141,6 +142,14 @@ export function ChannelController(app: HonoApp) {
 				const body = isRecord(raw) ? raw : {};
 				const requestedType = body.type;
 				if (
+					typeof requestedType === 'number' &&
+					requestedType !== channelType &&
+					isGuildVoiceLikeChannelType(requestedType) &&
+					isGuildVoiceLikeChannelType(channelType)
+				) {
+					throw new CannotChangeChannelTypeError();
+				}
+				if (
 					requestedType === undefined ||
 					requestedType === null ||
 					requestedType === channelType ||
@@ -165,15 +174,14 @@ export function ChannelController(app: HonoApp) {
 			},
 			active: (ctx) => {
 				const guildId = ctx.get('channelUpdateGuildId');
-				return guildId !== undefined && viewerActive(viewerFromCtx(ctx), guildId);
+				return guildId !== undefined && userViewerActive(viewerFromCtx(ctx));
 			},
 		}),
 		OpenAPI({
 			operationId: 'update_channel',
 			requestSchema: ChannelUpdateRequestBody,
 			summary: 'Update channel settings',
-			description:
-				'Modifies channel properties such as name, description, topic, nsfw flag, and slowmode. Requires management permissions in the channel.',
+			description: 'Updates the settings of a channel.',
 			responseSchema: ChannelResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -217,8 +225,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_channel',
 			summary: 'Delete a channel',
-			description:
-				"Permanently removes a channel and all its content. Only server administrators or the channel owner can delete channels. When `delete_messages` is set on a group DM, the caller's authored messages in the group are deleted before leaving and sudo mode verification is required.",
+			description: 'Deletes a channel and its content.',
 			requestSchema: SudoVerificationSchema,
 			requestBodyRequired: false,
 			responseSchema: null,
@@ -240,7 +247,7 @@ export function ChannelController(app: HonoApp) {
 				.channelData.operations.getChannel({viewer: viewerFromCtx(ctx), userId, channelId, skipNsfwValidation: true});
 			if (delete_messages) {
 				await requireSudoMode(ctx, user, body);
-				await ctx.get('channelService').userMessageDeletion.deleteUserMessagesInScope(userId, {
+				await ctx.get('channelService').userMessageDeletion.enqueueDeleteUserMessagesInScope(userId, {
 					channelIds: [channelId],
 				});
 			}
@@ -264,8 +271,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'add_group_dm_recipient',
 			summary: 'Add recipient to group DM',
-			description:
-				'Adds a user to a group direct message channel. The requesting user must be a member of the group DM. Requires a solved captcha challenge (X-Captcha-Token).',
+			description: 'Adds a user to a group direct message.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -296,8 +302,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'remove_group_dm_recipient',
 			summary: 'Remove recipient from group DM',
-			description:
-				'Removes a user from a group direct message channel. The requesting user must be a member with appropriate permissions. When the caller removes themself with `delete_messages`, their authored messages in the group are deleted before leaving and sudo mode verification is required.',
+			description: 'Removes a user from a group direct message.',
 			requestSchema: SudoVerificationSchema,
 			requestBodyRequired: false,
 			responseSchema: null,
@@ -317,7 +322,7 @@ export function ChannelController(app: HonoApp) {
 					.get('channelService')
 					.channelData.operations.getChannel({viewer: viewerFromCtx(ctx), userId, channelId});
 				await requireSudoMode(ctx, ctx.get('user'), body);
-				await ctx.get('channelService').userMessageDeletion.deleteUserMessagesInScope(userId, {
+				await ctx.get('channelService').userMessageDeletion.enqueueDeleteUserMessagesInScope(userId, {
 					channelIds: [channelId],
 				});
 			}
@@ -336,8 +341,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'set_channel_permission_overwrite',
 			summary: 'Set permission overwrite for channel',
-			description:
-				'Creates or updates permission overrides for a role or user in the channel. Allows fine-grained control over who can view, send messages, or manage the channel.',
+			description: 'Creates or updates a permission overwrite for a role or user in a channel.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -376,8 +380,7 @@ export function ChannelController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_channel_permission_overwrite',
 			summary: 'Delete permission overwrite',
-			description:
-				'Removes a permission override from a role or user in the channel, restoring default permissions. Requires channel management rights.',
+			description: 'Deletes a permission overwrite from a channel.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],

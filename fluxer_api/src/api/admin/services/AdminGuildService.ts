@@ -76,8 +76,10 @@ export class AdminGuildService {
 		});
 		this.membershipService = new AdminGuildMembershipService({
 			userRepository: deps.userRepository,
+			guildRepository: deps.guildRepository,
 			guildService: deps.guildService,
 			auditService: deps.auditService,
+			enforcement: deps.enforcement,
 		});
 		this.managementService = new AdminGuildManagementService({
 			guildRepository: deps.guildRepository,

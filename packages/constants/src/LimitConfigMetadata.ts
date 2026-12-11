@@ -171,7 +171,7 @@ export const LIMIT_KEY_METADATA: Record<LimitKey, LimitKeyMetadata> = {
 	max_poll_question_length: {
 		key: 'max_poll_question_length',
 		label: 'Max Poll Question Length',
-		description: 'Maximum number of characters for poll questions',
+		description: 'Maximum number of characters in a poll question',
 		category: 'messages',
 		scope: 'both',
 		isToggle: false,
@@ -180,7 +180,7 @@ export const LIMIT_KEY_METADATA: Record<LimitKey, LimitKeyMetadata> = {
 	max_poll_answers: {
 		key: 'max_poll_answers',
 		label: 'Max Poll Answers',
-		description: 'Maximum number of answers in polls',
+		description: 'Maximum number of answers in a poll',
 		category: 'messages',
 		scope: 'both',
 		isToggle: false,
@@ -189,7 +189,7 @@ export const LIMIT_KEY_METADATA: Record<LimitKey, LimitKeyMetadata> = {
 	max_poll_answer_length: {
 		key: 'max_poll_answer_length',
 		label: 'Max Poll Answer Length',
-		description: 'Maximum number of characters per answer in polls',
+		description: 'Maximum number of characters in a poll answer',
 		category: 'messages',
 		scope: 'both',
 		isToggle: false,
@@ -197,8 +197,8 @@ export const LIMIT_KEY_METADATA: Record<LimitKey, LimitKeyMetadata> = {
 	},
 	max_poll_votes_per_answer: {
 		key: 'max_poll_votes_per_answer',
-		label: 'Max Poll Votes Per Answer',
-		description: 'Maximum number of votes per answer in polls',
+		label: 'Max Votes per Poll Answer',
+		description: 'Maximum number of votes on one poll answer',
 		category: 'messages',
 		scope: 'both',
 		isToggle: false,
@@ -206,8 +206,8 @@ export const LIMIT_KEY_METADATA: Record<LimitKey, LimitKeyMetadata> = {
 	},
 	max_poll_duration_hours: {
 		key: 'max_poll_duration_hours',
-		label: 'Max Poll Duration Hours',
-		description: 'Maximum duration of a poll in hours.',
+		label: 'Max Poll Duration',
+		description: 'Maximum poll duration in hours',
 		category: 'messages',
 		scope: 'both',
 		isToggle: false,

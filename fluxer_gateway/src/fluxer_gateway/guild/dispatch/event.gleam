@@ -33,6 +33,7 @@ pub type EventFacts {
     user: Option(Int),
     author: Option(Int),
     mentions: Mentions,
+    roles_only: Bool,
   )
 }
 
@@ -51,6 +52,7 @@ pub fn no_facts() -> EventFacts {
       users: set.new(),
       roles: set.new(),
     ),
+    roles_only: False,
   )
 }
 
@@ -91,7 +93,10 @@ fn is_channel_scoped(event: String) -> Bool {
     | "MESSAGE_POLL_VOTE_REMOVE"
     | "TYPING_START"
     | "CHANNEL_PINS_UPDATE"
-    | "WEBHOOKS_UPDATE" -> True
+    | "WEBHOOKS_UPDATE"
+    | "STAGE_INSTANCE_CREATE"
+    | "STAGE_INSTANCE_UPDATE"
+    | "STAGE_INSTANCE_DELETE" -> True
     _ -> False
   }
 }
@@ -126,13 +131,35 @@ pub fn is_bulk_update(event: String) -> Bool {
   event == "CHANNEL_UPDATE_BULK"
 }
 
-pub fn carries_session(event: String) -> Bool {
-  case event {
-    "MESSAGE_REACTION_ADD"
-    | "MESSAGE_REACTION_REMOVE"
-    | "MESSAGE_POLL_VOTE_ADD"
-    | "MESSAGE_POLL_VOTE_REMOVE" -> True
-    _ -> False
+pub fn is_reaction(event: String) -> Bool {
+  event == "MESSAGE_REACTION_ADD" || event == "MESSAGE_REACTION_REMOVE"
+}
+
+pub fn is_poll_vote(event: String) -> Bool {
+  event == "MESSAGE_POLL_VOTE_ADD" || event == "MESSAGE_POLL_VOTE_REMOVE"
+}
+
+pub fn has_session_id(event: String) -> Bool {
+  is_reaction(event) || is_poll_vote(event)
+}
+
+pub fn poll_vote_facts(
+  event: String,
+  data: JsonTree,
+) -> Result(dispatch_facts.ReactionFacts, Nil) {
+  case is_poll_vote(event) {
+    True -> Ok(reaction(data))
+    False -> Error(Nil)
+  }
+}
+
+pub fn poll_answer(event: String, data: JsonTree) -> Option(Int) {
+  case is_poll_vote(event) {
+    True ->
+      json_tree.field(data, "answer_id")
+      |> result.try(json_tree.int)
+      |> option.from_result
+    False -> None
   }
 }
 
@@ -142,11 +169,8 @@ pub fn member_placement(event: String) -> Placement {
     | "MESSAGE_UPDATE"
     | "MESSAGE_DELETE"
     | "MESSAGE_DELETE_BULK" -> MessagePlacement
-    "TYPING_START"
-    | "MESSAGE_REACTION_ADD"
-    | "MESSAGE_REACTION_REMOVE"
-    | "MESSAGE_POLL_VOTE_ADD"
-    | "MESSAGE_POLL_VOTE_REMOVE" -> UserPlacement
+    "TYPING_START" | "MESSAGE_REACTION_ADD" | "MESSAGE_REACTION_REMOVE" ->
+      UserPlacement
     _ -> NoPlacement
   }
 }
@@ -222,6 +246,7 @@ pub fn facts(event: String, data: JsonTree) -> EventFacts {
         |> list.filter_map(json_tree.snowflake)
         |> set.from_list,
     ),
+    roles_only: False,
   )
 }
 

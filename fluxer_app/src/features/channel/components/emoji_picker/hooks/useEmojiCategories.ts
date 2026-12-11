@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {groupByGuildInGuildListOrder} from '@app/features/channel/components/pickers/shared/PickerRows';
+import type {EmojiUsageHistory} from '@app/features/emoji/state/Emoji';
 import EmojiPicker from '@app/features/emoji/state/EmojiPicker';
 import type {UsageRanking} from '@app/features/emoji/state/UsageFrecency';
 import type {FlatEmoji, UnicodeEmoji} from '@app/features/emoji/types/EmojiTypes';
@@ -12,12 +13,14 @@ import {useMemo, useRef} from 'react';
 export function useEmojiCategories(
 	allEmojis: ReadonlyArray<FlatEmoji | UnicodeEmoji>,
 	_searchResultEmojis: ReadonlyArray<FlatEmoji | UnicodeEmoji>,
+	usageHistory: EmojiUsageHistory = 'general',
 ) {
 	const guilds = GuildList.guilds;
 	const selectedGuildId = SelectedGuild.selectedGuildId;
 	const favoriteEmojis = EmojiPicker.getFavoriteEmojis(allEmojis);
 	const pinnedRankingRef = useRef<UsageRanking | null>(null);
-	pinnedRankingRef.current ??= EmojiPicker.getRanking();
+	pinnedRankingRef.current ??=
+		usageHistory === 'reaction' ? EmojiPicker.getReactionRanking() : EmojiPicker.getRanking();
 	const pinnedRanking = pinnedRankingRef.current;
 	const frequentlyUsedEmojis = useMemo(
 		() => EmojiPicker.getFrecentEmojis(allEmojis, 42, pinnedRanking),

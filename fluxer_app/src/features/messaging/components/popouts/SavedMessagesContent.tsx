@@ -80,7 +80,7 @@ export const SavedMessagesContent = observer(() => {
 	});
 	const handleJumpToMessage = useCallback((channelId: string, messageId: string) => {
 		goToMessage(channelId, messageId);
-		InboxCommands.closeInboxAndFocusChannelTextarea(channelId);
+		InboxCommands.closeInboxAndFocusMessage(channelId, messageId);
 	}, []);
 	const handleScroll = useCallback(
 		(event: React.UIEvent<HTMLDivElement>) => {

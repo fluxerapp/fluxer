@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
+import {ExternalLink} from '@app/features/app/components/shared/ExternalLink';
+import {HelpCenterArticleSlug} from '@app/features/app/config/HelpCenterConstants';
+import {blursMatureMediaForViewer} from '@app/features/moderation/utils/MatureMediaRegion';
 import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChangesCommands';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {getNextTabIndex, getTabNavigationDirection} from '@app/features/ui/tabs/TabKeyboardNavigation';
+import * as HelpCenterUtils from '@app/features/ui/utils/HelpCenterUtils';
 import * as UserSettingsCommands from '@app/features/user/commands/UserSettingsCommands';
 import {AgeRangeSection} from '@app/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection';
 import styles from '@app/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.module.css';
@@ -13,7 +17,7 @@ import UserSettings from '@app/features/user/state/UserSettings';
 import Users from '@app/features/user/state/Users';
 import {SensitiveMediaFilterLevel} from '@fluxer/constants/src/UserConstants';
 import {msg} from '@lingui/core/macro';
-import {useLingui} from '@lingui/react/macro';
+import {Trans, useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
 import {motion} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
@@ -201,6 +205,7 @@ export const SensitiveContentTabContent: React.FC = observer(() => {
 	const {i18n} = useLingui();
 	const currentUser = Users.getCurrentUser();
 	const isMatureContentAllowed = currentUser?.matureContentAllowed ?? false;
+	const matureContentHelpUrl = HelpCenterUtils.getURL(HelpCenterArticleSlug.MatureContent);
 	const [friendDmFilter, setFriendDmFilter] = useState(UserSettings.sensitiveContentFriendDmFilter);
 	const [nonFriendDmFilter, setNonFriendDmFilter] = useState(UserSettings.sensitiveContentNonFriendDmFilter);
 	const [guildFilter, setGuildFilter] = useState(UserSettings.sensitiveContentGuildFilter);
@@ -332,6 +337,32 @@ export const SensitiveContentTabContent: React.FC = observer(() => {
 					onChange={setAllowMatureContentOnIos}
 					data-flx="user.privacy-safety-tab.sensitive-content-tab.sensitive-content-tab-content.switch.allow-mature-content-on-ios"
 				/>
+			)}
+			{isMatureContentAllowed && !currentUser?.hasAgeRange && blursMatureMediaForViewer() && (
+				<p
+					className={styles.description}
+					data-flx="user.privacy-safety-tab.sensitive-content-tab.sensitive-content-tab-content.media-blur-note"
+				>
+					{matureContentHelpUrl ? (
+						<Trans comment="Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.">
+							Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip
+							the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone,
+							iPad or Android. This works when that age is 18 or older.{' '}
+							<ExternalLink
+								href={matureContentHelpUrl}
+								data-flx="user.privacy-safety-tab.sensitive-content-tab.sensitive-content-tab-content.media-blur-note-link"
+							>
+								Learn more
+							</ExternalLink>
+						</Trans>
+					) : (
+						<Trans comment="Note in the sensitive content settings for people whose media in 18+ channels is blurred by default. The Fluxer app is the app for iPhone, iPad or Android.">
+							Images and videos in 18+ channels start blurred, and you can click or tap any of them to show it. To skip
+							the blur, share the age on your Apple or Google account once in the settings of the Fluxer app for iPhone,
+							iPad or Android. This works when that age is 18 or older.
+						</Trans>
+					)}
+				</p>
 			)}
 			{currentUser?.hasAgeRange && (
 				<AgeRangeSection data-flx="user.privacy-safety-tab.sensitive-content-tab.sensitive-content-tab-content.age-range-section" />

@@ -6,9 +6,11 @@ description: Instance configuration, branding, registration control, limits and 
 
 import RouteHeader from '@/components/RouteHeader.astro';
 
-Instance configuration is everything an instance admin can change at runtime, from sign-in and registration to branding, integrations, billing and limits. The [Instance](/http-api/instance/) resource publishes part of it to clients.
+Instance configuration is what an instance admin can change at runtime, from sign-in to branding, billing and limits. The [Instance](/http-api/instance/) resource publishes part of it to clients.
 
-No read returns a stored secret, and a boolean such as `client_secret_set` says whether one is set.
+## Secrets
+
+No read returns a stored secret. A boolean such as `client_secret_set` says whether a value is saved.
 
 ## Instance configuration object
 
@@ -34,14 +36,16 @@ The full runtime configuration. A setting that was never saved uses the default 
 | billing | [instance billing](#instance-billing-object) object | Premium billing settings |
 | distribution_pricing | [distribution pricing](#distribution-pricing-object) object | Channel prices for app builds sold through a store |
 | auth | [auth configuration](#auth-configuration-object) object | Email-first sign-in and instant accounts |
-| accounts | [accounts configuration](#accounts-configuration-object) object | Date of birth step, account tiers and cleanup |
+| accounts | [accounts configuration](#accounts-configuration-object) object | Date of birth step, minimum age, account tiers and cleanup |
 | guild_visits | [guild visits configuration](#guild-visits-configuration-object) object | Rollout of visiting communities before joining |
+| self_assignable_roles | [self-assignable roles configuration](#self-assignable-roles-configuration-object) object | Rollout of setting up self-assignable roles |
+| polls | [polls configuration](#polls-configuration-object) object | Rollout of polls |
 | notice | ?[instance notice](/http-api/instance/#instance-notice-object) object | Notice shown to everyone, or null |
 | warnings | array[string] | Problems that didn't stop the last save. Empty except in the response to [update instance configuration](#update-instance-configuration) |
 
 ## Account identity configuration object
 
-How people sign in. It is read-only here, and the setup wizard sets it through [set the setup sign-in method](/http-api/instance/#set-the-setup-sign-in-method). [Sign-in methods](/operator/sign-in/) explains the rules.
+How people sign in. It is read-only here, and the setup wizard sets it through [set the setup sign-in method](/http-api/instance/#set-the-setup-sign-in-method). It can't change once the first account exists.
 
 ### Structure
 
@@ -65,7 +69,7 @@ Settings for the instance's OpenID Connect provider.
 | display_name | ?string | Provider name shown on the sign-in screen |
 | button_label | ?string | Text on the sign-in button, or null for the default (up to 64 characters) |
 | issuer | ?string | OpenID Connect issuer. Required while `enabled` is true |
-| authorization_url | ?string | Authorization endpoint |
+| authorization_url | ?string | Authorisation endpoint |
 | token_url | ?string | Token endpoint |
 | userinfo_url | ?string | Userinfo endpoint |
 | jwks_url | ?string | JWKS endpoint |
@@ -79,7 +83,7 @@ Settings for the instance's OpenID Connect provider.
 | groups_claim | ?string | The claim that lists a person's groups, or null for `groups` (up to 128 characters) |
 | group_role_mappings<sup>2</sup> | array[[SSO group role mapping](#sso-group-role-mapping-object) object] | Groups whose members get a role in the single community (up to 100 entries) |
 
-<sup>1</sup> The web app URL followed by `/auth/sso/callback`, which mobile sign-in also uses. It is read-only
+<sup>1</sup> The web app URL followed by `/auth/sso/callback`, which mobile sign-in also uses. You can't change it
 
 <sup>2</sup> Used only in single-community mode. At each sign-in, Fluxer adds or removes each mapped role to match the person's groups and leaves other roles alone. If the groups claim is missing, the person loses every mapped role. Keycloak leaves the claim out when someone is in no groups
 
@@ -114,7 +118,7 @@ Admission and dispatch tuning for the Gateway cluster.
 
 ## Push relay configuration object
 
-Your consent to the privacy notice of the Fluxer-run push relay, which sends notifications to the official mobile apps through Apple and Google. A UnifiedPush or ntfy distributor doesn't need it.
+Your consent to the privacy notice of the Fluxer-run push relay, which sends notifications to the official mobile apps through Apple and Google. Your instance encrypts each notification for the device it goes to, so the relay, Apple and Google can't read what it says. They can still see that a notification was sent, when, and the device it's for. A UnifiedPush or ntfy distributor doesn't need it.
 
 ### Structure
 
@@ -126,7 +130,7 @@ Your consent to the privacy notice of the Fluxer-run push relay, which sends not
 
 ## Peer-to-peer voice configuration object
 
-The rollout that lets small calls connect people directly, without the voice servers. [Experiments](/http-api/experiments/#peer-to-peer-voice-assignment-object) describes what a client gets from it.
+The rollout that lets small calls connect people directly, without the voice servers. Each account gets an [assignment](/http-api/experiments/#peer-to-peer-voice-assignment-object) that says whether it can start a peer-to-peer call and how many people the call allows.
 
 ### Structure
 
@@ -147,7 +151,7 @@ Selection decides who can start a peer-to-peer call, and anyone can join one whi
 
 ## Captcha configuration object
 
-The ALTCHA proof-of-work check on gated operations. [CAPTCHA handling](/topics/captcha/) lists those operations.
+The ALTCHA proof-of-work check on [gated operations](/topics/captcha/).
 
 ### Structure
 
@@ -190,24 +194,27 @@ What accounts have to do before they can interact with other people, and which a
 | Field | Type | Description |
 | --- | --- | --- |
 | date_of_birth<sup>1</sup> | string | `off`, `ask`, `require_new_accounts` or `require_all` |
-| interaction_tier<sup>2</sup> | string | `legacy` or `enforced` |
-| verification_basis<sup>3</sup> | string | `auto`, `confirmed_email` or `local_credential` (default `auto`) |
-| guild_join_gate<sup>4</sup> | string | `off`, `visits_capable` or `always` (default `always`) |
-| unclaimed_account_cleanup<sup>5</sup> | [unclaimed account cleanup](#unclaimed-account-cleanup-object) object | Deleting accounts nobody can sign in to again |
+| minimum_age<sup>2</sup> | integer | Lowest age to have an account in any region (13-99, default 13) |
+| interaction_tier<sup>3</sup> | string | `legacy` or `enforced` |
+| verification_basis<sup>4</sup> | string | `auto`, `confirmed_email` or `local_credential` (default `auto`) |
+| guild_join_gate<sup>5</sup> | string | `off`, `visits_capable` or `always` (default `always`) |
+| unclaimed_account_cleanup<sup>6</sup> | [unclaimed account cleanup](#unclaimed-account-cleanup-object) object | Deleting accounts nobody can sign in to again |
 | dob_missing_cleanup | [date of birth cleanup](#date-of-birth-cleanup-object) object | Deleting accounts created without a date of birth, while `date_of_birth` isn't `off` |
-| inactivity_deletion<sup>6</sup> | [inactivity deletion](#inactivity-deletion-object) object | Deleting accounts nobody has used for a long time |
+| inactivity_deletion<sup>7</sup> | [inactivity deletion](#inactivity-deletion-object) object | Deleting accounts nobody has used for a long time |
 
-<sup>1</sup> `ask` asks accounts without one and refuses nothing. `require_new_accounts` refuses most operations to new accounts until they [set one](/http-api/users/current-user/#set-date-of-birth), and `require_all` does the same for every account without one
+<sup>1</sup> `ask` asks accounts without one, lets them [skip it](/http-api/users/current-user/#skip-date-of-birth) and refuses nothing. An account that skips is treated as an adult. `require_new_accounts` refuses most operations to new accounts until they [set one](/http-api/users/current-user/#set-date-of-birth), and `require_all` does the same for every account without one
 
-<sup>2</sup> How the [account tiers](/http-api/users/#account-tiers) apply. `enforced` lets an account that hasn't finished setting up do only things that don't involve other people
+<sup>2</sup> Regions with a higher minimum, such as 16 in some countries, keep theirs. It applies at sign-up and when an account [sets its date of birth](/http-api/users/current-user/#set-date-of-birth) later, so it needs `date_of_birth` other than `off`. Dates of birth already saved aren't checked again
 
-<sup>3</sup> `confirmed_email` needs a confirmed email and `local_credential` needs a password or a passkey. `auto` uses `confirmed_email` while the instance sends email, and a `username` instance always uses `local_credential`
+<sup>3</sup> How the [account tiers](/http-api/users/#account-tiers) apply. `enforced` lets an account that hasn't finished setting up do only things that don't involve other people
 
-<sup>4</sup> Whether joining a community needs a verified account. It applies to people assigned [guild visits](#guild-visits-configuration-object) while `interaction_tier` is `enforced`, and `visits_capable` checks only clients that send `X-Fluxer-Capabilities: guild_visits`
+<sup>4</sup> `confirmed_email` needs a confirmed email and `local_credential` needs a password or a passkey. `auto` uses `confirmed_email` while the instance sends email, and a `username` instance always uses `local_credential`
 
-<sup>5</sup> Bot, system and single sign-on accounts are never deleted this way. `on_last_session_end` set to `after_grace` also schedules the deletion when the account signs out of its last session. Each deletion is scheduled 24 hours ahead, and signing in cancels it
+<sup>5</sup> Whether joining a community needs a verified account. It applies to people assigned [guild visits](#guild-visits-configuration-object) while `interaction_tier` is `enforced`, and `visits_capable` checks only clients that send `X-Fluxer-Capabilities: guild_visits`
 
-<sup>6</sup> Fluxer emails a warning first and deletes the account `warning_lead_days` later unless it is used. An account that never got the warning, such as one with no email, is never deleted this way
+<sup>6</sup> Bot, system and single sign-on accounts are never deleted this way. `on_last_session_end` set to `after_grace` also schedules the deletion when the account signs out of its last session. Each deletion is scheduled 24 hours ahead, and signing in cancels it
+
+<sup>7</sup> Fluxer emails a warning first and deletes the account `warning_lead_days` later unless it is used. This never deletes an account that didn't get the warning, such as one with no email address
 
 #### Unclaimed account cleanup object
 
@@ -232,7 +239,11 @@ What accounts have to do before they can interact with other people, and which a
 | inactive_days | integer | Days without use before the warning email is sent (1-3650, default 730) |
 | warning_lead_days | integer | Days between the warning email and the deletion (1-365, default 30) |
 
-A new self-hosted instance starts with `date_of_birth` set to `off` and `interaction_tier` set to `enforced`. It deletes unclaimed accounts after 90 days with `after_grace`, and accounts without a date of birth after 7 days. An upgraded instance starts in `legacy` with both cleanup policies off. Every instance starts with inactivity deletion on.
+### Starting values
+
+- A new self-hosted instance starts with `date_of_birth` set to `off` and `interaction_tier` set to `enforced`. It deletes unclaimed accounts after 90 days with `after_grace`, and accounts without a date of birth after 7 days.
+- An upgraded instance starts in `legacy` with both cleanup policies off.
+- Every instance starts with inactivity deletion turned on.
 
 ## Guild visits configuration object
 
@@ -246,6 +257,36 @@ The rollout of [visiting](/http-api/guilds/#visiting-guilds) a community before 
 | user_basis_points | integer | Share of people assigned, in basis points (0-10000, default 0) |
 | user_salt | string | Salt of the assignment hash (1-64 printable ASCII characters) |
 | included_user_ids | array[snowflake] | People always assigned (up to 1000 entries) |
+| excluded_user_ids | array[snowflake] | People never assigned, which wins over every other rule (up to 1000 entries) |
+
+## Self-assignable roles configuration object
+
+The rollout of [self-assignable roles](/http-api/guilds/#self-assignable-role-section-object). While `enabled` is false nobody can turn on `SELF_ASSIGNABLE_ROLES_ENABLED` or change the sections, not even in guilds with the `SELF_ASSIGNABLE_ROLES` [feature](/http-api/guilds/#guild-features). While it's true, an assigned person with `MANAGE_GUILD` and `MANAGE_ROLES` can turn on `SELF_ASSIGNABLE_ROLES_ENABLED` and change the sections in any guild, and so can everyone with those permissions in a guild with `SELF_ASSIGNABLE_ROLES`. [Get experiment assignments](/http-api/experiments/#get-experiment-assignments) reports the assignment as `self_assignable_roles`. Members can pick roles in every guild that has `SELF_ASSIGNABLE_ROLES_ENABLED`, assigned or not and even while `enabled` is false, and anyone who can manage the guild can turn it off. A bot is assigned only when it is in `included_user_ids`, or when `user_basis_points` is 10000 and `excluded_user_ids` is empty. Turning the rollout down deletes nothing.
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| enabled | boolean | Whether anyone can set up self-assignable roles, including in guilds with `SELF_ASSIGNABLE_ROLES` (default false) |
+| user_basis_points | integer | Share of people assigned, in basis points (0-10000, default 0) |
+| user_salt | string | Salt of the assignment hash (1-64 printable ASCII characters, default `self-assignable-roles-v1`) |
+| included_user_ids | array[snowflake] | People always assigned (up to 1000 entries) |
+| included_guild_ids | array[snowflake] | Guilds whose members are always assigned, unless they are excluded (up to 1000 entries) |
+| excluded_user_ids | array[snowflake] | People never assigned, which wins over every other rule (up to 1000 entries) |
+
+## Polls configuration object
+
+The rollout of [polls](/http-api/polls/). While `enabled` is false nobody can create a poll, not even in guilds with the `POLLS` [feature](/http-api/guilds/#guild-features). While it's true, assigned people can create polls anywhere and everyone can in guilds with `POLLS`. [Get experiment assignments](/http-api/experiments/#get-experiment-assignments) returns the assignment as `polls`. Anyone can vote on a poll that was already sent, end their own and see who voted. A webhook sends polls if the account that made it is assigned, and a webhook that no account made sends polls only when the rollout is on for everyone with no exclusions. Polls that were already sent still show for everyone, and they still end and post their results when they expire. Turning the rollout down deletes nothing.
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| enabled | boolean | Whether anyone can create polls, including in guilds with `POLLS` (default false) |
+| user_basis_points | integer | Share of people assigned, in basis points (0-10000, default 0) |
+| user_salt | string | Salt of the assignment hash (1-64 printable ASCII characters, default `polls-v1`) |
+| included_user_ids | array[snowflake] | People always assigned (up to 1000 entries) |
+| included_guild_ids | array[snowflake] | Guilds whose members are always assigned, apart from bots (up to 1000 entries) |
 | excluded_user_ids | array[snowflake] | People never assigned, which wins over every other rule (up to 1000 entries) |
 
 ## Experiment delivery configuration object
@@ -341,7 +382,7 @@ The admin view of the branding, legal and setup settings that the [Instance](/ht
 
 | Field | Type | Description |
 | --- | --- | --- |
-| branding | [public branding](/http-api/instance/#public-branding-object) object | Product name, image URLs and theme color |
+| branding | [public branding](/http-api/instance/#public-branding-object) object | Product name, image URLs and theme colour |
 | setup | object | Has the boolean `configured` |
 | legal | [public legal configuration](/http-api/instance/#public-legal-configuration-object) object | Terms, privacy and community guidelines URLs |
 | registration | [public registration fields](/http-api/instance/#public-registration-fields-object) object | Has the boolean `collect_date_of_birth` |
@@ -381,7 +422,7 @@ Billing and gift codes work only in `mirror`.
 
 ## Instance integrations object
 
-Each provider's saved settings, a `_set` boolean for each secret and whether it is available.
+Each provider's saved settings, `_set` booleans for its secrets and whether it is available.
 
 ### Structure
 
@@ -411,8 +452,8 @@ Outgoing email settings, where each `effective_` field gives the value in use af
 | from_email | ?string | Sender address |
 | from_name | ?string | Sender name, or null to use the product name |
 | smtp<sup>1</sup> | object | The SMTP server settings |
-| disable_new_ip_authorization | boolean | Saved switch that turns off new-IP authorization email |
-| effective_disable_new_ip_authorization | boolean | Whether new-IP authorization email is off, true when the instance doesn't send email |
+| disable_new_ip_authorization | boolean | Saved switch that turns off new-IP authorisation email |
+| effective_disable_new_ip_authorization | boolean | Whether new-IP authorisation email is off, true when the instance doesn't send email |
 
 <sup>1</sup> Has nullable `host`, `port` (1-65535), `username`, `tls_mode` (the saved [SMTP TLS mode](#smtp-tls-mode)) and `effective_tls_mode`, plus the boolean `password_set`
 
@@ -483,6 +524,8 @@ Stripe billing for premium. Each `effective_` field gives the value in use.
 | effective_tax_id_collection | boolean | Whether checkout collects a buyer tax ID |
 | effective_terms_consent_required | boolean | Whether checkout requires terms consent |
 | effective_billing_emails | boolean | Whether this instance sends billing emails |
+| gift_max_quantity | ?integer | Saved limit on gifts per gift checkout (1-99), or null for 1 |
+| effective_gift_max_quantity | integer | The most gifts one gift checkout can buy |
 | default_currency | ?string | Currency when no country mapping applies, or null |
 | prices | ?map[string, [billing price set](#billing-price-set-object) object] | Saved price sets by currency, or null to use the environment |
 | country_currencies | ?object | Saved map of two-letter country codes to currencies, or null |
@@ -492,24 +535,39 @@ Stripe billing for premium. Each `effective_` field gives the value in use.
 | catalog_mode | string | `operator` while `prices` is saved, otherwise `env` |
 | webhook_url | string | The URL to register as the Stripe webhook endpoint |
 
-<sup>1</sup> A slot is `monthly`, `yearly`, `gift_1_month` or `gift_1_year` and a currency, such as `monthly_GBP`. Subscriptions on a listed price keep renewing
+<sup>1</sup> A slot is `monthly`, `yearly`, `gift_1_month`, `gift_6_month` or `gift_1_year` and a currency, such as `monthly_GBP`. Subscriptions on a listed price keep renewing
 
 <sup>2</sup> True when billing is on, a Stripe secret key is set, the premium mode is `mirror` and at least one currency has a monthly and a yearly price
 
-<sup>3</sup> With billing emails on, the instance emails receipts, refund notices, credit notes, failed or unconfirmed payment notices, renewal reminders, expiring card notices and cancellation confirmations for premium and donations. It also emails gift notices for premium and refund notices for Operator Pass purchases. See [billing emails](#billing-emails)
+<sup>3</sup> With billing emails on, the instance emails receipts, refund notices, credit notes, failed or unconfirmed payment notices, renewal reminders, expiring card notices, cancellation confirmations and gift notices for premium. [Turn off the matching Stripe emails](#billing-emails) so buyers don't get two of each
 
 ### Billing emails
 
-When `billing_emails` is on, turn off the matching Stripe customer emails, or buyers get two of each:
+When `billing_emails` is on, turn off the matching Stripe customer emails below, or buyers get two of each:
 
-- Settings > Business > Customer emails > Payments: **Successful payments** and **Refunds**
-- Revenue recovery > Emails: **Send emails when card payments fail** and **Send a Stripe-hosted link for customers to confirm their payments when required**, and with it **Send reminders if payment confirmation isn't completed**
-- Settings > Billing > Subscriptions and emails: **Send emails about upcoming renewals** and **Send emails about expiring cards**
-- Settings > Billing > Subscriptions and emails > Manage invoices sent to customers: **Send credit notes to customers**
+- **Successful payments** and **Refunds**, under Settings > Business > Customer emails > Payments in Stripe
+- **Send emails when card payments fail** and **Send a Stripe-hosted link for customers to confirm their payments when required**, with **Send reminders if payment confirmation isn't completed**, under Revenue recovery > Emails in Stripe
+- **Send emails about upcoming renewals** and **Send emails about expiring cards**, under Settings > Billing > Subscriptions and emails in Stripe
+- **Send credit notes to customers**, under Settings > Billing > Subscriptions and emails > Manage invoices sent to customers in Stripe
 
-Gifts redeemed on a paying subscription are Stripe trials, and the instance sends its own notice before the gift time ends. Also turn off **Send a reminder email 7 days before a free trial ends**.
+Gifts redeemed on a paying subscription are Stripe trials, and the instance sends its own notice before the gift time ends. Also turn off **Send a reminder email 7 days before a free trial ends** in Stripe.
 
-The webhook endpoint at `webhook_url` must receive these events for the emails: `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed`, `invoice.payment_action_required`, `refund.created`, `refund.updated`, `charge.refunded`, `credit_note.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Billing itself also needs the `checkout.session.*`, `customer.subscription.*`, `invoice.*`, `charge.dispute.*` and `refund.failed` events.
+### Webhook events
+
+The webhook endpoint at `webhook_url` must receive these events for the emails:
+
+- `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed` and `invoice.payment_action_required`
+- `refund.created`, `refund.updated` and `charge.refunded`
+- `credit_note.created`
+- `customer.subscription.updated` and `customer.subscription.deleted`
+
+Billing itself also needs these events:
+
+- `checkout.session.*`
+- `customer.subscription.*`
+- `invoice.*`
+- `charge.dispute.*`
+- `refund.failed`
 
 ## Billing price set object
 
@@ -522,11 +580,12 @@ The Stripe price IDs for one currency.
 | monthly | ?string | Price ID of the monthly plan |
 | yearly | ?string | Price ID of the yearly plan |
 | gift_1_month | ?string | Price ID of the one-month gift |
+| gift_6_month | ?string | Price ID of the six-month gift, or null to hide that length |
 | gift_1_year | ?string | Price ID of the one-year gift |
 
 ## Distribution pricing object
 
-The rules behind [distributions](/http-api/premium/#distributions). On fluxer.com it holds one rule for `ios_marketplace` until an admin saves it. Self-hosted instances start with none.
+The rules behind [distributions](/http-api/premium/#distributions). On fluxer.com it has one rule for `ios_marketplace` until an admin saves it. Self-hosted instances start with none.
 
 ### Structure
 
@@ -560,20 +619,39 @@ The rules behind [distributions](/http-api/premium/#distributions). On fluxer.co
 
 ## Instance media object
 
-Attachment retention overrides and the values in use.
+Attachment retention overrides, and the values that are in use.
 
 ### Structure
 
 | Field | Type | Description |
 | --- | --- | --- |
 | attachment_decay<sup>1</sup> | object | Nullable overrides, plus an `effective` object with the values in use |
-| proxy_attachments_through_api<sup>2</sup> | boolean | Whether [attachment URLs point at the API](/http-api/messages/#attachment-urls-on-the-api) |
+| proxy_attachments_through_api | boolean | Whether [attachment URLs point at the API](/http-api/messages/#attachment-urls-on-the-api) |
 
 <sup>1</sup> The keys are `enabled`, `min_size_mb`, `max_size_mb`, `max_eligible_size_mb`, `min_lifetime_days`, `max_lifetime_days`, `curve` (0-1), `renew_threshold_days` and `renew_window_days`. Null uses the default
 
-<sup>2</sup> Data harvest links and admin views keep Media Proxy URLs. URLs handed out before a change keep working until they expire, so run the Media Proxy with the [signature mode](/media-proxy/overview/#signed-attachment-urls) set to `enforce`. A cache in front of the API must not store these files, and access logs should leave out the `mt` query parameter. Clients pick up a change when they next load the instance discovery document, and a web app tab opened before the change needs a reload when the API has its own domain. No URL holds a token for the whole account. The web app loads images with the session header and shows them from memory, and the desktop app adds the header itself. Videos, audio, downloads and files opened in the browser use a token that opens one file for 5 minutes. Copy actions in Fluxer leave the token out. Turning the setting off again breaks the API URLs handed out while it was on. Messages show their files again once clients load them again, but favorite GIFs saved from attachments while it was on stay broken
-
 Fluxer drops an override that would make a maximum smaller than its minimum.
+
+### Attachment URLs on the API
+
+With `proxy_attachments_through_api` on, data export links and admin views keep Media Proxy URLs.
+
+#### Turning it on
+
+- URLs handed out before the change keep working until they expire, so run the Media Proxy with the [signature mode](/media-proxy/overview/#signed-attachment-urls) set to `enforce`.
+- A cache in front of the API must not store these files, and access logs should leave out the `mt` query parameter.
+- Clients pick up the change when they next load the instance discovery document. A web app tab opened before the change needs a reload when the API has its own domain.
+
+#### Tokens
+
+- No URL has a token for the whole account.
+- The web app loads images with the session header and shows them from memory, and the desktop app adds the header itself.
+- Videos, audio, downloads and files opened in the browser use a token that opens one file for 5 minutes.
+- Copy actions in Fluxer leave the token out.
+
+#### Turning it off
+
+Turning the setting off again breaks the API URLs handed out while it was on. Messages show their files again once clients load them again, but favourite GIFs saved from attachments while it was on stay broken.
 
 ## Branding asset kinds
 
@@ -658,7 +736,7 @@ Trait definitions and the ordered rules that set each [limit key](/http-api/inst
 
 ## Limit rule object
 
-One rule, the filters that scope it and the limits it sets.
+One rule, with the filters that scope it and the limits it sets.
 
 ### Structure
 
@@ -711,48 +789,100 @@ Merges the body into the saved configuration and returns the [instance configura
 
 | Field | Type | Description |
 | --- | --- | --- |
-| sso?<sup>1</sup> | object | [SSO configuration](#sso-configuration-object) fields except `client_secret_set` and `redirect_uri`, plus `client_secret` and `migrate_identities` |
+| sso? | object | [SSO configuration](#sso-configuration-object) fields except `client_secret_set` and `redirect_uri`, plus `client_secret` and `migrate_identities` |
 | gateway_rollout? | object | Any [Gateway rollout configuration](#gateway-rollout-configuration-object) fields |
 | push_relay? | object | `relay_consent_accepted` from the [push relay configuration](#push-relay-configuration-object) |
 | voice_p2p? | object | Any [peer-to-peer voice](#peer-to-peer-voice-configuration-object) fields |
 | captcha? | object | Any [captcha configuration](#captcha-configuration-object) fields |
 | experiment_delivery? | object | Any [experiment delivery](#experiment-delivery-configuration-object) fields |
 | registration? | object | `mode`, `admin_registration_urls_enabled` and `allowed_email_domains` |
-| app_public?<sup>2</sup> | object | `branding`, `setup`, `legal` and `registration` objects, each merged field by field |
-| integrations?<sup>3</sup> | object | `gif`, `youtube`, `email` and `bluesky` objects, `bluesky.keys` and `connection_providers` |
+| app_public? | object | `branding`, `setup`, `legal` and `registration` objects, each merged field by field |
+| integrations? | object | `gif`, `youtube`, `email` and `bluesky` objects, `bluesky.keys` and `connection_providers` |
 | media? | object | `attachment_decay` overrides, null to restore a default, and `proxy_attachments_through_api` |
 | policy? | [instance policy update](#instance-policy-update-structure) object | Community, direct message, premium and gating policy |
-| billing?<sup>4</sup> | object | [Instance billing](#instance-billing-object) fields, plus `stripe_secret_key` and `stripe_webhook_secret` |
-| distribution_pricing?<sup>6</sup> | object | `rules`, each with `id`, `active`, `rate_bps` and `products` from the [distribution rule](#distribution-rule-object) |
+| billing? | object | [Instance billing](#instance-billing-object) fields, plus `stripe_secret_key` and `stripe_webhook_secret` |
+| distribution_pricing? | object | `rules`, each with `id`, `active`, `rate_bps` and `products` from the [distribution rule](#distribution-rule-object) |
 | auth? | object | `identifier_first` and any `instant_accounts` fields from the [auth configuration](#auth-configuration-object) |
 | accounts? | object | Any [accounts configuration](#accounts-configuration-object) fields |
 | guild_visits? | object | Any [guild visits configuration](#guild-visits-configuration-object) fields |
-| notice?<sup>5</sup> | object | `message`, `url`, `starts_at` and `ends_at` of the [instance notice](/http-api/instance/#instance-notice-object) |
+| self_assignable_roles? | object | Any [self-assignable roles configuration](#self-assignable-roles-configuration-object) fields |
+| polls? | object | Any [polls configuration](#polls-configuration-object) fields |
+| notice? | object | `message`, `url`, `starts_at` and `ends_at` of the [instance notice](/http-api/instance/#instance-notice-object) |
 
-<sup>1</sup> While `enabled` is true, a save without an `issuer` fails with `SSO_ISSUER_REQUIRED`, and endpoint URLs must use `https` and point at a public address unless `FLUXER_SSO_ALLOW_PRIVATE_ADDRESSES` is true. Turning on both `enabled` and `enforced` fails with `SSO_MISCONFIGURED` without a `client_id`. When endpoints come from the `issuer`, Fluxer fetches the provider's discovery document. If that fails, turning on `enforced` fails with `SSO_DISCOVERY_FAILED`, and a save without `enforced` goes through with a line in `warnings`. A save that changes the provider ID while accounts are linked to the old one moves those links itself when only a trailing `/` changed, or when it adds an `issuer` whose authorization endpoint is the one already in use. Otherwise it fails with `SSO_ISSUER_CHANGE_HAS_IDENTITIES` unless it sends `migrate_identities`. True moves the links to the new issuer, and false leaves them on the old one. Each move writes a `migrate_sso_identities` audit log entry. `migrate_identities` applies to that save only and is never stored
+### Single sign-on rules
 
-<sup>2</sup> `branding.product_name` is 1-80 characters, `branding.premium_product_name` 1-40, `branding.custom_css` up to 32,768 and `branding.upload_limit_message` up to 500. `branding.trusted_domains` holds up to 50 hostnames, each optionally starting with `*.`, and null clears it. URLs are up to 2048 characters, and `branding.theme_color` and `branding.premium_page_color` are hex colors. `branding.premium_page_color` only works on self-hosted instances. Setting `setup.configured` to true finishes setup, and accounts that register after that don't get the wildcard Admin ACL
+- While `enabled` is true, a save without an `issuer` fails with `SSO_ISSUER_REQUIRED`.
+- Endpoint URLs must use `https` and point at a public address, unless `FLUXER_SSO_ALLOW_PRIVATE_ADDRESSES` is true.
+- Turning on both `enabled` and `enforced` fails with `SSO_MISCONFIGURED` without a `client_id`.
+- When endpoints come from the `issuer`, Fluxer fetches the provider's discovery document. If that fails, turning on `enforced` fails with `SSO_DISCOVERY_FAILED`, and a save without `enforced` goes through with a line in `warnings`.
+- `sso.username_from_provider` can be true only on a `username` instance.
 
-<sup>3</sup> A secret such as `klipy_api_key`, `api_key` or the SMTP `password` is saved when sent and kept when left out. `email.smtp` takes `host`, `port`, `username`, `password` and `tls_mode`. `bluesky.keys` replaces the signing keys with up to 8 entries of `kid` and `private_key`. `connection_providers` replaces the provider list with up to 20 [connection provider](#connection-provider-object) objects without `client_secret_set` and `callback_url`, plus `client_secret`. A provider that leaves out `client_secret` keeps the one saved under its `id`, unless it is new or its issuer, token URL or user URL host changed. Only self-hosted instances can save providers
+#### Changing the issuer
 
-<sup>4</sup> `prices`, `country_currencies` and `legacy_prices` replace the saved value, and an empty `prices` object goes back to the environment prices. Billing can't be on while the premium mode is `everyone`
+A save that changes the provider ID while accounts are linked to the old one moves those links itself in two cases:
 
-<sup>5</sup> `message` is up to 1000 characters, and null or an empty string removes the notice. A request replaces the whole notice
+- Only a trailing `/` changed.
+- It adds an `issuer` whose authorisation endpoint is the one already in use.
 
-<sup>6</sup> `rules` replaces the saved list. Fluxer keeps `rule_version` and `prices` for ids it already has, and raises `rule_version` when `rate_bps` changes. A rule left out that already has channel prices stays saved with `active` false, so its subscriptions keep renewing
+Otherwise it fails with `SSO_ISSUER_CHANGE_HAS_IDENTITIES` unless it sends `migrate_identities`. True moves the links to the new issuer, and false leaves them on the old one. Each move writes a `migrate_sso_identities` audit log entry. `migrate_identities` applies to that save only and is never stored.
+
+### Branding and setup limits
+
+| Field | Limit |
+| --- | --- |
+| `branding.product_name` | 1-80 characters |
+| `branding.premium_product_name` | 1-40 characters |
+| `branding.custom_css` | Up to 32,768 characters |
+| `branding.upload_limit_message` | Up to 500 characters |
+| `branding.trusted_domains` | Up to 50 hostnames, each optionally starting with `*.`, and null clears it |
+| Every URL | Up to 2048 characters |
+| `branding.theme_color` | A hex colour |
+| `branding.premium_page_color` | A hex colour, only on self-hosted instances |
+
+Setting `setup.configured` to true finishes setup. Accounts that register after that don't get the wildcard Admin ACL.
+
+### Integration secrets
+
+- A secret such as `klipy_api_key`, `api_key` or the SMTP `password` is saved when sent and kept when left out.
+- `email.smtp` takes `host`, `port`, `username`, `password` and `tls_mode`.
+- `bluesky.keys` replaces the signing keys with up to 8 entries of `kid` and `private_key`.
+
+#### Connection providers
+
+`connection_providers` replaces the provider list with up to 20 [connection provider](#connection-provider-object) objects, without `client_secret_set` and `callback_url`, plus `client_secret`. Only self-hosted instances can save providers.
+
+A provider that leaves out `client_secret` keeps the one saved under its `id`. It doesn't when the provider is new, or when its issuer, token URL or user URL host changed.
+
+### Billing rules
+
+- `prices`, `country_currencies` and `legacy_prices` replace the saved value.
+- An empty `prices` object goes back to the environment prices.
+- Billing can't be on while the premium mode is `everyone`.
+
+### Distribution pricing rules
+
+- `rules` replaces the saved list.
+- Fluxer keeps `rule_version` and `prices` for ids it already has, and raises `rule_version` when `rate_bps` changes.
+- A rule left out that already has channel prices stays saved with `active` false, so its subscriptions keep renewing.
+
+### Notice
+
+`message` is up to 1000 characters, and null or an empty string removes the notice. A request replaces the whole notice.
+
+### Refused combinations
 
 Fluxer checks the merged settings before it writes anything, and refuses these combinations with 400 `INVALID_FORM_BODY`.
 
-- `INSTANT_ACCOUNTS_REQUIRE_CAPTCHA` when instant accounts are turned on while the captcha provider is `none`
-- `CAPTCHA_REQUIRED_BY_INSTANT_ACCOUNTS` when the captcha provider is set to `none` while instant accounts are on
-- `IDENTIFIER_FIRST_REQUIRES_EMAIL_IDENTITY` when `identifier_first` is set to `on` on a `username` instance
-- `EMAIL_DELIVERY_REQUIRES_EMAIL_IDENTITY` when email delivery is set to `smtp` on a `username` instance
-- `SMTP_HOST_REQUIRED` when email delivery is set to `smtp` with no SMTP host saved or in the environment
-- `VERIFICATION_BASIS_REQUIRES_EMAIL_DELIVERY` when `verification_basis` is `confirmed_email` while the instance doesn't send email
+| Code | When |
+| --- | --- |
+| `INSTANT_ACCOUNTS_REQUIRE_CAPTCHA` | Instant accounts are turned on while the captcha provider is `none` |
+| `CAPTCHA_REQUIRED_BY_INSTANT_ACCOUNTS` | The captcha provider is set to `none` while instant accounts are on |
+| `IDENTIFIER_FIRST_REQUIRES_EMAIL_IDENTITY` | `identifier_first` is set to `on` on a `username` instance |
+| `EMAIL_DELIVERY_REQUIRES_EMAIL_IDENTITY` | Email delivery is set to `smtp` on a `username` instance |
+| `SMTP_HOST_REQUIRED` | Email delivery is set to `smtp` with no SMTP host saved or in the environment |
+| `VERIFICATION_BASIS_REQUIRES_EMAIL_DELIVERY` | `verification_basis` is `confirmed_email` while the instance doesn't send email |
 
-It also refuses `sso.username_from_provider` set to true on an instance that isn't a `username` instance.
-
-#### Instance policy update structure
+### Instance policy update structure
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -783,7 +913,7 @@ It also refuses `sso.username_from_provider` set to true on an instance that isn
 | 200 | [instance configuration](#instance-configuration-object) object with `warnings`, a list of problems that didn't stop the save | The update was applied |
 | 400 | [error response](/admin-api/#error-response) | `INSTANCE_POLICY_TRANSITION_NOT_ALLOWED` when a policy change isn't allowed |
 
-Fluxer saves the sections one at a time, and a failure partway keeps the sections saved before it.
+Fluxer saves the sections one at a time, and a failure partway keeps the sections saved before the failure.
 
 The rate limit is 100 requests per minute, on the `admin:user:modify` bucket.
 

@@ -77,6 +77,7 @@ interface ReplyBarProps {
 	shouldReplyMention: boolean;
 	setShouldReplyMention: (mentioning: boolean) => void;
 	channel: Channel;
+	descriptionId?: string;
 }
 
 export const ReplyBar = observer(function ReplyBar({
@@ -84,6 +85,7 @@ export const ReplyBar = observer(function ReplyBar({
 	shouldReplyMention: initialShouldMention,
 	setShouldReplyMention,
 	channel,
+	descriptionId,
 }: ReplyBarProps) {
 	const {i18n} = useLingui();
 	const guild = Guilds.getGuild(channel.guildId ?? '');
@@ -150,12 +152,14 @@ export const ReplyBar = observer(function ReplyBar({
 						aria-label={i18n._(JUMP_TO_REPLIED_MESSAGE_FROM_DESCRIPTOR, {authorNickname})}
 						data-flx="channel.reply-bar.reply-target.button"
 					>
-						<Trans>
-							Replying to{' '}
-							<span className={styles.authorName} data-flx="channel.reply-bar.author-name">
-								{authorNickname}
-							</span>
-						</Trans>
+						<span id={descriptionId} data-flx="channel.reply-bar.description">
+							<Trans>
+								Replying to{' '}
+								<span className={styles.authorName} data-flx="channel.reply-bar.author-name">
+									{authorNickname}
+								</span>
+							</Trans>
+						</span>
 					</button>
 				</FocusRing>
 				<div className={styles.controls} data-flx="channel.reply-bar.controls">

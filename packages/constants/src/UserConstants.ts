@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-	PREMIUM_PROFILE_BADGE_KINDS,
-	type ProfileBadgeKey,
-	type ProfileBadgeKind,
-} from '@fluxer/constants/src/BadgeConstants';
+import type {ProfileBadgeKey, ProfileBadgeKind} from '@fluxer/constants/src/BadgeConstants';
 import type {ValueOf} from '@fluxer/constants/src/ValueOf';
 
 export const UNCATEGORIZED_FOLDER_ID = -1;
@@ -73,7 +69,9 @@ export const UserFlags = {
 	ACCOUNT_LIMITED: 1n << 50n,
 	HAS_DISMISSED_PREMIUM_ONBOARDING: 1n << 51n,
 	APP_STORE_REVIEWER: 1n << 53n,
+	SUPPRESS_UNPRIVILEGED_MENTIONS: 1n << 54n,
 	MATURE_CONTENT_UNLOCKED: 1n << 60n,
+	LEGAL_HOLD: 1n << 61n,
 	LIMIT_EXEMPT: 1n << 62n,
 } as const;
 export const UserFlagsDescriptions: Record<keyof typeof UserFlags, string> = {
@@ -95,8 +93,11 @@ export const UserFlagsDescriptions: Record<keyof typeof UserFlags, string> = {
 	ACCOUNT_LIMITED: 'User account is limited',
 	HAS_DISMISSED_PREMIUM_ONBOARDING: 'User has dismissed premium onboarding',
 	APP_STORE_REVIEWER: 'User is an app store reviewer',
+	SUPPRESS_UNPRIVILEGED_MENTIONS:
+		'Direct mentions and reply mentions of the user from accounts that are not staff or bots do not notify them',
 	MATURE_CONTENT_UNLOCKED:
 		'User can see mature content in regions where a date of birth is not enough. Staff can set it, and accounts that already had mature content unlocked before keep it',
+	LEGAL_HOLD: 'Records about the account are kept past their normal retention periods while a legal hold is in place',
 	LIMIT_EXEMPT: 'User is permanently exempt from account limitation',
 };
 export const PremiumFlags = {
@@ -110,6 +111,7 @@ export const PremiumFlags = {
 	OPERATOR_PASS_BADGE_TIMESTAMP_HIDDEN: 1 << 11,
 	OPERATOR_PASS_BADGE_COUNT_HIDDEN: 1 << 12,
 	OPERATORS_CHANNEL_HIDDEN: 1 << 13,
+	PURCHASE_HELD: 1 << 14,
 } as const;
 export const PremiumFlagsDescriptions: Record<keyof typeof PremiumFlags, string> = {
 	DISCRIMINATOR: 'User has a premium discriminator',
@@ -122,66 +124,8 @@ export const PremiumFlagsDescriptions: Record<keyof typeof PremiumFlags, string>
 	OPERATOR_PASS_BADGE_TIMESTAMP_HIDDEN: 'User has hidden when they first got the Operator Pass',
 	OPERATOR_PASS_BADGE_COUNT_HIDDEN: 'User has hidden how many Operator Passes they hold',
 	OPERATORS_CHANNEL_HIDDEN: 'User turned off the Fluxer Labs roles that open #operators',
+	PURCHASE_HELD: 'Purchases are held while a payment of this user is disputed',
 };
-const LEGACY_PREMIUM_BADGE_HIDDEN = 1 << 1;
-const LEGACY_PREMIUM_BADGE_SEQUENCE_HIDDEN = 1 << 4;
-const LEGACY_OPERATOR_PASS_BADGE_HIDDEN = 1 << 9;
-const LEGACY_STAFF_HIDDEN = 1n << 57n;
-const LEGACY_PREMIUM_FLAG_BITS_TO_NEW: ReadonlyArray<readonly [bigint, number]> = [
-	[1n << 37n, PremiumFlags.DISCRIMINATOR],
-	[1n << 40n, LEGACY_PREMIUM_BADGE_HIDDEN],
-	[1n << 41n, PremiumFlags.BADGE_MASKED],
-	[1n << 42n, PremiumFlags.BADGE_TIMESTAMP_HIDDEN],
-	[1n << 43n, LEGACY_PREMIUM_BADGE_SEQUENCE_HIDDEN],
-	[1n << 44n, PremiumFlags.PERKS_SANITIZED],
-	[1n << 45n, PremiumFlags.PURCHASE_DISABLED],
-	[1n << 46n, PremiumFlags.ENABLED_OVERRIDE],
-];
-export const LEGACY_PREMIUM_FLAGS_MASK: bigint = LEGACY_PREMIUM_FLAG_BITS_TO_NEW.reduce(
-	(mask, [legacy]) => mask | legacy,
-	0n,
-);
-export const LEGACY_DEAD_USER_FLAGS_MASK: bigint =
-	(1n << 35n) | (1n << 52n) | (1n << 54n) | (1n << 55n) | (1n << 56n) | (1n << 58n) | (1n << 61n);
-
-export function extractPremiumFlagsFromLegacyUserFlags(legacyFlags: bigint): number {
-	let result = 0;
-	for (const [legacy, modern] of LEGACY_PREMIUM_FLAG_BITS_TO_NEW) {
-		if ((legacyFlags & legacy) !== 0n) {
-			result |= modern;
-		}
-	}
-	return result;
-}
-
-const LEGACY_PREMIUM_BADGE_HIDE_BITS: ReadonlyArray<readonly [number, ReadonlyArray<ProfileBadgeKind>]> = [
-	[LEGACY_PREMIUM_BADGE_HIDDEN, PREMIUM_PROFILE_BADGE_KINDS],
-	[LEGACY_PREMIUM_BADGE_SEQUENCE_HIDDEN, ['visionary_number']],
-	[LEGACY_OPERATOR_PASS_BADGE_HIDDEN, ['operator_pass']],
-];
-export const LEGACY_BADGE_HIDE_PREMIUM_FLAGS_MASK: number =
-	LEGACY_PREMIUM_BADGE_HIDDEN | LEGACY_PREMIUM_BADGE_SEQUENCE_HIDDEN | LEGACY_OPERATOR_PASS_BADGE_HIDDEN;
-export const LEGACY_BADGE_HIDE_USER_FLAGS_MASK: bigint = LEGACY_STAFF_HIDDEN;
-
-export function legacyHiddenProfileBadges(flags: bigint, premiumFlags: number): Array<ProfileBadgeKind> {
-	const hidden = new Set<ProfileBadgeKind>();
-	if ((flags & LEGACY_STAFF_HIDDEN) !== 0n) hidden.add('staff');
-	const folded = premiumFlags | extractPremiumFlagsFromLegacyUserFlags(flags);
-	for (const [bit, kinds] of LEGACY_PREMIUM_BADGE_HIDE_BITS) {
-		if ((folded & bit) === 0) continue;
-		for (const kind of kinds) hidden.add(kind);
-	}
-	return [...hidden];
-}
-
-export function clearLegacyBadgeHideBits(flags: bigint, premiumFlags: number): {flags: bigint; premiumFlags: number} {
-	return {
-		flags: flags & ~LEGACY_PREMIUM_FLAGS_MASK & ~LEGACY_DEAD_USER_FLAGS_MASK & ~LEGACY_BADGE_HIDE_USER_FLAGS_MASK,
-		premiumFlags:
-			(premiumFlags | extractPremiumFlagsFromLegacyUserFlags(flags)) & ~LEGACY_BADGE_HIDE_PREMIUM_FLAGS_MASK,
-	};
-}
-
 export const PUBLIC_USER_FLAGS =
 	UserFlags.STAFF |
 	UserFlags.PARTNER |

@@ -1,26 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import modalI18n from '@app/app/I18n';
-import {showDmActionErrorModal} from '@app/features/app/components/alerts/DmActionErrorModal';
-import {FeatureTemporarilyDisabledModal} from '@app/features/app/components/alerts/FeatureTemporarilyDisabledModal';
 import {showGenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModalCommands';
 import {Endpoints} from '@app/features/app/constants/Endpoints';
 import Authentication from '@app/features/auth/state/Authentication';
-import {promptForAccountTier} from '@app/features/auth/utils/AccountTierPrompt';
+import Emoji from '@app/features/emoji/state/Emoji';
 import ForumPosts from '@app/features/forum/state/ForumPosts';
-import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import {
+	type CountedSetUsersFetchOptions,
+	type CountedSetUsersQuery,
+	type CountedSetUsersRequest,
+	fetchCountedSetUsers,
+	loadMoreCountedSetUsers,
+} from '@app/features/messaging/utils/CountedSetUsersFetch';
+import {handleInteractionAccessError} from '@app/features/messaging/utils/InteractionErrorHandling';
+import {retryWithExponentialBackoff, sessionQuery} from '@app/features/messaging/utils/InteractionRequestUtils';
 import type {ReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
-import {resolveRetryAfterMs} from '@app/features/messaging/utils/RetryAfterUtils';
 import {http} from '@app/features/platform/transport/RestTransport';
-import {HttpError} from '@app/features/platform/types/EndpointError';
+import type {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
-import {failureCode, failureMessage} from '@app/features/platform/utils/ResponseInspection';
-import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
-import {modal} from '@app/features/ui/commands/ModalCommands';
-import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
-import {blockIfAccountLimited, showAccountLimitedModal} from '@app/features/user/utils/AccountLimitUtils';
+import {failureCode} from '@app/features/platform/utils/ResponseInspection';
+import {blockIfAccountLimited} from '@app/features/user/utils/AccountLimitUtils';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import type {ReactionUsersPageResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
@@ -43,13 +45,6 @@ const YOU_CAN_T_ADD_NEW_REACTIONS_WHILE_YOU_DESCRIPTOR = msg({
 	comment: 'Error message in the messaging commands.',
 });
 const logger = new Logger('MessageReactions');
-const MAX_RETRIES = 3;
-
-interface ReactionFetchOptions {
-	limit?: number;
-	after?: string;
-	totalCount?: number;
-}
 
 type ReactionOptimisticType =
 	| 'MESSAGE_REACTION_ADD'
@@ -58,49 +53,21 @@ type ReactionOptimisticType =
 	| 'MESSAGE_REACTION_REMOVE_EMOJI';
 
 const checkReactionResponse = (i18n: I18n, error: HttpError): boolean => {
-	const errorCode = failureCode(error);
-	if (promptForAccountTier(error)) {
+	if (
+		handleInteractionAccessError(error, {
+			timedOutMessage: i18n._(YOU_CAN_T_ADD_NEW_REACTIONS_WHILE_YOU_DESCRIPTOR),
+			dataFlx: 'messaging.reaction-commands.check-reaction-response.feature-temporarily-disabled-modal',
+		})
+	) {
 		return true;
 	}
-	if (error.status === 403) {
-		if (errorCode === APIErrorCodes.FEATURE_TEMPORARILY_DISABLED) {
-			logger.debug('Feature temporarily disabled, not retrying');
-			ModalCommands.push(
-				modal(() => (
-					<FeatureTemporarilyDisabledModal data-flx="messaging.reaction-commands.check-reaction-response.feature-temporarily-disabled-modal" />
-				)),
-			);
-			return true;
-		}
-		if (errorCode === APIErrorCodes.ACCOUNT_LIMITED) {
-			logger.debug('Account limited, not retrying');
-			showAccountLimitedModal(failureMessage(error));
-			return true;
-		}
-		if (errorCode === APIErrorCodes.NEW_CONVERSATIONS_LIMITED) {
-			showDmActionErrorModal(error);
-			return true;
-		}
-		if (errorCode === APIErrorCodes.COMMUNICATION_DISABLED) {
-			logger.debug('Communication disabled while timed out, not retrying');
-			ToastCommands.createToast({
-				type: 'info',
-				children: i18n._(YOU_CAN_T_ADD_NEW_REACTIONS_WHILE_YOU_DESCRIPTOR),
-			});
-			return true;
-		}
-	}
-	if (error.status === 400) {
-		switch (errorCode) {
-			case APIErrorCodes.MAX_REACTIONS:
-				logger.debug(`Reaction limit reached: ${errorCode}`);
-				showGenericErrorModal({
-					title: () => modalI18n._(TooManyReactionsModal_WHOA_THIS_IS_HEAVY_DESCRIPTOR),
-					message: () => modalI18n._(TooManyReactionsModal_THIS_IS_ONE_HEAVY_MESSAGE_SOME_REACTIONS_NEED_DESCRIPTOR),
-					dataFlx: 'messaging.too-many-reactions-modal.confirm-modal',
-				});
-				break;
-		}
+	if (error.status === 400 && failureCode(error) === APIErrorCodes.MAX_REACTIONS) {
+		logger.debug('Message is at the reaction limit');
+		showGenericErrorModal({
+			title: () => modalI18n._(TooManyReactionsModal_WHOA_THIS_IS_HEAVY_DESCRIPTOR),
+			message: () => modalI18n._(TooManyReactionsModal_THIS_IS_ONE_HEAVY_MESSAGE_SOME_REACTIONS_NEED_DESCRIPTOR),
+			dataFlx: 'messaging.too-many-reactions-modal.confirm-modal',
+		});
 	}
 	return true;
 };
@@ -179,38 +146,24 @@ function makeUsersUrl({
 	return Endpoints.CHANNEL_MESSAGE_REACTION_USERS(channelId, messageId, emojiCode);
 }
 
-function sessionQuery(): {session_id: string | null} {
-	return {session_id: GatewaySessions.foregroundConnection.sessionId ?? null};
-}
-
-function reactionFetchQuery(options: ReactionFetchOptions): Record<string, number | string> | undefined {
+function reactionFetchQuery(options: CountedSetUsersQuery): Record<string, number | string> | undefined {
 	const query: Record<string, number | string> = {};
 	if (options.limit !== undefined) query['limit'] = options.limit;
 	if (options.after !== undefined) query['after'] = options.after;
 	return Object.keys(query).length > 0 ? query : undefined;
 }
 
-function applyReactionFetchResult(
-	messageId: string,
-	emoji: ReactionEmoji,
-	data: Array<UserPartial>,
-	options: ReactionFetchOptions,
-	responseHasMore?: boolean,
-	requestId?: number,
-	nextAfter?: string | null,
-): void {
-	const {limit, after, totalCount} = options;
-	MessageReactions.handleFetchSuccess(
-		after !== undefined ? 'append' : 'replace',
-		messageId,
-		data,
-		emoji,
-		limit,
-		responseHasMore,
-		totalCount,
-		requestId,
-		nextAfter,
-	);
+function reactionUsersRequest(channelId: string, messageId: string, emoji: ReactionEmoji): CountedSetUsersRequest {
+	return async (query) => {
+		const response = await http.get<ReactionUsersPageResponse>(makeUsersUrl({channelId, messageId, emoji}), {
+			query: reactionFetchQuery(query),
+		});
+		return {
+			items: response.body?.items ?? [],
+			hasMore: response.body?.has_more,
+			nextAfter: response.body?.next_after,
+		};
+	};
 }
 
 function addReactionRequest(channelId: string, messageId: string, emoji: ReactionEmoji): Promise<unknown> {
@@ -236,25 +189,6 @@ function removeAllReactionsRequest(channelId: string, messageId: string): Promis
 
 function removeReactionEmojiRequest(channelId: string, messageId: string, emoji: ReactionEmoji): Promise<unknown> {
 	return http.delete(makeUrl({channelId, messageId, emoji}));
-}
-
-async function retryWithExponentialBackoff<T>(func: () => Promise<T>, attempts = 0): Promise<T> {
-	const delay = (ms: number) => new Promise((res) => setTimeout(res, ms));
-	try {
-		return await func();
-	} catch (error) {
-		if (!(error instanceof HttpError) || error.status !== 429) {
-			throw error;
-		}
-		if (attempts < MAX_RETRIES) {
-			const backoffTime = Math.max(2 ** attempts * 1000, resolveRetryAfterMs(error) ?? 0);
-			logger.debug(`Rate limited, retrying in ${backoffTime}ms (attempt ${attempts + 1}/${MAX_RETRIES})`);
-			await delay(backoffTime);
-			return retryWithExponentialBackoff(func, attempts + 1);
-		}
-		logger.error(`Operation failed after ${MAX_RETRIES} attempts:`, error);
-		throw error;
-	}
 }
 
 const performReactionAction = (
@@ -285,48 +219,40 @@ export async function getReactions(
 	channelId: string,
 	messageId: string,
 	emoji: ReactionEmoji,
-	options: ReactionFetchOptions = {},
-): Promise<Array<UserPartial>> {
-	const {limit, after, totalCount} = options;
-	const requestId = MessageReactions.handleFetchPending(messageId, emoji);
+	options: CountedSetUsersFetchOptions = {},
+): Promise<ReadonlyArray<UserPartial>> {
 	try {
-		logger.debug(
-			`Fetching reactions for message ${messageId} in channel ${channelId} with emoji ${emoji.name}${limit ? ` (limit: ${limit})` : ''}${after ? ` (after: ${after})` : ''}`,
+		return await fetchCountedSetUsers(
+			MessageReactions,
+			messageId,
+			emoji,
+			options,
+			reactionUsersRequest(channelId, messageId, emoji),
 		);
-		const response = await http.get<ReactionUsersPageResponse>(makeUsersUrl({channelId, messageId, emoji}), {
-			query: reactionFetchQuery(options),
-		});
-		const data = response.body?.items ?? [];
-		const responseHasMore = response.body?.has_more;
-		const nextAfter = response.body?.next_after;
-		applyReactionFetchResult(messageId, emoji, data, {limit, after, totalCount}, responseHasMore, requestId, nextAfter);
-		logger.debug(`Retrieved ${data.length} reactions for message ${messageId}`);
-		return data;
 	} catch (error) {
 		logger.error(`Failed to get reactions for message ${messageId}:`, error);
-		MessageReactions.handleFetchError(messageId, emoji, requestId);
 		throw error;
 	}
 }
 
-export async function loadMoreReactions(
+export function loadMoreReactions(
 	channelId: string,
 	messageId: string,
 	emoji: ReactionEmoji,
 	options: {totalCount?: number} = {},
 ): Promise<void> {
-	const fetchStatus = MessageReactions.getFetchStatus(messageId, emoji);
-	if (fetchStatus === 'pending') return;
-	if (!MessageReactions.getHasMore(messageId, emoji)) return;
-	const after = MessageReactions.getLastUserId(messageId, emoji);
-	if (!after) return;
-	try {
-		await getReactions(channelId, messageId, emoji, {limit: 100, after, totalCount: options.totalCount});
-	} catch {}
+	return loadMoreCountedSetUsers(
+		MessageReactions,
+		messageId,
+		emoji,
+		{limit: 100, totalCount: options.totalCount},
+		reactionUsersRequest(channelId, messageId, emoji),
+	);
 }
 
 export function addReaction(i18n: I18n, channelId: string, messageId: string, emoji: ReactionEmoji): void {
 	if (blockIfAccountLimited()) return;
+	Emoji.recordReactionEmojiUse(emoji);
 	logger.debug(`Adding reaction ${emoji.name} to message ${messageId}`);
 	const apiFunc = () => addReactionRequest(channelId, messageId, emoji);
 	performReactionAction(i18n, 'MESSAGE_REACTION_ADD', apiFunc, channelId, messageId, emoji);

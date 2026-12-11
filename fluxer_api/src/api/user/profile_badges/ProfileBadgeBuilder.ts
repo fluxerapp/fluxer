@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {resolveContentLocale} from '@app/api/content_i18n/ContentI18n';
+import type {SourceBadge} from '@app/api/extension/ExtensionUserData';
 import {customBadgeImageUrl} from '@app/api/instance/InstanceAssetReferences';
 import type {User} from '@app/api/models/User';
-import type {OperatorPassHolder} from '@app/api/operator_pass/OperatorPassEntitlementService';
 import {
 	applyPremiumBadgeMasking,
 	isOperatorPassCountHidden,
@@ -12,6 +12,7 @@ import {
 import {
 	PROFILE_BADGE_REGISTRY,
 	type ProfileBadgeEnvironment,
+	type ProfileBadgeHolder,
 	type ProfileBadgeView,
 	type VisibleOperatorPass,
 } from '@app/api/user/profile_badges/ProfileBadgeRegistry';
@@ -41,20 +42,39 @@ export type ProfileBadgeSubject = Pick<
 
 export interface ProfileBadgeInput {
 	user: ProfileBadgeSubject;
-	operatorPass: OperatorPassHolder | null;
+	operatorPass: ProfileBadgeHolder | null;
 	operatorPassQuote?: string | null;
+	lifetimeSequence?: number | null;
 	locale: string | null | undefined;
 	timeZone?: string | null;
 	environment: ProfileBadgeEnvironment;
 	restricted?: boolean;
 	profileHidden?: boolean;
+	sourceBadges?: ReadonlyArray<SourceBadge>;
 }
 
-type ViewSource = Omit<ProfileBadgeView, 'shown'> & {customBadgeIds: ReadonlySet<bigint>};
+type ViewSource = Omit<ProfileBadgeView, 'shown'> & {
+	customBadgeIds: ReadonlySet<bigint>;
+	sourceBadges: ReadonlyArray<SourceBadge>;
+};
 
 const NO_HIDDEN_BADGES: ReadonlySet<ProfileBadgeKey> = new Set();
 
-function visibleOperatorPass(holder: OperatorPassHolder, input: ProfileBadgeInput): VisibleOperatorPass {
+function withLifetimeSequence(input: ProfileBadgeInput): ProfileBadgeSubject {
+	const {user} = input;
+	return {
+		flags: user.flags,
+		premiumFlags: user.premiumFlags,
+		premiumType: user.premiumType,
+		premiumSince: user.premiumSince,
+		premiumLifetimeSequence:
+			input.lifetimeSequence === undefined ? user.premiumLifetimeSequence : input.lifetimeSequence,
+		badgeIds: user.badgeIds,
+		hiddenProfileBadges: user.hiddenProfileBadges,
+	};
+}
+
+function visibleOperatorPass(holder: ProfileBadgeHolder, input: ProfileBadgeInput): VisibleOperatorPass {
 	const {premiumFlags} = input.user;
 	return {
 		since: isOperatorPassTimestampHidden(premiumFlags) ? null : holder.since,
@@ -75,7 +95,7 @@ function publicViewSource(input: ProfileBadgeInput): ViewSource | null {
 	const restricted = input.restricted === true;
 	return {
 		flags: stripHiddenProfileBadgeFlags(user.flags, hidden),
-		premium: applyPremiumBadgeMasking(user, {
+		premium: applyPremiumBadgeMasking(withLifetimeSequence(input), {
 			premiumFlags: user.premiumFlags,
 			hidden,
 			selfHosted: environment.selfHosted,
@@ -86,6 +106,11 @@ function publicViewSource(input: ProfileBadgeInput): ViewSource | null {
 		locale: resolveContentLocale(input.locale),
 		timeZone: input.timeZone ?? 'UTC',
 		customBadgeIds: new Set([...user.badgeIds].filter((id) => !hidden.has(customProfileBadgeKey(id.toString())))),
+		sourceBadges: restricted
+			? []
+			: (input.sourceBadges ?? []).filter(
+					(badge) => !badge.hidden && !hidden.has(customProfileBadgeKey(badge.badgeId.toString())),
+				),
 	};
 }
 
@@ -93,7 +118,7 @@ function heldViewSource(input: ProfileBadgeInput, premiumFlags: number): ViewSou
 	const {user, environment} = input;
 	return {
 		flags: user.flags,
-		premium: applyPremiumBadgeMasking(user, {
+		premium: applyPremiumBadgeMasking(withLifetimeSequence(input), {
 			premiumFlags,
 			hidden: NO_HIDDEN_BADGES,
 			selfHosted: environment.selfHosted,
@@ -104,6 +129,7 @@ function heldViewSource(input: ProfileBadgeInput, premiumFlags: number): ViewSou
 		locale: resolveContentLocale(input.locale),
 		timeZone: input.timeZone ?? 'UTC',
 		customBadgeIds: user.badgeIds,
+		sourceBadges: input.sourceBadges ?? [],
 	};
 }
 
@@ -156,6 +182,25 @@ function render(source: ViewSource | null): Array<KeyedProfileBadge> {
 			...(badge.description !== null ? {details: {title: badge.name, lines: [badge.description]}} : {}),
 		});
 	}
+	const catalog = new Map(source.environment.customBadges.map((badge) => [badge.id.toString(), badge]));
+	for (const sourceBadge of source.sourceBadges) {
+		const badge = catalog.get(sourceBadge.badgeId.toString());
+		const key = customProfileBadgeKey(sourceBadge.badgeId.toString());
+		if (!badge || badges.some((shown) => shown.key === key)) continue;
+		const label = sourceBadge.label ?? badge.name;
+		badges.push({
+			key,
+			kind: 'custom',
+			label,
+			asset: null,
+			asset_url: customBadgeImageUrl(badge.asset, source.environment.mediaUrl),
+			aspect_ratio: null,
+			caption: null,
+			href: badge.href,
+			...(sourceBadge.number !== null ? {count: sourceBadge.number} : {}),
+			...(badge.description !== null ? {details: {title: label, lines: [badge.description]}} : {}),
+		});
+	}
 	return badges;
 }
 
@@ -165,9 +210,14 @@ export function buildProfileBadges(input: ProfileBadgeInput): Array<ProfileBadge
 
 export function buildOwnProfileBadges(input: ProfileBadgeInput): Array<OwnProfileBadgeResponse> {
 	const hidden = input.user.hiddenProfileBadges;
+	const sourceHidden = new Set(
+		(input.sourceBadges ?? [])
+			.filter((badge) => badge.hidden)
+			.map((badge) => customProfileBadgeKey(badge.badgeId.toString())),
+	);
 	return render(heldViewSource(input, input.user.premiumFlags & ~PremiumFlags.BADGE_MASKED)).map((badge) => ({
 		...badge,
-		hidden: hidden.has(badge.key),
+		hidden: hidden.has(badge.key) || sourceHidden.has(badge.key),
 	}));
 }
 

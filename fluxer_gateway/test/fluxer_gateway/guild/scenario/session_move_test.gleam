@@ -151,7 +151,7 @@ pub fn a_guild_frozen_before_its_move_ack_still_tells_the_source_test() {
   process.spawn(fn() {
     process.send(
       reply,
-      guild_adapter.freeze(Key(key.guild, guild), move, 2, at),
+      guild_adapter.freeze(Key(key.guild, guild), move, 4, at),
     )
   })
   process.sleep(100)

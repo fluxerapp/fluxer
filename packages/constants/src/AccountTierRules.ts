@@ -108,7 +108,7 @@ const SHARED_RULES = {
 		unverified: TierDenialErrors.REACTION_EMAIL_VERIFICATION_REQUIRED,
 	},
 	[TierGatedActions.POLL_VOTE]: {
-		unclaimed: TierDenialErrors.POLL_VOTE_EMAIL_VERIFICATION_REQUIRED,
+		unclaimed: TierDenialErrors.UNCLAIMED_ACCOUNT_CANNOT_VOTE,
 		unverified: TierDenialErrors.POLL_VOTE_EMAIL_VERIFICATION_REQUIRED,
 	},
 	[TierGatedActions.FRIEND_REQUEST]: {

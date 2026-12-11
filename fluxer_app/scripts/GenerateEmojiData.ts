@@ -39,25 +39,39 @@ const CATEGORY_ORDER = ['people', 'nature', 'food', 'activity', 'travel', 'objec
 
 const SKIN_TONE_RE = /[\u{1F3FB}-\u{1F3FF}]/gu;
 const HAS_SKIN_TONE_RE = /[\u{1F3FB}-\u{1F3FF}]/u;
-const FE0F_RE = /️/g;
+const VARIATION_SELECTOR_RE = /\u{FE0F}/gu;
+const GROUP_LINE_RE = /^# group: (.+)$/;
+const EMOJI_LINE_RE = /^([0-9A-F ]+?)\s*;\s*fully-qualified\s*#\s*\S+\s+E\d+\.\d+\s+(.+)$/;
+const KEYWORD_ANNOTATION_RE = /<annotation cp="([^"]+)">([^<]*)<\/annotation>/g;
+const SHORT_NAME_ANNOTATION_RE = /<annotation cp="([^"]+)" type="tts">([^<]*)<\/annotation>/g;
 
 interface SkinOutput {
 	names: Array<string>;
+	displayName: string;
 	surrogates: string;
 }
 
 interface EmojiOutput {
 	names: Array<string>;
+	displayName: string;
 	surrogates: string;
 	keywords?: Array<string>;
 	skins?: Array<SkinOutput>;
 }
 
-interface TestEntry {
+interface UnicodeEmoji {
 	surrogates: string;
-	name: string;
+	unicodeName: string;
+}
+
+interface TestEntry extends UnicodeEmoji {
 	category: string;
-	skins: Array<{surrogates: string; name: string}>;
+	skins: Array<UnicodeEmoji>;
+}
+
+interface Annotations {
+	keywords: Map<string, Array<string>>;
+	shortNames: Map<string, string>;
 }
 
 interface EmojiNamesFile {
@@ -65,7 +79,7 @@ interface EmojiNamesFile {
 	shortcuts: Record<string, string>;
 }
 
-async function loadSource(key: SourceKey): Promise<string> {
+async function downloadSource(key: SourceKey): Promise<string> {
 	const {url, sha256} = SOURCES[key];
 	const response = await fetch(url);
 	if (!response.ok) {
@@ -79,8 +93,8 @@ async function loadSource(key: SourceKey): Promise<string> {
 	return bytes.toString('utf-8');
 }
 
-function canonical(surrogates: string): string {
-	return surrogates.replace(FE0F_RE, '');
+function lookupKey(surrogates: string): string {
+	return surrogates.replace(VARIATION_SELECTOR_RE, '');
 }
 
 function decodeXml(text: string): string {
@@ -92,28 +106,47 @@ function decodeXml(text: string): string {
 		.replace(/&amp;/g, '&');
 }
 
-function parseKeywords(...xmls: Array<string>): Map<string, Array<string>> {
-	const keywords = new Map<string, Array<string>>();
+function readAnnotationTexts(xmls: Array<string>, pattern: RegExp): Map<string, string> {
+	const texts = new Map<string, string>();
 	for (const xml of xmls) {
-		for (const match of xml.matchAll(/<annotation cp="([^"]+)">([^<]*)<\/annotation>/g)) {
-			const key = canonical(decodeXml(match[1]));
-			if (keywords.has(key)) continue;
-			keywords.set(
-				key,
-				decodeXml(match[2])
-					.trim()
-					.split('|')
-					.map((keyword) => keyword.trim()),
-			);
+		for (const match of xml.matchAll(pattern)) {
+			const key = lookupKey(decodeXml(match[1]));
+			if (!texts.has(key)) {
+				texts.set(key, decodeXml(match[2]).trim());
+			}
 		}
 	}
-	return keywords;
+	return texts;
 }
 
-function baseNameOf(name: string): string {
-	const [head, rest = ''] = name.split(': ');
+function splitKeywordList(text: string): Array<string> {
+	return text.split('|').map((keyword) => keyword.trim());
+}
+
+function readAnnotations(xmls: Array<string>): Annotations {
+	const keywords = new Map<string, Array<string>>();
+	for (const [key, text] of readAnnotationTexts(xmls, KEYWORD_ANNOTATION_RE)) {
+		keywords.set(key, splitKeywordList(text));
+	}
+	const shortNames = readAnnotationTexts(xmls, SHORT_NAME_ANNOTATION_RE);
+	return {keywords, shortNames};
+}
+
+function nameWithoutSkinTones(unicodeName: string): string {
+	const [head, rest = ''] = unicodeName.split(': ');
 	const parts = rest.split(', ').filter((part) => part && !part.endsWith('skin tone'));
 	return parts.length > 0 ? `${head}: ${parts.join(', ')}` : head;
+}
+
+function surrogatesFromHex(hexCodePoints: string): string {
+	return String.fromCodePoint(...hexCodePoints.split(' ').map((hex) => Number.parseInt(hex, 16)));
+}
+
+function categoryForGroup(group: string): string | null {
+	if (!(group in CATEGORY_BY_GROUP)) {
+		throw new Error(`Unknown emoji group: ${group}`);
+	}
+	return CATEGORY_BY_GROUP[group];
 }
 
 function parseEmojiTest(text: string): Array<TestEntry> {
@@ -121,62 +154,28 @@ function parseEmojiTest(text: string): Array<TestEntry> {
 	const entriesByName = new Map<string, TestEntry>();
 	let category: string | null = null;
 	for (const line of text.split('\n')) {
-		const group = line.match(/^# group: (.+)$/);
+		const group = line.match(GROUP_LINE_RE);
 		if (group) {
-			if (!(group[1] in CATEGORY_BY_GROUP)) {
-				throw new Error(`Unknown emoji group: ${group[1]}`);
-			}
-			category = CATEGORY_BY_GROUP[group[1]];
+			category = categoryForGroup(group[1]);
 			continue;
 		}
-		const data = line.match(/^([0-9A-F ]+?)\s*;\s*fully-qualified\s*#\s*\S+\s+E\d+\.\d+\s+(.+)$/);
-		if (!data || category == null) continue;
-		const surrogates = String.fromCodePoint(...data[1].split(' ').map((hex) => Number.parseInt(hex, 16)));
-		const name = data[2];
-		if (!HAS_SKIN_TONE_RE.test(surrogates)) {
-			const entry = {surrogates, name, category, skins: []};
+		const emojiLine = line.match(EMOJI_LINE_RE);
+		if (!emojiLine || category == null) continue;
+		const emoji = {surrogates: surrogatesFromHex(emojiLine[1]), unicodeName: emojiLine[2]};
+		if (!HAS_SKIN_TONE_RE.test(emoji.surrogates)) {
+			const entry = {...emoji, category, skins: []};
 			entries.push(entry);
-			entriesByName.set(name, entry);
+			entriesByName.set(emoji.unicodeName, entry);
 			continue;
 		}
-		const base = entriesByName.get(baseNameOf(name)) ?? entriesByName.get(name.split(': ')[0]);
-		if (!base) throw new Error(`Skin tone variant without base: ${name}`);
-		base.skins.push({surrogates, name});
+		const base =
+			entriesByName.get(nameWithoutSkinTones(emoji.unicodeName)) ?? entriesByName.get(emoji.unicodeName.split(': ')[0]);
+		if (!base) {
+			throw new Error(`Skin tone variant without base: ${emoji.unicodeName}`);
+		}
+		base.skins.push(emoji);
 	}
 	return entries;
-}
-
-function sortSkins(base: string, skins: Array<{surrogates: string; name: string}>) {
-	const baseKey = canonical(base);
-	const single = skins.filter((skin) => new Set(skin.surrogates.match(SKIN_TONE_RE)).size === 1);
-	const mixed = skins.filter((skin) => new Set(skin.surrogates.match(SKIN_TONE_RE)).size > 1);
-	for (const skin of single) {
-		if (canonical(skin.surrogates.replace(SKIN_TONE_RE, '')) !== baseKey) {
-			throw new Error(`Single-tone variant ${skin.name} does not match its base`);
-		}
-	}
-	if (single.length !== 5 || (mixed.length !== 0 && mixed.length !== 20)) {
-		throw new Error(`Unexpected skin tone layout for ${base}: ${single.length} single, ${mixed.length} mixed`);
-	}
-	return [...single, ...mixed];
-}
-
-function keywordsFor(
-	surrogates: string,
-	names: Array<string>,
-	keywords: Map<string, Array<string>>,
-): Array<string> | undefined {
-	const phrases = keywords.get(canonical(surrogates));
-	if (!phrases) return undefined;
-	const nameSet = new Set(names);
-	const words = [...new Set(phrases.flatMap((phrase) => phrase.split(/\s+/)))].filter(
-		(word) => word && !nameSet.has(word),
-	);
-	words.sort((a, b) => {
-		const byLower = a.toLowerCase().localeCompare(b.toLowerCase(), 'en');
-		return byLower !== 0 ? byLower : a.localeCompare(b, 'en');
-	});
-	return words.length > 0 ? words : undefined;
 }
 
 function regionalIndicators(): Array<TestEntry> {
@@ -185,7 +184,7 @@ function regionalIndicators(): Array<TestEntry> {
 		const letter = String.fromCharCode(0x61 + offset);
 		entries.push({
 			surrogates: String.fromCodePoint(0x1f1e6 + offset),
-			name: `regional indicator symbol letter ${letter}`,
+			unicodeName: `regional indicator symbol letter ${letter}`,
 			category: 'symbols',
 			skins: [],
 		});
@@ -193,8 +192,134 @@ function regionalIndicators(): Array<TestEntry> {
 	return entries;
 }
 
-function loadNames(): EmojiNamesFile {
+function distinctSkinToneCount(surrogates: string): number {
+	return new Set(surrogates.match(SKIN_TONE_RE)).size;
+}
+
+function sortSkins(base: string, skins: Array<UnicodeEmoji>): Array<UnicodeEmoji> {
+	const baseKey = lookupKey(base);
+	const singleTone = skins.filter((skin) => distinctSkinToneCount(skin.surrogates) === 1);
+	const mixedTones = skins.filter((skin) => distinctSkinToneCount(skin.surrogates) > 1);
+	for (const skin of singleTone) {
+		if (lookupKey(skin.surrogates.replace(SKIN_TONE_RE, '')) !== baseKey) {
+			throw new Error(`Single-tone variant ${skin.unicodeName} does not match its base`);
+		}
+	}
+	if (singleTone.length !== 5 || (mixedTones.length !== 0 && mixedTones.length !== 20)) {
+		throw new Error(`Unexpected skin tone layout for ${base}: ${singleTone.length} single, ${mixedTones.length} mixed`);
+	}
+	return [...singleTone, ...mixedTones];
+}
+
+function loadNameMap(): EmojiNamesFile {
 	return JSON.parse(readFileSync(join(import.meta.dirname, 'EmojiNames.json'), 'utf-8')) as EmojiNamesFile;
+}
+
+class ShortcodeRegistry {
+	private readonly ownerByName = new Map<string, string>();
+	private readonly missing: Array<string> = [];
+
+	constructor(private readonly nameMap: EmojiNamesFile) {}
+
+	claim(emoji: UnicodeEmoji): Array<string> {
+		const names = this.nameMap.names[lookupKey(emoji.surrogates)];
+		if (!names || names.length === 0) {
+			this.missing.push(`${emoji.surrogates} (${emoji.unicodeName})`);
+			return [];
+		}
+		for (const name of names) {
+			const owner = this.ownerByName.get(name);
+			if (owner !== undefined && owner !== emoji.surrogates) {
+				throw new Error(`Duplicate name ${name} for ${emoji.surrogates} and ${owner}`);
+			}
+			this.ownerByName.set(name, emoji.surrogates);
+		}
+		return names;
+	}
+
+	assertComplete(): void {
+		if (this.missing.length > 0) {
+			throw new Error(`Add names to EmojiNames.json for: ${this.missing.join(', ')}`);
+		}
+	}
+
+	assertShortcutsResolve(): void {
+		for (const [shortcut, name] of Object.entries(this.nameMap.shortcuts)) {
+			if (!this.ownerByName.has(name)) {
+				throw new Error(`Shortcut ${shortcut} points at unknown name ${name}`);
+			}
+		}
+	}
+}
+
+function displayNameFor(emoji: UnicodeEmoji, annotations: Annotations): string {
+	return annotations.shortNames.get(lookupKey(emoji.surrogates)) ?? emoji.unicodeName;
+}
+
+function compareKeywords(a: string, b: string): number {
+	const caseInsensitive = a.toLowerCase().localeCompare(b.toLowerCase(), 'en');
+	if (caseInsensitive !== 0) return caseInsensitive;
+	return a.localeCompare(b, 'en');
+}
+
+function keywordsFor(emoji: UnicodeEmoji, names: Array<string>, annotations: Annotations): Array<string> | undefined {
+	const phrases = annotations.keywords.get(lookupKey(emoji.surrogates));
+	if (!phrases) return undefined;
+	const shortcodes = new Set(names);
+	const words = new Set<string>();
+	for (const phrase of phrases) {
+		for (const word of phrase.split(/\s+/)) {
+			if (word && !shortcodes.has(word)) {
+				words.add(word);
+			}
+		}
+	}
+	if (words.size === 0) return undefined;
+	return [...words].sort(compareKeywords);
+}
+
+function buildSkin(skin: UnicodeEmoji, registry: ShortcodeRegistry, annotations: Annotations): SkinOutput {
+	return {
+		names: registry.claim(skin),
+		displayName: displayNameFor(skin, annotations),
+		surrogates: skin.surrogates,
+	};
+}
+
+function buildEmoji(entry: TestEntry, registry: ShortcodeRegistry, annotations: Annotations): EmojiOutput {
+	const names = registry.claim(entry);
+	const output: EmojiOutput = {
+		names,
+		displayName: displayNameFor(entry, annotations),
+		surrogates: entry.surrogates,
+	};
+	const keywords = keywordsFor(entry, names, annotations);
+	if (keywords) {
+		output.keywords = keywords;
+	}
+	if (entry.skins.length > 0) {
+		output.skins = sortSkins(entry.surrogates, entry.skins).map((skin) => buildSkin(skin, registry, annotations));
+	}
+	return output;
+}
+
+function buildCategories(
+	entries: Array<TestEntry>,
+	registry: ShortcodeRegistry,
+	annotations: Annotations,
+): Record<string, Array<EmojiOutput>> {
+	const categories: Record<string, Array<EmojiOutput>> = {};
+	for (const category of CATEGORY_ORDER) {
+		categories[category] = [];
+	}
+	for (const entry of entries) {
+		categories[entry.category].push(buildEmoji(entry, registry, annotations));
+	}
+	return categories;
+}
+
+function countEmojis(categories: Record<string, Array<EmojiOutput>>): number {
+	return Object.values(categories).reduce((sum, list) => sum + list.length, 0);
 }
 
 async function main(): Promise<void> {
@@ -203,60 +328,22 @@ async function main(): Promise<void> {
 			out: {type: 'string', default: join(import.meta.dirname, '..', 'src', 'media', 'data', 'emojis.json')},
 		},
 	});
-	const [emojiTest, annotationsXml, derivedXml] = await Promise.all([
-		loadSource('emojiTest'),
-		loadSource('annotations'),
-		loadSource('annotationsDerived'),
+	const [emojiTest, annotationsXml, annotationsDerivedXml] = await Promise.all([
+		downloadSource('emojiTest'),
+		downloadSource('annotations'),
+		downloadSource('annotationsDerived'),
 	]);
-	const keywords = parseKeywords(annotationsXml, derivedXml);
+	const annotations = readAnnotations([annotationsXml, annotationsDerivedXml]);
 	const entries = [...parseEmojiTest(emojiTest), ...regionalIndicators()];
-	const nameFile = loadNames();
+	const nameMap = loadNameMap();
+	const registry = new ShortcodeRegistry(nameMap);
 
-	const owner = new Map<string, string>();
-	const missing: Array<string> = [];
-	const namesFor = (surrogates: string, unicodeName: string): Array<string> => {
-		const names = nameFile.names[canonical(surrogates)];
-		if (!names || names.length === 0) {
-			missing.push(`${surrogates} (${unicodeName})`);
-			return [];
-		}
-		for (const name of names) {
-			const current = owner.get(name);
-			if (current !== undefined && current !== surrogates) {
-				throw new Error(`Duplicate name ${name} for ${surrogates} and ${current}`);
-			}
-			owner.set(name, surrogates);
-		}
-		return names;
-	};
+	const categories = buildCategories(entries, registry, annotations);
+	registry.assertComplete();
+	registry.assertShortcutsResolve();
 
-	const categories: Record<string, Array<EmojiOutput>> = Object.fromEntries(
-		CATEGORY_ORDER.map((category) => [category, []]),
-	);
-	for (const entry of entries) {
-		const names = namesFor(entry.surrogates, entry.name);
-		const output: EmojiOutput = {names, surrogates: entry.surrogates};
-		const entryKeywords = keywordsFor(entry.surrogates, names, keywords);
-		if (entryKeywords) output.keywords = entryKeywords;
-		if (entry.skins.length > 0) {
-			output.skins = sortSkins(entry.surrogates, entry.skins).map((skin) => ({
-				names: namesFor(skin.surrogates, skin.name),
-				surrogates: skin.surrogates,
-			}));
-		}
-		categories[entry.category].push(output);
-	}
-	if (missing.length > 0) {
-		throw new Error(`Add names to EmojiNames.json for: ${missing.join(', ')}`);
-	}
-
-	for (const [shortcut, name] of Object.entries(nameFile.shortcuts)) {
-		if (!owner.has(name)) throw new Error(`Shortcut ${shortcut} points at unknown name ${name}`);
-	}
-
-	writeFileSync(values.out, JSON.stringify({shortcuts: nameFile.shortcuts, categories}));
-	const total = Object.values(categories).reduce((sum, list) => sum + list.length, 0);
-	console.log(`Wrote ${total} emoji to ${values.out}`);
+	writeFileSync(values.out, JSON.stringify({shortcuts: nameMap.shortcuts, categories}));
+	console.log(`Wrote ${countEmojis(categories)} emoji to ${values.out}`);
 }
 
 await main();

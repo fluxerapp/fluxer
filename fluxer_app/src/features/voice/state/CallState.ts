@@ -80,6 +80,12 @@ class CallState {
 		return isUserPendingRingingInSnapshot(this.snapshot, channelId, userId);
 	}
 
+	handleGatewayReady(): void {
+		for (const channelId of Object.keys(this.snapshot.context.pendingRinging)) {
+			this.clearPendingRinging(channelId);
+		}
+	}
+
 	handleCallCreate(data: {channelId: string; call?: GatewayCallData}): void {
 		if (isDifferentCallInstance(this.calls.get(data.channelId), data.call)) {
 			CallInitiator.clearChannel(data.channelId);

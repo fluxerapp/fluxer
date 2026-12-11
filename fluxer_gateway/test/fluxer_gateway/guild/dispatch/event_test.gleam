@@ -88,11 +88,13 @@ pub fn facts_collect_mentions_once_test() {
   assert !facts.mentions.everyone
 }
 
-pub fn poll_vote_events_route_like_reactions_test() {
+pub fn poll_votes_are_channel_scoped_message_events_test() {
   let data =
     json_tree.Object([
       #("channel_id", json_tree.String("6")),
+      #("message_id", json_tree.String("3")),
       #("user_id", json_tree.String("9")),
+      #("answer_id", json_tree.Int(1)),
     ])
   assert event.scope("MESSAGE_POLL_VOTE_ADD", data)
     == event.ChannelEvent(Some(6))
@@ -100,14 +102,14 @@ pub fn poll_vote_events_route_like_reactions_test() {
     == event.ChannelEvent(Some(6))
   assert event.is_message_access("MESSAGE_POLL_VOTE_ADD")
   assert event.is_message_access("MESSAGE_POLL_VOTE_REMOVE")
-  assert event.member_placement("MESSAGE_POLL_VOTE_ADD") == event.UserPlacement
-  assert event.member_placement("MESSAGE_POLL_VOTE_REMOVE")
-    == event.UserPlacement
-  assert event.member_user("MESSAGE_POLL_VOTE_ADD", data) == Some(9)
-  assert event.member_user("MESSAGE_POLL_VOTE_REMOVE", data) == Some(9)
-  assert event.carries_session("MESSAGE_REACTION_ADD")
-  assert event.carries_session("MESSAGE_REACTION_REMOVE")
-  assert event.carries_session("MESSAGE_POLL_VOTE_ADD")
-  assert event.carries_session("MESSAGE_POLL_VOTE_REMOVE")
-  assert !event.carries_session("MESSAGE_CREATE")
+  assert event.member_user("MESSAGE_POLL_VOTE_ADD", data) == None
+  assert event.has_session_id("MESSAGE_POLL_VOTE_REMOVE")
+  assert event.has_session_id("MESSAGE_REACTION_ADD")
+  assert !event.is_reaction("MESSAGE_POLL_VOTE_ADD")
+  assert event.poll_answer("MESSAGE_POLL_VOTE_ADD", data) == Some(1)
+  assert event.poll_answer("MESSAGE_REACTION_ADD", data) == None
+  let assert Ok(facts) = event.poll_vote_facts("MESSAGE_POLL_VOTE_ADD", data)
+  assert facts.message == Some(3)
+  assert facts.user == Some(9)
+  assert event.poll_vote_facts("MESSAGE_REACTION_ADD", data) == Error(Nil)
 }

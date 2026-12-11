@@ -122,8 +122,25 @@ fn parse_inline_with_context(
     let emoji_context = parser.shared_emoji_context();
     let mut emojis = emoji_context.standard_cursor();
     let mut position = 0usize;
+    let link_bases = emoji_context.link_bases();
     while position < text.len() {
         let current = byte_at(text, position);
+        if let Some(result) =
+            links::parse_bare_link(&mut scan, position, parser.flags(), link_bases)
+        {
+            flush_accumulated_text(&mut nodes, &mut accumulated);
+            push_token(
+                parser,
+                &mut nodes,
+                result.node,
+                text,
+                base_offset,
+                position,
+                result.advance,
+            );
+            position += result.advance;
+            continue;
+        }
         if is_plain_text_byte(current) {
             let run_limit = emojis
                 .next_offset(base_offset + position)
@@ -133,6 +150,12 @@ fn parse_inline_with_context(
                     .iter()
                     .position(|byte| !is_plain_text_byte(*byte))
                     .map_or(run_limit, |offset| position + offset);
+                let run_end = if ParserFlags::has(parser.flags(), ParserFlags::ALLOW_AUTOLINKS) {
+                    links::next_bare_link_start(text, position + 1, run_end, link_bases)
+                        .unwrap_or(run_end)
+                } else {
+                    run_end
+                };
                 accumulated.push_str(&text[position..run_end]);
                 position = run_end;
                 continue;
@@ -149,6 +172,7 @@ fn parse_inline_with_context(
                 && let Some(result) = links::parse_emoji_shortcode(parser, &text[position + 1..])
                 && let Node::Emoji {
                     kind: EmojiKind::Standard { raw, .. },
+                    ..
                 } = &result.node
             {
                 accumulated.push_str(raw);
@@ -188,7 +212,15 @@ fn parse_inline_with_context(
             && let Some(result) = links::parse_url_segment(&mut scan, position, parser.flags())
         {
             flush_accumulated_text(&mut nodes, &mut accumulated);
-            nodes.push(result.node);
+            push_token(
+                parser,
+                &mut nodes,
+                result.node,
+                text,
+                base_offset,
+                position,
+                result.advance,
+            );
             position += result.advance;
             continue;
         }
@@ -205,6 +237,7 @@ fn parse_inline_with_context(
 
         if let Some(result) = parse_regional_indicator_flag(remaining) {
             flush_accumulated_text(&mut nodes, &mut accumulated);
+            let first_new = nodes.len();
             push_regional_indicator_pair(
                 &mut nodes,
                 &mut emojis,
@@ -212,6 +245,24 @@ fn parse_inline_with_context(
                 &remaining[..result.advance],
                 result.node,
             );
+            let mut token_start = position;
+            for node in &mut nodes[first_new..] {
+                let len = match node {
+                    Node::Emoji {
+                        kind: EmojiKind::Standard { raw, .. },
+                        ..
+                    } => raw.len(),
+                    _ => 0,
+                };
+                let range = [
+                    token_start,
+                    token_start,
+                    token_start + len,
+                    token_start + len,
+                ];
+                parser.mark_inline(node, text, base_offset, range);
+                token_start += len;
+            }
             position += result.advance;
             continue;
         }
@@ -220,14 +271,18 @@ fn parse_inline_with_context(
             && remaining.starts_with(&emoji.raw)
         {
             flush_accumulated_text(&mut nodes, &mut accumulated);
-            nodes.push(Node::Emoji {
-                kind: EmojiKind::Standard {
-                    raw: emoji.raw.clone(),
-                    codepoints: emoji.codepoints.clone(),
-                    name: emoji.name.clone(),
-                },
-            });
-            position += emoji.len;
+            let node = standard_emoji_node(emoji);
+            let advance = emoji.len;
+            push_token(
+                parser,
+                &mut nodes,
+                node,
+                text,
+                base_offset,
+                position,
+                advance,
+            );
+            position += advance;
             continue;
         }
 
@@ -235,7 +290,15 @@ fn parse_inline_with_context(
             && let Some(result) = links::parse_emoji_shortcode(parser, remaining)
         {
             flush_accumulated_text(&mut nodes, &mut accumulated);
-            nodes.push(result.node);
+            push_token(
+                parser,
+                &mut nodes,
+                result.node,
+                text,
+                base_offset,
+                position,
+                result.advance,
+            );
             position += result.advance;
             continue;
         }
@@ -245,7 +308,15 @@ fn parse_inline_with_context(
             && let Some(result) = parse_angle_bracket(parser, &mut scan, position, close)
         {
             flush_accumulated_text(&mut nodes, &mut accumulated);
-            nodes.push(result.node);
+            push_token(
+                parser,
+                &mut nodes,
+                result.node,
+                text,
+                base_offset,
+                position,
+                result.advance,
+            );
             position += result.advance;
             continue;
         }
@@ -255,17 +326,21 @@ fn parse_inline_with_context(
             let is_escaped = position > 0 && byte_at(text, position - 1) == b'\\';
             if !is_escaped && remaining.starts_with("@everyone") {
                 flush_accumulated_text(&mut nodes, &mut accumulated);
-                nodes.push(Node::Mention {
+                let node = Node::Mention {
+                    span: None,
                     kind: crate::ast::MentionKind::Everyone,
-                });
+                };
+                push_token(parser, &mut nodes, node, text, base_offset, position, 9);
                 position += 9;
                 continue;
             }
             if !is_escaped && remaining.starts_with("@here") {
                 flush_accumulated_text(&mut nodes, &mut accumulated);
-                nodes.push(Node::Mention {
+                let node = Node::Mention {
+                    span: None,
                     kind: crate::ast::MentionKind::Here,
-                });
+                };
+                push_token(parser, &mut nodes, node, text, base_offset, position, 5);
                 position += 5;
                 continue;
             }
@@ -316,6 +391,20 @@ fn parse_inline_with_context(
     Ok(nodes)
 }
 
+fn push_token(
+    parser: &MarkdownParser,
+    nodes: &mut Vec<Node>,
+    mut node: Node,
+    text: &str,
+    base_offset: usize,
+    position: usize,
+    advance: usize,
+) {
+    let end = position + advance;
+    parser.mark_inline(&mut node, text, base_offset, [position, position, end, end]);
+    nodes.push(node);
+}
+
 fn parse_regional_indicator_flag(text: &str) -> Option<ParserResult> {
     let mut chars = text.chars();
     let first = chars.next()?;
@@ -325,6 +414,7 @@ fn parse_regional_indicator_flag(text: &str) -> Option<ParserResult> {
     let raw = format!("{first}{second}");
     Some(ParserResult {
         node: Node::Emoji {
+            span: None,
             kind: EmojiKind::Standard {
                 raw: raw.clone(),
                 codepoints: format!("{:x}-{:x}", first as u32, second as u32),
@@ -358,6 +448,7 @@ fn push_regional_indicator_pair(
 
 fn standard_emoji_node(emoji: &StandardEmoji) -> Node {
     Node::Emoji {
+        span: None,
         kind: EmojiKind::Standard {
             raw: emoji.raw.clone(),
             codepoints: emoji.codepoints.clone(),
@@ -370,6 +461,7 @@ fn regional_indicator_emoji(text: &str) -> Option<Node> {
     let ch = text.chars().next()?;
     let letter = regional_indicator_letter(ch)?;
     Some(Node::Emoji {
+        span: None,
         kind: EmojiKind::Standard {
             raw: ch.to_string(),
             codepoints: format!("{:x}", ch as u32),
@@ -440,6 +532,15 @@ fn parse_angle_bracket(
         .or_else(|| links::parse_sms_link(parser, tag))
         .or_else(|| links::parse_mention(tag, parser.flags()))
         .or_else(|| links::parse_autolink(scan, position, close, parser.flags()))
+        .or_else(|| {
+            links::parse_bare_angle_link(
+                scan,
+                position,
+                close,
+                parser.flags(),
+                parser.emoji_context().link_bases(),
+            )
+        })
         .or_else(|| links::parse_email_link(parser, tag))
 }
 
@@ -497,13 +598,23 @@ fn parse_formatting(
         return Ok(None);
     }
     let is_block = context.is_active(marker.delimiter, marker.is_double());
-    let node = create_formatting_node(
+    let mut node = create_formatting_node(
         parser,
         marker,
         inner,
         base_offset + marker.marker_length,
         is_block,
     )?;
+    let end = end_position + marker.marker_length;
+    let range = [0, marker.marker_length, end_position, end];
+    parser.mark_inline(&mut node, &text[..end], base_offset, range);
+    if marker.is_triple_emphasis()
+        && let Node::Emphasis { children, .. } = &mut node
+        && let Some(strong) = children.first_mut()
+    {
+        let range = [1, marker.marker_length, end_position, end - 1];
+        parser.mark_inline(strong, &text[..end], base_offset, range);
+    }
     Ok(Some(ParserResult {
         node,
         advance: end_position + marker.marker_length,
@@ -657,6 +768,7 @@ fn create_formatting_node(
 ) -> Result<Node, ParseError> {
     if marker.node_type == FormattingNodeType::InlineCode {
         return Ok(Node::InlineCode {
+            span: None,
             content: unescape_inline_code(inner),
         });
     }
@@ -666,7 +778,9 @@ fn create_formatting_node(
         let inner_nodes =
             parse_inline_with_context(parser, inner, inner_offset, &mut strong_context)?;
         return Ok(Node::Emphasis {
+            span: None,
             children: vec![Node::Strong {
+                span: None,
                 children: inner_nodes,
             }],
         });
@@ -675,11 +789,24 @@ fn create_formatting_node(
     new_context.push(marker.delimiter, marker.is_double());
     let children = parse_inline_with_context(parser, inner, inner_offset, &mut new_context)?;
     Ok(match marker.node_type {
-        FormattingNodeType::Strong => Node::Strong { children },
-        FormattingNodeType::Emphasis => Node::Emphasis { children },
-        FormattingNodeType::Underline => Node::Underline { children },
-        FormattingNodeType::Strikethrough => Node::Strikethrough { children },
+        FormattingNodeType::Strong => Node::Strong {
+            span: None,
+            children,
+        },
+        FormattingNodeType::Emphasis => Node::Emphasis {
+            span: None,
+            children,
+        },
+        FormattingNodeType::Underline => Node::Underline {
+            span: None,
+            children,
+        },
+        FormattingNodeType::Strikethrough => Node::Strikethrough {
+            span: None,
+            children,
+        },
         FormattingNodeType::Spoiler => Node::Spoiler {
+            span: None,
             children,
             is_block: Some(is_block),
         },

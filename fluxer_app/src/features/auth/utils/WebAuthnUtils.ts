@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {readPasskeyMigrationRpId} from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import {promptForSecurityKeyPin} from '@app/features/auth/components/modals/PasskeyPinModal';
 import {writePasskeyLoginRoute} from '@app/features/auth/passkey_migration/PasskeyLoginRoute';
-import {PasskeysUnsupportedError} from '@app/features/auth/utils/PasskeyErrorMessages';
+import {NATIVE_PASSKEY_ERROR_NAME, PasskeysUnsupportedError} from '@app/features/auth/utils/PasskeyErrorMessages';
 import {parsePasskeyPinFailure} from '@app/features/auth/utils/PasskeyPinErrors';
 import {Platform} from '@app/features/platform/types/Platform';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
-import {PASSKEY_MIGRATION_RP_ID} from '@fluxer/constants/src/PasskeyConstants';
 import {
 	type AuthenticationResponseJSON,
 	browserSupportsWebAuthn,
@@ -22,13 +22,14 @@ interface NativeCeremonyRequestContext {
 	instanceKey?: string;
 }
 
-const NATIVE_CEREMONY_ERROR_NAME = /\b(NotAllowedError|InvalidStateError|NoAuthenticatorError): /u;
+const NATIVE_CEREMONY_ERROR_NAME =
+	/\b(NotAllowedError|InvalidStateError|NoAuthenticatorError|NotSupportedError|PasskeyBusyError): /u;
 
 function withNativeCeremonyErrorName(error: unknown): unknown {
-	const name = error instanceof Error ? NATIVE_CEREMONY_ERROR_NAME.exec(error.message)?.[1] : undefined;
-	if (name !== undefined) {
-		(error as Error).name = name;
+	if (!(error instanceof Error) || parsePasskeyPinFailure(error) !== null) {
+		return error;
 	}
+	error.name = NATIVE_CEREMONY_ERROR_NAME.exec(error.message)?.[1] ?? NATIVE_PASSKEY_ERROR_NAME;
 	return error;
 }
 
@@ -53,7 +54,7 @@ async function runNativeCeremonyWithPinSupport<T>(
 
 async function rememberMigratedPasskeyUse<T>(rpId: string | undefined, ceremony: Promise<T>): Promise<T> {
 	const result = await ceremony;
-	if (rpId === PASSKEY_MIGRATION_RP_ID) {
+	if (rpId !== undefined && rpId === readPasskeyMigrationRpId()) {
 		writePasskeyLoginRoute('native');
 	}
 	return result;
@@ -65,6 +66,13 @@ export async function isWebAuthnSupported(): Promise<boolean> {
 		return electronApi != null && (await electronApi.passkeyIsSupported?.()) === true;
 	}
 	return browserSupportsWebAuthn();
+}
+
+export async function supportsPhonePasskeys(): Promise<boolean> {
+	if (!Platform.isElectron) {
+		return true;
+	}
+	return (await getElectronAPI()?.passkeySupportsPhone?.()) !== false;
 }
 
 export async function assertWebAuthnSupported(): Promise<void> {

@@ -8,6 +8,7 @@ import styles from '@app/features/messaging/components/modals/AttachmentEditModa
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {isPrimaryModifierPressed} from '@app/features/platform/utils/PlatformHelpers';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -134,7 +135,7 @@ export const EditAltTextModal = observer(
 					event.preventDefault();
 					event.stopPropagation();
 					onClose();
-				} else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+				} else if (event.key === 'Enter' && isPrimaryModifierPressed(event)) {
 					event.preventDefault();
 					event.stopPropagation();
 					if (canSubmit) {

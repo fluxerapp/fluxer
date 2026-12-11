@@ -3,8 +3,11 @@
 import fluxer_gateway/core/channel
 import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/id.{type ChannelId, type UserId}
+import fluxer_gateway/core/presence
 import fluxer_gateway/guild/data
 import fluxer_gateway/guild/members
+import fluxer_gateway/guild/presence/row
+import fluxer_gateway/guild/sessions as table
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/guild/state/channels as channel_events
 import fluxer_gateway/guild/state/members as member_events
@@ -17,6 +20,8 @@ import gleam/dynamic/decode
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
+
+const large_guild_members = 5000
 
 pub opaque type Prior {
   NoPrior
@@ -157,7 +162,25 @@ pub fn list_events(
   change: member_events.Change,
 ) -> List(list_event.Event) {
   case change {
-    member_events.Added(user) | member_events.Updated(user) ->
+    member_events.Added(user) ->
+      case guild_state.member(state, user), batches_joins(state) {
+        Some(found), True -> [
+          list_event.updates(False),
+          list_event.member_upsert(found, list_event.Changed),
+          list_event.updates(True),
+          list_event.presence(
+            user,
+            known_status(state, user),
+            list_event.Changed,
+            list_event.Deferred,
+          ),
+        ]
+        Some(found), False -> [
+          list_event.member_upsert(found, list_event.Changed),
+        ]
+        None, _ -> []
+      }
+    member_events.Updated(user) ->
       case guild_state.member(state, user) {
         Some(found) -> [list_event.member_upsert(found, list_event.Changed)]
         None -> []
@@ -165,4 +188,15 @@ pub fn list_events(
     member_events.Removed(user) -> [list_event.member_remove(user)]
     member_events.Unchanged -> []
   }
+}
+
+fn batches_joins(state: GuildState) -> Bool {
+  guild_state.member_count(state) >= large_guild_members
+  && data.updates_enabled(guild_state.guild_data(state))
+}
+
+fn known_status(state: GuildState, user: UserId) -> presence.Status {
+  table.presence_row(guild_state.sessions(state), id.user_id_to_int(user))
+  |> option.map(row.status)
+  |> option.unwrap(presence.Offline)
 }

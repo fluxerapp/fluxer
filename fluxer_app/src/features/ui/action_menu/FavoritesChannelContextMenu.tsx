@@ -44,7 +44,7 @@ import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import UserSettings from '@app/features/user/state/UserSettings';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -137,7 +137,7 @@ export const FavoritesChannelContextMenu: React.FC<FavoritesChannelContextMenuPr
 			Permission.can(Permissions.MANAGE_CHANNELS, {channelId: channel.id, guildId: channel.guildId});
 		const canUpdateRtcRegion =
 			Boolean(channel.guildId) &&
-			channel.type === ChannelTypes.GUILD_VOICE &&
+			isGuildVoiceLikeChannelType(channel.type) &&
 			Permission.can(Permissions.UPDATE_RTC_REGION, {channelId: channel.id, guildId: channel.guildId});
 		const canEditChannel = canManageChannel || canUpdateRtcRegion;
 		const developerMode = UserSettings.developerMode;

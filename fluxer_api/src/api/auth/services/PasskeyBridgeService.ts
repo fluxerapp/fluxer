@@ -80,13 +80,8 @@ async function writeRecord(ctx: ApiContext, ceremonyId: string, record: PasskeyB
 	await ctx.services.cache.set(passkeyBridgeKey(ceremonyId), record, ttlSeconds);
 }
 
-function assertCeremonyOrigin(
-	ctx: ApiContext,
-	record: PasskeyBridgeRecord,
-	origin: string | undefined,
-	expectedOrigin: string,
-): void {
-	if (origin !== expectedOrigin || !isPasskeyTargetOrigin(ctx, record.target_origin)) {
+function assertCeremonyOrigin(record: PasskeyBridgeRecord, origin: string | undefined, expectedOrigin: string): void {
+	if (origin !== expectedOrigin || !isPasskeyTargetOrigin(record.target_origin)) {
 		throw new InvalidApiOriginError();
 	}
 }
@@ -108,7 +103,7 @@ async function mutateRecord<T>(
 		if (!record) {
 			throw new UnknownPasskeyBridgeError();
 		}
-		assertCeremonyOrigin(ctx, record, origin, record.ceremony_origin);
+		assertCeremonyOrigin(record, origin, record.ceremony_origin);
 		return await mutate(record);
 	} finally {
 		await cache.releaseLock(lockKey, lockToken);
@@ -126,8 +121,8 @@ async function requireLegacyCredentials(ctx: ApiContext, userId: UserID): Promis
 	return credentials;
 }
 
-function assertBridgeStartOrigin(ctx: ApiContext, origin: string | undefined): string {
-	if (!origin || !isPasskeyTargetOrigin(ctx, origin)) {
+function assertBridgeStartOrigin(origin: string | undefined): string {
+	if (!origin || !isPasskeyTargetOrigin(origin)) {
 		throw new InvalidApiOriginError();
 	}
 	return origin;
@@ -164,7 +159,7 @@ export async function startPasskeyBridgeLogin(
 	origin: string | undefined,
 	data: PasskeyBridgeLoginStartRequest,
 ): Promise<PasskeyBridgeStartResponse> {
-	const targetOrigin = assertBridgeStartOrigin(ctx, origin);
+	const targetOrigin = assertBridgeStartOrigin(origin);
 	let userId: string | null = null;
 	if (data.purpose === 'login_mfa') {
 		const user = await AuthLogin.requireMfaTicketUser(ctx, data.ticket!);
@@ -189,7 +184,7 @@ export async function startPasskeyBridgeSudo(
 	userId: UserID,
 	data: PasskeyBridgeSudoStartRequest,
 ): Promise<PasskeyBridgeStartResponse> {
-	const targetOrigin = assertBridgeStartOrigin(ctx, origin);
+	const targetOrigin = assertBridgeStartOrigin(origin);
 	await requireLegacyCredentials(ctx, userId);
 	return startPasskeyBridge(ctx, targetOrigin, {
 		purpose: 'sudo',
@@ -331,7 +326,7 @@ async function redeemPasskeyBridge(
 	if (!record) {
 		throw new UnknownPasskeyBridgeError();
 	}
-	assertCeremonyOrigin(ctx, record, origin, record.target_origin);
+	assertCeremonyOrigin(record, origin, record.target_origin);
 	assertRedeemable(record, purposes, expectedUserId);
 	if (
 		!secretMatchesHash(data.nonce, record.nonce_hash) ||
@@ -360,7 +355,7 @@ async function recordMigrationIfActive(
 	completed: CompletedPasskeyBridge,
 	authSession: AuthSession | undefined,
 ): Promise<void> {
-	if (!authSession || !(await isPasskeyMigrationActive(ctx, origin))) return;
+	if (!authSession || !(await isPasskeyMigrationActive(origin))) return;
 	await recordPendingPasskeyMigration(ctx, authSession, {
 		user_id: completed.userId.toString(),
 		credential_id: completed.record.credential_id!,

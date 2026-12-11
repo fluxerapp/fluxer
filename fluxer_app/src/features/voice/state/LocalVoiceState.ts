@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import MediaPermission from '@app/features/permissions/system/state/MediaPermission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
-import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
-import VoiceDevicePermissionState from '@app/features/voice/engine/VoiceDevicePermissionState';
-import {syncLocalVoiceStateWithServer} from '@app/features/voice/engine/VoiceMediaEngineBridge';
 import {
 	createLocalVoiceStateSnapshot,
 	type LocalVoiceConnectionState,
@@ -14,7 +10,6 @@ import {
 	type LocalVoiceStateSnapshot,
 	transitionLocalVoiceStateSnapshot,
 } from '@app/features/voice/state/LocalVoiceStateMachine';
-import type {VoiceDeviceState, VoiceMediaPermissionStatus} from '@app/features/voice/utils/VoiceDeviceManager';
 import {makeAutoObservable, observable, reaction, runInAction} from 'mobx';
 
 const logger = new Logger('LocalVoiceState');
@@ -42,7 +37,7 @@ function getActiveMediaEngineConnectionId(): string | null {
 }
 
 class LocalVoiceState implements LocalVoiceConnectionState {
-	selfMute = !MediaPermission.isMicrophoneGranted();
+	selfMute = false;
 	selfDeaf = false;
 	selfVideo = false;
 	selfStream = false;
@@ -50,34 +45,24 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 	hasUserSetMute = false;
 	hasUserSetDeaf = false;
 	shouldUnmuteOnUndeafen = false;
-	private microphonePermissionGranted: boolean | null = MediaPermission.isMicrophoneGranted();
-	mutedByPermission = !MediaPermission.isMicrophoneGranted();
-	persistedSelfMute = !MediaPermission.isMicrophoneGranted();
+	persistedSelfMute = false;
 	persistedSelfDeaf = false;
 	persistedHasUserSetMute = false;
 	persistedHasUserSetDeaf = false;
-	private persistenceHydrationPromise: Promise<void>;
 	private _disposers: Array<() => void> = [];
 	private listeners = new Set<() => void>();
-	private lastDeviceAudioPermissionStatus: VoiceMediaPermissionStatus | null =
-		VoiceDevicePermissionState.getState().permissionStatus.audio;
-	private isNotifyingServerOfPermissionMute = false;
 	private connectionStates = observable.object<Record<string, LocalVoiceConnectionState>>({});
 	private machineSnapshot: LocalVoiceStateSnapshot;
 
 	constructor() {
 		this.machineSnapshot = createLocalVoiceStateSnapshot({
-			microphonePermissionGranted: this.microphonePermissionGranted,
 			persistedDefaults: this.getPersistedAudioDefaults(),
 			fallback: this.getFallbackStateSeed(),
 		});
 		makeAutoObservable<
 			this,
-			| 'microphonePermissionGranted'
-			| 'mutedByPermission'
 			| '_disposers'
 			| 'listeners'
-			| 'isNotifyingServerOfPermissionMute'
 			| 'shouldUnmuteOnUndeafen'
 			| 'connectionStates'
 			| 'machineSnapshot'
@@ -93,11 +78,8 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 		>(
 			this,
 			{
-				microphonePermissionGranted: false,
-				mutedByPermission: false,
 				_disposers: false,
 				listeners: false,
-				isNotifyingServerOfPermissionMute: false,
 				shouldUnmuteOnUndeafen: false,
 				connectionStates: false,
 				machineSnapshot: false,
@@ -117,17 +99,14 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 				getViewerStreamKeys: false,
 				getHasUserSetMute: false,
 				getHasUserSetDeaf: false,
-				getMutedByPermission: false,
 			},
 			{autoBind: true},
 		);
 		this._disposers = [];
-		this.persistenceHydrationPromise = this.initPersistence().catch((error) => {
+		void this.initPersistence().catch((error) => {
 			logger.error('Failed to hydrate LocalVoiceState from persistence', error);
 		});
 		this.initializePersistedDefaultSync();
-		initializeStore(this, () => this.initializePermissionSync());
-		this.initializeDevicePermissionSync();
 	}
 
 	private getFallbackStateSeed(): LocalVoiceConnectionState {
@@ -139,7 +118,6 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 			viewerStreamKeys: this.viewerStreamKeys,
 			hasUserSetMute: this.hasUserSetMute,
 			hasUserSetDeaf: this.hasUserSetDeaf,
-			mutedByPermission: this.mutedByPermission,
 			shouldUnmuteOnUndeafen: this.shouldUnmuteOnUndeafen,
 		};
 	}
@@ -176,7 +154,7 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 	}
 
 	private applyMachineSnapshotToObservableState(): void {
-		const {fallback, persistedDefaults, microphonePermissionGranted, connections} = this.machineSnapshot.context;
+		const {fallback, persistedDefaults, connections} = this.machineSnapshot.context;
 		this.selfMute = fallback.selfMute;
 		this.selfDeaf = fallback.selfDeaf;
 		this.selfVideo = fallback.selfVideo;
@@ -184,13 +162,11 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 		this.viewerStreamKeys = [...fallback.viewerStreamKeys];
 		this.hasUserSetMute = fallback.hasUserSetMute;
 		this.hasUserSetDeaf = fallback.hasUserSetDeaf;
-		this.mutedByPermission = fallback.mutedByPermission;
 		this.shouldUnmuteOnUndeafen = fallback.shouldUnmuteOnUndeafen;
 		this.persistedSelfMute = persistedDefaults.selfMute;
 		this.persistedSelfDeaf = persistedDefaults.selfDeaf;
 		this.persistedHasUserSetMute = persistedDefaults.hasUserSetMute;
 		this.persistedHasUserSetDeaf = persistedDefaults.hasUserSetDeaf;
-		this.microphonePermissionGranted = microphonePermissionGranted;
 		this.syncObservableConnectionStates(connections);
 	}
 
@@ -221,7 +197,6 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 		target.viewerStreamKeys = [...source.viewerStreamKeys];
 		target.hasUserSetMute = source.hasUserSetMute;
 		target.hasUserSetDeaf = source.hasUserSetDeaf;
-		target.mutedByPermission = source.mutedByPermission;
 		target.shouldUnmuteOnUndeafen = source.shouldUnmuteOnUndeafen;
 	}
 
@@ -287,131 +262,8 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 		});
 	}
 
-	private async initializePermissionSync(): Promise<void> {
-		try {
-			let defaultMuteInitialized = false;
-			await this.persistenceHydrationPromise;
-			const syncWithPermission = (source: 'init' | 'change') => {
-				if (!MediaPermission.isInitialized()) {
-					return;
-				}
-				const isMicGranted = MediaPermission.isMicrophoneGranted();
-				const permissionState = MediaPermission.getMicrophonePermissionState();
-				logger.debug(source === 'init' ? 'Checking microphone permission for sync' : 'Microphone permission changed', {
-					isMicGranted,
-					permissionState,
-					currentMute: this.getSelfMute(),
-					hasUserSetMute: this.getHasUserSetMute(),
-					mutedByPermission: this.getActiveStateForRead().mutedByPermission,
-				});
-				if (!isMicGranted) {
-					this.applyTransientPermissionMute();
-					return;
-				}
-				const state = this.getActiveStateForRead();
-				const wasMutedByPermission = state.mutedByPermission;
-				const shouldApplyDefaultUnmute =
-					!defaultMuteInitialized && !state.hasUserSetMute && state.selfMute && !wasMutedByPermission;
-				runInAction(() => {
-					this.transitionLocalState({
-						type: 'permission.sync',
-						activeConnectionId: this.getActiveConnectionId(),
-						microphoneGranted: true,
-						defaultMuteInitialized,
-					});
-					if (wasMutedByPermission) {
-						logger.debug('Microphone permission granted, restoring persisted mute preference', {
-							permissionState,
-							persistedSelfMute: this.persistedSelfMute,
-							persistedHasUserSetMute: this.persistedHasUserSetMute,
-						});
-					} else if (shouldApplyDefaultUnmute) {
-						logger.debug('Microphone permission granted, defaulting to unmuted state', {permissionState});
-					}
-				});
-				defaultMuteInitialized = true;
-			};
-			syncWithPermission('init');
-			const disposer = MediaPermission.addChangeListener(() => {
-				syncWithPermission('change');
-			});
-			this._disposers.push(disposer);
-		} catch (err) {
-			logger.error('Failed to initialize permission sync', err);
-		}
-	}
-
-	private initializeDevicePermissionSync(): void {
-		const disposer = VoiceDevicePermissionState.subscribe((state) => {
-			this.handleDevicePermissionStatus(state.permissionStatus);
-		});
-		this._disposers.push(disposer);
-	}
-
-	private handleDevicePermissionStatus(status: VoiceDeviceState['permissionStatus']): void {
-		const audioStatus = status.audio;
-		if (audioStatus === this.lastDeviceAudioPermissionStatus) {
-			return;
-		}
-		this.lastDeviceAudioPermissionStatus = audioStatus;
-		if (audioStatus === 'granted') {
-			void this.applyPermissionGrant();
-		} else if (audioStatus === 'denied') {
-			this.applyTransientPermissionMute();
-		}
-	}
-
-	private enforcePermissionMuteIfNeeded(): void {
-		const devicePermission = VoiceDevicePermissionState.getState().permissionStatus;
-		const granted = MediaPermission.isMicrophoneGranted() || devicePermission.audio === 'granted';
-		if (granted) {
-			runInAction(() => {
-				this.transitionLocalState({type: 'permission.grant', activeConnectionId: this.getActiveConnectionId()});
-			});
-			return;
-		}
-		this.applyTransientPermissionMute();
-	}
-
-	private applyTransientPermissionMute(): void {
-		const shouldNotify = !this.isNotifyingServerOfPermissionMute;
-		runInAction(() => {
-			this.transitionLocalState({type: 'permission.deny', activeConnectionId: this.getActiveConnectionId()});
-		});
-		if (shouldNotify) {
-			void this.notifyServerOfPermissionMute();
-		}
-	}
-
-	private async applyPermissionGrant(): Promise<void> {
-		await this.persistenceHydrationPromise;
-		runInAction(() => {
-			this.transitionLocalState({type: 'permission.grant', activeConnectionId: this.getActiveConnectionId()});
-		});
-	}
-
-	private notifyServerOfPermissionMute(): void {
-		if (this.isNotifyingServerOfPermissionMute) {
-			logger.debug('Skipping recursive notifyServerOfPermissionMute call');
-			return;
-		}
-		try {
-			this.isNotifyingServerOfPermissionMute = true;
-			syncLocalVoiceStateWithServer({self_mute: true});
-		} catch (error) {
-			logger.error('Failed to sync permission-mute to server', {error});
-			throw error;
-		} finally {
-			this.isNotifyingServerOfPermissionMute = false;
-		}
-	}
-
 	getSelfMute(): boolean {
 		return this.getActiveStateForRead().selfMute;
-	}
-
-	ensurePermissionMute(): void {
-		this.enforcePermissionMuteIfNeeded();
 	}
 
 	getSelfDeaf(): boolean {
@@ -446,10 +298,6 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 
 	getHasUserSetDeaf(): boolean {
 		return this.getActiveStateForRead().hasUserSetDeaf;
-	}
-
-	getMutedByPermission(): boolean {
-		return this.getActiveStateForRead().mutedByPermission;
 	}
 
 	toggleSelfMute(): void {
@@ -520,7 +368,6 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 				| 'viewerStreamKeys'
 				| 'hasUserSetMute'
 				| 'hasUserSetDeaf'
-				| 'mutedByPermission'
 				| 'shouldUnmuteOnUndeafen'
 			>
 		>,

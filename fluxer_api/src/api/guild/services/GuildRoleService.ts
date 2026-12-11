@@ -8,8 +8,10 @@ import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import {mapGuildRoleToResponse} from '@app/api/guild/GuildModel';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import {GuildDataHelpers} from '@app/api/guild/services/data/GuildDataHelpers';
 import {getGuildAuth} from '@app/api/guild/services/GuildMfaEnforcement';
 import {withGuildMemberRoleWriteLock} from '@app/api/guild/services/member/GuildMemberRoleWriteLock';
+import {pruneRoleFromSelfAssignableSections} from '@app/api/guild/services/role/GuildSelfAssignableRoleService';
 import {computeMovedIds, getMemberListRoleOrderIds} from '@app/api/guild/services/role/RoleOrderAuditUtils';
 import {
 	resolveProtectedBitActor,
@@ -71,6 +73,8 @@ interface RoleIconChange {
 }
 
 export class GuildRoleService {
+	private readonly helpers: GuildDataHelpers;
+
 	private async buildRoleManageCheck(
 		guildId: GuildID,
 		userId: UserID,
@@ -109,7 +113,9 @@ export class GuildRoleService {
 		private readonly limitConfigService: LimitConfigService,
 		private readonly userRepository: UserRepository,
 		private readonly entityAssetService: EntityAssetService,
-	) {}
+	) {
+		this.helpers = new GuildDataHelpers(gatewayService, guildAuditLogService, userRepository);
+	}
 
 	async systemCreateRole(params: {
 		initiatorId: UserID;
@@ -222,7 +228,7 @@ export class GuildRoleService {
 			auditLogReason: auditLogReason ?? null,
 			changes: this.guildAuditLogService.computeChanges(null, this.serializeRoleForAudit(role)),
 		});
-		return this.mapRoleForViewer(guildId, role, viewer);
+		return this.mapRoleForViewer(role, viewer);
 	}
 
 	private async resolveRequestedPermissions(params: {
@@ -263,13 +269,9 @@ export class GuildRoleService {
 		return sanitizedPermissions;
 	}
 
-	private async mapRoleForViewer(
-		guildId: GuildID,
-		role: GuildRole,
-		viewer: ThreadViewer | undefined,
-	): Promise<GuildRoleResponse> {
+	private async mapRoleForViewer(role: GuildRole, viewer: ThreadViewer | undefined): Promise<GuildRoleResponse> {
 		const response = mapGuildRoleToResponse(role);
-		if (!(await shouldMaskThreadPermissionBits(guildId, viewer, [role.permissions]))) {
+		if (!(await shouldMaskThreadPermissionBits(viewer, [role.permissions]))) {
 			return response;
 		}
 		return {...response, permissions: stripThreadPermissionBits(role.permissions).toString()};
@@ -367,7 +369,7 @@ export class GuildRoleService {
 			metadata: {role_name: updatedRole.name},
 			changes,
 		});
-		return this.mapRoleForViewer(guildId, updatedRole, viewer);
+		return this.mapRoleForViewer(updatedRole, viewer);
 	}
 
 	async deleteRole(
@@ -414,6 +416,15 @@ export class GuildRoleService {
 		);
 		const liveRole = await this.guildRepository.getRole(role.id, guildId);
 		await this.guildRepository.deleteRole(guildId, role.id);
+		try {
+			await pruneRoleFromSelfAssignableSections(
+				{guildRepository: this.guildRepository, helpers: this.helpers, locks: this.cacheService},
+				guildId,
+				role.id,
+			);
+		} catch (error) {
+			Logger.error({error, guildId, roleId: role.id}, 'Failed to remove a deleted role from self-assignable roles');
+		}
 		const iconHashes = new Set([role.iconHash, liveRole?.iconHash ?? null]);
 		for (const iconHash of iconHashes) {
 			if (!iconHash) continue;
@@ -479,7 +490,6 @@ export class GuildRoleService {
 		const roleResponses = sortedRoles.map((role) => ({role, response: mapGuildRoleToResponse(role)}));
 		if (
 			!(await shouldMaskThreadPermissionBits(
-				guildId,
 				viewer,
 				sortedRoles.map((role) => role.permissions),
 			))
@@ -1087,6 +1097,6 @@ export class GuildRoleService {
 
 	private resolveGuildLimit(guildFeatures: Iterable<string> | null, key: LimitKey, fallback: number): number {
 		const ctx = createLimitMatchContext({guildFeatures});
-		return resolveLimitSafe(this.limitConfigService.getConfigSnapshot(), ctx, key, fallback);
+		return resolveLimitSafe(this.limitConfigService.getConfigSnapshot(), ctx, key, fallback, 'guild');
 	}
 }

@@ -26,7 +26,7 @@ export function AudioProcessingButton({active, label, onClick, pressed}: AudioPr
 					data-flx="voice.voice-connection-status.audio-processing-button.control-button.click"
 				>
 					<WaveformIcon
-						weight="fill"
+						weight="bold"
 						className={styles.icon}
 						data-flx="voice.voice-connection-status.audio-processing-button.icon"
 					/>

@@ -19,6 +19,8 @@ pub type MlConfig {
     fragment_budget_bytes: Int,
     payload_budget_bytes: Int,
     seed: Int,
+    epoch: Int,
+    counts_wait_flushes: Int,
   )
 }
 
@@ -68,12 +70,15 @@ pub type MlEvent {
     channel: Int,
     ranges: List(#(Int, Int)),
     sync: List(#(Int, Int)),
+    ordered: Bool,
   )
   DropSession(session: BitArray)
+  Rebound(session: BitArray)
   ViewGained(session: BitArray, channel: Int)
   Permissions(scope: SyncScope)
   Flush
   SetUpdates(updates: Updates)
+  SetShareSyncs(on: Bool)
 }
 
 pub type MlItem {
@@ -85,8 +90,22 @@ pub type MlTarget {
   ToSession(subscriber: Int)
 }
 
+pub type FrameKind {
+  Legacy
+  Ops
+  Scroll
+  FullSubscribe
+  FullView
+  FullBarrier
+  FullSize
+  FullCheck
+  FullItems
+  FullEvicted
+  Holes
+}
+
 pub type MlDispatch {
-  Dispatch(target: MlTarget, payload: BitArray)
+  Dispatch(target: MlTarget, payload: BitArray, kind: FrameKind)
 }
 
 pub type TimerAction {
@@ -108,6 +127,7 @@ pub type MlStep {
 
 pub type MlQuery {
   SessionRanges(session: BitArray)
+  Showing(user: Int)
   ChannelCounts(channels: List(Int))
   PageIds(offset: Int, limit: Int)
   Subscriptions
@@ -120,11 +140,13 @@ pub type MlSubscription {
     user: Int,
     channel: Int,
     ranges: List(#(Int, Int)),
+    ordered: Bool,
   )
 }
 
 pub type MlReply {
-  RangesReply(found: Option(#(Int, List(#(Int, Int)))))
+  RangesReply(found: Option(#(Int, List(#(Int, Int)), Bool)))
+  ShowingReply(found: Option(List(Int)))
   CountsReply(counts: List(#(Int, Int, Int)))
   IdsReply(ids: PackedIds)
   SubscriptionsReply(subscriptions: List(MlSubscription))

@@ -69,6 +69,12 @@ export const getFullscreenOverflowBoundary = (target: HTMLElement): HTMLElement 
 	return fullscreenElement.contains(target) ? fullscreenElement : null;
 };
 
+function getTitlebarInset(target: HTMLElement): number {
+	const titlebar = target.ownerDocument.querySelector('[data-native-titlebar]');
+	if (!titlebar || titlebar.contains(target)) return 0;
+	return Math.max(0, titlebar.getBoundingClientRect().bottom);
+}
+
 const tooltipPortalRoots = new WeakMap<Document, HTMLElement>();
 
 const getTooltipPortalRoot = (ownerDocument: Document): HTMLElement => {
@@ -415,10 +421,11 @@ export const Tooltip = observer(
 				} as CSSStyleDeclaration);
 				const overflowBoundary = getFullscreenOverflowBoundary(target);
 				const boundaryOptions = overflowBoundary ? {boundary: overflowBoundary} : undefined;
+				const titlebarInset = overflowBoundary ? 0 : getTitlebarInset(target);
 				const middleware = [
 					offset(padding + nudge),
-					flip(boundaryOptions),
-					shift({padding: 8, ...boundaryOptions}),
+					flip({...boundaryOptions, padding: {top: titlebarInset}}),
+					shift({...boundaryOptions, padding: {top: titlebarInset + 8, right: 8, bottom: 8, left: 8}}),
 					...(arrowRef.current ? [arrow({element: arrowRef.current})] : []),
 				];
 				const {x, y, placement, middlewareData} = await computePosition(target, tooltip, {
@@ -684,6 +691,7 @@ export const Tooltip = observer(
 		}, [beginVisibilityDriver, dismissTooltip, endVisibilityDriver, hasChild, isDisabled, mobileLayout.enabled]);
 		useEffect(() => {
 			if (!tooltipModel.hovered || tooltipModel.dismissed || mobileLayout.enabled) return;
+			if (getTooltipOwnerDocument() !== document) return;
 			const ownerWindow = getTooltipOwnerWindow();
 			const intervalId = ownerWindow.setInterval(() => {
 				if (!targetRef.current?.matches(':hover')) {
@@ -695,6 +703,7 @@ export const Tooltip = observer(
 			};
 		}, [
 			endVisibilityDriver,
+			getTooltipOwnerDocument,
 			getTooltipOwnerWindow,
 			mobileLayout.enabled,
 			tooltipModel.dismissed,
@@ -820,6 +829,7 @@ export const Tooltip = observer(
 									top: appZoomLayoutPx(tooltipState.y),
 									zIndex: 'var(--z-index-tooltip)',
 									visibility: tooltipState.isReady ? 'visible' : 'hidden',
+									pointerEvents: 'none',
 								}}
 								data-flx="ui.tooltip.tooltip.tooltip"
 								{...tooltipMotion}

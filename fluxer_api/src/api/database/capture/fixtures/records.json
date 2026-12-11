@@ -73,11 +73,11 @@
 		"keys": [
 			{"t": "users", "s": "row", "c": {"user_id": {"$t": "i64", "v": "1309547563201765376"}}},
 			{
-				"t": "user_contact_change_logs",
+				"t": "user_dm_history",
 				"s": "row",
 				"c": {
 					"user_id": {"$t": "i64", "v": "1309547563201765376"},
-					"event_id": {"$t": "timeuuid", "v": "d8a2f6a0-c71f-11f0-8de9-0242ac120002"}
+					"channel_id": {"$t": "i64", "v": "1309547563201765378"}
 				}
 			},
 			{"t": "recent_mentions", "s": "partition", "c": {"user_id": {"$t": "i64", "v": "1309547563201765376"}}},
@@ -119,12 +119,5 @@
 		"state": "closed",
 		"last_seq": 9,
 		"dropped": 5
-	},
-	{
-		"kind": "l",
-		"producer": "users-0:00000000-0000-0000-0000-000000000001",
-		"seq": 1,
-		"ts": 1763750000000000,
-		"rows": [{"t": "app_attest_keys", "c": {"user_id": {"$t": "i64", "v": "1309547563201765376"}, "key_id": "a2V5"}}]
 	}
 ]

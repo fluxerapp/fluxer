@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {GuildFeature} from '@fluxer/constants/src/GuildConstants';
 import {z} from 'zod';
 
 const FNV_OFFSET_BASIS_32 = 0x811c9dc5;
@@ -51,4 +52,17 @@ export function experimentRolloutCountryIncludes(
 ): boolean {
 	if (rules.rollout_country_codes.length === 0) return true;
 	return targeting.countryCode !== null && rules.rollout_country_codes.includes(targeting.countryCode);
+}
+
+interface ExperimentUserOrGuildGate {
+	readonly experimentEnabled: boolean;
+	readonly userAssigned: boolean;
+	readonly guildFeatures: Iterable<string> | null | undefined;
+	readonly guildFeature: GuildFeature;
+}
+
+export function experimentActiveForUserOrGuild(gate: ExperimentUserOrGuildGate): boolean {
+	if (!gate.experimentEnabled) return false;
+	if (gate.userAssigned) return true;
+	return gate.guildFeatures != null && [...gate.guildFeatures].includes(gate.guildFeature);
 }

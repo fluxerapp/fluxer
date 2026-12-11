@@ -25,8 +25,7 @@ export function ThreadMemberSettingsController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_thread_member_settings',
 			summary: 'Update thread settings',
-			description:
-				"Updates the current user's notification settings for a thread they are a member of. Returns the thread member, or 204 when nothing changed.",
+			description: "Updates the current user's notification settings for a thread.",
 			responseSchema: ThreadMemberResponse,
 			statusCode: [200, 204],
 			bodylessStatusCodes: [204],

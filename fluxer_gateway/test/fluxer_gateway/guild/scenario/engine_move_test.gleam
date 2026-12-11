@@ -140,7 +140,7 @@ fn forwarded_until_sealed(
 
 fn freeze(guild: Int, serial: Int) -> Frozen {
   let assert Ok(frozen) =
-    guild_adapter.freeze(Key(key.guild, guild), move_id(serial), 2, at(5))
+    guild_adapter.freeze(Key(key.guild, guild), move_id(serial), 4, at(5))
   frozen
 }
 
@@ -298,7 +298,7 @@ pub fn a_freeze_that_answers_after_the_mover_gave_up_does_not_stay_frozen_test()
   let sink = start_sink()
   assert suspend(handle.pid)
   let assert Error(_) =
-    guild_adapter.freeze(Key(key.guild, guild), move_id(4), 2, at(5))
+    guild_adapter.freeze(Key(key.guild, guild), move_id(4), 4, at(5))
   assert resume(handle.pid)
   send_message(handle, 11)
   assert seen_ids(fake.drain(member, 200)) == ["11"]

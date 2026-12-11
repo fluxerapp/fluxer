@@ -12,6 +12,7 @@ import type {HonoApp} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {
 	GuildIdParam,
+	GuildIdRoleIdParam,
 	GuildIdUserIdParam,
 	GuildIdUserIdRoleIdParam,
 } from '@fluxer/schema/src/domains/common/CommonParamSchemas';
@@ -44,8 +45,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'List guild members. Supports pagination with limit and after cursor. Returns member information for the specified guild.',
+			description: 'Lists the members of a guild with pagination.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -73,8 +73,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Get current user guild member. Returns the member information for the authenticated user in the specified guild.',
+			description: "Returns the current user's member record in a guild.",
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -97,8 +96,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Get guild member by user ID. Returns member information including roles, nickname, and join date for the specified user in the guild.',
+			description: 'Returns a guild member by user ID.',
 		}),
 		async (ctx) => {
 			const {guild_id, user_id} = ctx.req.valid('param');
@@ -123,7 +121,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description: 'Update current user guild member. User can modify their own nickname within the guild.',
+			description: "Updates the current user's member settings in a guild, such as the nickname.",
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -151,8 +149,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Update guild member. Requires manage_members permission. Can modify member nickname, voice state, and other member properties.',
+			description: 'Updates a guild member, such as the nickname, roles or voice state.',
 		}),
 		async (ctx) => {
 			const {guild_id, user_id} = ctx.req.valid('param');
@@ -180,7 +177,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description: 'Remove guild member. Requires kick_members permission. Removes the specified user from the guild.',
+			description: 'Removes a member from a guild. Requires the KICK_MEMBERS permission.',
 		}),
 		async (ctx) => {
 			const {guild_id, user_id} = ctx.req.valid('param');
@@ -206,8 +203,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Transfer guild ownership. Only current owner can transfer. Requires sudo mode verification (MFA). Transfers all guild permissions to a new owner.',
+			description: 'Transfers guild ownership to another member. Requires guild ownership and sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -235,8 +231,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'List guild bans. Requires ban_members permission. Returns all banned users for the guild including ban reasons and expiry times.',
+			description: 'Lists the bans in a guild. Requires the BAN_MEMBERS permission.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -257,8 +252,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Get guild ban. Requires ban_members permission. Returns the ban for the specified user including the ban reason and expiry time.',
+			description: 'Returns the ban for a user in a guild. Requires the BAN_MEMBERS permission.',
 		}),
 		async (ctx) => {
 			const {guild_id, user_id} = ctx.req.valid('param');
@@ -282,8 +276,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Ban guild member. Requires ban_members permission. Prevents user from joining; optionally deletes recent messages and sets ban expiry duration.',
+			description: 'Bans a user from a guild. Requires the BAN_MEMBERS permission.',
 		}),
 		async (ctx) => {
 			const {guild_id, user_id} = ctx.req.valid('param');
@@ -320,8 +313,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Unban guild member. Requires ban_members permission. Removes ban and allows user to rejoin the guild.',
+			description: "Removes a user's ban from a guild. Requires the BAN_MEMBERS permission.",
 		}),
 		async (ctx) => {
 			const {guild_id, user_id} = ctx.req.valid('param');
@@ -330,6 +322,62 @@ export function GuildMemberController(app: HonoApp) {
 			const guildId = createGuildID(guild_id);
 			const auditLogReason = ctx.get('auditLogReason') ?? null;
 			await ctx.get('guildService').moderation.unbanMember({userId, guildId, targetId}, auditLogReason);
+			return ctx.body(null, 204);
+		},
+	);
+	app.put(
+		'/guilds/:guild_id/members/@me/roles/:role_id',
+		RateLimitMiddleware(RateLimitConfigs.GUILD_MEMBER_SELF_ROLE_UPDATE),
+		LoginRequired,
+		Validator('param', GuildIdRoleIdParam),
+		OpenAPI({
+			operationId: 'add_current_guild_member_role',
+			summary: 'Add role to current guild member',
+			responseSchema: null,
+			statusCode: 204,
+			security: ['botToken', 'bearerToken', 'sessionToken'],
+			tags: ['Guilds'],
+			description:
+				'Adds a self-assignable role to the current member. Fails with MISSING_PERMISSIONS for other roles unless you have MANAGE_ROLES.',
+		}),
+		async (ctx) => {
+			const {guild_id, role_id} = ctx.req.valid('param');
+			const userId = ctx.get('user').id;
+			const guildId = createGuildID(guild_id);
+			const roleId = createRoleID(role_id);
+			const requestCache = ctx.get('requestCache');
+			const auditLogReason = ctx.get('auditLogReason') ?? null;
+			await ctx
+				.get('guildService')
+				.selfAssignableRoles.addRoleToSelf({userId, guildId, roleId, requestCache}, auditLogReason);
+			return ctx.body(null, 204);
+		},
+	);
+	app.delete(
+		'/guilds/:guild_id/members/@me/roles/:role_id',
+		RateLimitMiddleware(RateLimitConfigs.GUILD_MEMBER_SELF_ROLE_UPDATE),
+		LoginRequired,
+		Validator('param', GuildIdRoleIdParam),
+		OpenAPI({
+			operationId: 'remove_current_guild_member_role',
+			summary: 'Remove role from current guild member',
+			responseSchema: null,
+			statusCode: 204,
+			security: ['botToken', 'bearerToken', 'sessionToken'],
+			tags: ['Guilds'],
+			description:
+				'Removes a self-assignable role from the current member. Fails with MISSING_PERMISSIONS for other roles unless you have MANAGE_ROLES.',
+		}),
+		async (ctx) => {
+			const {guild_id, role_id} = ctx.req.valid('param');
+			const userId = ctx.get('user').id;
+			const guildId = createGuildID(guild_id);
+			const roleId = createRoleID(role_id);
+			const requestCache = ctx.get('requestCache');
+			const auditLogReason = ctx.get('auditLogReason') ?? null;
+			await ctx
+				.get('guildService')
+				.selfAssignableRoles.removeRoleFromSelf({userId, guildId, roleId, requestCache}, auditLogReason);
 			return ctx.body(null, 204);
 		},
 	);
@@ -345,8 +393,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Add role to guild member. Requires manage_roles permission. Grants the specified role to the user in the guild.',
+			description: 'Adds a role to a guild member. Requires the MANAGE_ROLES permission.',
 		}),
 		async (ctx) => {
 			const {guild_id, user_id, role_id} = ctx.req.valid('param');
@@ -374,8 +421,7 @@ export function GuildMemberController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Remove role from guild member. Requires manage_roles permission. Revokes the specified role from the user in the guild.',
+			description: 'Removes a role from a guild member. Requires the MANAGE_ROLES permission.',
 		}),
 		async (ctx) => {
 			const {guild_id, user_id, role_id} = ctx.req.valid('param');

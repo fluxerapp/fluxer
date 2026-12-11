@@ -40,6 +40,11 @@
 		)
 	);
 	--compact-call-audio-avatar-padding-bottom: var(--compact-call-content-safe-bottom);
+	--compact-call-grid-safe-top: 0px;
+	--compact-call-grid-safe-bottom: calc(
+		var(--compact-call-control-height, var(--compact-call-control-height-fallback)) -
+		var(--compact-call-control-padding-top)
+	);
 	--compact-call-audio-max-width: min(100%, 48rem);
 	--voice-edge-gradient-extension: var(--compact-call-edge-gradient-extension);
 	--voice-edge-gradient-base: rgba(0, 0, 0, 0.7);
@@ -67,6 +72,7 @@
 
 .containerReserveHeaderChrome {
 	--compact-call-header-reserve: calc(var(--layout-header-height, 56px) + 72px);
+	--compact-call-grid-safe-top: var(--layout-header-height, 56px);
 }
 
 .containerNoControlBar {
@@ -74,6 +80,7 @@
 	--compact-call-edge-gradient-extension: clamp(12px, calc(var(--compact-call-height, 320px) * 0.045), 20px);
 	--compact-call-audio-avatar-padding-top: var(--compact-call-control-reserve);
 	--compact-call-audio-avatar-padding-bottom: var(--compact-call-control-reserve);
+	--compact-call-grid-safe-bottom: 0px;
 }
 
 .containerFillHeight {
@@ -90,7 +97,7 @@
 	overflow: hidden;
 	position: relative;
 	z-index: 1;
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 .contentAreaAudioOnly {
@@ -103,7 +110,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	background: #000;
+	background: var(--voice-call-canvas);
 	padding: var(--compact-call-audio-avatar-padding-top)
 		max(var(--compact-call-edge-padding), env(safe-area-inset-right, 0px))
 		var(--compact-call-audio-avatar-padding-bottom)
@@ -170,8 +177,8 @@
 	--voice-call-horizontal-padding: 0px;
 	padding-inline-start: 0;
 	padding-inline-end: 0;
-	padding-top: var(--compact-call-content-safe-top);
-	padding-bottom: var(--compact-call-content-safe-bottom);
+	padding-top: var(--compact-call-grid-safe-top);
+	padding-bottom: var(--compact-call-grid-safe-bottom);
 }
 
 .layoutHostFullHeightFocus {
@@ -339,4 +346,23 @@
 
 .containerResizing {
 	user-select: none;
+}
+
+.stageControlBarSection {
+	position: relative;
+	inset: auto;
+	flex: none;
+	align-items: center;
+	min-height: calc(5rem + env(safe-area-inset-bottom, 0px));
+	padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+	box-sizing: border-box;
+}
+
+:global([data-voice-text-split-view='true']) .stageControlBarSection {
+	min-height: 5rem;
+	padding-bottom: 1rem;
+}
+
+.container:has([data-stage-waiting]) .stageControlBarSection {
+	background-color: color-mix(in srgb, var(--brand-primary) 7%, var(--stage-canvas));
 }

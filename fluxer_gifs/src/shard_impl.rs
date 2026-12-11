@@ -828,6 +828,19 @@ impl ShardService for GifsShard {
     }
 
     async fn handle(&self, request: GifRequest) -> anyhow::Result<GifServiceResponse> {
+        match self.respond(request).await {
+            Ok(response) => Ok(response),
+            Err(error) => {
+                let message = format!("{error:#}");
+                tracing::warn!(error = %message, "GIF request failed");
+                Ok(GifServiceResponse::Failed { message })
+            }
+        }
+    }
+}
+
+impl GifsShard {
+    async fn respond(&self, request: GifRequest) -> anyhow::Result<GifServiceResponse> {
         let response = match request {
             GifRequest::IsAvailable { api_key } => self.handle_available(api_key).await,
             GifRequest::Search {

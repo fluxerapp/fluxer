@@ -4,6 +4,7 @@ import ChannelPins from '@app/features/channel/state/ChannelPins';
 import Channels from '@app/features/channel/state/Channels';
 import ForumPosts from '@app/features/forum/state/ForumPosts';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import MessageReply from '@app/features/messaging/state/MessageReply';
@@ -27,6 +28,7 @@ export function handleMessageDelete(data: MessageDeletePayload, _context: Gatewa
 	ForumPosts.handleMessageDelete(data.channel_id, data.id);
 	MessageReferences.handleMessageDelete(data.channel_id, data.id);
 	MessageReactions.handleMessageDelete(data.id);
+	MessagePollVotes.handleMessageDelete(data.id);
 	MessageReply.handleMessageDelete(data.channel_id, data.id);
 	ReadStates.handleMessageDelete({channelId: data.channel_id});
 	MentionFeed.handleMessageDelete(data.id);

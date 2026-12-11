@@ -187,8 +187,7 @@ function RichCodeBlockRenderer({
 		try {
 			const html = katex.renderToString(content, {
 				displayMode: true,
-				throwOnError: false,
-				errorColor: 'var(--accent-danger)',
+				throwOnError: true,
 				trust: false,
 				maxExpand: KATEX_MAX_EXPAND,
 				strict: false,
@@ -215,6 +214,7 @@ function RichCodeBlockRenderer({
 				</div>
 			);
 		} catch (error) {
+			if (error instanceof katex.ParseError) return plainCodeBlock;
 			logger.error('KaTeX rendering error:', error);
 			return (
 				<div

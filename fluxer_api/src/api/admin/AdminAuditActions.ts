@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {getExtensions} from '@app/api/extension/Extensions';
 import type {ValueOf} from '@fluxer/constants/src/ValueOf';
 import type {AdminAuditAccess} from '@fluxer/schema/src/domains/admin/AdminSchemas';
 
 export const AdminAuditReadActions = {
 	CHECK_BLOCKLIST_ENTRY: 'check_blocklist_entry',
 	GET_ADMIN_API_KEY: 'get_admin_api_key',
-	GET_BILLING_DOCUMENT: 'get_billing_document',
-	GET_BILLING_DOCUMENT_EXPORT: 'get_billing_document_export',
-	GET_BILLING_DOCUMENT_LEGACY_IMPORT: 'get_billing_document_legacy_import',
 	GET_APPLICATION: 'get_application',
 	GET_ARCHIVE: 'get_archive',
 	GET_ARCHIVE_DOWNLOAD_URL: 'get_archive_download_url',
@@ -19,16 +17,9 @@ export const AdminAuditReadActions = {
 	GET_LIMIT_CONFIG: 'get_limit_config',
 	GET_MESSAGE: 'get_message',
 	GET_MESSAGE_SHRED_STATUS: 'get_message_shred_status',
-	GET_OPERATOR_PASS_DELIVERIES: 'get_operator_pass_deliveries',
-	GET_OPERATOR_PASS_RELEASE: 'get_operator_pass_release',
-	GET_OPERATOR_PASS_VISIONARY_ACTIVATIONS: 'get_operator_pass_visionary_activations',
 	GET_REPORT: 'get_report',
 	GET_USER: 'get_user',
-	GET_USER_OPERATOR_PASS: 'get_user_operator_pass',
-	GET_OPERATOR_PASS_WALL_TIMELINE: 'get_operator_pass_wall_timeline',
-	GET_OPERATOR_PASS_WALL_AS_OF: 'get_operator_pass_wall_as_of',
-	GET_OPERATOR_PASS_WALL_STATE: 'get_operator_pass_wall_state',
-	GET_OPERATOR_PASS_WALL_AVATAR: 'get_operator_pass_wall_avatar',
+	GET_USER_CUSTOM_STATUS: 'get_user_custom_status',
 	GET_VOICE_REGION: 'get_voice_region',
 	GET_VOICE_SERVER: 'get_voice_server',
 	GET_VOICE_STATE_COUNTS: 'get_voice_state_counts',
@@ -56,17 +47,16 @@ export const AdminAuditReadActions = {
 	LIST_NETWORK_BLOCK_CANDIDATES: 'list_network_block_candidates',
 	LIST_PAYMENT_DISPUTE_REVIEWS: 'list_payment_dispute_reviews',
 	LIST_PENDING_REGISTRATIONS: 'list_pending_registrations',
+	LIST_REPORT_GROUPS: 'list_report_groups',
 	LIST_REPORT_NOTES: 'list_report_notes',
 	LIST_REPORT_REASONS: 'list_report_reasons',
 	LIST_USER_APPLICATIONS: 'list_user_applications',
-	LIST_USER_BILLING_DOCUMENTS: 'list_user_billing_documents',
 	LIST_USER_CHANGE_LOG: 'list_user_change_log',
 	LIST_USER_DM_CHANNELS: 'list_user_dm_channels',
 	LIST_USER_GUILDS: 'list_user_guilds',
 	LIST_USER_RELATIONSHIPS: 'list_user_relationships',
 	LIST_USER_SESSIONS: 'list_user_sessions',
 	LIST_USER_SSO_IDENTITIES: 'list_user_sso_identities',
-	LIST_USER_STORE_PURCHASES: 'list_user_store_purchases',
 	LIST_VOICE_JOIN_TOKENS: 'list_voice_join_tokens',
 	LIST_VOICE_REGIONS: 'list_voice_regions',
 	LIST_VOICE_SERVERS: 'list_voice_servers',
@@ -78,14 +68,25 @@ export const AdminAuditReadActions = {
 	SEARCH_REPORTS: 'search_reports',
 	SEARCH_USERS: 'search_users',
 	VIEW_ENFORCEMENT_DECISION: 'view_enforcement_decision',
+	VIEW_GIFT_CODE: 'view_gift_code',
 } as const;
 
 export type AdminAuditReadAction = ValueOf<typeof AdminAuditReadActions>;
 
-export const ADMIN_AUDIT_READ_ACTIONS: ReadonlyArray<AdminAuditReadAction> = Object.values(AdminAuditReadActions);
+let readActionSet: ReadonlySet<string> | undefined;
 
-const READ_ACTION_SET: ReadonlySet<string> = new Set(ADMIN_AUDIT_READ_ACTIONS);
+function readActions(): ReadonlySet<string> {
+	readActionSet ??= new Set([
+		...Object.values(AdminAuditReadActions),
+		...getExtensions().flatMap((extension) => extension.adminReadActions),
+	]);
+	return readActionSet;
+}
+
+export function listAdminAuditReadActions(): Array<string> {
+	return [...readActions()];
+}
 
 export function getAdminAuditAccess(action: string): AdminAuditAccess {
-	return READ_ACTION_SET.has(action) ? 'read' : 'write';
+	return readActions().has(action) ? 'read' : 'write';
 }

@@ -4,8 +4,12 @@ import type {Client} from '@elastic/elasticsearch';
 import type {SortCombinations} from '@elastic/elasticsearch/lib/api/types';
 import type {SearchOptions, SearchResult} from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
 import type {MessageSearchFilters, SearchableMessage} from '@fluxer/schema/src/contracts/search/SearchDocumentTypes';
+import {FLUXER_EPOCH, TIMESTAMP_SHIFT} from '@fluxer/snowflake/src/Snowflake';
 import type {ElasticsearchDistributedLock} from '@pkgs/elasticsearch_search/src/adapters/ElasticsearchIndexAdapter';
-import {ElasticsearchIndexAdapter} from '@pkgs/elasticsearch_search/src/adapters/ElasticsearchIndexAdapter';
+import {
+	ElasticsearchIndexAdapter,
+	SEARCH_QUERY_REQUEST,
+} from '@pkgs/elasticsearch_search/src/adapters/ElasticsearchIndexAdapter';
 import type {ElasticsearchFilter} from '@pkgs/elasticsearch_search/src/ElasticsearchFilterUtils';
 import {
 	compactFilters,
@@ -79,12 +83,26 @@ function buildMessageFilters(filters: MessageSearchFilters): Array<Elasticsearch
 	clauses.push(...esAndTerms('attachmentExtensions', filters.attachmentExtension ?? []));
 	clauses.push(...esExcludeAny('attachmentExtensions', filters.excludeAttachmentExtensions ?? []));
 	if (filters.maxId != null) {
-		clauses.push({range: {id: {lt: filters.maxId}}});
+		const {second, firstId} = snowflakeSecond(filters.maxId);
+		clauses.push(esAnyOf([{range: {createdAt: {lt: second}}}, {range: {id: {gte: firstId, lt: filters.maxId}}}]));
 	}
 	if (filters.minId != null) {
-		clauses.push({range: {id: {gt: filters.minId}}});
+		const {second, nextFirstId} = snowflakeSecond(filters.minId);
+		clauses.push(esAnyOf([{range: {createdAt: {gt: second}}}, {range: {id: {gt: filters.minId, lt: nextFirstId}}}]));
 	}
 	return compactFilters(clauses);
+}
+
+function snowflakeSecond(id: string): {second: number; firstId: string; nextFirstId: string} {
+	const epochMs = (BigInt(id) >> TIMESTAMP_SHIFT) + FLUXER_EPOCH;
+	const second = epochMs / 1000n;
+	const firstId = (second * 1000n - FLUXER_EPOCH) << TIMESTAMP_SHIFT;
+	const nextFirstId = ((second + 1n) * 1000n - FLUXER_EPOCH) << TIMESTAMP_SHIFT;
+	return {second: Number(second), firstId: firstId.toString(), nextFirstId: nextFirstId.toString()};
+}
+
+function esAnyOf(clauses: Array<ElasticsearchFilter>): ElasticsearchFilter {
+	return {bool: {should: clauses, minimum_should_match: 1}};
 }
 
 function buildMessageSort(filters: MessageSearchFilters): Array<SortCombinations> | undefined {
@@ -205,7 +223,7 @@ export class ElasticsearchMessageAdapter extends ElasticsearchIndexAdapter<Messa
 		}
 		const effectiveSort = sort && sort.length > 0 ? [...sort, {id: {order: 'desc'}}] : [{id: {order: 'desc'}}];
 		searchParams.sort = effectiveSort;
-		const result = await this.client.search<SearchableMessage>(searchParams);
+		const result = await this.client.search<SearchableMessage>(searchParams, SEARCH_QUERY_REQUEST);
 		const totalValue = result.hits.total;
 		const total = typeof totalValue === 'number' ? totalValue : (totalValue?.value ?? 0);
 		const hits = result.hits.hits.map((hit) => ({...hit._source!, id: hit._id!}));

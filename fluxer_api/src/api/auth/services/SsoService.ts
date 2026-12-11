@@ -33,8 +33,8 @@ import {createRoleID, type UserID} from '@app/api/BrandedTypes';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {GuildMemberService} from '@app/api/guild/services/GuildMemberService';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {KVActivityTracker} from '@app/api/infrastructure/KVActivityTracker';
 import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
 import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
@@ -109,13 +109,6 @@ interface PendingSsoLink {
 	subject: string;
 	groups: Array<string> | null;
 	claims: ResolvedSsoClaims;
-}
-
-interface LegacyPendingSsoLink {
-	userId: string;
-	providerId: string;
-	subject: string;
-	groups: Array<string> | null;
 }
 
 interface SsoSignIn {
@@ -413,18 +406,6 @@ function rethrowAsSsoError(error: unknown): never {
 	}
 }
 
-function claimsFromLegacyPendingLink(pending: LegacyPendingSsoLink): ResolvedSsoClaims {
-	return {
-		email: null,
-		emailVerified: false,
-		preferredUsername: null,
-		name: null,
-		sub: pending.subject,
-		groups: pending.groups,
-		groupsOverage: false,
-	};
-}
-
 function warnAboutMissingIssuer(): void {
 	const now = Date.now();
 	if (now - missingIssuerWarnedAt < MISSING_ISSUER_WARNING_INTERVAL_MS) return;
@@ -616,7 +597,7 @@ export class SsoService {
 
 	async completePendingLink(user: User, ticket: string): Promise<{user: User; authMethod?: 'sso'}> {
 		const {cache} = this.apiContext.services;
-		const pending = await cache.getAndDelete<PendingSsoLink | LegacyPendingSsoLink>(pendingSsoLinkKey(ticket));
+		const pending = await cache.getAndDelete<PendingSsoLink>(pendingSsoLinkKey(ticket));
 		if (!pending) {
 			return {user};
 		}
@@ -625,10 +606,10 @@ export class SsoService {
 			if (pending.userId !== user.id.toString() || pending.providerId !== config.providerId) {
 				throw InputValidationError.fromCode('ticket', ValidationErrorCodes.SESSION_TIMEOUT);
 			}
-			const claims = 'claims' in pending ? pending.claims : claimsFromLegacyPendingLink(pending);
+			const {claims} = pending;
 			const linkedUser = await this.bindSsoIdentity(user, claims.sub, config);
 			await this.joinCommunityAndSyncRoles(linkedUser, claims, config, createRequestCache());
-			if ('claims' in pending && !isSignInRefused(linkedUser)) {
+			if (!isSignInRefused(linkedUser)) {
 				await this.syncFromProvider(linkedUser, claims, config);
 			}
 			return {user: linkedUser, authMethod: 'sso'};
@@ -1050,25 +1031,10 @@ export class SsoService {
 			void this.kvActivityTracker.updateActivity(user.id, now).catch((error: unknown) => {
 				getLogger().warn({error, userId: user.id}, 'Failed to update real-time user activity');
 			});
-			await emitActivity(
-				'registration',
-				user.id.toString(),
-				{
-					user_id: user.id.toString(),
-					method: 'oauth',
-					source: 'app',
-					email: user.email,
-					username: user.username,
-					username_user_chosen: false,
-					global_name: user.globalName,
-					locale: user.locale,
-					timezone: null,
-					invite_code: null,
-					flags: user.flags.toString(),
-					date_of_birth: user.dateOfBirth,
-				},
-				null,
-				user.id.toString(),
+			emitProductEvent(
+				'user.registered',
+				{user_id: user.id.toString(), method: 'oauth', invite_code: null, username_user_chosen: false},
+				{naturalId: user.id.toString()},
 			);
 			return user;
 		} catch (error) {

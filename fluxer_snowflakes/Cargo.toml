@@ -6,7 +6,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 fluxer_common = { path = "../fluxer_common" }
 fluxer-svc = { path = "../fluxer_svc", default-features = false }
 serde = { version = "1.0.229", features = ["derive"] }

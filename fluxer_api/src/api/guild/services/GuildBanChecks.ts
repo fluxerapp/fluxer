@@ -2,12 +2,12 @@
 
 import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {isIpBanExempt} from '@app/api/ban/IpBanExemptions';
+import {hashGuildBanEmail, hashGuildBanIp} from '@app/api/guild/GuildBanHashes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {getKVClient} from '@app/api/middleware/ServiceRegistry';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {BannedFromGuildError} from '@fluxer/errors/src/domains/guild/BannedFromGuildError';
 import {IpBannedFromGuildError} from '@fluxer/errors/src/domains/guild/IpBannedFromGuildError';
-import {getSameIpDecisionKey, normalizeIpString} from '@fluxer/ip_utils/src/IpAddress';
 
 const IP_BAN_KEYS_MAX_AGE_MS = 600_000;
 const IP_BAN_KEYS_MAX_GUILDS = 1000;
@@ -32,10 +32,6 @@ export async function bumpGuildBanGeneration(guildId: GuildID): Promise<void> {
 	await getKVClient().incr(banGenerationKey(guildId));
 }
 
-function ipBanKey(ip: string): string {
-	return getSameIpDecisionKey(ip) ?? `raw:${normalizeIpString(ip)}`;
-}
-
 async function getGuildIpBanKeys(
 	guildRepository: GuildRepository,
 	guildId: GuildID,
@@ -46,10 +42,9 @@ async function getGuildIpBanKeys(
 	if (cached && cached.generation === generation && cached.expiresAt > now) return cached.keys;
 	const keys = new Set<string>();
 	let expiresAt = now + IP_BAN_KEYS_MAX_AGE_MS;
-	for (const ban of await guildRepository.listBans(guildId)) {
-		if (!ban.ipAddress) continue;
-		keys.add(ipBanKey(ban.ipAddress));
-		if (ban.expiresAt) expiresAt = Math.min(expiresAt, ban.expiresAt.getTime());
+	for (const ban of await guildRepository.listBanIps(guildId)) {
+		keys.add(ban.ip_hash);
+		if (ban.expires_at) expiresAt = Math.min(expiresAt, ban.expires_at.getTime());
 	}
 	ipBanKeysByGuild.delete(guildId);
 	if (ipBanKeysByGuild.size >= IP_BAN_KEYS_MAX_GUILDS) {
@@ -78,12 +73,14 @@ export async function assertNoGuildBanMatch(
 	if (accountBan) throw new BannedFromGuildError();
 	for (const candidate of params.ips) {
 		if (!candidate) continue;
-		if (ipBanKeys.has(ipBanKey(candidate)) && !isIpBanExempt(candidate)) {
+		if (ipBanKeys.has(hashGuildBanIp(guildId, candidate)) && !isIpBanExempt(candidate)) {
 			throw new IpBannedFromGuildError();
 		}
 	}
-	const email = params.email?.toLowerCase();
-	if (email && (await guildRepository.getBanByEmail(guildId, email))) throw new BannedFromGuildError();
+	const email = params.email?.trim();
+	if (email && (await guildRepository.getBanByEmailHash(guildId, hashGuildBanEmail(guildId, email)))) {
+		throw new BannedFromGuildError();
+	}
 }
 
 export async function assertNotBannedFromGuild(

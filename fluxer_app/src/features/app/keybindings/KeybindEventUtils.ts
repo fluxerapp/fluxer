@@ -4,7 +4,7 @@ import type {KeybindConfig, KeyCombo} from '@app/features/input/state/InputKeybi
 import {shouldPreferLayoutKey} from '@fluxer/desktop_ipc/src/GlobalShortcutKeyNames';
 
 export type KeyboardShortcutEvent = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'> &
-	Partial<Pick<KeyboardEvent, 'code'>>;
+	Partial<Pick<KeyboardEvent, 'code' | 'getModifierState'>>;
 export type KeyboardShortcutPressEvent = KeyboardShortcutEvent & Pick<KeyboardEvent, 'repeat'>;
 
 export const normalizeKeyboardShortcutKey = (key: string): string => {
@@ -58,7 +58,7 @@ export const keyboardEventTriggerMatchesCombo = (
 		if (hasCommandModifier && isNonAsciiLayoutKey(event.key) && event.code === latinKeyCode(expectedLayoutKey)) {
 			return true;
 		}
-		return Boolean(combo.code && event.code === combo.code && combo.ctrlOrMeta && combo.alt);
+		return Boolean(options.isMacOS && combo.code && event.code === combo.code && combo.ctrlOrMeta && combo.alt);
 	}
 	const expectedCode = combo.code;
 	if (expectedCode) {
@@ -80,6 +80,7 @@ export const keyboardEventMatchesCombo = (
 	if (event.ctrlKey !== expectsCtrl) return false;
 	if (event.metaKey !== expectsMeta) return false;
 	if (event.altKey !== Boolean(combo.alt)) return false;
+	if (!isMacOS && event.ctrlKey && event.altKey && event.getModifierState?.('AltGraph')) return false;
 	const triggerMatches = keyboardEventTriggerMatchesCombo(combo, event, options);
 	if (!triggerMatches) return false;
 	if (event.shiftKey !== Boolean(combo.shift)) {

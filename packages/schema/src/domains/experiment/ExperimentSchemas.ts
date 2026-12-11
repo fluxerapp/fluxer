@@ -7,6 +7,8 @@ import {
 } from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
 import {GuildVisitsAssignmentResponse} from '@fluxer/schema/src/domains/admin/GuildVisitsSchemas';
 import {PlutoniumPageAssignmentResponse} from '@fluxer/schema/src/domains/admin/PlutoniumPageSchemas';
+import {PollsAssignmentResponse} from '@fluxer/schema/src/domains/admin/PollsSchemas';
+import {SelfAssignableRolesAssignmentResponse} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
 import {INERT_VOICE_P2P_ASSIGNMENT, VoiceP2pAssignmentResponse} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
 import {z} from 'zod';
 
@@ -21,8 +23,14 @@ const experimentDeliveryFields = {
 		.number()
 		.int()
 		.min(EXPERIMENT_MIN_POLL_INTERVAL_SECONDS)
-		.max(EXPERIMENT_MAX_POLL_INTERVAL_SECONDS),
-	poll_jitter_percent: z.number().int().min(0).max(EXPERIMENT_MAX_POLL_JITTER_PERCENT),
+		.max(EXPERIMENT_MAX_POLL_INTERVAL_SECONDS)
+		.describe('Seconds between the checks where the apps ask which feature rollouts they are part of'),
+	poll_jitter_percent: z
+		.number()
+		.int()
+		.min(0)
+		.max(EXPERIMENT_MAX_POLL_JITTER_PERCENT)
+		.describe('Most that each app shifts a check earlier or later, as a percentage of the poll interval'),
 };
 
 export const ExperimentDeliveryConfigSchema = z.object({
@@ -48,6 +56,8 @@ const ExperimentAssignmentsSchema = z.object({
 	plutonium_page: PlutoniumPageAssignmentResponse.optional(),
 	voice_p2p: VoiceP2pAssignmentResponse.optional(),
 	guild_visits: GuildVisitsAssignmentResponse.optional(),
+	self_assignable_roles: SelfAssignableRolesAssignmentResponse.optional(),
+	polls: PollsAssignmentResponse.optional(),
 });
 
 export const ExperimentAssignmentsResponse = z.object({

@@ -1,28 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {Endpoints} from '@app/features/app/constants/Endpoints';
-import {wrapDesktopLocalUploadURL} from '@app/features/messaging/utils/DesktopResourceUrl';
-import {http} from '@app/features/platform/transport/RestTransport';
-import {HttpError} from '@app/features/platform/types/EndpointError';
 import {observeResize} from '@app/features/platform/utils/SharedResizeObserver';
 import ContextMenu from '@app/features/ui/state/ContextMenu';
-import PrivacyPreferences from '@app/features/user/state/PrivacyPreferences';
-import {parseStreamKey} from '@app/features/voice/components/StreamKeys';
-import {
-	buildPreviewBlobFromDataUrl,
-	buildPreviewBlobFromVideo,
-} from '@app/features/voice/components/voice_participant_tile/previewEncoding';
 import {
 	getScreenShareVideoSubscriptionRecoveryKey,
 	isScreenShareVideoSubscriptionRecoveryWanted,
 	screenShareVideoSubscriptionRecoveryCoordinator,
 } from '@app/features/voice/components/voice_participant_tile/ScreenShareVideoSubscriptionRecovery';
-import {
-	getUploadUrlExpiresAtMs,
-	isUploadUrlFresh,
-	StreamPreviewUploadScheduler,
-	type StreamPreviewUploadUrlCacheEntryLike,
-} from '@app/features/voice/components/voice_participant_tile/StreamPreviewUploadPolicy';
 import {logger} from '@app/features/voice/components/voice_participant_tile/shared';
 import {resolveDevicePixelRatio} from '@app/features/voice/DevicePixelRatio';
 import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
@@ -38,7 +22,6 @@ import {
 	VoiceTrackSource,
 } from '@app/features/voice/engine/VoiceTrackSource';
 import VoiceEngineV2AppSubscriptionAdapter from '@app/features/voice/engine/v2/VoiceEngineV2AppSubscriptionAdapter';
-import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import {
 	applyScreenShareViewerDemand,
 	isWithinScreenShareViewerDemandDeadBand,
@@ -50,12 +33,6 @@ import {
 	syncScreenSharePublication,
 	syncWatchedScreenSharePublications,
 } from '@app/features/voice/utils/ScreenShareSubscriptionPolicy';
-import {
-	STREAM_PREVIEW_CONTENT_TYPE_JPEG,
-	STREAM_PREVIEW_INITIAL_UPLOAD_INTERVAL_MS,
-	STREAM_PREVIEW_INITIAL_UPLOAD_MAX_ATTEMPTS,
-} from '@fluxer/constants/src/StreamConstants';
-import type {StreamPreviewUploadUrlResponseSchema} from '@fluxer/schema/src/domains/channel/ChannelRequestSchemas';
 import {isTrackReference, TrackRefContext, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import {type Participant, ParticipantEvent, type RemoteTrackPublication, type Track} from 'livekit-client';
 import {autorun} from 'mobx';
@@ -95,35 +72,6 @@ interface AutoVideoSubscriptionRequest {
 
 function createEmptyAutoVideoSubscriptionRequest(): AutoVideoSubscriptionRequest {
 	return {participantIdentity: null, trackSid: null, desired: null};
-}
-
-interface StreamPreviewUploadUrlCacheEntry extends StreamPreviewUploadUrlCacheEntryLike {
-	streamKey: string;
-	response: StreamPreviewUploadUrlResponseSchema;
-	expiresAtMs: number;
-}
-
-function shouldRefreshPreviewUploadUrlStatus(status: number): boolean {
-	return status === 401 || status === 403;
-}
-
-function shouldRefreshPreviewUploadUrl(error: unknown): boolean {
-	return error instanceof HttpError && shouldRefreshPreviewUploadUrlStatus(error.status);
-}
-
-function isVideoReadyForPreviewUpload(videoEl: HTMLVideoElement | null): videoEl is HTMLVideoElement {
-	return videoEl != null && videoEl.readyState >= 2 && videoEl.videoWidth > 0 && videoEl.videoHeight > 0;
-}
-
-function isScreensharePreviewUploadSessionActive(streamKey: string, channelId: string | undefined): boolean {
-	if (!channelId) return false;
-	const parsedStreamKey = parseStreamKey(streamKey);
-	if (!parsedStreamKey) return false;
-	if (parsedStreamKey.channelId !== channelId) return false;
-	if (parsedStreamKey.connectionId !== MediaEngine.connectionId) return false;
-	if (MediaEngine.channelId !== channelId) return false;
-	if (!MediaEngine.connected) return false;
-	return LocalVoiceState.getSelfStream();
 }
 
 export function useEffectiveTrackRef(explicit?: TrackReferenceOrPlaceholder) {
@@ -646,287 +594,4 @@ export function useScreenshareWatchSubscription(opts: {
 			previousAudioTrackSidRef.current = null;
 		};
 	}, []);
-}
-
-export function useScreensharePreviewUploader(
-	enabled: boolean,
-	streamKey: string,
-	channelId: string | undefined,
-	videoRef: React.RefObject<HTMLVideoElement | null>,
-	fallbackDataUrl: string | null,
-	hasSpectatorDemand: boolean,
-) {
-	const uploadInFlightRef = useRef(false);
-	const initialUploadAttemptsRef = useRef(0);
-	const hasUploadedPreviewRef = useRef(false);
-	const lastNoPayloadLogAtRef = useRef(0);
-	const uploadUrlRef = useRef<StreamPreviewUploadUrlCacheEntry | null>(null);
-	const hasSpectatorDemandRef = useRef(hasSpectatorDemand);
-	hasSpectatorDemandRef.current = hasSpectatorDemand;
-	const wakeOnDemandRef = useRef<(() => void) | null>(null);
-	useEffect(() => {
-		logger.debug('useScreensharePreviewUploader effect', {enabled, streamKey, channelId});
-		if (!enabled) return;
-		if (!isScreensharePreviewUploadSessionActive(streamKey, channelId)) return;
-		initialUploadAttemptsRef.current = 0;
-		hasUploadedPreviewRef.current = false;
-		uploadUrlRef.current = null;
-		logger.debug('useScreensharePreviewUploader: starting upload schedule', {streamKey, channelId});
-		let disposed = false;
-		let pendingUploadAfterCurrent = false;
-		let stopInitialFrameProbe = () => {};
-		const scheduler = new StreamPreviewUploadScheduler();
-		const isUploadActive = () => {
-			if (disposed) return false;
-			return isScreensharePreviewUploadSessionActive(streamKey, channelId);
-		};
-		const getPreviewUploadUrl = async (): Promise<StreamPreviewUploadUrlResponseSchema> => {
-			const cachedUploadUrl = uploadUrlRef.current;
-			if (isUploadUrlFresh(cachedUploadUrl, streamKey, Date.now())) {
-				return cachedUploadUrl.response;
-			}
-			const response = await http.post<StreamPreviewUploadUrlResponseSchema>(
-				Endpoints.STREAM_PREVIEW_UPLOAD_URL(streamKey),
-				{
-					body: {
-						channel_id: channelId,
-						content_type: STREAM_PREVIEW_CONTENT_TYPE_JPEG,
-					},
-				},
-			);
-			const uploadUrlResponse = response.body;
-			uploadUrlRef.current = {
-				streamKey,
-				response: uploadUrlResponse,
-				expiresAtMs: getUploadUrlExpiresAtMs(uploadUrlResponse, Date.now()),
-			};
-			return uploadUrlResponse;
-		};
-		const uploadPreviewWithPresignedUrl = async (body: Blob): Promise<boolean> => {
-			for (let attempt = 0; attempt < 2; attempt += 1) {
-				if (!isUploadActive()) return false;
-				let uploadUrlResponse: StreamPreviewUploadUrlResponseSchema;
-				try {
-					uploadUrlResponse = await getPreviewUploadUrl();
-				} catch (err) {
-					if (shouldRefreshPreviewUploadUrl(err)) {
-						uploadUrlRef.current = null;
-					}
-					throw err;
-				}
-				if (!isUploadActive()) return false;
-				const contentType = uploadUrlResponse.content_type || STREAM_PREVIEW_CONTENT_TYPE_JPEG;
-				if (body.size > uploadUrlResponse.max_bytes) {
-					logger.warn('Skipping oversized screenshare preview upload', {
-						streamKey,
-						size: body.size,
-						maxBytes: uploadUrlResponse.max_bytes,
-					});
-					return false;
-				}
-				try {
-					const response = await http.put(wrapDesktopLocalUploadURL(uploadUrlResponse.upload_url), {
-						body,
-						auth: 'none',
-						headers: {'Content-Type': contentType},
-					});
-					if (!isUploadActive()) return false;
-					if (response.ok) {
-						return true;
-					}
-					if (shouldRefreshPreviewUploadUrlStatus(response.status)) {
-						uploadUrlRef.current = null;
-					}
-					if (!isUploadActive()) return false;
-					if (attempt === 1) {
-						return false;
-					}
-				} catch (err) {
-					if (shouldRefreshPreviewUploadUrl(err)) {
-						uploadUrlRef.current = null;
-					}
-					if (!isUploadActive()) return false;
-					if (attempt === 1) {
-						throw err;
-					}
-				}
-			}
-			return false;
-		};
-		const uploadPreview = async (): Promise<boolean> => {
-			if (!isUploadActive()) return false;
-			if (uploadInFlightRef.current) {
-				pendingUploadAfterCurrent = true;
-				return false;
-			}
-			if (PrivacyPreferences.getDisableStreamPreviews()) {
-				logger.debug('useScreensharePreviewUploader: stream previews disabled by user preference');
-				return false;
-			}
-			uploadInFlightRef.current = true;
-			try {
-				if (!hasUploadedPreviewRef.current) {
-					initialUploadAttemptsRef.current += 1;
-				}
-				const videoEl = videoRef.current;
-				const previewBlob =
-					(videoEl ? await buildPreviewBlobFromVideo(videoEl) : null) ||
-					(fallbackDataUrl ? await buildPreviewBlobFromDataUrl(fallbackDataUrl) : null);
-				if (!isUploadActive()) return false;
-				if (!previewBlob) {
-					const now = Date.now();
-					if (now - lastNoPayloadLogAtRef.current > 10_000) {
-						lastNoPayloadLogAtRef.current = now;
-						logger.debug('useScreensharePreviewUploader: no preview payload', {streamKey});
-					}
-					return false;
-				}
-				logger.debug('useScreensharePreviewUploader: uploading with presigned URL', {
-					streamKey,
-					size: previewBlob.size,
-				});
-				const uploaded = await uploadPreviewWithPresignedUrl(previewBlob);
-				logger.debug('useScreensharePreviewUploader: upload result', {ok: uploaded});
-				if (uploaded && isUploadActive()) {
-					hasUploadedPreviewRef.current = true;
-					stopInitialFrameProbe();
-				}
-				return uploaded;
-			} catch (err) {
-				if (isUploadActive()) {
-					logger.error('Failed to upload screenshare preview', err);
-				}
-				return false;
-			} finally {
-				uploadInFlightRef.current = false;
-				if (pendingUploadAfterCurrent && isUploadActive()) {
-					pendingUploadAfterCurrent = false;
-					void uploadPreview();
-				} else {
-					pendingUploadAfterCurrent = false;
-				}
-			}
-		};
-		let initialFrameProbeTimeoutId: number | null = null;
-		let observedInitialFrameVideoEl: HTMLVideoElement | null = null;
-		let initialFrameCallbackHandle: number | null = null;
-		let removeInitialFrameVideoListeners: (() => void) | null = null;
-		const clearInitialFrameProbeTimer = () => {
-			if (initialFrameProbeTimeoutId !== null) {
-				window.clearTimeout(initialFrameProbeTimeoutId);
-				initialFrameProbeTimeoutId = null;
-			}
-		};
-		const clearInitialFrameVideoWatch = () => {
-			removeInitialFrameVideoListeners?.();
-			removeInitialFrameVideoListeners = null;
-			const videoEl = observedInitialFrameVideoEl;
-			if (videoEl && initialFrameCallbackHandle !== null) {
-				videoEl.cancelVideoFrameCallback?.(initialFrameCallbackHandle);
-			}
-			initialFrameCallbackHandle = null;
-			observedInitialFrameVideoEl = null;
-		};
-		stopInitialFrameProbe = () => {
-			clearInitialFrameProbeTimer();
-			clearInitialFrameVideoWatch();
-		};
-		const requestInitialFrameUpload = () => {
-			if (!isUploadActive()) return;
-			if (hasUploadedPreviewRef.current) return;
-			if (initialUploadAttemptsRef.current >= STREAM_PREVIEW_INITIAL_UPLOAD_MAX_ATTEMPTS) {
-				stopInitialFrameProbe();
-				return;
-			}
-			if (PrivacyPreferences.getDisableStreamPreviews()) return;
-			if (!fallbackDataUrl && !isVideoReadyForPreviewUpload(videoRef.current)) return;
-			void uploadPreview();
-		};
-		const observeInitialFrameVideo = (videoEl: HTMLVideoElement | null) => {
-			if (videoEl === observedInitialFrameVideoEl) return;
-			clearInitialFrameVideoWatch();
-			observedInitialFrameVideoEl = videoEl;
-			if (!videoEl) return;
-			const onVideoReady = () => requestInitialFrameUpload();
-			const videoReadyEvents = ['loadeddata', 'canplay', 'playing', 'resize'] as const;
-			for (const eventName of videoReadyEvents) {
-				videoEl.addEventListener(eventName, onVideoReady);
-			}
-			removeInitialFrameVideoListeners = () => {
-				for (const eventName of videoReadyEvents) {
-					videoEl.removeEventListener(eventName, onVideoReady);
-				}
-			};
-			const requestVideoFrameCallback = videoEl.requestVideoFrameCallback?.bind(videoEl);
-			if (requestVideoFrameCallback) {
-				initialFrameCallbackHandle = requestVideoFrameCallback(() => {
-					initialFrameCallbackHandle = null;
-					requestInitialFrameUpload();
-				});
-			}
-		};
-		const armInitialFrameProbe = () => {
-			if (!isUploadActive()) return;
-			if (hasUploadedPreviewRef.current) return;
-			if (initialUploadAttemptsRef.current >= STREAM_PREVIEW_INITIAL_UPLOAD_MAX_ATTEMPTS) {
-				stopInitialFrameProbe();
-				return;
-			}
-			if (PrivacyPreferences.getDisableStreamPreviews()) return;
-			clearInitialFrameProbeTimer();
-			observeInitialFrameVideo(videoRef.current);
-			requestInitialFrameUpload();
-			if (hasUploadedPreviewRef.current) return;
-			initialFrameProbeTimeoutId = window.setTimeout(
-				armInitialFrameProbe,
-				Math.min(250, STREAM_PREVIEW_INITIAL_UPLOAD_INTERVAL_MS),
-			);
-		};
-		let timeoutId: number | null = null;
-		const nextDriverDecision = () =>
-			scheduler.decide({
-				now: Date.now(),
-				hasUploadedOnce: hasUploadedPreviewRef.current,
-				initialAttempts: initialUploadAttemptsRef.current,
-				hasSpectatorDemand: hasSpectatorDemandRef.current,
-				previewsDisabled: PrivacyPreferences.getDisableStreamPreviews(),
-			});
-		const scheduleDriver = (delayMs: number) => {
-			if (!isUploadActive()) return;
-			if (timeoutId !== null) {
-				window.clearTimeout(timeoutId);
-			}
-			timeoutId = window.setTimeout(() => {
-				timeoutId = null;
-				if (!isUploadActive()) return;
-				const decision = nextDriverDecision();
-				if (decision.action === 'wait') {
-					scheduleDriver(decision.nextDelayMs);
-					return;
-				}
-				void uploadPreview().finally(() => {
-					if (isUploadActive()) scheduleDriver(decision.nextDelayMs);
-				});
-			}, delayMs);
-		};
-		wakeOnDemandRef.current = () => {
-			scheduleDriver(0);
-		};
-		scheduleDriver(nextDriverDecision().nextDelayMs);
-		armInitialFrameProbe();
-		return () => {
-			disposed = true;
-			pendingUploadAfterCurrent = false;
-			uploadUrlRef.current = null;
-			wakeOnDemandRef.current = null;
-			stopInitialFrameProbe();
-			if (timeoutId !== null) {
-				window.clearTimeout(timeoutId);
-			}
-		};
-	}, [enabled, streamKey, channelId, videoRef, fallbackDataUrl]);
-	useEffect(() => {
-		if (!hasSpectatorDemand) return;
-		wakeOnDemandRef.current?.();
-	}, [hasSpectatorDemand]);
 }

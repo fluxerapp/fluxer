@@ -4,9 +4,15 @@ title: Errors
 description: Error responses, status codes and every error code.
 ---
 
-When a request fails, the response has a non-2xx status and a JSON body with `code` and `message`. Match on `code`, which never changes. `message` is translated text for people, and you shouldn't parse it.
+A failed request returns a non-2xx status and a JSON body with `code` and `message`.
 
 ## Error response
+
+| Field | Type | Description |
+| --- | --- | --- |
+| code | string | The [error code](#api-error-codes), which never changes. Match on it |
+| message | string | Translated text for people, which you shouldn't parse |
+| errors? | array[[validation error](/http-api/#validation-error-object) object] | The fields that failed a check, on a [validation error](#validation-errors) |
 
 ```json
 {
@@ -15,11 +21,10 @@ When a request fails, the response has a non-2xx status and a JSON body with `co
 }
 ```
 
-Some codes add more top-level fields, and a request that fails a field check also has an `errors` array. Ignore any field you don't recognize. Every response has an `X-Request-ID` header, and you should include it when you report a problem.
-
-`message` uses the account's locale or the `Accept-Language` header and falls back to English, as described in [Locales](/topics/locales/).
-
-[OAuth2](/http-api/oauth2/) protocol endpoints return the RFC 6749 `error` and `error_description` fields instead.
+- Some codes add [more top-level fields](#extra-fields). Ignore any field you don't recognise.
+- `message` uses the account's locale or the `Accept-Language` header and [falls back to English](/topics/locales/).
+- Every response has an `X-Request-ID` header. Include it when you report a problem.
+- [OAuth2](/http-api/oauth2/) protocol endpoints return the RFC 6749 `error` and `error_description` fields, with no `code` or `message`.
 
 ## Status codes
 
@@ -31,7 +36,7 @@ Some codes add more top-level fields, and a request that fails a field check als
 | 404 | The resource or route doesn't exist, or you can't see it | Check the ID and the route |
 | 409 | The request conflicts with the current state | Fetch the current state and change the request to match it |
 | 423 | Another request holds a lock on the resource | Wait the number of seconds in the `Retry-After` header and try again |
-| 429 | You're rate limited, or another request is changing the same resource (`RESOURCE_LOCKED`) | Wait the number of seconds in `retry_after`, which can be a fraction, and try again. See [Rate limits](/topics/rate-limits/) |
+| 429 | You're rate limited, or another request is changing the same resource (`RESOURCE_LOCKED`) | Wait the number of seconds in `retry_after`, which can be a fraction, and [try again](/topics/rate-limits/) |
 | 500, 502, 503, 504 | Something failed on the instance | Wait the number of seconds in `Retry-After` if it's sent, or use exponential backoff. Give up after a few tries |
 
 If your IP address is blocked for a while because of abusive traffic, requests return 403 `GLOBAL_IP_TEMPORARILY_BANNED`, and `expires_at` says when the block ends.
@@ -56,27 +61,27 @@ When a field fails a check, the request returns 400 `INVALID_FORM_BODY` with an 
 
 `path` joins field names and array indexes with dots, as in `embeds.0.title`. A `path` of `root` means the error is about the whole request.
 
-On [Modify current user settings](/http-api/users/settings/#modify-current-user-settings), the trusted domain, age restriction and synced preferences checks return 400 `VALIDATION_ERROR` with the same `errors` structure. Other field failures there return `INVALID_FORM_BODY`.
+On [Modify current user settings](/http-api/users/settings/#modify-current-user-settings), the trusted domain, sensitive content filter and synced preferences checks return 400 `VALIDATION_ERROR` with the same `errors` structure. Other field failures there return `INVALID_FORM_BODY`.
 
 ## Extra fields
 
-This table has the most common extra fields. Any other extra fields are listed on the page for the endpoint that returns them.
+These are the most common extra fields. Other extra fields come with the endpoint that returns them.
 
 | Field | Meaning |
 | --- | --- |
 | `retry_after`, `global` | On `RATE_LIMITED`, `SLOWMODE_RATE_LIMITED` and other cooldowns, the seconds to wait. `global` is only on `RATE_LIMITED` |
 | `required_scope` | On `MISSING_OAUTH_SCOPE`, the OAuth2 scope the token is missing |
 | `has_mfa`, `methods` | On `SUDO_MODE_REQUIRED`, the proofs the account can give for [sudo mode](/http-api/users/mfa/#sudo-mode) |
-| `captcha_provider`, `altcha_challenge` | On `CAPTCHA_REQUIRED` and `INVALID_CAPTCHA`, the challenge to solve, as described in [CAPTCHA handling](/topics/captcha/) |
+| `captcha_provider`, `altcha_challenge` | On `CAPTCHA_REQUIRED` and `INVALID_CAPTCHA`, the [challenge to solve](/topics/captcha/) |
 | `step_index` | On `INVALID_REPORT_FLOW_ANSWERS`, the index of the first [report flow step](/http-api/reports/#report-flow-step-object) whose answer isn't valid |
-| `ticket`, `email`, `resend_available_in` | On `IP_AUTHORIZATION_REQUIRED`, the ticket for [authorizing a new IP address](/http-api/authentication/#log-in-with-a-password), and `ip_authorization_required` is `true` |
-| `action`, `tier`, `need` | On `ACCOUNT_VERIFICATION_REQUIRED`, what was refused and which step is missing, as described in [account tiers](/http-api/users/#account-tiers) |
-| `ban_kind`, `expires_at`, `reason` | On `GLOBAL_IP_BANNED` and `GLOBAL_IP_TEMPORARILY_BANNED`, details of the block, listed in full under [network block response](/http-api/authentication/#network-block-response) |
+| `ticket`, `email`, `resend_available_in` | On `IP_AUTHORIZATION_REQUIRED`, the ticket for [authorising a new IP address](/http-api/authentication/#log-in-with-a-password), and `ip_authorization_required` is `true` |
+| `action`, `tier`, `need` | On `ACCOUNT_VERIFICATION_REQUIRED`, what was refused and [which step is missing](/http-api/users/#account-tiers) |
+| `ban_kind`, `expires_at`, `reason` | On `GLOBAL_IP_BANNED`, `GLOBAL_IP_TEMPORARILY_BANNED` and `GLOBAL_NETWORK_NOT_ALLOWED`, [details of the block](/http-api/authentication/#network-block-response) |
 | `notice` | On `ACCOUNT_SUSPENDED_TEMPORARILY` and `ACCOUNT_SUSPENDED_PERMANENTLY`, the [enforcement notice](/http-api/authentication/#enforcement-notice-object) for the account |
 
 ## API error codes
 
-These are the values of the top-level `code`, and the [OpenAPI document](/http-api/instance/#get-openapi-document) lists them as the `APIErrorCode` schema. The Message column shows the English text, with values to fill in shown in braces. The `message` you get back has those values filled in and can have an extra sentence at the end. Some messages change with the reason, and the table shows the general one.
+These are the values of the top-level `code`, the `APIErrorCode` schema in the [OpenAPI document](/http-api/instance/#get-openapi-document). The Message column shows the English text, with values to fill in shown in braces. The `message` you get back has those values filled in and can have an extra sentence at the end. Some messages change with the reason, and the table shows the general one.
 
 | Code | Message |
 | --- | --- |
@@ -99,6 +104,7 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `BLUESKY_OAUTH_NOT_ENABLED` | Bluesky connections are not enabled on this instance |
 | `BOTS_CANNOT_CREATE_GUILDS` | Bots can't create communities |
 | `BOTS_CANNOT_SEND_FRIEND_REQUESTS` | Bots can't send friend requests |
+| `BOTS_CANNOT_VOTE` | Bots can't vote in polls |
 | `BOT_ALREADY_IN_GUILD` | This bot is already in the community |
 | `BOT_IS_PRIVATE` | This bot is private |
 | `BOT_USER_AUTH_ENDPOINT_ACCESS_DENIED` | Bot users can't use auth endpoints |
@@ -107,31 +113,34 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `BOT_USER_NOT_FOUND` | Bot user wasn't found |
 | `CALL_ALREADY_EXISTS` | A call is already in progress in this channel |
 | `CANNOT_BLOCK_SYSTEM_USER` | You can't block the system user |
+| `CANNOT_CHANGE_CHANNEL_TYPE` | A voice channel can't become a stage channel, or the other way round |
 | `CANNOT_EDIT_OTHER_USER_MESSAGE` | You can't edit another user's message |
+| `CANNOT_EDIT_POLL_MESSAGE` | You can't edit a message that has a poll |
+| `CANNOT_END_OTHER_USERS_POLL` | Only the person who sent this poll can end it |
 | `CANNOT_EXECUTE_ON_DM` | This action can't be performed in a DM |
-| `CANNOT_FORWARD_POLL` | You can't forward a message containing a poll |
-| `CANNOT_MODIFY_POLL` | You can't edit a message containing a poll |
+| `CANNOT_FORWARD_POLL` | You can't forward a poll |
 | `CANNOT_MODIFY_SYSTEM_WEBHOOK` | You can't edit system messages |
 | `CANNOT_REDEEM_PLUTONIUM_WITH_VISIONARY` | You already have lifetime {premium_tier_name} |
 | `CANNOT_REPORT_GUILD` | You can't report this community |
 | `CANNOT_REPORT_OWN_GUILD` | You can't report your own community |
 | `CANNOT_REPORT_OWN_MESSAGE` | You can't report your own message |
 | `CANNOT_REPORT_YOURSELF` | You can't report yourself |
-| `CANNOT_SELECT_MULTIPLE_ANSWERS` | You can't select multiple answers on this poll |
+| `CANNOT_SELECT_MULTIPLE_ANSWERS` | This poll only allows one answer |
 | `CANNOT_SEND_EMPTY_MESSAGE` | You can't send an empty message |
 | `CANNOT_SEND_FRIEND_REQUEST_TO_BLOCKED_USER` | You can't send a friend request to a blocked user |
 | `CANNOT_SEND_FRIEND_REQUEST_TO_SELF` | You can't send a friend request to yourself |
 | `CANNOT_SEND_MESSAGES_IN_NON_TEXT_CHANNEL` | You can't send messages in a non-text channel |
 | `CANNOT_SEND_MESSAGES_TO_USER` | You can't send messages to this user |
+| `CANNOT_SEND_POLL_IN_CHANNEL` | You can't send a poll in this channel |
 | `CANNOT_SEND_POLL_IN_PERSONAL_NOTES` | You can't send a poll in your personal notes |
 | `CANNOT_TRANSFER_OWNERSHIP_TO_BOT` | Community ownership can't be transferred to a bot |
-| `CANNOT_VOTE_ON_FINALIZED_POLL_ERROR` | You can't vote on a poll that has already ended |
-| `CANNOT_VOTE_ON_NON_POLL_ERROR` | You can't vote on a message that doesn't contain a poll |
 | `CAPTCHA_REQUIRED` | Verification required |
 | `CHANNEL_ALREADY_FOLLOWED` | This channel already receives updates from that announcement channel |
 | `CHANNEL_HAS_FOLLOWED_CHANNELS` | Remove the followed channels posting here before converting it to an announcement channel |
 | `CHANNEL_HAS_THREADS` | Channels with threads can't be converted to announcement channels |
+| `CHANNEL_MUST_BE_STAGE` | Channel must be a stage channel |
 | `CHANNEL_TYPE_CONVERSION_NOT_SUPPORTED` | Only text and announcement channels can be converted into each other |
+| `CLIENT_UPDATE_REQUIRED` | This version of the Fluxer app is out of date. Download the latest version from fluxer.com/download |
 | `COMMUNICATION_DISABLED` | Communication is disabled |
 | `COMMUNITY_MEMBER_DMS_DISABLED` | A community you share with this person has turned off direct messages between members who aren't friends |
 | `CONFLICT` | Conflict |
@@ -169,8 +178,8 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `FEATURE_NOT_AVAILABLE_SELF_HOSTED` | This feature isn't available on self-hosted instances |
 | `FEATURE_TEMPORARILY_DISABLED` | This feature is temporarily disabled |
 | `FILE_SIZE_TOO_LARGE` | File size is too large |
-| `FOLLOW_TARGET_CONTENT_WARNING_REQUIRED` | Updates from a channel with a content warning can only go to a channel with a content warning or an age restriction |
-| `FOLLOW_TARGET_NOT_AGE_RESTRICTED` | Updates from an age-restricted channel can only go to an age-restricted channel |
+| `FOLLOW_TARGET_CONTENT_WARNING_REQUIRED` | Updates from a channel with a content warning can only go to a mature channel or a channel with a content warning |
+| `FOLLOW_TARGET_NOT_AGE_RESTRICTED` | Updates from a mature channel can only go to a mature channel |
 | `FORBIDDEN` | Forbidden |
 | `FORUM_TAG_NAMES_MUST_BE_UNIQUE` | Tag names must be unique |
 | `FORUM_TAG_REQUIRED` | A tag is required to create a post in this channel |
@@ -180,8 +189,13 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `GATEWAY_TIMEOUT` | Gateway timeout |
 | `GENERAL_ERROR` | Something went wrong |
 | `GIFT_CODE_ALREADY_REDEEMED` | Gift code is already redeemed |
+| `GIFT_CODE_COMMUNITY_MEMBERS_ONLY` | Only members of the community this gift is for can claim it |
+| `GIFT_CODE_NON_PREMIUM_ONLY` | This gift is for people who don't have {premium_tier_name} yet |
+| `GIFT_CODE_RECIPIENT_ONLY` | This gift is for someone else |
+| `GIFT_LINK_EXPIRED` | This gift link has expired |
 | `GLOBAL_IP_BANNED` | {product_name} blocked access from this network |
 | `GLOBAL_IP_TEMPORARILY_BANNED` | {product_name} blocked access from this network |
+| `GLOBAL_NETWORK_NOT_ALLOWED` | {product_name} doesn't allow sign-ups or sign-ins from this network |
 | `GONE` | Gone |
 | `GROUP_DM_MATURE_CONTENT_INELIGIBLE` | Not everyone in this group is eligible for mature content |
 | `GROUP_DM_RECIPIENTS_NOT_ADDABLE` | One or more selected users can't be added to this group DM |
@@ -258,8 +272,9 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `MAX_GUILD_ROLES` | You can't have more than {count} community roles |
 | `MAX_INVITES` | You can't have more than {count} invites |
 | `MAX_PINNED_THREADS_IN_FORUM` | This channel is at its pinned post limit of {count} |
-| `MAX_POLL_VOTES` | This poll answer has reached its limit of {count} votes |
+| `MAX_POLL_VOTES` | This answer can't have more than {count} votes |
 | `MAX_REACTIONS` | You can't have more than {count} reactions |
+| `MAX_SELF_ASSIGNED_ROLES` | You can't have more than {count} roles from this section |
 | `MAX_STICKERS` | You can't have more than {count} stickers |
 | `MAX_THREAD_MEMBERS` | This thread is at its member limit of {count} |
 | `MAX_WEBHOOKS_PER_CHANNEL` | You can't have more than {count} webhooks per channel |
@@ -277,6 +292,7 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `MISSING_PERMISSIONS` | You don't have the permissions required to perform this action |
 | `NEW_CONVERSATIONS_LIMITED` | You can't start new conversations right now |
 | `NOT_A_BOT_APPLICATION` | This application isn't a bot |
+| `NOT_A_POLL_MESSAGE` | This message doesn't have a poll |
 | `NOT_FOUND` | Not found |
 | `NOT_FRIENDS_WITH_USER` | You're not friends with this user |
 | `NOT_IMPLEMENTED` | Not implemented |
@@ -286,11 +302,14 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `NO_PENDING_DELETION` | Invalid request |
 | `NO_TAGS_AVAILABLE_TO_NON_MODERATORS` | A tag is required, but only moderators can apply the tags in this channel |
 | `NO_USERS_WITH_FLUXERTAG_EXIST` | There are too many users with this username |
-| `NSFW_CONTENT_AGE_RESTRICTED` | NSFW content is age restricted |
+| `NSFW_CONTENT_AGE_RESTRICTED` | This mature content isn't available to your account |
 | `PASSKEY_AUTHENTICATION_FAILED` | Passkey authentication failed |
+| `PASSKEY_CONFIRMATION_REQUIRED` | Use one of your passkeys to confirm it works before you turn on passkey two-factor authentication |
 | `PASSWORD_REQUIRED_TO_CLAIM` | Set a password to keep this account |
 | `PASSWORD_SIGN_IN_REQUIRED` | Sign in to this account with its password |
 | `PERSONAL_NOTES_DISABLED` | Personal notes are turned off on this instance |
+| `POLL_EXPIRED` | This poll has ended |
+| `POLLS_UNAVAILABLE` | Polls aren't available for your account |
 | `POLL_VOTE_EMAIL_VERIFICATION_REQUIRED` | Email verification is required for this action |
 | `PREMIUM_PURCHASE_BLOCKED` | No active subscription |
 | `PREVIEW_MUST_BE_JPEG` | Preview must be JPEG |
@@ -311,9 +330,11 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `REPORT_EMAIL_VERIFICATION_REQUIRED` | Email verification is required for this action |
 | `REPORT_FLOW_OUTDATED` | The report form changed while you were filling it in |
 | `REPORT_UNDER_LEGAL_HOLD` | This report is under a legal hold and can't be deleted |
+| `REQUEST_TO_SPEAK_TIMESTAMP_INVALID` | Request to speak time must be within the next 7 days |
 | `RESOURCE_LOCKED` | This resource is being modified |
 | `RESPONSE_VALIDATION_ERROR` | Response validation failed: {errors} |
 | `SEARCH_INDEX_NOT_READY` | The search index isn't ready yet |
+| `SELF_ASSIGNABLE_ROLES_UNAVAILABLE` | Self-assignable roles aren't available in this community |
 | `SERVICE_UNAVAILABLE` | Service unavailable |
 | `SESSION_TOKEN_MISMATCH` | Session token mismatch |
 | `SIGN_IN_CODE_EXPIRED` | This code has expired |
@@ -323,6 +344,14 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `SLOWMODE_RATE_LIMITED` | Slowmode rate limited |
 | `SSO_PROVIDER_UNAVAILABLE` | Your sign-in provider didn't respond. Try again in a moment |
 | `SSO_REQUIRED` | This instance requires single sign-on |
+| `STAGE_ALREADY_OPEN` | This stage has already started |
+| `STAGE_CHANNELS_UNAVAILABLE` | Stage channels aren't available in this community |
+| `STAGE_CLIENT_UNSUPPORTED` | Update your app to join stages |
+| `STAGE_FULL` | This stage is full |
+| `STAGE_PRIVACY_LEVEL_UNSUPPORTED` | Stages can only be open to community members |
+| `STAGE_REQUEST_QUEUE_FULL` | Too many people are asking to speak in this stage |
+| `STAGE_SPEAKERS_FULL` | This stage has the most speakers it can have |
+| `STAGE_UNAVAILABLE` | Stages are unavailable right now. Try again later |
 | `STREAM_KEY_CHANNEL_MISMATCH` | Stream key channel mismatch |
 | `STREAM_KEY_SCOPE_MISMATCH` | Stream key scope mismatch |
 | `STRIPE_BILLING_CYCLE_CHANGE_NEEDS_RESUBSCRIBE` | A Pix or UPI subscription can't switch between monthly and yearly |
@@ -364,6 +393,7 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `UNCLAIMED_ACCOUNT_CANNOT_SEND_FRIEND_REQUESTS` | Claim your account to send friend requests |
 | `UNCLAIMED_ACCOUNT_CANNOT_SEND_MESSAGES` | Claim your account to send messages |
 | `UNCLAIMED_ACCOUNT_CANNOT_SUBMIT_REPORTS` | Claim your account to submit reports |
+| `UNCLAIMED_ACCOUNT_CANNOT_VOTE` | Claim your account to vote in polls |
 | `UNKNOWN_ACCOUNT_HANDOFF` | This sign-up link has expired or was already used |
 | `UNKNOWN_APPLICATION` | Unknown application |
 | `UNKNOWN_BADGE` | Badge wasn't found |
@@ -376,6 +406,7 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `UNKNOWN_FORUM_TAG` | Tag wasn't found |
 | `UNKNOWN_GIFT_CODE` | Unknown gift code |
 | `UNKNOWN_GUILD` | Community wasn't found |
+| `UNKNOWN_GUILD_SCHEDULED_EVENT` | Unknown scheduled event |
 | `UNKNOWN_HARVEST` | Unknown data export |
 | `UNKNOWN_INVITE` | Invite wasn't found or is no longer valid |
 | `UNKNOWN_MEMBER` | Member wasn't found in this community |
@@ -385,12 +416,14 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `UNKNOWN_REPORT` | Unknown report |
 | `UNKNOWN_ROLE` | Role wasn't found |
 | `UNKNOWN_SIGN_IN_TICKET` | This sign-in attempt has expired |
+| `UNKNOWN_STAGE_INSTANCE` | Unknown stage instance |
 | `UNKNOWN_STICKER` | Unknown sticker |
 | `UNKNOWN_THREAD_MEMBER` | Thread member wasn't found |
 | `UNKNOWN_USER` | User wasn't found |
 | `UNKNOWN_USER_FLAG` | The specified user flag isn't recognized |
 | `UNKNOWN_VOICE_REGION` | Unknown voice region |
 | `UNKNOWN_VOICE_SERVER` | Unknown voice server |
+| `UNKNOWN_VOICE_STATE` | Unknown voice state |
 | `UNKNOWN_WEBAUTHN_CREDENTIAL` | Unknown WebAuthn credential |
 | `UNKNOWN_WEBHOOK` | Unknown webhook |
 | `UPDATE_FAILED` | We couldn't update the resource |
@@ -398,6 +431,7 @@ These are the values of the top-level `code`, and the [OpenAPI document](/http-a
 | `USERNAME_SIGN_IN_ONLY` | This is only available on instances where people sign in with a username |
 | `USER_BANNED_FROM_GUILD` | This user is banned from this community |
 | `USER_IP_BANNED_FROM_GUILD` | This user's IP is banned from this community |
+| `USER_NOT_IN_STAGE` | This user isn't in the stage |
 | `USER_NOT_IN_VOICE` | This user isn't in voice |
 | `USER_OWNS_GUILDS` | This user owns communities |
 | `USE_CLAIM_ROUTE` | Add an email address to your account first |
@@ -479,9 +513,12 @@ These are the values of `code` inside `errors`.
 | `DISCRIMINATOR_OUT_OF_RANGE` | Discriminator must be between {min} and {max} |
 | `DUPLICATE_ATTACHMENT_IDS_NOT_ALLOWED` | Duplicate attachment IDs aren't allowed |
 | `DUPLICATE_FILE_INDEX` | Duplicate file index: {index} |
+| `DUPLICATE_POLL_ANSWER_IDS_NOT_ALLOWED` | You can't pick the same answer twice |
 | `DUPLICATE_RECIPIENTS_NOT_ALLOWED` | Duplicate recipients aren't allowed |
+| `DUPLICATE_SELF_ASSIGNABLE_ROLE` | Each role can only be in one self-assignable role section |
 | `EMAIL_ALREADY_IN_USE` | Email is already in use |
 | `EMAIL_DELIVERY_REQUIRES_EMAIL_IDENTITY` | Email delivery only works when people sign in with an email |
+| `EMAIL_DOMAIN_CANNOT_RECEIVE_MAIL` | This email domain can't receive mail |
 | `EMAIL_DOMAIN_NOT_ALLOWED` | This instance only accepts email addresses from certain domains |
 | `EMAIL_DOMAIN_NOT_ALLOWED_FOR_SSO` | This email domain isn't allowed for single sign-on |
 | `EMAIL_IS_REQUIRED` | Email is required |
@@ -491,6 +528,7 @@ These are the values of `code` inside `errors`.
 | `EMBEDS_EXCEED_MAX_CHARACTERS` | Embeds must not exceed {maxCharacters} characters in total |
 | `EMBED_INDEX_OUT_OF_BOUNDS` | Embed index {embedIndex} is out of bounds (message has {embedCount} embeds) |
 | `EMBED_SPLASH_REQUIRES_FEATURE` | Embed splash requires INVITE_SPLASH feature |
+| `ENFORCEMENT_AUTOMATION_NOT_ALLOWED` | Automated decisions can only be closures or feature limits |
 | `ENFORCEMENT_CONFIRMATIONS_REQUIRED` | Confirm that the evidence is preserved and that any required report is filed |
 | `ENFORCEMENT_EVIDENCE_DM_UNREPORTED` | Messages in direct messages can only be used as evidence when a linked report covers that conversation |
 | `ENFORCEMENT_EVIDENCE_NOT_ALLOWED` | The messages being removed are saved as evidence, so leave out separate evidence messages |
@@ -512,13 +550,13 @@ These are the values of `code` inside `errors`.
 | `ENFORCEMENT_RIGHTS_HOLDER_NOT_ALLOWED` | A rights holder can only be given for copyright decisions |
 | `ENFORCEMENT_RIGHTS_HOLDER_REQUIRED` | Copyright decisions need the rights holder or the right concerned |
 | `ENFORCEMENT_STATEMENT_NOT_ALLOWED` | Decisions for this reason can't include a note to the user |
-| `ENTRANCE_SOUND_DURATION_EXCEEDS_LIMIT` | Entrance sounds can be at most {max_ms, number}ms long |
+| `ENTRANCE_SOUND_DURATION_EXCEEDS_LIMIT` | Entrance sounds can be at most {max_ms}ms long |
 | `ENTRANCE_SOUND_INVALID_FORMAT` | Entrance sounds must be MP3, OGG, M4A, or WAV audio |
 | `ENTRANCE_SOUND_INVALID_SCOPE` | Invalid entrance sound scope |
-| `ENTRANCE_SOUND_NAME_LENGTH_INVALID` | Entrance sound names must be between 1 and {max, number} characters |
+| `ENTRANCE_SOUND_NAME_LENGTH_INVALID` | Entrance sound names must be between 1 and {max} characters |
 | `ENTRANCE_SOUND_NOT_FOUND` | Entrance sound not found |
-| `ENTRANCE_SOUND_QUOTA_REACHED` | You can't save more than {max, number} entrance sounds |
-| `ENTRANCE_SOUND_SIZE_EXCEEDS_LIMIT` | Entrance sounds can be at most {max_bytes, number} bytes |
+| `ENTRANCE_SOUND_QUOTA_REACHED` | You can't save more than {max} entrance sounds |
+| `ENTRANCE_SOUND_SIZE_EXCEEDS_LIMIT` | Entrance sounds can be at most {max_bytes} bytes |
 | `FAILED_TO_FETCH_SSO_USER_INFO` | We couldn't fetch your SSO user info |
 | `FAILED_TO_PARSE_MULTIPART_FORM_DATA` | We couldn't parse the multipart form data |
 | `FAILED_TO_PARSE_SSO_USER_INFO` | We couldn't read the response from your SSO provider |
@@ -541,6 +579,7 @@ These are the values of `code` inside `errors`.
 | `IDENTIFIER_FIRST_REQUIRES_EMAIL_IDENTITY` | Email-first sign-in only works when people sign in with an email |
 | `IMAGE_DIMENSIONS_OUT_OF_RANGE` | Image width and height must each be between {min} and {max} pixels |
 | `IMAGE_SIZE_EXCEEDS_LIMIT` | Image size exceeds {maxSize} bytes |
+| `IMPLAUSIBLE_DATE_OF_BIRTH` | That date of birth doesn't look right. Check the year |
 | `INSTANCE_ADDRESS_REQUIRED` | This instance uses usernames |
 | `INSTANT_ACCOUNTS_REQUIRE_CAPTCHA` | Turn on the captcha before allowing instant accounts |
 | `INTEGER_OUT_OF_INT64_RANGE` | Integer value is out of the valid int64 range |
@@ -622,8 +661,11 @@ These are the values of `code` inside `errors`.
 | `PASSWORD_IS_TOO_COMMON` | Your password is too common |
 | `PASSWORD_LENGTH_INVALID` | String length must be between {min} and {max} characters |
 | `PASSWORD_NOT_SET` | Password isn't set |
-| `POLL_DURATION_TOO_HIGH` | A poll can't last longer than {maxPollDurationHours} hours |
-| `POLL_DURATION_TOO_LOW` | A poll has to last at least 1 hour |
+| `POLL_ANSWERS_REQUIRED` | A poll needs at least one answer |
+| `POLL_ANSWER_TOO_LONG` | A poll answer can't be longer than {maxLength} characters |
+| `POLL_DURATION_OUT_OF_RANGE` | A poll has to last between 1 and {maxHours} hours |
+| `POLL_LAYOUT_TYPE_INVALID` | This poll layout isn't supported |
+| `POLL_QUESTION_TOO_LONG` | A poll question can't be longer than {maxLength} characters |
 | `PRECEDING_CHANNEL_MUST_SHARE_PARENT` | Preceding channel must share the same parent as the moved channel |
 | `PRECEDING_CHANNEL_NOT_IN_GUILD` | Preceding channel isn't present in the community |
 | `PRONOUNS_CHANGED_TOO_MANY_TIMES` | You've changed your pronouns too often recently |
@@ -633,6 +675,8 @@ These are the values of `code` inside `errors`.
 | `ROLE_ICON_AND_EMOJI_EXCLUSIVE` | A role can have an image icon or an emoji, not both |
 | `ROLE_ICON_SOURCE_AND_ICON_EXCLUSIVE` | Set a role icon or copy one from another role, not both |
 | `SEARCH_FILTER_NEEDS_MEMBERSHIP` | Join this community to search by person or mention |
+| `SELF_ASSIGNABLE_ROLE_ABOVE_MODERATOR_ROLES` | Self-assignable roles must be below every role with moderation permissions |
+| `SELF_ASSIGNABLE_ROLE_HAS_ELEVATED_PERMISSIONS` | Roles with moderation or admin permissions can't be self-assignable |
 | `SESSION_TIMEOUT` | Session timed out |
 | `SETUP_TOKEN_INVALID` | That setup token is not correct |
 | `SETUP_TOKEN_REQUIRED` | This instance is not set up yet |
@@ -663,13 +707,14 @@ These are the values of `code` inside `errors`.
 | `TOO_LARGE` | Synced preferences exceed {max_bytes} bytes |
 | `TOO_MANY_EMBEDS` | Too many embeds |
 | `TOO_MANY_FILES` | Too many files |
-| `TOO_MANY_POLL_ANSWERS` | A poll can't have more than {maxPollAnswers} answers |
+| `TOO_MANY_POLL_ANSWERS` | A poll can have up to {max} answers |
 | `TOO_MANY_USERS_WITH_THIS_USERNAME` | There are too many users with this username |
 | `TOO_MANY_USERS_WITH_USERNAME_TRY_DIFFERENT` | There are too many users with this username |
 | `TOTP_NOT_ENABLED` | Two-factor authentication using an authenticator app isn't enabled for this account |
 | `UNCLAIMED_ACCOUNTS_CAN_ONLY_SET_EMAIL_VIA_TOKEN` | Claim your account before changing your profile |
 | `UNRESOLVED_ATTACHMENT_URL` | Unresolved `attachment://` URL detected |
 | `UPLOADED_ATTACHMENT_NOT_FOUND` | Uploaded attachment {filename} wasn't found |
+| `UPLOADED_PARTS_MISSING` | Some parts of this upload are missing. Upload them again, then finish the upload |
 | `URL_HOSTNAME_NOT_RESOLVABLE` | Fluxer couldn't look up the hostname in this URL |
 | `URL_LENGTH_INVALID` | URL must be between {min} and {max} characters |
 | `URL_MUST_USE_HTTPS` | URL must start with https:// |

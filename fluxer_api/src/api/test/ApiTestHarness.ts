@@ -10,7 +10,6 @@ import {
 	setCassandraQueryExecutorForTesting,
 } from '@app/api/database/CassandraQueryExecution';
 import {resetGuildVisitorCachesForTesting} from '@app/api/guild/visits/GuildVisitorAccess';
-import {resetSharedListsForTests} from '@app/api/infrastructure/activity/SharedLists';
 import {SearchProvider} from '@app/api/infrastructure/SearchProvider';
 import {ipBanCache} from '@app/api/middleware/IpBanMiddleware';
 import {
@@ -34,7 +33,6 @@ import {MockStorageService} from '@app/api/test/mocks/MockStorageService';
 import {NoopLogger} from '@app/api/test/mocks/NoopLogger';
 import {NoopUnfurlerService} from '@app/api/test/mocks/NoopUnfurlerService';
 import {NoopGatewayService} from '@app/api/test/NoopGatewayService';
-import {NoopOperatorPassWallPublisher} from '@app/api/test/NoopOperatorPassWallPublisher';
 import {NoopWorkerService} from '@app/api/test/NoopWorkerService';
 import {resetServiceStateForTesting} from '@app/api/test/ResetServiceState';
 import {InMemorySearchProvider} from '@app/api/test/search/InMemorySearchProvider';
@@ -95,7 +93,6 @@ export async function createApiTestHarness(options: CreateApiTestHarnessOptions 
 	} = await createAPIApp({
 		config: Config,
 		logger: harnessLogger,
-		operatorPassWallPublisher: new NoopOperatorPassWallPublisher(),
 		registerRoutes: options.registerRoutes,
 	});
 	try {
@@ -111,7 +108,6 @@ export async function createApiTestHarness(options: CreateApiTestHarnessOptions 
 		getInstanceConfigRepository().clearCacheForTesting();
 		kvProvider.reset();
 		setInjectedUnfurlerService(undefined);
-		resetSharedListsForTests();
 		resetOidcClientCachesForTests();
 		resetAdminSsoCachesForTests();
 	}
@@ -141,7 +137,6 @@ export async function createApiTestHarness(options: CreateApiTestHarnessOptions 
 		setInjectedGatewayService(new NoopGatewayService());
 		setInjectedKVProvider(new MockKVProvider());
 		setInjectedUnfurlerService(undefined);
-		resetSharedListsForTests();
 		const fallbackStorageService = new MockStorageService();
 		setInjectedStorageService(fallbackStorageService);
 		setInjectedMediaService(new TestMediaService(fallbackStorageService));
@@ -187,5 +182,4 @@ export async function createApiTestHarness(options: CreateApiTestHarnessOptions 
 
 async function clearBannedIpsState(): Promise<void> {
 	ipBanCache.resetCaches();
-	resetSharedListsForTests();
 }

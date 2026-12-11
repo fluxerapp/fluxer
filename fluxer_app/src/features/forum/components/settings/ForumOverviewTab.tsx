@@ -4,7 +4,8 @@ import {EXAMPLE_GENERAL_CHANNEL_NAME} from '@app/features/app/config/I18nDisplay
 import {useFormSubmit} from '@app/features/app/hooks/useFormSubmit';
 import ChannelOverviewTab from '@app/features/channel/components/modals/channel_tabs/ChannelOverviewTab';
 import overviewStyles from '@app/features/channel/components/modals/channel_tabs/ChannelOverviewTab.module.css';
-import {MatureContentSection} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/MatureContentSection';
+import {AgeRestrictionSection} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/AgeRestrictionSection';
+import {ContentWarningSection} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/ContentWarningSection';
 import {SettingsControlRow} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/SettingsControlRow';
 import {SlowmodeControl} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/SlowmodeControl';
 import {
@@ -374,11 +375,22 @@ const ForumOverviewForm = observer(({forum}: {forum: Channel}) => {
 					className={overviewStyles.settingsGroup}
 					data-flx="forum.settings.forum-overview-tab.forum-overview-form.div--6"
 				>
-					<MatureContentSection
+					<AgeRestrictionSection
 						form={sharedForm}
 						channel={forum}
 						guild={guild}
-						data-flx="forum.settings.forum-overview-tab.forum-overview-form.mature-content-section"
+						data-flx="forum.settings.forum-overview-tab.forum-overview-form.age-restriction-section"
+					/>
+				</div>
+				<div
+					className={overviewStyles.settingsGroup}
+					data-flx="forum.settings.forum-overview-tab.forum-overview-form.div--content-warning"
+				>
+					<ContentWarningSection
+						form={sharedForm}
+						channel={forum}
+						guild={guild}
+						data-flx="forum.settings.forum-overview-tab.forum-overview-form.content-warning-section"
 					/>
 				</div>
 			</Form>

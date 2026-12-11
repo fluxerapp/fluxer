@@ -322,7 +322,7 @@ export const RecentMentionsContent = observer(
 		);
 		const handleJumpToMessage = useCallback((channelId: string, messageId: string) => {
 			goToMessage(channelId, messageId);
-			InboxCommands.closeInboxAndFocusChannelTextarea(channelId);
+			InboxCommands.closeInboxAndFocusMessage(channelId, messageId);
 		}, []);
 		const handleRemoveMention = useCallback((messageId: string) => {
 			RecentMentionCommands.remove(messageId);

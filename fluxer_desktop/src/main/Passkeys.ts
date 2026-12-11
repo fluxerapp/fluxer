@@ -5,6 +5,7 @@ import {createChildLogger} from '@electron/common/Logger';
 import {getDesktopLocalAppProtocol} from '@electron/main/LocalAppProtocol';
 import {httpOriginSource} from '@electron/main/LocalAppRuntimePlans';
 import {isLocalAppURL} from '@electron/main/LocalAppURL';
+import {webAuthnErrorName} from '@electron/main/PasskeyNativeErrors';
 import {isOfficialInstanceHost} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import type {
 	create as nativeCreateFn,
@@ -14,6 +15,7 @@ import type {
 	PublicKeyCredentialCreationOptions,
 	PublicKeyCredentialDescriptor,
 	PublicKeyCredentialRequestOptions,
+	WebAuthnBackendInfo,
 } from '@fluxer/webauthn';
 import type {
 	AuthenticationExtensionsClientOutputs,
@@ -26,7 +28,7 @@ import type {
 	RegistrationResponseJSON,
 } from '@simplewebauthn/browser';
 import type {IpcMainInvokeEvent} from 'electron';
-import {BrowserWindow, ipcMain} from 'electron';
+import {app, BrowserWindow, ipcMain} from 'electron';
 
 const logger = createChildLogger('Passkeys');
 const requireModule = createRequire(import.meta.url);
@@ -138,6 +140,8 @@ const sanitizePin = (context: PasskeyRequestContext | undefined): string | undef
 
 interface PasskeyProvider {
 	isSupported: () => Promise<boolean>;
+	supportsPhonePasskeys: () => boolean;
+	cancel: () => void;
 	authenticate: (
 		options: PublicKeyCredentialRequestOptionsJSON,
 		context: PasskeyCeremonyContext,
@@ -149,11 +153,21 @@ interface PasskeyProvider {
 }
 
 interface NativeWebAuthnAddon {
+	cancel?: () => void;
 	create: typeof nativeCreateFn;
 	get: typeof nativeGetFn;
-	getBackendInfo?: () => unknown;
+	getBackendInfo?: () => WebAuthnBackendInfo;
 	isSupported: typeof nativeIsSupportedFn;
 }
+
+const WINDOWS_HYBRID_API_VERSION = 7;
+
+const backendSupportsPhonePasskeys = (info: WebAuthnBackendInfo | undefined): boolean => {
+	if (info?.backend === 'macos-authenticationservices') {
+		return true;
+	}
+	return info?.backend === 'windows-webauthn' && info.apiVersion >= WINDOWS_HYBRID_API_VERSION;
+};
 
 class UntrustedPasskeyCeremonyOriginError extends Error {
 	public constructor(webAppOrigin: string, apiOrigin: string) {
@@ -189,10 +203,13 @@ const requireOriginForRpId = (origin: string | undefined, rpId: string | undefin
 	return ceremonyOrigin;
 };
 
+let backendInfo: WebAuthnBackendInfo | undefined;
+
 function loadFluxerWebAuthnAddon(): NativeWebAuthnAddon | null {
 	try {
 		const addon = requireModule('@fluxer/webauthn') as NativeWebAuthnAddon;
-		logger.info('@fluxer/webauthn initialized', addon.getBackendInfo?.());
+		backendInfo = addon.getBackendInfo?.();
+		logger.info('@fluxer/webauthn initialized', backendInfo);
 		return addon;
 	} catch (error) {
 		logger.warn(`@fluxer/webauthn failed to initialize on ${process.platform}/${process.arch}.`, error);
@@ -206,6 +223,8 @@ function createFailedNativePasskeyProvider(): PasskeyProvider {
 	};
 	return {
 		isSupported: async () => false,
+		supportsPhonePasskeys: () => false,
+		cancel: () => {},
 		authenticate: async () => failed(),
 		register: async () => failed(),
 	};
@@ -214,6 +233,8 @@ function createFailedNativePasskeyProvider(): PasskeyProvider {
 function createNativePasskeyProviderForAddon(addon: NativeWebAuthnAddon, includeOrigin = false): PasskeyProvider {
 	return {
 		isSupported: addon.isSupported,
+		supportsPhonePasskeys: () => backendSupportsPhonePasskeys(backendInfo),
+		cancel: () => addon.cancel?.(),
 		authenticate: async (options, context) => {
 			const requestOptions = convertRequestOptions(options);
 			const credential = await addon.get({
@@ -305,33 +326,13 @@ const eventCeremonyContext = (
 	pin: sanitizePin(requestContext),
 });
 
-const NOT_ALLOWED_NATIVE_ERRORS = [
-	/\(com\.apple\.AuthenticationServices\.AuthorizationError 1001\)/u,
-	/\bWebAuthn (?:authentication|registration) timed out\b/u,
-	/\bNotAllowed \(/u,
-	/\bTimeout \(/u,
-	/\(0x(?:80090036|800704C7|800705B4|80090035|80090011)\)/iu,
-];
-const NO_AUTHENTICATOR_NATIVE_ERROR = /\bNoAuthenticator \(/u;
-const INVALID_STATE_NATIVE_ERRORS = [
-	/\(com\.apple\.AuthenticationServices\.AuthorizationError 1006\)/u,
-	/\(0x8009000F\)/iu,
-];
-
-const webAuthnErrorName = (message: string): string | null => {
-	if (NOT_ALLOWED_NATIVE_ERRORS.some((pattern) => pattern.test(message))) {
-		return 'NotAllowedError';
-	}
-	if (INVALID_STATE_NATIVE_ERRORS.some((pattern) => pattern.test(message))) {
-		return 'InvalidStateError';
-	}
-	if (NO_AUTHENTICATOR_NATIVE_ERROR.test(message)) {
-		return 'NoAuthenticatorError';
-	}
-	return null;
-};
-
-async function withWebAuthnErrorName<T>(ceremony: () => Promise<T>): Promise<T> {
+async function runPasskeyCeremony<T>(
+	event: IpcMainInvokeEvent,
+	kind: 'authenticate' | 'register',
+	ceremony: () => Promise<T>,
+): Promise<T> {
+	const cancelOnDestroyed = (): void => getPasskeyProvider().cancel();
+	event.sender.once('destroyed', cancelOnDestroyed);
 	try {
 		return await ceremony();
 	} catch (error) {
@@ -339,7 +340,15 @@ async function withWebAuthnErrorName<T>(ceremony: () => Promise<T>): Promise<T> 
 		if (name !== null) {
 			(error as Error).name = name;
 		}
+		logger.warn(`Passkey ${kind} failed`, {
+			name: error instanceof Error ? error.name : null,
+			message: error instanceof Error ? error.message : String(error),
+			backend: backendInfo?.backend,
+			apiVersion: backendInfo?.apiVersion,
+		});
 		throw error;
+	} finally {
+		event.sender.removeListener('destroyed', cancelOnDestroyed);
 	}
 }
 
@@ -347,6 +356,10 @@ export function registerPasskeyHandlers(): void {
 	ipcMain.handle('passkey-is-supported', (): Promise<boolean> => {
 		return getPasskeyProvider().isSupported();
 	});
+	ipcMain.handle('passkey-supports-phone', (): boolean => {
+		return getPasskeyProvider().supportsPhonePasskeys();
+	});
+	app.on('before-quit', () => passkeyProvider?.cancel());
 	ipcMain.handle(
 		'passkey-authenticate',
 		async (
@@ -354,7 +367,7 @@ export function registerPasskeyHandlers(): void {
 			options: PublicKeyCredentialRequestOptionsJSON,
 			requestContext?: PasskeyRequestContext,
 		): Promise<AuthenticationResponseJSON> => {
-			return withWebAuthnErrorName(() =>
+			return runPasskeyCeremony(event, 'authenticate', () =>
 				getPasskeyProvider().authenticate(options, eventCeremonyContext(event, requestContext)),
 			);
 		},
@@ -366,7 +379,7 @@ export function registerPasskeyHandlers(): void {
 			options: PublicKeyCredentialCreationOptionsJSON,
 			requestContext?: PasskeyRequestContext,
 		): Promise<RegistrationResponseJSON> => {
-			return withWebAuthnErrorName(() =>
+			return runPasskeyCeremony(event, 'register', () =>
 				getPasskeyProvider().register(options, eventCeremonyContext(event, requestContext)),
 			);
 		},

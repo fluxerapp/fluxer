@@ -26,7 +26,6 @@ import {TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescri
 import {dropTrailingEmptyBlockquoteLines} from '@app/features/lexical/composer/blockquoteLines';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
-import * as PollCommands from '@app/features/messaging/commands/PollCommands';
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {parse} from '@app/features/messaging/components/markdown/renderers';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
@@ -40,6 +39,7 @@ import {
 	isAttachmentOnlyMessage,
 } from '@app/features/messaging/utils/MessageEditContentUtils';
 import {retryFailedMessage} from '@app/features/messaging/utils/MessageRetryUtils';
+import {parseMessageMarkdownRefs} from '@app/features/messaging/utils/markdown/MarkdownRefs';
 import {NodeType} from '@app/features/messaging/utils/markdown/parser/Enums';
 import {isMarkdownParserReady} from '@app/features/messaging/utils/markdown/parser/MarkdownParserWasm';
 import {SpoilerSyncProvider} from '@app/features/messaging/utils/SpoilerUtils';
@@ -98,7 +98,6 @@ const MessageStateToClassName: Record<string, string> = {
 	[MessageStates.SENDING]: styles.messageSending,
 	[MessageStates.FAILED]: styles.messageFailed,
 };
-const CUSTOM_EMOJI_MARKDOWN_PATTERN = /<a?:[a-zA-Z0-9_+-]{2,}:([0-9]+)>/g;
 function messageContentCopyBlockProps(content: string): {
 	'data-message-copy-block'?: 'true';
 	'data-message-copy-text'?: string;
@@ -194,11 +193,11 @@ export const UserMessage = observer(() => {
 	}
 	const checkCustomEmojiAvailability = useCallback(
 		(content: string): boolean => {
-			CUSTOM_EMOJI_MARKDOWN_PATTERN.lastIndex = 0;
-			let match: RegExpExecArray | null = null;
-			while ((match = CUSTOM_EMOJI_MARKDOWN_PATTERN.exec(content))) {
-				const emojiId = match[1];
-				const emoji = Emoji.getEmojiById(emojiId);
+			for (const kind of parseMessageMarkdownRefs(content).emojis) {
+				if (kind.kind !== 'Custom') {
+					continue;
+				}
+				const emoji = Emoji.getEmojiById(kind.id);
 				if (!emoji) {
 					continue;
 				}
@@ -283,18 +282,7 @@ export const UserMessage = observer(() => {
 		},
 		[message],
 	);
-	const handlePollVote = useCallback(
-		(add: boolean, selectedAnswers: Array<number>) => {
-			if (add) {
-				PollCommands.addVote(i18n, message.channelId, message.id, selectedAnswers);
-			} else {
-				PollCommands.removeVote(i18n, message.channelId, message.id);
-			}
-		},
-		[message],
-	);
 	const shouldShowEditingInput = isEditing && !previewContext && !mobileLayout.enabled;
-
 	const compactAuthorPrefix = (
 		<CompactAuthorPrefix
 			message={message}
@@ -325,7 +313,6 @@ export const UserMessage = observer(() => {
 		return (
 			<div
 				className={clsx(markupStyles.markup)}
-				dir="auto"
 				data-search-highlight-scope="message"
 				data-flx="channel.user-message.render-message-content.div"
 				{...messageContentCopyBlockProps(contentCopyText)}
@@ -461,7 +448,6 @@ export const UserMessage = observer(() => {
 					<div className={styles.messageText} data-flx="channel.user-message.message-text">
 						<div
 							className={clsx(markupStyles.markup)}
-							dir="auto"
 							data-search-highlight-scope="message"
 							data-flx="channel.user-message.div"
 							{...messageContentCopyBlockProps(contentCopyText)}
@@ -504,6 +490,7 @@ export const UserMessage = observer(() => {
 				/>
 				<div className={styles.messageGutterRight} data-flx="channel.user-message.message-gutter-right" />
 				<div className={styles.container} data-flx="channel.user-message.container">
+					{message.poll && <Poll message={message} poll={message.poll} data-flx="channel.user-message.poll" />}
 					<MessageAttachments data-flx="channel.user-message.message-attachments" />
 				</div>
 			</SpoilerSyncProvider>
@@ -627,11 +614,13 @@ export const UserMessage = observer(() => {
 							>
 								{showMetadata && compactAuthorPrefix}
 								{!shouldHideContent && (
-									<SafeMarkdown
-										content={getDisplayedContent(message, i18n)}
-										options={markdownOptions}
-										data-flx="channel.user-message.safe-markdown--2"
-									/>
+									<span className={styles.compactMessageText} data-flx="channel.user-message.compact-message-text">
+										<SafeMarkdown
+											content={getDisplayedContent(message, i18n)}
+											options={markdownOptions}
+											data-flx="channel.user-message.safe-markdown--2"
+										/>
+									</span>
 								)}
 								{(message.editedTimestamp || message.isEditing) &&
 									(message.isEditing ? (
@@ -656,18 +645,7 @@ export const UserMessage = observer(() => {
 					}
 				</CompactMessageLayout>
 				<div className={styles.container} data-flx="channel.user-message.container--2">
-					{message.poll ? (
-						<Poll
-							guild={guild}
-							channelId={channel.id}
-							messageId={message.id}
-							poll={message.poll}
-							isMobile={mobileLayout.enabled}
-							messageState={message.state}
-							onVote={handlePollVote}
-							data-flx="channel.user-message.poll"
-						/>
-					) : undefined}
+					{message.poll && <Poll message={message} poll={message.poll} data-flx="channel.user-message.poll--2" />}
 					<MessageAttachments data-flx="channel.user-message.message-attachments--2" />
 					{!previewContext && (
 						<CrosspostPublishNudge
@@ -751,18 +729,7 @@ export const UserMessage = observer(() => {
 							</span>
 						</TimestampWithTooltip>
 					))}
-				{message.poll ? (
-					<Poll
-						guild={guild}
-						channelId={channel.id}
-						messageId={message.id}
-						poll={message.poll}
-						isMobile={mobileLayout.enabled}
-						messageState={message.state}
-						onVote={handlePollVote}
-						data-flx="channel.user-message.poll--2"
-					/>
-				) : undefined}
+				{message.poll && <Poll message={message} poll={message.poll} data-flx="channel.user-message.poll--3" />}
 				<MessageAttachments data-flx="channel.user-message.message-attachments--3" />
 				{message.content.length === 0 &&
 					!isEditing &&

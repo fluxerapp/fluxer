@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {DESKTOP_APP_NAME} from '@electron/common/DesktopIdentity';
+import {registeredDesktopInstanceOrigins} from '@electron/main/DesktopOutboundHTTP';
+import {quitFromTray} from '@electron/main/DesktopTray';
 import {canCheckForUpdatesFromShell, checkForUpdatesFromShell} from '@electron/main/DesktopUpdatePrompt';
 import {onLocaleChange, t} from '@electron/main/MainI18n';
 import {openExternalDeduped} from '@electron/main/OpenExternal';
 import {buildTroubleshootingMenuItems} from '@electron/main/Troubleshooting';
-import {getMainWindow, reloadWindowAfterBootStateFlush, toggleWindowDevTools} from '@electron/main/Window';
-import {type BaseWindow, BrowserWindow, Menu, type MenuItem, type MenuItemConstructorOptions} from 'electron';
+import {
+	closeWindowFromUser,
+	getMainWindow,
+	reloadWindowAfterBootStateFlush,
+	toggleWindowDevTools,
+} from '@electron/main/Window';
+import {isOfficialInstanceHost, OFFICIAL_FEEDBACK_URL} from '@fluxer/instance_bootstrap/src/OfficialInstance';
+import {app, type BaseWindow, BrowserWindow, Menu, type MenuItem, type MenuItemConstructorOptions} from 'electron';
 
 const MACOS_HELP_MENU_TITLE_AUTODETECT_OPT_OUT = '\u200C';
 
@@ -44,14 +52,14 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 					},
 				},
 				{type: 'separator'},
-				{role: 'services'},
+				{role: 'services', label: t('desktop.appMenu.services')},
 				{type: 'separator'},
 				{
 					role: 'hide',
 					label: t('desktop.appMenu.hide', {appName}),
 				},
-				{role: 'hideOthers'},
-				{role: 'unhide'},
+				{role: 'hideOthers', label: t('desktop.appMenu.hideOthers')},
+				{role: 'unhide', label: t('desktop.appMenu.showAll')},
 				{type: 'separator'},
 				{
 					role: 'quit',
@@ -63,7 +71,7 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 	template.push({
 		label: t('desktop.appMenu.file'),
 		submenu: isMac
-			? [{role: 'close'}]
+			? [{role: 'close', label: t('desktop.appMenu.close')}]
 			: [
 					{
 						label: t('desktop.appMenu.preferencesPlain'),
@@ -77,8 +85,8 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 					},
 					{type: 'separator'},
 					{
-						role: 'quit',
 						label: t('desktop.appMenu.exit'),
+						click: quitFromTray,
 					},
 				],
 	});
@@ -181,29 +189,28 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 			},
 			{type: 'separator'},
 			{role: 'togglefullscreen', label: t('desktop.appMenu.toggleFullScreen')},
-			...(isMac
-				? []
-				: [
-						{
-							role: 'togglefullscreen' as const,
-							label: t('desktop.appMenu.toggleFullScreen'),
-							accelerator: 'Alt+Enter',
-							visible: false,
-						},
-					]),
 		],
 	});
 	template.push({
 		label: t('desktop.appMenu.window'),
+		...(isMac ? {role: 'window' as const} : {}),
 		submenu: [
-			{role: 'minimize', label: t('desktop.appMenu.minimize')},
-			{role: 'zoom', label: t('desktop.appMenu.zoomWindow')},
+			isMac
+				? {role: 'minimize', label: t('desktop.appMenu.minimize')}
+				: {
+						label: t('desktop.appMenu.minimize'),
+						click: (_menuItem: MenuItem, browserWindow: BaseWindow | undefined) => {
+							const targetWindow = browserWindow ?? getMainWindow();
+							if (targetWindow && !targetWindow.isDestroyed()) {
+								targetWindow.minimize();
+							}
+						},
+					},
 			...(isMac
 				? [
+						{role: 'zoom' as const, label: t('desktop.appMenu.zoomWindow')},
 						{type: 'separator' as const},
-						{role: 'front' as const},
-						{type: 'separator' as const},
-						{role: 'window' as const},
+						{role: 'front' as const, label: t('desktop.appMenu.bringAllToFront')},
 					]
 				: [
 						{
@@ -211,7 +218,11 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 							click: (_menuItem: MenuItem, browserWindow: BaseWindow | undefined) => {
 								const targetWindow = browserWindow ?? getMainWindow();
 								if (targetWindow && !targetWindow.isDestroyed()) {
-									targetWindow.close();
+									if (targetWindow instanceof BrowserWindow) {
+										closeWindowFromUser(targetWindow);
+									} else {
+										targetWindow.close();
+									}
 								}
 							},
 						},
@@ -237,13 +248,17 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 				},
 			},
 			{type: 'separator'},
-			{
-				label: t('desktop.appMenu.reportIssue'),
-				click: async () => {
-					await openExternalDeduped('https://feedback.fluxer.com');
-				},
-			},
-			{type: 'separator'},
+			...(usesOfficialInstance()
+				? [
+						{
+							label: t('desktop.appMenu.reportIssue'),
+							click: async () => {
+								await openExternalDeduped(OFFICIAL_FEEDBACK_URL);
+							},
+						},
+						{type: 'separator' as const},
+					]
+				: []),
 			{
 				label: t('desktop.appMenu.troubleshooting'),
 				submenu: buildTroubleshootingMenuItems(),
@@ -253,15 +268,25 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 	return template;
 }
 
+function usesOfficialInstance(): boolean {
+	return registeredDesktopInstanceOrigins().some(isOfficialInstanceHost);
+}
+
 let subscribed = false;
+let builtForOfficialInstance = false;
+
+function applyApplicationMenu(): void {
+	builtForOfficialInstance = usesOfficialInstance();
+	Menu.setApplicationMenu(Menu.buildFromTemplate(buildTemplate()));
+}
 
 export function createApplicationMenu(): void {
-	const menu = Menu.buildFromTemplate(buildTemplate());
-	Menu.setApplicationMenu(menu);
+	applyApplicationMenu();
 	if (!subscribed) {
 		subscribed = true;
-		onLocaleChange(() => {
-			Menu.setApplicationMenu(Menu.buildFromTemplate(buildTemplate()));
+		onLocaleChange(applyApplicationMenu);
+		app.on('browser-window-focus', () => {
+			if (usesOfficialInstance() !== builtForOfficialInstance) applyApplicationMenu();
 		});
 	}
 }

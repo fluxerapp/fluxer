@@ -367,6 +367,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
         let Ok(view) = perms.view() else {
             return Effects {
                 dispatches: Vec::new(),
+                ordered: Vec::new(),
                 timer: TimerAction::KeepTimer,
                 skipped_absent: self.skipped,
                 spent: Units::ZERO,
@@ -389,6 +390,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
         };
         Effects {
             dispatches: out,
+            ordered: Vec::new(),
             timer,
             skipped_absent: self.skipped,
             spent: Units::ZERO,
@@ -444,6 +446,9 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
                     .entry(*user)
                     .or_insert((Status::Offline, false))
                     .0 = *status;
+                if !self.updates_on {
+                    return;
+                }
                 let member = self.names.contains_key(user);
                 if *change == Change::Unchanged && member {
                     let lists: Vec<ListKey> = match &self.batch {
@@ -475,6 +480,9 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
                     .entry(*user)
                     .or_insert((Status::Offline, false))
                     .1 = connected;
+                if !self.updates_on {
+                    return;
+                }
                 let mark = match connection {
                     Connection::Connected {
                         presence: Change::Changed,
@@ -514,6 +522,7 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
                 channel,
                 ranges,
                 sync,
+                ..
             } => {
                 let allowed = self.names.contains_key(user)
                     && Self::sees(view, *channel, *user, Visible::VIEW | Visible::VIEW_MEMBERS);
@@ -560,7 +569,11 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
                 }
                 self.session_info.remove(session);
             }
+            Event::Rebound(_) => {}
             Event::ViewGained { session, channel } => {
+                if !self.updates_on {
+                    return;
+                }
                 let list = ListKey::new(*channel);
                 let Some(ranges) = self.subs.get(&(list, session.clone())).cloned() else {
                     return;
@@ -583,11 +596,15 @@ impl<P: Copy + Eq + core::fmt::Debug> Reference<P> {
                     timers.fired.insert(*timer);
                 }
                 let lists = self.take_pending(Vec::new(), timers);
+                if !self.updates_on {
+                    return;
+                }
                 for list in lists {
                     self.dispatch_list(view, list, out);
                 }
             }
             Event::Updates(updates) => self.updates_on = *updates == Updates::UpdatesOn,
+            Event::ShareSyncs(_) => {}
         }
     }
 

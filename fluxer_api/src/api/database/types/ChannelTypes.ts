@@ -133,6 +133,7 @@ export interface ReadStateRow {
 	last_pin_timestamp: Date | null;
 	flags?: number | null;
 	guild_id?: GuildID | null;
+	bulk_mention_seq?: bigint | null;
 }
 
 export const CHANNEL_COLUMNS = [
@@ -228,6 +229,7 @@ export const READ_STATE_COLUMNS = [
 	'last_pin_timestamp',
 	'flags',
 	'guild_id',
+	'bulk_mention_seq',
 ] as const satisfies ReadonlyArray<keyof ReadStateRow>;
 export const PRIVATE_CHANNEL_COLUMNS = [
 	'user_id',

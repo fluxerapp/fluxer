@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as LinkChannelCommands from '@app/features/channel/commands/LinkChannelCommands';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
-import {getDMDisplayName, getIcon, getName} from '@app/features/channel/utils/ChannelUtils';
+import {getDMDisplayName, getName} from '@app/features/channel/utils/ChannelUtils';
 import {joinDiscoveryGuild} from '@app/features/discovery/commands/DiscoveryJoinCommands';
 import DiscoveryChannelPreviews from '@app/features/discovery/state/DiscoveryChannelPreviews';
 import {GuildAcronym} from '@app/features/guild/components/GuildAcronym';
@@ -331,7 +332,11 @@ const JumpLinkMention = observer(function JumpLinkMention({
 				className={jumpLinkStyles.part}
 				data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.part--dm"
 			>
-				{getIcon(channel, {className: jumpLinkStyles.icon})}
+				<ChannelIcon
+					channel={channel}
+					className={jumpLinkStyles.icon}
+					data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.channel-icon"
+				/>
 				<span
 					className={jumpLinkStyles.name}
 					data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.dm-name"
@@ -387,7 +392,11 @@ const JumpLinkMention = observer(function JumpLinkMention({
 								className={jumpLinkStyles.part}
 								data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.part--channel"
 							>
-								{getIcon(channel, {className: jumpLinkStyles.icon})}
+								<ChannelIcon
+									channel={channel}
+									className={jumpLinkStyles.icon}
+									data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.channel-icon--2"
+								/>
 								<span
 									className={jumpLinkStyles.name}
 									data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.channel-name"
@@ -552,7 +561,11 @@ const DiscoverableJumpLinkMention = observer(function DiscoverableJumpLinkMentio
 					className={jumpLinkStyles.part}
 					data-flx="messaging.markdown.renderers.link-renderer.discoverable-jump-link-mention.part--channel"
 				>
-					{getIcon({type: channel.type}, {className: jumpLinkStyles.icon})}
+					<ChannelIcon
+						channel={channel}
+						className={jumpLinkStyles.icon}
+						data-flx="messaging.markdown.renderers.link-renderer.discoverable-jump-link-mention.channel-icon"
+					/>
 					<span
 						className={jumpLinkStyles.name}
 						data-flx="messaging.markdown.renderers.link-renderer.discoverable-jump-link-mention.channel-name"

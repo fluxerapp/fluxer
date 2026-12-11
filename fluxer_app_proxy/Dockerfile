@@ -6,7 +6,6 @@ ARG BUNDLE_LOCAL_ASSETS="true"
 ARG APP_ASSETS_REF=app-assets
 ARG APP_ASSETS_PLATFORM=$BUILDPLATFORM
 
-# ---------- Stage 1: Build the SPA (fluxer_app) ----------
 FROM node:26-trixie-slim AS app-build
 
 ARG BUILD_VERSION
@@ -20,7 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 	curl ca-certificates build-essential clang \
 	&& rm -rf /var/lib/apt/lists/*
 
-ARG RUST_VERSION=1.98.1
+ARG RUST_VERSION=1.100.1
 ENV RUSTUP_HOME=/usr/local/rustup \
 	CARGO_HOME=/usr/local/cargo \
 	PATH=/usr/local/cargo/bin:$PATH
@@ -40,6 +39,7 @@ COPY packages/desktop_ipc/package.json ./packages/desktop_ipc/
 COPY packages/geo_utils/package.json ./packages/geo_utils/
 COPY packages/instance_bootstrap/package.json ./packages/instance_bootstrap/
 COPY packages/limits/package.json ./packages/limits/
+COPY packages/markdown_parser/package.json ./packages/markdown_parser/
 COPY packages/number_utils/package.json ./packages/number_utils/
 COPY packages/record_utils/package.json ./packages/record_utils/
 COPY packages/schema/package.json ./packages/schema/
@@ -56,6 +56,8 @@ COPY packages/desktop_ipc/ ./packages/desktop_ipc/
 COPY packages/geo_utils/ ./packages/geo_utils/
 COPY packages/instance_bootstrap/ ./packages/instance_bootstrap/
 COPY packages/limits/ ./packages/limits/
+COPY packages/markdown_parser/package.json packages/markdown_parser/tsconfig.json ./packages/markdown_parser/
+COPY packages/markdown_parser/ts/ ./packages/markdown_parser/ts/
 COPY packages/number_utils/ ./packages/number_utils/
 COPY packages/record_utils/ ./packages/record_utils/
 COPY packages/schema/ ./packages/schema/
@@ -105,12 +107,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 	--mount=type=cache,target=/usr/local/cargo/git \
 	cd fluxer_app && pnpm build
 
-# ---------- Stage 2: The one canonical asset tree every architecture serves ----------
-# Stage for CI to extract the full dist (docker bake app-dist target)
-FROM alpine:3.24 AS app-dist
+FROM alpine:3.25 AS app-dist
 COPY --from=app-build /usr/src/app/fluxer_app/dist /dist
 
-FROM alpine:3.24 AS app-assets
+FROM alpine:3.25 AS app-assets
 ARG BUNDLE_LOCAL_ASSETS=true
 ARG PUBLIC_ASSET_BASE_URL=""
 COPY fluxer_app_proxy/scripts/precompress_assets.sh /usr/local/bin/precompress_assets.sh
@@ -133,8 +133,7 @@ RUN --mount=type=bind,from=app-dist,source=/dist,target=/dist \
 
 FROM --platform=${APP_ASSETS_PLATFORM} ${APP_ASSETS_REF} AS app-static
 
-# ---------- Stage 3: Build the Rust proxy binary ----------
-FROM rust:1.98.1-trixie@sha256:a8a5f0a1e5fe7dfe1d352591e4a1c7dd2c08fd70475cae872cf3458ba0df0546 AS rust-builder
+FROM rust:1.100.1-trixie@sha256:df62ac7989cb1de3fe91497ed50fdb5148534baafcb75bdabef0a5f7b965f7a2 AS rust-builder
 
 
 WORKDIR /usr/src/app
@@ -164,7 +163,6 @@ RUN printf '%s\n' \
 RUN cargo build --release -p fluxer_app_proxy \
 	&& cp target/release/fluxer_app_proxy /usr/local/bin/fluxer-app-proxy
 
-# ---------- Stage 4: Runtime ----------
 FROM debian:trixie-slim
 
 ARG BUILD_VERSION=""

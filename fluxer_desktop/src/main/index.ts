@@ -374,6 +374,7 @@ const resolveDesktopCapabilityManifest = (): DesktopCapabilityManifest => {
 		desktopCapabilityManifest = {
 			appStore: loadAppStoreAddon(),
 			gatewaySocket: loadNativeAddon(GATEWAY_SOCKET_ADDON_PACKAGE, loadGatewaySocketBinding),
+			youtubeNoCookie: true,
 		};
 		log.info('[Capabilities] Desktop capability manifest', desktopCapabilityManifest);
 	}
@@ -438,12 +439,12 @@ export function initializeMainWindowStartup(): void {
 			.then(() => {
 				if (event.sender.isDestroyed()) return;
 				event.returnValue = hasQuitStarted()
-					? {appStore: false, gatewaySocket: false}
+					? {appStore: false, gatewaySocket: false, youtubeNoCookie: true}
 					: resolveDesktopCapabilityManifest();
 			})
 			.catch((error: unknown) => {
 				log.error('[Capabilities] Failed to resolve the desktop capability manifest:', error);
-				event.returnValue = {appStore: false, gatewaySocket: false};
+				event.returnValue = {appStore: false, gatewaySocket: false, youtubeNoCookie: true};
 			});
 	});
 	ipcMain.on(ACCOUNT_ENGINE_CHANNELS.isAvailable, (event) => {

@@ -17,11 +17,13 @@ import fluxer_gateway/voice/permissions
 import fluxer_gateway/voice/region
 import fluxer_gateway/voice/store
 import fluxer_gateway/voice/token
+import gleam/bool
 import gleam/dict
 import gleam/int
 import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 
 fn recent_restore_ms() -> Int {
   durations.voice().guild_rpc_recent_restore_ms
@@ -56,10 +58,11 @@ pub fn handle(
         Ok(step) -> #(step, Ok(success([])))
         Error(_) -> #(step, Error(error.RpcInternalError))
       }
+    guild_state.Stage(_) -> #(step, Error(error.RpcFailed("stage_unavailable")))
   }
 }
 
-fn voice_state_of(step: Step, user: UserId) -> Json {
+pub fn voice_state_of(step: Step, user: UserId) -> Json {
   guild_state.user_entries(step.state, user)
   |> list.map(fn(pair) { pair.1 })
   |> list.sort(fn(a, b) { int.compare(entry.version(b), entry.version(a)) })
@@ -127,6 +130,9 @@ fn atom_name(reason: GatewayError) -> String {
     error.VoiceE2eeRequired -> "voice_e2ee_required"
     error.VoiceP2pConsentRequired -> "voice_p2p_consent_required"
     error.VoiceP2pUnavailable -> "voice_p2p_unavailable"
+    error.VoiceStageFull -> "stage_full"
+    error.VoiceStageClientUnsupported -> "stage_client_unsupported"
+    error.VoiceStageUnavailable -> "stage_channels_unavailable"
     error.DmChannelNotFound -> "dm_channel_not_found"
     error.DmNotRecipient -> "dm_not_recipient"
     error.DmInvalidChannelType -> "dm_invalid_channel_type"
@@ -220,57 +226,51 @@ fn confirm(
           case ctx.now_ms >= pending.expires_at, nonce == pending.nonce {
             True, _ -> #(step, Ok(failure(error.VoicePendingExpired)))
             False, False -> #(step, Ok(failure(error.VoiceNonceMismatch)))
-            False, True -> {
-              let value = case guild_state.connected(step.state, conn) {
-                Ok(current) ->
-                  entry.set_routing(
-                    current,
-                    entry.region_id(pending.entry),
-                    entry.server_id(pending.entry),
-                  )
-                Error(Nil) -> pending.entry
-              }
-              case admissible(ctx, step, value) {
-                Error(reason) -> #(
-                  lifecycle.clear_pending_connection(
-                    step,
-                    ctx,
-                    conn,
-                    pending.user,
-                  ),
-                  Ok(failure(reason)),
-                )
-                Ok(Nil) ->
-                  case pending_limit(ctx, step, pending, value) {
-                    Error(reason) -> #(
-                      lifecycle.clear_pending_connection(
-                        step,
-                        ctx,
-                        conn,
-                        pending.user,
-                      ),
-                      Ok(failure(reason)),
-                    )
-                    Ok(Nil) ->
-                      case invariant(step, conn, value) {
-                        Error(reason) -> #(step, Ok(failure(reason)))
-                        Ok(Nil) -> #(
-                          connection.activate_pending(
-                            step,
-                            guild_state.Pending(..pending, entry: value),
-                          ),
-                          Ok(success([])),
-                        )
-                      }
-                  }
-              }
-            }
+            False, True -> confirm_pending(step, ctx, conn, pending)
           }
         Error(Nil) ->
           case store.has_connection(step.state.states, conn) {
             True -> #(step, Ok(success([])))
             False -> restore_recent(step, ctx, conn)
           }
+      }
+  }
+}
+
+fn confirm_pending(
+  step: Step,
+  ctx: Ctx,
+  conn: ConnectionId,
+  pending: guild_state.Pending,
+) -> #(Step, Result(Json, RpcError)) {
+  let value = case guild_state.connected(step.state, conn) {
+    Ok(current) ->
+      entry.set_routing(
+        current,
+        entry.region_id(pending.entry),
+        entry.server_id(pending.entry),
+      )
+    Error(Nil) -> pending.entry
+  }
+  let checked = {
+    use Nil <- result.try(admissible(ctx, step, value))
+    pending_limit(ctx, step, pending, value)
+  }
+  case checked {
+    Error(reason) -> #(
+      lifecycle.clear_pending_connection(step, ctx, conn, pending.user),
+      Ok(failure(reason)),
+    )
+    Ok(Nil) ->
+      case invariant(step, conn, value) {
+        Error(reason) -> #(step, Ok(failure(reason)))
+        Ok(Nil) -> #(
+          connection.activate_pending(
+            step,
+            guild_state.Pending(..pending, entry: value),
+          ),
+          Ok(success([])),
+        )
       }
   }
 }
@@ -299,21 +299,19 @@ fn restore_recent(
 ) -> #(Step, Result(Json, RpcError)) {
   let restore_ms = recent_restore_ms()
   case store.by_connection(step.state.recent, conn) {
-    Ok(#(_, recent)) if ctx.now_ms - recent.disconnected_at < restore_ms ->
-      case admissible(ctx, step, recent.entry) {
+    Ok(#(_, recent)) if ctx.now_ms - recent.disconnected_at < restore_ms -> {
+      let checked = {
+        use Nil <- result.try(admissible(ctx, step, recent.entry))
+        within_limit(ctx, step, recent.entry)
+      }
+      case checked {
         Error(reason) -> #(
           lifecycle.clear_recent(step, [conn]),
           Ok(failure(reason)),
         )
-        Ok(Nil) ->
-          case within_limit(ctx, step, recent.entry) {
-            Error(reason) -> #(
-              lifecycle.clear_recent(step, [conn]),
-              Ok(failure(reason)),
-            )
-            Ok(Nil) -> restore_checked(step, conn, recent)
-          }
+        Ok(Nil) -> restore_checked(step, conn, recent)
       }
+    }
     _ -> #(step, Ok(failure(error.VoiceConnectionNotFound)))
   }
 }
@@ -383,7 +381,7 @@ fn restore_checked(
   }
 }
 
-fn channel_states(step: Step, channel: ChannelId) -> Json {
+pub fn channel_states(step: Step, channel: ChannelId) -> Json {
   guild_state.channel_entries(step.state, channel)
   |> json.array(fn(value) {
     let base = [
@@ -503,24 +501,36 @@ fn move_to(
   target: ChannelId,
   selected: List(#(VoiceKey, Entry)),
 ) -> #(Step, Result(Json, RpcError)) {
-  case ctx.channel(target) {
-    None -> #(step, Ok(failure(error.VoiceChannelNotFound)))
-    Some(channel) ->
-      case guild_state.channel_facts(channel).is_voice {
-        False -> #(step, Ok(failure(error.VoiceChannelNotVoice)))
-        True ->
-          case guild_state.can_view_and_connect(ctx, moderator, target) {
-            False -> #(step, Ok(failure(error.VoiceModeratorMissingConnect)))
-            True ->
-              case guild_state.join_decision(step.state, False, target) {
-                p2p.Reject(reason) -> #(step, Ok(failure(reason)))
-                _ -> #(
-                  execute_move(step, ctx, user, target, selected),
-                  Ok(success([])),
-                )
-              }
-          }
-      }
+  case move_allowed(step, ctx, moderator, target) {
+    Error(reason) -> #(step, Ok(failure(reason)))
+    Ok(Nil) -> #(
+      execute_move(step, ctx, user, target, selected),
+      Ok(success([])),
+    )
+  }
+}
+
+fn move_allowed(
+  step: Step,
+  ctx: Ctx,
+  moderator: UserId,
+  target: ChannelId,
+) -> Result(Nil, GatewayError) {
+  use channel <- result.try(option.to_result(
+    ctx.channel(target),
+    error.VoiceChannelNotFound,
+  ))
+  use <- bool.guard(
+    !guild_state.channel_facts(channel).is_voice,
+    Error(error.VoiceChannelNotVoice),
+  )
+  use <- bool.guard(
+    !guild_state.can_view_and_connect(ctx, moderator, target),
+    Error(error.VoiceModeratorMissingConnect),
+  )
+  case guild_state.join_decision(step.state, False, target) {
+    p2p.Reject(reason) -> Error(reason)
+    _ -> Ok(Nil)
   }
 }
 

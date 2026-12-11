@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{ResolveContext, Resolver, ResolverResult};
+use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::media_proxy::MediaProxyClient;
 use crate::text_limits;
@@ -70,6 +71,7 @@ impl Resolver for WikipediaResolver {
             let result = http_fetch::fetch_url(
                 &ctx.http_client,
                 &api_url,
+                &ANY_HOST,
                 256 * 1024,
                 Duration::from_secs(5),
             )

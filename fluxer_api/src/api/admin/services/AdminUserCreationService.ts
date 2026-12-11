@@ -8,10 +8,11 @@ import {sendVerificationEmail} from '@app/api/auth/AuthEmail';
 import {resolveRegistrationUsername} from '@app/api/auth/AuthRegistration';
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {withAccountIdentitySetupLock} from '@app/api/instance/AccountIdentitySetupLock';
 import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
+import {clearUsedSetupToken} from '@app/api/instance/SetupToken';
 import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import {UserSettings} from '@app/api/models/UserSettings';
@@ -48,6 +49,9 @@ export class AdminUserCreationService {
 			!config.instance.selfHosted || (await repository.isAccountIdentityLocked())
 				? await this.createAccount(data)
 				: await withAccountIdentitySetupLock(cache, () => this.createAccount(data));
+		if (data.admin && config.instance.selfHosted && (await repository.claimAdminBootstrap(user.id))) {
+			await clearUsedSetupToken(repository);
+		}
 		await this.deps.auditService.createAuditLog({
 			adminUserId,
 			targetType: 'user',
@@ -134,25 +138,10 @@ export class AdminUserCreationService {
 			await reservation?.release();
 		}
 		await users.upsertSettings(UserSettings.getDefaultUserSettings({userId, locale: 'en-US', isAdult: true}));
-		await emitActivity(
-			'registration',
-			user.id.toString(),
-			{
-				user_id: user.id.toString(),
-				method: 'other',
-				source: 'app',
-				email,
-				username,
-				username_user_chosen: true,
-				global_name: null,
-				locale: user.locale,
-				timezone: null,
-				invite_code: null,
-				flags: user.flags.toString(),
-				date_of_birth: user.dateOfBirth,
-			},
-			null,
-			user.id.toString(),
+		emitProductEvent(
+			'user.registered',
+			{user_id: user.id.toString(), method: 'admin', invite_code: null, username_user_chosen: true},
+			{naturalId: user.id.toString()},
 		);
 		if (email !== null && emailEnabled) {
 			await sendVerificationEmail(this.deps.apiContext, {user, email});

@@ -12,8 +12,13 @@ import {
 } from '@app/api/channel/tests/ChannelTestUtils';
 import {threadsRequest} from '@app/api/channel/tests/ThreadTestUtils';
 import {clearChannelThreadsTaintCacheForTesting} from '@app/api/experiment/ChannelThreadsGate';
+import {getSnowflakeService, setInjectedWorkerService} from '@app/api/middleware/ServiceRegistry';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
+import {SyncTaskWorkerService} from '@app/api/test/SyncTaskWorkerService';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
+import deleteUserMessagesInScope from '@app/api/worker/tasks/DeleteUserMessagesInScope';
+import {clearWorkerDependencies, setWorkerDependencies} from '@app/api/worker/WorkerContext';
+import {initializeWorkerDependencies} from '@app/api/worker/WorkerDependencies';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {ChannelResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
@@ -89,8 +94,12 @@ describe('Bulk delete my messages', () => {
 	beforeEach(async () => {
 		await harness.reset();
 		clearChannelThreadsTaintCacheForTesting();
+		setInjectedWorkerService(new SyncTaskWorkerService({deleteUserMessagesInScope}));
+		setWorkerDependencies(await initializeWorkerDependencies(getSnowflakeService()));
 	});
 	afterAll(async () => {
+		clearWorkerDependencies();
+		setInjectedWorkerService(undefined);
 		clearChannelThreadsTaintCacheForTesting();
 		await harness?.shutdown();
 	});

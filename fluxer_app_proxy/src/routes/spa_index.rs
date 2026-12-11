@@ -684,10 +684,6 @@ fn build_spa_response(
         headers.insert(header::ETAG, entity_tag);
     }
     super::set_security_headers(headers);
-    headers.insert(
-        HeaderName::from_static("x-fluxer-app-shell"),
-        HeaderValue::from_static("1"),
-    );
     response
 }
 

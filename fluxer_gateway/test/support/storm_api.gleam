@@ -168,7 +168,7 @@ fn drain(
         "HTTP/1.1 "
         <> int.to_string(status)
         <> " X\r\ncontent-type: application/json\r\ncontent-length: "
-        <> int.to_string(string.byte_size(text))
+        <> int.to_string(string.code_unit_size(text))
         <> "\r\n\r\n"
       let _ = glisten.send(connection, bytes_tree.from_string(head <> text))
       drain(rest, connection)

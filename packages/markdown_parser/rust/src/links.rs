@@ -15,6 +15,33 @@ const APP_PROTOCOL_SCHEME: &str = "fluxer:";
 const MAX_COMMAND_NAME_LENGTH: usize = 32;
 const MAX_COMMAND_SEGMENTS: usize = 3;
 const MAX_COMMAND_COLON_INDEX: usize = MAX_COMMAND_SEGMENTS * (MAX_COMMAND_NAME_LENGTH + 1);
+const BARE_LINK_SCHEME: &str = "https://";
+const MIN_BARE_LINK_CODE_LENGTH: usize = 2;
+const MAX_BARE_LINK_CODE_LENGTH: usize = 32;
+const OFFICIAL_BARE_LINK_BASES: [&str; 22] = [
+    "fluxer.app/invite",
+    "canary.fluxer.app/invite",
+    "web.fluxer.app/invite",
+    "web.canary.fluxer.app/invite",
+    "fluxer.com/invite",
+    "canary.fluxer.com/invite",
+    "fluxer.gg",
+    "fluxer.gg/invite",
+    "fluxer.app/gift",
+    "canary.fluxer.app/gift",
+    "web.fluxer.app/gift",
+    "web.canary.fluxer.app/gift",
+    "fluxer.com/gift",
+    "canary.fluxer.com/gift",
+    "fluxer.gift",
+    "fluxer.gift/gift",
+    "fluxer.app/theme",
+    "canary.fluxer.app/theme",
+    "web.fluxer.app/theme",
+    "web.canary.fluxer.app/theme",
+    "fluxer.com/theme",
+    "canary.fluxer.com/theme",
+];
 
 #[derive(Clone, Debug)]
 struct UrlInfo<'a> {
@@ -74,6 +101,7 @@ pub(crate) fn parse_custom_emoji(text: &str) -> Option<ParserResult> {
     }
     Some(ParserResult {
         node: Node::Emoji {
+            span: None,
             kind: EmojiKind::Custom {
                 name: name.to_owned(),
                 id: text[id_start..pos].to_owned(),
@@ -125,6 +153,7 @@ pub fn parse_emoji_shortcode(parser: &MarkdownParser, text: &str) -> Option<Pars
     }
     Some(ParserResult {
         node: Node::Emoji {
+            span: None,
             kind: EmojiKind::Standard {
                 raw,
                 codepoints,
@@ -173,7 +202,11 @@ pub(crate) fn parse_timestamp(text: &str) -> Option<ParserResult> {
         };
     }
     Some(ParserResult {
-        node: Node::Timestamp { timestamp, style },
+        node: Node::Timestamp {
+            span: None,
+            timestamp,
+            style,
+        },
         advance: end + 1,
     })
 }
@@ -256,24 +289,8 @@ pub(crate) fn parse_mention(text: &str, flags: u32) -> Option<ParserResult> {
             if !ParserFlags::has(flags, ParserFlags::ALLOW_GUILD_NAVIGATIONS) {
                 return None;
             }
-            let mut parts = inner.split(':');
-            let id_label = parts.next()?;
-            let nav_type = parts.next()?;
-            let nav_id = parts.next();
-            if parts.next().is_some() || id_label != "id" {
-                return None;
-            }
-            let navigation = guild_navigation_type(nav_type)?;
-            if navigation != GuildNavigationType::LinkedRoles && nav_id.is_some() {
-                return None;
-            }
-            return mention(
-                MentionKind::GuildNavigation {
-                    navigation_type: navigation,
-                    id: nav_id.map(ToOwned::to_owned),
-                },
-                end,
-            );
+            let navigation_type = guild_navigation_type(inner.strip_prefix("id:")?)?;
+            return mention(MentionKind::GuildNavigation { navigation_type }, end);
         }
         _ => {}
     }
@@ -282,7 +299,7 @@ pub(crate) fn parse_mention(text: &str, flags: u32) -> Option<ParserResult> {
 
 fn mention(kind: MentionKind, end: usize) -> Option<ParserResult> {
     Some(ParserResult {
-        node: Node::Mention { kind },
+        node: Node::Mention { span: None, kind },
         advance: end + 1,
     })
 }
@@ -365,14 +382,18 @@ pub(crate) fn parse_masked_link(
         })
     };
     let source = &text[..url_info.advance_by];
+    let mut node = Node::Link {
+        span: None,
+        text: Some(text_node),
+        url: url_info.url.to_owned(),
+        raw_url: url_info.url.to_owned(),
+        source: source.to_owned(),
+        escaped: url_info.escaped,
+    };
+    let range = [0, 1, bracket_position, url_info.advance_by];
+    parser.mark_inline(&mut node, source, base_offset, range);
     Ok(Some(ParserResult {
-        node: Node::Link {
-            text: Some(text_node),
-            url: url_info.url.to_owned(),
-            raw_url: url_info.url.to_owned(),
-            source: source.to_owned(),
-            escaped: url_info.escaped,
-        },
+        node,
         advance: url_info.advance_by,
     }))
 }
@@ -448,10 +469,10 @@ pub(crate) fn parse_url_segment(
     }
     let text = &scan.text[position..];
     let url = &text[..end];
-    let escaped = matches!(byte_at(text, 0), b'"' | b'\'')
-        || (end < text.len() && matches!(byte_at(text, end), b'"' | b'\''));
+    let escaped = end < text.len() && matches!(byte_at(text, end), b'"' | b'\'');
     Some(ParserResult {
         node: Node::Link {
+            span: None,
             text: None,
             url: url.to_owned(),
             raw_url: url.to_owned(),
@@ -459,6 +480,193 @@ pub(crate) fn parse_url_segment(
             escaped,
         },
         advance: url.len(),
+    })
+}
+
+pub(crate) fn normalize_bare_link_base(value: &str) -> Option<String> {
+    let lowered = value.trim().to_ascii_lowercase();
+    let without_scheme = lowered
+        .strip_prefix("https://")
+        .or_else(|| lowered.strip_prefix("http://"))
+        .unwrap_or(&lowered);
+    let base = without_scheme.trim_end_matches('/');
+    let valid = !base.is_empty()
+        && !base.starts_with('/')
+        && base.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b':' | b'/' | b'_')
+        });
+    valid.then(|| base.to_owned())
+}
+
+pub(crate) fn is_official_bare_link_base(base: &str) -> bool {
+    OFFICIAL_BARE_LINK_BASES.contains(&base)
+}
+
+fn bare_link_bases(extra: &[String]) -> impl Iterator<Item = &str> {
+    OFFICIAL_BARE_LINK_BASES
+        .iter()
+        .copied()
+        .chain(extra.iter().map(String::as_str))
+}
+
+fn is_bare_link_code_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'-'
+}
+
+fn is_bare_link_boundary(previous: u8) -> bool {
+    !(previous.is_ascii_alphanumeric()
+        || previous >= 0x80
+        || matches!(
+            previous,
+            b'.' | b'-'
+                | b'_'
+                | b'@'
+                | b'/'
+                | b'\\'
+                | b':'
+                | b'%'
+                | b'='
+                | b'&'
+                | b'?'
+                | b'#'
+                | b'+'
+                | b'$'
+                | b'~'
+        ))
+}
+
+fn bare_link_code_end(text: &str, base: &str) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let (host, path) = base.split_at(base.find('/').unwrap_or(base.len()));
+    if !bytes
+        .get(..host.len())?
+        .eq_ignore_ascii_case(host.as_bytes())
+    {
+        return None;
+    }
+    let mut at = host.len();
+    if bytes[at..].starts_with(b"/#/") {
+        at += 2;
+    }
+    if !bytes
+        .get(at..at + path.len())?
+        .eq_ignore_ascii_case(path.as_bytes())
+    {
+        return None;
+    }
+    at += path.len();
+    if bytes.get(at) != Some(&b'/') {
+        return None;
+    }
+    at += 1;
+    let code_len = bytes[at..]
+        .iter()
+        .take_while(|byte| is_bare_link_code_byte(**byte))
+        .count();
+    (MIN_BARE_LINK_CODE_LENGTH..=MAX_BARE_LINK_CODE_LENGTH)
+        .contains(&code_len)
+        .then_some(at + code_len)
+}
+
+fn match_bare_link(text: &str, extra: &[String]) -> Option<usize> {
+    let first = byte_at(text, 0).to_ascii_lowercase();
+    bare_link_bases(extra)
+        .filter(|base| base.as_bytes().first() == Some(&first))
+        .find_map(|base| bare_link_code_end(text, base))
+}
+
+fn bare_link_code_end_at(text: &str, position: usize, extra: &[String]) -> Option<usize> {
+    if position > 0 && !is_bare_link_boundary(byte_at(text, position - 1)) {
+        return None;
+    }
+    match_bare_link(&text[position..], extra)
+}
+
+pub(crate) fn next_bare_link_start(
+    text: &str,
+    from: usize,
+    to: usize,
+    extra: &[String],
+) -> Option<usize> {
+    (from..to).find(|position| bare_link_code_end_at(text, *position, extra).is_some())
+}
+
+pub(crate) fn is_bare_link(text: &str, url: &str) -> bool {
+    url.strip_prefix(BARE_LINK_SCHEME) == Some(text)
+}
+
+fn bare_link_node(typed: &str, source: String, escaped: bool) -> Node {
+    let url = format!("{BARE_LINK_SCHEME}{typed}");
+    Node::Link {
+        span: None,
+        text: Some(Box::new(Node::Text {
+            content: typed.to_owned(),
+        })),
+        url: url.clone(),
+        raw_url: url,
+        source,
+        escaped,
+    }
+}
+
+pub(crate) fn parse_bare_link(
+    scan: &mut Lookahead<'_>,
+    position: usize,
+    flags: u32,
+    extra: &[String],
+) -> Option<ParserResult> {
+    if !ParserFlags::has(flags, ParserFlags::ALLOW_AUTOLINKS) {
+        return None;
+    }
+    let code_end = bare_link_code_end_at(scan.text, position, extra)?;
+    let text = &scan.text[position..];
+    let stop = scan.url_stop(position) - position;
+    let mut end = if stop <= MAX_LINK_URL_LENGTH {
+        stop
+    } else {
+        bounded_utf8_prefix_length(text, MAX_LINK_URL_LENGTH)
+    };
+    while end > code_end
+        && is_trimmed_autolink_punctuation(byte_at(text, end - 1))
+        && !has_terminal_tld(&text[..end])
+    {
+        end -= 1;
+    }
+    if end < code_end || contains_angle_bracket_markup(scan, position, position + end) {
+        return None;
+    }
+    let typed = &scan.text[position..position + end];
+    Some(ParserResult {
+        node: bare_link_node(typed, typed.to_owned(), false),
+        advance: end,
+    })
+}
+
+pub(crate) fn parse_bare_angle_link(
+    scan: &Lookahead<'_>,
+    position: usize,
+    close: usize,
+    flags: u32,
+    extra: &[String],
+) -> Option<ParserResult> {
+    if !ParserFlags::has(flags, ParserFlags::ALLOW_AUTOLINKS)
+        || byte_at(scan.text, position) != b'<'
+    {
+        return None;
+    }
+    let typed = &scan.text[position + 1..close];
+    if typed.is_empty()
+        || typed.len() > MAX_LINK_URL_LENGTH
+        || typed
+            .bytes()
+            .any(|byte| is_whitespace(byte) || byte == b'<')
+    {
+        return None;
+    }
+    match_bare_link(typed, extra)?;
+    Some(ParserResult {
+        node: bare_link_node(typed, scan.text[position..=close].to_owned(), true),
+        advance: close - position + 1,
     })
 }
 
@@ -498,6 +706,7 @@ pub(crate) fn parse_autolink(
     }
     Some(ParserResult {
         node: Node::Link {
+            span: None,
             text: None,
             url: url.to_owned(),
             raw_url: url.to_owned(),
@@ -527,6 +736,7 @@ pub(crate) fn parse_email_link(parser: &MarkdownParser, text: &str) -> Option<Pa
     let url = format!("mailto:{content}");
     Some(ParserResult {
         node: Node::Link {
+            span: None,
             text: Some(Box::new(Node::Text {
                 content: content.to_owned(),
             })),
@@ -552,6 +762,7 @@ pub(crate) fn parse_phone_link(parser: &MarkdownParser, text: &str) -> Option<Pa
     let url = format!("tel:{normalized}");
     Some(ParserResult {
         node: Node::Link {
+            span: None,
             text: Some(Box::new(Node::Text {
                 content: content.to_owned(),
             })),
@@ -580,6 +791,7 @@ pub(crate) fn parse_sms_link(parser: &MarkdownParser, text: &str) -> Option<Pars
     let url = format!("sms:{normalized}");
     Some(ParserResult {
         node: Node::Link {
+            span: None,
             text: Some(Box::new(Node::Text {
                 content: phone.to_owned(),
             })),
@@ -891,9 +1103,9 @@ pub fn is_custom_emoji_name_char(char: u8) -> bool {
 
 pub fn is_valid_emoji_name(name: &str) -> bool {
     !name.is_empty()
-        && name
-            .bytes()
-            .all(|char| char >= 0x80 || is_alpha_numeric(char) || matches!(char, b'_' | b'-'))
+        && name.bytes().all(|char| {
+            char >= 0x80 || is_alpha_numeric(char) || matches!(char, b'_' | b'-' | b'+')
+        })
 }
 
 fn is_valid_command_name(name: &str) -> bool {
@@ -978,7 +1190,10 @@ pub fn normalize_phone_number(text: &str) -> String {
 }
 
 fn is_trimmed_autolink_punctuation(char: u8) -> bool {
-    matches!(char, b'.' | b',' | b';' | b':' | b'!' | b'?')
+    matches!(
+        char,
+        b'.' | b',' | b';' | b':' | b'!' | b'?' | b'"' | b'\'' | b']'
+    )
 }
 
 fn has_terminal_tld(text: &str) -> bool {
@@ -1054,10 +1269,7 @@ fn special_shortcode_text(name: &str) -> Option<&'static str> {
 
 fn guild_navigation_type(value: &str) -> Option<GuildNavigationType> {
     match value {
-        "customize" => Some(GuildNavigationType::Customize),
-        "browse" => Some(GuildNavigationType::Browse),
-        "guide" => Some(GuildNavigationType::Guide),
-        "linked-roles" => Some(GuildNavigationType::LinkedRoles),
+        "roles" => Some(GuildNavigationType::Roles),
         _ => None,
     }
 }

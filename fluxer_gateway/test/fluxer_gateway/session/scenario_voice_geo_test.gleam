@@ -181,7 +181,7 @@ pub fn dm_call_with_resume_never_shows_coordinates_test() {
       #("connection_id", json.string(conn)),
     ])
   let replies = [
-    rpc_text("call.confirm_connection", target),
+    rpc_text("voice.confirm_connection", target),
     rpc_text("call.get", json.object([#("channel_id", id_text(channel))])),
   ]
   let live = h.collect(socket, 400)

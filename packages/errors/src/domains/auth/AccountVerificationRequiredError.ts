@@ -13,7 +13,7 @@ export class AccountVerificationRequiredError extends ForbiddenError {
 		super({
 			code: APIErrorCodes.ACCOUNT_VERIFICATION_REQUIRED,
 			data: {action, tier, need},
-			messageVariables: {action, need},
+			messageVariables: {need},
 		});
 	}
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ROLES_NAVIGATION_ID} from '@app/features/lexical/composer/guildNavigationMentions';
 import {$getComposerLineNodes} from '@app/features/lexical/composer/nodes/ComposerBlockquoteLineNode';
 import {
 	$createComposerCommandNode,
@@ -36,8 +37,10 @@ import {
 	parseSlashSlotStateSegment,
 	parseSlashSlotStateSegmentId,
 } from '@app/features/lexical/composer/SlashSlotPersistence';
+import {parseComposerWireToken} from '@app/features/lexical/composer/slashSlotValidation';
 import {isSpecialMentionKind} from '@app/features/lexical/composer/specialMentions';
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
+import {ROLES_PAGE_MENTION_TOKEN} from '@fluxer/constants/src/GuildConstants';
 import {
 	$createLineBreakNode,
 	$createParagraphNode,
@@ -49,22 +52,30 @@ import {
 } from 'lexical';
 import invariant from 'tiny-invariant';
 
-export interface ComposerProjection {
+interface ComposerProjection {
 	display: string;
 	segments: Array<MentionSegment>;
 	wire: string;
 }
 
-const CUSTOM_EMOJI_WIRE_RE = /^<(a)?:([A-Za-z0-9_+~-]+):(\d+)>$/;
 const STANDARD_EMOJI_WIRE_RE = /^(?:[0-9#*]\uFE0F?\u20E3|\P{ASCII})+$/u;
-const SLOT_USER_WIRE_RE = /^<@!?(\d+)>$/;
-const SLOT_ROLE_WIRE_RE = /^<@&(\d+)>$/;
-const SLOT_CHANNEL_WIRE_RE = /^<#(\d+)>$/;
+const SNOWFLAKE_RE = /^\d+$/;
 const COMPOSER_SLASH_SLOT_SEGMENT_PREFIX = 'slash-slot:';
 const SLASH_SLOT_OPTION_NAME_RE = /^[a-z0-9_-]{1,32}$/;
 
 function isStandardEmojiSegment(segment: MentionSegment): boolean {
 	return segment.type === 'emoji' && STANDARD_EMOJI_WIRE_RE.test(segment.actualText);
+}
+
+function mentionWires(type: 'user' | 'role' | 'channel', id: string): ReadonlyArray<string> {
+	switch (type) {
+		case 'user':
+			return [`<@${id}>`, `<@!${id}>`];
+		case 'role':
+			return [`<@&${id}>`];
+		case 'channel':
+			return [`<#${id}>`];
+	}
 }
 
 function isValidSegmentWire(segment: MentionSegment): boolean {
@@ -85,21 +96,15 @@ function isValidSegmentWire(segment: MentionSegment): boolean {
 	}
 	switch (segment.type) {
 		case 'emoji': {
-			const match = CUSTOM_EMOJI_WIRE_RE.exec(segment.actualText);
-			return match == null ? isStandardEmojiSegment(segment) : match[3] === segment.id;
+			const token = parseComposerWireToken(segment.actualText);
+			return token == null ? isStandardEmojiSegment(segment) : token.kind === 'emoji' && token.id === segment.id;
 		}
-		case 'user': {
-			const match = SLOT_USER_WIRE_RE.exec(segment.actualText);
-			return match != null && match[1] === segment.id;
-		}
-		case 'role': {
-			const match = SLOT_ROLE_WIRE_RE.exec(segment.actualText);
-			return match != null && match[1] === segment.id;
-		}
-		case 'channel': {
-			const match = SLOT_CHANNEL_WIRE_RE.exec(segment.actualText);
-			return match != null && match[1] === segment.id;
-		}
+		case 'user':
+		case 'role':
+		case 'channel':
+			return SNOWFLAKE_RE.test(segment.id) && mentionWires(segment.type, segment.id).includes(segment.actualText);
+		case 'navigation':
+			return segment.id === ROLES_NAVIGATION_ID && segment.actualText === ROLES_PAGE_MENTION_TOKEN;
 		case 'special':
 			return (
 				isSpecialMentionKind(segment.id) && segment.actualText === segment.id && segment.displayText === segment.id
@@ -171,17 +176,9 @@ function createLegacySlashSlotSegment(
 	if (displayText.length === 0 || actualText === displayText) {
 		return null;
 	}
-	const userMatch = SLOT_USER_WIRE_RE.exec(actualText);
-	if (userMatch) {
-		return {type: 'user', id: userMatch[1]!, displayText, actualText, start, end: start + displayText.length};
-	}
-	const roleMatch = SLOT_ROLE_WIRE_RE.exec(actualText);
-	if (roleMatch) {
-		return {type: 'role', id: roleMatch[1]!, displayText, actualText, start, end: start + displayText.length};
-	}
-	const channelMatch = SLOT_CHANNEL_WIRE_RE.exec(actualText);
-	if (channelMatch) {
-		return {type: 'channel', id: channelMatch[1]!, displayText, actualText, start, end: start + displayText.length};
+	const token = parseComposerWireToken(actualText);
+	if (token != null && token.kind !== 'emoji') {
+		return {type: token.kind, id: token.id, displayText, actualText, start, end: start + displayText.length};
 	}
 	return {
 		type: 'special',
@@ -198,23 +195,9 @@ function $createSlashSlotValueNode(
 	displayText: string,
 	wireText: string,
 ): LexicalNode {
-	if (optionType === 'user') {
-		const match = SLOT_USER_WIRE_RE.exec(wireText);
-		if (match) {
-			return $createComposerMentionNode('user', match[1]!, displayText, wireText);
-		}
-	}
-	if (optionType === 'role') {
-		const match = SLOT_ROLE_WIRE_RE.exec(wireText);
-		if (match) {
-			return $createComposerMentionNode('role', match[1]!, displayText, wireText);
-		}
-	}
-	if (optionType === 'channel') {
-		const match = SLOT_CHANNEL_WIRE_RE.exec(wireText);
-		if (match) {
-			return $createComposerMentionNode('channel', match[1]!, displayText, wireText);
-		}
+	const token = parseComposerWireToken(wireText);
+	if (token != null && token.kind !== 'emoji' && token.kind === optionType) {
+		return $createComposerMentionNode(token.kind, token.id, displayText, wireText);
 	}
 	return $createTextNode(displayText);
 }
@@ -421,9 +404,9 @@ export function $createComposerSegmentNodes(segment: MentionSegment, plainText: 
 		return [$createComposerPlainSegmentNode(segment.type, segment.id, segment.displayText, segment.actualText)];
 	}
 	if (segment.type === 'emoji') {
-		const match = CUSTOM_EMOJI_WIRE_RE.exec(segment.actualText);
-		if (match) {
-			return [$createComposerCustomEmojiNode(match[3]!, Boolean(match[1]), segment.displayText, segment.actualText)];
+		const token = parseComposerWireToken(segment.actualText);
+		if (token?.kind === 'emoji') {
+			return [$createComposerCustomEmojiNode(token.id, token.animated, segment.displayText, segment.actualText)];
 		}
 		if (isStandardEmojiSegment(segment)) {
 			return [$createComposerStandardEmojiNode(segment.id, segment.actualText, null, segment.displayText)];

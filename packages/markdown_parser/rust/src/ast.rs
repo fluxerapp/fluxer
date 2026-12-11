@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 pub struct ParserFlags;
 
@@ -57,23 +57,35 @@ pub enum Node {
         children: Vec<Node>,
         #[serde(rename = "blankLines", skip_serializing_if = "Option::is_none")]
         blank_lines: Option<usize>,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     Strong {
         children: Vec<Node>,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     Emphasis {
         children: Vec<Node>,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     Underline {
         children: Vec<Node>,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     Strikethrough {
         children: Vec<Node>,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     Spoiler {
         children: Vec<Node>,
         #[serde(rename = "isBlock", skip_serializing_if = "Option::is_none")]
         is_block: Option<bool>,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     Heading {
         level: u8,
@@ -90,9 +102,13 @@ pub enum Node {
         #[serde(skip_serializing_if = "Option::is_none")]
         language: Option<String>,
         content: String,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     InlineCode {
         content: String,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     Sequence {
         children: Vec<Node>,
@@ -105,16 +121,24 @@ pub enum Node {
         #[serde(rename = "rawUrl")]
         raw_url: String,
         source: String,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     Mention {
         kind: MentionKind,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     Timestamp {
         timestamp: u64,
         style: TimestampStyle,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     Emoji {
         kind: EmojiKind,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
     Table {
         header: Box<Node>,
@@ -131,7 +155,32 @@ pub enum Node {
         #[serde(rename = "alertType")]
         alert_type: AlertType,
         children: Vec<Node>,
+        #[serde(skip)]
+        span: Option<SourceSpan>,
     },
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SourceSpan {
+    pub start: usize,
+    pub end: usize,
+    pub inner_start: usize,
+    pub inner_end: usize,
+}
+
+impl SourceSpan {
+    pub fn token(start: usize, end: usize) -> Self {
+        Self {
+            start,
+            end,
+            inner_start: start,
+            inner_end: end,
+        }
+    }
+
+    pub fn is_token(&self) -> bool {
+        self.inner_start == self.start && self.inner_end == self.end
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -141,7 +190,7 @@ pub struct ListItem {
     pub ordinal: Option<usize>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum TimestampStyle {
     ShortTime,
     LongTime,
@@ -194,8 +243,6 @@ pub enum MentionKind {
     GuildNavigation {
         #[serde(rename = "navigationType")]
         navigation_type: GuildNavigationType,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        id: Option<String>,
     },
     Everyone,
     Here,
@@ -203,10 +250,7 @@ pub enum MentionKind {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 pub enum GuildNavigationType {
-    Customize,
-    Browse,
-    Guide,
-    LinkedRoles,
+    Roles,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -227,6 +271,62 @@ pub enum EmojiKind {
 impl Node {
     pub fn is_empty_text(&self) -> bool {
         matches!(self, Self::Text { content } if content.is_empty())
+    }
+
+    pub fn span(&self) -> Option<SourceSpan> {
+        match self {
+            Self::Blockquote { span, .. }
+            | Self::Strong { span, .. }
+            | Self::Emphasis { span, .. }
+            | Self::Underline { span, .. }
+            | Self::Strikethrough { span, .. }
+            | Self::Spoiler { span, .. }
+            | Self::CodeBlock { span, .. }
+            | Self::InlineCode { span, .. }
+            | Self::Link { span, .. }
+            | Self::Mention { span, .. }
+            | Self::Timestamp { span, .. }
+            | Self::Emoji { span, .. }
+            | Self::Alert { span, .. } => *span,
+            _ => None,
+        }
+    }
+
+    pub(crate) fn span_mut(&mut self) -> Option<&mut Option<SourceSpan>> {
+        match self {
+            Self::Blockquote { span, .. }
+            | Self::Strong { span, .. }
+            | Self::Emphasis { span, .. }
+            | Self::Underline { span, .. }
+            | Self::Strikethrough { span, .. }
+            | Self::Spoiler { span, .. }
+            | Self::CodeBlock { span, .. }
+            | Self::InlineCode { span, .. }
+            | Self::Link { span, .. }
+            | Self::Mention { span, .. }
+            | Self::Timestamp { span, .. }
+            | Self::Emoji { span, .. }
+            | Self::Alert { span, .. } => Some(span),
+            _ => None,
+        }
+    }
+
+    pub fn children(&self) -> Option<&[Node]> {
+        match self {
+            Self::Blockquote { children, .. }
+            | Self::Strong { children, .. }
+            | Self::Emphasis { children, .. }
+            | Self::Underline { children, .. }
+            | Self::Strikethrough { children, .. }
+            | Self::Spoiler { children, .. }
+            | Self::Heading { children, .. }
+            | Self::Subtext { children, .. }
+            | Self::Sequence { children }
+            | Self::TableCell { children }
+            | Self::Alert { children, .. } => Some(children),
+            Self::TableRow { cells } => Some(cells),
+            _ => None,
+        }
     }
 
     pub fn tag_name(&self) -> &'static str {

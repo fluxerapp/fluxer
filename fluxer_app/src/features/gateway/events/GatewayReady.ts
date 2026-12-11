@@ -29,9 +29,9 @@ import GuildVerification from '@app/features/guild/state/GuildVerification';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import MemberSearch from '@app/features/member/state/MemberSearch';
 import MemberSidebar from '@app/features/member/state/MemberSidebar';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
 import Messages from '@app/features/messaging/state/MessagingMessages';
-import PollVotes from '@app/features/messaging/state/PollVotes';
 import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import NavigationSideEffects from '@app/features/navigation/state/NavigationSideEffects';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
@@ -50,7 +50,9 @@ import UserPinnedDM from '@app/features/user/state/UserPinnedDM';
 import UserSettings from '@app/features/user/state/UserSettings';
 import Users from '@app/features/user/state/Users';
 import WebAuthnCredentials, {type WebAuthnCredential} from '@app/features/user/state/WebAuthnCredentials';
+import CallState from '@app/features/voice/state/CallState';
 import RtcRegions from '@app/features/voice/state/RtcRegions';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import {seedVoiceStatesFromReady} from '@app/features/voice/VoiceGatewayLifecycle';
 import type {RtcRegionResponse, Channel as WireChannel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {
@@ -82,6 +84,8 @@ export interface ReadyPayload {
 	auth_session_id_hash?: string;
 	rtc_regions?: Array<RtcRegionResponse>;
 	webauthn_credentials?: Array<WebAuthnCredential>;
+	stage_channels?: boolean;
+	stage_channels_everyone?: boolean;
 }
 
 class GatewayReadyIdentityMismatchError extends Error {
@@ -172,7 +176,7 @@ function handleReadyInternal(data: ReadyPayload, context: GatewayHandlerContext,
 	AuthSession.handleGatewayReady(data.auth_session_id_hash ?? null);
 	if (!Initialization.isStale) {
 		MessageReactions.handleGatewayReady();
-		PollVotes.handleGatewayReady();
+		MessagePollVotes.handleGatewayReady();
 	}
 	Sticker.handleGatewayReady(guilds);
 	Emoji.handleGatewayReady({guilds});
@@ -190,7 +194,9 @@ function handleReadyInternal(data: ReadyPayload, context: GatewayHandlerContext,
 	});
 	GuildReadState.handleGatewayReady();
 	Presence.handleGatewayReady(data.user, guilds, data.presences);
+	StageChannels.handleGatewayReady(data.stage_channels === true, data.stage_channels_everyone === true, guilds);
 	seedVoiceStatesFromReady(guilds);
+	CallState.handleGatewayReady();
 	if (!context.setReady()) return;
 	Initialization.setReady();
 	Messages.handleGatewayReady();

@@ -355,6 +355,7 @@ async fn dispatch_guild_action(
                 "explicit_content_filter",
                 "default_message_notifications",
                 "disabled_operations",
+                "max_stage_video_channel_users",
             ] {
                 let value = match form.parse_value::<i64>(key) {
                     Ok(value) => value,

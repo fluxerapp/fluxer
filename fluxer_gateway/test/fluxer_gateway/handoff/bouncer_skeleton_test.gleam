@@ -80,11 +80,7 @@ pub fn codec_rejects_other_kinds_parts_and_versions_test() {
 
 pub fn codecs_advertise_their_namespaces_test() {
   assert guild_codec.range()
-    == CodecRange(ns: key.guild, oldest_read: 1, max_read: 3, max_write: 3)
-  assert guild_codec.range_up_to(2)
-    == CodecRange(ns: key.guild, oldest_read: 1, max_read: 2, max_write: 2)
-  assert guild_codec.range_up_to(1)
-    == CodecRange(ns: key.guild, oldest_read: 1, max_read: 1, max_write: 1)
+    == CodecRange(ns: key.guild, oldest_read: 4, max_read: 4, max_write: 4)
   assert presence_codec.range()
     == CodecRange(ns: key.presence, oldest_read: 1, max_read: 1, max_write: 1)
   assert guild_codec.tail().part == blob.Tail

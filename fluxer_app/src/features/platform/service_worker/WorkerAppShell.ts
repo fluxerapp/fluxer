@@ -5,7 +5,6 @@ import {servesSignedInShell} from '@app/features/platform/service_worker/WorkerN
 
 const APP_SHELL_CACHE_KEY = '/app-shell';
 const APP_SHELL_SEED_PATH = '/app';
-const APP_SHELL_MARKER_HEADER = 'x-fluxer-app-shell';
 
 export interface PrecacheEntry {
 	readonly url: string;
@@ -34,7 +33,7 @@ export function readAppShellBuildId(html: string): string | null {
 }
 
 async function appShellBuildId(response: Response): Promise<string | null> {
-	if (!response.ok || response.headers.get(APP_SHELL_MARKER_HEADER) !== '1') return null;
+	if (!response.ok) return null;
 	return readAppShellBuildId(await response.clone().text());
 }
 
@@ -66,12 +65,7 @@ async function precacheEntry(runtime: AppShellRuntime, cache: Cache, entry: Prec
 
 export async function precacheAssets(runtime: AppShellRuntime, manifest: ReadonlyArray<PrecacheEntry>): Promise<void> {
 	const cache = await runtime.caches.open(runtime.precacheName);
-	const assets = manifest.filter((entry) => entry.integrity !== null);
-	const metadata = manifest.filter((entry) => entry.integrity === null);
-	await Promise.all([
-		...assets.map((entry) => precacheEntry(runtime, cache, entry)),
-		...metadata.map((entry) => precacheEntry(runtime, cache, entry).catch(() => undefined)),
-	]);
+	await Promise.allSettled(manifest.map((entry) => precacheEntry(runtime, cache, entry)));
 }
 
 async function readAppShell(runtime: AppShellRuntime): Promise<Response | undefined> {
@@ -98,7 +92,7 @@ function shellRequest(runtime: AppShellRuntime, url: string, cache: RequestCache
 
 export async function seedAppShell(runtime: AppShellRuntime): Promise<void> {
 	const response = await runtime.fetch(shellRequest(runtime, APP_SHELL_SEED_PATH, 'reload', 'auto'));
-	if ((await appShellBuildId(response)) !== runtime.version) throw new Error('Precache shell build mismatch');
+	if ((await appShellBuildId(response)) !== runtime.version) return;
 	const cache = await runtime.caches.open(runtime.navigationCacheName);
 	await cache.put(APP_SHELL_CACHE_KEY, response);
 }

@@ -3,6 +3,7 @@
 import {Endpoints} from '@app/features/app/constants/Endpoints';
 import type {Channel, ChannelWire} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
+import {recordSentExpressionUsage} from '@app/features/emoji/utils/SentExpressionUsage';
 import ForumPosts from '@app/features/forum/state/ForumPosts';
 import MessageQueue from '@app/features/messaging/state/MessageQueue';
 import {CloudUpload} from '@app/features/messaging/upload/CloudUpload';
@@ -13,7 +14,7 @@ import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import {ChannelFlags} from '@fluxer/constants/src/ThreadConstants';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 
-export interface ForumTagInput {
+interface ForumTagInput {
 	id?: string;
 	name: string;
 	moderated: boolean;
@@ -34,7 +35,7 @@ export interface ForumChannelPatch {
 	flags?: number;
 }
 
-export interface ForumPostInput {
+interface ForumPostInput {
 	name: string;
 	appliedTags: ReadonlyArray<string>;
 	content: string;
@@ -94,6 +95,7 @@ export async function createForumPost(forum: Channel, input: ForumPostInput): Pr
 				: undefined,
 		});
 		const {message: firstMessage, ...wire} = response.body;
+		recordSentExpressionUsage(forum.id, {content: input.content, stickerIds: input.stickerIds});
 		if (input.hasAttachments) CloudUpload.removeMessageUpload(input.nonce);
 		if (firstMessage) ForumPosts.setFirstMessage(firstMessage);
 		return ChannelThreads.upsert(wire, forum.guildId);

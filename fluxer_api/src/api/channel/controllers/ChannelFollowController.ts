@@ -29,7 +29,7 @@ export function ChannelFollowController(app: HonoApp) {
 			operationId: 'follow_channel',
 			summary: 'Follow an announcement channel',
 			description:
-				'Follows an announcement channel into a text channel. Creates a channel follower webhook in the target channel that receives every message published in the announcement channel. Requires Manage Webhooks in the target channel and View Channel on the announcement channel.',
+				'Follows an announcement channel into a text channel through a webhook. Requires the MANAGE_WEBHOOKS permission.',
 			requestSchema: ChannelFollowRequest,
 			responseSchema: FollowedChannelResponse,
 			statusCode: 200,
@@ -60,8 +60,7 @@ export function ChannelFollowController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_channel_follower_stats',
 			summary: 'Get announcement channel follower stats',
-			description:
-				'Returns how many channels and distinct guilds follow an announcement channel. Requires View Channel on the announcement channel.',
+			description: 'Returns how many channels and guilds follow an announcement channel.',
 			responseSchema: ChannelFollowerStatsResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],

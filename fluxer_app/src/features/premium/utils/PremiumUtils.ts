@@ -4,8 +4,11 @@ import {APP_STORE_NAME, GOOGLE_PLAY_NAME} from '@app/features/app/config/I18nDis
 import {DEFAULT_PREMIUM_PRODUCT_NAME, PRODUCT_NAME} from '@app/features/app/config/ProductConstants';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
-import type {PremiumStateResponse, PriceIdsResponse} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
-import type {PremiumStoreSubscriptionState} from '@fluxer/schema/src/domains/premium/StoreBillingSchemas';
+import type {
+	PremiumStateResponse,
+	PremiumStoreSubscriptionState,
+	PriceIdsResponse,
+} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
 
 export function getPremiumProductName(): string {
 	return (
@@ -50,7 +53,7 @@ export function canServiceStripeSubscriptions(): boolean {
 }
 
 export function areGiftPurchasesAvailable(
-	priceIds: PriceIdsResponse | null | undefined,
+	priceIds: (PriceIdsResponse & {gift_6_month?: string | null}) | null | undefined,
 	purchaseDisabled = false,
 ): boolean {
 	if (!arePremiumPurchasesAvailable(purchaseDisabled)) {
@@ -59,7 +62,7 @@ export function areGiftPurchasesAvailable(
 	if (!RuntimeConfig.isSelfHosted()) {
 		return true;
 	}
-	return priceIds?.gift_1_month != null || priceIds?.gift_1_year != null;
+	return priceIds?.gift_1_month != null || priceIds?.gift_1_year != null || priceIds?.gift_6_month != null;
 }
 
 export function getStoreOwnedSubscription(

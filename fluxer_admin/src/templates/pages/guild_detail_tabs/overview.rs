@@ -32,6 +32,7 @@ fn channel_type_label(channel_type: i32) -> &'static str {
     match channel_type {
         0 => "Text",
         2 => "Voice",
+        13 => "Stage",
         4 => "Category",
         5 => "Announcement",
         11 => "Public thread",
@@ -206,6 +207,25 @@ pub fn overview_tab(
                     }
                 }
             }))
+
+            @if !guild.stage_instances.is_empty() {
+                (card_with_header(&format!("Live stages ({})", guild.stage_instances.len()), html! {
+                    div class="flex flex-col gap-2" {
+                        @for stage in &guild.stage_instances {
+                            div class="flex flex-col gap-0.5" {
+                                span class="text-sm text-neutral-900" { (stage.topic) }
+                                span class="text-xs text-neutral-500" {
+                                    @if let Some(channel) = channels_by_id.get(stage.channel_id.as_str()) {
+                                        (channel.name.as_deref().unwrap_or("Unnamed channel"))
+                                    } @else {
+                                        (stage.channel_id)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }))
+            }
 
             (card_with_header(&format!("Channels ({})", guild.channels.len()), html! {
                 @if guild.channels.is_empty() {

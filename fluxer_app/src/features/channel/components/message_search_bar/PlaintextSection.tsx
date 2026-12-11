@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {AutocompleteOption} from '@app/features/channel/components/message_search_bar/AutocompleteOption';
 import {FilterOption} from '@app/features/channel/components/message_search_bar/FilterOption';
 import styles from '@app/features/channel/components/message_search_bar/MessageSearchBar.module.css';
 import type {PlaintextAutocompleteRow} from '@app/features/channel/components/message_search_bar/MessageSearchBarTypes';
 import {resolveChannelSuggestionDisplayName} from '@app/features/channel/components/message_search_bar/MessageSearchBarUtils';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {StatusAwareAvatar} from '@app/features/ui/components/StatusAwareAvatar';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -140,7 +140,11 @@ export const PlaintextSection: React.FC<PlaintextSectionProps> = observer(
 										className={styles.channelRow}
 										data-flx="channel.message-search-bar.plaintext-section.channel-row"
 									>
-										{ChannelUtils.getIcon(row.channel, {className: styles.channelIcon})}
+										<ChannelIcon
+											channel={row.channel}
+											className={styles.channelIcon}
+											data-flx="channel.message-search-bar.plaintext-section.channel-icon"
+										/>
 										<span
 											className={styles.channelName}
 											data-flx="channel.message-search-bar.plaintext-section.channel-name"

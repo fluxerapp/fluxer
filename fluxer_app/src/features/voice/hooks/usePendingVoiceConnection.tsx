@@ -2,9 +2,11 @@
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
+import Channels from '@app/features/channel/state/Channels';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
+import {JOIN_STAGE_DESCRIPTOR} from '@app/features/voice/utils/StageMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {useCallback, useEffect, useRef, useState} from 'react';
@@ -16,6 +18,10 @@ const JOIN_VOICE_CHANNEL_DESCRIPTOR = msg({
 const ARE_YOU_SURE_YOU_WANT_TO_JOIN_THIS_DESCRIPTOR = msg({
 	message: 'Join this voice channel?',
 	comment: 'Confirm dialog body shown before joining a voice channel from a context where confirmation is required.',
+});
+const JOIN_THIS_STAGE_DESCRIPTOR = msg({
+	message: 'Join this stage as a listener?',
+	comment: 'Confirm dialog body shown before joining a stage channel from a context where confirmation is required.',
 });
 
 interface PendingVoiceConnectionResult {
@@ -86,12 +92,14 @@ export function usePendingVoiceConnection({
 				return;
 			}
 			if (guildId && Accessibility.confirmBeforeJoiningVoiceChannels && !options?.skipConfirm) {
+				const isStage = Channels.getChannel(channelId)?.isStage() === true;
+				const joinLabel = i18n._(isStage ? JOIN_STAGE_DESCRIPTOR : JOIN_VOICE_CHANNEL_DESCRIPTOR);
 				ModalCommands.push(
 					modal(() => (
 						<ConfirmModal
-							title={i18n._(JOIN_VOICE_CHANNEL_DESCRIPTOR)}
-							description={i18n._(ARE_YOU_SURE_YOU_WANT_TO_JOIN_THIS_DESCRIPTOR)}
-							primaryText={i18n._(JOIN_VOICE_CHANNEL_DESCRIPTOR)}
+							title={joinLabel}
+							description={i18n._(isStage ? JOIN_THIS_STAGE_DESCRIPTOR : ARE_YOU_SURE_YOU_WANT_TO_JOIN_THIS_DESCRIPTOR)}
+							primaryText={joinLabel}
 							primaryVariant="primary"
 							onPrimary={() => {
 								setTimeout(() => connect(options), 0);

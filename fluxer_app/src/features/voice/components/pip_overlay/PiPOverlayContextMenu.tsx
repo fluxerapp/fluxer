@@ -33,7 +33,7 @@ export const PiPOverlayContextMenu = observer(function PiPOverlayContextMenu() {
 				icon={
 					<PictureInPictureIcon
 						size={remFromPx(16)}
-						weight="fill"
+						weight="bold"
 						data-flx="voice.pi-p-overlay.context-menu.disable-screen-share-pip.icon"
 					/>
 				}

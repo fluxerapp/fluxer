@@ -3,6 +3,7 @@
 import Channels from '@app/features/channel/state/Channels';
 import ForumPosts from '@app/features/forum/state/ForumPosts';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import MessageReply from '@app/features/messaging/state/MessageReply';
@@ -21,7 +22,10 @@ export function handleMessageDeleteBulk(data: MessageDeleteBulkPayload, _context
 	for (const id of data.ids) ForumPosts.handleMessageDelete(data.channel_id, id);
 	MessageReferences.handleMessageDeleteBulk(data.channel_id, data.ids);
 	MessageReactions.batch(() => {
-		for (const id of data.ids) MessageReactions.handleMessageDelete(id);
+		for (const id of data.ids) {
+			MessageReactions.handleMessageDelete(id);
+			MessagePollVotes.handleMessageDelete(id);
+		}
 	});
 	MessageReply.handleMessageDeleteBulk(data.channel_id, data.ids);
 	ReadStates.handleMessageDelete({channelId: data.channel_id});

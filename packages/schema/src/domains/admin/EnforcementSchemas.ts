@@ -28,11 +28,13 @@ export const EnforcementDecisionInput = z
 			.enum(['report', 'own_review'])
 			.describe('Whether the team reviewed this after a report or found it in its own review'),
 		automation: z
-			.enum(['none', 'flagged'])
-			.describe('Whether automated tools flagged this before a person on the team decided'),
+			.enum(['none', 'flagged', 'automated'])
+			.describe(
+				'Whether automated tools flagged this before a person on the team decided, or decided it on their own. Automated is accepted for new closures and feature limits only, and puts the decision in the review queue',
+			),
 		report_ids: z
 			.array(SnowflakeType)
-			.max(20)
+			.max(100)
 			.optional()
 			.describe('Reports about the subject that this decision resolves. Required when the source is a report'),
 		evidence: z
@@ -64,7 +66,9 @@ export const BulkEnforcementDecisionInput = z
 		source: z
 			.literal('own_review')
 			.describe('Bulk decisions cannot link reports, so the team always found them in its own review'),
-		automation: EnforcementDecisionInput.shape.automation,
+		automation: z
+			.enum(['none', 'flagged'])
+			.describe('Whether automated tools flagged this before a person on the team decided'),
 		statement: createStringType(1, 500).describe(
 			'Note to the user, shown in every notice. It is the only fact a bulk decision can give',
 		),
@@ -255,6 +259,12 @@ export const EnforcementDecisionEndRequest = z.object({
 
 export type EnforcementDecisionEndRequest = z.infer<typeof EnforcementDecisionEndRequest>;
 
+export const EnforcementDecisionSupersedeRequest = z.object({
+	decision: EnforcementDecisionInput,
+});
+
+export type EnforcementDecisionSupersedeRequest = z.infer<typeof EnforcementDecisionSupersedeRequest>;
+
 const EnforcementDecisionSummary = z.object({
 	decision_id: SnowflakeStringType,
 	subject_type: z.enum(['user', 'guild']),
@@ -276,15 +286,19 @@ const EnforcementDecisionSummary = z.object({
 	payment_at: z.string().nullable(),
 	report_ids: z.array(SnowflakeStringType).describe('Empty without the report view permission'),
 	decided_by: SnowflakeStringType,
+	supersedes: SnowflakeStringType.nullable().describe('The decision this one replaced when its reason changed'),
 	created_at: z.string(),
 	status: z.enum(['active', 'ended']),
 	end_outcome: z
-		.enum(['lifted', 'reversed', 'expired'])
+		.enum(['lifted', 'reversed', 'expired', 'superseded'])
 		.nullable()
-		.describe('Expired is recorded by Fluxer when a temporary suspension runs out'),
+		.describe(
+			'Expired is recorded by Fluxer when a temporary suspension runs out. Superseded means a new decision with a changed reason took over',
+		),
 	ended_at: z.string().nullable(),
 	ended_by: SnowflakeStringType.nullable(),
 	end_statement: z.string().nullable(),
+	superseded_by: SnowflakeStringType.nullable().describe('The decision that replaced this one when its reason changed'),
 	notice_status: z.enum(['pending', 'sent', 'undelivered']),
 	notice_channels: z.array(z.enum(['email', 'system_dm', 'sign_in'])),
 	notice_locale: z.string().nullable(),

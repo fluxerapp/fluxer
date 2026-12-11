@@ -20,8 +20,14 @@ import {
 import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import Guilds from '@app/features/guild/state/Guilds';
 import {createSubmittableRoleOrderIds} from '@app/features/guild/utils/GuildRoleOrderUtils';
+import {
+	getRoleSelfAssignableBlock,
+	getSelfAssignableRoleContext,
+	isRoleSelfAssignable,
+} from '@app/features/guild/utils/SelfAssignableRoles';
 import {CANCEL_DESCRIPTOR, TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import PollsRollout from '@app/features/messaging/state/PollsRollout';
 import Permission from '@app/features/permissions/state/Permission';
 import PermissionLayout from '@app/features/permissions/state/PermissionLayout';
 import * as PermissionUtils from '@app/features/permissions/utils/PermissionUtils';
@@ -34,6 +40,7 @@ import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChange
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import SettingsSidebar from '@app/features/ui/state/SettingsSidebar';
 import Users from '@app/features/user/state/Users';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {THREAD_PERMISSIONS, withImplicitThreadBits} from '@fluxer/constants/src/ThreadPermissionUtils';
 import {msg} from '@lingui/core/macro';
@@ -243,9 +250,12 @@ const GuildRolesTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 		return applyRoleUpdate(selectedRole, roleUpdates.get(selectedRole.id));
 	}, [selectedRole, roleUpdates]);
 	const threadsActive = ThreadGuilds.isActive(guildId);
+	const stagesActive = StageChannels.isGuildEnabled(guildId);
+	const pollsActive = PollsRollout.isActiveIn(guildId);
 	const permissionSpecs = useMemo(
-		() => PermissionUtils.generatePermissionSpec(i18n, {threads: threadsActive}),
-		[i18n.locale, threadsActive],
+		() =>
+			PermissionUtils.generatePermissionSpec(i18n, {threads: threadsActive, stages: stagesActive, polls: pollsActive}),
+		[i18n.locale, threadsActive, stagesActive, pollsActive],
 	);
 	const filteredPermissionSpecs = useMemo(() => {
 		if (!permissionSearchQuery) return permissionSpecs;
@@ -639,6 +649,7 @@ const GuildRolesTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 		if (!guild || !currentUser) return null;
 		return (
 			<RoleSidebar
+				guildId={guildId}
 				roles={roles}
 				hoistedRoles={hoistedRoles}
 				selectedRoleId={selectedRoleId}
@@ -664,6 +675,7 @@ const GuildRolesTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 			/>
 		);
 	}, [
+		guildId,
 		guild,
 		currentUser,
 		roles,
@@ -737,6 +749,7 @@ const GuildRolesTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 	if (isMobile && !mobileShowEditor) {
 		return (
 			<MobileRoleList
+				guildId={guildId}
 				roles={roles}
 				roleUpdates={roleUpdates}
 				canManageRoles={canManageRoles}
@@ -754,6 +767,12 @@ const GuildRolesTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 			selectedRole={selectedRole}
 			selectedRoleWithUpdates={selectedRoleWithUpdates}
 			selectedRoleLocked={selectedRoleLocked}
+			selectedRoleSelfAssignable={selectedRole != null && isRoleSelfAssignable(guild, selectedRole.id)}
+			selectedRoleSelfAssignableBlock={
+				selectedRoleWithUpdates == null
+					? null
+					: getRoleSelfAssignableBlock(selectedRoleWithUpdates, getSelfAssignableRoleContext(guild))
+			}
 			canManageRoles={canManageRoles}
 			mentionEveryonePermissionLabel={mentionEveryonePermissionLabel}
 			permissionSearchQuery={permissionSearchQuery}

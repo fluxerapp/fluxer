@@ -42,8 +42,7 @@ export function GuildStickerController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Create guild sticker. Requires manage_emojis permission. Uploads a new sticker with name, description, and tags.',
+			description: 'Uploads a new sticker to the guild. Requires the CREATE_EXPRESSIONS permission.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -70,8 +69,7 @@ export function GuildStickerController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Bulk create guild stickers. Requires manage_emojis permission. Creates multiple stickers in a single request for efficiency.',
+			description: 'Creates several stickers in one request. Requires the CREATE_EXPRESSIONS permission.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -97,8 +95,7 @@ export function GuildStickerController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Clone an existing sticker into this guild by referencing its id. Copies the source image server-side, so the client does not need to re-upload it. Requires manage_emojis permission in the target guild, and the source guild must permit cloning.',
+			description: 'Copies an existing sticker into this guild. Requires the CREATE_EXPRESSIONS permission.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -124,8 +121,7 @@ export function GuildStickerController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'List guild stickers. Returns all custom stickers for the guild including metadata about creators, descriptions, and tags.',
+			description: 'Lists the custom stickers of the guild.',
 		}),
 		async (ctx) => {
 			const {guild_id} = ctx.req.valid('param');
@@ -149,7 +145,7 @@ export function GuildStickerController(app: HonoApp) {
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
 			description:
-				'Update guild sticker. Requires manage_emojis permission. Updates sticker name, description, or tags.',
+				'Updates the name, description or tags of a sticker. Requires the MANAGE_EXPRESSIONS permission for stickers made by others.',
 		}),
 		async (ctx) => {
 			const {guild_id, sticker_id} = ctx.req.valid('param');
@@ -180,7 +176,7 @@ export function GuildStickerController(app: HonoApp) {
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
 			description:
-				'Delete guild sticker. Requires manage_emojis permission. Removes a sticker from the guild; optionally purges all references.',
+				'Deletes a sticker from the guild. Requires the MANAGE_EXPRESSIONS permission for stickers made by others.',
 		}),
 		async (ctx) => {
 			const {guild_id, sticker_id} = ctx.req.valid('param');
@@ -201,8 +197,7 @@ export function GuildStickerController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_sticker_metadata',
 			summary: 'Get sticker metadata',
-			description:
-				'Lookup minimal metadata for a custom sticker by id, including whether the source guild allows the in-app one-click clone shortcut. Does not require membership in the source guild.',
+			description: 'Returns basic metadata for a custom sticker.',
 			responseSchema: GuildStickerMetadataResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -222,8 +217,7 @@ export function GuildStickerController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_sticker_source',
 			summary: 'Get sticker source guild',
-			description:
-				'Lookup the public presentation of the guild a custom sticker belongs to. Returned when the guild is discoverable or the caller is a member of it. Returns an unknown guild error when the guild is private and the caller is not a member, or when the guild is unavailable.',
+			description: 'Returns the public details of the guild a sticker belongs to.',
 			responseSchema: GuildExpressionSourceGuildResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],

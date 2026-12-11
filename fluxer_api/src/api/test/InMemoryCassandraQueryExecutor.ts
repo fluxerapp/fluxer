@@ -287,6 +287,10 @@ export class InMemoryCassandraQueryExecutor implements CassandraQueryExecutorFor
 		const row =
 			table.get(key) ?? this.rowFromParams({...meta, table: {...meta.table, columns: meta.table.primaryKey}}, params);
 		for (const column of meta.patchKeys ?? []) {
+			if (meta.increment) {
+				row[column] = BigInt((row[column] as bigint | undefined) ?? 0n) + BigInt(params[column] as bigint);
+				continue;
+			}
 			row[column] = column in params ? cloneValue(params[column]) : null;
 		}
 		table.set(key, row);

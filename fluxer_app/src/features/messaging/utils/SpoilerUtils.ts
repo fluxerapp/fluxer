@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {stripAttachmentSignature} from '@app/features/messaging/utils/AttachmentCdnUrl';
+import {parseMessageMarkdownRefs} from '@app/features/messaging/utils/markdown/MarkdownRefs';
 import Permission from '@app/features/permissions/state/Permission';
 import UserSettings from '@app/features/user/state/UserSettings';
 import {MessageEmbedTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -9,9 +10,8 @@ import type {MessageEmbed} from '@fluxer/schema/src/domains/message/EmbedSchemas
 import type React from 'react';
 import {createContext, createElement, useCallback, useContext, useMemo, useState} from 'react';
 
-const SPOILER_REGEX = /\|\|([\s\S]*?)\|\|/g;
-const URL_REGEX = /https?:\/\/[^\s<>"']+/gi;
 const YOUTUBE_HOSTS = new Set(['www.youtube.com', 'youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be']);
+const YOUTUBE_ID_PATH_PREFIXES = ['/shorts/', '/v/', '/embed/', '/live/'];
 
 function extractYouTubeVideoId(parsed: URL): string | null {
 	if (!YOUTUBE_HOSTS.has(parsed.hostname)) return null;
@@ -19,14 +19,10 @@ function extractYouTubeVideoId(parsed: URL): string | null {
 		const id = parsed.pathname.slice(1).split('/')[0];
 		return id || null;
 	}
-	if (parsed.pathname.startsWith('/shorts/')) {
-		return parsed.pathname.split('/shorts/')[1]?.split('/')[0] || null;
-	}
-	if (parsed.pathname.startsWith('/v/')) {
-		return parsed.pathname.split('/v/')[1]?.split('/')[0] || null;
-	}
-	if (parsed.pathname.startsWith('/embed/')) {
-		return parsed.pathname.split('/embed/')[1]?.split('/')[0] || null;
+	for (const prefix of YOUTUBE_ID_PATH_PREFIXES) {
+		if (parsed.pathname.startsWith(prefix)) {
+			return parsed.pathname.split(prefix)[1]?.split('/')[0] || null;
+		}
 	}
 	if (parsed.pathname === '/watch') {
 		return parsed.searchParams.get('v');
@@ -66,24 +62,22 @@ export function spoilersAutoReveal(renderSpoilersSetting: number, channelId?: st
 	}
 }
 
-function extractSpoileredUrls(content: string | null | undefined): Set<string> {
-	const spoileredUrls = new Set<string>();
-	if (!content) return spoileredUrls;
-	for (const match of content.matchAll(SPOILER_REGEX)) {
-		const spoilerBody = match[1];
-		if (!spoilerBody) continue;
-		for (const urlMatch of spoilerBody.matchAll(URL_REGEX)) {
-			const canonical = canonicalizeMediaUrl(urlMatch[0]);
-			if (canonical) {
-				spoileredUrls.add(canonical);
-			}
-		}
+function isWebUrl(url: string): boolean {
+	try {
+		const {protocol} = new URL(url);
+		return protocol === 'http:' || protocol === 'https:';
+	} catch {
+		return false;
 	}
-	return spoileredUrls;
 }
 
 export function getEmbedSpoilerUrls(embed: MessageEmbed, content: string | null | undefined): Array<string> {
-	const spoileredUrls = extractSpoileredUrls(content);
+	const links = parseMessageMarkdownRefs(content).links.filter((link) => !link.escaped && isWebUrl(link.url));
+	const spoileredUrls = new Set<string>();
+	for (const link of links) {
+		const canonical = link.inSpoiler ? canonicalizeMediaUrl(link.url) : null;
+		if (canonical) spoileredUrls.add(canonical);
+	}
 	if (spoileredUrls.size === 0) return [];
 	const urlsToCheck = [
 		embed.url,
@@ -101,8 +95,7 @@ export function getEmbedSpoilerUrls(embed: MessageEmbed, content: string | null 
 		.map((url) => canonicalizeMediaUrl(url))
 		.filter((canonical): canonical is string => !!canonical && spoileredUrls.has(canonical));
 	if (matches.length > 0 || embed.type === MessageEmbedTypes.RICH) return matches;
-	const contentOutsideSpoilers = content?.replace(SPOILER_REGEX, ' ') ?? '';
-	return contentOutsideSpoilers.match(URL_REGEX) ? [] : Array.from(spoileredUrls);
+	return links.some((link) => !link.inSpoiler) ? [] : Array.from(spoileredUrls);
 }
 
 interface SpoilerSyncContextValue {

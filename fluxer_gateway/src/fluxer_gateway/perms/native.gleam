@@ -89,6 +89,7 @@ pub type ChannelKind {
   Announcement
   Forum
   Media
+  Stage
   ThreadKind(code: Int)
   OtherKind(code: Int)
 }

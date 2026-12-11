@@ -2,11 +2,12 @@
 
 import {deleteRecoveryKit} from '@app/api/auth/AuthRecoveryKit';
 import * as AuthSession from '@app/api/auth/AuthSession';
+import {revokeAppGrants} from '@app/api/auth/AuthSessionRevocation';
 import {userHasMfa} from '@app/api/auth/services/SudoMethods';
 import {requireSudoMode} from '@app/api/auth/services/SudoVerificationService';
 import {createGuildID, createUserID} from '@app/api/BrandedTypes';
-import {Config} from '@app/api/Config';
 import {viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import {
 	RequireEmailAccountIdentity,
 	RequireEmailCodesAvailable,
@@ -24,6 +25,7 @@ import {
 	SsoManagedCredentialsMiddleware,
 } from '@app/api/middleware/SsoManagedCredentialsMiddleware';
 import {SudoModeMiddleware} from '@app/api/middleware/SudoModeMiddleware';
+import {deletePremiumSources} from '@app/api/premium/PremiumSources';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {classifyWebPushOrigin} from '@app/api/user/services/WebPushOriginReplacement';
@@ -121,8 +123,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Retrieves the current authenticated user's profile information, including account details and settings. OAuth2 bearer tokens require identify scope, and email is returned only when the email scope is also present. Bearer tokens receive a reduced response with only identity and profile fields. Session and bot tokens return the full user object with all private fields.",
+			description: 'Returns the profile and account details of the current user.',
 		}),
 		async (ctx) => {
 			const userAccountRequestService = ctx.get('userAccountRequestService');
@@ -150,8 +151,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Updates the authenticated user's profile information such as username, avatar, and bio. Requires sudo mode verification for security-sensitive changes. Only default users can modify their own profile. A password change invalidates all existing sessions and returns the replacement session token.",
+			description: "Updates the current user's profile and account details.",
 		}),
 		async (ctx) => {
 			const userAccountRequestService = ctx.get('userAccountRequestService');
@@ -187,8 +187,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Initiates an email change process. Generates a ticket for verifying the original email address before requesting a new email. Returns ticket for use in subsequent email change steps.',
+			description: 'Starts an email change and returns a ticket for the next steps.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -212,8 +211,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Resends a confirmation code to the user's original email address during the email change process. Use this if the original confirmation email was not received. Requires valid email change ticket.",
+			description: 'Resends the confirmation code to the current email address.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -237,8 +235,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Verifies ownership of the original email address by validating a confirmation code sent to that address. Must be completed before requesting a new email address. Returns proof token for use in new email request.',
+			description: 'Verifies the current email address with the code sent to it.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -262,8 +259,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Requests to change email to a new address. Requires proof of original email verification. Sends confirmation code to new email address for verification.',
+			description: 'Sends a confirmation code to the new email address.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -296,8 +292,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Resends a confirmation code to the new email address during the email change process. Use this if the new email confirmation was not received. Requires valid email change ticket.',
+			description: 'Resends the confirmation code to the new email address.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -321,8 +316,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Completes the email change process by verifying the new email address with a confirmation code. Returns an email token that confirms the email change. After this step, the user may need to re-authenticate.',
+			description: 'Verifies the new email address and returns an email token.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -349,8 +343,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Applies a previously verified email_token to the current user's account. Requires sudo mode verification (password for users without MFA, MFA proof for users with MFA). Returns the updated private user object. This is a dedicated alternative to PATCH /users/@me that cannot accidentally drag in unrelated profile edits.",
+			description: 'Applies a verified email change to the current user. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const userAccountRequestService = ctx.get('userAccountRequestService');
@@ -381,8 +374,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Starts a dedicated bounced-email recovery flow. Sends a verification code to the replacement email without requiring verification of the old bounced email address.',
+			description: 'Sends a verification code to a replacement for a bounced email address.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -408,8 +400,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Resends the verification code for the bounced-email recovery flow to the replacement email address.',
+			description: 'Resends the verification code to the replacement email address.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -433,8 +424,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Completes bounced-email recovery by verifying the replacement email code, and updating the account email.',
+			description: 'Verifies the replacement email address and updates the account email.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -465,8 +455,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Initiates a password change process. Sends a verification code to the user's email address. Returns a ticket for use in subsequent password change steps.",
+			description: 'Starts a password change and emails a verification code.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -489,8 +478,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Resends the verification code for a password change. Use if the original code was not received. Requires a valid password change ticket.',
+			description: 'Resends the verification code for a password change.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -514,8 +502,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Verifies the email code sent during password change. Returns a proof token needed to complete the password change.',
+			description: 'Verifies the password change code and returns a proof token.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -540,8 +527,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Completes the password change after email verification. Requires the verification proof and new password, and sudo mode verification with the second factor when the account has two-factor authentication. Invalidates all existing sessions and returns the replacement session token.',
+			description: 'Sets the new password after email verification and returns a new session token.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -551,6 +537,7 @@ export function UserAccountController(app: HonoApp) {
 			const apiContext = ctx.get('apiContext');
 			const authSession = ctx.get('authSession');
 			await ctx.get('userRepository').deleteAllPasswordResetTokens(user.id);
+			await revokeAppGrants(user.id);
 			const replacement = await AuthSession.replaceCurrentAuthSession(apiContext, {
 				user,
 				currentAuthSession: authSession,
@@ -578,8 +565,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Changes the password on instances where people sign in with a username. Requires sudo mode verification. Ends every other session, deletes the recovery kit and returns a token for a new session that replaces the current one. Fails with USERNAME_SIGN_IN_ONLY on email instances.',
+			description: 'Changes the password on instances that use username sign-in. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -591,6 +577,7 @@ export function UserAccountController(app: HonoApp) {
 			const updatedUser = await ctx.get('passwordChangeService').setPassword(user, body.new_password);
 			await ctx.get('userRepository').deleteAllPasswordResetTokens(user.id);
 			await deleteRecoveryKit(user.id);
+			await revokeAppGrants(user.id);
 			const replacement = await AuthSession.replaceCurrentAuthSession(ctx.get('apiContext'), {
 				user: updatedUser,
 				currentAuthSession: ctx.get('authSession'),
@@ -614,8 +601,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Checks if a username and discriminator combination is available for registration. Returns whether the tag is taken by another user.',
+			description: 'Checks whether a username and tag combination is available.',
 		}),
 		async (ctx) => {
 			const {username, discriminator} = ctx.req.valid('query');
@@ -642,8 +628,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves public user information by user ID. Returns basic profile details like username, avatar, and status. Does not include private or sensitive user data.',
+			description: 'Returns the public details of a user.',
 		}),
 		async (ctx) => {
 			const userId = createUserID(ctx.req.valid('param').user_id);
@@ -668,8 +653,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves detailed profile information for a user, including bio, custom status, and badges. Optionally includes mutual friends and mutual guilds if requested. May respect privacy settings.',
+			description: 'Returns the profile of a user, optionally with mutual friends and guilds.',
 		}),
 		async (ctx) => {
 			const {target_id} = ctx.req.valid('param');
@@ -704,8 +688,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Returns the current user's profile badges as other people would see them with the given badge settings applied. Settings left out keep their saved values. Nothing is saved. Labels are localized for the current user.",
+			description: "Previews the current user's profile badges with the given settings without saving them.",
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -729,8 +712,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Retrieves the current user's settings and preferences, including notification settings, privacy options, and display preferences. Only accessible to the authenticated user.",
+			description: 'Returns the settings of the current user.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -751,8 +733,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Updates the current user's settings and preferences. Allows modification of notification settings, privacy options, display preferences, and other user-configurable options. Returns updated settings.",
+			description: 'Updates the settings of the current user.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -778,8 +759,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Sets the default share_voice_activity flag for the current user and rewrites every existing friend relationship to the new value. Dispatches RELATIONSHIP_UPDATE to both parties of each friendship plus USER_UPDATE and USER_SETTINGS_UPDATE for the caller. Enforces a 24-hour cooldown tracked via the user's last_voice_activity_sharing_change_at field. Returns the updated user.",
+			description: 'Sets the default voice activity sharing and applies it to all friends.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -805,8 +785,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves all notes the current user has written about other users. Returns a record of user IDs to notes. These are private notes visible only to the authenticated user.',
+			description: 'Lists the private notes the current user has written about other users.',
 		}),
 		async (ctx) => {
 			const notes = await ctx.get('userService').accountService.notesService.getUserNotes(ctx.get('user').id);
@@ -826,8 +805,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves a specific note the current user has written about another user. Returns the note text and metadata. These are private notes visible only to the authenticated user.',
+			description: "Returns the current user's private note on a user.",
 		}),
 		async (ctx) => {
 			const note = await ctx.get('userService').accountService.notesService.getUserNote({
@@ -854,8 +832,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Creates or updates a private note on another user. The note is visible only to the authenticated user. Send null or empty string to delete an existing note.',
+			description: "Sets or clears the current user's private note on a user.",
 		}),
 		async (ctx) => {
 			const {target_id} = ctx.req.valid('param');
@@ -882,8 +859,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Updates the user's notification settings for direct messages and group DMs. Controls how DM notifications are handled.",
+			description: 'Updates notification settings for direct messages and group DMs.',
 		}),
 		async (ctx) => {
 			const settings = await ctx.get('userService').accountService.settingsService.updateGuildSettings({
@@ -909,8 +885,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Updates the user's settings for a specific guild, such as notification preferences and visibility settings. Guild-specific settings override default settings.",
+			description: "Updates the current user's settings for a guild, such as notifications.",
 		}),
 		async (ctx) => {
 			const {guild_id} = ctx.req.valid('param');
@@ -938,8 +913,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Temporarily disables the current user's account. Requires sudo mode verification. The account can be re-enabled by logging in again. User data is preserved but the account will be inaccessible during the disabled period.",
+			description: "Disables the current user's account until the next sign-in. Requires sudo mode.",
 		}),
 		async (ctx) => {
 			const userService = ctx.get('userService');
@@ -966,8 +940,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Schedules the deletion of the current user's account and personal data after the instance's grace period, or right away when immediate is true. Signing in before the deletion runs cancels it. Messages the account sent are anonymized unless delete_messages is true, in which case they are deleted with the account. Requires sudo mode verification. The response has the time the deletion runs.",
+			description: "Schedules the current user's account for deletion. Requires sudo mode.",
 		}),
 		async (ctx) => {
 			const userService = ctx.get('userService');
@@ -994,8 +967,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Registers a new push notification subscription for the current user. Takes push endpoint and encryption keys from a Web Push API subscription. Returns subscription ID for future reference.',
+			description: 'Registers a Web Push subscription for the current user.',
 		}),
 		async (ctx) => {
 			const {endpoint, keys, user_agent, installed_app} = ctx.req.valid('json');
@@ -1006,7 +978,7 @@ export function UserAccountController(app: HonoApp) {
 				endpoint,
 				keys,
 				userAgent: user_agent,
-				originKind: classifyWebPushOrigin(ctx.req.header('origin'), Config.instance.selfHosted),
+				originKind: classifyWebPushOrigin(ctx.req.header('origin')),
 				installedApp: installed_app,
 				threadChannels: ctx.get('clientFeatures').has(CHANNEL_THREADS_CLIENT_FEATURE),
 			});
@@ -1026,8 +998,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Replaces an existing push subscription whose endpoint has been rotated by the browser (pushsubscriptionchange). Deletes the row keyed by the old endpoint and inserts a new one for the new endpoint.',
+			description: 'Replaces a Web Push subscription whose endpoint the browser has rotated.',
 		}),
 		async (ctx) => {
 			const {old_endpoint, endpoint, keys, user_agent, installed_app} = ctx.req.valid('json');
@@ -1039,7 +1010,7 @@ export function UserAccountController(app: HonoApp) {
 				endpoint,
 				keys,
 				userAgent: user_agent,
-				originKind: classifyWebPushOrigin(ctx.req.header('origin'), Config.instance.selfHosted),
+				originKind: classifyWebPushOrigin(ctx.req.header('origin')),
 				installedApp: installed_app,
 				threadChannels: ctx.get('clientFeatures').has(CHANNEL_THREADS_CLIENT_FEATURE),
 			});
@@ -1058,8 +1029,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves all push notification subscriptions for the current user, including subscription IDs and user agent information for each subscription.',
+			description: 'Lists the Web Push subscriptions of the current user.',
 		}),
 		async (ctx) => {
 			const subscriptions = await ctx.get('userService').contentService.listPushSubscriptions(ctx.get('user').id);
@@ -1084,8 +1054,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Unregisters a push notification subscription for the current user. Push notifications will no longer be sent to this subscription endpoint.',
+			description: 'Removes a Web Push subscription from the current user.',
 		}),
 		async (ctx) => {
 			const {subscription_id} = ctx.req.valid('param');
@@ -1106,8 +1075,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Registers a mobile push device for APNs, Firebase Cloud Messaging, or UnifiedPush. A Web Push registration sends the endpoint URL with encryption_key and auth_secret. A raw registration sends the platform push token with no keys.',
+			description: 'Registers a mobile device for push notifications.',
 		}),
 		async (ctx) => {
 			const authSession = ctx.get('authSession');
@@ -1133,7 +1101,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description: 'Lists mobile push device registrations for the current user.',
+			description: 'Lists the mobile push devices registered for the current user.',
 		}),
 		async (ctx) => {
 			const devices = await ctx.get('userService').contentService.listMobileDevices(ctx.get('user').id);
@@ -1161,7 +1129,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description: 'Deletes a registered mobile push device by device ID.',
+			description: 'Deletes a registered mobile push device by its ID.',
 		}),
 		async (ctx) => {
 			const {device_id} = ctx.req.valid('param');
@@ -1182,7 +1150,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description: 'Deletes a registered mobile push device using the platform token known by the client.',
+			description: 'Deletes a registered mobile push device by its platform token.',
 		}),
 		async (ctx) => {
 			await ctx.get('userService').contentService.unregisterMobileDevice({
@@ -1204,8 +1172,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Preloads and caches messages for multiple channels to improve performance when opening those channels. Returns preloaded message data for the specified channels.',
+			description: 'Returns recent messages for several channels at once.',
 		}),
 		async (ctx) => {
 			const userAccountRequestService = ctx.get('userAccountRequestService');
@@ -1231,8 +1198,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Alternative endpoint to preload and cache messages for multiple channels to improve performance when opening those channels. Returns preloaded message data for the specified channels.',
+			description: 'Returns recent messages for several channels at once through the alternative path.',
 		}),
 		async (ctx) => {
 			const userAccountRequestService = ctx.get('userAccountRequestService');
@@ -1260,8 +1226,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Initiates bulk deletion of all messages sent by the current user. Requires sudo mode verification. The deletion process is asynchronous and may take time to complete. User data remains intact.',
+			description: 'Requests deletion of all messages sent by the current user. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -1283,8 +1248,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Cancels an in-progress bulk message deletion request. Can only be used if the deletion has not yet completed. Returns success status.',
+			description: 'Cancels a pending bulk message deletion.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -1306,8 +1270,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 202,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Immediately deletes messages the caller has authored, subject to optional date-range and per-context filters (DMs, group DMs, guilds, with optional guild exclusions; or an inaccessible-only mode for contexts the caller is no longer a member of). Requires sudo mode verification. The deletion runs asynchronously. When it completes, the caller gets the totals in a system DM, or by email when the instance has direct messages turned off and sends email.',
+			description: "Deletes the current user's messages, optionally filtered by date and context. Requires sudo mode.",
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -1344,8 +1307,7 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Records that the user agreed to the current terms of service and was shown the current privacy policy. Returns the updated private user object.',
+			description: 'Records that the current user accepted the current terms of service.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -1370,16 +1332,16 @@ export function UserAccountController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Staff-only endpoint that clears premium status and related premium metadata for the current user account.',
+			description: 'Clears premium status from the current user. Staff only.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
 			if (!(user.flags & UserFlags.STAFF)) {
 				throw new MissingAccessError();
 			}
-			await ctx.get('storeEntitlementService').unbindAllForUser(user.id);
+			await deletePremiumSources(user.id);
 			await ctx.get('userService').accountService.resetCurrentUserPremiumState(user);
+			emitAdminAction(user.id, user.id, 'reset_premium_state');
 			return ctx.body(null, 204);
 		},
 	);

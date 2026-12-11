@@ -30,28 +30,31 @@ fn write_node(out: &mut Vec<u8>, node: &Node) {
         Node::Blockquote {
             children,
             blank_lines,
+            ..
         } => {
             out.push(1);
             write_optional_varint(out, blank_lines.map(|value| value as u64));
             write_nodes(out, children);
         }
-        Node::Strong { children } => {
+        Node::Strong { children, .. } => {
             out.push(2);
             write_nodes(out, children);
         }
-        Node::Emphasis { children } => {
+        Node::Emphasis { children, .. } => {
             out.push(3);
             write_nodes(out, children);
         }
-        Node::Underline { children } => {
+        Node::Underline { children, .. } => {
             out.push(4);
             write_nodes(out, children);
         }
-        Node::Strikethrough { children } => {
+        Node::Strikethrough { children, .. } => {
             out.push(5);
             write_nodes(out, children);
         }
-        Node::Spoiler { children, is_block } => {
+        Node::Spoiler {
+            children, is_block, ..
+        } => {
             out.push(6);
             out.push(match is_block {
                 None => 0,
@@ -78,12 +81,14 @@ fn write_node(out: &mut Vec<u8>, node: &Node) {
                 write_nodes(out, children);
             }
         }
-        Node::CodeBlock { language, content } => {
+        Node::CodeBlock {
+            language, content, ..
+        } => {
             out.push(10);
             write_optional_str(out, language.as_deref());
             write_str(out, content);
         }
-        Node::InlineCode { content } => {
+        Node::InlineCode { content, .. } => {
             out.push(11);
             write_str(out, content);
         }
@@ -97,6 +102,7 @@ fn write_node(out: &mut Vec<u8>, node: &Node) {
             escaped,
             raw_url,
             source,
+            ..
         } => {
             out.push(13);
             out.push(u8::from(*escaped) | (u8::from(text.is_some()) << 1));
@@ -107,16 +113,18 @@ fn write_node(out: &mut Vec<u8>, node: &Node) {
                 write_node(out, text);
             }
         }
-        Node::Mention { kind } => {
+        Node::Mention { kind, .. } => {
             out.push(14);
             write_mention(out, kind);
         }
-        Node::Timestamp { timestamp, style } => {
+        Node::Timestamp {
+            timestamp, style, ..
+        } => {
             out.push(15);
             write_varint(out, *timestamp);
             out.push(timestamp_style_code(*style));
         }
-        Node::Emoji { kind } => {
+        Node::Emoji { kind, .. } => {
             out.push(16);
             write_emoji(out, kind);
         }
@@ -144,6 +152,7 @@ fn write_node(out: &mut Vec<u8>, node: &Node) {
         Node::Alert {
             alert_type,
             children,
+            ..
         } => {
             out.push(20);
             out.push(alert_code(*alert_type));
@@ -178,18 +187,12 @@ fn write_mention(out: &mut Vec<u8>, kind: &MentionKind) {
             write_optional_str(out, subcommand.as_deref());
             write_str(out, id);
         }
-        MentionKind::GuildNavigation {
-            navigation_type,
-            id,
-        } => {
+        MentionKind::GuildNavigation { navigation_type } => {
             out.push(4);
             out.push(match navigation_type {
-                GuildNavigationType::Customize => 0,
-                GuildNavigationType::Browse => 1,
-                GuildNavigationType::Guide => 2,
-                GuildNavigationType::LinkedRoles => 3,
+                GuildNavigationType::Roles => 0,
             });
-            write_optional_str(out, id.as_deref());
+            write_optional_str(out, None);
         }
         MentionKind::Everyone => out.push(5),
         MentionKind::Here => out.push(6),

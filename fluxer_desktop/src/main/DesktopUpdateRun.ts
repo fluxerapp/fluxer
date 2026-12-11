@@ -27,7 +27,7 @@ interface DesktopUpdateLogger {
 }
 
 interface DesktopUpdateRunOptions {
-	readonly probe: () => Promise<DesktopUpdateProbe>;
+	readonly probe: (manual: boolean) => Promise<DesktopUpdateProbe>;
 	readonly stageModules: () => Promise<boolean>;
 	readonly activateStagedModules: () => Promise<ModuleLaunchAttempt | null>;
 	readonly shellUpdatePlan: ShellUpdatePlan;
@@ -69,7 +69,7 @@ export class DesktopUpdateRun {
 			this.shellFeedBehind = null;
 		}
 		const startedAt = this.now();
-		const probe = await this.options.probe();
+		const probe = await this.options.probe(manual);
 		const modulesReady = probe.modulesChanged && (await this.options.stageModules());
 		const shellReady = await this.stageShell(probe);
 		const check = {shellReady, modulesReady};

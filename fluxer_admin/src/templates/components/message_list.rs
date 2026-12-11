@@ -12,6 +12,7 @@ use super::nsfw_indicators::{attachment_nsfw_badge, channel_nsfw_state_badge};
 use super::user_display::format_user_display;
 use crate::config::AdminConfig;
 use crate::utils::timestamps::format_admin_timestamp;
+use fluxer_markdown_parser::{EmojiContext, ParserFlags, SpanUnits, analyze_markdown};
 
 use super::message_data::{Attachment, Embed, Message, Poll};
 
@@ -95,45 +96,50 @@ fn safe_link(url: &str) -> Option<&str> {
 
 enum ContentPart<'a> {
     Text(&'a str),
-    MaskedLink { label: &'a str, url: &'a str },
-}
-
-fn masked_link_at(text: &str) -> Option<(&str, &str, usize)> {
-    let rest = text.strip_prefix('[')?;
-    let label_end = rest.find(']')?;
-    let label = &rest[..label_end];
-    if label.is_empty() || label.contains('\n') || label.contains('[') {
-        return None;
-    }
-    let after = rest[label_end + 1..].strip_prefix('(')?;
-    let url_end = after.find(')')?;
-    let url = &after[..url_end];
-    if safe_link(url).is_none() || url.chars().any(char::is_whitespace) {
-        return None;
-    }
-    Some((label, url, 1 + label_end + 2 + url_end + 1))
+    MaskedLink {
+        label: String,
+        url: String,
+        in_spoiler: bool,
+    },
 }
 
 fn content_parts(content: &str) -> Vec<ContentPart<'_>> {
+    let refs = analyze_markdown(
+        content,
+        ParserFlags::ALL,
+        EmojiContext::default(),
+        Some(SpanUnits::Utf8),
+    );
     let mut parts = Vec::new();
-    let mut text_start = 0;
-    let mut index = 0;
-    while let Some(offset) = content[index..].find('[') {
-        let start = index + offset;
-        match masked_link_at(&content[start..]) {
-            Some((label, url, len)) => {
-                if start > text_start {
-                    parts.push(ContentPart::Text(&content[text_start..start]));
-                }
-                parts.push(ContentPart::MaskedLink { label, url });
-                index = start + len;
-                text_start = index;
-            }
-            None => index = start + 1,
+    let mut cursor = 0usize;
+    for link in refs.links {
+        let Some(label) = link.text_plain.filter(|_| link.source.starts_with('[')) else {
+            continue;
+        };
+        if safe_link(&link.url).is_none() {
+            continue;
         }
+        let Some([start, end]) = link.span else {
+            continue;
+        };
+        if !content.is_char_boundary(start) || !content.is_char_boundary(end) {
+            continue;
+        }
+        if start < cursor {
+            continue;
+        }
+        if start > cursor {
+            parts.push(ContentPart::Text(&content[cursor..start]));
+        }
+        parts.push(ContentPart::MaskedLink {
+            label,
+            url: link.url,
+            in_spoiler: link.in_spoiler,
+        });
+        cursor = end;
     }
-    if text_start < content.len() {
-        parts.push(ContentPart::Text(&content[text_start..]));
+    if cursor < content.len() {
+        parts.push(ContentPart::Text(&content[cursor..]));
     }
     parts
 }
@@ -143,7 +149,10 @@ fn render_content(content: &str) -> Markup {
         @for part in content_parts(content) {
             @match part {
                 ContentPart::Text(text) => (text),
-                ContentPart::MaskedLink { label, url } => {
+                ContentPart::MaskedLink { label, url, in_spoiler } => {
+                    @if in_spoiler {
+                        span class="text-neutral-500 text-xs" data-masked-link-spoiler="" { "spoiler " }
+                    }
                     a href=(url) target="_blank" rel="noopener noreferrer" title=(url)
                         class="text-blue-600 hover:underline" data-masked-link="" { (label) }
                     " "
@@ -275,40 +284,49 @@ fn render_missing_attachments(msg: &Message) -> Markup {
 
 fn render_poll(poll: &Poll) -> Markup {
     let mut answers = BTreeMap::new();
-    if let Some(poll_answers) = &poll.answers {
-        for answer in poll_answers {
-            let text = (answer.poll_media.as_ref())
-                .and_then(|pm| pm.text.as_deref())
-                .unwrap_or("");
-            answers.insert(answer.answer_id.unwrap_or_default(), (text, 0_i32));
-        }
+    for answer in poll.answers.iter().flatten() {
+        let text = answer
+            .poll_media
+            .as_ref()
+            .and_then(|media| media.text.as_deref())
+            .unwrap_or("");
+        answers.insert(answer.answer_id.unwrap_or_default(), (text, 0_i32));
     }
-    if let Some(poll_results) = &poll.results
-        && let Some(answer_counts) = &poll_results.answer_counts
+    let results = poll.results.as_ref();
+    for answer_count in results
+        .and_then(|results| results.answer_counts.as_ref())
+        .into_iter()
+        .flatten()
     {
-        for answer_count in answer_counts {
-            let key = answer_count.id.unwrap_or_default();
-            if let Some((_text, count)) = answers.get_mut(&key) {
-                *count = answer_count.count.unwrap_or_default();
-            }
+        if let Some((_, count)) = answers.get_mut(&answer_count.id.unwrap_or_default()) {
+            *count = answer_count.count.unwrap_or_default();
         }
     }
-
+    let question = poll
+        .question
+        .as_ref()
+        .and_then(|question| question.text.as_deref())
+        .unwrap_or_default();
+    let finalized = results
+        .and_then(|results| results.is_finalized)
+        .unwrap_or(false);
     html! {
         div class="flex flex-col items-stretch gap-2 max-w-xl rounded-xl border border-neutral-200 bg-neutral-50 p-4" {
-            p { (poll.question.as_ref().map(|question| question.text.as_deref().unwrap_or_default()).unwrap_or_default()) }
-            @for (answer_text, answer_count) in answers.values() {
+            p class="text-sm font-medium text-neutral-900" { (question) }
+            @for (text, count) in answers.values() {
                 div class="flex flex-row items-center gap-2 rounded-lg border border-neutral-300 bg-neutral-100 p-2" {
-                    p class="text-sm w-full" { (answer_text) }
-                    p class="text-xs" { (answer_count) " votes" }
+                    p class="text-sm w-full" { (text) }
+                    p class="text-xs whitespace-nowrap" {
+                        (count) @if *count == 1 { " vote" } @else { " votes" }
+                    }
                 }
             }
-            p class="text-xs" {
-                "Expires at: "
+            p class="text-xs text-neutral-600" {
+                @if finalized { "Ended " } @else { "Ends " }
                 (poll.expiry.as_deref().unwrap_or(""))
                 " \u{00b7} "
-                @if poll.allow_multiselect.unwrap_or_default() { "multiple answers" }
-                @else { "single answer" }
+                @if poll.allow_multiselect.unwrap_or_default() { "Multiple answers" } @else { "One answer" }
+                @if poll.anonymous_voting.unwrap_or_default() { " \u{00b7} Anonymous" }
             }
         }
     }

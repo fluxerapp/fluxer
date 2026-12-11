@@ -15,6 +15,8 @@ const KEYBIND_COMMAND_VALUES = [
 	'message_copy_text',
 	'message_mark_unread',
 	'message_focus_textarea',
+	'nav_section_prev',
+	'nav_section_next',
 	'nav_guild_prev',
 	'nav_guild_next',
 	'nav_channel_prev',

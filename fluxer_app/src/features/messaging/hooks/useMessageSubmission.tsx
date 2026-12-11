@@ -2,6 +2,7 @@
 
 import {accountOwnsActiveView} from '@app/features/auth/state/AccountViewOwnership';
 import type {Channel} from '@app/features/channel/models/Channel';
+import {recordExpressionUsageWhenSent} from '@app/features/emoji/utils/SentExpressionUsage';
 import * as DraftCommands from '@app/features/messaging/commands/DraftCommands';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
@@ -40,7 +41,7 @@ interface UseMessageSubmissionOptions {
 export type SendMessageFunction = (
 	content: string,
 	hasAttachments: boolean,
-	stickersOrTtsOrPoll?: Array<MessageStickerItem> | MessageCreatePoll | boolean,
+	stickersOrTts?: Array<MessageStickerItem> | boolean,
 	favoriteMemeIdOrStickers?: string | Array<MessageStickerItem>,
 	maybeFavoriteMemeId?: string,
 ) => boolean;
@@ -101,25 +102,19 @@ export const useMessageSubmission = ({
 		(
 			content: string,
 			hasAttachments: boolean,
-			stickersOrTtsOrPoll: Array<MessageStickerItem> | MessageCreatePoll | boolean = [],
+			stickersOrTts: Array<MessageStickerItem> | boolean = [],
 			favoriteMemeIdOrStickers?: string | Array<MessageStickerItem>,
 			maybeFavoriteMemeId?: string,
 		) => {
-			const isTtsCall = typeof stickersOrTtsOrPoll === 'boolean';
-			const tts = isTtsCall ? stickersOrTtsOrPoll : undefined;
+			const isTtsCall = typeof stickersOrTts === 'boolean';
+			const tts = isTtsCall ? stickersOrTts : undefined;
 			let stickers: Array<MessageStickerItem>;
 			let favoriteMemeId: string | undefined;
-			let poll: MessageCreatePoll | undefined;
 			if (isTtsCall) {
 				stickers = Array.isArray(favoriteMemeIdOrStickers) ? favoriteMemeIdOrStickers : [];
 				favoriteMemeId = maybeFavoriteMemeId;
 			} else {
-				if (Array.isArray(stickersOrTtsOrPoll)) {
-					stickers = stickersOrTtsOrPoll;
-				} else {
-					stickers = [];
-					poll = stickersOrTtsOrPoll;
-				}
+				stickers = stickersOrTts;
 				favoriteMemeId = typeof favoriteMemeIdOrStickers === 'string' ? favoriteMemeIdOrStickers : undefined;
 			}
 			const currentUser = Users.getCurrentUser();
@@ -128,7 +123,6 @@ export const useMessageSubmission = ({
 				hasAttachments ||
 				stickers.length > 0 ||
 				favoriteMemeId !== undefined ||
-				poll !== undefined ||
 				CloudUpload.getTextareaAttachments(channel.id).length > 0;
 			if (!canSubmitMessage(content, hasNonTextContent)) return false;
 			if (isBlockedBySlowmode(channel)) return false;
@@ -160,8 +154,8 @@ export const useMessageSubmission = ({
 					currentUser,
 					referencedMessage,
 					replyMentioning: replyingMessage?.mentioning,
+					stickers,
 					favoriteMemeId,
-					poll,
 				},
 				uploadingAttachments,
 			);
@@ -171,26 +165,73 @@ export const useMessageSubmission = ({
 			});
 			SlowmodeCommands.prepareMessageSend(channel.id);
 			const pendingSend = SlowmodeCommands.recordPendingMessageSend(channel.id);
-			settlePendingSend(
+			const sending = MessageCommands.send(channel.id, {
+				content: message.content,
+				nonce,
+				hasAttachments: hasAttachmentsFinal,
+				allowedMentions,
+				messageReference,
+				flags: message.flags,
+				stickers,
+				favoriteMemeId,
+				tts,
+			});
+			recordExpressionUsageWhenSent(
 				channel.id,
-				pendingSend,
-				MessageCommands.send(channel.id, {
-					content: message.content,
-					nonce,
-					hasAttachments: hasAttachmentsFinal,
-					allowedMentions,
-					messageReference,
-					flags: message.flags,
-					stickers,
-					poll,
+				sending,
+				{
+					content,
+					stickerIds: stickers.map((sticker) => sticker.id),
 					favoriteMemeId,
-					tts,
-				}),
+				},
+				nonce,
 			);
+			settlePendingSend(channel.id, pendingSend, sending);
 			ComponentBus.dispatch('MESSAGE_SENT', {channelId: channel.id});
 			return true;
 		},
 		[accountKey, channel?.id, i18n, referencedMessage, replyingMessage],
+	);
+	const sendPoll = useCallback(
+		(poll: MessageCreatePoll) => {
+			const currentUser = Users.getCurrentUser();
+			if (!channel || !currentUser || !accountOwnsActiveView(accountKey)) return false;
+			if (isBlockedBySlowmode(channel)) return false;
+			const nonce = SnowflakeUtils.fromTimestamp(Date.now());
+			if (!MessageCommands.reserveSend(channel.id, nonce)) return false;
+			const messageReference = MessageSubmitUtils.prepareMessageReference(channel.id, referencedMessage);
+			MessageCommands.stopReply(channel.id);
+			const message = MessageSubmitUtils.createOptimisticMessage(
+				{
+					content: '',
+					channelId: channel.id,
+					nonce,
+					currentUser,
+					referencedMessage,
+					replyMentioning: replyingMessage?.mentioning,
+					poll,
+				},
+				[],
+			);
+			MessageCommands.createOptimistic(channel.id, {
+				...message.toJSON(),
+				referenced_message: referencedMessage?.toJSON(),
+			});
+			SlowmodeCommands.prepareMessageSend(channel.id);
+			const pendingSend = SlowmodeCommands.recordPendingMessageSend(channel.id);
+			const sending = MessageCommands.send(channel.id, {
+				content: '',
+				nonce,
+				allowedMentions: {replied_user: replyingMessage?.mentioning ?? true},
+				messageReference,
+				flags: message.flags,
+				poll,
+			});
+			settlePendingSend(channel.id, pendingSend, sending);
+			ComponentBus.dispatch('MESSAGE_SENT', {channelId: channel.id});
+			return true;
+		},
+		[accountKey, channel?.id, referencedMessage, replyingMessage],
 	);
 	const sendOptimisticMessage = useCallback(
 		(
@@ -238,25 +279,32 @@ export const useMessageSubmission = ({
 			SlowmodeCommands.prepareMessageSend(channel.id);
 			const allowedMentions: AllowedMentions = {replied_user: replyingMessage?.mentioning ?? true};
 			const pendingSend = SlowmodeCommands.recordPendingMessageSend(channel.id);
-			settlePendingSend(
+			const sending = MessageCommands.send(channel.id, {
+				content: messageData.content,
+				nonce,
+				hasAttachments: sendOptions.hasAttachments,
+				allowedMentions,
+				messageReference: referencedMessage
+					? {channel_id: channel.id, message_id: referencedMessage.id, type: 0}
+					: undefined,
+				flags: 0,
+				stickers: messageData.stickers || [],
+				favoriteMemeId: sendOptions.favoriteMemeId,
+			});
+			recordExpressionUsageWhenSent(
 				channel.id,
-				pendingSend,
-				MessageCommands.send(channel.id, {
+				sending,
+				{
 					content: messageData.content,
-					nonce,
-					hasAttachments: sendOptions.hasAttachments,
-					allowedMentions,
-					messageReference: referencedMessage
-						? {channel_id: channel.id, message_id: referencedMessage.id, type: 0}
-						: undefined,
-					flags: 0,
-					stickers: messageData.stickers || [],
+					stickerIds: (messageData.stickers ?? []).map((sticker) => sticker.id),
 					favoriteMemeId: sendOptions.favoriteMemeId,
-				}),
+				},
+				nonce,
 			);
+			settlePendingSend(channel.id, pendingSend, sending);
 			ComponentBus.dispatch('MESSAGE_SENT', {channelId: channel.id});
 		},
 		[accountKey, channel?.id, referencedMessage, replyingMessage],
 	);
-	return {sendMessage, sendOptimisticMessage};
+	return {sendMessage, sendOptimisticMessage, sendPoll};
 };

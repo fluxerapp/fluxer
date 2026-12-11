@@ -424,14 +424,6 @@ const ATTACH_FILES_DESCRIPTOR = msg({
 	message: 'Attach files',
 	comment: 'Permission name: allows uploading files to messages.',
 });
-const CREATE_POLLS_DESCRIPTOR = msg({
-	message: 'Create polls',
-	comment: 'Permission name: allows creating polls.',
-});
-const SEE_VOTES_ON_ANONYMOUS_POLLS_DESCRIPTOR = msg({
-	message: 'See votes on anonymous polls',
-	comment: 'Permission name: allows looking at votes on anonymous polls.',
-});
 const READ_MESSAGE_HISTORY_DESCRIPTOR = msg({
 	message: 'Read message history',
 	comment: 'Permission name: allows seeing earlier messages in a channel.',
@@ -493,6 +485,70 @@ const DEAFEN_MEMBERS_DESCRIPTOR = msg({
 	message: 'Deafen members',
 	comment: 'Permission name: allows moderators to deafen other voice participants.',
 });
+const REQUEST_TO_SPEAK_DESCRIPTOR = msg({
+	message: 'Request to speak',
+	comment:
+		'Permission name: allows members in the audience of a stage channel to ask to become a speaker. A stage channel is a voice channel where a few speakers talk and everyone else listens.',
+});
+const REQUEST_TO_SPEAK_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Ask to speak in stage channels. Stage moderators decide who becomes a speaker. Members with "Moderate stage", or with "Manage channels", "Mute members" and "Move members" together, are stage moderators.',
+	comment:
+		'Permission description in the role/permission editor for the Request to Speak permission at community scope. The quoted names "Moderate stage", "Manage channels", "Mute members" and "Move members" are community-scope permission names. Reuse the translations of those permission names.',
+});
+const REQUEST_TO_SPEAK_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Ask to speak in this stage. Stage moderators decide who becomes a speaker. Members with "Moderate stage", or with "Manage channel", "Mute members" and "Move members" together, are stage moderators.',
+	comment:
+		'Permission description in the channel-scoped permissions editor for the Request to Speak permission. The quoted names "Moderate stage", "Manage channel", "Mute members" and "Move members" are channel-scope permission names. Reuse the translations of those permission names.',
+});
+const SEND_POLLS_DESCRIPTOR = msg({
+	message: 'Create polls',
+	comment: 'Permission name: allows posting polls in text channels.',
+});
+const SEND_POLLS_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
+	message: 'Post polls that members can vote on.',
+	comment: 'Permission description in the role/permission editor for the Create polls permission at community scope.',
+});
+const SEND_POLLS_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
+	message: 'Post polls in this channel.',
+	comment: 'Permission description in the channel-scoped permissions editor for the Create polls permission.',
+});
+const SEE_VOTES_ON_ANONYMOUS_POLLS_DESCRIPTOR = msg({
+	message: 'See votes on anonymous polls',
+	comment: 'Permission name: allows seeing who voted for each answer on anonymous polls.',
+});
+const SEE_VOTES_ON_ANONYMOUS_POLLS_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
+	message: 'See who voted for each answer on anonymous polls. Members with "Manage messages" can always see this.',
+	comment:
+		'Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Manage messages" is a permission name. Reuse its translation.',
+});
+const SEE_VOTES_ON_ANONYMOUS_POLLS_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'See who voted for each answer on anonymous polls in this channel. Members with "Manage messages" can always see this.',
+	comment:
+		'Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Manage messages" is a permission name. Reuse its translation.',
+});
+const MODERATE_STAGE_DESCRIPTOR = msg({
+	message: 'Moderate stage',
+	comment:
+		'Permission name: makes a member a stage moderator, who decides who speaks in a stage channel and can start or end the stage. A stage channel is a voice channel where a few speakers talk and everyone else listens.',
+});
+const MODERATE_STAGE_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Lets members invite speakers, move speakers back to the audience, change the topic and start or end the stage in stage channels. Does not let them edit or delete channels.',
+	comment: 'Permission description in the role/permission editor for the Moderate stage permission at community scope.',
+});
+const MODERATE_STAGE_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Lets members invite speakers, move speakers back to the audience, change the topic and start or end this stage. Does not let them edit or delete the channel.',
+	comment: 'Permission description in the channel-scoped permissions editor for the Moderate stage permission.',
+});
+const STAGE_PERMISSIONS_CATEGORY_DESCRIPTOR = msg({
+	message: 'Stage',
+	comment:
+		'Section heading in the permission editor for permissions that only apply to stage channels. A stage channel is a voice channel where a few speakers talk and everyone else listens.',
+});
 const MOVE_MEMBERS_DESCRIPTOR = msg({
 	message: 'Move members',
 	comment: 'Permission name: allows moving members between voice channels.',
@@ -516,6 +572,7 @@ export type PermissionCategory =
 	| 'moderation'
 	| 'channelAccess'
 	| 'audioVideo'
+	| 'stage'
 	| 'channelManagement';
 export type PermissionScope = 'guild' | 'channel';
 
@@ -525,6 +582,7 @@ const PERMISSION_CATEGORY_DESCRIPTORS: Record<PermissionCategory, MessageDescrip
 	moderation: MODERATION_DESCRIPTOR,
 	channelAccess: CHANNEL_ACCESS_DESCRIPTOR,
 	audioVideo: AUDIO_AND_VIDEO_DESCRIPTOR,
+	stage: STAGE_PERMISSIONS_CATEGORY_DESCRIPTOR,
 	channelManagement: CHANNEL_MANAGEMENT_DESCRIPTOR,
 };
 const MANAGE_THREADS_DESCRIPTOR = msg({
@@ -583,8 +641,6 @@ const PERMISSION_TITLE_DESCRIPTORS = new Map<bigint, MessageDescriptor>([
 	[Permissions.PIN_MESSAGES, PIN_MESSAGES_DESCRIPTOR],
 	[Permissions.EMBED_LINKS, EMBED_LINKS_DESCRIPTOR],
 	[Permissions.ATTACH_FILES, ATTACH_FILES_DESCRIPTOR],
-	[Permissions.SEND_POLLS, CREATE_POLLS_DESCRIPTOR],
-	[Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS, SEE_VOTES_ON_ANONYMOUS_POLLS_DESCRIPTOR],
 	[Permissions.READ_MESSAGE_HISTORY, READ_MESSAGE_HISTORY_DESCRIPTOR],
 	[
 		Permissions.MENTION_EVERYONE,
@@ -609,6 +665,10 @@ const PERMISSION_TITLE_DESCRIPTORS = new Map<bigint, MessageDescriptor>([
 	[Permissions.DEAFEN_MEMBERS, DEAFEN_MEMBERS_DESCRIPTOR],
 	[Permissions.MOVE_MEMBERS, MOVE_MEMBERS_DESCRIPTOR],
 	[Permissions.UPDATE_RTC_REGION, SET_VOICE_REGION_DESCRIPTOR],
+	[Permissions.REQUEST_TO_SPEAK, REQUEST_TO_SPEAK_DESCRIPTOR],
+	[Permissions.MODERATE_STAGE, MODERATE_STAGE_DESCRIPTOR],
+	[Permissions.SEND_POLLS, SEND_POLLS_DESCRIPTOR],
+	[Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS, SEE_VOTES_ON_ANONYMOUS_POLLS_DESCRIPTOR],
 ]);
 const PERMISSION_DESCRIPTION_DESCRIPTORS = new Map<bigint, MessageDescriptor>([
 	[ThreadPermissionFlags.MANAGE_THREADS, MANAGE_THREADS_PERMISSION_DESCRIPTION_DESCRIPTOR],
@@ -652,6 +712,10 @@ const PERMISSION_DESCRIPTION_DESCRIPTORS = new Map<bigint, MessageDescriptor>([
 	[Permissions.DEAFEN_MEMBERS, DEAFEN_MEMBERS_GUILD_PERMISSION_DESCRIPTION_DESCRIPTOR],
 	[Permissions.MOVE_MEMBERS, MOVE_MEMBERS_PERMISSION_DESCRIPTION_DESCRIPTOR],
 	[Permissions.UPDATE_RTC_REGION, SET_VOICE_REGION_GUILD_PERMISSION_DESCRIPTION_DESCRIPTOR],
+	[Permissions.REQUEST_TO_SPEAK, REQUEST_TO_SPEAK_PERMISSION_DESCRIPTION_DESCRIPTOR],
+	[Permissions.MODERATE_STAGE, MODERATE_STAGE_PERMISSION_DESCRIPTION_DESCRIPTOR],
+	[Permissions.SEND_POLLS, SEND_POLLS_PERMISSION_DESCRIPTION_DESCRIPTOR],
+	[Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS, SEE_VOTES_ON_ANONYMOUS_POLLS_PERMISSION_DESCRIPTION_DESCRIPTOR],
 ]);
 const CHANNEL_PERMISSION_TITLE_OVERRIDES = new Map<bigint, MessageDescriptor>([
 	[Permissions.MANAGE_CHANNELS, MANAGE_CHANNEL_DESCRIPTOR],
@@ -677,6 +741,8 @@ const CHANNEL_PERMISSION_DESCRIPTION_OVERRIDES = new Map<bigint, MessageDescript
 	[Permissions.USE_EXTERNAL_EMOJIS, USE_EXTERNAL_EMOJI_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR],
 	[Permissions.USE_EXTERNAL_STICKERS, USE_EXTERNAL_STICKERS_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR],
 	[Permissions.ADD_REACTIONS, ADD_REACTIONS_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR],
+	[Permissions.SEND_POLLS, SEND_POLLS_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR],
+	[Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS, SEE_VOTES_ON_ANONYMOUS_POLLS_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR],
 	[Permissions.BYPASS_SLOWMODE, BYPASS_SLOWMODE_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR],
 	[
 		Permissions.CONNECT,
@@ -690,6 +756,8 @@ const CHANNEL_PERMISSION_DESCRIPTION_OVERRIDES = new Map<bigint, MessageDescript
 	[Permissions.DEAFEN_MEMBERS, DEAFEN_MEMBERS_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR],
 	[Permissions.MOVE_MEMBERS, MOVE_MEMBERS_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR],
 	[Permissions.UPDATE_RTC_REGION, SET_VOICE_REGION_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR],
+	[Permissions.REQUEST_TO_SPEAK, REQUEST_TO_SPEAK_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR],
+	[Permissions.MODERATE_STAGE, MODERATE_STAGE_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR],
 ]);
 
 export function getPermissionTitleDescriptor(
