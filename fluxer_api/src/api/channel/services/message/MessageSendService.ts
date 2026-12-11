@@ -290,7 +290,12 @@ export class MessageSendService {
 	}
 
 	private assertForwardableReference(isForwardMessage: boolean, referencedMessage: Message | null): void {
-		if (isForwardMessage && referencedMessage?.poll) {
+		if (
+			isForwardMessage &&
+			(referencedMessage?.poll ||
+				referencedMessage?.type === MessageTypes.POLL_RESULT ||
+				referencedMessage?.messageSnapshots?.[0]?.type === MessageTypes.POLL_RESULT)
+		) {
 			throw new CannotForwardPollError();
 		}
 		if (isForwardMessage && referencedMessage?.type === MessageTypes.THREAD_CREATED) {

@@ -16,6 +16,7 @@ import {
 import type {Node} from '@app/features/messaging/utils/markdown/parser/Nodes';
 import * as DateUtils from '@app/features/user/utils/DateFormatting';
 import {MessageEmbedTypes} from '@fluxer/constants/src/ChannelConstants';
+import {POLL_RESULT_EMBED_TYPE} from '@fluxer/constants/src/PollConstants';
 import type {MessageEmbed} from '@fluxer/schema/src/domains/message/EmbedSchemas';
 import type {
 	ChannelMention,
@@ -197,6 +198,9 @@ function shouldOmitEmbedForMessageContent(embed: MessageEmbed, omittedUrls?: Rea
 }
 
 export function buildMessageEmbedCopyText(embed: MessageEmbed, options: EmbedCopyTextOptions): string {
+	if (embed.type === POLL_RESULT_EMBED_TYPE) {
+		return '';
+	}
 	if (isMediaOnlyEmbed(embed)) {
 		return buildMediaOnlyEmbedCopyText(embed, options);
 	}

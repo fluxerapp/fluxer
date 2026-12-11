@@ -189,7 +189,12 @@ function canCreateThreadFromMessage(message: Message, channel: Channel): boolean
 }
 
 function canForwardMessageFromChannel(message: Message, channel: Channel, isDM: boolean): boolean {
-	if (isClientSystemMessage(message) || message.poll) {
+	if (
+		!message.isUserMessage() ||
+		isClientSystemMessage(message) ||
+		message.poll ||
+		message.messageSnapshots?.[0]?.type === MessageTypes.POLL_RESULT
+	) {
 		return false;
 	}
 	if (isDM) {
@@ -648,7 +653,7 @@ export function requestMessageForward(
 	sourceChannel?: Channel | null,
 	options?: RequestMessageForwardOptions,
 ): void {
-	if (isClientSystemMessage(message)) {
+	if (!getMessagePermissions(message, sourceChannel)?.canForwardMessage) {
 		return;
 	}
 	const currentUser = Users.currentUser;
