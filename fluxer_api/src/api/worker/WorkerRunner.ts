@@ -23,6 +23,7 @@ const DLQ_RETRY_DELAY_MS = 250;
 const MIN_ACK_HEARTBEAT_MS = 1000;
 const MAX_ACK_WAIT_MS = 2 * 2_147_483_647;
 const RESUBSCRIBE_DELAY_MS = 5000;
+const UNKNOWN_TASK_RETRY_DELAY_MS = 120_000;
 const RETIRED_TASK_REASON = 'task type retired';
 
 interface WorkerRunnerConsumer {
@@ -347,6 +348,14 @@ export class WorkerRunner {
 			return false;
 		}
 		if (!task) {
+			if (msg.info.deliveryCount < this.maxDeliver) {
+				Logger.warn(
+					{taskType, seq: msg.seq, deliveryCount: msg.info.deliveryCount},
+					'Unknown task type, handing the job back for a newer worker',
+				);
+				msg.nak(UNKNOWN_TASK_RETRY_DELAY_MS);
+				return false;
+			}
 			Logger.error({taskType, seq: msg.seq}, 'Unknown task type, terminating message');
 			msg.term(`unknown task type: ${taskType}`);
 			return false;
