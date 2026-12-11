@@ -41,6 +41,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {MessageAttachmentFlags, MessageEmbedTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
+import {POLL_RESULT_EMBED_TYPE} from '@fluxer/constants/src/PollConstants';
 import type {MessageEmbed} from '@fluxer/schema/src/domains/message/EmbedSchemas';
 import {useLingui} from '@lingui/react/macro';
 import {XIcon} from '@phosphor-icons/react';
@@ -181,7 +182,7 @@ export const Embed: FC<EmbedProps> = observer((props: EmbedProps) => {
 				</div>
 			</div>,
 		);
-	if (isDuplicateEmbed) return null;
+	if (isDuplicateEmbed || embed.type === POLL_RESULT_EMBED_TYPE) return null;
 	const hasRichContent = hasRichEmbedContent(embed);
 	if (!hasRichContent) {
 		if (embed.type === MessageEmbedTypes.AUDIO && embed.audio?.proxy_url) {
