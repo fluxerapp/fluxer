@@ -268,9 +268,12 @@ export const GuildResponse = z.object({
 		.describe(
 			'ISO8601 timestamp controlling how far back members without Read Message History can access messages. When null, no historical access is allowed.',
 		),
-	self_assignable_role_sections: GuildSelfAssignableRoleSectionListResponse.describe(
-		'Sections of roles that members can add and remove on themselves, in display order. Members can only use them while the guild has the SELF_ASSIGNABLE_ROLES_ENABLED feature',
-	),
+	self_assignable_role_sections: z
+		.array(GuildSelfAssignableRoleSectionResponse)
+		.max(MAX_SELF_ASSIGNABLE_ROLE_SECTIONS)
+		.describe(
+			'Sections of roles that members can add and remove on themselves, in display order. Members can only use them while the guild has the SELF_ASSIGNABLE_ROLES_ENABLED feature',
+		),
 	permissions: PermissionStringType.optional().describe('The current user permissions in this guild when available'),
 	roles: z.array(GuildRoleResponse).optional().describe('Roles in the guild from gateway state'),
 	emojis: z.array(GuildEmojiResponse).optional().describe('Emojis in the guild from gateway state'),
