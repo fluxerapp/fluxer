@@ -30670,8 +30670,12 @@
 					"system": {"description": "Whether the user is an official system user", "type": "boolean"},
 					"flags": {"$ref": "#/components/schemas/PublicUserFlags"},
 					"mention_flags": {
-						"description": "The user's account-wide reply mention preference. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
-						"$ref": "#/components/schemas/MentionReplyPreferences"
+						"$ref": "#/components/schemas/LegacyMentionReplyPreferences",
+						"description": "The user's account-wide reply mention preference masked to & 3 for older clients. Omitted when the user has no preference set (treated as NO_PREFERENCE)."
+					},
+					"mention_reply_flags": {
+						"$ref": "#/components/schemas/MentionReplyPreferences",
+						"description": "The user's full account-wide reply mention preference bitfield. Omitted when the user has no preference set (treated as NO_PREFERENCE)."
 					}
 				},
 				"required": ["id", "username", "discriminator", "global_name", "avatar", "avatar_color", "flags"],
@@ -30831,8 +30835,12 @@
 					"system": {"description": "Whether the user is an official system user", "type": "boolean"},
 					"flags": {"$ref": "#/components/schemas/PublicUserFlags"},
 					"mention_flags": {
-						"description": "The user's account-wide reply mention preference. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
-						"$ref": "#/components/schemas/MentionReplyPreferences"
+						"$ref": "#/components/schemas/LegacyMentionReplyPreferences",
+						"description": "The user's account-wide reply mention preference masked to & 3 for older clients. Omitted when the user has no preference set (treated as NO_PREFERENCE)."
+					},
+					"mention_reply_flags": {
+						"$ref": "#/components/schemas/MentionReplyPreferences",
+						"description": "The user's full account-wide reply mention preference bitfield. Omitted when the user has no preference set (treated as NO_PREFERENCE)."
 					},
 					"is_staff": {"type": "boolean", "description": "Whether the user has staff permissions"},
 					"acls": {
@@ -34824,7 +34832,7 @@
 					"has_unread_gift_inventory": {"type": "boolean", "description": "Whether user has unread gifts"},
 					"mention_flags": {
 						"$ref": "#/components/schemas/MentionReplyPreferencesInput",
-						"description": "Account-wide reply mention preference (NO_PREFERENCE, PREFER_MENTION, PREFER_NO_MENTION, PREFER_MENTION_NO_WARNING, PREFER_NO_MENTION_NO_WARNING)"
+						"description": "Account-wide reply mention preference bitfield, one of 0, 1, 2, 5 (PREFER_MENTION | NO_WARNING) or 6 (PREFER_NO_MENTION | NO_WARNING)"
 					},
 					"email_token": {"description": "Email change token for updating email", "type": "string"},
 					"mfa_method": {
@@ -34873,8 +34881,12 @@
 					"system": {"description": "Whether the user is an official system user", "type": "boolean"},
 					"flags": {"$ref": "#/components/schemas/PublicUserFlags"},
 					"mention_flags": {
-						"description": "The user's account-wide reply mention preference. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
-						"$ref": "#/components/schemas/MentionReplyPreferences"
+						"$ref": "#/components/schemas/LegacyMentionReplyPreferences",
+						"description": "The user's account-wide reply mention preference masked to & 3 for older clients. Omitted when the user has no preference set (treated as NO_PREFERENCE)."
+					},
+					"mention_reply_flags": {
+						"$ref": "#/components/schemas/MentionReplyPreferences",
+						"description": "The user's full account-wide reply mention preference bitfield. Omitted when the user has no preference set (treated as NO_PREFERENCE)."
 					},
 					"is_staff": {"type": "boolean", "description": "Whether the user has staff permissions"},
 					"acls": {
@@ -38002,7 +38014,7 @@
 						"anyOf": [
 							{
 								"$ref": "#/components/schemas/MentionReplyPreferencesInput",
-								"description": "Per-guild reply mention preference override for this member; NO_PREFERENCE inherits the user's account-wide setting"
+								"description": "Per-guild reply mention preference bitfield override for this member, one of 0, 1, 2, 5 or 6. NO_PREFERENCE inherits the user's account-wide setting"
 							},
 							{"type": "null"}
 						]
@@ -38074,8 +38086,17 @@
 					"mention_flags": {
 						"anyOf": [
 							{
+								"$ref": "#/components/schemas/LegacyMentionReplyPreferences",
+								"description": "Per-guild reply mention preference override masked to & 3 for older clients. NO_PREFERENCE means inherit the user-level preference."
+							},
+							{"type": "null"}
+						]
+					},
+					"mention_reply_flags": {
+						"anyOf": [
+							{
 								"$ref": "#/components/schemas/MentionReplyPreferences",
-								"description": "Per-guild reply mention preference override; NO_PREFERENCE means inherit the user-level mention_flags."
+								"description": "Per-guild reply mention preference bitfield override. NO_PREFERENCE means inherit the user-level mention_reply_flags."
 							},
 							{"type": "null"}
 						]
@@ -38121,7 +38142,7 @@
 						"anyOf": [
 							{
 								"$ref": "#/components/schemas/MentionReplyPreferencesInput",
-								"description": "Per-guild reply mention preference override for this member; NO_PREFERENCE inherits the user's account-wide setting"
+								"description": "Per-guild reply mention preference bitfield override for this member, one of 0, 1, 2, 5 or 6. NO_PREFERENCE inherits the user's account-wide setting"
 							},
 							{"type": "null"}
 						]
@@ -42885,9 +42906,9 @@
 				"x-enumDescriptions": ["Time-based one-time password authenticator", "WebAuthn authenticator"]
 			},
 			"MentionReplyPreferences": {
-				"description": "Reply mention preference",
+				"description": "Reply mention preference bitfield. PREFER_MENTION (1) or PREFER_NO_MENTION (2) sets the default, and NO_WARNING (4) on top of either turns off the warning",
 				"type": "integer",
-				"enum": [0, 1, 2, 3, 4],
+				"enum": [0, 1, 2, 5, 6],
 				"format": "int32",
 				"x-enumNames": [
 					"NO_PREFERENCE",
@@ -42900,8 +42921,20 @@
 					"Respect the sender intent on each reply, with no warning when toggling the @ mention. On a guild member, inherits the value from the user-level preference.",
 					"Default replies to @mention this user, and warn the sender when they turn the mention off",
 					"Default replies to omit the @mention for this user, and warn the sender when they turn it on",
-					"Default replies to @mention this user, with no warning when the sender turns it off",
-					"Default replies to omit the @mention for this user, with no warning when the sender turns it on"
+					"PREFER_MENTION | NO_WARNING: default replies to @mention this user, with no warning when the sender turns it off",
+					"PREFER_NO_MENTION | NO_WARNING: default replies to omit the @mention for this user, with no warning when the sender turns it on"
+				]
+			},
+			"LegacyMentionReplyPreferences": {
+				"description": "Reply mention preference masked to PREFER_MENTION | PREFER_NO_MENTION (& 3), so the NO_WARNING bit is never set",
+				"type": "integer",
+				"enum": [0, 1, 2],
+				"format": "int32",
+				"x-enumNames": ["NO_PREFERENCE", "PREFER_MENTION", "PREFER_NO_MENTION"],
+				"x-enumDescriptions": [
+					"Respect the sender intent on each reply, with no warning when toggling the @ mention. On a guild member, inherits the value from the user-level preference.",
+					"Default replies to @mention this user, and warn the sender when they turn the mention off",
+					"Default replies to omit the @mention for this user, and warn the sender when they turn it on"
 				]
 			},
 			"PublicUserFlags": {
@@ -47066,7 +47099,7 @@
 				"enum": [0, 1, 2, 3, 4, 6]
 			},
 			"MentionReplyPreferencesInput": {
-				"description": "Reply mention preference",
+				"description": "Reply mention preference bitfield. PREFER_MENTION (1) or PREFER_NO_MENTION (2) sets the default, and NO_WARNING (4) on top of either turns off the warning",
 				"type": "integer",
 				"minimum": 0,
 				"maximum": 2147483647,
@@ -47082,10 +47115,10 @@
 					"Respect the sender intent on each reply, with no warning when toggling the @ mention. On a guild member, inherits the value from the user-level preference.",
 					"Default replies to @mention this user, and warn the sender when they turn the mention off",
 					"Default replies to omit the @mention for this user, and warn the sender when they turn it on",
-					"Default replies to @mention this user, with no warning when the sender turns it off",
-					"Default replies to omit the @mention for this user, with no warning when the sender turns it on"
+					"PREFER_MENTION | NO_WARNING: default replies to @mention this user, with no warning when the sender turns it off",
+					"PREFER_NO_MENTION | NO_WARNING: default replies to omit the @mention for this user, with no warning when the sender turns it on"
 				],
-				"enum": [0, 1, 2, 3, 4]
+				"enum": [0, 1, 2, 5, 6]
 			},
 			"GuildMemberProfileFlags": {
 				"type": "integer",

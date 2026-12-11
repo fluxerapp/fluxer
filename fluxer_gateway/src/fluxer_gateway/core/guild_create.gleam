@@ -31,7 +31,7 @@ pub type ReadyGuild {
 
 const partial_user_fields = [
   "id", "username", "discriminator", "global_name", "avatar", "avatar_color",
-  "bot", "system", "flags", "mention_flags",
+  "bot", "system", "flags", "mention_flags", "mention_reply_flags",
 ]
 
 pub fn available(

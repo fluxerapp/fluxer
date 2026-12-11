@@ -20,6 +20,7 @@ import {guildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {hiddenGuildMember, isHiddenPartial} from '@app/api/user/ProfileVisibility';
 import {getEffectiveGuildMfaLevel} from '@fluxer/constants/src/GuildConstants';
 import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
+import {toLegacyMentionFlags} from '@fluxer/constants/src/UserConstants';
 import type {
 	GuildEmojiResponse,
 	GuildEmojiWithUserResponse,
@@ -162,7 +163,8 @@ function mapMemberFields(member: GuildMember, userPartial: UserPartialResponse):
 		deaf: member.isDeaf,
 		communication_disabled_until: member.communicationDisabledUntil?.toISOString() ?? null,
 		profile_flags: member.profileFlags || undefined,
-		mention_flags: member.mentionFlags || undefined,
+		mention_flags: toLegacyMentionFlags(member.mentionFlags) || undefined,
+		mention_reply_flags: member.mentionFlags || undefined,
 	};
 }
 

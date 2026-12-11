@@ -2,26 +2,26 @@
 
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import Users from '@app/features/user/state/Users';
-import {type MentionReplyPreference, MentionReplyPreferences} from '@fluxer/constants/src/UserConstants';
+import {
+	MentionReplyFlags,
+	type MentionReplyPreference,
+	MentionReplyPreferences,
+} from '@fluxer/constants/src/UserConstants';
 
 export interface MentionReplyRule {
 	defaultMention: boolean | null;
 	strict: boolean;
 }
 
-const MENTION_REPLY_RULES: Record<MentionReplyPreference, MentionReplyRule> = {
-	[MentionReplyPreferences.NO_PREFERENCE]: {defaultMention: null, strict: false},
-	[MentionReplyPreferences.PREFER_MENTION]: {defaultMention: true, strict: true},
-	[MentionReplyPreferences.PREFER_NO_MENTION]: {defaultMention: false, strict: true},
-	[MentionReplyPreferences.PREFER_MENTION_NO_WARNING]: {defaultMention: true, strict: false},
-	[MentionReplyPreferences.PREFER_NO_MENTION_NO_WARNING]: {defaultMention: false, strict: false},
-};
+function getDefaultMention(flags: number): boolean | null {
+	if ((flags & MentionReplyFlags.PREFER_MENTION) !== 0) return true;
+	if ((flags & MentionReplyFlags.PREFER_NO_MENTION) !== 0) return false;
+	return null;
+}
 
-export function getMentionReplyRule(preference: number): MentionReplyRule {
-	return (
-		MENTION_REPLY_RULES[preference as MentionReplyPreference] ??
-		MENTION_REPLY_RULES[MentionReplyPreferences.NO_PREFERENCE]
-	);
+export function getMentionReplyRule(flags: number): MentionReplyRule {
+	const defaultMention = getDefaultMention(flags);
+	return {defaultMention, strict: defaultMention !== null && (flags & MentionReplyFlags.NO_WARNING) === 0};
 }
 
 export function resolveMentionReplyPreference(params: {

@@ -27,7 +27,8 @@ Every route here needs membership of the guild, and a target that isn't a member
 | deaf | boolean | Whether the member is deafened in voice |
 | communication_disabled_until<sup>4</sup> | ?ISO8601 timestamp | The time the communication timeout ends |
 | profile_flags?<sup>5</sup> | integer | The [guild member profile flags](#guild-member-profile-flags) set on the membership |
-| mention_flags?<sup>5</sup> | integer | The [reply mention preference](/http-api/users/#reply-mention-preferences) for this guild |
+| mention_flags?<sup>5</sup> | integer | The [reply mention preference](/http-api/users/#reply-mention-preferences) for this guild, masked to `& 3` |
+| mention_reply_flags?<sup>5</sup> | integer | The full [reply mention preference](/http-api/users/#reply-mention-preferences) bitfield for this guild |
 
 <sup>1</sup> An animated hash starts with `a_`
 
@@ -81,7 +82,7 @@ The request body for [Modify current guild member](#modify-current-guild-member)
 | pronouns? | ?string | The guild profile pronouns (1-40 characters) |
 | accent_color? | ?integer | The guild profile accent colour as packed 24-bit RGB (0-16777215) |
 | profile_flags? | ?integer | The [guild member profile flags](#guild-member-profile-flags) to store |
-| mention_flags?<sup>4</sup> | ?integer | The [reply mention preference](/http-api/users/#reply-mention-preferences) for this guild |
+| mention_flags?<sup>4</sup> | ?integer | The full [reply mention preference](/http-api/users/#reply-mention-preferences) value for this guild, one of `0`, `1`, `2`, `5` or `6` |
 | mute? | boolean | Whether the member is muted in voice |
 | deaf? | boolean | Whether the member is deafened in voice |
 | communication_disabled_until?<sup>5</sup> | ?ISO8601 timestamp | The time the communication timeout ends |

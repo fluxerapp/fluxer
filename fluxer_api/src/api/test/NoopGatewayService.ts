@@ -40,6 +40,7 @@ import {mapUserToPartialResponse} from '@app/api/user/UserMappers';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import type {StageInstanceRemoveReason} from '@fluxer/constants/src/StageConstants';
 import {THREAD_AWARE_ALL_PERMISSIONS} from '@fluxer/constants/src/ThreadPermissionUtils';
+import {toLegacyMentionFlags} from '@fluxer/constants/src/UserConstants';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
@@ -551,7 +552,8 @@ export class NoopGatewayService implements IGatewayService {
 				mute: isTimedOut ? true : member.isMute,
 				communication_disabled_until: member.communicationDisabledUntil?.toISOString() ?? null,
 				profile_flags: member.profileFlags || undefined,
-				mention_flags: member.mentionFlags || undefined,
+				mention_flags: toLegacyMentionFlags(member.mentionFlags) || undefined,
+				mention_reply_flags: member.mentionFlags || undefined,
 			},
 		};
 	}

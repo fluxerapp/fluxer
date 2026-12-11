@@ -27,7 +27,8 @@ The public account object inside messages, relationships, guild members and appl
 | bot? | boolean | Whether the account is a bot, omitted when false |
 | system? | boolean | Whether the account is a Fluxer system account, omitted when false |
 | flags | integer | [Public user flags](#public-user-flags) |
-| mention_flags? | integer | [Reply mention preference](#reply-mention-preferences), omitted when there is none |
+| mention_flags? | integer | [Reply mention preference](#reply-mention-preferences) masked to `& 3`, omitted when there is none |
+| mention_reply_flags? | integer | Full [reply mention preference](#reply-mention-preferences) bitfield, omitted when there is none |
 
 <sup>1</sup> An animated avatar hash starts with `a_`
 
@@ -65,15 +66,25 @@ These are the values in the `flags` field. `STAFF` is left out while the account
 
 ## Reply mention preferences
 
-The `mention_flags` value says whether replies to the account's messages mention it by default. A guild member has the same values in its own `mention_flags`, where `NO_PREFERENCE` falls back to the account value.
+The reply mention preference is a bitfield that says whether replies to the account's messages mention it by default, and whether the sender is warned when they change that. A guild member has its own value, where 0 falls back to the account value.
 
 | Value | Name | Description |
 | --- | --- | --- |
-| 0 | NO_PREFERENCE | The sender chooses, with no warning |
-| 1 | PREFER_MENTION | Replies mention the account, and the sender is warned when they turn the mention off |
-| 2 | PREFER_NO_MENTION | Replies don't mention the account, and the sender is warned when they turn the mention on |
-| 3 | PREFER_MENTION_NO_WARNING | Replies mention the account, and the sender can turn the mention off without a warning |
-| 4 | PREFER_NO_MENTION_NO_WARNING | Replies don't mention the account, and the sender can turn the mention on without a warning |
+| 1 &lt;&lt; 0 | PREFER_MENTION | Replies mention the account by default |
+| 1 &lt;&lt; 1 | PREFER_NO_MENTION | Replies don't mention the account by default |
+| 1 &lt;&lt; 2 | NO_WARNING | The sender can change the default without a warning |
+
+`PREFER_MENTION` and `PREFER_NO_MENTION` can't be set together, and `NO_WARNING` needs one of them. That leaves these values.
+
+| Value | Meaning |
+| --- | --- |
+| 0 | No preference, the sender chooses with no warning |
+| 1 | Replies mention the account, and the sender is warned when they turn the mention off |
+| 2 | Replies don't mention the account, and the sender is warned when they turn the mention on |
+| 5 | Replies mention the account, and the sender can turn the mention off without a warning |
+| 6 | Replies don't mention the account, and the sender can turn the mention on without a warning |
+
+`mention_reply_flags` holds the full value. `mention_flags` holds the same value masked to `& 3`, so it never has the `NO_WARNING` bit and stays 0, 1 or 2 for clients that predate it. Both fields are sent together on users and guild members. To change the preference, send the full value in `mention_flags`. Other values, such as 3 or 4, return a validation error.
 
 ## User object
 

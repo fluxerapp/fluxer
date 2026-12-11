@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 pub const FLUXER_SYSTEM_USER_ID: i64 = 0;
 pub const FLUXER_SYSTEM_DISCRIMINATOR: i32 = 0;
 const UPSTREAM_INSTANCE_NAME: &str = "Fluxer";
+const LEGACY_MENTION_FLAGS_MASK: i32 = 0b11;
 
 pub fn default_instance_name() -> String {
     UPSTREAM_INSTANCE_NAME.to_owned()
@@ -26,6 +27,8 @@ pub struct ApiUserPartial {
     pub flags: i32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mention_flags: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mention_reply_flags: Option<i32>,
 }
 
 pub struct UserPartialFields {
@@ -60,7 +63,11 @@ impl From<UserPartialFields> for ApiUserPartial {
                 partial.flags.unwrap_or_default(),
                 &partial.hidden_profile_badges,
             ),
-            mention_flags: partial.mention_flags.filter(|flags| *flags != 0),
+            mention_flags: partial
+                .mention_flags
+                .map(|flags| flags & LEGACY_MENTION_FLAGS_MASK)
+                .filter(|flags| *flags != 0),
+            mention_reply_flags: partial.mention_flags.filter(|flags| *flags != 0),
         }
     }
 }
@@ -77,5 +84,6 @@ pub fn fluxer_system_user(instance_name: String) -> ApiUserPartial {
         system: Some(true),
         flags: USER_FLAG_STAFF as i32,
         mention_flags: None,
+        mention_reply_flags: None,
     }
 }

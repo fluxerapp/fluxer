@@ -1711,6 +1711,7 @@ impl<T: Transport> MessagesShard<T> {
                 system: None,
                 flags: 0,
                 mention_flags: None,
+                mention_reply_flags: None,
             };
         }
         deleted_user(0, &options.instance_name)
@@ -3477,6 +3478,7 @@ fn deleted_user(user_id: i64, instance_name: &str) -> ApiUserPartial {
         system: None,
         flags: 0,
         mention_flags: None,
+        mention_reply_flags: None,
     }
 }
 
