@@ -65,7 +65,7 @@ const FIXTURE: {[K in EmailTemplateKey]: EmailTemplateVariables[K]} = {
 	payment_dispute_warning: {
 		appeals_email: 'appeals@fluxer.com',
 		privacy_email: 'privacy@fluxer.com',
-		product: 'plutonium',
+		premiumName: 'Plutonium',
 		orderDate: DATE,
 		warningDate: DATE,
 	},

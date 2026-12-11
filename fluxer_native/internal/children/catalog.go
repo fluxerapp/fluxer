@@ -201,6 +201,7 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_PREMIUM_PRODUCT_NAME":                           "${FLUXER_PREMIUM_PRODUCT_NAME:-}",
 	"FLUXER_PREMIUM_INFO_URL":                               "${FLUXER_PREMIUM_INFO_URL:-}",
 	"FLUXER_PREMIUM_UPI_MANDATE_DESCRIPTION":                "${FLUXER_PREMIUM_UPI_MANDATE_DESCRIPTION:-}",
+	"FLUXER_PAYMENT_DISPUTE_CLOSURE_EFFECTIVE_AT":           "${FLUXER_PAYMENT_DISPUTE_CLOSURE_EFFECTIVE_AT:-}",
 	"FLUXER_API_TRUSTED_CALLERS":                            "${FLUXER_API_TRUSTED_CALLERS:-}",
 	"FLUXER_CLAMAV_ENABLED":                                 "${FLUXER_CLAMAV_ENABLED:-}",
 	"FLUXER_CLAMAV_HOST":                                    "${FLUXER_CLAMAV_HOST:-}",

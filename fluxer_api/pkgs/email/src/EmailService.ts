@@ -37,7 +37,6 @@ import type {
 	PlutoniumPurchaseTerms,
 } from '@pkgs/email/src/IEmailService';
 import {isEmailDelivered} from '@pkgs/email/src/IEmailService';
-import {getOperatorPassTermsUrl} from '@pkgs/email/src/operator_pass_terms/OperatorPassTerms';
 import {ms} from 'itty-time';
 
 const PAYMENT_DISPUTE_REVIEW_LOCALE = 'en-US';
@@ -54,7 +53,6 @@ interface TemplatedEmailOptions {
 }
 
 interface PaymentDisputeEmailLinks {
-	marketingBaseUrl: string;
 	appealsEmail: string | null;
 	privacyEmail: string | null;
 }
@@ -343,10 +341,6 @@ function isGiftPlan(plan: string): boolean {
 	return plan === 'gift_1_month' || plan === 'gift_6_month' || plan === 'gift_1_year' || plan === 'gift_bundle';
 }
 
-function getPaymentDisputeTermsUrl(product: 'operator_pass' | 'plutonium', marketingBaseUrl: string): string {
-	return product === 'plutonium' ? `${marketingBaseUrl}/terms` : getOperatorPassTermsUrl(marketingBaseUrl);
-}
-
 export function getPaymentDisputeWarningVariables(
 	params: PaymentDisputeWarningEmail,
 	links: PaymentDisputeEmailLinks,
@@ -354,7 +348,7 @@ export function getPaymentDisputeWarningVariables(
 	return {
 		appeals_email: links.appealsEmail,
 		privacy_email: links.privacyEmail,
-		product: params.product,
+		premiumName: params.premiumName,
 		orderDate: params.orderDate,
 		warningDate: params.warningDate,
 	};
@@ -364,7 +358,6 @@ export function paymentDisputeWarningSlots(
 	template: EmailTemplate,
 	params: PaymentDisputeWarningEmail,
 	locale: string | null,
-	marketingBaseUrl: string,
 ): EmailSlots {
 	return {
 		...facts(
@@ -372,10 +365,10 @@ export function paymentDisputeWarningSlots(
 			[template.order_date_label, template.order_date_value],
 			[template.amount_label, formatMinorUnitPrice(params.amountMinor, params.currency, locale)],
 			[template.currency_label, params.currency.toUpperCase()],
-			[template.ground_label, template.ground, getPaymentDisputeTermsUrl(params.product, marketingBaseUrl)],
+			[template.ground_label, template.ground, params.termsUrl ?? undefined],
 			[template.deadline_label, template.deadline_value],
 		),
-		lead: params.product === 'operator_pass' ? template.deadline_body_operator_pass : template.deadline_body,
+		lead: template.deadline_body,
 		section_1_title: template.why_title,
 		section_1_body: template.why_body,
 		section_1_note: params.note?.trim() || null,
@@ -695,16 +688,15 @@ export class EmailService implements IEmailService {
 				'payment_dispute_warning',
 				locale,
 				getPaymentDisputeWarningVariables(params, this.config),
-				{slots: (template) => paymentDisputeWarningSlots(template, params, locale, this.config.marketingBaseUrl)},
+				{slots: (template) => paymentDisputeWarningSlots(template, params, locale)},
 			);
 		},
 		payment_dispute_review_alert: async (email, params) => {
-			const product = params.product === 'operator_pass' ? 'Operator Pass' : 'Plutonium';
-			const article = params.product === 'operator_pass' ? 'An' : 'A';
 			const lines = [
-				`${article} ${product} payment dispute opened and needs a review.`,
+				'A payment dispute opened and needs a review.',
 				'',
 				`Dispute: ${params.disputeId}`,
+				`Product: ${params.product}`,
 				...(params.invoiceNumber ? [`Invoice: ${params.invoiceNumber}`] : []),
 				`Account: ${params.purchaserId}`,
 				`Amount: ${formatMinorUnitPrice(params.amountMinor, params.currency, PAYMENT_DISPUTE_REVIEW_LOCALE)}`,
@@ -713,13 +705,11 @@ export class EmailService implements IEmailService {
 				params.blockers.length > 0
 					? `The terms rule out finding it unjustified: ${params.blockers.join(', ')}.`
 					: 'Nothing in the terms rules out finding it unjustified.',
-				'',
-				`Review it: ${params.reviewUrl}`,
 			];
 			return this.sendPlainEmail(
 				email,
 				'payment_dispute_review_alert',
-				`${product} payment dispute ${params.disputeId}`,
+				`Payment dispute ${params.disputeId}`,
 				lines.join('\n'),
 			);
 		},

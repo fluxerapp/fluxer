@@ -5,7 +5,7 @@ import type {UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {Db} from '@app/api/database/CassandraTypes';
-import type {PaymentDisputeProduct, PaymentDisputeReviewRow} from '@app/api/database/types/PaymentDisputeTypes';
+import type {PaymentDisputeReviewRow} from '@app/api/database/types/PaymentDisputeTypes';
 import {resolveContactEmails} from '@app/api/instance/ContactEmails';
 import {Logger} from '@app/api/Logger';
 import type {PaymentDisputeRepository} from '@app/api/payment_disputes/PaymentDisputeRepository';
@@ -37,7 +37,7 @@ const PAYMENT_DISPUTE_REVIEW_BLOCKERS = [
 export type PaymentDisputeReviewBlocker = (typeof PAYMENT_DISPUTE_REVIEW_BLOCKERS)[number];
 
 export interface PaymentDisputeSubject {
-	product: PaymentDisputeProduct;
+	product: string;
 	orderId: string;
 	invoiceNumber: string | null;
 	purchaserId: UserID;
@@ -85,7 +85,7 @@ export function getPaymentDisputeReviewBlockers(review: PaymentDisputeReviewRow)
 	if (review.perks_removed_at) {
 		blockers.push('perks_removed');
 	}
-	if (review.product === 'plutonium' && !underClosureTerms(review, disputedAt)) {
+	if (!underClosureTerms(review, disputedAt)) {
 		blockers.push('before_terms_effective');
 	}
 	return blockers;
@@ -200,7 +200,6 @@ export class PaymentDisputeReviewService {
 			currency: review.currency,
 			evidenceDueBy: review.evidence_due_by ?? null,
 			blockers: getPaymentDisputeReviewBlockers(review),
-			reviewUrl: `${Config.endpoints.admin}/payment-disputes`,
 		});
 		if (!sent) {
 			Logger.warn({disputeId: review.dispute_id}, 'Failed to email staff about a new payment dispute review');

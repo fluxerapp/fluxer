@@ -655,7 +655,8 @@ const previews: Record<string, Preview> = {
 			'payment_dispute_warning',
 			USER,
 			{
-				product: 'plutonium',
+				premiumName: 'Plutonium',
+				termsUrl: 'https://example.com/terms',
 				invoiceNumber: 'B1Q2W3E4-0001',
 				orderDate: DATE,
 				amountMinor: price.unitMinor,

@@ -4,13 +4,11 @@ import type {UserID} from '@app/api/BrandedTypes';
 
 type Nullish<T> = T | null;
 
-export type PaymentDisputeProduct = 'operator_pass' | 'plutonium';
-
 type PaymentDisputeReviewStatus = 'open' | 'justified' | 'unjustified';
 
 export interface PaymentDisputeReviewRow {
 	dispute_id: string;
-	product: PaymentDisputeProduct;
+	product: string;
 	order_id: string;
 	invoice_number: Nullish<string>;
 	purchaser_id: UserID;

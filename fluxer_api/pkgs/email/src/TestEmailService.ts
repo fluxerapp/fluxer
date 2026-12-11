@@ -197,7 +197,7 @@ export class TestEmailService implements IEmailService {
 		},
 		payment_dispute_warning: async (email, params) => {
 			return this.record(email, 'payment_dispute_warning', {
-				product: params.product,
+				premium_name: params.premiumName,
 				invoice_number: params.invoiceNumber ?? '',
 				amount_minor: String(params.amountMinor),
 				currency: params.currency,

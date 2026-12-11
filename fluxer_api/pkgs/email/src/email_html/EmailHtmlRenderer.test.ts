@@ -290,7 +290,8 @@ const EMAILS: Array<[string, string | null, Send]> = [
 				'payment_dispute_warning',
 				USER,
 				{
-					product: 'plutonium',
+					premiumName: 'Plutonium',
+					termsUrl: 'https://example.com/terms',
 					invoiceNumber: 'A1B2C3D4-0007',
 					orderDate: DATE,
 					amountMinor: 9900,

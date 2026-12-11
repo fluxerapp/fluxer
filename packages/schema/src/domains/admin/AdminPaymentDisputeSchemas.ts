@@ -3,14 +3,6 @@
 import {createNamedStringLiteralUnion, SnowflakeStringType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import {z} from 'zod';
 
-export const AdminPaymentDisputeProductSchema = createNamedStringLiteralUnion(
-	[
-		['operator_pass', 'OPERATOR_PASS', 'An Operator Pass purchase or gift, under section 9 of the Operator Pass terms'],
-		['plutonium', 'PLUTONIUM', 'A Plutonium subscription, purchase or gift, under section 4.4 of the terms of service'],
-	],
-	'Product the disputed payment was for',
-);
-
 export const AdminPaymentDisputeReviewBlockerSchema = createNamedStringLiteralUnion(
 	[
 		[
@@ -22,15 +14,11 @@ export const AdminPaymentDisputeReviewBlockerSchema = createNamedStringLiteralUn
 		['withdrawn', 'WITHDRAWN', 'The buyer withdrew from the purchase'],
 		['refunded_before_dispute', 'REFUNDED_BEFORE_DISPUTE', 'The payment was refunded before the dispute'],
 		['perks_not_provided', 'PERKS_NOT_PROVIDED', 'What the payment bought, or a working gift code, was never provided'],
-		[
-			'perks_removed',
-			'PERKS_REMOVED',
-			'The Operator Pass perks were removed under section 8 on or before the dispute date',
-		],
+		['perks_removed', 'PERKS_REMOVED', 'What the payment bought was taken away on or before the dispute date'],
 		[
 			'before_terms_effective',
 			'BEFORE_TERMS_EFFECTIVE',
-			'A Plutonium payment or its dispute came before the terms that allow closing an account for a dispute took effect',
+			'The payment or its dispute came before the terms that allow closing an account for a dispute took effect, or the instance has set no such date',
 		],
 	],
 	'Why the terms rule out finding the dispute unjustified',
@@ -43,7 +31,7 @@ export const AdminPaymentDisputeReviewStatusSchema = createNamedStringLiteralUni
 		[
 			'unjustified',
 			'UNJUSTIFIED',
-			'Found unjustified, the account was warned and, if the dispute ends with the money returned, is closed for Plutonium or barred from the Operator Pass',
+			'Found unjustified, the account was warned and is closed if the dispute ends with the money returned',
 		],
 	],
 	'Payment dispute review status',
@@ -51,7 +39,7 @@ export const AdminPaymentDisputeReviewStatusSchema = createNamedStringLiteralUni
 
 export const AdminPaymentDisputeReviewResponse = z.object({
 	dispute_id: z.string().describe('Stripe dispute ID'),
-	product: AdminPaymentDisputeProductSchema,
+	product: z.string().describe('Product the disputed payment was for'),
 	order_id: z.string().describe('Disputed order: the checkout session, or the invoice or payment intent of a renewal'),
 	invoice_number: z
 		.string()
@@ -80,7 +68,7 @@ export const AdminPaymentDisputeReviewResponse = z.object({
 	perks_removed_at: z.iso
 		.datetime()
 		.nullable()
-		.describe('First Operator Pass perk removal under section 8 on or before the dispute date'),
+		.describe('When what the payment bought was first taken away, on or before the dispute date'),
 	status: AdminPaymentDisputeReviewStatusSchema,
 	blockers: z.array(AdminPaymentDisputeReviewBlockerSchema).describe('Grounds that rule out finding it unjustified'),
 	warnable: z
