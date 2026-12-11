@@ -6752,7 +6752,7 @@
 					}
 				},
 				"summary": "List payment dispute reviews",
-				"description": "Lists Operator Pass and Plutonium payment dispute reviews, newest first. Requires the USER_LOOKUP permission.",
+				"description": "Lists payment dispute reviews, newest first. Requires the USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}]
 			}
 		},
@@ -15500,7 +15500,7 @@
 				"type": "object",
 				"properties": {
 					"dispute_id": {"type": "string", "description": "Stripe dispute ID"},
-					"product": {"allOf": [{"$ref": "#/components/schemas/AdminPaymentDisputeProductSchema"}]},
+					"product": {"type": "string", "description": "Product the disputed payment was for"},
 					"order_id": {
 						"type": "string",
 						"description": "Disputed order: the checkout session, or the invoice or payment intent of a renewal"
@@ -15587,7 +15587,7 @@
 					},
 					"perks_removed_at": {
 						"nullable": true,
-						"description": "First Operator Pass perk removal under section 8 on or before the dispute date",
+						"description": "When what the payment bought was first taken away, on or before the dispute date",
 						"type": "string",
 						"format": "date-time",
 						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -25450,8 +25450,8 @@
 					"The buyer withdrew from the purchase",
 					"The payment was refunded before the dispute",
 					"What the payment bought, or a working gift code, was never provided",
-					"The Operator Pass perks were removed under section 8 on or before the dispute date",
-					"A Plutonium payment or its dispute came before the terms that allow closing an account for a dispute took effect"
+					"What the payment bought was taken away on or before the dispute date",
+					"The payment or its dispute came before the terms that allow closing an account for a dispute took effect, or the instance has set no such date"
 				],
 				"enum": [
 					"exempt_reason",
@@ -25470,19 +25470,9 @@
 				"x-enumDescriptions": [
 					"Waiting for a person to review it",
 					"Found justified, no action against the account",
-					"Found unjustified, the account was warned and, if the dispute ends with the money returned, is closed for Plutonium or barred from the Operator Pass"
+					"Found unjustified, the account was warned and is closed if the dispute ends with the money returned"
 				],
 				"enum": ["open", "justified", "unjustified"],
-				"type": "string"
-			},
-			"AdminPaymentDisputeProductSchema": {
-				"description": "Product the disputed payment was for",
-				"x-enumNames": ["OPERATOR_PASS", "PLUTONIUM"],
-				"x-enumDescriptions": [
-					"An Operator Pass purchase or gift, under section 9 of the Operator Pass terms",
-					"A Plutonium subscription, purchase or gift, under section 4.4 of the terms of service"
-				],
-				"enum": ["operator_pass", "plutonium"],
 				"type": "string"
 			},
 			"ReportType": {

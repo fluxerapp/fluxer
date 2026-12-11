@@ -91,6 +91,8 @@ Refunds are made in the Stripe dashboard. Fluxer then does the following:
 - With the same metadata on a partial refund of a gift, Fluxer takes back all the codes of that payment.
 - A chargeback ends what the payment bought and marks the payment.
 
+While a chargeback is open, the account can't buy anything, and Fluxer emails `FLUXER_CONTACT_SUPPORT_EMAIL` so staff can review it with `/admin/payment-dispute-reviews` in the admin API. Staff can find a chargeback unjustified only after you set `FLUXER_PAYMENT_DISPUTE_CLOSURE_EFFECTIVE_AT`.
+
 ## Stop selling
 
 Set `FLUXER_STRIPE_ENABLED` to `false`. Existing plans keep renewing until people cancel, as long as the secret key and the webhook secret stay set.

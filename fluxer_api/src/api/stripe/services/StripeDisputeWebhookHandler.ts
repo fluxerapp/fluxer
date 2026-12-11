@@ -41,7 +41,7 @@ import {StripeError} from '@fluxer/errors/src/domains/payment/StripeError';
 import type {BillingRecurringPlan, IEmailService} from '@pkgs/email/src/IEmailService';
 import type Stripe from 'stripe';
 
-type PlutoniumDisputeTarget =
+type PremiumDisputeTarget =
 	| {kind: 'gift'; purchaserId: UserID; giftCode: GiftCode; payment: Payment | null}
 	| {kind: 'purchase'; purchaserId: UserID; payment: Payment | null};
 
@@ -80,17 +80,17 @@ export class StripeDisputeWebhookHandler {
 				user_id: payment?.userId.toString() ?? null,
 			});
 		}
-		const target = await this.resolvePlutoniumTarget(dispute, paymentIntentId);
+		const target = await this.resolvePremiumTarget(dispute, paymentIntentId);
 		if (!target) {
 			return;
 		}
 		if (extensionHandlesPaymentDisputes()) {
 			return;
 		}
-		await this.disputeReviews.openReview(await this.buildPlutoniumSubject(target, dispute, paymentIntentId), dispute);
+		await this.disputeReviews.openReview(await this.buildPremiumSubject(target, dispute, paymentIntentId), dispute);
 		Logger.info(
 			{disputeId: dispute.id, paymentIntentId, purchaserId: target.purchaserId, kind: target.kind},
-			'Plutonium payment dispute opened; purchases are blocked until it closes',
+			'Premium payment dispute opened, purchases are blocked until it closes',
 		);
 	}
 
@@ -99,7 +99,7 @@ export class StripeDisputeWebhookHandler {
 		if (!paymentIntentId) {
 			throw new StripeError('Chargeback withdrawal missing payment intent');
 		}
-		const target = await this.resolvePlutoniumTarget(dispute, paymentIntentId);
+		const target = await this.resolvePremiumTarget(dispute, paymentIntentId);
 		if (!target) {
 			return;
 		}
@@ -116,14 +116,14 @@ export class StripeDisputeWebhookHandler {
 			}
 			Logger.info(
 				{disputeId: dispute.id, paymentIntentId, status: dispute.status},
-				'Plutonium payment dispute closed without the money being returned',
+				'Premium payment dispute closed without the money being returned',
 			);
 		}
 		if (extensionHandlesPaymentDisputes()) {
 			return;
 		}
 		const review = await this.disputeReviews.closeReview(
-			await this.buildPlutoniumSubject(target, dispute, paymentIntentId),
+			await this.buildPremiumSubject(target, dispute, paymentIntentId),
 			dispute,
 		);
 		await this.enforceAfterClose(review);
@@ -154,10 +154,10 @@ export class StripeDisputeWebhookHandler {
 		await this.disputeEnforcement.closeAccount(review);
 	}
 
-	private async resolvePlutoniumTarget(
+	private async resolvePremiumTarget(
 		dispute: Stripe.Dispute,
 		paymentIntentId: string,
-	): Promise<PlutoniumDisputeTarget | null> {
+	): Promise<PremiumDisputeTarget | null> {
 		const payment = await this.userRepository.getPaymentByPaymentIntent(paymentIntentId);
 		const giftCode =
 			(await this.userRepository.findGiftCodeByPaymentIntent(paymentIntentId)) ??
@@ -190,7 +190,7 @@ export class StripeDisputeWebhookHandler {
 		throw new StripeError('No payment found for chargeback');
 	}
 
-	private async findPlutoniumInvoiceNumber(
+	private async findPremiumInvoiceNumber(
 		invoiceId: string | null,
 		charge: BillingChargeRow | null,
 		paymentIntentId: string,
@@ -207,8 +207,8 @@ export class StripeDisputeWebhookHandler {
 		return invoice?.number ?? charge?.receipt_number ?? null;
 	}
 
-	private async buildPlutoniumSubject(
-		target: PlutoniumDisputeTarget,
+	private async buildPremiumSubject(
+		target: PremiumDisputeTarget,
 		dispute: Stripe.Dispute,
 		paymentIntentId: string,
 	): Promise<PaymentDisputeSubject> {
@@ -222,13 +222,13 @@ export class StripeDisputeWebhookHandler {
 			(target.kind === 'gift' ? target.giftCode.createdAt : null);
 		const disputedAt = new Date(dispute.created * 1000);
 		return {
-			product: 'plutonium',
+			product: 'premium',
 			orderId:
 				payment?.checkoutSessionId ??
 				(target.kind === 'gift' ? target.giftCode.checkoutSessionId : null) ??
 				payment?.invoiceId ??
 				paymentIntentId,
-			invoiceNumber: await this.findPlutoniumInvoiceNumber(
+			invoiceNumber: await this.findPremiumInvoiceNumber(
 				charge?.invoice_id ?? payment?.invoiceId ?? null,
 				charge,
 				paymentIntentId,
@@ -240,7 +240,7 @@ export class StripeDisputeWebhookHandler {
 			currency: dispute.currency ?? payment?.currency ?? 'usd',
 			disputedAt,
 			purchasedAt,
-			perksStartedAt: this.plutoniumProvidedAt(target, purchasedAt),
+			perksStartedAt: this.premiumProvidedAt(target, purchasedAt),
 			withdrawalEndsAt: purchasedAt ? getWithdrawalPeriodEndsAt(purchasedAt) : null,
 			withdrawnAt: null,
 			refundedAt: await this.findFirstRefundAt(paymentIntentId, payment, disputedAt),
@@ -248,7 +248,7 @@ export class StripeDisputeWebhookHandler {
 		};
 	}
 
-	private plutoniumProvidedAt(target: PlutoniumDisputeTarget, purchasedAt: Date | null): Date | null {
+	private premiumProvidedAt(target: PremiumDisputeTarget, purchasedAt: Date | null): Date | null {
 		if (target.kind === 'gift') {
 			return target.giftCode.createdAt;
 		}
@@ -270,10 +270,7 @@ export class StripeDisputeWebhookHandler {
 		return payment?.status === 'refunded' ? disputedAt : null;
 	}
 
-	private async endWhatTheDisputedPaymentBought(
-		target: PlutoniumDisputeTarget,
-		dispute: Stripe.Dispute,
-	): Promise<void> {
+	private async endWhatTheDisputedPaymentBought(target: PremiumDisputeTarget, dispute: Stripe.Dispute): Promise<void> {
 		if (target.kind === 'gift') {
 			const paymentIntentId = extractId(dispute.payment_intent);
 			const giftCodes = paymentIntentId ? await this.userRepository.findGiftCodesByPaymentIntent(paymentIntentId) : [];
@@ -300,7 +297,7 @@ export class StripeDisputeWebhookHandler {
 		);
 		Logger.info(
 			{disputeId: dispute.id, userId: user.id, subscriptionId: user.stripeSubscriptionId},
-			'Plutonium ended right away after a dispute returned the money',
+			'Premium ended right away after a dispute returned the money',
 		);
 	}
 

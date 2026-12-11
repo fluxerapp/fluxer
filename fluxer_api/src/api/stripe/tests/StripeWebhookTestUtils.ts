@@ -188,7 +188,7 @@ export async function seedOpenPaymentDisputeReview(
 	const now = new Date();
 	const review: PaymentDisputeReviewRow = {
 		dispute_id: disputeId,
-		product: 'plutonium',
+		product: 'premium',
 		order_id: `cs_${disputeId}`,
 		invoice_number: null,
 		purchaser_id: purchaserId,

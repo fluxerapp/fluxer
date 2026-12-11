@@ -155,7 +155,7 @@ export interface EmailTemplateVariables {
 	payment_dispute_warning: {
 		appeals_email: string | null;
 		privacy_email: string | null;
-		product: 'operator_pass' | 'plutonium';
+		premiumName: string;
 		orderDate: Date;
 		warningDate: Date;
 	};

@@ -20,7 +20,8 @@ export interface BillingSeller {
 }
 
 export interface PaymentDisputeWarningEmail {
-	product: 'operator_pass' | 'plutonium';
+	premiumName: string;
+	termsUrl: string | null;
 	invoiceNumber: string | null;
 	orderDate: Date;
 	amountMinor: number;
@@ -31,7 +32,7 @@ export interface PaymentDisputeWarningEmail {
 
 interface PaymentDisputeReviewAlertEmail {
 	disputeId: string;
-	product: 'operator_pass' | 'plutonium';
+	product: string;
 	invoiceNumber: string | null;
 	purchaserId: string;
 	reason: string;
@@ -39,7 +40,6 @@ interface PaymentDisputeReviewAlertEmail {
 	currency: string;
 	evidenceDueBy: Date | null;
 	blockers: ReadonlyArray<string>;
-	reviewUrl: string;
 }
 
 interface BillingSupportAlertEmail {

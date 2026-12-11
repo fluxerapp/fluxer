@@ -92,8 +92,7 @@ export function PaymentDisputeAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: TAG,
-			description:
-				'Lists Operator Pass and Plutonium payment dispute reviews, newest first. Requires the USER_LOOKUP permission.',
+			description: 'Lists payment dispute reviews, newest first. Requires the USER_LOOKUP permission.',
 		}),
 		async (ctx) => {
 			const reviews = await listPaymentDisputeReviews(getPaymentDisputeRepository());

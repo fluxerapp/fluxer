@@ -3,7 +3,6 @@
 import type {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
 import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
 import type {UserID} from '@app/api/BrandedTypes';
-import {Config} from '@app/api/Config';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {Db} from '@app/api/database/CassandraTypes';
 import type {PaymentDisputeReviewRow} from '@app/api/database/types/PaymentDisputeTypes';
@@ -19,6 +18,7 @@ import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {KVAccountDeletionQueueService} from '@app/api/infrastructure/KVAccountDeletionQueueService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {resolveContactEmails} from '@app/api/instance/ContactEmails';
+import {getLegalUrls} from '@app/api/instance/LegalUrls';
 import {getInstanceProductName} from '@app/api/instance/ProductName';
 import {Logger} from '@app/api/Logger';
 import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
@@ -29,6 +29,7 @@ import type {
 	PaymentDisputeReviewPatch,
 } from '@app/api/payment_disputes/PaymentDisputeRepository';
 import {getPaymentDisputeReviewBlockers, isPaymentDisputeOpen} from '@app/api/payment_disputes/PaymentDisputeReviews';
+import {getBillingBranding} from '@app/api/stripe/BillingBranding';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {reschedulePendingDeletion} from '@app/api/user/services/PendingDeletionCoordinator';
 import {type SystemDmDeps, systemDmsHidden, trySendSystemDm} from '@app/api/user/services/SystemDmMessage';
@@ -109,7 +110,7 @@ function isLostAfterWarning(review: PaymentDisputeReviewRow): boolean {
 }
 
 export function shouldCloseAfterPaymentDispute(review: PaymentDisputeReviewRow): boolean {
-	return review.product === 'plutonium' && review.enforcement_decision_id == null && isLostAfterWarning(review);
+	return review.enforcement_decision_id == null && isLostAfterWarning(review);
 }
 
 function getClosingDecisionId(user: User): bigint | null {
@@ -471,7 +472,8 @@ export class PaymentDisputeEnforcementService {
 			return toDecisionResult(review);
 		}
 		const params: PaymentDisputeWarningEmail = {
-			product: review.product,
+			premiumName: (await getBillingBranding()).premiumName,
+			termsUrl: getLegalUrls().termsUrl,
 			invoiceNumber: review.invoice_number ?? null,
 			orderDate: review.purchased_at ?? review.disputed_at ?? review.created_at,
 			amountMinor: review.amount_minor,
@@ -526,12 +528,11 @@ export class PaymentDisputeEnforcementService {
 			'payment_dispute_warning',
 			user.locale,
 			getPaymentDisputeWarningVariables(params, {
-				marketingBaseUrl: Config.endpoints.marketing,
 				appealsEmail: contactEmails.appealsEmail,
 				privacyEmail: contactEmails.privacyEmail,
 			}),
 			getInstanceProductName(),
-			(template) => paymentDisputeWarningSlots(template, params, user.locale, Config.endpoints.marketing),
+			(template) => paymentDisputeWarningSlots(template, params, user.locale),
 			{format: 'markdown'},
 		);
 		if (content === null) {

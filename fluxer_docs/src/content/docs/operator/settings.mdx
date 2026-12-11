@@ -1322,6 +1322,10 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 <dt>`FLUXER_IP_BAN_REFRESH_INTERVAL_MS`</dt>
 <dd>How often the API reloads its IP ban list, in milliseconds. When it's empty, the API uses `300000`. A value of `0` turns the periodic reload off.</dd>
 </div>
+<div class="flx-setting" id="fluxer_payment_dispute_closure_effective_at">
+<dt>`FLUXER_PAYMENT_DISPUTE_CLOSURE_EFFECTIVE_AT`</dt>
+<dd>The time from which staff can find a payment dispute unjustified, as an ISO 8601 instant such as `2026-11-01T16:00:00Z`. Set it to when your terms started to allow closing an account over a dispute. It applies only when both the payment and the dispute are on or after this time. A dispute found unjustified warns the account, and the account is closed if the dispute ends with the money returned. When it's empty, staff can still review disputes and find them justified.</dd>
+</div>
 <div class="flx-setting" id="fluxer_trust_client_ip_header">
 <dt>`FLUXER_TRUST_CLIENT_IP_HEADER`</dt>
 <dd class="flx-setting-default">Default `true`</dd>
