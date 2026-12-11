@@ -167,6 +167,7 @@ message NagbarDismissals {
 
 message DismissedUpsells {
   bool picker_premium = 1;
+  bool favorites_intro = 2;
 }
 
 message GuildNsfwAgreements {

@@ -163,6 +163,12 @@ const MessageBaseResponseSchema = z.object({
 		.lazy(() => ThreadChannelResponse)
 		.optional()
 		.describe('The thread started from this message, when the viewer can see threads'),
+	saved: z
+		.boolean()
+		.optional()
+		.describe(
+			'Whether the current user has saved this message. Present only when the request asked for it with with_saved and the saved state could be read',
+		),
 });
 
 type MessageBaseResponse = z.infer<typeof MessageBaseResponseSchema>;
@@ -366,6 +372,7 @@ export interface Message {
 	readonly message_snapshots?: ReadonlyArray<MessageSnapshot>;
 	readonly call?: MessageCall | null;
 	readonly thread?: ThreadChannelResponse;
+	readonly saved?: boolean;
 	readonly state?: string;
 	readonly nonce?: string;
 	readonly _allowedMentions?: AllowedMentions;

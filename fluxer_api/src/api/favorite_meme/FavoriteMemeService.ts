@@ -1,20 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ApiContext} from '@app/api/ApiContext';
-import {isGuardedAttachmentUrl} from '@app/api/attachment/AttachmentPublicUrl';
-import {makeSignedAttachmentCdnUrl} from '@app/api/attachment/AttachmentUrls';
 import type {ChannelID, MemeID, MessageID, UserID} from '@app/api/BrandedTypes';
 import {createAttachmentID, createMemeID, userIdToChannelId} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
-import {
-	attachmentStorageChannelId,
-	isOwnedEmbedAttachment,
-	makeAttachmentCdnKey,
-} from '@app/api/channel/services/message/MessageHelpers';
+import {makeAttachmentCdnKey} from '@app/api/channel/services/message/MessageHelpers';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import {mapFavoriteMemeToResponse} from '@app/api/favorite_meme/FavoriteMemeModel';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
+import {type MessageMedia, MessageMediaFinder} from '@app/api/favorites/MessageMediaFinder';
 import {
 	isOptionalGifProviderError,
 	type ResolvedGifProviderSlug,
@@ -29,9 +24,7 @@ import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
 import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import type {FavoriteMeme} from '@app/api/models/FavoriteMeme';
-import type {Message} from '@app/api/models/Message';
 import type {User} from '@app/api/models/User';
-import {EmbedMediaFlags, MessageAttachmentFlags} from '@fluxer/constants/src/ChannelConstants';
 import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {MAX_FAVORITE_MEME_TAGS, MAX_FAVORITE_MEMES_NON_PREMIUM} from '@fluxer/constants/src/LimitConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
@@ -42,29 +35,7 @@ import {MediaMetadataError} from '@fluxer/errors/src/domains/core/MediaMetadataE
 import {UnknownFavoriteMemeError} from '@fluxer/errors/src/domains/core/UnknownFavoriteMemeError';
 import type {GifMediaFormat} from '@fluxer/schema/src/domains/gif/GifSchemas';
 import {normalizeFilename} from '@fluxer/schema/src/primitives/FileValidators';
-import {attachmentStorageKeyFromUrl} from '@pkgs/media_proxy_utils/src/AttachmentUrlSignature';
 import mime from 'mime';
-
-type MessageAttachmentCandidate = Message['attachments'][number];
-type MessageEmbedCandidate = Message['embeds'][number];
-type FavoriteMemeMedia = {
-	isExternal: boolean;
-	url: string;
-	sourceKey: string;
-	filename: string;
-	contentType: string;
-	size: bigint;
-	width: number | null;
-	height: number | null;
-	duration: number | null;
-	altText: string | null;
-	isGifv: boolean;
-	contentHash: string | null;
-	placeholder: string | null;
-	gifSlug: string | null;
-	gifProvider: string | null;
-	nsfw: boolean;
-};
 
 type ResolvedFavoriteMemeMetadata = {
 	contentHash: string;
@@ -78,23 +49,8 @@ type ResolvedFavoriteMemeMetadata = {
 	nsfw: boolean;
 };
 
-function isAnimatedAttachment(contentType: string, flags: number | undefined): boolean {
-	if (contentType === 'image/gif' || contentType === 'image/apng') return true;
-	return ((flags ?? 0) & MessageAttachmentFlags.IS_ANIMATED) !== 0;
-}
-
-function isAnimatedEmbedMedia(contentType: string | null | undefined, flags: number | undefined): boolean {
-	if (contentType === 'image/gif' || contentType === 'image/apng') return true;
-	return ((flags ?? 0) & EmbedMediaFlags.IS_ANIMATED) !== 0;
-}
-
-function isAttachmentKeyInChannel(storageKey: string, channelId: ChannelID): boolean {
-	const segments = storageKey.split('/');
-	return segments.length === 4 && segments[0] === 'attachments' && segments[1] === channelId.toString();
-}
-
 function resolveFavoriteMemeAnimationFlag(
-	media: Pick<FavoriteMemeMedia, 'isGifv'>,
+	media: Pick<MessageMedia, 'isGifv'>,
 	metadata: Pick<MediaProxyMetadataResponse, 'animated'> | null | undefined,
 ): boolean {
 	return media.isGifv || metadata?.animated === true;
@@ -109,6 +65,7 @@ export class FavoriteMemeService {
 		private readonly unfurlerService: IUnfurlerService,
 		private readonly limitConfigService: LimitConfigService,
 		private readonly gifService: NatsGifProvider,
+		private readonly mediaFinder: MessageMediaFinder = new MessageMediaFinder(gifService),
 	) {}
 
 	async createFromMessage({
@@ -148,7 +105,7 @@ export class FavoriteMemeService {
 		if (!message) {
 			throw new UnknownMessageError();
 		}
-		const media = await this.findMediaInMessage(message, attachmentId, embedIndex);
+		const media = await this.mediaFinder.find(message, attachmentId, embedIndex);
 		if (!media) {
 			throw InputValidationError.fromCode('media', ValidationErrorCodes.NO_VALID_MEDIA_IN_MESSAGE);
 		}
@@ -232,7 +189,7 @@ export class FavoriteMemeService {
 		media,
 		storageKey,
 	}: {
-		media: FavoriteMemeMedia;
+		media: MessageMedia;
 		storageKey: string;
 	}): Promise<ResolvedFavoriteMemeMetadata> {
 		const metadata = await this.getCdnMediaMetadata(media);
@@ -259,7 +216,7 @@ export class FavoriteMemeService {
 		};
 	}
 
-	private async getCdnMediaMetadata(media: FavoriteMemeMedia): Promise<MediaProxyMetadataResponse | null> {
+	private async getCdnMediaMetadata(media: MessageMedia): Promise<MediaProxyMetadataResponse | null> {
 		try {
 			return await this.apiContext.services.media.getMetadata({
 				type: 's3',
@@ -277,7 +234,7 @@ export class FavoriteMemeService {
 		media,
 		storageKey,
 	}: {
-		media: FavoriteMemeMedia;
+		media: MessageMedia;
 		storageKey: string;
 	}): Promise<ResolvedFavoriteMemeMetadata> {
 		const metadata = await this.apiContext.services.media.getMetadata({
@@ -515,10 +472,6 @@ export class FavoriteMemeService {
 		return extracted ? {provider, slug: extracted} : null;
 	}
 
-	private async detectGifFromUrl(url: string): Promise<ResolvedGifProviderSlug | null> {
-		return this.resolveGifFromInputs({url});
-	}
-
 	private async resolveProviderGifContentHash(
 		resolvedGif: ResolvedGifProviderSlug,
 		fallbackContentHash: string,
@@ -555,141 +508,6 @@ export class FavoriteMemeService {
 			throw InputValidationError.fromCode('name', ValidationErrorCodes.FAVORITE_MEME_NAME_REQUIRED);
 		}
 		return finalName;
-	}
-
-	private async findMediaInMessage(
-		message: Message,
-		preferredAttachmentId?: string,
-		preferredEmbedIndex?: number,
-	): Promise<FavoriteMemeMedia | null> {
-		const attachments = this.getMessageAttachmentCandidates(message);
-		const embeds = this.getMessageEmbedCandidates(message);
-		if (preferredEmbedIndex !== undefined) {
-			if (preferredEmbedIndex < 0 || preferredEmbedIndex >= embeds.length) {
-				throw InputValidationError.fromCode('embed_index', ValidationErrorCodes.EMBED_INDEX_OUT_OF_BOUNDS, {
-					embedIndex: preferredEmbedIndex,
-					embedCount: embeds.length,
-				});
-			}
-			return this.mediaFromEmbed(
-				embeds[preferredEmbedIndex],
-				`embed_${preferredEmbedIndex}`,
-				attachmentStorageChannelId(message),
-			);
-		}
-		if (attachments.length > 0) {
-			let attachment: MessageAttachmentCandidate | undefined;
-			if (preferredAttachmentId) {
-				attachment = attachments.find((a) => a.id.toString() === preferredAttachmentId);
-				if (!attachment) {
-					throw InputValidationError.fromCode(
-						'attachment_id',
-						ValidationErrorCodes.ATTACHMENT_ID_NOT_FOUND_IN_MESSAGE,
-						{attachmentId: preferredAttachmentId},
-					);
-				}
-			} else {
-				attachment = attachments[0];
-			}
-			const media = attachment ? this.mediaFromAttachment(message, attachment) : null;
-			if (media) {
-				return media;
-			}
-		}
-		for (const embed of embeds) {
-			const media = await this.mediaFromEmbed(embed, 'media', attachmentStorageChannelId(message));
-			if (media) return media;
-		}
-		return null;
-	}
-
-	private getMessageAttachmentCandidates(message: Message): Array<MessageAttachmentCandidate> {
-		return [...message.attachments, ...message.messageSnapshots.flatMap((snapshot) => snapshot.attachments)];
-	}
-
-	private getMessageEmbedCandidates(message: Message): Array<MessageEmbedCandidate> {
-		return [...message.embeds, ...message.messageSnapshots.flatMap((snapshot) => snapshot.embeds)];
-	}
-
-	private mediaFromAttachment(message: Message, attachment: MessageAttachmentCandidate): FavoriteMemeMedia | null {
-		if (!this.isValidMediaType(attachment.contentType)) {
-			return null;
-		}
-		const isGifv = isAnimatedAttachment(attachment.contentType, attachment.flags);
-		return {
-			isExternal: false,
-			url: makeSignedAttachmentCdnUrl(attachmentStorageChannelId(message), attachment.id, attachment.filename),
-			sourceKey: makeAttachmentCdnKey(attachmentStorageChannelId(message), attachment.id, attachment.filename),
-			filename: attachment.filename,
-			contentType: attachment.contentType,
-			size: attachment.size,
-			width: attachment.width ?? null,
-			height: attachment.height ?? null,
-			duration: attachment.duration ?? null,
-			altText: attachment.description ?? null,
-			isGifv,
-			contentHash: attachment.contentHash ?? null,
-			placeholder: attachment.placeholder ?? null,
-			gifSlug: null,
-			gifProvider: null,
-			nsfw: (attachment.flags & MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA) !== 0 || attachment.nsfw === true,
-		};
-	}
-
-	private async mediaFromEmbed(
-		embed: MessageEmbedCandidate,
-		fallbackFilename: string,
-		channelId: ChannelID,
-	): Promise<FavoriteMemeMedia | null> {
-		const media = embed.image || embed.video || embed.thumbnail;
-		if (!media?.url || (isGuardedAttachmentUrl(media.url) && !isOwnedEmbedAttachment(media))) {
-			return null;
-		}
-		const filename = this.extractFilenameFromUrl(media.url) || fallbackFilename;
-		const contentType = media.contentType ?? mime.getType(filename) ?? 'application/octet-stream';
-		if (!this.isValidMediaType(contentType)) {
-			return null;
-		}
-		const candidateKey = attachmentStorageKeyFromUrl(media.url, Config.endpoints.media);
-		const sourceKey = candidateKey !== null && isAttachmentKeyInChannel(candidateKey, channelId) ? candidateKey : null;
-		const isGifv = embed.type === 'gifv' || isAnimatedEmbedMedia(media.contentType, media.flags);
-		const detectedGif = embed.type === 'gifv' ? await this.detectGifFromUrl(media.url) : null;
-		return {
-			isExternal: sourceKey === null,
-			url: media.url,
-			sourceKey: sourceKey ?? '',
-			filename,
-			contentType,
-			size: BigInt(0),
-			width: media.width ?? null,
-			height: media.height ?? null,
-			duration: null,
-			altText: null,
-			isGifv,
-			contentHash: media.contentHash ?? null,
-			placeholder: media.placeholder ?? null,
-			gifSlug: detectedGif?.slug ?? null,
-			gifProvider: detectedGif?.provider.meta.name ?? null,
-			nsfw: embed.nsfw === true || (media.flags & EmbedMediaFlags.CONTAINS_EXPLICIT_MEDIA) !== 0,
-		};
-	}
-
-	private isValidMediaType(contentType: string): boolean {
-		return contentType.startsWith('image/') || contentType.startsWith('video/') || contentType.startsWith('audio/');
-	}
-
-	private extractFilenameFromUrl(url: string): string | null {
-		try {
-			const urlObj = new URL(url);
-			const rawSegment = urlObj.pathname.split('/').pop();
-			if (!rawSegment) {
-				return null;
-			}
-			const decoded = decodeURIComponent(rawSegment);
-			return normalizeFilename(decoded) || null;
-		} catch {
-			return null;
-		}
 	}
 
 	private ensureFavoriteMemeTagLimit(user: User, tags?: Array<string>): void {

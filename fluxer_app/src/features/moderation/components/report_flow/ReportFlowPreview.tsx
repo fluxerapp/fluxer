@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Message} from '@app/features/channel/components/ChannelMessage';
+import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import {Message as MessageModel} from '@app/features/messaging/models/MessagingMessage';
@@ -23,41 +24,43 @@ const PREVIEW_BEHAVIOR_OVERRIDES = {
 	contextMenuOpen: false,
 };
 
-export const ReportFlowMessagePreview: React.FC<{message: MessageModel}> = observer(({message}) => {
-	const snapshot = useMemo(
-		() =>
-			new MessageModel(message.toJSON(), {
-				skipUserCache: true,
-				missingReactions: 'preserve',
-				skipReactionHydration: true,
-				instanceId: message.instanceId,
-			}),
-		[message],
-	);
-	const channel = Channels.getChannel(snapshot.channelId);
-	if (!channel) return null;
-	return (
-		<Scroller
-			className={styles.messageScroller}
-			scrollbar="thin"
-			data-flx="moderation.report-flow.report-flow-preview.report-flow-message-preview.message-scroller"
-		>
-			<div
-				className={styles.messageContent}
-				data-flx="moderation.report-flow.report-flow-preview.report-flow-message-preview.message-content"
+export const ReportFlowMessagePreview: React.FC<{message: MessageModel; channel?: Channel}> = observer(
+	({message, channel: snapshotChannel}) => {
+		const snapshot = useMemo(
+			() =>
+				new MessageModel(message.toJSON(), {
+					skipUserCache: true,
+					missingReactions: 'preserve',
+					skipReactionHydration: true,
+					instanceId: message.instanceId,
+				}),
+			[message],
+		);
+		const channel = snapshotChannel ?? Channels.getChannel(snapshot.channelId);
+		if (!channel) return null;
+		return (
+			<Scroller
+				className={styles.messageScroller}
+				scrollbar="thin"
+				data-flx="moderation.report-flow.report-flow-preview.report-flow-message-preview.message-scroller"
 			>
-				<Message
-					channel={channel}
-					message={snapshot}
-					previewContext={MessagePreviewContext.LIST_POPOUT}
-					removeTopSpacing={true}
-					behaviorOverrides={PREVIEW_BEHAVIOR_OVERRIDES}
-					data-flx="moderation.report-flow.report-flow-preview.report-flow-message-preview.message"
-				/>
-			</div>
-		</Scroller>
-	);
-});
+				<div
+					className={styles.messageContent}
+					data-flx="moderation.report-flow.report-flow-preview.report-flow-message-preview.message-content"
+				>
+					<Message
+						channel={channel}
+						message={snapshot}
+						previewContext={MessagePreviewContext.LIST_POPOUT}
+						removeTopSpacing={true}
+						behaviorOverrides={PREVIEW_BEHAVIOR_OVERRIDES}
+						data-flx="moderation.report-flow.report-flow-preview.report-flow-message-preview.message"
+					/>
+				</div>
+			</Scroller>
+		);
+	},
+);
 
 export const ReportFlowUserPreview: React.FC<{user: User; guildId?: string}> = observer(({user, guildId}) => (
 	<div

@@ -626,14 +626,6 @@ export class UserRepository {
 		return this.savedMessageRepository.createSavedMessage(userId, channelId, messageId);
 	}
 
-	async deleteSavedMessage(userId: UserID, messageId: MessageID): Promise<void> {
-		return this.savedMessageRepository.deleteSavedMessage(userId, messageId);
-	}
-
-	async deleteAllSavedMessages(userId: UserID): Promise<void> {
-		return this.savedMessageRepository.deleteAllSavedMessages(userId);
-	}
-
 	async createGiftCode(data: GiftCodeRow): Promise<void> {
 		return this.giftCodeRepository.createGiftCode(data);
 	}

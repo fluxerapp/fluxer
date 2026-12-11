@@ -26,7 +26,7 @@ const LANE_CONFIG = {
 	},
 	unfurl: {
 		consumerName: 'workers_unfurl',
-		tasks: ['extractEmbeds'] as const,
+		tasks: ['extractEmbeds', 'favoritesResolveItem'] as const,
 		retiredTasks: [],
 		concurrency: 20,
 		maxAckPending: 200,
@@ -73,6 +73,10 @@ const LANE_CONFIG = {
 			'endGuildVisitsForCode',
 			'pruneGuildVisits',
 			'endUnassignedGuildVisits',
+			'favoritesApplyGifSync',
+			'favoritesBackfillUser',
+			'favoritesGifMirror',
+			'savedMessageIndex',
 		] as const,
 		retiredTasks: [
 			'sendScheduledMessage',
@@ -129,6 +133,9 @@ const LANE_CONFIG = {
 			'mentionFanoutReaper',
 			'finalizePoll',
 			'scanPollExpiries',
+			'favoritesBackfillSweep',
+			'favoritesReindexUser',
+			'savedMessagesBackfillSweep',
 		] as const,
 		retiredTasks: [
 			'operatorPassWallAutoApprove',

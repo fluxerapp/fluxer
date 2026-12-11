@@ -23,6 +23,7 @@ import {
 } from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {SudoVerificationSchema} from '@fluxer/schema/src/domains/auth/AuthSchemas';
+import {WithSavedQueryType} from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
 import {HiddenProfileBadgesType} from '@fluxer/schema/src/domains/user/ProfileBadgeSchemas';
 import {
 	isValidSyncedPreferencesEncoding,
@@ -647,6 +648,7 @@ export const UserMentionsQueryRequest = z.object({
 	guilds: QueryBooleanType.optional().default(true).describe('Whether to include guild mentions'),
 	before: SnowflakeType.optional().describe('Get mentions before this message ID'),
 	guild_id: SnowflakeType.optional().describe('Community to list mentions from when guilds is false'),
+	with_saved: WithSavedQueryType,
 });
 
 export type UserMentionsQueryRequest = z.infer<typeof UserMentionsQueryRequest>;

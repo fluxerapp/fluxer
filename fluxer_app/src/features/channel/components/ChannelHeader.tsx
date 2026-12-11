@@ -66,19 +66,21 @@ import {CreateDMModal} from '@app/features/channel/components/modals/CreateDMMod
 import {EditGroupModal} from '@app/features/channel/components/modals/EditGroupModal';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {isGroupDmFull} from '@app/features/channel/utils/GroupDmUtils';
+import {
+	addToFavoriteChannelsDescriptor,
+	removeFromFavoriteChannelsDescriptor,
+} from '@app/features/favorites/utils/FavoriteChannelsLabels';
 import {JumpToOriginalPostButton, jumpToOriginalPost} from '@app/features/forum/components/JumpToOriginalPostButton';
 import {getPostForum} from '@app/features/forum/utils/ForumChannelUtils';
 import {JUMP_TO_ORIGINAL_POST_DESCRIPTOR} from '@app/features/forum/utils/ForumMessageDescriptors';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
-	ADD_TO_FAVORITES_DESCRIPTOR,
 	BACK_DESCRIPTOR,
 	CHANNEL_ADDED_TO_FAVORITES_DESCRIPTOR,
 	CHANNEL_REMOVED_FROM_FAVORITES_DESCRIPTOR,
 	HIDE_FAVORITES_DESCRIPTOR,
 	MORE_OPTIONS_DESCRIPTOR,
 	NOTIFICATION_SETTINGS_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import type {LexicalSearchInputHandle} from '@app/features/lexical/search/LexicalSearchInput';
@@ -1066,7 +1068,9 @@ export const ChannelHeader = observer(
 				case 'members':
 					return i18n._(memberListDescriptor);
 				case 'favorites':
-					return isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR);
+					return isFavorited
+						? i18n._(removeFromFavoriteChannelsDescriptor())
+						: i18n._(addToFavoriteChannelsDescriptor());
 			}
 		};
 		const overflowItemIcon = (slot: HeaderOverflowSlot): React.ReactNode => {
@@ -1171,7 +1175,9 @@ export const ChannelHeader = observer(
 											type="button"
 											className={styles.iconButtonMobile}
 											aria-label={
-												isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR)
+												isFavorited
+													? i18n._(removeFromFavoriteChannelsDescriptor())
+													: i18n._(addToFavoriteChannelsDescriptor())
 											}
 											aria-pressed={isFavorited}
 											onClick={handleToggleFavorite}
@@ -1333,7 +1339,11 @@ export const ChannelHeader = observer(
 									data-flx="channel.channel-header.overflow-slot.favorites"
 								>
 									<Tooltip
-										text={isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR)}
+										text={
+											isFavorited
+												? i18n._(removeFromFavoriteChannelsDescriptor())
+												: i18n._(addToFavoriteChannelsDescriptor())
+										}
 										position="bottom"
 										data-flx="channel.channel-header.tooltip--9"
 									>
@@ -1342,7 +1352,9 @@ export const ChannelHeader = observer(
 												type="button"
 												className={isFavorited ? styles.iconButtonSelected : styles.iconButtonDefault}
 												aria-label={
-													isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR)
+													isFavorited
+														? i18n._(removeFromFavoriteChannelsDescriptor())
+														: i18n._(addToFavoriteChannelsDescriptor())
 												}
 												aria-pressed={isFavorited}
 												onClick={handleToggleFavorite}

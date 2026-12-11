@@ -8,6 +8,7 @@ import UserConnection from '@app/features/connection/state/UserConnection';
 import Emoji from '@app/features/emoji/state/Emoji';
 import Sticker from '@app/features/emoji/state/EmojiSticker';
 import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
+import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {
 	parseSnapshotEntity,
 	parseSnapshotGuildMemberKey,
@@ -221,6 +222,7 @@ function hydrateAccountMetadata(metadata: SnapshotAccountMetadataRow): void {
 	UserNote.loadNotes(metadata.notes);
 	UserPinnedDM.setPinnedDMs(metadata.pinnedDmIds);
 	FavoriteMemes.loadFavoriteMemes(metadata.favoriteMemes);
+	void FavoriteItemCommands.hydrateFromCache();
 	RtcRegions.setRegions(metadata.rtcRegions as Array<RtcRegionResponse>);
 	AuthSession.handleGatewayReady(metadata.authSessionIdHash);
 	WebAuthnCredentials.setCredentials(metadata.webAuthnCredentials);
@@ -423,6 +425,7 @@ export function hydrateVisibleSnapshot(
 		UserNote.loadNotes(parsed.accountMetadata.notes);
 		yield;
 		FavoriteMemes.loadFavoriteMemes(parsed.accountMetadata.favoriteMemes);
+		void FavoriteItemCommands.hydrateFromCache();
 		yield;
 		RtcRegions.setRegions(parsed.accountMetadata.rtcRegions as Array<RtcRegionResponse>);
 		WebAuthnCredentials.setCredentials(parsed.accountMetadata.webAuthnCredentials);

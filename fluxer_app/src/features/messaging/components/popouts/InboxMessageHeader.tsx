@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {ChannelSourcePreview} from '@app/features/channel/components/ChannelSourcePreview';
+import {type ChannelSourceGuild, ChannelSourcePreview} from '@app/features/channel/components/ChannelSourcePreview';
 import type {Channel} from '@app/features/channel/models/Channel';
 import styles from '@app/features/messaging/components/popouts/InboxMessageHeader.module.css';
 import type {MediaProxyImageSize} from '@fluxer/constants/src/MediaProxyImageSizes';
@@ -16,6 +16,7 @@ interface InboxMessageHeaderProps {
 	mentionCount?: number;
 	avatarSize?: MediaProxyImageSize;
 	className?: string;
+	fallbackGuild?: ChannelSourceGuild | null;
 }
 
 export const InboxMessageHeader = observer(function InboxMessageHeader({
@@ -26,6 +27,7 @@ export const InboxMessageHeader = observer(function InboxMessageHeader({
 	mentionCount,
 	avatarSize = 32,
 	className,
+	fallbackGuild,
 }: InboxMessageHeaderProps) {
 	return (
 		<div className={clsx(styles.header, className)} data-flx="messaging.inbox-message-header.header">
@@ -36,6 +38,7 @@ export const InboxMessageHeader = observer(function InboxMessageHeader({
 					onClick={onClick}
 					mentionCount={mentionCount}
 					avatarSize={avatarSize}
+					fallbackGuild={fallbackGuild}
 					data-flx="messaging.inbox-message-header.channel-source-preview.click"
 				/>
 			</div>

@@ -117,6 +117,7 @@ export const UserMessage = observer(() => {
 		previewContext,
 		previewOverrides,
 		onHeadingActivate,
+		pollSlot,
 	} = useMessageViewContext();
 	const isEditing = MessageEdit.isEditing(message.channelId, message.id);
 	const userAuthor = Users.getUser(message.author.id);
@@ -490,7 +491,11 @@ export const UserMessage = observer(() => {
 				/>
 				<div className={styles.messageGutterRight} data-flx="channel.user-message.message-gutter-right" />
 				<div className={styles.container} data-flx="channel.user-message.container">
-					{message.poll && <Poll message={message} poll={message.poll} data-flx="channel.user-message.poll" />}
+					{message.poll ? (
+						<Poll message={message} poll={message.poll} data-flx="channel.user-message.poll" />
+					) : (
+						pollSlot
+					)}
 					<MessageAttachments data-flx="channel.user-message.message-attachments" />
 				</div>
 			</SpoilerSyncProvider>
@@ -645,7 +650,11 @@ export const UserMessage = observer(() => {
 					}
 				</CompactMessageLayout>
 				<div className={styles.container} data-flx="channel.user-message.container--2">
-					{message.poll && <Poll message={message} poll={message.poll} data-flx="channel.user-message.poll--2" />}
+					{message.poll ? (
+						<Poll message={message} poll={message.poll} data-flx="channel.user-message.poll--2" />
+					) : (
+						pollSlot
+					)}
 					<MessageAttachments data-flx="channel.user-message.message-attachments--2" />
 					{!previewContext && (
 						<CrosspostPublishNudge
@@ -729,7 +738,11 @@ export const UserMessage = observer(() => {
 							</span>
 						</TimestampWithTooltip>
 					))}
-				{message.poll && <Poll message={message} poll={message.poll} data-flx="channel.user-message.poll--3" />}
+				{message.poll ? (
+					<Poll message={message} poll={message.poll} data-flx="channel.user-message.poll--3" />
+				) : (
+					pollSlot
+				)}
 				<MessageAttachments data-flx="channel.user-message.message-attachments--3" />
 				{message.content.length === 0 &&
 					!isEditing &&

@@ -5,7 +5,7 @@ import {FavoritesGuildHeaderPopout} from '@app/features/app/components/floating/
 import styles from '@app/features/app/components/layout/FavoritesGuildHeader.module.css';
 import guildHeaderStyles from '@app/features/app/components/layout/GuildHeader.module.css';
 import {GuildHeaderShell} from '@app/features/app/components/layout/GuildHeaderShell';
-import {FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {favoriteChannelsDescriptor} from '@app/features/favorites/utils/FavoriteChannelsLabels';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {FavoritesGuildContextMenu} from '@app/features/ui/action_menu/FavoritesGuildContextMenu';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
@@ -74,7 +74,7 @@ export const FavoritesGuildHeader = observer(() => {
 								data-flx="app.favorites-guild-header.header-icon"
 							/>
 							<span className={guildHeaderStyles.guildNameDefault} data-flx="app.favorites-guild-header.span">
-								{i18n._(FAVORITES_DESCRIPTOR)}
+								{i18n._(favoriteChannelsDescriptor())}
 							</span>
 						</div>
 						{isMobile ? (

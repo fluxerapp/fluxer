@@ -429,6 +429,77 @@
     "help": "Most that each app shifts a check earlier or later, as a percentage of the poll interval"
   },
   {
+    "key": "favorites.backfill_users_per_second",
+    "type": "integer",
+    "help": "Rate of the background backfill sweep"
+  },
+  {
+    "key": "favorites.enabled",
+    "type": "boolean",
+    "help": "Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse"
+  },
+  {
+    "key": "favorites.excluded_user_ids",
+    "type": "list",
+    "help": "People who can never use Favorites, checked before the included lists"
+  },
+  {
+    "key": "favorites.included_guild_ids",
+    "type": "list",
+    "help": "Communities whose members can always use Favorites in primary or final"
+  },
+  {
+    "key": "favorites.included_user_ids",
+    "type": "list",
+    "help": "People who can always use Favorites in primary or final"
+  },
+  {
+    "key": "favorites.inline_backfill_limit",
+    "type": "integer",
+    "help": "Users with at most this many saved items are brought into Favorites during the request"
+  },
+  {
+    "key": "favorites.legacy_view_limit",
+    "type": "integer",
+    "help": "Newest Saved Media items shown to clients that only know Saved Media"
+  },
+  {
+    "key": "favorites.phase",
+    "type": "string",
+    "help": "legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only",
+    "options": [
+      "legacy",
+      "shadow",
+      "primary",
+      "final"
+    ]
+  },
+  {
+    "key": "favorites.ram_hysteresis",
+    "type": "integer",
+    "help": "How far below ram_limit a collection returns to local mode"
+  },
+  {
+    "key": "favorites.ram_limit",
+    "type": "integer",
+    "help": "Items a client keeps in memory before server mode"
+  },
+  {
+    "key": "favorites.search_scan_limit",
+    "type": "integer",
+    "help": "Items scanned when search is off or unavailable"
+  },
+  {
+    "key": "favorites.user_basis_points",
+    "type": "integer",
+    "help": "Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone"
+  },
+  {
+    "key": "favorites.user_salt",
+    "type": "string",
+    "help": "Text mixed into the rollout pick, where a new value picks a different set of people"
+  },
+  {
     "key": "gateway_rollout.gateway_dispatch_relay_max_queue",
     "type": "integer",
     "help": "Most events one dispatch relay worker queues before senders wait, where 0 uses the gateway's own limit"

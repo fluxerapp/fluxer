@@ -247,7 +247,7 @@ export class MessageSendService {
 			hasPermission(Permissions.MENTION_EVERYONE),
 			hasPermission(Permissions.ATTACH_FILES),
 		]);
-		const hasFavoriteMeme = data.favorite_meme_id != null;
+		const hasFavoriteMeme = data.favorite_meme_id != null || data.favorite_item_id != null;
 		const hasUploadedAttachments = this.attachmentsToProcess(data.attachments) !== undefined;
 		if (data.embeds && data.embeds.length > 0 && !canEmbedLinks) {
 			throw new MissingPermissionsError();
@@ -622,11 +622,13 @@ export class MessageSendService {
 	}> {
 		const attachmentsToProcess = this.attachmentsToProcess(data.attachments);
 		let favoriteMemeAttachment: MessageAttachment | undefined;
-		if (data.favorite_meme_id) {
+		const savedItemId = data.favorite_item_id ?? data.favorite_meme_id;
+		if (savedItemId) {
 			favoriteMemeAttachment = await this.deps.operationsHelpers.processFavoriteMeme({
 				user,
 				channelId,
-				favoriteMemeId: data.favorite_meme_id,
+				favoriteMemeId: savedItemId,
+				viaFavorites: data.favorite_item_id != null,
 			});
 		}
 		return {attachmentsToProcess, favoriteMemeAttachment};

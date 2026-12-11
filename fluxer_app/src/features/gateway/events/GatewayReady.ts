@@ -13,6 +13,9 @@ import Emoji from '@app/features/emoji/state/Emoji';
 import Sticker from '@app/features/emoji/state/EmojiSticker';
 import type {FavoriteMemeWire} from '@app/features/expressions/models/FavoriteMeme';
 import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
+import * as BookmarkCommands from '@app/features/favorites/commands/BookmarkCommands';
+import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
+import FavoritesCopies from '@app/features/favorites/state/FavoritesCopies';
 import ForumPosts from '@app/features/forum/state/ForumPosts';
 import ForumReadState from '@app/features/forum/state/ForumReadState';
 import {scheduleAccountReadyWork} from '@app/features/gateway/events/AccountReadyWork';
@@ -32,6 +35,7 @@ import MemberSidebar from '@app/features/member/state/MemberSidebar';
 import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import NavigationSideEffects from '@app/features/navigation/state/NavigationSideEffects';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
@@ -55,6 +59,7 @@ import RtcRegions from '@app/features/voice/state/RtcRegions';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import {seedVoiceStatesFromReady} from '@app/features/voice/VoiceGatewayLifecycle';
 import type {RtcRegionResponse, Channel as WireChannel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
+import type {FavoritesStateResponse} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
 import type {
 	UserPrivate,
 	UserSettingsResponse,
@@ -76,6 +81,7 @@ export interface ReadyPayload {
 	pinned_dms?: Array<string>;
 	relationships?: Array<RelationshipWire>;
 	favorite_memes?: Array<FavoriteMemeWire>;
+	favorites?: FavoritesStateResponse | null;
 	users?: Array<WireUser>;
 	user_settings?: UserSettingsResponse;
 	user_guild_settings?: Array<GatewayGuildSettings>;
@@ -154,6 +160,8 @@ function handleReadyInternal(data: ReadyPayload, context: GatewayHandlerContext,
 	UserPinnedDM.setPinnedDMs(data.pinned_dms ?? []);
 	Relationships.loadRelationships(data.relationships ?? []);
 	FavoriteMemes.loadFavoriteMemes(data.favorite_memes ?? []);
+	FavoriteItemCommands.handleReadyState(data.favorites);
+	FavoritesCopies.start();
 	RtcRegions.setRegions(data.rtc_regions ?? []);
 	Users.handleGatewayReady(accountKey, data.user, {keepRestoredUsers: Initialization.isStale});
 	Users.cacheUsers(data.users ?? []);
@@ -183,6 +191,8 @@ function handleReadyInternal(data: ReadyPayload, context: GatewayHandlerContext,
 	Permission.handleGatewayReady();
 	MemberSearch.handleGatewayReady();
 	SavedMessages.handleGatewayReady();
+	SavedMessageState.handleGatewayReady();
+	BookmarkCommands.handleGatewayReady();
 	MentionFeed.handleGatewayReady();
 	ChannelPins.handleGatewayReady();
 	UserConnection.handleGatewayReady();

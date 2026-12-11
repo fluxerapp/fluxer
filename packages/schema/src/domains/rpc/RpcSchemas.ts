@@ -17,6 +17,7 @@ import {
 	ThreadMemberRpcResponse,
 	ThreadParentSettingsRpcResponse,
 } from '@fluxer/schema/src/domains/channel/ThreadSchemas';
+import {FavoritesStateResponse} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
 import {VoiceStateResponse} from '@fluxer/schema/src/domains/gateway/GatewaySchemas';
 import {GuildEmojiResponse, GuildStickerResponse} from '@fluxer/schema/src/domains/guild/GuildEmojiSchemas';
 import {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
@@ -127,6 +128,7 @@ export const RpcRequest = z.discriminatedUnion('type', [
 		longitude: createStringType(1, 32).optional().describe('Client longitude for region selection'),
 		thread_channels_capable: z.boolean().optional().describe('Whether the session can handle thread channels'),
 		guild_visits_capable: z.boolean().optional().describe('Whether the session can visit guilds without joining'),
+		favorites_capable: z.boolean().optional().describe('Whether the session reads Favorites'),
 	}),
 	z.object({
 		type: z.literal('guild_collection').describe('Request type for fetching a single guild collection chunk'),
@@ -488,6 +490,7 @@ export const RpcResponseSessionData = z.object({
 	private_channels: z.array(ChannelResponse).describe('List of DM and group DM channels'),
 	relationships: z.array(RelationshipResponse).describe('User relationships (friends, blocked, etc.)'),
 	favorite_memes: z.array(FavoriteMemeResponse).describe('List of user favorite memes'),
+	favorites: FavoritesStateResponse.nullish().describe('Favorites state, sent to sessions that read Favorites'),
 	guilds: z.array(GuildReadyResponse).describe('Guilds the user is a member of'),
 	pinned_dms: z.array(SnowflakeStringType).describe('IDs of pinned DM channels'),
 	country_code: z.string().describe('Two-letter country code from IP geolocation'),

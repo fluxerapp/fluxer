@@ -19,8 +19,8 @@ import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {UploadingAttachment} from '@app/features/messaging/models/UploadingAttachment';
 import {getEffectiveAttachmentExpiry} from '@app/features/messaging/utils/AttachmentExpiryUtils';
 import {
-	getAttachmentMediaDimensions,
 	isUsefulVisualMediaSize,
+	useAttachmentMediaDimensions,
 } from '@app/features/messaging/utils/MediaDimensionConfig';
 import {resolveProxyRequestSize} from '@app/features/messaging/utils/MediaProxyRequestSize';
 import {
@@ -110,7 +110,7 @@ const VideoAttachment: FC<AttachmentMediaProps & {message?: Message; isPreview?:
 		const embedUrl = attachment.url ?? '';
 		const proxyUrl = attachment.proxy_url ?? embedUrl;
 		const nsfw = attachment.nsfw || (attachment.flags & MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA) !== 0;
-		const attachmentDimensions = getAttachmentMediaDimensions();
+		const attachmentDimensions = useAttachmentMediaDimensions();
 		const videoLayoutConstraints = getInlineVideoLayoutConstraints(attachmentDimensions);
 		return (
 			<FocusRing
@@ -218,6 +218,7 @@ const AudioAttachment: FC<AttachmentMediaProps & {message?: Message; isPreview?:
 	));
 const AttachmentMedia: FC<AttachmentMediaProps & {message?: Message; isPreview?: boolean; snapshotIndex?: number}> =
 	observer(({attachment, message, mediaAttachments = [], isPreview, snapshotIndex, onDelete}) => {
+		const attachmentDimensions = useAttachmentMediaDimensions();
 		const attachmentIsAnimated =
 			isGifType(attachment.content_type) || (isAnimated(attachment.flags) && !isVideoType(attachment.content_type));
 		const nsfw = attachment.nsfw || (attachment.flags & MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA) !== 0;
@@ -254,7 +255,6 @@ const AttachmentMedia: FC<AttachmentMediaProps & {message?: Message; isPreview?:
 				/>
 			);
 		}
-		const attachmentDimensions = getAttachmentMediaDimensions();
 		const mediaCalculator = createCalculator({
 			maxWidth: attachmentDimensions.maxWidth,
 			maxHeight: attachmentDimensions.maxHeight,
@@ -384,8 +384,7 @@ export const Attachment: FC<AttachmentProps> = observer(
 			return null;
 		}
 		const isVisualType = isImageType(att.content_type) || isVideoType(att.content_type);
-		const tooSmallToShowInline =
-			isVisualType && !isUsefulVisualMediaSize(att.width ?? 0, att.height ?? 0, getAttachmentMediaDimensions());
+		const tooSmallToShowInline = isVisualType && !isUsefulVisualMediaSize(att.width ?? 0, att.height ?? 0);
 		if ((!inlineAttachmentMedia || tooSmallToShowInline) && isVisualType) {
 			return renderWithFootnote(
 				wrapSpoiler(

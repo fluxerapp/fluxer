@@ -11,9 +11,13 @@ import {MasonryVirtualGrid} from '@app/features/channel/components/pickers/share
 import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
 import * as GifCommands from '@app/features/expressions/commands/GifCommands';
+import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
 import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
+import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
+import {favoritesGifEntries} from '@app/features/favorites/utils/FavoriteTargets';
 import {FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
@@ -23,6 +27,8 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useMemo} from 'react';
+
+const NO_MEMES: ReadonlyArray<FavoriteMeme> = [];
 
 const TRENDING_GIFS_DESCRIPTOR = msg({
 	message: 'Trending GIFs',
@@ -51,11 +57,14 @@ export const GifPickerGrid = observer(
 	}) => {
 		const {i18n} = useLingui();
 		const columns = computeMasonryColumns(viewportWidth, {minColumns: 2});
-		const favoriteMemes = FavoriteMemes.memes;
+		const favoritesEnabled = FavoritesRollout.enabled;
+		const heldItems = favoritesEnabled ? FavoriteItems.items : null;
+		const favoritesGifs = useMemo(() => (heldItems ? favoritesGifEntries(heldItems) : null), [heldItems]);
+		const favoriteMemes = favoritesEnabled ? NO_MEMES : FavoriteMemes.memes;
 		const favoriteMemesVersion = favoriteMemes.length;
-		const favoriteGifs = FavoriteGif.favoriteGifs;
+		const favoriteGifs = favoritesGifs ?? FavoriteGif.favoriteGifs;
 		const favoriteGifsVersion = favoriteGifs.length;
-		const useSavedMediaForGifFavorites = FavoriteGif.saveGifFavoritesAsSavedMedia;
+		const useSavedMediaForGifFavorites = !favoritesEnabled && FavoriteGif.saveGifFavoritesAsSavedMedia;
 		const attachmentUrlRevision = AttachmentUrlRefresher.revision;
 		const data: Array<GifPickerGridItemData> = useMemo(() => {
 			let surface: 'favorites' | 'featured' | 'results' = 'results';
@@ -99,7 +108,11 @@ export const GifPickerGrid = observer(
 		const itemKeys = useMemo(() => data.filter((item) => item.type !== 'skeleton').map((item) => item.key), [data]);
 		const itemByKey = useMemo(() => new Map(data.map((item) => [item.key, item])), [data]);
 		const handleShowFavorites = useCallback(() => {
-			if (FavoriteGif.saveGifFavoritesAsSavedMedia && FavoriteGif.favoriteGifs.length === 0) {
+			if (
+				!FavoritesRollout.enabled &&
+				FavoriteGif.saveGifFavoritesAsSavedMedia &&
+				FavoriteGif.favoriteGifs.length === 0
+			) {
 				ExpressionPicker.setTab('memes');
 			} else {
 				store.goToFavorites();

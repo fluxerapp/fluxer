@@ -4,12 +4,13 @@ import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import type {ExpressionPickerTabType} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import {ExpressionPickerPopout} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import {openPopout} from '@app/features/ui/popover/PopoverPopout';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Popout from '@app/features/ui/state/Popout';
-import {autorun} from 'mobx';
+import {autorun, reaction} from 'mobx';
 import type React from 'react';
 import {useCallback, useEffect, useState, useSyncExternalStore} from 'react';
 
@@ -39,6 +40,7 @@ export const useTextareaExpressionPicker = ({
 		() => ExpressionPicker.selectedTab,
 	);
 	const mobileLayout = MobileLayout;
+	const favoritesEnabled = FavoritesRollout.enabled;
 	const getExpressionPickerPopoutKey = useCallback(() => `expression-picker-${channelId}`, [channelId]);
 	const closeExpressionPicker = useCallback(() => {
 		const popoutKey = getExpressionPickerPopoutKey();
@@ -132,7 +134,14 @@ export const useTextareaExpressionPicker = ({
 			closeExpressionPicker();
 			return;
 		}
-		if (mobileLayout.enabled) return;
+		if (mobileLayout.enabled) {
+			if (!favoritesEnabled) return;
+			return reaction(
+				() => ExpressionPicker.isOpen && ExpressionPicker.channelId === channelId,
+				(open) => setExpressionPickerOpen(open),
+				{fireImmediately: true},
+			);
+		}
 		const dispose = autorun(() => {
 			const {isOpen, channelId: storeChannelId, selectedTab} = ExpressionPicker;
 			if (storeChannelId !== channelId) return;
@@ -152,6 +161,7 @@ export const useTextareaExpressionPicker = ({
 		closeExpressionPicker,
 		mobileLayout.enabled,
 		enabled,
+		favoritesEnabled,
 	]);
 	useEffect(() => {
 		const unsubscribe = ComponentBus.subscribe('EXPRESSION_PICKER_TAB_TOGGLE', (payload?: unknown) => {
@@ -162,9 +172,13 @@ export const useTextareaExpressionPicker = ({
 		});
 		return () => unsubscribe();
 	}, [channelId, handleExpressionPickerTabToggle, enabled]);
+	const closeExpressionPickerSheet = useCallback(() => {
+		if (favoritesEnabled) closeExpressionPicker();
+		else setExpressionPickerOpen(false);
+	}, [favoritesEnabled, closeExpressionPicker]);
 	return {
 		expressionPickerOpen,
-		setExpressionPickerOpen,
+		closeExpressionPicker: closeExpressionPickerSheet,
 		handleExpressionPickerTabToggle,
 		selectedTab,
 	};

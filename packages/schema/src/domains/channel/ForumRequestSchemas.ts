@@ -23,7 +23,7 @@ import {
 } from '@fluxer/schema/src/domains/channel/ThreadRequestSchemas';
 import {ThreadMemberResponse} from '@fluxer/schema/src/domains/channel/ThreadSchemas';
 import {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
-import {MessageRequestSchema} from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
+import {MessageRequestSchema, WithSavedQueryType} from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
 import {MessageResponseSchema} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {createQueryIntegerType} from '@fluxer/schema/src/primitives/QueryValidators';
 import {
@@ -123,7 +123,13 @@ const ThreadNameType = createStringType(THREAD_NAME_MIN_LENGTH, THREAD_NAME_MAX_
 );
 
 export const ForumThreadMessageRequest = withSchemaMetadata(
-	MessageRequestSchema.omit({message_reference: true, favorite_meme_id: true, tts: true, nonce: true}),
+	MessageRequestSchema.omit({
+		message_reference: true,
+		favorite_meme_id: true,
+		favorite_item_id: true,
+		tts: true,
+		nonce: true,
+	}),
 	EXPERIMENT,
 );
 
@@ -250,6 +256,7 @@ export const ThreadSearchQuery = withSchemaMetadata(
 		),
 		max_id: SnowflakeType.optional().describe('Get threads before this thread ID'),
 		min_id: SnowflakeType.optional().describe('Get threads after this thread ID'),
+		with_saved: WithSavedQueryType,
 	}),
 	EXPERIMENT,
 );

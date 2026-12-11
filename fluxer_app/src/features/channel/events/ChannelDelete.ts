@@ -2,11 +2,13 @@
 
 import ChannelPins from '@app/features/channel/state/ChannelPins';
 import Channels from '@app/features/channel/state/Channels';
+import * as BookmarkCommands from '@app/features/favorites/commands/BookmarkCommands';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import Invites from '@app/features/invite/state/Invites';
 import Drafts from '@app/features/messaging/state/MessagingDrafts';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
@@ -36,6 +38,8 @@ export function cleanupChannelLocalState(channel: Channel): void {
 	Slowmode.deleteChannel(channel.id);
 	Drafts.deleteChannelDraft(channel.id);
 	SavedMessages.handleChannelDelete(channel);
+	SavedMessageState.handleChannelsDelete([channel.id]);
+	BookmarkCommands.markChannelsGone([channel.id]);
 	ChannelPins.handleChannelDelete(channel);
 	Channels.handleChannelDelete({channel});
 	Permission.handleChannelDelete(channel.id, guildId);

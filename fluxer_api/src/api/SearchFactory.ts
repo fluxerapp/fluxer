@@ -3,21 +3,27 @@
 import {Config} from '@app/api/Config';
 import {SearchProvider} from '@app/api/infrastructure/SearchProvider';
 import {Logger} from '@app/api/Logger';
+import {FavoritesSearchIndex} from '@app/api/search/favorites/FavoritesSearchIndex';
+import {SavedMessageSearchIndex} from '@app/api/search/favorites/SavedMessageSearchIndex';
 import type {IAuditLogSearchService} from '@app/api/search/IAuditLogSearchService';
+import type {IFavoritesSearchService} from '@app/api/search/IFavoritesSearchService';
 import type {IGuildMemberSearchService} from '@app/api/search/IGuildMemberSearchService';
 import type {IGuildSearchService} from '@app/api/search/IGuildSearchService';
 import type {IMessageSearchService} from '@app/api/search/IMessageSearchService';
 import type {IReportSearchService} from '@app/api/search/IReportSearchService';
+import type {ISavedMessageSearchService} from '@app/api/search/ISavedMessageSearchService';
 import type {ISearchProvider} from '@app/api/search/ISearchProvider';
 import type {IThreadSearchService} from '@app/api/search/IThreadSearchService';
 import type {IUserSearchService} from '@app/api/search/IUserSearchService';
 import {type MeilisearchClientConfig, MeilisearchHttpClient} from '@app/api/search/meilisearch/MeilisearchClient';
 import {
 	MeilisearchAuditLogAdapter,
+	MeilisearchFavoritesAdapter,
 	MeilisearchGuildAdapter,
 	MeilisearchGuildMemberAdapter,
 	MeilisearchMessageAdapter,
 	MeilisearchReportAdapter,
+	MeilisearchSavedMessagesAdapter,
 	MeilisearchThreadAdapter,
 	MeilisearchUserAdapter,
 } from '@app/api/search/meilisearch/MeilisearchDomainAdapters';
@@ -80,7 +86,9 @@ function createMeilisearchSearchProvider(): ISearchProvider {
 			const auditLog = new AuditLogSearchService(new MeilisearchAuditLogAdapter({client}));
 			const guildMember = new GuildMemberSearchService(new MeilisearchGuildMemberAdapter({client}));
 			const thread = new ThreadSearchIndex(new MeilisearchThreadAdapter({client}));
-			return {message, guild, user, report, auditLog, guildMember, thread};
+			const favorites = new FavoritesSearchIndex(new MeilisearchFavoritesAdapter({client}));
+			const savedMessages = new SavedMessageSearchIndex(new MeilisearchSavedMessagesAdapter({client}));
+			return {message, guild, user, report, auditLog, guildMember, thread, favorites, savedMessages};
 		},
 		() => Logger.info({host: config.host}, 'MeilisearchSearchProvider initialised'),
 	);
@@ -128,6 +136,14 @@ export function getGuildMemberSearchService(): IGuildMemberSearchService | null 
 
 export function getThreadSearchService(): IThreadSearchService | null {
 	return searchProvider?.getThreadSearchService() ?? null;
+}
+
+export function getFavoritesSearchService(): IFavoritesSearchService | null {
+	return searchProvider?.getFavoritesSearchService() ?? null;
+}
+
+export function getSavedMessageSearchService(): ISavedMessageSearchService | null {
+	return searchProvider?.getSavedMessageSearchService() ?? null;
 }
 
 export async function initializeSearch(lock?: ElasticsearchDistributedLock): Promise<void> {

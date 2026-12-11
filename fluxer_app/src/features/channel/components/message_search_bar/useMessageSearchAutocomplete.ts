@@ -30,6 +30,7 @@ import {
 import type {Channel} from '@app/features/channel/models/Channel';
 import ChannelSearch from '@app/features/channel/state/ChannelSearch';
 import Channels from '@app/features/channel/state/Channels';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import type {LexicalSearchInputHandle} from '@app/features/lexical/search/LexicalSearchInput';
 import MemberSearch, {type SearchContext} from '@app/features/member/state/MemberSearch';
 import {isIMEComposing} from '@app/features/messaging/utils/IMECompositionUtils';
@@ -253,7 +254,10 @@ export function useMessageSearchAutocomplete({
 	}, [openSearchInput]);
 	useEffect(() => {
 		const handleGlobalKeydown = (event: KeyboardEvent) => {
-			const isFind = (event.key === 'f' || event.key === 'F') && isPrimaryModifierPressed(event);
+			const isFind =
+				(event.key === 'f' || event.key === 'F') &&
+				isPrimaryModifierPressed(event) &&
+				(!FavoritesRollout.enabled || (!event.shiftKey && !event.altKey));
 			if (!isFind) return;
 			event.preventDefault();
 			event.stopPropagation();

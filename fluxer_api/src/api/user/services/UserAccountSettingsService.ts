@@ -11,11 +11,16 @@ import {
 } from '@app/api/BrandedTypes';
 import type {ChannelOverride, UserGuildSettingsRow} from '@app/api/database/types/UserTypes';
 import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
+import {diffGifEntries, favoriteGifEntries} from '@app/api/favorites/FavoritesGifSync';
+import {enqueueFavoritesGifSync} from '@app/api/favorites/FavoritesJobs';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
+import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {GuildChannelOverride} from '@app/api/models/GuildChannelOverride';
@@ -295,6 +300,14 @@ export class UserAccountSettingsService {
 			currentSettings.toRow(),
 		);
 		await this.deps.updatePropagator.dispatchUserSettingsUpdate({userId, settings: updatedSettings});
+		if (data.synced_preferences !== undefined) {
+			await this.applyFavoriteGifChanges(
+				userId,
+				currentSettings.syncedPreferences,
+				updatedSettings.syncedPreferences,
+				data.synced_preferences_base_hash !== undefined,
+			);
+		}
 		if (updatedSettings.profilePrivacy !== currentSettings.profilePrivacy) {
 			emitProductEvent('user.preferences.changed', {user_id: userId.toString(), fields: ['profile_privacy']});
 		}
@@ -310,6 +323,29 @@ export class UserAccountSettingsService {
 			}
 		}
 		return updatedSettings;
+	}
+
+	private async applyFavoriteGifChanges(
+		userId: UserID,
+		stored: string,
+		next: string,
+		allowRemovals: boolean,
+	): Promise<void> {
+		if (!favoritesIsWritten() || stored === next) return;
+		const diff = diffGifEntries(favoriteGifEntries(stored), favoriteGifEntries(next), allowRemovals);
+		const changes = diff.added.length + diff.removed.length;
+		if (changes === 0) return;
+		if (changes > INLINE_GIF_CHANGES) {
+			await enqueueFavoritesGifSync(userId, allowRemovals);
+			return;
+		}
+		const user = await this.deps.userAccountRepository.findUnique(userId);
+		if (!user) return;
+		await getFavorites()
+			.gifSync.applyDiff(user, diff)
+			.catch((error) =>
+				Logger.warn({error, userId: userId.toString()}, 'Failed to apply favourite GIF changes to Favorites'),
+			);
 	}
 
 	async updateGuildSettings(params: {
@@ -573,6 +609,8 @@ export class UserAccountSettingsService {
 		return finalUser;
 	}
 }
+
+const INLINE_GIF_CHANGES = 50;
 
 function hashSyncedPreferencesSnapshot(stored: string): string {
 	return createHash('sha256').update(Buffer.from(stored, 'base64')).digest('hex');

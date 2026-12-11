@@ -46,7 +46,7 @@ export function UserContentController(app: HonoApp) {
 			description: 'Lists recent messages that mention the current user.',
 		}),
 		async (ctx) => {
-			const {limit, roles, everyone, guilds, before, guild_id} = ctx.req.valid('query');
+			const {limit, roles, everyone, guilds, before, guild_id, with_saved} = ctx.req.valid('query');
 			const response = await ctx.get('userContentRequestService').listMentions({
 				viewer: viewerFromCtx(ctx),
 				userId: ctx.get('user').id,
@@ -56,6 +56,7 @@ export function UserContentController(app: HonoApp) {
 				guilds,
 				before: before ? createMessageID(before) : undefined,
 				guildId: guild_id ? createGuildID(guild_id) : undefined,
+				includeSaved: with_saved,
 			});
 			return ctx.json(response);
 		},

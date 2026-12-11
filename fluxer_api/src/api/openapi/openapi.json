@@ -2598,6 +2598,15 @@
 				"summary": "List messages from multiple channels",
 				"description": "Lists messages from several channels in one request.",
 				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "with_saved",
+						"in": "query",
+						"required": false,
+						"schema": {"$ref": "#/components/schemas/WithSavedQueryType"},
+						"description": "Whether to include the saved field on each returned message, telling if the current user saved it. Ignored for bots"
+					}
+				],
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/BulkMessageFetchRequest"}}}
@@ -3677,6 +3686,13 @@
 							"$ref": "#/components/schemas/SnowflakeType"
 						},
 						"description": "Get messages around this message ID"
+					},
+					{
+						"name": "with_saved",
+						"in": "query",
+						"required": false,
+						"schema": {"$ref": "#/components/schemas/WithSavedQueryType"},
+						"description": "Whether to include the saved field on each returned message, telling if the current user saved it. Ignored for bots"
 					}
 				]
 			},
@@ -4011,6 +4027,13 @@
 						"required": false,
 						"schema": {"description": "Get pinned messages before this timestamp", "type": "string"},
 						"description": "Get pinned messages before this timestamp"
+					},
+					{
+						"name": "with_saved",
+						"in": "query",
+						"required": false,
+						"schema": {"$ref": "#/components/schemas/WithSavedQueryType"},
+						"description": "Whether to include the saved field on each returned message, telling if the current user saved it. Ignored for bots"
 					}
 				]
 			}
@@ -4142,6 +4165,13 @@
 						"required": true,
 						"schema": {"description": "The ID of the message", "$ref": "#/components/schemas/SnowflakeType"},
 						"description": "The ID of the message"
+					},
+					{
+						"name": "with_saved",
+						"in": "query",
+						"required": false,
+						"schema": {"$ref": "#/components/schemas/WithSavedQueryType"},
+						"description": "Whether to include the saved field on each returned message, telling if the current user saved it. Ignored for bots"
 					}
 				]
 			},
@@ -5917,6 +5947,13 @@
 						"required": true,
 						"schema": {"description": "The ID of the channel", "$ref": "#/components/schemas/SnowflakeType"},
 						"description": "The ID of the channel"
+					},
+					{
+						"name": "with_saved",
+						"in": "query",
+						"required": false,
+						"schema": {"$ref": "#/components/schemas/WithSavedQueryType"},
+						"description": "Whether to include the saved field on each returned message, telling if the current user saved it. Ignored for bots"
 					}
 				],
 				"requestBody": {
@@ -7313,6 +7350,13 @@
 						"required": false,
 						"schema": {"description": "Get threads after this thread ID", "$ref": "#/components/schemas/SnowflakeType"},
 						"description": "Get threads after this thread ID"
+					},
+					{
+						"name": "with_saved",
+						"in": "query",
+						"required": false,
+						"schema": {"$ref": "#/components/schemas/WithSavedQueryType"},
+						"description": "Whether to include the saved field on each returned message, telling if the current user saved it. Ignored for bots"
 					}
 				]
 			}
@@ -17397,6 +17441,15 @@
 				"summary": "Search messages",
 				"description": "Searches messages across the guilds and channels the user can access.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "with_saved",
+						"in": "query",
+						"required": false,
+						"schema": {"$ref": "#/components/schemas/WithSavedQueryType"},
+						"description": "Whether to include the saved field on each returned message, telling if the current user saved it. Ignored for bots"
+					}
+				],
 				"requestBody": {
 					"required": false,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/GlobalSearchMessagesRequest"}}}
@@ -21424,6 +21477,686 @@
 				}
 			}
 		},
+		"/users/@me/favorites": {
+			"get": {
+				"operationId": "list_favorite_items",
+				"tags": ["Favorites"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AnyFavoriteItemListResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "List favorites",
+				"description": "Pages through favorites, newest first, with an optional kind filter. With kind message it pages through bookmarked messages instead, which are never listed together with media.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "cursor",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Return items older than this item",
+							"$ref": "#/components/schemas/SnowflakeType"
+						},
+						"description": "Return items older than this item"
+					},
+					{
+						"name": "limit",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Items per page, default 200",
+							"minimum": 1,
+							"maximum": 500,
+							"$ref": "#/components/schemas/Int32Type"
+						},
+						"description": "Items per page, default 200"
+					},
+					{
+						"name": "kind",
+						"in": "query",
+						"required": false,
+						"schema": {"description": "Comma list of kinds", "type": "string", "maxLength": 64},
+						"description": "Comma list of kinds"
+					}
+				]
+			},
+			"post": {
+				"operationId": "favorite_item",
+				"tags": ["Favorites"],
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AnyFavoriteItemResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Favorite an item",
+				"description": "Favorites an attachment, embed, GIF or link at once and fills in its details in the background. A message source bookmarks the message and keeps a copy of it as it is now. Favoriting something already favorited returns it with status 200.",
+				"security": [{"sessionToken": []}],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/FavoriteItemRequest"}}}
+				}
+			}
+		},
+		"/users/@me/favorites/boot": {
+			"get": {
+				"operationId": "boot_favorite_items",
+				"tags": ["Favorites"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/FavoriteItemListResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Get the favorites to keep in memory",
+				"description": "Returns the items a client keeps in memory, in pages. In local mode that is every item, in server mode the newest ram_limit items.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "cursor",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Opaque cursor from the previous page",
+							"type": "string",
+							"pattern": "^\\d{1,19}:\\d{1,9}$"
+						},
+						"description": "Opaque cursor from the previous page"
+					}
+				]
+			}
+		},
+		"/users/@me/favorites/bulk-delete": {
+			"post": {
+				"operationId": "bulk_unfavorite_items",
+				"tags": ["Favorites"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Unfavorite several items",
+				"description": "Unfavorites up to 100 items. Bookmarked messages in the list are removed as well.",
+				"security": [{"sessionToken": []}],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/BulkUnfavoriteRequest"}}}
+				}
+			}
+		},
+		"/users/@me/favorites/search": {
+			"get": {
+				"operationId": "search_favorite_items",
+				"tags": ["Favorites"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AnyFavoritesSearchResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Search favorites",
+				"description": "Searches names, tags, alt text, filenames and GIF titles of favorites. With kind message it searches the saved copies of bookmarked messages, with optional community, channel, author and file filters.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "q",
+						"in": "query",
+						"required": true,
+						"schema": {"description": "Search text", "type": "string"},
+						"description": "Search text"
+					},
+					{"name": "kind", "in": "query", "required": false, "schema": {"type": "string", "maxLength": 64}},
+					{
+						"name": "limit",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Results per page, default 25",
+							"minimum": 1,
+							"maximum": 50,
+							"$ref": "#/components/schemas/Int32Type"
+						},
+						"description": "Results per page, default 25"
+					},
+					{
+						"name": "cursor",
+						"in": "query",
+						"required": false,
+						"schema": {"description": "Opaque cursor from the previous page", "type": "string"},
+						"description": "Opaque cursor from the previous page"
+					},
+					{
+						"name": "guild_id",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "With kind message, only bookmarks from this community",
+							"$ref": "#/components/schemas/SnowflakeType"
+						},
+						"description": "With kind message, only bookmarks from this community"
+					},
+					{
+						"name": "channel_id",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "With kind message, only bookmarks from this channel",
+							"$ref": "#/components/schemas/SnowflakeType"
+						},
+						"description": "With kind message, only bookmarks from this channel"
+					},
+					{
+						"name": "author_id",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "With kind message, only bookmarks of messages by this user",
+							"$ref": "#/components/schemas/SnowflakeType"
+						},
+						"description": "With kind message, only bookmarks of messages by this user"
+					},
+					{
+						"name": "has",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "With kind message, only bookmarks of messages with files",
+							"type": "string",
+							"enum": ["attachment"]
+						},
+						"description": "With kind message, only bookmarks of messages with files"
+					}
+				]
+			}
+		},
+		"/users/@me/favorites/state": {
+			"get": {
+				"operationId": "get_favorites_state",
+				"tags": ["Favorites"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/FavoritesStateResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Get favorites state",
+				"description": "Returns the client mode, item count and collection version.",
+				"security": [{"sessionToken": []}]
+			}
+		},
+		"/users/@me/favorites/{item_id}": {
+			"get": {
+				"operationId": "get_favorite_item",
+				"tags": ["Favorites"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AnyFavoriteItemResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Get a favorite",
+				"description": "Returns one favorite or bookmarked message.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "item_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "Favorite ID", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "Favorite ID"
+					}
+				]
+			},
+			"patch": {
+				"operationId": "update_favorite_item",
+				"tags": ["Favorites"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AnyFavoriteItemResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Edit a favorite",
+				"description": "Changes the name, alt text or tags of a favorite. For a bookmarked message it changes its label and tags, and a null name clears the label.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "item_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "Favorite ID", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "Favorite ID"
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateFavoriteItemRequest"}}}
+				}
+			},
+			"delete": {
+				"operationId": "unfavorite_item",
+				"tags": ["Favorites"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Unfavorite an item",
+				"description": "Unfavorites the item, or removes the bookmark and its saved copy.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "item_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "Favorite ID", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "Favorite ID"
+					}
+				]
+			}
+		},
+		"/users/@me/favorites/{item_id}/file": {
+			"put": {
+				"operationId": "restore_favorite_file",
+				"tags": ["Favorites"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/FavoriteItemResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Restore the file of a favorite",
+				"description": "For a favorite whose original is gone. The request body is the file itself, with its type in Content-Type and an optional URL-encoded name in X-Filename. When the favorite knows its file, the upload must be that file. The usual attachment size limit applies.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "item_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "Favorite ID", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "Favorite ID"
+					}
+				]
+			}
+		},
 		"/users/@me/gifts": {
 			"get": {
 				"operationId": "list_user_gifts",
@@ -22950,6 +23683,13 @@
 							"$ref": "#/components/schemas/SnowflakeType"
 						},
 						"description": "Community to list mentions from when guilds is false"
+					},
+					{
+						"name": "with_saved",
+						"in": "query",
+						"required": false,
+						"schema": {"$ref": "#/components/schemas/WithSavedQueryType"},
+						"description": "Whether to include the saved field on each returned message, telling if the current user saved it. Ignored for bots"
 					}
 				]
 			}
@@ -28516,6 +29256,10 @@
 						"description": "The thread started from this message, when the viewer can see threads",
 						"$ref": "#/components/schemas/ThreadChannelResponse"
 					},
+					"saved": {
+						"description": "Whether the current user has saved this message. Present only when the request asked for it with with_saved and the saved state could be read",
+						"type": "boolean"
+					},
 					"referenced_message": {
 						"description": "The reply target. Present and populated when the target resolved, present and null when the target is gone, absent when this message has no default reference. Clients must tell null apart from absent by key presence.",
 						"anyOf": [
@@ -28689,6 +29433,10 @@
 									"thread": {
 										"description": "The thread started from this message, when the viewer can see threads",
 										"$ref": "#/components/schemas/ThreadChannelResponse"
+									},
+									"saved": {
+										"description": "Whether the current user has saved this message. Present only when the request asked for it with with_saved and the saved state could be read",
+										"type": "boolean"
 									}
 								},
 								"required": [
@@ -29385,6 +30133,10 @@
 						"description": "ID of a favorite meme to attach",
 						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
 					},
+					"favorite_item_id": {
+						"description": "ID of a favorite to send as a file",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
 					"sticker_ids": {
 						"description": "Array of sticker IDs to include (max 3)",
 						"anyOf": [
@@ -29486,6 +30238,10 @@
 					"nonce": {"$ref": "#/components/schemas/MessageNonceRequest"},
 					"favorite_meme_id": {
 						"description": "ID of a favorite meme to attach",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
+					"favorite_item_id": {
+						"description": "ID of a favorite to send as a file",
 						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
 					},
 					"sticker_ids": {
@@ -31893,6 +32649,11 @@
 				},
 				"required": ["message_ids"]
 			},
+			"WithSavedQueryType": {
+				"description": "Whether to include the saved field on each returned message, telling if the current user saved it. Ignored for bots",
+				"default": "false",
+				"type": "string"
+			},
 			"MessageListResponse": {"type": "array", "items": {"$ref": "#/components/schemas/MessageResponseSchema"}},
 			"UpdateFavoriteMemeBodySchema": {
 				"type": "object",
@@ -32871,6 +33632,346 @@
 			"GiftCodeMetadataListResponse": {
 				"type": "array",
 				"items": {"$ref": "#/components/schemas/GiftCodeMetadataResponse"}
+			},
+			"FavoriteItemResponse": {
+				"type": "object",
+				"properties": {
+					"id": {"description": "Item ID", "$ref": "#/components/schemas/SnowflakeStringType"},
+					"kind": {"$ref": "#/components/schemas/FavoriteKind"},
+					"name": {"type": "string", "description": "Name of the item"},
+					"alt_text": {"type": ["string", "null"]},
+					"tags": {"type": "array", "items": {"type": "string"}},
+					"url": {"type": "string", "description": "The stored copy when there is one, else the original"},
+					"proxy_url": {"type": ["string", "null"]},
+					"width": {
+						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
+					},
+					"height": {
+						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}]
+					},
+					"duration": {"type": ["number", "null"]},
+					"content_type": {"type": ["string", "null"]},
+					"content_hash": {"description": "SHA-256 of the file in hex, when known", "type": ["string", "null"]},
+					"placeholder": {"type": ["string", "null"]},
+					"nsfw": {"type": "boolean"},
+					"is_gifv": {"type": "boolean"},
+					"media": {
+						"anyOf": [
+							{
+								"type": "object",
+								"propertyNames": {"type": "string"},
+								"additionalProperties": {"$ref": "#/components/schemas/GifMediaFormat"}
+							},
+							{"type": "null"}
+						]
+					},
+					"source": {
+						"type": "object",
+						"properties": {
+							"type": {"type": "string", "enum": ["attachment", "embed", "provider", "url"]},
+							"channel_id": {"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]},
+							"message_id": {"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]},
+							"attachment_id": {"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]},
+							"embed_index": {
+								"anyOf": [
+									{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+									{"type": "null"}
+								]
+							},
+							"embed_media": {"anyOf": [{"type": "string", "enum": ["image", "video", "thumbnail"]}, {"type": "null"}]},
+							"provider": {"type": ["string", "null"]},
+							"slug": {"type": ["string", "null"]},
+							"url": {"type": ["string", "null"]}
+						},
+						"required": [
+							"type",
+							"channel_id",
+							"message_id",
+							"attachment_id",
+							"embed_index",
+							"embed_media",
+							"provider",
+							"slug",
+							"url"
+						],
+						"additionalProperties": false
+					},
+					"send_as": {
+						"type": "string",
+						"enum": ["attachment", "link"],
+						"description": "Send with favorite_item_id, or put the link in the message"
+					},
+					"status": {"$ref": "#/components/schemas/FavoriteItemStatus"},
+					"stored": {
+						"type": "boolean",
+						"description": "Whether the file is kept by Fluxer, for saved media copies and restored files"
+					},
+					"size": {
+						"description": "Size in bytes, 0 while unknown",
+						"$ref": "#/components/schemas/NonNegativeSafeIntegerType"
+					},
+					"favorited_at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+					},
+					"last_used_at": {
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+							},
+							{"type": "null"}
+						]
+					}
+				},
+				"required": [
+					"id",
+					"kind",
+					"name",
+					"alt_text",
+					"tags",
+					"url",
+					"proxy_url",
+					"width",
+					"height",
+					"duration",
+					"content_type",
+					"content_hash",
+					"placeholder",
+					"nsfw",
+					"is_gifv",
+					"media",
+					"source",
+					"send_as",
+					"status",
+					"stored",
+					"size",
+					"favorited_at",
+					"last_used_at"
+				],
+				"additionalProperties": false
+			},
+			"UpdateFavoriteItemRequest": {
+				"type": "object",
+				"properties": {
+					"name": {"type": ["string", "null"]},
+					"alt_text": {"type": ["string", "null"]},
+					"tags": {
+						"anyOf": [
+							{
+								"description": "Tags used to find the item",
+								"maxItems": 1000,
+								"type": "array",
+								"items": {"type": "string"}
+							},
+							{"type": "null"}
+						]
+					}
+				}
+			},
+			"AnyFavoriteItemResponse": {
+				"anyOf": [
+					{"$ref": "#/components/schemas/FavoriteItemResponse"},
+					{"$ref": "#/components/schemas/SavedMessageItemResponse"}
+				]
+			},
+			"FavoritesStateResponse": {
+				"type": "object",
+				"properties": {
+					"version": {
+						"description": "Changes whenever the collection changes. Compare for equality only",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					},
+					"mode": {"$ref": "#/components/schemas/FavoritesMode"},
+					"total": {"description": "Number of favorites", "$ref": "#/components/schemas/NonNegativeSafeIntegerType"},
+					"ram_limit": {
+						"description": "How many items the client should keep in memory",
+						"$ref": "#/components/schemas/NonNegativeSafeIntegerType"
+					},
+					"ready": {"type": "boolean", "description": "False while older saved items are still being brought in"}
+				},
+				"required": ["version", "mode", "total", "ram_limit", "ready"],
+				"additionalProperties": false
+			},
+			"Int32Type": {"type": "integer", "minimum": 0, "maximum": 2147483647, "format": "int32"},
+			"AnyFavoritesSearchResponse": {
+				"anyOf": [
+					{"$ref": "#/components/schemas/FavoritesSearchResponse"},
+					{"$ref": "#/components/schemas/SavedMessageSearchResponse"}
+				]
+			},
+			"BulkUnfavoriteRequest": {
+				"type": "object",
+				"properties": {
+					"item_ids": {
+						"minItems": 1,
+						"maxItems": 100,
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/SnowflakeType"},
+						"description": "Items to unfavorite"
+					}
+				},
+				"required": ["item_ids"]
+			},
+			"FavoriteItemListResponse": {
+				"type": "object",
+				"properties": {
+					"items": {"type": "array", "items": {"$ref": "#/components/schemas/FavoriteItemResponse"}},
+					"next_cursor": {
+						"description": "Pass as cursor for the next page, null at the end",
+						"type": ["string", "null"]
+					}
+				},
+				"required": ["items", "next_cursor"],
+				"additionalProperties": false
+			},
+			"FavoriteItemRequest": {
+				"type": "object",
+				"properties": {
+					"source": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"type": {"type": "string", "const": "attachment"},
+									"channel_id": {"description": "Channel of the message", "$ref": "#/components/schemas/SnowflakeType"},
+									"message_id": {
+										"description": "Message that has the attachment",
+										"$ref": "#/components/schemas/SnowflakeType"
+									},
+									"attachment_id": {
+										"description": "Attachment to favorite",
+										"$ref": "#/components/schemas/SnowflakeType"
+									}
+								},
+								"required": ["type", "channel_id", "message_id", "attachment_id"]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {"type": "string", "const": "embed"},
+									"channel_id": {"description": "Channel of the message", "$ref": "#/components/schemas/SnowflakeType"},
+									"message_id": {
+										"description": "Message that has the embed",
+										"$ref": "#/components/schemas/SnowflakeType"
+									},
+									"embed_index": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 100,
+										"description": "Index of the embed in the message"
+									},
+									"media": {
+										"description": "Which media of the embed to favorite",
+										"anyOf": [{"type": "string", "enum": ["image", "video", "thumbnail"]}, {"type": "null"}]
+									}
+								},
+								"required": ["type", "channel_id", "message_id", "embed_index"]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {"type": "string", "const": "provider"},
+									"provider": {"description": "GIF provider name", "type": "string"},
+									"slug": {"description": "Provider slug of the GIF", "type": "string"},
+									"url": {
+										"description": "Media URL the client shows for this GIF",
+										"anyOf": [{"type": "string", "format": "uri"}, {"type": "null"}]
+									}
+								},
+								"required": ["type", "provider", "slug"]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {"type": "string", "const": "url"},
+									"url": {"type": "string", "format": "uri", "description": "URL of the media to favorite"}
+								},
+								"required": ["type", "url"]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {"type": "string", "const": "message"},
+									"channel_id": {"description": "Channel of the message", "$ref": "#/components/schemas/SnowflakeType"},
+									"message_id": {"description": "Message to bookmark", "$ref": "#/components/schemas/SnowflakeType"}
+								},
+								"required": ["type", "channel_id", "message_id"]
+							}
+						],
+						"description": "What to favorite"
+					},
+					"kind": {
+						"description": "Set to sticker or link for a sticker or a link to a page. Leave it out for plain media",
+						"anyOf": [{"type": "string", "enum": ["sticker", "link"]}, {"type": "null"}]
+					},
+					"name": {
+						"description": "Name of the item. Filled in by the server when left out",
+						"type": ["string", "null"]
+					},
+					"alt_text": {"description": "Alternative text", "type": ["string", "null"]},
+					"tags": {
+						"anyOf": [
+							{
+								"description": "Tags used to find the item",
+								"maxItems": 1000,
+								"type": "array",
+								"items": {"type": "string"}
+							},
+							{"type": "null"}
+						]
+					},
+					"preview": {
+						"description": "What the client already shows, used until the server resolves",
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"width": {"anyOf": [{"$ref": "#/components/schemas/Int32Type"}, {"type": "null"}]},
+									"height": {"anyOf": [{"$ref": "#/components/schemas/Int32Type"}, {"type": "null"}]},
+									"content_type": {"type": ["string", "null"]},
+									"proxy_url": {"anyOf": [{"type": "string", "format": "uri"}, {"type": "null"}]},
+									"placeholder": {"type": ["string", "null"]},
+									"media": {
+										"anyOf": [
+											{
+												"type": "object",
+												"propertyNames": {"type": "string"},
+												"additionalProperties": {"$ref": "#/components/schemas/GifMediaFormatInput"}
+											},
+											{"type": "null"}
+										]
+									}
+								}
+							},
+							{"type": "null"}
+						]
+					},
+					"nonce": {
+						"description": "Echoed in the create event so the client can match its tile",
+						"type": ["string", "null"]
+					},
+					"favorited_at": {
+						"description": "Only when undoing an unfavorite, keeps the item in its old place",
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+							},
+							{"type": "null"}
+						]
+					}
+				},
+				"required": ["source"]
+			},
+			"AnyFavoriteItemListResponse": {
+				"anyOf": [
+					{"$ref": "#/components/schemas/FavoriteItemListResponse"},
+					{"$ref": "#/components/schemas/SavedMessageItemListResponse"}
+				]
 			},
 			"ResolveGifUrlsBodySchema": {
 				"type": "object",
@@ -34758,7 +35859,11 @@
 					},
 					"locale": {"description": "Language tag the reporter saw the flow in", "type": "string"},
 					"channel_id": {"$ref": "#/components/schemas/SnowflakeType"},
-					"message_id": {"$ref": "#/components/schemas/SnowflakeType"}
+					"message_id": {"$ref": "#/components/schemas/SnowflakeType"},
+					"saved_item_id": {
+						"description": "One of your own bookmarks of this message. The report then uses its saved copy, for when the original can no longer be opened",
+						"$ref": "#/components/schemas/SnowflakeType"
+					}
 				},
 				"required": ["revision_hash", "steps", "channel_id", "message_id"]
 			},
@@ -37551,7 +38656,6 @@
 					90, 91, 92, 72, 73, 74, 75, 83, 84, 85, 110, 111, 112
 				]
 			},
-			"Int32Type": {"type": "integer", "minimum": 0, "maximum": 2147483647, "format": "int32"},
 			"GuildAuditLogListResponse": {
 				"type": "object",
 				"properties": {
@@ -37802,7 +38906,8 @@
 							"voice_p2p": {"$ref": "#/components/schemas/VoiceP2pAssignmentResponse"},
 							"guild_visits": {"$ref": "#/components/schemas/GuildVisitsAssignmentResponse"},
 							"self_assignable_roles": {"$ref": "#/components/schemas/SelfAssignableRolesAssignmentResponse"},
-							"polls": {"$ref": "#/components/schemas/PollsAssignmentResponse"}
+							"polls": {"$ref": "#/components/schemas/PollsAssignmentResponse"},
+							"favorites": {"$ref": "#/components/schemas/FavoritesAssignmentResponse"}
 						},
 						"additionalProperties": false
 					}
@@ -38869,6 +39974,10 @@
 					"nonce": {"$ref": "#/components/schemas/MessageNonceRequest"},
 					"favorite_meme_id": {
 						"description": "ID of a favorite meme to attach",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
+					"favorite_item_id": {
+						"description": "ID of a favorite to send as a file",
 						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
 					},
 					"sticker_ids": {
@@ -43467,6 +44576,10 @@
 							"thread": {
 								"description": "The thread started from this message, when the viewer can see threads",
 								"$ref": "#/components/schemas/ThreadChannelResponse"
+							},
+							"saved": {
+								"description": "Whether the current user has saved this message. Present only when the request asked for it with with_saved and the saved state could be read",
+								"type": "boolean"
 							}
 						},
 						"required": [
@@ -44491,6 +45604,22 @@
 				"additionalProperties": false
 			},
 			"DonationCurrency": {"type": "string", "enum": ["usd", "eur", "brl", "inr", "pln", "try", "sek", "dkk", "nok"]},
+			"FavoritesAssignmentResponse": {
+				"type": "object",
+				"properties": {
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether the client shows Favorites in place of Saved Media and favourite GIFs"
+					},
+					"experiment_enabled": {
+						"default": false,
+						"description": "Whether Favorites is on for the instance. While false, every client shows Saved Media",
+						"type": "boolean"
+					}
+				},
+				"required": ["enabled", "experiment_enabled"],
+				"additionalProperties": false
+			},
 			"PollsAssignmentResponse": {
 				"type": "object",
 				"properties": {
@@ -47813,6 +48942,392 @@
 				"required": ["url", "proxy_url", "width", "height", "media", "content_type"],
 				"additionalProperties": false
 			},
+			"SavedMessageItemListResponse": {
+				"type": "object",
+				"properties": {
+					"items": {"type": "array", "items": {"$ref": "#/components/schemas/SavedMessageItemResponse"}},
+					"next_cursor": {
+						"description": "Pass as cursor for the next page, null at the end",
+						"type": ["string", "null"]
+					}
+				},
+				"required": ["items", "next_cursor"],
+				"additionalProperties": false
+			},
+			"SavedMessageItemResponse": {
+				"type": "object",
+				"properties": {
+					"id": {"description": "Bookmark ID", "$ref": "#/components/schemas/SnowflakeStringType"},
+					"kind": {"type": "string", "const": "message"},
+					"name": {"description": "Label the person gave the bookmark", "type": ["string", "null"]},
+					"tags": {"type": "array", "items": {"type": "string"}},
+					"saved_at": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+					},
+					"snapshot_at": {
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+							},
+							{"type": "null"}
+						],
+						"description": "When the copy of the message was taken"
+					},
+					"snapshot": {
+						"type": "string",
+						"enum": ["full", "none"],
+						"description": "none for bookmarks brought over from before copies were kept, whose message could no longer be read"
+					},
+					"snapshot_source": {
+						"anyOf": [{"type": "string", "enum": ["save", "backfill"]}, {"type": "null"}],
+						"description": "backfill when the copy was taken later than the save"
+					},
+					"source": {
+						"type": "object",
+						"properties": {
+							"type": {"type": "string", "const": "message"},
+							"guild_id": {"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]},
+							"channel_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+							"message_id": {"$ref": "#/components/schemas/SnowflakeStringType"}
+						},
+						"required": ["type", "guild_id", "channel_id", "message_id"],
+						"additionalProperties": false
+					},
+					"available": {
+						"type": "boolean",
+						"description": "Whether the message can still be opened. Never says why when it cannot"
+					},
+					"edited_since_saved": {
+						"description": "Present when available, true when the message was edited after the save",
+						"type": "boolean"
+					},
+					"content_hidden": {"description": "True when the viewer cannot see 18+ content", "type": "boolean"},
+					"message": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"id": {
+										"description": "The unique identifier (snowflake) for this message",
+										"$ref": "#/components/schemas/SnowflakeStringType"
+									},
+									"channel_id": {
+										"description": "The ID of the channel this message was sent in",
+										"$ref": "#/components/schemas/SnowflakeStringType"
+									},
+									"author": {
+										"description": "The author of the message",
+										"$ref": "#/components/schemas/UserPartialResponse"
+									},
+									"webhook_id": {
+										"description": "The ID of the webhook that sent this message",
+										"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]
+									},
+									"type": {"$ref": "#/components/schemas/MessageType"},
+									"flags": {
+										"$ref": "#/components/schemas/MessageFlags",
+										"description": "The bitwise flags for this message"
+									},
+									"content": {"type": "string", "description": "The text content of the message"},
+									"timestamp": {
+										"type": "string",
+										"format": "date-time",
+										"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+										"description": "The ISO 8601 timestamp of when the message was created"
+									},
+									"edited_timestamp": {
+										"description": "The ISO 8601 timestamp of when the message was last edited",
+										"anyOf": [
+											{
+												"type": "string",
+												"format": "date-time",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+											},
+											{"type": "null"}
+										]
+									},
+									"pinned": {"type": "boolean", "description": "Whether the message is pinned"},
+									"mention_everyone": {"type": "boolean", "description": "Whether the message mentions @everyone"},
+									"tts": {"type": "boolean", "description": "Whether the message was sent as text-to-speech"},
+									"mentions": {
+										"type": "array",
+										"items": {"$ref": "#/components/schemas/UserPartialResponse"},
+										"description": "The users mentioned in the message"
+									},
+									"mention_roles": {
+										"type": "array",
+										"items": {"type": "string"},
+										"description": "The role IDs mentioned in the message"
+									},
+									"mention_channels": {
+										"description": "Channels mentioned in the message that are visible to @everyone",
+										"anyOf": [
+											{"type": "array", "items": {"$ref": "#/components/schemas/MessageChannelMentionResponse"}},
+											{"type": "null"}
+										]
+									},
+									"users": {
+										"description": "Users referenced from non-notifying content, embed, and snapshot text, included for client-side resolution",
+										"anyOf": [
+											{"type": "array", "items": {"$ref": "#/components/schemas/UserPartialResponse"}},
+											{"type": "null"}
+										]
+									},
+									"embeds": {
+										"description": "The embeds attached to the message",
+										"anyOf": [
+											{"type": "array", "items": {"$ref": "#/components/schemas/MessageEmbedResponse"}},
+											{"type": "null"}
+										]
+									},
+									"attachments": {
+										"description": "The files attached to the message",
+										"anyOf": [
+											{"type": "array", "items": {"$ref": "#/components/schemas/MessageAttachmentResponse"}},
+											{"type": "null"}
+										]
+									},
+									"stickers": {
+										"description": "The stickers sent with the message",
+										"anyOf": [
+											{"type": "array", "items": {"$ref": "#/components/schemas/MessageStickerResponse"}},
+											{"type": "null"}
+										]
+									},
+									"message_reference": {
+										"description": "Reference data for replies or forwards",
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"channel_id": {
+														"description": "The ID of the channel containing the referenced message",
+														"$ref": "#/components/schemas/SnowflakeStringType"
+													},
+													"message_id": {
+														"description": "The ID of the referenced message, absent on a channel follow system message and on thread created messages that reference only a thread",
+														"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]
+													},
+													"guild_id": {
+														"description": "The ID of the guild containing the referenced message",
+														"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]
+													},
+													"type": {"$ref": "#/components/schemas/MessageReferenceType"}
+												},
+												"required": ["channel_id", "type"],
+												"additionalProperties": false
+											},
+											{"type": "null"}
+										]
+									},
+									"message_snapshots": {
+										"description": "Snapshots of forwarded messages",
+										"anyOf": [
+											{"type": "array", "items": {"$ref": "#/components/schemas/MessageSnapshotResponse"}},
+											{"type": "null"}
+										]
+									},
+									"call": {
+										"description": "Call information if this message represents a call",
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"participants": {
+														"type": "array",
+														"items": {"type": "string"},
+														"description": "The user IDs of participants in the call"
+													},
+													"ended_timestamp": {
+														"description": "The ISO 8601 timestamp of when the call ended",
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															},
+															{"type": "null"}
+														]
+													}
+												},
+												"required": ["participants"],
+												"additionalProperties": false
+											},
+											{"type": "null"}
+										]
+									},
+									"poll_question": {
+										"description": "The question of the poll on the message, without its answers or votes. Null when there is no poll",
+										"type": ["string", "null"]
+									}
+								},
+								"required": [
+									"id",
+									"channel_id",
+									"author",
+									"type",
+									"flags",
+									"content",
+									"timestamp",
+									"pinned",
+									"mention_everyone",
+									"tts",
+									"mentions",
+									"mention_roles",
+									"poll_question"
+								],
+								"additionalProperties": false
+							},
+							{"type": "null"}
+						],
+						"description": "The message as it was when saved. Null when there is no copy"
+					},
+					"origin": {
+						"type": "object",
+						"properties": {
+							"kind": {"type": "string", "enum": ["guild", "dm", "group_dm"]},
+							"guild": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+											"name": {"type": "string"},
+											"icon": {"type": ["string", "null"]}
+										},
+										"required": ["id", "name", "icon"],
+										"additionalProperties": false
+									},
+									{"type": "null"}
+								]
+							},
+							"channel": {
+								"type": "object",
+								"properties": {
+									"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+									"name": {"type": ["string", "null"]},
+									"type": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
+								},
+								"required": ["id", "name", "type"],
+								"additionalProperties": false
+							},
+							"thread_parent": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+											"name": {"type": ["string", "null"]},
+											"type": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
+										},
+										"required": ["id", "name", "type"],
+										"additionalProperties": false
+									},
+									{"type": "null"}
+								]
+							},
+							"recipients": {
+								"anyOf": [
+									{
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+												"username": {"type": "string"},
+												"global_name": {"type": ["string", "null"]}
+											},
+											"required": ["id", "username", "global_name"],
+											"additionalProperties": false
+										}
+									},
+									{"type": "null"}
+								]
+							}
+						},
+						"required": ["kind", "guild", "channel", "thread_parent", "recipients"],
+						"additionalProperties": false
+					}
+				},
+				"required": [
+					"id",
+					"kind",
+					"name",
+					"tags",
+					"saved_at",
+					"snapshot_at",
+					"snapshot",
+					"snapshot_source",
+					"source",
+					"available",
+					"message",
+					"origin"
+				],
+				"additionalProperties": false
+			},
+			"GifMediaFormatInput": {
+				"type": "object",
+				"properties": {
+					"src": {"type": "string", "description": "Direct URL to this format of the GIF media."},
+					"proxy_src": {"type": "string", "description": "Proxied URL to this format of the GIF media."},
+					"width": {"description": "Width of this format in pixels.", "$ref": "#/components/schemas/Int32Type"},
+					"height": {"description": "Height of this format in pixels.", "$ref": "#/components/schemas/Int32Type"}
+				},
+				"required": ["src", "proxy_src", "width", "height"]
+			},
+			"SavedMessageSearchResponse": {
+				"type": "object",
+				"properties": {
+					"items": {"type": "array", "items": {"$ref": "#/components/schemas/SavedMessageItemResponse"}},
+					"next_cursor": {
+						"description": "Pass as cursor for the next page, null at the end",
+						"type": ["string", "null"]
+					},
+					"partial": {"type": "boolean", "description": "True when only the newest bookmarks were searched"},
+					"scanned": {
+						"description": "How many of the newest bookmarks were searched when partial is true",
+						"$ref": "#/components/schemas/NonNegativeSafeIntegerType"
+					}
+				},
+				"required": ["items", "next_cursor", "partial", "scanned"],
+				"additionalProperties": false
+			},
+			"FavoritesSearchResponse": {
+				"type": "object",
+				"properties": {
+					"items": {"type": "array", "items": {"$ref": "#/components/schemas/FavoriteItemResponse"}},
+					"next_cursor": {
+						"description": "Pass as cursor for the next page, null at the end",
+						"type": ["string", "null"]
+					},
+					"partial": {"type": "boolean", "description": "True when only the newest items were searched"},
+					"scanned": {
+						"description": "How many of the newest items were searched when partial is true",
+						"$ref": "#/components/schemas/NonNegativeSafeIntegerType"
+					}
+				},
+				"required": ["items", "next_cursor", "partial", "scanned"],
+				"additionalProperties": false
+			},
+			"FavoritesMode": {
+				"type": "string",
+				"enum": ["local", "server"],
+				"description": "local: keep every item in memory and search locally. server: keep the top items and ask the API"
+			},
+			"FavoriteItemStatus": {
+				"type": "string",
+				"enum": ["ready", "resolving", "unavailable"],
+				"description": "Whether the item can be shown and sent"
+			},
+			"FavoriteKind": {
+				"type": "string",
+				"enum": ["image", "video", "gif", "audio", "sticker", "link"],
+				"description": "What kind of media the item is"
+			},
 			"GiftLinkExpiresInSchema": {
 				"type": "number",
 				"enum": [3600, 86400, 604800, 2592000],
@@ -47940,16 +49455,6 @@
 				],
 				"enum": ["selected", "inaccessible_only"],
 				"type": "string"
-			},
-			"GifMediaFormatInput": {
-				"type": "object",
-				"properties": {
-					"src": {"type": "string", "description": "Direct URL to this format of the GIF media."},
-					"proxy_src": {"type": "string", "description": "Proxied URL to this format of the GIF media."},
-					"width": {"description": "Width of this format in pixels.", "$ref": "#/components/schemas/Int32Type"},
-					"height": {"description": "Height of this format in pixels.", "$ref": "#/components/schemas/Int32Type"}
-				},
-				"required": ["src", "proxy_src", "width", "height"]
 			},
 			"WebAuthnCredentialResponse": {
 				"type": "object",
@@ -49084,7 +50589,11 @@
 					"STAGE_CHANNELS_UNAVAILABLE",
 					"SELF_ASSIGNABLE_ROLES_UNAVAILABLE",
 					"STAGE_CLIENT_UNSUPPORTED",
-					"STAGE_UNAVAILABLE"
+					"STAGE_UNAVAILABLE",
+					"UNKNOWN_FAVORITE_ITEM",
+					"FAVORITE_ITEM_UNAVAILABLE",
+					"FAVORITE_FILE_MISMATCH",
+					"FAVORITES_UNAVAILABLE"
 				],
 				"description": "Known error codes returned by API operations",
 				"x-enumDescriptions": [
@@ -49492,7 +51001,11 @@
 					"Stages aren't available in this community.",
 					"Self-assignable roles aren't available in this community.",
 					"Update the app to join stages.",
-					"Stages aren't available right now. Try again in a moment."
+					"Stages aren't available right now. Try again in a moment.",
+					"That favorite wasn't found.",
+					"The original of this favorite is no longer available.",
+					"That file isn't the one this favorite had.",
+					"Favorites isn't available yet."
 				]
 			}
 		},
@@ -49562,6 +51075,7 @@
 		{"name": "Connections"},
 		{"name": "Donations"},
 		{"name": "Experiments"},
+		{"name": "Favorites"},
 		{"name": "Geolocation"},
 		{"name": "GIFs"},
 		{"name": "GIFs (Deprecated)"},

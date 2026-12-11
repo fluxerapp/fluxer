@@ -31,6 +31,7 @@ import {NearViewportSurfaceContext} from '@app/features/messaging/hooks/useNearV
 import {Message} from '@app/features/messaging/models/MessagingMessage';
 import {ChannelMessages} from '@app/features/messaging/state/ChannelMessages';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import {createChannelStream, getCollapsedGroupVersion} from '@app/features/messaging/utils/MessageGroupingUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import UnreadChannels from '@app/features/notification/state/UnreadChannels';
@@ -279,13 +280,24 @@ function buildPreviewDataFromMessages(
 	};
 }
 
-async function fetchPreviewBatch(plans: Array<PreviewFetchPlan>): Promise<void> {
-	if (plans.length === 0) return;
+async function requestPreviewChannels(plans: Array<PreviewFetchPlan>): Promise<Map<string, Array<WireMessage>>> {
+	const asOf = SavedMessageState.beginRead();
 	const response = await http.post<BulkPreviewResponse>(Endpoints.CHANNEL_MESSAGES_BULK, {
 		body: {requests: plans.map((plan) => plan.request)},
+		query: SavedMessageState.readQuery,
 	});
 	MessageReferences.handleMessagesFetchSuccess((response.body?.channels ?? []).flatMap((entry) => entry.messages));
-	const responseChannels = new Map((response.body?.channels ?? []).map((entry) => [entry.channel_id, entry.messages]));
+	return new Map(
+		(response.body?.channels ?? []).map((entry) => [
+			entry.channel_id,
+			SavedMessageState.takeMessages(asOf, entry.messages),
+		]),
+	);
+}
+
+async function fetchPreviewBatch(plans: Array<PreviewFetchPlan>): Promise<void> {
+	if (plans.length === 0) return;
+	const responseChannels = await requestPreviewChannels(plans);
 	const retryPlans: Array<PreviewFetchPlan> = [];
 	for (const plan of plans) {
 		const messages = responseChannels.get(plan.channel.id) ?? [];
@@ -305,13 +317,7 @@ async function fetchPreviewBatch(plans: Array<PreviewFetchPlan>): Promise<void> 
 		});
 	}
 	if (retryPlans.length === 0) return;
-	const retryResponse = await http.post<BulkPreviewResponse>(Endpoints.CHANNEL_MESSAGES_BULK, {
-		body: {requests: retryPlans.map((plan) => plan.request)},
-	});
-	MessageReferences.handleMessagesFetchSuccess((retryResponse.body?.channels ?? []).flatMap((entry) => entry.messages));
-	const retryChannels = new Map(
-		(retryResponse.body?.channels ?? []).map((entry) => [entry.channel_id, entry.messages]),
-	);
+	const retryChannels = await requestPreviewChannels(retryPlans);
 	for (const plan of retryPlans) {
 		previewCache.set(plan.channel.id, {
 			cacheKey: plan.cacheKey,

@@ -15982,6 +15982,7 @@
 							"max_voice_message_duration",
 							"max_webhooks_per_channel",
 							"max_webhooks_per_guild",
+							"max_favorite_tags",
 							"sticker_max_size"
 						]
 					},
@@ -16177,6 +16178,7 @@
 					"self_assignable_roles": {"$ref": "#/components/schemas/SelfAssignableRolesConfigResponse"},
 					"polls": {"$ref": "#/components/schemas/PollsConfigResponse"},
 					"stage_channels": {"$ref": "#/components/schemas/StageChannelsConfigResponse"},
+					"favorites": {"$ref": "#/components/schemas/FavoritesConfigResponse"},
 					"experiment_delivery": {"$ref": "#/components/schemas/ExperimentDeliveryConfigResponse"},
 					"registration": {
 						"type": "object",
@@ -16681,6 +16683,7 @@
 					"self_assignable_roles",
 					"polls",
 					"stage_channels",
+					"favorites",
 					"experiment_delivery",
 					"registration",
 					"self_hosted",
@@ -16915,6 +16918,7 @@
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/StageChannelsConfigUpdateRequest"}]
 					},
+					"favorites": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/FavoritesConfigUpdateRequest"}]},
 					"experiment_delivery": {
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/ExperimentDeliveryConfigUpdateRequest"}]
@@ -20768,6 +20772,10 @@
 						"description": "The thread started from this message, when the viewer can see threads",
 						"allOf": [{"$ref": "#/components/schemas/ThreadChannelResponse"}]
 					},
+					"saved": {
+						"description": "Whether the current user has saved this message. Present only when the request asked for it with with_saved and the saved state could be read",
+						"type": "boolean"
+					},
 					"referenced_message": {
 						"description": "The reply target. Present and populated when the target resolved, present and null when the target is gone, absent when this message has no default reference. Clients must tell null apart from absent by key presence.",
 						"nullable": true,
@@ -20922,6 +20930,10 @@
 							"thread": {
 								"description": "The thread started from this message, when the viewer can see threads",
 								"allOf": [{"$ref": "#/components/schemas/ThreadChannelResponse"}]
+							},
+							"saved": {
+								"description": "Whether the current user has saved this message. Present only when the request asked for it with with_saved and the saved state could be read",
+								"type": "boolean"
 							}
 						},
 						"required": [
@@ -23356,6 +23368,87 @@
 					}
 				}
 			},
+			"FavoritesConfigUpdateRequest": {
+				"type": "object",
+				"properties": {
+					"phase": {
+						"type": "string",
+						"enum": ["legacy", "shadow", "primary", "final"],
+						"description": "legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only"
+					},
+					"ram_limit": {
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 100000,
+						"description": "Items a client keeps in memory before server mode"
+					},
+					"ram_hysteresis": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "How far below ram_limit a collection returns to local mode"
+					},
+					"legacy_view_limit": {
+						"type": "integer",
+						"minimum": 50,
+						"maximum": 100000,
+						"description": "Newest Saved Media items shown to clients that only know Saved Media"
+					},
+					"inline_backfill_limit": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 5000,
+						"description": "Users with at most this many saved items are brought into Favorites during the request"
+					},
+					"backfill_users_per_second": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000,
+						"description": "Rate of the background backfill sweep"
+					},
+					"search_scan_limit": {
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 200000,
+						"description": "Items scanned when search is off or unavailable"
+					},
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse"
+					},
+					"user_basis_points": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone"
+					},
+					"user_salt": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"pattern": "^[\\x20-\\x7e]+$",
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
+					},
+					"included_user_ids": {
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can always use Favorites in primary or final"
+					},
+					"included_guild_ids": {
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Communities whose members can always use Favorites in primary or final"
+					},
+					"excluded_user_ids": {
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can never use Favorites, checked before the included lists"
+					}
+				}
+			},
 			"StageChannelsConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
@@ -24329,6 +24422,130 @@
 					}
 				},
 				"required": ["poll_interval_seconds", "poll_jitter_percent"],
+				"additionalProperties": false
+			},
+			"FavoritesConfigResponse": {
+				"type": "object",
+				"properties": {
+					"phase": {
+						"default": "legacy",
+						"type": "string",
+						"enum": ["legacy", "shadow", "primary", "final"],
+						"description": "legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only"
+					},
+					"ram_limit": {
+						"default": 5000,
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 100000,
+						"description": "Items a client keeps in memory before server mode"
+					},
+					"ram_hysteresis": {
+						"default": 250,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "How far below ram_limit a collection returns to local mode"
+					},
+					"legacy_view_limit": {
+						"default": 1000,
+						"type": "integer",
+						"minimum": 50,
+						"maximum": 100000,
+						"description": "Newest Saved Media items shown to clients that only know Saved Media"
+					},
+					"inline_backfill_limit": {
+						"default": 300,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 5000,
+						"description": "Users with at most this many saved items are brought into Favorites during the request"
+					},
+					"backfill_users_per_second": {
+						"default": 20,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000,
+						"description": "Rate of the background backfill sweep"
+					},
+					"search_scan_limit": {
+						"default": 5000,
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 200000,
+						"description": "Items scanned when search is off or unavailable"
+					},
+					"enabled": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse"
+					},
+					"user_basis_points": {
+						"default": 0,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone"
+					},
+					"user_salt": {
+						"default": "favorites-client-v1",
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"pattern": "^[\\x20-\\x7e]+$",
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
+					},
+					"included_user_ids": {
+						"default": [],
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can always use Favorites in primary or final"
+					},
+					"included_guild_ids": {
+						"default": [],
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Communities whose members can always use Favorites in primary or final"
+					},
+					"excluded_user_ids": {
+						"default": [],
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can never use Favorites, checked before the included lists"
+					},
+					"backfill_epoch": {
+						"default": 0,
+						"description": "Raised each time the phase leaves legacy. Every collection is then brought in again from Saved Media",
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"primary_reached": {
+						"default": false,
+						"description": "Whether the phase has been primary or final. The phase can then no longer go back to legacy",
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"phase",
+					"ram_limit",
+					"ram_hysteresis",
+					"legacy_view_limit",
+					"inline_backfill_limit",
+					"backfill_users_per_second",
+					"search_scan_limit",
+					"enabled",
+					"user_basis_points",
+					"user_salt",
+					"included_user_ids",
+					"included_guild_ids",
+					"excluded_user_ids",
+					"backfill_epoch",
+					"primary_reached"
+				],
 				"additionalProperties": false
 			},
 			"StageChannelsConfigResponse": {
@@ -26354,7 +26571,11 @@
 					"STAGE_CHANNELS_UNAVAILABLE",
 					"SELF_ASSIGNABLE_ROLES_UNAVAILABLE",
 					"STAGE_CLIENT_UNSUPPORTED",
-					"STAGE_UNAVAILABLE"
+					"STAGE_UNAVAILABLE",
+					"UNKNOWN_FAVORITE_ITEM",
+					"FAVORITE_ITEM_UNAVAILABLE",
+					"FAVORITE_FILE_MISMATCH",
+					"FAVORITES_UNAVAILABLE"
 				],
 				"description": "Known error codes returned by API operations",
 				"x-enumDescriptions": [
@@ -26762,7 +26983,11 @@
 					"Stages aren't available in this community.",
 					"Self-assignable roles aren't available in this community.",
 					"Update the app to join stages.",
-					"Stages aren't available right now. Try again in a moment."
+					"Stages aren't available right now. Try again in a moment.",
+					"That favorite wasn't found.",
+					"The original of this favorite is no longer available.",
+					"That file isn't the one this favorite had.",
+					"Favorites isn't available yet."
 				]
 			}
 		},

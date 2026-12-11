@@ -20,6 +20,7 @@ import {ExperimentController} from '@app/api/experiment/ExperimentController';
 import {registerExtensionRoutes} from '@app/api/extension/ExtensionRoutes';
 import {FavoriteGifController} from '@app/api/favorite_gif/FavoriteGifController';
 import {FavoriteMemeController} from '@app/api/favorite_meme/FavoriteMemeController';
+import {FavoritesController} from '@app/api/favorites/FavoritesController';
 import {GatewayController} from '@app/api/gateway/GatewayController';
 import {GeolocationController} from '@app/api/geolocation/GeolocationController';
 import {GifController} from '@app/api/gif/GifController';
@@ -70,6 +71,7 @@ export function registerControllers(routes: HonoApp, config: APIConfig): void {
 	ExperimentController(routes);
 	FavoriteGifController(routes);
 	FavoriteMemeController(routes);
+	FavoritesController(routes);
 	InviteController(routes);
 	ReadStateController(routes);
 	ReportController(routes);

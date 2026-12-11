@@ -34,6 +34,10 @@
 	flex: 1;
 }
 
+:global(html.favorites-enabled.theme-light) .searchInput::placeholder {
+	color: var(--text-secondary);
+}
+
 .clearButton {
 	display: flex;
 	align-items: center;

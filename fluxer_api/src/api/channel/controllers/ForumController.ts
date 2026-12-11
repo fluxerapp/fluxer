@@ -20,6 +20,7 @@ import {
 	ThreadSearchResult,
 } from '@fluxer/schema/src/domains/channel/ForumRequestSchemas';
 import {ChannelIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
+import {WithSavedQuery} from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
 import type {Context} from 'hono';
 
 const EXPERIMENT = 'channel_threads';
@@ -55,12 +56,15 @@ export function ForumController(app: HonoApp) {
 			experiment: EXPERIMENT,
 		}),
 		async (ctx) => {
+			const user = ctx.get('user');
+			const query = ctx.req.valid('query');
 			return ctx.json(
 				await ctx.get('threadService').forum.search({
 					viewer: viewerFromCtx(ctx),
-					userId: ctx.get('user').id,
+					userId: user.id,
 					channelId: createChannelID(ctx.req.valid('param').channel_id),
-					query: ctx.req.valid('query'),
+					query,
+					includeSaved: query.with_saved && !user.isBot,
 				}),
 			);
 		},
@@ -71,6 +75,7 @@ export function ForumController(app: HonoApp) {
 		RateLimitMiddleware(RateLimitConfigs.CHANNEL_POST_DATA),
 		LoginRequired,
 		Validator('param', ChannelIdParam),
+		Validator('query', WithSavedQuery),
 		Validator('json', ThreadPostDataRequest),
 		OpenAPI({
 			operationId: 'get_channel_post_data',
@@ -83,13 +88,15 @@ export function ForumController(app: HonoApp) {
 			experiment: EXPERIMENT,
 		}),
 		async (ctx) => {
+			const user = ctx.get('user');
 			return ctx.json(
 				await ctx.get('threadService').forum.postData({
 					viewer: viewerFromCtx(ctx),
-					userId: ctx.get('user').id,
+					userId: user.id,
 					channelId: createChannelID(ctx.req.valid('param').channel_id),
 					threadIds: ctx.req.valid('json').thread_ids.map((id) => createChannelID(id)),
 					requestCache: ctx.get('requestCache'),
+					includeSaved: ctx.req.valid('query').with_saved && !user.isBot,
 				}),
 			);
 		},

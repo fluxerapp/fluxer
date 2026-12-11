@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {usePressable} from '@app/features/app/hooks/usePressable';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {GO_BACK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
@@ -339,6 +340,7 @@ const MenuSubmenuItem: React.FC<{
 				</span>
 				<CaretRightIcon
 					size={remFromPx(20)}
+					weight={FavoritesRollout.enabled ? 'bold' : 'regular'}
 					className={styles.submenuChevron}
 					data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-submenu-item.submenu-chevron"
 				/>
@@ -452,7 +454,11 @@ export const MenuBottomSheet: React.FC<MenuBottomSheetProps> = observer(
 					aria-label={i18n._(GO_BACK_DESCRIPTOR)}
 					data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.back-button.close-submenu"
 				>
-					<CaretLeftIcon size={remFromPx(20)} data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.caret-left-icon" />
+					<CaretLeftIcon
+						size={remFromPx(20)}
+						weight={FavoritesRollout.enabled ? 'bold' : 'regular'}
+						data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.caret-left-icon"
+					/>
 				</button>
 			);
 			return (
@@ -471,7 +477,10 @@ export const MenuBottomSheet: React.FC<MenuBottomSheetProps> = observer(
 						className={styles.bottomSheetContent}
 						data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.bottom-sheet-content"
 					>
-						<div className={styles.groupStack} data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.group-stack">
+						<div
+							className={clsx(styles.groupStack, FavoritesRollout.enabled && styles.groupStackWithHeader)}
+							data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.group-stack"
+						>
 							{submenuGroups.map((group, index) => (
 								<MenuGroup
 									key={index}

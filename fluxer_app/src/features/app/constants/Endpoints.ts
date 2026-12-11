@@ -282,6 +282,13 @@ export const Endpoints = {
 	USER_FAVORITE_MEMES: (query = ME) => `/users/${query}/memes`,
 	USER_FAVORITE_MEME: (query = ME, memeId: string) => `/users/${query}/memes/${memeId}`,
 	USER_FAVORITE_GIFS_RESOLVE: (query = ME) => `/users/${query}/favorite-gifs/resolve`,
+	USER_FAVORITES: (query = ME) => `/users/${query}/favorites`,
+	USER_FAVORITES_BOOT: (query = ME) => `/users/${query}/favorites/boot`,
+	USER_FAVORITES_SEARCH: (query = ME) => `/users/${query}/favorites/search`,
+	USER_FAVORITES_STATE: (query = ME) => `/users/${query}/favorites/state`,
+	USER_FAVORITES_BULK_DELETE: (query = ME) => `/users/${query}/favorites/bulk-delete`,
+	USER_FAVORITE_ITEM: (query = ME, itemId: string) => `/users/${query}/favorites/${itemId}`,
+	USER_FAVORITE_ITEM_FILE: (query = ME, itemId: string) => `/users/${query}/favorites/${itemId}/file`,
 	CHANNEL_MESSAGE_FAVORITE_MEMES: (channelId: string, messageId: string) =>
 		`/channels/${channelId}/messages/${messageId}/memes`,
 	STREAM_PREVIEW: (streamKey: string) => `/streams/${streamKey}/preview`,

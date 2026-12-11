@@ -12,7 +12,7 @@ Only user tokens can call these routes, and Fluxer rejects a bot or OAuth2 beare
 
 ## Saved message object
 
-A saved message is a private bookmark that pairs a message with the channel it was saved from. It stores no copy of the message, and Fluxer checks your permissions each time you list saved messages.
+A saved message is a private bookmark that pairs a message with the channel it was saved from. These routes return the message as you can see it now, and Fluxer checks your permissions each time you list saved messages. On instances with [Favorites](/http-api/favorites/#bookmarked-messages), Fluxer also keeps a copy of each bookmarked message, and the Favorites routes return that copy.
 
 ### Structure
 
@@ -110,7 +110,7 @@ The rate limit is 60 requests per 10 seconds, on the `user:mentions:delete` buck
 
 <RouteHeader method="GET" path="/v1/users/@me/saved-messages" />
 
-Returns an array of [saved messages](#saved-message-object), newest first. An entry whose message you can no longer read comes back with status `missing_permissions`. An entry whose message was deleted is removed from your saved messages and left out, and a page can have fewer entries than `limit`.
+Returns an array of [saved messages](#saved-message-object), newest first. An entry whose message you can no longer read comes back with status `missing_permissions`. An entry whose message was deleted is removed from your saved messages and left out, unless Fluxer keeps a copy of it, and then it comes back with status `missing_permissions`. A page can have fewer entries than `limit`.
 
 An entry saved from a thread, forum channel or media channel is left out unless the session declares the [`channel_threads` client capability](/http-api/threads/#client-capability).
 
@@ -136,7 +136,7 @@ The rate limit is 40 requests per 10 seconds, on the `user:saved_messages:read` 
 
 Saves a message and returns 204 when you can view its channel and the message itself, and sends a [Saved Message Create](/gateway/events/#saved-message-create) event to your sessions.
 
-An account can save at most the `max_bookmarks` [instance limit](/http-api/instance/#limit-keys), 50 by default.
+An account can save at most the `max_bookmarks` [instance limit](/http-api/instance/#limit-keys), 50 by default. Once an instance has moved to Favorites, the limit is no longer checked and saving is limited to 1 000 a day instead.
 
 ### JSON body
 
@@ -159,7 +159,7 @@ The rate limit is 30 requests per 10 seconds, on the `user:saved_messages:write`
 
 <RouteHeader method="DELETE" path="/v1/users/@me/saved-messages/{message_id}" />
 
-Removes a message from your saved messages and returns 204, whether or not it was saved. You don't need access to the channel. Sends a [Saved Message Delete](/gateway/events/#saved-message-delete) event to your sessions.
+Removes a message from your saved messages, with any copy Fluxer kept of it, and returns 204, whether or not it was saved. You don't need access to the channel. Sends a [Saved Message Delete](/gateway/events/#saved-message-delete) event to your sessions.
 
 The rate limit is 30 requests per 10 seconds, on the `user:saved_messages:write` bucket.
 

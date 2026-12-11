@@ -4,9 +4,9 @@ use super::parse_form_number;
 use crate::{
     api::types::{
         DomainMigrationConfigUpdateRequest, EXPERIMENT_MAX_ROLLOUT_COUNTRY_CODES,
-        EXPERIMENT_MAX_TARGETED_USERS, ExperimentDeliveryConfigUpdateRequest,
-        GuildVisitsConfigUpdateRequest, InstanceConfigUpdateRequest, PollsConfigUpdateRequest,
-        STAGE_CHANNELS_LIMITS, SelfAssignableRolesConfigUpdateRequest,
+        EXPERIMENT_MAX_TARGETED_USERS, ExperimentDeliveryConfigUpdateRequest, FAVORITES_PHASES,
+        FavoritesConfigUpdateRequest, GuildVisitsConfigUpdateRequest, InstanceConfigUpdateRequest,
+        PollsConfigUpdateRequest, STAGE_CHANNELS_LIMITS, SelfAssignableRolesConfigUpdateRequest,
         StageChannelsConfigUpdateRequest, VOICE_P2P_MAX_PARTICIPANTS_RANGE,
         VoiceP2pConfigUpdateRequest,
     },
@@ -273,6 +273,46 @@ pub(super) fn build_polls_update(
             )?),
             excluded_user_ids: Some(parse_experiment_user_ids(
                 form.first("polls_excluded_user_ids").unwrap_or_default(),
+                "Excluded user IDs",
+            )?),
+        }),
+        ..Default::default()
+    })
+}
+
+pub(super) fn build_favorites_update(
+    form: &MultiValueForm,
+) -> Result<InstanceConfigUpdateRequest, String> {
+    let phase = match form.first("favorites_phase") {
+        Some(phase) if FAVORITES_PHASES.contains(&phase) => Some(phase.to_owned()),
+        Some(_) => return Err("Unknown Favorites phase".to_owned()),
+        None => None,
+    };
+    Ok(InstanceConfigUpdateRequest {
+        favorites: Some(FavoritesConfigUpdateRequest {
+            phase,
+            enabled: Some(form.bool_value("favorites_enabled")),
+            user_basis_points: parse_form_number(
+                form,
+                "favorites_user_basis_points",
+                "Rollout basis points",
+                0,
+                EXPERIMENT_ROLLOUT_BASIS_POINTS_MAX,
+            )?,
+            user_salt: parse_experiment_rollout_salt(form, "favorites_user_salt")?,
+            included_user_ids: Some(parse_experiment_user_ids(
+                form.first("favorites_included_user_ids")
+                    .unwrap_or_default(),
+                "Included user IDs",
+            )?),
+            included_guild_ids: Some(parse_experiment_user_ids(
+                form.first("favorites_included_guild_ids")
+                    .unwrap_or_default(),
+                "Included guild IDs",
+            )?),
+            excluded_user_ids: Some(parse_experiment_user_ids(
+                form.first("favorites_excluded_user_ids")
+                    .unwrap_or_default(),
                 "Excluded user IDs",
             )?),
         }),

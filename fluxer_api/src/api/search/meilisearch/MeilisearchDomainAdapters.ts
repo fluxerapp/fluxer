@@ -22,17 +22,21 @@ import {SEARCH_QUERY_TIMEOUT_MS} from '@fluxer/constants/src/Timeouts';
 import type {SearchOptions, SearchResult} from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
 import type {
 	AuditLogSearchFilters,
+	FavoriteItemSearchFilters,
 	GuildMemberSearchFilters,
 	GuildSearchFilters,
 	MessageSearchFilters,
 	ReportGroupSearchOptions,
 	ReportGroupSearchResult,
 	ReportSearchFilters,
+	SavedMessageSearchFilters,
 	SearchableAuditLog,
+	SearchableFavoriteItem,
 	SearchableGuild,
 	SearchableGuildMember,
 	SearchableMessage,
 	SearchableReport,
+	SearchableSavedMessage,
 	SearchableThread,
 	SearchableUser,
 	ThreadSearchCursor,
@@ -433,6 +437,53 @@ export class MeilisearchThreadAdapter extends MeilisearchIndexAdapter<ThreadSear
 					(field) => `${field}:${direction}`,
 				);
 			},
+		});
+	}
+}
+
+function buildFavoritesFilters(filters: FavoriteItemSearchFilters): Array<MeilisearchFilter | undefined> {
+	return compactMeiliFilters([
+		meiliTermFilter('userId', filters.userId),
+		filters.kinds && filters.kinds.length > 0 ? meiliTermsFilter('kind', filters.kinds) : undefined,
+	]);
+}
+
+export class MeilisearchFavoritesAdapter extends MeilisearchIndexAdapter<
+	FavoriteItemSearchFilters,
+	SearchableFavoriteItem
+> {
+	constructor(options: MeilisearchAdapterOptions) {
+		super({
+			client: options.client,
+			index: MEILISEARCH_INDEX_DEFINITIONS.favorite_items,
+			buildFilters: buildFavoritesFilters,
+			buildSort: () => ['rankAt:desc'],
+			matchingStrategy: 'all',
+		});
+	}
+}
+
+function buildSavedMessageFilters(filters: SavedMessageSearchFilters): Array<MeilisearchFilter | undefined> {
+	return compactMeiliFilters([
+		meiliTermFilter('userId', filters.userId),
+		filters.guildId ? meiliTermFilter('guildId', filters.guildId) : undefined,
+		filters.channelId ? meiliTermFilter('channelId', filters.channelId) : undefined,
+		filters.authorId ? meiliTermFilter('authorId', filters.authorId) : undefined,
+		filters.hasAttachment ? meiliTermFilter('hasAttachment', true) : undefined,
+	]);
+}
+
+export class MeilisearchSavedMessagesAdapter extends MeilisearchIndexAdapter<
+	SavedMessageSearchFilters,
+	SearchableSavedMessage
+> {
+	constructor(options: MeilisearchAdapterOptions) {
+		super({
+			client: options.client,
+			index: MEILISEARCH_INDEX_DEFINITIONS.saved_messages,
+			buildFilters: buildSavedMessageFilters,
+			buildSort: () => ['savedAt:desc'],
+			matchingStrategy: 'all',
 		});
 	}
 }

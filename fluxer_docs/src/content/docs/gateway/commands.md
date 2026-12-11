@@ -120,6 +120,7 @@ Identify closes the connection on these faults.
 | 1 &lt;&lt; 2 | [CHANNEL_THREADS](/gateway/threads/#session-flag) | The client can parse thread, forum and media channels |
 | 1 &lt;&lt; 3 | GUILD_VISITS | The session receives the guilds the account is [visiting](/http-api/guilds/#visiting-guilds) |
 | 1 &lt;&lt; 4 | STAGE_CHANNELS | The client supports [stage channels](/voice/#client-support) |
+| 1 &lt;&lt; 5 | FAVORITES | The client reads [Favorites](/http-api/favorites/). Ready has `favorites`, and `favorite_memes` is empty. Put the three `FAVORITE_MEME_*` events in `ignored_events` |
 
 Undefined bits are ignored.
 

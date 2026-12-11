@@ -5,6 +5,7 @@ import {RenameChannelModal} from '@app/features/channel/components/modals/Rename
 import {useDeleteMyMessagesInChannel} from '@app/features/channel/hooks/useDeleteMyMessagesInChannel';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {DELETE_MY_MESSAGES_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
+import {removeFromFavoriteChannelsDescriptor} from '@app/features/favorites/utils/FavoriteChannelsLabels';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {
 	CHANGE_NICKNAME_DESCRIPTOR,
@@ -12,7 +13,6 @@ import {
 	COPY_LINK_DESCRIPTOR,
 	LINK_COPIED_TO_CLIPBOARD_DESCRIPTOR,
 	OPEN_LINK_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 	UNCATEGORIZED_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Favorites, {type FavoriteChannel} from '@app/features/messaging/state/Favorites';
@@ -127,7 +127,7 @@ export const FavoritesChannelContextMenu: React.FC<FavoritesChannelContextMenuPr
 						danger
 						data-flx="ui.action-menu.favorites-channel-context-menu.menu-item.remove-from-favorites"
 					>
-						{i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR)}
+						{i18n._(removeFromFavoriteChannelsDescriptor())}
 					</MenuItem>
 				</MenuGroup>
 			);
@@ -283,7 +283,7 @@ export const FavoritesChannelContextMenu: React.FC<FavoritesChannelContextMenuPr
 						danger
 						data-flx="ui.action-menu.favorites-channel-context-menu.menu-item.remove-from-favorites--2"
 					>
-						{i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR)}
+						{i18n._(removeFromFavoriteChannelsDescriptor())}
 					</MenuItem>
 				</MenuGroup>
 			</>

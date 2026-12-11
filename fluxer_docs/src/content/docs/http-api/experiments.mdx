@@ -30,6 +30,7 @@ An experiment is an instance-wide rollout that decides whether an account gets a
 | guild_visits? | [guild visits assignment](#guild-visits-assignment-object) object | The caller's guild visits assignment |
 | self_assignable_roles? | [self-assignable roles assignment](#self-assignable-roles-assignment-object) object | The caller's self-assignable roles assignment |
 | polls? | [polls assignment](#polls-assignment-object) object | The caller's polls assignment |
+| favorites? | [favorites assignment](#favorites-assignment-object) object | The caller's favorites assignment |
 
 ## Plutonium page assignment object
 
@@ -92,6 +93,17 @@ The instance admin sets the rollout in the [self-assignable roles configuration]
 | experiment_enabled | boolean | Whether polls are on for the instance. While it's true, anyone can create polls in guilds with the `POLLS` [feature](/http-api/guilds/#guild-features). While it's false, nobody can create polls |
 
 The instance admin sets the rollout in the [polls configuration](/admin-api/instance/#polls-configuration-object). Polls that were already sent still show for everyone, and they still end and post their results when they expire.
+
+## Favorites assignment object
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| enabled | boolean | Whether the caller can use [Favorites](/http-api/favorites/). While it's false, the client shows saved media and favourite GIFs and the Favorites routes return `FAVORITES_UNAVAILABLE` |
+| experiment_enabled | boolean | Whether Favorites is on for the instance |
+
+The instance admin sets the rollout in the [favorites configuration](/admin-api/instance/#favorites-configuration-object).
 
 ## Get experiment assignments
 

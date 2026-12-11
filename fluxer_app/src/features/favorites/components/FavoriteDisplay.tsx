@@ -1,0 +1,256 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {pickBestPreviewFormat} from '@app/features/channel/components/pickers/gif/FavoriteGifTypes';
+import {formatDuration} from '@app/features/channel/components/pickers/memes/MediaFormat';
+import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
+import {
+	FAVORITE_META_DESCRIPTOR,
+	FILE_MISSING_DESCRIPTOR,
+	KIND_SINGULAR,
+	LOAD_STALE_DESCRIPTOR,
+} from '@app/features/favorites/components/FavoritesMessages';
+import styles from '@app/features/favorites/components/FavoritesPicker.module.css';
+import settingsStyles from '@app/features/favorites/components/FavoritesSettings.module.css';
+import {useLocalCopyPreview} from '@app/features/favorites/hooks/useLocalCopyPreview';
+import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
+import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
+import {favoriteFileSize} from '@app/features/favorites/utils/FavoriteFileSize';
+import {TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import Keybind from '@app/features/input/state/InputKeybind';
+import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
+import {
+	buildAnimatedImageProxyURL,
+	buildMediaProxyURL,
+	buildStaticGifPreviewURL,
+	snapMediaProxyImageSize,
+} from '@app/features/messaging/utils/MediaProxyUtils';
+import {Button} from '@app/features/ui/button/Button';
+import {WarningAlert} from '@app/features/ui/warning_alert/WarningAlert';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
+import type {FavoriteKind} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
+import type {I18n} from '@lingui/core';
+import {useLingui} from '@lingui/react/macro';
+import {
+	GifIcon,
+	ImageBrokenIcon,
+	ImageIcon,
+	LinkIcon,
+	MusicNoteIcon,
+	PlayIcon,
+	StickerIcon,
+	VideoCameraIcon,
+} from '@phosphor-icons/react';
+import {clsx} from 'clsx';
+import {observer} from 'mobx-react-lite';
+import type React from 'react';
+import {useState} from 'react';
+
+const VIDEO_FILE = /\.(mp4|webm)(\?|$)/i;
+const SETTINGS_THUMB_PX = 96;
+
+export type IconWeight = 'fill' | 'bold';
+
+export const KIND_ICONS: Record<FavoriteKind, typeof ImageIcon> = {
+	image: ImageIcon,
+	gif: GifIcon,
+	video: VideoCameraIcon,
+	sticker: StickerIcon,
+	link: LinkIcon,
+	audio: MusicNoteIcon,
+};
+
+export function kindIconWeight(kind: FavoriteKind): IconWeight {
+	return kind === 'link' ? 'bold' : 'fill';
+}
+
+export const KindGlyph = ({item, className}: {item: FavoriteItem; className?: string}) => {
+	if (item.isUnavailable) {
+		return (
+			<ImageBrokenIcon weight="fill" className={className} data-flx="favorites.favorite-display.kind-glyph.missing" />
+		);
+	}
+	const Icon = KIND_ICONS[item.kind];
+	return (
+		<Icon
+			weight={kindIconWeight(item.kind)}
+			className={className}
+			data-flx="favorites.favorite-display.kind-glyph.kind"
+		/>
+	);
+};
+
+export const FavoriteBadge = ({item, showGif = true}: {item: FavoriteItem; showGif?: boolean}) => {
+	const {i18n} = useLingui();
+	if (item.isUnavailable) return null;
+	if (item.kind === 'gif' && showGif) {
+		return (
+			<span className={styles.badge} aria-hidden="true" data-flx="favorites.favorite-display.badge.gif">
+				{i18n._(KIND_SINGULAR.gif)}
+			</span>
+		);
+	}
+	if (item.kind === 'link' && item.proxyUrl) {
+		return (
+			<span className={styles.badge} aria-hidden="true" data-flx="favorites.favorite-display.badge.link">
+				<LinkIcon weight="bold" className={styles.badgeIcon} data-flx="favorites.favorite-display.badge.link-icon" />
+				{hostOf(item.source.url ?? item.url)}
+			</span>
+		);
+	}
+	if (item.kind === 'video') {
+		return (
+			<span className={styles.badge} aria-hidden="true" data-flx="favorites.favorite-display.badge.video">
+				<PlayIcon weight="fill" className={styles.badgeIcon} data-flx="favorites.favorite-display.badge.play-icon" />
+				{item.duration ? (
+					<span data-flx="favorites.favorite-display.badge.duration">
+						{formatDuration(item.duration, getFormattingLocale())}
+					</span>
+				) : null}
+			</span>
+		);
+	}
+	return null;
+};
+
+export function freshUrl(url: string): string {
+	return AttachmentUrlRefresher.freshWhenReady(url, {refreshUnsigned: true}) ?? '';
+}
+
+interface FavoritePreviewSource {
+	src: string;
+	isVideo: boolean;
+	proxied: boolean;
+}
+
+export function previewOf(item: FavoriteItem, cssWidth?: number): FavoritePreviewSource {
+	const best = pickBestPreviewFormat(item.media, 'any', cssWidth ? {cssWidth} : undefined);
+	if (best) {
+		return {
+			src: best.format.proxy_src || best.format.src,
+			isVideo: VIDEO_FILE.test(best.format.src),
+			proxied: Boolean(best.format.proxy_src),
+		};
+	}
+	return {
+		src: item.proxyUrl ?? item.url,
+		isVideo: item.contentType.startsWith('video/'),
+		proxied: item.proxyUrl !== null,
+	};
+}
+
+export function isGifPreview(item: FavoriteItem, preview: FavoritePreviewSource): boolean {
+	return !preview.isVideo && item.contentType.toLowerCase().includes('gif');
+}
+
+export function favoriteTileSrc(item: FavoriteItem, cssPx: number, animate: boolean): string {
+	const preview = previewOf(item, cssPx);
+	const url = freshUrl(preview.src);
+	if (!url || !preview.proxied) return url;
+	const size = snapMediaProxyImageSize(cssPx);
+	if (isGifPreview(item, preview)) {
+		return animate ? buildAnimatedImageProxyURL(url, size) : buildStaticGifPreviewURL(url, size);
+	}
+	return buildMediaProxyURL(url, {format: 'webp', width: size});
+}
+
+export function favoriteThumbUrl(item: FavoriteItem, cssPx = SETTINGS_THUMB_PX): string | null {
+	if (item.kind === 'audio' || item.isUnavailable) return null;
+	if (item.kind === 'link' && !item.proxyUrl) return null;
+	return favoriteTileSrc(item, cssPx, false) || null;
+}
+
+export const FavoriteThumb = observer(({item, className}: {item: FavoriteItem; className: string}) => {
+	const local = useLocalCopyPreview(item);
+	const [failed, setFailed] = useState<string | null>(null);
+	const src = local ?? favoriteThumbUrl(item);
+	return (
+		<span
+			className={clsx(className, item.isUnavailable && settingsStyles.thumbMissing)}
+			data-flx="favorites.settings.thumb"
+		>
+			<KindGlyph item={item} className={settingsStyles.thumbGlyph} data-flx="favorites.settings.thumb.glyph" />
+			{src && failed !== src && (
+				<img src={src} alt="" loading="lazy" onError={() => setFailed(src)} data-flx="favorites.settings.thumb.image" />
+			)}
+		</span>
+	);
+});
+
+export function hasFavoritesShortcut(): boolean {
+	const combo = Keybind.getByAction('chat_toggle_saved_media').combo;
+	return Boolean(combo.key || combo.code);
+}
+
+export type FavoriteItemKeyAction = 'rename' | 'remove' | 'activate';
+
+export function favoriteItemKeyAction(event: React.KeyboardEvent): FavoriteItemKeyAction | null {
+	if (event.key === 'F2') return 'rename';
+	if (event.key === 'Delete' || (event.key === 'Backspace' && (event.metaKey || event.ctrlKey))) return 'remove';
+	if (event.key === 'Enter' || event.key === ' ') return 'activate';
+	return null;
+}
+
+export const FavoritesStaleNotice = observer(
+	({className, 'data-flx': flx}: {className?: string; 'data-flx': string}) => {
+		const {i18n} = useLingui();
+		const [retrying, setRetrying] = useState(false);
+		if (!FavoriteItems.loadFailed) return null;
+		return (
+			<div className={className} data-flx={flx}>
+				<WarningAlert
+					actions={
+						<Button
+							variant="secondary"
+							small
+							submitting={retrying}
+							onClick={() => {
+								setRetrying(true);
+								void FavoriteItemCommands.retryLoad().finally(() => setRetrying(false));
+							}}
+							data-flx={`${flx}.retry`}
+						>
+							{i18n._(TRY_AGAIN_DESCRIPTOR)}
+						</Button>
+					}
+					data-flx={`${flx}.alert`}
+				>
+					{i18n._(LOAD_STALE_DESCRIPTOR)}
+				</WarningAlert>
+			</div>
+		);
+	},
+);
+
+function hostOf(url: string | null): string | null {
+	if (!url) return null;
+	try {
+		return new URL(url).hostname.replace(/^www\./, '');
+	} catch {
+		return null;
+	}
+}
+
+export function favoriteMetaLine(i18n: I18n, item: FavoriteItem): string {
+	if (item.isUnavailable) return i18n._(FILE_MISSING_DESCRIPTOR);
+	const kind = i18n._(KIND_SINGULAR[item.kind]);
+	let detail: string | null = null;
+	if (item.kind === 'link') detail = hostOf(item.source.url ?? item.url);
+	else if (item.size && item.size > 0) detail = favoriteFileSize(item.size);
+	return detail ? i18n._(FAVORITE_META_DESCRIPTOR, {kind, detail}) : kind;
+}
+
+export function favoritePickerMetaLine(i18n: I18n, item: FavoriteItem): string {
+	if (item.isUnavailable) return i18n._(FILE_MISSING_DESCRIPTOR);
+	const kind = i18n._(KIND_SINGULAR[item.kind]);
+	const detail = item.kind === 'link' ? hostOf(item.source.url ?? item.url) : item.tags.slice(0, 3).join(', ');
+	return detail ? i18n._(FAVORITE_META_DESCRIPTOR, {kind, detail}) : kind;
+}
+
+export function formatAddedDate(item: FavoriteItem): string {
+	const addedAt = new Date(item.favoritedAt);
+	return addedAt.toLocaleDateString(getFormattingLocale(), {
+		month: 'short',
+		day: 'numeric',
+		year: addedAt.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+	});
+}

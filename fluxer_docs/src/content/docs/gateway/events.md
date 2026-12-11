@@ -165,7 +165,8 @@ The session's initial state, sent once after a successful [Identify](/gateway/co
 | user_guild_settings | array[[user guild settings](/http-api/users/settings/#user-guild-settings-object) object] | Per-guild notification settings |
 | notes | map[snowflake, string] | Private notes keyed by user ID |
 | pinned_dms | array[snowflake] | Pinned private channel IDs |
-| favorite_memes | array[[meme](/http-api/memes/#meme-object) object] | Saved memes |
+| favorite_memes | array[[meme](/http-api/memes/#meme-object) object] | Saved memes, the newest 1000 once Favorites is on, and empty for sessions with the `FAVORITES` [session flag](/gateway/commands/#session-flags) |
+| favorites? | [favorites state](/http-api/favorites/#favorites-state-object) object | Only for sessions with the `FAVORITES` session flag once Favorites is on |
 | webauthn_credentials | array[[WebAuthn credential object](#webauthn-credential-object)] | Registered WebAuthn credentials |
 | rtc_regions | array[[RTC region object](#rtc-region-object)] | Voice regions you can pick, starting with `automatic`, without [hidden regions](/admin-api/voice/#hidden-regions) |
 | country_code | string | Country of the connecting address, `US` when unknown |
@@ -391,6 +392,43 @@ The current user deleted a meme.
 | Field | Type | Description |
 | --- | --- | --- |
 | meme_id | snowflake | The deleted meme |
+
+### <span id="favorite-item-create"></span>FAVORITE_ITEM_CREATE
+
+The current user favorited something.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| item | [favorites item](/http-api/favorites/#favorite-item-object) object | The new item |
+| version | snowflake | The collection version after the change |
+| nonce | ?string | The `nonce` sent with [Favorite an item](/http-api/favorites/#favorite-an-item) |
+
+### <span id="favorite-item-update"></span>FAVORITE_ITEM_UPDATE
+
+One favorite changed. The payload has `item` and `version`.
+
+### <span id="favorite-items-update"></span>FAVORITE_ITEMS_UPDATE
+
+Up to 100 favorites changed at once, for example when older saved items were brought in. The payload has `items` and `version`.
+
+### <span id="favorite-item-delete"></span>FAVORITE_ITEM_DELETE
+
+The current user unfavorited items. The payload has `item_ids` and `version`.
+
+For [bookmarked messages](/http-api/favorites/#bookmarked-messages) the payload has `kind` set to `message` and no `version`:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| kind | string | `message` |
+| item_ids | array[snowflake] | The bookmarks that were removed |
+| message_ids | array[snowflake] | The messages that are no longer bookmarked. Empty when only an older copy of a still bookmarked message was removed |
+| resync | boolean | When true, too many bookmarks were removed at once and both lists are empty. Reload your bookmarks and forget which messages you knew to be bookmarked |
+
+[Favorite Item Create](#favorite-item-create) and [Favorite Item Update](#favorite-item-update) have a [bookmarked message](/http-api/favorites/#bookmarked-message-object) object in `item` and no `version` when the item is a bookmark.
+
+### <span id="favorites-state-update"></span>FAVORITES_STATE_UPDATE
+
+The [favorites state](/http-api/favorites/#favorites-state-object) changed, with `resync` added. When `resync` is true, fetch [Get favorites boot items](/http-api/favorites/#get-favorites-boot-items) again and replace your copy of the collection with the result.
 
 ### <span id="operator-pass-update"></span>OPERATOR_PASS_UPDATE
 

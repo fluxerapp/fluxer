@@ -49,6 +49,7 @@ Routes that need `MANAGE_MESSAGES` also follow the guild's [MFA level](/http-api
 | call? | [message call](#message-call-object) object | The call a `CALL` message records |
 | referenced_message?<sup>4</sup> | ?[message](#message-object) object | The message a reply points to |
 | thread? | [thread](/http-api/threads/#thread-object) object | The thread started from this message |
+| saved?<sup>5</sup> | boolean | Whether you saved the message |
 
 <sup>1</sup> Fluxer builds the author of a webhook message from the webhook, with `bot` set to true
 
@@ -57,6 +58,8 @@ Routes that need `MANAGE_MESSAGES` also follow the guild's [MFA level](/http-api
 <sup>3</sup> Only in the create response and its [Message Create](/gateway/events/#message-create) event
 
 <sup>4</sup> Absent when the message isn't a reply, and null when the message it replies to is gone
+
+<sup>5</sup> Only when the request has the `with_saved=true` query parameter, which the routes that list, get, search and pin messages, list your mentions and return forum post messages accept. Bots never get it, and it's absent when Fluxer couldn't read your saved messages. Gateway events never include it
 
 ### Example
 
@@ -751,6 +754,7 @@ Returns messages from a channel, newest first. A page can have fewer than `limit
 | before? | snowflake | Get messages before this message ID |
 | after? | snowflake | Get messages after this message ID |
 | around? | snowflake | Get messages around this message ID, ignoring `before` and `after` |
+| with_saved? | boolean | Whether to add [`saved`](#message-object) to each message (default false) |
 
 ### Response
 
@@ -792,6 +796,12 @@ The rate limit is 20 requests per 10 seconds, on the `channel:messages:bulk_read
 <RouteHeader method="GET" path="/v1/channels/{channel_id}/messages/{message_id}" bot />
 
 Returns one message, or 404 `UNKNOWN_MESSAGE` when it's older than your [history cutoff](#access-and-history).
+
+### Query parameters
+
+| Field | Type | Description |
+| --- | --- | --- |
+| with_saved? | boolean | Whether to add [`saved`](#message-object) to the message (default false) |
 
 ### Response
 
@@ -976,6 +986,7 @@ A message needs text, an embed, an attachment, a meme, a sticker or a poll. Text
 | allowed_mentions? | ?[allowed mentions](#allowed-mentions-object) object | Which mentions notify anyone |
 | flags? | integer | [Message flags](#message-flags) (default `0`) |
 | favorite_meme_id? | ?snowflake | A saved meme to attach |
+| favorite_item_id? | ?snowflake | A [favorites item](/http-api/favorites/) to attach as a file. Takes precedence over `favorite_meme_id` |
 | sticker_ids? | ?array[snowflake] | The stickers (at most 3) |
 | poll? | ?[poll create](/http-api/polls/#poll-create-object) object | A [poll](/http-api/polls/), which needs `SEND_POLLS` in a guild |
 | tts? | boolean | Whether to use text-to-speech, which needs `SEND_TTS_MESSAGES` |
@@ -997,6 +1008,7 @@ Send files as `multipart/form-data`, with the JSON body in `payload_json`. In `p
 | tts? | string | Replaces `tts` in `payload_json` (`true` or `false`) |
 | flags? | string | Replaces `flags` in `payload_json` |
 | favorite_meme_id? | string | Replaces `favorite_meme_id` in `payload_json` |
+| favorite_item_id? | string | Replaces `favorite_item_id` in `payload_json` |
 | sticker_ids? | string | Replaces `sticker_ids` in `payload_json`, once for each sticker |
 
 These field codes come back in a 400 `INVALID_FORM_BODY`.

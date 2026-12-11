@@ -490,6 +490,7 @@ const StickerItem = observer(({sticker, message, sourceChannel, handleDelete}: S
 				sourceChannel={sourceChannel}
 				onClose={onClose}
 				onDelete={handleDelete!}
+				stickerFavorite={{url: stickerUrl, name: sticker.name}}
 				inlineStickerOrEmojiItems={
 					<StickerInlineMenuItems
 						sticker={stickerForMenu}
@@ -583,7 +584,7 @@ const StickerItem = observer(({sticker, message, sourceChannel, handleDelete}: S
 	);
 });
 export const MessageAttachments = observer(() => {
-	const {channel, message, handleDelete, previewContext, onPopoutToggle, suppressMessageActions} =
+	const {channel, message, handleDelete, previewContext, onPopoutToggle, suppressMessageActions, hideReactions} =
 		useMessageViewContext();
 	const isPreview = Boolean(previewContext);
 	const reactionsIsPreview = isPreview || Boolean(suppressMessageActions);
@@ -707,7 +708,7 @@ export const MessageAttachments = observer(() => {
 						/>
 					);
 				})}
-			{UserSettings.renderReactions && reactions.length > 0 && (
+			{UserSettings.renderReactions && !hideReactions && reactions.length > 0 && (
 				<MessageReactions
 					message={message}
 					isPreview={reactionsIsPreview}

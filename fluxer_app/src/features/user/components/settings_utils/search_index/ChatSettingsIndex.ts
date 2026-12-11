@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {
 	HIDE_MUTED_CHANNELS_DESCRIPTOR,
 	MARK_AS_READ_DESCRIPTOR,
@@ -502,6 +503,7 @@ export const chatSettingsIndex: Array<SearchableSettingDescriptor> = [
 		description: CHOOSE_HOW_STARRED_GIF_FAVORITES_ARE_STORED_DESCRIPTOR,
 		audience: 'advanced',
 		tags: ['chat', 'media'],
+		isVisible: () => !FavoritesRollout.enabled,
 	},
 	{
 		id: 'chat-settings-media-buttons',

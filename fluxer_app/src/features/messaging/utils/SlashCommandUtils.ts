@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Command} from '@app/features/devtools/hooks/useCommands';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 
 const MENTION_REGEX = /(^|\s)@(\S*)$/;
 const CHANNEL_REGEX = /(^|\s)#(\S*)$/;
@@ -8,6 +9,7 @@ const EMOJI_REGEX = /(^|\s):([a-z0-9_+~-]{2,})$/i;
 const EMOJI_REACTION_REGEX = /^\s*\+:([a-z0-9_+~-]*):?$/i;
 const COMMAND_REGEX = /(^\s*)\/(\S*)$/;
 const MEME_SEARCH_REGEX = /(^\s*)\/saved\s*(.*)$/;
+const FAVORITES_SEARCH_REGEX = /(^\s*)\/(?:saved|favorites)\s*(.*)$/;
 const GIF_SEARCH_REGEX = /(^\s*)\/(gif|klipy)\s*(.*)$/;
 const STICKER_SEARCH_REGEX = /(^\s*)\/sticker\s*(.*)$/;
 const COMMAND_ARG_MENTION_REGEX = /(^\s*)\/(kick|ban|msg|saved)\s+@(\S*)$/;
@@ -84,7 +86,7 @@ export function detectAutocompleteTrigger(textUpToCursor: string): AutocompleteT
 			matchedText: q,
 		};
 	}
-	const memeSearchMatch = textUpToCursor.match(MEME_SEARCH_REGEX);
+	const memeSearchMatch = textUpToCursor.match(FavoritesRollout.enabled ? FAVORITES_SEARCH_REGEX : MEME_SEARCH_REGEX);
 	if (memeSearchMatch) {
 		return {
 			type: 'meme',

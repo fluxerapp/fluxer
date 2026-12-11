@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {APP_PROTOCOL_PREFIX} from '@app/features/ui/utils/AppProtocol';
 import {isAdvancedSettingsCategorySectionId} from '@app/features/user/components/modals/tabs/advanced_settings_tab/AdvancedSettingsCategories';
 import {
@@ -32,6 +33,7 @@ const USER_SETTINGS_TAB_TYPES = new Set<UserSettingsTabType>([
 	'themes',
 	'accessibility',
 	'chat_settings',
+	'favorites',
 	'voice_video',
 	'notifications',
 	'desktop_settings',
@@ -52,7 +54,12 @@ export interface UserSettingsDeepLinkTarget {
 }
 
 function isUserSettingsTabType(value: string | null | undefined): value is UserSettingsTabType {
-	return !!value && SAFE_SETTINGS_PARAM_REGEX.test(value) && USER_SETTINGS_TAB_TYPES.has(value as UserSettingsTabType);
+	return (
+		!!value &&
+		SAFE_SETTINGS_PARAM_REGEX.test(value) &&
+		USER_SETTINGS_TAB_TYPES.has(value as UserSettingsTabType) &&
+		(value !== 'favorites' || FavoritesRollout.enabled)
+	);
 }
 
 function isUserSettingsSectionTarget(tabType: UserSettingsTabType, sectionId: string): boolean {

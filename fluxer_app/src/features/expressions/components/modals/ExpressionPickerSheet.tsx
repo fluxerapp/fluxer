@@ -5,7 +5,6 @@ import {MobileEmojiPicker} from '@app/features/channel/components/MobileEmojiPic
 import {MobileMemesPicker} from '@app/features/channel/components/MobileMemesPicker';
 import {MobileStickersPicker} from '@app/features/channel/components/MobileStickersPicker';
 import {GifPicker} from '@app/features/channel/components/pickers/gif/GifPicker';
-
 import type {EmojiUsageHistory} from '@app/features/emoji/state/Emoji';
 import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
@@ -16,9 +15,12 @@ import {
 } from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import * as StickerSendUtils from '@app/features/expressions/utils/StickerSendUtils';
+import {FavoritesCollection} from '@app/features/favorites/components/FavoritesCollection';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {
 	EMOJIS_DESCRIPTOR,
 	EXPRESSION_PICKER_CATEGORIES_DESCRIPTOR,
+	FAVORITES_DESCRIPTOR,
 	GIFS_DESCRIPTOR,
 	MEDIA_DESCRIPTOR,
 	STICKERS_DESCRIPTOR,
@@ -67,10 +69,17 @@ const EXPRESSION_PICKER_CATEGORY_DESCRIPTORS: Array<ExpressionPickerCategoryDesc
 				className={styles.pickerContent}
 				data-flx="expressions.expression-picker-sheet.render-component.picker-content--2"
 			>
-				<MobileMemesPicker
-					onClose={onClose}
-					data-flx="expressions.expression-picker-sheet.render-component.mobile-memes-picker"
-				/>
+				{FavoritesRollout.enabled ? (
+					<FavoritesCollection
+						onClose={onClose}
+						data-flx="expressions.expression-picker-sheet.render-component.favorites-collection"
+					/>
+				) : (
+					<MobileMemesPicker
+						onClose={onClose}
+						data-flx="expressions.expression-picker-sheet.render-component.mobile-memes-picker"
+					/>
+				)}
 			</div>
 		),
 	},
@@ -146,16 +155,17 @@ export const ExpressionPickerSheet = observer(
 		zIndex,
 	}: ExpressionPickerSheetProps) => {
 		const {i18n} = useLingui();
+		const favoritesEnabled = FavoritesRollout.enabled;
 		const categories = useMemo(
 			() =>
 				EXPRESSION_PICKER_CATEGORY_DESCRIPTORS.filter(
 					(category) => visibleTabs.includes(category.type) && (category.type !== 'gifs' || RuntimeConfig.gifEnabled),
 				).map((category) => ({
 					type: category.type,
-					label: i18n._(category.label),
+					label: i18n._(category.type === 'memes' && favoritesEnabled ? FAVORITES_DESCRIPTOR : category.label),
 					renderComponent: category.renderComponent,
 				})),
-			[visibleTabs, i18n.locale, RuntimeConfig.gifEnabled],
+			[visibleTabs, i18n.locale, RuntimeConfig.gifEnabled, favoritesEnabled],
 		);
 
 		const [emojiSearchTerm, setEmojiSearchTerm] = useState('');

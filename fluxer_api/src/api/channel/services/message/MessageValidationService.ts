@@ -49,7 +49,10 @@ export class MessageValidationService {
 		const hasEmbeds = Boolean(data.embeds && data.embeds.length > 0);
 		const poll = 'poll' in data ? (data.poll ?? null) : null;
 		const hasAttachments = Boolean(data.attachments && data.attachments.length > 0);
-		const hasFavoriteMeme = Boolean('favorite_meme_id' in data && data.favorite_meme_id != null);
+		const hasFavoriteMeme = Boolean(
+			('favorite_meme_id' in data && data.favorite_meme_id != null) ||
+				('favorite_item_id' in data && data.favorite_item_id != null),
+		);
 		const hasStickers = Boolean('sticker_ids' in data && data.sticker_ids != null && data.sticker_ids.length > 0);
 		const hasFlags = data.flags !== undefined && data.flags !== null;
 		const guildFeatures = options?.guildFeatures ?? null;

@@ -8,6 +8,7 @@ import type {
 	GuildID,
 	MemeID,
 	MessageID,
+	SavedMessageItemID,
 	UserID,
 } from '@app/api/BrandedTypes';
 import type {LocalDate} from '@app/api/database/LocalDate';
@@ -352,6 +353,7 @@ export interface SavedMessageRow {
 	channel_id: ChannelID;
 	message_id: MessageID;
 	saved_at: Date;
+	item_id?: SavedMessageItemID | null;
 }
 
 export const SAVED_MESSAGE_COLUMNS = [
@@ -359,6 +361,7 @@ export const SAVED_MESSAGE_COLUMNS = [
 	'channel_id',
 	'message_id',
 	'saved_at',
+	'item_id',
 ] as const satisfies ReadonlyArray<keyof SavedMessageRow>;
 
 export interface FavoriteMemeRow {

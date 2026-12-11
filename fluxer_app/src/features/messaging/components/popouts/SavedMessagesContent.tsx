@@ -4,6 +4,9 @@ import previewStyles from '@app/features/app/components/shared/MessagePreview.mo
 import {SavedMessageMissingCard} from '@app/features/app/components/shared/SavedMessageMissingCard';
 import {Message} from '@app/features/channel/components/ChannelMessage';
 import Channels from '@app/features/channel/state/Channels';
+import {BookmarksList} from '@app/features/favorites/components/BookmarksList';
+import type {BookmarkItem} from '@app/features/favorites/state/Bookmarks';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {JUMP_DESCRIPTOR, REMOVE_BOOKMARK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as InboxCommands from '@app/features/inbox/commands/InboxCommands';
 import {ensureMembersForMessages} from '@app/features/messaging/commands/MessageCommands';
@@ -47,7 +50,7 @@ const readonlyBehaviorOverrides = {
 	disableContextMenu: true,
 	disableDoubleClick: true,
 };
-export const SavedMessagesContent = observer(() => {
+const LegacySavedMessagesContent = observer(() => {
 	const {i18n} = useLingui();
 	const {savedMessages, missingSavedMessages, fetched} = SavedMessages;
 	const hasMore = SavedMessages.getHasMore();
@@ -230,3 +233,16 @@ export const SavedMessagesContent = observer(() => {
 		</NearViewportSurfaceContext.Provider>
 	);
 });
+
+const jumpFromPopout = (item: BookmarkItem) => {
+	goToMessage(item.source.channel_id, item.source.message_id);
+	InboxCommands.closeInboxAndFocusMessage(item.source.channel_id, item.source.message_id);
+};
+
+export const SavedMessagesContent = observer(() =>
+	FavoritesRollout.enabled ? (
+		<BookmarksList mobile={false} onJump={jumpFromPopout} data-flx="messaging.saved-messages-content.bookmarks-list" />
+	) : (
+		<LegacySavedMessagesContent data-flx="messaging.saved-messages-content.legacy" />
+	),
+);

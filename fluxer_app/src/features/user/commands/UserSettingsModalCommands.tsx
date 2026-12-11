@@ -58,3 +58,17 @@ export function openProfileBadgeSettings(): void {
 		),
 	);
 }
+
+export function openFavoritesSettings(): void {
+	ModalCommands.push(
+		modal(
+			() => (
+				<UserSettingsModal
+					initialTab="favorites"
+					data-flx="user.user-settings-modal-commands.open-favorites-settings.user-settings-modal"
+				/>
+			),
+			'user-settings',
+		),
+	);
+}

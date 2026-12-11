@@ -352,6 +352,9 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `STAGE_REQUEST_QUEUE_FULL` | Too many people are asking to speak in this stage |
 | `STAGE_SPEAKERS_FULL` | This stage has the most speakers it can have |
 | `STAGE_UNAVAILABLE` | Stages are unavailable right now. Try again later |
+| `FAVORITE_ITEM_UNAVAILABLE` | The original of this favorite is no longer available |
+| `FAVORITE_FILE_MISMATCH` | That file isn't the one this favorite had |
+| `FAVORITES_UNAVAILABLE` | Favorites isn't available yet |
 | `STREAM_KEY_CHANNEL_MISMATCH` | Stream key channel mismatch |
 | `STREAM_KEY_SCOPE_MISMATCH` | Stream key scope mismatch |
 | `STRIPE_BILLING_CYCLE_CHANGE_NEEDS_RESUBSCRIBE` | A Pix or UPI subscription can't switch between monthly and yearly |
@@ -417,6 +420,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `UNKNOWN_ROLE` | Role wasn't found |
 | `UNKNOWN_SIGN_IN_TICKET` | This sign-in attempt has expired |
 | `UNKNOWN_STAGE_INSTANCE` | Unknown stage instance |
+| `UNKNOWN_FAVORITE_ITEM` | That favorite wasn't found |
 | `UNKNOWN_STICKER` | Unknown sticker |
 | `UNKNOWN_THREAD_MEMBER` | Thread member wasn't found |
 | `UNKNOWN_USER` | User wasn't found |

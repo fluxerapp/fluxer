@@ -77,6 +77,8 @@ const EmbedAudio: FC<EmbedAudioProps> = observer(
 			embedIndex,
 			defaultName,
 			contentHash,
+			favoriteKind: 'audio',
+			favoriteSrc: src,
 		});
 		const handleContextMenu = useCallback(
 			(e: React.MouseEvent) => {

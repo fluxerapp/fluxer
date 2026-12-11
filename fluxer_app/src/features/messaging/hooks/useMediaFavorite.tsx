@@ -7,11 +7,15 @@ import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
 import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import * as FavoriteGifUtils from '@app/features/expressions/utils/FavoriteGifUtils';
 import * as FavoriteMemeUtils from '@app/features/expressions/utils/FavoriteMemeUtils';
+import {useFavoriteToggle} from '@app/features/favorites/hooks/useFavoriteToggle';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
+import {mediaFavoriteTarget} from '@app/features/favorites/utils/FavoriteTargets';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
+import type {FavoriteKind} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
 import {useLingui} from '@lingui/react/macro';
 import {autorun} from 'mobx';
-import {useCallback, useSyncExternalStore} from 'react';
+import {useCallback, useMemo, useSyncExternalStore} from 'react';
 
 interface UseMediaFavoriteParams {
 	channelId?: string;
@@ -28,6 +32,9 @@ interface UseMediaFavoriteParams {
 	proxyURL?: string;
 	naturalWidth?: number;
 	naturalHeight?: number;
+	favoriteKind?: FavoriteKind;
+	favoriteSrc?: string;
+	favoriteProxySrc?: string;
 }
 
 interface UseMediaFavoriteReturn {
@@ -51,8 +58,54 @@ export function useMediaFavorite({
 	proxyURL,
 	naturalWidth,
 	naturalHeight,
+	favoriteKind = 'image',
+	favoriteSrc,
+	favoriteProxySrc,
 }: UseMediaFavoriteParams): UseMediaFavoriteReturn {
 	const {i18n} = useLingui();
+	const favoritesEnabled = FavoritesRollout.enabled;
+	const favoriteTarget = useMemo(
+		() =>
+			favoritesEnabled
+				? mediaFavoriteTarget(i18n, {
+						channelId,
+						messageId,
+						attachmentId,
+						embedIndex,
+						kind: favoriteKind,
+						isGifv: Boolean(isGifv),
+						url: embedURL ?? favoriteSrc,
+						proxyUrl: proxyURL ?? favoriteProxySrc,
+						width: naturalWidth,
+						height: naturalHeight,
+						defaultName,
+						altText: defaultAltText,
+						provider: gifProvider,
+						slug: gifSlug,
+					})
+				: null,
+		[
+			favoritesEnabled,
+			channelId,
+			messageId,
+			attachmentId,
+			embedIndex,
+			isGifv,
+			favoriteKind,
+			embedURL,
+			favoriteSrc,
+			proxyURL,
+			favoriteProxySrc,
+			naturalWidth,
+			naturalHeight,
+			defaultName,
+			defaultAltText,
+			gifProvider,
+			gifSlug,
+			i18n,
+		],
+	);
+	const {toggle: toggleFavoriteItem, isFavorited: favoriteIsFavorited} = useFavoriteToggle(favoriteTarget);
 	const memes = useSyncExternalStore(
 		(listener) => {
 			const dispose = autorun(listener);
@@ -84,11 +137,17 @@ export function useMediaFavorite({
 					saveAsSavedMedia: useSavedMediaForGifFavorites,
 				})
 			: hasSavedMediaFavorite;
-	const canFavorite = !!(channelId && messageId && (attachmentId || embedIndex !== undefined));
+	const canFavorite = favoritesEnabled
+		? favoriteTarget !== null
+		: !!(channelId && messageId && (attachmentId || embedIndex !== undefined));
 	const toggleFavorite = useCallback(
 		async (e?: React.MouseEvent) => {
 			e?.stopPropagation();
 			if (!canFavorite) return;
+			if (favoritesEnabled) {
+				toggleFavoriteItem();
+				return;
+			}
 			const hasUrlOnlyGifFavoriteNow = !!isGifv && !!embedURL && FavoriteGif.hasUrl(embedURL);
 			if (useUrlOnlyGifFlow || hasUrlOnlyGifFavoriteNow) {
 				const performToggle = () => {
@@ -148,10 +207,12 @@ export function useMediaFavorite({
 			proxyURL,
 			naturalWidth,
 			naturalHeight,
+			favoritesEnabled,
+			toggleFavoriteItem,
 		],
 	);
 	return {
-		isFavorited,
+		isFavorited: favoritesEnabled ? favoriteIsFavorited : isFavorited,
 		toggleFavorite,
 		canFavorite,
 	};

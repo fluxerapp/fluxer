@@ -145,6 +145,9 @@ export const ReportFlowMessageSubmissionRequest = z.object({
 	...ReportFlowAnswerFields,
 	channel_id: SnowflakeType,
 	message_id: SnowflakeType,
+	saved_item_id: SnowflakeType.optional().describe(
+		'One of your own bookmarks of this message. The report then uses its saved copy, for when the original can no longer be opened',
+	),
 });
 
 export type ReportFlowMessageSubmissionRequest = z.infer<typeof ReportFlowMessageSubmissionRequest>;

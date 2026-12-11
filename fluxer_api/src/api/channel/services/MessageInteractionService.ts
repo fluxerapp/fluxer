@@ -119,12 +119,14 @@ export class MessageInteractionService {
 		channelId,
 		beforeTimestamp,
 		limit,
+		includeSaved,
 	}: {
 		userId: UserID;
 		viewer: ThreadViewer;
 		channelId: ChannelID;
 		beforeTimestamp?: Date;
 		limit?: number;
+		includeSaved: boolean;
 	}): Promise<{
 		items: Array<ChannelPinResponse>;
 		has_more: boolean;
@@ -135,7 +137,7 @@ export class MessageInteractionService {
 			viewer,
 			access: 'visitor_read',
 		});
-		const pins = await this.pinService.getChannelPins({authChannel, userId, beforeTimestamp, limit});
+		const pins = await this.pinService.getChannelPins({authChannel, userId, beforeTimestamp, limit, includeSaved});
 		const original = pins.items.map((item) => item.message as MessageResponse);
 		const messages = maskThreadArtifactsFor(viewer, authChannel.channel.guildId, original);
 		if (messages === original) return pins;

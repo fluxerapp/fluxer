@@ -78,6 +78,7 @@ export function configureMiddleware(routes: HonoApp, options: MiddlewarePipeline
 				HttpHeaders.X_FLUXER_FEATURES,
 				HttpHeaders.X_FLUXER_PLATFORM,
 				HttpHeaders.X_FLUXER_SUDO_MODE_JWT,
+				HttpHeaders.X_FILENAME,
 			],
 			exposedHeaders: [HttpHeaders.X_FLUXER_VERSION, HttpHeaders.ETAG],
 		},

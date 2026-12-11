@@ -283,7 +283,21 @@ export const MEDIA_DESCRIPTOR = msg({
 });
 export const FAVORITES_DESCRIPTOR = msg({
 	message: 'Favorites',
-	comment: 'Generic section heading / category label for favorites.',
+	comment:
+		'Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.',
+});
+export const FAVORITE_CHANNELS_DESCRIPTOR = msg({
+	message: 'Favorite channels',
+	comment: 'Name of the list of channels and DMs someone starred, shown in the community list and its header.',
+});
+export const ADD_TO_FAVORITE_CHANNELS_DESCRIPTOR = msg({
+	message: 'Add to Favorite channels',
+	comment:
+		'Tooltip and menu item that adds the current channel or DM to the Favorite channels list in the community list.',
+});
+export const REMOVE_FROM_FAVORITE_CHANNELS_DESCRIPTOR = msg({
+	message: 'Remove from Favorite channels',
+	comment: 'Tooltip and menu item that removes the current channel or DM from the Favorite channels list.',
 });
 export const SETTINGS_DESCRIPTOR = msg({
 	message: 'Settings',

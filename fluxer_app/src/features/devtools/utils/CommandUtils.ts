@@ -2,6 +2,7 @@
 
 import Authentication from '@app/features/auth/state/Authentication';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
 import * as GuildMemberCommands from '@app/features/member/commands/GuildMemberCommands';
 import GuildMembers from '@app/features/member/state/GuildMembers';
@@ -90,7 +91,7 @@ function parseLeadingUserMention(rest: string): {userId: string; remainder: stri
 }
 
 export function parseCommand(content: string): ParsedCommand {
-	const trimmed = content.trim();
+	const trimmed = FavoritesRollout.enabled ? content.trim().replace(/^\/favorites(?=\s|$)/, '/saved') : content.trim();
 	if (trimmed === '/nick') {
 		return {type: 'nick', nickname: ''};
 	}
@@ -200,6 +201,7 @@ export function isCommand(content: string): boolean {
 		trimmed.startsWith('/tts ') ||
 		trimmed === '/saved' ||
 		trimmed.startsWith('/saved ') ||
+		(FavoritesRollout.enabled && (trimmed === '/favorites' || trimmed.startsWith('/favorites '))) ||
 		trimmed === '/sticker' ||
 		trimmed.startsWith('/sticker ') ||
 		trimmed === '/gif' ||

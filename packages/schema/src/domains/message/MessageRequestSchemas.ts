@@ -13,7 +13,7 @@ import {
 } from '@fluxer/schema/src/domains/message/AttachmentSchemas';
 import {PollCreateRequest} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {AllowedMentionsRequest, MessageReferenceRequest} from '@fluxer/schema/src/domains/message/SharedMessageSchemas';
-import {createQueryIntegerType, DateTimeType} from '@fluxer/schema/src/primitives/QueryValidators';
+import {createQueryIntegerType, DateTimeType, QueryBooleanType} from '@fluxer/schema/src/primitives/QueryValidators';
 import {
 	ColorType,
 	createBitflagInt32Type,
@@ -357,6 +357,7 @@ export const MessageRequestSchema = z
 		).default(0),
 		nonce: MessageNonceRequest,
 		favorite_meme_id: SnowflakeType.nullish().describe('ID of a favorite meme to attach'),
+		favorite_item_id: SnowflakeType.nullish().describe('ID of a favorite to send as a file'),
 		sticker_ids: z.array(SnowflakeType).max(3).nullish().describe('Array of sticker IDs to include (max 3)'),
 		tts: z.boolean().optional().describe('Whether this is a text-to-speech message'),
 	})
@@ -401,6 +402,10 @@ export const MessageUpdateRequestSchema = MessageRequestSchema.pick({
 
 export type MessageUpdateRequestSchemaType = z.infer<typeof MessageUpdateRequestSchema>;
 
+export const WithSavedQueryType = QueryBooleanType.describe(
+	'Whether to include the saved field on each returned message, telling if the current user saved it. Ignored for bots',
+);
+
 export const MessagesQuery = z.object({
 	limit: createQueryIntegerType({defaultValue: 50, minValue: 1, maxValue: 100}).describe(
 		'Number of messages to return (1-100, default 50)',
@@ -408,9 +413,16 @@ export const MessagesQuery = z.object({
 	before: SnowflakeType.optional().describe('Get messages before this message ID'),
 	after: SnowflakeType.optional().describe('Get messages after this message ID'),
 	around: SnowflakeType.optional().describe('Get messages around this message ID'),
+	with_saved: WithSavedQueryType,
 });
 
 export type MessagesQuery = z.infer<typeof MessagesQuery>;
+
+export const WithSavedQuery = z.object({
+	with_saved: WithSavedQueryType,
+});
+
+export type WithSavedQuery = z.infer<typeof WithSavedQuery>;
 
 const BulkMessageFetchEntryRequest = z.object({
 	channel_id: SnowflakeType.describe('The ID of the channel to fetch messages from'),
@@ -478,6 +490,7 @@ export const ChannelPinsQuerySchema = z.object({
 		.optional()
 		.describe('Maximum number of pinned messages to return (1-50)'),
 	before: z.string().pipe(z.coerce.date()).optional().describe('Get pinned messages before this timestamp'),
+	with_saved: WithSavedQueryType,
 });
 
 export type ChannelPinsQuerySchema = z.infer<typeof ChannelPinsQuerySchema>;

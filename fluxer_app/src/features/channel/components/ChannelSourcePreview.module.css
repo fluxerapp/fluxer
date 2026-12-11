@@ -103,3 +103,8 @@
 .focusRingTight {
 	border-radius: 0.25rem;
 }
+
+:global(html.favorites-enabled) .container .guildIcon {
+	background-color: var(--background-modifier-accent);
+	color: var(--text-primary-muted);
+}

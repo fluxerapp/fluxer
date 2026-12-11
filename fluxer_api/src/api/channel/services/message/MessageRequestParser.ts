@@ -266,6 +266,9 @@ function mergeMultipartScalarFields(body: MultipartBody, payload: unknown): unkn
 			case 'favorite_meme_id':
 				mergedPayload.favorite_meme_id = value;
 				break;
+			case 'favorite_item_id':
+				mergedPayload.favorite_item_id = value;
+				break;
 			case 'sticker_ids':
 				mergedPayload.sticker_ids = [value];
 				break;

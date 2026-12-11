@@ -751,4 +751,8 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.STAGE_CHANNELS_UNAVAILABLE]: 'stages.stage_channels_unavailable',
 	[APIErrorCodes.STAGE_CLIENT_UNSUPPORTED]: 'stages.client_unsupported',
 	[APIErrorCodes.STAGE_UNAVAILABLE]: 'stages.stage_unavailable',
+	[APIErrorCodes.UNKNOWN_FAVORITE_ITEM]: 'favorites.unknown_item',
+	[APIErrorCodes.FAVORITE_ITEM_UNAVAILABLE]: 'favorites.item_unavailable',
+	[APIErrorCodes.FAVORITE_FILE_MISMATCH]: 'favorites.file_mismatch',
+	[APIErrorCodes.FAVORITES_UNAVAILABLE]: 'favorites.unavailable',
 } as const satisfies Record<AllErrorCodes, ErrorI18nKey>;

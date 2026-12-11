@@ -769,7 +769,7 @@ export const LexicalChannelTextareaContent = observer(
 			enabled: !textareaInputDisabled,
 			channelId: draftChannelId ?? channel.id,
 		});
-		const {expressionPickerOpen, setExpressionPickerOpen, handleExpressionPickerTabToggle, selectedTab} =
+		const {expressionPickerOpen, closeExpressionPicker, handleExpressionPickerTabToggle, selectedTab} =
 			useTextareaExpressionPicker({
 				channelId: channel.id,
 				onEmojiSelect: handleEmojiSelect,
@@ -1549,7 +1549,7 @@ export const LexicalChannelTextareaContent = observer(
 					<>
 						<ExpressionPickerSheet
 							isOpen={expressionPickerOpen}
-							onClose={() => setExpressionPickerOpen(false)}
+							onClose={closeExpressionPicker}
 							channelId={channel.id}
 							onEmojiSelect={handleEmojiSelect}
 							data-flx="channel.lexical-channel-textarea-content.expression-picker-sheet"

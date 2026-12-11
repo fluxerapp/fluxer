@@ -482,6 +482,7 @@ export class WebhookService {
 			flags: data.flags,
 			nonce: data.nonce,
 			favorite_meme_id: data.favorite_meme_id,
+			favorite_item_id: data.favorite_item_id,
 			sticker_ids: data.sticker_ids,
 			tts: data.tts,
 			poll: data.poll,

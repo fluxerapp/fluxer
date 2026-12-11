@@ -105,6 +105,7 @@ const WebhookMessageRequestBase = z
 		).default(0),
 		nonce: MessageNonceRequest.optional(),
 		favorite_meme_id: SnowflakeType.nullish().describe('ID of a favorite meme to attach'),
+		favorite_item_id: SnowflakeType.nullish().describe('ID of a favorite to send as a file'),
 		sticker_ids: z.array(SnowflakeType).max(3).nullish().describe('Array of sticker IDs to include (max 3)'),
 		tts: z.boolean().optional().describe('Whether this is a text-to-speech message'),
 		username: z

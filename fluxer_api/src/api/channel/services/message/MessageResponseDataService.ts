@@ -58,6 +58,7 @@ export interface MessageResponseAccessContext {
 	messageHistoryCutoff: string | null;
 	canReadMessageHistory: boolean;
 	includeHidden?: boolean;
+	includeSaved?: boolean;
 }
 
 interface ExtractedMentions {
@@ -164,6 +165,7 @@ export class MessageResponseDataService {
 			message_history_cutoff_ms: access.messageHistoryCutoff ? new Date(access.messageHistoryCutoff).getTime() : null,
 			can_read_message_history: access.canReadMessageHistory,
 			include_hidden: access.includeHidden ?? false,
+			...(access.includeSaved === true ? {include_saved: true} : {}),
 			media_endpoint: Config.endpoints.media,
 			media_proxy_secret_key: Config.mediaProxy.secretKey,
 			attachment_url_secret_base64: Config.mediaProxy.attachmentUrls.secretsBase64[0],
@@ -370,6 +372,7 @@ export class MessageResponseDataService {
 		userId: UserID;
 		messages: Array<Message>;
 		channelById: ReadonlyMap<string, Pick<Channel, 'guildId'>>;
+		includeSaved?: boolean;
 	}): Promise<Array<MessageResponse>> {
 		const responses = new Array<MessageResponse | undefined>(params.messages.length);
 		const groups = new Map<
@@ -386,7 +389,7 @@ export class MessageResponseDataService {
 			let group = groups.get(key);
 			if (!group) {
 				group = {
-					access: messageResponseAccessForGuild(sourceGuildId),
+					access: {...messageResponseAccessForGuild(sourceGuildId), includeSaved: params.includeSaved},
 					entries: [],
 				};
 				groups.set(key, group);

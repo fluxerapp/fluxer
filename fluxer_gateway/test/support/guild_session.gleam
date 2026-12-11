@@ -69,6 +69,7 @@ pub fn request(
       channel_threads: True,
       guild_visits: True,
       stage_channels: False,
+      favorites: False,
     ),
     class:,
     mode:,

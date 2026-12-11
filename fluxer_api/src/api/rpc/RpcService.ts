@@ -35,6 +35,9 @@ import {getChannelThreadsConfig, isTainted, type ThreadViewer} from '@app/api/ex
 import {hasExtensionUserData, withExtensionUserData} from '@app/api/extension/ExtensionUserData';
 import {mapFavoriteMemeToResponse} from '@app/api/favorite_meme/FavoriteMemeModel';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
+import {mapFavoriteItemToFavoriteMeme} from '@app/api/favorites/FavoriteItem';
+import {favoritesActiveForUser, favoritesIsTruth} from '@app/api/favorites/FavoritesConfig';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {
 	mapGuildEmojiToResponse,
 	mapGuildMemberToResponse,
@@ -62,7 +65,6 @@ import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder'
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {AuthSession as AuthSessionModel} from '@app/api/models/AuthSession';
 import type {Channel} from '@app/api/models/Channel';
-import type {FavoriteMeme} from '@app/api/models/FavoriteMeme';
 import type {Guild} from '@app/api/models/Guild';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import type {GuildSticker} from '@app/api/models/GuildSticker';
@@ -136,8 +138,10 @@ import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildEr
 import {UnknownUserError} from '@fluxer/errors/src/domains/user/UnknownUserError';
 import {getSameIpDecisionKey} from '@fluxer/ip_utils/src/IpAddress';
 import type {ChannelResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
+import type {FavoritesStateResponse} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
 import type {VoiceStateResponse} from '@fluxer/schema/src/domains/gateway/GatewaySchemas';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
+import type {FavoriteMemeResponse} from '@fluxer/schema/src/domains/meme/MemeSchemas';
 import type {
 	RpcGuildCollectionType,
 	RpcRequest,
@@ -168,6 +172,7 @@ interface HandleSessionRequestParams {
 	longitude?: string;
 	threadChannelsCapable?: boolean;
 	guildVisitsCapable?: boolean;
+	favoritesCapable?: boolean;
 	networkBlock?: NetworkBlock | null;
 }
 
@@ -182,6 +187,7 @@ interface HandleGuildCollectionRequestParams {
 interface GetUserDataParams {
 	userId: UserID;
 	includePrivateChannels?: boolean;
+	favoritesCapable?: boolean;
 	timingSteps?: RpcTimingSteps;
 }
 
@@ -194,7 +200,8 @@ interface UserData {
 	guildIds: Array<GuildID>;
 	privateChannels: Array<Channel>;
 	relationships: Array<Relationship>;
-	favoriteMemes: Array<FavoriteMeme>;
+	favoriteMemes: Array<FavoriteMemeResponse>;
+	favorites: FavoritesStateResponse | null;
 	pinnedDMs: Array<ChannelID>;
 	webAuthnCredentials: Array<WebAuthnCredential>;
 }
@@ -337,6 +344,7 @@ export class RpcService {
 						longitude: request.longitude,
 						threadChannelsCapable: request.thread_channels_capable === true,
 						guildVisitsCapable: request.guild_visits_capable === true,
+						favoritesCapable: request.favorites_capable === true,
 						networkBlock,
 					}),
 				};
@@ -940,6 +948,7 @@ export class RpcService {
 		longitude,
 		threadChannelsCapable = false,
 		guildVisitsCapable = false,
+		favoritesCapable = false,
 		networkBlock = null,
 	}: HandleSessionRequestParams): Promise<RpcResponseSessionData> {
 		const timings = new RpcTimingRecorder();
@@ -1038,7 +1047,12 @@ export class RpcService {
 		}
 		const loadUserDataSteps: RpcTimingSteps = {};
 		const loadUserDataStartedAtNs = startRpcTiming();
-		const userData = await this.getUserData({userId, includePrivateChannels: true, timingSteps: loadUserDataSteps});
+		const userData = await this.getUserData({
+			userId,
+			includePrivateChannels: true,
+			favoritesCapable,
+			timingSteps: loadUserDataSteps,
+		});
 		timings.record('load_user_data', loadUserDataStartedAtNs, loadUserDataSteps);
 		if (!userData?.user) {
 			Logger.warn(
@@ -1288,9 +1302,8 @@ export class RpcService {
 			guilds,
 			private_channels: privateChannels,
 			relationships,
-			favorite_memes: timeRpcStepSync(responseBuildSteps, 'map_favorite_memes', () =>
-				userData.favoriteMemes.map(mapFavoriteMemeToResponse),
-			),
+			favorite_memes: userData.favoriteMemes,
+			...(userData.favorites !== null && {favorites: userData.favorites}),
 			pinned_dms: timeRpcStepSync(responseBuildSteps, 'map_pinned_dms', () => userData.pinnedDMs?.map(String) ?? []),
 			country_code: countryCode,
 			geoip_country_code: geoipCountryIso,
@@ -1732,6 +1745,7 @@ export class RpcService {
 	private async getUserData({
 		userId,
 		includePrivateChannels = true,
+		favoritesCapable = false,
 		timingSteps,
 	}: GetUserDataParams): Promise<UserData | null> {
 		const timeUserDataStep = <T>(name: string, operation: () => Promise<T>): Promise<T> =>
@@ -1752,6 +1766,7 @@ export class RpcService {
 				privateChannels: [],
 				relationships: [],
 				favoriteMemes: [],
+				favorites: null,
 				pinnedDMs: [],
 				webAuthnCredentials: [],
 			};
@@ -1773,7 +1788,7 @@ export class RpcService {
 			timeUserDataStep('get_read_states', async () => this.readStateService.getReadStates(userId)),
 			timeUserDataStep('get_user_guild_ids', async () => this.userRepository.getUserGuildIds(userId)),
 			timeUserDataStep('list_relationships', async () => this.userRepository.listRelationships(userId)),
-			timeUserDataStep('list_favorite_memes', async () => this.favoriteMemeRepository.findByUserId(userId)),
+			timeUserDataStep('list_favorite_memes', async () => this.loadSavedMedia(user, favoritesCapable)),
 			timeUserDataStep('get_pinned_dms', async () => this.userRepository.getPinnedDms(userId)),
 			timeUserDataStep('list_webauthn_credentials', async () => this.userRepository.listWebAuthnCredentials(userId)),
 			timeUserDataStep('find_all_guild_settings', async () => this.userRepository.findAllGuildSettings(userId)),
@@ -1814,10 +1829,27 @@ export class RpcService {
 			guildIds: isDateOfBirthEnforced(user) ? [] : guildIds,
 			privateChannels,
 			relationships,
-			favoriteMemes,
+			favoriteMemes: favoriteMemes.memes,
+			favorites: favoriteMemes.favorites,
 			pinnedDMs,
 			webAuthnCredentials,
 		};
+	}
+
+	private async loadSavedMedia(
+		user: User,
+		favoritesCapable: boolean,
+	): Promise<{memes: Array<FavoriteMemeResponse>; favorites: FavoritesStateResponse | null}> {
+		if (!favoritesIsTruth()) {
+			const memes = await this.favoriteMemeRepository.findByUserId(user.id);
+			return {memes: memes.map(mapFavoriteMemeToResponse), favorites: null};
+		}
+		const favorites = getFavorites();
+		if (favoritesCapable && (await favoritesActiveForUser(user.id))) {
+			return {memes: [], favorites: await favorites.service.getState(user)};
+		}
+		const rows = await favorites.legacy.memesView(user.id);
+		return {memes: rows.map(mapFavoriteItemToFavoriteMeme), favorites: null};
 	}
 
 	private async ensurePrivateChannelsWithinLimit(params: {

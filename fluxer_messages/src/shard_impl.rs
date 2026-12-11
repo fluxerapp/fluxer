@@ -34,6 +34,8 @@ use scylla::client::session::Session;
 #[cfg(feature = "scylla")]
 use scylla::response::query_result::QueryRowsResult;
 #[cfg(feature = "scylla")]
+use scylla::statement::Consistency;
+#[cfg(feature = "scylla")]
 use scylla::statement::prepared::PreparedStatement;
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
@@ -105,6 +107,8 @@ const BUCKET_SCAN_CONCURRENCY: usize = 16;
 const BUCKET_SCAN_WAVE: usize = 4;
 const ENRICHMENT_QUERY_CONCURRENCY: usize = 16;
 const REACTION_MESSAGE_BATCH_SIZE: usize = 64;
+#[cfg(feature = "scylla")]
+const SAVED_MESSAGE_ID_BATCH_SIZE: usize = 100;
 const REACTION_PAGE_ROW_CAP: usize = 25_000;
 #[cfg(feature = "scylla")]
 const REACTION_BATCH_ROW_CAP: usize = 1_000;
@@ -180,6 +184,7 @@ struct ScyllaMessagesStorage {
     stmt_get_reaction_by_user: PreparedStatement,
     stmt_get_attachment_decay: PreparedStatement,
     stmt_get_attachment_decay_many: PreparedStatement,
+    stmt_get_saved_message_ids: PreparedStatement,
     stmt_delete_message: PreparedStatement,
     reaction_counts: Option<Arc<ReactionCounts>>,
     poll_counts: Arc<ReactionCounts>,
@@ -271,6 +276,11 @@ struct MessageReactionKvRow {
     emoji_name: String,
     emoji_animated: Option<bool>,
     created_at: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SavedMessageIdKvRow {
+    message_id: i64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -371,6 +381,7 @@ struct ResponseBuildOptions {
     nonce: Option<String>,
     tts: bool,
     include_hidden: bool,
+    include_saved: bool,
     threads_mask: bool,
     excluded_types: Vec<i32>,
     attachment_decay: bool,
@@ -434,6 +445,7 @@ struct ResponseContext {
     attachment_decay: HashMap<i64, DateTime<Utc>>,
     channel_mentions: HashMap<String, ApiChannelMentionResponse>,
     mention_context: HashMap<i64, MessageMentionContext>,
+    saved: Option<HashSet<i64>>,
 }
 
 type PollAnswers = (i64, Vec<i32>);
@@ -543,6 +555,10 @@ impl<T: Transport> MessagesShard<T> {
                 "SELECT attachment_id, expires_at FROM attachment_decay_by_id WHERE attachment_id IN ?"
             )
             .await?;
+        let mut stmt_get_saved_message_ids = db
+            .prepare("SELECT message_id FROM saved_messages WHERE user_id = ? AND message_id IN ?")
+            .await?;
+        stmt_get_saved_message_ids.set_consistency(Consistency::LocalQuorum);
         let stmt_delete_message = db
             .prepare("DELETE FROM messages WHERE channel_id = ? AND bucket = ? AND message_id = ?")
             .await?;
@@ -574,6 +590,7 @@ impl<T: Transport> MessagesShard<T> {
                 stmt_get_reaction_by_user,
                 stmt_get_attachment_decay,
                 stmt_get_attachment_decay_many,
+                stmt_get_saved_message_ids,
                 stmt_delete_message,
                 reaction_counts,
                 poll_counts,
@@ -1157,12 +1174,14 @@ impl<T: Transport> MessagesShard<T> {
         let attachment_decay_future = self.fetch_attachment_decay(attachment_ids);
         let channel_mentions_future = self.resolve_channel_mentions(channel_ids, options);
         let users_future = self.load_user_partials(user_ids, &options.instance_name, &mut users);
-        let (reactions, polls, attachment_decay, channel_mentions, ()) = tokio::join!(
+        let saved_future = self.fetch_saved_message_ids(&all_messages, options);
+        let (reactions, polls, attachment_decay, channel_mentions, (), saved) = tokio::join!(
             reactions_future,
             polls_future,
             attachment_decay_future,
             channel_mentions_future,
-            users_future
+            users_future,
+            saved_future
         );
         let attachment_decay = attachment_decay?;
         if !options.include_hidden {
@@ -1182,7 +1201,39 @@ impl<T: Transport> MessagesShard<T> {
             attachment_decay,
             channel_mentions,
             mention_context,
+            saved,
         })
+    }
+
+    async fn fetch_saved_message_ids(
+        &self,
+        messages: &[&Message],
+        options: &ResponseBuildOptions,
+    ) -> Option<HashSet<i64>> {
+        if !options.include_saved {
+            return None;
+        }
+        let mut message_ids = messages
+            .iter()
+            .map(|message| message.message_id)
+            .collect::<Vec<_>>();
+        message_ids.sort_unstable();
+        message_ids.dedup();
+        match self
+            .storage
+            .fetch_saved_message_ids(options.viewer_user_id, message_ids)
+            .await
+        {
+            Ok(saved) => Some(saved),
+            Err(error) => {
+                tracing::warn!(
+                    viewer_user_id = options.viewer_user_id,
+                    error = %error,
+                    "failed to read saved message ids during response build"
+                );
+                None
+            }
+        }
     }
 
     async fn fetch_referenced_messages(
@@ -1626,6 +1677,10 @@ impl<T: Transport> MessagesShard<T> {
             nonce: options.nonce.clone(),
             call: message.call.as_ref().map(map_call),
             referenced_message,
+            saved: context
+                .saved
+                .as_ref()
+                .map(|saved| saved.contains(&message.message_id)),
         }
     }
 
@@ -2104,6 +2159,27 @@ impl MessagesStorage {
             MessagesStorage::Deletions(_) => Ok(HashMap::new()),
         }
     }
+
+    async fn fetch_saved_message_ids(
+        &self,
+        user_id: i64,
+        message_ids: Vec<i64>,
+    ) -> anyhow::Result<HashSet<i64>> {
+        if message_ids.is_empty() {
+            return Ok(HashSet::new());
+        }
+        match self {
+            MessagesStorage::Postgres(storage) => {
+                storage.fetch_saved_message_ids(user_id, message_ids).await
+            }
+            #[cfg(feature = "scylla")]
+            MessagesStorage::Scylla(storage) => {
+                storage.fetch_saved_message_ids(user_id, message_ids).await
+            }
+            #[cfg(test)]
+            MessagesStorage::Deletions(_) => Ok(HashSet::new()),
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -2285,6 +2361,28 @@ impl PostgresMessagesStorage {
         rows.into_iter()
             .map(|(_, row)| decode_postgres_attachment_decay(row))
             .collect::<anyhow::Result<HashMap<_, _>>>()
+    }
+
+    async fn fetch_saved_message_ids(
+        &self,
+        user_id: i64,
+        message_ids: Vec<i64>,
+    ) -> anyhow::Result<HashSet<i64>> {
+        let partition_key = postgres::kv_key(&[KeyPart::BigInt(user_id)])?;
+        self.kv
+            .get_partition_rows_by_bigint_field_values(
+                "saved_messages",
+                &partition_key,
+                "message_id",
+                &message_ids,
+            )
+            .await?
+            .into_iter()
+            .map(|(_, row)| {
+                let row: SavedMessageIdKvRow = serde_json::from_value(row)?;
+                Ok(row.message_id)
+            })
+            .collect()
     }
 }
 
@@ -2647,6 +2745,37 @@ impl ScyllaMessagesStorage {
         .collect::<anyhow::Result<HashMap<_, _>>>()
     }
 
+    async fn fetch_saved_message_ids(
+        &self,
+        user_id: i64,
+        message_ids: Vec<i64>,
+    ) -> anyhow::Result<HashSet<i64>> {
+        let chunks = message_ids
+            .chunks(SAVED_MESSAGE_ID_BATCH_SIZE)
+            .map(<[i64]>::to_vec)
+            .collect::<Vec<_>>();
+        let batches = stream::iter(chunks)
+            .map(|chunk| async move {
+                let result = self
+                    .db
+                    .execute_unpaged(&self.stmt_get_saved_message_ids, (user_id, chunk))
+                    .await?;
+                result
+                    .into_rows_result()?
+                    .rows::<(i64,)>()?
+                    .map(|row| row.map(|(message_id,)| message_id).map_err(Into::into))
+                    .collect::<anyhow::Result<Vec<_>>>()
+            })
+            .buffer_unordered(ENRICHMENT_QUERY_CONCURRENCY)
+            .collect::<Vec<_>>()
+            .await;
+        let mut saved = HashSet::new();
+        for batch in batches {
+            saved.extend(batch?);
+        }
+        Ok(saved)
+    }
+
     async fn fetch_attachment_decay_individually(
         &self,
         attachment_ids: Vec<i64>,
@@ -2695,6 +2824,7 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 nonce,
                 tts,
                 include_hidden,
+                include_saved,
                 threads_mask,
                 instance_name,
                 attachment_api_base,
@@ -2725,6 +2855,7 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             nonce,
                             tts: tts.unwrap_or(false),
                             include_hidden,
+                            include_saved,
                             threads_mask,
                             excluded_types: Vec::new(),
                             instance_name,
@@ -2778,6 +2909,7 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             nonce,
                             tts: tts.unwrap_or(false),
                             include_hidden,
+                            include_saved: false,
                             threads_mask,
                             excluded_types: Vec::new(),
                             instance_name,
@@ -2802,6 +2934,7 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 include_reactions,
                 attachment_decay,
                 include_hidden,
+                include_saved,
                 threads_mask,
                 instance_name,
                 attachment_api_base,
@@ -2829,6 +2962,7 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             nonce: None,
                             tts: false,
                             include_hidden,
+                            include_saved,
                             threads_mask,
                             excluded_types: Vec::new(),
                             instance_name,
@@ -2854,6 +2988,7 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 include_reactions,
                 attachment_decay,
                 include_hidden,
+                include_saved,
                 threads_mask,
                 mut exclude_types,
                 instance_name,
@@ -2902,6 +3037,7 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             nonce: None,
                             tts: false,
                             include_hidden,
+                            include_saved,
                             threads_mask,
                             excluded_types: exclude_types,
                             instance_name,
@@ -4263,6 +4399,7 @@ mod tests {
             nonce: None,
             tts: false,
             include_hidden: false,
+            include_saved: false,
             threads_mask: false,
             excluded_types: Vec::new(),
             attachment_decay: true,

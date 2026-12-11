@@ -22,6 +22,10 @@ import {
 } from '@app/features/channel/utils/ChannelMessageDescriptors';
 import {CHANNEL_RECORD_DESCRIPTOR, RecordDebugModal} from '@app/features/devtools/components/debug/RecordDebugModal';
 
+import {
+	addToFavoriteChannelsDescriptor,
+	removeFromFavoriteChannelsDescriptor,
+} from '@app/features/favorites/utils/FavoriteChannelsLabels';
 import {isNewPostsUnreadEnabled, setNewPostsUnreadEnabled} from '@app/features/forum/state/ForumReadState';
 import {NEW_POSTS_NOTIFICATION_DESCRIPTOR} from '@app/features/forum/utils/ForumMessageDescriptors';
 import {GuildNotificationSettingsModal} from '@app/features/guild/components/modals/GuildNotificationSettingsModal';
@@ -29,7 +33,6 @@ import {GuildNotificationSettingsModal} from '@app/features/guild/components/mod
 import type {Guild} from '@app/features/guild/models/Guild';
 import GuildMatureContentAgree from '@app/features/guild/state/GuildMatureContentAgree';
 import {
-	ADD_TO_FAVORITES_DESCRIPTOR,
 	ADDED_TO_FAVORITES_TOAST_DESCRIPTOR,
 	CATEGORY_DEFAULT_DESCRIPTOR,
 	CHANNEL_DEBUG_DESCRIPTOR,
@@ -43,7 +46,6 @@ import {
 	MARK_AS_READ_DESCRIPTOR,
 	NOTIFICATION_SETTINGS_DESCRIPTOR,
 	OPEN_LINK_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
 	RESET_MATURE_CONTENT_AGREE_STATE_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -481,7 +483,9 @@ export function useChannelMenuData(
 							data-flx="ui.action-menu.items.channel-menu-data.groups.favorite-icon"
 						/>
 					),
-					label: state.isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR),
+					label: state.isFavorited
+						? i18n._(removeFromFavoriteChannelsDescriptor())
+						: i18n._(addToFavoriteChannelsDescriptor()),
 					onClick: handlers.handleToggleFavorite,
 				});
 			}

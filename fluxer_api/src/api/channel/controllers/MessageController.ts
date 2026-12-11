@@ -42,6 +42,7 @@ import {
 	MessageRequestSchema,
 	MessagesQuery,
 	MessageUpdateRequestSchema,
+	WithSavedQuery,
 } from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
 import {
 	BulkMessageFetchResponse,
@@ -67,15 +68,15 @@ export function MessageController(app: HonoApp) {
 			description: 'Lists messages in a channel, newest first.',
 		}),
 		async (ctx) => {
-			const userId = ctx.get('user').id;
+			const user = ctx.get('user');
 			const channelId = createChannelID(ctx.req.valid('param').channel_id);
-			const {limit, before, after, around} = ctx.req.valid('query');
+			const {limit, before, after, around, with_saved} = ctx.req.valid('query');
 			const requestCache = ctx.get('requestCache');
 			const messageRequestService = ctx.get('messageRequestService');
 			return ctx.json(
 				await messageRequestService.listMessages({
 					viewer: viewerFromCtx(ctx),
-					userId,
+					userId: user.id,
 					channelId,
 					query: {
 						limit,
@@ -84,6 +85,7 @@ export function MessageController(app: HonoApp) {
 						around: around ? createMessageID(around) : undefined,
 					},
 					requestCache,
+					includeSaved: with_saved && !user.isBot,
 				}),
 			);
 		},
@@ -93,6 +95,7 @@ export function MessageController(app: HonoApp) {
 		RateLimitMiddleware(RateLimitConfigs.CHANNEL_MESSAGES_BULK_GET),
 		LoginRequired,
 		DefaultUserOnly,
+		Validator('query', WithSavedQuery),
 		Validator('json', BulkMessageFetchRequest),
 		OpenAPI({
 			operationId: 'bulk_list_channel_messages',
@@ -140,6 +143,7 @@ export function MessageController(app: HonoApp) {
 						},
 					})),
 					requestCache,
+					includeSaved: ctx.req.valid('query').with_saved,
 				}),
 			);
 		},
@@ -149,6 +153,7 @@ export function MessageController(app: HonoApp) {
 		RateLimitMiddleware(RateLimitConfigs.CHANNEL_MESSAGE_GET),
 		LoginRequired,
 		Validator('param', ChannelIdMessageIdParam),
+		Validator('query', WithSavedQuery),
 		OpenAPI({
 			operationId: 'get_message',
 			summary: 'Fetch a message',
@@ -173,6 +178,7 @@ export function MessageController(app: HonoApp) {
 					channelId,
 					messageId,
 					requestCache,
+					includeSaved: ctx.req.valid('query').with_saved && !user.isBot,
 				}),
 			);
 		},

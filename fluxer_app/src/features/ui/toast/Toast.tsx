@@ -13,16 +13,27 @@ import {useCallback, useEffect} from 'react';
 
 const MINIMUM_TIMEOUT = 1500;
 export const Toast = observer(
-	({id, type, children, timeout = MINIMUM_TIMEOUT, onClick, onTimeout, onClose, closeToast}: ToastPropsExtended) => {
+	({
+		id,
+		type,
+		children,
+		timeout = MINIMUM_TIMEOUT,
+		persistent,
+		onClick,
+		onTimeout,
+		onClose,
+		closeToast,
+	}: ToastPropsExtended) => {
 		const isMobileExperience = isMobileExperienceEnabled();
 		useEffect(() => {
+			if (persistent) return;
 			const finalTimeout = Math.max(timeout, MINIMUM_TIMEOUT);
 			const timer = setTimeout(() => {
 				if (onTimeout) onTimeout();
 				else closeToast(id);
 			}, finalTimeout);
 			return () => clearTimeout(timer);
-		}, [timeout, onTimeout, closeToast, id]);
+		}, [timeout, persistent, onTimeout, closeToast, id]);
 		useEffect(() => {
 			return () => {
 				if (onClose) onClose();
