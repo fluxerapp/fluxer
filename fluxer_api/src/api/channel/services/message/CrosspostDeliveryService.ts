@@ -71,7 +71,12 @@ import {
 	SENDABLE_MESSAGE_FLAGS,
 	WebhookTypes,
 } from '@fluxer/constants/src/ChannelConstants';
-import {GuildFeatures, GuildOperations} from '@fluxer/constants/src/GuildConstants';
+import {
+	GuildFeatures,
+	GuildOperations,
+	ROLES_PAGE_MENTION_PLAIN_TEXT,
+	ROLES_PAGE_MENTION_TOKEN,
+} from '@fluxer/constants/src/GuildConstants';
 import {THREAD_MESSAGE_FLAG_MASK} from '@fluxer/constants/src/ThreadConstants';
 import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
@@ -195,6 +200,7 @@ function crosspostSourceFingerprint(source: Message): string {
 }
 
 const MARKDOWN_ESCAPABLE_PATTERN = /[[\]()\\*_~`@#|:<>-]/g;
+const PLAIN_ROLES_PAGE_MENTION = ROLES_PAGE_MENTION_PLAIN_TEXT.replace(MARKDOWN_ESCAPABLE_PATTERN, '\\$&');
 
 function plainRoleMention(name: string): string {
 	const label = name.startsWith('@') ? name : `@${name}`;
@@ -794,7 +800,7 @@ export class CrosspostDeliveryService {
 		return {
 			kind: 'ready',
 			payload: {
-				content: await this.contentWithPlainRoleMentions(source),
+				content: await this.contentWithPlainGuildMentions(source),
 				flags: MessageFlags.IS_CROSSPOST | (message.flags & SENDABLE_MESSAGE_FLAGS),
 				attachments,
 				embeds,
@@ -803,9 +809,14 @@ export class CrosspostDeliveryService {
 		};
 	}
 
-	private async contentWithPlainRoleMentions(source: CrosspostSourceContext): Promise<string | null> {
+	private async contentWithPlainGuildMentions(source: CrosspostSourceContext): Promise<string | null> {
 		const content = source.message.content;
 		if (!content?.includes('<') || !source.channel.guildId) return content;
+		const withRoles = await this.contentWithPlainRoleMentions(content, source.channel.guildId);
+		return withRoles.replaceAll(ROLES_PAGE_MENTION_TOKEN, PLAIN_ROLES_PAGE_MENTION);
+	}
+
+	private async contentWithPlainRoleMentions(content: string, guildId: GuildID): Promise<string> {
 		const [refs] = await createMessageResponseDataService().analyzeContents([content], MESSAGE_MARKDOWN_PARSER_FLAGS);
 		const roleMentions = (refs?.mention_tokens ?? []).flatMap((mention) =>
 			mention.kind === 'Role' && mention.id !== null && mention.span !== null
@@ -815,7 +826,7 @@ export class CrosspostDeliveryService {
 		if (roleMentions.length === 0) return content;
 		const roles = await this.deps.guildRepository.listRolesByIds(
 			Array.from(new Set(roleMentions.map((mention) => mention.id)), (id) => createRoleID(BigInt(id))),
-			source.channel.guildId,
+			guildId,
 		);
 		const names = new Map(roles.map((role) => [role.id.toString(), role.name]));
 		let result = content;

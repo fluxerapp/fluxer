@@ -22,6 +22,7 @@ import {Db, type DbOp} from '@app/api/database/CassandraTypes';
 import type {PermissionOverwrite} from '@app/api/database/types/ChannelTypes';
 import type {GuildRow} from '@app/api/database/types/GuildTypes';
 import {isTainted} from '@app/api/experiment/ChannelThreadsGate';
+import {selfAssignableRolesActive} from '@app/api/experiment/SelfAssignableRolesGate';
 import {mapGuildToGuildResponse, mapGuildToPartialResponse} from '@app/api/guild/GuildModel';
 import type {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -107,6 +108,7 @@ import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPe
 import {BotsCannotCreateGuildsError} from '@fluxer/errors/src/domains/guild/BotsCannotCreateGuildsError';
 import {GuildTemplateInvalidError} from '@fluxer/errors/src/domains/guild/GuildTemplateInvalidError';
 import {MaxGuildsError} from '@fluxer/errors/src/domains/guild/MaxGuildsError';
+import {SelfAssignableRolesUnavailableError} from '@fluxer/errors/src/domains/guild/SelfAssignableRolesUnavailableError';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
 import type {GuildCreateRequest, GuildUpdateRequest} from '@fluxer/schema/src/domains/guild/GuildRequestSchemas';
@@ -172,6 +174,7 @@ const USER_TOGGLEABLE_GUILD_FEATURES: ReadonlySet<string> = new Set([
 	GuildFeatures.HIDE_OWNER_CROWN,
 	GuildFeatures.VISITS_ENABLED,
 	GuildFeatures.MEMBER_DMS_DISABLED,
+	GuildFeatures.SELF_ASSIGNABLE_ROLES_ENABLED,
 ]);
 const SUPPORTED_SYSTEM_CHANNEL_FLAGS = SystemChannelFlags.SUPPRESS_JOIN_NOTIFICATIONS;
 const GUILD_SETTINGS_AUDIT_KEYS: ReadonlySet<string> = new Set([
@@ -435,6 +438,7 @@ export class GuildOperationsService {
 			message_history_cutoff: null,
 			invites_paused_until: null,
 			planned_join_waves_until: null,
+			self_assignable_role_sections: null,
 			version: 1,
 		};
 		batch.addPrepared(Guilds.insert(guildData));
@@ -551,6 +555,18 @@ export class GuildOperationsService {
 			}
 		}
 		const updatedFeatures = this.computeUpdatedFeatures(previousFeatures, data.features);
+		if (
+			previousFeatures.has(GuildFeatures.SELF_ASSIGNABLE_ROLES_ENABLED) !==
+			updatedFeatures.has(GuildFeatures.SELF_ASSIGNABLE_ROLES_ENABLED)
+		) {
+			await checkPermission(Permissions.MANAGE_ROLES);
+			if (
+				updatedFeatures.has(GuildFeatures.SELF_ASSIGNABLE_ROLES_ENABLED) &&
+				!(await selfAssignableRolesActive(await this.userRepository.findUniqueAssert(userId), previousFeatures))
+			) {
+				throw new SelfAssignableRolesUnavailableError();
+			}
+		}
 		const endsInvitePause = memberEndsInvitePause(currentGuild, updatedFeatures);
 		if (endsInvitePause) {
 			updatedFeatures.delete(GuildFeatures.RAID_DETECTED);

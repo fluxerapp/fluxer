@@ -38,6 +38,7 @@ The full runtime configuration. A setting that was never saved uses the default 
 | auth | [auth configuration](#auth-configuration-object) object | Email-first sign-in and instant accounts |
 | accounts | [accounts configuration](#accounts-configuration-object) object | Date of birth step, minimum age, account tiers and cleanup |
 | guild_visits | [guild visits configuration](#guild-visits-configuration-object) object | Rollout of visiting communities before joining |
+| self_assignable_roles | [self-assignable roles configuration](#self-assignable-roles-configuration-object) object | Rollout of setting up self-assignable roles |
 | notice | ?[instance notice](/http-api/instance/#instance-notice-object) object | Notice shown to everyone, or null |
 | warnings | array[string] | Problems that didn't stop the last save. Empty except in the response to [update instance configuration](#update-instance-configuration) |
 
@@ -255,6 +256,21 @@ The rollout of [visiting](/http-api/guilds/#visiting-guilds) a community before 
 | user_basis_points | integer | Share of people assigned, in basis points (0-10000, default 0) |
 | user_salt | string | Salt of the assignment hash (1-64 printable ASCII characters) |
 | included_user_ids | array[snowflake] | People always assigned (up to 1000 entries) |
+| excluded_user_ids | array[snowflake] | People never assigned, which wins over every other rule (up to 1000 entries) |
+
+## Self-assignable roles configuration object
+
+The rollout of [self-assignable roles](/http-api/guilds/#self-assignable-role-section-object). While `enabled` is false nobody can turn on `SELF_ASSIGNABLE_ROLES_ENABLED` or change the sections, not even in guilds with the `SELF_ASSIGNABLE_ROLES` [feature](/http-api/guilds/#guild-features). While it's true, an assigned person with `MANAGE_GUILD` and `MANAGE_ROLES` can turn on `SELF_ASSIGNABLE_ROLES_ENABLED` and change the sections in any guild, and so can everyone with those permissions in a guild with `SELF_ASSIGNABLE_ROLES`. [Get experiment assignments](/http-api/experiments/#get-experiment-assignments) reports the assignment as `self_assignable_roles`. Members can pick roles in every guild that has `SELF_ASSIGNABLE_ROLES_ENABLED`, assigned or not and even while `enabled` is false, and anyone who can manage the guild can turn it off. A bot is assigned only when it is in `included_user_ids`, or when `user_basis_points` is 10000 and `excluded_user_ids` is empty. Turning the rollout down deletes nothing.
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| enabled | boolean | Whether anyone can set up self-assignable roles, including in guilds with `SELF_ASSIGNABLE_ROLES` (default false) |
+| user_basis_points | integer | Share of people assigned, in basis points (0-10000, default 0) |
+| user_salt | string | Salt of the assignment hash (1-64 printable ASCII characters, default `self-assignable-roles-v1`) |
+| included_user_ids | array[snowflake] | People always assigned (up to 1000 entries) |
+| included_guild_ids | array[snowflake] | Guilds whose members are always assigned, unless they are excluded (up to 1000 entries) |
 | excluded_user_ids | array[snowflake] | People never assigned, which wins over every other rule (up to 1000 entries) |
 
 ## Experiment delivery configuration object
@@ -773,6 +789,7 @@ Merges the body into the saved configuration and returns the [instance configura
 | auth? | object | `identifier_first` and any `instant_accounts` fields from the [auth configuration](#auth-configuration-object) |
 | accounts? | object | Any [accounts configuration](#accounts-configuration-object) fields |
 | guild_visits? | object | Any [guild visits configuration](#guild-visits-configuration-object) fields |
+| self_assignable_roles? | object | Any [self-assignable roles configuration](#self-assignable-roles-configuration-object) fields |
 | notice? | object | `message`, `url`, `starts_at` and `ends_at` of the [instance notice](/http-api/instance/#instance-notice-object) |
 
 ### Single sign-on rules

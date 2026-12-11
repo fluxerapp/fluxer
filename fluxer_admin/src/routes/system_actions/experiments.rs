@@ -6,8 +6,8 @@ use crate::{
         DomainMigrationConfigUpdateRequest, EXPERIMENT_MAX_ROLLOUT_COUNTRY_CODES,
         EXPERIMENT_MAX_TARGETED_USERS, ExperimentDeliveryConfigUpdateRequest,
         GuildVisitsConfigUpdateRequest, InstanceConfigUpdateRequest, STAGE_CHANNELS_LIMITS,
-        StageChannelsConfigUpdateRequest, VOICE_P2P_MAX_PARTICIPANTS_RANGE,
-        VoiceP2pConfigUpdateRequest,
+        SelfAssignableRolesConfigUpdateRequest, StageChannelsConfigUpdateRequest,
+        VOICE_P2P_MAX_PARTICIPANTS_RANGE, VoiceP2pConfigUpdateRequest,
     },
     utils::{forms::MultiValueForm, snowflake::is_snowflake},
 };
@@ -206,6 +206,40 @@ pub(super) fn build_guild_visits_update(
             )?),
             excluded_user_ids: Some(parse_experiment_user_ids(
                 form.first("guild_visits_excluded_user_ids")
+                    .unwrap_or_default(),
+                "Excluded user IDs",
+            )?),
+        }),
+        ..Default::default()
+    })
+}
+
+pub(super) fn build_self_assignable_roles_update(
+    form: &MultiValueForm,
+) -> Result<InstanceConfigUpdateRequest, String> {
+    Ok(InstanceConfigUpdateRequest {
+        self_assignable_roles: Some(SelfAssignableRolesConfigUpdateRequest {
+            enabled: Some(form.bool_value("self_assignable_roles_enabled")),
+            user_basis_points: parse_form_number(
+                form,
+                "self_assignable_roles_user_basis_points",
+                "Rollout basis points",
+                0,
+                EXPERIMENT_ROLLOUT_BASIS_POINTS_MAX,
+            )?,
+            user_salt: parse_experiment_rollout_salt(form, "self_assignable_roles_user_salt")?,
+            included_user_ids: Some(parse_experiment_user_ids(
+                form.first("self_assignable_roles_included_user_ids")
+                    .unwrap_or_default(),
+                "Included user IDs",
+            )?),
+            included_guild_ids: Some(parse_experiment_user_ids(
+                form.first("self_assignable_roles_included_guild_ids")
+                    .unwrap_or_default(),
+                "Included guild IDs",
+            )?),
+            excluded_user_ids: Some(parse_experiment_user_ids(
+                form.first("self_assignable_roles_excluded_user_ids")
                     .unwrap_or_default(),
                 "Excluded user IDs",
             )?),

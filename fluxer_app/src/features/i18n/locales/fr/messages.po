@@ -508,6 +508,11 @@ msgstr "{actor} a suivi un salon d’annonces dans {channel}"
 msgid "{actor} gave {target} the role {role}"
 msgstr "{actor} a donné le rôle {role} à {target}"
 
+#. Activity log summary for a member who gave a role to themselves outside the Roles page, for example a moderator who can manage roles. "Themselves" means the same member as {actor}. {actor} is that member, shown as a clickable user chip. {role} is the role, shown as a role chip with its name.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
+msgid "{actor} gave themselves the role {role}"
+msgstr "{actor} s'est attribué le rôle {role}"
+
 #. Activity log summary for a member who was kicked from the community. {actor} is the member who kicked them, shown as a clickable user chip, or the word System. {target} is the member who was kicked, shown as a clickable user chip.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
 msgid "{actor} kicked {target}"
@@ -617,6 +622,16 @@ msgstr "{actor} a supprimé la permission spécifique pour le rôle {role} de {c
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
 msgid "{actor} removed the role {role} from {target}"
 msgstr "{actor} a retiré le rôle {role} de {target}"
+
+#. Activity log summary for a member who took a role away from themselves outside the Roles page, for example a moderator who can manage roles. The role is taken away from the member, and the role itself is not deleted. "Themselves" means the same member as {actor}. {actor} is that member, shown as a clickable user chip. {role} is the role, shown as a role chip with its name.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
+msgid "{actor} removed the role {role} from themselves"
+msgstr "{actor} s'est retiré le rôle {role}"
+
+#. Activity log summary for a member who took a role away from themselves on the Roles page, where members pick roles for themselves. A "self-assigned role" is a role members can give to and take away from themselves. The role is taken away from the member, and the role itself is not deleted. {actor} is that member, shown as a clickable user chip. {role} is the role, shown as a role chip with its name.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
+msgid "{actor} removed the self-assigned role {role}"
+msgstr "{actor} a retiré le rôle auto-attribué {role}"
 
 #. Activity log summary for a timeout that was ended early. A timeout is the moderation action that stops a member from sending messages, reacting and joining voice until it ends. It is not a ban, a kick or a community mute. {actor} is the member who removed the timeout, shown as a clickable user chip, or the word System. {target} is the member whose timeout was removed, shown as a clickable user chip.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
@@ -737,6 +752,11 @@ msgstr "{actor} a réinitialisé la position dans la liste des membres pour le r
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
 msgid "{actor} resumed invites"
 msgstr "{actor} a repris les invitations"
+
+#. Activity log summary for a member who gave a role to themselves on the Roles page, where members pick roles for themselves. "Self-assigned" means the member gave the role to themselves. {actor} is that member, shown as a clickable user chip. {role} is the role, shown as a role chip with its name.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
+msgid "{actor} self-assigned the role {role}"
+msgstr "{actor} s'est auto-attribué le rôle {role}"
 
 #. Activity log summary for a role that was given its own place in the order of role groups in the member list. Until then that order followed the role list. The member list position is where the group of members with this role appears in the member list. It is not a position of the member list itself. {actor} is the member who set it, shown as a clickable user chip, or the word System. {role} is the role, shown in bold with its name, or deleted-role when its name is unknown. The app adds the bold, so do not add ** or <b>. Use the same word for role as the rest of the app.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogRoleMessages.ts
@@ -967,6 +987,11 @@ msgstr "{actor} a mis à jour le webhook {name}"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
 msgid "{actor} updated their community profile"
 msgstr "{actor} a mis à jour son profil dans la communauté"
+
+#. Activity log summary for a member who changed their own roles when several roles changed at once or the changed role was not recorded. Each role that changed is listed as a detail line below. "Their" means the same member as {actor}. {actor} is that member, shown as a clickable user chip.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogMemberMessages.ts
+msgid "{actor} updated their roles"
+msgstr "{actor} a modifié ses rôles"
 
 #. Label in the user settings voice activity section. Preserve {additionalCount}; it is inserted by code.
 #: src/features/user/components/profile/VoiceActivitySection.tsx
@@ -3903,6 +3928,11 @@ msgstr "Ajoutez un mot de passe ou une clé d’accès, ou confirmez votre adres
 msgid "Add a password or passkey, or confirm your email address to sign in with emailed codes, before you disconnect single sign-on."
 msgstr "Ajoutez un mot de passe ou une clé d’accès, ou confirmez votre adresse e-mail pour vous connecter avec des codes reçus par e-mail, avant de déconnecter l’authentification unique (SSO)."
 
+#. Empty state of the Roles page for community managers when no self-assignable role sections exist.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesView.tsx
+msgid "Add a section with some text and roles, and members can pick those roles here."
+msgstr "Ajoute une section avec du texte et des rôles, et les membres pourront choisir ces rôles ici."
+
 #. Form placeholder for the tag input on an expression form.
 #: src/features/expressions/components/modals/TagListField.tsx
 msgid "Add a tag"
@@ -4216,6 +4246,11 @@ msgstr "Ajouter une autre instance"
 msgid "Add another reaction"
 msgstr "Ajouter une autre réaction"
 
+#. Error under a self-assignable role section that has no roles. The section cannot be saved like this.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Add at least one role."
+msgstr "Ajoute au moins un rôle."
+
 #. OAuth authorization destination step title. The user chooses where a bot will be added.
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthCommunityStep.tsx
 msgid "Add bot to a destination"
@@ -4377,13 +4412,29 @@ msgstr "Ajouter un moteur de recherche d’images inversées"
 
 #. Button or menu action label in the community role management. Keep it concise.
 #: src/features/guild/components/RoleManagement.tsx
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
 msgid "Add role"
 msgstr "Ajouter un rôle"
+
+#. Accessible label of the Add role button under the roles of a section in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Add role to section {sectionNumber}"
+msgstr "Ajouter un rôle à la section {sectionNumber}"
+
+#. Accessible label of the Add role button under the required roles of a section in the self-assignable role editor. Members need one of the required roles to use the section. {sectionNumber} is the 1-based position of the section.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Add role to the required roles of section {sectionNumber}"
+msgstr "Ajouter un rôle aux rôles requis de la section {sectionNumber}"
 
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Add search engine"
 msgstr "Ajouter un moteur de recherche"
+
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesView.tsx
+msgid "Add section"
+msgstr "Ajouter une section"
 
 #. Error message in the quick CSS editor window when sharing empty quick CSS.
 #: src/features/theme_settings/components/QuickCssFiles.tsx
@@ -5515,6 +5566,11 @@ msgstr "Répondre à l’appel entrant"
 #: src/features/user/components/modals/tabs/keybinds_tab/shared.ts
 msgid "Any key"
 msgstr "N’importe quelle touche"
+
+#. Value of the self-assignable role section slider at its lowest point, meaning no limit on how many of its roles a member can choose.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Any number of roles"
+msgstr "Autant de rôles que voulu"
 
 #. Description for has:file. Sentence case, no trailing punctuation.
 #: src/features/search/utils/SearchUtils.ts
@@ -8434,6 +8490,11 @@ msgstr "A modifié la couleur du rôle de {oldColor} à {newColor}"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogRoleMessages.ts
 msgid "Changed the role icon from {oldEmoji} to {newEmoji}"
 msgstr "A remplacé l’icône du rôle de {oldEmoji} par {newEmoji}"
+
+#. Activity log detail line under a community settings update, shown when the sections of roles that members can give themselves were edited (text, roles or order). It continues the entry summary and has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
+msgid "Changed the self-assignable role sections"
+msgstr "A modifié les sections de rôles auto-attribuables"
 
 #. Activity log detail line under a community settings update, shown when the system channel, where the app posts messages such as member joins, was moved to another channel. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person. {oldChannel} is the previous system channel and {newChannel} is the new system channel, both shown as channel chips.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -13623,6 +13684,11 @@ msgstr "Supprimer le rôle"
 msgid "Delete saved media"
 msgstr "Supprimer le média enregistré"
 
+#. Accessible label of the button that removes a section in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Delete section {sectionNumber}"
+msgstr "Supprimer la section {sectionNumber}"
+
 #. Destructive action that deletes the selected sticker.
 #: src/features/emoji/components/stickers/StickerGridItem.tsx
 msgid "Delete sticker"
@@ -13839,6 +13905,16 @@ msgstr "Décrivez votre communauté"
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Description"
 msgstr "Description"
+
+#. Placeholder of the text box next to a role in the self-assignable role section editor. Members see the text with the role when they choose it.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Description (optional)"
+msgstr "Description (facultative)"
+
+#. Accessible label of the text box next to a role in the self-assignable role section editor. {roleName} is the role name.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Description for {roleName}"
+msgstr "Description de {roleName}"
 
 #. Form validation error for a description that is too long.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
@@ -15391,6 +15467,11 @@ msgstr "Formulaire de modification du média enregistré"
 msgid "Edit search engine"
 msgstr "Modifier le moteur de recherche"
 
+#. Label of the pencil button on the Roles page, and of the button in Community settings, that opens the editor for self-assignable role sections.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleMessages.ts
+msgid "Edit sections"
+msgstr "Modifier les sections"
+
 #. Action that opens the edit-sticker modal.
 #: src/features/expressions/components/modals/EditGuildStickerModal.tsx
 msgid "Edit sticker"
@@ -16558,6 +16639,11 @@ msgstr "Tout le monde"
 msgid "Everyone can listen once it is live."
 msgstr "Tout le monde pourra écouter dès le passage en direct."
 
+#. Shown under the required roles of a self-assignable role section in the editor when none are set.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Everyone can see this section."
+msgstr "Tout le monde peut voir cette section."
+
 #. Text under the title of the invite dialog when a stage moderator asks you to come on stage. {channel} is the stage channel name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Everyone in {channel} will be able to hear you."
@@ -17573,6 +17659,11 @@ msgstr "Terminer le paiement"
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Finish paying on {paymentProviderName}, then come back to {productName}."
 msgstr "Terminez le paiement sur {paymentProviderName}, puis revenez sur {productName}."
+
+#. Notice on the Roles page when the community requires a finished account. A button next to it starts the missing step, such as adding or confirming an email.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesVerificationNotice.tsx
+msgid "Finish setting up your account to pick roles in this community."
+msgstr "Termine la configuration de ton compte pour choisir des rôles dans cette communauté."
 
 #. Button on the review screen that saves every choice and finishes setup.
 #: src/features/app/components/setup/SelfHostedSetupWizardGate.tsx
@@ -23536,6 +23627,26 @@ msgstr "Les membres sont retirés de la communauté lorsqu’ils passent hors li
 msgid "Members are visible after you join."
 msgstr "Les membres sont visibles une fois que vous avez rejoint la communauté."
 
+#. Label of the slider in a self-assignable role section that sets how many of its roles each member can choose. The chosen value shows next to it, for example "Only one role".
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Members can pick"
+msgstr "Les membres peuvent choisir"
+
+#. Help text under the self-assignable roles switch in the community roles settings. "Roles page" is the page where members give themselves self-assignable roles.
+#: src/features/guild/components/modals/guild_tabs/guild_roles_tab/SelfAssignableRolesSwitch.tsx
+msgid "Members can pick roles for themselves on the Roles page."
+msgstr "Les membres peuvent choisir leurs rôles depuis la page Rôles."
+
+#. Info note at the top of the role editor in community settings, shown when the role is listed as a self-assignable role.
+#: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
+msgid "Members can pick this role on the Roles page."
+msgstr "Les membres peuvent choisir ce rôle depuis la page Rôles."
+
+#. Shown on the Roles page under a self-assignable role section whose roles were all deleted.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesView.tsx
+msgid "Members can't see this section until it has a role."
+msgstr "Les membres ne verront pas cette section tant qu'elle n'a pas de rôle."
+
 #. Option in the send dialog. Only members of one chosen community can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Members of a community"
@@ -24429,6 +24540,11 @@ msgstr "Bouton Suivant de la souris"
 msgid "Move"
 msgstr "Déplacer"
 
+#. Accessible label of the drag handle that moves a role up or down in a self-assignable role section. {roleName} is the role name.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Move {roleName}"
+msgstr "Déplacer {roleName}"
+
 #. Submenu label that moves every active device into another voice channel.
 #: src/features/ui/action_menu/VoiceParticipantContextMenu.tsx
 msgid "Move all devices to…"
@@ -24505,6 +24621,16 @@ msgstr "Déplacer des membres"
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
 msgid "Move right"
 msgstr "Déplacer à droite"
+
+#. Accessible label of the button that moves a section one place down in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Move section {sectionNumber} down"
+msgstr "Descendre la section {sectionNumber}"
+
+#. Accessible label of the button that moves a section one place up in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Move section {sectionNumber} up"
+msgstr "Monter la section {sectionNumber}"
 
 #. Accessible label of the drag handle in the header of the floating quick CSS editor.
 #: src/features/theme_settings/components/QuickCssWorkspace.tsx
@@ -25894,6 +26020,11 @@ msgstr "Pas de sonnerie"
 msgid "No roles available"
 msgstr "Aucun rôle disponible"
 
+#. Shown in the role picker of the self-assignable role section editor when every role is already used or none exist.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
+msgid "No roles to add"
+msgstr "Aucun rôle à ajouter"
+
 #. Empty-state text in the community role management. Preserve {rolesSettingsPath}; it is inserted by code.
 #: src/features/guild/components/RoleManagement.tsx
 msgid "No roles yet. Add roles in {rolesSettingsPath}"
@@ -25925,6 +26056,11 @@ msgstr "Aucun écran ou aucune fenêtre n’a été renvoyé par le portail de p
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "No search results"
 msgstr "Aucun résultat"
+
+#. Shown in the self-assignable role editor when there are no sections.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "No sections yet. Add one to let members pick roles for themselves."
+msgstr "Aucune section pour l'instant. Ajoutes-en une pour que les membres puissent choisir leurs rôles."
 
 #. Plain text body returned by the desktop app when a request has no active server to go to. Rarely seen by users.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -26778,6 +26914,11 @@ msgstr ""
 msgid "Only members of the community this gift is for can claim it."
 msgstr ""
 
+#. Shown on the Roles page under a self-assignable role section that only members with certain roles can see.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesView.tsx
+msgid "Only members with a required role can see this section."
+msgstr "Seuls les membres ayant un rôle requis peuvent voir cette section."
+
 #: src/features/guild/components/modals/guild_tabs/CloneAllowedToggle.tsx
 msgid "Only members with the \"{manageCommunityPermissionLabel}\" permission can change this."
 msgstr "Seuls les membres disposant de la permission « {manageCommunityPermissionLabel} » peuvent modifier ce réglage."
@@ -26796,6 +26937,11 @@ msgstr "Seuls les modérateurs peuvent appliquer ce tag."
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Only moderators can use this tag"
 msgstr "Seuls les modérateurs peuvent utiliser ce tag"
+
+#. Value of the self-assignable role section slider that limits each member to one role from the section. Choosing another role swaps it.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Only one role"
+msgstr "Un seul rôle"
 
 #. Tooltip on the disabled screen share button in a stage for someone in the audience.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -26851,6 +26997,11 @@ msgstr "Seuls les membres et rôles sélectionnés pourront voir ce salon."
 #: src/features/user/components/modals/tabs/accessibility_tab/VisualTab.tsx
 msgid "Only show message previews for DMs with unread messages"
 msgstr "Afficher les aperçus de message uniquement pour les MP non lus"
+
+#. Label above the roles a member needs one of to see a self-assignable role section and choose its roles. Leave it empty to show the section to everyone.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Only show to members with"
+msgstr "Afficher seulement aux membres avec"
 
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 msgid "Only speakers"
@@ -28642,10 +28793,20 @@ msgstr "Sélectionnez au moins un type de conversation à inclure."
 msgid "Pick at least one tag for this post."
 msgstr "Choisissez au moins un tag pour cette publication."
 
+#. Hint on the Roles page above the roles of a self-assignable role section where members can only have one role. Picking another role swaps it.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesView.tsx
+msgid "Pick one"
+msgstr "En choisir un"
+
 #. Help text above the manual spellcheck dictionary picker in the language tab.
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "Pick one or more dictionaries. Words from any selected dictionary are accepted, which is useful for multilingual chats."
 msgstr "Choisissez un ou plusieurs dictionnaires. Les mots de tous les dictionnaires sélectionnés sont acceptés, ce qui est utile pour les discussions multilingues."
+
+#. Intro text at the top of the Roles page, where members give themselves self-assignable roles.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesView.tsx
+msgid "Pick roles for yourself. You can change them at any time."
+msgstr "Choisis tes rôles. Tu peux les changer quand tu veux."
 
 #. Plutonium page list item for the custom username tag perk.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
@@ -28661,6 +28822,11 @@ msgstr "Sélectionner l’élément suivant ou précédent pendant la sélection
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "Pick the parent element while picking"
 msgstr "Sélectionner l’élément parent pendant la sélection"
+
+#. Hint on the Roles page above the roles of a self-assignable role section that limits how many of its roles a member can have. {count} is the limit and is at least 2.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesView.tsx
+msgid "Pick up to {count}"
+msgstr "En choisir jusqu'à {count}"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -30648,6 +30814,11 @@ msgstr "Supprimer la réaction {emojiNameWithColons} de {reactorName} ?"
 msgid "Remove {engineName}"
 msgstr "Supprimer {engineName}"
 
+#. Accessible label of the button that takes a role out of a self-assignable role section. {roleName} is the role name.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Remove {roleName} from this section"
+msgstr "Retirer {roleName} de cette section"
+
 #. Confirm dialog body before removing a member from a group DM.
 #. Confirm dialog body before removing a member from a group DM.
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
@@ -32234,9 +32405,24 @@ msgstr "Rôles"
 msgid "Roles and members"
 msgstr "Rôles et membres"
 
+#. Screen reader description of a clickable mention in a message that opens the community Roles page, where members pick roles for themselves. Keep it concise and lowercase, like "channel link".
+#: src/features/messaging/components/markdown/renderers/MentionRenderer.tsx
+msgid "roles page link"
+msgstr "lien vers la page des rôles"
+
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
 msgid "Roles updated successfully"
 msgstr "Rôles mis à jour"
+
+#. Error under a self-assignable role section in the editor when one of its roles has moderation or admin permissions, in the community or in a channel. The section cannot be saved until that role is removed.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleMessages.ts
+msgid "Roles with moderation or admin permissions can't be self-assignable."
+msgstr "Les rôles avec des permissions de modération ou d'administration ne peuvent pas être auto-attribuables."
+
+#. Accessible label of the Roles row at the top of the channel list while its page is open. Members pick self-assignable roles on that page.
+#: src/features/app/components/layout/ChannelListContent.tsx
+msgid "Roles, selected"
+msgstr "Rôles, sélectionné"
 
 #. Country name. EU member state in the illegal-content report country dropdown.
 #: src/features/moderation/components/report/OptionDescriptors.ts
@@ -32441,6 +32627,7 @@ msgstr "Enregistrer la bannière"
 
 #. Primary button in the privacy setup modal after the user picks a different setting.
 #: src/features/app/components/dialogs/shared/UnsavedChangesBannerContent.tsx
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
 #: src/features/user/components/modals/PrivacySetupModal.tsx
 msgid "Save changes"
 msgstr "Enregistrer les modifications"
@@ -33190,6 +33377,11 @@ msgstr "Secret"
 msgid "Secrets & tokens"
 msgstr "Secrets et jetons"
 
+#. Heading of one section card in the self-assignable role section editor. {sectionNumber} is the 1-based position of the section.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Section {sectionNumber}"
+msgstr "Section {sectionNumber}"
+
 #. Short label in the authentication email revert page. Keep the tone plain and specific.
 #: src/features/auth/components/pages/EmailRevertPage.tsx
 msgid "Secure your account"
@@ -33484,6 +33676,16 @@ msgstr "Sélections"
 #: src/features/theme_settings/components/QuickCssReference.tsx
 msgid "Selectors"
 msgstr "Sélecteurs"
+
+#. Switch label in the community roles settings. When on, members can give themselves the roles that managers list on the Roles page.
+#: src/features/guild/components/modals/guild_tabs/guild_roles_tab/SelfAssignableRolesSwitch.tsx
+msgid "Self-assignable roles"
+msgstr "Rôles auto-attribuables"
+
+#. Error under a self-assignable role section in the editor when one of its roles is not below every role with moderation permissions in the role list. The section cannot be saved until that role is moved down or removed.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleMessages.ts
+msgid "Self-assignable roles must be below every role with moderation permissions."
+msgstr "Les rôles auto-attribuables doivent être sous tous les rôles avec des permissions de modération."
 
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/DeveloperOptionLabels.ts
@@ -35845,6 +36047,11 @@ msgstr "Certains emojis n’ont pas pu être ajoutés"
 msgid "Some files you're trying to upload exceed the maximum size limit of {maxSizeFormatted} per file."
 msgstr "Certains fichiers que vous essayez d’envoyer dépassent la limite de taille maximale de {maxSizeFormatted} par fichier."
 
+#. Shown under the required roles of a section in the self-assignable role editor when the section has roles the editor cannot manage. They cannot add required roles or remove the last one.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Some roles in this section are above your highest role. You can't open it to more members."
+msgstr "Certains rôles de cette section sont au-dessus de ton rôle le plus élevé. Tu ne peux pas l'ouvrir à plus de membres."
+
 #. Title of the unaddable recipients confirmation alert shown when creating a group DM.
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
 msgid "Some users can't be added"
@@ -36909,6 +37116,11 @@ msgstr "Arrêter de patcher Node.prototype insertBefore et removeChild. L’appl
 msgid "Stop previewing"
 msgstr "Quitter l’aperçu"
 
+#. Accessible label of the button that removes a role from the roles members need to see a self-assignable role section. {roleName} is the role name.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Stop requiring {roleName}"
+msgstr "Ne plus exiger {roleName}"
+
 #. Action that stops ringing the selected participant in a voice call.
 #: src/features/ui/action_menu/items/CallMenuItems.tsx
 msgid "Stop ringing"
@@ -37776,6 +37988,11 @@ msgstr "Turquoise"
 #: src/features/voice/components/VoiceRegionTeleportOverlay.tsx
 msgid "Teleporting you to another voice region..."
 msgstr "Transfert vers une autre région vocale…"
+
+#. Placeholder of the text box in a self-assignable role section in the editor.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Tell members what these roles are for"
+msgstr "Explique aux membres à quoi servent ces rôles"
 
 #: src/features/guild/components/modals/add_guild_modal/TemplateImportForm.tsx
 msgid "Template"
@@ -38681,6 +38898,11 @@ msgstr "Il n’y a pas de messages récents dans ce fil."
 msgid "There are no roles to assign in this community at this time, but you can create a new role in <0>{rolesSettingsPath}</0>."
 msgstr "Il n’y a aucun rôle à attribuer dans cette communauté pour le moment, mais vous pouvez en créer un nouveau dans <0>{rolesSettingsPath}</0>."
 
+#. Empty state of the Roles page for members when the community has no self-assignable roles.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesView.tsx
+msgid "There are no roles to pick right now."
+msgstr "Il n'y a aucun rôle à choisir pour le moment."
+
 #. Empty state of the thread browser.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "There are no threads"
@@ -38726,6 +38948,11 @@ msgstr "Une erreur est survenue lors du chargement des webhooks pour ce salon. V
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "There was an error loading the webhooks. Try again."
 msgstr "Une erreur est survenue lors du chargement des webhooks. Veuillez réessayer."
+
+#. Title of the Roles page when the community has turned off self-assignable roles or has none set up for members.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesPage.tsx
+msgid "There's nothing to pick here"
+msgstr "Rien à choisir ici"
 
 #. Shown above the list of CSS attributes in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/components/QuickCssReference.tsx
@@ -39059,6 +39286,11 @@ msgstr "Ce commentaire n’est jamais fermé. Ajoutez « */ » à la fin."
 #: src/features/guild/components/modals/guild_tabs/GuildInvitesTab.tsx
 msgid "This community doesn't have any invite links yet. Go to a channel and create an invite to invite people."
 msgstr "Cette communauté n’a pas encore de liens d’invitation. Accédez à un salon et créez une invitation pour inviter des personnes."
+
+#. Description of the Roles page when there are no self-assignable roles for the current member.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesPage.tsx
+msgid "This community doesn't have any roles you can pick."
+msgstr "Cette communauté n'a aucun rôle que tu peux choisir."
 
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "This community doesn't have any webhooks yet. Go to {channelWebhooksSettingsPath} to create one."
@@ -39765,6 +39997,16 @@ msgstr "Ce lien de réinitialisation a expiré ou a déjà été utilisé. Deman
 #: src/features/auth/components/pages/ResetPasswordPage.tsx
 msgid "This reset link has expired. Reset links last 1 hour. Please request a new one."
 msgstr "Ce lien de réinitialisation a expiré. Les liens de réinitialisation sont valides pendant 1 heure. Veuillez en demander un nouveau."
+
+#. Warning at the top of the role editor in community settings when a self-assignable role is above a role with moderation permissions in the role list. Members no longer see the role on the Roles page.
+#: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
+msgid "This role is on the Roles page, but members can't pick it until it's below every role with moderation permissions."
+msgstr "Ce rôle est sur la page Rôles, mais les membres ne peuvent pas le choisir tant qu'il n'est pas sous tous les rôles avec des permissions de modération."
+
+#. Warning at the top of the role editor in community settings when a self-assignable role has moderation or admin permissions, in the community or in a channel. Members no longer see the role on the Roles page.
+#: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
+msgid "This role is on the Roles page, but members can't pick it while it has moderation permissions."
+msgstr "Ce rôle est sur la page Rôles, mais les membres ne peuvent pas le choisir tant qu'il a des permissions de modération."
 
 #. Body of the first setup wizard screen. An instance is one installation of Fluxer run by the person reading this.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -40991,6 +41233,11 @@ msgstr "MP désactivés entre les membres qui ne sont pas amis"
 msgid "Turned off mature content"
 msgstr "Contenu pour adultes désactivé"
 
+#. Activity log detail line under a community settings update, shown when self-assignable roles were turned off and members can no longer give themselves roles from the Roles page. It continues the entry summary and has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
+msgid "Turned off self-assignable roles"
+msgstr "A désactivé les rôles auto-attribuables"
+
 #. Activity log detail row under an updated channel that no longer has slowmode, the wait between messages from one member. Use the same term for slowmode as the Slowmode channel setting. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "Turned off slowmode"
@@ -41015,6 +41262,11 @@ msgstr "A coupé le micro du membre dans cette communauté"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
 msgid "Turned on mature content"
 msgstr "Contenu pour adultes activé"
+
+#. Activity log detail line under a community settings update, shown when self-assignable roles were turned on and members can give themselves the roles on the Roles page. It continues the entry summary and has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
+#: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
+msgid "Turned on self-assignable roles"
+msgstr "A activé les rôles auto-attribuables"
 
 #. Activity log detail line under a community settings update, shown when the community started showing a content warning before members can view it. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -41523,9 +41775,11 @@ msgstr "rôle inconnu"
 
 #. Fallback label for a role mention whose role no longer exists, in the message composer. Keep it concise.
 #. Fallback label in channel permissions when a role override references a role that is not loaded.
+#. Label in the self-assignable role section editor for a required role that was deleted. Nobody has it, and the section stays hidden until it is removed.
 #. Reason spoken by screen readers when a slash-command argument does not match any role.
 #. Short label in the messaging mention renderer. Keep it concise.
 #: src/features/channel/components/modals/channel_tabs/ChannelPermissionsTab.tsx
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
 #: src/features/lexical/composer/nodes/ComposerMentionPill.tsx
 #: src/features/lexical/composer/nodes/SlashSlotNode.ts
 #: src/features/messaging/components/markdown/renderers/MentionRenderer.tsx
@@ -41956,6 +42210,11 @@ msgstr "Jusqu’à ce que je le réactive"
 #: src/features/channel/components/channel_header_components/developer_tools/OptionPresets.ts
 msgid "Unverified email"
 msgstr "E-mail non vérifié"
+
+#. Value of the self-assignable role section slider that limits how many of its roles each member can choose. {count} is the limit and is at least 2.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
+msgid "Up to {count, plural, one {# role} other {# roles}}"
+msgstr "Jusqu'à {count, plural, one {# rôle} other {# rôles}}"
 
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Up to {DISCOVERY_MAX_TAGS} tags help people find your community. They show up when people search in Explore."
@@ -45419,6 +45678,16 @@ msgstr "Vous ne pouvez pas envoyer de message à cet utilisateur"
 msgid "You can't message yourself"
 msgstr "Vous ne pouvez pas vous envoyer de message"
 
+#. Notice on the Roles page when a moderator has timed out the member. A countdown next to it shows when the timeout ends.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesVerificationNotice.tsx
+msgid "You can't pick roles while you're timed out."
+msgstr "Tu ne peux pas choisir de rôles pendant une restriction temporaire."
+
+#. Title of the notice on the Roles page when the member doesn't meet the community's verification level yet. The roles are shown but can't be picked.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesVerificationNotice.tsx
+msgid "You can't pick roles yet"
+msgstr "Tu ne peux pas encore choisir de rôles"
+
 #. Inline tooltip on a disabled permission checkbox when removing it would lock the editor out of further permission changes.
 #: src/features/channel/components/modals/channel_tabs/ChannelPermissionsTab.tsx
 msgid "You can't remove this permission because it would remove it from you."
@@ -45652,6 +45921,11 @@ msgstr "Vous avez la version {version}."
 #: src/features/user/components/modals/tabs/AuthorizedAppsTab.tsx
 msgid "You haven't authorized any applications to access your account."
 msgstr "Vous n’avez autorisé aucune application à accéder à votre compte."
+
+#. Notice on the Roles page when the community requires members to have joined a few minutes ago. A countdown next to it shows when the member can pick roles.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesVerificationNotice.tsx
+msgid "You haven't been a member of this community long enough to pick roles."
+msgstr "Tu n'es pas membre de cette communauté depuis assez longtemps pour choisir des rôles."
 
 #: src/features/channel/components/barriers/BarrierComponents.tsx
 msgid "You haven't been a member of this community long enough to send messages."
@@ -46219,6 +46493,11 @@ msgstr "Votre compte est associé à l’authentification unique (SSO)."
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Your account is not yet claimed. Without a username and password, you won't be able to sign in from other devices and you could lose access to your account. Claim your account now to secure it."
 msgstr "Votre compte n’est pas encore finalisé. Sans nom d’utilisateur ni mot de passe, vous ne pourrez pas vous connecter depuis d’autres appareils et vous pourriez perdre l’accès à votre compte. Finalisez votre compte maintenant pour le sécuriser."
+
+#. Notice on the Roles page when the community requires accounts to be a few minutes old. A countdown next to it shows when the member can pick roles.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolesVerificationNotice.tsx
+msgid "Your account is too new to pick roles in this community."
+msgstr "Ton compte est trop récent pour choisir des rôles dans cette communauté."
 
 #: src/features/channel/components/barriers/BarrierComponents.tsx
 msgid "Your account is too new to send messages in this community."

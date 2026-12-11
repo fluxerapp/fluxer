@@ -266,6 +266,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `MAX_INVITES` | You can't have more than {count} invites |
 | `MAX_PINNED_THREADS_IN_FORUM` | This channel is at its pinned post limit of {count} |
 | `MAX_REACTIONS` | You can't have more than {count} reactions |
+| `MAX_SELF_ASSIGNED_ROLES` | You can't have more than {count} roles from this section |
 | `MAX_STICKERS` | You can't have more than {count} stickers |
 | `MAX_THREAD_MEMBERS` | This thread is at its member limit of {count} |
 | `MAX_WEBHOOKS_PER_CHANNEL` | You can't have more than {count} webhooks per channel |
@@ -321,6 +322,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `RESOURCE_LOCKED` | This resource is being modified |
 | `RESPONSE_VALIDATION_ERROR` | Response validation failed: {errors} |
 | `SEARCH_INDEX_NOT_READY` | The search index isn't ready yet |
+| `SELF_ASSIGNABLE_ROLES_UNAVAILABLE` | Self-assignable roles aren't available in this community |
 | `SERVICE_UNAVAILABLE` | Service unavailable |
 | `SESSION_TOKEN_MISMATCH` | Session token mismatch |
 | `SIGN_IN_CODE_EXPIRED` | This code has expired |
@@ -498,6 +500,7 @@ These are the values of `code` inside `errors`.
 | `DUPLICATE_ATTACHMENT_IDS_NOT_ALLOWED` | Duplicate attachment IDs aren't allowed |
 | `DUPLICATE_FILE_INDEX` | Duplicate file index: {index} |
 | `DUPLICATE_RECIPIENTS_NOT_ALLOWED` | Duplicate recipients aren't allowed |
+| `DUPLICATE_SELF_ASSIGNABLE_ROLE` | Each role can only be in one self-assignable role section |
 | `EMAIL_ALREADY_IN_USE` | Email is already in use |
 | `EMAIL_DELIVERY_REQUIRES_EMAIL_IDENTITY` | Email delivery only works when people sign in with an email |
 | `EMAIL_DOMAIN_CANNOT_RECEIVE_MAIL` | This email domain can't receive mail |
@@ -652,6 +655,8 @@ These are the values of `code` inside `errors`.
 | `ROLE_ICON_AND_EMOJI_EXCLUSIVE` | A role can have an image icon or an emoji, not both |
 | `ROLE_ICON_SOURCE_AND_ICON_EXCLUSIVE` | Set a role icon or copy one from another role, not both |
 | `SEARCH_FILTER_NEEDS_MEMBERSHIP` | Join this community to search by person or mention |
+| `SELF_ASSIGNABLE_ROLE_ABOVE_MODERATOR_ROLES` | Self-assignable roles must be below every role with moderation permissions |
+| `SELF_ASSIGNABLE_ROLE_HAS_ELEVATED_PERMISSIONS` | Roles with moderation or admin permissions can't be self-assignable |
 | `SESSION_TIMEOUT` | Session timed out |
 | `SETUP_TOKEN_INVALID` | That setup token is not correct |
 | `SETUP_TOKEN_REQUIRED` | This instance is not set up yet |

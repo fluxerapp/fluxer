@@ -16169,6 +16169,7 @@
 					},
 					"accounts": {"$ref": "#/components/schemas/AccountsConfigSchema"},
 					"guild_visits": {"$ref": "#/components/schemas/GuildVisitsConfigResponse"},
+					"self_assignable_roles": {"$ref": "#/components/schemas/SelfAssignableRolesConfigResponse"},
 					"stage_channels": {"$ref": "#/components/schemas/StageChannelsConfigResponse"},
 					"experiment_delivery": {"$ref": "#/components/schemas/ExperimentDeliveryConfigResponse"},
 					"registration": {
@@ -16671,6 +16672,7 @@
 					"auth",
 					"accounts",
 					"guild_visits",
+					"self_assignable_roles",
 					"stage_channels",
 					"experiment_delivery",
 					"registration",
@@ -16896,6 +16898,10 @@
 					"guild_visits": {
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/GuildVisitsConfigUpdateRequest"}]
+					},
+					"self_assignable_roles": {
+						"nullable": true,
+						"allOf": [{"$ref": "#/components/schemas/SelfAssignableRolesConfigUpdateRequest"}]
 					},
 					"stage_channels": {
 						"nullable": true,
@@ -20382,7 +20388,7 @@
 				"description": "Why the action is taken"
 			},
 			"GuildFeatureSchema": {
-				"description": "A guild feature flag Known values: ANIMATED_ICON, ANIMATED_BANNER, AUDIO_BITRATE_128_KBPS, AUDIO_BITRATE_256_KBPS, AUDIO_BITRATE_384_KBPS, BANNER, CLONE_EMOJI_DISABLED, CLONE_EMOJI_ENABLED, CLONE_STICKER_DISABLED, CLONE_STICKER_ENABLED, DETACHED_BANNER, INVITE_SPLASH, INVITES_DISABLED, RAID_DETECTED, TEXT_CHANNEL_FLEXIBLE_NAMES, HIDE_OWNER_CROWN, MORE_EMOJI, MORE_STICKERS, UNLIMITED_EMOJI, UNLIMITED_STICKERS, EXPRESSION_PURGE_ALLOWED, VANITY_URL, DISCOVERABLE, PARTNERED, VERIFIED, VIP_VOICE, VOICE_E2EE, UNAVAILABLE_FOR_EVERYONE, UNAVAILABLE_FOR_EVERYONE_BUT_STAFF, UNAVAILABLE_HIDDEN, VISIONARY, LARGE_GUILD_OVERRIDE, VERY_LARGE_GUILD, ANNOUNCEMENT_CHANNELS_DISABLED, VISITS_ENABLED, MEMBER_DMS_DISABLED, PLANNED_JOIN_WAVES, STAGE_CHANNELS, STAGE_CHANNELS_DISABLED (other values allowed)",
+				"description": "A guild feature flag Known values: ANIMATED_ICON, ANIMATED_BANNER, AUDIO_BITRATE_128_KBPS, AUDIO_BITRATE_256_KBPS, AUDIO_BITRATE_384_KBPS, BANNER, CLONE_EMOJI_DISABLED, CLONE_EMOJI_ENABLED, CLONE_STICKER_DISABLED, CLONE_STICKER_ENABLED, DETACHED_BANNER, INVITE_SPLASH, INVITES_DISABLED, RAID_DETECTED, TEXT_CHANNEL_FLEXIBLE_NAMES, HIDE_OWNER_CROWN, MORE_EMOJI, MORE_STICKERS, UNLIMITED_EMOJI, UNLIMITED_STICKERS, EXPRESSION_PURGE_ALLOWED, VANITY_URL, DISCOVERABLE, PARTNERED, VERIFIED, VIP_VOICE, VOICE_E2EE, UNAVAILABLE_FOR_EVERYONE, UNAVAILABLE_FOR_EVERYONE_BUT_STAFF, UNAVAILABLE_HIDDEN, VISIONARY, LARGE_GUILD_OVERRIDE, VERY_LARGE_GUILD, ANNOUNCEMENT_CHANNELS_DISABLED, VISITS_ENABLED, MEMBER_DMS_DISABLED, PLANNED_JOIN_WAVES, STAGE_CHANNELS, STAGE_CHANNELS_DISABLED, SELF_ASSIGNABLE_ROLES, SELF_ASSIGNABLE_ROLES_ENABLED (other values allowed)",
 				"x-enumNames": [
 					"ANIMATED_ICON",
 					"ANIMATED_BANNER",
@@ -20422,7 +20428,9 @@
 					"MEMBER_DMS_DISABLED",
 					"PLANNED_JOIN_WAVES",
 					"STAGE_CHANNELS",
-					"STAGE_CHANNELS_DISABLED"
+					"STAGE_CHANNELS_DISABLED",
+					"SELF_ASSIGNABLE_ROLES",
+					"SELF_ASSIGNABLE_ROLES_ENABLED"
 				],
 				"x-enumDescriptions": [
 					"Guild can have an animated icon",
@@ -20463,7 +20471,9 @@
 					"Members who aren't friends can't use the guild as a shared guild for direct messages",
 					"Guild expects large planned waves of new members. Invites are not paused after a raid",
 					"Guild can create and run stage channels",
-					"Guild cannot create or run stage channels, even when they are on for everyone"
+					"Guild cannot create or run stage channels, even when they are on for everyone",
+					"Guild can set up self-assignable role sections and turn on SELF_ASSIGNABLE_ROLES_ENABLED, even when the self_assignable_roles experiment leaves out the member making the change",
+					"Members can add and remove the roles in self_assignable_role_sections on themselves"
 				],
 				"type": "string"
 			},
@@ -22777,6 +22787,10 @@
 							"message_id": {"description": "Message ID for relevant actions", "type": "string"},
 							"members_removed": {"description": "Number of members removed", "type": "number"},
 							"role_name": {"description": "Name of the role when the entry was written", "type": "string"},
+							"self_assignable": {
+								"description": "Whether the member added or removed the role themselves through self-assignable role sections, present only when true",
+								"type": "boolean"
+							},
 							"type": {
 								"description": "Channel type for CHANNEL_CREATE, CHANNEL_UPDATE and CHANNEL_DELETE. Overwrite target type (0 role, 1 member) for CHANNEL_OVERWRITE_*",
 								"type": "number"
@@ -23333,6 +23347,46 @@
 						"minimum": 50,
 						"maximum": 10000,
 						"description": "Window that coalesces speaker voice state updates to stage watchers in large guilds"
+					}
+				}
+			},
+			"SelfAssignableRolesConfigUpdateRequest": {
+				"type": "object",
+				"properties": {
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether self-assignable roles can be set up at all. While false, nobody can set them up, even in SELF_ASSIGNABLE_ROLES guilds"
+					},
+					"user_basis_points": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of people who can set up self-assignable roles, in basis points where 10000 is everyone"
+					},
+					"user_salt": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"pattern": "^[\\x20-\\x7e]+$",
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
+					},
+					"included_user_ids": {
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can always set up self-assignable roles"
+					},
+					"included_guild_ids": {
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Guilds whose members can always set up self-assignable roles"
+					},
+					"excluded_user_ids": {
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can never set up self-assignable roles, checked before the included list"
 					}
 				}
 			},
@@ -24282,6 +24336,61 @@
 					"auto_close_ms",
 					"moderator_grace_ms",
 					"watch_coalesce_ms"
+				],
+				"additionalProperties": false
+			},
+			"SelfAssignableRolesConfigResponse": {
+				"type": "object",
+				"properties": {
+					"enabled": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether self-assignable roles can be set up at all. While false, nobody can set them up, even in SELF_ASSIGNABLE_ROLES guilds"
+					},
+					"user_basis_points": {
+						"default": 0,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of people who can set up self-assignable roles, in basis points where 10000 is everyone"
+					},
+					"user_salt": {
+						"default": "self-assignable-roles-v1",
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"pattern": "^[\\x20-\\x7e]+$",
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
+					},
+					"included_user_ids": {
+						"default": [],
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can always set up self-assignable roles"
+					},
+					"included_guild_ids": {
+						"default": [],
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Guilds whose members can always set up self-assignable roles"
+					},
+					"excluded_user_ids": {
+						"default": [],
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can never set up self-assignable roles, checked before the included list"
+					}
+				},
+				"required": [
+					"enabled",
+					"user_basis_points",
+					"user_salt",
+					"included_user_ids",
+					"included_guild_ids",
+					"excluded_user_ids"
 				],
 				"additionalProperties": false
 			},
@@ -25787,6 +25896,7 @@
 					"MAX_PINNED_THREADS_IN_FORUM",
 					"MAX_INVITES",
 					"MAX_REACTIONS",
+					"MAX_SELF_ASSIGNED_ROLES",
 					"MAX_STICKERS",
 					"MAX_THREAD_MEMBERS",
 					"MAX_WEBHOOKS_PER_CHANNEL",
@@ -25995,6 +26105,7 @@
 					"REQUEST_TO_SPEAK_TIMESTAMP_INVALID",
 					"CANNOT_CHANGE_CHANNEL_TYPE",
 					"STAGE_CHANNELS_UNAVAILABLE",
+					"SELF_ASSIGNABLE_ROLES_UNAVAILABLE",
 					"STAGE_CLIENT_UNSUPPORTED",
 					"STAGE_UNAVAILABLE"
 				],
@@ -26179,6 +26290,7 @@
 					"This channel is at its pinned post limit of {count}.",
 					"You can't have more than {count, plural, one {# invite} other {# invites}}.",
 					"You can't have more than {count, plural, one {# reaction} other {# reactions}}.",
+					"You can't have more than {count, plural, one {# role} other {# roles}} from this section.",
 					"You can't have more than {count, plural, one {# sticker} other {# stickers}}.",
 					"This thread is at its member limit of {count}.",
 					"You can't have more than {count, plural, one {# webhook} other {# webhooks}} per channel.",
@@ -26387,6 +26499,7 @@
 					"The request to speak time can't be more than 7 days ahead.",
 					"Voice channels and stages can't be converted into each other.",
 					"Stages aren't available in this community.",
+					"Self-assignable roles aren't available in this community.",
 					"Update the app to join stages.",
 					"Stages aren't available right now. Try again in a moment."
 				]

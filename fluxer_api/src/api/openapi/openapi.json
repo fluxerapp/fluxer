@@ -10391,6 +10391,136 @@
 				}
 			}
 		},
+		"/guilds/{guild_id}/members/@me/roles/{role_id}": {
+			"put": {
+				"operationId": "add_current_guild_member_role",
+				"tags": ["Guilds"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Add role to current guild member",
+				"description": "Adds a self-assignable role to the current member. Fails with MISSING_PERMISSIONS for other roles unless you have MANAGE_ROLES.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					},
+					{
+						"name": "role_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the role", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the role"
+					}
+				]
+			},
+			"delete": {
+				"operationId": "remove_current_guild_member_role",
+				"tags": ["Guilds"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Remove role from current guild member",
+				"description": "Removes a self-assignable role from the current member. Fails with MISSING_PERMISSIONS for other roles unless you have MANAGE_ROLES.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					},
+					{
+						"name": "role_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the role", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the role"
+					}
+				]
+			}
+		},
 		"/guilds/{guild_id}/members/{user_id}": {
 			"get": {
 				"operationId": "get_guild_member",
@@ -11181,6 +11311,80 @@
 						"description": "The ID of the role"
 					}
 				]
+			}
+		},
+		"/guilds/{guild_id}/self-assignable-roles": {
+			"put": {
+				"operationId": "update_guild_self_assignable_roles",
+				"tags": ["Guilds"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {"$ref": "#/components/schemas/GuildSelfAssignableRoleSectionListResponse"}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Update self-assignable role sections",
+				"description": "Replaces the self-assignable role sections of the guild. Requires the MANAGE_GUILD and MANAGE_ROLES permissions, and either the SELF_ASSIGNABLE_ROLES feature on the guild or the self_assignable_roles experiment for the caller.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {"$ref": "#/components/schemas/GuildSelfAssignableRoleSectionsUpdateRequest"}
+						}
+					}
+				}
 			}
 		},
 		"/guilds/{guild_id}/stickers": {
@@ -32148,6 +32352,10 @@
 							{"type": "null"}
 						]
 					},
+					"self_assignable_role_sections": {
+						"description": "Sections of roles that members can add and remove on themselves, in display order. Members can only use them while the guild has the SELF_ASSIGNABLE_ROLES_ENABLED feature",
+						"$ref": "#/components/schemas/GuildSelfAssignableRoleSectionListResponse"
+					},
 					"permissions": {
 						"description": "The current user permissions in this guild when available",
 						"$ref": "#/components/schemas/Permissions"
@@ -32217,7 +32425,8 @@
 					"content_warning_level",
 					"explicit_content_filter",
 					"default_message_notifications",
-					"disabled_operations"
+					"disabled_operations",
+					"self_assignable_role_sections"
 				],
 				"additionalProperties": false
 			},
@@ -36199,6 +36408,66 @@
 				},
 				"required": ["name", "image"]
 			},
+			"GuildSelfAssignableRoleSectionsUpdateRequest": {
+				"type": "object",
+				"properties": {
+					"sections": {
+						"maxItems": 10,
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"description": "The ID of an existing section to keep. Leave it out to add a new section",
+									"$ref": "#/components/schemas/SnowflakeType"
+								},
+								"content": {
+									"default": "",
+									"description": "Markdown text shown above the roles (0-1000 characters)",
+									"type": "string"
+								},
+								"roles": {
+									"minItems": 1,
+									"maxItems": 25,
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"id": {"description": "The ID of the role", "$ref": "#/components/schemas/SnowflakeType"},
+											"description": {
+												"default": "",
+												"description": "Plain text shown with the role when members choose it (0-100 characters)",
+												"type": "string"
+											}
+										},
+										"required": ["id"]
+									},
+									"description": "The roles members can add and remove on themselves, in display order (1-25)"
+								},
+								"max_roles": {
+									"description": "The most roles a member can choose from this section (1-25). With 1, choosing another role swaps it for the one they have. Leave it out or null for no limit",
+									"anyOf": [{"type": "integer", "minimum": 1, "maximum": 25}, {"type": "null"}]
+								},
+								"required_role_ids": {
+									"description": "IDs of roles a member needs one of to add or remove this section's roles (at most 25). Leave it out or empty to open the section to everyone",
+									"maxItems": 25,
+									"type": "array",
+									"items": {"$ref": "#/components/schemas/SnowflakeType"}
+								}
+							},
+							"required": ["roles"]
+						},
+						"description": "Every section in display order (max 10). Replaces the existing sections"
+					}
+				},
+				"required": ["sections"]
+			},
+			"GuildSelfAssignableRoleSectionListResponse": {
+				"maxItems": 10,
+				"type": "array",
+				"items": {"$ref": "#/components/schemas/GuildSelfAssignableRoleSectionResponse"},
+				"description": "Self-assignable role sections in display order"
+			},
 			"GuildRoleUpdateRequest": {
 				"type": "object",
 				"properties": {
@@ -37268,7 +37537,8 @@
 							"channel_threads": {"$ref": "#/components/schemas/ChannelThreadsAssignmentResponse"},
 							"plutonium_page": {"$ref": "#/components/schemas/PlutoniumPageAssignmentResponse"},
 							"voice_p2p": {"$ref": "#/components/schemas/VoiceP2pAssignmentResponse"},
-							"guild_visits": {"$ref": "#/components/schemas/GuildVisitsAssignmentResponse"}
+							"guild_visits": {"$ref": "#/components/schemas/GuildVisitsAssignmentResponse"},
+							"self_assignable_roles": {"$ref": "#/components/schemas/SelfAssignableRolesAssignmentResponse"}
 						},
 						"additionalProperties": false
 					}
@@ -42211,7 +42481,7 @@
 				"description": "IDs of the custom badges assigned to it"
 			},
 			"GuildFeatureSchema": {
-				"description": "A guild feature flag Known values: ANIMATED_ICON, ANIMATED_BANNER, AUDIO_BITRATE_128_KBPS, AUDIO_BITRATE_256_KBPS, AUDIO_BITRATE_384_KBPS, BANNER, CLONE_EMOJI_DISABLED, CLONE_EMOJI_ENABLED, CLONE_STICKER_DISABLED, CLONE_STICKER_ENABLED, DETACHED_BANNER, INVITE_SPLASH, INVITES_DISABLED, RAID_DETECTED, TEXT_CHANNEL_FLEXIBLE_NAMES, HIDE_OWNER_CROWN, MORE_EMOJI, MORE_STICKERS, UNLIMITED_EMOJI, UNLIMITED_STICKERS, EXPRESSION_PURGE_ALLOWED, VANITY_URL, DISCOVERABLE, PARTNERED, VERIFIED, VIP_VOICE, VOICE_E2EE, UNAVAILABLE_FOR_EVERYONE, UNAVAILABLE_FOR_EVERYONE_BUT_STAFF, UNAVAILABLE_HIDDEN, VISIONARY, LARGE_GUILD_OVERRIDE, VERY_LARGE_GUILD, ANNOUNCEMENT_CHANNELS_DISABLED, VISITS_ENABLED, MEMBER_DMS_DISABLED, PLANNED_JOIN_WAVES, STAGE_CHANNELS, STAGE_CHANNELS_DISABLED (other values allowed)",
+				"description": "A guild feature flag Known values: ANIMATED_ICON, ANIMATED_BANNER, AUDIO_BITRATE_128_KBPS, AUDIO_BITRATE_256_KBPS, AUDIO_BITRATE_384_KBPS, BANNER, CLONE_EMOJI_DISABLED, CLONE_EMOJI_ENABLED, CLONE_STICKER_DISABLED, CLONE_STICKER_ENABLED, DETACHED_BANNER, INVITE_SPLASH, INVITES_DISABLED, RAID_DETECTED, TEXT_CHANNEL_FLEXIBLE_NAMES, HIDE_OWNER_CROWN, MORE_EMOJI, MORE_STICKERS, UNLIMITED_EMOJI, UNLIMITED_STICKERS, EXPRESSION_PURGE_ALLOWED, VANITY_URL, DISCOVERABLE, PARTNERED, VERIFIED, VIP_VOICE, VOICE_E2EE, UNAVAILABLE_FOR_EVERYONE, UNAVAILABLE_FOR_EVERYONE_BUT_STAFF, UNAVAILABLE_HIDDEN, VISIONARY, LARGE_GUILD_OVERRIDE, VERY_LARGE_GUILD, ANNOUNCEMENT_CHANNELS_DISABLED, VISITS_ENABLED, MEMBER_DMS_DISABLED, PLANNED_JOIN_WAVES, STAGE_CHANNELS, STAGE_CHANNELS_DISABLED, SELF_ASSIGNABLE_ROLES, SELF_ASSIGNABLE_ROLES_ENABLED (other values allowed)",
 				"x-enumNames": [
 					"ANIMATED_ICON",
 					"ANIMATED_BANNER",
@@ -42251,7 +42521,9 @@
 					"MEMBER_DMS_DISABLED",
 					"PLANNED_JOIN_WAVES",
 					"STAGE_CHANNELS",
-					"STAGE_CHANNELS_DISABLED"
+					"STAGE_CHANNELS_DISABLED",
+					"SELF_ASSIGNABLE_ROLES",
+					"SELF_ASSIGNABLE_ROLES_ENABLED"
 				],
 				"x-enumDescriptions": [
 					"Guild can have an animated icon",
@@ -42292,7 +42564,9 @@
 					"Members who aren't friends can't use the guild as a shared guild for direct messages",
 					"Guild expects large planned waves of new members. Invites are not paused after a raid",
 					"Guild can create and run stage channels",
-					"Guild cannot create or run stage channels, even when they are on for everyone"
+					"Guild cannot create or run stage channels, even when they are on for everyone",
+					"Guild can set up self-assignable role sections and turn on SELF_ASSIGNABLE_ROLES_ENABLED, even when the self_assignable_roles experiment leaves out the member making the change",
+					"Members can add and remove the roles in self_assignable_role_sections on themselves"
 				],
 				"type": "string"
 			},
@@ -43721,6 +43995,22 @@
 				"additionalProperties": false
 			},
 			"DonationCurrency": {"type": "string", "enum": ["usd", "eur", "brl", "inr", "pln", "try", "sek", "dkk", "nok"]},
+			"SelfAssignableRolesAssignmentResponse": {
+				"type": "object",
+				"properties": {
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether this person can set up self-assignable roles outside guilds with the SELF_ASSIGNABLE_ROLES feature"
+					},
+					"experiment_enabled": {
+						"default": false,
+						"description": "Whether self-assignable roles are on for the instance. While false, nobody can set them up, even in SELF_ASSIGNABLE_ROLES guilds",
+						"type": "boolean"
+					}
+				},
+				"required": ["enabled", "experiment_enabled"],
+				"additionalProperties": false
+			},
 			"GuildVisitsAssignmentResponse": {
 				"type": "object",
 				"properties": {
@@ -44185,6 +44475,10 @@
 							"message_id": {"description": "Message ID for relevant actions", "type": "string"},
 							"members_removed": {"description": "Number of members removed", "type": "number"},
 							"role_name": {"description": "Name of the role when the entry was written", "type": "string"},
+							"self_assignable": {
+								"description": "Whether the member added or removed the role themselves through self-assignable role sections, present only when true",
+								"type": "boolean"
+							},
 							"type": {
 								"description": "Channel type for CHANNEL_CREATE, CHANNEL_UPDATE and CHANNEL_DELETE. Overwrite target type (0 role, 1 member) for CHANNEL_OVERWRITE_*",
 								"type": "number"
@@ -45154,6 +45448,49 @@
 					{"name": "AVATAR_UNSET", "value": "1", "description": "Guild member avatar is unset"},
 					{"name": "BANNER_UNSET", "value": "2", "description": "Guild member banner is unset"}
 				]
+			},
+			"GuildSelfAssignableRoleSectionResponse": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"description": "The unique identifier for this section",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					},
+					"content": {
+						"type": "string",
+						"description": "Markdown text shown above the roles. Empty when the section has no text"
+					},
+					"roles": {
+						"maxItems": 25,
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/GuildSelfAssignableRoleResponse"},
+						"description": "The roles members can add and remove on themselves, in display order"
+					},
+					"max_roles": {
+						"anyOf": [{"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}, {"type": "null"}],
+						"description": "The most roles a member can choose from this section, or null for no limit. With 1, choosing another role swaps it for the one they have"
+					},
+					"required_role_ids": {
+						"maxItems": 25,
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/SnowflakeStringType"},
+						"description": "IDs of roles a member needs one of to add or remove this section's roles. Empty when everyone can. May include a deleted role"
+					}
+				},
+				"required": ["id", "content", "roles", "max_roles", "required_role_ids"],
+				"additionalProperties": false
+			},
+			"GuildSelfAssignableRoleResponse": {
+				"type": "object",
+				"properties": {
+					"id": {"description": "The ID of the role", "$ref": "#/components/schemas/SnowflakeStringType"},
+					"description": {
+						"type": "string",
+						"description": "Plain text shown with the role. Empty when the role has none"
+					}
+				},
+				"required": ["id", "description"],
+				"additionalProperties": false
 			},
 			"GuildStickerWithUserResponse": {
 				"type": "object",
@@ -48001,6 +48338,7 @@
 					"MAX_PINNED_THREADS_IN_FORUM",
 					"MAX_INVITES",
 					"MAX_REACTIONS",
+					"MAX_SELF_ASSIGNED_ROLES",
 					"MAX_STICKERS",
 					"MAX_THREAD_MEMBERS",
 					"MAX_WEBHOOKS_PER_CHANNEL",
@@ -48209,6 +48547,7 @@
 					"REQUEST_TO_SPEAK_TIMESTAMP_INVALID",
 					"CANNOT_CHANGE_CHANNEL_TYPE",
 					"STAGE_CHANNELS_UNAVAILABLE",
+					"SELF_ASSIGNABLE_ROLES_UNAVAILABLE",
 					"STAGE_CLIENT_UNSUPPORTED",
 					"STAGE_UNAVAILABLE"
 				],
@@ -48393,6 +48732,7 @@
 					"This channel is at its pinned post limit of {count}.",
 					"You can't have more than {count, plural, one {# invite} other {# invites}}.",
 					"You can't have more than {count, plural, one {# reaction} other {# reactions}}.",
+					"You can't have more than {count, plural, one {# role} other {# roles}} from this section.",
 					"You can't have more than {count, plural, one {# sticker} other {# stickers}}.",
 					"This thread is at its member limit of {count}.",
 					"You can't have more than {count, plural, one {# webhook} other {# webhooks}} per channel.",
@@ -48601,6 +48941,7 @@
 					"The request to speak time can't be more than 7 days ahead.",
 					"Voice channels and stages can't be converted into each other.",
 					"Stages aren't available in this community.",
+					"Self-assignable roles aren't available in this community.",
 					"Update the app to join stages.",
 					"Stages aren't available right now. Try again in a moment."
 				]

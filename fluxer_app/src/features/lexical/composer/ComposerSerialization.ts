@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ROLES_NAVIGATION_ID} from '@app/features/lexical/composer/guildNavigationMentions';
 import {$getComposerLineNodes} from '@app/features/lexical/composer/nodes/ComposerBlockquoteLineNode';
 import {
 	$createComposerCommandNode,
@@ -39,6 +40,7 @@ import {
 import {parseComposerWireToken} from '@app/features/lexical/composer/slashSlotValidation';
 import {isSpecialMentionKind} from '@app/features/lexical/composer/specialMentions';
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
+import {ROLES_PAGE_MENTION_TOKEN} from '@fluxer/constants/src/GuildConstants';
 import {
 	$createLineBreakNode,
 	$createParagraphNode,
@@ -101,6 +103,8 @@ function isValidSegmentWire(segment: MentionSegment): boolean {
 		case 'role':
 		case 'channel':
 			return SNOWFLAKE_RE.test(segment.id) && mentionWires(segment.type, segment.id).includes(segment.actualText);
+		case 'navigation':
+			return segment.id === ROLES_NAVIGATION_ID && segment.actualText === ROLES_PAGE_MENTION_TOKEN;
 		case 'special':
 			return (
 				isSpecialMentionKind(segment.id) && segment.actualText === segment.id && segment.displayText === segment.id

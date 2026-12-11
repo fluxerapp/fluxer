@@ -794,6 +794,36 @@
     ]
   },
   {
+    "key": "self_assignable_roles.enabled",
+    "type": "boolean",
+    "help": "Whether self-assignable roles can be set up at all. While false, nobody can set them up, even in SELF_ASSIGNABLE_ROLES guilds"
+  },
+  {
+    "key": "self_assignable_roles.excluded_user_ids",
+    "type": "list",
+    "help": "People who can never set up self-assignable roles, checked before the included list"
+  },
+  {
+    "key": "self_assignable_roles.included_guild_ids",
+    "type": "list",
+    "help": "Guilds whose members can always set up self-assignable roles"
+  },
+  {
+    "key": "self_assignable_roles.included_user_ids",
+    "type": "list",
+    "help": "People who can always set up self-assignable roles"
+  },
+  {
+    "key": "self_assignable_roles.user_basis_points",
+    "type": "integer",
+    "help": "Share of people who can set up self-assignable roles, in basis points where 10000 is everyone"
+  },
+  {
+    "key": "self_assignable_roles.user_salt",
+    "type": "string",
+    "help": "Text mixed into the rollout pick, where a new value picks a different set of people"
+  },
+  {
     "key": "sso.allowed_domains",
     "type": "list",
     "help": "Email domains whose accounts can sign in with single sign-on, or empty for any domain"

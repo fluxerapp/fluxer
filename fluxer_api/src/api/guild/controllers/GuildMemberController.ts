@@ -12,6 +12,7 @@ import type {HonoApp} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {
 	GuildIdParam,
+	GuildIdRoleIdParam,
 	GuildIdUserIdParam,
 	GuildIdUserIdRoleIdParam,
 } from '@fluxer/schema/src/domains/common/CommonParamSchemas';
@@ -321,6 +322,62 @@ export function GuildMemberController(app: HonoApp) {
 			const guildId = createGuildID(guild_id);
 			const auditLogReason = ctx.get('auditLogReason') ?? null;
 			await ctx.get('guildService').moderation.unbanMember({userId, guildId, targetId}, auditLogReason);
+			return ctx.body(null, 204);
+		},
+	);
+	app.put(
+		'/guilds/:guild_id/members/@me/roles/:role_id',
+		RateLimitMiddleware(RateLimitConfigs.GUILD_MEMBER_SELF_ROLE_UPDATE),
+		LoginRequired,
+		Validator('param', GuildIdRoleIdParam),
+		OpenAPI({
+			operationId: 'add_current_guild_member_role',
+			summary: 'Add role to current guild member',
+			responseSchema: null,
+			statusCode: 204,
+			security: ['botToken', 'bearerToken', 'sessionToken'],
+			tags: ['Guilds'],
+			description:
+				'Adds a self-assignable role to the current member. Fails with MISSING_PERMISSIONS for other roles unless you have MANAGE_ROLES.',
+		}),
+		async (ctx) => {
+			const {guild_id, role_id} = ctx.req.valid('param');
+			const userId = ctx.get('user').id;
+			const guildId = createGuildID(guild_id);
+			const roleId = createRoleID(role_id);
+			const requestCache = ctx.get('requestCache');
+			const auditLogReason = ctx.get('auditLogReason') ?? null;
+			await ctx
+				.get('guildService')
+				.selfAssignableRoles.addRoleToSelf({userId, guildId, roleId, requestCache}, auditLogReason);
+			return ctx.body(null, 204);
+		},
+	);
+	app.delete(
+		'/guilds/:guild_id/members/@me/roles/:role_id',
+		RateLimitMiddleware(RateLimitConfigs.GUILD_MEMBER_SELF_ROLE_UPDATE),
+		LoginRequired,
+		Validator('param', GuildIdRoleIdParam),
+		OpenAPI({
+			operationId: 'remove_current_guild_member_role',
+			summary: 'Remove role from current guild member',
+			responseSchema: null,
+			statusCode: 204,
+			security: ['botToken', 'bearerToken', 'sessionToken'],
+			tags: ['Guilds'],
+			description:
+				'Removes a self-assignable role from the current member. Fails with MISSING_PERMISSIONS for other roles unless you have MANAGE_ROLES.',
+		}),
+		async (ctx) => {
+			const {guild_id, role_id} = ctx.req.valid('param');
+			const userId = ctx.get('user').id;
+			const guildId = createGuildID(guild_id);
+			const roleId = createRoleID(role_id);
+			const requestCache = ctx.get('requestCache');
+			const auditLogReason = ctx.get('auditLogReason') ?? null;
+			await ctx
+				.get('guildService')
+				.selfAssignableRoles.removeRoleFromSelf({userId, guildId, roleId, requestCache}, auditLogReason);
 			return ctx.body(null, 204);
 		},
 	);

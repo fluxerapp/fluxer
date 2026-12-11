@@ -16,6 +16,7 @@ import {Db, type PreparedQuery} from '@app/api/database/CassandraTypes';
 import type {InstanceConfigurationRow} from '@app/api/database/types/InstanceConfigTypes';
 import {syncChannelThreadsConfig} from '@app/api/experiment/ChannelThreadsGate';
 import {setCachedGuildVisitsConfig} from '@app/api/experiment/GuildVisitsGate';
+import {setCachedSelfAssignableRolesConfig} from '@app/api/experiment/SelfAssignableRolesGate';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {resolveAccountIdentity, setCachedAccountIdentity} from '@app/api/instance/AccountIdentityModeCache';
 import {
@@ -172,6 +173,11 @@ import {
 	toLegacyPushServiceDeliveryWire,
 } from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
 import {
+	type SelfAssignableRolesConfig,
+	SelfAssignableRolesConfigSchema,
+	type SelfAssignableRolesConfigUpdateRequest,
+} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
+import {
 	type StageChannelsConfig,
 	StageChannelsConfigSchema,
 	type StageChannelsConfigUpdateRequest,
@@ -206,6 +212,7 @@ const CAPTCHA_CONFIG_KEY = 'captcha_config';
 const AUTH_CONFIG_KEY = 'auth_config';
 const ACCOUNTS_CONFIG_KEY = 'accounts_config';
 const GUILD_VISITS_CONFIG_KEY = 'guild_visits_config';
+const SELF_ASSIGNABLE_ROLES_CONFIG_KEY = 'self_assignable_roles_config';
 const CHANNEL_THREADS_CONFIG_KEY = 'channel_threads_config';
 const STAGE_CHANNELS_CONFIG_KEY = 'stage_channels_config';
 const EXPERIMENT_DELIVERY_CONFIG_KEY = 'experiment_delivery_config';
@@ -618,6 +625,7 @@ type StoredConfigSection =
 	| 'auth'
 	| 'accounts'
 	| 'guild visits'
+	| 'self-assignable roles'
 	| 'stage channels'
 	| 'channel threads'
 	| 'experiment delivery'
@@ -980,6 +988,10 @@ function parseStoredAccountsConfig(raw: string | null, appPublicRaw: string | nu
 
 function parseStoredGuildVisitsConfig(raw: string | null): GuildVisitsConfig {
 	return parseStoredConfigOrDefault(GuildVisitsConfigSchema, raw, 'guild visits');
+}
+
+function parseStoredSelfAssignableRolesConfig(raw: string | null): SelfAssignableRolesConfig {
+	return parseStoredConfigOrDefault(SelfAssignableRolesConfigSchema, raw, 'self-assignable roles');
 }
 
 function parseStoredStageChannelsConfig(raw: string | null): StageChannelsConfig {
@@ -1940,6 +1952,9 @@ export class InstanceConfigRepository {
 			parseStoredAccountsConfig(snapshot.get(ACCOUNTS_CONFIG_KEY) ?? null, snapshot.get(APP_PUBLIC_CONFIG_KEY) ?? null),
 		);
 		setCachedGuildVisitsConfig(parseStoredGuildVisitsConfig(snapshot.get(GUILD_VISITS_CONFIG_KEY) ?? null));
+		setCachedSelfAssignableRolesConfig(
+			parseStoredSelfAssignableRolesConfig(snapshot.get(SELF_ASSIGNABLE_ROLES_CONFIG_KEY) ?? null),
+		);
 		setCachedStageChannelsConfig(parseStoredStageChannelsConfig(snapshot.get(STAGE_CHANNELS_CONFIG_KEY) ?? null));
 		syncChannelThreadsConfig(snapshot.get(CHANNEL_THREADS_CONFIG_KEY) ?? null, parseStoredChannelThreadsConfig);
 		parseStoredExperimentDeliveryConfig(snapshot.get(EXPERIMENT_DELIVERY_CONFIG_KEY) ?? null);
@@ -2016,6 +2031,7 @@ export class InstanceConfigRepository {
 		setCachedAccountsConfig(null);
 		setCachedEmailDeliveryState(null);
 		setCachedGuildVisitsConfig(null);
+		setCachedSelfAssignableRolesConfig(null);
 		setCachedStageChannelsConfig(null);
 		syncChannelThreadsConfig(null, parseStoredChannelThreadsConfig);
 		const shutdown = this.shutdown();
@@ -2559,6 +2575,26 @@ export class InstanceConfigRepository {
 			),
 		);
 		setCachedGuildVisitsConfig(config);
+		return config;
+	}
+
+	async getSelfAssignableRolesConfig(): Promise<SelfAssignableRolesConfig> {
+		const config = parseStoredSelfAssignableRolesConfig(await this.getConfig(SELF_ASSIGNABLE_ROLES_CONFIG_KEY));
+		setCachedSelfAssignableRolesConfig(config);
+		return config;
+	}
+
+	async updateSelfAssignableRolesConfig(
+		patch: SelfAssignableRolesConfigUpdateRequest,
+	): Promise<SelfAssignableRolesConfig> {
+		const config = await this.updateStoredConfig(SELF_ASSIGNABLE_ROLES_CONFIG_KEY, (raw) =>
+			validateStoredConfig(
+				SelfAssignableRolesConfigSchema,
+				{...parseStoredSelfAssignableRolesConfig(raw), ...omitUndefined(patch)},
+				'self-assignable roles',
+			),
+		);
+		setCachedSelfAssignableRolesConfig(config);
 		return config;
 	}
 

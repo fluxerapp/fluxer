@@ -216,7 +216,6 @@ export interface ChannelItemProps {
 	onChannelDrop?: (item: DragItem, result: DropResult) => void;
 	onDragStateChange?: (item: DragItem | null) => void;
 	isSelectedByPath?: boolean;
-	isOnMembersRoute?: boolean;
 	grouped?: boolean;
 }
 
@@ -231,7 +230,6 @@ export const ChannelItem = observer(
 		onChannelDrop,
 		onDragStateChange,
 		isSelectedByPath = false,
-		isOnMembersRoute = false,
 		grouped = false,
 	}: ChannelItemProps) => {
 		const {i18n} = useLingui();
@@ -282,7 +280,7 @@ export const ChannelItem = observer(
 			connectedVoiceGuildId === guild.id &&
 			connectedVoiceChannelId === channel.id &&
 			!StageStartDraft.hidesConnection(channel.id);
-		const isSelected = isVoiceSelected || (isSelectedByPath && !isOnMembersRoute);
+		const isSelected = isVoiceSelected || isSelectedByPath;
 		const mentionCount = ReadStates.getMentionCount(channel.id);
 		const unreadBadgesLevel = UserGuildSettings.resolvedUnreadBadgesLevel({
 			id: channel.id,

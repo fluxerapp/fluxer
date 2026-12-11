@@ -54,6 +54,10 @@ import {
 } from '@fluxer/schema/src/domains/admin/InstanceDistributionPricingSchemas';
 import {PushRelayConfigResponse, PushRelayConfigUpdateRequest} from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
 import {
+	SelfAssignableRolesConfigResponse,
+	SelfAssignableRolesConfigUpdateRequest,
+} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
+import {
 	StageChannelsConfigResponse,
 	StageChannelsConfigUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/StageChannelsSchemas';
@@ -1093,6 +1097,7 @@ export const InstanceConfigResponse = z.object({
 	}),
 	accounts: AccountsConfigSchema,
 	guild_visits: GuildVisitsConfigResponse,
+	self_assignable_roles: SelfAssignableRolesConfigResponse,
 	stage_channels: StageChannelsConfigResponse,
 	experiment_delivery: ExperimentDeliveryConfigResponse,
 	registration: InstanceRegistrationResponse,
@@ -1194,6 +1199,7 @@ export const InstanceConfigUpdateRequest = z.object({
 	auth: AuthConfigUpdateRequest.nullish(),
 	accounts: AccountsConfigUpdateRequest.nullish(),
 	guild_visits: GuildVisitsConfigUpdateRequest.nullish(),
+	self_assignable_roles: SelfAssignableRolesConfigUpdateRequest.nullish(),
 	stage_channels: StageChannelsConfigUpdateRequest.nullish(),
 	experiment_delivery: ExperimentDeliveryConfigUpdateRequest.nullish(),
 	registration: z

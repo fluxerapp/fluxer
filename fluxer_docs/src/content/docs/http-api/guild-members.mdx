@@ -294,7 +294,7 @@ Adds one role to a member. You need [MANAGE_ROLES](/http-api/permissions/), an [
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` without MANAGE_ROLES or a higher role than the role |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_ROLE` when the role doesn't exist and you're the owner |
 
-Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update), and a new role makes a temporary member permanent.
+Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update), and a temporary member becomes permanent, even if they already have the role.
 
 The rate limit is 20 requests per 10 seconds, on the `guild:member:role:add::guild_id` bucket.
 
@@ -316,3 +316,42 @@ Removes one role from a member. The rules are the same as [Add guild member role
 Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update).
 
 The `guild:member:role:remove::guild_id` bucket allows 20 requests per 10 seconds.
+
+## Add current member role
+
+<RouteHeader method="PUT" path="/v1/guilds/{guild_id}/members/@me/roles/{role_id}" bot auditReason />
+
+Adds a role from the guild's [self-assignable role sections](/http-api/guilds/#self-assignable-role-section-object) to you. The guild needs `SELF_ASSIGNABLE_ROLES_ENABLED`, and you need one of the section's `required_role_ids` if it has any. You must meet the guild's [verification level](/http-api/guilds/#verification-levels) and can't be timed out. With a `max_roles` of 1, Fluxer swaps out your other role from the section. Any other role follows [Add guild member role](#add-guild-member-role). So does a role with moderation permissions, in the guild or in any channel, and a role that isn't below every role with moderation permissions.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | You have the role |
+| 400 | [error response](/http-api/#error-response) | `INVALID_ROLE_ID` for the everyone role |
+| 400 | [error response](/http-api/#error-response) | `MAX_SELF_ASSIGNED_ROLES` when you already have the most roles the section allows |
+| 403 | [error response](/http-api/#error-response) | `GUILD_VERIFICATION_REQUIRED`, `GUILD_EMAIL_VERIFICATION_REQUIRED` or `ACCOUNT_TOO_NEW_FOR_GUILD` before you meet the verification level |
+| 403 | [error response](/http-api/#error-response) | `COMMUNICATION_DISABLED` while you're timed out, or `ACCOUNT_LIMITED` |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when the role isn't self-assignable and you can't manage it |
+
+When your roles change, Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update) and records a [`MEMBER_ROLE_UPDATE`](/http-api/guild-audit-logs/#audit-actions) entry with `self_assignable` and no reason. A temporary member stays temporary.
+
+The `guild:member:self_role:update::guild_id` bucket allows 10 requests per 30 seconds, shared with [Remove current member role](#remove-current-member-role).
+
+## Remove current member role
+
+<RouteHeader method="DELETE" path="/v1/guilds/{guild_id}/members/@me/roles/{role_id}" bot auditReason />
+
+Removes a self-assignable role from you. The guild and section rules are the same as [Add current member role](#add-current-member-role), but a timeout, the verification level and moderation permissions on the role don't block it.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | You don't have the role |
+| 400 | [error response](/http-api/#error-response) | `INVALID_ROLE_ID` for the everyone role |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when the role isn't self-assignable and you can't manage it |
+
+When your roles change, Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update) and records a [`MEMBER_ROLE_UPDATE`](/http-api/guild-audit-logs/#audit-actions) entry with `self_assignable` and no reason.
+
+The `guild:member:self_role:update::guild_id` bucket allows 10 requests per 30 seconds, shared with [Add current member role](#add-current-member-role).

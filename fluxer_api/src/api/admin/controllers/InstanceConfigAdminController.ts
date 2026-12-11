@@ -242,6 +242,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		authConfig,
 		accountsConfig,
 		guildVisitsConfig,
+		selfAssignableRolesConfig,
 		stageChannelsConfig,
 	] = await Promise.all([
 		instanceConfigRepository.getSsoConfig(),
@@ -256,6 +257,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		instanceConfigRepository.getAuthConfig(),
 		instanceConfigRepository.getAccountsConfig(),
 		instanceConfigRepository.getGuildVisitsConfig(),
+		instanceConfigRepository.getSelfAssignableRolesConfig(),
 		instanceConfigRepository.getStageChannelsConfig(),
 	]);
 	const [
@@ -314,6 +316,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		auth: {...authConfig, instant_account_availability: instantAccountAvailability},
 		accounts: accountsConfig,
 		guild_visits: guildVisitsConfig,
+		self_assignable_roles: selfAssignableRolesConfig,
 		stage_channels: stageChannelsConfig,
 		experiment_delivery: experimentDelivery,
 		registration: {
@@ -743,6 +746,12 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 		async (guildVisits, {instanceConfigRepository}) => {
 			await instanceConfigRepository.updateGuildVisitsConfig(guildVisits);
 			await enqueueEndUnassignedGuildVisits();
+		},
+	),
+	self_assignable_roles: createInstanceConfigSectionApplier(
+		({data}) => data.self_assignable_roles,
+		async (selfAssignableRoles, {instanceConfigRepository}) => {
+			await instanceConfigRepository.updateSelfAssignableRolesConfig(selfAssignableRoles);
 		},
 	),
 	stage_channels: createInstanceConfigSectionApplier(

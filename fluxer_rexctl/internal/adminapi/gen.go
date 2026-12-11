@@ -2789,8 +2789,9 @@ type InstanceConfigResponse struct {
 			UseCount         int                  `json:"use_count"`
 		} `json:"urls"`
 	} `json:"registration"`
-	SelfHosted bool `json:"self_hosted"`
-	Sso        struct {
+	SelfAssignableRoles SelfAssignableRolesConfigResponse `json:"self_assignable_roles"`
+	SelfHosted          bool                              `json:"self_hosted"`
+	Sso                 struct {
 		AllowedDomains   []string `json:"allowed_domains"`
 		AuthorizationUrl *string  `json:"authorization_url"`
 		AutoProvision    bool     `json:"auto_provision"`
@@ -3102,7 +3103,8 @@ type InstanceConfigUpdateRequest struct {
 		// Mode How people sign up, open for anyone, approval where an admin approves each new account, or closed where only registration links create accounts
 		Mode *InstanceRegistrationModeSchema `json:"mode,omitempty"`
 	} `json:"registration,omitempty"`
-	Sso *struct {
+	SelfAssignableRoles *SelfAssignableRolesConfigUpdateRequest `json:"self_assignable_roles,omitempty"`
+	Sso                 *struct {
 		// AllowedDomains Email domains whose accounts can sign in with single sign-on, or empty for any domain
 		AllowedDomains *[]string `json:"allowed_domains,omitempty"`
 
@@ -3438,6 +3440,48 @@ type PushRelayConfigUpdateRequest struct {
 type SearchUsersResponse struct {
 	Total float32                   `json:"total"`
 	Users []UserAdminResponseSchema `json:"users"`
+}
+
+// SelfAssignableRolesConfigResponse defines model for SelfAssignableRolesConfigResponse.
+type SelfAssignableRolesConfigResponse struct {
+	// Enabled Whether self-assignable roles can be set up at all. While false, nobody can set them up, even in SELF_ASSIGNABLE_ROLES guilds
+	Enabled bool `json:"enabled"`
+
+	// ExcludedUserIds People who can never set up self-assignable roles, checked before the included list
+	ExcludedUserIds []string `json:"excluded_user_ids"`
+
+	// IncludedGuildIds Guilds whose members can always set up self-assignable roles
+	IncludedGuildIds []string `json:"included_guild_ids"`
+
+	// IncludedUserIds People who can always set up self-assignable roles
+	IncludedUserIds []string `json:"included_user_ids"`
+
+	// UserBasisPoints Share of people who can set up self-assignable roles, in basis points where 10000 is everyone
+	UserBasisPoints int `json:"user_basis_points"`
+
+	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
+	UserSalt string `json:"user_salt"`
+}
+
+// SelfAssignableRolesConfigUpdateRequest defines model for SelfAssignableRolesConfigUpdateRequest.
+type SelfAssignableRolesConfigUpdateRequest struct {
+	// Enabled Whether self-assignable roles can be set up at all. While false, nobody can set them up, even in SELF_ASSIGNABLE_ROLES guilds
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExcludedUserIds People who can never set up self-assignable roles, checked before the included list
+	ExcludedUserIds *[]string `json:"excluded_user_ids,omitempty"`
+
+	// IncludedGuildIds Guilds whose members can always set up self-assignable roles
+	IncludedGuildIds *[]string `json:"included_guild_ids,omitempty"`
+
+	// IncludedUserIds People who can always set up self-assignable roles
+	IncludedUserIds *[]string `json:"included_user_ids,omitempty"`
+
+	// UserBasisPoints Share of people who can set up self-assignable roles, in basis points where 10000 is everyone
+	UserBasisPoints *int `json:"user_basis_points,omitempty"`
+
+	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
+	UserSalt *string `json:"user_salt,omitempty"`
 }
 
 // SkippedNetworkBlock defines model for SkippedNetworkBlock.
