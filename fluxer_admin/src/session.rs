@@ -145,6 +145,19 @@ pub fn verify_csrf_token(token: &str, user_id: &str, secret_key: &str) -> bool {
 }
 
 pub const SESSION_COOKIE_NAME: &str = "admin_session";
+pub const RETURN_TO_COOKIE_NAME: &str = "admin_return_to";
+const RETURN_TO_MAX_AGE_SECONDS: u64 = 600;
+const RETURN_TO_MAX_LEN: usize = 2048;
+const RETURN_TO_EXCLUDED_PATHS: [&str; 8] = [
+    "/login",
+    "/logout",
+    "/auth",
+    "/sso",
+    "/oauth2_callback",
+    "/static",
+    "/_health",
+    "/robots.txt",
+];
 
 pub(crate) fn cookie_name(name: &str, secure: bool) -> String {
     if secure {
@@ -178,6 +191,50 @@ pub(crate) fn clear_cookie_values(name: &str, config: &AdminConfig) -> Vec<Strin
         cookies.push(clear_cookie_value(name, "/", secure));
     }
     cookies
+}
+
+pub(crate) fn is_safe_return_to(target: &str, config: &AdminConfig) -> bool {
+    if target.len() > RETURN_TO_MAX_LEN
+        || !target.starts_with('/')
+        || !target.bytes().all(|byte| byte.is_ascii_graphic())
+        || target.contains("//")
+        || target.contains('\\')
+    {
+        return false;
+    }
+    let Some(rest) = target.strip_prefix(config.base_path.as_str()) else {
+        return false;
+    };
+    if !rest.is_empty() && !rest.starts_with('/') {
+        return false;
+    }
+    let path = rest.split(['?', '#']).next().unwrap_or_default();
+    let dot_segment = path.split('/').any(|segment| {
+        let segment = segment.to_ascii_lowercase().replace("%2e", ".");
+        segment == "." || segment == ".."
+    });
+    let excluded = RETURN_TO_EXCLUDED_PATHS.iter().any(|excluded| {
+        path.strip_prefix(excluded)
+            .is_some_and(|tail| tail.is_empty() || tail.starts_with('/'))
+    });
+    !dot_segment && !excluded
+}
+
+pub(crate) fn return_to_cookie(target: &str, config: &AdminConfig) -> String {
+    let secure = config.secure_cookies();
+    let secure_flag = if secure { "; Secure" } else { "" };
+    format!(
+        "{}={}; Path={}; HttpOnly; SameSite=Lax; Max-Age={RETURN_TO_MAX_AGE_SECONDS}{secure_flag}",
+        cookie_name(RETURN_TO_COOKIE_NAME, secure),
+        URL_SAFE_NO_PAD.encode(target),
+        admin_cookie_path(config)
+    )
+}
+
+pub(crate) fn return_to_target(cookie_value: &str, config: &AdminConfig) -> Option<String> {
+    let decoded = URL_SAFE_NO_PAD.decode(cookie_value.as_bytes()).ok()?;
+    let target = String::from_utf8(decoded).ok()?;
+    is_safe_return_to(&target, config).then_some(target)
 }
 
 pub(crate) fn append_cookie(response: &mut Response, cookie: &str) {

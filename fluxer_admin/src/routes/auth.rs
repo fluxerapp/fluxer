@@ -6,8 +6,8 @@ use crate::{
     middleware::csrf,
     oauth2,
     session::{
-        self, SESSION_COOKIE_NAME, admin_cookie_path, append_cookie, append_cookies,
-        clear_cookie_values, cookie_name,
+        self, RETURN_TO_COOKIE_NAME, SESSION_COOKIE_NAME, admin_cookie_path, append_cookie,
+        append_cookies, clear_cookie_values, cookie_name,
     },
     sso,
     state::{AppState, SIGN_IN_FLOW_TTL},
@@ -95,7 +95,10 @@ async fn login_page(
         extract_cookie(&headers, SESSION_COOKIE_NAME, config.secure_cookies())
         && session::parse_session(&session_value, config).is_some()
     {
-        return Redirect::to(&format!("{}/dashboard", config.base_path)).into_response();
+        return redirect_with_cookies(
+            &signed_in_destination(&headers, config),
+            &clear_cookie_values(RETURN_TO_COOKIE_NAME, config),
+        );
     }
     let error_msg = query.error.as_deref().map(login_error_message);
     let branding = state.self_hosted_branding().await;
@@ -261,7 +264,7 @@ async fn sso_callback_attempt(
             return failed(StatusCode::BAD_GATEWAY, code);
         }
     };
-    finish_admin_sign_in(state, &signed_in.user_id, &signed_in.access_token).await
+    finish_admin_sign_in(state, headers, &signed_in.user_id, &signed_in.access_token).await
 }
 
 fn has_finish_header(headers: &HeaderMap) -> bool {
@@ -368,7 +371,7 @@ async fn oauth2_callback_attempt(
         }
     };
 
-    finish_admin_sign_in(state, &user.id, &token.access_token).await
+    finish_admin_sign_in(state, headers, &user.id, &token.access_token).await
 }
 
 fn flow_cookie_purpose(purpose: &str) -> String {
@@ -417,7 +420,12 @@ fn claim_sign_in_flow(
     .then_some(verifier)
 }
 
-async fn finish_admin_sign_in(state: &AppState, user_id: &str, access_token: &str) -> Response {
+async fn finish_admin_sign_in(
+    state: &AppState,
+    headers: &HeaderMap,
+    user_id: &str,
+    access_token: &str,
+) -> Response {
     let config = state.config();
     let base = &config.base_path;
     let temp_session = session::Session {
@@ -455,7 +463,18 @@ async fn finish_admin_sign_in(state: &AppState, user_id: &str, access_token: &st
 
     let mut cookies = clear_cookie_values(SESSION_COOKIE_NAME, config);
     cookies.push(session_cookie);
-    oauth_finish_response(StatusCode::OK, &format!("{base}/dashboard"), &cookies)
+    cookies.extend(clear_cookie_values(RETURN_TO_COOKIE_NAME, config));
+    oauth_finish_response(
+        StatusCode::OK,
+        &signed_in_destination(headers, config),
+        &cookies,
+    )
+}
+
+fn signed_in_destination(headers: &HeaderMap, config: &AdminConfig) -> String {
+    extract_cookie(headers, RETURN_TO_COOKIE_NAME, config.secure_cookies())
+        .and_then(|value| session::return_to_target(&value, config))
+        .unwrap_or_else(|| format!("{}/dashboard", config.base_path))
 }
 
 async fn logout(State(state): State<AppState>, headers: axum::http::HeaderMap) -> Response {
@@ -828,6 +847,88 @@ fn login_error_message(code: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use fluxer_common::config::EnvMap;
+
+    fn config_with_base_path(base_path: &str) -> AdminConfig {
+        AdminConfig::from_env(&EnvMap::from_pairs([
+            ("FLUXER_ADMIN_SECRET_KEY_BASE", "secret"),
+            ("FLUXER_DOMAIN", "chat.example.test"),
+            ("FLUXER_ADMIN_BASE_PATH", base_path),
+        ]))
+        .unwrap()
+    }
+
+    #[test]
+    fn return_to_accepts_only_panel_pages() {
+        let config = config_with_base_path("/admin");
+        for target in [
+            "/admin",
+            "/admin/",
+            "/admin/users/123?tab=overview",
+            "/admin/reports?status=open&after=5",
+            "/admin/logins",
+        ] {
+            assert!(session::is_safe_return_to(target, &config), "{target}");
+        }
+        for target in [
+            "",
+            "/",
+            "/users",
+            "/administrator",
+            "https://evil.test/admin/users",
+            "//evil.test/admin",
+            "/admin//evil.test",
+            "/admin/\\evil.test",
+            "/admin/users\r\nSet-Cookie:x=1",
+            "/admin/users/ 1",
+            "/admin/../login",
+            "/admin/%2E%2e/login",
+            "/admin/login",
+            "/admin/login?error=oauth_failed",
+            "/admin/logout",
+            "/admin/auth/start",
+            "/admin/sso/callback?code=1",
+            "/admin/oauth2_callback",
+            "/admin/static/app.css",
+            "/admin/_health",
+        ] {
+            assert!(!session::is_safe_return_to(target, &config), "{target}");
+        }
+        let long = format!("/admin/users?q={}", "a".repeat(2048));
+        assert!(!session::is_safe_return_to(&long, &config));
+    }
+
+    #[test]
+    fn return_to_without_base_path_needs_a_rooted_path() {
+        let config = config_with_base_path("");
+        assert!(session::is_safe_return_to("/", &config));
+        assert!(session::is_safe_return_to("/guilds/1?tab=members", &config));
+        assert!(!session::is_safe_return_to("", &config));
+        assert!(!session::is_safe_return_to("guilds/1", &config));
+        assert!(!session::is_safe_return_to("//evil.test", &config));
+        assert!(!session::is_safe_return_to("/sso/start", &config));
+    }
+
+    #[test]
+    fn return_to_cookie_round_trips_and_rejects_tampering() {
+        let config = config_with_base_path("/admin");
+        let cookie = session::return_to_cookie("/admin/users/1?tab=notes", &config);
+        let value = cookie
+            .split(';')
+            .next()
+            .and_then(|pair| pair.split_once('='))
+            .map(|(_, value)| value)
+            .unwrap();
+        assert!(cookie.contains("Max-Age=600"));
+        assert!(cookie.contains("HttpOnly"));
+        assert_eq!(
+            session::return_to_target(value, &config).as_deref(),
+            Some("/admin/users/1?tab=notes")
+        );
+        let forged = URL_SAFE_NO_PAD.encode("//evil.test/admin");
+        assert_eq!(session::return_to_target(&forged, &config), None);
+        assert_eq!(session::return_to_target("not base64!", &config), None);
+    }
 
     #[test]
     fn state_signed_for_one_flow_fails_for_the_other() {

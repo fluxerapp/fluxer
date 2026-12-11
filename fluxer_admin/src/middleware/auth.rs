@@ -2,12 +2,13 @@
 
 use crate::{
     api::types::{AdminUser, AdminUserMeResponse, PremiumBranding},
-    middleware::flash,
+    middleware::{flash, htmx},
     session::{self, Session},
     state::AppState,
 };
 use axum::{
     extract::{Request, State},
+    http::Method,
     middleware::Next,
     response::{IntoResponse, Redirect, Response},
 };
@@ -49,13 +50,17 @@ pub async fn require_auth(
         } else {
             "auth/start"
         };
-        return Redirect::to(&format!("{}/{entry}", config.base_path)).into_response();
+        let mut response = Redirect::to(&format!("{}/{entry}", config.base_path)).into_response();
+        remember_return_to(&mut response, &request, config);
+        return response;
     };
     let (admin_user, pending_registration_count) =
         match fetch_admin_user(state.http_client(), config, &session).await {
             AdminFetchResult::Unauthorized => {
                 let login_url = format!("{}/login", config.base_path);
-                return clear_session_and_redirect(&login_url, config);
+                let mut response = clear_session_and_redirect(&login_url, config);
+                remember_return_to(&mut response, &request, config);
+                return response;
             }
             AdminFetchResult::Ok(me) => (Some(me.user), me.pending_registration_count),
             AdminFetchResult::None => (None, None),
@@ -79,6 +84,24 @@ pub async fn require_auth(
     }
 
     response
+}
+
+fn remember_return_to(
+    response: &mut Response,
+    request: &Request,
+    config: &crate::config::AdminConfig,
+) {
+    if request.method() != Method::GET || htmx::is_htmx_request(request.headers()) {
+        return;
+    }
+    let path_and_query = request
+        .uri()
+        .path_and_query()
+        .map_or("/", |path_and_query| path_and_query.as_str());
+    let target = format!("{}{path_and_query}", config.base_path);
+    if session::is_safe_return_to(&target, config) {
+        session::append_cookie(response, &session::return_to_cookie(&target, config));
+    }
 }
 
 fn clear_session_and_redirect(url: &str, config: &crate::config::AdminConfig) -> Response {
