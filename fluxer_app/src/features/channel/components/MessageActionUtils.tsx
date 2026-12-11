@@ -394,7 +394,7 @@ export function createMessageActionHandlers(
 	};
 	const handleReply = (event?: React.MouseEvent | React.KeyboardEvent) => {
 		requestMessageReply(message, {
-			mention: !event?.shiftKey && !message.isCurrentUserAuthor() && sourceChannel?.guildId != null,
+			suppressMention: Boolean(event?.shiftKey),
 			sourceChannel,
 		});
 		onClose?.();
@@ -564,7 +564,7 @@ function requestRemoveAllReactions(message: Message, i18n: I18n): void {
 }
 
 interface RequestMessageReplyOptions {
-	mention?: boolean;
+	suppressMention?: boolean;
 	sourceChannel?: Channel | null;
 }
 
@@ -581,7 +581,7 @@ export function requestMessageReply(message: Message, options?: RequestMessageRe
 		authorId: message.author.id,
 		isOwnMessage: message.isCurrentUserAuthor(),
 		guildId: channel.guildId,
-		fallbackMention: options?.mention,
+		suppressMention: options?.suppressMention === true,
 	});
 	startReply(shouldMention);
 }

@@ -4,7 +4,25 @@ import GuildMembers from '@app/features/member/state/GuildMembers';
 import Users from '@app/features/user/state/Users';
 import {type MentionReplyPreference, MentionReplyPreferences} from '@fluxer/constants/src/UserConstants';
 
-export type ReplyMentionPreferenceConflict = 'prefers_mention' | 'prefers_no_mention';
+export interface MentionReplyRule {
+	defaultMention: boolean | null;
+	strict: boolean;
+}
+
+const MENTION_REPLY_RULES: Record<MentionReplyPreference, MentionReplyRule> = {
+	[MentionReplyPreferences.NO_PREFERENCE]: {defaultMention: null, strict: false},
+	[MentionReplyPreferences.PREFER_MENTION]: {defaultMention: true, strict: true},
+	[MentionReplyPreferences.PREFER_NO_MENTION]: {defaultMention: false, strict: true},
+	[MentionReplyPreferences.PREFER_MENTION_NO_WARNING]: {defaultMention: true, strict: false},
+	[MentionReplyPreferences.PREFER_NO_MENTION_NO_WARNING]: {defaultMention: false, strict: false},
+};
+
+export function getMentionReplyRule(preference: number): MentionReplyRule {
+	return (
+		MENTION_REPLY_RULES[preference as MentionReplyPreference] ??
+		MENTION_REPLY_RULES[MentionReplyPreferences.NO_PREFERENCE]
+	);
+}
 
 export function resolveMentionReplyPreference(params: {
 	authorId: string;
@@ -21,27 +39,22 @@ export function resolveMentionReplyPreference(params: {
 	return (author?.mentionFlags ?? MentionReplyPreferences.NO_PREFERENCE) as MentionReplyPreference;
 }
 
-export function getReplyMentionPreferenceConflict(
-	mentioning: boolean,
-	preference: MentionReplyPreference,
-): ReplyMentionPreferenceConflict | null {
-	if (!mentioning && preference === MentionReplyPreferences.PREFER_MENTION) return 'prefers_mention';
-	if (mentioning && preference === MentionReplyPreferences.PREFER_NO_MENTION) return 'prefers_no_mention';
-	return null;
+export function isReplyMentionPreferenceConflict(mentioning: boolean, preference: MentionReplyPreference): boolean {
+	const rule = getMentionReplyRule(preference);
+	return rule.strict && mentioning !== rule.defaultMention;
 }
 
 export function getDefaultReplyMention(params: {
 	authorId: string;
 	isOwnMessage: boolean;
 	guildId: string | null | undefined;
-	fallbackMention?: boolean;
+	suppressMention: boolean;
 }): boolean {
-	const {authorId, isOwnMessage, guildId, fallbackMention} = params;
+	const {authorId, isOwnMessage, guildId, suppressMention} = params;
 	if (isOwnMessage || !guildId) {
 		return false;
 	}
-	const preference = resolveMentionReplyPreference({authorId, guildId});
-	if (preference === MentionReplyPreferences.PREFER_MENTION) return true;
-	if (preference === MentionReplyPreferences.PREFER_NO_MENTION) return false;
-	return fallbackMention ?? true;
+	const rule = getMentionReplyRule(resolveMentionReplyPreference({authorId, guildId}));
+	if (rule.defaultMention !== null) return rule.defaultMention;
+	return !suppressMention;
 }

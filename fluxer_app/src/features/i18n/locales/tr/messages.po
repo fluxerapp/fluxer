@@ -1143,15 +1143,35 @@ msgstr "{authorName}:"
 msgid "{authorName}: {messageText}"
 msgstr "{authorName}: {messageText}"
 
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to asked for no @mention on replies and you are warned before turning it on. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} doesn't want to be @mentioned on replies."
+msgstr "{authorNickname}, yanıtlarda @bahsedilmek istemiyor."
+
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to likes replies without an @mention, and turning it on shows no warning. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} prefers replies without an @mention but is fine if you turn it on."
+msgstr "{authorNickname}, @bahsetmesiz yanıtları tercih ediyor ama açmanızda sakınca görmüyor."
+
 #. Confirmation body when the recipient prefers no @mention on replies but the user enabled it. authorNickname is the recipient display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
 msgid "{authorNickname} prefers replies without an @mention. Send with the mention anyway?"
 msgstr "{authorNickname}, yanıtlarda @bahsetme olmamasını tercih ediyor. Yine de bahsederek gönderilsin mi?"
 
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to likes an @mention on replies, and turning it off shows no warning. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} prefers to be @mentioned on replies but is fine if you turn it off."
+msgstr "{authorNickname}, yanıtlarda @bahsedilmeyi tercih ediyor ama kapatmanızda sakınca görmüyor."
+
 #. Confirmation body when the recipient prefers @mentions on replies but the user disabled it. authorNickname is the recipient display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
 msgid "{authorNickname} prefers to be @mentioned on replies. Send without the mention anyway?"
 msgstr "{authorNickname}, yanıtlarda @bahsedilmeyi tercih ediyor. Yine de bahsetmeden gönderilsin mi?"
+
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to asked for an @mention on replies and you are warned before turning it off. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} wants to be @mentioned on replies."
+msgstr "{authorNickname}, yanıtlarda @bahsedilmek istiyor."
 
 #. Label in the background image gallery modal. Preserve {backgroundCount}, {maxBackgroundImages}; they are inserted by code.
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
@@ -13800,16 +13820,6 @@ msgstr "Varsayılan çıkış cihazı"
 msgid "Default reaction"
 msgstr "Varsayılan tepki"
 
-#. Label in the mention preference tab.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Default replies to @mention you, and warn the sender if they disable it"
-msgstr "Yanıtlar varsayılan olarak sizden @bahseder, gönderen bunu kapatırsa uyarılır"
-
-#. Description text in the mention preference tab.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Default replies to omit the @mention, and warn the sender if they enable it"
-msgstr "Yanıtlar varsayılan olarak @bahsetmeyi atlar, gönderen bunu açarsa uyarılır"
-
 #. Label in the search engines tab.
 #: src/features/user/components/modals/tabs/chat_settings_tab/SearchEnginesTab.tsx
 msgid "Default reverse image search"
@@ -23422,6 +23432,11 @@ msgstr "Yerelleştirme"
 msgid "Location"
 msgstr "Konum"
 
+#. Settings search synonym for the lock shown on the reply @mention button. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
+msgid "Lock"
+msgstr "Kilit"
+
 #. Moderator action that stops non-moderators from sending messages in a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Lock thread"
@@ -29178,6 +29193,11 @@ msgstr "Kullanıcılar yine de kaydolabilir ve giriş yapabilir. Yönetici panel
 msgid "People choose a username and a password, and nobody needs an email address. If someone forgets their password, they use the recovery kit they saved, or an admin makes them a reset link."
 msgstr "Kullanıcılar bir kullanıcı adı ve şifre seçer, kimsenin e-posta adresine ihtiyacı olmaz. Şifresini unutan kişi kaydettiği kurtarma kitini kullanır ya da bir yönetici ona sıfırlama bağlantısı oluşturur."
 
+#. Description of the "No preference" option in the reply mention preference settings. The @ character is literal.
+#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+msgid "People choose whether to @mention you when they reply."
+msgstr "Yanıtlayan kişi sizden @bahsedip bahsetmeyeceğini seçer."
+
 #. Sentence after a note about how Fluxer Labs shows a person with a hidden Operator Pass or Visionary badge, and in the "Show #operators" setting. #operators is a channel name, keep it as is. Everyone who can open the channel sees who else is in it.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "People in #operators can see that you're in it."
@@ -29954,24 +29974,30 @@ msgstr "Güç tasarrufu"
 msgid "Pre-upload attachments"
 msgstr "Ekleri önceden yükle"
 
-#. Reply mention preference option in the community notification settings modal. When the user is replied to, they want the @ mention enabled. The @ is literal.
-#. Short label in the mention preference tab. Keep it concise.
-#: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+#. Reply mention preference option in the account and community notification settings. Replies @mention the user by default and people can turn it off without a warning. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
 msgid "Prefer @mention"
 msgstr "@bahsedilmeyi tercih et"
+
+#. Reply mention preference option in the account and community notification settings. Replies @mention the user by default and people are warned before turning it off. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Prefer @mention, with a warning"
+msgstr "@bahsedilmeyi tercih et, uyarıyla"
 
 #. Option label for an encoder path select. Refers to hardware video encoders.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
 msgid "Prefer hardware"
 msgstr "Donanımı tercih et"
 
-#. Reply mention preference option in the community notification settings modal. When the user is replied to, they prefer no @ mention. The @ is literal.
-#. Short label in the mention preference tab. Keep it concise.
-#: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+#. Reply mention preference option in the account and community notification settings. Replies do not @mention the user by default and people can turn it on without a warning. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
 msgid "Prefer no @mention"
 msgstr "@bahsedilmemeyi tercih et"
+
+#. Reply mention preference option in the account and community notification settings. Replies do not @mention the user by default and people are warned before turning it on. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Prefer no @mention, with a warning"
+msgstr "@bahsedilmemeyi tercih et, uyarıyla"
 
 #. Option label for an encoder path select. Refers to software video encoders.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
@@ -32141,6 +32167,26 @@ msgstr "$ satırındaki eşleşme değiştirildi"
 msgid "Replies"
 msgstr "Yanıtlar"
 
+#. Description of the "Prefer @mention" option in the reply mention preference settings. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies @mention you by default. People can turn it off without a warning."
+msgstr "Yanıtlar varsayılan olarak sizden @bahseder. Diğerleri bunu uyarı olmadan kapatabilir."
+
+#. Description of the "Prefer @mention, with a warning" option in the reply mention preference settings. The @ button is the mention toggle above the message box. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies @mention you by default. People see a lock on the @ button and are asked to confirm before turning it off."
+msgstr "Yanıtlar varsayılan olarak sizden @bahseder. Diğerleri @ düğmesinde bir kilit görür ve kapatmadan önce onaylamaları istenir."
+
+#. Description of the "Prefer no @mention" option in the reply mention preference settings. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies don't @mention you by default. People can turn it on without a warning."
+msgstr "Yanıtlar varsayılan olarak sizden @bahsetmez. Diğerleri bunu uyarı olmadan açabilir."
+
+#. Description of the "Prefer no @mention, with a warning" option in the reply mention preference settings. The @ button is the mention toggle above the message box. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies don't @mention you by default. People see a lock on the @ button and are asked to confirm before turning it on."
+msgstr "Yanıtlar varsayılan olarak sizden @bahsetmez. Diğerleri @ düğmesinde bir kilit görür ve açmadan önce onaylamaları istenir."
+
 #. Generic action label that opens the reply composer for a message.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -32792,11 +32838,6 @@ msgstr "Çözünürlük"
 #: src/features/search/components/search/HasFilterSheet.tsx
 msgid "Resolved previews and rich embeds, not uploads"
 msgstr "Yüklemeler değil, çözümlenmiş önizlemeler ve zengin gömülü içerikler"
-
-#. Warning text in the mention preference tab. Keep the tone plain and specific.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Respect the sender's intent, with no warning when they toggle the @mention"
-msgstr "Gönderenin tercihine uyulur, @bahsetmeyi açıp kapattıklarında uyarı gösterilmez"
 
 #. Tray menu item that restarts the desktop app process.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -45225,9 +45266,11 @@ msgid "Wake up"
 msgstr "Uyandır"
 
 #. Markdown alert label for a warning callout when copied as plaintext.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Warning text in the messaging block elements. Keep the tone plain and specific.
 #: src/features/messaging/components/markdown/renderers/common/BlockElements.tsx
 #: src/features/messaging/utils/markdown/Plaintext.ts
+#: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
 msgid "Warning"
 msgstr "Uyarı"
 
@@ -47246,6 +47289,16 @@ msgstr "Masaüstünde bildirim almazsınız"
 #: src/features/user/components/modals/StatusChangeBottomSheet.tsx
 msgid "You'll appear offline"
 msgstr "Çevrimdışı görünürsünüz"
+
+#. Tooltip line on the reply bar mention toggle, shown under a line saying the person you are replying to wants an @mention. "it" is the @mention.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "You'll be asked to confirm before turning it off."
+msgstr "Kapatmadan önce onaylamanız istenecek."
+
+#. Tooltip line on the reply bar mention toggle, shown under a line saying the person you are replying to doesn't want an @mention. "it" is the @mention.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "You'll be asked to confirm before turning it on."
+msgstr "Açmadan önce onaylamanız istenecek."
 
 #. Body of the confirmation shown before checkout when a user with gifted premium time starts a recurring subscription. The subscription is charged immediately and the unused gift time is appended after the paid period.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx

@@ -1143,15 +1143,35 @@ msgstr "{authorName}:"
 msgid "{authorName}: {messageText}"
 msgstr ""
 
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to asked for no @mention on replies and you are warned before turning it on. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} doesn't want to be @mentioned on replies."
+msgstr "{authorNickname} नहीं चाहते कि जवाब में उन्हें @मेंशन किया जाए।"
+
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to likes replies without an @mention, and turning it on shows no warning. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} prefers replies without an @mention but is fine if you turn it on."
+msgstr "{authorNickname} बिना @मेंशन वाले जवाब पसंद करते हैं, लेकिन आप इसे चालू करें तो भी उन्हें कोई आपत्ति नहीं।"
+
 #. Confirmation body when the recipient prefers no @mention on replies but the user enabled it. authorNickname is the recipient display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
 msgid "{authorNickname} prefers replies without an @mention. Send with the mention anyway?"
 msgstr "{authorNickname} बिना @मेंशन वाले जवाब पसंद करते हैं। फिर भी मेंशन के साथ भेजें?"
 
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to likes an @mention on replies, and turning it off shows no warning. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} prefers to be @mentioned on replies but is fine if you turn it off."
+msgstr "{authorNickname} जवाब में @मेंशन पसंद करते हैं, लेकिन आप इसे बंद करें तो भी उन्हें कोई आपत्ति नहीं।"
+
 #. Confirmation body when the recipient prefers @mentions on replies but the user disabled it. authorNickname is the recipient display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
 msgid "{authorNickname} prefers to be @mentioned on replies. Send without the mention anyway?"
 msgstr "{authorNickname} चाहते हैं कि जवाब में उन्हें @मेंशन किया जाए। फिर भी बिना मेंशन के भेजें?"
+
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to asked for an @mention on replies and you are warned before turning it off. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} wants to be @mentioned on replies."
+msgstr "{authorNickname} चाहते हैं कि जवाब में उन्हें @मेंशन किया जाए।"
 
 #. Label in the background image gallery modal. Preserve {backgroundCount}, {maxBackgroundImages}; they are inserted by code.
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
@@ -13800,16 +13820,6 @@ msgstr "डिफ़ॉल्ट आउटपुट डिवाइस"
 msgid "Default reaction"
 msgstr "डिफ़ॉल्ट रिएक्शन"
 
-#. Label in the mention preference tab.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Default replies to @mention you, and warn the sender if they disable it"
-msgstr "डिफ़ॉल्ट रूप से जवाब आपको @मेंशन करें, और अगर भेजने वाला इसे बंद करता है, तो उसे चेतावनी दें"
-
-#. Description text in the mention preference tab.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Default replies to omit the @mention, and warn the sender if they enable it"
-msgstr "डिफ़ॉल्ट रूप से @मेंशन को जवाबों से हटा दें, और अगर भेजने वाला इसे चालू करता है, तो उसे चेतावनी दें"
-
 #. Label in the search engines tab.
 #: src/features/user/components/modals/tabs/chat_settings_tab/SearchEnginesTab.tsx
 msgid "Default reverse image search"
@@ -23422,6 +23432,11 @@ msgstr "लोकलाइज़ेशन"
 msgid "Location"
 msgstr "जगह"
 
+#. Settings search synonym for the lock shown on the reply @mention button. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
+msgid "Lock"
+msgstr "लॉक"
+
 #. Moderator action that stops non-moderators from sending messages in a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Lock thread"
@@ -29178,6 +29193,11 @@ msgstr "लोग फिर भी साइन अप और साइन इ�
 msgid "People choose a username and a password, and nobody needs an email address. If someone forgets their password, they use the recovery kit they saved, or an admin makes them a reset link."
 msgstr "लोग एक यूज़रनेम और पासवर्ड चुनते हैं, और किसी को ईमेल पते की ज़रूरत नहीं होती। अगर कोई अपना पासवर्ड भूल जाए, तो वह अपनी सेव की हुई रिकवरी किट इस्तेमाल करता है, या कोई एडमिन उसके लिए रीसेट लिंक बनाता है।"
 
+#. Description of the "No preference" option in the reply mention preference settings. The @ character is literal.
+#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+msgid "People choose whether to @mention you when they reply."
+msgstr "जवाब देने वाला तय करता है कि आपको @मेंशन करना है या नहीं।"
+
 #. Sentence after a note about how Fluxer Labs shows a person with a hidden Operator Pass or Visionary badge, and in the "Show #operators" setting. #operators is a channel name, keep it as is. Everyone who can open the channel sees who else is in it.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "People in #operators can see that you're in it."
@@ -29954,24 +29974,30 @@ msgstr "बैटरी सेवर"
 msgid "Pre-upload attachments"
 msgstr "अटैचमेंट पहले से अपलोड करें"
 
-#. Reply mention preference option in the community notification settings modal. When the user is replied to, they want the @ mention enabled. The @ is literal.
-#. Short label in the mention preference tab. Keep it concise.
-#: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+#. Reply mention preference option in the account and community notification settings. Replies @mention the user by default and people can turn it off without a warning. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
 msgid "Prefer @mention"
 msgstr "@मेंशन चाहिए"
+
+#. Reply mention preference option in the account and community notification settings. Replies @mention the user by default and people are warned before turning it off. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Prefer @mention, with a warning"
+msgstr "@मेंशन चाहिए, चेतावनी के साथ"
 
 #. Option label for an encoder path select. Refers to hardware video encoders.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
 msgid "Prefer hardware"
 msgstr "हार्डवेयर को प्राथमिकता दें"
 
-#. Reply mention preference option in the community notification settings modal. When the user is replied to, they prefer no @ mention. The @ is literal.
-#. Short label in the mention preference tab. Keep it concise.
-#: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+#. Reply mention preference option in the account and community notification settings. Replies do not @mention the user by default and people can turn it on without a warning. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
 msgid "Prefer no @mention"
 msgstr "@मेंशन नहीं चाहिए"
+
+#. Reply mention preference option in the account and community notification settings. Replies do not @mention the user by default and people are warned before turning it on. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Prefer no @mention, with a warning"
+msgstr "@मेंशन नहीं चाहिए, चेतावनी के साथ"
 
 #. Option label for an encoder path select. Refers to software video encoders.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
@@ -32141,6 +32167,26 @@ msgstr "लाइन $ पर मेल बदला गया"
 msgid "Replies"
 msgstr "जवाब"
 
+#. Description of the "Prefer @mention" option in the reply mention preference settings. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies @mention you by default. People can turn it off without a warning."
+msgstr "डिफ़ॉल्ट रूप से जवाब आपको @मेंशन करते हैं। दूसरे लोग इसे बिना चेतावनी के बंद कर सकते हैं।"
+
+#. Description of the "Prefer @mention, with a warning" option in the reply mention preference settings. The @ button is the mention toggle above the message box. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies @mention you by default. People see a lock on the @ button and are asked to confirm before turning it off."
+msgstr "डिफ़ॉल्ट रूप से जवाब आपको @मेंशन करते हैं। दूसरे लोगों को @ बटन पर एक लॉक दिखता है और मेंशन बंद करने से पहले उन्हें पुष्टि करनी होती है।"
+
+#. Description of the "Prefer no @mention" option in the reply mention preference settings. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies don't @mention you by default. People can turn it on without a warning."
+msgstr "डिफ़ॉल्ट रूप से जवाब आपको @मेंशन नहीं करते। दूसरे लोग इसे बिना चेतावनी के चालू कर सकते हैं।"
+
+#. Description of the "Prefer no @mention, with a warning" option in the reply mention preference settings. The @ button is the mention toggle above the message box. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies don't @mention you by default. People see a lock on the @ button and are asked to confirm before turning it on."
+msgstr "डिफ़ॉल्ट रूप से जवाब आपको @मेंशन नहीं करते। दूसरे लोगों को @ बटन पर एक लॉक दिखता है और मेंशन चालू करने से पहले उन्हें पुष्टि करनी होती है।"
+
 #. Generic action label that opens the reply composer for a message.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -32792,11 +32838,6 @@ msgstr "रिज़ॉल्यूशन"
 #: src/features/search/components/search/HasFilterSheet.tsx
 msgid "Resolved previews and rich embeds, not uploads"
 msgstr "लिंक से बने प्रीव्यू और रिच एम्बेड, अपलोड नहीं"
-
-#. Warning text in the mention preference tab. Keep the tone plain and specific.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Respect the sender's intent, with no warning when they toggle the @mention"
-msgstr "भेजने वाले की मर्ज़ी चलेगी, @मेंशन टॉगल करने पर कोई चेतावनी नहीं"
 
 #. Tray menu item that restarts the desktop app process.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -45225,9 +45266,11 @@ msgid "Wake up"
 msgstr "जगाएँ"
 
 #. Markdown alert label for a warning callout when copied as plaintext.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Warning text in the messaging block elements. Keep the tone plain and specific.
 #: src/features/messaging/components/markdown/renderers/common/BlockElements.tsx
 #: src/features/messaging/utils/markdown/Plaintext.ts
+#: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
 msgid "Warning"
 msgstr "चेतावनी"
 
@@ -47246,6 +47289,16 @@ msgstr "आपको डेस्कटॉप पर नोटिफ़िके
 #: src/features/user/components/modals/StatusChangeBottomSheet.tsx
 msgid "You'll appear offline"
 msgstr "आप ऑफ़लाइन दिखेंगे"
+
+#. Tooltip line on the reply bar mention toggle, shown under a line saying the person you are replying to wants an @mention. "it" is the @mention.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "You'll be asked to confirm before turning it off."
+msgstr "इसे बंद करने से पहले आपसे पुष्टि करने को कहा जाएगा।"
+
+#. Tooltip line on the reply bar mention toggle, shown under a line saying the person you are replying to doesn't want an @mention. "it" is the @mention.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "You'll be asked to confirm before turning it on."
+msgstr "इसे चालू करने से पहले आपसे पुष्टि करने को कहा जाएगा।"
 
 #. Body of the confirmation shown before checkout when a user with gifted premium time starts a recurring subscription. The subscription is charged immediately and the unused gift time is appended after the paid period.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx

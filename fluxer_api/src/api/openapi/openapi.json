@@ -34824,7 +34824,7 @@
 					"has_unread_gift_inventory": {"type": "boolean", "description": "Whether user has unread gifts"},
 					"mention_flags": {
 						"$ref": "#/components/schemas/MentionReplyPreferencesInput",
-						"description": "Account-wide reply mention preference (NO_PREFERENCE, PREFER_MENTION, PREFER_NO_MENTION)"
+						"description": "Account-wide reply mention preference (NO_PREFERENCE, PREFER_MENTION, PREFER_NO_MENTION, PREFER_MENTION_NO_WARNING, PREFER_NO_MENTION_NO_WARNING)"
 					},
 					"email_token": {"description": "Email change token for updating email", "type": "string"},
 					"mfa_method": {
@@ -42887,13 +42887,21 @@
 			"MentionReplyPreferences": {
 				"description": "Reply mention preference",
 				"type": "integer",
-				"enum": [0, 1, 2],
+				"enum": [0, 1, 2, 3, 4],
 				"format": "int32",
-				"x-enumNames": ["NO_PREFERENCE", "PREFER_MENTION", "PREFER_NO_MENTION"],
+				"x-enumNames": [
+					"NO_PREFERENCE",
+					"PREFER_MENTION",
+					"PREFER_NO_MENTION",
+					"PREFER_MENTION_NO_WARNING",
+					"PREFER_NO_MENTION_NO_WARNING"
+				],
 				"x-enumDescriptions": [
 					"Respect the sender intent on each reply, with no warning when toggling the @ mention. On a guild member, inherits the value from the user-level preference.",
-					"Default replies to @mention this user, and warn the sender when they disable the mention",
-					"Default replies to omit the @mention for this user, and warn the sender when they enable it"
+					"Default replies to @mention this user, and warn the sender when they turn the mention off",
+					"Default replies to omit the @mention for this user, and warn the sender when they turn it on",
+					"Default replies to @mention this user, with no warning when the sender turns it off",
+					"Default replies to omit the @mention for this user, with no warning when the sender turns it on"
 				]
 			},
 			"PublicUserFlags": {
@@ -47063,13 +47071,21 @@
 				"minimum": 0,
 				"maximum": 2147483647,
 				"format": "int32",
-				"x-enumNames": ["NO_PREFERENCE", "PREFER_MENTION", "PREFER_NO_MENTION"],
+				"x-enumNames": [
+					"NO_PREFERENCE",
+					"PREFER_MENTION",
+					"PREFER_NO_MENTION",
+					"PREFER_MENTION_NO_WARNING",
+					"PREFER_NO_MENTION_NO_WARNING"
+				],
 				"x-enumDescriptions": [
 					"Respect the sender intent on each reply, with no warning when toggling the @ mention. On a guild member, inherits the value from the user-level preference.",
-					"Default replies to @mention this user, and warn the sender when they disable the mention",
-					"Default replies to omit the @mention for this user, and warn the sender when they enable it"
+					"Default replies to @mention this user, and warn the sender when they turn the mention off",
+					"Default replies to omit the @mention for this user, and warn the sender when they turn it on",
+					"Default replies to @mention this user, with no warning when the sender turns it off",
+					"Default replies to omit the @mention for this user, with no warning when the sender turns it on"
 				],
-				"enum": [0, 1, 2]
+				"enum": [0, 1, 2, 3, 4]
 			},
 			"GuildMemberProfileFlags": {
 				"type": "integer",

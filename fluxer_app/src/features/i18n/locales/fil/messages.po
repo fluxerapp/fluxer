@@ -1137,15 +1137,35 @@ msgstr "{authorName}:"
 msgid "{authorName}: {messageText}"
 msgstr ""
 
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to asked for no @mention on replies and you are warned before turning it on. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} doesn't want to be @mentioned on replies."
+msgstr "Ayaw ni {authorNickname} na ma-@mention siya sa mga sagot."
+
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to likes replies without an @mention, and turning it on shows no warning. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} prefers replies without an @mention but is fine if you turn it on."
+msgstr "Mas gusto ni {authorNickname} ang mga sagot na walang @mention, pero ayos lang kung i-on mo ito."
+
 #. Confirmation body when the recipient prefers no @mention on replies but the user enabled it. authorNickname is the recipient display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
 msgid "{authorNickname} prefers replies without an @mention. Send with the mention anyway?"
 msgstr "Mas gusto ni {authorNickname} ang mga sagot na walang @mention. Ipadala pa rin nang may mention?"
 
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to likes an @mention on replies, and turning it off shows no warning. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} prefers to be @mentioned on replies but is fine if you turn it off."
+msgstr "Mas gusto ni {authorNickname} na ma-@mention siya sa mga sagot, pero ayos lang kung i-off mo ito."
+
 #. Confirmation body when the recipient prefers @mentions on replies but the user disabled it. authorNickname is the recipient display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
 msgid "{authorNickname} prefers to be @mentioned on replies. Send without the mention anyway?"
 msgstr "Mas gusto ni {authorNickname} na ma-@mention siya sa mga sagot. Ipadala pa rin nang walang mention?"
+
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to asked for an @mention on replies and you are warned before turning it off. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} wants to be @mentioned on replies."
+msgstr "Gusto ni {authorNickname} na ma-@mention siya sa mga sagot."
 
 #. Label in the background image gallery modal. Preserve {backgroundCount}, {maxBackgroundImages}; they are inserted by code.
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
@@ -13794,16 +13814,6 @@ msgstr "Default na output device"
 msgid "Default reaction"
 msgstr "Default na reaksyon"
 
-#. Label in the mention preference tab.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Default replies to @mention you, and warn the sender if they disable it"
-msgstr "Naka-@mention ka bilang default sa mga sagot, at babalaan ang nagpadala kapag in-off nila ito"
-
-#. Description text in the mention preference tab.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Default replies to omit the @mention, and warn the sender if they enable it"
-msgstr "Walang @mention bilang default sa mga sagot, at babalaan ang nagpadala kapag in-on nila ito"
-
 #. Label in the search engines tab.
 #: src/features/user/components/modals/tabs/chat_settings_tab/SearchEnginesTab.tsx
 msgid "Default reverse image search"
@@ -23416,6 +23426,11 @@ msgstr "Localization"
 msgid "Location"
 msgstr "Lokasyon"
 
+#. Settings search synonym for the lock shown on the reply @mention button. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
+msgid "Lock"
+msgstr "Lock"
+
 #. Moderator action that stops non-moderators from sending messages in a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Lock thread"
@@ -29172,6 +29187,11 @@ msgstr "Puwede pa ring mag-sign up at mag-sign in ang mga tao. Hangga't hindi ka
 msgid "People choose a username and a password, and nobody needs an email address. If someone forgets their password, they use the recovery kit they saved, or an admin makes them a reset link."
 msgstr "Pipili ang mga tao ng username at password, at walang kailangang email address. Kapag may nakalimot ng password, gagamitin nila ang na-save nilang recovery kit, o gagawan sila ng admin ng reset link."
 
+#. Description of the "No preference" option in the reply mention preference settings. The @ character is literal.
+#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+msgid "People choose whether to @mention you when they reply."
+msgstr "Ang sumasagot ang pipili kung ia-@mention ka."
+
 #. Sentence after a note about how Fluxer Labs shows a person with a hidden Operator Pass or Visionary badge, and in the "Show #operators" setting. #operators is a channel name, keep it as is. Everyone who can open the channel sees who else is in it.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "People in #operators can see that you're in it."
@@ -29948,24 +29968,30 @@ msgstr "Pagtitipid ng power"
 msgid "Pre-upload attachments"
 msgstr "I-pre-upload ang mga attachment"
 
-#. Reply mention preference option in the community notification settings modal. When the user is replied to, they want the @ mention enabled. The @ is literal.
-#. Short label in the mention preference tab. Keep it concise.
-#: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+#. Reply mention preference option in the account and community notification settings. Replies @mention the user by default and people can turn it off without a warning. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
 msgid "Prefer @mention"
 msgstr "Mas gusto ang @mention"
+
+#. Reply mention preference option in the account and community notification settings. Replies @mention the user by default and people are warned before turning it off. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Prefer @mention, with a warning"
+msgstr "Mas gusto ang @mention, may babala"
 
 #. Option label for an encoder path select. Refers to hardware video encoders.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
 msgid "Prefer hardware"
 msgstr "Mas gusto ang hardware"
 
-#. Reply mention preference option in the community notification settings modal. When the user is replied to, they prefer no @ mention. The @ is literal.
-#. Short label in the mention preference tab. Keep it concise.
-#: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+#. Reply mention preference option in the account and community notification settings. Replies do not @mention the user by default and people can turn it on without a warning. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
 msgid "Prefer no @mention"
 msgstr "Mas gusto ang walang @mention"
+
+#. Reply mention preference option in the account and community notification settings. Replies do not @mention the user by default and people are warned before turning it on. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Prefer no @mention, with a warning"
+msgstr "Mas gusto ang walang @mention, may babala"
 
 #. Option label for an encoder path select. Refers to software video encoders.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
@@ -32135,6 +32161,26 @@ msgstr "Napalitan ang tugma sa linya $"
 msgid "Replies"
 msgstr "Mga sagot"
 
+#. Description of the "Prefer @mention" option in the reply mention preference settings. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies @mention you by default. People can turn it off without a warning."
+msgstr "Naka-@mention ka bilang default sa mga sagot. Puwede itong i-off ng iba nang walang babala."
+
+#. Description of the "Prefer @mention, with a warning" option in the reply mention preference settings. The @ button is the mention toggle above the message box. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies @mention you by default. People see a lock on the @ button and are asked to confirm before turning it off."
+msgstr "Naka-@mention ka bilang default sa mga sagot. Nakakakita ang iba ng lock sa @ button at kailangan nilang kumpirmahin bago i-off ang mention."
+
+#. Description of the "Prefer no @mention" option in the reply mention preference settings. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies don't @mention you by default. People can turn it on without a warning."
+msgstr "Hindi ka naka-@mention bilang default sa mga sagot. Puwede itong i-on ng iba nang walang babala."
+
+#. Description of the "Prefer no @mention, with a warning" option in the reply mention preference settings. The @ button is the mention toggle above the message box. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies don't @mention you by default. People see a lock on the @ button and are asked to confirm before turning it on."
+msgstr "Hindi ka naka-@mention bilang default sa mga sagot. Nakakakita ang iba ng lock sa @ button at kailangan nilang kumpirmahin bago i-on ang mention."
+
 #. Generic action label that opens the reply composer for a message.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -32786,11 +32832,6 @@ msgstr "Resolution"
 #: src/features/search/components/search/HasFilterSheet.tsx
 msgid "Resolved previews and rich embeds, not uploads"
 msgstr "Mga na-resolve na preview at rich embed, hindi mga upload"
-
-#. Warning text in the mention preference tab. Keep the tone plain and specific.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Respect the sender's intent, with no warning when they toggle the @mention"
-msgstr "Sundin ang gusto ng nagpadala, nang walang babala kapag tina-toggle nila ang @mention"
 
 #. Tray menu item that restarts the desktop app process.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -45219,9 +45260,11 @@ msgid "Wake up"
 msgstr "Wake Up"
 
 #. Markdown alert label for a warning callout when copied as plaintext.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Warning text in the messaging block elements. Keep the tone plain and specific.
 #: src/features/messaging/components/markdown/renderers/common/BlockElements.tsx
 #: src/features/messaging/utils/markdown/Plaintext.ts
+#: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
 msgid "Warning"
 msgstr "Babala"
 
@@ -47240,6 +47283,16 @@ msgstr "Hindi ka makakatanggap ng mga notification sa desktop"
 #: src/features/user/components/modals/StatusChangeBottomSheet.tsx
 msgid "You'll appear offline"
 msgstr "Lalabas kang offline"
+
+#. Tooltip line on the reply bar mention toggle, shown under a line saying the person you are replying to wants an @mention. "it" is the @mention.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "You'll be asked to confirm before turning it off."
+msgstr "Hihilingin sa iyong kumpirmahin bago mo ito i-off."
+
+#. Tooltip line on the reply bar mention toggle, shown under a line saying the person you are replying to doesn't want an @mention. "it" is the @mention.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "You'll be asked to confirm before turning it on."
+msgstr "Hihilingin sa iyong kumpirmahin bago mo ito i-on."
 
 #. Body of the confirmation shown before checkout when a user with gifted premium time starts a recurring subscription. The subscription is charged immediately and the unused gift time is appended after the paid period.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
