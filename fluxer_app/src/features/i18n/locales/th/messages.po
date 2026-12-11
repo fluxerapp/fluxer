@@ -2570,32 +2570,32 @@ msgstr "{productName} ไม่อนุญาตให้สมัครหร�
 msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
 msgstr "{productName} เริ่มต้นไม่สำเร็จ อาจเกิดจากข้อมูลเสียหายหรือปัญหาชั่วคราว"
 
-#. Banner in a web app installed on iPhone, iPad or Mac. productName is the app name. host is the new domain, for example fluxer.com. Home Screen and Dock are Apple names.
+#. Banner in a web app installed on iPhone, iPad or Mac. productName is the app name. host is the new domain. Home Screen and Dock are Apple names.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Add it to your Home Screen or Dock, then sign in with this app."
 msgstr "{productName} ย้ายไปที่ {host} แล้ว เพิ่มไปยังหน้าจอโฮมหรือ Dock ของคุณ จากนั้นลงชื่อเข้าใช้ด้วยแอปนี้"
 
-#. Banner in an installed web app on other browsers. productName is the app name. host is the new domain, for example fluxer.com.
+#. Banner in an installed web app on other browsers. productName is the app name. host is the new domain.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Install it from your browser, then sign in with this app."
 msgstr "{productName} ย้ายไปที่ {host} แล้ว ติดตั้งจากเบราว์เซอร์ของคุณ จากนั้นลงชื่อเข้าใช้ด้วยแอปนี้"
 
-#. Banner in an installed desktop web app after the account moved to the new domain. productName is the app name. host is the new domain, for example fluxer.com.
+#. Banner in an installed desktop web app after the account moved to the new domain. productName is the app name. host is the new domain.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Install the new app and you will already be signed in."
 msgstr "{productName} ย้ายไปที่ {host} แล้ว ติดตั้งแอปใหม่ได้เลยโดยไม่ต้องลงชื่อเข้าใช้อีกครั้ง"
 
-#. Banner in an installed Android web app. productName is the app name. host is the new domain, for example fluxer.com.
+#. Banner in an installed Android web app. productName is the app name. host is the new domain.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Open it in your browser to install the new app."
 msgstr "{productName} ย้ายไปที่ {host} แล้ว เปิดในเบราว์เซอร์ของคุณเพื่อติดตั้งแอปใหม่"
 
-#. Intro in the modal that explains how to install the app from its new domain. productName is the app name. host is the new domain, for example fluxer.com.
+#. Intro in the modal that explains how to install the app from its new domain. productName is the app name. host is the new domain.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "{productName} is now at {host}. Install it from there, then sign in with this app."
 msgstr "ตอนนี้ {productName} อยู่ที่ {host} แล้ว ติดตั้งจากที่นั่น จากนั้นลงชื่อเข้าใช้ด้วยแอปนี้"
 
-#. Intro in the modal that explains how to install the app from its new domain when the account already moved. productName is the app name. host is the new domain, for example fluxer.com.
+#. Intro in the modal that explains how to install the app from its new domain when the account already moved. productName is the app name. host is the new domain.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "{productName} is now at {host}. Install it from there."
 msgstr "ตอนนี้ {productName} อยู่ที่ {host} แล้ว ติดตั้งจากที่นั่นได้เลย"
@@ -6101,7 +6101,7 @@ msgstr "ใช้ธีม"
 msgid "Apply to all communities"
 msgstr "ใช้กับทุกคอมมูนิตี้"
 
-#. Hint under the sign-in option on fluxer.com that pairs a newly installed app with the old installed app. productName is the app name.
+#. Hint under the sign-in option on the new domain that pairs a newly installed app with the old installed app. productName is the app name.
 #: src/features/auth/flow/AuthLoginLayout.tsx
 msgid "Approve this app from the {productName} app you already use. No password needed."
 msgstr "อนุมัติแอปนี้จากแอป {productName} ที่คุณใช้อยู่แล้ว ไม่ต้องใช้รหัสผ่าน"
@@ -27771,12 +27771,12 @@ msgstr "เปิด {contextName}"
 msgid "Open {displayName}"
 msgstr "เปิด {displayName}"
 
-#. First install step on Apple devices. host is the new domain, for example fluxer.com. Safari is the browser.
+#. First install step on Apple devices. host is the new domain. Safari is the browser.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Open {host} in Safari."
 msgstr "เปิด {host} ใน Safari"
 
-#. First install step on other devices. host is the new domain, for example fluxer.com.
+#. First install step on other devices. host is the new domain.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Open {host} in your browser."
 msgstr "เปิด {host} ในเบราว์เซอร์ของคุณ"
@@ -36466,7 +36466,7 @@ msgstr "ลงชื่อเข้าใช้ด้วยชื่อผู้
 msgid "Sign in with your browser"
 msgstr "ลงชื่อเข้าใช้ด้วยเบราว์เซอร์ของคุณ"
 
-#. Sign-in option and modal title on fluxer.com that pairs a newly installed app with the old installed app still signed in on the previous domain. productName is the app name.
+#. Sign-in option and modal title on the new domain that pairs a newly installed app with the old installed app still signed in on the previous domain. productName is the app name.
 #: src/features/auth/flow/BrowserLoginHandoffModal.tsx
 msgid "Sign in with your old {productName} app"
 msgstr "ลงชื่อเข้าใช้ด้วยแอป {productName} เดิมของคุณ"
@@ -43769,7 +43769,7 @@ msgstr "ใช้บัญชีอื่น"
 msgid "Use a different email"
 msgstr "ใช้อีเมลอื่น"
 
-#. Action label on the sign-in screen that starts sign-in with a passkey or security key registered on the old web address. host is that address, for example web.fluxer.app.
+#. Action label on the sign-in screen that starts sign-in with a passkey or security key registered on the old web address. host is that address.
 #: src/features/auth/AuthMessageDescriptors.ts
 msgid "Use a passkey saved for {host}"
 msgstr "ใช้พาสคีย์ที่บันทึกไว้สำหรับ {host}"

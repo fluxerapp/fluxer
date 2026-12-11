@@ -2570,32 +2570,32 @@ msgstr "{productName} neleidžia registruotis ar prisijungti iš šio tinklo."
 msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
 msgstr "Nepavyko tinkamai paleisti {productName}. Taip gali nutikti dėl sugadintų duomenų arba laikinos problemos."
 
-#. Banner in a web app installed on iPhone, iPad or Mac. productName is the app name. host is the new domain, for example fluxer.com. Home Screen and Dock are Apple names.
+#. Banner in a web app installed on iPhone, iPad or Mac. productName is the app name. host is the new domain. Home Screen and Dock are Apple names.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Add it to your Home Screen or Dock, then sign in with this app."
 msgstr "{productName} perkeltas į {host}. Pridėkite jį prie pradžios ekrano arba Dock, tada prisijunkite naudodami šią programėlę."
 
-#. Banner in an installed web app on other browsers. productName is the app name. host is the new domain, for example fluxer.com.
+#. Banner in an installed web app on other browsers. productName is the app name. host is the new domain.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Install it from your browser, then sign in with this app."
 msgstr "{productName} perkeltas į {host}. Įdiekite jį iš naršyklės, tada prisijunkite naudodami šią programėlę."
 
-#. Banner in an installed desktop web app after the account moved to the new domain. productName is the app name. host is the new domain, for example fluxer.com.
+#. Banner in an installed desktop web app after the account moved to the new domain. productName is the app name. host is the new domain.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Install the new app and you will already be signed in."
 msgstr "{productName} perkeltas į {host}. Įdiekite naująją programėlę ir jau būsite prisijungę."
 
-#. Banner in an installed Android web app. productName is the app name. host is the new domain, for example fluxer.com.
+#. Banner in an installed Android web app. productName is the app name. host is the new domain.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Open it in your browser to install the new app."
 msgstr "{productName} perkeltas į {host}. Atidarykite jį naršyklėje, kad įdiegtumėte naująją programėlę."
 
-#. Intro in the modal that explains how to install the app from its new domain. productName is the app name. host is the new domain, for example fluxer.com.
+#. Intro in the modal that explains how to install the app from its new domain. productName is the app name. host is the new domain.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "{productName} is now at {host}. Install it from there, then sign in with this app."
 msgstr "{productName} dabar yra adresu {host}. Įdiekite programėlę iš ten, tada prisijunkite naudodami šią programėlę."
 
-#. Intro in the modal that explains how to install the app from its new domain when the account already moved. productName is the app name. host is the new domain, for example fluxer.com.
+#. Intro in the modal that explains how to install the app from its new domain when the account already moved. productName is the app name. host is the new domain.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "{productName} is now at {host}. Install it from there."
 msgstr "{productName} dabar yra adresu {host}. Įdiekite jį iš ten."
@@ -6101,7 +6101,7 @@ msgstr "Taikyti temą"
 msgid "Apply to all communities"
 msgstr "Taikyti visoms bendruomenėms"
 
-#. Hint under the sign-in option on fluxer.com that pairs a newly installed app with the old installed app. productName is the app name.
+#. Hint under the sign-in option on the new domain that pairs a newly installed app with the old installed app. productName is the app name.
 #: src/features/auth/flow/AuthLoginLayout.tsx
 msgid "Approve this app from the {productName} app you already use. No password needed."
 msgstr "Patvirtinkite šią programėlę iš jau naudojamos {productName} programėlės. Slaptažodis nereikalingas."
@@ -27771,12 +27771,12 @@ msgstr "Atidaryti „{contextName}“"
 msgid "Open {displayName}"
 msgstr "Atidaryti „{displayName}“"
 
-#. First install step on Apple devices. host is the new domain, for example fluxer.com. Safari is the browser.
+#. First install step on Apple devices. host is the new domain. Safari is the browser.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Open {host} in Safari."
 msgstr "Atidarykite {host} naršyklėje Safari."
 
-#. First install step on other devices. host is the new domain, for example fluxer.com.
+#. First install step on other devices. host is the new domain.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Open {host} in your browser."
 msgstr "Atidarykite {host} naršyklėje."
@@ -36466,7 +36466,7 @@ msgstr "Prisijungti naudojant naudotojo vardą"
 msgid "Sign in with your browser"
 msgstr "Prisijunkite per naršyklę"
 
-#. Sign-in option and modal title on fluxer.com that pairs a newly installed app with the old installed app still signed in on the previous domain. productName is the app name.
+#. Sign-in option and modal title on the new domain that pairs a newly installed app with the old installed app still signed in on the previous domain. productName is the app name.
 #: src/features/auth/flow/BrowserLoginHandoffModal.tsx
 msgid "Sign in with your old {productName} app"
 msgstr "Prisijungti naudojant senąją {productName} programėlę"
@@ -43769,7 +43769,7 @@ msgstr "Naudoti kitą paskyrą"
 msgid "Use a different email"
 msgstr "Naudoti kitą el. pašto adresą"
 
-#. Action label on the sign-in screen that starts sign-in with a passkey or security key registered on the old web address. host is that address, for example web.fluxer.app.
+#. Action label on the sign-in screen that starts sign-in with a passkey or security key registered on the old web address. host is that address.
 #: src/features/auth/AuthMessageDescriptors.ts
 msgid "Use a passkey saved for {host}"
 msgstr "Naudoti prieigos raktą, išsaugotą svetainei {host}"

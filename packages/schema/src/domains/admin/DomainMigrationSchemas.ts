@@ -135,6 +135,9 @@ export const DomainMigrationDiscoveryResponse = z.object({
 	passkey_migration_rp_id: z
 		.string()
 		.describe('The passkey relying party ID of the new origins, from FLUXER_PASSKEY_MIGRATION_RP_ID'),
+	passkey_legacy_rp_id: z
+		.string()
+		.describe('The passkey relying party ID of the old origins, from FLUXER_PASSKEY_RP_ID'),
 });
 
 export type DomainMigrationDiscoveryResponse = z.infer<typeof DomainMigrationDiscoveryResponse>;
@@ -143,6 +146,7 @@ export function toDomainMigrationDiscovery(
 	config: DomainMigrationConfig,
 	movedWebOrigins: DomainMigrationDiscoveryResponse['moved_web_origins'],
 	passkeyMigrationRpId: string,
+	passkeyLegacyRpId: string,
 ): DomainMigrationDiscoveryResponse {
 	return {
 		enabled: config.enabled,
@@ -151,5 +155,6 @@ export function toDomainMigrationDiscovery(
 		standalone_forwarding: config.standalone_forwarding,
 		moved_web_origins: movedWebOrigins,
 		passkey_migration_rp_id: passkeyMigrationRpId,
+		passkey_legacy_rp_id: passkeyLegacyRpId,
 	};
 }

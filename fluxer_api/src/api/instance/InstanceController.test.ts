@@ -71,6 +71,7 @@ describe('InstanceController discovery', () => {
 				{source: 'https://web.canary.fluxer.app', target: 'https://canary.fluxer.com'},
 			],
 			passkey_migration_rp_id: 'fluxer.com',
+			passkey_legacy_rp_id: 'localhost',
 		});
 
 		await repository.setDomainMigrationConfig({
@@ -95,6 +96,7 @@ describe('InstanceController discovery', () => {
 				{source: 'https://web.canary.fluxer.app', target: 'https://canary.fluxer.com'},
 			],
 			passkey_migration_rp_id: 'fluxer.com',
+			passkey_legacy_rp_id: 'localhost',
 		});
 	});
 });

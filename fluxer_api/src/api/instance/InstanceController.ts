@@ -362,6 +362,7 @@ export function InstanceController(app: Hono<HonoEnv>) {
 					domainMigration,
 					movedWebOrigins(),
 					passkeyMigrationRpIdFor(Config.auth.passkeys.rpId),
+					Config.auth.passkeys.rpId,
 				),
 				guild_badges: badgeHead.value.badges.map(mapGuildBadge),
 				guild_badges_partial: badgeHead.value.partial,

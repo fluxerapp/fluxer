@@ -42198,6 +42198,10 @@
 					"passkey_migration_rp_id": {
 						"type": "string",
 						"description": "The passkey relying party ID of the new origins, from FLUXER_PASSKEY_MIGRATION_RP_ID"
+					},
+					"passkey_legacy_rp_id": {
+						"type": "string",
+						"description": "The passkey relying party ID of the old origins, from FLUXER_PASSKEY_RP_ID"
 					}
 				},
 				"required": [
@@ -42206,7 +42210,8 @@
 					"rollout_salt",
 					"standalone_forwarding",
 					"moved_web_origins",
-					"passkey_migration_rp_id"
+					"passkey_migration_rp_id",
+					"passkey_legacy_rp_id"
 				],
 				"additionalProperties": false
 			},
