@@ -163,13 +163,14 @@ describe('toDomainMigrationDiscovery', () => {
 			standalone_forwarding: true,
 		});
 		const movedWebOrigins = [{source: 'https://old.example.com', target: 'https://new.example.com'}];
-		expect(toDomainMigrationDiscovery(config, movedWebOrigins, 'new.example.com')).toEqual({
+		expect(toDomainMigrationDiscovery(config, movedWebOrigins, 'new.example.com', 'old.example.com')).toEqual({
 			enabled: true,
 			anonymous_rollout_basis_points: 250,
 			rollout_salt: 'domain-migration-v2',
 			standalone_forwarding: true,
 			moved_web_origins: movedWebOrigins,
 			passkey_migration_rp_id: 'new.example.com',
+			passkey_legacy_rp_id: 'old.example.com',
 		});
 	});
 });

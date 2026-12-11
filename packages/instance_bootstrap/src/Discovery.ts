@@ -1085,6 +1085,7 @@ export function parseInstanceDomainMigration(value: unknown): InstanceDomainMigr
 		standalone_forwarding: standaloneForwarding,
 		moved_web_origins: movedWebOrigins,
 		passkey_migration_rp_id: passkeyMigrationRpId,
+		passkey_legacy_rp_id: readNonEmptyString(source, 'passkey_legacy_rp_id') ?? passkeyMigrationRpId,
 	};
 }
 

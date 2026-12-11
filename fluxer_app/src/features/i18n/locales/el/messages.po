@@ -2570,32 +2570,32 @@ msgstr "Το {productName} δεν επιτρέπει εγγραφές ή συν�
 msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
 msgstr "Το {productName} δεν ξεκίνησε σωστά. Αυτό μπορεί να οφείλεται σε κατεστραμμένα δεδομένα ή σε προσωρινό πρόβλημα."
 
-#. Banner in a web app installed on iPhone, iPad or Mac. productName is the app name. host is the new domain, for example fluxer.com. Home Screen and Dock are Apple names.
+#. Banner in a web app installed on iPhone, iPad or Mac. productName is the app name. host is the new domain. Home Screen and Dock are Apple names.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Add it to your Home Screen or Dock, then sign in with this app."
 msgstr "Το {productName} μεταφέρθηκε στο {host}. Προσθέστε το στην οθόνη Αφετηρίας ή στο Dock και, στη συνέχεια, συνδεθείτε με αυτήν την εφαρμογή."
 
-#. Banner in an installed web app on other browsers. productName is the app name. host is the new domain, for example fluxer.com.
+#. Banner in an installed web app on other browsers. productName is the app name. host is the new domain.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Install it from your browser, then sign in with this app."
 msgstr "Το {productName} μεταφέρθηκε στο {host}. Εγκαταστήστε το από το πρόγραμμα περιήγησής σας και, στη συνέχεια, συνδεθείτε με αυτήν την εφαρμογή."
 
-#. Banner in an installed desktop web app after the account moved to the new domain. productName is the app name. host is the new domain, for example fluxer.com.
+#. Banner in an installed desktop web app after the account moved to the new domain. productName is the app name. host is the new domain.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Install the new app and you will already be signed in."
 msgstr "Το {productName} μεταφέρθηκε στο {host}. Εγκαταστήστε τη νέα εφαρμογή και θα είστε ήδη συνδεδεμένοι."
 
-#. Banner in an installed Android web app. productName is the app name. host is the new domain, for example fluxer.com.
+#. Banner in an installed Android web app. productName is the app name. host is the new domain.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
 msgid "{productName} has moved to {host}. Open it in your browser to install the new app."
 msgstr "Το {productName} μεταφέρθηκε στο {host}. Ανοίξτε το στο πρόγραμμα περιήγησής σας για να εγκαταστήσετε τη νέα εφαρμογή."
 
-#. Intro in the modal that explains how to install the app from its new domain. productName is the app name. host is the new domain, for example fluxer.com.
+#. Intro in the modal that explains how to install the app from its new domain. productName is the app name. host is the new domain.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "{productName} is now at {host}. Install it from there, then sign in with this app."
 msgstr "Το {productName} βρίσκεται πλέον στο {host}. Εγκαταστήστε το από εκεί και, στη συνέχεια, συνδεθείτε με αυτήν την εφαρμογή."
 
-#. Intro in the modal that explains how to install the app from its new domain when the account already moved. productName is the app name. host is the new domain, for example fluxer.com.
+#. Intro in the modal that explains how to install the app from its new domain when the account already moved. productName is the app name. host is the new domain.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "{productName} is now at {host}. Install it from there."
 msgstr "Το {productName} βρίσκεται τώρα στο {host}. Εγκαταστήστε το από εκεί."
@@ -6101,7 +6101,7 @@ msgstr "Εφαρμογή θέματος"
 msgid "Apply to all communities"
 msgstr "Εφαρμογή σε όλες τις κοινότητες"
 
-#. Hint under the sign-in option on fluxer.com that pairs a newly installed app with the old installed app. productName is the app name.
+#. Hint under the sign-in option on the new domain that pairs a newly installed app with the old installed app. productName is the app name.
 #: src/features/auth/flow/AuthLoginLayout.tsx
 msgid "Approve this app from the {productName} app you already use. No password needed."
 msgstr "Εγκρίνετε αυτήν την εφαρμογή από την εφαρμογή {productName} που ήδη χρησιμοποιείτε. Δεν χρειάζεται κωδικός πρόσβασης."
@@ -27771,12 +27771,12 @@ msgstr "Άνοιγμα {contextName}"
 msgid "Open {displayName}"
 msgstr "Άνοιγμα {displayName}"
 
-#. First install step on Apple devices. host is the new domain, for example fluxer.com. Safari is the browser.
+#. First install step on Apple devices. host is the new domain. Safari is the browser.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Open {host} in Safari."
 msgstr "Ανοίξτε το {host} στο Safari."
 
-#. First install step on other devices. host is the new domain, for example fluxer.com.
+#. First install step on other devices. host is the new domain.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Open {host} in your browser."
 msgstr "Ανοίξτε το {host} στο πρόγραμμα περιήγησής σας."
@@ -36466,7 +36466,7 @@ msgstr "Σύνδεση με όνομα χρήστη"
 msgid "Sign in with your browser"
 msgstr "Σύνδεση μέσω του προγράμματος περιήγησής σας"
 
-#. Sign-in option and modal title on fluxer.com that pairs a newly installed app with the old installed app still signed in on the previous domain. productName is the app name.
+#. Sign-in option and modal title on the new domain that pairs a newly installed app with the old installed app still signed in on the previous domain. productName is the app name.
 #: src/features/auth/flow/BrowserLoginHandoffModal.tsx
 msgid "Sign in with your old {productName} app"
 msgstr "Σύνδεση με την παλιά σας εφαρμογή {productName}"
@@ -43769,7 +43769,7 @@ msgstr "Χρήση διαφορετικού λογαριασμού"
 msgid "Use a different email"
 msgstr "Χρήση διαφορετικού email"
 
-#. Action label on the sign-in screen that starts sign-in with a passkey or security key registered on the old web address. host is that address, for example web.fluxer.app.
+#. Action label on the sign-in screen that starts sign-in with a passkey or security key registered on the old web address. host is that address.
 #: src/features/auth/AuthMessageDescriptors.ts
 msgid "Use a passkey saved for {host}"
 msgstr "Χρήση κλειδιού πρόσβασης που έχει αποθηκευτεί για το {host}"

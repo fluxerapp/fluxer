@@ -81,9 +81,7 @@ export function officialClientApiEndpointForAlias(apiEndpoint: string): string |
 
 export const OFFICIAL_HOSTED_MEDIA_BASE_URL = 'https://fluxer.app/static/img';
 
-export const OFFICIAL_PASSKEY_LEGACY_RP_ID = 'fluxer.app';
-
-export const OFFICIAL_PASSKEY_MIGRATION_RP_ID = 'fluxer.com';
+export const OFFICIAL_DESKTOP_PASSKEY_RP_IDS: ReadonlyArray<string> = Object.freeze(['fluxer.app', 'fluxer.com']);
 
 export const OFFICIAL_LINK_ALIASES = Object.freeze({
 	invite: Object.freeze([
