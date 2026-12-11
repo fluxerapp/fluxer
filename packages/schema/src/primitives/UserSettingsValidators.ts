@@ -162,8 +162,21 @@ export const MentionReplyPreferencesSchema = createInt32EnumType(
 			MentionReplyPreferencesDescriptions.PREFER_NO_MENTION_NO_WARNING,
 		],
 	],
-	'Reply mention preference',
+	'Reply mention preference bitfield. PREFER_MENTION (1) or PREFER_NO_MENTION (2) sets the default, and NO_WARNING (4) on top of either turns off the warning',
 	'MentionReplyPreferences',
+);
+export const LegacyMentionReplyPreferencesSchema = createInt32EnumType(
+	[
+		[MentionReplyPreferences.NO_PREFERENCE, 'NO_PREFERENCE', MentionReplyPreferencesDescriptions.NO_PREFERENCE],
+		[MentionReplyPreferences.PREFER_MENTION, 'PREFER_MENTION', MentionReplyPreferencesDescriptions.PREFER_MENTION],
+		[
+			MentionReplyPreferences.PREFER_NO_MENTION,
+			'PREFER_NO_MENTION',
+			MentionReplyPreferencesDescriptions.PREFER_NO_MENTION,
+		],
+	],
+	'Reply mention preference masked to PREFER_MENTION | PREFER_NO_MENTION (& 3), so the NO_WARNING bit is never set',
+	'LegacyMentionReplyPreferences',
 );
 export const ProfilePrivacyLevelSchema = createInt32EnumType(
 	[

@@ -64,7 +64,7 @@ interface EmailChangeVerifyNewResponse {
 	email_token: string;
 }
 
-type UserUpdatePayload = Partial<UserPrivate> & {
+type UserUpdatePayload = Omit<Partial<UserPrivate>, 'mention_flags'> & {
 	avatar?: string | null;
 	password?: string;
 	new_password?: string;

@@ -236,7 +236,8 @@ function areMemberUsersEqual(left: UserPartialResponse, right: UserPartialRespon
 			left.bot === right.bot &&
 			left.system === right.system &&
 			left.flags === right.flags &&
-			left.mention_flags === right.mention_flags)
+			left.mention_flags === right.mention_flags &&
+			left.mention_reply_flags === right.mention_reply_flags)
 	);
 }
 
@@ -268,6 +269,7 @@ function areMemberIdentitiesEqual(left: GuildMemberData, right: GuildMemberData)
 			left.communication_disabled_until === right.communication_disabled_until &&
 			left.profile_flags === right.profile_flags &&
 			left.mention_flags === right.mention_flags &&
+			left.mention_reply_flags === right.mention_reply_flags &&
 			areMemberRolesEqual(left.roles, right.roles) &&
 			areMemberUsersEqual(left.user, right.user))
 	);

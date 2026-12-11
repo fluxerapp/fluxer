@@ -160,7 +160,7 @@ export const GuildMemberUpdateRequest = z.object({
 	).nullish(),
 	mention_flags: withFieldDescription(
 		MentionReplyPreferencesSchema,
-		"Per-guild reply mention preference override for this member; NO_PREFERENCE inherits the user's account-wide setting",
+		"Per-guild reply mention preference bitfield override for this member, one of 0, 1, 2, 5 or 6. NO_PREFERENCE inherits the user's account-wide setting",
 	).nullish(),
 	mute: z.boolean().optional().describe('Whether the member is muted in voice channels'),
 	deaf: z.boolean().optional().describe('Whether the member is deafened in voice channels'),

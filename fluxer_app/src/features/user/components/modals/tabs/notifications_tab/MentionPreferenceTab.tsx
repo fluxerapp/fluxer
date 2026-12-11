@@ -29,7 +29,7 @@ export const MentionPreferenceTabContent: React.FC = observer(() => {
 	const current = currentUser?.mentionFlags ?? MentionReplyPreferences.NO_PREFERENCE;
 	const handleChange = async (mentionFlags: MentionReplyPreference) => {
 		const updatedUser = await UserCommands.update({mention_flags: mentionFlags});
-		Users.handleUserUpdate({...updatedUser, mention_flags: mentionFlags}, {clearMissingOptionalFields: true});
+		Users.handleUserUpdate({...updatedUser, mention_reply_flags: mentionFlags}, {clearMissingOptionalFields: true});
 	};
 	return (
 		<RadioGroup

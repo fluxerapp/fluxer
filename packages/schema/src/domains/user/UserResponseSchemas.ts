@@ -11,6 +11,7 @@ import {
 	GuildFolderFlagsDescriptions,
 	IncomingCallFlags,
 	IncomingCallFlagsDescriptions,
+	type LegacyMentionReplyPreference,
 	type MentionReplyPreference,
 	ProfileFieldPrivacyFlags,
 	ProfileFieldPrivacyFlagsDescriptions,
@@ -36,6 +37,7 @@ import {
 } from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import {
 	GuildFolderIconSchema,
+	LegacyMentionReplyPreferencesSchema,
 	MentionReplyPreferencesSchema,
 	ProfilePrivacyLevelSchema,
 	RelationshipTypesSchema,
@@ -66,11 +68,14 @@ export const UserPartialResponse = z.object({
 		'The public flags on the user account',
 		'PublicUserFlags',
 	),
-	mention_flags: withFieldDescription(MentionReplyPreferencesSchema, "The user's account-wide reply mention preference")
-		.optional()
-		.describe(
-			"The user's account-wide reply mention preference. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
-		),
+	mention_flags: withFieldDescription(
+		LegacyMentionReplyPreferencesSchema,
+		"The user's account-wide reply mention preference masked to & 3 for older clients. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
+	).optional(),
+	mention_reply_flags: withFieldDescription(
+		MentionReplyPreferencesSchema,
+		"The user's full account-wide reply mention preference bitfield. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
+	).optional(),
 });
 
 export type UserPartialResponse = z.infer<typeof UserPartialResponse>;
@@ -557,7 +562,8 @@ export interface UserPartial {
 	readonly bot?: boolean;
 	readonly system?: boolean;
 	readonly flags: number;
-	readonly mention_flags?: MentionReplyPreference;
+	readonly mention_flags?: LegacyMentionReplyPreference;
+	readonly mention_reply_flags?: MentionReplyPreference;
 }
 
 export interface UserPrivate extends UserPartial, UserProfile {

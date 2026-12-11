@@ -892,6 +892,7 @@ mod tests {
             system: None,
             flags: 0,
             mention_flags: None,
+            mention_reply_flags: None,
         };
         ApiMessageResponse {
             id: "2".to_string(),

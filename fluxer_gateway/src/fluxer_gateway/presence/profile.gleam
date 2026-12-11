@@ -20,6 +20,7 @@ pub type UserField {
   System
   Flags
   MentionFlags
+  MentionReplyFlags
 }
 
 pub opaque type Profile {
@@ -44,6 +45,7 @@ const wire_order = [
   GlobalName,
   Id,
   MentionFlags,
+  MentionReplyFlags,
   System,
   Username,
 ]
@@ -60,6 +62,7 @@ fn field_name(field: UserField) -> String {
     System -> "system"
     Flags -> "flags"
     MentionFlags -> "mention_flags"
+    MentionReplyFlags -> "mention_reply_flags"
   }
 }
 
@@ -118,7 +121,7 @@ fn normalize_field(field: UserField, raw: JsonTree) -> Result(BitArray, Nil) {
         Ok(json_tree.String(text)) -> signed(<<text:utf8>>) |> result.try(int32)
         _ -> Error(Nil)
       }
-    Flags | MentionFlags ->
+    Flags | MentionFlags | MentionReplyFlags ->
       case json_tree.expand(raw) {
         Ok(json_tree.Int(number)) if number >= 0 -> Ok(number_bytes(number))
         Ok(json_tree.String(text)) ->

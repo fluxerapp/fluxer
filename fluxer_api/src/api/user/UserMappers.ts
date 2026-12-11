@@ -36,6 +36,7 @@ import {
 	PremiumFlags,
 	PUBLIC_USER_FLAGS,
 	stripHiddenProfileBadgeFlags,
+	toLegacyMentionFlags,
 	UNCATEGORIZED_FOLDER_ID,
 	type UserAuthenticatorType,
 	UserAuthenticatorTypes,
@@ -106,6 +107,7 @@ function mapUserToOwnPartialResponse(user: User): UserPartialResponse {
 			system: user.isSystem || undefined,
 			flags: 0,
 			mention_flags: undefined,
+			mention_reply_flags: undefined,
 		};
 	}
 	return {
@@ -118,7 +120,8 @@ function mapUserToOwnPartialResponse(user: User): UserPartialResponse {
 		bot: isBot || undefined,
 		system: user.isSystem || undefined,
 		flags: mapUserFlagsToPublicBitfield(user),
-		mention_flags: user.mentionFlags ? user.mentionFlags : undefined,
+		mention_flags: toLegacyMentionFlags(user.mentionFlags) || undefined,
+		mention_reply_flags: user.mentionFlags || undefined,
 	};
 }
 
@@ -134,7 +137,8 @@ export function hasPartialUserFieldsChanged(oldUser: User, newUser: User): boole
 		oldPartial.bot !== newPartial.bot ||
 		oldPartial.system !== newPartial.system ||
 		oldPartial.flags !== newPartial.flags ||
-		oldPartial.mention_flags !== newPartial.mention_flags
+		oldPartial.mention_flags !== newPartial.mention_flags ||
+		oldPartial.mention_reply_flags !== newPartial.mention_reply_flags
 	);
 }
 

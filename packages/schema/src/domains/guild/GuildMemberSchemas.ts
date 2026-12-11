@@ -8,7 +8,10 @@ import {
 	SnowflakeStringType,
 	withFieldDescription,
 } from '@fluxer/schema/src/primitives/SchemaPrimitives';
-import {MentionReplyPreferencesSchema} from '@fluxer/schema/src/primitives/UserSettingsValidators';
+import {
+	LegacyMentionReplyPreferencesSchema,
+	MentionReplyPreferencesSchema,
+} from '@fluxer/schema/src/primitives/UserSettingsValidators';
 import {z} from 'zod';
 
 export const GuildMemberResponse = z.object({
@@ -32,8 +35,12 @@ export const GuildMemberResponse = z.object({
 		'GuildMemberProfileFlags',
 	).nullish(),
 	mention_flags: withFieldDescription(
+		LegacyMentionReplyPreferencesSchema,
+		'Per-guild reply mention preference override masked to & 3 for older clients. NO_PREFERENCE means inherit the user-level preference.',
+	).nullish(),
+	mention_reply_flags: withFieldDescription(
 		MentionReplyPreferencesSchema,
-		'Per-guild reply mention preference override; NO_PREFERENCE means inherit the user-level mention_flags.',
+		'Per-guild reply mention preference bitfield override. NO_PREFERENCE means inherit the user-level mention_reply_flags.',
 	).nullish(),
 });
 
@@ -62,6 +69,7 @@ export interface GuildMemberData {
 	readonly communication_disabled_until?: string | null;
 	readonly profile_flags?: number | null;
 	readonly mention_flags?: number | null;
+	readonly mention_reply_flags?: number | null;
 }
 
 export const GuildMemberListResponse = z.array(GuildMemberResponse);

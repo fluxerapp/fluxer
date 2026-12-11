@@ -328,12 +328,20 @@ export const UserNotificationSettingsDescriptions: Record<keyof typeof UserNotif
 	NO_MESSAGES: 'Do not receive any notifications',
 	INHERIT: 'Inherit notification settings from parent',
 };
-export const MentionReplyPreferences = {
-	NO_PREFERENCE: 0,
+export const MentionReplyFlags = {
 	PREFER_MENTION: 1,
 	PREFER_NO_MENTION: 2,
-	PREFER_MENTION_NO_WARNING: 3,
-	PREFER_NO_MENTION_NO_WARNING: 4,
+	NO_WARNING: 4,
+} as const;
+
+const LEGACY_MENTION_FLAGS_MASK = MentionReplyFlags.PREFER_MENTION | MentionReplyFlags.PREFER_NO_MENTION;
+
+export const MentionReplyPreferences = {
+	NO_PREFERENCE: 0,
+	PREFER_MENTION: MentionReplyFlags.PREFER_MENTION,
+	PREFER_NO_MENTION: MentionReplyFlags.PREFER_NO_MENTION,
+	PREFER_MENTION_NO_WARNING: 5,
+	PREFER_NO_MENTION_NO_WARNING: 6,
 } as const;
 
 export type MentionReplyPreference = ValueOf<typeof MentionReplyPreferences>;
@@ -343,10 +351,26 @@ export const MentionReplyPreferencesDescriptions: Record<keyof typeof MentionRep
 		'Respect the sender intent on each reply, with no warning when toggling the @ mention. On a guild member, inherits the value from the user-level preference.',
 	PREFER_MENTION: 'Default replies to @mention this user, and warn the sender when they turn the mention off',
 	PREFER_NO_MENTION: 'Default replies to omit the @mention for this user, and warn the sender when they turn it on',
-	PREFER_MENTION_NO_WARNING: 'Default replies to @mention this user, with no warning when the sender turns it off',
+	PREFER_MENTION_NO_WARNING:
+		'PREFER_MENTION | NO_WARNING: default replies to @mention this user, with no warning when the sender turns it off',
 	PREFER_NO_MENTION_NO_WARNING:
-		'Default replies to omit the @mention for this user, with no warning when the sender turns it on',
+		'PREFER_NO_MENTION | NO_WARNING: default replies to omit the @mention for this user, with no warning when the sender turns it on',
 };
+
+export type LegacyMentionReplyPreference = Extract<MentionReplyPreference, 0 | 1 | 2>;
+
+export function toLegacyMentionFlags(flags: number): LegacyMentionReplyPreference {
+	return (flags & LEGACY_MENTION_FLAGS_MASK) as LegacyMentionReplyPreference;
+}
+
+export function readMentionReplyFlags(source: {
+	readonly mention_flags?: number | null;
+	readonly mention_reply_flags?: number | null;
+}): MentionReplyPreference {
+	return (source.mention_reply_flags ??
+		source.mention_flags ??
+		MentionReplyPreferences.NO_PREFERENCE) as MentionReplyPreference;
+}
 export const RelationshipTypes = {
 	FRIEND: 1,
 	BLOCKED: 2,

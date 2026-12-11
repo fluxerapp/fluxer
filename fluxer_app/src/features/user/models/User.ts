@@ -19,6 +19,7 @@ import {
 	type MentionReplyPreference,
 	ProfileFieldPrivacyFlags,
 	PublicUserFlags,
+	readMentionReplyFlags,
 	UserAuthenticatorTypes,
 	UserPremiumTypes,
 } from '@fluxer/constants/src/UserConstants';
@@ -206,7 +207,7 @@ export class User {
 		this.bot = user.bot ?? false;
 		this.system = user.system ?? false;
 		this.flags = user.flags;
-		this.mentionFlags = user.mention_flags ?? 0;
+		this.mentionFlags = readMentionReplyFlags(user);
 		this.avatarColor = hasKey(user, 'avatar_color') ? user.avatar_color : undefined;
 		this._isStaff = hasKey(user, 'is_staff') ? user.is_staff : undefined;
 		this._acls = hasKey(user, 'acls') ? Object.freeze([...(user.acls ?? [])]) : undefined;
@@ -413,7 +414,10 @@ export class User {
 			bot: u.bot ?? this.bot,
 			system: u.system ?? this.system,
 			flags: u.flags ?? this.flags,
-			mention_flags: hasKey(u, 'mention_flags') ? u.mention_flags : this.mentionFlags || undefined,
+			mention_reply_flags:
+				hasKey(u, 'mention_reply_flags') || hasKey(u, 'mention_flags')
+					? readMentionReplyFlags(u) || undefined
+					: this.mentionFlags || undefined,
 		};
 		const isStaff = pickField(this._isStaff, u, 'is_staff', opts);
 		if (isStaff !== undefined) result.is_staff = isStaff;
@@ -791,7 +795,7 @@ export class User {
 			bot: this.bot,
 			system: this.system,
 			flags: this.flags,
-			mention_flags: this.mentionFlags || undefined,
+			mention_reply_flags: this.mentionFlags || undefined,
 		};
 		const privateFields: Record<string, unknown> = {};
 		const setOptional = <K extends keyof UserPrivate>(key: K, value: UserPrivate[K] | undefined): void => {

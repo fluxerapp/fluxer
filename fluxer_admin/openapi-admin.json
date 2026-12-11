@@ -21841,7 +21841,11 @@
 					"system": {"description": "Whether the user is an official system user", "type": "boolean"},
 					"flags": {"allOf": [{"$ref": "#/components/schemas/PublicUserFlags"}]},
 					"mention_flags": {
-						"description": "The user's account-wide reply mention preference. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
+						"description": "The user's account-wide reply mention preference masked to & 3 for older clients. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
+						"allOf": [{"$ref": "#/components/schemas/LegacyMentionReplyPreferences"}]
+					},
+					"mention_reply_flags": {
+						"description": "The user's full account-wide reply mention preference bitfield. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
 						"allOf": [{"$ref": "#/components/schemas/MentionReplyPreferences"}]
 					}
 				},
@@ -21951,9 +21955,9 @@
 				]
 			},
 			"MentionReplyPreferences": {
-				"description": "Reply mention preference",
+				"description": "Reply mention preference bitfield. PREFER_MENTION (1) or PREFER_NO_MENTION (2) sets the default, and NO_WARNING (4) on top of either turns off the warning",
 				"type": "integer",
-				"enum": [0, 1, 2, 3, 4],
+				"enum": [0, 1, 2, 5, 6],
 				"format": "int32",
 				"x-enumNames": [
 					"NO_PREFERENCE",
@@ -21966,8 +21970,20 @@
 					"Respect the sender intent on each reply, with no warning when toggling the @ mention. On a guild member, inherits the value from the user-level preference.",
 					"Default replies to @mention this user, and warn the sender when they turn the mention off",
 					"Default replies to omit the @mention for this user, and warn the sender when they turn it on",
-					"Default replies to @mention this user, with no warning when the sender turns it off",
-					"Default replies to omit the @mention for this user, with no warning when the sender turns it on"
+					"PREFER_MENTION | NO_WARNING: default replies to @mention this user, with no warning when the sender turns it off",
+					"PREFER_NO_MENTION | NO_WARNING: default replies to omit the @mention for this user, with no warning when the sender turns it on"
+				]
+			},
+			"LegacyMentionReplyPreferences": {
+				"description": "Reply mention preference masked to PREFER_MENTION | PREFER_NO_MENTION (& 3), so the NO_WARNING bit is never set",
+				"type": "integer",
+				"enum": [0, 1, 2],
+				"format": "int32",
+				"x-enumNames": ["NO_PREFERENCE", "PREFER_MENTION", "PREFER_NO_MENTION"],
+				"x-enumDescriptions": [
+					"Respect the sender intent on each reply, with no warning when toggling the @ mention. On a guild member, inherits the value from the user-level preference.",
+					"Default replies to @mention this user, and warn the sender when they turn the mention off",
+					"Default replies to omit the @mention for this user, and warn the sender when they turn it on"
 				]
 			},
 			"PublicUserFlags": {
@@ -22259,7 +22275,12 @@
 					"profile_flags": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/GuildMemberProfileFlags"}]},
 					"mention_flags": {
 						"nullable": true,
-						"description": "Per-guild reply mention preference override; NO_PREFERENCE means inherit the user-level mention_flags.",
+						"description": "Per-guild reply mention preference override masked to & 3 for older clients. NO_PREFERENCE means inherit the user-level preference.",
+						"allOf": [{"$ref": "#/components/schemas/LegacyMentionReplyPreferences"}]
+					},
+					"mention_reply_flags": {
+						"nullable": true,
+						"description": "Per-guild reply mention preference bitfield override. NO_PREFERENCE means inherit the user-level mention_reply_flags.",
 						"allOf": [{"$ref": "#/components/schemas/MentionReplyPreferences"}]
 					}
 				},
