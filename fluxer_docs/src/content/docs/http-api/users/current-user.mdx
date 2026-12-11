@@ -96,7 +96,7 @@ Changes the account and returns the updated [user](/http-api/users/#user-object)
 | premium_enabled_override?<sup>9</sup> | boolean | Whether a staff override grants premium entitlements |
 | has_dismissed_premium_onboarding?<sup>10</sup> | boolean | Whether the premium onboarding flow was dismissed |
 | has_unread_gift_inventory?<sup>11</sup> | boolean | Whether the gift inventory has unread items |
-| mention_flags? | integer | [Reply mention preference](/http-api/users/#reply-mention-preferences), one of `0`, `1` or `2` |
+| mention_flags? | integer | [Reply mention preference](/http-api/users/#reply-mention-preferences), one of `0` to `4` |
 | email_token? | string | Email token (1-256 characters) from [verify new email](/http-api/users/email-and-password/#verify-new-email) |
 | mfa_method? | string | Sudo mode method, one of `totp`, `webauthn` or `email_code` |
 | mfa_code? | string | Authenticator or backup code (1-32 characters) |

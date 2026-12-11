@@ -1138,15 +1138,35 @@ msgstr "{authorName}:"
 msgid "{authorName}: {messageText}"
 msgstr ""
 
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to asked for no @mention on replies and you are warned before turning it on. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} doesn't want to be @mentioned on replies."
+msgstr "{authorNickname} nu vrea să fie @menționat(ă) în răspunsuri."
+
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to likes replies without an @mention, and turning it on shows no warning. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} prefers replies without an @mention but is fine if you turn it on."
+msgstr "{authorNickname} preferă răspunsuri fără @mențiune, dar nu se supără dacă o activezi."
+
 #. Confirmation body when the recipient prefers no @mention on replies but the user enabled it. authorNickname is the recipient display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
 msgid "{authorNickname} prefers replies without an @mention. Send with the mention anyway?"
 msgstr "{authorNickname} preferă răspunsurile fără mențiune @. Trimiți oricum cu mențiune?"
 
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to likes an @mention on replies, and turning it off shows no warning. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} prefers to be @mentioned on replies but is fine if you turn it off."
+msgstr "{authorNickname} preferă să fie @menționat(ă) în răspunsuri, dar nu se supără dacă dezactivezi mențiunea."
+
 #. Confirmation body when the recipient prefers @mentions on replies but the user disabled it. authorNickname is the recipient display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
 msgid "{authorNickname} prefers to be @mentioned on replies. Send without the mention anyway?"
 msgstr "{authorNickname} preferă să fie menționat(ă) în răspunsuri. Trimiți oricum, fără mențiune?"
+
+#. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to asked for an @mention on replies and you are warned before turning it off. authorNickname is their display name. The @ character is literal.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "{authorNickname} wants to be @mentioned on replies."
+msgstr "{authorNickname} vrea să fie @menționat(ă) în răspunsuri."
 
 #. Label in the background image gallery modal. Preserve {backgroundCount}, {maxBackgroundImages}; they are inserted by code.
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
@@ -13532,16 +13552,6 @@ msgstr "Dispozitiv de ieșire implicit"
 msgid "Default reaction"
 msgstr "Reacție implicită"
 
-#. Label in the mention preference tab.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Default replies to @mention you, and warn the sender if they disable it"
-msgstr "Implicit, răspunsurile te @menționează, iar expeditorul este avertizat dacă dezactivează opțiunea"
-
-#. Description text in the mention preference tab.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Default replies to omit the @mention, and warn the sender if they enable it"
-msgstr "Implicit, răspunsurile omit @mențiunea, iar expeditorul este avertizat dacă o activează"
-
 #. Label in the search engines tab.
 #: src/features/user/components/modals/tabs/chat_settings_tab/SearchEnginesTab.tsx
 msgid "Default reverse image search"
@@ -22971,6 +22981,11 @@ msgstr "Localizare"
 msgid "Location"
 msgstr "Locație"
 
+#. Settings search synonym for the lock shown on the reply @mention button. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
+msgid "Lock"
+msgstr "Lacăt"
+
 #. Moderator action that stops non-moderators from sending messages in a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Lock thread"
@@ -28672,6 +28687,11 @@ msgstr "Oamenii se pot înregistra și conecta în continuare. Până nu adaugi 
 msgid "People choose a username and a password, and nobody needs an email address. If someone forgets their password, they use the recovery kit they saved, or an admin makes them a reset link."
 msgstr "Oamenii aleg un nume de utilizator și o parolă, iar nimeni nu are nevoie de o adresă de e-mail. Dacă cineva își uită parola, folosește kitul de recuperare salvat sau un administrator îi creează un link de resetare."
 
+#. Description of the "No preference" option in the reply mention preference settings. The @ character is literal.
+#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+msgid "People choose whether to @mention you when they reply."
+msgstr "Cine răspunde alege dacă te @menționează."
+
 #. Sentence after a note about how Fluxer Labs shows a person with a hidden Operator Pass or Visionary badge, and in the "Show #operators" setting. #operators is a channel name, keep it as is. Everyone who can open the channel sees who else is in it.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "People in #operators can see that you're in it."
@@ -29429,24 +29449,30 @@ msgstr "Economisire energie"
 msgid "Pre-upload attachments"
 msgstr "Atașamente preîncărcate"
 
-#. Reply mention preference option in the community notification settings modal. When the user is replied to, they want the @ mention enabled. The @ is literal.
-#. Short label in the mention preference tab. Keep it concise.
-#: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+#. Reply mention preference option in the account and community notification settings. Replies @mention the user by default and people can turn it off without a warning. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
 msgid "Prefer @mention"
 msgstr "Cu @mențiune"
+
+#. Reply mention preference option in the account and community notification settings. Replies @mention the user by default and people are warned before turning it off. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Prefer @mention, with a warning"
+msgstr "Cu @mențiune, cu avertisment"
 
 #. Option label for an encoder path select. Refers to hardware video encoders.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
 msgid "Prefer hardware"
 msgstr "Preferă hardware"
 
-#. Reply mention preference option in the community notification settings modal. When the user is replied to, they prefer no @ mention. The @ is literal.
-#. Short label in the mention preference tab. Keep it concise.
-#: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
+#. Reply mention preference option in the account and community notification settings. Replies do not @mention the user by default and people can turn it on without a warning. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
 msgid "Prefer no @mention"
 msgstr "Fără @mențiune"
+
+#. Reply mention preference option in the account and community notification settings. Replies do not @mention the user by default and people are warned before turning it on. The @ is literal. Keep it concise.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Prefer no @mention, with a warning"
+msgstr "Fără @mențiune, cu avertisment"
 
 #. Option label for an encoder path select. Refers to software video encoders.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
@@ -31584,6 +31610,26 @@ msgstr "S-a înlocuit potrivirea de pe linia $"
 msgid "Replies"
 msgstr "Răspunsuri"
 
+#. Description of the "Prefer @mention" option in the reply mention preference settings. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies @mention you by default. People can turn it off without a warning."
+msgstr "Răspunsurile te @menționează implicit. Ceilalți pot dezactiva mențiunea fără avertisment."
+
+#. Description of the "Prefer @mention, with a warning" option in the reply mention preference settings. The @ button is the mention toggle above the message box. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies @mention you by default. People see a lock on the @ button and are asked to confirm before turning it off."
+msgstr "Răspunsurile te @menționează implicit. Ceilalți văd un lacăt pe butonul @ și trebuie să confirme înainte să dezactiveze mențiunea."
+
+#. Description of the "Prefer no @mention" option in the reply mention preference settings. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies don't @mention you by default. People can turn it on without a warning."
+msgstr "Răspunsurile nu te @menționează implicit. Ceilalți pot activa mențiunea fără avertisment."
+
+#. Description of the "Prefer no @mention, with a warning" option in the reply mention preference settings. The @ button is the mention toggle above the message box. The @ character is literal.
+#: src/features/notification/utils/MentionReplyPreferenceOptions.ts
+msgid "Replies don't @mention you by default. People see a lock on the @ button and are asked to confirm before turning it on."
+msgstr "Răspunsurile nu te @menționează implicit. Ceilalți văd un lacăt pe butonul @ și trebuie să confirme înainte să activeze mențiunea."
+
 #. Generic action label that opens the reply composer for a message.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -32235,11 +32281,6 @@ msgstr "Rezoluție"
 #: src/features/search/components/search/HasFilterSheet.tsx
 msgid "Resolved previews and rich embeds, not uploads"
 msgstr "Previzualizări generate și încorporări îmbogățite, nu fișiere încărcate"
-
-#. Warning text in the mention preference tab. Keep the tone plain and specific.
-#: src/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab.tsx
-msgid "Respect the sender's intent, with no warning when they toggle the @mention"
-msgstr "Respectă intenția expeditorului, fără avertisment când comută mențiunea @"
 
 #. Tray menu item that restarts the desktop app process.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -44471,9 +44512,11 @@ msgid "Wake up"
 msgstr "Reactivare"
 
 #. Markdown alert label for a warning callout when copied as plaintext.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Warning text in the messaging block elements. Keep the tone plain and specific.
 #: src/features/messaging/components/markdown/renderers/common/BlockElements.tsx
 #: src/features/messaging/utils/markdown/Plaintext.ts
+#: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
 msgid "Warning"
 msgstr "Avertisment"
 
@@ -46482,6 +46525,16 @@ msgstr "Nu vei primi notificări pe desktop"
 #: src/features/user/components/modals/StatusChangeBottomSheet.tsx
 msgid "You'll appear offline"
 msgstr "Vei apărea offline"
+
+#. Tooltip line on the reply bar mention toggle, shown under a line saying the person you are replying to wants an @mention. "it" is the @mention.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "You'll be asked to confirm before turning it off."
+msgstr "Ți se va cere confirmarea înainte s-o dezactivezi."
+
+#. Tooltip line on the reply bar mention toggle, shown under a line saying the person you are replying to doesn't want an @mention. "it" is the @mention.
+#: src/features/channel/components/ChannelReplyBar.tsx
+msgid "You'll be asked to confirm before turning it on."
+msgstr "Ți se va cere confirmarea înainte s-o activezi."
 
 #. Body of the confirmation shown before checkout when a user with gifted premium time starts a recurring subscription. The subscription is charged immediately and the unused gift time is appended after the paid period.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx

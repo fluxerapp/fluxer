@@ -89,6 +89,15 @@ const MENTION_2_DESCRIPTOR = msg({
 	message: '@mention',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
+const WARNING_DESCRIPTOR = msg({
+	message: 'Warning',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
+const LOCK_DESCRIPTOR = msg({
+	message: 'Lock',
+	comment:
+		'Settings search synonym for the lock shown on the reply @mention button. Used to match this term when the user types it in the settings search bar.',
+});
 const PING_ON_REPLY_DESCRIPTOR = msg({
 	message: 'Ping on reply',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
@@ -297,6 +306,8 @@ export const notificationsSections = [
 			NOTIFICATION_DESCRIPTOR,
 			NOTIFY_DESCRIPTOR,
 			NOTIFY_ON_REPLY_DESCRIPTOR,
+			WARNING_DESCRIPTOR,
+			LOCK_DESCRIPTOR,
 		],
 		isAdvanced: false,
 	},
