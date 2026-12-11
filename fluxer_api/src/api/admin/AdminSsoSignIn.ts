@@ -33,6 +33,13 @@ interface AdminSsoProvider {
 	algorithms: Array<string>;
 }
 
+interface VerifiedAdminSsoIdToken {
+	userId: UserID;
+	subject: string | undefined;
+	authTime: number | undefined;
+	expiresAt: number;
+}
+
 interface DiscoveryCacheEntry {
 	provider: AdminSsoProvider | null;
 	fetchedAt: number;
@@ -146,7 +153,7 @@ async function verifyAdminSsoIdToken(
 	config: AdminSsoConfig,
 	idToken: string,
 	expectedNonce: string,
-): Promise<{userId: UserID; expiresAt: number}> {
+): Promise<VerifiedAdminSsoIdToken> {
 	try {
 		const provider = await loadProvider(config.issuer);
 		const {payload} = await jwtVerify(idToken, await getOidcJwks(provider.jwksUri), {
@@ -168,7 +175,12 @@ async function verifyAdminSsoIdToken(
 		if (payload['type'] !== undefined && payload['type'] !== ID_TOKEN_TYPE) {
 			throw new AdminSsoTokenRejected('token is not an ID token');
 		}
-		return {userId: readFluxerIdClaim(idToken), expiresAt: payload.exp ?? 0};
+		return {
+			userId: readFluxerIdClaim(idToken),
+			subject: payload.sub,
+			authTime: typeof payload['auth_time'] === 'number' ? payload['auth_time'] : undefined,
+			expiresAt: payload.exp ?? 0,
+		};
 	} catch (error) {
 		if (error instanceof SsoProviderUnavailableError || error instanceof InputValidationError) throw error;
 		if (error instanceof AdminSsoTokenRejected) {
@@ -200,6 +212,22 @@ function refuse(userId: UserID, reason: string): never {
 	throw new MissingPermissionsError();
 }
 
+function checkPinnedSubject(token: VerifiedAdminSsoIdToken): void {
+	const {subjects} = Config.admin.sso;
+	if (subjects.size > 0 && (token.subject === undefined || subjects.get(token.userId.toString()) !== token.subject)) {
+		refuse(token.userId, 'subject not pinned');
+	}
+}
+
+function checkAuthAge(token: VerifiedAdminSsoIdToken): void {
+	const {maxAuthAgeSeconds} = Config.admin.sso;
+	if (maxAuthAgeSeconds === 0) return;
+	const ageSeconds = token.authTime === undefined ? Infinity : Math.floor(Date.now() / 1000) - token.authTime;
+	if (ageSeconds > maxAuthAgeSeconds + CLOCK_TOLERANCE_SECONDS) {
+		refuse(token.userId, 'sign-in at the provider is too old');
+	}
+}
+
 export async function signInWithAdminSso(
 	ctx: Context<HonoEnv>,
 	args: {authorizationHeader?: string; idToken: string; nonce: string},
@@ -213,8 +241,11 @@ export async function signInWithAdminSso(
 	if (application.applicationId !== ADMIN_APPLICATION_ID || !application.clientSecretHash) {
 		throw new InvalidClientError();
 	}
-	const {userId, expiresAt} = await verifyAdminSsoIdToken(config, args.idToken, args.nonce);
-	await claimNonceOnce(ctx, args.nonce, expiresAt);
+	const token = await verifyAdminSsoIdToken(config, args.idToken, args.nonce);
+	await claimNonceOnce(ctx, args.nonce, token.expiresAt);
+	checkPinnedSubject(token);
+	checkAuthAge(token);
+	const {userId} = token;
 	const user = await ctx.get('apiContext').services.users.findUnique(userId);
 	if (!user) refuse(userId, 'unknown user');
 	if (user.isBot) refuse(userId, 'bot account');

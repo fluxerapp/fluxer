@@ -490,6 +490,13 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			sso: {
 				issuer: master.services.admin.sso.issuer,
 				clientId: master.services.admin.sso.client_id,
+				subjects: new Map(
+					master.services.admin.sso.subjects.map((entry) => {
+						const separator = entry.indexOf(':');
+						return [entry.slice(0, separator), entry.slice(separator + 1)];
+					}),
+				),
+				maxAuthAgeSeconds: master.services.admin.sso.max_auth_age_seconds,
 			},
 		},
 		auth: {

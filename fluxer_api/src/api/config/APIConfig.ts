@@ -289,6 +289,8 @@ export interface APIConfig {
 		sso: {
 			issuer: string;
 			clientId: string;
+			subjects: ReadonlyMap<string, string>;
+			maxAuthAgeSeconds: number;
 		};
 	};
 	auth: {

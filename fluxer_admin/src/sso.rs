@@ -122,6 +122,10 @@ pub fn authorize_url(
         .append_pair("nonce", nonce)
         .append_pair("code_challenge", code_challenge)
         .append_pair("code_challenge_method", "S256");
+    if sso.max_auth_age_seconds > 0 {
+        url.query_pairs_mut()
+            .append_pair("max_age", &sso.max_auth_age_seconds.to_string());
+    }
     Ok(url.into())
 }
 

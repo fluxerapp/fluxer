@@ -171,6 +171,11 @@ const NAMED_FLUXER_ENV_OVERRIDES: Record<string, NamedEnvOverride> = {
 	FLUXER_ADMIN_SESSION_TTL_HOURS: {path: ['services', 'admin', 'session_ttl_hours'], parse: parseInteger},
 	FLUXER_ADMIN_SSO_ISSUER: {path: ['services', 'admin', 'sso', 'issuer']},
 	FLUXER_ADMIN_SSO_CLIENT_ID: {path: ['services', 'admin', 'sso', 'client_id']},
+	FLUXER_ADMIN_SSO_SUBJECTS: {path: ['services', 'admin', 'sso', 'subjects'], parse: parseCsv},
+	FLUXER_ADMIN_SSO_MAX_AUTH_AGE_SECONDS: {
+		path: ['services', 'admin', 'sso', 'max_auth_age_seconds'],
+		parse: parseInteger,
+	},
 	FLUXER_GATEWAY_RPC_AUTH_TOKEN: {path: ['services', 'gateway', 'rpc_auth_token']},
 	FLUXER_SUDO_MODE_SECRET: {path: ['auth', 'sudo_mode_secret']},
 	FLUXER_CONNECTION_INITIATION_SECRET: {path: ['auth', 'connection_initiation_secret']},

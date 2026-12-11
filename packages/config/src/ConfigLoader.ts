@@ -187,6 +187,8 @@ function defaultConfig(): MasterConfig {
 				sso: {
 					issuer: '',
 					client_id: '',
+					subjects: [],
+					max_auth_age_seconds: 0,
 				},
 			},
 		},
@@ -539,6 +541,16 @@ function validateAdminApiKeyLimits(config: MasterConfig): void {
 	if (!Array.isArray(service_api_key_ids) || service_api_key_ids.some((id) => !/^[1-9][0-9]{0,19}$/.test(id))) {
 		throw new Error('FLUXER_API_ADMIN_SERVICE_KEY_IDS must be admin API key IDs separated by commas');
 	}
+}
+
+function validateAdminSsoPins(config: MasterConfig): void {
+	const {subjects, max_auth_age_seconds} = config.services.admin.sso;
+	if (!Array.isArray(subjects) || subjects.some((entry) => !/^[1-9][0-9]{0,19}:\S+$/.test(entry))) {
+		throw new Error(
+			'FLUXER_ADMIN_SSO_SUBJECTS must be pairs of a Fluxer account ID, a colon and a provider subject, separated by commas',
+		);
+	}
+	assertIntegerInRange(max_auth_age_seconds, 'FLUXER_ADMIN_SSO_MAX_AUTH_AGE_SECONDS', 0, 3600);
 }
 
 function validateApiMetricsPort(config: MasterConfig): void {
@@ -933,6 +945,7 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	requireString(config.services.admin.secret_key_base, 'FLUXER_ADMIN_SECRET_KEY_BASE');
 	requireString(config.services.admin.oauth_client_secret, 'FLUXER_ADMIN_OAUTH_CLIENT_SECRET');
 	assertIntegerInRange(config.services.admin.session_ttl_hours, 'FLUXER_ADMIN_SESSION_TTL_HOURS', 1, 168);
+	validateAdminSsoPins(config);
 	requireString(config.services.gateway.rpc_auth_token, 'FLUXER_GATEWAY_RPC_AUTH_TOKEN');
 	return config;
 }
