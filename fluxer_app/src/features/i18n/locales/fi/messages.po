@@ -2678,6 +2678,11 @@ msgstr "{resultCount, plural, one {# tulos saatavilla} other {# tulosta saatavil
 msgid "{resultCount, plural, one {# result} other {# results}}"
 msgstr "{resultCount, plural, one {# tulos} other {# tulosta}}"
 
+#. Note at the top of the self-assignable role section editor's role picker when no role can be added. {roleName} is the lowest role in the community's role list that can moderate members.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
+msgid "{roleName} can moderate members, and roles ranked above it can't be self-assignable. Move {roleName} higher in the role list to unlock them."
+msgstr "{roleName} voi moderoida jäseniä, eivätkä sen yläpuolella olevat roolit voi olla itse valittavia. Siirrä {roleName} roolilistassa ylemmäs, niin ne vapautuvat."
+
 #. OAuth authorize page error shown when the authorization link asks for a scope this app does not offer. Preserve {scope}, it is the technical scope name inserted by code.
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
 msgid "{scope} is not a supported scope."
@@ -30368,6 +30373,11 @@ msgstr "Nostetut kädet"
 msgid "Raising your hand is turned off"
 msgstr ""
 
+#. Reason under a greyed-out role in the self-assignable role section editor's role picker. {roleName} is the lowest role in the community's role list that can moderate members. Self-assignable roles must be ranked below it, so moving {roleName} higher in the role list makes this role available.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
+msgid "Ranked above {roleName}, which can moderate members. Move {roleName} higher to unlock this role."
+msgstr "Sijaitsee roolin {roleName} yläpuolella, ja se voi moderoida jäseniä. Siirrä {roleName} ylemmäs, niin tämä rooli vapautuu."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Rate"
@@ -40299,6 +40309,11 @@ msgstr "Tämä palautuslinkki on vanhentunut tai sitä on jo käytetty. Pyydä y
 #: src/features/auth/components/pages/ResetPasswordPage.tsx
 msgid "This reset link has expired. Reset links last 1 hour. Please request a new one."
 msgstr "Tämä palautuslinkki on vanhentunut. Palautuslinkit ovat voimassa 1 tunnin. Pyydä uusi linkki."
+
+#. Reason under a greyed-out role in the self-assignable role section editor's role picker. The role has moderation or admin permissions, in the community or in a channel, so it can't be self-assignable.
+#: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
+msgid "This role has moderation permissions."
+msgstr "Tällä roolilla on moderointioikeuksia."
 
 #. Warning at the top of the role editor in community settings when a self-assignable role is above a role with moderation permissions in the role list. Members no longer see the role on the Roles page.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx

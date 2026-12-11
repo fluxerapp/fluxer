@@ -47,6 +47,7 @@ interface RoleCheckboxMenuItemProps {
 	readonly role: GuildRole;
 	readonly checked: boolean;
 	readonly disabled?: boolean;
+	readonly hint?: string;
 	readonly onToggle: () => void;
 	readonly onRoleContextMenu?: (event: React.MouseEvent) => void;
 	readonly 'data-flx'?: string;
@@ -56,6 +57,7 @@ export function RoleCheckboxMenuItem({
 	role,
 	checked,
 	disabled = false,
+	hint,
 	onToggle,
 	onRoleContextMenu,
 	'data-flx': dataFlx,
@@ -64,6 +66,7 @@ export function RoleCheckboxMenuItem({
 		<CheckboxItem
 			checked={checked}
 			disabled={disabled}
+			hint={hint}
 			closeOnChange={false}
 			onCheckedChange={onToggle}
 			data-flx={dataFlx ?? 'ui.action-menu.items.role-menu-items.role-checkbox-menu-item.checkbox-item'}
@@ -82,15 +85,18 @@ export function roleCheckboxSheetItem({
 	role,
 	checked,
 	disabled,
+	subtext,
 	onChange,
 }: {
 	readonly role: GuildRole;
 	readonly checked: boolean;
 	readonly disabled?: boolean;
+	readonly subtext?: string;
 	readonly onChange: (checked: boolean) => void;
 }): MenuCheckboxType {
 	return {
 		label: role.name,
+		subtext,
 		checked,
 		disabled,
 		onChange,

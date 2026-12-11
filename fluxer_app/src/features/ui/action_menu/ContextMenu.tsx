@@ -619,11 +619,12 @@ interface CheckboxItemProps {
 	children?: React.ReactNode;
 	danger?: boolean;
 	closeOnChange?: boolean;
+	hint?: React.ReactNode;
 }
 
 export const CheckboxItem = React.forwardRef<HTMLDivElement, CheckboxItemProps>(
 	(
-		{label, checked, onCheckedChange, disabled, icon: _icon, children, danger = false, closeOnChange = false},
+		{label, checked, onCheckedChange, disabled, icon: _icon, children, danger = false, closeOnChange = false, hint},
 		forwardedRef,
 	) => {
 		const closeMenu = useContext(ContextMenuCloseContext);
@@ -651,8 +652,25 @@ export const CheckboxItem = React.forwardRef<HTMLDivElement, CheckboxItemProps>(
 				label={label || textValueFromNode(children)}
 				data-flx="ui.action-menu.context-menu.checkbox-item.item"
 			>
-				<div className={styles.itemLabel} data-flx="ui.action-menu.context-menu.checkbox-item.item-label">
-					{children || label}
+				<div
+					className={hint ? styles.itemLabelContainer : styles.itemLabel}
+					data-flx="ui.action-menu.context-menu.checkbox-item.item-label"
+				>
+					{hint ? (
+						<>
+							<div
+								className={styles.itemLabelText}
+								data-flx="ui.action-menu.context-menu.checkbox-item.item-label-text"
+							>
+								{children || label}
+							</div>
+							<div className={styles.itemHint} data-flx="ui.action-menu.context-menu.checkbox-item.item-hint">
+								{hint}
+							</div>
+						</>
+					) : (
+						children || label
+					)}
 				</div>
 				<BaseContextMenu.CheckboxItemIndicator
 					className={styles.checkboxIndicator}
