@@ -540,3 +540,10 @@
 	gap: 0.5rem;
 	margin-inline-start: auto;
 }
+
+.pickerNote {
+	margin: 0;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var(--text-secondary);
+}

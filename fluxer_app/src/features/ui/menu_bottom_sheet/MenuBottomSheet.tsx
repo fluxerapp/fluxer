@@ -57,6 +57,7 @@ export interface MenuSliderType {
 export interface MenuCheckboxType {
 	icon?: React.ReactNode;
 	label: string;
+	subtext?: string;
 	checked: boolean;
 	onChange: (checked: boolean) => void;
 	disabled?: boolean;
@@ -111,9 +112,29 @@ const MenuCheckboxItem: React.FC<{item: MenuCheckboxType; isLast: boolean}> = ob
 						{item.icon}
 					</div>
 				)}
-				<span className={styles.label} data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.label">
-					{item.label}
-				</span>
+				{item.subtext ? (
+					<div
+						className={styles.labelColumn}
+						data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.label-column"
+					>
+						<span
+							className={styles.label}
+							data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.label--2"
+						>
+							{item.label}
+						</span>
+						<span
+							className={styles.subtext}
+							data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.subtext"
+						>
+							{item.subtext}
+						</span>
+					</div>
+				) : (
+					<span className={styles.label} data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.label">
+						{item.label}
+					</span>
+				)}
 				<div
 					className={styles.checkboxContainer}
 					aria-hidden="true"
