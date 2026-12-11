@@ -58,6 +58,7 @@ struct UserDetailQuery {
     message: Option<String>,
     badge_q: Option<String>,
     badge_pick: Option<String>,
+    refund: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -390,6 +391,7 @@ async fn user_tab(
         message: None,
         badge_query: None,
         badge_picks: Vec::new(),
+        refund_check: false,
     };
     let admin_acls = auth.0.acls();
     let account_identity = state.account_identity_settings(&client).await;
@@ -451,6 +453,7 @@ fn to_tab_query(q: &UserDetailQuery) -> user_tabs::TabQuery {
         message: q.message.clone(),
         badge_query: q.badge_q.clone(),
         badge_picks: crate::api::badges::parse_badge_picks(q.badge_pick.as_deref()),
+        refund_check: q.refund.as_deref() == Some("check"),
     }
 }
 

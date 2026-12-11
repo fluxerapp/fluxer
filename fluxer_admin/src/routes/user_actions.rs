@@ -13,6 +13,7 @@ use crate::{
                 AdminUserMessageShredRequestPreviewToken,
             },
         },
+        premium_refunds::{PremiumRefundResult, format_minor_amount},
     },
     middleware::flash::FlashData,
     templates::components::enforcement_fields::{
@@ -191,6 +192,20 @@ pub async fn dispatch(
             match client.remove_premium(user_id, &internal_note).await {
                 Ok(_) => DispatchOutcome::success("Premium removed"),
                 Err(error) => decision_failure("Failed to remove premium", user_id, &error),
+            }
+        }
+        "refund_latest_purchase" => {
+            let Some(internal_note) = get("internal_note") else {
+                return DispatchOutcome::error("Add an internal note");
+            };
+            match client
+                .refund_latest_premium_purchase(user_id, &internal_note)
+                .await
+            {
+                Ok(refund) => DispatchOutcome::success(refund_issued_message(&refund)),
+                Err(error) => {
+                    decision_failure("Failed to refund the latest purchase", user_id, &error)
+                }
             }
         }
         "update_acls" => {
@@ -713,6 +728,22 @@ fn parse_day(value: &str) -> Option<chrono::DateTime<chrono::Utc>> {
         .ok()?
         .and_hms_opt(0, 0, 0)
         .map(|at| at.and_utc())
+}
+
+fn refund_issued_message(refund: &PremiumRefundResult) -> String {
+    let amount = match (refund.refunded_amount_cents, refund.currency.as_deref()) {
+        (Some(amount), Some(currency)) if amount > 0 => {
+            format!(" for {}", format_minor_amount(amount, currency))
+        }
+        _ => String::new(),
+    };
+    match refund.status.as_str() {
+        "succeeded" => format!("Refund issued{amount}"),
+        "pending" | "requires_action" => {
+            format!("Refund requested{amount}, waiting for the payment provider")
+        }
+        status => format!("Refund created with status {status}"),
+    }
 }
 
 fn decision_failure(context: &str, user_id: &str, error: &ApiError) -> DispatchOutcome {
