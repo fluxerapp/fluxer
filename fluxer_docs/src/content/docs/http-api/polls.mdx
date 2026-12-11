@@ -26,6 +26,8 @@ You send a poll with the `poll` field of [Create Message](/http-api/messages/#cr
 | layout_type | integer | The [layout type](#layout-types) |
 | results? | [poll results](#poll-results-object) object | The vote counts |
 
+You can't set `expiry` when you send a poll. Send `duration` in hours in the [poll create object](#poll-create-object) instead.
+
 ### Example
 
 ```json
