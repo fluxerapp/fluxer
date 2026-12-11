@@ -77,14 +77,12 @@ export const SystemMessage = observer(
 						>
 							{messageContent}
 						</div>
-						{additionalContent && (
-							<div className={styles.container} data-flx="channel.system-message.additional-content">
-								{additionalContent}
-							</div>
-						)}
-						{showReactions && (
+						{(additionalContent || showReactions) && (
 							<div className={styles.container} data-flx="channel.system-message.container">
-								<MessageReactions message={message} data-flx="channel.system-message.message-reactions" />
+								{additionalContent}
+								{showReactions && (
+									<MessageReactions message={message} data-flx="channel.system-message.message-reactions" />
+								)}
 							</div>
 						)}
 					</div>
@@ -114,14 +112,12 @@ export const SystemMessage = observer(
 						{formattedDate}
 					</TimestampWithTooltip>
 				</div>
-				{additionalContent && (
-					<div className={styles.container} data-flx="channel.system-message.additional-content--2">
-						{additionalContent}
-					</div>
-				)}
-				{showReactions && (
+				{(additionalContent || showReactions) && (
 					<div className={styles.container} data-flx="channel.system-message.container--2">
-						<MessageReactions message={message} data-flx="channel.system-message.message-reactions--2" />
+						{additionalContent}
+						{showReactions && (
+							<MessageReactions message={message} data-flx="channel.system-message.message-reactions--2" />
+						)}
 					</div>
 				)}
 			</>
